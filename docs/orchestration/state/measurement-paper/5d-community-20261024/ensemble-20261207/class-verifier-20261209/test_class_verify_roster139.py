@@ -431,6 +431,34 @@ class Complete139(Base139):
         self.assertEqual(rc, 2)
         self.assertFalse(os.path.lexists(report))
 
+    def test_a_close_failure_leaves_no_report(self):
+        """KNOWN_ISSUES 159: the report's close fails after a complete write; nothing is left (v.publish_report)."""
+        out = self.d / "reports"
+        out.mkdir()
+        closed = []
+        p1, p2, p3 = self.patched()
+        with p1, p2, p3, base.mock.patch.object(v, "open", base.close_fails(closed), create=True), \
+                base.mock.patch("sys.stderr"):
+            rc = r.main(self.argv(out / "report.json"))
+        self.assertEqual(rc, 2)
+        self.assertEqual(closed, [1])
+        self.assertEqual(list(out.iterdir()), [])
+
+    def test_a_report_appearing_after_the_check_is_never_replaced(self):
+        """KNOWN_ISSUES 159: the file appears after main's check, during verify: the exclusive open refuses."""
+        report = self.d / "late2.json"
+        real = r.verify
+
+        def verify(a):
+            out = real(a)
+            report.write_text("other")
+            return out
+        p1, p2, p3 = self.patched()
+        with p1, p2, p3, base.mock.patch.object(r, "verify", verify), base.mock.patch("sys.stderr"):
+            rc = r.main(self.argv(report))
+        self.assertEqual(rc, 2)
+        self.assertEqual(report.read_text(), "other")
+
     def test_the_139_checks_read_the_run_record_at_its_verified_digest(self):
         """Every open of member 1's run.json after the release verifier's two (its listing hash and its parse) sees
         other bytes, which the 139 checks would pass: the member fails on the digest, never on unhashed bytes."""
@@ -1296,25 +1324,31 @@ class T2ThePathIsChosenByKind(BaseB):
 
 
 class T3TheReleaseVerifierGap(unittest.TestCase):
-    """D02 F4 / D01: the RELEASE verifier's (B) path checks no definition, input manifest or roster binding. A (B)
-    reference-free class whose side files say definition 135 PASSES it; the same layout under the 139 (B) path fails."""
+    """D02 F4 / D01: the RELEASE verifier's (B) path checked no definition (#2304). DIR-RULING-RELEASE-B-GAP-1218
+    closed it there: a (B) record or side file of definition 139 under the model spread rows now FAILS the release
+    verifier, as it fails this module's (B) path; the unplanted 135 fixture still passes."""
 
-    def test_the_release_verifier_passes_a_135_b_product_under_ms_rows(self):
+    def run_release(self, **plants):
         d = Path(tempfile.mkdtemp(prefix="classverB-rel-"))
         try:
-            f = base.Fixture(d, KLASS_B, 2, "B", "reference-free")
+            f = base.Fixture(d, KLASS_B, 2, "B", "reference-free", **plants)
             reps = f.write_repeats(f.add_member(f.rows[0]["member"], 0, node="nid00200", attempt="w0", register=False))
-            p, rep = f.run(repeats=reps)
-            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-            self.assertTrue(rep["C-COMPLETE"]["pass"] and rep["C-REPEAT"]["pass"])
-            side = common.read_npz_hashed(f.root / f.rows[0]["side"])[1]
-            self.assertEqual(json.loads(str(side["meta"]))["definition"], "135")
-            run = json.loads((f.root / f.rows[0]["attempt"] / cap.SIDE_DIR /
-                              f"RUN-pvl_unfold-{f.rows[0]['attempt']}.json").read_text())
-            for key in ("definition", "input_manifest_sha256", "roster_rows", "roster_sha256", "writer_argv"):
-                self.assertNotIn(key, run)          # none of them is read: the release (B) path passed without them
+            return f.run(repeats=reps)
         finally:
             shutil.rmtree(d)
+
+    def test_the_release_verifier_passes_a_genuine_135_b_class(self):
+        p, rep = self.run_release()
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"] and rep["C-REPEAT"]["pass"])
+
+    def test_the_release_verifier_now_fails_a_139_definition_under_ms_rows(self):
+        for plants in ({"side_changes": {"definition": "139"}},
+                       {"record_changes": {"definition": "139"}, "side_changes": {"definition": "139"}}):
+            with self.subTest(plants=plants):
+                p, rep = self.run_release(**plants)
+                self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+                self.assertFalse(rep["C-COMPLETE"]["pass"])
 
 
 class T4RecordFieldsB(BaseB):

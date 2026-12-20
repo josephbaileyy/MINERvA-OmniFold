@@ -14,6 +14,9 @@
 #   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> latredump <M'> [--check-only]
 #     (login_verify.sh's latredump mode: one GPU debug job verifying the laterals class from §8 run 3's PW
 #     ensemble-latredump-20261210b into a NEW verify-<UTC>/ of it)
+#   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> f0 <M'> <PW name> <gate dir>
+#     <gate sha256> [--check-only]   (login_verify.sh's f0 mode: one GPU debug job giving the scoped F0 rows 1-4 verdict
+#     into a NEW verify-<UTC>/ of an eav139-f0-submit-<UTC> PW; DIR-RULING-F0-VERDICT-SCOPE-1219)
 # verify sends login_verify.sh as `bash -s <M'> verify <class> <PW name>` (one GPU debug job verifying that production
 # PW into a NEW <PW>/verify-<UTC>/); fetch sends fetch_verify.sh as `bash -s fetch <PW name> <VDIR name>` (read-only).
 # Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh
@@ -111,8 +114,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_verify.sh
 SF=$HERE/fetch_verify.sh
-SL_SHA=111d3f4497381986b4f2600dcb56c4c42396a136a9808ff635a94f2bf9b62c58
-SF_SHA=0bfbd4f3c4721a6ff50b7f8f4abc30cc5f7ff279e295000caf7db3c33268271c
+SL_SHA=5489a4a6e7b6a8a824ab64dfcc8b12339af8be428de1324267849b2175bff4f4
+SF_SHA=e37ffa867ee66b2ef9e8d176547d6da16f6a72126351f9613c86450bd36c01e3
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -144,12 +147,19 @@ case "$MODE" in
           M=$4; CLS=laterals; PWN=ensemble-latredump-20261210b; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M' is not 40 hex"; exit 2; }
           RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M latredump $CLS $PWN" ;;
+  f0)     [ "$#" -eq 7 ] || { [ "$#" -eq 8 ] && [ "$8" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> f0 <M'> <PW name> <gate dir> <gate sha256> [--check-only]"; exit 2; }
+          M=$4; PWN=$5; GD=$6; GSHA=$7; FLAG=${8:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
+          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M' is not 40 hex"; exit 2; }
+          [[ "$PWN" =~ ^eav139-f0-submit-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production F0 submit PW"; exit 2; }
+          [[ "$GD" =~ ^preverdict-run-[0-9]{8}$ ]] || { echo "REFUSED: the gate dir is not a preverdict-run-<YYYYMMDD> name"; exit 2; }
+          [[ "$GSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the gate sha256 is not 64 hex"; exit 2; }
+          RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M f0 f0 $PWN $GD $GSHA" ;;
   fetch)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> <VDIR name> [--check-only]"; exit 2; }
           PWN=$4; VDN=$5; FLAG=${6:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
-          [[ "$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ || "$PWN" = ensemble-latredump-20261210b ]] || { echo "REFUSED: not a production arrays-a, LL5D rerun or run-3 latredump PW name"; exit 2; }
+          [[ "$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ || "$PWN" = ensemble-latredump-20261210b || "$PWN" =~ ^eav139-f0-submit-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a, LL5D rerun, run-3 latredump or F0 submit PW name"; exit 2; }
           [[ "$VDN" =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a verify-<UTC> name"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN $VDN" ;;
-  *) echo "REFUSED: usage: <sha> <token> verify <M'> <class> <PW name> | second-reader <M'> <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | ll5d-rerun <M'> <PW name> <plan sha256> | latredump <M'> | fetch <PW name> <VDIR name> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> verify <M'> <class> <PW name> | second-reader <M'> <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | ll5d-rerun <M'> <PW name> <plan sha256> | latredump <M'> | f0 <M'> <PW name> <gate dir> <gate sha256> | fetch <PW name> <VDIR name> [--check-only]"; exit 2 ;;
 esac
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }

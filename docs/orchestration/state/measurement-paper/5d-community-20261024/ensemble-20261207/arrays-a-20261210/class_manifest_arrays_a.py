@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py.
+"""The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py
+(or, for the roster-keyed 139 classes, class_verify_roster139.py).
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -24,8 +25,10 @@ universes139 (DEF 139 production, reference-free; the director's ruling, 2026-12
 records and rules, but a member has no saved reference: its row is keyed by its frozen ensemble-roster/1 stem,
 ``member`` = ``<stem>.npz`` (the product file name), ``reference_sha256`` = ``-``, the product ``product/<stem>.npz``,
 the attempt ``main/task-<k>/<stem>``. The first pass's record (which must PASS) includes the 7 C-ANCHOR
-reproductions; they are a gate, never rows. The class VERDICT waits on ens-build's verifier --roster mode: the hook
-prints the roster it would be checked against instead of a verifier command.
+reproductions; they are a gate, never rows. The class verifier is fs4-readout's class_verify_roster139.py --kind A
+(not ensemble_class_verify.py, which refuses a reference-free row): the hook prints its argv (``roster_argv``, in
+``shlex.join`` form) with the roster and input-manifest pins of the table the preflight names (``roster_pins``), or,
+when that roster is not in this checkout, a ``VERIFIER: ... waits on a tracked 139 roster`` line that the guard refuses.
 
 cresp135 (C_resp's DEF 135 validation): the same records and rules, ONE member of C_resp's 11 roster rows. The verifier
 checks C-COMPLETE against all 11, so it would report the class INCOMPLETE by design: no verifier runs, and the hook
@@ -36,7 +39,8 @@ control passing and C-BIND among them. The class's C-COMPLETE comes with its DEF
 
 setA139 (set A's DEF 139 production; DIR-RULING-SETA139-SCOPE-20261215 (a)): the 50 C_stat bootstrap rows,
 reference-free through ens_data_fix.py --reference-free, roster-keyed exactly as universes139 (no anchors), and the
-hook likewise prints the roster the verifier's --roster mode would check instead of a verifier command.
+hook likewise prints class_verify_roster139.py's argv (its roster tables/rosters/setA-139.tsv is generated and is not in
+the checkout at M, so the hook prints the waits line until it is).
 
 cresp139 (C_resp's DEF 139 array): all 11 rows, each a DEF 139 reproduction by C-BIND against its U-B 2e product. The
 verifier's C-COMPLETE reads the frozen 135 roster's digests, which these references are not, so the hook CERTIFIES the
@@ -55,11 +59,19 @@ import argparse
 import hashlib
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 VERIFIER = HERE.parent / "class-verifier-20261209" / "ensemble_class_verify.py"
+ROSTER_VERIFIER = HERE.parent / "class-verifier-20261209" / "class_verify_roster139.py"
+#: the reference-free, roster-keyed classes -> their --class: the roster's class column, an (A) key of
+#: ensemble_class_verify.KIND (fs4-readout, 2026-12-18). Verified by class_verify_roster139.py --kind A.
+ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "laterals139": "laterals",
+                  "periods139": "C_PL,5D",
+                  "seeds139": "C_seed"}
+ROSTER_REL = re.compile(r"docs/orchestration/state/[A-Za-z0-9_./-]+\.tsv")
 DONE = "ensemble_data.done"
 MANIFEST_COLUMNS = ("member", "reference_sha256", "done", "done_sha256", "product", "product_sha256", "side",
                     "side_sha256", "column", "column_sha256", "attempt", "rejected_attempts", "rerun_sha256")
@@ -400,6 +412,49 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
     return rows, reps
 
 
+def repo_root() -> Path:
+    """This checkout's root (the roster-139 verifier's TRACKED_REPO), resolved when a roster class needs it, never at
+    import: a copy of this module at a shallow path has no HERE.parents[6]."""
+    try:
+        return HERE.parents[6]
+    except IndexError as exc:
+        raise Refused(f"no checkout root above {HERE}") from exc
+
+
+def roster_pins(pw: Path, cls: str) -> tuple[str, str, str]:
+    """A roster-keyed class's (roster path relative to the checkout, its sha256, the input manifest's sha256), from the
+    table the passing preflight names, re-hashed at the preflight's sha256. The table must be this class's at
+    definition 139; the roster path a plain tracked-tree path (no '..', no absolute path)."""
+    pre = load(pw / "preflight" / "preflight.json")
+    ref = obj(pre.get("table"))
+    if not (pre.get("pass") == "preflight" and pre.get("pass_all") is True and pre.get("class") == cls
+            and isinstance(ref.get("path"), str) and isinstance(ref.get("sha256"), str) and HEX.fullmatch(ref["sha256"])):
+        raise Refused(f"the preflight record is not a passing class {cls} preflight naming its table")
+    table, tsha = load_hashed(Path(ref["path"]))
+    if tsha != ref["sha256"]:
+        raise Refused(f"the preflight's table {ref['path']} is {tsha}, not {ref['sha256']}")
+    roster, inputs = obj(table.get("roster")), obj(table.get("input_manifest"))
+    rel, rsha, isha = roster.get("path"), roster.get("sha256"), inputs.get("sha256")
+    if table.get("class") != cls or obj(table.get("definition")).get("def") != "139":
+        raise Refused(f"the table is not class {cls} at definition 139")
+    if not (isinstance(rel, str) and ROSTER_REL.fullmatch(rel)
+            and all(p not in ("", ".", "..") for p in rel.split("/"))):
+        raise Refused(f"the table's roster path {rel!r} is not a plain path in the tracked tree")
+    if not (isinstance(rsha, str) and HEX.fullmatch(rsha) and isinstance(isha, str) and HEX.fullmatch(isha)):
+        raise Refused("the table's roster or input manifest has no sha256")
+    return rel, rsha, isha
+
+
+def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report) -> list[str]:
+    """class_verify_roster139.py's (A) argv for a roster-keyed class (fs4-readout's answers, 2026-12-18): --kind A,
+    --class the roster's class, the roster as a path in this checkout, --repeats required for C-REPEAT."""
+    return ["python3", "-I", "-B", str(ROSTER_VERIFIER), "--kind", "A", "--class", ROSTER_CLASSES[cls],
+            "--manifest", str(man), "--expect-manifest-sha256", ms, "--root", str(pw),
+            "--roster-139", str(repo_root() / rel), "--expect-roster-sha256", rsha, "--definition", "139",
+            "--expect-input-manifest-sha256", isha, "--repeats", str(rep), "--expect-repeats-sha256", rs,
+            "--report", str(report)]
+
+
 def tsv(schema, columns, rows) -> str:
     for r in rows:
         if any("\t" in str(r[c]) or "\n" in str(r[c]) for c in columns):
@@ -408,11 +463,39 @@ def tsv(schema, columns, rows) -> str:
                                    for line in [columns, *([r[c] for c in columns] for r in rows)])
 
 
+def write_new(path: Path, text: str) -> None:
+    """Create path ("x": an existing file refuses and is never touched) and write text. If the write OR the close
+    fails, the partial file this call created is removed (KI 159 / D01, fs4-readout 2026-12-18). No os.link: the
+    verify guard refuses it, and this hook runs under the guard."""
+    fh = path.open("x", encoding="ascii")
+    try:
+        try:
+            fh.write(text)
+        finally:
+            fh.close()
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def write_pair(pairs) -> None:
+    """Both manifests or neither: a failure on the second removes the first."""
+    done = []
+    try:
+        for path, text in pairs:
+            write_new(path, text)
+            done.append(path)
+    except BaseException:
+        for path in done:
+            path.unlink(missing_ok=True)
+        raise
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True,
-                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139"))
+                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139", "seeds139"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
@@ -421,19 +504,20 @@ def main(argv=None) -> int:
         if name.startswith("ensemble-debug-") or (pw / "ENS-DEBUG-PW.json").exists():
             raise Refused(f"{pw} is a debug PW: the class is verified from production only")
         rows, reps = build(pw, a.cls)
+        pins = roster_pins(pw, a.cls) if a.cls in ROSTER_CLASSES else None    # before any write (read r139-1 M7)
         a.out.mkdir(parents=True, exist_ok=True)
         man, rep = a.out / "class-manifest.tsv", a.out / "class-repeats.tsv"
-        for path, text in ((man, tsv(MANIFEST_SCHEMA, MANIFEST_COLUMNS, rows)), (rep, tsv(REPEATS_SCHEMA, REPEATS_COLUMNS, reps))):
-            with path.open("x", encoding="ascii") as fh:
-                fh.write(text)
+        write_pair(((man, tsv(MANIFEST_SCHEMA, MANIFEST_COLUMNS, rows)), (rep, tsv(REPEATS_SCHEMA, REPEATS_COLUMNS, reps))))
         ms, rs = sha256(man), sha256(rep)
         print(json.dumps({"members": len(rows), "witnesses": len(reps), "manifest": f"{man}:{ms}",
                           "repeats": f"{rep}:{rs}"}))
-        if a.cls in ("universes139", "setA139", "laterals139", "periods139"):   # reference-free, roster-keyed
-            pre = load(pw / "preflight" / "preflight.json")
-            roster = obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("roster")
-            print(f"VERIFIER: waits on ens-build's --roster mode (ensemble_class_verify.py has none); roster "
-                  f"{obj(roster).get('path')}:{obj(roster).get('sha256')}")
+        if a.cls in ROSTER_CLASSES:                       # reference-free, roster-keyed: the (A) roster-139 verifier
+            rel, rsha, isha = pins
+            if not (repo_root() / rel).is_file():
+                print(f"VERIFIER: class_verify_roster139.py (fs4-readout) --kind A; waits on a tracked 139 roster for "
+                      f"{a.cls} ({rel} is not in this checkout); C-PINS refuses an untracked roster")
+                return 0
+            print(shlex.join(roster_argv(a.cls, man, ms, pw, rel, rsha, isha, rep, rs, a.out / "class-verify.json")))
             return 0
         if a.cls == "cresp139":
             print(f"CERTIFIED: cresp139, {len(rows)} of 11 C_resp rows certified here (DEF 139 C-BIND against each "

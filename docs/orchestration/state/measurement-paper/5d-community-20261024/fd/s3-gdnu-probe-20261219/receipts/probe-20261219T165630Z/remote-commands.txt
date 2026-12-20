@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 10 120 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /bin/bash -s probe

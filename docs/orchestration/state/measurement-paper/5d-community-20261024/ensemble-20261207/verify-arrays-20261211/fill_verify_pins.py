@@ -14,8 +14,10 @@ login_verify.sh's heredoc (the clone's blobs, checked by the login and by the jo
 fetch_verify.sh's sha256 in connect_verify.sh -> the launcher's sha256 in the GO.
 BOUND: the job script, the guard, the class manifest hook it runs (arrays-a's class_manifest_arrays_a.py), the class
 verifier (ensemble_class_verify.py), the module it imports (ensemble_common.py), and the roster the verifier pins
-(RELEASE-MANIFEST.tsv); for --mode second-reader, the second reader (second_reader.py) and its H2 definition
-(h2_definition.json); for --mode ll5d-rerun, the LL5D class verdict (verify_ll5d_class.py). Files are read and written as bytes; a carriage return refuses. Every digest is computed
+(RELEASE-MANIFEST.tsv); for the roster-keyed 139 classes, the roster-139 verifier (class_verify_roster139.py; it
+imports the release verifier and ensemble_common, both bound; DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218); for --mode second-reader, the second reader (second_reader.py) and its H2 definition
+(h2_definition.json); for --mode ll5d-rerun, the LL5D class verdict (verify_ll5d_class.py); for --mode f0, the F0 class verdict
+(verify_f0_class.py) and the F0 consumer it runs (class_verify_f0.py). Files are read and written as bytes; a carriage return refuses. Every digest is computed
 here from the bytes; none is typed.
 """
 from __future__ import annotations
@@ -42,11 +44,14 @@ def bound_files() -> list[str]:
     files = sorted({f"{PKG}/sbatch_verify.sh", f"{PKG}/verify_guard.py",
                     f"{ENS}/arrays-a-20261210/class_manifest_arrays_a.py",
                     f"{ENS}/class-verifier-20261209/ensemble_class_verify.py",
+                    f"{ENS}/class-verifier-20261209/class_verify_roster139.py",   # the roster-keyed classes run it
                     "nd-unfolding/ensemble/ensemble_common.py",      # the verifier imports it (verify read 1)
                     f"{ENS}/second-reader-20261211/second_reader.py",  # --mode second-reader runs it (plan rev 2)
                     "nd-unfolding/pv-ladder/readouts/h2_definition.json",   # the reader's --definition
                     f"{ENS}/ll5d-class-verify-20261211/verify_ll5d_class.py",   # --mode ll5d-rerun runs it
                     f"{PKG}/class_manifest_latredump.py",           # --mode latredump runs it
+                    f"{ENS}/f0-class-verify-20261219/verify_f0_class.py",   # --mode f0 runs it
+                    f"{ENS}/class-verifier-20261209/class_verify_f0.py",    # and it runs the F0 consumer
                     "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/"
                     "RELEASE-MANIFEST.tsv"})
     missing = [f for f in files if not (REPO / f).is_file()]

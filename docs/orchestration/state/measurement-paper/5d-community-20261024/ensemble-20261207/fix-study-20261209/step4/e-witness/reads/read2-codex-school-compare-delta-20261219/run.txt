@@ -1,0 +1,11 @@
+read: read2 (the one delta read the cap allows; director approval 06:2xZ) of the EW fetch receipt c1154b44 / job 63462610, after read1
+requester: tier3-design
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+model: gpt-6.2-sol (codex.err header: "model: gpt-6.2-sol")
+effort: high (model_reasoning_effort=high; codex.err header: "reasoning effort: high")
+session: 01a28cfb-ddc0-7571-aaca-bea201908a6e
+argv: env CODEX_HOME=/home/agent/.codex-school bash /home/agent/director-tools/hub/outside_read.sh --lane tier3-design <packet> <this record dir> -- /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <log>/last.md "Read prompt-delta.md in your working directory and follow it exactly. Read only files in this directory; modify nothing. Give your full answer in your final message."
+packet: read1's packet minus read1's prompt.md, plus prompt-delta.md (requester's text, written to the director's no-lead rules), read1-report.txt (read1's report unchanged), erratum3-witness-section-lines39-92.md (git show 742a75e0:.../STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md | sed -n 39,92p), pinned-ce85acbe/nd-unfolding/s5n_pseudo.py (git show ce85acbe:nd-unfolding/s5n_pseudo.py, sha256 8981f97b...). 53 files; listing = packet-manifest.txt.
+withheld: the same six files as read1 (EW/README.md, EW/pins.json, R/window-relayed.txt: protected marker; three W/argv/*.argv0: binary).
+rc: 0 (rc.txt); report: report.txt (the reader's final message, verbatim, 9276 bytes); start 2026-12-19T06:27:25Z
+not committed: codex.err (238934 B tool echo log), kept in this hub record dir.

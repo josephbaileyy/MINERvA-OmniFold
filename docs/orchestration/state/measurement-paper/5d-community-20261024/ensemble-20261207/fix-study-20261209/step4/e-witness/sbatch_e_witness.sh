@@ -8,8 +8,8 @@
 #SBATCH --time=0:30:00
 #SBATCH --job-name=ew_witness
 #SBATCH --export=NIL
-#SBATCH --output=/pscratch/sd/j/josephrb/e-witness-20261215-stage/slurm-%j.out
-#SBATCH --error=/pscratch/sd/j/josephrb/e-witness-20261215-stage/slurm-%j.err
+#SBATCH --output=/pscratch/sd/j/josephrb/e-witness-20261218-stage/slurm-%j.out
+#SBATCH --error=/pscratch/sd/j/josephrb/e-witness-20261218-stage/slurm-%j.err
 # E, the node-class witness (STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md, "The node-class witness"; LR's rulings of 2026-12-15).
 # One gpu_debug node, three rows as 3 of 4 lanes at 32 threads, in ONE srun step with --gres=none and --cpu-bind=none
 # (erratum 3's classes 1-4 on the parent sbatch_fs4_t0.sh's lane step). Each row runs from ITS reference's deploy, as
@@ -24,8 +24,8 @@
 # Exit codes: 0 EQUAL (3 of 3), 2 usage/guard, 3 a pre-step STOP, 4 a row failed, 5 DIFFERENT, 6 a compare STOP.
 # Local tests run outside Slurm with EW_LOCAL_TEST=1; they may name other paths, never under /pscratch or /global.
 set -o pipefail
-W_DECLARED=/pscratch/sd/j/josephrb/e-witness-20261215
-STAGE_DECLARED=/pscratch/sd/j/josephrb/e-witness-20261215-stage
+W_DECLARED=/pscratch/sd/j/josephrb/e-witness-20261218
+STAGE_DECLARED=/pscratch/sd/j/josephrb/e-witness-20261218-stage
 PY_DECLARED=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3   # setup_salloc_env.sh's ROOT628 python
 PKG_REL=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness
 LANES_N=4                 # erratum 3 class 3: P=4 per GPU node; the witness uses 3 of them
@@ -59,7 +59,12 @@ if [ -n "${SLURM_JOB_ID:-}" ]; then
     q=$(printf '%s\n' "$info" | grep -o 'QOS=[^ ]*' | head -1); t=$(printf '%s\n' "$info" | grep -o 'TimeLimit=[^ ]*' | head -1)
     [[ "$q" = QOS=gpu_debug || "$q" =~ ^QOS=gpu_debug_ ]] || { echo "[ew] STOP: $q is not gpu_debug" >&2; exit 2; }
     [ "$t" = TimeLimit=00:30:00 ] || { echo "[ew] STOP: $t is not 00:30:00" >&2; exit 2; }
-    SRUN=(srun --nodes=1 --ntasks=1 --cpus-per-task="$((LANES_N * THREADS))" --cpu-bind=none --exclusive --gres=none)
+    # --export=ALL: --export=NIL (:10) sets SLURM_EXPORT_ENV=NIL, the re-exec keeps every SLURM_* name, and srun reads
+    # it as its own export mode, so without the flag each step starts with an EMPTY environment (job 63414737: node.txt
+    # "execve(): bash: No such file or directory"). The explicit flag gives each step this job's re-exec environment,
+    # which the lanes below assume and the local test's SRUN=(env) models. sbatch_fs4_t0.sh runs the same srun steps
+    # (:92, :163) under --export=ALL (:9). DIR-RULING-EW-SRUN-EXPORT-1218.
+    SRUN=(srun --export=ALL --nodes=1 --ntasks=1 --cpus-per-task="$((LANES_N * THREADS))" --cpu-bind=none --exclusive --gres=none)
 else
     [ "${EW_LOCAL_TEST:-}" = 1 ] || { echo "[ew] STOP: outside Slurm without EW_LOCAL_TEST" >&2; exit 2; }
     JOB=local$$; W=${EW_T_W:?}; STAGE=${EW_T_STAGE:?}; PY=${EW_T_PY:?}

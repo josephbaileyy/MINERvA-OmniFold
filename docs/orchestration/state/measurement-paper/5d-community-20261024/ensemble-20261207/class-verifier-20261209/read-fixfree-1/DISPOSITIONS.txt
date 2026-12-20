@@ -1,0 +1,72 @@
+read-fixfree-1 DISPOSITIONS (fs4-readout, 2026-12-18). Verdict NOT-READY: one MAJOR, three MINOR. The reader found no
+construction that lets an invalid member or witness exit 0. Everything below is fixed in the commit that adds this
+file, with module tests (57, up from 49) and mutants F57-F61 (runner rows; F46 relabeled).
+
+MAJOR 1 (R6: a close failure could leave a report after REFUSED): FIXED. publish_report writes and CLOSES a
+  temporary file (mkstemp) in the report's directory, then os.link()s it to --report, which fails if the path
+  exists, and unlinks the temporary in a finally. So the report appears whole or not at all, and a report that
+  appears after the early lexists check is never overwritten.
+  Tests (T6Report, in-process main):
+  - test_in_process_main_passes (only report.json is left);
+  - test_a_close_failure_leaves_no_report_and_no_temporary (only the report's write-mode descriptor fails, and
+    the test asserts its close was reached);
+  - test_a_link_failure_leaves_no_report_and_no_temporary (asserts the link to --report was reached);
+  - test_a_report_appearing_after_the_check_is_never_overwritten.
+  These were checked in memory against the pre-fix shape (write in place) and against a variant with no unlink:
+  3 of 4 and 4 of 4 tests fail. Mutants: F57 (unlink removed), F58 (os.replace overwrites), F59 (written in
+  place). The fleet run of F57-F61 is still owed (new ops GO).
+  PRE-EXISTING, NOT CHANGED HERE: the same close pattern is in class_verify_roster139.py and
+  ensemble_class_verify.py, whose bytes this mode must leave unchanged (the accepted design). It goes to the
+  director as a follow-up.
+
+MINOR 2 (the fixture bypassed the LL5D input and side-meta paths): FIXED in the fixture.
+  - The writer argv names the relocation pins file repo-relative (--pins + --expect-pins-sha256), as the launcher's
+    writer_argv(..., None, ...) does, and the record keys it by absolute path.
+  - code_guard.rerun carries relocation_pins_pair (check_fixval_doc's full return).
+  - The side meta takes FixFreeMode.side_meta_extra(), as UnionCapture does.
+  Tests:
+  - test_a_repo_relative_argv_input_needs_its_absolute_key (passes, then fails C-INPUT with its key removed);
+  - test_the_side_meta_is_fixfreemodes.
+  The real-input compatibility against new-inputs.json and the deployed argv stays the D02 RealRecords item (first
+  set-new production fetch + 4 h).
+
+MINOR 3 (single checks unproven): FIXED.
+  - repeats: a table without its pin, a pin without its table, and a table at a wrong digest (each refused);
+  - the column subtests assert "a (B) member has no column" (both column and column_sha256), and the reference
+    subtest asserts "a FixFree member has no saved reference";
+  - the input manifest differs from the real one only in its definition (139), and is refused;
+  - test_a_failed_witness_on_the_only_path_of_a_node_leaves_it_missing: one member alone on its node, its only
+    witness failing R5; C-COMPLETE passes, C-REPEAT fails with missing_nodes == [that node].
+  The manifest diagnostic "a 139 roster member" is reworded "a FixFree member" (manifest_rows; mutant F60). The
+  roster read's "--roster-139" is reworded "--roster" (test_a_linked_roster_is_refused_in_this_modes_words;
+  mutant F61).
+
+MINOR 4 (F51 isolation; F46 label):
+  - The F51 test now asserts the release check_witness rejection ("the witness's side file or column is not the
+    member's bit for bit"). F51 stays EQUIVALENT and the check_product_b call on a witness's product is KEPT as
+    defense in depth (DIR-OK-FIXFREE-MUTRUNNER: the director accepted keeping it). The reader's "remove the
+    redundant product read" is declined on that ruling.
+  - F46 is relabeled "R5 (diagnostic only): the non-uniform code-set diagnostic skipped": its test distinguishes
+    the diagnostic, and the expected-map comparison (F47) still blocks a PASS.
+
+Bindings the reader checked and found sound: R0-R4, C-REPEAT, R5 producer compatibility (including the 4-file
+deploy pin trap), the R3 argv against the launcher, and roster139 reuse.
+
+REVISED 2026-12-18 (after fleet run 12): MAJOR 1's first fix is REPLACED. ens-build found that verify_guard
+(verify-arrays-20261211/verify_guard.py, REFUSED_EVENTS) refuses os.link outright, and also refuses the descriptor
+open os.fdopen makes. Under the guard, every set-new class verdict would have exited 4. The director ruled (2026-12-18)
+that links stay refused in the guard and chose between (1) tmp + fsync + lexists + os.rename and (2) open(path, "x")
++ unlink on failure. The property must hold: no report is left after REFUSED or a failed write, and an existing
+--report is never replaced. Chosen: (2). It has no check-then-act window, so nothing that appears at --report is
+ever replaced.
+  publish_report: open(path, "x"); write, flush, fsync and close inside try; on any exception unlink path, re-raise.
+  Tests (T6Report, now 5):
+  - test_in_process_main_passes;
+  - test_a_close_failure_leaves_no_report (the exclusive open alone is wrapped, and its close is reached);
+  - test_an_fsync_failure_leaves_no_report;
+  - test_a_report_appearing_after_the_check_is_never_replaced;
+  - test_the_writer_passes_verify_guards_audit_hook: the guard as committed at HEAD, its own hook and OUT_ROOT, over
+    a write, an existing report and a failed write, with zero BLOCKED events. Run against the 488daef2 writer, the
+    guard blocks it at its first descriptor open.
+  Mutants F57 (no unlink), F58 ("w" replaces), F59 (close outside the handler) and F62 (an os.link publish) were
+  each killed in a mirror copy; the mirror baseline passes, and the guard test runs there.

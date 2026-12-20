@@ -1,0 +1,1 @@
+gates passed: launcher 0ef11403109ef368eb7f4e8be9abe19540f012fe49e6ff6afad93df8e66e376c, mode probe, script 789dd9e89a7e84840c9ad71c63d253b2bbfaca1f1ee15a415d01d1b27fd2a3b6, token ACK-COV2D-GDNUPROBE-20261219T165609Z, window to 2026-12-19T17:36:09Z, fleet omni-fleet, cert 75892s

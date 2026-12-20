@@ -1,0 +1,10 @@
+read: 1 (the ONE read of the new DEF-135 FixFree (B) module, at 14acdda1; critical-read order Q01 step 1)
+reader: codex-school
+started=2026-12-18T16:57:01Z; rc=0 ended=2026-12-18T17:00:30Z; report non-empty (7467 B); no limit error in the err tail
+header: model: gpt-6.2-sol; reasoning effort: high
+route: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- <argv>; P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=18773f321ac2191493e12ccaa21a26013800f7584bf405ddb3be1895ad194c8d utc=2026-12-18T16:57:01Z
+packet: git archive 14acdda1 of class_verify_fixfree.py, its tests, class_verify_roster139.py and ensemble_class_verify.py; the README section; the F rows of the mutant runner; ref/ excerpts (ens_ll5d_b.run, ens_ll5d_fix.FixFreeMode, fixval_core, ens_capture, make_launch_tables, run_ll5d_launch). Not committed (scratchpad); packet-manifest.txt lists it.
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C $PACKET --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-ff-1/out/last.md "$(cat prompt.txt)" </dev/null

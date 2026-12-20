@@ -40,9 +40,10 @@ mut("l5-argv-pw-unresolved", '    return ["--pw", str(pw), "--expect-plan-sha256
 # the load window
 mut("l5-verifier-not-preloaded", '        load(VERIFIER, "ensemble_class_verify")\n        mod = load(LL5D_CLASS',
     "        mod = load(LL5D_CLASS")
-mut("l5-load-window-never-closes", "        LOADING[:] = []                               # the load window closes",
-    "        pass")
-mut("l5-load-window-not-opened", "    LOADING.append(1)\n    try:\n        load(VERIFIER", "    try:\n        load(VERIFIER")
+mut("l5-load-window-never-closes", 'the LL5D class verifier: {exc}"\n    finally:\n        LOADING[:] = []                               # the load window closes',
+    'the LL5D class verifier: {exc}"\n    finally:\n        pass')
+mut("l5-load-window-not-opened", '    LOADING.append(1)\n    try:\n        load(VERIFIER, "ensemble_class_verify")\n        mod = load(LL5D_CLASS',
+    '    try:\n        load(VERIFIER, "ensemble_class_verify")\n        mod = load(LL5D_CLASS')
 mut("l5-scope-not-kept", '        L5_SCOPE[:] = [getattr(mod, "SCOPE_LIMIT", None)]', "        pass")
 # read_plain
 mut("l5-read-regular-check-dropped", '    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:\n        raise ValueError',
@@ -83,10 +84,16 @@ mut("l5-classes-unchecked", "if not isinstance(classes, dict) or sorted(classes)
 mut("l5-class-files-unchecked", "                if not isinstance(classes[slug], dict) or classes[slug].get(key) != got:",
     "                if not isinstance(classes[slug], dict):")
 mut("l5-class-files-one-only", 'LL5D_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "repeats_sha256"),\n'
-    '              ("class-verify.json", "report_sha256"))', 'LL5D_FILES = (("class-verify.json", "report_sha256"),)')
-mut("l5-problem-escapes", '        return f"{type(exc).__name__}: {exc}", None\n    return None, hashlib',
-    "        raise\n    return None, hashlib")
-mut("l5-digest-of-nothing", "    return None, hashlib.sha256(raw).hexdigest()", "    return None, None")
+    '              ("class-inputs.tsv", "inputs_sha256"), ("class-verify.json", "report_sha256"))',
+    'LL5D_FILES = (("class-verify.json", "report_sha256"),)')
+mut("l5-class-inputs-unchecked", '              ("class-inputs.tsv", "inputs_sha256"), ("class-verify.json", "report_sha256"))',
+    '              ("class-verify.json", "report_sha256"))')
+L5_TAIL = ('{slug}/{name} ({got})", None\n    except Exception as exc:                          '
+           "# noqa: BLE001 - an unreadable record is a 2, never a lost 5\n")   # ll5d_problem's tail (f0_problem has one too)
+mut("l5-problem-escapes", L5_TAIL + '        return f"{type(exc).__name__}: {exc}", None\n    return None, hashlib',
+    L5_TAIL + "        raise\n    return None, hashlib")
+mut("l5-digest-of-nothing", L5_TAIL + '        return f"{type(exc).__name__}: {exc}", None\n    return None, hashlib.sha256(raw).hexdigest()',
+    L5_TAIL + '        return f"{type(exc).__name__}: {exc}", None\n    return None, None')
 # the exit
 mut("l5-exit-fail-is-2", "    return max({0: 0, 3: 3}.get(rc, 2) if is_int else 2,", "    return max({0: 0, 3: 2}.get(rc, 2) if is_int else 2,")
 mut("l5-exit-bool-is-int", "    is_int = isinstance(rc, int) and not isinstance(rc, bool)\n    return max({0: 0, 3: 3}",

@@ -1,0 +1,5 @@
+FLEET-SUMMARY=Ran_156_tests
+
+FLEET-RECORD OK [Ran_156_tests] (kept: /home/agent/director-tools/hub/vm-campaign-dry/f0-rev3-mut-2.fleet.txt); the VM half did not verify, so this is NOT a dry pass
+VM-CAMPAIGN REFUSED/UNREACHABLE (ssh rc 255; no verified marker)
+rc=2

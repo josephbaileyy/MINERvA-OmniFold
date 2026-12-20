@@ -114,7 +114,7 @@ esac
 SL=$HERE/login_t0.sh
 SF=$HERE/fetch_t0.sh
 SL_SHA=52ec8d7444c6b7d208a333c016dc722e1f038f1bf46be0c235e458b22ad2ee78
-SF_SHA=7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc
+SF_SHA=07aeba64ff5201ee69bf0cc6237c892a76d562e99b62b344fbe0fe7335e47635
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   deploy|queue|smoke|full)

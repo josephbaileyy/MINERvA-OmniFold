@@ -1,0 +1,351 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it before its setup)
+host=login39 start=2026-12-18T20:32:36Z M=75828a126ecfee0df9d166bcdac6bc82193c0dbb mode=submit PW=/pscratch/sd/j/josephrb/eav139-f0-submit-20261218T203236Z
+squeue (start): [63430492_[19,21-974]|PENDING|ensll5d_new_repeat|;63430490_[112-974%64]|PENDING|ensll5d_new_main|;63430492_20|RUNNING|ensll5d_new_repeat|;63430492_18|RUNNING|ensll5d_new_repeat|;63430492_17|RUNNING|ensll5d_new_repeat|;63430492_16|RUNNING|ensll5d_new_repeat|;63430490_105|RUNNING|ensll5d_new_main|;63430490_106|RUNNING|ensll5d_new_main|;63430490_107|RUNNING|ensll5d_new_main|;63430490_108|RUNNING|ensll5d_new_main|;63430490_109|RUNNING|ensll5d_new_main|;63430490_110|RUNNING|ensll5d_new_main|;63430490_111|RUNNING|ensll5d_new_main|;63430490_102|RUNNING|ensll5d_new_main|;63430490_103|RUNNING|ensll5d_new_main|;63430490_104|RUNNING|ensll5d_new_main|;63430490_96|RUNNING|ensll5d_new_main|;63430490_97|RUNNING|ensll5d_new_main|;63430490_98|RUNNING|ensll5d_new_main|;63430490_99|RUNNING|ensll5d_new_main|;63430490_100|RUNNING|ensll5d_new_main|;63430490_101|RUNNING|ensll5d_new_main|;63430490_93|RUNNING|ensll5d_new_main|;63430490_94|RUNNING|ensll5d_new_main|;63430490_95|RUNNING|ensll5d_new_main|;63430490_92|RUNNING|ensll5d_new_main|;63430490_82|RUNNING|ensll5d_new_main|;63430490_83|RUNNING|ensll5d_new_main|;63430490_84|RUNNING|ensll5d_new_main|;63430490_85|RUNNING|ensll5d_new_main|;63430490_86|RUNNING|ensll5d_new_main|;63430490_87|RUNNING|ensll5d_new_main|;63430490_88|RUNNING|ensll5d_new_main|;63430490_89|RUNNING|ensll5d_new_main|;63430490_90|RUNNING|ensll5d_new_main|;63430490_91|RUNNING|ensll5d_new_main|]
+exempt by the cov2d ack: 63430492_[19,21-974] ensll5d_new_repeat
+exempt by the cov2d ack: 63430490_[112-974%64] ensll5d_new_main
+exempt by the cov2d ack: 63430492_20 ensll5d_new_repeat
+exempt by the cov2d ack: 63430492_18 ensll5d_new_repeat
+exempt by the cov2d ack: 63430492_17 ensll5d_new_repeat
+exempt by the cov2d ack: 63430492_16 ensll5d_new_repeat
+exempt by the cov2d ack: 63430490_105 ensll5d_new_main
+exempt by the cov2d ack: 63430490_106 ensll5d_new_main
+exempt by the cov2d ack: 63430490_107 ensll5d_new_main
+exempt by the cov2d ack: 63430490_108 ensll5d_new_main
+exempt by the cov2d ack: 63430490_109 ensll5d_new_main
+exempt by the cov2d ack: 63430490_110 ensll5d_new_main
+exempt by the cov2d ack: 63430490_111 ensll5d_new_main
+exempt by the cov2d ack: 63430490_102 ensll5d_new_main
+exempt by the cov2d ack: 63430490_103 ensll5d_new_main
+exempt by the cov2d ack: 63430490_104 ensll5d_new_main
+exempt by the cov2d ack: 63430490_96 ensll5d_new_main
+exempt by the cov2d ack: 63430490_97 ensll5d_new_main
+exempt by the cov2d ack: 63430490_98 ensll5d_new_main
+exempt by the cov2d ack: 63430490_99 ensll5d_new_main
+exempt by the cov2d ack: 63430490_100 ensll5d_new_main
+exempt by the cov2d ack: 63430490_101 ensll5d_new_main
+exempt by the cov2d ack: 63430490_93 ensll5d_new_main
+exempt by the cov2d ack: 63430490_94 ensll5d_new_main
+exempt by the cov2d ack: 63430490_95 ensll5d_new_main
+exempt by the cov2d ack: 63430490_92 ensll5d_new_main
+exempt by the cov2d ack: 63430490_82 ensll5d_new_main
+exempt by the cov2d ack: 63430490_83 ensll5d_new_main
+exempt by the cov2d ack: 63430490_84 ensll5d_new_main
+exempt by the cov2d ack: 63430490_85 ensll5d_new_main
+exempt by the cov2d ack: 63430490_86 ensll5d_new_main
+exempt by the cov2d ack: 63430490_87 ensll5d_new_main
+exempt by the cov2d ack: 63430490_88 ensll5d_new_main
+exempt by the cov2d ack: 63430490_89 ensll5d_new_main
+exempt by the cov2d ack: 63430490_90 ensll5d_new_main
+exempt by the cov2d ack: 63430490_91 ensll5d_new_main
+host=login39 start=2026-12-18T20:32:37Z M=75828a126ecfee0df9d166bcdac6bc82193c0dbb mode=submit pid=624483
+wrapper porcelain=[] head=75828a126ecfee0df9d166bcdac6bc82193c0dbb
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/f0_gates.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_member.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_pack.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/delete-receipt-1123db85.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-reads.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/f0-read-set.tsv: OK
+docs/orchestration/state/pscratch-listing-20261212/package/prot.txt: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+setup_salloc_env.sh: OK
+table /pscratch/sd/j/josephrb/eav139-f0-submit-20261218T203236Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-members.json:75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c29
+plan /pscratch/sd/j/josephrb/eav139-f0-submit-20261218T203236Z/job/plan.json sha256=574b0db902a5ce924a7400b8ad203dce1b2e3d7d99a6a2f9d3d082fe57f5905c
+submit: pool=gpu jobs=111 time_limit=00:30:00 node_h_max=199800/3600 need_kib=10485760
+producer f0r1 700797e3623f85611975fe2e8981915ff22ddbf0 porcelain=[] head=700797e3623f85611975fe2e8981915ff22ddbf0
+producer f0r2 700797e3623f85611975fe2e8981915ff22ddbf0 porcelain=[] head=700797e3623f85611975fe2e8981915ff22ddbf0
+producer f0r3 06436fb328b5987f79b68470bf018e9297d6ed9b porcelain=[] head=06436fb328b5987f79b68470bf018e9297d6ed9b
+producer f0r4-1 66cf3129a10742c633842ca5c5ef0840a3039562 porcelain=[] head=66cf3129a10742c633842ca5c5ef0840a3039562
+producer f0r4-2 8bd01f5a6329f401f5b5229cfc72c2ceb1a5eaa8 porcelain=[] head=8bd01f5a6329f401f5b5229cfc72c2ceb1a5eaa8
+{"preflight": "OK", "files": 955, "census": "/pscratch/sd/j/josephrb/eav139-f0-submit-20261218T203236Z/census.json", "census_sha256": "bdf30104724318a2cd88b7a456e069f3e79839cc3d526df3073a29f65247e5a5"}
+== iris m3246_g             1672.3            90000.0    168475.8     180000.0
+m3246_g balance_node_h=180000.0 - 168475.8 this=199800/3600 rc=0
+== lfs quota
+      /pscratch 19147639292  21474836480 32212254720       - 8493333  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+squeue (before sbatch): [63430490_[149-974%64]|PENDING|ensll5d_new_main|;63430492_[21,23-974]|PENDING|ensll5d_new_repeat|;63430492_19|RUNNING|ensll5d_new_repeat|;63430492_22|RUNNING|ensll5d_new_repeat|;63430490_143|RUNNING|ensll5d_new_main|;63430490_144|RUNNING|ensll5d_new_main|;63430490_145|RUNNING|ensll5d_new_main|;63430490_146|RUNNING|ensll5d_new_main|;63430490_147|RUNNING|ensll5d_new_main|;63430490_148|RUNNING|ensll5d_new_main|;63430490_137|RUNNING|ensll5d_new_main|;63430490_138|RUNNING|ensll5d_new_main|;63430490_139|RUNNING|ensll5d_new_main|;63430490_140|RUNNING|ensll5d_new_main|;63430490_141|RUNNING|ensll5d_new_main|;63430490_142|RUNNING|ensll5d_new_main|;63430490_136|RUNNING|ensll5d_new_main|;63430490_123|RUNNING|ensll5d_new_main|;63430490_124|RUNNING|ensll5d_new_main|;63430490_125|RUNNING|ensll5d_new_main|;63430490_126|RUNNING|ensll5d_new_main|;63430490_127|RUNNING|ensll5d_new_main|;63430490_128|RUNNING|ensll5d_new_main|;63430490_129|RUNNING|ensll5d_new_main|;63430490_130|RUNNING|ensll5d_new_main|;63430490_131|RUNNING|ensll5d_new_main|;63430490_132|RUNNING|ensll5d_new_main|;63430490_133|RUNNING|ensll5d_new_main|;63430490_134|RUNNING|ensll5d_new_main|;63430490_135|RUNNING|ensll5d_new_main|;63430490_120|RUNNING|ensll5d_new_main|;63430490_121|RUNNING|ensll5d_new_main|;63430490_122|RUNNING|ensll5d_new_main|;63430490_119|RUNNING|ensll5d_new_main|;63430490_116|RUNNING|ensll5d_new_main|;63430490_117|RUNNING|ensll5d_new_main|;63430490_118|RUNNING|ensll5d_new_main|;63430490_112|RUNNING|ensll5d_new_main|;63430490_113|RUNNING|ensll5d_new_main|;63430490_114|RUNNING|ensll5d_new_main|;63430490_115|RUNNING|ensll5d_new_main|;63430490_105|RUNNING|ensll5d_new_main|;63430490_106|RUNNING|ensll5d_new_main|;63430490_107|RUNNING|ensll5d_new_main|;63430490_108|RUNNING|ensll5d_new_main|;63430490_109|RUNNING|ensll5d_new_main|;63430490_110|RUNNING|ensll5d_new_main|;63430490_111|RUNNING|ensll5d_new_main|]
+exempt by the cov2d ack: 63430490_[149-974%64] ensll5d_new_main
+exempt by the cov2d ack: 63430492_[21,23-974] ensll5d_new_repeat
+exempt by the cov2d ack: 63430492_19 ensll5d_new_repeat
+exempt by the cov2d ack: 63430492_22 ensll5d_new_repeat
+exempt by the cov2d ack: 63430490_143 ensll5d_new_main
+exempt by the cov2d ack: 63430490_144 ensll5d_new_main
+exempt by the cov2d ack: 63430490_145 ensll5d_new_main
+exempt by the cov2d ack: 63430490_146 ensll5d_new_main
+exempt by the cov2d ack: 63430490_147 ensll5d_new_main
+exempt by the cov2d ack: 63430490_148 ensll5d_new_main
+exempt by the cov2d ack: 63430490_137 ensll5d_new_main
+exempt by the cov2d ack: 63430490_138 ensll5d_new_main
+exempt by the cov2d ack: 63430490_139 ensll5d_new_main
+exempt by the cov2d ack: 63430490_140 ensll5d_new_main
+exempt by the cov2d ack: 63430490_141 ensll5d_new_main
+exempt by the cov2d ack: 63430490_142 ensll5d_new_main
+exempt by the cov2d ack: 63430490_136 ensll5d_new_main
+exempt by the cov2d ack: 63430490_123 ensll5d_new_main
+exempt by the cov2d ack: 63430490_124 ensll5d_new_main
+exempt by the cov2d ack: 63430490_125 ensll5d_new_main
+exempt by the cov2d ack: 63430490_126 ensll5d_new_main
+exempt by the cov2d ack: 63430490_127 ensll5d_new_main
+exempt by the cov2d ack: 63430490_128 ensll5d_new_main
+exempt by the cov2d ack: 63430490_129 ensll5d_new_main
+exempt by the cov2d ack: 63430490_130 ensll5d_new_main
+exempt by the cov2d ack: 63430490_131 ensll5d_new_main
+exempt by the cov2d ack: 63430490_132 ensll5d_new_main
+exempt by the cov2d ack: 63430490_133 ensll5d_new_main
+exempt by the cov2d ack: 63430490_134 ensll5d_new_main
+exempt by the cov2d ack: 63430490_135 ensll5d_new_main
+exempt by the cov2d ack: 63430490_120 ensll5d_new_main
+exempt by the cov2d ack: 63430490_121 ensll5d_new_main
+exempt by the cov2d ack: 63430490_122 ensll5d_new_main
+exempt by the cov2d ack: 63430490_119 ensll5d_new_main
+exempt by the cov2d ack: 63430490_116 ensll5d_new_main
+exempt by the cov2d ack: 63430490_117 ensll5d_new_main
+exempt by the cov2d ack: 63430490_118 ensll5d_new_main
+exempt by the cov2d ack: 63430490_112 ensll5d_new_main
+exempt by the cov2d ack: 63430490_113 ensll5d_new_main
+exempt by the cov2d ack: 63430490_114 ensll5d_new_main
+exempt by the cov2d ack: 63430490_115 ensll5d_new_main
+exempt by the cov2d ack: 63430490_105 ensll5d_new_main
+exempt by the cov2d ack: 63430490_106 ensll5d_new_main
+exempt by the cov2d ack: 63430490_107 ensll5d_new_main
+exempt by the cov2d ack: 63430490_108 ensll5d_new_main
+exempt by the cov2d ack: 63430490_109 ensll5d_new_main
+exempt by the cov2d ack: 63430490_110 ensll5d_new_main
+exempt by the cov2d ack: 63430490_111 ensll5d_new_main
+EAV139-LOG 63442439 1800 eav139_f0p_gpu_000
+EAV139-LOG 63442441 1800 eav139_f0p_gpu_001
+EAV139-LOG 63442442 1800 eav139_f0p_gpu_002
+EAV139-LOG 63442443 1800 eav139_f0p_gpu_003
+EAV139-LOG 63442444 1800 eav139_f0p_gpu_004
+EAV139-LOG 63442445 1800 eav139_f0p_gpu_005
+EAV139-LOG 63442446 1800 eav139_f0p_gpu_006
+EAV139-LOG 63442448 1800 eav139_f0p_gpu_007
+EAV139-LOG 63442449 1800 eav139_f0p_gpu_008
+EAV139-LOG 63442450 1800 eav139_f0p_gpu_009
+EAV139-LOG 63442451 1800 eav139_f0p_gpu_010
+EAV139-LOG 63442452 1800 eav139_f0p_gpu_011
+EAV139-LOG 63442453 1800 eav139_f0p_gpu_012
+EAV139-LOG 63442454 1800 eav139_f0p_gpu_013
+EAV139-LOG 63442455 1800 eav139_f0p_gpu_014
+EAV139-LOG 63442457 1800 eav139_f0p_gpu_015
+EAV139-LOG 63442458 1800 eav139_f0p_gpu_016
+EAV139-LOG 63442459 1800 eav139_f0p_gpu_017
+EAV139-LOG 63442460 1800 eav139_f0p_gpu_018
+EAV139-LOG 63442461 1800 eav139_f0p_gpu_019
+EAV139-LOG 63442462 1800 eav139_f0p_gpu_020
+EAV139-LOG 63442463 1800 eav139_f0p_gpu_021
+EAV139-LOG 63442465 1800 eav139_f0p_gpu_022
+EAV139-LOG 63442466 1800 eav139_f0p_gpu_023
+EAV139-LOG 63442467 1800 eav139_f0p_gpu_024
+EAV139-LOG 63442468 1800 eav139_f0p_gpu_025
+EAV139-LOG 63442469 1800 eav139_f0p_gpu_026
+EAV139-LOG 63442470 1800 eav139_f0p_gpu_027
+EAV139-LOG 63442471 1800 eav139_f0p_gpu_028
+EAV139-LOG 63442472 1800 eav139_f0p_gpu_029
+EAV139-LOG 63442473 1800 eav139_f0p_gpu_030
+EAV139-LOG 63442475 1800 eav139_f0p_gpu_031
+EAV139-LOG 63442477 1800 eav139_f0p_gpu_032
+EAV139-LOG 63442478 1800 eav139_f0p_gpu_033
+EAV139-LOG 63442479 1800 eav139_f0p_gpu_034
+EAV139-LOG 63442480 1800 eav139_f0p_gpu_035
+EAV139-LOG 63442481 1800 eav139_f0p_gpu_036
+EAV139-LOG 63442482 1800 eav139_f0p_gpu_037
+EAV139-LOG 63442483 1800 eav139_f0p_gpu_038
+EAV139-LOG 63442484 1800 eav139_f0p_gpu_039
+EAV139-LOG 63442485 1800 eav139_f0p_gpu_040
+EAV139-LOG 63442486 1800 eav139_f0p_gpu_041
+EAV139-LOG 63442487 1800 eav139_f0p_gpu_042
+EAV139-LOG 63442488 1800 eav139_f0p_gpu_043
+EAV139-LOG 63442489 1800 eav139_f0p_gpu_044
+EAV139-LOG 63442490 1800 eav139_f0p_gpu_045
+EAV139-LOG 63442491 1800 eav139_f0p_gpu_046
+EAV139-LOG 63442492 1800 eav139_f0p_gpu_047
+EAV139-LOG 63442493 1800 eav139_f0p_gpu_048
+EAV139-LOG 63442495 1800 eav139_f0p_gpu_049
+EAV139-LOG 63442496 1800 eav139_f0p_gpu_050
+EAV139-LOG 63442497 1800 eav139_f0p_gpu_051
+EAV139-LOG 63442498 1800 eav139_f0p_gpu_052
+EAV139-LOG 63442499 1800 eav139_f0p_gpu_053
+EAV139-LOG 63442500 1800 eav139_f0p_gpu_054
+EAV139-LOG 63442501 1800 eav139_f0p_gpu_055
+EAV139-LOG 63442502 1800 eav139_f0p_gpu_056
+EAV139-LOG 63442503 1800 eav139_f0p_gpu_057
+EAV139-LOG 63442504 1800 eav139_f0p_gpu_058
+EAV139-LOG 63442505 1800 eav139_f0p_gpu_059
+EAV139-LOG 63442506 1800 eav139_f0p_gpu_060
+EAV139-LOG 63442507 1800 eav139_f0p_gpu_061
+EAV139-LOG 63442509 1800 eav139_f0p_gpu_062
+EAV139-LOG 63442510 1800 eav139_f0p_gpu_063
+EAV139-LOG 63442513 1800 eav139_f0p_gpu_064
+EAV139-LOG 63442514 1800 eav139_f0p_gpu_065
+EAV139-LOG 63442515 1800 eav139_f0p_gpu_066
+EAV139-LOG 63442516 1800 eav139_f0p_gpu_067
+EAV139-LOG 63442517 1800 eav139_f0p_gpu_068
+EAV139-LOG 63442518 1800 eav139_f0p_gpu_069
+EAV139-LOG 63442519 1800 eav139_f0p_gpu_070
+EAV139-LOG 63442520 1800 eav139_f0p_gpu_071
+EAV139-LOG 63442521 1800 eav139_f0p_gpu_072
+EAV139-LOG 63442522 1800 eav139_f0p_gpu_073
+EAV139-LOG 63442523 1800 eav139_f0p_gpu_074
+EAV139-LOG 63442524 1800 eav139_f0p_gpu_075
+EAV139-LOG 63442525 1800 eav139_f0p_gpu_076
+EAV139-LOG 63442527 1800 eav139_f0p_gpu_077
+EAV139-LOG 63442528 1800 eav139_f0p_gpu_078
+EAV139-LOG 63442529 1800 eav139_f0p_gpu_079
+EAV139-LOG 63442530 1800 eav139_f0p_gpu_080
+EAV139-LOG 63442531 1800 eav139_f0p_gpu_081
+EAV139-LOG 63442532 1800 eav139_f0p_gpu_082
+EAV139-LOG 63442533 1800 eav139_f0p_gpu_083
+EAV139-LOG 63442534 1800 eav139_f0p_gpu_084
+EAV139-LOG 63442535 1800 eav139_f0p_gpu_085
+EAV139-LOG 63442536 1800 eav139_f0p_gpu_086
+EAV139-LOG 63442537 1800 eav139_f0p_gpu_087
+EAV139-LOG 63442538 1800 eav139_f0p_gpu_088
+EAV139-LOG 63442539 1800 eav139_f0p_gpu_089
+EAV139-LOG 63442540 1800 eav139_f0p_gpu_090
+EAV139-LOG 63442541 1800 eav139_f0p_gpu_091
+EAV139-LOG 63442543 1800 eav139_f0p_gpu_092
+EAV139-LOG 63442544 1800 eav139_f0p_gpu_093
+EAV139-LOG 63442545 1800 eav139_f0p_gpu_094
+EAV139-LOG 63442546 1800 eav139_f0p_gpu_095
+EAV139-LOG 63442547 1800 eav139_f0p_gpu_096
+EAV139-LOG 63442548 1800 eav139_f0p_gpu_097
+EAV139-LOG 63442549 1800 eav139_f0p_gpu_098
+EAV139-LOG 63442550 1800 eav139_f0p_gpu_099
+EAV139-LOG 63442551 1800 eav139_f0p_gpu_100
+EAV139-LOG 63442553 1800 eav139_f0p_gpu_101
+EAV139-LOG 63442554 1800 eav139_f0p_gpu_102
+EAV139-LOG 63442555 1800 eav139_f0p_gpu_103
+EAV139-LOG 63442556 1800 eav139_f0p_gpu_104
+EAV139-LOG 63442557 1800 eav139_f0p_gpu_105
+EAV139-LOG 63442558 1800 eav139_f0p_gpu_106
+EAV139-LOG 63442559 1800 eav139_f0p_gpu_107
+EAV139-LOG 63442560 1800 eav139_f0p_gpu_108
+EAV139-LOG 63442561 1800 eav139_f0p_gpu_109
+EAV139-LOG 63442562 1800 eav139_f0p_gpu_110
+63442439 records=1 JobId=63442439 JobName=eav139_f0p_gpu_000 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442441 records=1 JobId=63442441 JobName=eav139_f0p_gpu_001 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442442 records=1 JobId=63442442 JobName=eav139_f0p_gpu_002 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442443 records=1 JobId=63442443 JobName=eav139_f0p_gpu_003 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442444 records=1 JobId=63442444 JobName=eav139_f0p_gpu_004 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442445 records=1 JobId=63442445 JobName=eav139_f0p_gpu_005 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442446 records=1 JobId=63442446 JobName=eav139_f0p_gpu_006 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442448 records=1 JobId=63442448 JobName=eav139_f0p_gpu_007 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442449 records=1 JobId=63442449 JobName=eav139_f0p_gpu_008 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442450 records=1 JobId=63442450 JobName=eav139_f0p_gpu_009 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442451 records=1 JobId=63442451 JobName=eav139_f0p_gpu_010 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442452 records=1 JobId=63442452 JobName=eav139_f0p_gpu_011 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442453 records=1 JobId=63442453 JobName=eav139_f0p_gpu_012 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442454 records=1 JobId=63442454 JobName=eav139_f0p_gpu_013 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442455 records=1 JobId=63442455 JobName=eav139_f0p_gpu_014 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442457 records=1 JobId=63442457 JobName=eav139_f0p_gpu_015 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442458 records=1 JobId=63442458 JobName=eav139_f0p_gpu_016 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442459 records=1 JobId=63442459 JobName=eav139_f0p_gpu_017 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442460 records=1 JobId=63442460 JobName=eav139_f0p_gpu_018 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442461 records=1 JobId=63442461 JobName=eav139_f0p_gpu_019 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442462 records=1 JobId=63442462 JobName=eav139_f0p_gpu_020 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442463 records=1 JobId=63442463 JobName=eav139_f0p_gpu_021 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442465 records=1 JobId=63442465 JobName=eav139_f0p_gpu_022 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442466 records=1 JobId=63442466 JobName=eav139_f0p_gpu_023 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442467 records=1 JobId=63442467 JobName=eav139_f0p_gpu_024 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442468 records=1 JobId=63442468 JobName=eav139_f0p_gpu_025 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442469 records=1 JobId=63442469 JobName=eav139_f0p_gpu_026 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442470 records=1 JobId=63442470 JobName=eav139_f0p_gpu_027 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442471 records=1 JobId=63442471 JobName=eav139_f0p_gpu_028 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442472 records=1 JobId=63442472 JobName=eav139_f0p_gpu_029 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442473 records=1 JobId=63442473 JobName=eav139_f0p_gpu_030 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442475 records=1 JobId=63442475 JobName=eav139_f0p_gpu_031 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442477 records=1 JobId=63442477 JobName=eav139_f0p_gpu_032 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442478 records=1 JobId=63442478 JobName=eav139_f0p_gpu_033 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442479 records=1 JobId=63442479 JobName=eav139_f0p_gpu_034 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442480 records=1 JobId=63442480 JobName=eav139_f0p_gpu_035 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442481 records=1 JobId=63442481 JobName=eav139_f0p_gpu_036 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442482 records=1 JobId=63442482 JobName=eav139_f0p_gpu_037 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442483 records=1 JobId=63442483 JobName=eav139_f0p_gpu_038 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442484 records=1 JobId=63442484 JobName=eav139_f0p_gpu_039 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442485 records=1 JobId=63442485 JobName=eav139_f0p_gpu_040 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442486 records=1 JobId=63442486 JobName=eav139_f0p_gpu_041 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442487 records=1 JobId=63442487 JobName=eav139_f0p_gpu_042 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442488 records=1 JobId=63442488 JobName=eav139_f0p_gpu_043 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442489 records=1 JobId=63442489 JobName=eav139_f0p_gpu_044 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442490 records=1 JobId=63442490 JobName=eav139_f0p_gpu_045 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442491 records=1 JobId=63442491 JobName=eav139_f0p_gpu_046 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442492 records=1 JobId=63442492 JobName=eav139_f0p_gpu_047 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442493 records=1 JobId=63442493 JobName=eav139_f0p_gpu_048 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442495 records=1 JobId=63442495 JobName=eav139_f0p_gpu_049 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442496 records=1 JobId=63442496 JobName=eav139_f0p_gpu_050 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442497 records=1 JobId=63442497 JobName=eav139_f0p_gpu_051 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442498 records=1 JobId=63442498 JobName=eav139_f0p_gpu_052 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442499 records=1 JobId=63442499 JobName=eav139_f0p_gpu_053 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442500 records=1 JobId=63442500 JobName=eav139_f0p_gpu_054 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442501 records=1 JobId=63442501 JobName=eav139_f0p_gpu_055 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442502 records=1 JobId=63442502 JobName=eav139_f0p_gpu_056 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442503 records=1 JobId=63442503 JobName=eav139_f0p_gpu_057 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442504 records=1 JobId=63442504 JobName=eav139_f0p_gpu_058 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442505 records=1 JobId=63442505 JobName=eav139_f0p_gpu_059 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442506 records=1 JobId=63442506 JobName=eav139_f0p_gpu_060 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442507 records=1 JobId=63442507 JobName=eav139_f0p_gpu_061 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442509 records=1 JobId=63442509 JobName=eav139_f0p_gpu_062 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442510 records=1 JobId=63442510 JobName=eav139_f0p_gpu_063 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442513 records=1 JobId=63442513 JobName=eav139_f0p_gpu_064 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442514 records=1 JobId=63442514 JobName=eav139_f0p_gpu_065 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442515 records=1 JobId=63442515 JobName=eav139_f0p_gpu_066 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442516 records=1 JobId=63442516 JobName=eav139_f0p_gpu_067 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442517 records=1 JobId=63442517 JobName=eav139_f0p_gpu_068 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442518 records=1 JobId=63442518 JobName=eav139_f0p_gpu_069 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442519 records=1 JobId=63442519 JobName=eav139_f0p_gpu_070 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442520 records=1 JobId=63442520 JobName=eav139_f0p_gpu_071 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442521 records=1 JobId=63442521 JobName=eav139_f0p_gpu_072 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442522 records=1 JobId=63442522 JobName=eav139_f0p_gpu_073 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442523 records=1 JobId=63442523 JobName=eav139_f0p_gpu_074 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442524 records=1 JobId=63442524 JobName=eav139_f0p_gpu_075 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442525 records=1 JobId=63442525 JobName=eav139_f0p_gpu_076 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442527 records=1 JobId=63442527 JobName=eav139_f0p_gpu_077 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442528 records=1 JobId=63442528 JobName=eav139_f0p_gpu_078 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442529 records=1 JobId=63442529 JobName=eav139_f0p_gpu_079 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442530 records=1 JobId=63442530 JobName=eav139_f0p_gpu_080 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442531 records=1 JobId=63442531 JobName=eav139_f0p_gpu_081 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442532 records=1 JobId=63442532 JobName=eav139_f0p_gpu_082 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442533 records=1 JobId=63442533 JobName=eav139_f0p_gpu_083 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442534 records=1 JobId=63442534 JobName=eav139_f0p_gpu_084 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442535 records=1 JobId=63442535 JobName=eav139_f0p_gpu_085 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442536 records=1 JobId=63442536 JobName=eav139_f0p_gpu_086 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442537 records=1 JobId=63442537 JobName=eav139_f0p_gpu_087 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442538 records=1 JobId=63442538 JobName=eav139_f0p_gpu_088 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442539 records=1 JobId=63442539 JobName=eav139_f0p_gpu_089 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442540 records=1 JobId=63442540 JobName=eav139_f0p_gpu_090 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442541 records=1 JobId=63442541 JobName=eav139_f0p_gpu_091 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442543 records=1 JobId=63442543 JobName=eav139_f0p_gpu_092 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442544 records=1 JobId=63442544 JobName=eav139_f0p_gpu_093 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442545 records=1 JobId=63442545 JobName=eav139_f0p_gpu_094 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442546 records=1 JobId=63442546 JobName=eav139_f0p_gpu_095 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442547 records=1 JobId=63442547 JobName=eav139_f0p_gpu_096 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442548 records=1 JobId=63442548 JobName=eav139_f0p_gpu_097 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442549 records=1 JobId=63442549 JobName=eav139_f0p_gpu_098 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442550 records=1 JobId=63442550 JobName=eav139_f0p_gpu_099 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442551 records=1 JobId=63442551 JobName=eav139_f0p_gpu_100 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442553 records=1 JobId=63442553 JobName=eav139_f0p_gpu_101 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442554 records=1 JobId=63442554 JobName=eav139_f0p_gpu_102 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442555 records=1 JobId=63442555 JobName=eav139_f0p_gpu_103 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442556 records=1 JobId=63442556 JobName=eav139_f0p_gpu_104 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442557 records=1 JobId=63442557 JobName=eav139_f0p_gpu_105 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442558 records=1 JobId=63442558 JobName=eav139_f0p_gpu_106 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442559 records=1 JobId=63442559 JobName=eav139_f0p_gpu_107 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442560 records=1 JobId=63442560 JobName=eav139_f0p_gpu_108 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442561 records=1 JobId=63442561 JobName=eav139_f0p_gpu_109 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+63442562 records=1 JobId=63442562 JobName=eav139_f0p_gpu_110 Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=JobHeldUser TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100
+released 111 jobs
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63442439 PENDING None N/A;63442441 PENDING None N/A;63442442 PENDING None N/A;63442443 PENDING None N/A;63442444 PENDING None N/A;63442445 PENDING None N/A;63442446 PENDING None N/A;63442448 PENDING None N/A;63442449 PENDING None N/A;63442450 PENDING None N/A;63442451 PENDING None N/A;63442452 PENDING None N/A;63442453 PENDING None N/A;63442454 PENDING None N/A;63442455 PENDING None N/A;63442457 PENDING None N/A;63442458 PENDING None N/A;63442459 PENDING None N/A;63442460 PENDING None N/A;63442461 PENDING None N/A;63442462 PENDING None N/A;63442463 PENDING None N/A;63442465 PENDING None N/A;63442466 PENDING None N/A;63442467 PENDING None N/A;63442468 PENDING None N/A;63442469 PENDING None N/A;63442470 PENDING None N/A;63442471 PENDING None N/A;63442472 PENDING None N/A;63442473 PENDING None N/A;63442475 PENDING None N/A;63442477 PENDING None N/A;63442478 PENDING None N/A;63442479 PENDING None N/A;63442480 PENDING None N/A;63442481 PENDING None N/A;63442482 PENDING None N/A;63442483 PENDING None N/A;63442484 PENDING None N/A;63442485 PENDING None N/A;63442486 PENDING None N/A;63442487 PENDING None N/A;63442488 PENDING None N/A;63442489 PENDING None N/A;63442490 PENDING None N/A;63442491 PENDING None N/A;63442492 PENDING None N/A;63442493 PENDING None N/A;63442495 PENDING None N/A;63442496 PENDING None N/A;63442497 PENDING None N/A;63442498 PENDING None N/A;63442499 PENDING None N/A;63442500 PENDING None N/A;63442501 PENDING None N/A;63442502 PENDING None N/A;63442503 PENDING None N/A;63442504 PENDING None N/A;63442505 PENDING None N/A;63442506 PENDING None N/A;63442507 PENDING None N/A;63442509 PENDING None N/A;63442510 PENDING None N/A;63442513 PENDING None N/A;63442514 PENDING None N/A;63442515 PENDING None N/A;63442516 PENDING None N/A;63442517 PENDING None N/A;63442518 PENDING None N/A;63442519 PENDING None N/A;63442520 PENDING None N/A;63442521 PENDING None N/A;63442522 PENDING None N/A;63442523 PENDING None N/A;63442524 PENDING None N/A;63442525 PENDING None N/A;63442527 PENDING None N/A;63442528 PENDING None N/A;63442529 PENDING None N/A;63442530 PENDING None N/A;63442531 PENDING None N/A;63442532 PENDING None N/A;63442533 PENDING None N/A;63442534 PENDING None N/A;63442535 PENDING None N/A;63442536 PENDING None N/A;63442537 PENDING None N/A;63442538 PENDING None N/A;63442539 PENDING None N/A;63442540 PENDING None N/A;63442541 PENDING None N/A;63442543 PENDING None N/A;63442544 PENDING None N/A;63442545 PENDING None N/A;63442546 PENDING None N/A;63442547 PENDING None N/A;63442548 PENDING None N/A;63442549 PENDING None N/A;63442550 PENDING None N/A;63442551 PENDING None N/A;63442553 PENDING None N/A;63442554 PENDING None N/A;63442555 PENDING None N/A;63442556 PENDING None N/A;63442557 PENDING None N/A;63442558 PENDING None N/A;63442559 PENDING None N/A;63442560 PENDING None N/A;63442561 PENDING None N/A;63442562 PENDING None N/A]
+end=2026-12-18T20:47:08Z
+RELAYED tee_rc=0
+SUBMITTED mode=submit pool=gpu jobs=111 first=63442439 last=63442562 PW=/pscratch/sd/j/josephrb/eav139-f0-submit-20261218T203236Z census=bdf30104724318a2cd88b7a456e069f3e79839cc3d526df3073a29f65247e5a5

@@ -1,0 +1,45 @@
+seeds139 DEBUG SMOKE (class seeds139) at M'' 543495ad: VERDICT by the stated rule (ibu-chi, 2026-12-19). The ruling is
+the director's. Under DIR-GO-SEEDS139-DEBUG-20261219 (the debug and its fetch, each in its own cov2d window). Rule:
+PACKING PASS + deploy_commit == M''.
+
+Inputs, all committed unread before they were read:
+- the debug OUT  debug-20261219T215055Z/  (commit 004c31b3): s.out:58 "SUBMITTED debug=63501030
+  PW=/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z"; readback s.out:55 "JobId=63501030
+  JobName=ensarradbg_s39 Account=m3246_g QOS=gpu_debug ... TimeLimit=00:30:00" (== requested). Token
+  ACK-COV2D-SEEDS139DBG-20261219T215028Z (fence arrays-a441 debug 7d0a4a88 CLEAR).
+- the fetch OUT  fetch-20261219T222727Z/  (commit b84d6341, s.out 738 lines, last line
+  "end=2026-12-19T22:27:30Z rc=0"). Token ACK-COV2D-SEEDS139DBGFETCH-20261219T222708Z (fence arrays-a441 fetch
+  23bfb0a7 CLEAR). cov2d count-checked all 8 files before reading: prot 0/0, f72 0.
+- debug/debug-run.json as the fetch prints it: 18,855 bytes, sha256
+  08c913a35e90eabaa047fa5ee36a1507b79373c1d1b090bb832215dd56e2b5b9 (the printed bytes reproduce the FILE header's sha)
+
+Checks:
+1. Job: cov2d STATUS ACK-COV2D-STATUS-20261219T222606Z: 63501030 COMPLETED 0:0, 21:53:57-22:07:49Z (13:52 of 30:00).
+   The fetch's own sacct (s.out:5-12): batch, extern, the make-table step (.0) and 4 member steps (.1-.4) all
+   COMPLETED 0:0.
+2. deploy_commit == M'': debug-run.json "deploy_commit": "543495adca7bd27f5c187d9b810fcba5a470e872". class seeds139;
+   producer_commit a4fde1d9cae498d39161dd0478de95258db36c69; pass "debug"; pass_all true; slurm_job 63501030.
+3. Members (4), each verdict PASS, rc 0, wave 1, node nid002485, every check True
+   (column, digests, done, exact_product, listing, pass, reads, run_json, sums, union):
+   S1seed45_b1_j101   776.223 s
+   S1seed48_b11_j111  755.206 s
+   S1seed51_b10_j110  758.199 s
+   S1seed54_b20_j120  768.193 s
+   The "reads" check is present, as for every DEF 139 member (run_arrays_a's DEF 139 reads gate); seeds135's debug had
+   none by design.
+4. Table: debug-run.json table sha256 7ef52e5a53d806cb56ed9b43dc743136463921b98a96494c2465c20d2f935c98 ==
+   tables/arrays-a-seeds139.json at M''. Table step (make-table) rc 0, 16.686 s.
+5. check_packing_arrays_a.py on the fetch s.out (at M'', launch tree run-ibuchi-543495ad, porcelain 0 after): rc 0,
+   "PACKING PASS" (wave 1 starts spread 0 s; output fetch-20261219T222727Z-check-packing.txt). summarize_fetch.py
+   (class seeds139, M''): SUMMARY PASS (fetch-20261219T222727Z-summary.txt).
+6. committed_plan sha256 4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc (= plan.json at M''); held
+   9.0 node-h, 5 tasks (seeds139: 16 members per task, array %5, time limits first 0:15, main 1:15, repeat 0:30;
+   cap 9.5). Fit: 16 members at 4 per wave is 4 waves; at the slowest member here (776 s) that is ~3,105 s plus the
+   table step, against the 4,500 s main limit.
+7. Producer and wrapper checkouts (fetch s.out lines 16-17):
+   "wrapper head=543495adca7bd27f5c187d9b810fcba5a470e872 porcelain=[]"
+   "producer a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 porcelain=[]"
+8. Charge: iris m3246_g row at submit (debug s.out:48) "balance_node_h=180000.0 - 169175.6 this=0.5 rc=0".
+
+VERDICT by the rule: PASS. The submit receipt argument is
+  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z/debug/debug-run.json:08c913a35e90eabaa047fa5ee36a1507b79373c1d1b090bb832215dd56e2b5b9

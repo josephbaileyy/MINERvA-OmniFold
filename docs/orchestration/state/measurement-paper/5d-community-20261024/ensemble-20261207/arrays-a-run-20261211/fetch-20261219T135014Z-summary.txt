@@ -1,0 +1,8 @@
+last line: end=2026-12-19T13:50:18Z rc=0
+rec  debug/debug-run.json sha 26a2f92d class=seeds deploy=68273e62 producer=a4fde1d9 pass_all=True node=nid001516 job=63482585 pass=debug
+     ok  S1seed45_b1_j101 node=nid001516 rc=0 verdict=PASS s=822.269
+     ok  S1seed48_b11_j111 node=nid001516 rc=0 verdict=PASS s=839.223
+     ok  S1seed51_b10_j110 node=nid001516 rc=0 verdict=PASS s=858.218
+     ok  S1seed54_b20_j120 node=nid001516 rc=0 verdict=PASS s=824.205
+records read: 1
+SUMMARY PASS

@@ -18,7 +18,7 @@ ENS = HERE.parent
 REPO = HERE.parents[6]
 TOOL, TESTS = "verify_ll5d_class.py", "test_verify_ll5d_class.py"
 LINKED = ("class-verifier-20261209", "ll5d-launch-20261209", "pilot-20261208")
-EXPECTED_TESTS = 87
+EXPECTED_TESTS = 101
 
 MUTANTS = (
     ("plan sha not the GO's", '    if pre["plan"]["sha256"] != expect_plan_sha256:\n', "    if False:\n"),
@@ -55,8 +55,30 @@ MUTANTS = (
     ("failed_or_missing unchecked", ' and sc.get("failed_or_missing") == []', ""),
     ("side controls pass unchecked", 'if not (sc.get("pass") is True and sc.get("required") == want', 'if not (sc.get("required") == want'),
     ("rerun schema/pass unchecked",
-     '    if doc.get("schema") != RERUN_SCHEMA or doc.get("pass") is not True or doc.get("n_checked") != 1:\n',
-     '    if doc.get("schema") != RERUN_SCHEMA:\n'),
+     '    if (doc.get("schema") not in RERUN_SCHEMAS or doc.get("pass") is not True\n',
+     '    if (doc.get("schema") not in RERUN_SCHEMAS\n'),
+    ("rerun schema unchecked", '    if (doc.get("schema") not in RERUN_SCHEMAS or doc.get("pass") is not True\n',
+     '    if (doc.get("pass") is not True\n'),
+    ("rerun n_checked type unchecked", '            or type(doc.get("n_checked")) is not int or doc.get("n_checked") != 1):',
+     '            or doc.get("n_checked") != 1):'),
+    ("rerun n_checked value unchecked", '            or type(doc.get("n_checked")) is not int or doc.get("n_checked") != 1):',
+     '            or type(doc.get("n_checked")) is not int):'),
+    ("rerun schemas only ensemble-rerun/1",
+     'RERUN_SCHEMAS = ("ensemble-rerun/1", "ensemble-fixval/1", "ensemble-cbind/1")', 'RERUN_SCHEMAS = ("ensemble-rerun/1",)'),
+    # DIR-RULING-RELEASE-B-GAP-1218: the (B) input table this caller pins, and the table receipt it binds to
+    ("input table not passed", '                "--input-table", str(d / INPUTS_FILE), "--expect-input-table-sha256", its,\n', ""),
+    ("input digest another", 'INPUT_NPZ_SHA256 = "07fccc1a', 'INPUT_NPZ_SHA256 = "17fccc1a'),
+    ("npz receipt unchecked", '    if got != INPUT_NPZ_SHA256:             # the input table', '    if False:             # the input table'),
+    ("input rows from every class",
+     '                  for r in b["rows"][slug]]', '                  for rows in b["rows"].values() for r in rows]'),
+    ("input rerun path of task 0", '"rerun": f"main/task-{k}/rerun/{name}.json"})', '"rerun": f"main/task-0/rerun/{name}.json"})'),
+    ("input rerun column blank", '"input_npz_sha256": INPUT_NPZ_SHA256, "rerun": r["rerun"]}', '"input_npz_sha256": INPUT_NPZ_SHA256, "rerun": "-"}'),
+    ("inputs sha not recorded", '"repeats_sha256": rs, "inputs_sha256": its,', '"repeats_sha256": rs,'),
+    # the ReadOne root cause (5f512095): side code is compared on the files directly in nd-unfolding/ensemble/ only
+    ("launch code of any depth compared (the pre-fix by-name map)",
+     '    by_base = {p[len(ENSEMBLE_DIR):]: d for p, d in launch_code.items()\n'
+     '               if p.startswith(ENSEMBLE_DIR) and "/" not in p[len(ENSEMBLE_DIR):]}',
+     '    by_base = {p.rsplit("/", 1)[1]: d for p, d in launch_code.items() if p.startswith(ENSEMBLE_DIR)}'),
     ("rerun member set unchecked", '    if ms.get("missing") != [] or ms.get("extra") != []:\n', "    if False:\n"),
     ("rerun row product unchecked", '        if r.get("product") != product or r.get("pass") is not True:\n',
      '        if r.get("pass") is not True:\n'),

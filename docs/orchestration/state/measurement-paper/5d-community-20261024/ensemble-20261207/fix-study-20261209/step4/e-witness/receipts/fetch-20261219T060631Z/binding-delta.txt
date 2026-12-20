@@ -1,0 +1,24 @@
+REVIEWED_NARROWING_COST delta for the EW fetch receipt (tier3-design, 2026-12-19, DIR-GO-EW-SUBMIT-FETCH-20261219).
+Measured at origin/main c969240a + this receipt (c1154b44): the cost set enumerated with and without root/e-witness-20261218/pre.json.
+
+cost without the new pre.json: 24
+cost with it: 38
+joined: 14
+left: 0
+  JOIN ('2d-unfolding/unfold_2d_omnifold_unbinned.py', '74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56')
+  JOIN ('docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json', 'b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e')
+  JOIN ('nd-unfolding/estimator_stability_probe.py', '37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0')
+  JOIN ('nd-unfolding/fs4_t0_entry.py', '75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af')
+  JOIN ('nd-unfolding/omnifold_nn_core.py', '24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582')
+  JOIN ('nd-unfolding/s5c_pseudo.py', 'd81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d')
+  JOIN ('nd-unfolding/s5c_unfold.py', '510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968')
+  JOIN ('nd-unfolding/s5e_candidate.py', 'bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7')
+  JOIN ('nd-unfolding/s5e_deform.py', '6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f')
+  JOIN ('nd-unfolding/s5e_trace.py', 'c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1')
+  JOIN ('nd-unfolding/s5n_pseudo.py', '8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c')
+  JOIN ('nd-unfolding/s5p_nullexp.py', '789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab')
+  JOIN ('nd-unfolding/s5p_numerics.py', '7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185')
+  JOIN ('nd-unfolding/xsec_nd.py', '454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5')
+
+The 14 joined rows are exactly the distinct (path, sha256) pairs of the 23 reviewed quads (33 pairs): the reference
+deploys' code at their pins (t0 ce85acbe, E1 2741a8b0), which nothing in the tree binds unpinned. None leaves. 24 + 14 = 38.

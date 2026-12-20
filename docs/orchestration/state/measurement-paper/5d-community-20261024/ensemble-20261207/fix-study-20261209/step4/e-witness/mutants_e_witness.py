@@ -223,6 +223,18 @@ MUTANTS = [
     m("inputs-stops", E, "a missing input stops the job", '        return {"path": path, "error": e.strerror or str(e)}', "        raise"),
     m("gen-probe-map", G, "the probe digest left unmapped",
       '    out["stability_probe.code_sha256"] = "nd-unfolding/estimator_stability_probe.py"\n', ""),
+    # DIR-RULING-EW-SRUN-EXPORT-1218: the srun steps under --export=NIL (job 63414737), and the revision on step 3's pairs
+    m("srun-export-dropped", S, "srun's steps inherit SLURM_EXPORT_ENV=NIL (an empty environment)",
+      'SRUN=(srun --export=ALL --nodes=1', 'SRUN=(srun --nodes=1'),
+    m("srun-export-nil", S, "srun's steps get --export=NIL", 'SRUN=(srun --export=ALL --nodes=1', 'SRUN=(srun --export=NIL --nodes=1'),
+    m("lane-step-bare-srun", S, "the lane step bypasses SRUN",
+      '"${SRUN[@]}" bash -c "$ALL" _ ', 'srun --nodes=1 --ntasks=1 bash -c "$ALL" _ '),
+    m("node-step-bare-srun", S, "the node record bypasses SRUN",
+      '"${SRUN[@]}" bash -c \'lscpu', 'srun --nodes=1 bash -c \'lscpu'),
+    m("srun-replaced", S, "SRUN replaced by the stand-in after the branch", "umask 022\n", "umask 022; SRUN=(env)\n"),
+    m("revision-dropped", E, "step 3's pairs carry no revision (a fetched pre.json fails the binding check)",
+      '"sha256": digest, "revision": r["deploy_pin"]}', '"sha256": digest}'),
+    m("revision-one-pin", E, "every pair names the e1 pin", '"revision": r["deploy_pin"]}', '"revision": pins["e1"]["pin"]}'),
 ]
 
 

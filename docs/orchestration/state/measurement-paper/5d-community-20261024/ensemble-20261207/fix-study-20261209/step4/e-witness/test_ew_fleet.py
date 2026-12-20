@@ -45,7 +45,7 @@ FAMS = {"deploy": "DEPLOY", "submit": "SUBMIT", "fetch": "FETCH"}
 JOBN = {"submit": "ew_witness"}
 TS = "20261215T120000Z"
 PKG = mk.PKG
-WN, SN = "e-witness-20261215", "e-witness-20261215-stage"
+WN, SN = "e-witness-20261218", "e-witness-20261218-stage"
 
 
 def sha(b):

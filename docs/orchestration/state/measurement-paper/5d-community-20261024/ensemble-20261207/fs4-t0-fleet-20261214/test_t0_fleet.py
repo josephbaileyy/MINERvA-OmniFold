@@ -3,8 +3,8 @@
 any connect), its step and fetch pass check, the login's four modes and the fetch script.
 
 The launcher runs as a copy whose constants block is rewritten to fixtures (a recording ssh stub, a fake ssh-keygen and
-pmset, a fixture window.lock, OUTROOT and SNAPROOT in a private temp dir) with REPOROOT the real checkout, so M = HEAD
-passes the pins gate. On Linux the copy sits in a git checkout whose HEAD commits fleet-hosts.txt (fleet_test_support),
+pmset, a fixture window.lock, OUTROOT and SNAPROOT in a private temp dir) with REPOROOT the real checkout and M = step-A M
+(make_t0_fleet.STEP_A_M), so the pins gate passes on M's blobs whatever HEAD holds. On Linux the copy sits in a git checkout whose HEAD commits fleet-hosts.txt (fleet_test_support),
 so the real power predicate runs; on Darwin pmset is faked. The login and fetch scripts run locally under bash with
 their constants blocks rewritten and fake sbatch/scontrol/squeue/scancel/sacct; the deploy is a clone of a small git
 repo holding the bound files' real bytes, and the queue is the real fs4_t0_queue.py's output (the test's python must
@@ -58,10 +58,6 @@ def sha(b):
 def git(d, *a, check=True):
     return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-C", str(d), *a], check=check,
                           capture_output=True, text=True, env=fts.GIT_ENV)
-
-
-def head():
-    return git(REPO, "rev-parse", "HEAD").stdout.strip()
 
 
 def rewrite_block(src, values):
@@ -159,16 +155,17 @@ class Generator(unittest.TestCase):
 
 class Bound(unittest.TestCase):
     def test_the_bound_list_covers_the_t0_import_closure(self):
+        """the closure at step-A M (the blobs the package runs; never HEAD, which a later main commit may move)"""
         import ast
-        nd = REPO / "nd-unfolding"
-        local = {p.stem for p in nd.glob("*.py")}
+        ls = git(REPO, "ls-tree", "--name-only", f"{mk.STEP_A_M}:nd-unfolding").stdout.split()
+        local = {n[:-3] for n in ls if n.endswith(".py")}
         seen, todo = set(), ["fs4_t0_entry", "estimator_stability_probe", "fs4_t0_queue", "fs4_manifest", "fs4_readout"]
         while todo:
             m = todo.pop()
             if m in seen or m not in local:
                 continue
             seen.add(m)
-            for n in ast.walk(ast.parse((nd / f"{m}.py").read_text())):
+            for n in ast.walk(ast.parse(mk.m_blob(f"nd-unfolding/{m}.py").decode())):
                 if isinstance(n, ast.Import):
                     todo += [a.name.split(".")[0] for a in n.names]
                 elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
@@ -210,7 +207,10 @@ class Launcher(unittest.TestCase):
         self.stub("pmset", "echo \"Now drawing from 'AC Power'\"")
         self.keygen(hours=6)
         self.lock(token("deploy"))
-        self.m = head()
+        # M is step-A M, as at a real launch: the pins gate resolves every bound file from M's blobs in REPOROOT, so the
+        # test keeps testing what the package runs even after main moves a bound file (login-pins.txt lists the package
+        # FROZEN at M; the director's ruling on #2371, 2026-12-19: resolve at M, no skip).
+        self.m = mk.STEP_A_M
 
     def tearDown(self):
         for r, ds, _ in os.walk(self.d):
@@ -1452,6 +1452,50 @@ class Fetch(unittest.TestCase):
         last = err.rstrip("\n").splitlines()[-1]
         self.assertRegex(last, r"^tar_rc=[1-9][0-9]*$")
         self.assertEqual(err.count("tar_rc="), 1)
+
+    def test_no_partial_file_is_reported_as_zero(self):
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
+        self.assertIn(f"partial files under {self.out}: 0\n", err)
+
+    def test_a_partial_file_anywhere_under_out_stops_before_the_tar(self):
+        """KI-117 detection (DIR-RULING-T0-FULL-CODE-1219): one leftover <product>.partial-<pid>.npz STOPs, exit 4,
+        with its path; nothing is tarred. Each place: a product dir, the other mode's log, the root, and a name without
+        the .npz suffix."""
+        for rel in ("runs/x/fs4_a.npz.partial-1.npz", "log-full/node-0/b.partial-77.npz", "c.partial-1.npz",
+                    "runs/y/fs4_b.npz.partial-5"):   # the last: KI-117's own <product>.partial-<pid> form
+            with self.subTest(rel=rel):
+                p = self.out / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b"PK")
+                try:
+                    rc, tar, err = self.run_f()
+                finally:
+                    p.unlink()
+                self.assertEqual(rc, 4, err)
+                self.assertIn(f"partial files under {self.out}: 1\n", err)
+                self.assertIn(str(p) + "\n", err)
+                self.assertIn("STOP: 1 *.partial-* file(s)", err)
+                self.assertEqual(tar, b"")
+                self.assertNotIn("tar_rc=", err)
+
+    def test_every_partial_file_is_counted(self):
+        for i in range(3):
+            (self.out / f"runs/p{i}.partial-{i + 1}.npz").parent.mkdir(parents=True, exist_ok=True)
+            (self.out / f"runs/p{i}.partial-{i + 1}.npz").write_bytes(b"PK")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 4, err)
+        self.assertIn(f"partial files under {self.out}: 3\n", err)
+        self.assertEqual(tar, b"")
+
+    def test_a_failed_find_stops(self):
+        b = self.d / "bin/find"
+        b.write_text("#!/bin/bash\nexit 1\n")
+        b.chmod(0o755)
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 3, err)
+        self.assertIn("find over", err)
+        self.assertEqual(tar, b"")
 
     def test_a_linked_file_is_left_out(self):
         (self.out / "log-smoke/READOUT").unlink()
