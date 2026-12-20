@@ -113,3 +113,24 @@ its own package, with a script, tests, mutants and a sha, when the director sche
 
 No v2.1 job is asked for now. When v2.1 opens, the first package is G0's branch-fill check. Its declaration will
 carry T3 §2's three checks and LR's generator-input location check, each with a STOP outcome.
+
+## Addendum 2026-12-20: this is "the new measurement" (DIR-RULING-NEWMEAS-PROTONMULT-1220)
+
+The director's ledger (`~/director-tools/hub/resume/director.md`, entry 2026-12-20T00:39Z), verbatim in the parts that
+bear on this program:
+- JOSEPH via desk: Q3 "the new measurement" = "like a measurement with proton multiplicity".
+- DIR-RULING-NEWMEAS-PROTONMULT-1220: ONE program = tier3 v2.1 proton-mult SCOPE (#2386, G0-G3); owner tier3-design
+  (DIR-RULING-PROTONMULT-OWNER-1219); ens-build new-measurement scoping CLOSED.
+- Joseph intent recorded as provisional support for the N_p axis; G2 still reads G1 numbers before G3 compute.
+- question to Joseph: G0+G1 (~2.5 GPU node-h) after T0 FULL without delaying v2, G3 (~75-90) only after v2 + G1
+  readout -> default yes.
+
+What this changes here:
+- **G2 now starts from provisional support.** Joseph's words are recorded as provisional support for reporting N_p
+  as an axis. They are not a G2 decision: G2 still reads G1's numbers, including the §2b feasibility read against the
+  §2c bar, before any G3 compute.
+- **Timing, pending Joseph's answer (default yes):**
+  - G0 + G1 run after v2's T0 FULL, without delaying v2;
+  - G3 runs only after v2 and the G1 readout.
+- **Unchanged:** the gates, §2a-§2e, the stop at the first failed gate, and "G0 comes to the director as its own
+  package when v2.1 opens". Until Joseph answers, G0 stays as planned.
