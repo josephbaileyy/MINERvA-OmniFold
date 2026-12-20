@@ -238,6 +238,9 @@ class T3Job(unittest.TestCase):
     """sbatch_fs4_t1.sh run locally on a stand-in deploy, through the chain prep -> run jobs -> readout. The chain is
     run once (setUpClass); each test starts from a copy of the root at one of its stages, at the same path."""
     CAPS = {"prep": 2.4, "run": 2.4, "readout": 0.3}
+    # T1 erratum 6: a run job is regular (GPU readback gpu_regular), 0:45; prep and the readout stay debug, 0:30
+    QOS = {"prep": "debug", "run": "gpu_regular", "readout": "debug"}
+    TL = {"prep": "00:30:00", "run": "00:45:00", "readout": "00:30:00"}
     STEP = "11"  # STEP_LEFT for the chain: step (iv)'s node-hours left
     ELAPSED = 600  # every stand-in job's sacct ElapsedRaw: 600 s x its nodes
 
@@ -324,7 +327,7 @@ class T3Job(unittest.TestCase):
         cls.chain = {"prep": cls.job_(cls, "prep", 8)}
         cls.tpl["prep"] = cls.snapshot("prep")
         for k, n in enumerate((8, 8, 8, 2)):
-            cls.chain[f"run-{k}"] = cls.job_(cls, "run", n, str(k), cap=f"{0.3 * n:g}")  # 0.3 per node
+            cls.chain[f"run-{k}"] = cls.job_(cls, "run", n, str(k), cap=f"{0.6 * n:g}")  # 0.6 per node (E6 item 5)
         cls.tpl["run"] = cls.snapshot("run")
 
     @classmethod
@@ -354,7 +357,8 @@ class T3Job(unittest.TestCase):
         srun.mkdir()
         e = {**(env if env is not None else self.env0), "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": jid,
              "SLURM_JOB_NODELIST": f"nid[0-{nodes - 1}]",
-             "SLURM_JOB_NAME": name or f"fs4t1_{mode}", "FS4_QOS": qos or "debug", "FS4_TL": tl or "00:30:00",
+             "SLURM_JOB_NAME": name or f"fs4t1_{mode}", "FS4_QOS": qos or self.QOS.get(mode, "debug"),
+             "FS4_TL": tl or self.TL.get(mode, "00:30:00"),
              "FS4_SRUN_LOG": str(srun)}
         extra = [] if arg is None else [arg]
         if mode == "readout":
@@ -404,6 +408,8 @@ class T3Job(unittest.TestCase):
         self.assertIn("lanes=8", self.chain["prep"].stdout, "T0_LANES unset is 8 lanes")
         self.assertEqual({c[-3] for c in steps}, {"0.3"}, "each node's gate cap is CAP_LEFT/8")
         self.assertIn("cap_node=0.3", self.chain["prep"].stdout)
+        for k in range(4):  # E6 item 5: the plan's run caps are 0.6 per node (4.8 at 8 nodes, 1.2 at 2)
+            self.assertIn("cap_node=0.6", self.chain[f"run-{k}"].stdout, f"run job {k}")
         prep_sums = (P / "SHA256SUMS").read_text()
         self.assertNotIn("sets/S/", prep_sums, "S's set is reused in place, not built")
         self.assertEqual(prep_sums.count("prep/"), 60)
@@ -435,7 +441,7 @@ class T3Job(unittest.TestCase):
         rd = (self.OUT / "read" / "fs4t1-readout-main.json").read_text().split(" ")
         self.assertEqual(rd[0], "t1")
         self.assertEqual(opt(rd, "--t0-readout"), str(self.T0OUT / "read/fs4-readout-full.json"))
-        f = self.job("run", 3, "fallback", cap=0.9)
+        f = self.job("run", 3, "fallback", cap=1.8)
         self.assertEqual(f.returncode, 0, f.stderr)
         self.assertEqual(json.loads((self.OUT / "log-run-fallback" / "DONE").read_text())["tasks"], 20)
         p = self.job("readout", 1, "fallback")
@@ -505,7 +511,7 @@ class T3Job(unittest.TestCase):
         script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t1.sh"))
         n = -(-len(rows) // 8)
         e = {**self.env, "SLURM_JOB_NUM_NODES": str(n), "SLURM_JOB_ID": "99", "SLURM_JOB_NODELIST": f"nid[0-{n - 1}]",
-             "SLURM_JOB_NAME": "fs4t1_run", "FS4_SRUN_LOG": str(self.r)}
+             "SLURM_JOB_NAME": "fs4t1_run", "FS4_SRUN_LOG": str(self.r), "FS4_QOS": "gpu_regular", "FS4_TL": "00:45:00"}
         return subprocess.run(["bash", script, "run", str(D2), pin, str(self.OUT), "2.4", self.STEP, "9"],
                               capture_output=True,
                               text=True, env=e, timeout=900)
@@ -520,7 +526,7 @@ class T3Job(unittest.TestCase):
         self.assertEqual(self.job("prep", 8, step="4.0").returncode, 0)
 
     def test_a_run_job_adds_the_charge_before_it_to_its_own_bound(self):
-        for step, rc in (("5.33", 2), ("5.34", 0)):  # prep's 4800 s + run job 0's 8 x 0:30 = 19200 s = 5.333 node-h
+        for step, rc in (("7.33", 2), ("7.34", 0)):  # prep's 4800 s + run job 0's 8 x 0:45 = 26400 s = 7.333 node-h
             with self.subTest(step=step):
                 self.at("prep")
                 p = self.job("run", 8, "0", cap=2.4, step=step)
@@ -535,10 +541,10 @@ class T3Job(unittest.TestCase):
                 self.assertEqual(p.returncode, rc, p.stderr[-2000:])
 
     def test_a_job_refused_at_start_is_charged_to_the_next(self):
-        for step, rc in (("6.66", 2), ("6.67", 0)):  # prep, the refused attempt (8 x 600 s each), + 8 x 0:30
+        for step, rc in (("8.66", 2), ("8.67", 0)):  # prep, the refused attempt (8 x 600 s each), + 8 x 0:45
             with self.subTest(step=step):
                 self.at("prep")
-                self.refused(self.job("run", 8, "0", cap=2.4, qos="regular"), "log-run-0")
+                self.refused(self.job("run", 8, "0", cap=2.4, qos="debug"), "log-run-0")  # E6: a run job is regular
                 p = self.job("run", 8, "0", cap=2.4, step=step)
                 self.assertEqual(p.returncode, rc, p.stderr[-2000:])
 
@@ -599,18 +605,44 @@ class T3Job(unittest.TestCase):
         self.refused(p, "log-prep")
         self.assertIn("fs4t1_", p.stderr)
 
-    def test_qos_and_timelimit_are_debug_and_0_30(self):
+    def test_prep_qos_and_timelimit_are_debug_and_0_30(self):
         self.refused(self.job("prep", 8, qos="regular_1"), "log-prep")
         self.refused(self.job("prep", 8, tl="01:00:00"), "log-prep")
         self.assertEqual(self.job("prep", 8, qos="debug_preempt").returncode, 0, "debug_* is debug")
 
     def test_e5_gpu_debug_is_the_only_gpu_qos(self):
-        """E5 (#2225 in kind): every T1 mode is debug 0:30, as T0's smoke, so it accepts the smoke's gpu_debug readback
-        and no other GPU QOS."""
+        """E5 (#2225 in kind): prep (and the readout) are debug 0:30, as T0's smoke, so they accept the smoke's gpu_debug
+        readback and no other GPU QOS. Since erratum 6 the run jobs are regular 0:45 (test_e6_*)."""
         self.refused(self.job("prep", 8, qos="gpu_regular"), "log-prep")
         self.refused(self.job("prep", 8, qos="gpu_debugx"), "log-prep")
         self.refused(self.job("prep", 8, qos="gpu_debug_extra"), "log-prep")  # binding read 1: no gpu_debug_* suffix
         self.assertEqual(self.job("prep", 8, qos="gpu_debug").returncode, 0, "gpu_debug is the GPU debug readback")
+
+    def test_e6_a_run_job_is_regular_and_0_45(self):
+        """T1 erratum 6: a run job's QOS and TimeLimit are literals, regular (GPU readback gpu_regular) and 00:45:00;
+        it refuses debug, gpu_debug, 0:30 and 1:10 (T0 FULL's limit) at readback, before anything is written."""
+        self.at("prep")
+        for kw in ({"qos": "debug"}, {"qos": "debug_preempt"}, {"qos": "gpu_debug"}, {"qos": "gpu_regularx"},
+                   {"qos": "gpu_regular_extra"}, {"tl": "00:30:00"}, {"tl": "01:10:00"}, {"tl": "00:45:01"}):
+            with self.subTest(**kw):
+                p = self.job("run", 8, "0", cap=2.4, **kw)
+                self.refused(p, "log-run-0")
+                self.assertRegex(p.stderr, "QOS .*, not regular|TimeLimit .*, not 00:45:00")
+        for qos in ("regular_1", "gpu_regular"):
+            with self.subTest(accepts=qos):
+                self.at("prep")
+                p = self.job("run", 8, "0", cap=4.8, qos=qos)  # 0.6 per node: over 0:30's 1500 s, within 0:45's 2400
+                self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+
+    def test_e6_prep_and_the_readout_refuse_regular(self):
+        """T1 erratum 6 changes the run jobs only: prep and the readout still refuse regular and 0:45."""
+        for kw in ({"qos": "regular"}, {"qos": "gpu_regular"}, {"tl": "00:45:00"}):
+            with self.subTest(mode="prep", **kw):
+                self.at("empty")
+                self.refused(self.job("prep", 8, **kw), "log-prep")
+            with self.subTest(mode="readout", **kw):
+                self.at("run")
+                self.refused(self.job("readout", 1, "main", **kw), "log-readout-main")
 
     def test_e5_t0_lanes_is_an_integer_from_1_to_8(self):
         """E5 (#2225 in kind): P=${T0_LANES-8}, checked by the parent's own line before any queue read; env.log records
@@ -638,6 +670,8 @@ class T3Job(unittest.TestCase):
         self.refused(self.job("prep", 8, cap=3.4), "log-prep")  # 1530 s per node > 1800 - 300
         self.at("run")
         self.refused(self.job("readout", 1, "main", cap=0.35), "log-readout-main")  # 1260 s > 1800 - 600
+        self.at("prep")
+        self.refused(self.job("run", 8, "0", cap=5.4), "log-run-0")  # E6: 2430 s per node > 2700 - 300
 
     def test_queue_files_other_than_the_committed_sums_refuse(self):
         self.at("prep")

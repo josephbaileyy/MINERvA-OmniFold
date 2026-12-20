@@ -9,7 +9,7 @@
 #SBATCH --export=ALL,HOME=/global/homes/j/josephrb
 # Fix study step (iv), the T1 cells (STEP4-T1-INTERFACE-SPEC.md §6 W-T1d; T1 errata E1, E2): T0's job,
 # sbatch_fs4_t0.sh, with only the lines in tests/fs4_t1_derived.py changed. One unfold, or one member prep, per row.
-# Every mode is debug, 0:30, on as many nodes as its shard files (8 rows per node; the GO's --nodes says so).
+# prep and readout are debug, 0:30; run jobs regular, 0:45 (T1 erratum 6). Nodes: the shard files' (8 rows per node).
 #   prep:    the member preps of prep.tsv (S's set reused in place), prep-node-<k>.tsv on node k's 8 lanes, then the
 #            serial members compose (fs4_t1_entry.py members) writes members.json; DONE records its sha256.
 #   run:     the run job its seventh argument names (0, 1, ... or fallback): job-<K>-node-<k>.tsv on node k's 8 lanes,
@@ -21,7 +21,7 @@
 #            product), with no STOP or FAILED, and T0's manifest and readout (eighth argument: T0's root) at the
 #            sha256 the ninth and tenth give. Then the set's list, fs4-readout's T1 manifest and readout run;
 #            READOUT holds their rc.
-# Every mode refuses unless the job is in the fs4t1_ family, Slurm's readback shows debug and 0:30, the per-node cap
+# Every mode refuses unless the job is in the fs4t1_ family, Slurm's readback shows its mode's QOS and limit, the per-node cap
 # fits that limit less the time already spent and the mode's reserve (at start and at T0), and the queue files are
 # fs4_t1_queue.sha256's. A readout rc other than 0 fails the readout job.
 # Serial (the compute-director's ruling): each job is afterok on the one before. Every job first records its id in
@@ -61,7 +61,7 @@ case "$MODE" in
              SH=""; L="$OUT/log-readout-$ARG"; RESERVE_S=600 ;;
     *)    echo "[stab] refusing: mode $MODE" >&2; exit 2 ;;
 esac
-P=${T0_LANES-8}; QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug
+P=${T0_LANES-8}; if [ "$MODE" = run ]; then QOS_WANT=regular; TL_WANT=00:45:00; QOS_GPU=gpu_regular; else QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug; fi
 [[ $P =~ ^[1-8]$ ]] || { echo "[stab] refusing: T0_LANES [$P] is not an integer from 1 to 8" >&2; exit 2; }
 case "$SLURM_JOB_NAME" in fs4t1_*) ;; *) echo "[stab] refusing: the job name ${SLURM_JOB_NAME:-none} is not in the fs4t1_ family" >&2; exit 2 ;; esac
 if [ "$MODE" = readout ]; then
