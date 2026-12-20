@@ -79,8 +79,13 @@ class TestSPLRefine(unittest.TestCase):
         refined, g, fraction = self.refine(feat, signed_w)
         self.assertEqual(fraction, 0.0)
         self.assertTrue(np.all(g > 0.5))
+        x_rows = feat[:, 0]
+        # Closed form: integral on [0, 0.5] of (1 + 1.75*x) dx = 0.5 + 1.75/8 = 0.71875.
+        # This partial mass tests the fitted shape: a flat fit (lam 1e6) gives 0.80965.
+        self.assertAlmostEqual(refined[x_rows < 0.5].sum(), 0.71875, delta=1e-3)
         # Integral on [0,1] of D(x) - B(x) = 1 + 1.75*x is 1 + 1.75/2.
-        # The stratified quadrature and fit must agree within 1e-3 in total mass.
+        # The total is implied by the unpenalized intercept: sum |w| (2g - 1) = sum signed_w
+        # whenever nothing is clipped.
         self.assertAlmostEqual(refined.sum(), 1 + 1.75 / 2, delta=1e-3)
 
     def test_scale_invariance(self):
@@ -259,6 +264,11 @@ class TestSPLRefine(unittest.TestCase):
         for lam in (0.0, -1.0):
             with self.subTest(lam=lam), self.assertRaisesRegex(spl.SPLRefusal, "lam"):
                 self.refine(lam=lam)
+
+    def test_nonpositive_tol(self):
+        for tol in (0.0, -1.0):
+            with self.subTest(tol=tol), self.assertRaisesRegex(spl.SPLRefusal, "tol"):
+                self.refine(tol=tol)
 
     def test_zero_weight_or_empty_class(self):
         weights = self.signed_w.copy()

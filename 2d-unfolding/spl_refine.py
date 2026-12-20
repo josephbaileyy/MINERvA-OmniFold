@@ -105,10 +105,11 @@ def _require_overlap(feat, labels):
         raise SPLRefusal("class convex hulls do not intersect")
     if not result.success:
         raise SPLRefusal("convex hull feasibility solver failed")
-    if not np.isfinite(result.x).all() or not np.isfinite(result.fun):
+    x, fun = getattr(result, "x", None), getattr(result, "fun", None)
+    if x is None or fun is None or not np.isfinite(x).all() or not np.isfinite(fun):
         raise SPLRefusal("convex hull feasibility solver returned a non-finite result")
     # HiGHS can drop small matrix entries. Check the original equalities.
-    if not np.allclose(a_eq @ result.x, b_eq, rtol=0.0, atol=1e-10):
+    if not np.allclose(a_eq @ x, b_eq, rtol=0.0, atol=1e-10):
         raise SPLRefusal("convex hull feasibility solver returned an infeasible solution")
 
 
@@ -194,8 +195,11 @@ def refine_stay_positive_spl(feat, signed_w, *, axis_knots, pair_knots, lam, thr
     Return (w_refined, g, frac_clipped). The fitted probability g is clipped
     to [1e-6, 1 - 1e-6] before computing w_refined = abs(signed_w) *
     max(0, 2*g - 1). frac_clipped is the fraction of rows with 2*g - 1 < 0.
+
+    The class convex hulls must intersect; hulls within 1e-10 of the normalized
+    span count as touching.
     """
-    _integer(threads, "threads", 1)
+    threads = _integer(threads, "threads", 1)
     for name in _THREAD_VARS:
         if os.environ.get(name) != str(threads):
             raise SPLRefusal(f"{name} must equal {str(threads)!r}")
@@ -203,6 +207,8 @@ def refine_stay_positive_spl(feat, signed_w, *, axis_knots, pair_knots, lam, thr
     if lam <= 0.0:
         raise SPLRefusal("lam must be positive")
     tol = _finite_scalar(tol, "tol")
+    if tol <= 0.0:
+        raise SPLRefusal("tol must be positive")
     max_iter = _integer(max_iter, "max_iter", 1)
 
     feat = _float64_array(feat, "feat")
