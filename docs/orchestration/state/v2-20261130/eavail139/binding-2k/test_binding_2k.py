@@ -666,9 +666,9 @@ class CDefProvenance(unittest.TestCase):
             return real_fdopen(*a, **k)
         with patch, mock.patch.object(C.os, "fdopen", side_effect=fd_open):
             rc, text = run(C.main, ["--config", str(cfg)])
+        self.assertEqual(reads, [], "the swapped-in file was read before the refusal")   # first: the behaviour kills
         self.assertEqual(rc, 3, text)
         self.assertIn("changed between lstat and open", text)
-        self.assertEqual(reads, [], "the swapped-in file was read before the refusal")
 
     def test_an_in_place_rewrite_during_the_read_is_refused(self):
         """Read r3 BLOCKER: the recorded 139 pre-fix is rewritten IN PLACE (same inode) with 135 bytes after the
