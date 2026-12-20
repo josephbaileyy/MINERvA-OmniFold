@@ -233,6 +233,11 @@ ENSEMBLE_FINAL_SMOKE_TOKENS = (".union.npz",)
 #: side-file glob's tail ".union.npz" (C-REPEAT's bitwise pattern, not rewritten). A cluster product under the job's
 #: $PW, not a deliverable. Pinned at each table's bytes only.
 ENSEMBLE_MS_TOKENS = (".union.npz",)
+#: 2026-12-20, MS139 PR 2 (limitation-resolver; DIR-OK-MS139-PR2-GATES-1220): make_ms139.py's
+#: model-spread-139-20261218/tables/model-spread-139.json and smoke-ms139.json derive their rows from the 135 class
+#: table above through make_ms.py, unchanged, so each carries the same side-file glob tail ".union.npz". A cluster
+#: product under the job's $PW, not a deliverable. Pinned at each table's bytes only.
+ENSEMBLE_MS139_TOKENS = (".union.npz",)
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -261,6 +266,14 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/"
      "smoke-ms.json", "93d9d74da7b946fcaec3b6fdbaaaa3985ceee8417fc45005f8e27390a090000b", tok)
     for tok in ENSEMBLE_MS_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/tables/"
+     "model-spread-139.json", "da036e67966053c9ef37b23cb3ab9113152b575c83a8b18c9afbbd84317a5dd1", tok)
+    for tok in ENSEMBLE_MS139_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/tables/"
+     "smoke-ms139.json", "b623928e9ab3da1de7366afc477f30bf66ab7008dd67ac01e326baab9f740233", tok)
+    for tok in ENSEMBLE_MS139_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json",
      "b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344", "cov2d_Q_205.npz"),
