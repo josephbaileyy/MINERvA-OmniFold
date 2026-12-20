@@ -41816,6 +41816,9 @@ docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-cdef-
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-cdef-86dc767d/void-0110Z-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-cdef-86dc767d/void-0130Z-run.sh-5fec5677.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-cdef-86dc767d/void-0130Z-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-ki153-2cd4284f/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-ki153-2cd4284f/mutants-2k-ki153-2cd4284f.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-ki153-2cd4284f/out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-ki153-35c5ded9/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-ki153-35c5ded9/gated_ki153.sh.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/mutants-ki153-35c5ded9/gated_ki153_run2.sh.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
