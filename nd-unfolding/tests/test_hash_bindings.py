@@ -558,6 +558,58 @@ def test_tracked_paths_fails_closed_outside_a_repository(tmp_path):
         m.tracked_paths(str(tmp_path))
 
 
+# D02 listing scope (2026-12-20): main() asks `tracked_paths(root, candidates=...)`, exact per-path
+# lookups with no whole-index listing. It must answer every candidate exactly as the listing does.
+@pytest.mark.skipif(not os.path.exists(_VERIFIER), reason="verifier not present")
+def test_candidate_lookup_equals_the_listing_on_every_spelling(tmp_path):
+    import subprocess as sp
+    root, _ = _mkrepo(tmp_path)
+    m = _verifier_module()
+    (root / "docs" / "sub").mkdir()
+    (root / "docs" / "sub" / "kept.txt").write_text("k\n")
+    os.symlink("kept.txt", root / "docs" / "sub" / "link.txt")
+    sp.run(["git", "-C", str(root), "add", "docs/sub"], check=True)
+    sp.run(["git", "-C", str(root), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "more"],
+           check=True)
+    (root / "docs" / "staged.txt").write_text("s\n")
+    sp.run(["git", "-C", str(root), "add", "docs/staged.txt"], check=True)     # in the index, not committed
+    asked = {"docs/receipt.json", "docs/sub/kept.txt", "docs/sub/link.txt", "docs/staged.txt", "data.npz",
+             "docs/sub", "docs", ".", "..", "../outside", "/abs/docs/receipt.json", "docs/./receipt.json",
+             "docs/sub/../receipt.json", "docs/receipt.json/", "nope.txt", "a\nb"}
+    full = m.tracked_paths(str(root))
+    assert m.tracked_paths(str(root), candidates=asked) == asked & full == {
+        "docs/receipt.json", "docs/sub/kept.txt", "docs/sub/link.txt", "docs/staged.txt"}
+    assert m.tracked_paths(str(root), candidates=set()) == set()
+
+
+@pytest.mark.skipif(not os.path.exists(_VERIFIER), reason="verifier not present")
+def test_candidate_lookup_fails_closed(tmp_path):
+    """outside a repository, and when candidates exist but none is tracked: raise, never an empty inventory"""
+    root, _ = _mkrepo(tmp_path)
+    m = _verifier_module()
+    with pytest.raises(RuntimeError, match="cannot enumerate tracked files"):
+        m.tracked_paths(str(tmp_path), candidates={"docs/receipt.json"})
+    with pytest.raises(RuntimeError, match="ZERO of 1 candidate"):
+        m.tracked_paths(str(root), candidates={"data.npz"})
+
+
+@pytest.mark.skipif(not os.path.exists(_VERIFIER), reason="verifier not present")
+def test_main_asks_only_its_candidates(tmp_path, monkeypatch):
+    """the receipt inventory in main() reaches git only through the candidate lookup: no `ls-files`"""
+    m = _verifier_module()
+    calls, real = [], m.subprocess.run
+    monkeypatch.setattr(m.subprocess, "run", lambda a, *k, **kw: (calls.append(list(a)), real(a, *k, **kw))[1])
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    monkeypatch.setattr(m.sys, "argv", ["verify_hash_bindings.py", "--root", root])
+    try:
+        m.main()
+    except SystemExit:
+        pass
+    git = [c for c in calls if c and c[0] == "git"]
+    assert [c for c in git if "ls-files" in c or "ls-tree" in c] == [], git
+    assert any("cat-file" in c for c in git), git
+
+
 # --- A `revision`-pinned pair names a git object, not the worktree (talk provenance) ---
 
 def _collect(doc):
@@ -917,7 +969,7 @@ def test_the_narrowing_costs_only_the_reviewed_bindings():
     plain, pinned = [], []
     for src, doc in _live_receipts(m, root):
         m.collect(doc, src, plain, [], pinned)
-    tracked = m.tracked_paths(root)
+    tracked = m.tracked_paths(root, candidates=m.receipt_candidates(plain + pinned, root))   # exact: D02 scope
     with_pins, _ = m.receipt_inventory(plain + pinned, root, tracked)
     without, _ = m.receipt_inventory(plain, root, tracked)
     assert len(with_pins) - len(without) == REVIEWED_NARROWING_COST, (
@@ -1006,9 +1058,9 @@ def test_the_live_python_pins_are_walked_and_point_at_tracked_files():
     out = []
     for f in m.py_files(root):
         m.collect_python(open(f).read(), os.path.relpath(f, root), out)
-    tracked = m.tracked_paths(root)
     resolved = {os.path.relpath(m.localize(p, root), root)
                 for p, _s, _src in out if m.localize(p, root)}
+    tracked = m.tracked_paths(root, candidates=resolved)     # asked exactly: no whole-index listing (D02 scope)
     assert "nd-unfolding/pet/validate_g2_fullevent_domain.py" in resolved
     assert len(resolved & tracked) >= m.PY_PIN_FLOOR
 

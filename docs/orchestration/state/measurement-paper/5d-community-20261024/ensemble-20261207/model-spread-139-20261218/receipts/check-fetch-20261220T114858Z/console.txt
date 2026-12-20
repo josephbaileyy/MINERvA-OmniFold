@@ -1,0 +1,2 @@
+gates passed: launcher 944a7c27ba3267c03e00f712c454b413929a0b05da496bb0693a84ee1c3d9e19, mode fetch, script 0922c86d2466fd3764d7ce7f5f9b3683bee86c5953e9fd1c1db7721952b584ec, token ACK-COV2D-MS139FETCH-20261220T114829Z, fleet omni-fleet, cert 52665s
+check-only: no connect made

@@ -1,0 +1,18 @@
+MS139 submit verdict (limitation-resolver, 2026-12-20), measured from the committed fetch receipt
+receipts/fetch-submit-20261220T115041Z/s.out.txt (OUT-COMMIT OK files=8 at d03b569a3f421d2fcb531cc0bae7ba56d6630974;
+read only after the OK). Run: DIR-GO-MS139-SUBMIT-20261220, from C 1f7cd50c5421025c032111ea7b64b87c5d726063 (M a6acb7ac).
+
+RUN: PASS.
+- sacct: 63525711 enspilotn_main and 63525712 enspilotn_repeat COMPLETED 0:0, with every step COMPLETED 0:0: main ran make-table
+  (.0) and the 6 rows; repeat ran the 6 rows only (no make-table step).
+- Run records: 185 "pass": true and 0 "pass": false. 24 "verdict": "PASS" (12 run records, 12 entries in the two
+  pilot-run.json).
+- Main vs repeat (repeat/c-repeat.json, ensemble-pilot-c-repeat/1): pass true. All 6 rows have their union npz
+  bitwise-identical across 63525711/63525712 (different nodes), with members_equal and meta_equal_minus_per_run.
+- Code: all 12 run records carry the same 6 code_sha256 digests, and each is pinned in test_ms139.py (Freeze).
+- C-SAMECODE validation: every run record pins a 135 done marker. ms_genie_mec ...2268389.done e4b7a94b (16 refs) and
+  ms_closure_nuwro ...2270844.done d61aae83 (8 refs) both appear, digest and path, in the 135 fetch receipt that
+  validation-135.txt names (model-spread-b-20261211/receipts/fetch-20261219T233328Z/s.out).
+- MANIFEST: 99 files, 1227547368 B, every file under the PW except deploy. Remote end rc=0.
+- Second, independent read: tier3-design's checker, PASS rc 0 (#2441; relayed by the director, 2026-12-20).
+- Correction (2026-12-20, director): the sacct line first said make-table ran "in each job"; only main ran it.

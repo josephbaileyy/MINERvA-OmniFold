@@ -20,7 +20,11 @@ import inspect
 import json
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -760,6 +764,72 @@ class LiveCrossCheck(unittest.TestCase):
 
     def test_PinnedPrepareExemption_twelve_pins(self):
         self.check(PREPARE_PINS)
+
+
+
+class ListingScope(unittest.TestCase):
+    """D02 listing scope (the director, 2026-12-20): collect() lists the deliverable area only (an explicit pathspec),
+    and asks an off-area path git by path (cat-file), so a tracked name nobody cites is never read. A synthetic repo:
+    a receipt in AREA/pkg/ cites lib/tool.out (tracked, off the area) and lib/gone.out (absent); outside/never.out is
+    tracked and cited by nothing."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="vra-scope-")
+        self.root = r = os.path.realpath(self.d)
+        files = {V.AREA + "pkg/probe.py": "x\n", "lib/tool.out": "t\n", "outside/never.out": "n\n",
+                 V.AREA + "pkg/r.json": json.dumps({"evidence": {"tool.out": {}, "gone.out": {}},
+                                                    "cited": ["lib/tool.out", "lib/gone.out"]})}
+        for rel, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(r, rel)), exist_ok=True)
+            with open(os.path.join(r, rel), "w") as fh:
+                fh.write(text)
+        g = ["git", "-C", r, "-c", "user.email=t@t", "-c", "user.name=t"]
+        for a in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "fixture"]):
+            subprocess.run(g + a, check=True, capture_output=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    WANT = [("gone.out", "MISSING", V.AREA + "pkg/gone.out"), ("tool.out", "BY-PATH", "lib/tool.out")]
+
+    def _bare(self, rev=None):
+        c = V.collect(rev=rev, root=self.root)
+        self.assertEqual(1, c["n_receipts"])
+        return c["per_receipt"][0][3]
+
+    def test_an_off_area_relative_citation_still_resolves_in_both_modes(self):
+        self.assertEqual(self.WANT, self._bare())
+        self.assertEqual(self.WANT, self._bare(rev="HEAD"))
+
+    def test_the_off_area_lookup_is_what_resolves_it(self):
+        with mock.patch.object(V, "_tracked_among", lambda paths, rev, root: set()):
+            self.assertEqual("MISSING", dict((n, s) for n, s, _ in self._bare())["tool.out"])
+
+    def test_git_lists_the_area_only_and_never_sees_an_uncited_name(self):
+        real, seen = subprocess.run, []
+
+        def rec(args, *a, **k):
+            r = real(args, *a, **k)
+            seen.append((list(args), k.get("input") or b"", r.stdout or b""))
+            return r
+        for rev in (None, "HEAD"):
+            with mock.patch.object(V.subprocess, "run", rec):
+                self.assertEqual(self.WANT, self._bare(rev))
+        listings = [a for a, _, _ in seen if "ls-files" in a or "ls-tree" in a]
+        self.assertEqual(2, len(listings), seen)
+        self.assertTrue(all(a[-2:] == ["--", V.AREA] for a in listings), listings)
+        asked = b"".join(i for a, i, _ in seen if "cat-file" in a)
+        self.assertIn(b":lib/tool.out\n", asked)
+        for a, i, o in seen:
+            blob = " ".join(a).encode() + (i if isinstance(i, bytes) else i.encode()) + (
+                o if isinstance(o, bytes) else o.encode())
+            self.assertNotIn(b"outside/", blob, a)
+
+    def test_self_test_asks_one_path(self):
+        real, seen = subprocess.run, []
+        with mock.patch.object(V.subprocess, "run", lambda args, *a, **k: seen.append(list(args)) or real(args, *a, **k)):
+            self.assertTrue(V.self_test(self.root)["and_is_untracked"])
+        self.assertEqual([], [a for a in seen if "ls-files" in a or "ls-tree" in a])
 
 
 if __name__ == "__main__":

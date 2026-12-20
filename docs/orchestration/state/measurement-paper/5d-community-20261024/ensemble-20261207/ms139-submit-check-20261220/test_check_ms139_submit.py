@@ -2,8 +2,8 @@
 of a receipt and must FAIL its named criterion. Where a real failure would keep the receipt self-consistent, the plant
 does too: an edited FILE body gets a re-hashed header and MANIFEST row.
 
-The records come from git objects at RECORDS (limitation-resolver's verdict commit, 48514233), read with git show and
-git archive from this checkout. A checkout without that commit skips every test and says so.
+The records come from git objects at RECORDS (limitation-resolver's verdict commit, 48514233), extracted with ONE
+git archive per commit from this checkout (never a per-path git show). A checkout without that commit skips every test and says so.
 usage: python3 -I -B test_check_ms139_submit.py [-v]"""
 import hashlib
 import json
@@ -90,14 +90,19 @@ class Real(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(dir=None))
         cls.base = cls.tmp / "base"
-        for d, src in (("submit", SUBMIT_DIR), ("fetch", FETCH_DIR)):
-            (cls.base / d).mkdir(parents=True)
-            for f in ("s.out.txt", "s-rc.txt"):
-                (cls.base / d / f).write_bytes(git("show", f"{RECORDS}:{src}/{f}"))
-        assert git("show", f"{FETCH_COMMIT}:{FETCH_DIR}/s.out.txt") == (cls.base / "fetch/s.out.txt").read_bytes()
-        (cls.base / "repo").mkdir()
-        tar = git("archive", RECORDS, *TREE)
+        # Every file comes out through ONE git archive per commit, never a per-path git show
+        # (RULE RGS: no loop of git show over paths, 2026-12-20).
+        (cls.base / "repo").mkdir(parents=True)
+        tar = git("archive", RECORDS, *TREE, SUBMIT_DIR, FETCH_DIR)
         subprocess.run(["tar", "-x", "-C", str(cls.base / "repo")], input=tar, check=True)
+        for d, src in (("submit", SUBMIT_DIR), ("fetch", FETCH_DIR)):
+            (cls.base / d).mkdir()
+            for f in ("s.out.txt", "s-rc.txt"):
+                shutil.copyfile(cls.base / "repo" / src / f, cls.base / d / f)
+        at_fetch = cls.tmp / "at-fetch-commit"
+        at_fetch.mkdir()
+        subprocess.run(["tar", "-x", "-C", str(at_fetch)], input=git("archive", FETCH_COMMIT, FETCH_DIR), check=True)
+        assert (at_fetch / FETCH_DIR / "s.out.txt").read_bytes() == (cls.base / "fetch/s.out.txt").read_bytes()
 
     @classmethod
     def tearDownClass(cls):

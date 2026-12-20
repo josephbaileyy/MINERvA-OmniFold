@@ -1403,6 +1403,10 @@ exec {sys.executable} "$@"''')
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
                    "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_spe", "ensarra_main_see2", "ensarra_rep_se",
                    "ensarra_first_seeds", "fs4_t0_full", "ensarra_main_seta", "ensarra_main_set2"}
+        # FULL-TREE BY DESIGN (D02 listing scope, 2026-12-20): the claim is that no OTHER lane's job name, in any
+        # tracked script anywhere, matches this package's cancel pattern, so the listing cannot be narrowed to a
+        # path set without narrowing the claim. Names stay in memory: nothing below prints a path, and a failure
+        # prints only the colliding job names.
         listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.sh"], capture_output=True, text=True,
                                 check=True).stdout.split()
         for rel in listed:
