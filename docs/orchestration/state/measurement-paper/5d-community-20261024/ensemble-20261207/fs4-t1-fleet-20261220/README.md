@@ -19,8 +19,8 @@ mutant run at the new head. No GO may name this package before that edit.
 | `login_t1.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M> [<STEP_LEFT>]` on a NERSC login node |
 | `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback <readout job id>`. It writes a tar to stdout and nothing else |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t1_fleet.py` | 106 tests (Generator 8, Bound 3, Launcher 34, Login 43, Fetch 18). Login and Fetch are Linux-only, so on the fleet nothing skips |
-| `mutants_t1_fleet.py` | the mutant runner: 198 mutants (connect 55, login 111, fetch 27, generator 5), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
+| `test_t1_fleet.py` | 109 tests (Generator 8, Bound 4, Launcher 34, Login 45, Fetch 18). Login and Fetch are Linux-only, so on the fleet nothing skips |
+| `mutants_t1_fleet.py` | the mutant runner: 203 mutants (connect 55, login 115, fetch 27, generator 6), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
 
 ## Modes: six, each its own GO and its own cov2d token family
 
@@ -43,14 +43,14 @@ Each NERSC step needs its own GO line (the director, 2026-12-20). `--check-only`
 All lines carry `-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue` and `--output=$ROOT/%x_%j.out`, and
 run under `env -i HOME PATH T0_LANES=8` (8 lanes per node, one row per lane).
 
-| job | nodes | -q / readback QOS | --time | CAP_LEFT (LR's ruling 6) | dependency |
+| job | nodes | -q / readback QOS | --time | CAP_LEFT (LR's ruling 6; readouts 0.1 by LR's later ruling) | dependency |
 |---|---|---|---|---|---|
 | fs4t1_prep | 8 | debug / gpu_debug | 00:30:00 | 2.4 | none (readback `(null)`) |
 | fs4t1_run_0, _1, _2 | 8 each | regular / gpu_regular | 00:45:00 | 4.8 | afterok on the job before |
 | fs4t1_run_3 | 2 | regular / gpu_regular | 00:45:00 | 1.2 | afterok on run 2 |
-| fs4t1_readout_main | 1 | debug / gpu_debug | 00:30:00 | 0.3 | afterok on run 3 |
+| fs4t1_readout_main | 1 | debug / gpu_debug | 00:30:00 | 0.1 | afterok on run 3 |
 | fs4t1_run_fallback | 3 | regular / gpu_regular | 00:45:00 | 1.8 | none |
-| fs4t1_readout_fallback | 1 | debug / gpu_debug | 00:30:00 | 0.3 | afterok on the fallback run |
+| fs4t1_readout_fallback | 1 | debug / gpu_debug | 00:30:00 | 0.1 | afterok on the fallback run |
 
 The TimeLimit bound is 24.0 node-h for the main set and 26.75 with the fallback, under the ceiling of 30
 (`Login.test_the_chains_node_hours_are_the_rulings`). Every afterok line also carries `--kill-on-invalid-dep=yes`
@@ -125,6 +125,46 @@ is transport, and the verdict is the set's result. Tests: `Fetch.test_a_failed_r
 The launcher's pass check is T0's: ssh rc 0, one `tar_rc=0` line, the count equal to the tar's
 members, every member a regular file on the list. Members named `*.out|*.err|*.log` are renamed `.txt`. Commit the
 OUT (without fetch.out) before reading it.
+
+## infra-247's read (at f5d1e8d8) and what changed
+
+- F1 (MAJOR): a client gone mid-chain. Under ssh -T stdout is a pipe, so a lost client killed bash at its next echo,
+  with jobs queued and no readback or cancel. submit now ignores PIPE as well as INT, TERM and HUP. The chain runs to
+  its end or to its cancel. Test: `Login.test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel`
+  (without PIPE, bash dies with -13). Mutant: sigpipe. A job that sbatch made without printing an id is looked up with
+  `squeue -n <job name>` and cancelled with the rest (`test_a_job_made_without_an_id_is_found_by_name_and_cancelled`,
+  mutant lostid). The stronger form, `sbatch --hold` then release after every readback, changes ruling 2 and is put to
+  LR.
+  **Recovery:** if a submit step ends without SUBMIT-OK (ssh rc not 0, or a STOP not followed by "cancelled"), read the
+  "Submitted batch job" ids in the step's `s.out.txt`. Check them with squeue, under the cov2d status route, and
+  scancel any still queued under their own GO line. The root is then not fresh: a re-submit needs the director's ruling.
+- F2: the bound job must take the login's shapes. `Bound.test_the_job_at_m_is_erratum_6s_and_takes_the_logins_shapes`
+  parses the job's per-mode QOS_WANT/TL_WANT/QOS_GPU at DEPLOY_M and requires them to equal RUN_*/DBG_*. It also
+  requires the job to be `make_t1_fleet.JOB_SHA256` (#2459's bb388964). **It FAILS until DEPLOY_M is pinned to a main
+  commit that holds #2459.** The job at 84e664d7 (fe52f4de) refuses every run job. No mutant run counts before that pin.
+- F3: the fresh-root test now names all 11 paths. F4: submit-fallback also requires prep's DONE and no STOP or FAILED in
+  prep's log or any node's (`log_done`).
+- The job accepts `regular_*` for run jobs, so the GPU binding rests on this login's exact readback: QOS `^gpu_regular$`,
+  Features and Account. `Login.test_each_readback_field_is_checked` covers `regular` and `gpu_regular_1`.
+
+## The four records cov2d's fence flagged (DIR-RULING-T1-BOUND-RECORDS-1220)
+
+cov2d's fence found four BOUND records that name protected paths. The ruling's default was to unbind any record
+whose content no T1 job or script reads. All four are read, so all four stay bound (option (i)). Code read at
+DEPLOY_M 84e664d7:
+
+- `relocation.json`: read at fs4_t0_entry.py:140 and fs4t1_readout.py:515. Its staged roots (npz, bkg, bank,
+  detector_dir) ARE opened, so the no-opened-path statement is not made for it; cov2d's gate (c) checks those four
+  roots against the protected list. Its original roots only feed `forbidden()`, which refuses any row that touches them.
+- `stage0/INVENTORY.sha256`: read at fs4_manifest.py:206 (reused_pins, via fs4t1_manifest.py:479 in the readout job).
+  Used only for sha lookups; no path from it is opened.
+- `s5c/contract.json`: read at fs4t1_readout.py:518, which goes on to s5c_coverage.py:48-58. Only the numeric
+  partition_J edges and supported_cells are read.
+- `s5e/cand-assess-tasks.tsv`: read at fs4_t1_queue.py:66 (c3_argv). Every absolute path in its rows is overwritten
+  (--npz, --bkg, --out); in the queue rebuilt at M, OTHER = 0.
+
+LR confirmed that no T1 job opens a path taken from the last three. Separate finding, passed to gate (c): one
+FD-STAB-sourced `--alternative` absolute path per cell is opened by estimator_stability_probe.py:654.
 
 ## Differences from T0, disclosed
 

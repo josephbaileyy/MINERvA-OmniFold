@@ -216,6 +216,20 @@ class Bound(unittest.TestCase):
         self.assertTrue(sha(q).startswith("235538a3"))
         self.assertEqual(len(q.splitlines()), int(login_value("QN")))
 
+    def test_the_job_at_m_is_erratum_6s_and_takes_the_logins_shapes(self):
+        """infra-247's read F2: the bound job's own readback (each mode's QOS_WANT, TL_WANT, QOS_GPU) must be what the
+        login submits and reads back (RUN_* for run, DBG_* for prep and the readouts), and the job must be the bytes the
+        GO expects (make_t1_fleet.JOB_SHA256, #2459). FAILS until DEPLOY_M holds #2459: the job at 84e664d7 refuses
+        every run job (debug, 00:30:00 for all modes)"""
+        job = mk.m_blob("nd-unfolding/sbatch_fs4_t1.sh").decode()
+        self.assertEqual(sha(job.encode()), mk.JOB_SHA256)
+        m = re.search(r'^P=\$\{T0_LANES-8\}; if \[ "\$MODE" = run \]; then QOS_WANT=(\w+); TL_WANT=([0-9:]+); QOS_GPU=(\w+); '
+                      r'else QOS_WANT=(\w+); TL_WANT=([0-9:]+); QOS_GPU=(\w+); fi$', job, re.M)
+        self.assertIsNotNone(m, "the job has no per-mode QOS/TimeLimit line")
+        lv = {k: login_value(k) for k in ("RUN_Q", "RUN_TL", "RUN_QRE", "DBG_Q", "DBG_TL", "DBG_QRE")}
+        lv = {k: v.rstrip(";") for k, v in lv.items()}
+        self.assertEqual(m.groups(), (lv["RUN_Q"], lv["RUN_TL"], lv["RUN_QRE"], lv["DBG_Q"], lv["DBG_TL"], lv["DBG_QRE"]))
+
     def test_every_record_is_a_file_at_m(self):
         for rel in mk.RECORDS:
             with self.subTest(rel=rel):
@@ -1052,13 +1066,14 @@ class Login(unittest.TestCase):
         rc, out = self.run_l("queue")
         self.assertEqual(rc, 0, out)
 
-    def main_done(self, readout="0", runs=(0, 1, 2, 3), extra=()):
-        """what the main chain leaves under the root: its charge ledger, the run jobs' DONEs, the readout's READOUT"""
+    def main_done(self, readout="0", runs=("prep", 0, 1, 2, 3), extra=()):
+        """what the main chain leaves under the root: its charge ledger, prep's and the run jobs' DONEs, the READOUT"""
         (self.out / "charge").mkdir(exist_ok=True)
         (self.out / "charge/5001").write_text("")
         for k in runs:
-            (self.out / f"log-run-{k}").mkdir(exist_ok=True)
-            (self.out / f"log-run-{k}/DONE").write_text('{"rc": 0}\n')
+            lg = "log-prep" if k == "prep" else f"log-run-{k}"
+            (self.out / lg).mkdir(exist_ok=True)
+            (self.out / lg / "DONE").write_text('{"rc": 0}\n')
         if readout is not None:
             (self.out / "log-readout-main").mkdir(exist_ok=True)
             (self.out / "log-readout-main/READOUT").write_text(readout + "\n")
@@ -1263,12 +1278,12 @@ class Login(unittest.TestCase):
             rows[f"fs4t1_run_{k}"] = (["-N", "8", "-q", "regular", "--time=00:45:00"], ["run", D, M, O, "4.8", STEP, str(k)])
         rows["fs4t1_run_3"] = (["-N", "2", "-q", "regular", "--time=00:45:00"], ["run", D, M, O, "1.2", STEP, "3"])
         rows["fs4t1_readout_main"] = (["-N", "1", "-q", "debug", "--time=00:30:00"],
-                                      ["readout", D, M, O, "0.3", STEP, "main", str(self.t0), login_value("T0M_SHA"),
+                                      ["readout", D, M, O, "0.1", STEP, "main", str(self.t0), login_value("T0M_SHA"),
                                        login_value("T0R_SHA")])
         rows["fs4t1_run_fallback"] = (["-N", "3", "-q", "regular", "--time=00:45:00"],
                                       ["run", D, M, O, "1.8", STEP, "fallback"])
         rows["fs4t1_readout_fallback"] = (["-N", "1", "-q", "debug", "--time=00:30:00"],
-                                          ["readout", D, M, O, "0.3", STEP, "fallback", str(self.t0),
+                                          ["readout", D, M, O, "0.1", STEP, "fallback", str(self.t0),
                                            login_value("T0M_SHA"), login_value("T0R_SHA")])
         shape, args = rows[jid]
         deps = [] if dep is None else [f"--dependency=afterok:{dep}", "--kill-on-invalid-dep=yes"]
@@ -1327,9 +1342,9 @@ class Login(unittest.TestCase):
 
     def test_the_chains_node_hours_are_the_rulings(self):
         """erratum 6: the TimeLimit bound 24.0 node-h (main) and 26.75 with the fallback, under the ceiling 30; the
-        CAP_LEFT values are LR's ruling 6"""
+        CAP_LEFT values are LR's ruling 6, the readouts' 0.1 LR's later ruling (2026-12-20)"""
         src = LOGIN.read_text()
-        self.assertIn("CAP_PREP=2.4; CAP_RUN8=4.8; CAP_RUN3=1.2; CAP_FB=1.8; CAP_READ=0.3\n", src)
+        self.assertIn("CAP_PREP=2.4; CAP_RUN8=4.8; CAP_RUN3=1.2; CAP_FB=1.8; CAP_READ=0.1\n", src)
         self.assertIn("RUN_Q=regular; RUN_QRE=gpu_regular; RUN_TL=00:45:00\n", src)
         self.assertIn("DBG_Q=debug; DBG_QRE=gpu_debug; DBG_TL=00:30:00\n", src)
         main = 8 * 0.5 + (8 + 8 + 8 + 2) * 0.75 + 1 * 0.5
@@ -1434,6 +1449,50 @@ class Login(unittest.TestCase):
         self.assertEqual(self.cancelled(), ["5002", "5001"])
         self.assertEqual(self.ids(), [5001, 5002, 5003])
 
+    def test_a_job_made_without_an_id_is_found_by_name_and_cancelled(self):
+        """infra-247's read F1: sbatch made run 1 but printed no id (rc 1): squeue by name finds it, and it is cancelled
+        first, then the two earlier jobs"""
+        self.queued()
+        (self.d / "sbatch-fail-3").write_text("")
+        self.stub("bin/squeue", 'case " $* " in *" -n fs4t1_run_1 "*) echo 7777;; esac; exit 0')
+        rc, out = self.run_l("submit")
+        self.assertEqual(rc, 5, out)
+        self.assertEqual(self.cancelled(), ["7777", "5002", "5001"])
+        self.assertIn("no job id from sbatch for fs4t1_run_1 (rc 1); squeue by name: 7777", out)
+        self.stub("bin/squeue", 'case " $* " in *" -n "*) exit 2;; esac; exit 0')
+        self.clear()
+        (self.d / "sbatch-fail-1").write_text("")
+        rc, out = self.run_l("submit")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("squeue failed: a fs4t1_prep job may exist", out)
+
+    def test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel(self):
+        """infra-247's read F1: stdout is a pipe under ssh -T. The reader goes away after job 1's readback (sbatch 2
+        waits for that); the login must still read back every job and, on run 2's mismatch, cancel all four, newest
+        first. Without PIPE in submit's trap, bash dies at its next echo with jobs queued and nothing cancelled"""
+        self.queued()
+        self.stub("jbin/sbatch", 'n=0; [ -f "$D/sbatch-n" ] && n=$(< "$D/sbatch-n"); n=$((n + 1)); echo "$n" > "$D/sbatch-n"\n'
+                                 'if [ "$n" = 2 ]; then for i in $(/usr/bin/seq 200); do [ -f "$D/closed" ] && break; /bin/sleep 0.1; done; fi\n'
+                                 'id=$((5000 + n)); printf "%s\\n" "$@" > "$D/sbatch-argv-$id"\n'
+                                 'echo "Submitted batch job $id"')
+        self.override("fs4t1_run_2", TimeLimit="00:30:00")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
+        env.update(PATH=f"{self.d}/bin:/usr/bin:/bin", TMPDIR=str(self.d))
+        with open(self.login) as script, open(self.d / "stderr.txt", "w") as err:
+            pr = subprocess.Popen(["bash", "-s", "submit", self.m, STEP], stdin=script, stdout=subprocess.PIPE, stderr=err,
+                                  env=env)
+            seen = b""
+            while b"SUBMITTED JobId=5001 " not in seen:
+                line = pr.stdout.readline()
+                self.assertTrue(line, seen.decode()[-1500:] + (self.d / "stderr.txt").read_text()[-500:])
+                seen += line
+            pr.stdout.close()
+            (self.d / "closed").write_text("")
+            rc = pr.wait(timeout=120)
+        self.assertEqual(rc, 5)
+        self.assertEqual(self.ids(), [5001, 5002, 5003, 5004])
+        self.assertEqual(self.cancelled(), ["5004", "5003", "5002", "5001"])
+
     def test_no_job_id_on_the_first_line_stops_with_nothing_to_cancel(self):
         self.queued()
         (self.d / "sbatch-fail-1").write_text("")
@@ -1495,7 +1554,7 @@ class Login(unittest.TestCase):
 
     def test_submit_needs_a_fresh_root(self):
         self.queued()
-        for p in ("charge", "log-prep", "log-run-0", "log-run-3", "log-run-fallback", "log-readout-main",
+        for p in ("charge", "log-prep", "log-run-0", "log-run-1", "log-run-2", "log-run-3", "log-run-fallback", "log-readout-main",
                   "log-readout-fallback", "members.json", "read"):
             with self.subTest(p=p):
                 (self.out / p).mkdir()
@@ -1761,10 +1820,13 @@ class Login(unittest.TestCase):
     def test_submit_fallback_refusals(self):
         self.queued()
         cases = [("no charge ledger", dict(runs=(), readout=None), None, "no charge ledger"),
-                 ("no run 2 DONE", dict(runs=(0, 1, 3)), None, "run job 2 left no DONE"),
-                 ("a STOP in run 1", dict(extra=("log-run-1/STOP",)), None, "run job 1 left"),
-                 ("a FAILED in run 0", dict(extra=("log-run-0/FAILED",)), None, "run job 0 left"),
-                 ("a node STOP in run 3", dict(extra=("log-run-3/node-1/STOP",)), None, "run job 3 left"),
+                 ("no run 2 DONE", dict(runs=("prep", 0, 1, 3)), None, "log-run-2 left no DONE"),
+                 ("no prep DONE (infra-247 F4)", dict(runs=(0, 1, 2, 3)), None, "log-prep left no DONE"),
+                 ("a STOP in prep", dict(extra=("log-prep/STOP",)), None, "log-prep left"),
+                 ("a STOP in run 1", dict(extra=("log-run-1/STOP",)), None, "log-run-1 left"),
+                 ("a FAILED in run 0", dict(extra=("log-run-0/FAILED",)), None, "log-run-0 left"),
+                 ("a node STOP in run 3", dict(extra=("log-run-3/node-1/STOP",)), None, "log-run-3 left"),
+                 ("a node FAILED in run 2", dict(extra=("log-run-2/node-0/FAILED",)), None, "log-run-2 left"),
                  ("no READOUT", dict(readout=None), None, "the main readout's READOUT is not 0"),
                  ("READOUT 1", dict(readout="1"), None, "the main readout's READOUT is not 0"),
                  ("a fallback log exists", dict(extra=("log-run-fallback/x",)), None, "log-run-fallback exists"),

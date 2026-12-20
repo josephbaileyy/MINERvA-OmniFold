@@ -50,8 +50,10 @@ FRE='^gpu(&a100)?$'       # Slurm's Features readback of -C gpu: "Features=gpu&a
 # Erratum 6's shapes, read back exactly: run jobs regular 00:45:00, prep and readouts debug 00:30:00.
 RUN_Q=regular; RUN_QRE=gpu_regular; RUN_TL=00:45:00
 DBG_Q=debug; DBG_QRE=gpu_debug; DBG_TL=00:30:00
-# CAP_LEFT per job (LR's ruling 6, 2026-12-20; 0.6 node-h per run node, 0.3 per prep node; tier3 confirms the unit):
-CAP_PREP=2.4; CAP_RUN8=4.8; CAP_RUN3=1.2; CAP_FB=1.8; CAP_READ=0.3
+# CAP_LEFT per job (LR's ruling 6, 2026-12-20; 0.6 node-h per run node, 0.3 per prep node; tier3 confirmed the unit).
+# The readouts' 0.1 is LR's later ruling (2026-12-20, from infra-247's read of #2459): at 0.3 on one node fits() left
+# <= 120 s before T0, less than the product sha256 check plus a lagging sacct; 0.1 leaves 840 s (no gate in a readout).
+CAP_PREP=2.4; CAP_RUN8=4.8; CAP_RUN3=1.2; CAP_FB=1.8; CAP_READ=0.1
 # pscratch NEED per set (LR's ruling 5): main 3 GiB / 12000 inodes, fallback 0.5 GiB / 1500.
 MAIN_NEED_B=3221225472; MAIN_NEED_I=12000; FB_NEED_B=536870912; FB_NEED_I=1500
 QUOTA_PCT=90              # pscratch stays <= 90% of quota after the job (the director, 2026-12-04; eav139 order3's rule)
@@ -191,13 +193,24 @@ submit() {   # submit <job name> <QOS ERE> <nodes> <TimeLimit> <afterok job id o
   # readback, and on any mismatch cancel_all (this job and every earlier one of this connect)
   local jn=$1 qre=$2 nn=$3 tl=$4 dep=$5 out rc id q n t j i a f y src prc dre
   shift 5
-  trap '' INT TERM HUP      # the sbatch and its readback are not split by a signal; timeout's -k 10 still ends us
+  # the sbatch and its readback are not split by a signal; timeout's -k 10 still ends us. PIPE too (infra-247's read,
+  # F1): under ssh -T stdout is a pipe, and a client gone mid-chain would kill bash at its next echo, after a job is
+  # queued and before its readback or cancel_all; ignored, the echo fails and the chain runs to its end or its cancel
+  trap '' INT TERM HUP PIPE
   # every status is taken in an if (read5: nothing here depends on bash -e being off), and once a job id exists every
   # path either prints SUBMITTED after a full match or reaches cancel_all
   if out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES" sbatch "$@" 2>&1); then rc=0; else rc=$?; fi
   echo "$out"; echo "sbatch_rc=$rc"
   id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p')
-  [ -n "$id" ] || { [ "${#SUBMITTED[@]}" = 0 ] && stop 5 "no job id from sbatch for $jn (rc $rc)"; cancel_all "no job id from sbatch for $jn (rc $rc)"; }
+  if [ -z "$id" ]; then   # sbatch may have made the job and printed no id (an rc!=0 timeout): squeue by name finds it
+    if lost=$(squeue --me -h -n "$jn" -o '%i'); then
+      for x in $lost; do [[ $x =~ ^[0-9]+$ ]] && SUBMITTED+=("$x"); done
+    else
+      lost="squeue failed: a $jn job may exist"
+    fi
+    [ "${#SUBMITTED[@]}" = 0 ] && stop 5 "no job id from sbatch for $jn (rc $rc); squeue by name: ${lost:-none}"
+    cancel_all "no job id from sbatch for $jn (rc $rc); squeue by name: ${lost:-none}"
+  fi
   [ "$(printf '%s\n' "$id" | awk 'END { print NR }')" = 1 ] || { [ "${#SUBMITTED[@]}" = 0 ] && stop 5 "sbatch printed more than one job id for $jn"; cancel_all "sbatch printed more than one job id for $jn"; }
   SUBMITTED+=("$id")
   if [ "$dep" = - ]; then dre='\(null\)'; else dre="afterok:$dep(\((unfulfilled|fulfilled)\))?"; fi
@@ -333,10 +346,10 @@ none_queued() {   # no fs4t1_ job of ours is pending or running. squeue's own st
   q=$(awk '$2 ~ /^fs4t1_/' <<< "$q") || stop 3 "could not read squeue's rows"
   [ -z "$q" ] || stop 3 "an fs4t1_ job is already queued: $q"
 }
-run_done() {   # run_done <K>: run job K's DONE is there, with no STOP or FAILED anywhere in its log
-  local J=$OUT/log-run-$1 s
-  [ -s "$J/DONE" ] || stop 4 "run job $1 left no DONE"
-  for s in "$J/STOP" "$J/FAILED" "$J"/node-*/STOP; do [ ! -e "$s" ] || stop 4 "run job $1 left $s"; done
+log_done() {   # log_done <log dir>: its DONE is there, with no STOP or FAILED in it or in a node's directory
+  local J=$OUT/$1 s
+  [ -s "$J/DONE" ] || stop 4 "$1 left no DONE"
+  for s in "$J/STOP" "$J/FAILED" "$J"/node-*/STOP "$J"/node-*/FAILED; do [ ! -e "$s" ] || stop 4 "$1 left $s"; done
 }
 JOB="$D/nd-unfolding/sbatch_fs4_t1.sh"
 
@@ -389,7 +402,7 @@ submit-fallback)
   [ -d "$OUT" ] && [ ! -L "$OUT" ] || stop 3 "no root $OUT"
   queue_ok
   [ -d "$OUT/charge" ] && [ ! -L "$OUT/charge" ] || stop 4 "no charge ledger: the main chain has not run"
-  for K in 0 1 2 3; do run_done "$K"; done
+  for L in log-prep log-run-0 log-run-1 log-run-2 log-run-3; do log_done "$L"; done   # infra-247 F4: prep too
   [ "$(cat "$OUT/log-readout-main/READOUT" 2> /dev/null)" = 0 ] || stop 4 "the main readout's READOUT is not 0"
   for p in log-run-fallback log-readout-fallback; do [ ! -e "$OUT/$p" ] && [ ! -L "$OUT/$p" ] || stop 3 "$OUT/$p exists"; done
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA" "$T0OUT/read/fs4-manifest-full.json" "$T0M_SHA" "$T0OUT/read/fs4-readout-full.json" "$T0R_SHA"

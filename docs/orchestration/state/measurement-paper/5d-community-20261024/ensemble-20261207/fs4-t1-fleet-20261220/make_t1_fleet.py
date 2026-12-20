@@ -38,6 +38,10 @@ END = "SUMS\nNB="
 #: the deploy commit. PROVISIONAL: origin/main at the package's start; the GO's M replaces it after tier3's erratum-6
 #: re-derive lands (the job's sha changes then), as the package's last edit
 DEPLOY_M = "84e664d7ce24fec6d3d911c1fbacb9d04baea828"
+#: the T1 job's sha256 the GO expects: erratum 6's re-derive (PR #2459, head 1a54338b; LR 2026-12-20). The Bound tests
+#: require the job at DEPLOY_M to be these bytes and its per-mode QOS/TimeLimit to be the login's, so they FAIL until
+#: DEPLOY_M is pinned to a main commit that holds #2459
+JOB_SHA256 = "bb388964379de6c4457f070a95f3e4a8665285f4d8e39f7444669587cf83c92c"
 ENS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 STEP4 = f"{ENS}/fix-study-20261209/step4"
 #: T0 FULL's committed fetch receipt: the readout job checks T0's two read/ files at these bytes
