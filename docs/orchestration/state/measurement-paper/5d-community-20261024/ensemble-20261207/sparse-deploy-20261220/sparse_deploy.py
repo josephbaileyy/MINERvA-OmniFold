@@ -26,6 +26,7 @@ by a reviewed entry in the test's NOT_READ table. A literal dir is a prefix or a
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
@@ -41,11 +42,15 @@ REPO = HERE.parents[6]
 E = ENS.relative_to(REPO).as_posix()
 VPKG = f"{E}/verify-arrays-20261211"
 APKG = f"{E}/arrays-a-20261210"
+FPKG = f"{E}/final-members-20261210"
 CONES = {"verify": f"{VPKG}/deploy-cone.txt", "wrapper": f"{APKG}/deploy-cone-wrapper.txt",
-         "producer": f"{APKG}/deploy-cone-producer.txt"}
-LOGINS = {"verify": f"{VPKG}/login_verify.sh", "arrays-a": f"{APKG}/login_arrays_a.sh"}
+         "producer": f"{APKG}/deploy-cone-producer.txt", "final-wrapper": f"{FPKG}/deploy-cone-wrapper.txt",
+         "final-producer": f"{FPKG}/deploy-cone-producer.txt"}
+LOGINS = {"verify": f"{VPKG}/login_verify.sh", "arrays-a": f"{APKG}/login_arrays_a.sh", "final": f"{FPKG}/login_f.sh"}
 #: the inode caps the logins pin (DEPLOY_INODE_CAP)
-CAPS = {"verify": 12000, "arrays-a": 30000}
+CAPS = {"verify": 12000, "arrays-a": 30000, "final": 100000}
+#: the login each wrapper deploy is made by
+LOGIN_OF = {"verify": "verify", "wrapper": "arrays-a", "final-wrapper": "final"}
 #: the dirs ens_capture.producer_first puts on sys.path and walks whole (its callers' subdirs, plus 2d-unfolding)
 PRODUCER_WALKED = ("nd-unfolding", "nd-unfolding/pv-ladder", "2d-unfolding")
 TOKEN = re.compile(r"(?<![A-Za-z0-9_.{}$/-])([A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_.-]+)+)")
@@ -105,6 +110,18 @@ def literals(rev: str, text: str, kind: str = "blob") -> set[str]:
     return {p for p, t in types(rev, toks).items() if t == kind}
 
 
+def joined_literals(rev: str, text: str) -> set[str]:
+    """The tracked FILES a python text names in a string constant as the parser joins it: a path split over adjacent
+    literals (ens_capture.RELEASE, :590-591) is one constant, which the line scan of ``literals`` cannot see."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return set()
+    toks = {t.rstrip(".") for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            for t in TOKEN.findall(n.value)}
+    return {p for p, t in types(rev, toks).items() if t == "blob"}
+
+
 STDLIB = set(sys.stdlib_module_names) | {"__future__"}
 IMPORT = re.compile(r"^([ \t]*)(?:import\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)|from\s+([A-Za-z_]\w*)\s+import\s)",
                     re.M)
@@ -114,6 +131,9 @@ DEPLOY_PATH = {
     "wrapper": ("nd-unfolding/ensemble", "nd-unfolding/ensemble/fixval", "nd-unfolding", "2d-unfolding",
                 f"{E}/pilot-20261208", f"{E}/arrays-a-20261210"),
     "producer": ("nd-unfolding", "nd-unfolding/pv-ladder", "2d-unfolding"),
+    "final-wrapper": ("nd-unfolding/ensemble", "nd-unfolding", "2d-unfolding", f"{E}/pilot-20261208",
+                      f"{E}/pilot-c-20261209"),
+    "final-producer": ("nd-unfolding", "nd-unfolding/pv-ladder", "2d-unfolding"),
 }
 ALWAYS = ("nd-unfolding/evw5d", "nd-unfolding/ess_e")
 STATE = "docs/orchestration/state/"   # ensemble_data and evw5d insert these themselves
@@ -121,9 +141,18 @@ STATE = "docs/orchestration/state/"   # ensemble_data and evw5d insert these the
 
 def entries(rev: str, which: str) -> list[str]:
     """The python files a deploy RUNS: verify, every bound .py (the guard loads each callee by path); the arrays-a
-    wrapper, the driver (the login's preflight and the job) and the entry script of every class table's cmd."""
+    wrapper, the driver (the login's preflight and the job) and the entry script of every class table's cmd; the
+    final-members wrapper, pilot-c's driver (the preflight and the job), the login's other python steps (the root
+    and presubmit checks, the tape references) and the entry script of every cmd in the tables its modes name."""
     if which == "verify":
         return sorted(b for b in bound_files(rev, "verify") if b.endswith(".py"))
+    if which == "final-wrapper":
+        out = {f"{E}/pilot-c-20261209/run_pilot_c.py", f"{E}/pilot-20261208/pilot_refs.py",
+               f"{FPKG}/check_input_roots_f.py", f"{FPKG}/check_presubmit_f.py"}
+        for t in final_tables(rev).values():
+            for c in [a["cmd"] for a in t["attempts"]] + ([t["table"]["cmd"]] if t.get("table") else []):
+                out |= {x.replace("{W}/", "") for x in c[:1] if x.endswith(".py")}
+        return sorted(out)
     out = {f"{APKG}/run_arrays_a.py"}
     for t in tables(rev).values():
         for m in t["members"]:
@@ -205,15 +234,39 @@ def tables(rev: str) -> dict[str, dict]:
     return {p.rsplit("arrays-a-", 1)[1][:-5]: json.loads(show(rev, p)) for p in names}
 
 
+def final_tables(rev: str) -> dict[str, dict]:
+    """{path: table} of every table login_f's modes name (its TABLES_<KEY>="<path>:<sha256> ..." lines) at rev."""
+    text = show(rev, LOGINS["final"])
+    specs = {s for v in re.findall(r'^TABLES_[A-Z]+="([^"]*)"$', text, re.M) for s in v.split()}
+    return {p: json.loads(show(rev, p)) for p in sorted(s.rsplit(":", 1)[0] for s in specs)}
+
+
+def final_modes(rev: str) -> dict[str, list[str]]:
+    """{mode: [table path, ...]} as login_f's mode block sets TABLES=$TABLES_<KEY> at rev."""
+    text = show(rev, LOGINS["final"])
+    keys = dict(re.findall(r"^  ([a-z-]+)\) J=\S+; PW=\S+; ROSTER=\S+\n +TABLES=\$TABLES_([A-Z]+);", text, re.M))
+    vals = dict(re.findall(r'^TABLES_([A-Z]+)="([^"]*)"$', text, re.M))
+    if not keys or set(keys.values()) - set(vals):
+        raise RuntimeError(f"{LOGINS['final']}: the mode block and the TABLES_ lines do not match")
+    return {m: [s.rsplit(":", 1)[0] for s in vals[k].split()] for m, k in keys.items()}
+
+
+def final_producers(tabs: list[dict]) -> set[str]:
+    """The producer commits login_f deploys for these tables (its PRODUCERS step): every attempt's not deferred, and
+    each table entry's."""
+    c = {a["producer_commit"] for t in tabs for a in t["attempts"] if not a.get("deferred")}
+    return c | {t["table"]["producer_commit"] for t in tabs if t.get("table")}
+
+
 def required(rev: str, which: str) -> dict[str, str]:
-    """{path: why} that the deploy `which` (verify | wrapper) must hold at rev."""
+    """{path: why} that the deploy `which` (verify | wrapper | final-wrapper) must hold at rev."""
     req: dict[str, str] = {}
 
     def need(paths, why):
         paths = {p.replace("{W}/", "").replace("{PROD}/", "") for p in paths}
         for p in sorted(types(rev, paths)):
             req.setdefault(p, why)
-    login = "verify" if which == "verify" else "arrays-a"
+    login = LOGIN_OF[which]
     bound = bound_files(rev, login)
     need(bound, "bound")
     for b in bound:
@@ -222,6 +275,24 @@ def required(rev: str, which: str) -> dict[str, str]:
     need(literals(rev, show(rev, LOGINS[login])), "literal in the login")
     if which == "verify":
         need(guard_constants(rev), "guard constant")
+    elif which == "final-wrapper":
+        for b in bound:
+            if b.endswith(".py"):
+                need(joined_literals(rev, show(rev, b)), f"joined literal in {b}")
+        for path, t in final_tables(rev).items():
+            acc = set()
+            walk({k: v for k, v in t.items() if k != "attempts"}, acc)
+            for a in t["attempts"]:
+                walk({k: v for k, v in a.items() if k not in ("reads", "code_sha256")}, acc)
+            # a {PROD}/ path is read in the producer checkout (producer_required), not in W
+            prod = {m for x in acc for m in re.findall(r"\{PROD\}/([A-Za-z0-9_./-]+)", x)}
+            wpaths = {m for x in acc for m in re.findall(r"\{W\}/([A-Za-z0-9_./-]+)", x)}
+            need({x for x in acc if not x.startswith("{PROD}/")} - (prod - wpaths), f"table {path}")
+            man = (t.get("input_manifest") or {}).get("path")
+            if man:                     # read, not only pinned: C-INPUT opens every entry's receipt in W
+                macc = set()
+                walk(json.loads(show(rev, man)), macc)
+                need(macc, f"input manifest {man}")
     else:
         for cls, t in tables(rev).items():
             acc: set[str] = set()
@@ -237,9 +308,27 @@ def required(rev: str, which: str) -> dict[str, str]:
     return req
 
 
-def producer_required(rev: str) -> dict[str, dict[str, str]]:
-    """{producer_commit: {path: why}}: the code files every table's members hash, and the walked producer dirs."""
+def producer_required(rev: str, login: str = "arrays-a") -> dict[str, dict[str, str]]:
+    """{producer_commit: {path: why}}: the code files every table's members hash, and the walked producer dirs; for
+    login_f also every {PROD}/ path a cmd names (read in the producer checkout: C-INPUT, e.g. --hypothesis)."""
     out: dict[str, dict[str, str]] = {}
+    if login == "final":
+        for path, t in final_tables(rev).items():
+            for c in sorted(final_producers([t])):
+                r = out.setdefault(c, {})
+                for a in t["attempts"]:
+                    if a["producer_commit"] != c:
+                        continue
+                    for p in (a.get("code_sha256") or {}):
+                        r.setdefault(p, f"code_sha256 of {path}")
+                    acc = set()
+                    walk(a["cmd"], acc)
+                    for p in sorted(types(c, {x[len("{PROD}/"):] for x in acc if x.startswith("{PROD}/")})):
+                        r.setdefault(p, f"a {{PROD}}/ path in {a['attempt']}'s cmd ({path})")
+                for d, ty in types(c, PRODUCER_WALKED).items():
+                    if ty == "tree":
+                        r.setdefault(d, "walked whole by producer_first")
+        return out
     for cls, t in tables(rev).items():
         c = t["producer_commit"]
         r = out.setdefault(c, {})
@@ -329,6 +418,23 @@ def measure(rev: str) -> list[str]:
             p = d.add_producer(c, cone(rev, "producer"))
             lines.append(f"arrays-a producer={c} deploy={count(d.dd)} wrapper={count(d.w)} producer={count(p)} "
                          f"cap={CAPS['arrays-a']}")
+        finally:
+            d.close()
+    lines += measure_final(rev)
+    return lines
+
+
+def measure_final(rev: str) -> list[str]:
+    """One line per login_f mode: the wrapper plus that mode's producer worktrees, each with the producer cone."""
+    lines = []
+    tabs = final_tables(rev)
+    for mode, paths in final_modes(rev).items():
+        d = Deploy(rev, "final-wrapper")
+        try:
+            prods = sorted(final_producers([tabs[p] for p in paths]))
+            sizes = [count(d.add_producer(c, cone(rev, "final-producer"))) for c in prods]
+            lines.append(f"final mode={mode} deploy={count(d.dd)} wrapper={count(d.w)} "
+                         f"producers={','.join(f'{c[:8]}:{n}' for c, n in zip(prods, sizes))} cap={CAPS['final']}")
         finally:
             d.close()
     return lines

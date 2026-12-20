@@ -13,7 +13,10 @@
 #   3. lfs quota: the pscratch headroom holds NEED_KIB;
 #   4. PW is reserved by an exclusive mkdir (two concurrent submits cannot share it);
 #   5. the deploy: a fresh clone at M, clean, the bound blobs, each table's digest; one detached worktree per producer
-#      commit the tables schedule, each clean at its commit;
+#      commit the tables schedule, each clean at its commit; all SPARSE (DIR-RULING-F0-REVAL-INODES-1220 (B), in
+#      DIR-OK-SPARSE-DEPLOY-DESIGN-1220's shape): git 2.36 or later, cone mode, no sparse index, the wrapper's cone
+#      deploy-cone-wrapper.txt and each worktree's own cone deploy-cone-producer.txt (both bound; the CONE blocks
+#      are their bytes), set before each checkout; the deploy's inodes at most DEPLOY_INODE_CAP, before 6;
 #   6. the PREFLIGHT (run_pilot.py --pass preflight): the exact ROSTER, committed inputs, producer code pins, every read
 #      fenced before it is touched, receipted reads by size and mtime_ns;
 #   7. if the Flux member is scheduled: the staged flux file's sha256; then the tape references of members 5-7
@@ -30,6 +33,7 @@ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
 HF=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+DEPLOY_INODE_CAP=100000                     # the sparse deploy (wrapper + producer worktrees) at most: PROVISIONAL, before the measurement
 # --- TABLES (written by make_final_c.py; its --check fails on any drift)
 TABLES_SUBMIT="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json:1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json:736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a"
 TABLES_SUBMITP="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json:1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json:fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68"
@@ -89,13 +93,47 @@ mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 exec > >(tee -a "$PW/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M pid=$$"
-git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+gv=$(git --version) || stop "git --version"
+echo "git: $gv"
+[[ $gv =~ ^git\ version\ ([0-9]+)\.([0-9]+) ]] \
+  && { [ "${BASH_REMATCH[1]}" -gt 2 ] || { [ "${BASH_REMATCH[1]}" -eq 2 ] && [ "${BASH_REMATCH[2]}" -ge 36 ]; }; } \
+  || stop "git [$gv] is not 2.36 or later (the sparse deploy needs it)"
+# --- CONE (written by make_final_c.py from deploy-cone-wrapper.txt and deploy-cone-producer.txt; its --check fails on any drift)
+cat > "$PW/cone-wrapper.txt" <<'CONE'
+2d-unfolding
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207
+nd-unfolding
+CONE
+cat > "$PW/cone-producer.txt" <<'CONE'
+2d-unfolding
+docs/orchestration/state/s5p/ratios/nullsF
+nd-unfolding
+CONE
+# --- end CONE
+[ -s "$PW/cone-wrapper.txt" ] && [ -s "$PW/cone-producer.txt" ] || stop "a CONE block is empty (make_final_c.py was not run)"
+git clone --quiet --no-checkout "$URL" "$W" \
+  && git -C "$W" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt" \
+  && git -C "$W" checkout --quiet --detach "$M" || stop clone
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"
+xs=$(git -C "$W" config --get index.sparse) || stop "the wrapper has no index.sparse setting"
+echo "wrapper cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
+[ "$sl" = "$(cat "$PW/cone-wrapper.txt")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"
 cat > "$PW/bound.sha256" <<'SUMS'
 a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py
 8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_presubmit_f.py
+2e327f4372069d8f28612663a4f6ee9ee1498e419fab59851d7acb7eb0f6942f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/deploy-cone-producer.txt
+5b667463efd22d0d186d487dae3e0bea40b23a1ef6f211c828be78fefd330d36  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/deploy-cone-wrapper.txt
 e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/run-20261210T223530Z/RECEIPT.txt
 a782092341ce648482a9199c06a0a25d2d610c8c210403ea7f5ec35bc0be3420  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/attempts/mP/argv.json
 736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json
@@ -137,6 +175,8 @@ f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/e
 ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
 SUMS
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+cmp -s "$PW/cone-wrapper.txt" "$W/$HF/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HF/deploy-cone-producer.txt" \
+  || stop "a CONE block is not the clone's deploy-cone file"
 TF=(); RT=()
 for t in $TABLES; do
   [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
@@ -151,11 +191,20 @@ assert c and all(re.fullmatch(r"[0-9a-f]{40}", x) for x in c), c
 print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
 echo "producers: $PRODUCERS"
 for c in $PRODUCERS; do
-  git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  git -C "$W" worktree add --quiet --no-checkout --detach "$DD/producer-$c" "$c" \
+    && git -C "$DD/producer-$c" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt" \
+    && git -C "$DD/producer-$c" checkout --quiet --detach "$c" || stop "worktree $c"
   st=$(git -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(git -C "$DD/producer-$c" rev-parse HEAD) || stop "git rev-parse $c"
   echo "producer $c porcelain=[$st] head=$h"
   [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  sl=$(git -C "$DD/producer-$c" sparse-checkout list) || stop "git sparse-checkout list $c"
+  xs=$(git -C "$DD/producer-$c" config --get index.sparse) || stop "producer $c has no index.sparse setting"
+  echo "producer cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
+  [ "$sl" = "$(cat "$PW/cone-producer.txt")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"
 done
+ni=$(set -o pipefail; find "$DD" -xdev | wc -l) || stop "count the deploy's inodes"
+echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"
+[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"
 "$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"
 (cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \
   --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
