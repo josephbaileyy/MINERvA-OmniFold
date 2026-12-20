@@ -26,7 +26,7 @@ import fs4_t0_mutation as M0  # noqa: E402
 
 ND = HERE.parent
 T = "test_fs4_t1_runner"
-EXPECTED_TESTS = 45
+EXPECTED_TESTS = 47
 JOB, PARENT, DER, QU = "sbatch_fs4_t1.sh", "sbatch_fs4_t0.sh", "tests/fs4_t1_derived.py", "fs4_t1_queue.py"
 EXEMPT: dict[str, str] = {}
 MUTATIONS = [
@@ -100,12 +100,22 @@ MUTATIONS = [
     ("any job name runs", JOB, 'case "$SLURM_JOB_NAME" in fs4t1_*) ;;', 'case "$SLURM_JOB_NAME" in *) ;;',
      "test_the_job_must_be_in_the_fs4t1_family"),
     ("any QOS runs", JOB, 'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*|${QOS_GPU:-"$QOS_WANT"}) ;;', 'case "$QOS" in *) ;;',
-     "test_qos_and_timelimit_are_debug_and_0_30"),
+     "test_prep_qos_and_timelimit_are_debug_and_0_30"),
     # E5: #2225's re-bind, inherited in kind (the GPU debug readback, the lane count, --gres=none, env.log)
-    ("gpu_debug is refused", JOB, "QOS_GPU=gpu_debug\n", "QOS_GPU=\n", "test_e5_gpu_debug_is_the_only_gpu_qos"),
-    ("any GPU QOS runs", JOB, "QOS_GPU=gpu_debug\n", "QOS_GPU=gpu_*\n", "test_e5_gpu_debug_is_the_only_gpu_qos"),
+    ("gpu_debug is refused", JOB, "QOS_GPU=gpu_debug; fi\n", "QOS_GPU=; fi\n", "test_e5_gpu_debug_is_the_only_gpu_qos"),
+    ("any GPU QOS runs", JOB, "QOS_GPU=gpu_debug; fi\n", "QOS_GPU=gpu_*; fi\n", "test_e5_gpu_debug_is_the_only_gpu_qos"),
     ("gpu_debug_* runs", JOB, '|${QOS_GPU:-"$QOS_WANT"}) ;;', '|${QOS_GPU:-"$QOS_WANT"}|"$QOS_GPU"_*) ;;',
      "test_e5_gpu_debug_is_the_only_gpu_qos"),
+    # E6: the run jobs on regular (gpu_regular), 0:45; prep and the readout unchanged (debug, 0:30)
+    ("a run job back to debug", JOB, "then QOS_WANT=regular; TL_WANT=00:45:00; QOS_GPU=gpu_regular;",
+     "then QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug;", "test_e6_a_run_job_is_regular_and_0_45"),
+    ("a run job accepts any TimeLimit", JOB, '[ "$TL" = "$TL_WANT" ] ||', '[ "$TL" = "$TL_WANT" ] || [ "$MODE" = run ] ||',
+     "test_e6_a_run_job_is_regular_and_0_45"),
+    ("gpu_regular is refused", JOB, "QOS_GPU=gpu_regular;", "QOS_GPU=;", "test_e6_a_run_job_is_regular_and_0_45"),
+    ("prep widened to regular", JOB, 'if [ "$MODE" = run ]; then QOS_WANT=regular;',
+     'if [ "$MODE" != readout ]; then QOS_WANT=regular;', "test_e6_prep_and_the_readout_refuse_regular"),
+    ("the readout widened to regular", JOB, 'if [ "$MODE" = run ]; then QOS_WANT=regular;',
+     'if [ "$MODE" != prep ]; then QOS_WANT=regular;', "test_e6_prep_and_the_readout_refuse_regular"),
     ("the lane count is not checked", JOB, '[[ $P =~ ^[1-8]$ ]] ||', 'true ||', "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
     ("T0_LANES is ignored", JOB, 'P=${T0_LANES-8};', 'P=8;', "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
     ("env.log loses the lanes", JOB, 'echo "lanes: P=$P (T0_LANES ${T0_LANES-unset})" >> "$L/env.log"\n', ':\n',
@@ -117,7 +127,7 @@ MUTATIONS = [
     ("the lane steps inherit the GPUs", JOB, '--gres=none --nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE',
      '--nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE', "test_prep_then_every_run_job_then_the_readout"),
     ("the TimeLimit is not compared", JOB, '[ "$TL" = "$TL_WANT" ] ||', '[ -n "$TL" ] ||',
-     "test_qos_and_timelimit_are_debug_and_0_30"),
+     "test_prep_qos_and_timelimit_are_debug_and_0_30"),
     ("a cap that outruns the TimeLimit starts", JOB, 'fits || { echo "[stab] refusing: the per-node cap',
      'true || { echo "[stab] refusing: the per-node cap', "test_a_cap_that_does_not_fit_the_mode_reserve_refuses"),
     ("the readout's reserve is a run job's", JOB, 'L="$OUT/log-readout-$ARG"; RESERVE_S=600 ;;',
