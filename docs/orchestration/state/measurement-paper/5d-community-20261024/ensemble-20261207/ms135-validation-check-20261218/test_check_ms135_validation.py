@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -44,6 +45,8 @@ class Model:
         self.pw, self.rc_file, self.extra_lines, self.end, self.main_line = pw, "0\n", [], True, MAIN
         self.manifest_extra, self.manifest_drop, self.manifest_override = {}, set(), {}
         self.body_override, self.drop_files = {}, set()
+        # fetch_ms.sh: a NEW PW/rerun/<UTC>/ per fetch, announced by "== RERUN-CHECK <UTC>"; "rerun <a> rc=<r>" each
+        self.stamp, self.stamp_lines, self.rc_line, self.stale = "20261218T190030Z", None, {}, {}
         self.att = {}
         for k, (a, row) in enumerate(sorted(repo["rows"].items())):
             prod, task = row["product"], row["product"][:-4]
@@ -78,8 +81,9 @@ class Model:
             if not x["made"]:
                 continue
             rec = f"main/{a}/ensemble-union/{x['stem']}.json"
-            bodies = {rec: dump(x["run"]), f"rerun/{a}.json": dump(x["rerun"]),
-                      f"rerun/{a}.manifest": x["rman"].encode(), f"rerun/{a}.log": b'{"rerun": "PASS"}\n'}
+            rd = f"rerun/{self.stamp}"
+            bodies = {rec: dump(x["run"]), f"{rd}/{a}.json": dump(x["rerun"]),
+                      f"{rd}/{a}.manifest": x["rman"].encode(), f"{rd}/{a}.log": b'{"rerun": "PASS"}\n'}
             for rel, b in bodies.items():
                 b = self.body_override.get(rel, b)
                 if rel not in self.drop_files:
@@ -90,6 +94,9 @@ class Model:
                 s = x["stem"] if i == 0 else x["stem"][:-3] + str(900 + i)
                 man[f"main/{a}/{s}.done"] = (h(f"done {a} {i}"), 695)
                 man[f"main/{a}/{s}.SHA256SUMS"] = (h(f"sums {a} {i}"), 339)
+        for rel, b in self.stale.items():   # an earlier fetch's rerun directory, still under PW
+            files.append((rel, b))
+            man[rel] = (hashlib.sha256(b).hexdigest(), len(b))
         man.update(self.manifest_extra)
         man.update(self.manifest_override)
         for r in self.manifest_drop:
@@ -99,7 +106,11 @@ class Model:
             if not rel.startswith("rerun/"):
                 hdr_sha = self.body_override.get(("hdr", rel)) or hashlib.sha256(b).hexdigest()
                 out.append(f"== FILE {self.pw}/{rel} sha256={hdr_sha} bytes={len(b)}\n".encode() + b + b"\n")
-        out.append(b"== RERUN-CHECK\n")
+        for ln in (self.stamp_lines if self.stamp_lines is not None else [f"== RERUN-CHECK {self.stamp}"]):
+            out.append(ln.encode() + b"\n")
+        for a, x in sorted(self.att.items()):
+            if x["made"]:
+                out.append(self.rc_line.get(a, f"rerun {a} rc=0").encode() + b"\n")
         for rel, b in files:
             if rel.startswith("rerun/"):
                 out.append(f"== FILE {self.pw}/{rel} sha256={hashlib.sha256(b).hexdigest()} bytes={len(b)}\n".encode()
@@ -193,8 +204,8 @@ class ManifestAndFilePlants(Base):
         self.assertFails("R-MANIFEST")
 
     def test_no_rerun_manifest(self):
-        self.m.manifest_drop.add("rerun/ms_closure_nuwro.manifest")
-        self.m.drop_files.add("rerun/ms_closure_nuwro.manifest")
+        self.m.manifest_drop.add(f"rerun/{self.m.stamp}/ms_closure_nuwro.manifest")
+        self.m.drop_files.add(f"rerun/{self.m.stamp}/ms_closure_nuwro.manifest")
         self.assertFails("R-MANIFEST", "ms_closure_nuwro")
         self.assertFails("R-RERUNFILE", "ms_closure_nuwro")
 
@@ -288,7 +299,7 @@ class RerunPlants(Base):
         self.assertFails("R-RERUNFILE")
 
     def test_rerun_duplicate_key(self):
-        self.m.body_override["rerun/ms_closure_nuwro.json"] = b'{"pass": true, "pass": true}\n'
+        self.m.body_override[f"rerun/{self.m.stamp}/ms_closure_nuwro.json"] = b'{"pass": true, "pass": true}\n'
         self.assertFails("R-RERUNFILE", "ms_closure_nuwro")
         self.assertFails("C-BIND", "ms_closure_nuwro")
 
@@ -363,6 +374,155 @@ class Refusals(Base):
         d = Path(self.tmp.name) / "empty"
         d.mkdir()
         self.assertEqual(cv.main(["--receipt", str(d), "--repo", str(REPO)]), 2)
+
+
+class RerunLayoutPlants(Base):
+    """fetch_ms.sh's layout (DIR-RULING-MS135-E08-LAYOUT-1219): PW/rerun/<UTC>/<a>.{json,manifest}, chosen by the
+    fetch's one "== RERUN-CHECK <UTC>" header, never by "latest"."""
+
+    def test_the_stamped_layout_passes(self):
+        rc, lines = self.run_model()
+        self.assertEqual(rc, 0, "\n".join(lines))
+        self.assertIn(f"PASS R-RERUNFILE ms_genie_mec : rerun/{self.m.stamp}/ms_genie_mec.json", lines)
+
+    def test_the_old_flat_layout_fails(self):
+        for a, x in self.m.att.items():
+            for ext in ("json", "manifest", "log"):
+                rel = f"rerun/{self.m.stamp}/{a}.{ext}"
+                body = dump(x["rerun"]) if ext == "json" else (x["rman"].encode() if ext == "manifest" else b"{}\n")
+                self.m.drop_files.add(rel)
+                self.m.manifest_drop.add(rel)
+                self.m.stale[f"rerun/{a}.{ext}"] = body
+        self.assertFails("R-RERUNFILE")
+        self.assertFails("C-BIND", "ms_closure_nuwro")
+
+    def test_no_rerun_check_header(self):
+        self.m.stamp_lines = []
+        self.assertFails("R-RERUNFILE")
+
+    def test_a_header_without_a_stamp(self):
+        self.m.stamp_lines = ["== RERUN-CHECK"]
+        self.assertFails("R-FETCH")
+        self.assertFails("R-RERUNFILE")
+
+    def test_two_rerun_check_headers(self):
+        self.m.stamp_lines = [f"== RERUN-CHECK {self.m.stamp}", "== RERUN-CHECK 20261218T190100Z"]
+        self.assertFails("R-FETCH")
+
+    def test_a_stale_directory_does_not_stand_in_for_a_missing_row_file(self):
+        """The stamped directory lacks ms_gibuu.json; an earlier fetch's PASS copy is still under PW and listed."""
+        x, rel = self.m.att["ms_gibuu"], f"rerun/{self.m.stamp}/ms_gibuu.json"
+        self.m.drop_files.add(rel)
+        self.m.manifest_drop.add(rel)
+        self.m.stale["rerun/20261218T180000Z/ms_gibuu.json"] = dump(x["rerun"])
+        self.m.stale["rerun/20261218T180000Z/ms_gibuu.manifest"] = x["rman"].encode()
+        rc, lines = self.run_model()
+        self.assertEqual(rc, 1, "\n".join(lines))
+        self.assertTrue(any(y.startswith("FAIL C-BIND-CLASS run") for y in lines), lines)
+        self.assertTrue(any(y.startswith("  FAIL rerun ms_gibuu") for y in lines), lines)
+
+    def test_a_later_stray_directory_is_not_read(self):
+        """A directory newer than the stamp, holding a FAILing rerun, is ignored: only the stamp's directory counts."""
+        bad = copy.deepcopy(self.m.att["ms_genie_mec"]["rerun"])
+        bad["pass"] = False
+        self.m.stale["rerun/20261218T235959Z/ms_genie_mec.json"] = dump(bad)
+        rc, lines = self.run_model()
+        self.assertEqual(rc, 0, "\n".join(lines))
+
+    def test_rerun_rc_9_line(self):
+        self.m.rc_line["ms_genie_mec"] = "rerun ms_genie_mec rc=9"
+        self.assertFails("R-RERUNFILE")
+
+    def test_rerun_rc_line_missing_for_a_class_row(self):
+        self.m.rc_line["ms_nuwro"] = "rerun ms_nuwro: no main-pass product L-5D-PV_e_nuwro.npz"
+        rc, lines = self.run_model()
+        self.assertEqual(rc, 1, "\n".join(lines))
+        self.assertTrue(any(y.startswith("  FAIL rerun ms_nuwro") for y in lines), lines)
+
+    def test_wrong_reference_sha_in_the_stamped_manifest(self):
+        a = "ms_genie_mec"
+        self.m.att[a]["rman"] = f"{self.m.att[a]['prod']}\t{'e' * 64}\n"
+        self.assertFails("R-RERUNFILE", a)
+
+
+MS135_RCPT = cv.PKG + "/ensemble-20261207/model-spread-b-20261211/receipts/fetch-20261219T233328Z"
+MS135_COMMIT = "87d1e9aa9f288825e52dc04213fa8fe4d830d9ad"   # receipts/ms135-submit-20261219, committed unread
+
+
+def _ms135_bytes(name: str) -> bytes:
+    """The committed 135 submit fetch receipt: from the tree if it is merged, else from its commit object."""
+    p = REPO / MS135_RCPT / name
+    if p.is_file():
+        return p.read_bytes()
+    import subprocess
+    r = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", f"{MS135_COMMIT}:{MS135_RCPT}/{name}"],
+                       capture_output=True)
+    if r.returncode != 0:
+        raise AssertionError(f"the MS135 receipt {name} is in neither the tree nor commit {MS135_COMMIT[:12]}")
+    return r.stdout
+
+
+class RealMS135(unittest.TestCase):
+    """The REAL 135 submit fetch (fetch-20261219T233328Z, s.out 0953bcc2): PASS, and two mutants of it FAIL."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.raw, cls.rc = _ms135_bytes("s.out"), _ms135_bytes("s-rc.txt")
+        assert hashlib.sha256(cls.raw).hexdigest() == "0953bcc22e5b480c2dfff04a66fb539cf504a81cfd7f2d6f3a6a9cf1bc397dcd"
+
+    def run_raw(self, raw: bytes):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "s.out").write_bytes(raw)
+            (d / "s-rc.txt").write_bytes(self.rc)
+            return cv.check(d, REPO)
+
+    @staticmethod
+    def _replace_file(raw: bytes, rel: str, new: bytes | None) -> bytes:
+        """Swap (or drop, new=None) PW/rel's FILE section and its MANIFEST row, keeping header and row consistent,
+        so only the binding under test can fail."""
+        hdr = re.compile(rb"== FILE " + re.escape(f"{cv.PW}/{rel}".encode()) + rb" sha256=([0-9a-f]{64}) bytes=([0-9]+)\n")
+        m = hdr.search(raw)
+        assert m, rel
+        old_sha, n = m.group(1), int(m.group(2))
+        end = m.end() + n + 1
+        man_old = old_sha + b"\t" + str(n).encode() + b"\t" + rel.encode() + b"\n"
+        assert raw.count(man_old) == 1, rel
+        if new is None:
+            return raw[:m.start()] + raw[end:].replace(man_old, b"")
+        ns = hashlib.sha256(new).hexdigest().encode()
+        sec = b"== FILE " + f"{cv.PW}/{rel}".encode() + b" sha256=" + ns + b" bytes=" + str(len(new)).encode() + b"\n" + new + b"\n"
+        return raw[:m.start()] + sec + raw[end:].replace(man_old, ns + b"\t" + str(len(new)).encode() + b"\t" + rel.encode() + b"\n")
+
+    def test_the_real_receipt_passes(self):
+        rc, lines = self.run_raw(self.raw)
+        self.assertEqual(rc, 0, "\n".join(lines))
+        self.assertEqual(lines[-1], "VERDICT PASS (both validations and C-BIND-CLASS)")
+        self.assertTrue(any(x.startswith("PASS C-BIND-CLASS run : 6/6 rows PASS") for x in lines), lines)
+
+    def test_mutant_wrong_reference_sha_fails(self):
+        rel = "rerun/20261219T233332Z/ms_genie_mec.manifest"
+        raw = self._replace_file(self.raw, rel, b"L-5D-PV_e_genie_mec.npz\t" + b"e" * 64 + b"\n")
+        rc, lines = self.run_raw(raw)
+        self.assertEqual(rc, 1, "\n".join(lines))
+        self.assertTrue(any(x.startswith("FAIL R-RERUNFILE ms_genie_mec") and "table reference" in x for x in lines), lines)
+
+    def test_mutant_wrong_remade_sha_fails_c_bind(self):
+        rel = "rerun/20261219T233332Z/ms_closure_nuwro.json"
+        m = re.search(rb"== FILE " + re.escape(f"{cv.PW}/{rel}".encode()) + rb" sha256=[0-9a-f]{64} bytes=([0-9]+)\n", self.raw)
+        body = self.raw[m.end():m.end() + int(m.group(1))]
+        doc = json.loads(body)
+        doc["rows"][0]["remade_sha256"] = "f" * 64
+        rc, lines = self.run_raw(self._replace_file(self.raw, rel, dump(doc)))
+        self.assertEqual(rc, 1, "\n".join(lines))
+        self.assertTrue(any(x.startswith("FAIL C-BIND ms_closure_nuwro") and "remade" in x for x in lines), lines)
+        self.assertTrue(any(x.startswith("  FAIL rerun ms_closure_nuwro") for x in lines), lines)
+
+    def test_mutant_missing_row_file_fails(self):
+        rc, lines = self.run_raw(self._replace_file(self.raw, "rerun/20261219T233332Z/ms_gibuu.json", None))
+        self.assertEqual(rc, 1, "\n".join(lines))
+        self.assertTrue(any(x.startswith("FAIL C-BIND-CLASS run : 5/6") for x in lines), lines)
+        self.assertTrue(any(x.startswith("  FAIL rerun ms_gibuu") for x in lines), lines)
 
 
 class RealFormat(unittest.TestCase):
