@@ -8,6 +8,9 @@ then the full GO, then the full run, then its fetch, then this readout.
 (the first 30) and 2 (all 47, after both reads, on the hub VM) are done, with R08a's re-run (run 2b): all 47 killed.
 Since then the smoke receipt has been read (`first-results-smoke-63392854.txt`, PASS). R13 (below, 2026-12-20) adds
 14 mutants, 61 in all. Run 3 (all 61, fleet slot 1) killed all 61.
+The full receipt (job 63514793, fetch OUT `fs4-t0-fleet-20261214/receipts/fetch-full-20261220T062512Z`, commit
+b6ad070b) was read on 2026-12-20 with `--smoke-receipt` set to the smoke fetch OUT: `first-results-full-63514793.txt`,
+outcome PASS, R01-R13 passed, verdict T0-READ. The figures are in that record; this README quotes none of them.
 <!-- absence-ok: the status of this draft's own checks (what this lane has run), not a claim that a result does not exist -->
 
 ## What it does
