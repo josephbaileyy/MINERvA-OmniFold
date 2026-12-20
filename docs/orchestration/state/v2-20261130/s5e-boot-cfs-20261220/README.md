@@ -54,7 +54,7 @@ differ:
 | `connect_s5e_boot.sh` | the launcher, GENERATED: `make_s5e_boot.py` fills `SCRIPT_SHA` and renders the fleet blocks |
 | `make_s5e_boot.py` | the generator; `--check` exits 1 on drift, CR, or missing exec bits |
 | `test_s5e_boot.py` | the tests (no network, no NERSC): 80 |
-| `mutants_s5e_boot.py` | the mutant runner (76 mutants; ported from gen5d's, with the port's own three) |
+| `mutants_s5e_boot.py` | the mutant runner (77 mutants; ported from gen5d's, with the port's own four) |
 
 ## Tests
 
@@ -66,8 +66,9 @@ changes or adds these:
 - **Fence:** the reads now include both source directories. The structural (ast) check pins the third `open_dir` caller
   (`SFD['']`, `sub`) and the one NOATIME open through `SFD[sub]`.
 - **New Copy cases:** a size pin wrong in `boot/` and in `data/`; a row naming the wrong subdirectory; `boot` replaced
-  by a symlink (rc 9, nothing written); a `data/` source changed while a `boot/` file is linked.
-- **The sums file:** one byte longer is refused unread, and the same length with one byte changed is refused as
+  by a symlink (rc 9, nothing written); a `boot/` source changed after its copy, while a `data/` file is linked
+  (refused by the verify's lstat, with its message).
+- **The sums file:** one byte longer is refused unparsed, and the same length with one byte changed is refused as
   not the expected bytes.
 
 ## Commands (run from this directory)

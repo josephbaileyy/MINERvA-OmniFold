@@ -390,9 +390,11 @@ class Copy(unittest.TestCase):
             self.assertEqual(rc, 9, (i, out)); self.assertFalse(self.c.dest.exists())
 
     def test_pass1_a_file_in_the_other_subdirectory(self):
+        self.assertEqual(self.c.files[5][0], "boot")
         f = list(self.c.files); f[5] = ("",) + f[5][1:]             # a boot/ file named as if in data/: not there
         rc, out = self.c.run("copy", files=f)
         self.assertEqual(rc, 9, out); self.assertFalse(self.c.dest.exists())
+        self.assertIn("lstat %s/%s: " % (self.c.src, f[5][1]), last(out))   # this row's lookup, in data/
 
     def test_pass1_a_linked_boot_dir(self):
         real = self.c.d / "realboot"
@@ -472,12 +474,14 @@ class Copy(unittest.TestCase):
         self.assertFalse((self.c.dest / n).exists())
 
     def test_a_source_changed_after_its_copy(self):
-        first, lastn = 100, self.c.files[7][1]                     # a data/ source, changed during a boot/ link
+        first, linked = 0, 101                                     # a boot/ source, already copied, changed during
+        self.assertEqual((self.c.files[first][0], self.c.files[linked][0]), ("boot", ""))   # a data/ link
         self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                        "        q = %r; s = os.stat(q); os.utime(q, ns=(s.st_atime_ns, s.st_mtime_ns + 10 ** 9))"
-                       % (lastn, str(self.c.path(first))))
+                       % (self.c.files[linked][1], str(self.c.path(first))))
         rc, out = self.c.run("copy")
         self.assertEqual(rc, 1, out)
+        self.assertIn("%s changed since pass 1" % self.c.path(first), last(out))   # verify's lstat, not the open's
         self.assertNotIn("CFS-S5EBOOT DONE", out)
 
     def test_a_final_that_appears_before_the_link(self):
@@ -703,7 +707,7 @@ class Verify(unittest.TestCase):
     def test_a_changed_sums_file(self):
         p = self.c.dest / "SOURCE.SHA256SUMS"
         t = p.read_text()
-        os.chmod(p, 0o640); p.write_text(t + "\n")               # longer than the exact 103 lines: refused unread
+        os.chmod(p, 0o640); p.write_text(t + "\n")               # longer than the exact 103 lines: refused unparsed
         self.assertIn("SOURCE.SHA256SUMS is longer than", last(self.refuses("sums longer")))
         p.write_text(("1" if t[0] != "1" else "2") + t[1:])         # the same length, one byte changed
         self.assertIn("SOURCE.SHA256SUMS is not the expected", last(self.refuses("sums changed")))

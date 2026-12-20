@@ -2,7 +2,8 @@
 """Mutants of the s5e boot-files CFS copy package (ported from ../gen5d-refs-cfs-20261215/mutants_gen5d_refs.py): one
 per refusal and fail-closed gate of s5e_boot_copy.py, of connect_s5e_boot.sh's gates and of make_s5e_boot.py --check,
 plus the fence's static rules (no listing outside DEST, O_NOATIME on every source open, the exact remote command), plus
-the port's own: boot/ opened without O_NOFOLLOW, pass 1 through one directory only, the sums file read at 4096 bytes.
+the port's own: boot/ opened without O_NOFOLLOW, pass 1 through one directory only, the sums file read at 4096 bytes,
+verify's source lstat skipped.
 The scoring is binding 3's (named-target), as mutants_2k.py's, whose runner this is.
 
 Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
@@ -65,6 +66,8 @@ M = [
     # --- the port: two source directories, boot/ through data/'s descriptor; the sums file's exact length
     ("copy", "BOOT_FOLLOW", "fd = os.open(leaf, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=pfd)",
      "fd = os.open(leaf, os.O_RDONLY | os.O_DIRECTORY, dir_fd=pfd)", "test_pass1_a_linked_boot_dir"),
+    ("copy", "V_SRC_UNCHECKED", "    if key(os.lstat(n, dir_fd=SFD[sub])) != key(before[n]):\n",
+     "    if False:\n", "test_a_source_changed_after_its_copy"),
     ("copy", "PASS1_ONE_DIR", "            s = os.lstat(n, dir_fd=SFD[sub])\n", "            s = os.lstat(n, dir_fd=SFD[''])\n",
      "test_copy_then_verify"),
     ("copy", "SUMS_LIMIT_4096", 'read_small(SUMSNAME, len(sums_text().encode()), "the sums file")',
@@ -209,9 +212,8 @@ M = [
 # Not mutants, by design:
 # - equivalent (a second refusal of the same case precedes or follows, with the same exit and the same files):
 #   walk()'s realpath pre-check (the per-component O_NOFOLLOW refuses the same link: WALK_NOFOLLOW is the one tested,
-#   with a swap after the pre-check); open_dir's O_NOFOLLOW on the leaf (walk() reached the parent without a link, and
-#   a linked leaf is refused by O_DIRECTORY|O_NOFOLLOW's ELOOP and by the uid check alike); pass 1's S_ISREG (an lstat through
-#   SRC_DIR's descriptor of a symlink is not the pinned size, and copy_one's open has O_NOFOLLOW);
+#   with a swap after the pre-check); pass 1's S_ISREG (an lstat through SRC_DIR's descriptor of a symlink is not the
+#   pinned size, and copy_one's open has O_NOFOLLOW);
 #   verify's "DEST does not exist" (open_dir's OSError is also rc 9 with nothing written); the window's 7-line shape
 #   (a block that fails it leaves lb empty, which the real-time check refuses; a reordered or extra field is tested);
 #   certleft's whole-line regex (a malformed single Valid: line leaves the expiry empty, which pf_epoch refuses: tested);
