@@ -18,12 +18,33 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 97
+EXPECTED_TESTS = 105
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
 # (label, file, old, new, the test that must fail); file "gen" (or a pinned checker) regenerates after the edit
 MUTATIONS = [
+    # the sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): one per guard of sparse_login; a cone line removed is
+    # sparse-deploy-20261220/mutants_sparse.py's cone-final-wrapper-drop-release (T1 there; here the login runs at HEAD)
+    ("the inode cap is not checked", "gen",
+     """'[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds""", """'true || stop "the deploy holds""",
+     "SparseDeploy.test_a_deploy_over_the_cap_stops_before_the_presubmit_and_sbatch"),
+    ("the wrapper's cone is set without --no-sparse-index", "gen",
+     'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt"',
+     'sparse-checkout set --cone --stdin < "$PW/cone-wrapper.txt"',
+     "SparseDeploy.test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch"),
+    ("the wrapper is a full clone, not --no-checkout", "gen",
+     """'git clone --quiet --no-checkout "$URL" "$W\"""", """'git clone --quiet "$URL" "$W\"""",
+     "SparseDeploy.test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch"),
+    ("each producer gets the wrapper's cone", "gen",
+     'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt"',
+     'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt"',
+     "SparseDeploy.test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch"),
+    ("the CONE blocks are not compared with the clone's cone files", "gen",
+     """'cmp -s "$PW/cone-wrapper.txt" "$W/$HF/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HF/deploy-cone-producer.txt\"""",
+     """'true""", "SparseDeploy.test_a_cone_block_that_is_not_the_committed_cone_stops"),
+    ("the git gate admits 2.35", "gen", '[ "${BASH_REMATCH[2]}" -ge 36 ]', '[ "${BASH_REMATCH[2]}" -ge 35 ]',
+     "SparseDeploy.test_an_old_or_unreadable_git_stops_before_the_clone"),
     ("the carrier lacks the fifth root", "gen",
      'return cmd[:i] + ["--input-root", PERIODS_ROOT] + cmd[i:]', "return cmd",
      "InputRoots.test_carrier_carries_the_five"),

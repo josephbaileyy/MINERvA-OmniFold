@@ -48,7 +48,7 @@ CONES = {"verify": f"{VPKG}/deploy-cone.txt", "wrapper": f"{APKG}/deploy-cone-wr
          "final-producer": f"{FPKG}/deploy-cone-producer.txt"}
 LOGINS = {"verify": f"{VPKG}/login_verify.sh", "arrays-a": f"{APKG}/login_arrays_a.sh", "final": f"{FPKG}/login_f.sh"}
 #: the inode caps the logins pin (DEPLOY_INODE_CAP)
-CAPS = {"verify": 12000, "arrays-a": 30000, "final": 100000}
+CAPS = {"verify": 12000, "arrays-a": 30000, "final": 38000}
 #: the login each wrapper deploy is made by
 LOGIN_OF = {"verify": "verify", "wrapper": "arrays-a", "final-wrapper": "final"}
 #: the dirs ens_capture.producer_first puts on sys.path and walks whole (its callers' subdirs, plus 2d-unfolding)

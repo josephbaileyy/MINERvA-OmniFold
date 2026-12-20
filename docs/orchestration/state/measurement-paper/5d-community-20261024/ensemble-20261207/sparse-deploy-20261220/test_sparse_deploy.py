@@ -3,7 +3,8 @@
     python3 -B test_sparse_deploy.py          (from this directory; reads the repo at HEAD, so commit first)
 
 T1  every path a deploy must hold (sparse_deploy.required / producer_required) is wholly in its cone, and EXISTS in a
-    real sparse checkout built the logins' way; the producer dirs producer_first walks are whole.
+    real sparse checkout built the logins' way; the producer dirs producer_first walks are whole. The final-members
+    deploys (login_f, DIR-RULING-F0-REVAL-INODES-1220 (B)) are checked the same way, per mode's producer set.
 T2  every enumeration call (glob, rglob, listdir, scandir, walk, iterdir) in the bound code and the producers' code
     sets is in the reviewed ENUM_SITES table, and each one rooted in a deploy tree has its root wholly in the cone.
 T3  no sparse index: index.sparse is false and `git ls-files --sparse -s` equals `git ls-files -s` (no collapsed
@@ -62,6 +63,12 @@ ENUM_SITES = {
     (f"{E}/f0-class-verify-20261219/verify_f0_class.py", "F0.glob(pat)"): ("cone", "verify", (f"{E}/f0-20261213",)),
     (f"{E}/ll5d-class-verify-20261211/verify_ll5d_class.py", "os.listdir(d) if n.endswith"): ("outside", OUT_PW),
     (f"{E}/pilot-20261208/run_pilot.py", 'out.glob(spec["record"])'): ("outside", OUT_PW),
+    # final-members (login_f): pilot-c's driver, the job login_f submits
+    (f"{E}/pilot-c-20261209/run_pilot_c.py", 'out.glob(spec["record"])'): ("outside", OUT_PW),
+    (f"{E}/pilot-c-20261209/run_pilot_c.py", "p1 = sorted(str(p.relative_to(first)) for p in first.glob(pattern)"):
+        ("outside", OUT_PW),
+    (f"{E}/pilot-c-20261209/run_pilot_c.py", "p2 = sorted(str(p.relative_to(again)) for p in again.glob(pattern)"):
+        ("outside", OUT_PW),
     (f"{E}/pilot-20261208/run_pilot.py", "p1 = sorted(str(p.relative_to(first)) for p in first.glob(pattern)"):
         ("outside", OUT_PW),
     (f"{E}/pilot-20261208/run_pilot.py", "p2 = sorted(str(p.relative_to(again)) for p in again.glob(pattern)"):
@@ -129,6 +136,11 @@ IMPORT_OUTSIDE = {
                              "unfold_nd_omnifold_unbinned",
     ("producer", "omnifold"): "as for the wrapper; and ens_capture.check_module_origins refuses a module loaded from "
                               "outside the producer dirs",
+    ("final-wrapper", "omnifold"): "unfold_nd_omnifold_unbinned's OmniFold core, which no final-members attempt runs: no "
+                                   "table login_f names has an attempt whose cmd or code_sha256 names "
+                                   "unfold_nd_omnifold_unbinned, and every code_sha256 file lies in the producer cone",
+    ("final-producer", "omnifold"): "as for the final-members wrapper; and ens_capture.check_module_origins refuses a "
+                                    "module loaded from outside the producer dirs",
 }
 
 
@@ -177,6 +189,34 @@ class T1Required(Base):
     def test_every_required_wrapper_path_is_in_the_wrapper_cone(self):
         self.assertEqual(self.outside(sd.required(REV, "wrapper"), sd.cone(REV, "wrapper")), {})
 
+    def test_the_final_derivation_is_not_vacuous(self):
+        f = sd.required(REV, "final-wrapper")
+        for p in (f"{E}/pilot-c-20261209/run_pilot_c.py", f"{E}/pilot-c-20261209/sbatch_c.sh",
+                  f"{E}/repilot-lr-20261209/tables/final-members.json", f"{E}/final-members-20261210/tables/reval-members.json",
+                  f"{E}/final-members-20261210/tables/attempts/mP/argv.json", f"{E}/final-members-20261210/deploy-cone-wrapper.txt",
+                  f"{E}/final-members-20261210/deploy-cone-producer.txt", "nd-unfolding/ensemble/ensemble_data.py",
+                  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/"
+                  "production-config.ready.json",
+                  # ens_capture.RELEASE (:590-591, read by C-NOREF): a path over two adjacent literals (joined_literals)
+                  "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/"
+                  "RELEASE-MANIFEST.tsv"):
+            self.assertIn(p, f)
+        # a {PROD}/ path is the producer's (m5's --hypothesis), not the wrapper's
+        hyp = "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+        self.assertNotIn(hyp, f)
+        pr = sd.producer_required(REV, "final")
+        self.assertIn(hyp, pr["4f5a613f383d3776db0be64eccc05e2d89af4a86"])
+        modes = sd.final_modes(REV)
+        self.assertEqual(sorted(modes), sorted(("submit", "submit-p", "p-only", "smoke", "smoke-p", "submit-r", "smoke-r")))
+        tabs = sd.final_tables(REV)
+        self.assertEqual(set(pr), sd.final_producers(list(tabs.values())))
+        self.assertEqual(sd.final_producers([tabs[t] for t in modes["smoke-r"]]),
+                         {"4f5a613f383d3776db0be64eccc05e2d89af4a86", "abdc88c52b909cfc1eb658ae97bd9defc8f640e7",
+                          "ee299e106ca0a79fc5710666a9bcb3a9587f4677", "66cf3129a10742c633842ca5c5ef0840a3039562"})
+
+    def test_every_required_final_wrapper_path_is_in_the_final_wrapper_cone(self):
+        self.assertEqual(self.outside(sd.required(REV, "final-wrapper"), sd.cone(REV, "final-wrapper")), {})
+
     def test_the_not_read_files_are_named_only_by_the_generators(self):
         bound = [b for b in sd.bound_files(REV, "arrays-a") + sd.bound_files(REV, "verify") if b.endswith((".py", ".sh"))]
         for b in bound:
@@ -191,7 +231,7 @@ class T1Required(Base):
         self.assertEqual(named, set(NOT_READ), "a NOT_READ entry no bound file names any longer: drop it")
 
     def test_every_required_path_exists_in_real_sparse_checkouts(self):
-        for name, which in (("verify", "verify"), ("wrapper", "wrapper")):
+        for name, which in (("verify", "verify"), ("wrapper", "wrapper"), ("final-wrapper", "final-wrapper")):
             d = sd.Deploy(REV, name)
             try:
                 missing = [p for p in sd.required(REV, which) if p not in NOT_READ and not (d.w / p).exists()]
@@ -204,6 +244,26 @@ class T1Required(Base):
         for c, req in sorted(sd.producer_required(REV).items()):
             self.assertEqual(self.outside(req, pcone, c), {}, c)
             d = sd.Deploy(REV, "wrapper")
+            try:
+                p = d.add_producer(c, pcone)
+                self.assertEqual([x for x in req if not (p / x).exists()], [], c)
+                for wd, ty in sd.types(c, sd.PRODUCER_WALKED).items():
+                    if ty == "tree":       # whole: no index entry under it is skip-worktree (counted in a pipe)
+                        r = subprocess.run(["bash", "-c", 'set -o pipefail; git -C "$1" ls-files -t -- "$2" | '
+                                            'awk \'$1 == "S" {s++} {n++} END {print n + 0, s + 0}\'', "c", str(p), wd],
+                                           capture_output=True, text=True, check=True)
+                        n, sk = map(int, r.stdout.split())
+                        self.assertGreater(n, 0, (c, wd))
+                        self.assertEqual(sk, 0, (c, wd))
+            finally:
+                d.close()
+
+
+    def test_every_final_producer_holds_its_code_its_prod_paths_and_its_walked_dirs_whole(self):
+        pcone = sd.cone(REV, "final-producer")
+        for c, req in sorted(sd.producer_required(REV, "final").items()):
+            self.assertEqual(self.outside(req, pcone, c), {}, c)
+            d = sd.Deploy(REV, "final-wrapper")
             try:
                 p = d.add_producer(c, pcone)
                 self.assertEqual([x for x in req if not (p / x).exists()], [], c)
@@ -246,6 +306,24 @@ class T1Imports(Base):
         for c, req in sorted(sd.producer_required(REV).items()):
             self.check("producer", c, [p for p in req if p.endswith(".py")])
 
+    def test_the_final_wrapper_closure(self):
+        seen = self.check("final-wrapper", REV, sd.entries(REV, "final-wrapper"))
+        for p in (f"{E}/pilot-c-20261209/run_pilot_c.py", "nd-unfolding/ensemble/ensemble_data.py",
+                  "nd-unfolding/ensemble/ens_s5p_nullexp.py", "nd-unfolding/ensemble/ens_capture.py"):
+            self.assertIn(p, seen)
+
+    def test_each_final_producer_closure(self):
+        for c, req in sorted(sd.producer_required(REV, "final").items()):
+            self.check("final-producer", c, [p for p in req if p.endswith(".py")])
+
+    def test_premise_omnifold_no_final_attempt_runs_unfold_nd_and_its_code_is_in_the_producer_cone(self):
+        pcone = sd.cone(REV, "final-producer")
+        for path, t in sd.final_tables(REV).items():
+            for a in t["attempts"] + ([t["table"]] if t.get("table") else []):
+                code = sorted(a.get("code_sha256") or {})
+                self.assertEqual([p for p in code if not sd.in_cone(p, pcone, False)], [], path)
+                self.assertFalse(any("unfold_nd_omnifold_unbinned" in x for x in code + a["cmd"]), path)
+
     def test_premise_verify_evw5d_roster139_imports_ens_capture_lazily_and_the_guard_runs_kind_A_only(self):
         r139 = sd.show(REV, f"{E}/class-verifier-20261209/class_verify_roster139.py")
         imp = [l for l in r139.splitlines() if re.match(r"\s*import ens_capture\b", l)]
@@ -276,11 +354,11 @@ class T2Enumeration(Base):
     def scanned(self) -> dict[str, str]:
         """{path: source} of the code the deploys run: the logins' bound .py/.sh files and the producers' code."""
         out = {}
-        for login in ("verify", "arrays-a"):
+        for login in ("verify", "arrays-a", "final"):
             for b in sd.bound_files(REV, login):
                 if b.endswith((".py", ".sh")):
                     out[b] = sd.show(REV, b)
-        for c, req in sd.producer_required(REV).items():
+        for c, req in [*sd.producer_required(REV).items(), *sd.producer_required(REV, "final").items()]:
             for p in req:
                 if p.endswith(".py"):
                     out.setdefault(p, sd.show(c, p))
@@ -305,14 +383,18 @@ class T2Enumeration(Base):
         for (path, snip), cls in ENUM_SITES.items():
             if cls[0] != "cone":
                 continue
-            cone = sd.cone(REV, {"verify": "verify", "wrapper": "wrapper", "producer": "producer"}[cls[1]])
-            for root in cls[2]:
-                self.assertTrue(sd.in_cone(root, cone, True), (path, snip, root, cone))
+            # a wrapper or producer site is run by the final-members deploy too, under its own cone
+            names = {"verify": ("verify",), "wrapper": ("wrapper", "final-wrapper"),
+                     "producer": ("producer", "final-producer")}[cls[1]]
+            for name in names:
+                cone = sd.cone(REV, name)
+                for root in cls[2]:
+                    self.assertTrue(sd.in_cone(root, cone, True), (path, snip, root, name))
 
 
 class T3NoSparseIndex(Base):
     def test_the_index_is_full(self):
-        for name in ("verify", "wrapper"):
+        for name in ("verify", "wrapper", "final-wrapper"):
             d = sd.Deploy(REV, name)
             try:
                 w = str(d.w)
@@ -329,6 +411,7 @@ class Budget(Base):
     def test_each_deploy_is_under_its_login_cap(self):
         self.assertEqual(cap_of((sd.REPO / sd.LOGINS["verify"]).read_text()), sd.CAPS["verify"])
         self.assertEqual(cap_of((sd.REPO / sd.LOGINS["arrays-a"]).read_text()), sd.CAPS["arrays-a"])
+        self.assertEqual(cap_of((sd.REPO / sd.LOGINS["final"]).read_text()), sd.CAPS["final"])
         for line in sd.measure(REV):
             n = int(re.search(r" deploy=(\d+) ", line).group(1))
             cap = int(re.search(r" cap=(\d+)$", line).group(1))
@@ -454,7 +537,7 @@ class Spans(Base):
 
 class Static(Base):
     def test_the_gate_precedes_the_clone_and_the_cap_precedes_every_sbatch(self):
-        for name in ("verify", "arrays-a"):
+        for name in ("verify", "arrays-a", "final"):
             text = (sd.REPO / sd.LOGINS[name]).read_text()
             gate = text.index("gv=$(git --version)")
             clone = text.index("clone --quiet --no-checkout")
@@ -465,7 +548,8 @@ class Static(Base):
             self.assertNotIn("--sparse-index ", text.replace("--no-sparse-index ", ""), name)
 
     def test_the_fillers_are_current(self):
-        for d, f in (("verify-arrays-20261211", "fill_verify_pins.py"), ("arrays-a-20261210", "fill_arrays_a_pins.py")):
+        for d, f in (("verify-arrays-20261211", "fill_verify_pins.py"), ("arrays-a-20261210", "fill_arrays_a_pins.py"),
+                     ("final-members-20261210", "make_final_c.py")):
             r = subprocess.run([sys.executable, "-B", f, "--check"], cwd=sd.ENS / d, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
@@ -473,6 +557,8 @@ class Static(Base):
         self.assertIn(sd.CONES["verify"], sd.bound_files(REV, "verify"))
         for k in ("wrapper", "producer"):
             self.assertIn(sd.CONES[k], sd.bound_files(REV, "arrays-a"))
+        for k in ("final-wrapper", "final-producer"):
+            self.assertIn(sd.CONES[k], sd.bound_files(REV, "final"))
 
 
 if __name__ == "__main__":

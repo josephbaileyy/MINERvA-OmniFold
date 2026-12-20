@@ -33,7 +33,9 @@ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
 HF=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
-DEPLOY_INODE_CAP=100000                     # the sparse deploy (wrapper + producer worktrees) at most: PROVISIONAL, before the measurement
+DEPLOY_INODE_CAP=38000                      # the sparse deploy (wrapper + producer worktrees) at most: 28477
+                                            # (submit-p: wrapper 9098 + 4 producers) at e632fa10 (sparse-deploy-20261220/receipts), +30%,
+                                            # rounded up; more: STOP
 # --- TABLES (written by make_final_c.py; its --check fails on any drift)
 TABLES_SUBMIT="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json:1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json:736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a"
 TABLES_SUBMITP="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json:1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json:fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68"

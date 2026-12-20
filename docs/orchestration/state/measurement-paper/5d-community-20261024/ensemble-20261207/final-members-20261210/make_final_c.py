@@ -148,9 +148,12 @@ LOGIN, FETCH, LAUNCHER = HERE / "login_f.sh", HERE / "fetch_f.sh", HERE / "conne
 #: the sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): this package's own login only (make_ms repoints LOGIN)
 SPARSE_LOGIN = HERE / "login_f.sh"
 CONE_W, CONE_P = HERE / "deploy-cone-wrapper.txt", HERE / "deploy-cone-producer.txt"
-#: the measured worst mode deploy + 30%, rounded (sparse-deploy-20261220/receipts/measure-<rev>.txt)
-DEPLOY_INODE_CAP = 100000
-DEPLOY_CAP_NOTE = "PROVISIONAL, before the measurement"
+#: the measured worst mode deploy + 30%, rounded up to the thousand: submit-p, 28477 inodes at e632fa10
+#: (sparse-deploy-20261220/receipts/measure-e632fa108f1501cd9ea218a08dde4f064e5891bd.txt); 28477 x 1.3 = 37020
+DEPLOY_INODE_CAP = 38000
+DEPLOY_CAP_NOTE = ("the sparse deploy (wrapper + producer worktrees) at most: 28477",
+                   "(submit-p: wrapper 9098 + 4 producers) at e632fa10 (sparse-deploy-20261220/receipts), +30%,",
+                   "rounded up; more: STOP")
 HEX40, HEX64 = re.compile(r"[0-9a-f]{40}"), re.compile(r"[0-9a-f]{64}")
 
 
@@ -626,7 +629,7 @@ def sparse_login(src):
          "#      are their bytes), set before each checkout; the deploy's inodes at most DEPLOY_INODE_CAP, before 6;\n", 1),
         ("\nPYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n",
          "\nPYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n"
-         f"DEPLOY_INODE_CAP={DEPLOY_INODE_CAP}                     # the sparse deploy (wrapper + producer worktrees) at most: {DEPLOY_CAP_NOTE}\n", 1),
+         + "".join(f"{'' if i else f'DEPLOY_INODE_CAP={DEPLOY_INODE_CAP} ':<44}# {line}\n" for i, line in enumerate(DEPLOY_CAP_NOTE)), 1),
         ('git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone\n',
          'gv=$(git --version) || stop "git --version"\n'
          'echo "git: $gv"\n'
