@@ -326,9 +326,11 @@ sys.exit(0 if ok else 1)' "$T/showquota.out" "$T/showquota.err" "$1" "$2" "$QUOT
   [ "$rc" = 0 ] || stop 6 "pscratch quota: $(printf '%s\n' "$v" | tail -n 1)"
 }
 
-none_queued() {   # no fs4t1_ job of ours is pending or running
+none_queued() {   # no fs4t1_ job of ours is pending or running. squeue's own status gates (unpiped: login_t0.sh's
+  # `squeue | awk` took awk's status, so a failed squeue read as "none queued")
   local q
-  q=$(squeue --me -h -o '%i %j' | awk '$2 ~ /^fs4t1_/') || stop 3 "squeue"
+  q=$(squeue --me -h -o '%i %j') || stop 3 "squeue"
+  q=$(awk '$2 ~ /^fs4t1_/' <<< "$q") || stop 3 "could not read squeue's rows"
   [ -z "$q" ] || stop 3 "an fs4t1_ job is already queued: $q"
 }
 run_done() {   # run_done <K>: run job K's DONE is there, with no STOP or FAILED anywhere in its log

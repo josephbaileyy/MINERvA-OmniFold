@@ -30,6 +30,7 @@ FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/connect_e_witness.sh
 ACTIVE docs/orchestration/state/v2-20261130/eavail139/potread-20261214/connect_potread.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/connect_rebind.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t1-fleet-20261220/connect_fs4_t1.sh
 
 # eav139 order 3 (the director, 2026-12-17): the job connect (GO 2) and the stage connect, at main's bytes. #2250
 # (KI 122/123/129) moves both after order 3 r7 is TERMINAL and re-pins them here.
