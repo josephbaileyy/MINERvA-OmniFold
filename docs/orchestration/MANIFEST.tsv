@@ -45416,6 +45416,7 @@ docs/orchestration/state/v2-20261130/ki105-setup-trees-20261212/README.md	tracke
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/connect_s5e_boot.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/make_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/mutants_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/s5e_boot_copy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/test_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
