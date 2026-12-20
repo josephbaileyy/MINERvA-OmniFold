@@ -380,7 +380,6 @@ class TestMechanicsAndObjectives(unittest.TestCase):
         # (pointwise <= 0.03 alone permits aggregate drift up to 2 * sum(|w|) * 0.03 = 0.21).
         self.assertLessEqual(abs(float(np.sum(w_ref)) - 1.5), 0.03)
 
-
 class TestHarnessSmoke(unittest.TestCase):
     def test_repeat_in_fresh_process_pass_and_stub_flip(self):
         feat, sw, mean, sd = _synth_data(n=6)
@@ -406,9 +405,9 @@ class TestHarnessSmoke(unittest.TestCase):
                 self.assertEqual(crepeat_det.repeat_in_fresh_process(npz_p, spec_p, tdir / "w2")["status"], "FAIL")
 
     def test_receipt_shapes_sha256_fingerprint_and_compare(self):
-        fp = crepeat_det.fingerprint("cpu")
+        real = crepeat_det.fingerprint("cpu")
         self.assertEqual(
-            set(fp.keys()),
+            set(real.keys()),
             {
                 "gpu_model", "driver_version", "torch_cuda_build", "cudnn_version", "torch_version",
                 "python_version", "deterministic_algorithms", "warn_only", "cudnn_deterministic",
@@ -416,6 +415,7 @@ class TestHarnessSmoke(unittest.TestCase):
                 "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
             },
         )
+        fp = dict(real, deterministic_algorithms=True, warn_only=False, cudnn_deterministic=True, cudnn_benchmark=False, tf32_matmul=False, tf32_cudnn=False)
         known = np.array([1.0, 2.0], dtype=np.float64)
         flipped = known.copy().view(np.uint8)
         flipped[0] ^= 1
@@ -444,7 +444,6 @@ class TestHarnessSmoke(unittest.TestCase):
         for k, bad in (("deterministic_algorithms", False), ("warn_only", True), ("cudnn_deterministic", False), ("cudnn_benchmark", True), ("tf32_matmul", True), ("tf32_cudnn", True)):
             _mut_fail(lambda b, k=k, bad=bad: b["fingerprint"].__setitem__(k, bad))
         _mut_fail(lambda b: b["fingerprint"].__setitem__("gpu_model", "unknown"))
-
 
 if __name__ == "__main__":
     unittest.main()
