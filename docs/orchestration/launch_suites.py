@@ -97,7 +97,8 @@ def plan(actives, extras, tracked, excluded):
         tests = sorted(f for f in tracked if f.startswith(d + "/") and re.fullmatch(r"test_[^/]*\.py", f.rsplit("/", 1)[1]))
         if not tests:
             fails.append(f"{d}: {label} package has no tracked test_*.py")
-        discovered += tests
+        tests = [t for t in tests if t not in discovered]   # nested packages (ACTIVE f0-20261213/launch inside EXTRA
+        discovered += tests                                 # f0-20261213): a suite runs once, under the first row
         packages.append((d, label, [t for t in tests if t not in excluded]))
     exrows = []
     for f, row in sorted(excluded.items()):
@@ -228,6 +229,10 @@ def self_test():
     pk, disc, ex, f = plan([A], {B: "b"}, tr, {})
     expect("plan-clean", not f and [t for _, _, ts in pk for t in ts] == ["p/a/sub/test_y.py", "p/a/test_x.py", "p/b/test_z.py"])
     expect("plan-empty-actives", plan([], {}, tr, {})[3])
+    pk, disc, ex, f = plan(["p/a/sub"], {"p/a": "nested"}, tr, {})
+    ran = [t for _, _, ts in pk for t in ts]
+    expect("plan-nested-packages-run-each-suite-once", not f and sorted(ran) == ["p/a/sub/test_y.py", "p/a/test_x.py"]
+           and len(ran) == len(set(ran)) and sorted(disc) == sorted(set(disc)))
     expect("plan-active-without-tests", plan(["p/c"], {}, tr, {})[3])
     expect("plan-extra-without-tests", plan([A], {"p/c": "c"}, tr, {})[3])
     expect("plan-stale-exclusion-untracked", plan([A], {}, tr, {"p/a/test_gone.py": row})[3])
