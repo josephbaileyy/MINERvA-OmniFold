@@ -1,0 +1,80 @@
+# Sparse deploy (DIR-OK-SPARSE-DEPLOY-DESIGN-1220)
+
+**What:** the verify login (`verify-arrays-20261211/login_verify.sh`) and the arrays-a login
+(`arrays-a-20261210/login_arrays_a.sh`) now deploy a cone-mode sparse checkout instead of a full clone. pscratch's inode
+quota was the constraint (DIR-RULING-PSCRATCH-INODES-1220 AMENDMENT 1): a full clone at 7ceea281 is 60,466 inodes
+(60,431 tree + 35 `.git`, measured on a packed clone).
+
+**The ruling** (the director, 2026-12-20). These cones are approved:
+
+| deploy | cone (committed, bound) | measured at 7ceea281 |
+|---|---|---|
+| verify wrapper | `verify-arrays-20261211/deploy-cone.txt`: all of ensemble-20261207, release-finegrid-20261207, nd-unfolding/ensemble, nd-unfolding/pv-ladder/readouts | 8,540 |
+| arrays-a wrapper | `arrays-a-20261210/deploy-cone-wrapper.txt`: ensemble-20261207 plus the parents of every tracked path the bound blobs and the class tables name (8 dirs once git normalizes them) | 15,834 |
+| arrays-a producer worktree | `arrays-a-20261210/deploy-cone-producer.txt`: nd-unfolding, 2d-unfolding | 7,001 (4231b14d) |
+
+The ruling also sets:
+- no sparse index;
+- per-worktree sparse settings;
+- a fail-closed `git --version` gate (2.36 or later);
+- an inode cap that STOPs before any sbatch;
+- tests T1-T4 and the mutant families.
+
+R3: F0 R2 stays a full clone at 7ceea281. u39 debug and eav139's 3 verifies re-GO on this rev.
+
+## The login sequence (both logins)
+
+1. **Version gate.** `git --version` must print `git version X.Y…` with X.Y ≥ 2.36, else STOP before the clone.
+2. **Cone files.** The CONE block(s) write the cone bytes into the VDIR or PW. The fillers (`fill_verify_pins.py` and
+   `fill_arrays_a_pins.py`) fill these blocks, and their `--check` fails on any drift.
+3. **Clone.** `git clone --quiet --no-checkout URL W`, then `git -C W sparse-checkout set --cone --no-sparse-index
+   --stdin < cone`, then `git -C W checkout --quiet --detach M`.
+4. **Checks.** These are the existing clean, HEAD and bound checks, plus two new ones:
+   - `sparse-checkout list` must equal the cone, and `index.sparse` must be `false`;
+   - after the bound check (which hashes the committed cone files), `cmp` of each CONE block against the clone's
+     committed cone file.
+5. **Producer worktree (arrays-a only).** `worktree add --no-checkout --detach PROD PRODUCER`, then its OWN `sparse-checkout
+   set --cone --no-sparse-index --stdin < cone-producer.txt`, then `checkout --detach PRODUCER`, then the same
+   list/index.sparse checks.
+6. **Inode cap.** `find <deploy> -xdev | wc -l` (under pipefail) must be at most `DEPLOY_INODE_CAP`, else STOP. This
+   comes before any sbatch. The verify cap is 12000; the arrays-a cap is 30000, covering wrapper plus producer.
+
+The job scripts (`sbatch_verify.sh`, `sbatch_arrays_a.sh`) are unchanged. On a sparse tree, `git status --porcelain`
+is empty when clean, and the bound files are all in the cone. The guard's clone_state compares `.git` before and
+after, not against a pin; the sparse settings live in `.git/config.worktree` and `.git/info/sparse-checkout`, which
+nothing changes during a run.
+
+## Measured (`python3 -B sparse_deploy.py measure --rev <C>`; a receipt per rev in this dir)
+
+Each deploy is counted as the login counts it. See `measure-<rev>.txt`.
+
+## Tests and receipts
+
+- `test_sparse_deploy.py`. Run it from this dir; it reads HEAD, so commit first.
+  - **T1:** every path a deploy must hold is wholly in its cone and exists in a real sparse checkout. A deploy must hold:
+    - the bound files;
+    - the guard's callee and data constants;
+    - every tracked file named literally in bound code;
+    - every tracked path the class tables name;
+    - the producers' code_sha256 files, plus the dirs producer_first walks, whole.
+
+    NOT_READ is the reviewed list of the three files only the table generators name, and a test enforces that no
+    deploy-run module imports a generator.
+  - **T2:** every enumeration call (glob, rglob, listdir, scandir, walk, iterdir) in the bound code and the producers'
+    code is in the reviewed ENUM_SITES table, and the deploy-rooted ones are wholly in their cone.
+  - **T3:** `index.sparse=false`, and `ls-files --sparse -s` equals `ls-files -s`.
+  - **Budget.**
+  - **Spans:** the logins' deploy blocks, run with REAL git against a shared bare clone, pass. They STOP on an old git,
+    a cap under the count, a sparse index, a CONE block that is not the committed cone, and a producer without its own
+    cone.
+- `mutants_sparse.py --rev <C> [--check] [--only …] [--out tsv]` has 12 mutants in 6 families: cone-drop, sparse-idx,
+  prod-cone, enum-root, gate, cap. Each must be KILLED (a FAIL or ERROR named). Receipt: `mutants-<rev>.tsv`.
+- `t4_sparse_suites.py --rev <C> [--out txt]` (T4) runs the F0-verify and arrays-a suites inside real sparse checkouts
+  at C. Receipt: `t4-<rev>.txt`.
+
+## Regenerating
+
+Run the cone files through git's own normalization (`git sparse-checkout set --cone --stdin < X; git sparse-checkout
+list`), so that the login's `list == cone` check is exact. Then run both fillers. Then refresh the three
+connect/script diffs: arrays-a `scripts-vs-ll5d.diff`, and `connect-vs-arrays-a.diff` in laterals139-rebind and in
+verify-arrays.

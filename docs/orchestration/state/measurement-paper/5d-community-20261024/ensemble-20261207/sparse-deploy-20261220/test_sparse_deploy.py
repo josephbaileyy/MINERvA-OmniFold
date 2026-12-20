@@ -113,15 +113,32 @@ def cap_of(text: str) -> int:
     return int(m[0])
 
 
+#: import names that resolve to no repo module: third-party (the conda env), or prose a docstring line begins with
+NOT_REPO_MODULES = {"numpy": "third-party", "ROOT": "PyROOT, the conda env", "lightgbm": "third-party",
+                    "tensorflow": "third-party", "xgboost": "third-party",
+                    "omnifold": "2d unfold: sys.path gets an absolute /pscratch path (not the deploy), lazily",
+                    "calls": "prose in a docstring", "happens": "prose in a docstring"}
+#: (deploy, import name) -> why a repo module found only OUTSIDE the cone is never imported on the deploy's path; each
+#: reason's premise is asserted in T1Imports
+IMPORT_OUTSIDE = {
+    ("verify", "evw5d"): "reached only through class_verify_roster139's (B)-mode `import ens_capture` inside a "
+                         "function; the guard runs the roster verifier with --kind A only",
+    ("wrapper", "omnifold"): "unfold_nd_omnifold_unbinned's OmniFold core (:1030-1033), which no class's writer runs: "
+                             "every table's validations.executed set lies in the producer cone and holds no "
+                             "unfold_nd_omnifold_unbinned",
+    ("producer", "omnifold"): "as for the wrapper; and ens_capture.check_module_origins refuses a module loaded from "
+                              "outside the producer dirs",
+}
+
+
 class Base(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.files, cls.dirs = sd.tracked(REV)
+    pass
 
 
 class T1Required(Base):
-    def outside(self, req: dict, cone: list[str]) -> dict:
-        return {p: w for p, w in req.items() if p not in NOT_READ and not sd.in_cone(p, cone, p in self.dirs)}
+    def outside(self, req: dict, cone: list[str], rev: str = REV) -> dict:
+        ty = sd.types(rev, req)
+        return {p: w for p, w in req.items() if p not in NOT_READ and not sd.in_cone(p, cone, ty.get(p) == "tree")}
 
     def test_the_derivation_is_not_vacuous(self):
         v = sd.required(REV, "verify")
@@ -153,7 +170,7 @@ class T1Required(Base):
                 self.assertIsNone(re.search(rf"^\s*(import|from)\s+{g}\b", src, re.M), (b, g))
         named = set()
         for b in bound:
-            named |= sd.literals(sd.show(REV, b), self.files) & set(NOT_READ)
+            named |= sd.literals(REV, sd.show(REV, b)) & set(NOT_READ)
         self.assertEqual(named, set(NOT_READ), "a NOT_READ entry no bound file names any longer: drop it")
 
     def test_every_required_path_exists_in_real_sparse_checkouts(self):
@@ -168,19 +185,69 @@ class T1Required(Base):
     def test_every_producer_holds_its_code_and_its_walked_dirs_whole(self):
         pcone = sd.cone(REV, "producer")
         for c, req in sorted(sd.producer_required(REV).items()):
-            files, dirs = sd.tracked(c)
-            self.assertEqual({p: w for p, w in req.items() if not sd.in_cone(p, pcone, p in dirs)}, {}, c)
+            self.assertEqual(self.outside(req, pcone, c), {}, c)
             d = sd.Deploy(REV, "wrapper")
             try:
                 p = d.add_producer(c, pcone)
                 self.assertEqual([x for x in req if not (p / x).exists()], [], c)
-                for wd in sd.PRODUCER_WALKED:
-                    if wd in dirs:
-                        want = sorted(f for f in files if f.startswith(wd + "/"))
-                        have = sorted(str(q.relative_to(p)) for q in (p / wd).rglob("*") if q.is_file())
-                        self.assertEqual(have, want, (c, wd))
+                for wd, ty in sd.types(c, sd.PRODUCER_WALKED).items():
+                    if ty == "tree":       # whole: no index entry under it is skip-worktree (counted in a pipe)
+                        r = subprocess.run(["bash", "-c", 'set -o pipefail; git -C "$1" ls-files -t -- "$2" | '
+                                            'awk \'$1 == "S" {s++} {n++} END {print n + 0, s + 0}\'', "c", str(p), wd],
+                                           capture_output=True, text=True, check=True)
+                        n, sk = map(int, r.stdout.split())
+                        self.assertGreater(n, 0, (c, wd))
+                        self.assertEqual(sk, 0, (c, wd))
             finally:
                 d.close()
+
+
+class T1Imports(Base):
+    """Every import (module level or lazy) the deploys' entry code can reach resolves inside its cone, or is a
+    reviewed NOT_REPO_MODULES name, or a reviewed IMPORT_OUTSIDE entry whose premises hold."""
+
+    def check(self, which: str, rev: str, start, cone_rev: str = REV):
+        seen, unresolved, outside = sd.import_closure(rev, start, which, cone_rev=cone_rev)
+        self.assertEqual(sorted(set(unresolved) - set(NOT_REPO_MODULES)), [], (which, rev))
+        self.assertEqual(sorted(m for m in outside if (which, m) not in IMPORT_OUTSIDE), [], (which, rev, outside))
+        for m, (path, importer, how) in outside.items():
+            self.assertEqual(how, "lazy", (which, m, importer))
+        return seen
+
+    def test_the_verify_closure(self):
+        seen = self.check("verify", REV, sd.entries(REV, "verify"))
+        self.assertIn(f"{E}/verify-arrays-20261211/verify_guard.py", seen)
+
+    def test_the_wrapper_closure(self):
+        seen = self.check("wrapper", REV, sd.entries(REV, "wrapper"))
+        self.assertIn("nd-unfolding/ensemble/ensemble_data.py", seen)
+
+    def test_each_producer_closure(self):
+        for c, req in sorted(sd.producer_required(REV).items()):
+            self.check("producer", c, [p for p in req if p.endswith(".py")])
+
+    def test_the_premises_of_the_reviewed_outside_imports(self):
+        r139 = sd.show(REV, f"{E}/class-verifier-20261209/class_verify_roster139.py")
+        imp = [l for l in r139.splitlines() if re.match(r"\s*import ens_capture\b", l)]
+        self.assertEqual(len(imp), 1)
+        self.assertTrue(imp[0].startswith((" ", "\t")), "class_verify_roster139 imports ens_capture at module level")
+        guard = sd.show(REV, f"{E}/verify-arrays-20261211/verify_guard.py")
+        self.assertIn('str(ROSTER_VERIFIER), "--kind", "A"', guard)
+        self.assertNotIn('"--kind", "B"', guard)
+        pcone = sd.cone(REV, "producer")
+        for cls, t in sd.tables(REV).items():
+            ex: set = set()
+
+            def find(o):
+                if isinstance(o, dict):
+                    for k, v in o.items():
+                        ex.update(v) if k == "executed" and isinstance(v, dict) else find(v)
+                elif isinstance(o, list):
+                    for v in o:
+                        find(v)
+            find(t)
+            self.assertEqual(sorted(p for p in ex if not sd.in_cone(p, pcone, False)), [], cls)
+            self.assertFalse(any("unfold_nd_omnifold_unbinned" in p for p in ex), cls)
 
 
 class T2Enumeration(Base):
@@ -228,9 +295,9 @@ class T3NoSparseIndex(Base):
             try:
                 w = str(d.w)
                 self.assertEqual(sd.git("-C", w, "config", "--get", "index.sparse").strip(), "false")
-                full = sd.git("-C", w, "ls-files", "-s")
-                self.assertEqual(sd.git("-C", w, "ls-files", "--sparse", "-s"), full)
-                self.assertEqual(len(full.splitlines()), len(self.files))
+                n, n_sparse, skip = sd.index_counts(d.w)
+                self.assertEqual(n_sparse, n)          # a sparse index would collapse dirs: fewer --sparse entries
+                self.assertGreater(skip, 0)            # and the cone is real: entries outside it are skip-worktree
                 self.assertEqual(sd.git("-C", w, "status", "--porcelain"), "")
             finally:
                 d.close()

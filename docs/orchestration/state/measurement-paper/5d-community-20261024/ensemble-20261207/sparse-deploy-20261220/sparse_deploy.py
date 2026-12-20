@@ -64,11 +64,19 @@ def show(rev: str, path: str) -> str:
     return git("show", f"{rev}:{path}", cwd=REPO)
 
 
-def tracked(rev: str) -> tuple[set[str], set[str]]:
-    files = set(git("ls-tree", "-r", "--name-only", "-z", rev, cwd=REPO).split("\0")) - {""}
-    dirs = {p.rsplit("/", 1)[0] for p in files if "/" in p}
-    dirs |= {d.rsplit("/", i)[0] for d in list(dirs) for i in range(1, d.count("/") + 1)}
-    return files, dirs
+def types(rev: str, paths) -> dict[str, str]:
+    """{path: "blob" | "tree"} for the given paths that exist at rev: ONE `git cat-file --batch-check` over exactly
+    these paths. Nothing here lists a tree (RULE RGS T1: no repo-wide or E-wide listing, not even in memory)."""
+    paths = sorted({p for p in paths if p and "\n" not in p and not p.startswith("/")})
+    if not paths:
+        return {}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_ENV)
+    r = subprocess.run(["git", "cat-file", "--batch-check=%(objecttype)"], cwd=REPO, env=env, text=True,
+                       input="".join(f"{rev}:{p}\n" for p in paths), capture_output=True, check=True)
+    out = r.stdout.splitlines()
+    assert len(out) == len(paths), (len(out), len(paths))
+    return {p: t for p, t in zip(paths, out) if t in ("blob", "tree")}
 
 
 def cone(rev: str, name: str) -> list[str]:
@@ -84,9 +92,74 @@ def bound_files(rev: str, login: str) -> list[str]:
     return [row.split("  ", 1)[1] for row in blocks[0].splitlines()]
 
 
-def literals(text: str, files: set[str]) -> set[str]:
-    """The tracked FILES a code text names literally (a dir named literally is a prefix or an enumeration root: T2's)."""
-    return {tok.rstrip(".") for tok in TOKEN.findall(text) if tok.rstrip(".") in files}
+#: a repo-relative path built from a root: f"{_REPO}/x/y", REPO / "x/y" (the sys.path entries code inserts)
+ROOTED = re.compile(r'\}/([A-Za-z0-9_][A-Za-z0-9_./-]*)|REPO\s*/\s*"([A-Za-z0-9_][A-Za-z0-9_./-]*)"')
+
+
+def literals(rev: str, text: str, kind: str = "blob") -> set[str]:
+    """The tracked FILES (kind blob) or dirs (kind tree) a code text names literally at rev."""
+    toks = {t.rstrip(".") for t in TOKEN.findall(text)}
+    toks |= {(a or b).rstrip("./") for a, b in ROOTED.findall(text)}
+    return {p for p, t in types(rev, toks).items() if t == kind}
+
+
+STDLIB = set(sys.stdlib_module_names) | {"__future__"}
+IMPORT = re.compile(r"^([ \t]*)(?:import\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)|from\s+([A-Za-z_]\w*)\s+import\s)",
+                    re.M)
+#: the dirs a deploy's code runs with on sys.path (besides each importer's own dir and the dirs it names literally)
+DEPLOY_PATH = {
+    "verify": ("nd-unfolding/ensemble", f"{E}/class-verifier-20261209", f"{E}/arrays-a-20261210"),
+    "wrapper": ("nd-unfolding/ensemble", "nd-unfolding/ensemble/fixval", "nd-unfolding", "2d-unfolding",
+                f"{E}/pilot-20261208", f"{E}/arrays-a-20261210"),
+    "producer": ("nd-unfolding", "nd-unfolding/pv-ladder", "2d-unfolding"),
+}
+ALWAYS = ("nd-unfolding/evw5d", "nd-unfolding/ess_e")   # ensemble_data and evw5d insert these themselves
+
+
+def entries(rev: str, which: str) -> list[str]:
+    """The python files a deploy RUNS: verify, every bound .py (the guard loads each callee by path); the arrays-a
+    wrapper, the driver (the login's preflight and the job) and the entry script of every class table's cmd."""
+    if which == "verify":
+        return sorted(b for b in bound_files(rev, "verify") if b.endswith(".py"))
+    out = {f"{APKG}/run_arrays_a.py"}
+    for t in tables(rev).values():
+        for m in t["members"]:
+            out |= {x.replace("{W}/", "") for x in m["cmd"][:1] if x.endswith(".py")}
+    return sorted(out)
+
+
+def import_closure(rev: str, start, which: str, cone_rev: str | None = None) -> tuple[set, dict, dict]:
+    """Follow every import statement (module level or lazy) from the start files: a name is resolved, in sys.path
+    order, against <importer dir>, DEPLOY_PATH[which], the dirs the importer names literally, and ALWAYS (as X.py or
+    X/__init__.py, by explicit path). Returns (files followed, {unresolved name: importers}, {name: (repo file found
+    OUTSIDE the cone, importer, "lazy"|"top")}). The stdlib is skipped; an unresolved name is third-party."""
+    cone_dirs = cone(cone_rev or rev, which)
+    seen, todo, unresolved, outside = set(), sorted(start), {}, {}
+    while todo:
+        f = todo.pop()
+        if f in seen or not f.endswith(".py"):
+            continue
+        seen.add(f)
+        text = show(rev, f)
+        dirs = [f.rsplit("/", 1)[0] if "/" in f else "", *DEPLOY_PATH[which], *sorted(literals(rev, text, "tree")),
+                *ALWAYS]
+        for ind, a, b in IMPORT.findall(text):
+            for m in ([x.strip() for x in a.split(",")] if a else [b]):
+                if m in STDLIB:
+                    continue
+                cands = [c for d in dirs for c in ((f"{d}/{m}.py", f"{d}/{m}/__init__.py") if d else
+                                                     (f"{m}.py", f"{m}/__init__.py"))]
+                found = types(rev, cands)
+                hit = [c for c in cands if c in found]
+                if not hit:
+                    unresolved.setdefault(m, set()).add(f)
+                    continue
+                inc = [c for c in hit if in_cone(c, cone_dirs, False)]
+                if inc:
+                    todo.append(inc[0])
+                else:
+                    outside.setdefault(m, (hit[0], f, "lazy" if ind else "top"))
+    return seen, unresolved, outside
 
 
 def guard_constants(rev: str) -> set[str]:
@@ -128,21 +201,19 @@ def tables(rev: str) -> dict[str, dict]:
 
 def required(rev: str, which: str) -> dict[str, str]:
     """{path: why} that the deploy `which` (verify | wrapper) must hold at rev."""
-    files, dirs = tracked(rev)
     req: dict[str, str] = {}
 
     def need(paths, why):
-        for p in paths:
-            p = p.replace("{W}/", "").replace("{PROD}/", "")
-            if p in files or p in dirs:
-                req.setdefault(p, why)
+        paths = {p.replace("{W}/", "").replace("{PROD}/", "") for p in paths}
+        for p in sorted(types(rev, paths)):
+            req.setdefault(p, why)
     login = "verify" if which == "verify" else "arrays-a"
     bound = bound_files(rev, login)
     need(bound, "bound")
     for b in bound:
         if b.endswith((".py", ".sh")):         # code only: a data file (a roster, a table) lists paths it pins, not reads
-            need(literals(show(rev, b), files), f"literal in {b}")
-    need(literals(show(rev, LOGINS[login]), files), "literal in the login")
+            need(literals(rev, show(rev, b)), f"literal in {b}")
+    need(literals(rev, show(rev, LOGINS[login])), "literal in the login")
     if which == "verify":
         need(guard_constants(rev), "guard constant")
     else:
@@ -160,13 +231,12 @@ def producer_required(rev: str) -> dict[str, dict[str, str]]:
     out: dict[str, dict[str, str]] = {}
     for cls, t in tables(rev).items():
         c = t["producer_commit"]
-        files, dirs = tracked(c)
         r = out.setdefault(c, {})
         for m in t["members"]:
             for p in (m.get("code_sha256") or {}):
                 r.setdefault(p, f"code_sha256 of {cls}")
-        for d in PRODUCER_WALKED:
-            if d in dirs:
+        for d, ty in types(c, PRODUCER_WALKED).items():
+            if ty == "tree":
                 r.setdefault(d, "walked whole by producer_first")
     return out
 
@@ -215,11 +285,24 @@ class Deploy:
 
 
 def count(root: Path) -> int:
-    """find ROOT -xdev | wc -l: root itself, then every entry below it (no link followed)."""
-    n = 1
-    for _, ds, fs in os.walk(root):
-        n += len(ds) + len(fs)
-    return n
+    """find ROOT -xdev | wc -l, run as the login runs it: no name enters this process."""
+    r = subprocess.run(["bash", "-c", 'set -o pipefail; find "$1" -xdev | wc -l', "count", str(root)],
+                       capture_output=True, text=True, check=True)
+    return int(r.stdout)
+
+
+def index_counts(where: Path) -> tuple[int, int, int]:
+    """(entries, entries with --sparse, skip-worktree entries) of a checkout's index, each counted in a pipe
+    (git ls-files -z | tr -cd '\\0' | wc -c): no name enters this process."""
+    def n(args: str) -> int:
+        r = subprocess.run(["bash", "-c", f'set -o pipefail; git -C "$1" ls-files {args} | tr -cd "\\\\0" | wc -c',
+                            "count", str(where)], capture_output=True, text=True, check=True,
+                           env={**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **GIT_ENV})
+        return int(r.stdout)
+    r = subprocess.run(["bash", "-c", 'set -o pipefail; git -C "$1" ls-files -t | grep -c "^S " || true', "count",
+                        str(where)], capture_output=True, text=True, check=True,
+                       env={**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **GIT_ENV})
+    return n("-z"), n("--sparse -z"), int(r.stdout.strip() or 0)
 
 
 def measure(rev: str) -> list[str]:
