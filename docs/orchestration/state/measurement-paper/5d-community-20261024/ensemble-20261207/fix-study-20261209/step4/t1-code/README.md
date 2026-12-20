@@ -235,7 +235,10 @@ for the readout. The parent stays `b5db39b9`. Per DIR-RULING-T1-PATH-1220, this 
   - New: `test_e6_a_run_job_is_regular_and_0_45`. A run job refuses `debug`, `debug_preempt`, `gpu_debug`,
     `gpu_regularx`, `gpu_regular_extra`, 0:30, 1:10 and 0:45:01. It accepts `regular_1` and `gpu_regular` at a cap
     of 0.6 per node, which is over 0:30's 1500 s and within 0:45's 2400 s.
-  - New: `test_e6_prep_and_the_readout_refuse_regular`. Both refuse `regular`, `gpu_regular` and 0:45.
+  - New: `test_e6_prep_and_the_readout_refuse_regular`. Both refuse `regular`, `gpu_regular` and 0:45, each alone
+    and as a run job's full readback (`regular` or `gpu_regular` with 00:45:00). The full-readback cases came after
+    the first mutant run at `5657dcea`, where "prep widened to regular" and "the readout widened to regular"
+    survived: a subcase that changed only the QOS was still refused on the TimeLimit default.
   - The QOS test is renamed `test_prep_qos_and_timelimit_are_debug_and_0_30`.
   - The harness defaults a run job's readback to `gpu_regular` 00:45:00, and the chain runs its run jobs at the
     plan's 0.6 per node.

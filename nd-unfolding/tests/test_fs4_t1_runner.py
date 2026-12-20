@@ -635,8 +635,10 @@ class T3Job(unittest.TestCase):
                 self.assertEqual(p.returncode, 0, p.stderr[-2000:])
 
     def test_e6_prep_and_the_readout_refuse_regular(self):
-        """T1 erratum 6 changes the run jobs only: prep and the readout still refuse regular and 0:45."""
-        for kw in ({"qos": "regular"}, {"qos": "gpu_regular"}, {"tl": "00:45:00"}):
+        """T1 erratum 6 changes the run jobs only: prep and the readout still refuse regular and 0:45, alone and as a
+        run job's full readback (QOS and TimeLimit together, so a widened mode cannot pass on the other default)."""
+        for kw in ({"qos": "regular"}, {"qos": "gpu_regular"}, {"tl": "00:45:00"},
+                   {"qos": "regular", "tl": "00:45:00"}, {"qos": "gpu_regular", "tl": "00:45:00"}):
             with self.subTest(mode="prep", **kw):
                 self.at("empty")
                 self.refused(self.job("prep", 8, **kw), "log-prep")
