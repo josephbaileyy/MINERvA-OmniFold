@@ -467,3 +467,14 @@ re-checks both after each runner. The other receipts below are named with the sc
 the real-LightGBM class), S1 237 OK, T0 paths 11 OK. The LightGBM 4.6.0 class was not re-run. The modules it tests are
 byte-identical to `receipts-e4-84aecbf0/tests_lightgbm.txt`'s. The reads are in `reads-e5/` (read 1 binding, read 2
 delta), each with its dispositions. Details: `receipts-e5-914eeee7/README.txt`.
+
+## Receipts after erratum 6 (`receipts-e6-7ecca0bb/`, head `7ecca0bb`, omni-fleet)
+
+- **Suite** (`tests_fleet.txt`): T1 94 OK, 1 skipped (the real-LightGBM class).
+- **Runner mutants** (`mutation_runner.txt`, `--jobs 1`): 74 of 74 killed, 0 survived, 0 not applied. Wall
+  17:46:42Z–18:02:32Z under an ops slot-2 GO. The 5 E6 mutants are all killed, by `test_e6_a_run_job_is_regular_and_0_45`
+  (3) and `test_e6_prep_and_the_readout_refuse_regular` (2).
+- **Chain:** `chain.sh.txt` is the detached chain that ran both.
+- **The earlier run at `5657dcea`** (no receipt kept) was cut at 49 of 74 by a 590 s wrapper timeout. Two mutants
+  survived it, which led to the test fix at `7ecca0bb`.
+- **Not re-run:** the entry, members and prep_probe mutants. Their modules are unchanged by erratum 6.
