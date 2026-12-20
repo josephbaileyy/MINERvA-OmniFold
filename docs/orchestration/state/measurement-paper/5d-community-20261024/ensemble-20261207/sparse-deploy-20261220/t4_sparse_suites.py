@@ -28,6 +28,12 @@ TEST_SUPPORT = {
                                                                 # ensemble_data -> evw5d (the guard's (A) path never does)
     "wrapper": ("docs/orchestration/fleet-power",),            # test_arrays_a_scripts' fleet_test_support.py
 }
+#: tests that read the WHOLE repo by design, so they cannot pass in any sparse tree; they pass in the full tree
+#: (the package's own run). T4 passes only if the failures are exactly a subset of these, each by name.
+FULL_TREE_ONLY = {
+    "test_arrays_a_scripts.py": {"test_the_cancel_names_reach_no_other_lanes_job":
+                                 "reads every tracked *.sh in the repo for other lanes' job names"},
+}
 SUITES = {
     "verify": [f"{E}/verify-arrays-20261211/tests/test_scripts_verify.py",
                f"{E}/verify-arrays-20261211/tests/test_scripts_f0.py",
@@ -68,8 +74,12 @@ def main(argv=None) -> int:
                 summ = [l for l in out.splitlines() if l.startswith(("Ran ", "OK", "FAILED"))]
                 lines.append(f"{rel}: rc={r.returncode} {' | '.join(summ[-2:])}")
                 if r.returncode != 0:
-                    ok = False
-                    lines += ["    " + l for l in out.splitlines() if l.startswith(("FAIL: ", "ERROR: "))][:20]
+                    bad = sorted({l.split(" ", 2)[1] for l in out.splitlines() if l.startswith(("FAIL: ", "ERROR: "))})
+                    known = FULL_TREE_ONLY.get(t.name, {})
+                    if not bad or set(bad) - set(known):
+                        ok = False
+                    lines += [f"    {'FULL-TREE-ONLY (' + known[b] + ')' if b in known else 'UNEXPECTED'}: {b}"
+                              for b in bad][:20]
         finally:
             d.close()
     lines.append(f"T4 {'OK' if ok else 'FAIL'}")
