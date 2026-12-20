@@ -1600,10 +1600,46 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, t, "submit", M, "setA139", arec, "--check-only").returncode, 2)
         for pwn in ("ensemble-arraysa-setA139-20261210T120000Z", "ensemble-debug-arraysa-setA139-20261210T120000Z"):
             self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        u9rec = self.rec.replace(f"arraysa-{CLS}", "arraysa-universes139")  # DIR-GO-U39-DEBUG-20261220 SUSPENDED
+        self.assertEqual(self.go(self.sha, t, "debug", M, "universes139", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "universes139", u9rec, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "universes139", a9rec, "--check-only").returncode, 2)
+        for pwn in ("ensemble-arraysa-universes139-20261210T120000Z",
+                    "ensemble-debug-arraysa-universes139-20261210T120000Z"):
+            self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
         self.assertFalse((self.d / "ssh.log").exists())
         with open(self.pkg / "login_arrays_a.sh", "a") as fh:
             fh.write("\n")
         self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only").returncode, 3)
+
+    def test_universes139_is_refused_by_the_pre_fix_gates_and_admitted_now(self):
+        """DIR-GO-U39-DEBUG-20261220 SUSPENDED: the connect at a6acb7ac (8e51ad59) listed every class but
+        universes139 in its class (debug, submit) and PW (fetch) regexes. With those three lists put back, each
+        universes139 form refuses at that gate (rc 2) before any connect; with the fix, each passes it."""
+        t = "ACK-COV2D-T1"
+        u9rec = self.rec.replace(f"arraysa-{CLS}", "arraysa-universes139")
+        forms = ((("debug", M, "universes139"), "REFUSED: class must be"),
+                 (("submit", M, "universes139", u9rec), "REFUSED: class must be"),
+                 (("fetch", "ensemble-arraysa-universes139-20261210T120000Z"), "REFUSED: not an arrays-a PW name"),
+                 (("fetch", "ensemble-debug-arraysa-universes139-20261210T120000Z"),
+                  "REFUSED: not an arrays-a PW name"))
+        for args, _ in forms:
+            with self.subTest(fixed=args):
+                r = self.go(self.sha, t, *args, "--check-only")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        src = (self.pkg / "connect_arrays_a.sh").read_text()
+        pre = src.replace("^(universes|seeds|universes139|cresp135|", "^(universes|seeds|cresp135|")
+        pre = pre.replace("arraysa-(universes|seeds|universes139|cresp135|", "arraysa-(universes|seeds|cresp135|")
+        self.assertEqual((src.count("^(universes|seeds|universes139|cresp135|"),
+                          src.count("arraysa-(universes|seeds|universes139|cresp135|")), (2, 1))
+        (self.pkg / "connect_arrays_a.sh").write_text(pre)
+        psha = sha((self.pkg / "connect_arrays_a.sh").read_bytes())
+        for args, why in forms:
+            with self.subTest(pre_fix=args):
+                r = self.go(psha, t, *args, "--check-only")
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(why, r.stdout + r.stderr)
+        self.assertFalse((self.d / "ssh.log").exists())
 
     def test_an_inherited_dry_run_switch_refuses(self):
         """5821e766: the launcher refuses ENS_DRY_RUN, even empty (this class has no dry run)."""

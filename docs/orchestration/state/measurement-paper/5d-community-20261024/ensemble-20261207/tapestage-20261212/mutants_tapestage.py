@@ -6,7 +6,8 @@ Each mutant is applied to a COPY of the package, inside a temporary tree that mi
 the generator read (the package and its committed records). After the edit, make_tapestage.py regenerates the pins
 in the copy, so the pin tests cannot kill a mutant: only a behavioural test can. A BASELINE (no edit) must pass first.
 Only a failing suite KILLS: a mutant the generator refuses, or one whose suite does not end in 900 s, is BAD
-(KNOWN_ISSUES 125, the director 2026-12-16).
+(KNOWN_ISSUES 125, the director 2026-12-16). So is a suite that fails without unittest's own FAIL/ERROR report and
+FAILED (failures=/errors=) summary, a harness crash (KNOWN_ISSUES 174, the director 2026-12-20).
 Each mutation's old text must occur exactly once. Prints one line per mutant; exit 0 only if the baseline passes and
 every mutant is killed. --only may repeat: a mutant runs when its name contains ANY of the given substrings (before
 2026-12-14 a second --only silently replaced the first). The BASELINE also refuses when the direct run of
@@ -304,7 +305,10 @@ def run_case(name, fname, old, new, tmpbase):
                 return "BAD", bad
         if t.returncode == 0:
             return "SURVIVED", ""
-        return "KILLED", (tail[0] if tail else t.stderr.strip().splitlines()[-1])[:160]
+        if not tail or not re.search(r"(?m)^FAILED \((?:failures|errors)=", t.stderr):   # KI-174: a harness crash is no kill
+            return "BAD", "the suite failed without unittest's FAIL/ERROR report: " + \
+                (t.stderr.strip().splitlines() or ["(no output)"])[-1][:120]
+        return "KILLED", tail[0][:160]
     finally:
         for r, ds, _ in os.walk(root):
             for x in ds:

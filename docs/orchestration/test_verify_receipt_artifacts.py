@@ -14,7 +14,9 @@ the firing arms GO RED, so this suite can be shown to be capable of failing.
 
 Run: python3 -m unittest discover -s docs/orchestration -p 'test_verify_receipt_artifacts.py'
 """
+import copy
 import importlib.util
+import inspect
 import json
 import os
 import re
@@ -33,6 +35,147 @@ def _load():
 
 
 V = _load()
+
+# ---- ONE whole-corpus collection, shared (D02 steps A and B, DIR-OK-CI-SPEED-ORDER-1220, infra-247).
+# Measured 2026-12-20 on FLEET slot 1 (pytest --durations): one whole-corpus scan costs ~27.5 s, and this file ran 14:
+# six on identical inputs (test_scan_of_the_real_corpus_is_clean, the three main() calls in test_exit_codes,
+# test_real_corpus_matches_the_pinned_unresolved_inventory, test_the_real_corpus_counts_thirty_three_exemptions) and
+# eight that differ only in EXEMPT_BARE (_findings_without). Since step B the checker splits the scan into
+# collect() (classify every citation, NO pins) and apply(collected, pins), and the pins are a pure filter in apply(). So
+# the memo sits on V.collect: every scan_full() at the committed pins, AND every pin-removal scan, applies its pins to
+# ONE collection.
+# The memo serves a call only when rev is None and the module is PRISTINE: every attribute is the very object it was
+# at load. So a test that patches what collect() reads (normalise, EXT/PATHLIKE, resolving_path_citation,
+# HISTORICAL_REPO_PREFIXES) always gets a real collection. Left out of that identity check: collect itself (patched
+# here); EXEMPT_BARE, which collect() never reads (only apply(), is_exempt and self_test name it -- MemoGuards pins
+# that); and UNRESOLVED_COUNT/UNRESOLVED_SHA256, which only main() reads, after the scan. The module's one mutable
+# global, _PREFIX_CACHE, is a memo of repo_prefixes(root); NegativeControl restores it, and MemoGuards pins that it is
+# still the only one. LiveCrossCheck keeps one REAL collection per pin-removal test class (the director's condition).
+_REAL_COLLECT = V.collect
+_NOT_IDENTITY_CHECKED = frozenset({"collect", "EXEMPT_BARE", "UNRESOLVED_COUNT", "UNRESOLVED_SHA256"})
+_PRISTINE = {k: v for k, v in vars(V).items() if k not in _NOT_IDENTITY_CHECKED}
+_MEMO = {}
+
+
+def _pristine():
+    now = {k: v for k, v in vars(V).items() if k not in _NOT_IDENTITY_CHECKED}
+    return now.keys() == _PRISTINE.keys() and all(now[k] is v for k, v in _PRISTINE.items())
+
+
+def _memo_collect(rev=None, root=None):
+    if rev is not None or not _pristine():
+        return _REAL_COLLECT(rev=rev, root=root)
+    if root not in _MEMO:
+        _MEMO[root] = _REAL_COLLECT(rev=None, root=root)
+    return copy.deepcopy(_MEMO[root])   # callers may mutate their result; the memo must not see it
+
+
+def setUpModule():
+    V.collect = _memo_collect
+
+
+def tearDownModule():
+    V.collect = _REAL_COLLECT
+
+
+# The checker's own functions as loaded, BEFORE setUpModule swaps collect for the memo.
+_FUNCS = {k: v for k, v in vars(V).items() if inspect.isfunction(v) and v.__module__ == V.__name__}
+
+
+def _code_names(code):
+    """Global and attribute names a function's CODE uses (docstrings and comments excluded), nested functions included."""
+    names = set(code.co_names)
+    for const in code.co_consts:
+        if inspect.iscode(const):
+            names |= _code_names(const)
+    return names
+
+
+def _names_in(*globals_):
+    """The checker's functions whose code names any of `globals_`."""
+    return sorted(k for k, fn in _FUNCS.items() if _code_names(fn.__code__) & set(globals_))
+
+
+class MemoGuards(unittest.TestCase):
+    """The memo's safety argument, as arms that can fail. No real scan: a counting stub stands in for collect."""
+
+    def setUp(self):
+        global _REAL_COLLECT
+        self.saved_real, self.saved_memo = _REAL_COLLECT, dict(_MEMO)
+        self.calls = []
+        _REAL_COLLECT = lambda rev=None, root=None: self.calls.append((rev, root)) or {"n_receipts": 1, "per_receipt": [
+            ("r.json", "d" * 64, [("a.npz", False)], [("x.out", "MISSING", "dir/x.out")])]}
+        _MEMO.clear()
+
+    def tearDown(self):
+        global _REAL_COLLECT
+        _REAL_COLLECT = self.saved_real
+        _MEMO.clear()
+        _MEMO.update(self.saved_memo)
+
+    def test_a_pristine_module_collects_once(self):
+        a, b = V.scan_full(root=REPO), V.scan_full(root=REPO)
+        self.assertEqual(1, len(self.calls))
+        self.assertEqual(a, b)
+        c = V.collect(root=REPO)
+        c["per_receipt"].append("mutated by a caller")
+        self.assertEqual(1, len(V.collect(root=REPO)["per_receipt"]), "a caller's mutation reached the memo")
+
+    def test_a_pin_removal_is_served_from_the_memo_and_still_filters(self):
+        pin = ("r.json", "d" * 64, "x.out")
+        saved = V.EXEMPT_BARE
+        try:
+            V.EXEMPT_BARE = frozenset(saved | {pin})
+            exempted = V.scan_full(root=REPO)
+            V.EXEMPT_BARE = saved
+            plain = V.scan_full(root=REPO)
+        finally:
+            V.EXEMPT_BARE = saved
+        self.assertEqual(1, len(self.calls))
+        self.assertEqual(1, len(exempted["findings"]))       # only the named artifact
+        self.assertEqual(2, len(plain["findings"]))          # the named artifact and the MISSING bare citation
+        self.assertEqual({"EXEMPT": 1}, exempted["bare_states"])
+
+    def test_a_patched_input_bypasses_the_memo(self):
+        V.collect(root=REPO)
+        saved = V.normalise
+        try:
+            V.normalise = lambda p, root=None: p
+            V.collect(root=REPO)
+        finally:
+            V.normalise = saved
+        self.assertEqual(2, len(self.calls), "a patched normalise was served from the memo")
+
+    def test_a_rev_collection_is_never_memoised(self):
+        V.collect(rev="HEAD", root=REPO)
+        V.collect(rev="HEAD", root=REPO)
+        self.assertEqual(2, len(self.calls))
+
+    def test_the_pins_read_after_the_scan_do_not_bypass_it(self):
+        V.collect(root=REPO)
+        saved = V.UNRESOLVED_SHA256
+        try:
+            V.UNRESOLVED_SHA256 = "0" * 64
+            V.collect(root=REPO)
+        finally:
+            V.UNRESOLVED_SHA256 = saved
+        self.assertEqual(1, len(self.calls))
+
+    def test_only_main_reads_the_unresolved_pins(self):
+        self.assertEqual(["main"], _names_in("UNRESOLVED_COUNT", "UNRESOLVED_SHA256"))
+
+    def test_collect_reads_no_pin(self):
+        """EXEMPT_BARE may leave the identity check only while collect() and what it calls never name it."""
+        self.assertEqual(["apply", "is_exempt", "self_test"], _names_in("EXEMPT_BARE"))
+        self.assertEqual(["self_test"], _names_in("is_exempt"))
+        self.assertIn("collect", _FUNCS, "the guard must inspect the REAL collect, not the memo")
+        self.assertFalse(_code_names(_FUNCS["collect"].__code__) & {"EXEMPT_BARE", "is_exempt", "apply"})
+
+    def test_prefix_cache_is_the_only_mutable_global(self):
+        mutable = sorted(k for k, v in vars(V).items()
+                         if not k.startswith("__") and isinstance(v, (dict, list, set, bytearray)))
+        self.assertEqual(["_PREFIX_CACHE"], mutable, "a new mutable global: decide whether the memo must compare it")
+
 
 OLD_CHECKOUT = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/"
 AREA = "docs/orchestration/state/"
@@ -411,6 +554,15 @@ MS_PINS = frozenset(
     (MS_DIR + rel, digest, ".union.npz")
     for rel, digest in (("model-spread.json", "1f44bad2111ca4dcad62f51e388e26cda225bc58de7d5d4a1ec3f299f0a46784"),
                         ("smoke-ms.json", "93d9d74da7b946fcaec3b6fdbaaaa3985ceee8417fc45005f8e27390a090000b")))
+# 2026-12-20, MS139 PR 2 (limitation-resolver; DIR-OK-MS139-PR2-GATES-1220): make_ms139.py's two tables derive
+# their rows from the model-spread (B) table through make_ms.py, so each carries the same ".union.npz" glob tail,
+# pinned at its bytes.
+MS139_DIR = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+             "model-spread-139-20261218/tables/")
+MS139_PINS = frozenset(
+    (MS139_DIR + rel, digest, ".union.npz")
+    for rel, digest in (("model-spread-139.json", "da036e67966053c9ef37b23cb3ab9113152b575c83a8b18c9afbbd84317a5dd1"),
+                        ("smoke-ms139.json", "b623928e9ab3da1de7366afc477f30bf66ab7008dd67ac01e326baab9f740233")))
 
 
 def _read(path):
@@ -433,15 +585,16 @@ class PinnedExemptionInventory(unittest.TestCase):
     prepare receipt's 12), 2026-11-26's EVW2D product, 2026-11-28's CENTER2D input, 2026-12-08's EVW2D
     mutation-campaign-10 fixture name (proposed with the PATHLIKE fix), 2026-12-08's ENSEMBLE pilot rulings
     (5 tokens x 2 files), 2026-12-09's final-pilot table (2 tokens), 2026-12-09's pilot-c smoke table (2 tokens) and
-    2026-12-10's FINAL-MEMBERS smoke table (1 token) and 2026-12-11's model-spread (B) tables (1 token x 2 files).
+    2026-12-10's FINAL-MEMBERS smoke table (1 token), 2026-12-11's model-spread (B) tables (1 token x 2 files) and
+    2026-12-20's MS139 tables (1 token x 2 files).
     Any other triple, or a missing one, fails here."""
 
-    def test_exactly_thirty_three_pins(self):
-        self.assertEqual(33, len(V.EXEMPT_BARE))
+    def test_exactly_thirty_five_pins(self):
+        self.assertEqual(35, len(V.EXEMPT_BARE))
 
     def test_the_pins_are_exactly_the_rulings(self):
         self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS | FINAL_PINS
-                         | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS, set(V.EXEMPT_BARE))
+                         | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS, set(V.EXEMPT_BARE))
 
     def test_the_final_table_pins_are_needed_and_sufficient(self):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(FINAL_PINS))
@@ -459,10 +612,14 @@ class PinnedExemptionInventory(unittest.TestCase):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(MS_PINS))
         self.assertEqual([".union.npz", ".union.npz"], missing)
 
-    def test_the_real_corpus_counts_thirty_three_exemptions_and_no_finding(self):
+    def test_the_ms139_table_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(MS139_PINS))
+        self.assertEqual([".union.npz", ".union.npz"], missing)
+
+    def test_the_real_corpus_counts_thirty_five_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(33, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(35, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):
@@ -575,6 +732,34 @@ class PinnedPrepareExemption(unittest.TestCase):
         hits = _findings_without(PREPARE_PINS)
         self.assertEqual(12, len([x for x in hits if x["receipt"] == PREPARE_PATH]), hits)
         self.assertEqual(12, len(hits), hits)
+
+
+def _live_findings_without(pins):
+    """The same question as _findings_without, answered by a FRESH collection (the real collect(), never the memo)."""
+    return V.apply(_REAL_COLLECT(root=REPO), frozenset(V.EXEMPT_BARE - set(pins)))["findings"]
+
+
+class LiveCrossCheck(unittest.TestCase):
+    """One REAL collection per pin-removal test class (the director's condition for step B): the memo-derived findings
+    must equal a fresh scan's, pin set by pin set. ~27.5 s each. If one goes red, the memo or apply() is wrong, not the
+    pins."""
+
+    def check(self, pins):
+        derived = _findings_without(pins)
+        self.assertTrue(derived, "a pin-removal that removes nothing proves nothing")
+        self.assertEqual(_live_findings_without(pins), derived)
+
+    def test_PinnedExemptionInventory_final_table_pins(self):
+        self.check(FINAL_PINS)
+
+    def test_PinnedExemption_envtest_pin(self):
+        self.check({ENVTEST_PIN})
+
+    def test_PinnedLaterExemptions_evw2d_pin(self):
+        self.check({EVW2D_PIN})
+
+    def test_PinnedPrepareExemption_twelve_pins(self):
+        self.check(PREPARE_PINS)
 
 
 if __name__ == "__main__":

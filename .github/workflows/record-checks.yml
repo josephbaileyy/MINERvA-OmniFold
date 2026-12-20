@@ -38,8 +38,10 @@ concurrency:
 jobs:
   record-checks:
     runs-on: ubuntu-latest
-    # 60 (was 45; 30 before 12-03), director 2026-12-09: #1894 was cancelled at 45 twice (45m15s); passing jobs on 12-09 took 29-38 min, and test_check_sec4_receipts alone took 24 min
-    timeout-minutes: 60
+    # 90 (was 60; 45 before 12-09; 30 before 12-03), ops 2026-12-20: #2402 run 50568647954 passed all 67 steps and was
+    # cancelled at 1h0m1s; the last 31 completed runs took p50 39.2 / p90 57.4 / max 59.0 min (runner speed varies).
+    # 60 was director 2026-12-09: #1894 was cancelled at 45 twice (45m15s); passing jobs on 12-09 took 29-38 min
+    timeout-minutes: 90
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUTF8: "1"
@@ -242,6 +244,14 @@ jobs:
       - name: "note: SEC4 receipt checker tests (test_check_sec4_receipts.py)"
         if: ${{ !cancelled() }}
         run: python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_sec4_receipts.py
+
+      # The citation ledger (DIR-OK-CITATION-LEDGER-1220, 2026-12-20): every cited bib entry agrees with
+      # citation_ledger.tsv (INSPIRE). OFFLINE: fetch_citation_ledger.py is the only networked step and never runs here.
+      - name: "note: citation ledger, offline (check_citation_ledger.py, test_check_citation_ledger.py)"
+        if: ${{ !cancelled() }}
+        run: |
+          python3 docs/analysis-note/check_citation_ledger.py
+          python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_citation_ledger.py
 
       # The frozen-numbers check needs a built aux, so it runs in build_all.sh; its self-test cases need no LaTeX and
       # run here, one pytest test per case (director, 2026-11-29). Since 2026-12-02 it checks that the cited sections

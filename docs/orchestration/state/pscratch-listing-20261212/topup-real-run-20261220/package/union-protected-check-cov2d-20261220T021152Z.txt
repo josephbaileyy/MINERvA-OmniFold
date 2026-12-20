@@ -1,0 +1,7 @@
+list topup-list-20261219.txt sha256 266ea2bffac521cd8c85841b7c8cf886be065db0dbb6e40e3be0c479f2d78151 (want 266ea2bffac521cd8c85841b7c8cf886be065db0dbb6e40e3be0c479f2d78151): True
+rows 2, paths 2; paths not canonical-and-strictly-under-ROOT: 0
+PROT: 36 entries | lines naming one (both spellings, case folded) 0 | paths EQUAL 0 UNDER 0 ABOVE 0
+UNION: 36 entries (35 file(s) at 0337192f18fb, 4 non-path value(s) skipped, 0 not in the 36) | lines naming one (both spellings, case folded) 0 | paths EQUAL 0 UNDER 0 ABOVE 0
+ATIME: 2779 entries (370 atime-named blob(s) at 0337192f18fb) | lines naming one (both spellings, case folded) 0 | paths EQUAL 0 UNDER 0 ABOVE 0
+RESULT: CLEAR
+PROTECTED-CHECK PASS list_sha256=266ea2bffac521cd8c85841b7c8cf886be065db0dbb6e40e3be0c479f2d78151

@@ -6,6 +6,11 @@ then the full GO, then the full run, then its fetch, then this readout.
 
 **Status: DRAFT.** Synthetic receipts only. No real receipt has been read and there was no NERSC contact. Mutant runs 1
 (the first 30) and 2 (all 47, after both reads, on the hub VM) are done, with R08a's re-run (run 2b): all 47 killed.
+Since then the smoke receipt has been read (`first-results-smoke-63392854.txt`, PASS). R13 (below, 2026-12-20) adds
+14 mutants, 61 in all. Run 3 (all 61, fleet slot 1) killed all 61.
+The full receipt (job 63514793, fetch OUT `fs4-t0-fleet-20261214/receipts/fetch-full-20261220T062512Z`, commit
+b6ad070b) was read on 2026-12-20 with `--smoke-receipt` set to the smoke fetch OUT: `first-results-full-63514793.txt`,
+outcome PASS, R01-R13 passed, verdict T0-READ. The figures are in that record; this README quotes none of them.
 <!-- absence-ok: the status of this draft's own checks (what this lane has run), not a claim that a result does not exist -->
 
 ## What it does
@@ -35,10 +40,12 @@ readout JSON, and the driver refuses at R11. It does not record an outcome.
 ## Commands
 
 ```
-# the readout of a committed full fetch (prints the record; --write writes it beside this file, never overwriting)
-/Users/josephbailey/miniconda3/bin/python3 -B t0_readout.py --receipt <repo path of the fetch OUT> --kind full [--write]
+# the readout of a committed full fetch (prints the record; --write writes it beside this file, never overwriting).
+# --smoke-receipt (required for full, refused for smoke, exit 2) is the committed smoke fetch of the same root (R13)
+/Users/josephbailey/miniconda3/bin/python3 -B t0_readout.py --receipt <repo path of the fetch OUT> --kind full \
+    --smoke-receipt docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/fetch-smoke-20261218T022149Z [--write]
 # re-derive a committed record (exit 1 on any difference)
-/Users/josephbailey/miniconda3/bin/python3 -B t0_readout.py --receipt <path> --kind full --check
+/Users/josephbailey/miniconda3/bin/python3 -B t0_readout.py --receipt <path> --kind full --smoke-receipt <smoke path> --check
 # tests (an interpreter with numpy; about 20 s)
 /Users/josephbailey/miniconda3/bin/python3 -B test_t0_readout.py
 ```
@@ -58,6 +65,35 @@ rows this job runs, plus the 16 smoke rows. So a correct full DONE reads `"tasks
 `test_a_full_done_that_counts_only_this_jobs_101_rows_refuses` holds this. The brief's layout (`log-smoke`,
 `node-0|1`, 16 stamps) is the smoke's. The full receipt is `log-full`, `node-0..7` and 101 stamp pairs, and the
 driver takes the kind as an argument.
+
+## R13: FULL product freshness (DIR-RULING-T0-FULL-NO-E-1218)
+
+The row writers at M skip a target that already exists (`s5p_nullexp.py:312-314`, `s5n_pseudo.py:470,484`,
+`s5p_numerics.py:180`), and the lane still writes the row's `.end`. A stale product would therefore pass R04-R08
+with no error. The director accepted a post-fetch, fail-closed check on 2026-12-18 (#2308 section 5). Its owner,
+power-predicate, is no longer a live session, so fs4-readout built it here (2026-12-20). For `--kind full` only, R13
+refuses (exit 3) unless all of these hold:
+- (a) every row this job ran took at least `MIN_ROW_S` = 300 s between `.start` and `.end`. A skip ends at input
+  load; the A2 smoke's rows took 935-1364 s.
+- (b) `log-full/SHA256SUMS` lists each of those rows' products, the `products.tsv` paths at M, exactly once. At M
+  that is one product per row, which is checked too.
+- (c) none of those products is in the smoke receipt's `SHA256SUMS`, so none existed before the FULL ran.
+- (d) every smoke product is still listed, with the same path and sha256. The FULL reuses the smoke's root, and
+  the job's sums cover all of `runs/`.
+- (e) nothing else is listed.
+
+The smoke receipt (`--smoke-receipt`) must itself pass R01-R12 as a smoke, with READOUT 0.
+
+**Why the sha comparison stops at this root.** It compares against this root's own committed receipt, not against
+every committed receipt. The A2 smoke showed GPU == CPU bit for bit (DIR-RULING-T0-FULL-EWITNESS-1218), so a fresh
+FULL product may equal a 12-10 CPU product of the same row, and that would not make it stale.
+
+**Premise check on real bytes.** `test_the_committed_a2_smoke_sums_are_the_smoke_products_at_m` shows the A2 smoke
+receipt's 16 `SHA256SUMS` paths are exactly `products.tsv`'s smoke paths at M, and that none of them is a FULL row's.
+
+**Effect on the smoke record.** R13 adds nothing to a smoke readout. The committed
+`first-results-smoke-63392854.txt` was written by `t0_readout.py` d7c4739d. Re-derived by the R13 reader it differs
+only in its own `code_sha256["t0_readout.py"]` line, so `--check` of that record is exact only at d7c4739d.
 
 ## The fields the readout reads, each with its producer
 
@@ -110,7 +146,13 @@ fetch). Each field is tied to the line that writes it.
 
 ## Checks of this draft
 
-- `test_t0_readout.py`: 38 tests OK (fleet, miniconda python 3.12, numpy 1.26.4, nice 19, BLAS threads 1).
+- `test_t0_readout.py`: 50 tests OK (fleet, miniconda python 3.12, numpy 1.26.4, nice 19, BLAS threads 1; 38 before
+  R13).
+  - R13's 12: the 300 s boundary, a missing full product, a full product already in the smoke's sums, a changed or
+    gone smoke product, an extra product, a path listed twice, a smoke receipt that fails as a smoke or is absent,
+    smoke READOUT not 0, the CLI rule, in process without a smoke receipt, products.tsv premise at M, and the real
+    A2 smoke sums.
+  - The full fixture now lists the real product paths (16 smoke + 101 full) and commits its smoke receipt beside it.
   - passing smoke and passing full receipts;
   - the director's refusals: a missing node (smoke and full), 15 of 16 stamps (missing end, missing start, both),
     and a STOP (top, each node, FAILED);
@@ -123,7 +165,9 @@ fetch). Each field is tied to the line that writes it.
     b_bkg arrays (flat, ±1e9, empty, non-numeric) give records equal apart from that field, its readout digest and the
     receipt tree, for a pass and a non-pass verdict.
   - read 1's fixes (10 tests) and read 2's (4 tests), below.
-- Mutants: `mutants_t0_readout.py` defines 47: at least one per refusal R01–R12, the director's three (R07a drops the
+- Mutants: `mutants_t0_readout.py` defines 61 since R13 (R13a-R13n). Run 3 at dfbbe804 ran all 61 (runner 086d719b,
+  DIR-OK-T0-R13-MUTANTS-1220, FLEET slot 1 under ops' GO, wrapper ppid 1, 02:27:39-03:33:53Z, rc 0): BASELINE PASS,
+  61 killed, 0 survived, `mutants-run3.txt`. Its D17 dry (baseline only, 73 s) passed first. Before R13 it defined 47: at least one per refusal R01–R12, the director's three (R07a drops the
   per-node shard check at M, R04a accepts a full DONE of 101, O1 feeds the summary into the outcome), and one per
   read-1 and read-2 fix. Run 1 at 1ccf8f46 (the first 30): 30 of 30 killed, `mutants-run1.txt`. Run 2 at 43d83f76 (all 47, on the
   hub VM under ops' GO, rc 1 measured by the VM): 46 killed, R08a survived, 0 bad, `mutants-run2.txt`. R08a was

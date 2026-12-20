@@ -257,8 +257,11 @@ def unlock(root):
         for n in dirs + files:
             q = os.path.join(top, n)
             if not os.path.islink(q):
-                os.chmod(q, stat.S_IMODE(os.lstat(q).st_mode) | 0o700 if os.path.isdir(q)
-                         else stat.S_IMODE(os.lstat(q).st_mode) | 0o200)
+                try:
+                    mode = stat.S_IMODE(os.lstat(q).st_mode)
+                    os.chmod(q, mode | 0o700 if os.path.isdir(q) else mode | 0o200)
+                except FileNotFoundError:       # KI 173: an entry that vanished during the walk needs nothing
+                    continue
     os.chmod(root, stat.S_IMODE(os.lstat(root).st_mode) | 0o700)
 
 
@@ -1317,10 +1320,55 @@ def main(argv=None):
 '''
 
 
-def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t.invalid", *args],
-                          check=True, capture_output=True, env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent",
-                                                                "GIT_CONFIG_NOSYSTEM": "1"})
+# KI 173: a commit starts `git maintenance run --auto` (detached on newer git, maintenance.autoDetach), whose
+# objects/maintenance.lock could vanish under tearDown's unlock() walk (FileNotFoundError, seen on CI #2395, #2398).
+# The fixture's git never starts it; gc.auto=0 covers a git old enough to run `gc --auto` directly.
+GIT_NO_AUTO = ("-c", "maintenance.auto=false", "-c", "gc.auto=0")
+
+
+def git(repo, *args, trace=None):
+    env = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1"}
+    if trace is not None:
+        env["GIT_TRACE"] = str(trace)
+    return subprocess.run(["git", "-C", str(repo), *GIT_NO_AUTO, "-c", "user.name=t", "-c", "user.email=t@t.invalid",
+                           *args], check=True, capture_output=True, env=env)
+
+
+class FixtureGitStop(unittest.TestCase):
+    """KI 173 STOP tests: the fixture clone's git starts no background maintenance, and unlock() survives an entry
+    that disappears while it walks (either alone would have stopped the RealRosterLaunch tearDown ERROR)."""
+
+    def test_a_fixture_commit_starts_no_auto_maintenance(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo, trace = Path(d) / "r", Path(d) / "trace.txt"
+            repo.mkdir()
+            git(repo, "init", "-q")
+            (repo / "a").write_text("a\n")
+            git(repo, "add", "a")
+            git(repo, "commit", "-q", "-m", "x", trace=trace)
+            t = trace.read_text()
+            self.assertIn("commit", t)                            # the trace was written: the check has power
+            self.assertNotIn("maintenance", t)
+            self.assertNotIn("gc --auto", t)
+            self.assertFalse((repo / ".git" / "objects" / "maintenance.lock").exists())
+
+    def test_unlock_skips_an_entry_that_vanishes_during_the_walk(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "t"
+            root.mkdir()
+            (root / "kept").write_text("k")
+            (root / "kept").chmod(0o400)
+            real_walk = os.walk
+
+            def walk(top, *a, **k):                               # the walk lists a lock that is gone by the lstat
+                for t, dirs, files in real_walk(top, *a, **k):
+                    yield t, dirs, ["maintenance.lock"] + files
+            orig, os.walk = os.walk, walk
+            try:
+                unlock(root)
+            finally:
+                os.walk = orig
+            self.assertEqual(stat.S_IMODE((root / "kept").stat().st_mode) & 0o200, 0o200)
 
 
 class RosterSandbox(unittest.TestCase):
