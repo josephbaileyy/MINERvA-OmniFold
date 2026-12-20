@@ -856,6 +856,7 @@ docs/orchestration/measure_m_builder_equivalence.py	tracked	MACHINE	script			gen
 docs/orchestration/measure_m_builder_equivalence_controls.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/merge_guard.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
 docs/orchestration/mutants_check_login_pins.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/mutants_vra_collect_apply.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/mutation_whose_row_clean_merge.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/notification-config.json	tracked	MACHINE	machine-data			generated		exact-path-only	no
 docs/orchestration/notify_nominal.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
