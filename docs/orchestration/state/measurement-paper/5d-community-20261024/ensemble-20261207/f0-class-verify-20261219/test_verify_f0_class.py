@@ -38,10 +38,12 @@ NPZ = "/pscratch/stage/inputs/of_inputs_5d.npz"
 
 
 class Case(unittest.TestCase):
+    FX = {}                                         # extra F0Fixture options for a subclass (a real-shaped code set)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.d = Path(self.tmp.name)
-        self.fx = TF.F0Fixture(self.d, n=3, extra=1)
+        self.fx = TF.F0Fixture(self.d, n=3, extra=1, **self.FX)
         self.pw = self.d / PWN
         self.fx.root.rename(self.pw)
         self.fx.root = self.pw
@@ -210,6 +212,30 @@ class SameCode(Case):
         """DIR-RULING-F0-SAMECODE-REF-1220: the map comes from the re-validation's PASS records; none is typed"""
         self.assertIsNone(vf.SAMECODE_SHA)
         self.assertFalse(vf.SAMECODE.exists())
+
+
+class SameCodeEnsCapture(Case):
+    """DIR-RULING-2452-ENSCAPTURE-TEST-1220 through the tool: the members record ens_capture.py at F0's 5bd80211; the
+    pinned SAMECODE map at the final pilot's fde4651f is INCOMPLETE (exit 3), at 5bd80211 the scoped PASS"""
+    FX = {"base": TF.REAL_SHAPE}
+
+    def test_the_pinned_map_at_fde4651f_is_incomplete_naming_ens_capture(self):
+        self.samecode = self.fx.code_map({"pvl_unfold": {"ens_capture.py": TF.ENS_CAPTURE_PILOT}})
+        rc, o, e, out = self.run_vf()
+        self.assertEqual(rc, 3, o + e)
+        rec = json.loads((out / "f0-class.json").read_text())
+        self.assertEqual(rec["verdict"], "SCOPED_INCOMPLETE")
+        self.assertIn("is not that writer's validation's", rec["code_error"])
+        self.assertIn("ens_capture.py", rec["code_error"])
+        self.assertTrue(rec["C-GATE"]["pass"])
+
+    def test_control_the_pinned_map_at_5bd80211_passes(self):
+        self.assertEqual(self.fx.writer_code["pvl_unfold"]["ens_capture.py"], TF.ENS_CAPTURE_F0)
+        rc, o, e, out = self.run_vf()
+        self.assertEqual(rc, 0, o + e)
+        rec = json.loads((out / "f0-class.json").read_text())
+        self.assertEqual(rec["verdict"], "SCOPED_PASS")
+        self.assertIsNone(rec.get("code_error"))
 
 
 class Refusals(Case):

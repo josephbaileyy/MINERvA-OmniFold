@@ -46,13 +46,16 @@ class F0Fixture(T.Fixture):
     stand-ins), so the release class is larger than the gate's scope."""
 
     def __init__(self, d, n=3, extra=1, rows=None, tasks=None, twin=None, mode="reproduction", writers=None,
-                 codes=None):
+                 codes=None, base=None):
         """``writers``: member i's writer (default pvl_unfold, the base code set); ``codes``: {i: code set} for
-        member i, else its writer's (``code_of``). ``writer_code`` collects each writer's set for argv()'s map."""
+        member i, else its writer's (``code_of``). ``writer_code`` collects each writer's set for argv()'s map.
+        ``base``: the shared set instead of the data wrapper's two modules (REAL_SHAPE: ens_capture.code_digests'
+        keys); with it EVERY writer, pvl_unfold too, adds its own module, as a real (B) member records."""
         self.d, self.klass, self.kind, self.mode = d, f.F0_CLASS, "B", mode
         self.twin = twin or {}                     # {member: other}: member's product and side are other's bytes
         self.record_changes, self.side_changes = {}, {}
-        self.base_code = self.code = T.data.wrapper_code_digests()
+        self.base_code = self.code = dict(base) if base else T.data.wrapper_code_digests()
+        self.real_shape = base is not None
         self.writer_code = {}
         self.root = d / "root"
         self.root.mkdir()
@@ -82,7 +85,7 @@ class F0Fixture(T.Fixture):
     def code_of(self, writer):
         """the writer's code set: the base set (the shared modules) plus its own module, ens_<writer>.py; pvl_unfold,
         the suite's historic writer, keeps the base set as it is"""
-        if writer == "pvl_unfold":
+        if writer == "pvl_unfold" and not self.real_shape:
             return dict(self.base_code)
         return dict(self.base_code, **{f"ens_{writer}.py": sha(f"module {writer}".encode())})
 
@@ -562,6 +565,19 @@ class CGate(Base):
 
 
 WRITERS3 = ["s5p_nullexp", "s5n_pseudo", "pvl_unfold"]       # rows 1-4's three writers (F0 R2, job 63539428)
+#: the shared set a real F0 (B) member records (ens_capture.code_digests' keys; F0 R2's s5n_pseudo member,
+#: f0-20261213/fetch-run-20261220/fetch-20261220T023345Z/s.out :30582-30587 without its own module); digests from there
+REAL_SHAPE = {
+    "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+    "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990",
+}
+#: ens_capture.py: F0 ran 5bd80211 (the BOUND_MOVED fix); the final pilot's m5/m6/m7 recorded fde4651f
+#: (final-members-20261210/make_final_c.py :424-425 on this branch, BOUND_MOVED's key and value)
+ENS_CAPTURE_F0 = "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f"
+ENS_CAPTURE_PILOT = "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5"
 
 
 class SameCode(Base):
@@ -658,6 +674,47 @@ class SameCode(Base):
         self.assertIn("records no writer", f.samecode({"p": m(None, a)}, {"w1": a})[2])
         self.assertIn("records no writer", f.samecode({"p": m("", a)}, {"w1": a})[2])
         self.assertIsNotNone(f.samecode({"p": m("w1", a), "q": m("w2", b)}, {"w1": a, "w2": a})[2])
+
+
+class SameCodeEnsCapture(Base):
+    """DIR-RULING-2452-ENSCAPTURE-TEST-1220: C-SAMECODE on a real-shaped code set. F0's members record ens_capture.py at
+    5bd80211; a validation that recorded the final pilot's fde4651f is not their writer's, so the class is INCOMPLETE."""
+
+    incomplete = SameCode.incomplete
+
+    def setUp(self):
+        super().setUp()
+        (self.d / "real").mkdir()
+        self.fx = F0Fixture(self.d / "real", n=3, rows=[1, 1, 2], writers=WRITERS3, base=REAL_SHAPE)
+
+    def test_the_fixture_records_the_real_key_set(self):
+        for w in WRITERS3:
+            self.assertEqual(set(self.fx.code_of(w)), {"ens_capture.py", "ensemble_common.py", "ensemble_data.py",
+                                                       "evw5d.py", "ess_capture.py", f"ens_{w}.py"}, w)
+            self.assertEqual(self.fx.writer_code[w]["ens_capture.py"], ENS_CAPTURE_F0, w)
+
+    def test_stop_members_at_5bd80211_against_a_validation_at_fde4651f(self):
+        """STOP: the map gives s5n_pseudo the final pilot's ens_capture.py, its members recorded F0's"""
+        rep = self.incomplete("is not that writer's validation's",
+                              code=self.fx.code_map({"s5n_pseudo": {"ens_capture.py": ENS_CAPTURE_PILOT}}))
+        self.assertIn("ens_capture.py", rep["code_error"])
+        self.assertIn("['s5n_pseudo']", rep["code_error"])
+
+    def test_every_writer_at_fde4651f_names_all_three(self):
+        rep = self.incomplete("is not that writer's validation's",
+                              code=self.fx.code_map({w: {"ens_capture.py": ENS_CAPTURE_PILOT} for w in WRITERS3}))
+        self.assertIn("ens_capture.py", rep["code_error"])
+        for w in WRITERS3:
+            self.assertIn(w, rep["code_error"])
+
+    def test_control_the_map_at_5bd80211_passes(self):
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith("verdict=SCOPED_PASS "), r.stdout)
+        self.assertNotIn("code_error", rep)
+        self.assertTrue(rep["C-GATE"]["pass"])
+        self.assertEqual({w: c["ens_capture.py"] for w, c in rep["code_sha256"].items()},
+                         {w: ENS_CAPTURE_F0 for w in WRITERS3})
 
 
 class RepeatNA(Base):
