@@ -113,7 +113,8 @@ DEPLOY_PATH = {
                 f"{E}/pilot-20261208", f"{E}/arrays-a-20261210"),
     "producer": ("nd-unfolding", "nd-unfolding/pv-ladder", "2d-unfolding"),
 }
-ALWAYS = ("nd-unfolding/evw5d", "nd-unfolding/ess_e")   # ensemble_data and evw5d insert these themselves
+ALWAYS = ("nd-unfolding/evw5d", "nd-unfolding/ess_e")
+STATE = "docs/orchestration/state/"   # ensemble_data and evw5d insert these themselves
 
 
 def entries(rev: str, which: str) -> list[str]:
@@ -141,8 +142,11 @@ def import_closure(rev: str, start, which: str, cone_rev: str | None = None) -> 
             continue
         seen.add(f)
         text = show(rev, f)
-        dirs = [f.rsplit("/", 1)[0] if "/" in f else "", *DEPLOY_PATH[which], *sorted(literals(rev, text, "tree")),
-                *ALWAYS]
+        # a literal dir under docs/orchestration/state/ outside the cone is never a lookup root: that tree holds other
+        # lanes' receipts (some read-banned), and no deploy-run code puts one on sys.path
+        lit = sorted(d for d in literals(rev, text, "tree")
+                     if not d.startswith(STATE) or in_cone(d, cone_dirs, True))
+        dirs = [f.rsplit("/", 1)[0] if "/" in f else "", *DEPLOY_PATH[which], *lit, *ALWAYS]
         for ind, a, b in IMPORT.findall(text):
             for m in ([x.strip() for x in a.split(",")] if a else [b]):
                 if m in STDLIB:

@@ -203,6 +203,9 @@ class T1Required(Base):
 
 
 class T1Imports(Base):
+    # the two premises of IMPORT_OUTSIDE, each its own test:
+    #   evw5d (verify):   class_verify_roster139 imports ens_capture only inside a function, and the guard runs it --kind A
+    #   omnifold (wrapper, producer): no class writer executes unfold_nd_omnifold_unbinned; all executed files in the cone
     """Every import (module level or lazy) the deploys' entry code can reach resolves inside its cone, or is a
     reviewed NOT_REPO_MODULES name, or a reviewed IMPORT_OUTSIDE entry whose premises hold."""
 
@@ -226,7 +229,7 @@ class T1Imports(Base):
         for c, req in sorted(sd.producer_required(REV).items()):
             self.check("producer", c, [p for p in req if p.endswith(".py")])
 
-    def test_the_premises_of_the_reviewed_outside_imports(self):
+    def test_premise_verify_evw5d_roster139_imports_ens_capture_lazily_and_the_guard_runs_kind_A_only(self):
         r139 = sd.show(REV, f"{E}/class-verifier-20261209/class_verify_roster139.py")
         imp = [l for l in r139.splitlines() if re.match(r"\s*import ens_capture\b", l)]
         self.assertEqual(len(imp), 1)
@@ -234,6 +237,8 @@ class T1Imports(Base):
         guard = sd.show(REV, f"{E}/verify-arrays-20261211/verify_guard.py")
         self.assertIn('str(ROSTER_VERIFIER), "--kind", "A"', guard)
         self.assertNotIn('"--kind", "B"', guard)
+
+    def test_premise_omnifold_no_class_writer_executes_unfold_nd_and_every_executed_file_is_in_the_producer_cone(self):
         pcone = sd.cone(REV, "producer")
         for cls, t in sd.tables(REV).items():
             ex: set = set()

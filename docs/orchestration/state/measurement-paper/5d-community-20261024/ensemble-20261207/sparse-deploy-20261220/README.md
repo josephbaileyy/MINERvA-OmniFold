@@ -60,6 +60,18 @@ Each deploy is counted as the login counts it. See `measure-<rev>.txt`.
 
     NOT_READ is the reviewed list of the three files only the table generators name, and a test enforces that no
     deploy-run module imports a generator.
+
+    **T1 imports** follows every import, at module level or lazy, from each deploy's entry code. A name must resolve
+    inside the cone, or be one of these:
+    - a reviewed NOT_REPO_MODULES name (third-party or docstring prose);
+    - a reviewed IMPORT_OUTSIDE entry. Each entry must be lazy, and its premise is its own test:
+      - evw5d (verify): class_verify_roster139 imports ens_capture only inside a function, and the guard runs it with
+        `--kind A` only;
+      - omnifold (wrapper, producers): no class writer executes unfold_nd_omnifold_unbinned, and every executed file
+        lies in the producer cone.
+
+    No lookup root is ever a literal dir under `docs/orchestration/state/` outside the cone. Every git query names
+    explicit paths (`cat-file --batch-check`), so no tree is listed (RULE RGS T1).
   - **T2:** every enumeration call (glob, rglob, listdir, scandir, walk, iterdir) in the bound code and the producers'
     code is in the reviewed ENUM_SITES table, and the deploy-rooted ones are wholly in their cone.
   - **T3:** `index.sparse=false`, and `ls-files --sparse -s` equals `ls-files -s`.
@@ -71,6 +83,9 @@ Each deploy is counted as the login counts it. See `measure-<rev>.txt`.
   prod-cone, enum-root, gate, cap. Each must be KILLED (a FAIL or ERROR named). Receipt: `mutants-<rev>.tsv`.
 - `t4_sparse_suites.py --rev <C> [--out txt]` (T4) runs the F0-verify and arrays-a suites inside real sparse checkouts
   at C. Receipt: `t4-<rev>.txt`.
+  - TEST_SUPPORT adds dirs that only TEST modules import, each with a reason.
+  - FULL_TREE_ONLY names the one test that reads the whole repo by design, so it fails in any sparse tree:
+    `test_the_cancel_names_reach_no_other_lanes_job`.
 
 ## Regenerating
 
