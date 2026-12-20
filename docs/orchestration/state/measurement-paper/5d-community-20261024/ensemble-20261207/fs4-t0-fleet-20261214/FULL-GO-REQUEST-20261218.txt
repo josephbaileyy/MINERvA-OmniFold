@@ -1,3 +1,6 @@
+SUPERSEDED IN PART (2026-12-20): FULL-GO-REQUEST-20261220.txt (fs4-readout) replaces section 1 (the launcher is now
+55f985c0 and fetch 07aeba64, #2381), section 3 (pscratch, now with the deploy tree) and section 6. Sections 2, 4, 4a
+and 4b stand. Section 5's freshness check is still unbuilt (see the 12-20 file, section 2 GAP).
 T0 FULL GO REQUEST (power-predicate, 2026-12-18)
 
 STATUS: HELD. Under DIR-RULING-T0-FULL-EWITNESS-1218 this request waits for tier3's E witness fetch and the
