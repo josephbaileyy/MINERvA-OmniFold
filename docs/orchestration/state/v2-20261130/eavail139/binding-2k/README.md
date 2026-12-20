@@ -70,7 +70,8 @@ the parent must be at its pin.
     `definitions` of the product's own (null, empty, malformed, 135, two masses, or not an object) is never rerouted. Each
     routed slot prints its pre-fix path and sha256 on stdout (job.out). Reads r1-r3 (codex-school HIGH, `reads/cdef-r1/`
     to `reads/cdef-r3/`) found the null, pipe/symlink, lstat-to-open swap and in-place rewrite routes and the rest; all
-    blocking ones are fixed and tested; r3's MAJOR and MINOR are deferred in KI-153 items (3)-(4).
+    blocking ones are fixed and tested; r3's MAJOR and MINOR (KI-153 items (3)-(4)) are closed test-only on 2026-12-20: the zero-extent asymmetry is
+    recorded by a test, and the swap test asserts that nothing is read before the fstat refusal (DIR-OK-KI153-34-1220).
 - **E5:** both steps read `--config "$CFG"`.
 - **E6: ratios only** (DIR-RULING-2K-RATIOS-ONLY-20261214). On the 5D npz, `pvl_cells.py:66-71` refuses unless the
   support rule gives exactly s5p's 39 EW and s5c's 109 J cells. Those sets were made at 135, and no 139 record tests

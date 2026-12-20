@@ -654,9 +654,19 @@ class CDefProvenance(unittest.TestCase):
         return cfg, mock.patch.object(C.os, "close", side_effect=cl)
 
     def test_a_swap_between_lstat_and_open_is_refused(self):
+        """The fstat check refuses BEFORE any byte of the swapped-in file is read (KI-153 (4): the later lstat checks
+        also catch this swap, so the diagnostic alone was what killed CDEF_OPENED_NOT_CHECKED)."""
+        from unittest import mock
         cfg, patch = self.swapper("open")
-        with patch:
+        real_fdopen = os.fdopen
+        reads = []
+
+        def fd_open(*a, **k):
+            reads.append(a)
+            return real_fdopen(*a, **k)
+        with patch, mock.patch.object(C.os, "fdopen", side_effect=fd_open):
             rc, text = run(C.main, ["--config", str(cfg)])
+        self.assertEqual(reads, [], "the swapped-in file was read before the refusal")   # first: the behaviour kills
         self.assertEqual(rc, 3, text)
         self.assertIn("changed between lstat and open", text)
 
@@ -759,6 +769,23 @@ class CDefProvenance(unittest.TestCase):
                 except F.Stop:
                     got = "Stop"
                 self.assertEqual(got, want)
+
+    def test_a_zero_extent_shape_is_stricter_than_read_prediction(self):
+        """KI-153 (3), a recorded asymmetry: prediction_from refuses a zero-extent axis (structure: n <= 0) that
+        f0_ratio139.read_prediction accepts. C-DEF is stricter, never looser; the code is pinned and not aligned."""
+        import f0_ratio139 as F
+        edges = [np.array([0.0])] + list(self.EDGES[1:])   # axis 0 has one edge: zero bins
+        p = self.d / "gen5d" / "zero.npz"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "wb") as fh:
+            np.savez(fh, xsec_flat=np.ones(0), sumw2_flat=np.zeros(0),
+                     **{f"edges_{a}": e for a, e in zip(F.AXES, edges)},
+                     shape=np.asarray([len(e) - 1 for e in edges]),
+                     meta_json=np.asarray(json.dumps({"definitions": {"eavail": self.GOOD}})))
+        self.assertEqual(F.read_prediction(p)["mass_text"], "0.13957")
+        with self.assertRaises(F.Stop) as cm:
+            C.prediction_from(p.read_bytes(), str(p))
+        self.assertIn("does not match its edges", str(cm.exception))
 
     def test_a_linked_directory_in_the_pre_fix_path_is_refused(self):
         pre = self.npz("elsewhere/gibuu_pre.npz", {"definitions": {"eavail": self.GOOD}, "generator": "gibuu"})
