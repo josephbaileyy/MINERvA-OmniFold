@@ -108,7 +108,14 @@ regenerate.
 - the loop-ledger advisory (`probes/probe-20260922-ledger-reconciles.py`): it warns and never blocks, it runs only
   when its report is staged, and it needs `markdown-it-py`;
 - the checks the hook header declines (`generate_live_state.py --check-freshness`, `merge_guard.sh`,
-  `nd-unfolding/pet/check_canonical_designation.py`), for the reasons given there.
+  `nd-unfolding/pet/check_canonical_designation.py`), for the reasons given there;
+- the MANIFEST gate, `MANIFEST current (staged tree)` (since 2026-12-20, `DIR-OK-MANIFEST-HOOK-DESIGN-1220`). It runs
+  only when the commit stages an Add, Delete or Rename, or changes `MANIFEST-overrides.tsv` or `generate_manifest.py`,
+  and it judges the index through a throwaway commit object (`generate_manifest.py --check --at-sha <object>`). CI
+  needs no copy of it, because CI already runs the whole-tree `generate_manifest.py --check --at-sha HEAD`, which this
+  gate moves to commit time. Its tests, `docs/orchestration/test_precommit_manifest_gate.py` (the hook's own `run()`
+  and gate block in a scratch repository) and `mutants_precommit_manifest_gate.py`, are run by hand; wiring them into
+  the workflow is a `.github` change, which is the director's to make.
 
 **At commit time, in worktrees, the checks still do not run.** This clone's `core.hooksPath` is the absolute path
 `/Users/josephbailey/local-research/MINERvA-OmniFold/.githooks`, the shared checkout's hook directory, and its
