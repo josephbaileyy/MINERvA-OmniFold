@@ -35,6 +35,10 @@ PILOT = (HERE.parent / "pilot-20261208").relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "login_arrays_a.sh", HERE / "fetch_arrays_a.sh", HERE / "connect_arrays_a.sh"
 BEGIN = "cat > \"$PW/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
+#: the sparse deploy's cones (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): their bytes fill the login's CONE blocks; both bound
+CONES = ("deploy-cone-wrapper.txt", "deploy-cone-producer.txt")
+CBEGIN = ("cat > \"$PW/cone-wrapper.txt\" <<'CONE'\n", "cat > \"$PW/cone-producer.txt\" <<'CONE'\n")
+CEND = "CONE\n"
 CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139", "seeds139")
 #: classes whose real table is not built yet, so not bound: the login then stops at "copy the class table" (setA139:
 #: its table waits on the COMMITTED fetch of the setA fix validation's PASS; the director, 2026-12-15; seeds139: on
@@ -48,7 +52,7 @@ def bound_files() -> list[str]:
     # check_packing_arrays_a.py: the driver and the generator import its top-level fetch reader (fetch_sections; read 2
     # of setA139, M2/M4), so the deploy runs it and it is bound like them
     own = [f"{PKG}/{f}" for f in ("sbatch_arrays_a.sh", "run_arrays_a.py", "cap_arrays_a.py", "make_arrays_a_tables.py",
-                                  "check_packing_arrays_a.py", "plan.json", "tables/SHA256SUMS")]
+                                  "check_packing_arrays_a.py", "plan.json", "tables/SHA256SUMS", *CONES)]
     own += [f"{PKG}/tables/arrays-a-{c}.json" for c in CLASSES if c not in PENDING]
     pilot = [f"{PILOT}/run_pilot.py", f"{PILOT}/make_pilot_tables.py"]
     wrappers = sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble").glob("*.py")
@@ -89,7 +93,17 @@ def filled_login(text: str) -> str:
         raise SystemExit("fill_arrays_a_pins: login_arrays_a.sh has no single BOUND heredoc")
     i, j = text.index(BEGIN) + len(BEGIN), text.index(END)
     rows = "".join(f"{sha(REPO / f)}  {f}\n" for f in bound_files())
-    return text[:i] + rows + text[j:]
+    text = text[:i] + rows + text[j:]
+    for begin, name in zip(CBEGIN, CONES):    # each CONE heredoc: exactly its cone file's bytes, ended by a CONE line
+        cone = (HERE / name).read_bytes().decode()
+        if not cone.endswith("\n") or any(not l or l.startswith("/") or ".." in l.split("/") for l in cone.splitlines()):
+            raise SystemExit(f"fill_arrays_a_pins: {name} is not one repo-relative dir per line")
+        if text.count(begin) != 1:
+            raise SystemExit("fill_arrays_a_pins: login_arrays_a.sh has no single CONE heredoc for " + name)
+        i = text.index(begin) + len(begin)
+        j = text.index("\n" + CEND, i - 1) + 1
+        text = text[:i] + cone + text[j:]
+    return text
 
 
 def filled_connect(text: str, login_sha: str, fetch_sha: str) -> str:
