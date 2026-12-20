@@ -901,6 +901,14 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    **cresp139: the hook CERTIFIES the 11** the same way, against the committed DEF 139 roster's digests, and prints
    `CERTIFIED: cresp139, …`. That line, committed with the TSVs, is the class result; the hook prints no verifier
    command (the class section says why).
+   **laterals139, periods139, seeds139: class admission is its own rollout step** (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220,
+   eav139). Their tables have landed and their production PWs are fetched. The verify runs through
+   `../verify-arrays-20261211/`, whose login now lists the three classes in `SUPPORTED`. It names their arrays-a jobs
+   by `job_names`' `job_tag` (l39, p39, s39), not by the first three letters. The hook prints
+   `class_verify_roster139.py --kind A`'s argv, which the guard runs with its one admitted git launch. Each class's
+   verify is one job, `ensvrfy_l39`, `ensvrfy_p39` or `ensvrfy_s39` (m3246_g, debug, 0:30). Each needs its own GO and
+   a cov2d window, and the verify deploy must be a commit holding the bound files. universes139 (after its run and
+   its 7 anchor C-BINDs) and setA139 (table PENDING) are not in this step.
 
 ## Regenerating
 
