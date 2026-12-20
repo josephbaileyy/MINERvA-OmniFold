@@ -57,7 +57,7 @@
 -SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=8b4e0abe23d9ad34aa947dcf6aa49cb4e4e4e9ec8c425d88c587213dfae21445
++SL_SHA=a43d38b3a882ebb0bdbc06c2862152973a4cf369ab9eca287438999ae692bee2
 +SF_SHA=1c45f5fb01793a7262be72cdff1b1265e26587a4515f8d633431d9b713a9f0d0
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -389,9 +389,9 @@
 -04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
 -c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-+d9a99f7cee9caf5492a6aee40759548885f034080040127170dac2a2e222e013  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
++8c7b3abcdb698d1a4dba7d2a4feaf3cad99e6d318bcdc3ce8200c9ef3c73c0f5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
 +47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
-+a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
++192cdfe4c28193aff306e3a34683b7b5798345d4239dccbc2460be2981dd68ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
 +210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +4a44b03c87c523a28f9fd525b1e5cd4713340d7def23fbd364d411ac0d472235  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
@@ -1545,7 +1545,7 @@
              ok &= good
              checked += 1
              lines.append(f"{'ok  ' if good else 'FAIL'} {label}: starts spread {spread:.0f} s (tolerance {TOL_S} s): "
-@@ -192,6 +514,291 @@
+@@ -192,6 +514,294 @@
      return ok, lines, checked
  
  
@@ -1797,8 +1797,11 @@
 +    return {"pw": pw, "deploy": deploy, "plan": plan, "kinematics": kin, "runs": runs, "sums": sums, "witness": witness}
 +
 +
-+def member_chain(blocks: dict, where: str, name: str, node: str, fix_sha: str, argv_sha: str, kin: dict, job: str):
-+    """one member's done chain and run.json (see seeds_class_gate); returns (run.json dict, its SHA256SUMS)."""
++def member_chain(blocks: dict, where: str, name: str, node: str, fix_sha: str, argv_sha: str, kin: dict, job: str,
++                 klass: str = "C_seed"):
++    """one member's done chain and run.json (see seeds_class_gate); returns (run.json dict, its SHA256SUMS).
++    ``klass`` is the run's one data class: C_seed for the seeds, C_stat set A for the setA fix validation
++    (make_arrays_a_tables.setA_validation; KI 155)."""
 +    files = [f"{where}/{n}" for n in ("ensemble_data.done", "SHA256SUMS", "run.json")]
 +    missing = [f for f in files if f not in blocks]
 +    if missing:
@@ -1821,7 +1824,7 @@
 +    fix = cbind.get("fix") if isinstance(cbind.get("fix"), dict) else {}
 +    checks = {"verdict": run.get("verdict") == "PASS", "mode": run.get("mode") == "reproduction",
 +              "definition": run.get("definition") == "135", "writer": run.get("writer") == "s5p_numerics",
-+              "class": run.get("data_classes") == ["C_seed"], "stem": run.get("stem") == name,
++              "class": run.get("data_classes") == [klass], "stem": run.get("stem") == name,
 +              "controls": all(c in controls for c in SEEDS_CONTROLS)
 +              and all(isinstance(c, dict) and c.get("pass") is True for c in controls.values()),
 +              "C-BIND": cbind.get("kind") == "fix-validation" and fix.get("sha256") == fix_sha,

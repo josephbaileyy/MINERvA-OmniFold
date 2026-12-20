@@ -1355,17 +1355,20 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
     * the fetch, read at the top level (setA_fetch): the PW from its first line, the evidence before any log tail;
     * task 0's main and repeat records (the class has one member, so one task), each a PASS of the committed setA
       table at its sha, at --producer, at ONE deploy commit, on the plan.json committed at that commit, sharing their
-      preflight and kinematics table; main's one attempt and repeat's witness both data_b1_j101 at rc 0, PASS, checks
+      preflight and kinematics table, in a Slurm job; main's one attempt and repeat's witness both data_b1_j101 at
+      rc 0, PASS, checks
       PASS on two named nodes, and C-REPEAT PASS on that pair (read 2 of setA139, M1);
-    * the member's three records the fetch dumps (main/task-0/data_b1_j101/): the done chain as
-      ensemble_common.done_chain checks it; the member's SHA256SUMS lists the bitwise digests C-REPEAT compared; its
-      run.json ran on main's attempt node, on the first step's kinematics table, with this PW's deploy reference and
-      producer paths, and its task_argv is the committed argv.json at the setA table's digest;
-    * run.json, field by field as ensemble_data.validation_code and swap 6 check it (verdict, mode, C-BIND pass and
-      kind, the fix record, the argv snapshot, definition 135, writer, class, wrapper digests, the reference);
+    * the member's three records the fetch dumps (main/task-0/data_b1_j101/), by the seeds' reader
+      check_packing_arrays_a.member_chain at this class (KI 155): the done chain, exactly the four files a PASS
+      writes, and run.json's verdict, mode, definition, writer, class, stem, every control passing, C-BIND's kind
+      and fix digest, the argv snapshot, main's node and Slurm job, and the kinematics table at its path and sha256;
+      the member's SHA256SUMS lists the bitwise digests C-REPEAT compared;
+    * the rest of run.json: the fix record, the task argv (the committed argv.json), the reference, and wrapper
+      digests that are the deploy's, the deploy's being this commit's with fixval/ens_data_fix.py (KI 155);
     * the code: swap 6's own derivation, by the FROZEN fix_code_guard and code_pins (frozen_guard): the run's
       reference_code_sha256 is the guard's reference files, its executed set the code_pins of the guard's M' set, and
-      the setA table's code set plus the stage-1 pin is that set too (read 2 of setA139, M3).
+      the setA table's code set plus the stage-1 pin is that set too (read 2 of setA139, M3), and each of the 11 is
+      re-hashed at --producer (KI 155).
 
     Returns the done marker's absolute path and sha256, the executed set (repo-relative paths) and the fetch."""
     raw = mpt.show(repo, commit, fetch, binary=True)
@@ -1406,9 +1409,10 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
                 and rec.get("pass_all") is True and rec.get("deploy_commit") == deploy and rec.get("plan") == want_plan
                 and pre.get("pass") is True and isinstance(pre.get("job"), str) and pre == obj(main.get("preflight"))
                 and set(kin) == {"path", "sha256"} and kin.get("path") == want_kin["path"]
-                and HEX64_RE.fullmatch(str(kin.get("sha256"))) and kin == obj(main.get("kinematics_table"))):
+                and HEX64_RE.fullmatch(str(kin.get("sha256"))) and kin == obj(main.get("kinematics_table"))
+                and re.fullmatch(r"[0-9]+", str(rec.get("slurm_job")))):
             raise Refused(f"{fetch}: {k}/task-0/arrays-run.json is not a PASS of the committed setA table {tsha} on "
-                          f"the deploy's committed plan, sharing main's preflight and kinematics table")
+                          f"the deploy's committed plan, sharing main's preflight and kinematics table, in a Slurm job")
     rows = {}
     for k, rec in recs.items():
         att = rec.get("attempts")
@@ -1427,27 +1431,28 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
     for name in ("ensemble_data.done", "run.json", "SHA256SUMS"):
         if f"{base}/{name}" not in blocks:
             raise Refused(f"{fetch} dumps no {base}/{name}")
-    done_raw, run_raw, sums_raw = (blocks[f"{base}/{n}"] for n in ("ensemble_data.done", "run.json", "SHA256SUMS"))
-    done, run = strict_json(done_raw, f"{base}/ensemble_data.done"), strict_json(run_raw, f"{base}/run.json")
-    ec = load_common(repo, commit)
+    done_raw = blocks[f"{base}/ensemble_data.done"]
+    # KI 155 (read-seeds139-1 finding 4): the seeds' member_chain, at this class: the done chain, exactly the four
+    # files a PASS writes, and run.json's verdict, mode, definition, writer, class, stem, every control passing
+    # (C-BIND, C-PINS, C-REHASH), C-BIND's kind and fix digest, the argv snapshot, the node, the Slurm job, and the
+    # kinematics table at its path AND sha256
     try:
-        listed = ec.parse_sums(sums_raw)
-    except (ec.Refused, UnicodeDecodeError) as exc:
-        raise Refused(f"{base}/SHA256SUMS: {exc}") from None
-    chain = (isinstance(done, dict) and done.get("schema") == "ensemble-data/1" and done.get("verdict") == "PASS"
-             and done.get("sha256sums", "SHA256SUMS") == "SHA256SUMS"
-             and done.get("sha256sums_sha256") == hashlib.sha256(sums_raw).hexdigest()
-             and isinstance(done.get("products"), dict) and done["products"] == listed
-             and done["products"].get("run.json") == hashlib.sha256(run_raw).hexdigest())
+        run, listed = cp.member_chain(blocks, base, SA139_VAL_MEMBER, rows["main"]["node"], fix_sha, argv_sha,
+                                      obj(main.get("kinematics_table")), str(main.get("slurm_job")),
+                                      klass=SA139["ensemble"])
+    except cp.GateRefused as exc:
+        raise Refused(f"{fetch}: {exc}") from None
     bitwise = obj(crep.get("bitwise"))
     if not bitwise or not all(isinstance(v, list) and len(v) == 2 and v[0] == v[1] and listed.get(r) == v[0]
                               for r, v in bitwise.items()):
         raise Refused(f"{base}/SHA256SUMS does not list the bitwise digests C-REPEAT compared for this attempt")
-    if not isinstance(run, dict):
-        raise Refused(f"{base}/run.json is not a JSON object")
     bind = obj(obj(run.get("controls")).get("C-BIND"))
-    cc = obj(bind.get("completeness_check"))
     fixrec = obj(bind.get("fix"))
+    # KI 155 (read-seeds139-1 finding 4): the wrapper the setA member ran is the DEPLOY's, and it is this commit's,
+    # whole, with the fix wrapper (else every setA139 member's runtime C-SAMECODE stops after the table is accepted)
+    dep_w = fixval_digests(repo, deploy)
+    if dep_w != fixval_digests(repo, commit) or "fixval/ens_data_fix.py" not in dep_w:
+        raise Refused(f"{fetch}: the deploy {deploy}'s wrapper digests are not {commit}'s, with fixval/ens_data_fix.py")
     want_fix = {"sha256": fix_sha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]}
     # swap 6's committed_reference: the validation's reference is its member's ONE fine-grid row of the 135 release at
     # the release's digest (the setA table's), read from the repository and re-hashed
@@ -1461,19 +1466,11 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
     except Refused:
         task_argv = None
     prod_root = f"{pw}/deploy/producer-{producer}/"
-    checks = {"done": chain,
-              "verdict": run.get("verdict") == "PASS", "mode": run.get("mode") == "reproduction",
-              "C-BIND": bind.get("pass") is True, "kind": bind.get("kind") == "fix-validation",
-              "fix": {k: fixrec.get(k) for k in want_fix} == want_fix,
-              "argv snapshot": cc.get("argv_sha256") == argv_sha and run.get("task_argv_sha256") == argv_sha,
+    checks = {"fix": {k: fixrec.get(k) for k in want_fix} == want_fix,
               "task argv": task_argv is not None and run.get("task_argv") == task_argv,
-              "definition": run.get("definition") == "135", "writer": run.get("writer") == SA139["writer"],
-              "class": run.get("data_classes") == [SA139["ensemble"]],
               "reference": run.get("reference") == f"{pw}/deploy/wrapper/{member['reference']}"
               and run.get("reference_sha256") == ref_sha,
-              "node": run.get("node") == rows["main"]["node"],
-              "table": run.get("table") == want_kin["path"],
-              "wrapper": run.get("wrapper_code_sha256") == fixval_digests(repo, commit)}
+              "wrapper": run.get("wrapper_code_sha256") == dep_w}
     failed = [k for k, v in checks.items() if not v]
     if failed:
         raise Refused(f"the setA fix validation {pw}/{base}: {failed}")
@@ -1491,6 +1488,12 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
     if want_table_code != g["pins"]:
         raise Refused(f"{SETA_TABLE}'s code set plus {SA139_STAGE1} is not swap 6's M' code pins: "
                       f"{sorted(set(want_table_code) ^ set(g['pins']))}")
+    # KI 155 (read-seeds139-1 finding 6): every one of the 11 executed files re-hashed AT --producer, not only those
+    # the frozen guard covers (code_pins supplies the stage-1 constant)
+    rehash = {rel: hashlib.sha256(mpt.show(repo, producer, rel, binary=True)).hexdigest() for rel in g["pins"]}
+    if rehash != g["pins"] or len(rehash) != 11:
+        raise Refused(f"the executed set re-hashed at {producer} is not its 11 pins: "
+                      f"{sorted(k for k in rehash if rehash[k] != g['pins'].get(k))}")
     return {"done": f"{pw}/{base}/ensemble_data.done", "sha256": hashlib.sha256(done_raw).hexdigest(),
             "executed": dict(sorted(g["pins"].items())), "fetch": fetch, "fetch_sha256": hashlib.sha256(raw).hexdigest()}
 

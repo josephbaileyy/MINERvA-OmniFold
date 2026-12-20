@@ -114,6 +114,10 @@ def executed_want():
 BITWISE = "product/ensemble-columns/data_b1_j101.w.npz"     # one C-REPEAT bitwise product (run_pilot.c_repeat)
 BW = "c" * 64
 KIN = f"{PWABS}/first/table/of_inputs_5d.table.npz"          # the first step's kinematics table (setA's table path)
+KIN_SHA = "d" * 64                                            # its sha256, in the records and run.json (KI 155)
+PRODUCT = "product/data_b1_j101.npz"                         # the four files a PASS writes (member_chain; KI 155)
+UNION = "product/ensemble-union/data_b1_j101.union.npz"
+JOBS = {"main": "102", "repeat": "103"}                      # the main and repeat Slurm jobs
 NODES = ("nid001", "nid002")
 
 
@@ -138,7 +142,9 @@ def run_doc(**over):
            "reference": f"{PWABS}/deploy/wrapper/{m['reference']}", "reference_sha256": m["reference_sha256"],
            "reference_code_sha256": meta["code_sha256"], "node": NODES[0], "table": KIN,
            "data_classes": ["C_stat set A"], "task_argv": json.loads(show(argv_rel())), "task_argv_sha256": argv_sha,
-           "controls": {"C-BIND": bind}, "wrapper_code_sha256": digests(),
+           "controls": {"C-BIND": bind, "C-PINS": {"pass": True}, "C-REHASH": {"pass": True}},
+           "wrapper_code_sha256": digests(), "stem": "data_b1_j101", "slurm_job": JOBS["main"],
+           "table_sha256": KIN_SHA,
            "code": {f"{prod}/{k}": v for k, v in executed_want().items()}}
     run.update(over)
     return run
@@ -151,12 +157,12 @@ def task_recs():
            "table": {"path": f"{PWABS}/tables/arrays-a-setA.json", "sha256": sha(table)}, "producer_commit": P2,
            "deploy_commit": BASE,
            "plan": {"path": f"{PWABS}/deploy/wrapper/{mt.HERE}/plan.json", "sha256": sha(show(f"{mt.HERE}/plan.json"))},
-           "preflight": {"job": "100", "pass": True}, "kinematics_table": {"path": KIN, "sha256": "d" * 64},
+           "preflight": {"job": "100", "pass": True}, "kinematics_table": {"path": KIN, "sha256": KIN_SHA},
            "pass_all": True}
     row = {"rc": 0, "verdict": "PASS", "checks": {"pass": True}}
-    main = {**rec, "pass": "main", "node": "nid000", "members": ["data_b1_j101"],
+    main = {**rec, "pass": "main", "node": "nid000", "members": ["data_b1_j101"], "slurm_job": JOBS["main"],
             "attempts": {"data_b1_j101": {**row, "node": NODES[0]}}}
-    rep = {**rec, "pass": "repeat", "node": "nid009", "members": ["data_b1_j101"],
+    rep = {**rec, "pass": "repeat", "node": "nid009", "members": ["data_b1_j101"], "slurm_job": JOBS["repeat"],
            "attempts": {"data_b1_j101": {**row, "node": NODES[1]}},
            "c_repeat": {"pass": True, "attempts": {"data_b1_j101": {"pass": True, "nodes": list(NODES),
                                                                     "bitwise": {BITWISE: [BW, BW]}}}}}
@@ -168,7 +174,7 @@ def records(run=None, done=None, sums=None, main=None, repeat=None):
     table = show(SETA_TABLE)
     run_b = run if isinstance(run, bytes) else json.dumps(run if run is not None else run_doc(), indent=1,
                                                           sort_keys=True).encode() + b"\n"
-    listed = {BITWISE: BW, "run.json": sha(run_b)}
+    listed = {BITWISE: BW, PRODUCT: "a" * 64, UNION: "b" * 64, "run.json": sha(run_b)}
     sums_b = sums if sums is not None else "".join(f"{v}  {k}\n" for k, v in sorted(listed.items())).encode()
     done_d = done if done is not None else {"schema": "ensemble-data/1", "verdict": "PASS", "products": listed,
                                             "sha256sums": "SHA256SUMS", "sha256sums_sha256": sha(sums_b)}
@@ -336,14 +342,24 @@ class Builder(unittest.TestCase):
             "writer": (run_doc(writer="s5p_universe"), F("writer")),
             "class": (run_doc(data_classes=["C_seed"]), F("class")),
             "class list": (run_doc(data_classes=["C_stat set A", "C_seed"]), F("class")),
-            "C-BIND": (run_doc(bind={"pass": False}), F("C-BIND")), "kind": (run_doc(bind={"kind": "c-bind"}), F("kind")),
-            "fix digest": (run_doc(bind={"fix": {**good["controls"]["C-BIND"]["fix"], "sha256": "0" * 64}}), F("fix")),
+            "C-BIND": (run_doc(bind={"pass": False}), F("controls")),
+            "kind": (run_doc(bind={"kind": "c-bind"}), F("C-BIND")),
+            "fix digest": (run_doc(bind={"fix": {**good["controls"]["C-BIND"]["fix"], "sha256": "0" * 64}}), F("C-BIND")),
             "fix files": (run_doc(bind={"fix": {**good["controls"]["C-BIND"]["fix"], "files": {}}}), F("fix")),
-            "argv snapshot another": (run_doc(bind={"completeness_check": {"argv_sha256": "b" * 64}}), F("argv snapshot")),
+            "argv snapshot another": (run_doc(bind={"completeness_check": {"argv_sha256": "b" * 64}}), F("argv")),
             "argv both another (self-consistent)": (run_doc(bind={"completeness_check": {"argv_sha256": "b" * 64}},
-                                                            task_argv_sha256="b" * 64), F("argv snapshot")),
-            "no argv snapshot": (run_doc(bind={"completeness_check": {}}, task_argv_sha256=None), F("argv snapshot")),
-            "no task argv digest (the snapshot kept)": (run_doc(task_argv_sha256=None), F("argv snapshot")),
+                                                            task_argv_sha256="b" * 64), F("argv")),
+            "no argv snapshot": (run_doc(bind={"completeness_check": {}}, task_argv_sha256=None), F("argv")),
+            "no task argv digest (the snapshot kept)": (run_doc(task_argv_sha256=None), F("argv")),
+            "another stem": (run_doc(stem="data_b2_j102"), F("stem")),
+            "a failed C-PINS": (run_doc(controls={**good["controls"], "C-PINS": {"pass": False}}), F("controls")),
+            "no C-REHASH": (run_doc(controls={k: v for k, v in good["controls"].items() if k != "C-REHASH"}),
+                            F("controls")),
+            "a failed control outside the three": (run_doc(controls={**good["controls"], "C-X": {"pass": False}}),
+                                                   F("controls")),
+            "another Slurm job": (run_doc(slurm_job="999"), F("job")),
+            "the kinematics table at another digest": (run_doc(table_sha256="0" * 64), F("table")),
+            "no kinematics table digest": (run_doc(table_sha256=None), F("table")),
             "task argv not the committed argv (digests claimed)": (run_doc(task_argv=[*good["task_argv"], "--iters=1"]),
                                                                    F("task argv")),
             "wrapper": (run_doc(wrapper_code_sha256={**digests(), "ensemble_data.py": "0" * 64}), F("wrapper")),
@@ -386,7 +402,10 @@ class Builder(unittest.TestCase):
         crep = rep["c_repeat"]["attempts"]["data_b1_j101"]
         drop = lambda rel: {k: v for k, v in records().items() if k != rel}  # noqa: E731
         both = lambda **kv: dict(main={**main, **kv}, repeat={**rep, **kv})  # noqa: E731
-        DONE, TASK, BITW = "'done'", "is not a PASS of the committed setA table", "does not list the bitwise digests"
+        DONE, TASK, BITW = ("the done chain does not hold", "is not a PASS of the committed setA table",
+                            "does not list the bitwise digests")
+        three = {k: v for k, v in done["products"].items() if k != UNION}       # KI 155: no union file, self-consistent
+        sums3 = "".join(f"{v}  {k}\n" for k, v in sorted(three.items())).encode()
         cases = {
             "done not PASS": (records(done={**done, "verdict": "FAIL"}), DONE),
             "done schema": (records(done={**done, "schema": "x"}), DONE),
@@ -395,7 +414,11 @@ class Builder(unittest.TestCase):
             "SHA256SUMS not at the marker's digest": (records(done={**done, "sha256sums_sha256": "0" * 64}), DONE),
             "SHA256SUMS lists another product set (at the marker's digest)": (
                 records(sums=sums_b + f"{'0' * 64}  zz.npz\n".encode()), DONE),
-            "SHA256SUMS malformed": (records(sums=f"{sha(run_b)} run.json\n".encode()), "SHA256SUMS:"),
+            "SHA256SUMS malformed": (records(sums=f"{sha(run_b)} run.json\n".encode()), "is malformed or repeated"),
+            "a self-consistent chain without the union file": (
+                records(sums=sums3, done={**done, "products": three, "sha256sums_sha256": sha(sums3)}),
+                "SHA256SUMS is not exactly"),
+            "records naming no Slurm job": (records(**both(slurm_job=None)), TASK),
             "another sums file name": (records(done={**done, "sha256sums": "SUMS2"}), DONE),
             "run.json not the bytes its SHA256SUMS and marker name": (records(run=run_b + b" \n", sums=sums_b, done=done),
                                                                       DONE),
@@ -642,6 +665,40 @@ class Builder(unittest.TestCase):
         self.assertEqual(sorted(k for k in got if k.startswith("fixval/")),
                          sorted(f"fixval/{Path(p).name}" for p in real_git(str(REPO), "ls-tree", "-r", "--name-only", BASE,
                                                                           fdir + "/").split() if p.endswith(".py")))
+
+    def test_the_deploys_wrapper_must_be_this_commits_with_the_fix(self):
+        """KI 155 (read-seeds139-1 finding 4): setA_validation reads the wrapper digests AT THE DEPLOY (its first
+        fixval_digests call; the commit's is the second): no fix wrapper there, or any digest not the commit's, refuses."""
+        real = mt.fixval_digests
+        for what, alter in (("no fix wrapper at the deploy", lambda d: {k: v for k, v in d.items()
+                                                                         if k != "fixval/ens_data_fix.py"}),
+                            ("a deploy digest not the commit's", lambda d: {**d, "ensemble_data.py": "0" * 64})):
+            calls = []
+
+            def fake(repo, commit, alter=alter, calls=calls):
+                calls.append(commit)
+                d = real(repo, commit)
+                return alter(d) if len(calls) == 1 else d
+            with self.subTest(what=what), unittest.mock.patch.object(mt, "fixval_digests", fake):
+                self.refuses(fetched(), "wrapper digests are not")
+                self.assertEqual(calls[0], BASE)
+
+    def test_every_executed_file_is_rehashed_at_the_producer(self):
+        """KI 155 (read-seeds139-1 finding 6): all 11 executed files re-hashed AT --producer; the stage-1 inspect
+        file (a code_pins constant, outside the frozen guard) altered there refuses."""
+        real = mt.mpt.show
+        raw = fetched()
+
+        def fake(repo, commit, path, binary=False):
+            if path == FETCH:
+                return raw if binary else raw.decode()
+            if commit == P2 and path == STAGE1:
+                return b"# altered\n" if binary else "# altered\n"
+            return real(repo, commit, path, binary=binary)
+        with unittest.mock.patch.object(mt.mpt, "show", fake), self.assertRaises(mt.Refused) as cm:
+            mt.build_setA139(str(REPO), BASE, P2, validation_fetch=FETCH)
+        self.assertIn(f"re-hashed at {P2} is not its 11 pins", str(cm.exception))
+        self.assertIn(STAGE1, str(cm.exception))
 
     def test_a_task_line_missing_a_pair_refuses(self):
         """the task lines' pairs must be exactly the release's 50 rows: line 6 without 1:101 refuses"""
