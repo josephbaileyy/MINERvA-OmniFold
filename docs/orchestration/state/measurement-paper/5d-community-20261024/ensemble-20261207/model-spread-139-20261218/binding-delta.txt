@@ -1,0 +1,17 @@
+verify_hash_bindings.py receipt-binding inventory: 527 -> 528, digest 24cfb4a5 -> ec982226 (2026-12-20, MS139 PR 2, the
+generated tables and job files). Approved: DIR-OK-MS139-PR2-GATES-1220 (the director, 2026-12-20).
+
+Measured on this lane's working tree (base main 860b01ce8474f5ce4b69c242d2c37f77a3dfed1c plus PR 2, staged), by arrays-a-20261210/binding_delta.py,
+unchanged: receipt_inventory() over every live receipt, with and without the package's JSON.
+  without 527 24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe
+  with    528 ec9822268b1730a8ea6cd26f8b96782da1239f1d1071ea2a822dcedc123dd004
+  constant 527 24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe
+  added 1 removed 0 repointed 0
+    ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/model-spread.json  1f44bad2  OK
+  mismatches 0
+The one ADDED row is the 139 class table's `from` pin: model-spread-b-20261211/tables/model-spread.json, the 135 class
+table the 139 rows are made from. Nothing removed or repointed.
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, run with this
+package as its package.
+  rc=1 pinned_tracked=3 mismatch_from_package=3 missed=0 extra=0 mismatch_from_elsewhere=0
