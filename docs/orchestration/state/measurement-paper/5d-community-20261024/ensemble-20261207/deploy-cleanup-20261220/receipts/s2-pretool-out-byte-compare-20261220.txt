@@ -1,0 +1,34 @@
+# DIR S2 ruling (a), 2026-12-20: out_commit_check 47a61f0d REFUSED these 4 pre-tool OUTs only on the s.out/s.err names; byte comparison local OUT vs HEAD blob at 7ceea281f4fb9f8fcfb76038e914d89c5f7c450b, run 2026-12-20T09:45:40Z
+EQUAL debug-20261218T111933Z/s.out local=b9916a1c3360e2afd16e4d4b284ad3c78279fd277df20b4ba545662235e598d4 head=b9916a1c3360e2afd16e4d4b284ad3c78279fd277df20b4ba545662235e598d4
+EQUAL debug-20261218T111933Z/s.err local=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 head=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+EQUAL fetch-20261218T125828Z/s.out local=5b57d0304e475e039b9578e56de5484ce925adad03a256082516cf46a3b9a6ef head=5b57d0304e475e039b9578e56de5484ce925adad03a256082516cf46a3b9a6ef
+EQUAL fetch-20261218T125828Z/s.err local=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 head=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+EQUAL debug-20261219T215055Z/s.out local=cd976779e84deaa12c6e75704540aedc3d35e88b1b2c98e4f221b2ad97dabf7d head=cd976779e84deaa12c6e75704540aedc3d35e88b1b2c98e4f221b2ad97dabf7d
+EQUAL debug-20261219T215055Z/s.err local=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 head=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+EQUAL fetch-20261219T222727Z/s.out local=092bed6e7c876de71dc6fe82cec639bceebc260b6580c7cdb0b9e6c94e7e52de head=092bed6e7c876de71dc6fe82cec639bceebc260b6580c7cdb0b9e6c94e7e52de
+EQUAL fetch-20261219T222727Z/s.err local=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 head=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+git status --porcelain --ignored -- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211: 0 lines
+## out_commit_check debug-20261218T111933Z
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261218T111933Z/s.err.txt is not in HEAD
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261218T111933Z/s.out.txt is not in HEAD
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261218T111933Z/s.err is in HEAD but not in the OUT (not --extra)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261218T111933Z/s.out is in HEAD but not in the OUT (not --extra)
+OUT-COMMIT REFUSED
+## out_commit_check fetch-20261218T125828Z
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261218T125828Z/s.err.txt is not in HEAD
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261218T125828Z/s.out.txt is not in HEAD
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261218T125828Z/s.err is in HEAD but not in the OUT (not --extra)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261218T125828Z/s.out is in HEAD but not in the OUT (not --extra)
+OUT-COMMIT REFUSED
+## out_commit_check debug-20261219T215055Z
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261219T215055Z/s.err.txt is not in HEAD
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261219T215055Z/s.out.txt is not in HEAD
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261219T215055Z/s.err is in HEAD but not in the OUT (not --extra)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261219T215055Z/s.out is in HEAD but not in the OUT (not --extra)
+OUT-COMMIT REFUSED
+## out_commit_check fetch-20261219T222727Z
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261219T222727Z/s.err.txt is not in HEAD
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261219T222727Z/s.out.txt is not in HEAD
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261219T222727Z/s.err is in HEAD but not in the OUT (not --extra)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261219T222727Z/s.out is in HEAD but not in the OUT (not --extra)
+OUT-COMMIT REFUSED
