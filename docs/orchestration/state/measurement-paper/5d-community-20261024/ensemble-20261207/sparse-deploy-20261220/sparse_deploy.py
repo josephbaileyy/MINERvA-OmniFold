@@ -18,8 +18,9 @@ What a deploy must hold (T1, ``required``):
                    in a bound text file.
   producer:        at each table's producer_commit, the members' code_sha256 files and every producer dir
                    ens_capture.producer_first walks (nd-unfolding, nd-unfolding/pv-ladder, 2d-unfolding) WHOLE.
-A literal is a token of the form a/b[/c...]; it is required when it is a tracked file or dir at REV, so a path
-mentioned only in a comment is required too: over-inclusion fails closed (the test names it).
+A literal is a token of the form a/b[/c...] in a bound .py or .sh file; it is required when it is a tracked FILE at REV,
+so a file mentioned only in a comment is required too: over-inclusion fails closed (the test names it) and is resolved
+by a reviewed entry in the test's NOT_READ table. A literal dir is a prefix or an enumeration root (T2's table).
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
-REPO = HERE.parents[5]
+REPO = HERE.parents[6]
 E = ENS.relative_to(REPO).as_posix()
 VPKG = f"{E}/verify-arrays-20261211"
 APKG = f"{E}/arrays-a-20261210"
@@ -83,13 +84,9 @@ def bound_files(rev: str, login: str) -> list[str]:
     return [row.split("  ", 1)[1] for row in blocks[0].splitlines()]
 
 
-def literals(text: str, files: set[str], dirs: set[str]) -> set[str]:
-    out = set()
-    for tok in TOKEN.findall(text):
-        tok = tok.rstrip(".")
-        if tok in files or tok in dirs:
-            out.add(tok)
-    return out
+def literals(text: str, files: set[str]) -> set[str]:
+    """The tracked FILES a code text names literally (a dir named literally is a prefix or an enumeration root: T2's)."""
+    return {tok.rstrip(".") for tok in TOKEN.findall(text) if tok.rstrip(".") in files}
 
 
 def guard_constants(rev: str) -> set[str]:
@@ -143,9 +140,9 @@ def required(rev: str, which: str) -> dict[str, str]:
     bound = bound_files(rev, login)
     need(bound, "bound")
     for b in bound:
-        if b.endswith((".py", ".sh", ".json", ".txt", ".tsv")):
-            need(literals(show(rev, b), files, dirs), f"literal in {b}")
-    need(literals(show(rev, LOGINS[login]), files, dirs), "literal in the login")
+        if b.endswith((".py", ".sh")):         # code only: a data file (a roster, a table) lists paths it pins, not reads
+            need(literals(show(rev, b), files), f"literal in {b}")
+    need(literals(show(rev, LOGINS[login]), files), "literal in the login")
     if which == "verify":
         need(guard_constants(rev), "guard constant")
     else:
