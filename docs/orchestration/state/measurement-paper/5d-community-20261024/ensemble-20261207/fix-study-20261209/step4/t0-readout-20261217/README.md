@@ -7,8 +7,7 @@ then the full GO, then the full run, then its fetch, then this readout.
 **Status: DRAFT.** Synthetic receipts only. No real receipt has been read and there was no NERSC contact. Mutant runs 1
 (the first 30) and 2 (all 47, after both reads, on the hub VM) are done, with R08a's re-run (run 2b): all 47 killed.
 Since then the smoke receipt has been read (`first-results-smoke-63392854.txt`, PASS). R13 (below, 2026-12-20) adds
-14 mutants, 61 in all, and they have not been run yet. The runner sha goes to the director first, and the run needs
-an ops slot.
+14 mutants, 61 in all. Run 3 (all 61, fleet slot 1) killed all 61.
 <!-- absence-ok: the status of this draft's own checks (what this lane has run), not a claim that a result does not exist -->
 
 ## What it does
@@ -163,7 +162,9 @@ fetch). Each field is tied to the line that writes it.
     b_bkg arrays (flat, ±1e9, empty, non-numeric) give records equal apart from that field, its readout digest and the
     receipt tree, for a pass and a non-pass verdict.
   - read 1's fixes (10 tests) and read 2's (4 tests), below.
-- Mutants: `mutants_t0_readout.py` defines 61 since R13 (R13a-R13n; not yet run). Before R13 it defined 47: at least one per refusal R01–R12, the director's three (R07a drops the
+- Mutants: `mutants_t0_readout.py` defines 61 since R13 (R13a-R13n). Run 3 at dfbbe804 ran all 61 (runner 086d719b,
+  DIR-OK-T0-R13-MUTANTS-1220, FLEET slot 1 under ops' GO, wrapper ppid 1, 02:27:39-03:33:53Z, rc 0): BASELINE PASS,
+  61 killed, 0 survived, `mutants-run3.txt`. Its D17 dry (baseline only, 73 s) passed first. Before R13 it defined 47: at least one per refusal R01–R12, the director's three (R07a drops the
   per-node shard check at M, R04a accepts a full DONE of 101, O1 feeds the summary into the outcome), and one per
   read-1 and read-2 fix. Run 1 at 1ccf8f46 (the first 30): 30 of 30 killed, `mutants-run1.txt`. Run 2 at 43d83f76 (all 47, on the
   hub VM under ops' GO, rc 1 measured by the VM): 46 killed, R08a survived, 0 bad, `mutants-run2.txt`. R08a was
