@@ -15,6 +15,7 @@ SPANS  the logins' deploy blocks (git version gate ... inode cap), cut from the 
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import shlex
@@ -153,6 +154,22 @@ class T1Required(Base):
                   f"{E}/arrays-a-20261210/deploy-cone-producer.txt"):
             self.assertIn(p, w)
         self.assertEqual(len(sd.producer_required(REV)), len({t["producer_commit"] for t in sd.tables(REV).values()}))
+
+    def test_every_input_manifest_receipt_is_required(self):
+        """C-INPUT opens each manifest entry's receipt in W (ensemble_common.check_receipts; run_arrays_a._rebind_pairs).
+        u39 R3 (job 63544151) STOPPED on a receipt the cone left out, so each one must be required and so in the cone."""
+        w = sd.required(REV, "wrapper")
+        seen = {}
+        for cls, t in sorted(sd.tables(REV).items()):
+            man = (t.get("input_manifest") or {}).get("path")
+            if not man:
+                continue
+            for e in json.loads(sd.show(REV, man))["inputs"]:
+                self.assertIn(e["receipt"], w, (cls, man, e["name"]))
+                seen[e["receipt"]] = cls
+        self.assertGreaterEqual(len(seen), 33, "the 139 manifests name 33 receipt files (31 outside the 84e664d7 cone)")
+        self.assertIn("docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt",
+                      seen)
 
     def test_every_required_verify_path_is_in_the_verify_cone(self):
         self.assertEqual(self.outside(sd.required(REV, "verify"), sd.cone(REV, "verify")), {})
