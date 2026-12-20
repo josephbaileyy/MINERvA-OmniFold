@@ -103,7 +103,7 @@ stands in for the top-level one, and that has its own test and mutant.
 | `test_verify_ll5d_class.py` | tests on a PW fixture written as `run_ll5d_launch` and `ens_capture.finish_run` write it |
 | `mutants_verify_ll5d_class.py` | the mutation harness |
 | `real-input-20261218/check_real_input_1217.py` | C-RERUN on the 12-17 production fetch's real rerun-check results (KI 157) |
-| `verify_ll5d_class_new.py` | set `new`'s class verdict through fs4-readout's FixFree (B) verifier (below) |
+| `verify_ll5d_class_new.py` | set `new`'s NERSC-side (B) class check on the PW, through fs4-readout's FixFree (B) verifier, run by verify_guard --mode ll5d-new (below); NOT the fetch verdict |
 | `test_verify_ll5d_class_new.py` | its tests (98; a fake FixFree verifier; fs4's real module parses the caller's argv; the committed-chain test runs the caller's helpers on the committed records) |
 | `mutants_verify_ll5d_class_new.py` | its mutation harness (53 mutants) |
 
@@ -120,6 +120,12 @@ suite of both packages, clean tree) and `mutation-at-fe3f0fa9.txt` (74 of 74 kil
 that head are in `../verify-arrays-20261211/tests/*-results-20261211-fe3f0fa9.tsv`.
 
 ## Set `new`: the (B) caller `verify_ll5d_class_new.py` (ens-build, 2026-12-18)
+
+> **Which verifier is set new's fetch verdict (DIR 2026-12-19).** The set-new class verdict on a committed fetch is
+> the launch package's `../ll5d-launch-20261209/verify_ll5d_class.py --set new --fetch ... --table ... --plan ...`
+> (sha256 8e55b3fc at M 3a564cc6). This caller reads done markers on the PW, so it cannot run on a fetch. It is the
+> NERSC-side guard step (verify_guard --mode ll5d-new) and runs once that branch lands. On 12-19 I wrongly named it
+> as the GO's fetch verdict step; the director accepted the correction.
 
 Set new's members are reference-free (ens_ll5d_fix.FixFreeMode), so the rerun caller's C-RERUN cannot apply. Its
 class verdict goes through fs4-readout's `../class-verifier-20261209/class_verify_fixfree.py` (DEF-135 FixFree roster
