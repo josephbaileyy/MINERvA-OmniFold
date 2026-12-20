@@ -1,10 +1,68 @@
-# Fix study step (iv), the T1 cells: the GO request (in preparation)
+# Fix study step (iv), the T1 cells: the GO request
 
 **By:** the limitation-resolver lane. This file collects the T1 GO request as its parts land. It authorizes no
 compute; the compute-director GOs each submit. The contract is `../STEP4-T1-INTERFACE-SPEC.md`.
 
-**Status:** IN PREPARATION. The code is being built: W-T1a–d by tier3-design, W-T1e by fs4-readout. The request is
-completed, and sent, after T0's smoke passes.
+**Status (2026-12-20, origin/main `84e664d7`): the code is DONE; the request is being completed.** The director made T1
+the critical path for any estimator fix (DIR-RULING-FIX-STUDY-G3-1220). This README had read "in preparation" since
+2026-12-14 while its inputs landed; that lag is the limitation-resolver's.
+
+| part | owner | state |
+|---|---|---|
+| W-T1a–d: entry, members, runner, queue | tier3-design | **DONE.** #1990, merged 2026-12-16 (`368335da`). Re-derived by erratum E5 onto the parent `sbatch_fs4_t0.sh` sha256 `b5db39b9…` (#2225), which is main's T0 runner today. Two binding reads; mutants 147 = 145 killed, 2 exempt, 0 survived (`../t1-code/receipts-e5-914eeee7/`). |
+| W-T1e: manifest and readout | fs4-readout | **DONE.** #1987, merged 2026-12-10, after the limitation-resolver's delta read PASS at `c7ac159a`. |
+| E3: T1 on GPU nodes | limitation-resolver | **BOUND 2026-12-19** (DIR-RULING-EW-WITNESS-ACCEPT-20261219; witness job 63462610). See the E3 section below. |
+| the request: price, fit, GO line, fence | limitation-resolver | **IN PROGRESS.** Below: T0's measured charges, the fit check and the price. Still to come: erratum 6's re-derive (tier3), cov2d's fence (asked 2026-12-20), the second read (infra-247), and the GO line. Target: request and GO line by 2026-12-21T12:00Z. |
+
+**The path (DIR-RULING-T1-PATH-1220).** T1 binds to main's bytes on the parent `b5db39b9`, the bytes T0's full run
+used, so the 2×2 compares like with like. #2230 (KI-136, which changes T0's bytes) does not enter T0's or T1's path
+before T1 is read. If it merges sooner, T1 stays pinned to `b5db39b9`.
+
+## T0's measured charges (GPU nodes, from the T0 records)
+
+| job | what | nodes, QOS | elapsed | GPU node-h |
+|---|---|---|---|---|
+| 63392854 | T0 A2 smoke | 2, gpu_debug | 26m05s | ≈ 0.87 |
+| 63514793 | T0 FULL | 8, gpu_regular (TL 1:10, DIR-RULING-T0-FULL-SHAPE-1218) | 28m43s (04:13:13–04:41:56Z) | ≈ 3.83 |
+
+T0 FULL's run block (`../t0-readout-20261217/first-results-full-63514793.txt`):
+- 101 rows, at a mean of 909 s per row.
+- Per-node maximum row time 1186–1320 s; the overall maximum is 1319.6 s (node-7).
+- 43 s from job start to the first lane start, and 10 s from the last lane end to job end.
+
+The smoke's slowest unfold was 1364 s.
+
+## The fit check: one T1 row per lane against the 0:30 shape
+
+- **Rows per lane.** `fs4_t1_queue.py` puts 8 rows on each node's 8 lanes, so every T1 job runs one row per lane:
+  - run 0–2: 64 rows on 8 nodes;
+  - run 3: 10 rows on 2 nodes;
+  - fallback: 20 rows on 3 nodes;
+  - prep: 60 rows on 8 nodes.
+- **Budget.** TimeLimit 1800 s less `RESERVE_S` 300 (`sbatch_fs4_t1.sh:59`) = 1500 s.
+- **Need.** 43 + 1320 + 10 = 1373 s, a headroom of 127 s (8.5%). On the smoke's 1364 s, the need is 1417 s (83 s, 5.5%).
+- **Prep.** ≤ 609 s per row, so it fits easily.
+- **Not in these numbers:**
+  - T1 has 202 rows, against T0's 101 measured, so its slowest row should come out above T0's.
+  - Each row also installs its member set and writes the product block.
+  - A row over about 1447 s is a Slurm kill: it fails an 8-node job (about 4 GPU node-h) and stops the afterok chain.
+- **RULED: DIR-RULING-T1-SHAPE-1220, erratum 6** (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-6.md`). The run jobs go to
+  gpu_regular, TL 0:45, still one row per lane; prep and readout stay debug 0:30. The budget becomes 2347 s against
+  the 1364 s maximum (72% headroom). tier3 re-derives; then one binding read (infra-247), mutants and merge. The
+  erratum also asks tier3 to verify the gate's per-node cap (0.3 node-h in the current chain plan).
+
+## The price (GPU node-h, against E3's T1 ceiling of 30)
+
+- **Expected,** at 909 s per row:
+  - each 8-node run job is about 8 × (43 + 909 + 10) s ≈ 2.1 GPU node-h, scaled by its row count;
+  - prep is at most 1.25 (t1-probe's upper bound);
+  - the readout is at most 0.5;
+  - **total ≈ 12.**
+- **The bound the charge guard enforces** (the sum of TimeLimit × nodes):
+  - at debug 0:30: 4.0 + 3 × 4.0 + 1.0 + 0.5 = **17.5**;
+  - at regular 0:45 for the run jobs: 4.0 + 3 × 6.0 + 1.5 + 0.5 = **24.0**;
+  - both are ≤ 30. TL 1:10 would bound at about 34.7, over the ceiling.
+- A projection over the ceiling is a STOP to the compute-director, never a silent trim (the 2026-12-10 ruling).
 
 ## Why T1 runs
 
@@ -95,7 +153,9 @@ completed, and sent, after T0's smoke passes.
 - **Inheritance:** E2's allowlist classes are unchanged, and the derivation inherits every T0-fix line.
 - **Baselines:** fresh fleet baselines for the T1 suites and mutants (DIR-RULING-MIRROR-FLEETPOWER-20261214).
 
-### T1 spec erratum E3: T1 on GPU nodes' CPUs (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`): UNBOUND
+### T1 spec erratum E3: T1 on GPU nodes' CPUs (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`): BOUND 2026-12-19
+
+**Bound by DIR-RULING-EW-WITNESS-ACCEPT-20261219.** The node-class witness passed: job 63462610, 3 of 3 bit-equal. GPU node-h are tracked apart from step (iv)'s CPU cap, and T1's GPU ceiling is 30 GPU node-h (prep, run, readout and any fallback rerun). The 2026-12-14 text below is kept as history.
 
 - **Status:** it binds only after the node-class witness passes and the compute-director accepts it. Until then T1
   runs on CPU nodes.
