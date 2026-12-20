@@ -8108,7 +8108,22 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
 def self_test() -> int:
     """Every printed value, moved by one unit in its last digit in the direction that must fail, is rejected."""
     base = load()
-    ok = all(g for _, g, _ in evaluate(base))
+    base_rows = evaluate(base)
+    ok = all(g for _, g, _ in base_rows)
+    if not ok:
+        # D02 item 2 (infra-247's measurement, note-exec 2026-12-20): a sweep over failing sources took ~184 s in CI and
+        # can prove little, since most sections judge a perturbation by all rows passing. Report the failing rows and
+        # every CHECKS value that has nothing to perturb (the review-cycle-2 NOT FOUND line, by the same re.search, with
+        # no evaluate), then fail without the sweep. Passing sources take the full sweep below, unchanged.
+        for lab, good, _ in base_rows:
+            if not good:
+                print(f"  BASE FAILS  {lab}")
+        for label, src, pat, _fn, _mode in CHECKS:
+            if re.search(pat, text(src, base)) is None:
+                print(f"  NOT FOUND   {label}: the printed value is not in {src}")
+        print("  SWEEP SKIPPED  the unperturbed sources already fail, so the perturbation sweep is not run")
+        print("SELF-TEST ::FAIL (sources fail before any perturbation)")
+        return 1
     caught = 0
     waived = 0
     if not gzip_self_test():  # a reader check, reported on its own line, not counted as a perturbation

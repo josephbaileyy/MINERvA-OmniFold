@@ -1017,7 +1017,10 @@ it now passes as a plain test.
 - login: `bash -s <M'> f0 f0 <PW name> <gate dir> <gate sha256>`.
 - job: `sbatch_verify.sh <PW> <M'> f0 <VDIR> f0 <gate dir> <gate sha256>`.
 - guard: `verify_guard.py --pw PW --class f0 --vdir VDIR --mode f0 --gate-dir <gate dir> --expect-gate-sha256 <sha>`.
-- `<gate dir>` is `preverdict-run-<YYYYMMDD>`. `<gate sha256>` is the sha256 of the committed receipt
+- `<gate dir>` is `preverdict-run-<YYYYMMDD>`, with at most one `-<a-z>` suffix (exactly
+  `^preverdict-run-[0-9]{8}(-[a-z])?$` in the connect, login and sbatch, and the same names by `fullmatch` in
+  `verify_guard.F0_GATE_DIR_RE` and `verify_f0_class.GATE_DIR_RE`; DIR-RULING-F0-GATEDIR-SUFFIX-1220, for
+  `preverdict-run-20261220-b`). `<gate sha256>` is the sha256 of the committed receipt
   `../f0-20261213/gates/<gate dir>/out.txt` at M', named in the GO.
 
 **The login's changes** (the other gates are as in verify mode):

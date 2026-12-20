@@ -36,18 +36,23 @@ def _load():
 
 V = _load()
 
-# ---- ONE whole-corpus scan at the committed pins, shared (D02 step A, DIR-OK-CI-SPEED-ORDER-1220, infra-247).
-# Measured 2026-12-20 on FLEET slot 1 (pytest --durations): one V.scan_full(root=REPO) costs ~27.5 s, and six calls in
-# this file had identical inputs -- test_scan_of_the_real_corpus_is_clean, the three main() calls in test_exit_codes,
-# test_real_corpus_matches_the_pinned_unresolved_inventory, test_the_real_corpus_counts_thirty_three_exemptions.
+# ---- ONE whole-corpus collection, shared (D02 steps A and B, DIR-OK-CI-SPEED-ORDER-1220, infra-247).
+# Measured 2026-12-20 on FLEET slot 1 (pytest --durations): one whole-corpus scan costs ~27.5 s, and this file ran 14:
+# six on identical inputs (test_scan_of_the_real_corpus_is_clean, the three main() calls in test_exit_codes,
+# test_real_corpus_matches_the_pinned_unresolved_inventory, test_the_real_corpus_counts_thirty_three_exemptions) and
+# eight that differ only in EXEMPT_BARE (_findings_without). Since step B the checker splits the scan into
+# collect() (classify every citation, NO pins) and apply(collected, pins), and the pins are a pure filter in apply(). So
+# the memo sits on V.collect: every scan_full() at the committed pins, AND every pin-removal scan, applies its pins to
+# ONE collection.
 # The memo serves a call only when rev is None and the module is PRISTINE: every attribute is the very object it was
-# at load. So a test that patches an input (normalise, EXT/PATHLIKE, resolving_path_citation, EXEMPT_BARE,
-# HISTORICAL_REPO_PREFIXES) always gets a real scan. Left out of that identity check: scan_full itself (patched here),
-# and the two pins scan_full never reads, which main() compares with its result afterwards (UNRESOLVED_COUNT,
-# UNRESOLVED_SHA256; test_exit_codes swaps the latter). The module's one mutable global, _PREFIX_CACHE, is a memo of
-# repo_prefixes(root); NegativeControl restores it, and MemoGuards pins that it is still the only one.
-_REAL_SCAN_FULL = V.scan_full
-_NOT_IDENTITY_CHECKED = frozenset({"scan_full", "UNRESOLVED_COUNT", "UNRESOLVED_SHA256"})
+# at load. So a test that patches what collect() reads (normalise, EXT/PATHLIKE, resolving_path_citation,
+# HISTORICAL_REPO_PREFIXES) always gets a real collection. Left out of that identity check: collect itself (patched
+# here); EXEMPT_BARE, which collect() never reads (only apply(), is_exempt and self_test name it -- MemoGuards pins
+# that); and UNRESOLVED_COUNT/UNRESOLVED_SHA256, which only main() reads, after the scan. The module's one mutable
+# global, _PREFIX_CACHE, is a memo of repo_prefixes(root); NegativeControl restores it, and MemoGuards pins that it is
+# still the only one. LiveCrossCheck keeps one REAL collection per pin-removal test class (the director's condition).
+_REAL_COLLECT = V.collect
+_NOT_IDENTITY_CHECKED = frozenset({"collect", "EXEMPT_BARE", "UNRESOLVED_COUNT", "UNRESOLVED_SHA256"})
 _PRISTINE = {k: v for k, v in vars(V).items() if k not in _NOT_IDENTITY_CHECKED}
 _MEMO = {}
 
@@ -57,76 +62,114 @@ def _pristine():
     return now.keys() == _PRISTINE.keys() and all(now[k] is v for k, v in _PRISTINE.items())
 
 
-def _memo_scan_full(rev=None, root=None):
+def _memo_collect(rev=None, root=None):
     if rev is not None or not _pristine():
-        return _REAL_SCAN_FULL(rev=rev, root=root)
+        return _REAL_COLLECT(rev=rev, root=root)
     if root not in _MEMO:
-        _MEMO[root] = _REAL_SCAN_FULL(rev=None, root=root)
+        _MEMO[root] = _REAL_COLLECT(rev=None, root=root)
     return copy.deepcopy(_MEMO[root])   # callers may mutate their result; the memo must not see it
 
 
 def setUpModule():
-    V.scan_full = _memo_scan_full
+    V.collect = _memo_collect
 
 
 def tearDownModule():
-    V.scan_full = _REAL_SCAN_FULL
+    V.collect = _REAL_COLLECT
+
+
+# The checker's own functions as loaded, BEFORE setUpModule swaps collect for the memo.
+_FUNCS = {k: v for k, v in vars(V).items() if inspect.isfunction(v) and v.__module__ == V.__name__}
+
+
+def _code_names(code):
+    """Global and attribute names a function's CODE uses (docstrings and comments excluded), nested functions included."""
+    names = set(code.co_names)
+    for const in code.co_consts:
+        if inspect.iscode(const):
+            names |= _code_names(const)
+    return names
+
+
+def _names_in(*globals_):
+    """The checker's functions whose code names any of `globals_`."""
+    return sorted(k for k, fn in _FUNCS.items() if _code_names(fn.__code__) & set(globals_))
 
 
 class MemoGuards(unittest.TestCase):
-    """The memo's safety argument, as arms that can fail. No real scan: a counting stub stands in for scan_full."""
+    """The memo's safety argument, as arms that can fail. No real scan: a counting stub stands in for collect."""
 
     def setUp(self):
-        global _REAL_SCAN_FULL
-        self.saved_real, self.saved_memo = _REAL_SCAN_FULL, dict(_MEMO)
+        global _REAL_COLLECT
+        self.saved_real, self.saved_memo = _REAL_COLLECT, dict(_MEMO)
         self.calls = []
-        _REAL_SCAN_FULL = lambda rev=None, root=None: self.calls.append((rev, root)) or {"findings": [], "n": len(self.calls)}
+        _REAL_COLLECT = lambda rev=None, root=None: self.calls.append((rev, root)) or {"n_receipts": 1, "per_receipt": [
+            ("r.json", "d" * 64, [("a.npz", False)], [("x.out", "MISSING", "dir/x.out")])]}
         _MEMO.clear()
 
     def tearDown(self):
-        global _REAL_SCAN_FULL
-        _REAL_SCAN_FULL = self.saved_real
+        global _REAL_COLLECT
+        _REAL_COLLECT = self.saved_real
         _MEMO.clear()
         _MEMO.update(self.saved_memo)
 
-    def test_a_pristine_module_scans_once(self):
+    def test_a_pristine_module_collects_once(self):
         a, b = V.scan_full(root=REPO), V.scan_full(root=REPO)
         self.assertEqual(1, len(self.calls))
         self.assertEqual(a, b)
-        a["findings"].append("mutated by a caller")
-        self.assertEqual([], V.scan_full(root=REPO)["findings"], "a caller's mutation reached the memo")
+        c = V.collect(root=REPO)
+        c["per_receipt"].append("mutated by a caller")
+        self.assertEqual(1, len(V.collect(root=REPO)["per_receipt"]), "a caller's mutation reached the memo")
+
+    def test_a_pin_removal_is_served_from_the_memo_and_still_filters(self):
+        pin = ("r.json", "d" * 64, "x.out")
+        saved = V.EXEMPT_BARE
+        try:
+            V.EXEMPT_BARE = frozenset(saved | {pin})
+            exempted = V.scan_full(root=REPO)
+            V.EXEMPT_BARE = saved
+            plain = V.scan_full(root=REPO)
+        finally:
+            V.EXEMPT_BARE = saved
+        self.assertEqual(1, len(self.calls))
+        self.assertEqual(1, len(exempted["findings"]))       # only the named artifact
+        self.assertEqual(2, len(plain["findings"]))          # the named artifact and the MISSING bare citation
+        self.assertEqual({"EXEMPT": 1}, exempted["bare_states"])
 
     def test_a_patched_input_bypasses_the_memo(self):
-        V.scan_full(root=REPO)
+        V.collect(root=REPO)
         saved = V.normalise
         try:
             V.normalise = lambda p, root=None: p
-            V.scan_full(root=REPO)
+            V.collect(root=REPO)
         finally:
             V.normalise = saved
         self.assertEqual(2, len(self.calls), "a patched normalise was served from the memo")
 
-    def test_a_rev_scan_is_never_memoised(self):
-        V.scan_full(rev="HEAD", root=REPO)
-        V.scan_full(rev="HEAD", root=REPO)
+    def test_a_rev_collection_is_never_memoised(self):
+        V.collect(rev="HEAD", root=REPO)
+        V.collect(rev="HEAD", root=REPO)
         self.assertEqual(2, len(self.calls))
 
     def test_the_pins_read_after_the_scan_do_not_bypass_it(self):
-        V.scan_full(root=REPO)
+        V.collect(root=REPO)
         saved = V.UNRESOLVED_SHA256
         try:
             V.UNRESOLVED_SHA256 = "0" * 64
-            V.scan_full(root=REPO)
+            V.collect(root=REPO)
         finally:
             V.UNRESOLVED_SHA256 = saved
         self.assertEqual(1, len(self.calls))
 
     def test_only_main_reads_the_unresolved_pins(self):
-        """The exclusion above is safe only while no function a scan can reach names them: today only main() does."""
-        readers = sorted(name for name, fn in vars(V).items()
-                         if inspect.isfunction(fn) and fn.__module__ == V.__name__
-                         and re.search(r"\bUNRESOLVED_(COUNT|SHA256)\b", inspect.getsource(fn)))
-        self.assertEqual(["main"], readers)
+        self.assertEqual(["main"], _names_in("UNRESOLVED_COUNT", "UNRESOLVED_SHA256"))
+
+    def test_collect_reads_no_pin(self):
+        """EXEMPT_BARE may leave the identity check only while collect() and what it calls never name it."""
+        self.assertEqual(["apply", "is_exempt", "self_test"], _names_in("EXEMPT_BARE"))
+        self.assertEqual(["self_test"], _names_in("is_exempt"))
+        self.assertIn("collect", _FUNCS, "the guard must inspect the REAL collect, not the memo")
+        self.assertFalse(_code_names(_FUNCS["collect"].__code__) & {"EXEMPT_BARE", "is_exempt", "apply"})
 
     def test_prefix_cache_is_the_only_mutable_global(self):
         mutable = sorted(k for k, v in vars(V).items()
@@ -689,6 +732,34 @@ class PinnedPrepareExemption(unittest.TestCase):
         hits = _findings_without(PREPARE_PINS)
         self.assertEqual(12, len([x for x in hits if x["receipt"] == PREPARE_PATH]), hits)
         self.assertEqual(12, len(hits), hits)
+
+
+def _live_findings_without(pins):
+    """The same question as _findings_without, answered by a FRESH collection (the real collect(), never the memo)."""
+    return V.apply(_REAL_COLLECT(root=REPO), frozenset(V.EXEMPT_BARE - set(pins)))["findings"]
+
+
+class LiveCrossCheck(unittest.TestCase):
+    """One REAL collection per pin-removal test class (the director's condition for step B): the memo-derived findings
+    must equal a fresh scan's, pin set by pin set. ~27.5 s each. If one goes red, the memo or apply() is wrong, not the
+    pins."""
+
+    def check(self, pins):
+        derived = _findings_without(pins)
+        self.assertTrue(derived, "a pin-removal that removes nothing proves nothing")
+        self.assertEqual(_live_findings_without(pins), derived)
+
+    def test_PinnedExemptionInventory_final_table_pins(self):
+        self.check(FINAL_PINS)
+
+    def test_PinnedExemption_envtest_pin(self):
+        self.check({ENVTEST_PIN})
+
+    def test_PinnedLaterExemptions_evw2d_pin(self):
+        self.check({EVW2D_PIN})
+
+    def test_PinnedPrepareExemption_twelve_pins(self):
+        self.check(PREPARE_PINS)
 
 
 if __name__ == "__main__":

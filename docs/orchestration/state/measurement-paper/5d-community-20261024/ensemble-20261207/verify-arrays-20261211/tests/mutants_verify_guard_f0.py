@@ -131,8 +131,10 @@ mut("f0-args-other-mode-one-arg", ' or (a.mode != "f0" and any(\n            x i
 mut("f0-args-class-any", "            a.cls != F0_CLS or a.expect_plan_sha256", "            a.expect_plan_sha256")
 mut("f0-args-gate-dir-unchecked", "            not F0_GATE_DIR_RE.fullmatch(a.gate_dir) or not SHA_RE", "            not SHA_RE")
 mut("f0-args-sha-unchecked", " or not SHA_RE.fullmatch(a.expect_gate_sha256))):", ")):")
-mut("f0-gate-dir-re-loose", 'F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}")',
-    'F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]+")')
+mut("f0-gate-dir-re-loose", 'F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}(?:-[a-z])?")',
+    'F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]+(?:-[a-z])?")')
+mut("f0-gate-dir-suffix-any", 'F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}(?:-[a-z])?")',
+    'F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}(?:-[a-zA-Z]+)?")')
 
 base.EXPECTED_SURVIVORS = {}
 

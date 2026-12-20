@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The F0 rows 1-4 class verdict, scoped (DIR-RULING-F0-VERDICT-SCOPE-1219): the callee verify_guard.py --mode f0 runs.
 
-    python3 -I -B verify_f0_class.py --pw PW --gate-dir preverdict-run-<YYYYMMDD> --expect-gate-sha256 SHA --out DIR
+    python3 -I -B verify_f0_class.py --pw PW --gate-dir preverdict-run-<YYYYMMDD>[-<a-z>] --expect-gate-sha256 SHA --out DIR
 
 PW is the held F0 production PW, ``eav139-f0-submit-<UTC>`` (login_f0.sh step 4). The gate receipt is eav139's
 committed f0_preverdict.py stdout, ``<this clone>/<F0>/gates/<gate-dir>/out.txt``, at the GO's sha256. DIR must not
@@ -52,7 +52,9 @@ F0_MEMBERS = F0 / "gates" / "tables" / "f0-members.json"
 F0_MEMBERS_SHA = "75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c29"
 SCHEMA = "ensemble-f0-class/1"
 PW_RE = re.compile(r"eav139-f0-submit-[0-9]{8}T[0-9]{6}Z")
-GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}")
+# applied ONLY by fullmatch (run()), so the pattern needs no ^/$; the same names as the three verify scripts'
+# ^preverdict-run-[0-9]{8}(-[a-z])?$ (DIR-RULING-F0-GATEDIR-SUFFIX-1220; test_the_gate_dir_names)
+GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}(?:-[a-z])?")
 HEX = re.compile(r"[0-9a-f]{64}")
 NAME_RE = re.compile(r"[A-Za-z0-9_.-]+")
 STEM_RE = re.compile(r"RUN-[A-Za-z0-9_.+-]+")
@@ -213,7 +215,7 @@ def run(pw: Path, gate_dir: str, gate_sha: str, out: Path, f=None) -> tuple[int,
     if PW_RE.fullmatch(pw.name) is None or os.path.lexists(pw / "ENS-DEBUG-PW.json"):
         raise Refused(f"{pw.name} is not an F0 production PW (eav139-f0-submit-<UTC>)")
     if not GATE_DIR_RE.fullmatch(gate_dir) or not HEX.fullmatch(gate_sha):
-        raise Refused("--gate-dir is not preverdict-run-<YYYYMMDD> or --expect-gate-sha256 is not 64 hex")
+        raise Refused("--gate-dir is not preverdict-run-<YYYYMMDD>[-<a-z>] or --expect-gate-sha256 is not 64 hex")
     if os.path.lexists(out):
         raise Refused(f"{out} exists")
     gate = F0 / "gates" / gate_dir / "out.txt"
