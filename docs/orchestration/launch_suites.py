@@ -45,6 +45,10 @@ EXTRA_PACKAGES = {
         "order3 binding (eav139)",
     "docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215":
         "gen5d validation refs CFS copy (login route)",
+    # 2026-12-20, limitation-resolver: the s5e boot-files CFS copy (DIR-RULING-S5E-BOOT-TARGET-1220); the director
+    # OKed this entry inside its PR
+    "docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220":
+        "s5e boot files CFS copy (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
