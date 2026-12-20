@@ -138,6 +138,13 @@ OUT (without fetch.out) before reading it.
   **Recovery:** if a submit step ends without SUBMIT-OK (ssh rc not 0, or a STOP not followed by "cancelled"), read the
   "Submitted batch job" ids in the step's `s.out.txt`. Check them with squeue, under the cov2d status route, and
   scancel any still queued under their own GO line. The root is then not fresh: a re-submit needs the director's ruling.
+  **Known limit (LR's ruling on F1 option (a), 2026-12-20: `--hold` not adopted).** If a login dies between submits,
+  job 1 can be left runnable with a partial chain behind it. That is fs4t1_prep in main, or fs4t1_run_fallback in
+  fallback. `cancel_all` cannot help after a login death, because it only cancels the ids that the same connect
+  collected. Recovery is the step above: find the jobs by squeue name under the cov2d status route, then scancel them
+  under their own GO line. Exposure is at most job 1's TimeLimit × nodes: prep 8 × 00:30 = 4.0 node-h, fallback
+  3 × 00:45 = 2.25 node-h. The job runs under its own CAP_LEFT (2.4 / 1.8) and the STEP_LEFT the submit passed.
+  If infra-247 still wants (a), it goes to the director.
 - F2: the bound job must take the login's shapes. `Bound.test_the_job_at_m_is_erratum_6s_and_takes_the_logins_shapes`
   parses the job's per-mode QOS_WANT/TL_WANT/QOS_GPU at DEPLOY_M and requires them to equal RUN_*/DBG_*. It also
   requires the job to be `make_t1_fleet.JOB_SHA256` (#2459's bb388964). **It FAILS until DEPLOY_M is pinned to a main
