@@ -147,9 +147,10 @@ class T1Required(Base):
         bound = [b for b in sd.bound_files(REV, "arrays-a") + sd.bound_files(REV, "verify") if b.endswith((".py", ".sh"))]
         for b in bound:
             src = sd.show(REV, b)
+            if Path(b).stem in GENERATORS:      # a generator may import the other (build time, never at NERSC)
+                continue
             for g in GENERATORS:
-                if not b.endswith(f"/{g}.py"):
-                    self.assertIsNone(re.search(rf"^\s*(import|from)\s+{g}\b", src, re.M), (b, g))
+                self.assertIsNone(re.search(rf"^\s*(import|from)\s+{g}\b", src, re.M), (b, g))
         named = set()
         for b in bound:
             named |= sd.literals(sd.show(REV, b), self.files) & set(NOT_READ)
