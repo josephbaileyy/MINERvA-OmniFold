@@ -60,6 +60,8 @@ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
 NEED_KIB=4194304                            # 4 GiB: the clone and the reports
+DEPLOY_INODE_CAP=12000                      # the sparse deploy's inodes (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): 8540 at
+                                            # 7ceea281, +40% for E's growth; more is a STOP before any sbatch
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; RELOCK=
 NAME_RE='^ensvrfy_[a-z0-9_]{1,3}$'          # this package's job names, and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
@@ -326,11 +328,33 @@ echo "VDIR=$VDIR"
 W=$VDIR/deploy/wrapper
 for v in $(compgen -e); do case "$v" in GIT_*) echo "login env: $v unset before the clone"; unset "$v" ;; esac; done
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null    # no system or user config reaches the clone (read 2)
-git -c core.hooksPath=/dev/null clone --quiet "$URL" "$W" && git -C "$W" -c core.hooksPath=/dev/null checkout --quiet --detach "$M" \
-  || stop clone
+# SPARSE DEPLOY (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): a cone-mode sparse checkout of the dirs in deploy-cone.txt (bound;
+# the CONE block below is its bytes, written by fill_verify_pins.py), no sparse index, set BEFORE the checkout; git
+# 2.36 or later (per-worktree sparse settings), else STOP. The clone's sparse-checkout list must be the cone exactly.
+gv=$(git --version) || stop "git --version"
+echo "git: $gv"
+[[ $gv =~ ^git\ version\ ([0-9]+)\.([0-9]+) ]] \
+  && { [ "${BASH_REMATCH[1]}" -gt 2 ] || { [ "${BASH_REMATCH[1]}" -eq 2 ] && [ "${BASH_REMATCH[2]}" -ge 36 ]; }; } \
+  || stop "git [$gv] is not 2.36 or later (the sparse deploy needs it)"
+# --- CONE (written by fill_verify_pins.py from deploy-cone.txt at this commit; its --check fails on any drift)
+cat > "$VDIR/cone.txt" <<'CONE'
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207
+nd-unfolding/ensemble
+nd-unfolding/pv-ladder/readouts
+CONE
+# --- end CONE
+[ -s "$VDIR/cone.txt" ] || stop "the CONE block is empty (fill_verify_pins.py was not run)"
+git -c core.hooksPath=/dev/null clone --quiet --no-checkout "$URL" "$W" \
+  && git -C "$W" -c core.hooksPath=/dev/null sparse-checkout set --cone --no-sparse-index --stdin < "$VDIR/cone.txt" \
+  && git -C "$W" -c core.hooksPath=/dev/null checkout --quiet --detach "$M" || stop clone
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "clone porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"
+xs=$(git -C "$W" config --get index.sparse) || stop "the clone has no index.sparse setting"
+echo "clone cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
+[ "$sl" = "$(cat "$VDIR/cone.txt")" ] && [ "$xs" = false ] || stop "the clone is not the bound cone, or its index is sparse"
 # --- BOUND (written by fill_verify_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$VDIR/bound.sha256" <<'SUMS'
 0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
@@ -341,6 +365,7 @@ b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestra
 f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 d788fcca3a72c315bbe1fca18733c105dbad88b0fb6db9acfe3f8b4ac971daab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
+b21944f503a08a8aa1c5fe3443ba73e4c02169570dc14aef32e847116fb07912  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt
 e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
 b827ea1137d97b61bc31b46abd1201dc054656d8d25612e3f1f81f6000a4b563  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
@@ -350,6 +375,10 @@ SUMS
 # --- end BOUND
 [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run)"
 (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+cmp -s "$VDIR/cone.txt" "$W/$HERE/deploy-cone.txt" || stop "the CONE block is not the clone's deploy-cone.txt"
+ni=$(set -o pipefail; find "$VDIR/deploy" -xdev | wc -l) || stop "count the deploy's inodes"
+echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"
+[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"
 ir=$(iris 2>&1) || stop "iris failed"
 row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
 bal=$("$PYL" -I -B -c 'import re, sys
