@@ -49,6 +49,7 @@ Desk says a 12-16 draft to Luke already covers ask 1. Desk does not know whether
 
 1. **Terms.** May predictions made with `picker24/neut580_quickstart:alma9` / `neut_580:alma9` be published? What should be cited: the NEUT version, a paper, a DOI?
 2. **The paper's predictions.** Which NEUT version and card produced the NEUT SF and LFG predictions in arXiv:2106.16210 (made with NUISANCE)? Can those cards be shared?
+   - In particular, the NEUT version and the card values of each curve, such as `NEUT-MDLQE` and `NEUT-MAQE`. The paper names only the nuclear model ("NEUT with Spectral Function", "NEUT with Local Fermi Gas", Table I, [P] l.970–971) and cites NEUT generically ([75], [P] l.1533–1534). The anc files and their README give no settings either (searched 2026-12-20). <!-- absence-ok: grepped pdftotext -layout of the pinned PDF [P] for MAQE, MDLQE, M_A, axial, "NEUT 5", version, NEUT (the axial/version hits are GENIE 2.12.6 and GEANT4, l.177-199, 256), and the three anc files (NEUT_SF.txt, NEUT_LFG.txt, README.txt) for the same: 0 hits -->
 3. **An older image.** Is an image with that version (e.g. 5.4.x) available? The README says to ask.
 4. **Recommended configuration** for an inclusive νμ CC prediction on CH at ~6 GeV mean energy with a 0–100 GeV flux. Is NEUT's DIS/hadronization valid above 20 GeV? Which SF and LFG settings are current?
 5. **Output and normalization.**
@@ -56,6 +57,8 @@ Desk says a 12-16 draft to Luke already covers ask 1. Desk does not know whether
    - What units does neutvect-converter give the flux-averaged cross section in?
    - How is the free proton handled in the CH preset ([S2] l.41)?
 6. **Acknowledgement.** Does he expect authorship, or only an acknowledgement, if NEUT curves appear in the paper?
+7. **Angle cut in the anc files.** Do `NEUT_SF.txt` and `NEUT_LFG.txt` apply the signal definition's θμ < 20° ([P] l.163–166, p.2), or only p∥ > 1.5 GeV/c? The anc README does not say. <!-- absence-ok: read the anc README.txt in full and grepped it for theta, angle, 20, deg -->(Added 2026-12-20, director.)
+8. **Flux.** Were the NEUT curves made with the paper's reweighted, ν-e-constrained flux ([P] l.181–191, p.3, refs [15] and [19])? Which integrated flux normalizes them? The paper gives 6.32 × 10⁻⁸ ± 3.9% per cm² per POT, averaged over the fiducial volume ([P] l.417–419). Our committed analysis flux integral (0–100 GeV) is 6.24 × 10⁻⁸ ν/cm²/POT (`Phi_t_0_100_m2_per_POT` in `docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out/gen5d_fluxfix/phi_t.json.txt`, given there in m⁻²), 1.2% lower: inside the paper's 3.9%, but it would show if the curves were normalized to one and compared with the other. The paper does not use the word "PPFX". <!-- absence-ok: grepped pdftotext -layout of [P] for PPFX, case-insensitive -->(Added 2026-12-20, director.)
 
 ## Sources
 
