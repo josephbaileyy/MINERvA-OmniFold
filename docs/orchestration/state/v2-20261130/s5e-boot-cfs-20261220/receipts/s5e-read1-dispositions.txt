@@ -1,0 +1,36 @@
+Read 1 (infra-247, Opus 5.5, internal second-model read under DIR-RULING-S5E-BOOT-TARGET-1220 (c); read-only; scope: the
+4 port diffs against gen5d-refs-cfs-20261215 and the 6 package files at 24a0612c45739f3958e3ccc61e9b8bcea148b07e;
+VERDICT: FAIL on 1 MAJOR, 3 MINOR, no BLOCKER). The report is receipts/s5e-read1-infra247.txt. Dispositions by the
+limitation-resolver lane, 2026-12-20. The fixes are a2b49c59795ef82ac97e76c9fa400807efec0fc6 (director OK
+DIR-OK-S5E-FIX-R1-1220, diff d6685360). s5e_boot_copy.py, connect_s5e_boot.sh and make_s5e_boot.py are unchanged.
+The reader also confirmed the copy script's sha (c2d55366...) against the launcher's SCRIPT_SHA, plus the port-scope
+checklist and the gen5d read-2 dispositions the port touched. All of those hold, as the report lists.
+
+1 MAJOR "test_a_source_changed_after_its_copy cannot detect what its name says" - FIXED. The old test changed row 100
+  (data/) at row 7's before-link. Copy runs in FILES order, so row 100 had not been copied yet, and copy_one's open
+  check ("changed between pass 1 and the open") refused it. Neither post-copy lstat was exercised: the reader set both
+  to `if False` and the test still passed. The test now changes row 0 (boot/, already copied) at row 101's
+  before-link (data/). It asserts both rows' subdirectories, and asserts that the FAIL line is verify_one's
+  "<SRC>/boot/<row 0> changed since pass 1", which neither the open check nor the closing loop can produce.
+  New mutant V_SRC_UNCHECKED (verify_one's source lstat set to `if False:`) is named to this test: 77 mutants.
+  Spot check at a2b49c59, in a sparse clone, this test alone: unmutated OK; V_SRC_UNCHECKED alone FAILED (failures=1);
+  the reader's two-line mutant (verify_one's and the closing loop's lstat both off) FAILED (failures=1).
+  README's case line is reworded to say what the test now does.
+
+2 MINOR "open_dir's leaf O_NOFOLLOW listed as equivalent" - FIXED. That one line in open_dir serves all four callers
+  and is the BOOT_FOLLOW mutant, killed by test_pass1_a_linked_boot_dir. For boot/ the uid check does not refuse
+  alike, because fstat sees a same-uid target. The clause is dropped from the mutants' "equivalent" list.
+
+3 MINOR "test_pass1_a_file_in_the_other_subdirectory accepts any rc 9" - FIXED. The test now asserts the row is a
+  boot/ row and that the FAIL line is "lstat <SRC>/<row 5 name>: ", the moved row's own lookup in data/. Under
+  PASS1_ONE_DIR, pass 1 fails at row 0 (boot/<row 0>) instead, so the test no longer passes on any rc 9. This is the
+  same pattern that made PASS1_ONE_DIR INVALID in mutant run 1.
+
+4 MINOR "'refused unread' is inaccurate" - FIXED (wording). read_small reads up to limit+1 bytes and then refuses: the
+  file is refused unparsed. Changed in the test comment and in README. test_a_hard_linked_sums_file_is_refused_unread
+  is gen5d's name for a refusal made before the read (nlink), and is kept.
+
+Tests at a2b49c59: 80 OK (99.5 s).
+Mutants run 3 at a2b49c59: 77/77 killed, clone clean after, rc 0 (receipts/mutants-a2b49c59-run3.{json,txt};
+  json sha256 09c1d2482b513eb8d9b658a7e33bf95bc10767d32ee2cc2d53f9983fcfa9ae26). V_SRC_UNCHECKED: killed by
+  test_a_source_changed_after_its_copy.

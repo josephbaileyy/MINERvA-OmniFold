@@ -1,11 +1,14 @@
 # s5e data-bootstrap files → CFS (login route)
 
-**State (2026-12-20):** package built, NOT RUN. Work in progress on branch `lane/s5e-boot-cfs-20261220`.
+**State (2026-12-20):** package built, NOT RUN. Branch `lane/s5e-boot-cfs-20261220`.
 - `test_s5e_boot.py`: 80 tests OK on omni-fleet, 0 skips.
-- Mutants: run 2 at a6f48505 killed 76/76, baseline 80 OK (`receipts/mutants-a6f48505-run2.{json,txt}`). Run 1 at
-  064fb92a killed 75/76: PASS1_ONE_DIR was INVALID because a walk test accepted any rc 9; the test now asserts the
-  hook ran (the same fix went to gen5d in #2426).
-- Still to do: one scoped read, the PR and hosted record-checks.
+- Mutants: run 3 at a2b49c59 killed 77/77 (`receipts/mutants-a2b49c59-run3.{json,txt}`), after the read-1 fixes.
+  Run 2 at a6f48505 killed 76/76. Run 1 at 064fb92a killed 75/76: PASS1_ONE_DIR was INVALID because a walk test
+  accepted any rc 9; the test now asserts the hook ran (the same fix went to gen5d in #2426).
+- Read 1 (infra-247, internal second-model read, DIR-RULING-S5E-BOOT-TARGET-1220 (c)): FAIL on 1 MAJOR (a test that
+  missed the post-copy check), 3 MINOR. All four FIXED in a2b49c59: `receipts/s5e-read1-dispositions.txt`, report
+  `receipts/s5e-read1-infra247.txt`.
+- Still to do: hosted record-checks on the PR.
 - A launch needs the director's GO (the launcher's sha256) and a cov2d window with `families=-`.
 - Not v2-gating. Due 2026-12-21T23:00Z.
 
