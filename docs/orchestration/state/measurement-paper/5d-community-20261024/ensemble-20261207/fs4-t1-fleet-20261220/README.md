@@ -115,7 +115,10 @@ count; an id at the wrong place fails the name check; an id from an older chain 
 Submit window. If sacct ignored TZ, it would print Pacific times 8 h before since, which is refused, not accepted.
 Tests: `Fetch.test_the_ids_map_one_to_one_onto_the_set`, `test_an_id_from_an_older_chain_is_refused`,
 `test_usage_of_since`. Mutants: fidsdup, fidsorder, fidsn, fjobname, fsincelo, fsincehi, fsubre, ftz, ftimefmt,
-fsincere, csincere. It then checks every
+fsincere, csincere.
+**For the fetch GO writer (LR, 2026-12-20):** copy the ids and `<since>` from the newest submit receipt of the set, and
+name that receipt's path in the GO line. An older T1 attempt's ids, copied together with that attempt's own since,
+form a coherent set that the fetch cannot tell apart; families keep T0 out, so only an earlier T1 attempt can do this. It then checks every
 `charge/<id>` (each job that starts records itself there before any refusal): each must be a single ended record
 whose name is in the set's families, and a ledger job from this set's own chain must be one of the given ids. The
 readout does not have to be in the ledger. A job Slurm cancels before it starts (--kill-on-invalid-dep,
