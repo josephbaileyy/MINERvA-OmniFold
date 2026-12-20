@@ -254,7 +254,8 @@ class SRFFTests(unittest.TestCase):
 
     def test_coincident_rows_give_the_weighted_class_share(self):
         # M3(a): both rows sit at z = 0, so beta = 0 and the free intercept reach
-        # g = 3 / (3 + 1) exactly; a penalized intercept or a wrong lam factor moves g.
+        # g = 3 / (3 + 1) exactly; a penalized intercept moves g;
+        # test_objective_loss_matches_the_declared_formula covers the lam factor.
         _, g, _ = self.fit(feat=np.array([[0.0], [0.0]]), signed_w=np.array([3.0, -1.0]),
                            mean=np.array([0.0]), sd=np.array([1.0]), freq=np.array([[1.0]]),
                            phase=np.array([0.0]), lam=100.0, tol=1e-12, max_iter=500)
