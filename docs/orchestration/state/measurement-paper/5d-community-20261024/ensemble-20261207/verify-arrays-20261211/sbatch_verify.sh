@@ -26,6 +26,8 @@
 #   sbatch ... sbatch_verify.sh /pscratch/sd/j/josephrb/eav139-f0-submit-<UTC> <M'> f0 <VDIR> f0 <gate dir> <gate sha256>
 # the same steps 1-4 on an eav139-f0-submit-<UTC> PW; the gate dir (preverdict-run-<YYYYMMDD>[-<a-z>]) and sha256 are checked
 # by shape here (the guard's callee hashes the committed receipt against the sha256).
+export LC_ALL=C   # D02: the gate regexes' ranges ([0-9], [a-z], [A-Za-z]) must be byte ranges; under a UTF-8
+                  # locale bash's [0-9] admits Arabic-Indic digits and [a-z] admits e-acute (fleet, glibc en_US)
 PW=$1; M=$2; CLS=$3; VDIR=$4; GMODE=${5:-verify}
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3

@@ -1156,3 +1156,22 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
 ## Sparse deploy (DIR-OK-SPARSE-DEPLOY-DESIGN-1220, 2026-12-20)
 
 The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.
+
+## D02: LC_ALL=C at the gate regexes (#2425 residual, 2026-12-20)
+
+`login_verify.sh`, `sbatch_verify.sh` and `connect_verify.sh` each run `export LC_ALL=C` at top level, before their
+first `[[ =~ ]]` test.
+- **Why:** bash's bracket ranges follow the locale. Under glibc en_US.UTF-8 (measured on the fleet), `[0-9]` admits
+  Arabic-Indic digits and `[a-z]` admits e-acute. So without the pin, `preverdict-run-` followed by eight Arabic-Indic
+  digits passes the gate-dir check. The Python gates (`verify_guard.F0_GATE_DIR_RE`, `verify_f0_class.GATE_DIR_RE`)
+  were never affected: Python ranges are code-point ranges.
+- **Where it changes behaviour:** only the connect, on the fleet. The login and job already run under `env -i`, with
+  no locale (that is, C).
+- **Tests** (`tests/test_scripts_f0.py`):
+  - `LoginArgsUtf8`, `SbatchArgsUtf8` and `ConnectModeUtf8` re-run every test of their base under en_US.UTF-8, with
+    only the script's own export line in front. `Shell.bash` itself runs under LC_ALL=C, which hid the defect.
+  - `Utf8Control` shows that without the pin the same gate lines admit the Arabic-Indic name. It is skipped, with a
+    reason, where en_US.UTF-8 does not reproduce the defect.
+  - `LcAllStatic`: exactly one pin, before the first regex line, and no other locale assignment.
+  - GD_BAD gains the Arabic-Indic name.
+- **Mutants:** `mutants_scripts_f0.py` has 6 new ones, `<script>-lc-all-dropped` and `<script>-lc-all-as-lang`.

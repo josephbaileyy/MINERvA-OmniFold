@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -33,7 +35,8 @@ GD_GOOD = ("preverdict-run-20261220-b", "preverdict-run-20261220-a", "preverdict
 GD_BAD = ("preverdict-run-20261220-bb", "preverdict-run-20261220-B", "preverdict-run-20261220b",
           "preverdict-run-20261220-", "preverdict-run-20261220--b", "preverdict-run-20261220-1",
           "preverdict-run-20261220-b/", "preverdict-run-20261220-b;x", "preverdict-run-20261220-b ",
-          "preverdict-run-20261220-b\n", "preverdict-run-20261220-\u00e9", "xpreverdict-run-20261220-b")
+          "preverdict-run-20261220-b\n", "preverdict-run-20261220-\u00e9", "xpreverdict-run-20261220-b",
+          "preverdict-run-\u0662\u0660\u0662\u0666\u0661\u0662\u0662\u0660")   # Arabic-Indic digits (D02)
 # DIR-RULING-F0-GATEDIR-SUFFIX-1220: at most one -<a-z> suffix; -bb, -B, a bare suffix, trailing text refused
 GSHA = "cd" * 32
 M = "f" * 40
@@ -378,6 +381,73 @@ class FetchName(Shell):
                     self.assertNotIn(text, so)
                 else:
                     self.assertEqual(1, so.count(f"== FILE {rel} sha256={h} bytes={n}\n{text}"), so)
+
+
+# ------------------------------------------------------------------------------------------------------------- D02
+# D02 (#2425 residual): each script pins LC_ALL=C before its first regex test. Under a UTF-8 locale bash's [0-9] admits
+# Arabic-Indic digits and [a-z] admits e-acute (glibc en_US.UTF-8, measured on the fleet), so without the pin a gate
+# would pass names the Python gates refuse. Shell.bash runs under LC_ALL=C, so each class below re-runs EVERY test of
+# its base under en_US.UTF-8 with only the script's own export line in front.
+UTF8 = "en_US.UTF-8"
+SCRIPTS = {"login_verify.sh": LOGIN, "sbatch_verify.sh": SBATCH, "connect_verify.sh": CONNECT}
+
+
+def utf8_live() -> bool:
+    """True if this host's en_US.UTF-8 reproduces the defect (else the UTF-8 re-runs below prove nothing)."""
+    p = subprocess.run(["bash", "-c", '[[ $1 =~ ^[0-9]$ ]]', "x", "\u0662"], env={"PATH": "/usr/bin:/bin", "LC_ALL": UTF8},
+                       capture_output=True)
+    return p.returncode == 0
+
+
+class Utf8:
+    SRC = ""
+
+    def bash(self, script: str, env=None, timeout=60):
+        return super().bash(line(self.SRC, "export LC_ALL=C") + script, {"LC_ALL": UTF8, **(env or {})}, timeout)
+
+
+class LoginArgsUtf8(Utf8, LoginArgs):
+    SRC = LOGIN
+
+
+class SbatchArgsUtf8(Utf8, SbatchArgs):
+    SRC = SBATCH
+
+
+class ConnectModeUtf8(Utf8, ConnectMode):
+    SRC = CONNECT
+
+
+@unittest.skipUnless(utf8_live(), f"{UTF8} does not reproduce the defect here, so the UTF-8 re-runs prove nothing")
+class Utf8Control(Shell):
+    """Without the export, under en_US.UTF-8, the same gate lines PASS a non-ASCII name: the re-runs above are live."""
+    def test_without_the_pin_the_gate_regex_admits_arabic_digits(self):
+        gd = GD_BAD[-1]
+        for name, text in SCRIPTS.items():
+            (l,) = [x for x in text.split("\n") if "preverdict-run-[0-9]{8}(-[a-z])?$" in x and "=~" in x]
+            probe = (f"stop() {{ exit 9; }}\nGD={q(gd)}\n" + l.replace("exit 2", "exit 9")   # refuse = rc 9 either way
+                     + "\necho ADMITTED\n")
+            for env, want in (({"LC_ALL": UTF8}, "ADMITTED"), ({"LC_ALL": "C"}, None)):
+                with self.subTest(script=name, env=env):
+                    rc, so, _ = self.bash(probe, env)
+                    if want:
+                        self.assertIn(want, so)
+                    else:
+                        self.assertEqual(rc, 9, so)
+
+
+class LcAllStatic(unittest.TestCase):
+    def test_each_script_exports_lc_all_c_at_top_level_before_its_first_regex(self):
+        for name, text in SCRIPTS.items():
+            with self.subTest(script=name):
+                lines = text.split("\n")
+                pins = [i for i, l in enumerate(lines) if l.startswith("export LC_ALL=C ") or l == "export LC_ALL=C"]
+                self.assertEqual(len(pins), 1)
+                first = min(i for i, l in enumerate(lines) if "=~" in l and not l.lstrip().startswith("#"))
+                self.assertLess(pins[0], first)
+                again = [l for l in lines if re.search(r"\b(LC_ALL|LC_CTYPE|LC_COLLATE|LANG)=", l)
+                         and not l.lstrip().startswith("#")]
+                self.assertEqual(again, [lines[pins[0]]])
 
 
 if __name__ == "__main__":

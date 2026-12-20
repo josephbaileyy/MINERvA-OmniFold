@@ -57,6 +57,8 @@ J=ensvrfy
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211
+export LC_ALL=C   # D02: the gate regexes' ranges ([0-9], [a-z], [A-Za-z]) must be byte ranges; under a UTF-8
+                  # locale bash's [0-9] admits Arabic-Indic digits and [a-z] admits e-acute (fleet, glibc en_US)
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
 NEED_KIB=4194304                            # 4 GiB: the clone and the reports
@@ -366,7 +368,7 @@ f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestra
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 d788fcca3a72c315bbe1fca18733c105dbad88b0fb6db9acfe3f8b4ac971daab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
 b21944f503a08a8aa1c5fe3443ba73e4c02169570dc14aef32e847116fb07912  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt
-e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+01e5574c21ccc06c7dbc2f9908783e4fcae4ee19509cdb3293e79cd7c2709d90  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
 b827ea1137d97b61bc31b46abd1201dc054656d8d25612e3f1f81f6000a4b563  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py

@@ -144,5 +144,10 @@ mut('connect-f0-gate-dir-suffix-many', C, '          [[ "$GD" =~ ^preverdict-run
 mut('connect-f0-gate-dir-suffix-hyphen-optional', C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-?[a-z])?$ ]]')
 mut('connect-f0-gate-dir-suffix-end-open', C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])? ]]')
 
+# D02: each script pins LC_ALL=C before its first gate regex (killed by LcAllStatic and the *Utf8 re-runs)
+for _n, _f in (("login", L), ("sbatch", S), ("connect", C)):
+    mut(f"{_n}-lc-all-dropped", _f, "export LC_ALL=C   # D02:", "true              # D02:")
+    mut(f"{_n}-lc-all-as-lang", _f, "export LC_ALL=C   # D02:", "export LANG=C     # D02:")
+
 if __name__ == "__main__":
     sys.exit(base.main())
