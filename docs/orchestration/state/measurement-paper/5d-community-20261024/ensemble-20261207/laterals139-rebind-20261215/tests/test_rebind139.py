@@ -855,7 +855,11 @@ class Scripts(unittest.TestCase):
 
     def test_the_login_carries_login_verifys_ranges_verbatim(self):
         mk = (PKG / "mk_login.py").read_text()
-        v = (ENS / "verify-arrays-20261211/login_verify.sh").read_text().split("\n")
+        blob = re.search(r'^LV_BLOB = "([0-9a-f]{40})"$', mk, re.M).group(1)
+        want = re.search(r'^LV_SHA256 = "([0-9a-f]{64})"$', mk, re.M).group(1)
+        raw = subprocess.run(["git", "-C", str(ENS), "cat-file", "blob", blob], capture_output=True, check=True).stdout
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), want)
+        v = raw.decode().split("\n")
         login = (PKG / "login_rebind.sh").read_text()
         ranges = re.findall(r"^\w+ = rng\((\d+), (\d+)(, rename=True)?\)", mk, re.M)
         self.assertEqual(len(ranges), 4)
