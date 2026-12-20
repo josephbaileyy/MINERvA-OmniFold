@@ -297,6 +297,23 @@ run "state-receipt-names self-test" python3 docs/orchestration/state_receipt_nam
 run "bounded control plane"        python3 docs/orchestration/control_plane_lint.py
 run "control-plane self-test"      python3 docs/orchestration/control_plane_lint.py --self-test
 run "manifest inventory self-test" python3 docs/orchestration/generate_manifest.py --self-test
+# >>> MANIFEST gate (DIR-OK-MANIFEST-HOOK-DESIGN-1220; tests: docs/orchestration/test_precommit_manifest_gate.py)
+# MANIFEST current for the STAGED tree. Runs only when this commit changes the path set (a staged Add, Delete or
+# Rename anywhere) or a classifier input (MANIFEST-overrides.tsv, generate_manifest.py). It reads the INDEX through a
+# throwaway commit object (no ref, never the working tree): an untracked file cannot fail it, and a MANIFEST.tsv that
+# was regenerated but not staged cannot pass it -- `--check --committed-only` passes that case with a WARNING (rc 0),
+# measured 2026-12-20. Why: 18 of the last 40 failed record-checks runs (2026-12-15..20) logged MANIFEST OUT OF DATE.
+# A committer who did nothing wrong can always pass: `python3 docs/orchestration/generate_manifest.py`, then stage
+# docs/orchestration/MANIFEST.tsv. About 8 s when the gate opens, 0 s otherwise. A commit that only Modifies files can
+# still move a row (class/kind/event_status); CI's whole-tree check catches that. No pipe into grep (SIGPIPE under
+# pipefail could turn "staged" into "not staged").
+manifest_paths="$(git diff --cached --name-only --diff-filter=ADR 2>/dev/null || true)"
+manifest_inputs="$(git diff --cached --name-only -- docs/orchestration/MANIFEST-overrides.tsv docs/orchestration/generate_manifest.py 2>/dev/null || true)"
+if [ -n "$manifest_paths$manifest_inputs" ]; then
+  manifest_obj="$(git commit-tree "$(git write-tree)" -p HEAD -m 'pre-commit MANIFEST probe' 2>/dev/null || true)"
+  run "MANIFEST current (staged tree)" python3 docs/orchestration/generate_manifest.py --check --at-sha "${manifest_obj:-UNRESOLVED-INDEX}"
+fi
+# <<< MANIFEST gate
 # ssh-keygen -L output (a cert listing) never enters the tree: the compute-director's ruling of 2026-12-10. Staged
 # files only, so a committer who did nothing wrong can always pass (replace the listing with one line).
 run "no ssh-keygen -L output"      python3 docs/orchestration/cert_output_lint.py
