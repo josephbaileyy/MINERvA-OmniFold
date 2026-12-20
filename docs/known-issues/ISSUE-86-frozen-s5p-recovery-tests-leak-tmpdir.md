@@ -1,6 +1,6 @@
 # ISSUE-86 — The two frozen s5p recovery test files leave their temp directories behind
 
-**Severity:** LOW. **Status:** OPEN (2026-10-07). **Index row:** `KNOWN_ISSUES.md` row 86. **Updated:** 2026-10-07.
+**Severity:** LOW. **Status:** FIXED (2026-12-19, verified 2026-12-20). **Index row:** `KNOWN_ISSUES.md` row 86. **Updated:** 2026-12-20.
 
 ## What happens
 
@@ -43,3 +43,26 @@ would let the two-line `addCleanup` fix used in PR #48 apply instead, and that i
 
 Measurement logs: the `tmpdir-leaks-20261007` evidence epoch, `validation-logs/before/`. See
 `docs/LOCAL_CHECKOUTS_AND_STORAGE.md`.
+
+## Resolution
+
+**Fixed** 2026-12-19 at `67588c79` (PR #2353, merge `a14d54ce`), by the bounded remedy above. The fix adds
+`docs/orchestration/state/s5p/recovery/run_contained_tests.sh`, sha256
+`ae79be0917d8a253c08cea2bacfdc3baf9294e9b559124e9dd40acd539d240a3`. It makes a disposable directory inside the
+caller's `TMPDIR` (default `/tmp`), runs pytest on both files with that directory as `TMPDIR`, and removes it in an
+`EXIT` trap after pytest has exited. Neither test file was edited.
+
+**Verified** 2026-12-20 by infra-247 on the fleet host at main `84e664d7`. The run used a sparse `clone --shared`
+holding this directory plus the top-level `nd-unfolding/*.py` modules, which `test_the_real_split_key_path` imports
+through `s5c_pseudo`. The caller's `TMPDIR` was a fresh empty directory, and the interpreter was
+`PYTHON=/Users/josephbailey/miniconda3/bin/python3` (numpy 1.26.4, pytest 8.3.4). Command:
+`bash ./run_contained_tests.sh` from this directory. Each "done when" line holds:
+
+- a committed invocation does steps 1 to 3: `run_contained_tests.sh` above;
+- 0 entries were left in the caller's `TMPDIR` (`find "$TMPDIR" -mindepth 1 | wc -l` printed `0`);
+- both sha256 values are unchanged: `74770b39...a946` (`test_s5p_recovery.py`) and `5702c8c6...902c`
+  (`test_s5p_recovery_world.py`), equal to the frozen pins above;
+- the outcome is still 41 passed: `41 passed in 2.20s`, rc 0.
+
+The system `python3` on the fleet host has no numpy, so the runner needs `PYTHON` set to an interpreter that has numpy
+and pytest.

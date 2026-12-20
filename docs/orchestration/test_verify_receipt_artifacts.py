@@ -567,6 +567,13 @@ MS139_PINS = frozenset(
     (MS139_DIR + rel, digest, ".union.npz")
     for rel, digest in (("model-spread-139.json", "da036e67966053c9ef37b23cb3ab9113152b575c83a8b18c9afbbd84317a5dd1"),
                         ("smoke-ms139.json", "b623928e9ab3da1de7366afc477f30bf66ab7008dd67ac01e326baab9f740233")))
+# 2026-12-20, DIR-OK-EXEMPT-BARE-REVAL-1220 (ibu-chi's submission with its sha): the m5/m6/m7 re-validation table is
+# final-members.json's three rows unchanged, so it carries the final table's two tokens, pinned at its bytes. Re-pinned
+# (DIR-RULING-F0-ROLE-1220, for the director's OK): the table adds m4e, F0 row 4's expectation member.
+REVAL_PINS = frozenset(
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
+     "reval-members.json", "2d474ecd779ff01e51aaf6fe1723b2983a6a212803ad30b8d77cf93d2e54f30b", tok)
+    for tok in ("L-5D-PV_e_nuwro.npz", ".union.npz"))
 
 
 def _read(path):
@@ -590,15 +597,16 @@ class PinnedExemptionInventory(unittest.TestCase):
     mutation-campaign-10 fixture name (proposed with the PATHLIKE fix), 2026-12-08's ENSEMBLE pilot rulings
     (5 tokens x 2 files), 2026-12-09's final-pilot table (2 tokens), 2026-12-09's pilot-c smoke table (2 tokens) and
     2026-12-10's FINAL-MEMBERS smoke table (1 token), 2026-12-11's model-spread (B) tables (1 token x 2 files) and
-    2026-12-20's MS139 tables (1 token x 2 files).
+    2026-12-20's MS139 tables (1 token x 2 files) and 2026-12-20's re-validation table (DIR-OK-EXEMPT-BARE-REVAL-1220,
+    2 tokens).
     Any other triple, or a missing one, fails here."""
 
-    def test_exactly_thirty_five_pins(self):
-        self.assertEqual(35, len(V.EXEMPT_BARE))
+    def test_exactly_thirty_seven_pins(self):
+        self.assertEqual(37, len(V.EXEMPT_BARE))
 
     def test_the_pins_are_exactly_the_rulings(self):
         self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS | FINAL_PINS
-                         | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS, set(V.EXEMPT_BARE))
+                         | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS | REVAL_PINS, set(V.EXEMPT_BARE))
 
     def test_the_final_table_pins_are_needed_and_sufficient(self):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(FINAL_PINS))
@@ -616,14 +624,18 @@ class PinnedExemptionInventory(unittest.TestCase):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(MS_PINS))
         self.assertEqual([".union.npz", ".union.npz"], missing)
 
+    def test_the_reval_table_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(REVAL_PINS))
+        self.assertEqual([".union.npz", "L-5D-PV_e_nuwro.npz"], missing)
+
     def test_the_ms139_table_pins_are_needed_and_sufficient(self):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(MS139_PINS))
         self.assertEqual([".union.npz", ".union.npz"], missing)
 
-    def test_the_real_corpus_counts_thirty_five_exemptions_and_no_finding(self):
+    def test_the_real_corpus_counts_thirty_seven_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(35, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(37, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):

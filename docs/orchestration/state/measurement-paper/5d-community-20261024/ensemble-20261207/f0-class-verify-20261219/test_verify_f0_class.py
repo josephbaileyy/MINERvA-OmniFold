@@ -38,10 +38,12 @@ NPZ = "/pscratch/stage/inputs/of_inputs_5d.npz"
 
 
 class Case(unittest.TestCase):
+    FX = {}                                         # extra F0Fixture options for a subclass (a real-shaped code set)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.d = Path(self.tmp.name)
-        self.fx = TF.F0Fixture(self.d, n=3, extra=1)
+        self.fx = TF.F0Fixture(self.d, n=3, extra=1, **self.FX)
         self.pw = self.d / PWN
         self.fx.root.rename(self.pw)
         self.fx.root = self.pw
@@ -54,6 +56,7 @@ class Case(unittest.TestCase):
         self.fx.submit = self.put("submit-run-x/submit-x/s.out", f"SUBMITTED mode=submit PW={self.pw} census=c\n".encode())
         self.npz_sha = self.input_sha()
         self.members = self.members_json()
+        self.samecode = self.fx.code_map()             # C-SAMECODE's reference, each (writer, role)'s validation
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -92,7 +95,7 @@ class Case(unittest.TestCase):
         dst.write_bytes(g.read_bytes())
         return dst
 
-    def run_vf(self, gate_sha=None, pw=None, gate_dir=GATE_DIR, out=None, members_sha=None):
+    def run_vf(self, gate_sha=None, pw=None, gate_dir=GATE_DIR, out=None, members_sha=None, samecode_sha="pin"):
         gate = self.f0 / "gates" / GATE_DIR / "out.txt"
         if not gate.exists():
             gate = self.gate()
@@ -104,6 +107,9 @@ class Case(unittest.TestCase):
                 mock.patch.object(vf, "GATE_CODE", self.f0 / "gates" / "f0_preverdict.py"), \
                 mock.patch.object(vf, "F0_MEMBERS", self.members), \
                 mock.patch.object(vf, "F0_MEMBERS_SHA", members_sha or sha(self.members.read_bytes())), \
+                mock.patch.object(vf, "SAMECODE", self.samecode), \
+                mock.patch.object(vf, "SAMECODE_SHA", sha(self.samecode.read_bytes()) if samecode_sha == "pin"
+                                  else samecode_sha), \
                 mock.patch.object(vf, "load", lambda path, name: f), \
                 mock.patch.object(v, "ROSTER", self.fx.roster), \
                 mock.patch.object(v, "ROSTER_SHA", sha(self.fx.roster.read_bytes())), \
@@ -138,6 +144,10 @@ class Pass(Case):
                           ("class-verify.json", "report_sha256")):
             self.assertEqual(rec[key], sha((out / name).read_bytes()))
         self.assertIn("verdict=SCOPED_PASS rows 1 (3 of 4)", o)
+        self.assertEqual(rec["samecode_sha256"], sha(self.samecode.read_bytes()))
+        self.assertIsNone(rec["code_error"])
+        argv = json.loads((out / "class-verify.json").read_text())
+        self.assertTrue(argv["code_uniform"])
 
     def test_the_manifest_is_built_from_the_pw(self):
         rc, o, e, out = self.run_vf()
@@ -173,6 +183,59 @@ class Incomplete(Case):
         rec = json.loads((out / "f0-class.json").read_text())
         self.assertEqual(rec["verdict"], "SCOPED_INCOMPLETE")
         self.assertFalse(rec["C-GATE"]["pass"])
+
+
+class SameCode(Case):
+    """the consumer's --expect-code-sha256 is the pinned per-(writer, role) map (DIR-RULING-F0-SAMECODE-REF-1220 (i))"""
+
+    def test_no_pinned_map_refuses_before_writing(self):
+        out = self.refused("no pinned per-(writer, role) validation code map (SAMECODE_SHA is None)", samecode_sha=None)
+        self.assertFalse(os.path.lexists(out))
+
+    def test_the_map_at_another_sha_refuses(self):
+        self.refused("samecode-validation.json is", samecode_sha="0" * 64)
+
+    def test_a_map_repeating_a_key_refuses(self):
+        self.samecode.write_text('{"pvl_unfold": {"a.py": "%s"}, "pvl_unfold": {"a.py": "%s"}}\n' % ("0" * 64, "1" * 64))
+        self.refused("samecode-validation.json repeats a key")
+
+    def test_a_writer_off_its_validation_is_incomplete_and_says_why(self):
+        self.samecode = self.fx.code_map({"pvl_unfold": {"ensemble_common.py": "9" * 64}})
+        rc, o, e, out = self.run_vf()
+        self.assertEqual(rc, 3, o + e)
+        rec = json.loads((out / "f0-class.json").read_text())
+        self.assertEqual(rec["verdict"], "SCOPED_INCOMPLETE")
+        self.assertIn("is not that (writer, role)'s validation's", rec["code_error"])
+        self.assertTrue(rec["C-GATE"]["pass"])
+
+    def test_the_committed_pin_is_none_until_the_revalidation(self):
+        """DIR-RULING-F0-SAMECODE-REF-1220: the map comes from the re-validation's PASS records; none is typed"""
+        self.assertIsNone(vf.SAMECODE_SHA)
+        self.assertFalse(vf.SAMECODE.exists())
+
+
+class SameCodeEnsCapture(Case):
+    """DIR-RULING-2452-ENSCAPTURE-TEST-1220 through the tool: the members record ens_capture.py at F0's 5bd80211; the
+    pinned SAMECODE map at the final pilot's fde4651f is INCOMPLETE (exit 3), at 5bd80211 the scoped PASS"""
+    FX = {"base": TF.REAL_SHAPE}
+
+    def test_the_pinned_map_at_fde4651f_is_incomplete_naming_ens_capture(self):
+        self.samecode = self.fx.code_map({"pvl_unfold": {"ens_capture.py": TF.ENS_CAPTURE_PILOT}})
+        rc, o, e, out = self.run_vf()
+        self.assertEqual(rc, 3, o + e)
+        rec = json.loads((out / "f0-class.json").read_text())
+        self.assertEqual(rec["verdict"], "SCOPED_INCOMPLETE")
+        self.assertIn("is not that (writer, role)'s validation's", rec["code_error"])
+        self.assertIn("ens_capture.py", rec["code_error"])
+        self.assertTrue(rec["C-GATE"]["pass"])
+
+    def test_control_the_pinned_map_at_5bd80211_passes(self):
+        self.assertEqual(self.fx.writer_code["pvl_unfold"]["ens_capture.py"], TF.ENS_CAPTURE_F0)
+        rc, o, e, out = self.run_vf()
+        self.assertEqual(rc, 0, o + e)
+        rec = json.loads((out / "f0-class.json").read_text())
+        self.assertEqual(rec["verdict"], "SCOPED_PASS")
+        self.assertIsNone(rec.get("code_error"))
 
 
 class Refusals(Case):

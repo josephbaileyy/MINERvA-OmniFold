@@ -1,0 +1,16 @@
+"""Scratch probe (not tracked): apply CDEF_OPENED_NOT_CHECKED IN MEMORY to check_def139_inputs (no file written) and run
+test_a_swap_between_lstat_and_open_is_refused once, printing the first failing assertion. Run with cwd = binding-2k/."""
+import sys, unittest
+sys.path.insert(0, ".")
+import test_binding_2k as T
+C = T.C
+src = open(C.__file__).read()
+old, new = " or (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino):", ":"
+assert src.count(old) == 1, "anchor"
+exec(compile(src.replace(old, new, 1), C.__file__, "exec"), C.__dict__)
+r = unittest.TextTestRunner(verbosity=2, stream=sys.stdout).run(
+    unittest.defaultTestLoader.loadTestsFromName("CDefProvenance.test_a_swap_between_lstat_and_open_is_refused", T))
+print("PROBE failures", len(r.failures), "errors", len(r.errors))
+for _, tb in r.failures + r.errors:
+    print("PROBE LAST", [l for l in tb.strip().splitlines() if l.strip()][-1])
+sys.exit(0 if (len(r.failures) == 1 and not r.errors and "the swapped-in file was read before the refusal" in r.failures[0][1]) else 1)
