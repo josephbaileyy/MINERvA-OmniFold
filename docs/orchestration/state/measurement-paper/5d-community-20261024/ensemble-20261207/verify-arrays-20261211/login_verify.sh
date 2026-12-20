@@ -48,7 +48,7 @@
 # - the PW is $P/eav139-f0-submit-<UTC> (login_f0.sh step 4); its jobs are the plain single-link jobids.txt's
 #   "<id> eav139_f0p_<name>" lines, each id once, each ONE bare sacct row with that name, ended (one not COMPLETED: a
 #   named FINDING; by R-JOB a PASS receipt has none); no *.jobid or preflight is read (the GO's gate receipt binds it);
-# - the gate dir is preverdict-run-<YYYYMMDD> and the gate sha256 64 hex (the guard's callee hashes the receipt);
+# - the gate dir is preverdict-run-<YYYYMMDD>[-<a-z>] and the gate sha256 64 hex (the guard's callee hashes the receipt);
 # - the job is named ensvrfy_f0 and runs verify_guard.py --mode f0 --class f0 --gate-dir <gate dir>
 #   --expect-gate-sha256 <gate sha256>; SUBMITTED reads SUBMITTED f0=<id> ….
 # Not under set -u.
@@ -124,7 +124,7 @@ fi
 GD=; GSHA=
 if [ "$MODE" = f0 ]; then
   GD=$MV; GSHA=$MSHA; MV=; MSHA=
-  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]] || { echo "STOP the gate dir [$GD] is not preverdict-run-<YYYYMMDD>"; exit 2; }
+  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]] || { echo "STOP the gate dir [$GD] is not preverdict-run-<YYYYMMDD>[-<a-z>]"; exit 2; }
   [[ $GSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the gate sha256 is not 64 hex"; exit 2; }
 fi
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
@@ -334,12 +334,12 @@ cat > "$VDIR/bound.sha256" <<'SUMS'
 abca773367da45c90562da9b93cae7309b4efaa490929efe7d1266d7c8e2a015  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
 078ab1671cf05a9be58314cab2a44ff05c450175555cef9ddb2781b99f508c62  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
 b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-cd7ee2d6d0a9f54d817e39c199d09237a024316c81552ecbe9a817dab2280cd3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py
+74613245433af18a001465828326f57497e4fd87fdc3be2a5e7c0c5483c0d80b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py
 f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 d788fcca3a72c315bbe1fca18733c105dbad88b0fb6db9acfe3f8b4ac971daab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
-4b752b3d96f42076c108e55cf18abe30f1a1fccbb786eae13ad28846e6e964af  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-a6d57aa9c964bef69a359ca8b10a7db97c8f21e9fff6daad13f6dbe9872839b3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+b827ea1137d97b61bc31b46abd1201dc054656d8d25612e3f1f81f6000a4b563  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
