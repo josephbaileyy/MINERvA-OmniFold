@@ -57,8 +57,14 @@ under the guard.
 
 ## C-SAMECODE's reference (ibu-chi, 2026-12-20)
 
-The tool passes `samecode-validation.json` to the consumer as `--expect-code-sha256`: writer -> {file -> sha256}, each
-F0 writer's PASSING 135 validation code set (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i)). Both the file and its
-pin `SAMECODE_SHA` come from the re-validation's PASS run records (final-members-20261210 `submit-r`), committed with
-its receipt. Until then SAMECODE_SHA is None and the tool refuses before writing anything. `f0-class.json` gains
-`samecode_sha256` and `code_error`. Tests: `SameCode` (5), 25 OK.
+The tool passes `samecode-validation.json` to the consumer as `--expect-code-sha256`: writer -> {role -> {file ->
+sha256}}, each F0 (writer, role)'s PASSING 135 validation code set (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i),
+DIR-RULING-F0-ROLE-1220). Both the file and its pin `SAMECODE_SHA` come from the re-validation's PASS run records
+(final-members-20261210 `submit-r`: m5, m6, m7, m4e), committed with its receipt. Until then SAMECODE_SHA is None and
+the tool refuses before writing anything. `f0-class.json` gains `samecode_sha256` and `code_error`. Tests: `SameCode`,
+27 OK at d2429ff0.
+
+OPEN, binding on whoever fills SAMECODE_SHA (the director's C2 on #2452, 2026-12-20): the generator of
+`samecode-validation.json` takes writer AND role from each re-validation PASS run record (`writer`, `role`), never
+typed. The map holds exactly four entries and nothing else: s5p_nullexp/null (m5), s5n_pseudo/pseudo (m6),
+pvl_unfold/closure (m7), s5p_nullexp/expectation (m4e). A test asserts that set. It lands with the generator.
