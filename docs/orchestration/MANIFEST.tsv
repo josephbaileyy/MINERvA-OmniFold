@@ -15216,6 +15216,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/debug-gate-refs/ll5d_debug_gate.py.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/debug-gate-refs/plant.py.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/debug-gate-refs/planted.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/end-acceptance.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261218T075349Z/check-only-console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261218T075349Z/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261218T075349Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -15236,6 +15237,16 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261218T154001Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261218T154001Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261218T154001Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/check-only-console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/s.err	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/s.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/pw-measure-20261218/measure_pw.py.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/pw-measure-20261218/pw-measurements.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261218/setnew-fixc/README.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -39804,6 +39815,18 @@ docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-after.
 docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-inodes.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-stderr.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-stdout.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/SHA256SUMS	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/console.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/connect_nersc_delete_real.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/keep-list.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/mutants_connect_nersc_delete_real.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/test_connect_nersc_delete_real.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/topup-list-20261219.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212	20261219	generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/union-protected-check-cov2d-20261220T021152Z.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212	20261220	generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-after.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-inodes.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-stderr.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-stdout.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-REPILOT-DESIGN.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-SCOPING.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
