@@ -20,7 +20,6 @@ ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/connect_arrays_a.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/connect_refree.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/connect_verify.sh
-ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/connect_cleanup.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/connect_ms.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/connect_ms.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/connect_tapestage.sh
@@ -74,3 +73,4 @@ FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_conn
 FROZEN docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p_connect.sh binding 3: the b3p connect has run (a record of what ran)
 FROZEN docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p_connect.template.sh binding 3's template: live only as make_connect_order3.py's generator source, pinned there by SPAN_PINS
 FROZEN docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc_connect.sh the defratio asc connect has run (a record of what ran)
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/connect_cleanup.sh the deploy cleanup (DIR-RULING-PSCRATCH-INODES-1220 (2)): its list/delete scripts bind no repo blob (no SUMS block, so ACTIVE cannot apply); its SL_SHA/SF_SHA are held current by fill_cleanup_pins.py --check and test_cleanup.py (2026-12-20)
