@@ -22,7 +22,8 @@ and nothing is tarred. A failed find STOPs too (exit 3). Tests: `Fetch.test_a_pa
 `test_no_partial_file_is_reported_as_zero`. Mutants: fpartial, fpartialfind, fpartialname and fpartialone. Run 10 at
 b3fca632 (`mutants-run10.txt`, `--only` those four, DIR-OK-FS4-T0-PARTIAL-MUTANTS-1219) killed 4 of 4; the baseline
 passed with census 78 = 78. Any job that did not end COMPLETED 0:0 already fails the readout. The launcher is now
-55f985c0, so the T0 FULL GO needs cov2d's T0 FENCE_OUT re-run against the new launcher and fetch shas. The T0 code
+55f985c0, so the T0 FULL GO needs cov2d's T0 FENCE_OUT re-run against the new launcher and fetch shas. The run
+package, with the request text for cov2d, is `FULL-GO-REQUEST-20261220.txt`. The T0 code
 itself still runs at M c235a9d1.
 
 ## Files
@@ -39,6 +40,9 @@ itself still runs at M c235a9d1.
 | `test_reprice_t0_full.py` | its tests (fixture receipts in a private temp repo; the real queue regenerated at M) |
 | `mutants-run*.txt` | mutant receipts |
 | `FULL-GO-REQUEST-20261217.txt` | the pre-built full GO request (blanks until the smoke is fetched) |
+| `FULL-GO-REQUEST-20261218.txt` | the held full GO request after the A2 smoke (#2308): price, node class, queue proof, root and M |
+| `FULL-GO-REQUEST-20261220.txt` | the T0 FULL run package (re-measure at 55f985c0, readout dry test, cov2d FENCE_OUT request text, pscratch with the deploy tree) |
+| `full-go.txt`, `reprice-63392854.txt` | the repricing of smoke 63392854 at M (the launcher's full gate reads both from HEAD) |
 
 Until 2026-12-19 the package was listed ACTIVE in `docs/orchestration/login-pins.txt`, and `check_login_pins.py`
 checked its SUMS block against the blobs at REV. It is now FROZEN (above). `hub/gen_check.sh` must run `make_t0_fleet.py --check`. Adding it to GENS is requested
