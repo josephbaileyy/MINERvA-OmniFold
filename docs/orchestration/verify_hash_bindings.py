@@ -1141,7 +1141,7 @@ def fixture_integrity(root, fixture_files):
     return len(rows), digest, problems
 
 
-def tracked_paths(root):
+def tracked_paths(root, candidates=None):
     """Checkout-relative paths git actually tracks at `root`.
 
     OI-70. The inventory below claims to describe COMMITTED REPOSITORY INVENTORY, but
@@ -1164,6 +1164,11 @@ def tracked_paths(root):
     render the inventory 0/e3b0c442..., which is precisely the quiet pass this file
     exists to make impossible.
     """
+    if candidates is not None:
+        return _tracked_among(root, candidates)
+    # The one-argument form lists the whole index. It is kept only for the committed read scripts
+    # that call it (binding_delta.py and friends under state/); it prints nothing. main() and new
+    # callers pass `candidates` (D02 listing scope, 2026-12-20).
     r = subprocess.run(["git", "-C", root, "ls-files", "-z"],
                        capture_output=True)
     if r.returncode != 0:
@@ -1178,6 +1183,56 @@ def tracked_paths(root):
             f"git reports ZERO tracked files under {root!r}. Refusing to compute an "
             "inventory that would be empty by construction.")
     return set(names)
+
+
+def _is_repo_relative(rel):
+    """True for a normalised path inside the checkout: the only spelling `git ls-files` prints."""
+    return (bool(rel) and "\n" not in rel and not rel.startswith("/") and rel != "."
+            and rel != ".." and not rel.startswith("../") and os.path.normpath(rel) == rel)
+
+
+def _tracked_among(root, candidates):
+    """The members of `candidates` that git tracks at `root`, asked path by path, with no listing.
+
+    D02 listing scope (director, 2026-12-20): a whole-index listing reads every tracked name,
+    read-banned ones included, and the RGS hook cannot see a subprocess. `git cat-file --batch-check`
+    on `:<path>` answers from the index for exactly the paths asked. A path counts as tracked when
+    its index entry is a blob or a gitlink (commit), which is what `ls-files` lists. A path in any
+    other spelling (absolute, `..`, not normalised) can never appear in `ls-files` output, so it is
+    untracked here too and is not sent to git (git refuses a path outside the repository).
+
+    Fails closed exactly as the listing does: a git failure raises, and so does an answer with the
+    wrong number of lines. If candidates exist but none is tracked, that raises too: the inventory
+    would be empty by construction."""
+    asked = sorted({c for c in candidates if _is_repo_relative(c)})
+    if not asked:
+        return set()
+    r = subprocess.run(["git", "-C", root, "cat-file", "--batch-check=%(objecttype)"],
+                       input="".join(f":{c}\n" for c in asked).encode("utf-8", "surrogateescape"),
+                       capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(
+            f"cannot enumerate tracked files under {root!r} (git exited "
+            f"{r.returncode}): {r.stderr.decode('utf-8', 'replace').strip()}. "
+            "The receipt-binding inventory is defined over committed content, so it "
+            "cannot be computed here; run the verifier inside the checkout.")
+    kinds = r.stdout.decode("utf-8", "surrogateescape").split("\n")[:-1]
+    if len(kinds) != len(asked):
+        raise RuntimeError(
+            f"git answered {len(kinds)} lines for {len(asked)} tracked-path queries under "
+            f"{root!r}; refusing to guess which paths are tracked.")
+    found = {c for c, k in zip(asked, kinds) if k in ("blob", "commit")}
+    if not found:
+        raise RuntimeError(
+            f"git reports ZERO of {len(asked)} candidate paths tracked under {root!r}. "
+            "Refusing to compute an inventory that would be empty by construction.")
+    return found
+
+
+def receipt_candidates(pairs, root):
+    """The checkout-relative paths `receipt_inventory` will test for tracking."""
+    return {os.path.relpath(lp, root) for p, _w, _s in pairs
+            for lp in [localize(p, root)] if lp is not None}
 
 
 def receipt_inventory(pairs, root, tracked):
@@ -1289,7 +1344,8 @@ def main():
     # Identity, not a scalar floor: a floor catches collapse but permits erosion.
     # Derive this from receipt_pairs only; shell pins are separate remediation sites.
     receipt_rows, receipt_digest = receipt_inventory(
-        receipt_pairs, a.root, tracked_paths(a.root))
+        receipt_pairs, a.root,
+        tracked_paths(a.root, candidates=receipt_candidates(receipt_pairs, a.root)))
     receipt_inventory_changed = (
         len(receipt_rows) != RECEIPT_BINDING_COUNT
         or receipt_digest != RECEIPT_BINDING_SHA256
