@@ -668,17 +668,19 @@ class Builder(unittest.TestCase):
 
     def test_the_deploys_wrapper_must_be_this_commits_with_the_fix(self):
         """KI 155 (read-seeds139-1 finding 4): setA_validation reads the wrapper digests AT THE DEPLOY (its first
-        fixval_digests call; the commit's is the second): no fix wrapper there, or any digest not the commit's, refuses."""
+        fixval_digests call; the commit's is the second): no fix wrapper there, or any digest not the commit's, refuses;
+        so does a deploy equal to the commit when NEITHER has the fix wrapper (the membership test alone decides)."""
         real = mt.fixval_digests
-        for what, alter in (("no fix wrapper at the deploy", lambda d: {k: v for k, v in d.items()
-                                                                         if k != "fixval/ens_data_fix.py"}),
-                            ("a deploy digest not the commit's", lambda d: {**d, "ensemble_data.py": "0" * 64})):
+        nofix = lambda d: {k: v for k, v in d.items() if k != "fixval/ens_data_fix.py"}  # noqa: E731
+        for what, alter, both in (("no fix wrapper at the deploy", nofix, False),
+                                  ("a deploy digest not the commit's", lambda d: {**d, "ensemble_data.py": "0" * 64}, False),
+                                  ("no fix wrapper at the deploy or the commit", nofix, True)):
             calls = []
 
-            def fake(repo, commit, alter=alter, calls=calls):
+            def fake(repo, commit, alter=alter, calls=calls, both=both):
                 calls.append(commit)
                 d = real(repo, commit)
-                return alter(d) if len(calls) == 1 else d
+                return alter(d) if len(calls) == 1 or both else d
             with self.subTest(what=what), unittest.mock.patch.object(mt, "fixval_digests", fake):
                 self.refuses(fetched(), "wrapper digests are not")
                 self.assertEqual(calls[0], BASE)
