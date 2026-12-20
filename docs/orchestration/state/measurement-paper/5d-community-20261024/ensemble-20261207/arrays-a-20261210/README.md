@@ -105,6 +105,11 @@ inside a cov2d window.
   where 193 = 175 members + 11 witnesses + 7 anchors. A test pins the exact ceiling. Jobs `ensarra*_u39`; PWs
   `ensemble-(debug-)arraysa-universes139-<UTC>`.
 - **Producer:** `4231b14d`, the same as universes. U-A's deploy `d5617470` has identical bytes for all 13 producer files.
+- **The connect admits it from 2026-12-20.** Until then `connect_arrays_a.sh`'s class regexes (debug, submit) and its
+  PW regex (fetch) listed every class but universes139, though the login, sbatch and fetch admitted it, so the
+  launcher `8e51ad59` refused every universes139 form (DIR-GO-U39-DEBUG-20261220 was suspended on it). All three now
+  list it after `seeds`, as the other copies do; `tests/test_arrays_a_scripts.py` Launcher runs each form refused
+  with the old lists and admitted with the new.
 - **Debug members:** the universes' four (`S1_Flux_0`, `S1_GEANT_Neutron_1`, `S1_MinosEfficiency_0`, `S1_2p2h_0`),
   one of each validation shape.
 - **Tests:** `tests/test_universes139.py` (the plan's exact ceiling and held node-h, byte-for-byte regeneration, roster ↔
