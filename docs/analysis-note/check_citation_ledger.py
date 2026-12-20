@@ -39,12 +39,9 @@ CHECKED = ("arxiv", "doi", "journal", "volume", "page")
 # Reviewed exceptions: a routed key whose bib entry is NOT changed to the ledger, with the reason. Its L3 failures are
 # reported as notes. An exception that no longer suppresses anything (the key matches, or is not cited) FAILS (L5).
 EXCEPTIONS = {
-    "Golan:2012wx": ("texkey collision: INSPIRE's Golan:2012wx is PRC 86 015505 (arXiv 1202.4197, 'Final State "
-                     "Interactions Effects in Neutrino-Nucleus Interactions'); the bib entry is the NuWro proceedings "
-                     "(DOI 10.1016/j.nuclphysbps.2012.09.136). Cited in Ben-frozen sec_intro.tex:17 and "
-                     "sec2_datasets.tex:15, so routed 2026-12-20 (note-exec); the entry is not changed."),
-    "Gran:2013kda": ("the bib lacks the DOI 10.1103/PhysRevD.88.113007 that INSPIRE gives for its arXiv 1307.8105. "
-                     "Cited in Ben-frozen sec2_datasets.tex:13, so routed 2026-12-20 (note-exec) rather than edited."),
+    "Golan:2012wx": ("decided 2026-12-20 (director-note): the cites mean the NuWro generator and the entry is "
+                     "INSPIRE's Golan:2012rfa; key mismatch only; not renamed because the cite sites are Ben-frozen "
+                     "and the printed reference is correct."),
 }
 CITE = re.compile(r"\\[a-zA-Z]*cite[a-zA-Z]*\*?(?:\[[^\]]*\]){0,2}\{([^}]*)\}")
 ENTRY = re.compile(r"^@(\w+)\s*\{\s*([^,\s]+)\s*,(.*?)(?=^@|\Z)", re.S | re.M)
