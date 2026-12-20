@@ -1,0 +1,196 @@
+SUPERSEDED IN PART (2026-12-20): FULL-GO-REQUEST-20261220.txt (fs4-readout) replaces section 1 (the launcher is now
+55f985c0 and fetch 07aeba64, #2381), section 3 (pscratch, now with the deploy tree) and section 6. Sections 2, 4, 4a
+and 4b stand. Section 5's freshness check is still unbuilt (see the 12-20 file, section 2 GAP).
+T0 FULL GO REQUEST (power-predicate, 2026-12-18)
+
+STATUS: HELD. Under DIR-RULING-T0-FULL-EWITNESS-1218 this request waits for tier3's E witness fetch and the
+director's verdict on it. It is not a GO, and nothing here is run until the director issues a FULL GO naming its
+items. It replaces FULL-GO-REQUEST-20261217.txt, which is superseded in part.
+
+1. What runs
+
+- Job: sbatch_fs4_t0.sh full at Step-A's M = c235a9d139955c2219603e7d44bb41c2f09b901a (34 bound files;
+  make_t0_fleet --check OK at 313cc37e).
+- Shape (DIR-RULING-T0-FULL-SHAPE-1218): 8 exclusive gpu_regular nodes, --time=01:10:00 (4200 s), CAP_LEFT 7.2
+  (CAP_NODE 0.9 node-h = 3240 s), P=8 lanes per node.
+- Queue: 117 rows, the 16 smoke rows plus the 101 FULL rows in shard-8-<k>.tsv. fs4_t0_queue.py at HEAD equals M's.
+  It was regenerated at ROOT /pscratch/sd/j/josephrb/fs4-20261210b, and its sums equal the committed
+  fs4_t0_queue.sha256.
+- Package at merge M 313cc37e43ba53d8be3d8409b72ff2af3776f3ae (PR #2301; record-checks run 50249731938 SUCCESS at
+  head 2d6b9591), sha256:
+    connect_fs4_t0.sh   c2e8f83dd8f7adb6e13ca5170295ceb6fb9a82bb96d9cd4c793f9bf5aaa45448
+    login_t0.sh         52ec8d7444c6b7d208a333c016dc722e1f038f1bf46be0c235e458b22ad2ee78
+    reprice_t0_full.py  b46de3d76144c70e76328d8a1016d35581309f8cd91340e2f2fdd7f60fffefa3
+    fetch_t0.sh         7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc
+    mutants_t0_fleet.py 659530bcb799413caeab1c6482e10dfb7a79e6551bc86c0bb2ce3c4372c00aa6
+- Mutants: run9 at 7779a4f8 (fleet slot 2, DIR-OK-T0-FULL-MUTRUNNER-7779): "mutants: 152 killed, 0 survived,
+  0 invalid, 0 undone, of 152" (mutants-run9.txt).
+- Fence: cov2d's fence r1.6 pins CON c2e8f83d and LOG 52ec8d74 (cov2d confirmed no re-pin at 2d6b9591). Plants
+  r1.7 come next on an ops slot. FENCE_OUT in full mode happens at 313cc37e.
+
+2. Price (full-go.txt and reprice-63392854.txt, committed at 3a905707; --check OK at that commit)
+
+- Source: receipts/fetch-smoke-20261218T022149Z (smoke job 63392854, READOUT 0, DONE 16/16, rc 0).
+- Measured per-unfold walls (s): control/stability mean 1285.3 (n 3), control/closure mean 1231.1 (n 11), R/closure
+  mean 1201.5 (n 2). B0/closure (C3) is priced at its family witness fs4_T0R_w_C3_s800000's 1304.7 s.
+- Gate (DIR-RULING-T0-FULL-SHAPE-1218), passing:
+    (a) 300 + 1.15 x worst + 600 = 3962.772 s <= 4200 s
+    (b) 1.15 x worst = 3062.772 s <= CAP_NODE 3240 s, with worst lane 0.7398 node-h
+    (c) CAP_NODE 3240 s <= TL - 900 = 3300 s
+- Lanes total 5.7556 node-h. Expected charge 7.7556 node-h. Reserve (window token) 9.3333 GPU node-h = 8 x 70/60,
+  the TimeLimit bound.
+- Fetch: fetch full <job>, family FS4T0FETCHFULL, WALL 1200 s. The cert gate needs WALL+900 s left; the desk reports
+  2026-12-19T02:35Z.
+
+3. pscratch (DIR-RULING-PSCRATCH-20261217; the login's quota_ok formula)
+
+- Latest committed showquota row: receipts/smoke-20261218T014751Z/s.out.txt, taken between the receipt's
+  s start 2026-12-18T01:47:51Z and s end 01:48:07Z:
+  pscratch 17.84TiB / 20.00TiB (89.2%), 8.83M / 10.00M inodes (88.3%).
+- FULL NEED 536870912 B / 1500 inodes. After the job, with one display unit on each side as the login computes:
+  space 89.30%, inodes 88.50% (limit 90%). The same formula reproduces the smoke's printed 89.30% / 88.49%.
+  Headroom to 90%: 144.38 GiB, 151000 inodes.
+- cov2d's quota at window open will be quoted from its window record when the window opens. The login re-checks the
+  quota live and STOPs at the limit.
+
+4. Node class (director item (1)): E's class vs the FULL's, per row
+
+Accepted already (DIR-RULING-T0-FULL-EWITNESS-1218): the A2 smoke shows GPU node == CPU node bit for bit, in the
+FULL's class, for the stability, B-nominal and C3 families.
+
+Facts, all at M unless marked:
+- Threads per row are 32 in BOTH classes, for every row.
+  - Probe rows (estimator_stability_probe.py; 61 of the 101 FULL rows) carry "--threads 32" in their argv.
+  - C3 rows (s5e_candidate.py -> s5n_pseudo.main; 40 FULL rows) take s5n_pseudo's default,
+    int(os.environ.get("SLURM_CPUS_PER_TASK", "32")). Both lane scripts unset SLURM_CPUS_PER_TASK:
+    sbatch_fs4_t0.sh's LANES block, and sbatch_e_witness.sh :147-149 ("The parent's lanes unset ...").
+  - E's rows: e1.argv and t0.rows.fs4_T0B0_B_closure_nuwro.argv carry "--threads 32"; the C3 row takes the same
+    default (pins.json).
+- The estimator path is the same: every unfold reaches s5c_unfold.config_params("deterministic", threads) =
+  {bin_construct_sample_cnt: ALL_ROWS, deterministic: True, force_row_wise: True, num_threads: 32}.
+  - s5p_numerics.unfold_one :115 passes "deterministic".
+  - s5n_pseudo.refine_params :235-237 uses the same config.
+  - The probe adds only the candidate's n_estimators/num_leaves.
+- The RNG path is the same: every seed is an argv value (estimator seed -> random_state, pseudo seed ->
+  np.random.default_rng). None depends on the lane count, the node or the thread schedule.
+- What differs is the lanes per node: E runs 4 (3 used) x 32 threads on 128 hardware threads; the FULL runs
+  8 x 32 = 256 threads on 128. Both use --cpu-bind=none and --gres=none, so the FULL is oversubscribed 2x.
+  With num_threads fixed at 32 and deterministic mode, oversubscription changes scheduling, not the reduction
+  structure. The smoke shows this empirically at P=8 for all three row scripts:
+    s5p_numerics (stability j1, j4), s5p_nullexp (B nominal) and s5n_pseudo (C3 s800000, s800004),
+  each bit-equal to CPU-node references made at --config R --threads 32 (fd/receipts-stab-a1r/full/records/tasks/
+  stab_control_stability_01.time; Partition=regular_milan_ss11).
+
+Per row of E:
+- E1_- (fb_pilot_s.py run --set E1, step (iii)'s fixed edges). The bound T0 queue has no fb_pilot_s or set-E1 row:
+  all 117 rows are estimator_stability_probe.py (75) or s5e_candidate.py (42).
+  - The FULL's s5p_numerics rows are the probe's stability rows. Their class witness is the smoke's stability j1/j4,
+    accepted above.
+  - E1's numerics core is s5p_numerics, at the same threads, deterministic flags and seed handling. So an E1 PASS
+    transfers on threads and RNG, and the FULL does not depend on E1's fixed-edges chain.
+- fs4_T0B0_B_closure_nuwro (s5p_nullexp via the probe closure). CORRECTED 12-18 (section 4a): this row is a SMOKE
+  row (smoke.tsv), not a FULL row. It is in no shard-8-<k>.tsv. It ran in the A2 smoke 63392854 (READOUT 0, DONE 16
+  of 16), at the same script, threads (32), config (R) and seed (991000) as E's row. The FULL does not run it.
+- fs4_T0B0_C3_s800008 (s5n_pseudo). Same threads (32 by default) and path. Covered already by the smoke's C3
+  witnesses; an E PASS adds the B0 candidate row.
+
+Conclusion for item (1): threads per row and the RNG/threading path are the same in E's class and the FULL's class
+for every E row. So E's PASS transfers, and no in-FULL E1 witness is proposed. If the director still wants one:
+  - the cheapest is a read-only compare of the smoke's fs4_T0B0_closure_nuwro_s991000.npz (SUMS 6e871469...) with
+    62963719's CPU-node product (fs4-20261210/.../fs4_T0B0_closure_nuwro_s991000.npz), using E's compare
+    (fs4t1_manifest.compare_witness).
+  - It is a NERSC read, so it needs its own GO and connect mode.
+  - It tests node class plus the T0 fix together.
+
+5. Product freshness (director item (2)): a real gap, with owner and date
+
+- Finding: the in-job .start/.end and SHA256SUMS do NOT prove a product is fresh. The row writers skip an existing
+  target:
+    s5p_nullexp.py :312-314  "if target.exists(): continue"
+    s5n_pseudo.py  :470, :484
+    s5p_numerics.py :180
+  So a row whose product already exists under the root writes its .start/.end and exits rc 0 having recomputed
+  nothing.
+  - fs4_manifest.py records the product's meta but not slurm_job (it is in EXCLUDED only).
+  - The tasks/<id>.time files are not fetched.
+- The smoke is not affected. All 16 rows' walls from the fetched .start/.end are 935-1364 s; a skip would end at
+  input load. The 12-17 smoke (63360014) was cancelled at readback before any row ran.
+- FULL fix (owner power-predicate, due 2026-12-19, before the FULL GO): a post-fetch check committed with the FULL
+  fetch receipt, failing closed.
+  - Every one of the 101 FULL rows must have end - start >= 300 s.
+  - Its product's sha256 in log-full/SHA256SUMS must not equal any sha recorded for that path in a committed receipt.
+  - No change to the bound job, login, connect or fetch. Its tests and mutants go to the director by sha before use.
+  - A skipped row is cheap (no unfold), so detecting it after the fetch costs a rerun of those rows only.
+  - A pre-submit "no FULL product exists" check would need a login change (re-pin, mutants, fence re-trial).
+    It is not proposed unless the director prefers it.
+
+4a. Committed-queue proof (director 12-18 item (1)): the FULL runs no E-family row
+
+Method: fs4_t0_queue.py was run from a detached worktree at 313cc37e, the #2301 merge. It was run with
+miniconda python3.12 + numpy 1.26.4, with --root /pscratch/sd/j/josephrb/fs4-20261210b (its ROOT constant) and
+--sums. Then "sha256sum -c nd-unfolding/fs4_t0_queue.sha256" was run in the output dir: 15 of 15 OK. That includes
+queue.tsv dff94b30... and products.tsv 72a3544c.... So the files below are byte-for-byte the committed, bound ones.
+  fs4_t0_queue.py a1b4c60b..., fs4_t0_queue.sha256 7654d484..., sbatch_fs4_t0.sh b5db39b9... (the bound job).
+  The generator's summary: rows 117, smoke 16 [8, 8], shards n=8 [13,13,13,13,12,12,12,13], n=1 [101], products 117.
+
+What the FULL reads: sbatch_fs4_t0.sh :50-52 sets SH=shard for full and needs $OUT/shard-$NODES-<k>.tsv for each
+node. The smoke reads smoke.tsv, smoke-2-<k>.tsv and truth-control.tsv (:41, :54-55). So the FULL's rows are the
+union of shard-8-0..7.tsv. That union equals shard-1-0.tsv, and smoke.tsv + shard-1-0.tsv equals queue.tsv.
+
+Rows by entry script (the field after "--"):
+  queue.tsv (117):   75 estimator_stability_probe.py, 42 s5e_candidate.py
+  FULL (101):        61 estimator_stability_probe.py, 40 s5e_candidate.py
+  smoke (16):        14 estimator_stability_probe.py,  2 s5e_candidate.py
+Rows by family (products.tsv col 2, joined on task id):
+  FULL:  B 10, C3 40, S 51, E 0
+  smoke: B 9, C3 2, E 2, S 3. Both E rows (fs4_T0R_E_sig, fs4_T0B0_E_sig) are smoke rows.
+
+grep -c over queue.tsv / smoke.tsv / shard-1-0.tsv / truth-control.tsv / products.tsv:
+  s5p_numerics    0 / 0 / 0 / 0 / 0
+  E1              0 / 0 / 0 / 0 / 0   (grep -cw E1 also 0)
+  fb_pilot_s      0 / 0 / 0 / 0 / 0
+  s5p_nullexp     0 / 0 / 0 / 0 / 0
+  closure_nuwro   1 / 1 / 0 / 1 / 1   (fs4_T0B0_B_closure_nuwro, a smoke row, plus the smoke-only truth control
+                                       stab_control_closure_closure_nuwro; 0 in the FULL)
+E's three rows vs the FULL:
+  - E1_- (fb_pilot_s --set E1): 0 rows anywhere in the bound queue.
+  - fs4_T0B0_B_closure_nuwro: smoke row, 0 FULL rows. Its class witness is the A2 smoke itself.
+  - fs4_T0B0_C3_s800008: a FULL row (s5n_pseudo). It is in the C3 family, which the smoke's C3 witnesses
+    (s800000, s800004) cover. The director accepted that under DIR-RULING-T0-FULL-EWITNESS-1218.
+So every FULL row is in a family the A2 smoke covers (S/stability, B/B-nominal, C3), and none is an E-family row.
+
+Request: rule the FULL independent of E's verdict. E still runs for erratum 3 under its own GO.
+
+4b. FULL root and M (director 12-18 items (2), (3))
+
+- W/root: the FULL REUSES the smoke's root; it is not a fresh root. login_t0.sh full (:313-320) needs the root to
+  exist ("no root $OUT"), queue_ok, no $OUT/log-full (stop 3), no log-smoke/STOP or FAILED, READOUT 0, and a DONE
+  of 16 of 16 ended rc 0. Only queue (:293) and deploy (:284) refuse an existing root. The job also refuses without
+  the smoke's DONE/READOUT in $OUT (sbatch_fs4_t0.sh :70-76).
+- M: the FULL connects at M=c235a9d139955c2219603e7d44bb41c2f09b901a. That is the deploy's checkout:
+  bound_ok, login_t0.sh :104-105, stops 9 unless the deploy HEAD == M. The A2 smoke ran at the same M (receipts/
+  smoke-20261218T014751Z/s.out.txt "SMOKE-OK M=c235a9d1..."; deploy and queue receipts say the same).
+  The launch main a lane checks out on the fleet (the smoke's 40baf372) is not a gate input. No gate compares the
+  smoke's launch main with the FULL's. The FULL's launch main must hold the committed full-go.txt and the
+  smoke fetch receipt, and the director re-measures the bound shas at it.
+- The full-go gate in connect_fs4_t0.sh (full only), :291-322:
+    :297 GRE=$'^M=([0-9a-f]{40})\nsmoke_job=([1-9][0-9]{0,11})\nreceipt=(docs/orchestration/[A-Za-z0-9._/-]+)\n
+         total_nodeh=...\nworst_node_nodeh=...\ngate=pre_t0_300s_plus_1[.]15x_worst_plus_readout_600s_within_tl_4200s
+         _and_cap_node_0[.]9h$'
+    :300 [ "$gm" = "$M" ] || { echo "REFUSED: full-go: it names M=$gm, not $M"; exit 8; }
+    :302 300 + 1.15 x worst x 3600 + 600 <= 4200 and 1.15 x worst <= 0.9, else exit 8
+    :303-322 the receipt's committed pass-check, READOUT 0, DONE == {"mode": "smoke", "tasks": 16, "ended": 16,
+         "rc": 0, "job": "<smoke_job>"}, no STOP/FAILED, 16 + 16 .start/.end stamps under node-0/node-1.
+  full-go.txt (committed 3a905707): M=c235a9d1... (== smoke M), smoke_job=63392854,
+  receipt=.../receipts/fetch-smoke-20261218T022149Z, total_nodeh=5.7556, worst_node_nodeh=0.7398, gate=...
+  The gate's M check is full-go.txt M == the connect's M argument. It does not compare against a smoke launch
+  main. This request meets it with M=c235a9d1 in both, which is the smoke's M.
+
+6. Before the GO (in order)
+
+  a. (Was: tier3's E witness PASS.) If the director rules on 4a that the FULL is independent of E, this item drops.
+     Otherwise: tier3's E witness submitted, fetched, committed, and the director's verdict (PASS) recorded.
+  b. cov2d plants r1.7 and fence r1.6 to the director, then the DIR-OK.
+  c. The item-5 check committed with tests and mutants, its sha to the director.
+  d. FENCE_OUT (full) at 313cc37e. Then the director's FULL GO, naming the connect sha, the token family, M and the
+     reserve 9.3333.
