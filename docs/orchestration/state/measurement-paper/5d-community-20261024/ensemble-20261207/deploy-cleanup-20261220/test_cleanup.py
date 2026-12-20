@@ -115,6 +115,18 @@ class Remote(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^COUNT \S+ [0-9]+ [0-9]+$", so, re.M)), 7)
         self.assertRegex(so.splitlines()[-1], r"^end=\S+ rc=0$")
 
+    def test_every_child_gets_one_dirty_line_after_its_count(self):
+        (self.dd(1) / "plan.json").write_text("{}\n")
+        rc, so, _ = self.run_s("list_deploy.sh", "list")
+        lines = so.splitlines()
+        kids = [l.split()[1] for l in lines if l.startswith("CHILD ")]
+        dirty = [l.split()[1] for l in lines if l.startswith("DIRTY ")]
+        self.assertEqual(kids, dirty)
+        self.assertIn("DIRTY plan.json nogit", so)
+        for i, l in enumerate(lines):
+            if l.startswith("DIRTY ") and not l.endswith("nogit"):
+                self.assertEqual(lines[i - 1].split()[:2], ["COUNT", l.split()[1]])
+
     def test_list_flags_a_missing_deploy(self):
         shutil.rmtree(self.dd(1))
         rc, so, _ = self.run_s("list_deploy.sh", "list")
