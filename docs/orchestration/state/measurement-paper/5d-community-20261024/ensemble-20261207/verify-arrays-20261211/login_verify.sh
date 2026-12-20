@@ -57,6 +57,8 @@ J=ensvrfy
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211
+export LC_ALL=C   # D02: the gate regexes' ranges ([0-9], [a-z], [A-Za-z]) must be byte ranges; under a UTF-8
+                  # locale bash's [0-9] admits Arabic-Indic digits and [a-z] admits e-acute (fleet, glibc en_US)
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
 NEED_KIB=4194304                            # 4 GiB: the clone and the reports

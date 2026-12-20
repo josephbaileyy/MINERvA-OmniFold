@@ -30,6 +30,8 @@
 # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
 set -u
 set -o noclobber
+export LC_ALL=C   # D02: the gate regexes' ranges ([0-9], [a-z], [A-Za-z]) must be byte ranges; under a UTF-8
+                  # locale bash's [0-9] admits Arabic-Indic digits and [a-z] admits e-acute (fleet, glibc en_US)
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
 SELF=$HERE/$(basename "$0")
 # --- environment-bound constants (the test rewrites only this block)
