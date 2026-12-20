@@ -14,8 +14,8 @@ Pins, none typed by the caller beyond the receipt's sha256:
 - the receipt's fetch=, submit= and anchor=: each the ONE committed ``fetch-run-*/*/s.out`` or ``submit-run-*/*/s.out``
   in this clone at that sha256 (class_verify_f0 re-hashes them); the submit receipt must name ``PW=<this PW>``;
 - f0-members.json at F0_MEMBERS_SHA (eav139's committed table);
-- samecode-validation.json at SAMECODE_SHA, the consumer's ``--expect-code-sha256`` (C-SAMECODE per writer, G5). While
-  SAMECODE_SHA is None (the re-validation has not landed) the tool refuses before it writes anything.
+- samecode-validation.json at SAMECODE_SHA, the consumer's ``--expect-code-sha256`` (C-SAMECODE per writer and role,
+  G5). While SAMECODE_SHA is None (the re-validation has not landed) the tool refuses before it writes anything.
 
 Per BIND member <m> (the receipt's BIND block is the scope), from the PW, every path below it with no symlink:
 - ``out-gpu-<m>/`` holds exactly five files: ``<m>.npz``, one ``<stem>.done``, ``<stem>.SHA256SUMS``, and, in
@@ -52,9 +52,10 @@ CONSUMER = ENS / "class-verifier-20261209" / "class_verify_f0.py"
 GATE_CODE = F0 / "gates" / "f0_preverdict.py"
 F0_MEMBERS = F0 / "gates" / "tables" / "f0-members.json"
 F0_MEMBERS_SHA = "75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c29"
-#: C-SAMECODE's per-writer reference (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i)): writer -> {file -> sha256}, each
-#: writer's PASSING 135 validation code set, generated from the re-validation of pilot members 5/6/7 at the current
-#: code and committed with its receipt. None until then: the tool refuses (no verdict without the reference).
+#: C-SAMECODE's per-(writer, role) reference (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i), DIR-RULING-F0-ROLE-1220):
+#: writer -> {role -> {file -> sha256}}, each (writer, role)'s PASSING 135 validation code set, generated from the
+#: re-validation (pilot members 5/6/7 and a row-4 expectation member) at the current code and committed with its
+#: receipt. None until then: the tool refuses (no verdict without the reference).
 SAMECODE = HERE / "samecode-validation.json"
 SAMECODE_SHA = None
 SCHEMA = "ensemble-f0-class/1"
@@ -238,8 +239,8 @@ def run(pw: Path, gate_dir: str, gate_sha: str, out: Path, f=None) -> tuple[int,
     if f"PW={pw}".encode() not in read_regular(submit).split():
         raise Refused(f"the submit receipt {submit.relative_to(REPO)} does not name PW={pw}")
     if SAMECODE_SHA is None:
-        raise Refused("no pinned per-writer validation code map (SAMECODE_SHA is None): C-SAMECODE's reference is the "
-                      "re-validation of pilot members 5/6/7 (DIR-RULING-F0-SAMECODE-REF-1220), not yet landed")
+        raise Refused("no pinned per-(writer, role) validation code map (SAMECODE_SHA is None): C-SAMECODE's reference "
+                      "is the re-validation (DIR-RULING-F0-SAMECODE-REF-1220, DIR-RULING-F0-ROLE-1220), not yet landed")
     craw = read_regular(SAMECODE)
     if sha(craw) != SAMECODE_SHA:
         raise Refused(f"samecode-validation.json is {sha(craw)}, not {SAMECODE_SHA}")

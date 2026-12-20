@@ -987,8 +987,9 @@ MUTANTS = [
      '    complete = {"pass": not report["failed"]'),
     ('G60 G1: a receipt without its final LF accepted', G,
      '    if b"\\r" in raw or not raw.endswith(b"\\n"):\n', '    if b"\\r" in raw:\n'),
-    # G5, C-SAMECODE per writer (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i)), and C-REPEAT's N/A print (the director,
-    # tier3's finding, 2026-12-20). G61 is the director's: collapsing back to one set breaks the 3-writer PASS fixture.
+    # G5, C-SAMECODE per (writer, role) (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i), DIR-RULING-F0-ROLE-1220), and
+    # C-REPEAT's N/A print (the director, tier3's finding, 2026-12-20). G61 is the director's: collapsing back to one set
+    # breaks the 3-writer PASS fixture. G74 is the director's (DIR-RULING-F0-ROLE-1220): the role dropped from the key.
     ('G61 G5: C-SAMECODE collapsed back to one code set for the class', G,
      '    report["code_sha256"], report["code_uniform"], error = samecode(report["members"], expect_code)\n',
      '    codes = {json.dumps(m["code_sha256"], sort_keys=True) for m in report["members"].values()}\n'
@@ -997,20 +998,20 @@ MUTANTS = [
      '    error = ("the members\' side files record more than one code set (C-SAMECODE)"\n'
      '             if report["members"] and not report["code_uniform"] else None)\n'),
     ('G62 G5: a file with two digests across the members accepted', G, '    if split:\n', '    if False:\n'),
-    ('G63 G5: a writer whose members record two code sets accepted', G, '    if many:\n', '    if False:\n'),
+    ('G63 G5: a (writer, role) whose members record two code sets accepted', G, '    if many:\n', '    if False:\n'),
     ('G64 G5: no --expect-code-sha256 passes', G,
      '    if expect is None:\n        return code, True, (',
      '    if expect is None:\n        return code, True, None\n    if False:\n        return code, True, ('),
-    ('G65 G5: a writer with no validation in the map accepted', G, '    if absent:\n', '    if False:\n'),
-    ('G66 G5: the per-writer comparison with the validation dropped', G, '    if off:\n', '    if False:\n'),
+    ('G65 G5: a (writer, role) with no validation in the map accepted', G, '    if absent:\n', '    if False:\n'),
+    ('G66 G5: the per-(writer, role) comparison with the validation dropped', G, '    if off:\n', '    if False:\n'),
     ('G67 G5: a file only the validation lists is ignored', G,
-     '           for w in code if code[w] != expect[w]}\n',
-     '           for w in code if any(code[w].get(k) != expect[w].get(k) for k in code[w])}\n'),
+     '           for w, role in groups if code[w][role] != expect[w][role]}\n',
+     '           for w, role in groups if any(code[w][role].get(k) != expect[w][role].get(k) for k in code[w][role])}\n'),
     ('G68 G5: a member with no writer accepted', G,
      '        if not isinstance(w, str) or not w:\n', '        if False:\n'),
-    ('G69 G5: a writer with an empty validation set accepted in the map', G,
-     '                isinstance(w, str) and w and isinstance(c, dict) and c and all(\n',
-     '                isinstance(w, str) and w and isinstance(c, dict) and all(\n'),
+    ('G69 G5: a (writer, role) with an empty validation set accepted in the map', G,
+     '                    isinstance(role, str) and role and isinstance(c, dict) and c and all(\n',
+     '                    isinstance(role, str) and role and isinstance(c, dict) and all(\n'),
     ('G70 C-REPEAT N/A printed with reference-free members', G,
      '    na = rep["n_reference_free"] == 0 and a.repeats is None', '    na = a.repeats is None'),
     ('G71 C-REPEAT N/A printed with --repeats given', G,
@@ -1021,6 +1022,15 @@ MUTANTS = [
     ('G73 C-REPEAT: an unwitnessed reference-free member passes the full verdict', G,
      '0 if c["pass"] and rep["pass"] and g["pass"] else 3\n',
      '0 if c["pass"] and (rep["pass"] or not rep["witnesses"]) and g["pass"] else 3\n'),
+    ('G74 G5: the role dropped from the key: a validation of the writer in any role stands in', G,
+     '    groups = sorted(by_group)\n',
+     '    groups = sorted(by_group)\n'
+     '    expect = {w: {r: next(iter(expect[w].values())) for x, r in groups if x == w} or expect[w] for w in expect}\n'),
+    ('G75 G5: a member whose run record names no role accepted', G,
+     '        if not isinstance(role, str) or not role:\n', '        if False:\n'),
+    ('G76 G5: a writer with an empty role map accepted in the map', G,
+     '                isinstance(w, str) and w and isinstance(roles, dict) and roles and all(\n',
+     '                isinstance(w, str) and w and isinstance(roles, dict) and all(\n'),
 ]
 
 

@@ -56,7 +56,7 @@ class Case(unittest.TestCase):
         self.fx.submit = self.put("submit-run-x/submit-x/s.out", f"SUBMITTED mode=submit PW={self.pw} census=c\n".encode())
         self.npz_sha = self.input_sha()
         self.members = self.members_json()
-        self.samecode = self.fx.code_map()             # C-SAMECODE's per-writer reference, each writer's validation
+        self.samecode = self.fx.code_map()             # C-SAMECODE's reference, each (writer, role)'s validation
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -186,10 +186,10 @@ class Incomplete(Case):
 
 
 class SameCode(Case):
-    """the consumer's --expect-code-sha256 is the pinned per-writer map (DIR-RULING-F0-SAMECODE-REF-1220 (i))"""
+    """the consumer's --expect-code-sha256 is the pinned per-(writer, role) map (DIR-RULING-F0-SAMECODE-REF-1220 (i))"""
 
     def test_no_pinned_map_refuses_before_writing(self):
-        out = self.refused("no pinned per-writer validation code map (SAMECODE_SHA is None)", samecode_sha=None)
+        out = self.refused("no pinned per-(writer, role) validation code map (SAMECODE_SHA is None)", samecode_sha=None)
         self.assertFalse(os.path.lexists(out))
 
     def test_the_map_at_another_sha_refuses(self):
@@ -205,7 +205,7 @@ class SameCode(Case):
         self.assertEqual(rc, 3, o + e)
         rec = json.loads((out / "f0-class.json").read_text())
         self.assertEqual(rec["verdict"], "SCOPED_INCOMPLETE")
-        self.assertIn("is not that writer's validation's", rec["code_error"])
+        self.assertIn("is not that (writer, role)'s validation's", rec["code_error"])
         self.assertTrue(rec["C-GATE"]["pass"])
 
     def test_the_committed_pin_is_none_until_the_revalidation(self):
@@ -225,7 +225,7 @@ class SameCodeEnsCapture(Case):
         self.assertEqual(rc, 3, o + e)
         rec = json.loads((out / "f0-class.json").read_text())
         self.assertEqual(rec["verdict"], "SCOPED_INCOMPLETE")
-        self.assertIn("is not that writer's validation's", rec["code_error"])
+        self.assertIn("is not that (writer, role)'s validation's", rec["code_error"])
         self.assertIn("ens_capture.py", rec["code_error"])
         self.assertTrue(rec["C-GATE"]["pass"])
 
