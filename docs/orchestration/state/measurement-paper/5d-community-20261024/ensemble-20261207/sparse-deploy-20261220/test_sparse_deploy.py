@@ -201,11 +201,13 @@ class T1Required(Base):
                   "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/"
                   "RELEASE-MANIFEST.tsv"):
             self.assertIn(p, f)
-        # a {PROD}/ path is the producer's (m5's --hypothesis), not the wrapper's
+        # each base derives its own: m4e reads the hypothesis at {W} (F0's base, DIR-RULING-M4E-HYPOTHESIS-ROOT-1220),
+        # m5 at {PROD}/ in its producer 4f5a613f; m4e's producer 66cf3129 is not asked for it (it has no nullsF/)
         hyp = "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
-        self.assertNotIn(hyp, f)
+        self.assertIn(hyp, f)
         pr = sd.producer_required(REV, "final")
         self.assertIn(hyp, pr["4f5a613f383d3776db0be64eccc05e2d89af4a86"])
+        self.assertNotIn(hyp, pr["66cf3129a10742c633842ca5c5ef0840a3039562"])
         modes = sd.final_modes(REV)
         self.assertEqual(sorted(modes), sorted(("submit", "submit-p", "p-only", "smoke", "smoke-p", "submit-r", "smoke-r")))
         tabs = sd.final_tables(REV)

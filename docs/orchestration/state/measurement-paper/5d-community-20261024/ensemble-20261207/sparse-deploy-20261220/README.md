@@ -201,7 +201,7 @@ producers and before the presubmit, the preflight and any sbatch.
 
 | deploy | cone (committed, bound in login_f's SUMS) |
 |---|---|
-| final-members wrapper | `final-members-20261210/deploy-cone-wrapper.txt`: final-members, pilot, pilot-c, repilot-lr/tables, the carrier's two staging receipt dirs, the fence's dir, release-finegrid-20261207, fd/with-cpl/data-product, nd-unfolding, 2d-unfolding |
+| final-members wrapper | `final-members-20261210/deploy-cone-wrapper.txt`: final-members, pilot, pilot-c, repilot-lr/tables, the carrier's two staging receipt dirs, the fence's dir, release-finegrid-20261207, fd/with-cpl/data-product, docs/orchestration/state/s5p/ratios/nullsF (m4e's `--hypothesis {W}/…`, F0's base), nd-unfolding, 2d-unfolding |
 | final-members producer worktrees | `final-members-20261210/deploy-cone-producer.txt`: nd-unfolding, 2d-unfolding, docs/orchestration/state/s5p/ratios/nullsF (m5's `--hypothesis {PROD}/…`) |
 
 **What `sparse_deploy.py` adds.**
