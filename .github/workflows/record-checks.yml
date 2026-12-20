@@ -38,8 +38,10 @@ concurrency:
 jobs:
   record-checks:
     runs-on: ubuntu-latest
-    # 60 (was 45; 30 before 12-03), director 2026-12-09: #1894 was cancelled at 45 twice (45m15s); passing jobs on 12-09 took 29-38 min, and test_check_sec4_receipts alone took 24 min
-    timeout-minutes: 60
+    # 90 (was 60; 45 before 12-09; 30 before 12-03), ops 2026-12-20: #2402 run 50568647954 passed all 67 steps and was
+    # cancelled at 1h0m1s; the last 31 completed runs took p50 39.2 / p90 57.4 / max 59.0 min (runner speed varies).
+    # 60 was director 2026-12-09: #1894 was cancelled at 45 twice (45m15s); passing jobs on 12-09 took 29-38 min
+    timeout-minutes: 90
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUTF8: "1"
