@@ -39793,6 +39793,18 @@ docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-after.
 docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-inodes.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-stderr.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-stdout.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/SHA256SUMS	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/console.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/connect_nersc_delete_real.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/keep-list.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/mutants_connect_nersc_delete_real.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/test_connect_nersc_delete_real.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/topup-list-20261219.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212	20261219	generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/package/union-protected-check-cov2d-20261220T021152Z.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212	20261220	generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-after.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-inodes.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-stderr.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-stdout.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-REPILOT-DESIGN.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-SCOPING.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
