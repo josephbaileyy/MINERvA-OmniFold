@@ -252,6 +252,87 @@ class SRFFTests(unittest.TestCase):
         self.assertFalse(np.array_equal(freq, other_freq))
         self.assertFalse(np.array_equal(phase, other_phase))
 
+    def test_coincident_rows_give_the_weighted_class_share(self):
+        # M3(a): both rows sit at z = 0, so beta = 0 and the free intercept reach
+        # g = 3 / (3 + 1) exactly; a penalized intercept or a wrong lam factor moves g.
+        _, g, _ = self.fit(feat=np.array([[0.0], [0.0]]), signed_w=np.array([3.0, -1.0]),
+                           mean=np.array([0.0]), sd=np.array([1.0]), freq=np.array([[1.0]]),
+                           phase=np.array([0.0]), lam=100.0, tol=1e-12, max_iter=500)
+        np.testing.assert_allclose(g, [0.75, 0.75], rtol=0.0, atol=1e-9)
+
+    def test_objective_loss_matches_the_declared_formula(self):
+        # M3(b): SUM_i v_i * logloss_i + (lam / 2) * ||beta||^2, intercept excluded.
+        rng = np.random.default_rng(2207)
+        phi = rng.normal(size=(9, 4))
+        label_sign = np.array([1., -1., -1., 1., 1., -1., -1., 1., -1.])
+        weights = rng.uniform(0.25, 3.0, size=9)
+        v = weights / weights.mean()
+        lam = 0.7
+        for params in rng.normal(size=(5, 5)):
+            with self.subTest(params=params.tolist()):
+                beta = params[:-1]
+                margins = label_sign * (phi @ beta + params[-1])
+                expected = v @ np.logaddexp(0.0, -margins) + (lam / 2.0) * (beta @ beta)
+                loss, _ = srff_refine._objective(params, phi, label_sign, v, lam)
+                self.assertAlmostEqual(loss, expected, delta=1e-12 * abs(expected))
+
+    def test_unmocked_clipping_fit(self):
+        # m4: x = 0 rows lean negative (1 vs 3), so the fit must clip some rows.
+        feat = np.array([[0.0], [0.5], [1.0], [0.0], [0.5], [1.0]])
+        signed_w = np.array([1.0, 1.0, 3.0, -3.0, -1.0, -1.0])
+        w_refined, g, frac_clipped = self.fit(feat=feat, signed_w=signed_w)
+        self.assertGreater(frac_clipped, 0.0)
+        self.assertEqual(frac_clipped, np.mean(2.0 * g - 1.0 < 0.0))
+        expected = np.abs(signed_w) * np.maximum(0.0, 2.0 * g - 1.0)
+        self.assertEqual(w_refined.tobytes(), expected.tobytes())
+
+    def test_two_axis_zero_sd_refused(self):
+        freq, phase = draw_frequencies(2, 8, seed=412)
+        feat = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 0.0], [1.0, 0.0]])
+        with self.assertRaisesRegex(SRFFRefusal, "sd"):
+            self.fit(feat=feat, mean=np.array([0.5, 0.0]), sd=np.array([1.0, 0.0]),
+                     freq=freq, phase=phase)
+
+    def test_two_axis_density(self):
+        n = 16
+        centres = (np.arange(n, dtype=np.float64) + 0.5) / n
+        x, y = np.meshgrid(centres, centres, indexing="ij")
+        grid = np.column_stack((x.ravel(), y.ravel()))
+        density = 2.0 + grid[:, 0] + grid[:, 1]
+        feat = np.vstack((grid, grid))
+        signed_w = np.concatenate((density, -np.ones(n * n))) / (n * n)
+        expected = np.tile(density / (density + 1.0), 2)
+        # The uniform template on [0, 1]^2 pins mean 1/2 and SD 1/sqrt(12) per axis.
+        freq, phase = draw_frequencies(2, 64, seed=2201)
+        w_refined, g, frac_clipped = self.fit(
+            feat=feat, signed_w=signed_w, mean=np.array([0.5, 0.5]),
+            sd=np.full(2, 1.0 / np.sqrt(12.0)), freq=freq, phase=phase,
+            lam=0.001, tol=1e-13, max_iter=3000)
+        # Tolerance 0.01 (the 1-axis bound): the target logit log(2 + x + y) is smooth
+        # and low-frequency, so 64 bandwidth-one features with lam = 0.001 leave only a
+        # small bias (measured max |g - D/(D+1)| = 1.2e-3 here, 1.2e-3 to 1.6e-3 over
+        # seeds 2201, 2202, 7, 8100). 0.01 is about 8x that, so it is not seed-fragile,
+        # and it is still 0.07 below the spread of D/(D+1) over the grid (0.67 to 0.80).
+        self.assertLessEqual(np.max(np.abs(g - expected)), 0.01)
+        self.assertEqual(frac_clipped, 0.0)
+
+    def test_threads_and_max_iter_type_refusals(self):
+        for value in (True, 0, 1.0):
+            with self.subTest(threads=value), self.assertRaisesRegex(SRFFRefusal, "threads"):
+                self.fit(threads=value)
+        for value in (True, 0):
+            with self.subTest(max_iter=value), self.assertRaisesRegex(SRFFRefusal, "max_iter"):
+                self.fit(max_iter=value)
+
+    def test_thread_variables_must_match_exactly(self):
+        # 7a: int() would accept these; the module requires the exact string "1".
+        for variable in THREAD_VARIABLES:
+            for value in (" 1 ", "+1", "1_0"):
+                with self.subTest(variable=variable, value=value), patch.dict(os.environ):
+                    os.environ[variable] = value
+                    with self.assertRaisesRegex(SRFFRefusal, variable):
+                        self.fit()
+
 
 if __name__ == "__main__":
     unittest.main()

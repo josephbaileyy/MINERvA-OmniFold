@@ -42,14 +42,24 @@ def _check_threads(threads):
         raise SRFFRefusal("threads must be a positive integer")
     for variable in _THREAD_VARIABLES:
         try:
-            configured = int(os.environ[variable])
-        except (KeyError, ValueError) as exc:
+            configured = os.environ[variable]
+        except KeyError as exc:
             raise SRFFRefusal(f"{variable} must be set to {threads}") from exc
-        if configured != threads:
+        if configured != str(threads):
             raise SRFFRefusal(f"{variable} must be set to {threads}")
 
 
 def _check_overlap(z, positive):
+    """Refuse unless the class convex hulls in z intersect; contact counts.
+
+    Documented limit: the check is relative to the per-axis span, with a
+    HiGHS primal feasibility tolerance of 1e-10. A gap below about 1e-10 * span,
+    or one lost in float64 when the min-shift is >= 2**53 * gap, counts as
+    contact, and contact is accepted by design. Production |z| stays small via
+    the pinned template standardization.
+    """
+    # Documented limit: a gap below ~1e-10 * span (HiGHS tolerance, span-relative)
+    # or lost to float64 at a min-shift >= 2**53 * gap counts as contact (accepted).
     # An invertible affine rescaling of each axis preserves hull intersection.
     # Halve extreme coordinates before taking a range to keep it finite.
     with np.errstate(under="ignore"):
@@ -108,6 +118,15 @@ def refine_stay_positive_srff(
     Use pinned standardization and Fourier features. Normalize the absolute
     signed weights to mean one for the fit. The iteration cap and thread count
     are positive integers. Raise SRFFRefusal if validation or either solve fails.
+
+    Each of OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS must equal
+    str(threads) exactly. Overlap: the class convex hulls must intersect, with
+    the documented limit in _check_overlap (a gap below about 1e-10 * span, or
+    one lost in float64 when the min-shift is >= 2**53 * gap, counts as contact,
+    accepted by design; production |z| stays small via the pinned template
+    standardization). linprog's HiGHS solver threading is not governed by the
+    three env variables; the LP only decides overlap yes/no and never enters the
+    fitted numbers; HiGHS runs with scipy's defaults, and no thread option is passed.
     """
     feat = _finite_float64("feat", feat)
     signed_w = _finite_float64("signed_w", signed_w)
