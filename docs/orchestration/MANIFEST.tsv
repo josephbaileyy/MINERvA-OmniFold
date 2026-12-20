@@ -45413,6 +45413,11 @@ docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/verify-202
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/verify-20261215T214713Z/window.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ki105-setup-trees-20261212/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/connect_s5e_boot.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/make_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/s5e_boot_copy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/test_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261203.json.txt	tracked	MACHINE	state-artifact	v2-20261130	20261203	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261204.json.txt	tracked	MACHINE	state-artifact	v2-20261130	20261204	generated		exact-path-only	yes
