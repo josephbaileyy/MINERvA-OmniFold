@@ -65,17 +65,36 @@ class Remote(unittest.TestCase):
                 git("worktree", "add", "-q", "--detach", str(dd / f"producer-{cc}"), cc, cwd=w)
                 self.map[c] = cc
         self.ps = self.t / "ps"
+        self.counts = self.pin_counts()
 
-    def script(self, name, mapping=None):
+    def pin_counts(self):
+        """COUNTS rows as the real flow makes them: from a listing's COUNT and DIRTY lines."""
+        rc, so, se = self.run_s("list_deploy.sh", "list", self.map)
+        assert rc == 0, so + se
+        rows, dd, cnt = [], None, {}
+        for l in so.splitlines():
+            f = l.split()
+            if f[0] == "DD":
+                dd = f[1]
+            elif f[0] == "COUNT":
+                cnt[(dd, f[1])] = (f[2], f[3])
+            elif f[0] == "DIRTY":
+                rows.append(f"{dd}/{f[1]}|{cnt[(dd, f[1])][0]}|{cnt[(dd, f[1])][1]}|{f[2]}")
+        return "\n".join(rows)
+
+    def script(self, name, mapping=None, counts=True):
         s = (HERE / name).read_text()
         for k, v in (mapping or self.map).items():
             s = s.replace(k, v)
+        if name == "delete_deploy.sh" and counts:
+            assert s.count("\nCOUNTS='PENDING'\n") == 1
+            s = s.replace("\nCOUNTS='PENDING'\n", f"\nCOUNTS='{self.counts}'\n")
         p = self.t / name
         p.write_text(s)
         return p
 
-    def run_s(self, name, mode, mapping=None):
-        with open(self.script(name, mapping)) as fh:
+    def run_s(self, name, mode, mapping=None, counts=True):
+        with open(self.script(name, mapping, counts)) as fh:
             r = subprocess.run(["env", "-i", "PATH=/usr/bin:/bin", "HOME=/tmp", "bash", "--noprofile", "--norc", "-s",
                                 mode], stdin=fh, capture_output=True, text=True, timeout=120)
         return r.returncode, r.stdout, r.stderr
@@ -151,6 +170,45 @@ class Remote(unittest.TestCase):
         self.dd(0).rename(real)
         self.dd(0).symlink_to(real)
         self.refused_untouched("missing or a link")
+
+    def test_list_counts_dirty_lines_and_writes_no_index(self):
+        rc, so, _ = self.run_s("list_deploy.sh", "list")
+        self.assertEqual(len(re.findall(r"^DIRTY \S+ 0$", so, re.M)), 7)
+        (self.dd(0) / "wrapper" / "job-output.npz").write_bytes(b"x")
+        before = fingerprint(self.ps)
+        rc, so, _ = self.run_s("list_deploy.sh", "list")
+        self.assertEqual(rc, 0, so)
+        self.assertIn("DIRTY wrapper 1\n", so)
+        self.assertEqual(fingerprint(self.ps), before)
+
+    def test_list_never_refreshes_a_stale_index(self):
+        """GIT_OPTIONAL_LOCKS=0: a tracked file with a new mtime (same bytes) makes the index stale; a status that
+        may write would refresh .git/index. The listing must leave every byte (the index included) as it was."""
+        for i in range(3):
+            f = self.dd(i) / "wrapper" / "f.txt"
+            st = f.stat()
+            os.utime(f, (st.st_atime + 100, st.st_mtime + 100))
+        before = fingerprint(self.ps)
+        rc, so, _ = self.run_s("list_deploy.sh", "list")
+        self.assertEqual(rc, 0, so)
+        self.assertEqual(fingerprint(self.ps), before)
+
+    def test_unpinned_counts_refuse(self):
+        before = fingerprint(self.ps)
+        rc, so, _ = self.run_s("delete_deploy.sh", "delete", counts=False)
+        self.assertEqual(rc, 2, so)
+        self.assertIn("COUNTS is PENDING", so)
+        self.assertEqual(fingerprint(self.ps), before)
+
+    def test_a_job_output_written_inside_a_tree_refuses(self):
+        """Director S1: an untracked file inside a producer worktree changes its counts and its DIRTY."""
+        p = next(self.dd(2).glob("producer-*"))
+        (p / "out.npz").write_bytes(b"x")
+        self.refused_untouched("files/dirs/dirty are")
+
+    def test_a_tracked_file_changed_in_place_refuses_by_dirty(self):
+        (self.dd(1) / "wrapper" / "f.txt").write_text("changed\n")
+        self.refused_untouched("files/dirs/dirty are")
 
     def test_wrong_usage_stops(self):
         for name, bad in (("list_deploy.sh", "delete"), ("delete_deploy.sh", "list")):

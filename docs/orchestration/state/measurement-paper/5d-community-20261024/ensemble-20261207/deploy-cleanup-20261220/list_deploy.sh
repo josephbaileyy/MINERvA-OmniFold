@@ -1,16 +1,19 @@
 #!/bin/bash
 # DIR-RULING-PSCRATCH-INODES-1220 (2): the READ-ONLY, count-only listing of the deploy dirs of three kept PWs.
-# Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing, reads no file's
-# contents (find prints no names here; the only reads are the wrapper's git HEAD and each child's .git file type),
-# and touches no path outside the three literal "<PW>/deploy" dirs below.
+# Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing and prints no
+# file's contents or names below DD's children: only counts, the wrapper's git HEAD and, per git child, the number of
+# `git status` lines (git reads the tree to compute it; GIT_OPTIONAL_LOCKS=0 keeps it from writing the index). It
+# touches no path outside the three literal "<PW>/deploy" dirs below.
 #   DD <PW>/deploy
 #   CHILD <name> <dir|file|link|other> <dir-with-.git|file-.git|none>     every direct child of DD, sorted
 #   COUNT <name> <files> <dirs>                                           find -xdev counts (dirs include the child)
+#   DIRTY <name> <n>                     per git child: git status --porcelain --ignored --untracked-files=all | wc -l
+#                                        (GIT_OPTIONAL_LOCKS=0: status takes no lock and never rewrites the index)
 #   HEAD <sha>                                                            git -C <DD>/wrapper rev-parse HEAD
 #   end=<UTC> rc=<0|1>                                                    rc 1: a DD missing or a link, or an odd name
 set -u -o pipefail
 [ "$#" -eq 1 ] && [ "$1" = list ] || { echo "STOP usage: list"; exit 2; }
-export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 rc=0
 for PW in /pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218 \
@@ -28,6 +31,11 @@ for PW in /pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218 \
     if [ "$t" = dir ]; then
       f=$(find "$p" -xdev ! -type d | wc -l) && d=$(find "$p" -xdev -type d | wc -l) || { echo "COUNT $n unreadable"; rc=1; continue; }
       echo "COUNT $n $f $d"
+    fi
+    if [ "$t" = dir ] && [ "$g" != none ]; then
+      k=$(git -c core.hooksPath=/dev/null -C "$p" status --porcelain --ignored --untracked-files=all | wc -l) \
+        || { echo "DIRTY $n unreadable"; rc=1; continue; }
+      echo "DIRTY $n $k"
     fi
   done < <(find "$DD" -mindepth 1 -maxdepth 1 -print0 | sort -z)
   if [ -d "$DD/wrapper/.git" ] && [ ! -L "$DD/wrapper" ]; then
