@@ -1152,3 +1152,7 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
   - power skips 0. The one skip is test_verify_guard's "no os.chflags on this platform" (Linux), the same in mirror
     and live;
   - the six re-anchored mutants: 6/6 killed by test failures.
+
+## Sparse deploy (DIR-OK-SPARSE-DEPLOY-DESIGN-1220, 2026-12-20)
+
+The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.

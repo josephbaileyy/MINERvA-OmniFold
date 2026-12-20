@@ -1,5 +1,5 @@
---- ../arrays-a-20261210/connect_arrays_a.sh	2026-12-20 09:12:10.811427038 +0000
-+++ connect_verify.sh	2026-12-20 09:12:19.385196851 +0000
+--- ../arrays-a-20261210/connect_arrays_a.sh	2026-12-20 10:11:39.219469492 +0000
++++ connect_verify.sh	2026-12-20 10:10:57.558809720 +0000
 @@ -1,23 +1,31 @@
  #!/bin/bash
 -# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
@@ -66,11 +66,11 @@
  # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
--SL_SHA=8b4e0abe23d9ad34aa947dcf6aa49cb4e4e4e9ec8c425d88c587213dfae21445
+-SL_SHA=15d7f58e7e096e25cad37dced98b96f744fc814560d9e395b77f1e31c3e4aaab
 -SF_SHA=1c45f5fb01793a7262be72cdff1b1265e26587a4515f8d633431d9b713a9f0d0
 +SL=$HERE/login_verify.sh
 +SF=$HERE/fetch_verify.sh
-+SL_SHA=8b39cbb03f40260f071dc6578cbd58b7eb87432dce5217f8927c536b11aaac5b
++SL_SHA=588a90a2d6f4cfa6ca911073d0a330aba836f7d8f552e2792741449dad4eddda
 +SF_SHA=e37ffa867ee66b2ef9e8d176547d6da16f6a72126351f9613c86450bd36c01e3
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb

@@ -681,14 +681,17 @@ class Login(unittest.TestCase):
         (self.d / "ps").mkdir()
         log = self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}") {" ".join(PLAN_READS)}) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then set -- clone --quiet "${{@: -2:1}}" "${{@: -1}}"; mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}") {" ".join(PLAN_READS)}) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = --version ]; then echo "${{T_GITV-git version 2.43.0}}"; exit 0; fi
 dir=$2; shift 2
 case "$1" in
+  sparse-checkout) case "$2" in set) cat > "$dir/.cone"; echo "$*" > "$dir/.coneargs" ;; list) cat "$dir/.cone" ;; esac ;;
+  config) echo "${{T_IDXSPARSE-false}}" ;;
   checkout) echo "$4" > "$dir/.head" ;;
   rev-parse) case "$*" in *refs/tags/*) [ -n "${{T_TAG_MISSING:-}}" ] && exit 1; echo "${{T_TAG:-{SETA_PRODUCER}}}"; exit 0 ;; esac
     if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
   status) ;;
-  worktree) mkdir -p "$5" ;;
+  worktree) p="${{@: -2:1}}"; mkdir -p "$p"; echo "${{@: -1}}" > "$p/.head" ;;
 esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensarra_main_uni ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
