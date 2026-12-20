@@ -14,8 +14,10 @@ What a deploy must hold (T1, ``required``):
                    DEFINITION_REL in verify_guard.py; F0 and its gate files in verify_f0_class.py; the release roster in
                    ensemble_class_verify.py); every tracked path named literally in a bound text file.
   arrays-a wrapper: login_arrays_a's BOUND files; every tracked path a class table names ({W}/... in cmd and argv, the
-                   fence/fix/input_manifest/roster paths, the members' attempt files); every tracked path named literally
-                   in a bound text file.
+                   fence/fix/input_manifest/roster paths, the members' attempt files); every tracked path a table's
+                   input manifest names (C-INPUT opens each entry's receipt in W: ensemble_common.check_receipts and
+                   run_arrays_a._rebind_pairs; u39 R3, job 63544151); every tracked path named literally in a bound
+                   text file.
   producer:        at each table's producer_commit, the members' code_sha256 files and every producer dir
                    ens_capture.producer_first walks (nd-unfolding, nd-unfolding/pv-ladder, 2d-unfolding) WHOLE.
 A literal is a token of the form a/b[/c...] in a bound .py or .sh file; it is required when it is a tracked FILE at REV,
@@ -227,6 +229,11 @@ def required(rev: str, which: str) -> dict[str, str]:
             for m in t["members"]:
                 walk({k: v for k, v in m.items() if k not in ("reads", "code_sha256")}, acc)
             need(acc, f"table {cls}")
+            man = (t.get("input_manifest") or {}).get("path")
+            if man:                     # read, not only pinned: C-INPUT opens every entry's receipt in W
+                macc: set[str] = set()
+                walk(json.loads(show(rev, man)), macc)
+                need(macc, f"input manifest {man}")
     return req
 
 

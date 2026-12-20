@@ -5,4 +5,9 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegri
 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly
 docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot2-fetch-20261210T161657Z
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z
 nd-unfolding
