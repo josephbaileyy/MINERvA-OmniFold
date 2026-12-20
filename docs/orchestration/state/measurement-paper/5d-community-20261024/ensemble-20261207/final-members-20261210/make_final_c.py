@@ -262,7 +262,11 @@ def row4(m5):
     --detector-dir as whole directories, so --no-nuisance opening fewer of them changes no pin), the hypothesis and
     the HPSS tar (SHA256SUMS.f0b lists both references). From F0's row: the reference (its digest at
     SHA256SUMS.f0b:8466, its bytes), the producer commit, the seed cut to one, the tag and the expectation flags. Every
-    other writer option of F0's argv must equal m5's, or this refuses."""
+    other writer option of F0's argv must equal m5's AT F0'S RESOLUTION BASE, or this refuses: F0's stage root is m5's
+    STAGE, and a relative path is the wrapper checkout {W} (f0_gates.job runs each member with cwd=wrapper_root,
+    f0_gates.py:887). One difference is admitted: m5's {PROD}/<path> where F0 reads {W}/<path>. m4e then takes F0's
+    {W}/<path>, in its cmd and its reads, and the file's bytes at this checkout must be the read's digest
+    (DIR-RULING-M4E-HYPOTHESIS-ROOT-1220: #2452 copied m5's {PROD}/ hypothesis, which m4e's producer 66cf3129 lacks)."""
     raw = F0_MEMBERS.read_bytes()
     if hashlib.sha256(raw).hexdigest() != F0_MEMBERS_SHA:
         raise SystemExit(f"REFUSED: {F0_MEMBERS.relative_to(REPO)} is not at {F0_MEMBERS_SHA}")
@@ -289,15 +293,22 @@ def row4(m5):
     fw, mw = argv[argv.index("--") + 1:], m5["cmd"][m5["cmd"].index("--") + 1:]
     if fw[-len(ROW4_FLAGS) - 2:-2] != list(ROW4_FLAGS) or fw[-2] != "--out":
         raise SystemExit(f"REFUSED: F0's argv does not end {' '.join(ROW4_FLAGS)} --out")
-    def tail(v):         # a path under F0's stage root, m5's (STAGE) or the producer checkout, relative to it
-        for root in (f0["root"] + "/", STAGE + "/", "{PROD}/"):
-            if v.startswith(root):
-                return v[len(root):]
+    def based(v):        # an F0 option value where F0's job resolves it, in m5's placeholders
+        if v.startswith(f0["root"] + "/"):
+            return STAGE + "/" + v[len(f0["root"]) + 1:]
+        if "/" in v and not v.startswith(("/", "{", "-")):
+            return "{W}/" + v                   # relative: F0's cwd, the wrapper checkout
         return v
+    rebased = {}
     for name in sorted({t for t in fw + mw if t.startswith("--")} - {"--out", "--pseudo-seeds", "--tag", *ROW4_FLAGS}):
         fv, mv = opt(fw, name), opt(mw, name)
-        if tail(fv) != tail(mv):
-            raise SystemExit(f"REFUSED: F0 row 4's {name} {fv!r} is not m5's {mv!r}")
+        bv = based(fv)
+        if bv == mv:
+            continue
+        if mv.startswith("{PROD}/") and bv == "{W}/" + mv[len("{PROD}/"):]:
+            rebased[name] = (mv, bv)            # the same path, read where F0 read it, not in m5's producer
+            continue
+        raise SystemExit(f"REFUSED: F0 row 4's {name} {fv!r} is not m5's {mv!r}")
     first, last = opt(fw, "--pseudo-seeds").split(":")
     if first != last:
         raise SystemExit(f"REFUSED: F0's row-4 argv runs seeds {first}:{last}, not one")
@@ -309,6 +320,14 @@ def row4(m5):
     cmd[cmd.index("--pseudo-seeds") + 1] = f"{first}:{first}"
     cmd[cmd.index("--tag") + 1] = opt(fw, "--tag")
     cmd[cmd.index("--out"):cmd.index("--out")] = list(ROW4_FLAGS)
+    for name, (old, new) in sorted(rebased.items()):
+        cmd[cmd.index(name) + 1] = new
+        if old not in a["reads"]:
+            raise SystemExit(f"REFUSED: m5's {name} {old} is not one of its reads")
+        digest = a["reads"].pop(old)
+        if sha(REPO / new[len("{W}/"):]) != digest:
+            raise SystemExit(f"REFUSED: {new} at this checkout is not m5's read digest {digest}")
+        a["reads"][new] = digest
     a.update(attempt="m4e", member="4e", product=r["product"], producer_commit=f0["producer_commit"][ROW4_PKEY],
              reference_tape={"bytes": ref["bytes"], "hpss_tar": tape["hpss_tar"], "member": ref["original"].lstrip("/"),
                              "sha256": ref["sha256"]},
@@ -318,7 +337,8 @@ def row4(m5):
                    f"{r['source']['table']}:{r['source']['line']}). Built by make_final_c.row4() from "
                    f"{F0_MEMBERS.relative_to(REPO).as_posix()} at {F0_MEMBERS_SHA[:8]}: reference SHA256SUMS.f0b:"
                    f"{ROW4_F0B_LINE}, producer commit f0-members.json's {ROW4_PKEY}; m5's staged inputs, reads, "
-                   f"hypothesis and HPSS tar."))
+                   f"hypothesis and HPSS tar, the hypothesis on F0's base {{W}} (its job's cwd), not m5's producer "
+                   f"(DIR-RULING-M4E-HYPOTHESIS-ROOT-1220)."))
     a["repeat"] = dict(a["repeat"], products=[r["product"]])
     return a
 

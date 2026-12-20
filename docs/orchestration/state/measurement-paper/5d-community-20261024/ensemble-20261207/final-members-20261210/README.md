@@ -88,7 +88,8 @@ arrays-a's login has it (`../sparse-deploy-20261220/README.md`).
 `producer_required(rev, "final")` derive):
 - wrapper: this package, pilot-20261208, pilot-c-20261209, repilot-lr-20261209/tables, the carrier's two staging
   receipt dirs, the fence's dir (fd/rpd-reco/p0e1-20261126), release-finegrid-20261207 (ens_capture.RELEASE, read by
-  C-NOREF), fd/with-cpl/data-product (ess_capture.REPO's `dp`), nd-unfolding and 2d-unfolding;
+  C-NOREF), fd/with-cpl/data-product (ess_capture.REPO's `dp`), docs/orchestration/state/s5p/ratios/nullsF (m4e's
+  `--hypothesis {W}/...`, F0's base: DIR-RULING-M4E-HYPOTHESIS-ROOT-1220), nd-unfolding and 2d-unfolding;
 - producer: nd-unfolding and 2d-unfolding (ens_capture.producer_first walks them whole), and
   docs/orchestration/state/s5p/ratios/nullsF (m5's `--hypothesis {PROD}/...`, read by C-INPUT).
 
@@ -282,16 +283,16 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `d29cebd1867c13f0ee538e46f1a374818c7fad9debfacba3660866e424b9c456` |
-| `test_final_c.py` | `a0c60b1e00be32b9f3fdba457578d7029eebfea767263b25ec4fab08d0399341` |
-| `mutants_final_c.py` | `4575440d8d6d9a07e6fd122da1fd212c250bd87fcdf8cdfce2b4ea705b151f2c` |
+| `make_final_c.py` | `d29742829eb044662e4119f0e56b367fc37f16ba59fe261505355e7639530c3f` |
+| `test_final_c.py` | `94f5bc9aca9cedd34961dc643342ec8d729a9aad6fdc5f7c53e46223eb180e9f` |
+| `mutants_final_c.py` | `a6b23d3e03d3597366ba0927e42cfa7db589be3e23259e9ca497e006c5f0a6f1` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
-| `login_f.sh` | `ba03ad9ac296305bf515bef60f11b849c2dc113b53c6469270c46d43f4d515c2` |
+| `login_f.sh` | `ad7447bad6434303cd26c063dbce25a46b126501dcfea03b6f0fc77617895a12` |
 | `fetch_f.sh` | `1e469e5a850ce663130bc417274b62cd1ef50957eddb6a5704c081c847878c70` |
-| `connect_f.sh` (the launcher the GO names) | `83511266b200b8809e0ae4848a4f68232c25566722577ff313e20837c329d99d` |
-| `deploy-cone-wrapper.txt` | `5b667463efd22d0d186d487dae3e0bea40b23a1ef6f211c828be78fefd330d36` |
+| `connect_f.sh` (the launcher the GO names) | `bff2c868f4747eb62e45589e9c07406a8ada082789477d051c4ec23f71271e7f` |
+| `deploy-cone-wrapper.txt` | `dcc8615f64f9f5e7f8bb55798decbebd82ea1a56f7ffef41a01faaa4ac3523a7` |
 | `deploy-cone-producer.txt` | `2e327f4372069d8f28612663a4f6ee9ee1498e419fab59851d7acb7eb0f6942f` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
@@ -597,13 +598,14 @@ rule, its new findings are classified, and no further read follows:
 
 ## Open
 
-- **m4e's `--hypothesis` is not in its producer (found by the sparse deploy's derivation, ibu-chi, 2026-12-20).**
-  m4e's cmd reads `{PROD}/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json`, and m4e's producer is
-  66cf3129. `git cat-file -e 66cf3129:<that path>` fails: at 66cf3129, `s5p/ratios/` holds `nullsJ`, not `nullsF`.
-  m5's producer, 4f5a613f, has the file. row4() compares F0's options with m5's after stripping the root, and F0's
-  row-4 argv names the path relative to its own run. The full clone has the same gap, so this predates the sparse
-  deploy. Expect m4e in `smoke-r` to STOP at C-INPUT on this read unless reval-members.json is regenerated. Not
-  changed here: reval-members.json is EXEMPT_BARE-pinned, and the fix is a ruling.
+- **FIXED here: m4e's `--hypothesis` was not in its producer** (a defect in merged #2452, found by the sparse deploy's
+  derivation and caught before any run: GO-F0-REVAL-SMOKER-1220 was suspended, so no NERSC job read it;
+  DIR-RULING-M4E-HYPOTHESIS-ROOT-1220). F0 row 4 names `docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json`
+  relative to its job's cwd, the wrapper checkout (f0_gates.py:887). #2452's row4() copied m5's
+  `{PROD}/<that path>`, and m4e's producer 66cf3129 has no `nullsF/` (only `nullsJ/`). Its option check stripped
+  `{PROD}/` before comparing, which hid the change of root. Now row4() compares at F0's resolution base, gives m4e
+  `{W}/<that path>` in its cmd and reads (the same bytes, blob 4799a403, digest 8c37f545, at F0's 7ceea281 and here),
+  and `ResolutionBase` checks every member of every table, and the live generator's, at its own base.
 
 - #2046: no further read (the director's stopping rule E06: read 5 was the last; its one class (i) finding is fixed
   in rev 6 with a test and a mutant).

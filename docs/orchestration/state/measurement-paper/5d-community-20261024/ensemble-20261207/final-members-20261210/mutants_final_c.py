@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 105
+EXPECTED_TESTS = 108
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -78,8 +78,16 @@ MUTATIONS = [
      """    if False:""",
      "Generator.test_m4e_refuses_off_its_sources"),
     ("m4e takes F0's options unchecked against m5's", "gen",
-     """        if tail(fv) != tail(mv):""", """        if False:""",
+     """        if bv == mv:""", """        if True:""",
      "Generator.test_m4e_refuses_off_its_sources"),
+    # DIR-RULING-M4E-HYPOTHESIS-ROOT-1220: each member's paths resolve at their own base
+    ("m4e reads the hypothesis in its producer, as #2452 did", "gen",
+     """        cmd[cmd.index(name) + 1] = new""", """        cmd[cmd.index(name) + 1] = old""",
+     "ResolutionBase.test_the_live_revalidation_table_resolves_at_its_bases"),
+    ("a non-m4e member (m5) runs at m4e's producer", "gen",
+     """    doc["attempts"].append(row4(doc["attempts"][0]))""",
+     """    doc["attempts"].append(row4(doc["attempts"][0])); doc["attempts"][0]["producer_commit"] = doc["attempts"][-1]["producer_commit"]""",
+     "ResolutionBase.test_the_live_revalidation_table_resolves_at_its_bases"),
     ("the re-validation reuses the final pilot's PW", "gen", '"ensemble-final-reval-20261220"', '"ensemble-final-20261211"',
      "Generator.test_work_dirs_and_prefixes_are_fresh_and_distinct"),
     ("p-only needs no smoke", "gen", '"2.0", "01:00:00", ("smoke-p",)),', '"2.0", "01:00:00", ()),',

@@ -172,8 +172,12 @@ class Generator(unittest.TestCase):
         m5, m4e = (next(a for a in rv["attempts"] if a["attempt"] == n) for n in ("m5", "m4e"))
         self.assertEqual(mf.row4(next(a for a in fm["attempts"] if a["attempt"] == "m5")), m4e)   # the generator, live
         self.assertEqual(sorted(k for k in m4e if m4e[k] != m5[k]),
-                         ["attempt", "cmd", "member", "note", "producer_commit", "product", "reference_tape", "repeat",
-                          "stop_file"])
+                         ["attempt", "cmd", "member", "note", "producer_commit", "product", "reads", "reference_tape",
+                          "repeat", "stop_file"])
+        hyp = "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"    # F0's base, not m5's producer
+        self.assertEqual(m4e["cmd"][m4e["cmd"].index("--hypothesis") + 1], "{W}/" + hyp)
+        self.assertEqual(set(m4e["reads"]) ^ set(m5["reads"]), {"{W}/" + hyp, "{PROD}/" + hyp})
+        self.assertEqual(m4e["reads"]["{W}/" + hyp], m5["reads"]["{PROD}/" + hyp])
         f0raw = mf.F0_MEMBERS.read_bytes()
         self.assertEqual(hashlib.sha256(f0raw).hexdigest(), mf.F0_MEMBERS_SHA)
         f0 = json.loads(f0raw)
@@ -226,6 +230,66 @@ class Generator(unittest.TestCase):
         odd["cmd"][odd["cmd"].index("--iters") + 1] = "4"
         with self.assertRaisesRegex(SystemExit, "F0 row 4's --iters '5' is not m5's '4'"):
             mf.row4(odd)
+        odd = json.loads(json.dumps(m5))                  # m5 reading the hypothesis from yet another root
+        hi = odd["cmd"].index("--hypothesis") + 1
+        odd["cmd"][hi] = odd["cmd"][hi].replace("{PROD}/", "{REF}/")
+        with self.assertRaisesRegex(SystemExit, "F0 row 4's --hypothesis .* is not m5's '\\{REF\\}/"):
+            mf.row4(odd)
+        odd = json.loads(json.dumps(m5))                  # the read m5 names for it is missing
+        odd["reads"] = {k: v for k, v in odd["reads"].items() if "null-genie_cv-F.json" not in k}
+        with self.assertRaisesRegex(SystemExit, "is not one of its reads"):
+            mf.row4(odd)
+        odd = json.loads(json.dumps(m5))                  # the read's digest is not the file's bytes here
+        odd["reads"] = {k: ("0" * 64 if "null-genie_cv-F.json" in k else v) for k, v in odd["reads"].items()}
+        with self.assertRaisesRegex(SystemExit, "at this checkout is not m5's read digest"):
+            mf.row4(odd)
+
+
+class ResolutionBase(unittest.TestCase):
+    """DIR-RULING-M4E-HYPOTHESIS-ROOT-1220: every member's path-valued option and read that names a base resolves to a
+    tracked blob at ITS base ({W}: this commit; {PROD}: the member's producer_commit), with the read's digest; no option
+    is a bare relative tracked path (its base would be the job's cwd). Over every committed table and the live
+    generator's re-validation table, so a normalization that hides a base (#2452's m4e) fails here."""
+
+    BASES = ("{W}/", "{PROD}/")
+
+    def blob(self, rev, path):
+        r = subprocess.run(["git", "-C", str(REPO), "cat-file", "-t", f"{rev}:{path}"], capture_output=True, text=True)
+        return r.returncode == 0 and r.stdout.strip() == "blob"
+
+    def check(self, label, doc):
+        bad = []
+        for a in doc.get("attempts", []):
+            prod = a.get("producer_commit")
+            toks = [t for t in a.get("cmd", []) if isinstance(t, str)]
+            named = {t for t in toks if t.startswith(self.BASES)} | {k for k in a.get("reads", {}) if k.startswith(self.BASES)}
+            for t in sorted(named):
+                base, path = t.split("/", 1)
+                rev = "HEAD" if base == "{W}" else prod
+                if not rev or not self.blob(rev, path):
+                    bad.append(f"{a['attempt']}: {t} is no tracked blob at {rev}")
+                elif t in a.get("reads", {}) and sha(mf.git_show(rev, path)) != a["reads"][t]:
+                    bad.append(f"{a['attempt']}: read {t} at {rev} is not its digest")
+            for t in toks[1:]:
+                if "/" in t and not t.startswith(("/", "{", "-")) and self.blob("HEAD", t):
+                    bad.append(f"{a['attempt']}: {t} is a bare relative tracked path (no base)")
+        self.assertEqual(bad, [], label)
+
+    def test_every_table_resolves_at_its_bases(self):
+        for path in (mf.REVAL, mf.FINAL, HERE / "tables/smoke-final.json", HERE / "tables/period-members.json"):
+            with self.subTest(table=path.name):
+                self.check(path.name, json.loads(path.read_text()))
+
+    def test_the_live_revalidation_table_resolves_at_its_bases(self):
+        self.check("make_final_c.reval()", json.loads(mf.reval()))
+
+    def test_a_member_off_its_base_fails(self):
+        doc = json.loads(mf.reval())
+        m6 = next(a for a in doc["attempts"] if a["attempt"] == "m6")
+        i = next(i for i, t in enumerate(m6["cmd"]) if t.startswith("{W}/"))
+        m6["cmd"][i] = "{PROD}/" + m6["cmd"][i][len("{W}/"):].replace("ensemble/", "ensemble/no-such-")
+        with self.assertRaises(AssertionError):
+            self.check("m6 off its base", doc)
 
 
 class Separable(unittest.TestCase):
