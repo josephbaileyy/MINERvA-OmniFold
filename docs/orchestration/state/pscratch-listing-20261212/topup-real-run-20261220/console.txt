@@ -1,0 +1,33 @@
+local start 2026-12-20T02:13:40Z token=ACK-COV2D-NSDELTOPUPREAL-20261220T021244Z real(hard-coded) union_receipt=union-protected-check-cov2d-20261220T021152Z.txt 8873a0d5bab734bc5824afcd3ca36af2d882be26b2568b1865a7add0144153de
+nsdel-real host=login29 utc=2026-12-20T02:13:47Z
+== shipped 246976df7156bbcfc5ec44390ba0a1bd9993d31797fd2e4b2a842839ea2697e4 266ea2bffac521cd8c85841b7c8cf886be065db0dbb6e40e3be0c479f2d78151 16d948980c7854fd5ac9a35f4f41f008686d57893f34f64a6233d83936ab0a0e 8873a0d5bab734bc5824afcd3ca36af2d882be26b2568b1865a7add0144153de
+== showquota before
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.88TiB |    20.00TiB |          89.4% |      8.93M |      10.00M |          89.3% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== showquota rc 0
+== squeue-gate rc 0 lines 0 utc=2026-12-20T02:13:48Z
+== nersc_delete real rc 0
+== showquota after
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.89K |       1.00M |          27.3% |
+|    pscratch |   17.87TiB |    20.00TiB |          89.4% |      8.77M |      10.00M |          87.7% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== showquota rc 0
+== file stdout
+IyBuZXJzY19kZWxldGUuc2ggbGlzdF9zaGEyNTY9MjY2ZWEyYmZmYWM1MjFjZDhjODU4NDFiN2M4Y2Y4ODZiZTA2NWRiMGRiYjZlNDBlM2JlMGM0NzlmMmQ3ODE1MSBrZWVwX3NoYTI1Nj0xNmQ5NDg5ODBjNzg1NGZkNWFjOWEzNWY0ZjQxZjAwODY4NmQ1Nzg5M2YzNGY2NGE2MjMzZDgzOTM2YWIwYTBlIGtlZXBzPTMxIHBhdGhzPTIgZHJ5PTAgdXRjPTIwMjYtMTItMjBUMDI6MTM6NDlaCnBhdGgJYmVmb3JlX2J5dGVzCWJlZm9yZV9pbm9kZXMJcmVzdWx0Ci9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2Vuc2VtYmxlLWxsNWQtcGlsb3QtcGFydC1zbW9rZS0yMDI2MTIxMAk1NjY5NDUxMjIzCTEwNTM5NQlkZWxldGVkCi9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2Vuc2VtYmxlLXJlZnJlZS1zbW9rZS0yMDI2MTIxMQkyNDE0NTA3OTA4CTU2NjE2CWRlbGV0ZWQK
+== end stdout
+== file stderr
+
+== end stderr
+== file after
+L3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZW5zZW1ibGUtbGw1ZC1waWxvdC1wYXJ0LXNtb2tlLTIwMjYxMjEwCTAKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZW5zZW1ibGUtcmVmcmVlLXNtb2tlLTIwMjYxMjExCTAK
+== end after
+== absent-after OK
+== end
+connect rc 0; local end 2026-12-20T02:15:10Z
