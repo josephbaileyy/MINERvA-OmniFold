@@ -142,10 +142,13 @@ elif [ "$MODE" = latredump ]; then
   [ "$PWN" = ensemble-latredump-20261210b ] || { echo "STOP $PWN is not run 3's PW ensemble-latredump-20261210b"; exit 2; }
   TAG=lat; JFIRST=enslat_dump; JMAIN=enslat_main; JREP=enslat_repeat   # latredump_login.sh's names
 else
-  SUPPORTED=" universes seeds "             # the classes class_manifest_arrays_a.py accepts; extend with it
+  # the classes class_manifest_arrays_a.py accepts; the three roster-keyed 139 classes are their own rollout step
+  # (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220): their tables have landed and their PWs are fetched
+  SUPPORTED=" universes seeds laterals139 periods139 seeds139 "
   [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED)"; exit 2; }
   [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-<UTC> PW"; exit 2; }
   TAG=${CLS:0:3}; TAG=${TAG,,}   # the arrays-a jobs use the same three-letter tag
+  case "$CLS" in laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; esac   # except the 139 classes: run_arrays_a.job_names' job_tag
   JFIRST=ensarra_first_$TAG; JMAIN=ensarra_main_$TAG; JREP=ensarra_rep_$TAG
 fi
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
