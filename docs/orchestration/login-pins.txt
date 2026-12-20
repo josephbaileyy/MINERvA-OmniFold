@@ -20,6 +20,7 @@ ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/connect_arrays_a.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/connect_refree.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/connect_verify.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/connect_cleanup.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/connect_ms.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/connect_ms.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/connect_tapestage.sh
