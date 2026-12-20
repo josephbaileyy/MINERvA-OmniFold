@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Mutation run for the login's roster-keyed 139 class admission (login_verify.sh) against
+tests/test_scripts_roster139.py (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220: "tests, pins, and login/guard mutants by
+runner sha (ops slot)"; eav139, 2026-12-20).
+
+Run:  python3 -B tests/mutants_scripts_roster139.py --rev <commit> [--check] [--baseline-only] [--only NAME ...]
+      [--out results.tsv]
+
+The harness is mutants_scripts_second_reader.py's (imported, not copied), with its fail-closed rules: ONE `git archive
+<rev>` copy, each mutation applied exactly as declared, the unmutated copy passing before and after, any survivor a gap
+(exit 1). The archive also holds the suite's inputs outside this package: arrays-a's run_arrays_a.py (the job_tag
+literal) and the three committed arrays-a fetches of the classes' production PWs.
+
+verify_guard.py is unchanged by the rollout (its roster139 path already admits the classes), so no guard mutant is
+declared here; its own runners stand.
+
+Not declared: dropping `TAG=${TAG,,}` (equivalent for every supported class: universes and seeds are already lower
+case, and the 139 classes take their tag from the case line).
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mutants_scripts_second_reader as base  # noqa: E402
+
+ENS_REL = base.PKG_REL.rsplit("/", 1)[0]
+base.TEST_REL = base.PKG_REL + "/tests/test_scripts_roster139.py"
+base.FILES = (base.LOGIN,)
+base.ARCHIVE = (base.PKG_REL, ENS_REL + "/arrays-a-20261210/run_arrays_a.py",
+                ENS_REL + "/arrays-a-run-20261211/fetch-20261218T152426Z",
+                ENS_REL + "/arrays-a-run-20261211/fetch-20261219T130251Z",
+                ENS_REL + "/arrays-a-run-20261211/fetch-20261220T020920Z")
+base.M.clear()
+mut = base.mut
+L = base.LOGIN
+
+SUP = '  SUPPORTED=" universes seeds laterals139 periods139 seeds139 "\n'
+CASE = ('  case "$CLS" in laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; esac'
+        '   # except the 139 classes: run_arrays_a.job_names\' job_tag\n')
+THREE = "  TAG=${CLS:0:3}; TAG=${TAG,,}   # the arrays-a jobs use the same three-letter tag\n"
+
+# the SUPPORTED list
+mut("login139-laterals-unsupported", L, SUP, SUP.replace(" laterals139 ", " "))
+mut("login139-periods-unsupported", L, SUP, SUP.replace(" periods139 ", " "))
+mut("login139-seeds139-unsupported", L, SUP, SUP.replace(" seeds139 ", " "))
+mut("login139-universes139-admitted", L, SUP, SUP.replace(' "\n', ' universes139 "\n'))
+mut("login139-membership-substring", L, '  [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no',
+    '  [[ $SUPPORTED == *"$CLS"* ]] || { echo "STOP class $CLS has no')
+mut("login139-membership-unchecked", L, '  [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no',
+    '  true || { echo "STOP class $CLS has no')
+# the PW name
+mut("login139-pw-any-class", L, '  [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN',
+    '  [[ $PWN =~ ^ensemble-arraysa-[a-z0-9]+-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN')
+# the job tag
+mut("login139-case-dropped", L, CASE, "")
+mut("login139-case-before-three-letter", L, THREE + CASE, CASE + THREE)
+mut("login139-case-on-pw", L, '  case "$CLS" in laterals139)', '  case "$PWN" in laterals139)')
+mut("login139-laterals-three-letter", L, "laterals139) TAG=l39 ;;", "laterals139) TAG=lat ;;")
+mut("login139-periods-three-letter", L, "periods139) TAG=p39 ;;", "periods139) TAG=per ;;")
+mut("login139-seeds139-three-letter", L, "seeds139) TAG=s39 ;;", "seeds139) TAG=see ;;")
+mut("login139-tags-l-p-swapped", L, "laterals139) TAG=l39 ;; periods139) TAG=p39 ;;",
+    "laterals139) TAG=p39 ;; periods139) TAG=l39 ;;")
+mut("login139-tags-p-s-swapped", L, "periods139) TAG=p39 ;; seeds139) TAG=s39 ;;",
+    "periods139) TAG=s39 ;; seeds139) TAG=p39 ;;")
+mut("login139-case-catches-seeds", L, ";; seeds139) TAG=s39 ;; esac", ";; seeds*) TAG=s39 ;; esac")
+# the job names
+mut("login139-rep-as-repeat", L, "JREP=ensarra_rep_$TAG\n", "JREP=ensarra_repeat_$TAG\n")
+mut("login139-main-rep-swapped", L, "JMAIN=ensarra_main_$TAG; JREP=ensarra_rep_$TAG\n",
+    "JMAIN=ensarra_rep_$TAG; JREP=ensarra_main_$TAG\n")
+
+if __name__ == "__main__":
+    sys.exit(base.main())

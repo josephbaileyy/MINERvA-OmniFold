@@ -1,0 +1,3 @@
+log-full/env.log -> log-full/env.log.txt
+log-full/readout.log -> log-full/readout.log.txt
+fs4_t0_full_63514793.out -> fs4_t0_full_63514793.out.txt

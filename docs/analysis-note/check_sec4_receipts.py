@@ -1144,7 +1144,30 @@ OOFVC_CLAIMS = (
      "unfolding method.",
      lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d) and _s5r_oofvc_closer(d, s)
                    and float(_fv(s, "c2c1-T")) > float(_fv(s, "c2c1-q95")))),
+    # S6-INT (note-exec, 2026-12-20; agy-note triage 0026 #1 / 0027 #1, row 19): Sec. 6 hard-codes the integral
+    # agreement ("to about $1\%$") where the introduction prints \fpeval{round(100*(\ratioTot-1),0)}. This row binds the
+    # hard-coded integer to values.tex's \ratioTot, so a moved \ratioTot fails here instead of leaving Sec. 6 stale.
+    # The sentence anchor stops before the number, so the row reports the number, not a missing sentence.
+    ("S6-INT Sec. 6: the hard-coded integral agreement 'to about N%' equals the introduction's "
+     "round(100*(ratioTot-1)) (values.tex ratioTot)", "sec6_conclusions.tex",
+     "A separate unfolding of the two muon momenta alone reproduces the integrated cross section of Ruterbories",
+     lambda d, s: _sec6_integral_pct(s)),
 )
+
+
+def _sec6_integral_pct(s: dict[str, str]) -> bool:
+    """S6-INT: the one 'to about $N\\%$' after the Ruterbories citation in Sec. 6 equals round(100*(ratioTot-1)), in
+    decimal arithmetic as \\fpeval does. An exact half (e.g. ratioTot 1.015) fails closed: the tie rule is not assumed."""
+    from decimal import Decimal
+    m = re.findall(r"Ruterbories et al\.~\\cite\{MINERvA:2021owq\} to about \$([0-9]+)\\%\$",
+                   text("sec6_conclusions.tex", s))
+    r = re.findall(r"\\newcommand\{\\ratioTot\}\{([0-9.]+)\}", text("values.tex", s))
+    if len(m) != 1 or len(r) != 1:
+        return False
+    x = 100 * (Decimal(r[0]) - 1)
+    if (x - x.to_integral_value(rounding="ROUND_FLOOR")) == Decimal("0.5"):
+        return False
+    return int(m[0]) == int(x.to_integral_value(rounding="ROUND_HALF_EVEN"))
 
 
 def oofvc_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -8085,7 +8108,22 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
 def self_test() -> int:
     """Every printed value, moved by one unit in its last digit in the direction that must fail, is rejected."""
     base = load()
-    ok = all(g for _, g, _ in evaluate(base))
+    base_rows = evaluate(base)
+    ok = all(g for _, g, _ in base_rows)
+    if not ok:
+        # D02 item 2 (infra-247's measurement, note-exec 2026-12-20): a sweep over failing sources took ~184 s in CI and
+        # can prove little, since most sections judge a perturbation by all rows passing. Report the failing rows and
+        # every CHECKS value that has nothing to perturb (the review-cycle-2 NOT FOUND line, by the same re.search, with
+        # no evaluate), then fail without the sweep. Passing sources take the full sweep below, unchanged.
+        for lab, good, _ in base_rows:
+            if not good:
+                print(f"  BASE FAILS  {lab}")
+        for label, src, pat, _fn, _mode in CHECKS:
+            if re.search(pat, text(src, base)) is None:
+                print(f"  NOT FOUND   {label}: the printed value is not in {src}")
+        print("  SWEEP SKIPPED  the unperturbed sources already fail, so the perturbation sweep is not run")
+        print("SELF-TEST ::FAIL (sources fail before any perturbation)")
+        return 1
     caught = 0
     waived = 0
     if not gzip_self_test():  # a reader check, reported on its own line, not counted as a perturbation

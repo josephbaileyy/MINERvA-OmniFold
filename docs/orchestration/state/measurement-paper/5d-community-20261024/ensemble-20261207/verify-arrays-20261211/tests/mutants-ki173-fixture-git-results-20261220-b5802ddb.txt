@@ -1,0 +1,6 @@
+BASELINE rc=0 OK
+K1-no-auto-flags-dropped: KILLED rc=1 FAIL: test_a_fixture_commit_starts_no_auto_maintenance (__main__.FixtureGitStop.test_a_fixture_commit_starts_no_auto_maintenance) FAILED (failures=1)
+K2-maintenance-auto-flag-dropped: KILLED rc=1 FAIL: test_a_fixture_commit_starts_no_auto_maintenance (__main__.FixtureGitStop.test_a_fixture_commit_starts_no_auto_maintenance) FAILED (failures=1)
+K3-gc-auto-flag-dropped: EQUIVALENT(expected; pass) rc=0 OK
+K4-vanished-entry-not-tolerated: KILLED rc=1 ERROR: test_unlock_skips_an_entry_that_vanishes_during_the_walk (__main__.FixtureGitStop.test_unlock_skips_an_entry_that_vanishes_during_the_walk) FAILED (errors=1)
+mutants=4 unexpected=0 restored=True
