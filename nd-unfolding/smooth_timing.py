@@ -14,11 +14,13 @@ A grid token spl:c times C3' (spl_refine.refine_stay_positive_spl, template-quan
 SRFF-OVERLAP-1221). --stub-overlap skips the O(N^2) hull LP and records that it did.
 
 What it measures, per (D, c): the wall seconds of the whole refine_stay_positive_srff call; inside it, the convex-hull
-overlap check (_check_overlap) and the L-BFGS-B solve (iterations: result.nit, captured by wrapping
-srff_refine.minimize from here; srff_refine's bytes are not changed); and the peak RSS of the process.
+overlap check (_check_overlap) and the L-BFGS-B solve (seconds, nit and nfev summed over every minimize call, with
+the call count, captured by wrapping srff_refine.minimize from here; srff_refine's bytes are not changed); the peak RSS
+of the process; and, when threadpoolctl imports, the thread count each loaded BLAS/OpenMP pool reports. mlp gives
+per-epoch seconds only when it saw exactly one torch.randperm per epoch.
 
-What it does NOT measure (stated in the output): the 5-D inputs live only at NERSC, so the rows are SYNTHETIC at the
-production counts (defaults from T0 FULL's fs4-manifest-full.json: the modal pseudo-data experiment has 2,978,984
+What it does NOT measure (stated in the output): the 5-D inputs live only at NERSC, so the rows are SYNTHETIC, by
+default at the production counts (a run at other counts is labelled REDUCED) (defaults from T0 FULL's fs4-manifest-full.json: the modal pseudo-data experiment has 2,978,984
 observed and 310,254 template rows). Observed rows are N(0, I5) at weight 1; template rows are N(0.25, I5) at weights
 uniform in [0.1, 0.5]. L-BFGS iteration counts on real rows may differ. The host is not a NERSC node, and T is the
 host's thread count, not production's 32.
@@ -57,6 +59,23 @@ def synthetic(n_obs: int, n_tmpl: int, data_seed: int):
     return feat, signed, tmpl
 
 
+def counts_caveat(n_obs: int, n_tmpl: int) -> str:
+    """LR F6: say 'production counts' only when the rows are exactly the T0 FULL S member's counts."""
+    if (n_obs, n_tmpl) == (N_OBS, N_TMPL):
+        return f"rows are synthetic at production counts ({N_OBS} + {N_TMPL}); real-row iterations may differ"
+    return f"rows are synthetic at REDUCED counts ({n_obs} + {n_tmpl}), not production ({N_OBS} + {N_TMPL})"
+
+
+def blas_threads(threads: int) -> dict:
+    """LR F9: what the loaded BLAS/OpenMP pools report, not only what the environment asked for."""
+    try:
+        from threadpoolctl import threadpool_info
+    except ImportError:
+        return {"checked": False, "why": "threadpoolctl not importable"}
+    info = [{k: pool.get(k) for k in ("user_api", "internal_api", "num_threads", "version")} for pool in threadpool_info()]
+    return {"checked": True, "pools": info, "all_match": bool(info) and all(p["num_threads"] == threads for p in info)}
+
+
 def one(threads: int, D: int, c: float, n_obs: int, n_tmpl: int, data_seed: int, stub_overlap: bool = False) -> dict:
     for var in THREAD_VARS:
         if os.environ.get(var) != str(threads):
@@ -79,14 +98,15 @@ def one(threads: int, D: int, c: float, n_obs: int, n_tmpl: int, data_seed: int,
         freq, phase = mod.draw_frequencies(5, D, SEED)
         kw = dict(mean=tmpl.mean(axis=0), sd=tmpl.std(axis=0, ddof=0), freq=freq, phase=phase)
         fit = mod.refine_stay_positive_srff
-    seen: dict = {"module": mod.__name__}
+    seen: dict = {"module": mod.__name__, "lbfgs_calls": 0, "lbfgs_s": 0.0, "nit": 0, "nfev": 0, "success": True}
     original_min, original_overlap = mod.minimize, getattr(mod, check_name)
 
-    def timed_minimize(*args, **kwargs):
+    def timed_minimize(*args, **kwargs):  # LR F9: every call is summed and counted, not only the last
         t = time.perf_counter()
         result = original_min(*args, **kwargs)
-        seen.update(lbfgs_s=time.perf_counter() - t, nit=int(result.nit), nfev=int(result.nfev),
-                    success=bool(result.success), message=str(result.message))
+        seen.update(lbfgs_s=seen["lbfgs_s"] + time.perf_counter() - t, nit=seen["nit"] + int(result.nit),
+                    nfev=seen["nfev"] + int(result.nfev), success=seen["success"] and bool(result.success),
+                    message=str(result.message), lbfgs_calls=seen["lbfgs_calls"] + 1)
         return result
 
     def timed_overlap(*args, **kwargs):
@@ -108,7 +128,7 @@ def one(threads: int, D: int, c: float, n_obs: int, n_tmpl: int, data_seed: int,
         seen["frac_clipped"] = float(frac)
     except refusal as exc:
         status = f"refused: {exc}"
-    seen.update(D=D, c=c, lam=lam, total_s=time.perf_counter() - t0, status=status,
+    seen.update(D=D, c=c, lam=lam, total_s=time.perf_counter() - t0, status=status, blas_threads=blas_threads(threads),
                 peak_rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0)
     return seen
 
@@ -132,8 +152,8 @@ def run(threads: int, out: Path, n_obs: int, n_tmpl: int, grid, data_seed: int, 
            "seed": SEED, "tol": TOL, "max_iter": MAX_ITER, "threads": threads, "overlap_stubbed": stub_overlap,
            "host": {"node": platform.node(), "machine": platform.machine(), "cpus": os.cpu_count(),
                     "python": platform.python_version()},
-           "caveats": ["rows are synthetic at production counts; real-row L-BFGS iterations may differ",
-                       "host timing, not a NERSC node; production runs 32 threads"]
+           "production_counts": (n_obs, n_tmpl) == (N_OBS, N_TMPL),
+           "caveats": [counts_caveat(n_obs, n_tmpl), "host timing, not a NERSC node; production runs 32 threads"]
                       + (["the _check_overlap hull LP was stubbed (SRFF-OVERLAP-1221: O(N^2)); total_s excludes it"]
                          if stub_overlap else []),
            "rows": rows}
@@ -177,19 +197,22 @@ def mlp(threads: int, epochs: int, batch: int, n_hidden: int, width: int, n_obs:
         status, frac = f"refused: {exc}", float("nan")
     t_end = time.perf_counter()
     mlp_refine.torch.randperm = original_randperm
-    epoch_s = [b - a for a, b in zip(marks, marks[1:])]
+    marks_ok = len(marks) == epochs  # LR F9: per-epoch figures assume one randperm per epoch; else none are given
+    epoch_s = [b - a for a, b in zip(marks, marks[1:])] if marks_ok else []
     median = float(np.median(epoch_s)) if epoch_s else None
-    tail_s = t_end - marks[-1] if marks else None  # the last epoch plus the full-batch evaluation
+    tail_s = t_end - marks[-1] if marks and marks_ok else None  # the last epoch plus the full-batch evaluation
     doc = {"schema": "smooth-timing-mlp/1", "synthetic_rows": True, "n_obs": n_obs, "n_tmpl": n_tmpl,
            "data_seed": data_seed, "seed": SEED, "threads": threads, "torch_threads": torch.get_num_threads(),
            "epochs": epochs, "batch_size": batch, "n_hidden": n_hidden, "width": width, "device": "cpu",
-           "status": status, "frac_clipped": float(frac), "setup_s": (marks[0] - t0) if marks else None,
+           "status": status, "frac_clipped": float(frac), "epoch_marks": len(marks), "epoch_marks_ok": marks_ok,
+           "setup_s": (marks[0] - t0) if marks else None, "blas_threads": blas_threads(threads),
+           "production_counts": (n_obs, n_tmpl) == (N_OBS, N_TMPL),
            "epoch_s": epoch_s, "median_epoch_s": median, "tail_s": tail_s,
            "eval_s_est": (tail_s - median) if median is not None else None, "total_s": t_end - t0,
            "peak_rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0,
            "versions": {"torch": torch.__version__, "numpy": np.__version__, "python": platform.python_version()},
            "host": {"node": platform.node(), "machine": platform.machine(), "cpus": os.cpu_count()},
-           "caveats": ["rows are synthetic at production counts", "host timing, not a NERSC node",
+           "caveats": [counts_caveat(n_obs, n_tmpl), "host timing, not a NERSC node",
                        "optimizer settings are placeholders (lr 1e-3, AdamW defaults, weight decay 1e-2); "
                        "per-epoch cost does not depend on them"]}
     out.write_text(json.dumps(doc, sort_keys=True, indent=1) + "\n")
