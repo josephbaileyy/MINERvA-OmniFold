@@ -23,6 +23,15 @@ def sha(path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+class NoData(dict):
+    """load_inputs stand-in: any key but the window edges is a data read."""
+
+    def __getitem__(self, key):
+        if key != "edges":
+            raise AssertionError(f"data key {key!r} read")
+        return dict.__getitem__(self, key)
+
+
 class StandIns:
     """smooth_candidate and s5n_pseudo stand-ins: the real ones need the 5-D inputs (NERSC) and M1's module."""
 
@@ -31,7 +40,9 @@ class StandIns:
         self.template = rng.normal(size=(30, 5))
         self.calls = []
         cand = types.ModuleType("smooth_candidate")
-        cand.template_rows = lambda exp: (exp["tmpl"], 51)
+        cand.N_ROWS = 3289238
+        cand.template_rows = lambda exp: (np.asarray(exp["tmpl"], float)[exp["tmpl_w"] > 0], self.n_rows)
+        self.n_rows = cand.N_ROWS
 
         def build(template_feat, n_rows, D, c, seed, tol, max_iter, threads):
             self.calls.append((template_feat.shape, n_rows, D, c, seed, tol, max_iter, threads))
@@ -41,8 +52,9 @@ class StandIns:
         cand.build_c2_manifest = build
         cand.write_manifest = lambda doc, path: Path(path).write_text(json.dumps(doc, sort_keys=True, indent=1) + "\n")
         pseudo = types.ModuleType("s5n_pseudo")
-        pseudo.s5c_unfold = types.SimpleNamespace(load_inputs=lambda p: {"npz": str(p)})
-        pseudo.build_data = lambda inputs, bkg: {"tmpl": self.template, "bkg_keys": sorted(bkg)}
+        pseudo.s5c_unfold = types.SimpleNamespace(load_inputs=lambda p: NoData(edges=[0.5]))
+        pseudo.fid_mask = lambda coords, edges: coords[:, 0] < edges[0]
+        pseudo.build_data = mock.Mock(side_effect=AssertionError("build_data reads observed rows"))
         self.modules = {"smooth_candidate": cand, "s5n_pseudo": pseudo}
 
 
@@ -58,7 +70,12 @@ class Base(unittest.TestCase):
         self.npz, self.bkg = self.dir / "in.npz", self.dir / "bkg.npz"
         self.sigma, self.names = self.dir / "dev_receipt.json", self.dir / "assess_receipt.json"
         np.savez(self.npz, x=np.arange(3))
-        np.savez(self.bkg, bkg_reco=np.zeros((2, 5)), bkg_w=np.ones(2), bkg_nd=np.ones(1))
+        reco = np.vstack((self.stand.template, np.full((4, 5), 0.9)))  # 4 rows outside the window (x0 >= 0.5)
+        reco[:, 0] = np.where(np.arange(34) < 30, np.minimum(reco[:, 0], 0.4), 0.9)
+        w = np.ones(34)
+        w[3] = 0.0  # a zero-weight row in the window is dropped
+        np.savez(self.bkg, bkg_reco=reco, bkg_w=w, bkg_nd=np.ones(1))
+        self.expect_template = reco[:30][w[:30] > 0]
         self.fn = [f"EW{i}" for i in range(153)]
         self.write_sigma()
         self.names.write_text(json.dumps({"functional_names": self.fn, "sigma_replicas": 100}))
@@ -97,18 +114,25 @@ class ManifestsTest(Base):
         self.assertEqual(sorted(prep["manifests"]), sorted(f"c2_{n}.json" for n in sd.NAMES))
         for fname, want in prep["manifests"].items():
             self.assertEqual(sha(prep_path.parent / fname), want)
-        self.assertEqual(prep["n_rows"], 51)
-        self.assertEqual(prep["template_rows"], 30)
-        self.assertEqual(prep["template_sha256"], hashlib.sha256(self.stand.template.astype(np.float64).tobytes()).hexdigest())
+        self.assertEqual(prep["n_rows"], 3289238)
+        self.assertEqual(prep["template_rows"], 29)
+        self.assertEqual(prep["template_sha256"], hashlib.sha256(self.expect_template.astype(np.float64).tobytes()).hexdigest())
         self.assertEqual(prep["sigma_source"], {"path": str(self.sigma), "sha256": sha(self.sigma), "key": "sigma",
                                                 "n": 153, "sigma_replicas": 200, "names_path": str(self.names),
                                                 "names_sha256": sha(self.names)})
         self.assertEqual(prep["b0_k1_reuse"]["result"], "rerun")
         self.assertEqual((prep["seed"], prep["tol"], prep["max_iter"], prep["threads"]), (1042, 1e-10, 3000, 32))
         self.assertEqual([tuple(c[2:4]) for c in self.stand.calls], list(sd.GRID))
-        self.assertTrue(all(c[0] == (30, 5) and c[1] == 51 and c[4:] == (1042, 1e-10, 3000, 32) for c in self.stand.calls))
+        self.assertTrue(all(c[0] == (29, 5) and c[1] == 3289238 and c[4:] == (1042, 1e-10, 3000, 32) for c in self.stand.calls))
         self.assertEqual(sd.NAMES[0], "D64_c0.0001")
         self.assertEqual(prep_path.read_bytes(), sd.dump(prep))
+
+    def test_no_data_count(self):
+        self.prep()
+        self.stand.modules["s5n_pseudo"].build_data.assert_not_called()
+        self.stand.n_rows = 3289239
+        with self.assertRaises(sd.DevRefusal):
+            self.prep(self.dir / "unpinned")
 
     def test_refusals(self):
         good = (self.npz, self.bkg, sha(self.npz), sha(self.bkg), *self.specs())

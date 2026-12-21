@@ -4,8 +4,9 @@
     smooth_dev.py manifests --npz P --bkg P --expect-npz-sha256 H --expect-bkg-sha256 H --sigma P:H --names P:H --out DIR
     smooth_dev.py queue --prep P:H --npz P --bkg P --root R --out DIR [--after-k1 P:H]
 
-``manifests`` is the prep step (its own NERSC GO). From the nominal inputs it measures the template rows and n_rows
-(smooth_candidate.template_rows over s5n_pseudo.build_data), writes the nine §6.2 grid manifests and prep.json. The
+``manifests`` is the prep step (its own NERSC GO). From the background dump in the nominal window it takes the template rows
+(smooth_candidate.template_rows; n_rows is M1's pinned simulation-side N_ROWS, SMOOTH-CONSTANTS-1221: no data
+count or value is kept, logged or written), writes the nine §6.2 grid manifests and prep.json. The
 manifests are committed before the development GO's driver sha is sent (LR Q1).
 
 ``queue`` writes the development queue in fs4_t0_queue's row form (id, "1", script, argv...; one unfold per row).
@@ -140,14 +141,19 @@ def manifests(npz: Path, bkg: Path, npz_sha: str, bkg_sha: str, sigma_spec: str,
     import s5n_pseudo
     import smooth_candidate
 
-    inputs = s5n_pseudo.s5c_unfold.load_inputs(npz)
+    edges = s5n_pseudo.s5c_unfold.load_inputs(npz)["edges"]  # only the window edges; no data value is kept
     with np.load(bkg, allow_pickle=True) as archive:
         try:
             dump_ = {key: archive[key] for key in ("bkg_reco", "bkg_w", "bkg_nd")}
         except KeyError as exc:
             raise DevRefusal(f"{bkg} lacks {exc.args[0]}") from exc
-    template_feat, n_rows = smooth_candidate.template_rows(s5n_pseudo.build_data(inputs, dump_))
-    del inputs
+    # SMOOTH-CONSTANTS-1221: the template is build_data's background side taken from the dump directly (no observed
+    # rows); n_rows is M1's pinned simulation-side N_ROWS, never a data count.
+    window = s5n_pseudo.fid_mask(dump_["bkg_reco"], edges)
+    template_feat, n_rows = smooth_candidate.template_rows(
+        {"tmpl": dump_["bkg_reco"][window], "tmpl_w": np.asarray(dump_["bkg_w"], float)[window]})
+    if n_rows != smooth_candidate.N_ROWS:
+        raise DevRefusal(f"n_rows {n_rows} is not M1's pinned N_ROWS {smooth_candidate.N_ROWS}")
     template = np.ascontiguousarray(template_feat, dtype=np.float64)
     files = {}
     for (D, c), nm in zip(GRID, NAMES):
