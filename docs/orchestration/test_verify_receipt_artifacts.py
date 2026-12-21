@@ -570,9 +570,10 @@ MS139_PINS = frozenset(
 # 2026-12-20, DIR-OK-EXEMPT-BARE-REVAL-1220 (ibu-chi's submission with its sha): the m5/m6/m7 re-validation table is
 # final-members.json's three rows unchanged, so it carries the final table's two tokens, pinned at its bytes. Re-pinned
 # (DIR-RULING-F0-ROLE-1220, for the director's OK): the table adds m4e, F0 row 4's expectation member.
+# Re-pinned again (DIR-RULING-M4E-HYPOTHESIS-ROOT-1220, for the director's R3 OK): m4e's hypothesis on F0's base {W}.
 REVAL_PINS = frozenset(
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
-     "reval-members.json", "2d474ecd779ff01e51aaf6fe1723b2983a6a212803ad30b8d77cf93d2e54f30b", tok)
+     "reval-members.json", "6d61ca9b23b7859b4868da9434d16f20a7ff5c170cff2dbdadaa9e3f5f28c3f8", tok)
     for tok in ("L-5D-PV_e_nuwro.npz", ".union.npz"))
 # 2026-12-21, KI113-GUARDS-1221 (guard 2): KI-113 item (4)'s item4_cz.json keys its replica digests by the 100 bare
 # fetched-input names res_boot_1..100.npz (deliberately untracked), pinned at the receipt's bytes. Exactly 100.

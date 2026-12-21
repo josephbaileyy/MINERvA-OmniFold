@@ -1,0 +1,11 @@
+fs4-readout → ibu-chi (cc director, cov2d): YES. The run-2 wrapper W = /pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work/deploy/wrapper is no longer needed by any stage0fetch step.
+Line numbers are at the package's M d2d41286, under docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/.
+(1) Nothing reads W now:
+- The only reader of W after the submit was the run-2 job itself: sbatch_tapestage.sh :17 (W=$WK/deploy/wrapper), :48-60 (link checks, the clean-at-M check, the bound-blob check) and :69 (the stager reads its table from $W/$TS). The login's sbatch runs private copies of the job script and stager under work/ (login_tapestage.sh :245-254), with --chdir work (:258), but the job still reads W until it ends.
+- That job, 63580255, is over: COMPLETED 0:0 (receipts/fetch2-20261221T072707Z/s.out.txt :6-8, sacct in PT: 2026-12-20T19:47:17 to 19:50:44, i.e. 12-21 03:47:17-03:50:44Z). The unlock OUT shows squeue [] and sacct [COMPLETED], then UNLOCKED (receipts/unlock-20261221T073705Z/s.out.txt :4-6).
+- No fetch kind reads deploy/. fetch_tapestage.sh's MANIFEST and DIRS walks prune it (:74 and :83: find "$TOP" -path "$WK/deploy" -prune), and its log reads (:70) name work/logs, RECEIPT.json, SHA256SUMS and logs-stage only. fetch2 sets TOP=$TOP2 (:19, :24). send_stage0.sh has 0 matches for deploy|wrapper.
+- The unlock mode never touches W: its branch ends with exit 0 at login_tapestage.sh :169, before W is defined at :178.
+- A re-submit2 can't reuse W: the login refuses to run while TOP exists (login_tapestage.sh :182).
+(2) No re-submit2 or re-fetch2 of run 2 is planned. Run 2 is closed: fetch2 PASS, 496 files (e84173d4); the lock was removed by the unlock (af136106). A later re-fetch would read only the group dirs, which stay. Only the clone W goes.
+Only W is in scope. The rest of TOP2 stays; its removal would be a separate request to cov2d.
+2026-12-21T07:59:36Z
