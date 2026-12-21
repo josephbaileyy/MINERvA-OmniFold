@@ -36,7 +36,7 @@ measured basis.
 |---|---|---|---|---|
 | **M1** | **Hybrid wiring.** A new candidate install per module (`C2`, `C3P`, `C4`) in the 5-D path, beside B0/R, in this order: C2, then C3′, then C4. Each install has to do four things. (a) Read the frozen config manifest (F1/F2/F3) and refuse if any sha differs. (b) Compute mean/sd, and C3′'s knots, from template rows only (CL1 §1, CL2 §1). (c) Drop zero-weight rows before the call (CL1 §3, CL2 §2, CL3 §1.5). (d) Call `refine_stay_positive_{srff,spl,mlp}` and write the per-fit refinement-identity witness (module sha, config hash, threads, frac_clipped). B0/R paths stay byte-identical, and a test proves it. | ens-build (wrote C2 v3, knows the modules) | 8–12 | none |
 | **M2** | **Development runner.** It runs §6.2's grid × s5e's development rule (`contract-amendment-3…json` `development`: K1 700000–700019 with B0 paired, K2 701000–701019, K3 702000–702019). It produces the D1 table, applies D2 (`development_exit_change.for_R` form), applies D3's tie rule (C2: smaller D, then larger λ; C3′: larger λ; C4: per A2), and writes the selected row as the F manifest. It also provides a queue generator for the GO, with one unfold per row (STEP4-T0 A1 item 1 form). | ens-build | 8–10 | M1 |
-| **M3** | **Smooth-cell step-(iv) runner.** The (T0, smooth) cell on §4.1's shared inputs. It needs a §4.2 pairing manifest (every row paired; only the cell factor differs) and the identity-witness writer from M1. It reuses T0's prep and lane machinery where possible, adapting `fs4_t0_queue.py` and `fs4t1_manifest.py`'s pairing rather than writing new ones. | fs4-readout (built T0/T1 runners) | 10–14 | M1 |
+| **M3** | **Smooth-cell step-(iv) runner.** The (T0, smooth) cell on §4.1's shared inputs. It needs a §4.2 pairing manifest (every row paired; only the cell factor differs) and the identity-witness writer from M1. It reuses T0's prep and lane machinery where possible, adapting `fs4_t0_queue.py` and `fs4t1_manifest.py`'s pairing rather than writing new ones. | fs4-readout (built T0/T1 runners) **B0/R proof limit (DIR-RULING-M1-STATIC-B0R-1221):** M1's static proof covers new-files-only pieces. M3's `fs4_t0_entry` wiring, and any later piece that edits a file hashed into B0/R products, needs a real paired B0/R run at NERSC (option (b)), with its own driver sha and GO, before that piece freezes. | 10–14 | M1 |
 | **M4** | **Smooth-cell readout.** A sibling of `fs4t1_readout.py`, not a branch inside it. It drops the fixed-edge witnesses (§3.5 n/a, see A2 (b)). It takes G4(c)'s denominator as (T0,B0)'s b_bkg from T0 FULL (`df6817b8…`, E1's 22 functionals). It checks the smooth identity witness on every fit (F4), runs G3(c)'s 25 disjoint jitter pairs, and covers G4(a) at 17 truths and G4(b) s5e A1/C3 on 40. | fs4-readout | 8–12 | M3 |
 | **M5** | **G5 driver** for the hybrid: 3 data + 4 pseudo-data unfolds, s5p's 183 functionals (`0daa7cd8…`), A3's bars, plus the seed and permutation probes. It is order-gated: C2's trial waits until C1 has stopped (A1). It goes on the data path, so it also needs the hybrid's data-side install (the M1 pattern on the data driver). | ens-build or fs4-readout (whoever finishes M1/M3 first) | 6–8 | M1, a G4 PASS (to run; the code can come earlier) |
 | **M6** | **G7 package** (ENSEMBLE §0.1, for 135 and 139.57). This includes a fresh-process + cross-node repeat harness for C2/C3′. I propose generalizing `crepeat_det.py`'s worker/compare to take a module and spec (C4 stays the first user), rather than writing a second harness. It adds a CPU fingerprint (CPU model, BLAS, thread env) as pinned keys for C2/C3′ and for C4-on-CPU (see A2 (a)). | tier3-design reads; author by Codex; owner TBD by director | 8–12 (harness 4–6 of it) | M1; runs only at G7 |
@@ -84,6 +84,59 @@ declaration.
   +50% on the table above (C2 25.7, C3′ 11.5), with C4 priced from A2's timing run.
 - If the total, or any single GO, exceeds what the allocation can carry, that is a NERSC request and goes to Joseph.
   I have not checked the allocation balance.
+
+### 2b. The allocation fact, and a GPU alternative (added 2026-12-21 at the director's request)
+
+**The fact (cov2d's guard outputs, relayed by the director):** NERSC m3246's CPU balance reads **0.0 node-h**
+tonight. It was 1.1 on 12-17. So the CPU line above cannot run without a NERSC allocation request, and that request
+is Joseph's. Both lines stay here, so he can choose.
+
+**GPU line: the same unfolds on gpu nodes, priced from MEASURED T0 timings.** T0 FULL (job 63514793,
+`step4/t0-readout-20261217/first-results-full-63514793.txt`, run block) ran on gpu nodes:
+- 101 pseudo-data unfolds on 8 nodes at 8 lanes each;
+- Σ task_s = 91,824.46 s, so the mean is 909.15 s per unfold (measured);
+- job wall 1,723 s (43 s before the lanes + lane span 1,670.45 s + 10 s after), so 8 × 1,723 s = 3.83 GPU node-h
+  charged.
+
+That gives two units:
+- **charged: 0.037910 GPU node-h per unfold** (3.83 / 101). This includes the tail and the wave packing, and is the
+  one to budget with;
+- **lane share: 0.031568** (909.15 s / 8 lanes), the floor if packing were perfect.
+
+§8's GPU unit, 0.028559 (data unfolds, 4 × 32), is shown only for comparison. It is a different step type.
+
+| candidate | unfolds | GPU node-h, charged unit | with the +50% smooth-fit cap | lane-share floor | §8 GPU unit (comparison) |
+|---|---:|---:|---:|---:|---:|
+| C2 | 652 | **24.72** | 37.08 | 20.58 | 18.62 |
+| C3′ | 292 | **11.07** | 16.60 | 9.22 | 8.34 |
+| C4 | 472 | **17.89** (provisional, A2) | 26.84 | 14.90 | 13.48 |
+| **total** | 1,416 | **53.68** | **80.52** | 44.70 | 40.44 |
+
+- **What is measured and what is not.** The unit is measured. The +50% cap is an ESTIMATE until M1's host timing
+  measures the smooth fit's seconds per unfold. T0's tasks ran B0/R, whose lgbm refinement is inside the 909 s. The
+  C4 row assumes the unit holds for an MLP fit, and A2's timing run replaces it.
+- **Against the T1 ceiling for scale:** E3 binds T1 at 30 GPU node-h. This line is about 1.8× that before the cap. I
+  have not read the GPU balance. Whether 53.7–80.5 GPU node-h fits is a cov2d STATUS read, and a NERSC item for
+  Joseph if it does not.
+  <!-- absence-ok: scope of what LR read for this pricing, not a claim that a balance record is missing -->
+
+**Frame and determinism consequences on gpu nodes:**
+- **C2 and C3′ (CPU float64, scipy):** they run on the gpu nodes' CPUs, with the GPUs idle, exactly as T0's lanes did.
+  There is no change to the model or the code. The C-REPEAT premise (§6.3) must then be measured on the node class
+  actually used. G7's pilot covers "every node class" that runs production, so the gpu-node CPU class has to be one
+  of them. The thread pin (the env must equal str(threads)) is unchanged. Lane packing must give each fit its pinned
+  thread count: 8 lanes × the thread count ≤ the node's cores.
+- **C4 (S-MLP):** there are two frames, and A2 picks one.
+  - (i) **CPU frame on gpu nodes:** torch on the node's CPUs. This is the director's CPU frame, unchanged, except that
+    the fingerprint's CPU class is the gpu node's. It still needs A2(a)'s thread-pin code change in `crepeat_det`.
+  - (ii) **GPU frame on the A100:** the deterministic flags and the pinned fingerprint (model, driver, CUDA, cuDNN,
+    torch), with the GPU pilot as declared (§6.3; about 2 GPU node-h, an estimate in §8). If C4 uses the A100, its
+    unfolds may also run faster than the 909 s unit. That is unmeasured, and A2's timing run measures it.
+    <!-- absence-ok: a projection about C4 on the A100, scheduled for A2's timing run, not a claim that a result is missing -->
+  - Either way, C4's development, G3 and G4 must run in the same frame that its C-REPEAT-DET pilot passed in.
+- **Development and G3/G4 must keep one node class per candidate.** Mixing CPU-node and gpu-node runs within one
+  candidate would put two node classes under one C-REPEAT claim. Choose per candidate, once, before its development
+  GO.
 
 ## 3. What goes into Amendment 2 (C4) from this
 
