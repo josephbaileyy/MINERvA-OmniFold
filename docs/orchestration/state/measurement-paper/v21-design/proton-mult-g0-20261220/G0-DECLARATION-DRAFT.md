@@ -208,7 +208,7 @@ All files are in this directory, on PR #2411.
 
 | file | what it is | checked by |
 |---|---|---|
-| `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (35 tests on uproot-written fixtures); `mutants_g0_produce.py` (38) |
+| `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (37 tests on uproot-written fixtures); `mutants_g0_produce.py` (38) |
 | `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (32 tests, one table-driven case per rule); `mutants_read_g0.py` (47/47 killed, `mutants-out.txt`) |
 | `generators.tsv` | LR's G0-D list, 15 rows with source lines | each source line re-read at origin/main |
 | `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (59 tests); `mutants_g0_fleet.py` (93) |

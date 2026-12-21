@@ -240,6 +240,17 @@ class StopCases(Base):
         self.assertEqual(v["G0-U"][0], "STOP")
         self.assertIn("U3", v["G0-U"][1])
 
+    def test_duplicate_in_selected_set_u2(self):
+        ids = [(MC_RUN0 + i, 1, k) for i in range(N_MC_FILES) for k in range(0, ROWS, 2)]
+        sel = {"mc_ids": ids + [ids[3]],
+               "data_ids": [(DATA_RUN0 + i, 1, k) for i in range(N_DATA_FILES) for k in range(ROWS)]}
+        self.build(sel=sel)
+        _, out = self.produce()
+        self.assertIn("n_dup_sel=1\t", out.read_text())
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-U"][0], "STOP")
+        self.assertIn("U2", v["G0-U"][1])
+
     def u_after(self, data=0, sig=0, bkg=None, sel=None):
         self.build(sel=sel)
         write_bkgaware(self.bkgaware, self.n_data + data, self.n_mc + sig)
@@ -302,6 +313,20 @@ class StopCases(Base):
         _, out = self.produce()
         text = out.read_text()
         self.assertIn("kind=fixed\tcap=3\tcount=NA", text)
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-C"][0], "STOP")
+        self.assertIn("C1", v["G0-C"][1])
+
+
+    def test_var_length_differs_from_sz_c1(self):
+        # the first 1B file (which sets the L kind) is var; the second stores every array at fixed length 3,
+        # so on its selected rows (k even: _sz 0 or 2) the stored length 3 differs from _sz
+        self.build(mc_kw={1: {"fixed": True}})
+        _, out = self.produce()
+        text = out.read_text()
+        self.assertIn("kind=var\tcap=NA", text)
+        self.assertIn("n_len_mismatch=%d\t" % (ROWS // 2), text)
+        self.assertIn("n_cross_mismatch=0\t", text)
         _, v, _ = self.grade(out)
         self.assertEqual(v["G0-C"][0], "STOP")
         self.assertIn("C1", v["G0-C"][1])
@@ -413,7 +438,8 @@ class GeneratorsAndHpss(Base):
     def test_unreadable_hsi_output_writes_no_h_line(self):
         row = "-rw-r----- 1 a b 5 Dec 6 09:31 eav139-a9-raw-20261206d.tar\n"
         for text in ("hsi_rc=0\n", "garbage\n", row + "hsi_rc=0\nx\n", "Permission denied\nhsi_rc=1\n",
-                     row + "hsi_rc=0\n"):  # the last: a row but no "<dir>:" header
+                     row + "hsi_rc=0\n",  # a row but no "<dir>:" header
+                     P.HPSS_TAR.rsplit("/", 1)[0] + ":\n" + row + "hsi_rc=0\nx\n"):  # rc line not last
             with self.subTest(text=text):
                 self.build()
                 self.gen_files[1].unlink()
@@ -482,6 +508,9 @@ class Robustness(Base):
             P.ids([np.array([1]), np.array([-1]), np.array([0])])
         a = P.ids([np.array([5, 5]), np.array([1, 2]), np.array([3, 3])])
         self.assertNotEqual(a[0], a[1])
+        b = P.ids([np.array([5, 5]), np.array([1, 0]), np.array([0, 1 << 16])])  # nth above 16 bits
+        self.assertNotEqual(b[0], b[1])
+        self.assertEqual(int(b[1]), (5 << 39) | (1 << 16))
 
     def test_usage(self):
         r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "g0_produce.py"), "--out", "x"],
