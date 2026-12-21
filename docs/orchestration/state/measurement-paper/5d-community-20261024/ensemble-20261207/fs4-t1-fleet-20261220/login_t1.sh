@@ -360,7 +360,10 @@ deploy)
   git -C "$D" -c advice.detachedHead=false checkout -q --detach "$M" || stop 3 "git checkout M"
   git -C "$D" merge-base --is-ancestor "$M" origin/main || stop 9 "M is not on origin/main"
   bound_ok
-  echo "porcelain_ignored=$(git -C "$D" --no-optional-locks status --porcelain --ignored | awk 'END { print NR }')"
+  # git's status is captured before the count: the piped form took awk's status, so a failed git status printed 0
+  pi=$(git -C "$D" --no-optional-locks status --porcelain --ignored) || stop 9 "git status --ignored in the deploy"
+  npi=0; [ -z "$pi" ] || { mapfile -t pil <<< "$pi"; npi=${#pil[@]}; }
+  echo "porcelain_ignored=$npi"
   echo "du: $(du -sh "$D" | cut -f1)"
   echo "DEPLOY-OK M=$M deploy=$D files=$NB" ;;
 queue)
