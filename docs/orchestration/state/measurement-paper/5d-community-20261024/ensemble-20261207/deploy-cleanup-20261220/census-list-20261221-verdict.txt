@@ -1,0 +1,36 @@
+CENSUS LIST (rev 3, two u39 DEBUG PWs) under GO-CENSUS-LIST-1221: VERDICT by the stated rule (ibu-chi, 2026-12-21).
+The ruling is the director's. Read only after the OUT was committed unread (6464f113) and cov2d's PROT line.
+
+Inputs:
+- launch clone /home/agent/run-ibuchi-census-ccfb5ea3, fresh clone --shared at C = ccfb5ea37cb5a814fd34a575ad1bca222e5cb47f
+  (#2505 merge), porcelain 0; measured there connect_cleanup.sh 5195c989 (= GO), list_deploy.sh e4f50c79 (= GO and
+  connect's SL_SHA), delete_deploy.sh f7eb4b12 (= connect's SF_SHA; not run). Gate: #2450 merged 418cdbf2 23:06:52Z.
+- window ACK-COV2D-CENSUSLIST-20261221T230711Z (FENCE_OUT cleanup list ccfb5ea3 r1.5 1f4a8171 CLEAR c6967de7,
+  PROT CLEAN, reserve 0, FAMILIES '-'); check-only rc 0 23:07:49Z; ONE list 23:07:54Z-23:08:07Z rc 0, no retry.
+- OUT receipts/list-20261221T230754Z/ (commit 6464f113; s.out.txt 556ab16f, 868 B, 19 lines; s.err.txt 0 B; s-rc 0).
+- cov2d PROT-CHECK CLEAN files=8 prot_entries=36 prot_sha256=9de02274; window RELEASED 23:12:39Z.
+
+Per PW (s.out.txt line numbers):
+1. ensemble-debug-arraysa-universes139-20261220T151220Z/deploy (DD :2)
+   CHILD producer-4231b14d... dir file-.git (:3), COUNT 6688 files 313 dirs (:4), DIRTY 0 (:5)
+   CHILD wrapper dir dir-with-.git (:6), COUNT 14297 / 1668 (:7), DIRTY 0 (:8), HEAD 84e664d7 = M (:9)
+   subtotal 22,966
+2. ensemble-debug-arraysa-universes139-20261220T215451Z/deploy (DD :10)
+   CHILD producer-4231b14d... dir file-.git (:11), COUNT 6688 / 313 (:12), DIRTY 0 (:13)
+   CHILD wrapper dir dir-with-.git (:14), COUNT 15063 / 1789 (:15), DIRTY 0 (:16), HEAD 976bc4dc = M (:17)
+   subtotal 23,853
+Total 46,819 children's files+dirs; 46,821 with the two deploy dirs. last line "end=2026-12-21T23:08:07Z rc=0" (:19).
+Each PW: exactly one DD line, CHILD set = {wrapper, producer-4231b14d...}, HEAD == ROWS' M, DIRTY 0 everywhere.
+cov2d's independent verify: PASS for both PWs, the same counts.
+
+KEEP (U139-WEIGHTS-KEEP-1221, CENSUS-KEEP-ROUTE): this listing read ONLY the two DEBUG /deploy dirs above
+(list_deploy.sh:22-23). These production / central dirs are KEEP, whole dir, outside the census and any DELETE:
+  /pscratch/sd/j/josephrb/ensemble-refree-leg-20261211
+  /pscratch/sd/j/josephrb/ensemble-arraysa-universes139-20261221T031354Z
+  /pscratch/sd/j/josephrb/ensemble-arraysa-seeds-20261219T135543Z
+  /pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-20261219T223544Z
+  /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z
+  /pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z
+The hard KEEP guard (and a killed mutant per path) goes in the COUNTS pin rev, before any DELETE GO.
+
+VERDICT by the rule: PASS. Next: the COUNTS pin rev (these four COUNTS rows + the KEEP guard); DELETE needs its own GO.
