@@ -17,8 +17,11 @@ What it writes (the format is read_g0.py's docstring; the L lines are new and re
   U   for 1B, per sample: the selected identities from FILE, restricted to the runs named in 1B's manifest, matched
       to the 1B AnaTuples by identity (MC: mc_run, mc_subrun, mc_nthEvtInFile; data: ev_run, ev_subrun, ev_gate).
       The MC selected set is mc_signal_reco rows with sim_pass != 0, plus every mc_background row
-      (runEventLoopOmniFold.cpp:1175, :1447). dump_sha256 is FILE's sha256.
+      (runEventLoopOmniFold.cpp:1175, :1447). dump_sha256 is FILE's sha256. uproot reads each tree's highest
+      cycle, as ROOT does (these event-loop files carry AutoSave cycles: AUDIT-FINDINGS-20260820.md:264-270).
   B   per section-2 scalar, over the matched selected rows.
+  R   the selected set's 1B counts by tree, and the references they must equal (PROTON-G0-O5-AMEND): the bkgaware 1B
+      event loop's data and sim_pass != 0 signal-reco counts, and the merge-completeness JSON's 1B background count.
   C   per section-2 array, over the matched selected rows. A var array mismatches when its stored length differs
       from its _sz; a fixed array mismatches when its _sz is negative or above its capacity.
 
@@ -27,6 +30,7 @@ Any exception ends the file with "== G0-END rc=1" after the lines already writte
 """
 import datetime
 import hashlib
+import json
 import math
 import os
 import re
@@ -55,6 +59,13 @@ MANIFEST = {"mc": "{}_MC.txt", "data": "{}_Data.txt"}
 LEAF_TYPES = {"TLeafD": "Double_t", "TLeafI": "Int_t", "TLeafF": "Float_t", "TLeafL": "Long64_t",
               "TLeafS": "Short_t", "TLeafB": "Char_t", "TLeafO": "Bool_t"}
 RUN_IN_NAME = re.compile(r"_run(\d{8})_")
+# PROTON-G0-O5-AMEND (director, 2026-12-21): the selected set's 1B counts are compared, EXACTLY, with references
+# measured here. Data and signal-reco (sim_pass != 0) against the bkgaware 1B event loop on CFS, which carries the plain
+# file's data and signal-reco counts (shown for 1A: mp1/receipts/s0_g1_reference_candidates.txt:11-12). Background
+# against the merge-completeness JSON, if it survived (AUDIT-FINDINGS-20260820.md:252, :278-279), else NOT CHECKABLE.
+BKGAWARE_1B = ("/global/cfs/cdirs/m3246/josephrb/eventloop-5d-bkgaware-preservation-20261101/"
+               "runEventLoopOmniFold_5D_1B_universes_full_bkgaware.root")
+MERGE_DIR = "/pscratch/sd/j/josephrb/mnv-5d-merge-completeness"
 TOP = 3
 
 
@@ -125,17 +136,69 @@ def ids(cols):
 
 
 def selected(open_file, selset, sample, runs):
+    """the selected identities in the given runs, and their counts by tree (data; sig_pass and bkg)"""
+    wanted = np.asarray(sorted(runs), dtype=np.int64)
+    inrun = lambda tab, k: np.isin(np.asarray(tab[k], dtype=np.int64), wanted)  # noqa: E731
     with open_file(selset) as fh:
         if sample == "mc":
             sig = fh["mc_signal_reco"].arrays(list(IDENTITY["mc"]) + ["sim_pass"], library="np")
             bkg = fh["mc_background"].arrays(list(IDENTITY["mc"]), library="np")
-            keep = sig["sim_pass"] != 0
-            cols = [np.concatenate([sig[k][keep], bkg[k]]) for k in IDENTITY["mc"]]
+            ks = (sig["sim_pass"] != 0) & inrun(sig, "mc_run")
+            kb = inrun(bkg, "mc_run")
+            cols = [np.concatenate([sig[k][ks], bkg[k][kb]]) for k in IDENTITY["mc"]]
+            counts = {"sig_pass": int(ks.sum()), "bkg": int(kb.sum())}
         else:
             d = fh["data"].arrays(list(IDENTITY["data"]), library="np")
-            cols = [d[k] for k in IDENTITY["data"]]
-    inrun = np.isin(np.asarray(cols[0], dtype=np.int64), np.asarray(sorted(runs), dtype=np.int64))
-    return ids([c[inrun] for c in cols])
+            kd = inrun(d, "ev_run")
+            cols = [d[k][kd] for k in IDENTITY["data"]]
+            counts = {"data": int(kd.sum())}
+    return ids(cols), counts
+
+
+JSON_CAP = 1 << 24  # bytes; a larger merge JSON reads too_large (U5c NOT CHECKABLE)
+
+
+def json_counts(doc, path=()):
+    """(key path, int) for every integer leaf whose path names 1B and mc_background"""
+    if isinstance(doc, dict):
+        for k, v in doc.items():
+            yield from json_counts(v, path + (str(k),))
+    elif isinstance(doc, list):
+        for i, v in enumerate(doc):
+            yield from json_counts(v, path + (str(i),))
+    elif type(doc) is int and any("1B" in p for p in path) and any("mc_background" in p for p in path):
+        yield "/".join(path), doc
+
+
+def references(emit, open_file, bkgaware, merge_dir):
+    """R lines: the bkgaware 1B counts (highest tree cycles) and the merge-completeness JSON's 1B background"""
+    if os.path.isfile(bkgaware):
+        with open_file(bkgaware) as fh:
+            n_data = int(fh["data"].num_entries)
+            n_sig = int((fh["mc_signal_reco"]["sim_pass"].array(library="np") != 0).sum())
+        emit("R", FILL_PLAYLIST, "bkgaware", "state=present", "sha256=" + sha256_file(bkgaware),
+             "data=%d" % n_data, "sig_pass=%d" % n_sig)
+    else:
+        emit("R", FILL_PLAYLIST, "bkgaware", "state=absent", "sha256=NA", "data=NA", "sig_pass=NA")
+    state, sha, bkg, where = "absent", "NA", "NA", "NA"
+    if os.path.isdir(merge_dir):
+        names = sorted(n for n in os.listdir(merge_dir)
+                       if n.endswith(".json") and os.path.isfile(os.path.join(merge_dir, n)))
+        state = "ambiguous:%d_json" % len(names) if names else "absent"
+        if len(names) == 1:
+            where = os.path.join(merge_dir, names[0])
+            sha = sha256_file(where)
+            with open(where, "rb") as fh:
+                raw = fh.read(JSON_CAP + 1)
+            if len(raw) > JSON_CAP:
+                state = "too_large"
+            else:
+                hits = list(json_counts(json.loads(raw.decode("utf-8"))))
+                if len(hits) == 1:
+                    state, bkg = "found", str(hits[0][1])
+                else:
+                    state = "ambiguous:%d_counts" % len(hits)
+    emit("R", FILL_PLAYLIST, "mergejson", "state=" + state, "sha256=" + sha, "bkg=" + bkg, "file=" + where)
 
 
 def fmt(v):
@@ -169,7 +232,8 @@ def g0_fill(emit, open_file, mdir, selset, selset_sha, shapes):
             if not m:
                 raise ValueError("no run number in %s" % p)
             runs.add(int(m.group(1)))
-        sel = selected(open_file, selset, sample, runs)
+        sel, counts = selected(open_file, selset, sample, runs)
+        emit("R", FILL_PLAYLIST, "selset_" + sample, *("%s=%d" % kv for kv in sorted(counts.items())))
         want = list(IDENTITY[sample]) + [b for b in branches(sample) if not b.endswith("_sz")] + \
             [a + "_sz" for a in ARRAYS]
         parts = {k: [] for k in want}
@@ -221,7 +285,7 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def produce(out, mdir, selset, open_file, now=None):
+def produce(out, mdir, selset, open_file, now=None, bkgaware=BKGAWARE_1B, merge_dir=MERGE_DIR):
     stamp = now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     with open(out, "x", encoding="utf-8") as fh:  # "x": never over an existing file
         def emit(*fields):
@@ -232,6 +296,7 @@ def produce(out, mdir, selset, open_file, now=None):
         try:
             shapes = g0_a(emit, open_file, mdir)
             g0_fill(emit, open_file, mdir, selset, sha256_file(selset), shapes)
+            references(emit, open_file, bkgaware, merge_dir)
         except Exception as exc:  # the reader reads INCOMPLETE for what is missing
             fh.write("# producer stopped: %s: %s\n" % (type(exc).__name__, str(exc)[:200]))
             rc = 1

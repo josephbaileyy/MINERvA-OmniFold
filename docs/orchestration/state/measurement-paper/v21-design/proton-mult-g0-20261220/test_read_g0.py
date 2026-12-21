@@ -33,6 +33,10 @@ def good_lines():
             h = [n[s] - 300, 200, 70, 30]
             L.append("C\t1B\t%s\t%s\tn_sel=%d\tn_len_mismatch=0\tn_cross_mismatch=0\tsz_hist=0:%d,1:%d,2:%d,3+:%d"
                      % ((s, a, n[s]) + tuple(h)))
+    L.append("R\t1B\tselset_mc\tbkg=20\tsig_pass=980")
+    L.append("R\t1B\tselset_data\tdata=400")
+    L.append("R\t1B\tbkgaware\tstate=present\tsha256=%s\tdata=400\tsig_pass=980" % SHA)
+    L.append("R\t1B\tmergejson\tstate=found\tsha256=%s\tbkg=20\tfile=/p/m.json" % SHA)
     L.append("D\tgenie_cv\t/x/genie_cv.root\tpresent\tsize=10\tmtime=5")
     L.append("D\tnuwro\t/x/nuwro.root\tpresent\tsize=11\tmtime=6")
     L.append("== G0-END rc=0")
@@ -43,13 +47,12 @@ def text(lines):
     return "\n".join(lines) + "\n"
 
 
-V2 = {"mc": 1000, "data": 400}   # matches good_lines()' n_sel
 DECL = HERE / "G0-DECLARATION-DRAFT.md"
 
 
-def run(lines, gens=GENS, v2=V2):
+def run(lines, gens=GENS):
     rec = R.parse(text(lines))
-    res = R.grade(rec, gens, v2)
+    res = R.grade(rec, gens)
     return {n: (s, w) for n, s, w in res}, R.overall(res, rec["rc"])
 
 
@@ -98,33 +101,36 @@ def add_line(line):
     return lambda L: L[:1] + [line] + L[1:]
 
 
-# One row per planted case: (rule ID of the declaration's section 3a table, check, plant, v2 counts).
+# One row per planted case: (rule ID of the declaration's section 3a table, check, plant).
 # Every ID of the table has at least one row. Two-plant rules (B2, B3, C3, D1) have one row per way the rule fires.
 # A case stops only its own check, except where CASCADE names the downstream checks it also stops, and why.
 STOP_CASES = [
-    ("A1", "G0-A", put_line("A\t1P\tdata\tfile\t", "A\t1P\tdata\tfile\tabsent"), V2),
+    ("A1", "G0-A", put_line("A\t1P\tdata\tfile\t", "A\t1P\tdata\tfile\tabsent")),
     ("A2", "G0-A", put_line("A\t1L\tmc\tbr\tMasterAnaDev_proton_score1\t",
-                            "A\t1L\tmc\tbr\tMasterAnaDev_proton_score1\tMISSING"), V2),
-    ("A3", "G0-A", put_line("A\t1C\tdata\tbr\tmultiplicity\t", "A\t1C\tdata\tbr\tmultiplicity\tDouble_t"), V2),
-    ("A4", "G0-A", add_line("A\t1A\tdata\tbr\ttruth_N_proton\tInt_t"), V2),
-    ("U1", "G0-U", rep("U\t1B\tmc\t", "n_sel=1000", "n_sel=0"), {"mc": 0, "data": 400}),
-    ("U2", "G0-U", rep("U\t1B\tdata\t", "n_dup_sel=0", "n_dup_sel=3"), V2),
-    ("U3", "G0-U", rep("U\t1B\tmc\t", "n_dup_anatuple=0", "n_dup_anatuple=2"), V2),
-    ("U4", "G0-U", rep("U\t1B\tmc\t", "n_unmatched=0", "n_unmatched=1"), V2),
-    ("U5", "G0-U", lambda L: L, {"mc": 999, "data": 400}),
-    ("B1", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_theta\t", "n_nonfinite=0", "n_nonfinite=2"), V2),
-    ("B2", "G0-B", rep("B\t1B\tdata\tVertexTrackMultiplicity\t", "n_distinct=37", "n_distinct=1"), V2),
-    ("B2", "G0-B", rep("B\t1B\tdata\tmultiplicity\t", "top=-9999:200,1:10,2:5", "top=-9999:400"), V2),
-    ("B3", "G0-B", rep("B\t1B\tmc\tmultiplicity\t", "n_sel=1000", "n_sel=999"), V2),
-    ("B3", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_score\t", "1:10,2:5", "1:600,2:5"), V2),
-    ("C1", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_prongType\t", "n_len_mismatch=0", "n_len_mismatch=4"),
-     V2),
+                            "A\t1L\tmc\tbr\tMasterAnaDev_proton_score1\tMISSING")),
+    ("A3", "G0-A", put_line("A\t1C\tdata\tbr\tmultiplicity\t", "A\t1C\tdata\tbr\tmultiplicity\tDouble_t")),
+    ("A4", "G0-A", add_line("A\t1A\tdata\tbr\ttruth_N_proton\tInt_t")),
+    ("U1", "G0-U", rep("U\t1B\tmc\t", "n_sel=1000", "n_sel=0")),
+    ("U2", "G0-U", rep("U\t1B\tdata\t", "n_dup_sel=0", "n_dup_sel=3")),
+    ("U3", "G0-U", rep("U\t1B\tmc\t", "n_dup_anatuple=0", "n_dup_anatuple=2")),
+    ("U4", "G0-U", rep("U\t1B\tmc\t", "n_unmatched=0", "n_unmatched=1")),
+    ("U5a", "G0-U", rep("R\t1B\tbkgaware\t", "data=400", "data=401")),
+    ("U5a", "G0-U", rep("R\t1B\tselset_data\t", "data=400", "data=399")),
+    ("U5b", "G0-U", rep("R\t1B\tbkgaware\t", "sig_pass=980", "sig_pass=979")),
+    ("U5b", "G0-U", rep("R\t1B\tselset_mc\t", "sig_pass=980", "sig_pass=979")),
+    ("U5c", "G0-U", rep("R\t1B\tmergejson\t", "bkg=20", "bkg=19")),
+    ("B1", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_theta\t", "n_nonfinite=0", "n_nonfinite=2")),
+    ("B2", "G0-B", rep("B\t1B\tdata\tVertexTrackMultiplicity\t", "n_distinct=37", "n_distinct=1")),
+    ("B2", "G0-B", rep("B\t1B\tdata\tmultiplicity\t", "top=-9999:200,1:10,2:5", "top=-9999:400")),
+    ("B3", "G0-B", rep("B\t1B\tmc\tmultiplicity\t", "n_sel=1000", "n_sel=999")),
+    ("B3", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_score\t", "1:10,2:5", "1:600,2:5")),
+    ("C1", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_prongType\t", "n_len_mismatch=0", "n_len_mismatch=4")),
     ("C2", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_T_fromdEdx\t", "n_cross_mismatch=0",
-                       "n_cross_mismatch=1"), V2),
-    ("C3", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_proton_scores\t", "1:200", "1:201"), V2),
-    ("C3", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_proton_scores1\t", "n_sel=1000\t", "n_sel=1001\t"), V2),
-    ("D1", "G0-D", put_line("D\tnuwro\t", "D\tnuwro\t/y/nuwro.root\tpresent\tsize=11\tmtime=6"), V2),
-    ("D1", "G0-D", lambda L: L[:-1] + ["D\tgibuu\t/x/gibuu.root\tpresent\tsize=1\tmtime=1", L[-1]], V2),
+                       "n_cross_mismatch=1")),
+    ("C3", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_proton_scores\t", "1:200", "1:201")),
+    ("C3", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_proton_scores1\t", "n_sel=1000\t", "n_sel=1001\t")),
+    ("D1", "G0-D", put_line("D\tnuwro\t", "D\tnuwro\t/y/nuwro.root\tpresent\tsize=11\tmtime=6")),
+    ("D1", "G0-D", lambda L: L[:-1] + ["D\tgibuu\t/x/gibuu.root\tpresent\tsize=1\tmtime=1", L[-1]]),
 ]
 # U1's plant zeroes U's n_sel only; the untouched B and C rows then disagree with U, which is B3 and C3 by design.
 CASCADE = {"U1": {"G0-B": "B3", "G0-C": "C3"}}
@@ -135,7 +141,7 @@ def declaration_rules():
     """{ID: check} from the section 3a table of the declaration draft"""
     rows = {}
     for line in DECL.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\| ([ABCDU][0-9]) \| (G0-[ABCDU]) \| (.+) \|$", line)
+        m = re.match(r"^\| ([ABCDU][0-9][a-z]?) \| (G0-[ABCDU]) \| (.+) \|$", line)
         if m:
             assert m.group(1) not in rows, "duplicate ID in the declaration: " + m.group(1)
             rows[m.group(1)] = m.group(2)
@@ -145,14 +151,14 @@ def declaration_rules():
 class StopRules(unittest.TestCase):
     def test_declaration_reader_and_cases_name_the_same_rules(self):
         decl = declaration_rules()
-        self.assertEqual(len(decl), 16)
+        self.assertEqual(len(decl), 18)
         self.assertEqual(decl, {k: v[0] for k, v in R.STOP_RULES.items()})
-        self.assertEqual(decl, {rid: chk for rid, chk, _, _ in STOP_CASES})
+        self.assertEqual(decl, {rid: chk for rid, chk, _ in STOP_CASES})
 
     def test_each_planted_case_stops_its_check_with_its_rule_id(self):
-        for n, (rid, check, plant, v2) in enumerate(STOP_CASES):
+        for n, (rid, check, plant) in enumerate(STOP_CASES):
             with self.subTest(case=n, rule=rid):
-                res, v = run(plant(good_lines()), v2=v2)
+                res, v = run(plant(good_lines()))
                 self.assertEqual(v, "STOP")
                 self.assertEqual(res[check][0], "STOP", res)
                 ids = [item.split(" ", 1)[0] for item in re.split(r"; ", res[check][1].split(" (+")[0])]
@@ -165,7 +171,7 @@ class StopRules(unittest.TestCase):
 
     def test_every_reader_stop_reason_has_a_known_id(self):
         src = (HERE / "read_g0.py").read_text(encoding="utf-8")
-        used = set(re.findall(r'"([ABCDU][0-9]) ', src)) | set(re.findall(r'\("([ABCDU][0-9])", "n_', src))
+        used = set(re.findall(r'"([ABCDU][0-9][a-z]?) ', src)) | set(re.findall(r'\("([ABCDU][0-9][a-z]?)", ', src))
         self.assertEqual(used, set(R.STOP_RULES))
 
 
@@ -190,10 +196,29 @@ class Incomplete(unittest.TestCase):
     def test_generator_row_missing(self):
         self.inc(sub(good_lines(), lambda l: l.startswith("D\tnuwro\t"), None), "G0-D")
 
-    def test_no_v2_counts(self):
-        res, v = run(good_lines(), v2=None)
+    def test_no_bkgaware_reference_is_incomplete(self):
+        res, v = run(sub(good_lines(), lambda l: l.startswith("R\t1B\tbkgaware\t"),
+                         "R\t1B\tbkgaware\tstate=absent\tsha256=NA\tdata=NA\tsig_pass=NA"))
         self.assertEqual(res["G0-U"][0], "INCOMPLETE")
         self.assertEqual(v, "INCOMPLETE")
+
+    def test_r_rows_inconsistent_with_u_are_incomplete(self):
+        # selset_mc bkg and mergejson bkg agree (no U5c), but sig_pass + bkg != U mc n_sel.
+        lines = rep("R\t1B\tselset_mc\t", "bkg=20", "bkg=10")(good_lines())
+        lines = rep("R\t1B\tmergejson\t", "bkg=20", "bkg=10")(lines)
+        res, v = run(lines)
+        self.assertEqual(res["G0-U"][0], "INCOMPLETE")
+
+    def test_missing_r_line_is_incomplete(self):
+        res, v = run(sub(good_lines(), lambda l: l.startswith("R\t1B\tselset_mc\t"), None))
+        self.assertEqual(res["G0-U"][0], "INCOMPLETE")
+
+    def test_merge_json_absent_is_not_checkable_but_passes(self):
+        res, v = run(sub(good_lines(), lambda l: l.startswith("R\t1B\tmergejson\t"),
+                         "R\t1B\tmergejson\tstate=absent\tsha256=NA\tbkg=NA\tfile=NA"))
+        self.assertEqual(res["G0-U"][0], "PASS")
+        self.assertIn("U5c NOT CHECKABLE", res["G0-U"][1])
+        self.assertEqual(v, "PASS")
 
     def test_producer_rc_nonzero(self):
         res, v = run(good_lines()[:-1] + ["== G0-END rc=3"])
@@ -273,7 +298,7 @@ class Cli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             o = os.path.join(d, "out.txt")
             Path(o).write_text(text(lines))
-            cmd = [sys.executable, "-I", "-B", str(HERE / "read_g0.py"), o, "--v2-counts", "mc=1000,data=400"]
+            cmd = [sys.executable, "-I", "-B", str(HERE / "read_g0.py"), o]
             if gens:
                 g = os.path.join(d, "gens.tsv")
                 Path(g).write_text("".join("%s\t%s\n" % kv for kv in GENS.items()))

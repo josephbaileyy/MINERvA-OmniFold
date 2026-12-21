@@ -12,6 +12,10 @@ Fields are tab-separated. Line order is free, except that BEGIN comes first and 
   L  <pl> <mc|data> <array>  kind=<var|fixed> cap=<int|NA> count=<branch|NA>          (reported, not graded)
   C  <pl> <mc|data> <array>  n_sel=<int> n_len_mismatch=<int> n_cross_mismatch=<int> sz_hist=0:<i>,1:<i>,2:<i>,3+:<i>
   D  <label> <path> <present|absent> size=<int|NA> mtime=<int|NA>
+  R  1B selset_mc   bkg=<int> sig_pass=<int>                       (the selected set's 1B counts by tree)
+  R  1B selset_data data=<int>
+  R  1B bkgaware    state=<present|absent> sha256=<hex|NA> data=<int|NA> sig_pass=<int|NA>
+  R  1B mergejson   state=<found|absent|ambiguous:...> sha256=<hex|NA> bkg=<int|NA> file=<path|NA>
   H  <hpss tar path> <present|absent> size=<int|NA>                (one line: `hsi -q ls -l` of HPSS_TAR)
   == G0-END rc=<int>
 
@@ -20,10 +24,8 @@ Verdict lines are printed one per check: "G0-A PASS|STOP <reason>". The final li
 
 Every STOP reason item starts with the ID of its rule in STOP_RULES, which is the declaration's section 3a table.
 
-usage: python3 -I -B read_g0.py OUT [--generators LIST.tsv] [--v2-counts mc=<int>,data=<int>]
+usage: python3 -I -B read_g0.py OUT [--generators LIST.tsv]
   LIST.tsv: one "label<TAB>path" row per generator input, from limitation-resolver (G0-D). Without it, G0-D is
-  INCOMPLETE.
-  --v2-counts: v2's own selected-row counts for 1B (rule U5, design (iii) only; open item O5). Without it, G0-U is
   INCOMPLETE.
 """
 import math
@@ -32,6 +34,9 @@ import sys
 
 # The generator inputs' HPSS copy (limitation-resolver, 2026-12-21): the tar written and read back on 12-06,
 # v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt:1 (path) and :84 (size).
+# The R lines g0_produce.py writes, each with exactly these keys in this order.
+R_NAMES = {"selset_mc": ("bkg", "sig_pass"), "selset_data": ("data",),
+           "bkgaware": ("state", "sha256", "data", "sig_pass"), "mergejson": ("state", "sha256", "bkg", "file")}
 HPSS_TAR = "/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar"
 HPSS_TAR_SIZE = 7463485440
 
@@ -119,7 +124,7 @@ def parse(text):
     m = re.match(r"^== G0-END rc=(-?[0-9]+)$", lines[-1]) if len(lines) > 1 else None
     if not m:
         raise Malformed("last line is not '== G0-END rc=<int>'")
-    rec = {"rc": int(m.group(1)), "A_file": {}, "A_br": {}, "L": {}, "U": {}, "B": {}, "C": {}, "D": {}, "H": None}
+    rec = {"rc": int(m.group(1)), "A_file": {}, "A_br": {}, "L": {}, "U": {}, "B": {}, "C": {}, "D": {}, "H": None, "R": {}}
     for n, line in enumerate(lines[1:-1], 2):
         if line.startswith("#"):  # the producer's own note (e.g. why it stopped); never graded
             continue
@@ -165,6 +170,11 @@ def parse(text):
                     "n_sel": nat(d["n_sel"], "n_sel"), "n_len_mismatch": nat(d["n_len_mismatch"], "n_len_mismatch"),
                     "n_cross_mismatch": nat(d["n_cross_mismatch"], "n_cross_mismatch"),
                     "sz_hist": [nat(h.split(":", 1)[1], "sz_hist") for h in hist]})
+            elif tag == "R" and len(f) >= 4:  # count references (PROTON-G0-O5-AMEND): R <pl> <name> key=value...
+                if f[1] != FILL_PLAYLIST or f[2] not in R_NAMES:
+                    raise Malformed("R playlist or name")
+                d = kv(f[3:], R_NAMES[f[2]])
+                put(rec["R"], f[2], d)
             elif tag == "H" and len(f) == 4:
                 if f[2] not in ("present", "absent") or rec["H"] is not None:
                     raise Malformed("H state, or a second H line")
@@ -199,7 +209,9 @@ STOP_RULES = {
     "U2": ("G0-U", "a duplicate identity among the selected events"),
     "U3": ("G0-U", "a duplicate identity in the AnaTuple"),
     "U4": ("G0-U", "a selected identity not found in the AnaTuple"),
-    "U5": ("G0-U", "the selected-row count differs from v2's own 1B count"),
+    "U5a": ("G0-U", "the selected set's 1B data rows differ from the bkgaware 1B data rows"),
+    "U5b": ("G0-U", "the selected set's 1B sim_pass signal-reco rows differ from the bkgaware 1B ones"),
+    "U5c": ("G0-U", "the selected set's 1B background rows differ from the merge-completeness JSON's 1B count"),
     "B1": ("G0-B", "a non-finite value"),
     "B2": ("G0-B", "one value on every selected event"),
     "B3": ("G0-B", "a row inconsistent with itself or with G0-U"),
@@ -210,7 +222,7 @@ STOP_RULES = {
 }
 
 
-def grade(rec, generators, v2_counts=None):
+def grade(rec, generators):
     """returns [(check, PASS|STOP|INCOMPLETE|CARRY, reason)] in the order A, U, B, C, D. Every STOP reason item starts
     with its STOP_RULES ID."""
     out = []
@@ -253,11 +265,33 @@ def grade(rec, generators, v2_counts=None):
         for rid, k in (("U2", "n_dup_sel"), ("U3", "n_dup_anatuple"), ("U4", "n_unmatched")):
             if u[k]:
                 probs.append("%s %s %s=%d" % (rid, s, k, u[k]))
-        if v2_counts is None:
-            missing.append("U5 %s: no --v2-counts" % s)
-        elif u["n_sel"] != v2_counts[s]:
-            probs.append("U5 %s n_sel=%d, v2 1B count %d" % (s, u["n_sel"], v2_counts[s]))
+    # U5 (PROTON-G0-O5-AMEND): EXACT equality with references measured in the same job
+    notes = []
+    sm, sd, bk, mj = (rec["R"].get(k) for k in ("selset_mc", "selset_data", "bkgaware", "mergejson"))
+    if sm is None or sd is None or bk is None or mj is None:
+        missing.append("U5: an R line (selset_mc, selset_data, bkgaware, mergejson)")
+    elif bk["state"] != "present":
+        missing.append("U5a/U5b: the bkgaware 1B reference is %s" % bk["state"])
+    else:
+        for rid, got, ref, what in (("U5a", sd["data"], bk["data"], "data"),
+                                    ("U5b", sm["sig_pass"], bk["sig_pass"], "sim_pass signal-reco")):
+            if nat(got, rid) != nat(ref, rid):
+                probs.append("%s 1B %s rows %s, bkgaware %s" % (rid, what, got, ref))
+        if sm is not None and (FILL_PLAYLIST, "mc") in rec["U"] and \
+                nat(sm["sig_pass"], "sig_pass") + nat(sm["bkg"], "bkg") != rec["U"][(FILL_PLAYLIST, "mc")]["n_sel"]:
+            missing.append("R selset_mc sig_pass + bkg is not U's mc n_sel (inconsistent rows)")
+        if sd is not None and (FILL_PLAYLIST, "data") in rec["U"] and \
+                nat(sd["data"], "data") != rec["U"][(FILL_PLAYLIST, "data")]["n_sel"]:
+            missing.append("R selset_data data is not U's data n_sel (inconsistent rows)")
+    if mj is not None:
+        if mj["state"] == "found":
+            if sm is not None and nat(sm["bkg"], "U5c") != nat(mj["bkg"], "U5c"):
+                probs.append("U5c 1B background rows %s, merge-completeness JSON %s" % (sm["bkg"], mj["bkg"]))
+        else:
+            notes.append("U5c NOT CHECKABLE (merge-completeness JSON %s); declared as a limit" % mj["state"])
     out.append(verdict("G0-U", probs, missing))
+    if out[-1][1] == "PASS" and notes:
+        out[-1] = ("G0-U", "PASS", "; ".join(notes))
     n_sel = {s: rec["U"][(FILL_PLAYLIST, s)]["n_sel"] for s in SAMPLES if (FILL_PLAYLIST, s) in rec["U"]}
 
     # G0-B: scalar fill
@@ -356,27 +390,14 @@ def read_generators(path):
     return g
 
 
-USAGE = "usage: read_g0.py OUT [--generators LIST.tsv] [--v2-counts mc=<int>,data=<int>]"
-
-
-def parse_v2_counts(text):
-    """'mc=<int>,data=<int>': v2's own selected-row counts for playlist 1B (rule U5)"""
-    got = {}
-    for item in text.split(","):
-        k, eq, v = item.partition("=")
-        if not eq or k not in SAMPLES or k in got:
-            raise Malformed("--v2-counts item %r" % item)
-        got[k] = nat(v, "--v2-counts " + k)
-    if set(got) != set(SAMPLES):
-        raise Malformed("--v2-counts needs mc= and data=")
-    return got
+USAGE = "usage: read_g0.py OUT [--generators LIST.tsv]"
 
 
 def main(argv):
     args = list(argv[1:])
-    gens = v2 = None
+    gens = None
     opts = {}
-    for flag in ("--generators", "--v2-counts"):
+    for flag in ("--generators",):
         if flag in args:
             i = args.index(flag)
             if i + 1 >= len(args):
@@ -390,15 +411,13 @@ def main(argv):
     try:
         if "--generators" in opts:
             gens = read_generators(opts["--generators"])
-        if "--v2-counts" in opts:
-            v2 = parse_v2_counts(opts["--v2-counts"])
         with open(args[0], encoding="utf-8") as fh:
             rec = parse(fh.read())
     except (Malformed, UnicodeDecodeError, OSError) as e:
         print("G0 MALFORMED %s" % e)
         print("G0 VERDICT INCOMPLETE")
         return 2
-    res = grade(rec, gens, v2)
+    res = grade(rec, gens)
     for name, state, why in res:
         print("%s %s %s" % (name, state, why) if why else "%s %s" % (name, state))
     v = overall(res, rec["rc"])

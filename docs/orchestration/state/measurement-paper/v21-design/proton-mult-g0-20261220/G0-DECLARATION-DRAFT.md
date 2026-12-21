@@ -98,7 +98,9 @@ or in the reader, without the other and without a planted case fails the test.
 | U2 | G0-U | a duplicate identity among the selected events (§4 (b)) |
 | U3 | G0-U | a duplicate identity in the AnaTuple (§4 (b)) |
 | U4 | G0-U | a selected identity not found in the AnaTuple |
-| U5 | G0-U | the selected-row count differs from v2's own 1B count (§5 item 4; O5) |
+| U5a | G0-U | the selected set's 1B data rows differ from the bkgaware 1B event loop's data rows (PROTON-G0-O5-AMEND) |
+| U5b | G0-U | the selected set's 1B signal-reco rows with sim_pass != 0 differ from the bkgaware 1B ones (PROTON-G0-O5-AMEND) |
+| U5c | G0-U | the selected set's 1B background rows differ from the merge-completeness JSON's 1B count; NOT CHECKABLE (reported, a declared limit) when the JSON is absent or ambiguous |
 | B1 | G0-B | a non-finite value |
 | B2 | G0-B | one value on every selected event (n_distinct ≤ 1, or the mode's count equals n_sel) |
 | B3 | G0-B | a row inconsistent with itself or with G0-U (n_sel differs, or top counts exceed n_sel) |

@@ -79,6 +79,14 @@ def write_selset(path, mc_ids, data_ids, mc_fail=(), extra_run_mc=()):
         f["data"] = tree(data_ids, P.IDENTITY["data"])
 
 
+def write_bkgaware(path, n_data, n_sig, n_fail=3, n_bkg=0):
+    """the bkgaware 1B reference: data rows, mc_signal_reco sim_pass, mc_background rows"""
+    with uproot.recreate(path) as f:
+        f["data"] = {"ev_run": np.zeros(n_data, np.int32)}
+        f["mc_signal_reco"] = {"sim_pass": np.array([1] * n_sig + [0] * n_fail, np.int32)}
+        f["mc_background"] = {"mc_run": np.zeros(n_bkg, np.int32)}
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -111,15 +119,20 @@ class Base(unittest.TestCase):
         write_selset(self.selset, **sel)
         self.n_mc = len(sel["mc_ids"])
         self.n_data = len(sel["data_ids"])
+        self.bkgaware = self.d / "bkgaware_1B.root"
+        write_bkgaware(self.bkgaware, self.n_data, self.n_mc)
+        self.merge_dir = self.d / "merge"
+        self.merge_dir.mkdir()
+        (self.merge_dir / "completeness.json").write_text('{"playlists": {"1B": {"mc_background": 0, "data": 9}}}')
 
     def produce(self):
         out = self.d / "g0.out"
-        rc = P.produce(str(out), str(self.mdir), str(self.selset), uproot.open, now="20261221T000000Z")
+        rc = P.produce(str(out), str(self.mdir), str(self.selset), uproot.open, now="20261221T000000Z",
+                       bkgaware=str(self.bkgaware), merge_dir=str(self.merge_dir))
         return rc, out
 
-    def grade(self, out, counts=None):
-        counts = counts or "mc=%d,data=%d" % (self.n_mc, self.n_data)
-        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "read_g0.py"), str(out), "--v2-counts", counts],
+    def grade(self, out):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "read_g0.py"), str(out)],
                            capture_output=True, text=True)
         verdicts = {}
         for line in r.stdout.splitlines():
@@ -198,12 +211,28 @@ class StopCases(Base):
         self.assertEqual(v["G0-U"][0], "STOP")
         self.assertIn("U3", v["G0-U"][1])
 
-    def test_count_differs_from_v2_u5(self):
+    def u_after(self, data=0, sig=0, bkg=None):
         self.build()
+        write_bkgaware(self.bkgaware, self.n_data + data, self.n_mc + sig)
+        if bkg is not None:
+            (self.merge_dir / "completeness.json").write_text('{"1B": {"mc_background": %d}}' % bkg)
         _, out = self.produce()
-        _, v, _ = self.grade(out, counts="mc=%d,data=%d" % (self.n_mc + 1, self.n_data))
-        self.assertEqual(v["G0-U"][0], "STOP")
-        self.assertIn("U5", v["G0-U"][1])
+        return self.grade(out)[1]["G0-U"]
+
+    def test_data_count_differs_from_bkgaware_u5a(self):
+        u = self.u_after(data=1)
+        self.assertEqual(u[0], "STOP")
+        self.assertIn("U5a", u[1])
+
+    def test_sig_pass_count_differs_from_bkgaware_u5b(self):
+        u = self.u_after(sig=-1)
+        self.assertEqual(u[0], "STOP")
+        self.assertIn("U5b", u[1])
+
+    def test_background_differs_from_merge_json_u5c(self):
+        u = self.u_after(bkg=4)
+        self.assertEqual(u[0], "STOP")
+        self.assertIn("U5c", u[1])
 
     def test_constant_branch_b2(self):
         kw = {i: {"override": {"MasterAnaDev_proton_score2": np.full(ROWS, -9999.0)}} for i in range(N_MC_FILES)}
@@ -233,6 +262,52 @@ class StopCases(Base):
         _, v, _ = self.grade(out)
         self.assertEqual(v["G0-C"][0], "STOP")
         self.assertIn("C1", v["G0-C"][1])
+
+
+class References(Base):
+    def r_line(self, out, name):
+        return [l.split("\t") for l in out.read_text().splitlines() if l.startswith("R\t1B\t%s\t" % name)][0]
+
+    def test_r_lines_carry_counts_and_hashes(self):
+        self.build()
+        _, out = self.produce()
+        b = self.r_line(out, "bkgaware")
+        self.assertEqual(b[3:], ["state=present", "sha256=" + P.sha256_file(str(self.bkgaware)),
+                                 "data=%d" % self.n_data, "sig_pass=%d" % self.n_mc])
+        m = self.r_line(out, "mergejson")
+        self.assertEqual(m[3:5], ["state=found", "sha256=" + P.sha256_file(str(self.merge_dir / "completeness.json"))])
+        self.assertEqual(m[5], "bkg=0")
+
+    def test_absent_bkgaware_reads_incomplete(self):
+        self.build()
+        self.bkgaware.unlink()
+        _, out = self.produce()
+        self.assertEqual(self.r_line(out, "bkgaware")[3], "state=absent")
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-U"][0], "INCOMPLETE")
+
+    def test_absent_merge_json_passes_with_u5c_not_checkable(self):
+        self.build()
+        (self.merge_dir / "completeness.json").unlink()
+        _, out = self.produce()
+        self.assertEqual(self.r_line(out, "mergejson")[3], "state=absent")
+        _, v, stdout = self.grade(out)
+        self.assertEqual(v["G0-U"][0], "PASS", stdout)
+        self.assertIn("U5c NOT CHECKABLE", stdout)
+
+    def test_two_json_or_two_counts_are_ambiguous(self):
+        self.build()
+        (self.merge_dir / "other.json").write_text("{}")
+        _, out = self.produce()
+        self.assertEqual(self.r_line(out, "mergejson")[3], "state=ambiguous:2_json")
+        (self.merge_dir / "other.json").unlink()
+        (self.merge_dir / "completeness.json").write_text('{"1B": {"mc_background": 1, "x": {"mc_background": 2}}}')
+        out.unlink()
+        _, out = self.produce()
+        self.assertEqual(self.r_line(out, "mergejson")[3], "state=ambiguous:2_counts")
+        _, v, stdout = self.grade(out)
+        self.assertEqual(v["G0-U"][0], "PASS", stdout)
+        self.assertIn("U5c NOT CHECKABLE", stdout)
 
 
 class Robustness(Base):
