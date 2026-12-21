@@ -24,7 +24,8 @@ Every run prints each EXCLUDED row with its reason, owner and date, each suite's
 DISK line per suite: its TMPDIR peak and what it left at exit, plus the free space on TMPDIR's filesystem before the
 suite started, after it ended, and the lowest seen while it ran. What the disk lines cannot see: files a suite writes
 outside its TMPDIR (only the free-space columns show those), files deleted while still open, and a spike that rises
-and falls between two samples.
+and falls between two samples. The TMPDIRs live under the private runtime dir only when it has budget x jobs free;
+otherwise under ~/.lst (the hosted runner's runtime dir is a 1.56G tmpfs). A DISK-BASE line says which, and why.
 
     python3 docs/orchestration/launch_suites.py                # run all (what record-checks runs)
     python3 docs/orchestration/launch_suites.py --list         # the plan only
@@ -181,18 +182,30 @@ def skip_mismatch(output, skipped):
     return "" if got == skipped else f"skip reasons parsed {got} != summary skipped={skipped}"
 
 
-def private_base():
-    run = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+def disk_base(need=0, run=None, home=None):
+    """-> (base dir for the suites' private TMPDIRs, why the runtime dir was passed over or '').
+    The private runtime dir (XDG_RUNTIME_DIR, else /run/user/UID) when it is ours, mode 0700, and has `need` bytes free;
+    else ~/.lst. On the hosted runner the runtime dir is a tmpfs with 1.56G free (record-checks run 50753608542, #2475),
+    smaller than budget x jobs, so there the suites' TMPDIRs go to ~/.lst on the runner's disk."""
+    run = run or os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     try:
         st = os.stat(run)
-        if st.st_uid == os.getuid() and st.st_mode & 0o077 == 0:
-            return run
+        if st.st_uid != os.getuid() or st.st_mode & 0o077:
+            why = f"{run} is not private (owner or mode)"
+        elif free_bytes(run) < need:
+            why = f"{run} has {gib(free_bytes(run))} free, under the {gib(need)} that budget x jobs needs"
+        else:
+            return run, ""
     except OSError:
-        pass
-    base = Path.home() / ".lst"
+        why = f"{run} does not exist"
+    base = Path(home or Path.home()) / ".lst"
     base.mkdir(mode=0o700, exist_ok=True)
     os.chmod(base, 0o700)
-    return str(base)
+    return str(base), why
+
+
+def private_base():
+    return disk_base()[0]
 
 
 def tree_bytes(path):
@@ -302,13 +315,13 @@ def _plant(d, tests):
     subprocess.run(["git", "-C", d, "add", "-A"], check=True)
 
 
-def _run_planted(tests, *extra, then=None):
+def _run_planted(tests, *extra, then=None, env=None):
     """run this file on a planted checkout; then(root) runs before the checkout is removed and its value is returned
-    beside the completed process"""
+    beside the completed process; env entries are added to the child's environment"""
     with tempfile.TemporaryDirectory(prefix="lsp", dir=private_base()) as d:
         _plant(d, tests)
         r = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--root", d, "--no-extras", *extra],
-                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, **(env or {})))
         return (r, then(Path(d))) if then else r
 
 
@@ -414,6 +427,26 @@ def self_test():
             expect("tree-bytes-counts-a-file-once-not-a-symlink-target", 2 * MIB <= n < 2 * MIB + 256 * 1024)
         finally:
             big.unlink()
+    # the TMPDIR base: the runtime dir only when private and big enough for budget x jobs, else <home>/.lst
+    with tempfile.TemporaryDirectory(prefix="lsb", dir=private_base()) as d:
+        run, home = Path(d, "run"), Path(d, "home")
+        run.mkdir(mode=0o700)
+        home.mkdir()
+        expect("disk-base-private-runtime-dir-with-room", disk_base(0, str(run), str(home)) == (str(run), ""))
+        b, why = disk_base(1 << 60, str(run), str(home))
+        expect("disk-base-small-runtime-dir-goes-to-home-lst", b == str(home / ".lst") and "free, under the" in why
+               and (home / ".lst").stat().st_mode & 0o777 == 0o700)
+        os.chmod(run, 0o755)
+        b, why = disk_base(0, str(run), str(home))
+        expect("disk-base-shared-runtime-dir-refused", b == str(home / ".lst") and "not private" in why)
+        b, why = disk_base(0, str(run) + "-missing", str(home))
+        expect("disk-base-missing-runtime-dir", b == str(home / ".lst") and "does not exist" in why)
+    with tempfile.TemporaryDirectory(prefix="lsh", dir=private_base()) as h:
+        r = _run_planted({"test_green.py": "self.assertTrue(True)"}, "--disk-budget-mb", str(1 << 30),
+                         env={"HOME": h})
+        expect("e2e-budget-x-jobs-picks-the-base", r.returncode == 0
+               and re.search(rf"(?m)^DISK-BASE :: {re.escape(h)}/\.lst :: runtime dir passed over: ", r.stdout)
+               and re.search(rf"(?m)^DISK peak .* free .*pkg/test_green\.py$", r.stdout))
     expect("tree-bytes-missing-dir-is-zero", tree_bytes(Path(private_base()) / "no-such-dir-lst") == 0)
     expect("disk-line-shape", re.fullmatch(r"DISK peak +3M left +1M  free \d+\.\d\dG before \d+\.\d\dG after "
                                            r"\d+\.\d\dG lowest  p/t\.py", disk_line("p/t.py", {
@@ -491,8 +524,9 @@ def main():
         for x in fails:
             print(f"FAIL {x}")
         return 1 if fails else 0
-    base = private_base()
     jobs = max(1, a.jobs)
+    base, why = disk_base(a.disk_budget_mb * jobs * MIB)
+    print(f"DISK-BASE :: {base} :: " + (f"runtime dir passed over: {why}" if why else "the private runtime dir"))
     free_start = free_bytes(base)
     print(f"DISK-PLAN :: budget {a.disk_budget_mb}M per suite x jobs {jobs} = {a.disk_budget_mb * jobs}M in flight at "
           f"most; free {gib(free_start)} on TMPDIR's filesystem ({base}); sampled every {a.sample_s:g}s")

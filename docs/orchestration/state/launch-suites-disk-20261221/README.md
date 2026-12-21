@@ -22,6 +22,12 @@ removes each deploy per test, and the same suites then peak at 894M and 1239M.
   group. The suite fails with `TMPDIR peak <N>M over the 2048M disk budget (suite killed at that sample)`, so other
   suites keep their disk. A peak seen only at the final sample after exit also fails, without "killed". The timeout
   now kills the whole group as well. Before, it killed only the suite's python, so a deploy it started kept running.
+- **Where the TMPDIRs live** (second commit, after this PR's first CI run): the private runtime dir is used only when it
+  is private and has budget × jobs free; otherwise `~/.lst` on the real disk. A `DISK-BASE` line names the choice and
+  the reason. Run 50753608542 (`receipts/ci-50753608542-disk-lines.txt`) showed the runner's `/run/user/1001` is a
+  RAM-backed tmpfs with 1.56G free. `test_final_c.py` alone peaked at 906M, and free space fell to 0.67G. The 2048M
+  budget could never fire there, and #2465's ENOSPC was most likely this tmpfs filling, not the runner's disk. On
+  omni-fleet, `/run/user/1000` is 3.2G, so a default local run also uses `~/.lst` on `/`.
 - `--disk-budget-mb`, `--sample-s` and `--suite-timeout` exist for local use and the planted self-tests. CI uses the
   defaults.
 
@@ -64,3 +70,6 @@ Hand mutants, `receipts/mutants-d007269a…txt`: 12 of 12 killed by the self-tes
 They are: kill removed, process group removed, in-loop budget check off, final budget check off, peak not a max,
 leftover set to peak, symlinks followed, no inode dedupe, no descent, DISK line removed, timeout off, and the CLI
 budget ignored.
+The second commit's file (sha256 d3966486) adds the DISK-BASE choice and 5 planted cases (47 in all). Its
+hand mutants (the 12 above plus 3 on the base choice) run in a slot after the push, because ops sequenced it that way
+for disk. The result goes to the director with PR:head.
