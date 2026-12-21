@@ -14,6 +14,10 @@ Families (the director's four, and two more):
   enum-root   an enumeration call the review has not seen, or rooted outside its cone   (T2)
   gate        the git version gate admits 2.35                         (spans)
   cap         the inode cap no longer the reviewed one                 (budget)
+  t1-walk     required() stops walking a table's input manifest (u39 R3), or stops joining adjacent literals
+              (ens_capture.RELEASE, the final-members wrapper)        (T1)
+The final-members login's own guards (DIR-RULING-F0-REVAL-INODES-1220 (B)) are mutated in final-members-20261210/
+mutants_final_c.py, where test_final_c runs login_f's deploy; here, its wrapper cone and T1's derivation.
 """
 from __future__ import annotations
 
@@ -28,7 +32,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 E = HERE.parent.relative_to(REPO).as_posix()
-V, A = f"{E}/verify-arrays-20261211", f"{E}/arrays-a-20261210"
+V, A, F = f"{E}/verify-arrays-20261211", f"{E}/arrays-a-20261210", f"{E}/final-members-20261210"
 PKG = HERE.relative_to(REPO).as_posix()
 #: name, family, file, old, new, occurrences of old, refill the pins
 MUTANTS = [
@@ -38,6 +42,20 @@ MUTANTS = [
     ("cone-wrapper-drop-fence", "cone-drop", f"{A}/deploy-cone-wrapper.txt",
      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126\n", "", 1, True),
     ("cone-producer-drop-2d", "cone-drop", f"{A}/deploy-cone-producer.txt", "2d-unfolding\n", "", 1, True),
+    ("cone-wrapper-drop-b1-receipts", "cone-drop", f"{A}/deploy-cone-wrapper.txt",
+     "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203\n", "", 1, True),
+    ("t1-manifest-walk-dropped", "t1-walk", f"{PKG}/sparse_deploy.py",
+     '            man = (t.get("input_manifest") or {}).get("path")\n', '            man = None\n', 2, False),
+    ("cone-final-wrapper-drop-release", "cone-drop", f"{F}/deploy-cone-wrapper.txt",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207\n", "", 1, True),
+    ("t1-joined-literals-dropped", "t1-walk", f"{PKG}/sparse_deploy.py",
+     '                need(joined_literals(rev, show(rev, b)), f"joined literal in {b}")\n', '                pass\n', 1,
+     False),
+    ("t1-gitobj-anchors-unchecked", "t1-gitobj", f"{PKG}/sparse_deploy.py",
+     "            if all(src.count(a) == 1 for a in anchors):\n", "            if True:\n", 1, False),
+    ("t1-joined-literals-wrapper-dropped", "t1-gitobj", f"{PKG}/sparse_deploy.py",
+     '                need(joined_literals(rev, show(rev, b)) - git_object_reads(rev, b), f"joined literal in {b}")\n',
+     "                pass\n", 1, False),
     ("sparse-idx-verify", "sparse-idx", f"{V}/login_verify.sh", "--no-sparse-index", "--sparse-index", 1, True),
     ("sparse-idx-arrays-wrapper", "sparse-idx", f"{A}/login_arrays_a.sh",
      'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt"',
@@ -58,7 +76,7 @@ MUTANTS = [
      1, True),
     ("cap-raised", "cap", f"{A}/login_arrays_a.sh", "DEPLOY_INODE_CAP=30000 ", "DEPLOY_INODE_CAP=130000", 1, True),
 ]
-FILLERS = ((V, "fill_verify_pins.py"), (A, "fill_arrays_a_pins.py"))
+FILLERS = ((V, "fill_verify_pins.py"), (A, "fill_arrays_a_pins.py"), (F, "make_final_c.py"))
 
 
 def sh(*args, cwd=None, timeout=None, check=True) -> subprocess.CompletedProcess:

@@ -189,6 +189,13 @@ UNRESOLVED_SHA256 = "ad78af4f0ce0f7131a098b585a5c9d745768f4f24d41fd8708caafe79f2
 #: read at this path by `g2r_jobs.order`. Its 12 tokens are P5 per-playlist input file names written by
 #: g2r_prepare.py run() into blocks/map.blocks; not file citations; director ruling 2026-11-13.
 G2R_PREPARE_PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "1N", "1O", "1P")
+#: 2026-12-21, the director's ruling KI113-GUARDS-1221 (guard 2), KI-113 item (4): item4_cz.py's out JSON
+#: setA-completeness-20261212/rebuild/out-20261221/item4_cz.json (ibu-chi's driver, run by note-exec; the job's own output,
+#: so not reworded) keys its replica_sha256 map by the 100 bare names res_boot_1..100.npz. Those are fs4's fetched inputs,
+#: deliberately untracked, on local disk. Each digest is in that same receipt and in fs4's recv.json
+#: (receipts/fetch2-20261221T072707Z, sha 4bc7c673). Exactly 100 triples, pinned at the receipt's bytes only: any change
+#: to the receipt drops them.
+KI113_ITEM4_RB_TOKENS = tuple(f"res_boot_{k}.npz" for k in range(1, 101))
 #: 2026-11-26, the director's ruling on the EVW2D run receipts: EVW2D's run.json (job 62022231), the job's own
 #: output, names its product "weights.npz". That 1.18 GB product is deliberately untracked: it lives on scratch and
 #: goes to the deposit, and its digest bf452352... is pinned in the committed SHA256SUMS (e60867ef).
@@ -240,6 +247,13 @@ ENSEMBLE_MS_TOKENS = (".union.npz",)
 #: table above through make_ms.py, unchanged, so each carries the same side-file glob tail ".union.npz". A cluster
 #: product under the job's $PW, not a deliverable. Pinned at each table's bytes only.
 ENSEMBLE_MS139_TOKENS = (".union.npz",)
+#: 2026-12-20, the F0 writers' RE-VALIDATION (ibu-chi; DIR-RULING-F0-SAMECODE-REF-1220 (i); submitted for the director's
+#: approval with its sha, on the reason of the final-members ruling above): make_final_c.py's final-members-20261210/
+#: tables/reval-members.json is final-members.json's m5, m6 and m7 rows unchanged, so it carries the same two bare
+#: tokens (".union.npz", C-REPEAT's bitwise pattern; "L-5D-PV_e_nuwro.npz", member 7's note's sibling). Cluster
+#: products under the job's $PW, not deliverables. Pinned at the table's bytes only. Re-pinned 2026-12-20
+#: (DIR-RULING-F0-ROLE-1220; submitted for the director's OK with its sha): the table adds m4e, F0 row 4's
+#: s5p_nullexp member in role expectation (make_final_c.row4()); the same two tokens.
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -260,6 +274,10 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
      "smoke-final.json", "a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf", tok)
     for tok in ENSEMBLE_FINAL_SMOKE_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
+     "reval-members.json", "6d61ca9b23b7859b4868da9434d16f20a7ff5c170cff2dbdadaa9e3f5f28c3f8", tok)
+    for tok in ENSEMBLE_FINAL_LR_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/"
      "model-spread.json", "1f44bad2111ca4dcad62f51e388e26cda225bc58de7d5d4a1ec3f299f0a46784", tok)
@@ -293,6 +311,10 @@ EXEMPT_BARE = frozenset({
 } | {
     ("docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/mutation-campaign10.json",
      "f9e732db6453eb48a5e69c82cce479136d1df45ec74b9334200572fa3523a1ce", "a.root"),
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/item4_cz.json", "9b39659c4179bda9d9591c1163fe3203c56e3fe9e1bf7414daab66ccf624a397", tok)
+    for tok in KI113_ITEM4_RB_TOKENS
 })
 
 

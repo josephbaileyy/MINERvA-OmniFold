@@ -1,0 +1,21 @@
+# hand mutants of docs/orchestration/launch_suites.py's disk code, each judged by its own --self-test (planted repos), infra-247
+# omni-fleet, FLEET slot 1 LIGHT (ops GO 2026-12-21T04:02:35Z), START 2026-12-21T07:24:07Z, ended 2026-12-21T07:38:05Z, serial, nice 19, system python3 3.12.3
+# each mutant is one exact-string replacement in a copy of the file (it must match once); KILLED = the self-test reports FAIL
+# mutants: no-kill (kill_group call removed); no-pgroup (process_group=0 removed); no-budget-check (in-loop budget test off);
+#   no-posthoc (final peak>budget test off); peak-not-max (peak=used); left-is-peak; follow-symlinks; no-inode-dedupe;
+#   no-recurse (tree_bytes does not descend); no-disk-line (per-suite DISK print removed); no-timeout; budget-cli-ignored
+# result: 12 of 12 killed, 0 survived
+mutants against launch_suites.py sha256 d007269adb421d221740c7f5e7da7589855e9372bceeec08e0ae143b40f88fb0
+unmutated :: LAUNCH-SUITES SELF-TEST :: OK :: 42 planted cases
+no-kill :: LAUNCH-SUITES SELF-TEST :: FAIL :: 3 of 42 :: e2e-over-budget-suite-killed-named-with-its-peak, e2e-budget-kill-reaches-the-suites-children, e2e-timeout-still-kills-and-fails
+no-pgroup :: LAUNCH-SUITES SELF-TEST :: FAIL :: 3 of 42 :: e2e-over-budget-suite-killed-named-with-its-peak, e2e-budget-kill-reaches-the-suites-children, e2e-timeout-still-kills-and-fails
+no-budget-check :: LAUNCH-SUITES SELF-TEST :: FAIL :: 2 of 42 :: e2e-over-budget-suite-killed-named-with-its-peak, e2e-budget-kill-reaches-the-suites-children
+no-posthoc :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 42 :: e2e-over-budget-suite-killed-named-with-its-peak
+peak-not-max :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 42 :: e2e-disk-peak-outlives-a-removed-file
+left-is-peak :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 42 :: e2e-disk-peak-outlives-a-removed-file
+follow-symlinks :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 42 :: tree-bytes-counts-a-file-once-not-a-symlink-target
+no-inode-dedupe :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 42 :: tree-bytes-counts-a-file-once-not-a-symlink-target
+no-recurse :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 42 :: tree-bytes-counts-a-file-once-not-a-symlink-target
+no-disk-line :: LAUNCH-SUITES SELF-TEST :: FAIL :: 2 of 42 :: e2e-disk-line-reports-the-tmpdir-peak, e2e-disk-peak-outlives-a-removed-file
+no-timeout :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 42 :: e2e-timeout-still-kills-and-fails
+budget-cli-ignored :: LAUNCH-SUITES SELF-TEST :: FAIL :: 2 of 42 :: e2e-over-budget-suite-killed-named-with-its-peak, e2e-budget-kill-reaches-the-suites-children

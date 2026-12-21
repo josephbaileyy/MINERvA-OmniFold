@@ -1,0 +1,20 @@
+CORRECTION to run.txt in this directory (eav139, 2026-12-20; director OK under DIR-RULING-SCHOOL1-AUDIT-1220).
+
+run.txt lines 4-5 say the reader ran with "approval_policy never (all four read back from the reader's own header in
+codex.err)". That is wrong. The reader's own header in codex.err (attempt a3, lines 11-12) reads:
+
+  approval: on-request
+  sandbox: read-only
+
+The argv asked for `-c approval_policy=never`, and the codex school 1 account's managed requirements overrode it
+(codex.err line 20): "Configured value for `approval_policy` is disallowed by requirements; falling back to required
+value OnRequest". Model gpt-6.2-sol, reasoning effort high and sandbox read-only are as run.txt states.
+
+Effect on the read: none. codex exec rejects approval requests in this mode, and this read made none: 58 exec calls,
+58 results, 0 approval/sandbox/permission refusals, 1 benign nonzero exit (an `ls -d .git` absence probe), and 55/55
+file:line citations inside the packet. The read stays VALID (director, 2026-12-20).
+
+Re-check record: hub/school1-recheck-eav139-20261220/SCHOOL1-RECHECK-EAV139-20261220.md
+sha256 c91358a799dafc0c2b5e873ce04be2b4a117ed815fc64b55ae367e3a1275d7a5
+The delta read's run.txt (../preverdict-delta-2189f870-codex-school/run.txt) already records "approval: on-request".
+run.txt itself is left unchanged (immutable record).

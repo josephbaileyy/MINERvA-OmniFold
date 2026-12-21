@@ -81,7 +81,10 @@ the merge. Each check is its own named step, and every step runs even when an ea
   the packages in its `EXTRA_PACKAGES` (F0, order3). It fails closed on an ACTIVE package with no tests, a stale
   `EXCLUDED` entry, an `EXCLUDED` entry without a reason, an owner and a date (rule D02), a discovered suite that is
   neither run nor excluded, or any suite that is not OK, and prints per-suite test, skip and time counts. A suite
-  that cannot pass on a hosted Linux runner is listed in `EXCLUDED`, and every run prints its reason, owner and date;
+  that cannot pass on a hosted Linux runner is listed in `EXCLUDED`, and every run prints its reason, owner and date.
+  Since 2026-12-21 (the director, after #2465 filled the runner's disk twice) it also samples each suite's private
+  TMPDIR, prints one `DISK` line per suite (TMPDIR peak and leftover, free disk before, after and lowest), and kills
+  and fails a suite whose TMPDIR passes `DISK_BUDGET_MB`, naming the suite and its peak;
 - the records post-reflow gate (since 2026-12-19, D02, director-note): `docs/analysis-note/records_reorg.py
   --self-test`, then `records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD`.
   Every records change since the reflow must be declared: a P row in `records-reorg/adds.tsv`, `drops.tsv` or
