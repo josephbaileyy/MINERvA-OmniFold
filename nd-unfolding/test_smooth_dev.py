@@ -123,14 +123,34 @@ class Base(unittest.TestCase):
 
     def queue(self, out_name="q", after=None, prep=None):
         prep = prep or self.prep()
-        return sd.queue(f"{prep}:{sha(prep)}", "/s/in.npz", "/s/bkg.npz", "/root", self.dir / out_name, after)
+        extra = () if after is None else ("m3246_g", self.products(after), "/repo")
+        return sd.queue(f"{prep}:{sha(prep)}", "/s/in.npz", "/s/bkg.npz", "/root", self.dir / out_name, after, *extra)
 
-    def k1_table(self, prep, passing, account="m3246_g", root="/root", name="k1.json", **change):
-        """A K1 pass record bound to the K1 queue this prep and these inputs give."""
+    def products(self, spec):
+        return self.dir / f"k1p_{Path(spec.rpartition(':')[0]).name}"
+
+    def k1_table(self, prep, passing, account="m3246_g", root="/root", name="k1.json", ran=True, **change):
+        """A K1 pass record bound to the K1 queue this prep and these inputs give, and to its products on disk:
+        one file per K1 output under k1p_<name>/ (relative to root) plus their SHA256SUMS. ran=False is a record
+        made from the unrun queue alone: its 'products' are the K1 queue's own files (LR N1)."""
         k1 = self.dir / f"k1q_{name}"
         sd.queue(f"{prep}:{sha(prep)}", "/s/in.npz", "/s/bkg.npz", root, k1, None, account)
-        doc = {"pass": passing, "prep_sha256": sha(prep), "account": account,
-               "k1_sha256sums": sha(k1 / "SHA256SUMS"), **change}
+        products = self.dir / f"k1p_{name}"
+        products.mkdir()
+        if ran:
+            lines = []
+            for row in (k1 / "queue.tsv").read_text().splitlines():
+                cells = row.split("\t")
+                rel = cells[cells.index("--out") + 1][len(root) + 1:]
+                (products / rel).parent.mkdir(parents=True, exist_ok=True)
+                (products / rel).write_text(f"product {rel}")
+                lines.append(f"{sha(products / rel)}  {rel}\n")
+            (products / "SHA256SUMS").write_text("".join(lines))
+        else:
+            for n in ("queue.json", "queue.tsv", "smoke.tsv", "SHA256SUMS"):
+                (products / n).write_bytes((k1 / n).read_bytes())
+        doc = {"pass": passing, "prep_sha256": sha(prep), "account": account, "k1_sha256sums": sha(k1 / "SHA256SUMS"),
+               "k1_products_sha256sums": sha(products / "SHA256SUMS"), **change}
         table = self.dir / name
         table.write_text(json.dumps(doc))
         return f"{table}:{sha(table)}"
@@ -216,8 +236,14 @@ class ManifestsTest(Base):
                     self.prep(self.dir / label.replace(" ", "_"))
         self.names.write_text(json.dumps({"functional_names": self.fn, "sigma_replicas": 100}))
         np.savez(self.bkg, bkg_reco=self.reco, bkg_w=self.w, bkg_nd=np.ones(1), meta=json.dumps({"npz_sha256": "0" * 64}))
-        with self.assertRaises(sd.DevRefusal):  # a bkg dumped against another npz (LR F8)
+        with self.assertRaisesRegex(sd.DevRefusal, "was dumped against npz"):  # a bkg dumped against another npz (LR F8)
             self.prep(self.dir / "meta")
+        for label, meta in {"no npz_sha256": json.dumps({"other": 1}), "meta not JSON": "{",
+                            "meta a list": json.dumps([1])}.items():  # LR N4
+            np.savez(self.bkg, bkg_reco=self.reco, bkg_w=self.w, bkg_nd=np.ones(1), meta=meta)
+            with self.subTest(label), self.assertRaisesRegex(sd.DevRefusal, "meta has no npz_sha256"):
+                self.prep(self.dir / label.replace(" ", "_"))
+            self.assertFalse((self.dir / label.replace(" ", "_")).exists())
         np.savez(self.bkg, bkg_reco=self.reco, bkg_w=self.w, bkg_nd=np.ones(1), meta=json.dumps({"npz_sha256": sha(self.npz)}))
         self.stand.build_refuses = True
         with self.assertRaises(sd.DevRefusal):  # SmoothRefusal is reported as a DevRefusal (LR F7)
@@ -327,7 +353,10 @@ class QueueTest(Base):
     def test_after_k1(self):
         prep = self.prep()
         meta = self.queue("k23", after=self.k1_table(prep, ["D256_c0.01", "D64_c0.0001"]), prep=prep)
-        self.assertEqual(meta["eavail_ratio"], {"path": sd.EAVAIL_RATIO, "sha256": sd.EAVAIL_SHA256})
+        self.assertEqual(meta["eavail_ratio"], {"path": f"/repo/{sd.EAVAIL_RATIO}", "sha256": sd.EAVAIL_SHA256,
+                                                "row_check": "at readout, each K2 product's meta eavail_ratio_sha256 "
+                                                             "must equal sha256"})
+        self.assertEqual(meta["k1_products_sha256sums"], sha(self.dir / "k1p_k1.json" / "SHA256SUMS"))
         rows = self.rows("k23")
         self.assertEqual(len(rows), 80)
         self.assertEqual(meta["stage"], "K2K3")
@@ -336,11 +365,62 @@ class QueueTest(Base):
         k2 = [r for r in rows if "_k2_" in r[0]]
         k3 = [r for r in rows if "_k3_" in r[0]]
         self.assertEqual((len(k2), len(k3)), (40, 40))
-        self.assertTrue(all(r[r.index("--eavail-ratio") + 1] == sd.EAVAIL_RATIO for r in k2))
+        self.assertTrue(all(r[r.index("--eavail-ratio") + 1] == f"/repo/{sd.EAVAIL_RATIO}" for r in k2))
         self.assertTrue(all("--eavail-ratio" not in r for r in k3))
         self.assertTrue(all(r[r.index("--amplitude") + 1] == "0.3" and r[r.index("--truth") + 1] == "q3_given_eavail_w"
                             for r in k3))
         self.assertEqual((self.dir / "k23" / "smoke.tsv").read_text(), "")
+
+    def test_k1_products(self):
+        """LR N1: the pass record binds to K1 products on disk, not to a queue anyone can rebuild."""
+        prep = self.prep()
+        good = f"{prep}:{sha(prep)}"
+        run = lambda spec, products=None: sd.queue(  # noqa: E731
+            good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / "k23", spec, "m3246_g",
+            products or self.products(spec), "/repo")
+        unrun = self.k1_table(prep, ["D64_c0.001"], name="unrun.json", ran=False)
+        with self.assertRaisesRegex(sd.DevRefusal, "list exactly this K1 queue's outputs"):
+            run(unrun)
+        spec = self.k1_table(prep, ["D64_c0.001"], name="ran.json")
+        products = self.products(spec)
+        sums = (products / "SHA256SUMS").read_text()
+        first = sums.splitlines()[0].partition("  ")[2]
+        cases = {
+            "a product altered": (lambda: (products / first).write_text("changed"), "does not hash as its SHA256SUMS"),
+            "a product missing": (lambda: (products / first).unlink(), "cannot hash"),
+            "SHA256SUMS edited": (lambda: (products / "SHA256SUMS").write_text(sums + " "), "does not hash to the pass"),
+            "a dir with no SHA256SUMS": (lambda: (products / "SHA256SUMS").unlink(), "cannot hash"),
+        }
+        for label, (damage, why) in cases.items():
+            snapshot = {p: p.read_bytes() for p in products.rglob("*") if p.is_file()}
+            damage()
+            with self.subTest(label), self.assertRaisesRegex(sd.DevRefusal, why):
+                run(spec)
+            self.assertFalse((self.dir / "k23").exists(), label)
+            for p, data in snapshot.items():
+                p.write_bytes(data)
+        lines = sums.splitlines(keepends=True)
+        bad_sums = {"line dropped": ("".join(lines[1:]), "list exactly"),
+                    "line duplicated": ("".join(lines + lines[:1]), "bad line"),
+                    "absolute path": (sums.replace(f"  {first}", f"  /{first}", 1), "bad line"),
+                    "dotdot path": (sums.replace(f"  {first}", f"  ../{first}", 1), "bad line"),
+                    "no separator": (sums.replace(f"  {first}", f" {first}", 1), "bad line")}
+        doc = json.loads(Path(spec.rpartition(":")[0]).read_text())
+        for label, (text, why) in bad_sums.items():
+            alt = self.dir / f"alt_{label.replace(' ', '_')}"
+            for p in products.rglob("*"):
+                if p.is_file() and p.name != "SHA256SUMS":
+                    (alt / p.relative_to(products)).parent.mkdir(parents=True, exist_ok=True)
+                    (alt / p.relative_to(products)).write_bytes(p.read_bytes())
+            (alt / "SHA256SUMS").write_text(text)
+            table = self.dir / f"{alt.name}.json"
+            table.write_text(json.dumps({**doc, "k1_products_sha256sums": sha(alt / "SHA256SUMS")}))
+            with self.subTest(label), self.assertRaisesRegex(sd.DevRefusal, why):
+                run(f"{table}:{sha(table)}", alt)
+        tsv = "".join(f"r{i}\t1\t--\t--out\t/outside/x{i}.npz\n" for i in range(2)).encode("utf-8")
+        with self.assertRaisesRegex(sd.DevRefusal, "outside the root"):
+            sd.k1_products_check(products, sha(products / "SHA256SUMS"), tsv, "/root")
+        self.assertEqual(run(spec)["stage"], "K2K3")  # the undamaged products pass
 
     def test_refusals(self):
         prep = self.prep()
@@ -369,17 +449,28 @@ class QueueTest(Base):
                 spec = self.k1_table(prep, passing, name=f"{label}.json", **kw)
             why = "account is not one of" if label == "bad account" else ""
             with self.subTest(label), self.assertRaisesRegex(sd.DevRefusal, why):
-                sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / f"t_{label}", spec)
+                sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / f"t_{label}", spec, "m3246_g",
+                         self.products(spec), "/repo")
             self.assertFalse((self.dir / f"t_{label}").exists())
         not_json = self.dir / "nj.json"
         not_json.write_text("{")
+        with self.assertRaisesRegex(sd.DevRefusal, "is not a K1 pass record"):
+            sd.queue(good, "n", "b", "/r", self.dir / "bad_after", f"{not_json}:{sha(not_json)}", "m3246_g",
+                     self.dir, "/repo")
         with self.assertRaises(sd.DevRefusal):
-            sd.queue(good, "n", "b", "/r", self.dir / "bad_after", f"{not_json}:{sha(not_json)}")
-        with self.assertRaises(sd.DevRefusal):
-            sd.queue(good, "n", "b", "/r", self.dir / "bad_after", f"{not_json}:{'0' * 64}")
+            sd.queue(good, "n", "b", "/r", self.dir / "bad_after", f"{not_json}:{'0' * 64}", "m3246_g", self.dir, "/repo")
         spec = self.k1_table(prep, ["D64_c0.001"], name="ok.json")
-        with mock.patch.object(sd, "EAVAIL_SHA256", "f" * 64), self.assertRaises(sd.DevRefusal):
-            sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / "eavail", spec)
+        with mock.patch.object(sd, "EAVAIL_SHA256", "f" * 64), self.assertRaisesRegex(sd.DevRefusal, "does not hash"):
+            sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / "eavail", spec, "m3246_g",
+                     self.products(spec), "/repo")
+        for label, (products, repo) in {"no products": (None, "/repo"), "no repo": (self.products(spec), None),
+                                        "relative repo": (self.products(spec), "repo"),
+                                        "dotdot repo": (self.products(spec), "/a/../b")}.items():
+            with self.subTest(label), self.assertRaisesRegex(sd.DevRefusal, "needs --k1-products and an absolute"):
+                sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / "k23x", spec, "m3246_g", products, repo)
+        with self.assertRaisesRegex(sd.DevRefusal, "belong to the K2/K3 queue"):
+            sd.queue(good, "n", "b", "/r", self.dir / "k1x", None, "m3246_g", None, "/repo")
+        self.assertFalse((self.dir / "k23x").exists() or (self.dir / "k1x").exists())
         with mock.patch.object(sd, "K1", ("nominal", 0.0, None, [700000, 700000])), self.assertRaises(sd.DevRefusal):
             sd.queue(good, "n", "b", "/r", self.dir / "dup_rows", None)
         busy = self.dir / "busy"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fix-study B4: host timing of the C2 (S-RFF) refinement at production row counts (integration plan §2 caveat).
+"""Fix-study B4: host timing of the C2 (S-RFF) refinement, by default at production row counts (plan §2 caveat).
 
     smooth_timing.py run --threads T --out OUT.json [--n-obs N] [--n-tmpl N] [--grid D:c,...] [--data-seed S] [--stub-overlap]
     smooth_timing.py one --threads T --D D --c C --n-obs N --n-tmpl N --data-seed S      (internal: one config)
@@ -98,7 +98,8 @@ def one(threads: int, D: int, c: float, n_obs: int, n_tmpl: int, data_seed: int,
         freq, phase = mod.draw_frequencies(5, D, SEED)
         kw = dict(mean=tmpl.mean(axis=0), sd=tmpl.std(axis=0, ddof=0), freq=freq, phase=phase)
         fit = mod.refine_stay_positive_srff
-    seen: dict = {"module": mod.__name__, "lbfgs_calls": 0, "lbfgs_s": 0.0, "nit": 0, "nfev": 0, "success": True}
+    seen: dict = {"module": mod.__name__, "lbfgs_calls": 0, "lbfgs_s": 0.0, "nit": 0, "nfev": 0, "success": True,
+                  "messages": []}
     original_min, original_overlap = mod.minimize, getattr(mod, check_name)
 
     def timed_minimize(*args, **kwargs):  # LR F9: every call is summed and counted, not only the last
@@ -106,7 +107,8 @@ def one(threads: int, D: int, c: float, n_obs: int, n_tmpl: int, data_seed: int,
         result = original_min(*args, **kwargs)
         seen.update(lbfgs_s=seen["lbfgs_s"] + time.perf_counter() - t, nit=seen["nit"] + int(result.nit),
                     nfev=seen["nfev"] + int(result.nfev), success=seen["success"] and bool(result.success),
-                    message=str(result.message), lbfgs_calls=seen["lbfgs_calls"] + 1)
+                    lbfgs_calls=seen["lbfgs_calls"] + 1)
+        seen["messages"].append(str(result.message))  # LR N6: every call's message, not only the last
         return result
 
     def timed_overlap(*args, **kwargs):
@@ -116,8 +118,9 @@ def one(threads: int, D: int, c: float, n_obs: int, n_tmpl: int, data_seed: int,
         t = time.perf_counter()
         try:
             return original_overlap(*args, **kwargs)
-        finally:
-            seen["overlap_s"] = time.perf_counter() - t
+        finally:  # LR N6: summed and counted over every call
+            seen["overlap_s"] = seen.get("overlap_s", 0.0) + time.perf_counter() - t
+            seen["overlap_calls"] = seen.get("overlap_calls", 0) + 1
 
     mod.minimize = timed_minimize
     setattr(mod, check_name, timed_overlap)

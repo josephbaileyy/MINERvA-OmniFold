@@ -48,7 +48,8 @@ class TimingTest(unittest.TestCase):
             for r in doc["rows"]:
                 self.assertEqual(r["status"], "ok", r)
                 self.assertGreater(r["nit"], 0)
-                self.assertEqual(r["lbfgs_calls"], 1)
+                self.assertEqual((r["lbfgs_calls"], r["overlap_calls"], len(r["messages"])), (1, 1, 1))
+                self.assertNotIn("message", r)
                 self.assertTrue(r["blas_threads"]["checked"] and r["blas_threads"]["all_match"], r["blas_threads"])
                 self.assertGreaterEqual(r["total_s"], r["lbfgs_s"])
                 self.assertGreaterEqual(r["total_s"], r["overlap_s"])
@@ -75,6 +76,7 @@ class TimingTest(unittest.TestCase):
         self.assertEqual((row["module"], row["D"], row["status"]), ("spl_refine", 0, "ok"))
         self.assertGreater(row["nit"], 0)
         self.assertGreater(row["overlap_s"], 0)
+        self.assertEqual(row["overlap_calls"], 1)
 
     def test_one_refuses_unpinned_threads(self):
         with self.assertRaises(SystemExit):

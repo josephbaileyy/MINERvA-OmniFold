@@ -2,7 +2,7 @@
 """Fix-study M2a: the C2 (S-RFF) development prep and queue (integration plan M2, LR rulings Q1-Q12 of 2026-12-21).
 
     smooth_dev.py manifests --npz P --bkg P --expect-npz-sha256 H --expect-bkg-sha256 H --sigma P:H --names P:H --out DIR
-    smooth_dev.py queue --prep P:H --npz P --bkg P --root R --out DIR [--after-k1 P:H]
+    smooth_dev.py queue --prep P:H --npz P --bkg P --root R --out DIR [--after-k1 P:H --k1-products DIR --repo ABS]
 
 ``manifests`` is the prep step (its own NERSC GO). From the background dump in the nominal window it takes the template rows
 (smooth_candidate.template_rows; n_rows is M1's pinned simulation-side N_ROWS, SMOOTH-CONSTANTS-1221: no data
@@ -14,6 +14,11 @@ Without --after-k1 it is K1: the 9 C2 configurations x 700000-700019, then B0 on
 configurations (PLAN §2; LR Q12: s5e's committed k1_B0 products would be reused only if FSD §4.2's checks pass, and
 no committed SHA256SUMS of that family exists, so its first condition fails and B0 is rerun). With --after-k1 it is
 K2 and K3 for the configurations the committed K1 table lists as passing (PLAN §2's execution clause, LR Q4).
+The table is bound to K1 products that exist (LR N1): --k1-products is the fetched copy of ROOT; its SHA256SUMS must
+hash to the table's k1_products_sha256sums, list exactly this K1 queue's outputs (relative to ROOT), and match the
+files on disk. --repo is the absolute checkout the jobs run from; K2 rows name the eavail ratio there (LR N2).
+s5n_pseudo has no expect flag for the ratio, so each K2 product's meta eavail_ratio_sha256 must equal EAVAIL_SHA256
+at readout; queue.json records that rule.
 
 Pinned choices:
 - SEED 1042 for every configuration (LR Q2/Q9): 42 + 1000 keeps it apart from the estimator seed 42 and from
@@ -253,15 +258,40 @@ def eavail_check() -> str:
     return EAVAIL_SHA256
 
 
-def k1_pass_list(table_spec: str, prep_sha: str, build_k1) -> tuple[str, list]:
-    """The K1 pass record, bound to this prep and to the exact K1 queue it came from (LR F3)."""
+K1_TABLE_KEYS = ["account", "k1_products_sha256sums", "k1_sha256sums", "pass", "prep_sha256"]
+
+
+def k1_products_check(products: Path, want_sha: str, k1_tsv: bytes, root: str) -> None:
+    """LR N1: the fetched K1 products are on disk, one per K1 queue output, each hashing as their SHA256SUMS says."""
+    sums = products / "SHA256SUMS"
+    if sha256_path(sums) != want_sha:
+        raise DevRefusal("the K1 products' SHA256SUMS does not hash to the pass record's k1_products_sha256sums")
+    outs = [row.split("\t")[row.split("\t").index("--out") + 1] for row in k1_tsv.decode("utf-8").splitlines()]
+    if not all(out.startswith(f"{root}/") for out in outs):
+        raise DevRefusal("a K1 output lies outside the root")
+    want = sorted(out[len(root) + 1:] for out in outs)
+    listed = {}
+    for line in sums.read_text(encoding="utf-8").splitlines():
+        digest, sep, rel = line.partition("  ")
+        if not sep or len(digest) != 64 or rel in listed or rel.startswith("/") or ".." in Path(rel).parts:
+            raise DevRefusal(f"the K1 products' SHA256SUMS has a bad line: {line!r}")
+        listed[rel] = digest
+    if sorted(listed) != want:
+        raise DevRefusal("the K1 products' SHA256SUMS does not list exactly this K1 queue's outputs")
+    for rel, digest in listed.items():
+        if sha256_path(products / rel) != digest:
+            raise DevRefusal(f"K1 product {rel} does not hash as its SHA256SUMS says")
+
+
+def k1_pass_list(table_spec: str, prep_sha: str, build_k1, products: Path, root: str) -> tuple[str, list, str]:
+    """The K1 pass record, bound to this prep, to the exact K1 queue, and to its products on disk (LR F3, N1)."""
     table_path, table_sha = pinned(table_spec)
     try:
         table = json.loads(table_path.read_bytes())
     except ValueError as exc:
         raise DevRefusal(f"{table_path} is not a K1 pass record") from exc
-    if not isinstance(table, dict) or sorted(table) != ["account", "k1_sha256sums", "pass", "prep_sha256"]:
-        raise DevRefusal(f"{table_path} is not a K1 pass record (account, k1_sha256sums, pass, prep_sha256)")
+    if not isinstance(table, dict) or sorted(table) != K1_TABLE_KEYS:
+        raise DevRefusal(f"{table_path} is not a K1 pass record ({', '.join(K1_TABLE_KEYS)})")
     passing = table["pass"]
     if not isinstance(passing, list) or not passing or not all(isinstance(nm, str) for nm in passing) \
             or len(set(passing)) != len(passing) or any(nm not in NAMES for nm in passing):
@@ -270,14 +300,15 @@ def k1_pass_list(table_spec: str, prep_sha: str, build_k1) -> tuple[str, list]:
         raise DevRefusal("the K1 pass record names another prep")
     if table["account"] not in ACCOUNTS:
         raise DevRefusal(f"the K1 pass record's account is not one of {ACCOUNTS}")
-    k1_sums = hashlib.sha256(build_k1(table["account"])["SHA256SUMS"]).hexdigest()
-    if table["k1_sha256sums"] != k1_sums:
+    k1 = build_k1(table["account"])
+    if table["k1_sha256sums"] != hashlib.sha256(k1["SHA256SUMS"]).hexdigest():
         raise DevRefusal("the K1 pass record's k1_sha256sums is not this K1 queue (same prep, inputs, root, account)")
-    return table_sha, passing
+    k1_products_check(products, table["k1_products_sha256sums"], k1["queue.tsv"], root)
+    return table_sha, passing, table["k1_products_sha256sums"]
 
 
 def build_queue(prep_path: Path, prep_sha: str, prep: dict, npz: str, bkg: str, root: str, account: str,
-                after_sha, passing) -> dict:
+                after_sha, passing, repo=None, products_sha=None) -> dict:
     """Every output file's bytes, built in memory; nothing is written here."""
     head = lambda nm: ["smooth_candidate.py", "--candidate", "C2", "--config",  # noqa: E731
                        f"{prep_path.parent / f'c2_{nm}.json'}:{prep['manifests'][f'c2_{nm}.json']}"]
@@ -288,8 +319,8 @@ def build_queue(prep_path: Path, prep_sha: str, prep: dict, npz: str, bkg: str, 
         rows += rows_for("B0", "k1", K1, npz, bkg, prep, root, ["s5e_candidate.py", "--candidate", "B0"])
     else:
         for nm in NAMES:
-            if nm in passing:
-                rows += rows_for(nm, "k2", K2, npz, bkg, prep, root, head(nm))
+            if nm in passing:  # LR N2: the ratio by absolute path in the jobs' checkout
+                rows += rows_for(nm, "k2", (*K2[:2], f"{repo}/{EAVAIL_RATIO}", K2[3]), npz, bkg, prep, root, head(nm))
                 rows += rows_for(nm, "k3", K3, npz, bkg, prep, root, head(nm))
     ids = [r[0] for r in rows]
     outs = [r[r.index("--out") + 1] for r in rows]
@@ -301,24 +332,33 @@ def build_queue(prep_path: Path, prep_sha: str, prep: dict, npz: str, bkg: str, 
             "prep_sha256": prep_sha, "after_k1_sha256": after_sha, "stage": "K1" if passing is None else "K2K3",
             "threads_env": {v: str(THREADS) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")},
             "b0_k1_reuse": prep["b0_k1_reuse"] if passing is None else None,
-            "eavail_ratio": None if passing is None else {"path": EAVAIL_RATIO, "sha256": EAVAIL_SHA256}}
+            "k1_products_sha256sums": products_sha,
+            "eavail_ratio": None if passing is None else {
+                "path": f"{repo}/{EAVAIL_RATIO}", "sha256": EAVAIL_SHA256,
+                "row_check": "at readout, each K2 product's meta eavail_ratio_sha256 must equal sha256"}}
     files = {"queue.json": dump(meta), "queue.tsv": tsv(rows), "smoke.tsv": tsv(smoke)}
     files["SHA256SUMS"] = "".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n" for n, b in files.items()).encode("utf-8")
     return files
 
 
-def queue(prep_spec: str, npz: str, bkg: str, root: str, out: Path, after_k1, account: str = ACCOUNTS[0]) -> dict:
+def queue(prep_spec: str, npz: str, bkg: str, root: str, out: Path, after_k1, account: str = ACCOUNTS[0],
+          k1_products=None, repo=None) -> dict:
     if account not in ACCOUNTS:
         raise DevRefusal(f"account {account!r} is not one of {ACCOUNTS}")
+    if after_k1 is None and (k1_products is not None or repo is not None):
+        raise DevRefusal("--k1-products and --repo belong to the K2/K3 queue (--after-k1)")
+    if after_k1 is not None and (k1_products is None or not isinstance(repo, str) or not repo.startswith("/")
+                                 or ".." in Path(repo).parts):
+        raise DevRefusal("the K2/K3 queue needs --k1-products and an absolute --repo")
     prep_path, prep_sha, prep = load_prep(prep_spec)
-    build = lambda acct, after_sha=None, passing=None: build_queue(  # noqa: E731
-        prep_path, prep_sha, prep, npz, bkg, root, acct, after_sha, passing)
+    build = lambda acct, after_sha=None, passing=None, products_sha=None: build_queue(  # noqa: E731
+        prep_path, prep_sha, prep, npz, bkg, root, acct, after_sha, passing, repo, products_sha)
     if after_k1 is None:
         files = build(account)
     else:
         eavail_check()
-        after_sha, passing = k1_pass_list(after_k1, prep_sha, build)
-        files = build(account, after_sha, passing)
+        after_sha, passing, products_sha = k1_pass_list(after_k1, prep_sha, build, Path(k1_products), root)
+        files = build(account, after_sha, passing, products_sha)
     fresh_dir(out)
     for name, data in files.items():
         (out / name).write_bytes(data)
@@ -339,12 +379,14 @@ def main(argv=None) -> int:
     q.add_argument("--out", type=Path, required=True)
     q.add_argument("--after-k1", default=None)
     q.add_argument("--account", default=ACCOUNTS[0])
+    q.add_argument("--k1-products", type=Path, default=None)
+    q.add_argument("--repo", default=None)
     a = ap.parse_args(argv)
     try:
         if a.cmd == "manifests":
             doc = manifests(a.npz, a.bkg, a.expect_npz_sha256, a.expect_bkg_sha256, a.sigma, a.names, a.out)
         else:
-            doc = queue(a.prep, a.npz, a.bkg, a.root, a.out, a.after_k1, a.account)
+            doc = queue(a.prep, a.npz, a.bkg, a.root, a.out, a.after_k1, a.account, a.k1_products, a.repo)
     except DevRefusal as exc:
         print(f"smooth_dev: refusing: {exc}", file=sys.stderr)
         return 2
