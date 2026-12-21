@@ -41,6 +41,7 @@ class StandIns:
         self.calls = []
         cand = types.ModuleType("smooth_candidate")
         cand.N_ROWS = 3289238
+        cand.N_ROWS_SOURCE = "fs4-manifest-full.json sha256 " + "7ae20ea0" * 8
         cand.template_rows = lambda exp: (np.asarray(exp["tmpl"], float)[exp["tmpl_w"] > 0], self.n_rows)
         self.n_rows = cand.N_ROWS
 
@@ -130,6 +131,14 @@ class ManifestsTest(Base):
     def test_no_data_count(self):
         self.prep()
         self.stand.modules["s5n_pseudo"].build_data.assert_not_called()
+        cand = self.stand.modules["smooth_candidate"]
+        for old in ("fs4-manifest-full.json\n" + "7ae20ea0" * 8, None):
+            with self.subTest(old=old), mock.patch.object(cand, "N_ROWS_SOURCE", old, create=True):
+                if old is None:
+                    del cand.N_ROWS_SOURCE
+                with self.assertRaises(sd.DevRefusal):
+                    self.prep(self.dir / f"v32_{old is None}")
+                self.assertEqual(len(self.stand.calls), 9)  # no manifest built after the first prep
         self.stand.n_rows = 3289239
         with self.assertRaises(sd.DevRefusal):
             self.prep(self.dir / "unpinned")

@@ -149,6 +149,9 @@ def manifests(npz: Path, bkg: Path, npz_sha: str, bkg_sha: str, sigma_spec: str,
             raise DevRefusal(f"{bkg} lacks {exc.args[0]}") from exc
     # SMOOTH-CONSTANTS-1221: the template is build_data's background side taken from the dump directly (no observed
     # rows); n_rows is M1's pinned simulation-side N_ROWS, never a data count.
+    # Director's binding (2026-12-21): no C2 manifest is built before M1 v3.3, which makes N_ROWS_SOURCE one line.
+    if "\n" in getattr(smooth_candidate, "N_ROWS_SOURCE", "\n"):
+        raise DevRefusal("smooth_candidate predates M1 v3.3 (multi-line N_ROWS_SOURCE); no manifest is built")
     window = s5n_pseudo.fid_mask(dump_["bkg_reco"], edges)
     template_feat, n_rows = smooth_candidate.template_rows(
         {"tmpl": dump_["bkg_reco"][window], "tmpl_w": np.asarray(dump_["bkg_w"], float)[window]})
