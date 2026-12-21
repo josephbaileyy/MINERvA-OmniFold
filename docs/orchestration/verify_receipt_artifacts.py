@@ -189,6 +189,13 @@ UNRESOLVED_SHA256 = "ad78af4f0ce0f7131a098b585a5c9d745768f4f24d41fd8708caafe79f2
 #: read at this path by `g2r_jobs.order`. Its 12 tokens are P5 per-playlist input file names written by
 #: g2r_prepare.py run() into blocks/map.blocks; not file citations; director ruling 2026-11-13.
 G2R_PREPARE_PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "1N", "1O", "1P")
+#: 2026-12-21, the director's ruling KI113-GUARDS-1221 (guard 2), KI-113 item (4): item4_cz.py's out JSON
+#: setA-completeness-20261212/rebuild/out-20261221/item4_cz.json (ibu-chi's driver, run by note-exec; the job's own output,
+#: so not reworded) keys its replica_sha256 map by the 100 bare names res_boot_1..100.npz. Those are fs4's fetched inputs,
+#: deliberately untracked, on local disk. Each digest is in that same receipt and in fs4's recv.json
+#: (receipts/fetch2-20261221T072707Z, sha 4bc7c673). Exactly 100 triples, pinned at the receipt's bytes only: any change
+#: to the receipt drops them.
+KI113_ITEM4_RB_TOKENS = tuple(f"res_boot_{k}.npz" for k in range(1, 101))
 #: 2026-11-26, the director's ruling on the EVW2D run receipts: EVW2D's run.json (job 62022231), the job's own
 #: output, names its product "weights.npz". That 1.18 GB product is deliberately untracked: it lives on scratch and
 #: goes to the deposit, and its digest bf452352... is pinned in the committed SHA256SUMS (e60867ef).
@@ -304,6 +311,10 @@ EXEMPT_BARE = frozenset({
 } | {
     ("docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/mutation-campaign10.json",
      "f9e732db6453eb48a5e69c82cce479136d1df45ec74b9334200572fa3523a1ce", "a.root"),
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/item4_cz.json", "9b39659c4179bda9d9591c1163fe3203c56e3fe9e1bf7414daab66ccf624a397", tok)
+    for tok in KI113_ITEM4_RB_TOKENS
 })
 
 

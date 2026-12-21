@@ -1,9 +1,10 @@
 #!/bin/bash
-# DIR-RULING-PSCRATCH-INODES-1220 (2): the READ-ONLY, count-only listing of the deploy dirs of three kept PWs.
+# DIR-RULING-PSCRATCH-INODES-1220 (2); rev 2 (S0F2-WRAPPER-RM-1221): the READ-ONLY, count-only listing of the deploy
+# dir of ONE PW, the s0f run-2 work dir (its deploy holds only the wrapper clone, login_tapestage.sh :178/:232 at M).
 # Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing and prints no
 # file's contents or names below DD's children: only counts, the wrapper's HEAD commit and, per git child, the number of
 # status lines (computing them reads the tree; GIT_OPTIONAL_LOCKS=0 keeps it from writing the index). It
-# touches no path outside the three literal "<PW>/deploy" dirs below.
+# touches no path outside the one literal "<PW>/deploy" dir below.
 #   DD <PW>/deploy
 #   CHILD <name> <dir|file|link|other> <dir-with-.git|file-.git|none>     every direct child of DD, sorted
 #   COUNT <name> <files> <dirs>                                           find -xdev counts (dirs include the child)
@@ -17,9 +18,7 @@ set -u -o pipefail
 export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 rc=0
-for PW in /pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218 \
-          /pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z \
-          /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z; do
+for PW in /pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work; do
   DD=$PW/deploy
   echo "DD $DD"
   if [ -L "$PW" ] || [ ! -d "$PW" ] || [ -L "$DD" ] || [ ! -d "$DD" ]; then echo "MISSING-OR-LINK $DD"; rc=1; continue; fi

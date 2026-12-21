@@ -1,0 +1,5 @@
+light runs (unslotted, one process, nice 19, BLAS 1, miniconda python3), new_wt.sh tree /home/agent/ibuchi-gitobj2-wt at a7e81c04c62e9315c8ee12ad9e3c4a87a4e11f00 (2f4ea461 cherry-picked onto main 2d4f3e6c, after #2465 merged as f2839c46)
+test_sparse_deploy.py: Ran 34 tests in 136.616s, OK (2026-12-21T07:25:32Z-07:27:48Z incl. --check)
+mutants_sparse.py --check: MUTANTS-CHECK OK 18 at a7e81c04c62e9315c8ee12ad9e3c4a87a4e11f00
+mutants_sparse.py --only t1-gitobj-anchors-unchecked t1-joined-literals-wrapper-dropped: killed 2/2 at a7e81c04c62e9315c8ee12ad9e3c4a87a4e11f00 (07:27:54Z-07:35:28Z) -> mutants-gitobj-a7e81c04c62e9315c8ee12ad9e3c4a87a4e11f00.tsv
+the other 16 mutants: sparse_deploy.py unchanged between the slot run at 42855c7b (receipts/mutants-42855c7b...tsv, 16/16) and f2839c46; test_sparse_deploy.py gained only the 2 addCleanup lines of fa58cbc6

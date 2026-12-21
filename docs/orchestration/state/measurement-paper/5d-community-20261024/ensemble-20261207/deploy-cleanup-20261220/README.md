@@ -1,5 +1,40 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
+## Rev 2 (S0F2-WRAPPER-RM-1221, 2026-12-21): ONE PW, the s0f run-2 wrapper clone
+
+DRAFT. Nothing in rev 2 has run. Design: cov2d's `DESIGN-s0f2-wrapper-removal-20261221.txt` (sha256 3527def8…), route A.
+Rev 1 (below) ran on 12-20: list `receipts/list-20261220T113914Z`, delete under cov2d fence cleanup r1.2. Its three
+PWs' deploy dirs are gone, so they leave `ROWS`; otherwise rev 1's all-PW precheck would refuse.
+
+- **Data only; no logic change.** `delete_deploy.sh` `ROWS` is the one row
+  `/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work|d2d4128621ac4ed5d81027e4fd5f9d7156db28b7|`
+  (PW = TOP2r/work, deploy M d2d41286 from `login_tapestage.sh` :178/:222/:232, no producers). The want-set is {wrapper}.
+  `COUNTS` is `PENDING`, which refuses, until the rev-2 LIST is committed. The DELETE rev then pins it from that listing.
+  `list_deploy.sh`'s one PW literal is the same PW. The comments now say "one PW" or "the pinned PWs".
+  `connect_cleanup.sh` changes only `SL_SHA`/`SF_SHA` (fill_cleanup_pins.py). Its generated header still says "three PW
+  literals"; it is left as is so the launcher stays byte-for-byte rev 1 apart from the two pins.
+- **COUNTS pinned (DELETE stage):** from the committed listing `receipts/list-20261221T122848Z` (GO-S0F2-WRM-LIST-1221;
+  s.out sha256 505e0aad…; cov2d's prot check CLEAN and its verify, 12-21 12:3xZ). The one row is
+  `…/work/deploy/wrapper|54292|6320|0`, with CHILD set {wrapper} and HEAD d2d41286. `PinnedRows` re-derives it from that
+  s.out.txt and checks its sha. The DELETE frees 60,612 inodes.
+- **NOT TOUCHED:** the rest of TOP2r/work (logs, the job's private copies) and of TOP2r (staged groups, bound.sha256).
+- `connect-vs-arrays-a.diff` was regenerated. It had gone stale on main when arrays-a's own `SL_SHA` moved at cab272d4
+  (the sparse cone rev), so `Static.test_the_pins_and_the_diff` failed at 2d4f3e6c before this rev. That arrays-a pin
+  line is the only other change in the diff.
+- `test_cleanup.py` (23 tests) now has a one-PW fixture with TOP2r's other contents, which must stay. `PinnedRows` checks
+  ROWS is the design row, COUNTS is PENDING, and list names the same PW. The producer-specific tests are replaced by: a
+  missing wrapper, an unpinned producer worktree, and a wrapper that is a worktree rather than a clone (each refuses
+  with nothing removed). The delete test checks REMOVED wrapper only and that TOP2r's groups and bound list stay.
+- fs4's written confirm is `fs4-confirm-s0f2-wrapper-20261221.txt`: W is unneeded, and no fetch kind reads deploy/.
+  cov2d's fence r1.3 requires it at DRV.
+- Preconditions (DESIGN): fs4 #2474 merged plus out_commit_check; M on origin/main (yes); the LIST committed first, with
+  DIRTY 0 and HEAD == M, else it goes to the director; no live enss0_* job.
+- Order: LIST GO, then `list --check-only` and ONE `list`, then commit the OUT unread, then cov2d's count check, then
+  the COUNTS pin rev, then DELETE GO, then `delete --check-only` and ONE `delete`, then commit the OUT, then a fresh
+  STATUS.
+
+## Rev 1 (2026-12-20)
+
 DRAFT. Nothing here has run. It runs only if cov2d's quota rebase after MS139 is short, on the director's GO for the
 launcher's sha, inside cov2d's held window (cov2d writes the fence).
 

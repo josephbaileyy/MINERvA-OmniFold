@@ -122,6 +122,34 @@ def joined_literals(rev: str, text: str) -> set[str]:
     return {p for p, t in types(rev, toks).items() if t == "blob"}
 
 
+#: tracked files a bound .py names in a string constant but READS FROM GIT OBJECTS (`git show <pin>:<path>`), never from
+#: the working tree, so no cone needs them (OPEN 2 of #2465, accepted by the director 2026-12-21). Each entry pins the
+#: reading code: every anchor must occur EXACTLY ONCE in that file at rev, else the exemption lapses and the path is
+#: required again (so it must then be in the cone). For ess_capture: the one subscript of REPO["dp"] is the git_show read
+#: (:257), REPO["dp"] carries the path with its sha256, and git_show (:208-215) reads the object and refuses other bytes.
+GIT_OBJECT_READS = {
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json":
+        ("nd-unfolding/ess_e/ess_capture.py", (
+            '["dp"]',
+            '    dp = json.loads(git_show(deploy, cfg["main_pin"], *cfg["repo"]["dp"]))\n',
+            '"fd_data_product_cpl.json", "d6752d2c64aad4426375c03a3171a7015f031e2027928cf89aea6cd3bbb84d50"),\n',
+            '    out = subprocess.run(["git", "-C", str(deploy), "show", f"{rev}:{rel}"], capture_output=True, check=False)\n',
+            '        raise Failed(f"{rel} at {rev[:9]} has sha256 {got}, pinned {pin}")\n',
+        )),
+}
+
+
+def git_object_reads(rev: str, file: str) -> set[str]:
+    """The GIT_OBJECT_READS paths that `file` may name without a cone at rev: those whose every anchor occurs there once."""
+    out = set()
+    for path, (f, anchors) in GIT_OBJECT_READS.items():
+        if f == file:
+            src = show(rev, f)
+            if all(src.count(a) == 1 for a in anchors):
+                out.add(path)
+    return out
+
+
 STDLIB = set(sys.stdlib_module_names) | {"__future__"}
 IMPORT = re.compile(r"^([ \t]*)(?:import\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)|from\s+([A-Za-z_]\w*)\s+import\s)",
                     re.M)
@@ -273,6 +301,10 @@ def required(rev: str, which: str) -> dict[str, str]:
         if b.endswith((".py", ".sh")):         # code only: a data file (a roster, a table) lists paths it pins, not reads
             need(literals(rev, show(rev, b)), f"literal in {b}")
     need(literals(rev, show(rev, LOGINS[login])), "literal in the login")
+    if which in ("verify", "wrapper"):         # a path split over adjacent literals, as final-wrapper below; less the
+        for b in bound:                        # reads from git objects (GIT_OBJECT_READS, each pinned to its code)
+            if b.endswith(".py"):
+                need(joined_literals(rev, show(rev, b)) - git_object_reads(rev, b), f"joined literal in {b}")
     if which == "verify":
         need(guard_constants(rev), "guard constant")
     elif which == "final-wrapper":
