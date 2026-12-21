@@ -53,8 +53,14 @@ class TimingTest(unittest.TestCase):
                 self.assertTrue(r["blas_threads"]["checked"] and r["blas_threads"]["all_match"], r["blas_threads"])
                 self.assertGreaterEqual(r["total_s"], r["lbfgs_s"])
                 self.assertGreaterEqual(r["total_s"], r["overlap_s"])
+                info = r["overlap_info"]  # SRFF-OVERLAP-1221: the decision path is recorded per row
+                self.assertEqual(sorted(info), ["k", "n_rows", "overlap_path", "seed"])
+                self.assertIn(info["overlap_path"], ("subsample", "full"))
+                self.assertEqual((info["k"], info["seed"], info["n_rows"]),
+                                 (srff_refine.OVERLAP_K, srff_refine.OVERLAP_SEED, 460))
                 self.assertAlmostEqual(r["lam"], r["c"] * 460)
                 self.assertGreater(r["peak_rss_mib"], 0)
+            self.assertEqual(doc["overlap_paths"], [[r["D"], r["c"], r["overlap_info"]["overlap_path"]] for r in doc["rows"]])
             self.assertFalse(doc["production_counts"])
             self.assertIn("REDUCED counts (400 + 60)", doc["caveats"][0])
             with self.assertRaises(SystemExit):
@@ -68,6 +74,8 @@ class TimingTest(unittest.TestCase):
         self.assertIn("stubbed", doc["caveats"][-1])
         self.assertEqual((row["status"], row["overlap"]), ("ok", "stubbed (not solved)"))
         self.assertNotIn("overlap_s", row)
+        self.assertNotIn("overlap_info", row)
+        self.assertEqual(doc["overlap_paths"], [[64, 1e-3, None]])
 
     def test_spl_arm(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -77,6 +85,8 @@ class TimingTest(unittest.TestCase):
         self.assertGreater(row["nit"], 0)
         self.assertGreater(row["overlap_s"], 0)
         self.assertEqual(row["overlap_calls"], 1)
+        self.assertIn(row["overlap_info"]["overlap_path"], ("subsample", "full"))
+        self.assertEqual(row["overlap_info"]["n_rows"], 460)
 
     def test_one_refuses_unpinned_threads(self):
         with self.assertRaises(SystemExit):
@@ -100,8 +110,22 @@ class TimingTest(unittest.TestCase):
         with mock.patch.object(srff_refine, "refine_stay_positive_srff", refuse):
             row = st.one(1, 64, 1e-3, 100, 20, 5)
         self.assertEqual(row["status"], "refused: planted")
+        self.assertEqual(row["overlap_info"], {})  # refused before any overlap decision
         self.assertNotIn("frac_clipped", row)
         self.assertEqual(row["lbfgs_calls"], 0)
+
+    def test_unstubbed_run_needs_overlap_info(self):
+        def old_fit(feat, signed, *, mean, sd, freq, phase, lam, threads, tol, max_iter):
+            raise AssertionError("must refuse before fitting")
+        with mock.patch.object(srff_refine, "refine_stay_positive_srff", old_fit):
+            with self.assertRaisesRegex(SystemExit, "predates SRFF-OVERLAP-1221"):
+                st.one(1, 64, 1e-3, 100, 20, 5)
+
+    def test_child_timeout_row(self):
+        with tempfile.TemporaryDirectory() as tmp:  # a child that cannot finish in time is a row, not a hang
+            doc = st.run(1, Path(tmp) / "t.json", 100, 20, ((64, 1e-3),), 5, child_timeout=0.001)
+        self.assertEqual(doc["rows"][0]["status"], "child timeout after 0.001 s")
+        self.assertEqual((doc["child_timeout_s"], doc["overlap_paths"]), (0.001, [[64, 1e-3, None]]))
 
     def test_child_rc_row(self):
         with tempfile.TemporaryDirectory() as tmp:  # D = -1 cannot draw frequencies: the child dies, the run goes on
