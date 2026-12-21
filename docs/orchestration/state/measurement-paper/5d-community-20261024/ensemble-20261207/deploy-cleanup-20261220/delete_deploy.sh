@@ -1,34 +1,27 @@
 #!/bin/bash
 # DIR-RULING-PSCRATCH-INODES-1220 (2): delete ONLY <PW>/deploy/wrapper and the producer worktrees under <PW>/deploy, in
-# three kept PWs. Sent by connect_cleanup.sh as `bash --noprofile --norc -s delete` under `env -i`.
-# Everything is pinned below as literals: the three PWs, each wrapper's deploy M, and each PW's exact deploy children.
-# PRECHECK, all three PWs, before ANY removal (one failure: STOP, nothing removed):
+# the pinned PWs. Rev 2 (S0F2-WRAPPER-RM-1221): ONE PW, the s0f run-2 work dir, whose deploy holds only the wrapper
+# clone (no producers); the logic is rev 1's, unchanged. Sent by connect_cleanup.sh as `bash --noprofile --norc -s delete` under `env -i`.
+# Everything is pinned below as literals: the PWs, each wrapper's deploy M, and each PW's exact deploy children.
+# PRECHECK, all pinned PWs, before ANY removal (one failure: STOP, nothing removed):
 #   PW and PW/deploy are real dirs (no link); the sorted children of PW/deploy are EXACTLY the pinned names;
 #   wrapper is a dir with a .git DIR and HEAD == the pinned M; each producer-<c> is a dir whose .git is a FILE
 #   naming "gitdir: <PW>/deploy/wrapper/.git/worktrees/..." and whose HEAD == c; and each child's files, dirs
 #   (find -xdev) and DIRTY (git status --porcelain --ignored --untracked-files=all | wc -l) are EXACTLY the COUNTS
-#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20): receipts/list-20261220T113914Z, rows copied
-#   from cov2d's count-check file (sha256 093b9c198a8fef1c01ec94b5ac0ba77a3083c4e3ade3e2d0610c137d55322ddc); COUNTS='PENDING' refuses.
+#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 2: PENDING (which refuses) until the rev-2
+#   LIST is committed; rev 1's rows came from receipts/list-20261220T113914Z (cov2d sha256 093b9c19...).
 # Then, per pinned row, producers first and the wrapper last: rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}".
 # Then per PW: REMAINING <n> (ls -A PW/deploy | wc -l; 0 expected; PW/deploy itself stays). Nothing else under PW
-# is touched (MS139 smoke: logs/, main/, repeat/ stay, LR 2026-12-20).
+# is touched (rev 2: the rest of TOP2r/work and of TOP2r stays; DESIGN 3527def8 NOT TOUCHED).
 set -u -o pipefail
 [ "$#" -eq 1 ] && [ "$1" = delete ] || { echo "STOP usage: delete"; exit 2; }
 export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0
 stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ) rc=2"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 # PW | deploy M of its wrapper | the producer commits of its worktrees (space-separated)
-ROWS='/pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218|a6acb7ac1ac7bd92d3ce366b986edd267eb50d5c|abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677
-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z|68273e627981993d03c901b6ed918719edbe2532|c1cba7bfb214a82abde5580c72c9ef3c4704e73f
-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z|543495adca7bd27f5c187d9b810fcba5a470e872|a4fde1d9cae498d39161dd0478de95258db36c69'
+ROWS='/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work|d2d4128621ac4ed5d81027e4fd5f9d7156db28b7|'
 # <PW>/deploy/<name> | files | dirs | dirty, one row per child, from the committed listing's COUNT and DIRTY lines
-COUNTS='/pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f|2756|245|0
-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z/deploy/wrapper|52655|6028|0
-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69|49943|5550|0
-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z/deploy/wrapper|53710|6250|0
-/pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7|2706|241|0
-/pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677|12079|1125|0
-/pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy/wrapper|53957|6289|0'
+COUNTS='PENDING'
 measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
   local f d k
   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \
