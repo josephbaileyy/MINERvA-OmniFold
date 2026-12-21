@@ -37,6 +37,16 @@ derived from a pilot-c file by exact substitutions whose counts it asserts:
     its roster needs: ``submit`` needs smoke, ``p-only`` needs smoke-p, ``submit-p`` needs both;
   - the blinding scan covers this package's tables and final-members.json.
 
+The SPARSE DEPLOY (DIR-RULING-F0-REVAL-INODES-1220 (B); the design is DIR-OK-SPARSE-DEPLOY-DESIGN-1220's, as
+arrays-a's login has it): ``sparse_login`` turns login_f's full clone and full producer worktrees into cone-mode sparse
+checkouts. git must be 2.36 or later; the CONE blocks are the exact bytes of ``deploy-cone-wrapper.txt`` and
+``deploy-cone-producer.txt`` (both bound); the wrapper is cloned ``--no-checkout`` and each producer worktree added
+``--no-checkout``, each given its OWN cone (``sparse-checkout set --cone --no-sparse-index --stdin``) before its
+checkout; ``sparse-checkout list`` must equal the cone and ``index.sparse`` be false; after the bound check the CONE
+blocks must equal the clone's cone files; the deploy's inodes (``find "$DD" -xdev | wc -l``) must be at most
+``DEPLOY_INODE_CAP``, before the presubmit, the preflight and any sbatch. Only this package's own login is made sparse:
+a consumer that repoints LOGIN (make_ms) keeps its full clone.
+
 The RE-VALIDATION modes (DIR-RULING-F0-SAMECODE-REF-1220 (i), 2026-12-20): ``smoke-r`` and ``submit-r`` rerun m5, m6
 and m7 (the F0 class's three writers, s5p_nullexp, s5n_pseudo and pvl_unfold) at the M they are launched at, in
 fresh PWs, so that each writer has a PASSING 135 validation at the code the F0 members ran (ens_capture.py
@@ -135,6 +145,15 @@ REVAL = HERE / "tables/reval-members.json"
 PERIOD, P_ARGV = HERE / "tables/period-members.json", HERE / f"tables/attempts/{P_ATTEMPT}/argv.json"
 ROOTS_F = HERE / "check_input_roots_f.py"
 LOGIN, FETCH, LAUNCHER = HERE / "login_f.sh", HERE / "fetch_f.sh", HERE / "connect_f.sh"
+#: the sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): this package's own login only (make_ms repoints LOGIN)
+SPARSE_LOGIN = HERE / "login_f.sh"
+CONE_W, CONE_P = HERE / "deploy-cone-wrapper.txt", HERE / "deploy-cone-producer.txt"
+#: the measured worst mode deploy + 30%, rounded up to the thousand: submit-p, 28520 inodes at c0ecdaf1
+#: (sparse-deploy-20261220/receipts/measure-c0ecdaf113b4026dcbc2529f06e1368669bef04d.txt); 28520 x 1.3 = 37076
+DEPLOY_INODE_CAP = 38000
+DEPLOY_CAP_NOTE = ("the sparse deploy (wrapper + producer worktrees) at most: 28520",
+                   "(submit-p: wrapper 9141 + 4 producers) at c0ecdaf1 (sparse-deploy-20261220/receipts), +30%,",
+                   "rounded up; more: STOP")
 HEX40, HEX64 = re.compile(r"[0-9a-f]{40}"), re.compile(r"[0-9a-f]{64}")
 
 
@@ -243,7 +262,11 @@ def row4(m5):
     --detector-dir as whole directories, so --no-nuisance opening fewer of them changes no pin), the hypothesis and
     the HPSS tar (SHA256SUMS.f0b lists both references). From F0's row: the reference (its digest at
     SHA256SUMS.f0b:8466, its bytes), the producer commit, the seed cut to one, the tag and the expectation flags. Every
-    other writer option of F0's argv must equal m5's, or this refuses."""
+    other writer option of F0's argv must equal m5's AT F0'S RESOLUTION BASE, or this refuses: F0's stage root is m5's
+    STAGE, and a relative path is the wrapper checkout {W} (f0_gates.job runs each member with cwd=wrapper_root,
+    f0_gates.py:887). One difference is admitted: m5's {PROD}/<path> where F0 reads {W}/<path>. m4e then takes F0's
+    {W}/<path>, in its cmd and its reads, and the file's bytes at this checkout must be the read's digest
+    (DIR-RULING-M4E-HYPOTHESIS-ROOT-1220: #2452 copied m5's {PROD}/ hypothesis, which m4e's producer 66cf3129 lacks)."""
     raw = F0_MEMBERS.read_bytes()
     if hashlib.sha256(raw).hexdigest() != F0_MEMBERS_SHA:
         raise SystemExit(f"REFUSED: {F0_MEMBERS.relative_to(REPO)} is not at {F0_MEMBERS_SHA}")
@@ -270,15 +293,22 @@ def row4(m5):
     fw, mw = argv[argv.index("--") + 1:], m5["cmd"][m5["cmd"].index("--") + 1:]
     if fw[-len(ROW4_FLAGS) - 2:-2] != list(ROW4_FLAGS) or fw[-2] != "--out":
         raise SystemExit(f"REFUSED: F0's argv does not end {' '.join(ROW4_FLAGS)} --out")
-    def tail(v):         # a path under F0's stage root, m5's (STAGE) or the producer checkout, relative to it
-        for root in (f0["root"] + "/", STAGE + "/", "{PROD}/"):
-            if v.startswith(root):
-                return v[len(root):]
+    def based(v):        # an F0 option value where F0's job resolves it, in m5's placeholders
+        if v.startswith(f0["root"] + "/"):
+            return STAGE + "/" + v[len(f0["root"]) + 1:]
+        if "/" in v and not v.startswith(("/", "{", "-")):
+            return "{W}/" + v                   # relative: F0's cwd, the wrapper checkout
         return v
+    rebased = {}
     for name in sorted({t for t in fw + mw if t.startswith("--")} - {"--out", "--pseudo-seeds", "--tag", *ROW4_FLAGS}):
         fv, mv = opt(fw, name), opt(mw, name)
-        if tail(fv) != tail(mv):
-            raise SystemExit(f"REFUSED: F0 row 4's {name} {fv!r} is not m5's {mv!r}")
+        bv = based(fv)
+        if bv == mv:
+            continue
+        if mv.startswith("{PROD}/") and bv == "{W}/" + mv[len("{PROD}/"):]:
+            rebased[name] = (mv, bv)            # the same path, read where F0 read it, not in m5's producer
+            continue
+        raise SystemExit(f"REFUSED: F0 row 4's {name} {fv!r} is not m5's {mv!r}")
     first, last = opt(fw, "--pseudo-seeds").split(":")
     if first != last:
         raise SystemExit(f"REFUSED: F0's row-4 argv runs seeds {first}:{last}, not one")
@@ -290,6 +320,14 @@ def row4(m5):
     cmd[cmd.index("--pseudo-seeds") + 1] = f"{first}:{first}"
     cmd[cmd.index("--tag") + 1] = opt(fw, "--tag")
     cmd[cmd.index("--out"):cmd.index("--out")] = list(ROW4_FLAGS)
+    for name, (old, new) in sorted(rebased.items()):
+        cmd[cmd.index(name) + 1] = new
+        if old not in a["reads"]:
+            raise SystemExit(f"REFUSED: m5's {name} {old} is not one of its reads")
+        digest = a["reads"].pop(old)
+        if sha(REPO / new[len("{W}/"):]) != digest:
+            raise SystemExit(f"REFUSED: {new} at this checkout is not m5's read digest {digest}")
+        a["reads"][new] = digest
     a.update(attempt="m4e", member="4e", product=r["product"], producer_commit=f0["producer_commit"][ROW4_PKEY],
              reference_tape={"bytes": ref["bytes"], "hpss_tar": tape["hpss_tar"], "member": ref["original"].lstrip("/"),
                              "sha256": ref["sha256"]},
@@ -299,7 +337,8 @@ def row4(m5):
                    f"{r['source']['table']}:{r['source']['line']}). Built by make_final_c.row4() from "
                    f"{F0_MEMBERS.relative_to(REPO).as_posix()} at {F0_MEMBERS_SHA[:8]}: reference SHA256SUMS.f0b:"
                    f"{ROW4_F0B_LINE}, producer commit f0-members.json's {ROW4_PKEY}; m5's staged inputs, reads, "
-                   f"hypothesis and HPSS tar."))
+                   f"hypothesis and HPSS tar, the hypothesis on F0's base {{W}} (its job's cwd), not m5's producer "
+                   f"(DIR-RULING-M4E-HYPOTHESIS-ROOT-1220)."))
     a["repeat"] = dict(a["repeat"], products=[r["product"]])
     return a
 
@@ -584,6 +623,74 @@ def login_src(tables_doc, sums):
     return src
 
 
+def cone_bytes(path):
+    """A cone file's text: one repo-relative dir per line, newline-ended (as git's sparse-checkout list prints it)."""
+    cone = path.read_bytes().decode()
+    if not cone.endswith("\n") or any(not l or l.startswith("/") or ".." in l.split("/") or l != l.strip()
+                                      for l in cone.splitlines()):
+        raise SystemExit(f"REFUSED: {path.name} is not one repo-relative dir per line")
+    return cone
+
+
+def sparse_login(src):
+    """login_f's deploy made sparse, in arrays-a's shape (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): the git version gate, the
+    CONE blocks, the --no-checkout clone with its cone, the producers' own cones, the list/index.sparse checks, the
+    CONE cmp after the bound check, and the inode cap before the presubmit, the preflight and any sbatch."""
+    if not (isinstance(DEPLOY_INODE_CAP, int) and DEPLOY_INODE_CAP > 0):
+        raise SystemExit("REFUSED: DEPLOY_INODE_CAP is not a positive measured cap")
+    cw, cp = cone_bytes(CONE_W), cone_bytes(CONE_P)
+    return subst(src, [
+        ("#   5. the deploy: a fresh clone at M, clean, the bound blobs, each table's digest; one detached worktree per producer\n"
+         "#      commit the tables schedule, each clean at its commit;\n",
+         "#   5. the deploy: a fresh clone at M, clean, the bound blobs, each table's digest; one detached worktree per producer\n"
+         "#      commit the tables schedule, each clean at its commit; all SPARSE (DIR-RULING-F0-REVAL-INODES-1220 (B), in\n"
+         "#      DIR-OK-SPARSE-DEPLOY-DESIGN-1220's shape): git 2.36 or later, cone mode, no sparse index, the wrapper's cone\n"
+         "#      deploy-cone-wrapper.txt and each worktree's own cone deploy-cone-producer.txt (both bound; the CONE blocks\n"
+         "#      are their bytes), set before each checkout; the deploy's inodes at most DEPLOY_INODE_CAP, before 6;\n", 1),
+        ("\nPYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n",
+         "\nPYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n"
+         + "".join(f"{'' if i else f'DEPLOY_INODE_CAP={DEPLOY_INODE_CAP} ':<44}# {line}\n" for i, line in enumerate(DEPLOY_CAP_NOTE)), 1),
+        ('git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone\n',
+         'gv=$(git --version) || stop "git --version"\n'
+         'echo "git: $gv"\n'
+         '[[ $gv =~ ^git\\ version\\ ([0-9]+)\\.([0-9]+) ]] \\\n'
+         '  && { [ "${BASH_REMATCH[1]}" -gt 2 ] || { [ "${BASH_REMATCH[1]}" -eq 2 ] && [ "${BASH_REMATCH[2]}" -ge 36 ]; }; } \\\n'
+         '  || stop "git [$gv] is not 2.36 or later (the sparse deploy needs it)"\n'
+         "# --- CONE (written by make_final_c.py from deploy-cone-wrapper.txt and deploy-cone-producer.txt; its --check fails on any drift)\n"
+         "cat > \"$PW/cone-wrapper.txt\" <<'CONE'\n" + cw + "CONE\n"
+         "cat > \"$PW/cone-producer.txt\" <<'CONE'\n" + cp + "CONE\n"
+         "# --- end CONE\n"
+         '[ -s "$PW/cone-wrapper.txt" ] && [ -s "$PW/cone-producer.txt" ] || stop "a CONE block is empty (make_final_c.py was not run)"\n'
+         'git clone --quiet --no-checkout "$URL" "$W" \\\n'
+         '  && git -C "$W" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt" \\\n'
+         '  && git -C "$W" checkout --quiet --detach "$M" || stop clone\n', 1),
+        ('[ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"\n',
+         '[ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"\n'
+         'sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"\n'
+         'xs=$(git -C "$W" config --get index.sparse) || stop "the wrapper has no index.sparse setting"\n'
+         'echo "wrapper cone=[$(tr \'\\n\' \' \' <<< "$sl")] index.sparse=$xs"\n'
+         '[ "$sl" = "$(cat "$PW/cone-wrapper.txt")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"\n', 1),
+        ('(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"\n',
+         '(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"\n'
+         'cmp -s "$PW/cone-wrapper.txt" "$W/$HF/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HF/deploy-cone-producer.txt" \\\n'
+         '  || stop "a CONE block is not the clone\'s deploy-cone file"\n', 1),
+        ('  git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"\n',
+         '  git -C "$W" worktree add --quiet --no-checkout --detach "$DD/producer-$c" "$c" \\\n'
+         '    && git -C "$DD/producer-$c" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt" \\\n'
+         '    && git -C "$DD/producer-$c" checkout --quiet --detach "$c" || stop "worktree $c"\n', 1),
+        ('  [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"\ndone\n',
+         '  [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"\n'
+         '  sl=$(git -C "$DD/producer-$c" sparse-checkout list) || stop "git sparse-checkout list $c"\n'
+         '  xs=$(git -C "$DD/producer-$c" config --get index.sparse) || stop "producer $c has no index.sparse setting"\n'
+         '  echo "producer cone=[$(tr \'\\n\' \' \' <<< "$sl")] index.sparse=$xs"\n'
+         '  [ "$sl" = "$(cat "$PW/cone-producer.txt")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"\n'
+         'done\n'
+         'ni=$(set -o pipefail; find "$DD" -xdev | wc -l) || stop "count the deploy\'s inodes"\n'
+         'echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"\n'
+         '[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"\n', 1),
+    ], "login_f.sh (the sparse deploy)")
+
+
 def fetch_src():
     cases = "".join(f"  {mode}) PW=/pscratch/sd/j/josephrb/{pw} ;;\n" for mode, (_, pw, *_r) in MODES.items())
     src = subst((PC / "fetch_c.sh").read_text(), [
@@ -838,9 +945,13 @@ def build():
     files = {rel(p): sha(b) for p, b in out.items()}
     files[rel(FINAL)] = sha(FINAL)
     files[rel(PRESUB)] = sha(PRESUB)
+    sparse = LOGIN == SPARSE_LOGIN
+    if sparse:                       # the cones are bound: the login checks them at M and cmps its CONE blocks to them
+        files.update({rel(CONE_W): sha(CONE_W), rel(CONE_P): sha(CONE_P)})
     if staged is not None:
         files[P_RECEIPT_REL] = P_RECEIPT_SHA     # the login verifies the receipt's blob at M (read 1, finding 4)
-    login = login_src(tables_doc, bound_rows(files)).encode()
+    login = login_src(tables_doc, bound_rows(files))
+    login = (sparse_login(login) if sparse else login).encode()
     fetch = fetch_src().encode()
     out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch), tables_doc).encode()})
     return out

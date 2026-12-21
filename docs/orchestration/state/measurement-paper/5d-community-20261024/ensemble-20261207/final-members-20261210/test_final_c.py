@@ -172,8 +172,12 @@ class Generator(unittest.TestCase):
         m5, m4e = (next(a for a in rv["attempts"] if a["attempt"] == n) for n in ("m5", "m4e"))
         self.assertEqual(mf.row4(next(a for a in fm["attempts"] if a["attempt"] == "m5")), m4e)   # the generator, live
         self.assertEqual(sorted(k for k in m4e if m4e[k] != m5[k]),
-                         ["attempt", "cmd", "member", "note", "producer_commit", "product", "reference_tape", "repeat",
-                          "stop_file"])
+                         ["attempt", "cmd", "member", "note", "producer_commit", "product", "reads", "reference_tape",
+                          "repeat", "stop_file"])
+        hyp = "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"    # F0's base, not m5's producer
+        self.assertEqual(m4e["cmd"][m4e["cmd"].index("--hypothesis") + 1], "{W}/" + hyp)
+        self.assertEqual(set(m4e["reads"]) ^ set(m5["reads"]), {"{W}/" + hyp, "{PROD}/" + hyp})
+        self.assertEqual(m4e["reads"]["{W}/" + hyp], m5["reads"]["{PROD}/" + hyp])
         f0raw = mf.F0_MEMBERS.read_bytes()
         self.assertEqual(hashlib.sha256(f0raw).hexdigest(), mf.F0_MEMBERS_SHA)
         f0 = json.loads(f0raw)
@@ -226,6 +230,66 @@ class Generator(unittest.TestCase):
         odd["cmd"][odd["cmd"].index("--iters") + 1] = "4"
         with self.assertRaisesRegex(SystemExit, "F0 row 4's --iters '5' is not m5's '4'"):
             mf.row4(odd)
+        odd = json.loads(json.dumps(m5))                  # m5 reading the hypothesis from yet another root
+        hi = odd["cmd"].index("--hypothesis") + 1
+        odd["cmd"][hi] = odd["cmd"][hi].replace("{PROD}/", "{REF}/")
+        with self.assertRaisesRegex(SystemExit, "F0 row 4's --hypothesis .* is not m5's '\\{REF\\}/"):
+            mf.row4(odd)
+        odd = json.loads(json.dumps(m5))                  # the read m5 names for it is missing
+        odd["reads"] = {k: v for k, v in odd["reads"].items() if "null-genie_cv-F.json" not in k}
+        with self.assertRaisesRegex(SystemExit, "is not one of its reads"):
+            mf.row4(odd)
+        odd = json.loads(json.dumps(m5))                  # the read's digest is not the file's bytes here
+        odd["reads"] = {k: ("0" * 64 if "null-genie_cv-F.json" in k else v) for k, v in odd["reads"].items()}
+        with self.assertRaisesRegex(SystemExit, "at this checkout is not m5's read digest"):
+            mf.row4(odd)
+
+
+class ResolutionBase(unittest.TestCase):
+    """DIR-RULING-M4E-HYPOTHESIS-ROOT-1220: every member's path-valued option and read that names a base resolves to a
+    tracked blob at ITS base ({W}: this commit; {PROD}: the member's producer_commit), with the read's digest; no option
+    is a bare relative tracked path (its base would be the job's cwd). Over every committed table and the live
+    generator's re-validation table, so a normalization that hides a base (#2452's m4e) fails here."""
+
+    BASES = ("{W}/", "{PROD}/")
+
+    def blob(self, rev, path):
+        r = subprocess.run(["git", "-C", str(REPO), "cat-file", "-t", f"{rev}:{path}"], capture_output=True, text=True)
+        return r.returncode == 0 and r.stdout.strip() == "blob"
+
+    def check(self, label, doc):
+        bad = []
+        for a in doc.get("attempts", []):
+            prod = a.get("producer_commit")
+            toks = [t for t in a.get("cmd", []) if isinstance(t, str)]
+            named = {t for t in toks if t.startswith(self.BASES)} | {k for k in a.get("reads", {}) if k.startswith(self.BASES)}
+            for t in sorted(named):
+                base, path = t.split("/", 1)
+                rev = "HEAD" if base == "{W}" else prod
+                if not rev or not self.blob(rev, path):
+                    bad.append(f"{a['attempt']}: {t} is no tracked blob at {rev}")
+                elif t in a.get("reads", {}) and sha(mf.git_show(rev, path)) != a["reads"][t]:
+                    bad.append(f"{a['attempt']}: read {t} at {rev} is not its digest")
+            for t in toks[1:]:
+                if "/" in t and not t.startswith(("/", "{", "-")) and self.blob("HEAD", t):
+                    bad.append(f"{a['attempt']}: {t} is a bare relative tracked path (no base)")
+        self.assertEqual(bad, [], label)
+
+    def test_every_table_resolves_at_its_bases(self):
+        for path in (mf.REVAL, mf.FINAL, HERE / "tables/smoke-final.json", HERE / "tables/period-members.json"):
+            with self.subTest(table=path.name):
+                self.check(path.name, json.loads(path.read_text()))
+
+    def test_the_live_revalidation_table_resolves_at_its_bases(self):
+        self.check("make_final_c.reval()", json.loads(mf.reval()))
+
+    def test_a_member_off_its_base_fails(self):
+        doc = json.loads(mf.reval())
+        m6 = next(a for a in doc["attempts"] if a["attempt"] == "m6")
+        i = next(i for i, t in enumerate(m6["cmd"]) if t.startswith("{W}/"))
+        m6["cmd"][i] = "{PROD}/" + m6["cmd"][i][len("{W}/"):].replace("ensemble/", "ensemble/no-such-")
+        with self.assertRaises(AssertionError):
+            self.check("m6 off its base", doc)
 
 
 class Separable(unittest.TestCase):
@@ -963,6 +1027,37 @@ FETCH_F4_LINES = (
 )
 
 
+#: the lines the sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)) adds to login_f.sh, exactly
+SPARSE_LINES = (
+    'gv=$(git --version) || stop "git --version"',
+    'echo "git: $gv"',
+    '[[ $gv =~ ^git\\ version\\ ([0-9]+)\\.([0-9]+) ]] \\',
+    '  && { [ "${BASH_REMATCH[1]}" -gt 2 ] || { [ "${BASH_REMATCH[1]}" -eq 2 ] && [ "${BASH_REMATCH[2]}" -ge 36 ]; }; } \\',
+    '  || stop "git [$gv] is not 2.36 or later (the sparse deploy needs it)"',
+    "cat > \"$PW/cone-wrapper.txt\" <<'CONE'", "cat > \"$PW/cone-producer.txt\" <<'CONE'", "CONE",
+    '[ -s "$PW/cone-wrapper.txt" ] && [ -s "$PW/cone-producer.txt" ] || stop "a CONE block is empty (make_final_c.py was not run)"',
+    'git clone --quiet --no-checkout "$URL" "$W" \\',
+    '  && git -C "$W" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt" \\',
+    '  && git -C "$W" checkout --quiet --detach "$M" || stop clone',
+    'sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"',
+    'xs=$(git -C "$W" config --get index.sparse) || stop "the wrapper has no index.sparse setting"',
+    r'''echo "wrapper cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"''',
+    '[ "$sl" = "$(cat "$PW/cone-wrapper.txt")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"',
+    'cmp -s "$PW/cone-wrapper.txt" "$W/$HF/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HF/deploy-cone-producer.txt" \\',
+    '''  || stop "a CONE block is not the clone's deploy-cone file"''',
+    '  git -C "$W" worktree add --quiet --no-checkout --detach "$DD/producer-$c" "$c" \\',
+    '    && git -C "$DD/producer-$c" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt" \\',
+    '    && git -C "$DD/producer-$c" checkout --quiet --detach "$c" || stop "worktree $c"',
+    '  sl=$(git -C "$DD/producer-$c" sparse-checkout list) || stop "git sparse-checkout list $c"',
+    '  xs=$(git -C "$DD/producer-$c" config --get index.sparse) || stop "producer $c has no index.sparse setting"',
+    r'''  echo "producer cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"''',
+    '  [ "$sl" = "$(cat "$PW/cone-producer.txt")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"',
+    '''ni=$(set -o pipefail; find "$DD" -xdev | wc -l) || stop "count the deploy's inodes"''',
+    'echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"',
+    '[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"',
+)
+
+
 ALLOW = {   # derived file: (parent, the regexes every changed line must match)
     "login_f.sh": ("login_c.sh", [
         r"^# ", r"^#$", r"^HF=", r"^TABLES_[A-Z]+=", r'^  [a-z-]+\) J=enspilotf', r"^          TABLES=\$TABLES_",
@@ -970,6 +1065,13 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r"^d = \[json.load", r'^c = \{a\["producer_commit"\] for t in d', r'^c \|= \{t\["table"\]\["producer_commit"\]',
         r"^FLUX_SCHEDULED=0$", r"^[0-9a-f]{64}  \S+$",
         r'^\[ "\$MODE" = submit-p \] && \[ -e "\$P/ensemble-final-20261211" \]', r'^"\$PYL" -I -B "\$W/\$HF/check_presubmit_f.py"',
+        # the sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): its lines exactly, the cap and its comment, the cones
+        *(f"^{re.escape(x)}$" for x in SPARSE_LINES), r"^DEPLOY_INODE_CAP=\d+ +# ", r"^ {44}# ",
+        r"^(2d-unfolding|nd-unfolding|docs/orchestration/state/[A-Za-z0-9_./-]+)$",
+        r"^done$",                  # the producer loop's end, which the diff pairs with the lines the loop gains
+        # pilot-c lines that go: its full clone and full producer worktree (the sparse deploy)
+        r'^git clone --quiet "\$URL" "\$W" && git -C "\$W" checkout --quiet --detach "\$M" \|\| stop clone$',
+        r'^  git -C "\$W" worktree add --quiet --detach "\$DD/producer-\$c" "\$c" \|\| stop "worktree \$c"$',
         # pilot-c lines that go: its mode block, TABLES block, FLUX check, check_input_roots call and producer line
         r'^  (submit|smoke)\) +J=enspilotc', r"^          TABLES=\$TABLES_(SUBMIT|SMOKE); FLUX_SCHEDULED",
         r'^  \*\) echo "STOP mode must be submit or smoke"', r"^FLUX_(SUBMIT|SMOKE)=", r"^\[\[ \$FLUX_SCHEDULED =~",
@@ -1729,6 +1831,176 @@ class FetchRealPLayout(unittest.TestCase):
             self.assertEqual(got_rows[rel], rows[rel], rel)
         for att in p_like:
             self.assertIn(att + "/run.json", got_files)
+
+
+#: the fake binaries SparseDeploy puts first on PATH; each logs its argv to $T_LOG (one line, "<name> <args>")
+FAKES = {
+    "squeue": 'case " $* " in *" --start "*) echo "JOBID STATE REASON START" ;; esac',
+    "sacct": ":",
+    "iris": 'echo "m3246_g x x 0 100000"',
+    "lfs": 'echo "/pscratch 0 999999999999 0"',
+    "sbatch": 'n=$(( $(cat "$T_DIR/n" 2>/dev/null || echo 100) + 1 )); echo "$n" > "$T_DIR/n"; echo "$n"',
+    "scontrol": '[ "$1" = show ] && echo "JobId=$3 JobName=x JobState=PENDING TimeLimit=$T_TL"; exit 0',
+    "scancel": ":",
+}
+PYL_STUB = '''#!/bin/bash
+for a in "$@"; do case "$a" in */check_presubmit_f.py|*/run_pilot_c.py|*/pilot_refs.py)
+  echo "pyl-stub ${a##*/}" >> "$T_LOG"; echo "stubbed ${a##*/}"; exit 0 ;; esac; done
+exec @PY@ "$@"
+'''
+GIT_SHIM = '''#!/bin/bash
+echo "git $*" >> "$T_LOG"
+[ "$1" = --version ] && [ -n "${T_GITV+x}" ] && { echo "$T_GITV"; exit 0; }
+exec @GIT@ "$@"
+'''
+
+
+class SparseDeploy(unittest.TestCase):
+    """login_f.sh's sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): the WHOLE login, run in mode smoke-r with REAL
+    git against a shared bare clone of this repo (M = HEAD, so commit first: the login checks its bound blobs at M),
+    and fake squeue/sacct/iris/lfs/sbatch/scontrol/scancel. PYL is a shim that runs the real python but stubs the three
+    steps that read pscratch or HPSS (check_presubmit_f, run_pilot_c's preflight, pilot_refs); git is a shim that logs
+    its argv and runs the real git. Every STOP of the deploy comes before the presubmit and before any sbatch."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="final-sparse-"))
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        cls.head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
+                                  env=env, check=True).stdout.strip()
+        subprocess.run(["git", "clone", "--quiet", "--bare", "--shared", str(REPO), str(cls.tmp / "src.git")],
+                       env=env, check=True, capture_output=True)
+        b = cls.tmp / "bin"
+        b.mkdir()
+        for name, body in FAKES.items():
+            (b / name).write_text(f'#!/bin/bash\necho "{name} $*" >> "$T_LOG"\n{body}\n')
+        (b / "git").write_text(GIT_SHIM.replace("@GIT@", shlex.quote(shutil.which("git"))))
+        (b / "pyl").write_text(PYL_STUB.replace("@PY@", shlex.quote(sys.executable)))
+        for f in b.iterdir():
+            f.chmod(0o755)
+        cls.text = mf.LOGIN.read_text()
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def login(self, text=None, gitv=None):
+        """(rc, output, the logged calls, the deploy dir) of one whole run of the login in mode smoke-r."""
+        text = self.text if text is None else text
+        run = Path(tempfile.mkdtemp(prefix="run-", dir=self.tmp))
+        # each run's deploy is ~0.9 GB of checked-out files; removed when its test ends, not at tearDownClass (the
+        # eight runs together reached 3.9 GB and filled the CI runner: #2465 ENOSPC, runs 50695536889 attempts 1-2)
+        self.addCleanup(shutil.rmtree, run, True)
+        for old, new in (("\nP=/pscratch/sd/j/josephrb\n", f"\nP={shlex.quote(str(run / 'p'))}\n"),
+                         ("\nURL=https://github.com/josephbaileyy/MINERvA-OmniFold\n",
+                          f"\nURL={shlex.quote(str(self.tmp / 'src.git'))}\n"),
+                         ("\nPYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n",
+                          f"\nPYL={shlex.quote(str(self.tmp / 'bin/pyl'))}\n")):
+            self.assertEqual(text.count(old), 1, old)
+            text = text.replace(old, new)
+        (run / "p").mkdir()
+        (run / "login.sh").write_text(text)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "SBATCH_", "SALLOC_", "SRUN_", "SLURM_"))}
+        env.update(PATH=f"{self.tmp / 'bin'}{os.pathsep}{env['PATH']}", T_LOG=str(run / "calls.log"), T_DIR=str(run),
+                   T_TL=mf.MODES["smoke-r"][6], GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null")
+        if gitv is not None:
+            env["T_GITV"] = gitv
+        r = subprocess.run(["bash", "--noprofile", "--norc", str(run / "login.sh"), self.head, "smoke-r"], cwd=run,
+                           env=env, capture_output=True, text=True, timeout=600)
+        calls = (run / "calls.log").read_text().splitlines() if (run / "calls.log").exists() else []
+        return r.returncode, r.stdout + r.stderr, calls, run / "p" / mf.MODES["smoke-r"][1] / "deploy"
+
+    def stopped_before_the_jobs(self, rc, out, calls, why):
+        self.assertEqual(rc, 2, out[-3000:])
+        self.assertIn(f"STOP {why}", out)
+        self.assertEqual([c for c in calls if c.startswith(("sbatch", "pyl-stub"))], [], "a step after the deploy ran")
+
+    def test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch(self):
+        rc, out, calls, dd = self.login()
+        self.assertEqual(rc, 0, out[-3000:])
+        self.assertIn("SUBMITTED mode=smoke-r", out)
+        cw, cp = mf.CONE_W.read_text().splitlines(), mf.CONE_P.read_text().splitlines()
+        self.assertIn(f"wrapper cone=[{' '.join(cw)} ] index.sparse=false", out)
+        self.assertEqual(out.count(f"producer cone=[{' '.join(cp)} ] index.sparse=false"), 4)   # m5, m6, m7, m4e
+        n = int(re.search(r"^deploy_inodes=(\d+) cap=\d+$", out, re.M)[1])
+        self.assertLess(n, mf.DEPLOY_INODE_CAP)
+        self.assertGreater(n, 5000)
+        # before the first job: one clone and four worktrees, each without a checkout; five cones, none a sparse index
+        first_job = next(i for i, c in enumerate(calls) if c.startswith("sbatch"))
+        clones = [c for c in calls[:first_job] if c.startswith("git clone ")]
+        adds = [c for c in calls[:first_job] if " worktree add " in c]
+        sets = [c for c in calls[:first_job] if " sparse-checkout set " in c]
+        self.assertEqual((len(clones), len(adds), len(sets)), (1, 4, 5))
+        for c in clones + adds:
+            self.assertIn(" --no-checkout ", c)
+        for c in sets:
+            self.assertIn(" sparse-checkout set --cone --no-sparse-index --stdin", c)
+        self.assertEqual(len([c for c in calls if c.startswith("sbatch")]), 2)
+        print(f"  SPARSE login_f smoke-r deploy_inodes={n} cap={mf.DEPLOY_INODE_CAP}", file=sys.stderr)
+
+    def test_a_deploy_over_the_cap_stops_before_the_presubmit_and_sbatch(self):
+        line = f"DEPLOY_INODE_CAP={mf.DEPLOY_INODE_CAP} "
+        self.assertEqual(self.text.count(line), 1)
+        rc, out, calls, dd = self.login(self.text.replace(line, "DEPLOY_INODE_CAP=500 "))
+        self.stopped_before_the_jobs(rc, out, calls, "the deploy holds")
+        self.assertIn("over the cap 500", out)
+
+    def test_an_empty_cone_block_stops_before_the_clone(self):
+        for name, cone in (("wrapper", mf.CONE_W), ("producer", mf.CONE_P)):
+            block = f"cat > \"$PW/cone-{name}.txt\" <<'CONE'\n{cone.read_text()}CONE\n"
+            self.assertEqual(self.text.count(block), 1, name)
+            with self.subTest(name=name):
+                rc, out, calls, dd = self.login(self.text.replace(block, f"cat > \"$PW/cone-{name}.txt\" <<'CONE'\nCONE\n"))
+                self.stopped_before_the_jobs(rc, out, calls, "a CONE block is empty")
+                self.assertFalse((dd / "wrapper").exists())
+
+    def test_a_cone_block_that_is_not_the_committed_cone_stops(self):
+        for name, cut in (("wrapper", "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207\n"),
+                          ("producer", "docs/orchestration/state/s5p/ratios/nullsF\n")):
+            i = self.text.index(f"cat > \"$PW/cone-{name}.txt\" <<'CONE'\n")
+            j = self.text.index("\nCONE\n", i) + 1
+            self.assertEqual(self.text[i:j].count(cut), 1, name)
+            with self.subTest(name=name):
+                rc, out, calls, dd = self.login(self.text[:i] + self.text[i:j].replace(cut, "") + self.text[j:])
+                self.stopped_before_the_jobs(rc, out, calls, "a CONE block is not the clone's deploy-cone file")
+
+    def test_a_sparse_index_stops(self):
+        for which in ('"$W" sparse-checkout set', '"$DD/producer-$c" sparse-checkout set'):
+            old = f"{which} --cone --no-sparse-index --stdin"
+            self.assertEqual(self.text.count(old), 1, which)
+            with self.subTest(which=which):
+                rc, out, calls, dd = self.login(self.text.replace(old, f"{which} --cone --sparse-index --stdin"))
+                self.stopped_before_the_jobs(rc, out, calls, "")
+                self.assertIn("index is sparse", out)
+
+    def test_a_producer_with_the_wrappers_cone_stops(self):
+        old = '--no-sparse-index --stdin < "$PW/cone-producer.txt"'
+        self.assertEqual(self.text.count(old), 1)
+        rc, out, calls, dd = self.login(self.text.replace(old, '--no-sparse-index --stdin < "$PW/cone-wrapper.txt"'))
+        self.stopped_before_the_jobs(rc, out, calls, "producer ")
+        self.assertIn("is not the bound cone, or its index is sparse", out)
+
+    def test_an_old_or_unreadable_git_stops_before_the_clone(self):
+        for v in ("git version 2.35.9", "git version 1.99.0", "git version 2.x", "", "version 2.43.0"):
+            with self.subTest(v=v):
+                rc, out, calls, dd = self.login(gitv=v)
+                self.stopped_before_the_jobs(rc, out, calls, "git [")
+                self.assertIn("is not 2.36 or later", out)
+                self.assertFalse((dd / "wrapper").exists())
+                self.assertEqual([c for c in calls if c.startswith("git clone")], [])
+
+    def test_the_cone_blocks_are_the_bound_cone_files_and_the_cap_the_measured_one(self):
+        sums = dict(reversed(ln.split("  ", 1)) for ln in re.search(r"<<'SUMS'\n(.*?)\nSUMS\n", self.text, re.S)[1].splitlines())
+        for cone, name in ((mf.CONE_W, "wrapper"), (mf.CONE_P, "producer")):
+            self.assertEqual(sums[cone.relative_to(REPO).as_posix()], sha(cone.read_bytes()))
+            self.assertEqual(self.text.count(f"cat > \"$PW/cone-{name}.txt\" <<'CONE'\n{cone.read_text()}CONE\n"), 1)
+        self.assertEqual(re.findall(r"^DEPLOY_INODE_CAP=(\d+) ", self.text, re.M), [str(mf.DEPLOY_INODE_CAP)])
+        t = self.text
+        self.assertLess(t.index("gv=$(git --version)"), t.index("git clone --quiet --no-checkout"))
+        cap = t.index('over the cap $DEPLOY_INODE_CAP"')
+        self.assertLess(cap, t.index('"$PYL" -I -B "$W/$HF/check_presubmit_f.py"'))
+        self.assertLess(cap, t.index("$(sbatch "))
+        self.assertNotIn('git clone --quiet "$URL"', t)
 
 
 if __name__ == "__main__":

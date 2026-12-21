@@ -108,7 +108,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_f.sh
 SF=$HERE/fetch_f.sh
-SL_SHA=3b42f74582b0e52bb0c08e3edea8a5e7fa684f62dcbc2e3ff4bd969db53f1b17
+SL_SHA=2ea6d8e9a0c51dbf72d2e8ab831e263eec40b997a795ebc79f9caeb3f6eafb4c
 SF_SHA=1e469e5a850ce663130bc417274b62cd1ef50957eddb6a5704c081c847878c70
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -280,7 +280,7 @@ if [ -n "$NEED" ]; then
       smoke-p) KJ=enspilotfsp; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211; KROSTER=mP
         KTABLES="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json:fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68" ;;
       smoke-r) KJ=enspilotfsr; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220; KROSTER=m5,m6,m7,m4e
-        KTABLES="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/reval-members.json:2d474ecd779ff01e51aaf6fe1723b2983a6a212803ad30b8d77cf93d2e54f30b docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json:736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a" ;;
+        KTABLES="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/reval-members.json:6d61ca9b23b7859b4868da9434d16f20a7ff5c170cff2dbdadaa9e3f5f28c3f8 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json:736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a" ;;
       *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
     esac
     out=$(/usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" "$KTABLES") || { echo "$out"; echo "REFUSED: the $k smoke's receipt"; exit 8; }

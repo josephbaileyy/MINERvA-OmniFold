@@ -990,7 +990,7 @@
     "--threads",
     "32",
     "--hypothesis",
-    "{PROD}/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+    "{W}/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
     "--pseudo-seeds",
     "970000:970000",
     "--tag",
@@ -1008,7 +1008,7 @@
    "inputs_sha256": {},
    "make_out": true,
    "member": "4e",
-   "note": "F0 row 4 (DIR-RULING-F0-ROLE-1220): f0r4-1's first member f4_genie_cv_half_s970000.npz, s5p_nullexp in role expectation (--no-nuisance --expectation --mc-fraction half), seed 970000 alone, as F0's own argv runs it (source task docs/orchestration/state/s5p/s3r-f4b-tasks.tsv:2). Built by make_final_c.row4() from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-members.json at 75d86a1a: reference SHA256SUMS.f0b:8466, producer commit f0-members.json's f0r4-1; m5's staged inputs, reads, hypothesis and HPSS tar.",
+   "note": "F0 row 4 (DIR-RULING-F0-ROLE-1220): f0r4-1's first member f4_genie_cv_half_s970000.npz, s5p_nullexp in role expectation (--no-nuisance --expectation --mc-fraction half), seed 970000 alone, as F0's own argv runs it (source task docs/orchestration/state/s5p/s3r-f4b-tasks.tsv:2). Built by make_final_c.row4() from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-members.json at 75d86a1a: reference SHA256SUMS.f0b:8466, producer commit f0-members.json's f0r4-1; m5's staged inputs, reads, hypothesis and HPSS tar, the hypothesis on F0's base {W} (its job's cwd), not m5's producer (DIR-RULING-M4E-HYPOTHESIS-ROOT-1220).",
    "producer_commit": "66cf3129a10742c633842ca5c5ef0840a3039562",
    "product": "f4_genie_cv_half_s970000.npz",
    "reads": {
@@ -1748,7 +1748,7 @@
     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
     "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b",
-    "{PROD}/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0"
+    "{W}/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0"
    },
    "reference_tape": {
     "bytes": 184022,
