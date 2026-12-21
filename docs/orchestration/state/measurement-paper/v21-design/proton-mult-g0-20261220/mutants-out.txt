@@ -1,3 +1,4 @@
+# SUPERSEDED 2026-12-21 by mutants-read-out.txt (rerun at 2322f26c under ops slot + DIR-OK G0-READ-HARNESS-1221). This file is from two runs made WITHOUT an ops slot or a director sha OK (disclosed; breach logged by the director); kept for the record, not as evidence.
 # mutants_read_g0.py at the #2411 working tree on top of bb9a001d4a9ebdb106f8aaf41eaf332475058adc, 2026-12-21T17:51:13Z
 MUTANT A1-absent-ignored KILLED
 MUTANT A2-missing-ok KILLED

@@ -208,10 +208,10 @@ All files are in this directory, on PR #2411.
 
 | file | what it is | checked by |
 |---|---|---|
-| `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (37 tests on uproot-written fixtures); `mutants_g0_produce.py` (38) |
-| `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (32 tests, one table-driven case per rule); `mutants_read_g0.py` (47/47 killed, `mutants-out.txt`) |
+| `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (37 tests on uproot-written fixtures); `mutants_g0_produce.py` (38/38 killed at 2322f26c, `mutants-produce-out.txt`) |
+| `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (32 tests, one table-driven case per rule); `mutants_read_g0.py` (47/47 killed at 2322f26c, `mutants-read-out.txt`) |
 | `generators.tsv` | LR's G0-D list, 15 rows with source lines | each source line re-read at origin/main |
-| `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (59 tests); `mutants_g0_fleet.py` (93) |
+| `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (59 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878, `mutants-fleet-out.txt`) |
 | `login_g0.sh`, `sbatch_g0.sh`, `fetch_g0.sh` | the login, job and fetch scripts | the same |
 | `make_g0_fleet.py` | fills the pins: 27 bound files (producer, generators.tsv, job script, the 24 playlist manifests) | `--check`; `check_login_pins.py` (login-pins.txt ACTIVE) |
 | `citations.tsv`, `citations-check.txt` | this file's repo citations | `check_citations.py` |
