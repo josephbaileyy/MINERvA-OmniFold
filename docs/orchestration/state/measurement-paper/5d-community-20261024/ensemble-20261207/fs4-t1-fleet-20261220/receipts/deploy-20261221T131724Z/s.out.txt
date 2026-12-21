@@ -1,0 +1,7 @@
+fs4-t1 login: mode=deploy M=ceed9166b35bb783aef4f9ad012c6f40bfefd0d2 host=login15 start=2026-12-21T13:17:26Z
+cov2d: no unended cov2d job in sacct's last 14 days
+bound: the 60 bound files in the deploy are their bytes at M
+porcelain_ignored=0
+du: 2.1G
+DEPLOY-OK M=ceed9166b35bb783aef4f9ad012c6f40bfefd0d2 deploy=/pscratch/sd/j/josephrb/fs4-t1-20261210-deploy files=60
+end=2026-12-21T13:19:39Z
