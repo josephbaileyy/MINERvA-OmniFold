@@ -13,6 +13,8 @@ class SRFFRefusal(ValueError):
 
 
 _THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+OVERLAP_K = 2048
+OVERLAP_SEED = 20261221
 
 
 def draw_frequencies(n_axes, D, seed):
@@ -49,15 +51,32 @@ def _check_threads(threads):
             raise SRFFRefusal(f"{variable} must be set to {threads}")
 
 
-def _check_overlap(z, positive):
+def _check_overlap(z, positive, *, overlap_info: dict | None = None):
     """Refuse unless the class convex hulls in z intersect; contact counts.
 
     Documented limit: the check is relative to the per-axis span, with a
-    HiGHS primal feasibility tolerance of 1e-10. A gap below about 1e-10 * span,
-    or one lost in float64 when the min-shift is >= 2**53 * gap, counts as
-    contact, and contact is accepted by design. Production |z| stays small via
-    the pinned template standardization.
+    HiGHS primal feasibility tolerance of 1e-10. In the LP, a gap below about
+    1e-10 * span or one lost in float64 when the min-shift is >= 2**53 * gap
+    can count as contact. Production |z| stays small via the pinned template
+    standardization.
+
+    SRFF-OVERLAP-1221 allows a strict axis gap to refuse first and a verified
+    subsample certificate to accept. Otherwise the original full LP decides.
+    If the full LP hangs at large N, the job reaches its wall limit as
+    INCOMPLETE without an overlap decision.
     """
+    n_rows = z.shape[0]
+    if isinstance(overlap_info, dict):
+        overlap_info.update(k=OVERLAP_K, seed=OVERLAP_SEED, n_rows=n_rows)
+
+    # A strict gap along any axis certifies disjointness even below the LP tolerance.
+    pos_z, neg_z = z[positive], z[~positive]
+    if np.any(pos_z.max(axis=0) < neg_z.min(axis=0)) or np.any(neg_z.max(axis=0) < pos_z.min(axis=0)):
+        if isinstance(overlap_info, dict):
+            overlap_info["overlap_path"] = "axis_gap"
+        raise SRFFRefusal("the class convex hulls do not intersect")
+    del pos_z, neg_z
+
     # Documented limit: a gap below ~1e-10 * span (HiGHS tolerance, span-relative)
     # or lost to float64 at a min-shift >= 2**53 * gap counts as contact (accepted).
     # An invertible affine rescaling of each axis preserves hull intersection.
@@ -74,6 +93,41 @@ def _check_overlap(z, positive):
     a_eq[2:, ~positive] *= -1.0
     b_eq = np.zeros(a_eq.shape[0], dtype=np.float64)
     b_eq[:2] = 1.0
+    del coordinates
+
+    rng = np.random.default_rng(OVERLAP_SEED)
+    class_rows = [np.flatnonzero(positive), np.flatnonzero(~positive)]
+    columns = np.sort(np.concatenate([
+        rng.choice(rows, OVERLAP_K, replace=False) if rows.size > OVERLAP_K else rows
+        for rows in class_rows
+    ]))
+    del class_rows
+    try:
+        sample_result = linprog(
+            np.zeros(columns.size, dtype=np.float64),
+            A_eq=a_eq[:, columns],
+            b_eq=b_eq,
+            bounds=(0.0, None),
+            method="highs",
+            options={"primal_feasibility_tolerance": 1e-10},
+        )
+        # The primal vector must certify overlap independently of solver status.
+        x = getattr(sample_result, "x", None)
+        if np.shape(x) == columns.shape and np.isfinite(x).all():
+            x_pad = np.zeros(n_rows, dtype=np.float64)
+            x_pad[columns] = np.maximum(x, 0.0)
+            with np.errstate(over="ignore", invalid="ignore"):
+                residual = np.max(np.abs(a_eq @ x_pad - b_eq))
+            del x_pad
+            if residual <= 1e-10:
+                if isinstance(overlap_info, dict):
+                    overlap_info["overlap_path"] = "subsample"
+                return
+    except (TypeError, ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError):
+        pass  # Let the full LP decide when the sample can't supply a certificate.
+
+    if isinstance(overlap_info, dict):
+        overlap_info["overlap_path"] = "full"
     try:
         result = linprog(
             np.zeros(z.shape[0], dtype=np.float64),
@@ -89,10 +143,6 @@ def _check_overlap(z, positive):
         raise SRFFRefusal("the class convex hulls do not intersect")
     if not result.success:
         raise SRFFRefusal(f"convex hull overlap solver failed: {result.message}")
-    # A strict gap along any axis certifies disjointness even below the LP tolerance.
-    pos_z, neg_z = z[positive], z[~positive]
-    if np.any(pos_z.max(axis=0) < neg_z.min(axis=0)) or np.any(neg_z.max(axis=0) < pos_z.min(axis=0)):
-        raise SRFFRefusal("the class convex hulls do not intersect")
 
 
 def _objective(params, phi, label_sign, v, lam):
@@ -109,7 +159,8 @@ def _objective(params, phi, label_sign, v, lam):
 
 
 def refine_stay_positive_srff(
-    feat, signed_w, *, mean, sd, freq, phase, lam, threads, tol, max_iter
+    feat, signed_w, *, mean, sd, freq, phase, lam, threads, tol, max_iter,
+    overlap_info: dict | None = None,
 ):
     """Fit S-RFF and return the refined weights, probabilities, and clipped share.
 
@@ -120,13 +171,13 @@ def refine_stay_positive_srff(
     are positive integers. Raise SRFFRefusal if validation or either solve fails.
 
     Each of OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS must equal
-    str(threads) exactly. Overlap: the class convex hulls must intersect, with
-    the documented limit in _check_overlap (a gap below about 1e-10 * span, or
-    one lost in float64 when the min-shift is >= 2**53 * gap, counts as contact,
-    accepted by design; production |z| stays small via the pinned template
-    standardization). linprog's HiGHS solver threading is not governed by the
-    three env variables; the LP only decides overlap yes/no and never enters the
-    fitted numbers; HiGHS runs with scipy's defaults, and no thread option is passed.
+    str(threads) exactly. See _check_overlap for the overlap ruling and its
+    span-relative tolerance. If supplied, overlap_info records the decision
+    path, sample size limit, seed, and row count. A hanging full LP ends at the
+    job's wall limit as INCOMPLETE without an overlap decision.
+
+    HiGHS uses SciPy's default threading independently of the environment
+    settings above. The LP only decides overlap and does not enter the fit.
     """
     feat = _finite_float64("feat", feat)
     signed_w = _finite_float64("signed_w", signed_w)
@@ -178,7 +229,7 @@ def refine_stay_positive_srff(
         z = (feat - mean) / sd
     if not np.isfinite(z).all():
         raise SRFFRefusal("standardized features must be finite")
-    _check_overlap(z, positive)
+    _check_overlap(z, positive, overlap_info=overlap_info)
 
     with np.errstate(over="ignore", invalid="ignore"):
         angles = z @ freq.T + phase
