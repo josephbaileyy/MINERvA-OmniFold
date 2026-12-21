@@ -43,16 +43,31 @@ def rows_from_listing(so: str) -> list[str]:
     return rows
 
 
-class PinnedRows(unittest.TestCase):
-    """Rev 2 (LIST stage): ROWS is the design's one row and COUNTS stays PENDING until the rev-2 listing is committed.
-    The DELETE rev pins COUNTS from that listing and re-points this test at it (as rev 1 did)."""
+LISTING = HERE / "receipts" / "list-20261221T122848Z" / "s.out.txt"
+#: sha256 of the committed rev-2 listing (cov2d's prot check and verify, 2026-12-21)
+LISTING_SHA = "505e0aadb0c93d089ee8d3fd765a0498c7f7ad68caa6cc588b8f54016f04ebdd"
 
-    def test_rows_is_the_one_design_row_and_counts_are_pending(self):
+
+class PinnedRows(unittest.TestCase):
+    """Rev 2 (DELETE stage): ROWS is the design's one row; COUNTS is exactly the committed rev-2 listing's one row."""
+
+    def test_rows_is_the_one_design_row(self):
         s = (HERE / "delete_deploy.sh").read_text()
         [rows] = ROWS_LINE.findall(s)
         self.assertEqual(rows, ROWS_WANT)
+
+    def test_the_pinned_counts_are_the_committed_listings_rows(self):
+        s = (HERE / "delete_deploy.sh").read_text()
         [m] = COUNTS_LINE.findall(s)
-        self.assertEqual(m.strip("\n"), "COUNTS='PENDING'")
+        pinned = m.strip("\n")[len("COUNTS='"):-1]
+        self.assertNotEqual(pinned, "PENDING")
+        self.assertEqual(hashlib.sha256(LISTING.read_bytes()).hexdigest(), LISTING_SHA)
+        listing = LISTING.read_text()
+        self.assertTrue(listing.rstrip("\n").endswith("rc=0"), "the listing did not end rc=0")
+        self.assertIn("HEAD d2d4128621ac4ed5d81027e4fd5f9d7156db28b7\n", listing)
+        rows = rows_from_listing(listing)
+        self.assertEqual(rows, [f"{ROOT}/{PWS[0]}/deploy/wrapper|54292|6320|0"])
+        self.assertEqual(pinned.split("\n"), rows)
 
     def test_list_names_the_same_one_pw(self):
         s = (HERE / "list_deploy.sh").read_text()
