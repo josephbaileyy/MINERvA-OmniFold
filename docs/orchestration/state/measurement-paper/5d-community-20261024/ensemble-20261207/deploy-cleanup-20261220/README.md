@@ -13,6 +13,10 @@ PWs' deploy dirs are gone, so they leave `ROWS`; otherwise rev 1's all-PW preche
   `list_deploy.sh`'s one PW literal is the same PW. The comments now say "one PW" or "the pinned PWs".
   `connect_cleanup.sh` changes only `SL_SHA`/`SF_SHA` (fill_cleanup_pins.py). Its generated header still says "three PW
   literals"; it is left as is so the launcher stays byte-for-byte rev 1 apart from the two pins.
+- **COUNTS pinned (DELETE stage):** from the committed listing `receipts/list-20261221T122848Z` (GO-S0F2-WRM-LIST-1221;
+  s.out sha256 505e0aad…; cov2d's prot check CLEAN and its verify, 12-21 12:3xZ). The one row is
+  `…/work/deploy/wrapper|54292|6320|0`, with CHILD set {wrapper} and HEAD d2d41286. `PinnedRows` re-derives it from that
+  s.out.txt and checks its sha. The DELETE frees 60,612 inodes.
 - **NOT TOUCHED:** the rest of TOP2r/work (logs, the job's private copies) and of TOP2r (staged groups, bound.sha256).
 - `connect-vs-arrays-a.diff` was regenerated. It had gone stale on main when arrays-a's own `SL_SHA` moved at cab272d4
   (the sparse cone rev), so `Static.test_the_pins_and_the_diff` failed at 2d4f3e6c before this rev. That arrays-a pin
