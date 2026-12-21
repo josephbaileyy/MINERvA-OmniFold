@@ -357,6 +357,14 @@ class Launcher(unittest.TestCase):
                 self.assertIn("REFUSED", out)
                 self.assertFalse(self.contacted())
 
+    def test_the_fetch_ids_must_be_job_ids(self):
+        # Each list has the main set's six ids in increasing order and bash's -gt accepts every one of them,
+        # so only the job-id pattern can refuse it (a blank would also split the unquoted remote bash -s words).
+        for ids in ("04241,4242,4243,4244,4245,4246", "+4241,4242,4243,4244,4245,4246",
+                    "4241,4242,4243,4244,4245,1000000000000", "4241,4242,4243,4244,4245, 4246"):
+            with self.subTest(ids=ids):
+                self.refuses(2, [token("fetch main"), "fetch", "main", ids, FETCH_SINCE], "not a comma list of job ids")
+
     def test_each_mode_accepts_only_its_own_token_family(self):
         for mode in FAMS:
             for other in FAMS:

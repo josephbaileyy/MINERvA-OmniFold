@@ -19,8 +19,8 @@ mutant run at the new head. No GO may name this package before that edit.
 | `login_t1.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M> [<STEP_LEFT>]` on a NERSC login node |
 | `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback <id>,<id>,... <since>` (the set's submitted ids, in chain order, and the submit receipt's utc.txt start). It writes a tar to stdout and nothing else |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t1_fleet.py` | 109 tests (Generator 8, Bound 4, Launcher 34, Login 45, Fetch 18). Login and Fetch are Linux-only, so on the fleet nothing skips |
-| `mutants_t1_fleet.py` | the mutant runner: 203 mutants (connect 55, login 115, fetch 27, generator 6), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
+| `test_t1_fleet.py` | 115 tests (Generator 8, Bound 4, Launcher 35, Login 45, Fetch 23). Login and Fetch are Linux-only, so on the fleet nothing skips |
+| `mutants_t1_fleet.py` | the mutant runner: 221 mutants (connect 60, login 115, fetch 40, generator 6), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
 
 ## Modes: six, each its own GO and its own cov2d token family
 
@@ -107,15 +107,16 @@ STEP_LEFT.
 
 `fetch_t1.sh` takes the set's submitted job ids in chain order (main 6, fallback 2), copied from the submit receipt's
 `SUBMITTED JobId=` lines into the fetch GO line, plus `<since>`, that receipt's `utc.txt` start. The launcher checks
-the ids' count and order and the form of since. The fetch checks that each id is a single ended record named after
+the ids' form (job ids: no leading zero or sign, at most 12 digits, no blank), count and order, and the form of since. The fetch checks that each id is a single ended record named after
 its family at that place, with the readout last. Each id's sacct Submit, read with `TZ=UTC SLURM_TIME_FORMAT=standard`,
 must fall within [since, since + 1800 s], the submit connect's wall. LR's condition (2026-12-20): a hand-copied list
 must map one to one onto the set. A duplicate or swapped id fails the order check; a missing or extra id fails the
 count; an id at the wrong place fails the name check; an id from an older chain (T0, or an earlier attempt) fails the
 Submit window. If sacct ignored TZ, it would print Pacific times 8 h before since, which is refused, not accepted.
 Tests: `Fetch.test_the_ids_map_one_to_one_onto_the_set`, `test_an_id_from_an_older_chain_is_refused`,
-`test_usage_of_since`. Mutants: fidsdup, fidsorder, fidsn, fjobname, fsincelo, fsincehi, fsubre, ftz, ftimefmt,
-fsincere, csincere.
+`test_usage_of_since`, `Launcher.test_the_fetch_ids_must_be_job_ids` (lists of the right count and order that only the
+form check refuses: a mutant run at bc1eb133 found cfidsre survived without it). Mutants: fidsdup, fidsorder, fidsn, fjobname, fsincelo, fsincehi, fsubre, ftz, ftimefmt,
+fsincere, csincere, cfidsre.
 **For the fetch GO writer (LR, 2026-12-20):** copy the ids and `<since>` from the newest submit receipt of the set, and
 name that receipt's path in the GO line. An older T1 attempt's ids, copied together with that attempt's own since,
 form a coherent set that the fetch cannot tell apart; families keep T0 out, so only an earlier T1 attempt can do this. It then checks every
