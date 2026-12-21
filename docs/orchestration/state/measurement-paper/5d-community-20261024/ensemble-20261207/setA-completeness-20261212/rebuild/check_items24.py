@@ -79,6 +79,11 @@ def npz_f8(path: Path, name: str) -> tuple[tuple[int, ...], list[float]]:
     return tuple(h["shape"]), list(struct.unpack(fmt, raw[start + hl:start + hl + 8 * n]))
 
 
+# item2's C-REPRO bound and V2.2's: 1e-12 was set in advance and stopped run 1 (1C t -1.381e-12); relaxed afterwards
+# to 1e-9 by director ruling KI113-ITEM2-REPRO-TOL-1221 amendments 1 and 2 (post hoc, disclosed in the PR).
+REPRO_RTOL = 1e-9
+
+
 def close(a: float, b: float, rtol: float) -> bool:
     return abs(a - b) <= rtol * abs(b)
 
@@ -155,11 +160,13 @@ def check_item2(o: dict, r1: dict) -> list[str]:
     c = o["controls"]
     if c.get("C-INPUT", {}).get("playlists") != len(PL) or "C-REPRO" not in c:
         raise Fail("V2.1: item2 out JSON lacks C-INPUT for 12 playlists or C-REPRO")
+    if c["C-REPRO"].get("rtol") != REPRO_RTOL:
+        raise Fail(f"V2.1: item2 C-REPRO ran at rtol {c['C-REPRO'].get('rtol')}, not the ruled {REPRO_RTOL:g}")
     g = o["readings"]
     if g["playlists"] != PL:
         raise Fail("V2.1: item2 playlists are not 1A..1P in run order")
     for X in PL:
-        if not (close(g["t"][X], r1["t"][X], 1e-12) and close(g["sigma_produced"][X], r1["sigma"][X], 1e-12)):
+        if not (close(g["t"][X], r1["t"][X], REPRO_RTOL) and close(g["sigma_produced"][X], r1["sigma"][X], REPRO_RTOL)):
             raise Fail(f"V2.2: item2 unfixed t/sigma for {X} differ from fd_rpd.json R1")
     lines = ["C2a Fig. 3 caption ('persists at similar magnitude', 'largest in the middle run periods') and the 1L/1M "
              "ranking use t_X only, which the fix leaves unchanged (V2.2): HOLDS by construction"]
@@ -235,7 +242,7 @@ def full(repo: Path, recv_p: Path, root: Path, j2: Path, j4: Path, inp: Path, in
     print(f"PASS R5 item4 input {inp.name} sha256 = the given {inp_sha}")
     for line in check_item2(json.loads(j2.read_text()), rec["rpd"]["R1"]):
         print(line)
-    print("PASS V2.1/V2.2 item2 controls; unfixed t, sigma = fd_rpd.json R1 (rtol 1e-12)")
+    print(f"PASS V2.1/V2.2 item2 controls; unfixed t, sigma = fd_rpd.json R1 (rtol {REPRO_RTOL:g}, ruled post hoc)")
     shp, V = npz_f8(repo / RELEASE, "C_eavailW")
     _, rows = npz_f8(repo / RELEASE, "row_index")
     sig = [math.sqrt(V[i * shp[1] + i]) for i in range(shp[0])]
@@ -264,7 +271,7 @@ def self_test() -> int:
     recv = {"schema": "stage0fetch-recv/1", "verdict": "PASS",
             "received": [{"dest": d, "sha256": s, "bytes": n} for d, (s, n) in files.items()]}
     lsha, lsize = (lambda d: files[d][0]), (lambda d: files[d][1])
-    o2 = {"controls": {"C-INPUT": {"playlists": 12}, "C-REPRO": {}},
+    o2 = {"controls": {"C-INPUT": {"playlists": 12}, "C-REPRO": {"rtol": REPRO_RTOL}},
           "readings": {"playlists": PL, "t": dict(r1["t"]), "sigma_produced": dict(r1["sigma"]),
                        "sigma_fixed": {X: 0.004 for X in PL}}}
     ki = "| 113 | MEDIUM | ... its sqrt-trace 1.2345e-39 is 3.2% of ..."
@@ -303,6 +310,8 @@ def self_test() -> int:
         "item2 playlists": lambda: o2["controls"]["C-INPUT"].__setitem__("playlists", 11),
         "item2 t": lambda: o2["readings"]["t"].__setitem__("1L", 0.5),
         "item2 sigma": lambda: o2["readings"]["sigma_produced"].__setitem__("1M", 0.0041),
+        "item2 t 2e-9": lambda: o2["readings"]["t"].__setitem__("1C", r1["t"]["1C"] * (1 + 2e-9)),
+        "item2 rtol": lambda: o2["controls"]["C-REPRO"].__setitem__("rtol", 1e-6),
         "item4 sqrt": lambda: o4["controls"]["C-REPRO"].__setitem__("sqrt_trace_unfixed", 1.2346e-39),
         "item4 units": lambda: o4["controls"]["C-UNITS"].__setitem__("max_rel_dev_of_replica_mean", 0.2),
         "item4 replica": lambda: o4["replica_sha256"].__setitem__("res_boot_50.npz", "2" * 64),
