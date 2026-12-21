@@ -398,6 +398,8 @@ jobs:
       # and order3. It fails closed on an ACTIVE package with no tests, a stale exclusion, or any suite not OK, and it
       # prints per-suite test, skip and time counts. Suites that cannot pass on Linux are EXCLUDED with a printed reason.
       # Placed before the clean-checkout check, so a suite that writes into the checkout reddens there.
+      # Disk (director 2026-12-21, #2465's two ENOSPC deaths): each suite's TMPDIR is sampled; a suite past DISK_BUDGET_MB
+      # is killed and fails by name with its peak, before the runner's disk fills under the suites beside it.
       - name: "launch packages: runner self-test (launch_suites.py --self-test)"
         if: ${{ !cancelled() }}
         run: python3 docs/orchestration/launch_suites.py --self-test
