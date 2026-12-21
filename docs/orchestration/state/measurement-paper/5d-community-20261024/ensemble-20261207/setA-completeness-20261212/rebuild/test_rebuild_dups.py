@@ -49,6 +49,7 @@ class Drivers(unittest.TestCase):
             r = self.run_driver(["item2_rpd.py", str(REPO), str(root), str(root / "out.json")])
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("occurs twice", r.stderr)
+            self.assertIn(str(a), r.stderr)
             self.assertIn(str(b), r.stderr)
             self.assertFalse((root / "out.json").exists())
 
@@ -60,6 +61,7 @@ class Drivers(unittest.TestCase):
                                  str(root / "out.json")])
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("occurs twice", r.stderr)
+            self.assertIn(str(a), r.stderr)
             self.assertIn(str(b), r.stderr)
             self.assertFalse((root / "out.json").exists())
 

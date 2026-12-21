@@ -574,6 +574,13 @@ REVAL_PINS = frozenset(
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
      "reval-members.json", "2d474ecd779ff01e51aaf6fe1723b2983a6a212803ad30b8d77cf93d2e54f30b", tok)
     for tok in ("L-5D-PV_e_nuwro.npz", ".union.npz"))
+# 2026-12-21, KI113-GUARDS-1221 (guard 2): KI-113 item (4)'s item4_cz.json keys its replica digests by the 100 bare
+# fetched-input names res_boot_1..100.npz (deliberately untracked), pinned at the receipt's bytes. Exactly 100.
+KI113_RB_PINS = frozenset(
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/item4_cz.json", "9b39659c4179bda9d9591c1163fe3203c56e3fe9e1bf7414daab66ccf624a397",
+     f"res_boot_{k}.npz")
+    for k in range(1, 101))
 
 
 def _read(path):
@@ -598,15 +605,16 @@ class PinnedExemptionInventory(unittest.TestCase):
     (5 tokens x 2 files), 2026-12-09's final-pilot table (2 tokens), 2026-12-09's pilot-c smoke table (2 tokens) and
     2026-12-10's FINAL-MEMBERS smoke table (1 token), 2026-12-11's model-spread (B) tables (1 token x 2 files) and
     2026-12-20's MS139 tables (1 token x 2 files) and 2026-12-20's re-validation table (DIR-OK-EXEMPT-BARE-REVAL-1220,
-    2 tokens).
+    2 tokens) and 2026-12-21's KI-113 item (4) replica names (KI113-GUARDS-1221, 100 tokens x 1 file).
     Any other triple, or a missing one, fails here."""
 
-    def test_exactly_thirty_seven_pins(self):
-        self.assertEqual(37, len(V.EXEMPT_BARE))
+    def test_exactly_one_hundred_thirty_seven_pins(self):
+        self.assertEqual(137, len(V.EXEMPT_BARE))
 
     def test_the_pins_are_exactly_the_rulings(self):
         self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS | FINAL_PINS
-                         | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS | REVAL_PINS, set(V.EXEMPT_BARE))
+                         | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS | REVAL_PINS | KI113_RB_PINS,
+                         set(V.EXEMPT_BARE))
 
     def test_the_final_table_pins_are_needed_and_sufficient(self):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(FINAL_PINS))
@@ -632,10 +640,14 @@ class PinnedExemptionInventory(unittest.TestCase):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(MS139_PINS))
         self.assertEqual([".union.npz", ".union.npz"], missing)
 
-    def test_the_real_corpus_counts_thirty_seven_exemptions_and_no_finding(self):
+    def test_the_ki113_item4_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(KI113_RB_PINS))
+        self.assertEqual(sorted(f"res_boot_{k}.npz" for k in range(1, 101)), missing)
+
+    def test_the_real_corpus_counts_one_hundred_thirty_seven_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(37, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(137, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):

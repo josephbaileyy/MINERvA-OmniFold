@@ -4,7 +4,8 @@ Authority: DIR-RULING-IBUCHI-OFFLOAD-1220 (row moved from ibu-chi to note-exec),
 both quantities print or ship in v1). ibu-chi gates: it re-runs both drivers on the same inputs and diffs before the
 director sees the PR. Written at origin/main `1854d47f18adb0c79b620f1b74258805f906bf27`.
 
-**No value appears in this file.** Every `⟨slot⟩` is filled only from the drivers' out JSONs of this directory, after the
+**Filled 2026-12-21 after the run** (§§2, 5.4, 6), by a script reading this directory's out JSONs; `check_items24.py full`
+PASS (`check_items24_full.stdout.txt`). As written before the run: every `⟨slot⟩` is filled only from the drivers' out JSONs of this directory, after the
 run, and checked by `../check_items24.py full`. Nothing comes from memory, an earlier draft, or a printed number. No
 coverage or closure sentence is worded here (12-19 recusal); if one is needed it goes to tier3-design.
 
@@ -30,7 +31,7 @@ Fetch: fs4-readout's stage0fetch package (`ensemble-20261207/stage0fetch-2026121
 groups `rpd` (396 members = `fetch-group-c-rpd.tsv`) and `rb` (100 = `res_boot_1..100`). Both are loose groups
 (`recv_stage0.py:71-72`): a PARTIAL verdict means unstaged files, and both drivers refuse on any missing file.
 
-Cited from fs4's receipt directory `receipts/<fetchN-UTC>/` (path: ⟨slot⟩):
+Cited from fs4's receipt directory `receipts/<fetchN-UTC>/` (path: `receipts/fetch2-20261221T072707Z/recv.json` on branch `receipts/stage0fetch-fetch2-20261221` @ `e84173d40d6e133f1b7eab7a45867d5808f05fd3`, sha256 `4bc7c673c1953eecfb35fa50719d4b739e58ced0df9e9e636949c0c0732d7a28`; verdict PASS, 496 files):
 
 | field | from | used for |
 |---|---|---|
@@ -130,19 +131,50 @@ Any run over 2 minutes gets an ops slot GO first (START/END rows).
      re-run (option (a); CPU balance 0, so it would also need Joseph).
    - Caveat in the receipt and in the verdict: "floor measured at seed 1 only (OI-160 REPORT not citable for other seeds)".
 
+### 5.4 Item (2)'s C-REPRO bound: relaxed post hoc (KI113-ITEM2-REPRO-TOL-1221, amendments 1 and 2)
+
+The bound set in advance was rtol 1e-12 on the unfixed t_X, sigma_X and tbar against `fd_rpd.json` R1. Run 1
+(07:37:17Z) refused at 1A sigma (-1.22e-11). A read-only diagnostic then gave the full table below, and 1C t
+(-1.381e-12) exceeded the 1e-12 that amendment 1 had kept for t. The run was STOPPED, and no bound was changed by
+note-exec. The director then ruled amendment 2: t, sigma, tbar and sigma_tbar all at rtol 1e-9. This is
+`fd_rpd.five_b_block`'s precedent value, not a value picked to clear 1.38e-12. It is disclosed as a post-hoc change.
+Run 2 (07:52:58Z, `item2_rpd.py` eff58fc1) reproduced the same deviations byte for byte and passed.
+
+| playlist | 1A | 1B | 1C | 1D | 1E | 1F | 1G | 1L | 1M | 1N | 1O | 1P |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| t rel dev | -4.91e-14 | -1.21e-13 | -1.38e-12 | -0.00e+00 | -0.00e+00 | +5.90e-14 | +0.00e+00 | +8.99e-15 | +2.53e-15 | +9.67e-15 | +2.02e-14 | +1.88e-14 |
+| sigma rel dev | -1.22e-11 | +1.04e-12 | +2.92e-11 | +3.72e-11 | -1.79e-11 | +9.44e-13 | +2.79e-12 | -5.15e-11 | -1.53e-11 | -6.99e-12 | -1.46e-11 | -1.01e-11 |
+
+tbar +3.38e-15; sigma_tbar +5.03e-12 (from `item2_rpd.json` controls.C-REPRO.rel_dev).
+
+<!-- absence-ok: a statement about one code block at a named sha, checkable by reading it, not a claim that a result does not exist -->
+Two corrections ride on this. (a) The C-REPRO block at `52e57bdd` (`item2_rpd.py:81-86`) compared t, sigma and tbar but
+never sigma_tbar, although its docstring (`:10`) listed it. It is checked now. (b) `check_items24.py` V2.2 held its own copy of the 1e-12 bound, which refused run 2 until it was
+aligned to the ruling (director sha OK, DIR-OK-KI113-CHECK-REISSUE-1221).
+
+**Limitation.** C-REPRO catches gross corruption. `../test_item2_repro.py` scales one 1A replica by (1+1e-6). That is
+refused, but only through sigma 1F (-6.153e-09) and 1N (-1.792e-09), about 6x the bound. 1A's own sigma moves by
+less than 1e-9. A subtle corruption of one replica can therefore pass on its own playlist. The replica-integrity guard
+is the sha256 check against `recv.json` (check_items24 R1-R4), not C-REPRO.
+
 ## 6. Verdict paragraph (to be filled; the README of `setA-completeness-20261212/` gets the final form)
 
-**Item (2), Fig. 3(b) bars.** With KI-113-fixed replicas, per-playlist sigma_X moves by a factor ⟨slot: min⟩–⟨slot:
-max⟩ (`item2_rpd.json` readings.sigma_ratio); sigma_tbar ⟨slot: produced⟩ → ⟨slot: fixed⟩. t_X is unchanged. The
-early-playlist claim ⟨slot: HOLDS / FLIPS for …⟩ (C2b). Verdict: ⟨slot: unchanged at the figure's resolution / redraw
-with the fixed sigma⟩. Item (2) does not cover Sec. 3.3's stage-0 sigma (`sec3_strategy.tex:114`), which ibu-chi found KI-113-affected
+**Item (2), Fig. 3(b) bars.** With KI-113-fixed replicas, per-playlist sigma_X moves by a factor 0.8839 (1C)–1.1150
+(1P) (`item2_rpd.json` readings.sigma_ratio); in the plotted percent, 1C 1.030 → 0.910 and 1P 1.077 → 1.200. sigma_tbar 5.3710e-03 → 5.1272e-03. t_X is unchanged. The
+early-playlist claim HOLDS (C2b; largest |t_X|/sigma_X,fixed among 1A–1F is 1.43, 1D, against 2). Verdict: the bars move
+(factor 0.884–1.115) but no claim flips. The bars are exactly 100 × sigma_X (V2.3). The Fig. 3(b) redraw is NOT in this PR:
+it goes to director-note as a separate accuracy correction once this PR is gated (KI113-GUARDS-1221). C-REPRO ran at rtol 1e-9, relaxed post hoc from the
+1e-12 set in advance (§5.4). Item (2) does not cover Sec. 3.3's stage-0 sigma (`sec3_strategy.tex:114`), which ibu-chi found KI-113-affected
 (§5.1). KI-113 item (5) covers it (DIR-RULING-KI113-ITEM5-1221).
 
 **Item (4), C_Z's C_stat in V_EW.**
-- sqrt-trace of C_stat: ⟨slot: produced⟩ → ⟨slot: fixed⟩.
-- max |Δσ_EW|/σ_EW: ⟨slot⟩ (row ⟨slot⟩).
-- Frobenius ratio: ⟨slot⟩.
-- V_fixed min eigenvalue: ⟨slot⟩ against −1e-12·trace = ⟨slot⟩ (PSD ⟨slot⟩).
-- Reproduction floor: ⟨slot: floor_rel_max⟩ (route (b), §5.3); floor measured at seed 1 only (OI-160 REPORT not citable for other seeds).
-- Verdict: ⟨slot: UNDECIDED-FLOOR / unchanged, within the floor cell by cell / material: reissue prepared in this PR and sent to Joseph
-  as a publish act, not published⟩.
+- sqrt-trace of C_stat: 1.8063e-39 → 4.5252e-39 (×2.505).
+- max |Δσ_EW|/σ_EW: 0.01315 (row 11); per-cell change -0.039% to +1.315%, median +0.019%.
+- Frobenius ratio: 6.602e-05.
+- V_fixed min eigenvalue: 2.653e-91 against −1e-12·trace = -1.985e-89 (PSD yes); shipped min eigenvalue 4.359e-92.
+- Reproduction floor: floor_rel max 2.11e-10 from eps 3.0e-12 (route (b), §5.3); floor measured at seed 1 only (OI-160 REPORT not citable for other seeds).
+- Verdict: material. The reissue is prepared in this PR (`reissue-prepared/`, `../item4_reissue.py`) and goes to Joseph
+  as a publish act; it is not published.
+- On a reissue, the records document's V_EW identity rows (`app_release_records.tex:26-32`: digest, bytes, lambda_min,
+  lambda_max, condition number, sqrt-trace, job) must be updated. That is a separate note change, after Joseph's word. V_EW's
+  own sqrt-trace barely moves (`run-record.txt`), but the digest, bytes and lambda_min do change.
