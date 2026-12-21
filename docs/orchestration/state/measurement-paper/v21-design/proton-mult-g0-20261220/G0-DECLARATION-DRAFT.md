@@ -80,7 +80,7 @@ This settles the survey's third column, which reads 1 for every branch (T3 :59).
 - LR supplies a committed list of the raw input paths for the five predictions (GENIE 2.12.10 CV and MEC, Tune v1,
   NuWro, GiBUU).
 - LR's list is `generators.tsv` (15 rows, each with its source line; I re-read every source line at origin/main).
-- G0 checks only that each path exists, and records its size and mtime (`os.stat`). No file is opened.
+- G0 checks only that each path exists, and records its size and mtime, with exactly one `os.lstat` per path (cov2d: these are atime-evidence paths). Nothing is opened, read or listed, and no symlink is followed: a symlink is not a regular file and stops D.
 - **Ruled (O2):** an absent input does **not** stop G0 or G1, because G1 uses only the MC and data AnaTuples. It is
   CARRY to G3, as a cost next to the re-flatten.
 - The H line says which kind of CARRY. Every listed path also has a copy in the 12-06 HPSS tar
@@ -264,7 +264,7 @@ Reads, by the job on the compute node unless marked:
 - the bkgaware 1B file on CFS (section 4), counts only. **The director asked for this path to be in the fence's bound
   set: cov2d decides whether it is protected;**
 - `/pscratch/sd/j/josephrb/mnv-5d-merge-completeness` (a listing, and the one JSON if it is alone);
-- the 15 generator paths in `generators.tsv`, `os.stat` only;
+- the 15 generator paths in `generators.tsv`, one `os.lstat` each (`g0_produce.py` `g0_d`), nothing else;
 - (login node, submit) the HPSS directory `/home/j/josephrb/mnv-eav139-a9-hpss-20261206`, one `hsi ls -l`.
 
 **Compute and cost.** One job: `g0_proton`, 1 GPU node, m3246_g, gpu_debug (requested as `-C gpu -q debug`), 00:30:00,

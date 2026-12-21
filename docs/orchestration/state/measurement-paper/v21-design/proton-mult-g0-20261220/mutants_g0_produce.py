@@ -46,6 +46,8 @@ MUTANTS = [
     ("D-absent-as-present", 'emit("D", label, path, "absent", "size=NA", "mtime=NA")',
      'emit("D", label, path, "present", "size=NA", "mtime=NA")'),
     ("D-relative-ok", ' or not row[1].startswith("/")', ""),
+    ("D-follows-symlinks", "st = os.lstat(path)", "st = os.stat(path)"),
+    ("D-second-stat", "if not stat.S_ISREG(st.st_mode):", "if not os.path.isfile(path):"),
     ("H-no-header-ok", "if rc == 0 and header and len(rows) == 1:", "if rc == 0 and len(rows) == 1:"),
     ("H-empty-dir-unread", "(rc == 0 and header and not rows) or ", ""),
     ("H-any-error-absent", " and any(HSI_ABSENT.search(l) for l in lines)", ""),

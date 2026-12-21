@@ -26,7 +26,7 @@ What it writes (the format is read_g0.py's docstring; the L lines are new and re
       event loop's data and sim_pass != 0 signal-reco counts, and the merge-completeness JSON's 1B background count.
   C   per section-2 array, over the matched selected rows. A var array mismatches when its stored length differs
       from its _sz; a fixed array mismatches when its _sz is negative or above its capacity.
-  D   per LIST row: present or absent, size and mtime (os.stat only; no generator file is opened).
+  D   per LIST row: present or absent, size and mtime (one os.lstat per path; nothing opened, no symlink followed).
   H   the HPSS tar's presence and size, from HSI.
 
 Any exception ends the file with "== G0-END rc=1" after the lines already written, so the reader reads INCOMPLETE
@@ -38,6 +38,7 @@ import json
 import math
 import os
 import re
+import stat
 import sys
 from collections import Counter
 
@@ -215,7 +216,9 @@ HSI_ABSENT = re.compile(r"No such file or directory|HPSS_ENOENT")
 
 
 def g0_d(emit, generators):
-    """D lines: each listed generator input's existence, size and mtime (os.stat; no file is opened)"""
+    """D lines: each listed generator input's existence, size and mtime. The ONLY touch of a listed path is the one
+    os.lstat below (cov2d: atime-evidence paths): nothing is opened, read or listed, and no symlink is followed, so a
+    symlink is not a regular file and stops D"""
     with open(generators, encoding="utf-8") as fh:
         rows = [l.rstrip("\n").split("\t") for l in fh if l.strip() and not l.startswith("#")]
     for row in rows:
@@ -223,12 +226,12 @@ def g0_d(emit, generators):
             raise ValueError("generator list row %r is not label<TAB>absolute path" % (row,))
         label, path = row
         try:
-            st = os.stat(path)
+            st = os.lstat(path)
         except FileNotFoundError:
             emit("D", label, path, "absent", "size=NA", "mtime=NA")
             continue
-        if not os.path.isfile(path):
-            raise ValueError("generator input %s is not a regular file" % path)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError("generator input %s is not a regular file (lstat: a symlink is not followed)" % path)
         emit("D", label, path, "present", "size=%d" % st.st_size, "mtime=%d" % int(st.st_mtime))
 
 

@@ -2,12 +2,14 @@
 
 Run: python3 -I -B test_g0_produce.py   (needs numpy, awkward, uproot; no network, no NERSC)
 """
+import builtins
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import awkward as ak
 import numpy as np
@@ -462,6 +464,48 @@ class GeneratorsAndHpss(Base):
         self.assertIn("# producer stopped (D):", text)
         self.assertIn("\nH\t", text)
         self.assertIn("\nR\t1B\tbkgaware\t", text)
+
+    def test_generator_paths_reach_only_one_lstat_each(self):
+        self.build()
+        gens = {str(g) for g in self.gen_files}
+        real = {"open": builtins.open, "stat": os.stat, "lstat": os.lstat, "listdir": os.listdir,
+                "scandir": os.scandir}
+        seen = []
+
+        def name(p):
+            return os.fspath(p) if isinstance(p, (str, os.PathLike)) else None
+
+        def guard(fn):
+            def f(p, *a, **k):
+                if name(p) in gens:
+                    raise AssertionError("%s on a generator path %s" % (fn, p))
+                return real[fn](p, *a, **k)
+            return f
+
+        def lstat(p, *a, **k):
+            if name(p) in gens:
+                seen.append(name(p))
+            return real["lstat"](p, *a, **k)
+
+        rows = []
+        with mock.patch("builtins.open", guard("open")), mock.patch("os.stat", guard("stat")), \
+                mock.patch("os.listdir", guard("listdir")), mock.patch("os.scandir", guard("scandir")), \
+                mock.patch("os.lstat", lstat):
+            P.g0_d(lambda *f: rows.append(f), str(self.generators))
+        self.assertEqual(sorted(seen), sorted(gens))  # each path exactly once
+        self.assertEqual([r[3] for r in rows], ["present"] * len(gens))
+
+    def test_symlinked_generator_input_stops_d(self):
+        self.build()
+        link = self.d / "linked.gst.root"
+        link.symlink_to(self.gen_files[0])
+        self.generators.write_text("linked\t%s\n" % link)
+        rc, out = self.produce()
+        self.assertEqual(rc, 1)
+        text = out.read_text()
+        self.assertIn("# producer stopped (D):", text)
+        self.assertNotIn("\nD\t", text)
+        self.assertIn("\nH\t", text)
 
     def test_hpss_tar_is_the_readers(self):
         self.assertEqual(P.HPSS_TAR, RD.HPSS_TAR)
