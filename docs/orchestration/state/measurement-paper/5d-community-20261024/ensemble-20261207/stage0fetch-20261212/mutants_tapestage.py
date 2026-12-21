@@ -506,7 +506,8 @@ def build_tree(root):
     fp = Path("docs/orchestration/fleet-power")   # the generator renders from it (#2167): the whole dir (fs4, 2026-12-14)
     shutil.copytree(REPO / fp, root / fp, ignore=shutil.ignore_patterns("__pycache__"))
     recs = [mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL,
-            mk.G5_BUILD, mk.G5_SUMS, mk.A9_OUT, *mk.RECORDS4]
+            mk.G5_BUILD, mk.G5_SUMS, mk.A9_OUT, *mk.RECORDS4,
+            "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv"]   # run 4: Generator4's elat cross-check
     for rel in recs:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / rel, root / rel)
