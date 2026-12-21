@@ -809,7 +809,8 @@ class Launcher(unittest.TestCase):
 
     GOOD = ["log-prep/DONE", "log-run-0/DONE", "log-run-3/node-1/a.start", "log-readout-main/READOUT", "charge/4241",
             "charge/4242", "members.json", "rows.json", "read/products-main.tsv", "read/fs4t1-manifest-main.json",
-            "read/fs4t1-readout-main.json", "fs4t1_readout_main_4242.out"]
+            "read/fs4t1-readout-main.json", "fs4t1_readout_main_4242.out", "log-run-0/node-7/tasks/fs4_T1R_B_W1.time",
+            "t0/log-full/node-2/tasks/fs4_T0B0_stability_j07.time"]
 
     def run_fetch(self, kind="main"):
         self.lock(token(f"fetch {kind}"))
@@ -893,6 +894,13 @@ class Launcher(unittest.TestCase):
                                     ("a charge subdirectory", self.GOOD + ["charge/x/1"], None),
                                     ("a T0 job's out", self.GOOD + ["fs4_t0_full_1.out"], None),
                                     ("a three-deep log member", self.GOOD + ["log-prep/node-0/a/b"], None),
+                                    ("a task log", self.GOOD + ["log-run-0/node-0/tasks/x.log"], None),
+                                    ("a task time outside tasks/", self.GOOD + ["log-run-0/node-0/other/x.time"], None),
+                                    ("a T0 task time without t0/", self.GOOD + ["log-full/node-0/tasks/x.time"], None),
+                                    ("a t0 member that is not a task time", self.GOOD + ["t0/log-full/DONE"], None),
+                                    ("a t0 member of a T1 log", self.GOOD + ["t0/log-prep/node-0/tasks/x.time"], None),
+                                    ("a task time four deep", self.GOOD + ["log-run-0/node-0/tasks/a/x.time"], None),
+                                    ("a task time of a two-digit run", self.GOOD + ["log-run-10/node-0/tasks/x.time"], None),
                                     ("dot-dot", self.GOOD + ["log-prep/../../x"], None),
                                     ("one dot-dot", self.GOOD + ["log-prep/../x"], None),
                                     ("a dot", self.GOOD + ["log-prep/./x"], None),
@@ -1919,15 +1927,27 @@ class Fetch(unittest.TestCase):
                        "log-run-3/node-1/STOP", "log-run-3/FAILED", "log-readout-main/DONE", "log-readout-main/READOUT",
                        "log-readout-main/readout.log", "members.json", "rows.json", "read/products-main.tsv",
                        "read/fs4t1-manifest-main.json", "read/fs4t1-readout-main.json", "fs4t1_prep_4241.out",
-                       "fs4t1_readout_main_4246.out"] + [f"charge/{i}" for i in self.MAIN_LEDGER]
+                       "fs4t1_readout_main_4246.out", "log-prep/node-0/tasks/a.time",
+                       "log-run-0/node-7/tasks/b.time"] + [f"charge/{i}" for i in self.MAIN_LEDGER]
         self.unlisted = ["log-prep/node-0/other.txt", "read/fs4t1-readout-fallback.json", "log-run-fallback/DONE",
-                         "log-readout-fallback/READOUT", "prep.tsv", "fs4_t0_full_1.out", "log-full/DONE"]
+                         "log-readout-fallback/READOUT", "prep.tsv", "fs4_t0_full_1.out", "log-full/DONE",
+                         "log-run-0/node-7/tasks/b.log", "log-run-fallback/node-0/tasks/c.time"]
         for rel in self.listed + self.unlisted:
             p = self.out / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(rel + "\n")
+        # T0 FULL's root: its task time records are fetched under t0/, nothing else of it
+        self.t0 = d / "t0root"
+        self.t0_listed = ["log-full/node-0/tasks/s.time", "log-full/node-2/tasks/fs4_T0B0_stability_j07.time"]
+        self.t0_unlisted = ["log-full/DONE", "log-full/node-0/tasks/s.log", "log-full/node-0/s.start", "read/x.json"]
+        for rel in self.t0_listed + self.t0_unlisted:
+            p = self.t0 / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("t0 " + rel + "\n")
+        (d / "t0-target.time").write_text("not T0's\n")
+        (self.t0 / "log-full/node-0/tasks/linked.time").symlink_to(d / "t0-target.time")   # a link is never tarred
         self.f = d / "fetch.sh"
-        self.f.write_text(rewrite_block(FETCH.read_text(), dict(OUT=str(self.out))))
+        self.f.write_text(rewrite_block(FETCH.read_text(), dict(OUT=str(self.out), T0OUT=str(self.t0))))
         self.stub("sacct", 'printf "%s\\n" "$*" >> "$D/sacct-argv"; printf "%s %s\\n" "${TZ-unset}" "${SLURM_TIME_FORMAT-unset}" >> "$D/sacct-env"\n'
                            '[ -f "$D/sacct-fail" ] && exit 1\n'
                            '[ -f "$D/sacct/$2" ] && cat "$D/sacct/$2"; exit 0')
@@ -1958,9 +1978,29 @@ class Fetch(unittest.TestCase):
     def test_the_fixed_list_is_tarred_and_counted(self):
         rc, tar, err = self.run_f()
         self.assertEqual(rc, 0, err)
+        tf = tarfile.open(fileobj=io.BytesIO(tar))
+        names = sorted(tf.getnames())
+        self.assertEqual(names, sorted(self.listed + ["t0/" + r for r in self.t0_listed]))
+        self.assertIn(f"== fetch {len(names)} files\n", err)
+        self.assertIn(f"t0 times: 2 under {self.t0}/log-full (members t0/log-full/...)\n", err)
+        # T0's records keep their bytes under the t0/ prefix; the set's own time records are the set's
+        self.assertEqual(tf.extractfile("t0/log-full/node-0/tasks/s.time").read(), b"t0 log-full/node-0/tasks/s.time\n")
+        self.assertEqual(tf.extractfile("log-run-0/node-7/tasks/b.time").read(), b"log-run-0/node-7/tasks/b.time\n")
+
+    def test_no_t0_log_full_fetches_no_t0_times(self):
+        """T1-SHAPE-1221 (i): a missing or linked T0OUT/log-full gives no t0/ members and says so; the set's list stands"""
+        shutil.rmtree(self.t0 / "log-full")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
         names = sorted(tarfile.open(fileobj=io.BytesIO(tar)).getnames())
         self.assertEqual(names, sorted(self.listed))
-        self.assertIn(f"== fetch {len(names)} files\n", err)
+        self.assertIn(f"t0 times: 0 under {self.t0}/log-full", err)
+        (self.d / "elsewhere/node-0/tasks").mkdir(parents=True)
+        (self.d / "elsewhere/node-0/tasks/z.time").write_text("z\n")
+        (self.t0 / "log-full").symlink_to(self.d / "elsewhere")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(sorted(tarfile.open(fileobj=io.BytesIO(tar)).getnames()), sorted(self.listed))
         self.assertTrue(err.endswith("tar_rc=0\n"), err[-200:])
         self.assertEqual(err.count("tar_rc="), 1)
 
