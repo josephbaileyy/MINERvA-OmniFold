@@ -1,8 +1,8 @@
 # stage0fetch-20261212: the KI-113 exact rebuild's inputs, from HPSS and pscratch to the laptop
 
 Status: **run 1 (groups a+b) merged at f67ff013 (#2111), awaiting its fence and GOs; run 2 (groups c+d) built on
-lane/stage0fetch-run2-20261212, not run. Run 4 (group e, the 5B period products) built on
-lane/stage0fetch-run4-5b-20261221, code and tests only, not run (see "Run 4" at the end).** Each run goes only on the director's GOs (submit, then fetch) for the
+lane/stage0fetch-run2-20261212, not run. Run 4 (group e, the 5B period products) merged at 6245fdce
+(#2501), code and tests only, not run at NERSC (see "Run 4" at the end).** Each run goes only on the director's GOs (submit, then fetch) for the
 connect's sha, its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch` (submit and fetch). The `unlock`
 mode (read 5): unlock runs under its OWN director GO in its OWN cov2d window, FAMILIES `enss0_unlock` (plain release);
 pair rule R3-UNLOCK-FETCH (in force). Ruled in by the director (2026-12-12). cov2d reports it INSTALLED and IN FORCE,
@@ -578,4 +578,7 @@ counts from 4/6 to 5/7.
 Mutants: W01-W84 (52) are new, one or more per run-4 guard (stager names, groups and sizeless rule; receiver strict,
 hold, shared destination, landing, PARTIAL exit and record fields; send4's e5b and PASS checks; submit4/fetch4 wiring;
 each generator cross-check). R36, R37, U10, U11 and U13 are re-anchored to the edited lines with the same intent;
-`build_tree` copies `RECORDS4`. NOT RUN: the runner needs an ops slot.
+`build_tree` copies `RECORDS4`. Run (`--only` the 57 run-4 mutants, at 9e9db2e8): `mutants-run9-run4-9e9db2e8.txt`,
+"BASELINE PASS" and "mutants: 57 run of 419 defined, 0 not killed". Its first attempt at 6778cc74 stopped at the baseline
+(`mutants-run9-run4-6778cc74-baseline-fail.txt`: "BASELINE FAIL" on Generator4's
+`test_the_elat_pins_and_sizes_are_the_records`, which reads `INPUTS.tsv`); 9e9db2e8 makes `build_tree` copy `INPUTS.tsv`.

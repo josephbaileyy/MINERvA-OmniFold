@@ -1,0 +1,96 @@
+fs4-t1 login: mode=submit M=ceed9166b35bb783aef4f9ad012c6f40bfefd0d2 host=login31 start=2026-12-21T17:34:13Z
+cov2d: no unended cov2d job in sacct's last 14 days
+bound: the 60 bound files in the deploy are their bytes at M
+queue: the 46 queue files at /pscratch/sd/j/josephrb/fs4-t1-20261210 are OK against the deploy's sums
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26 /pscratch/sd/j/josephrb/fs4-20261210b/read/fs4-manifest-full.json ok
+51fddc1adf1410a441b5e2bd447c1bcd3abe640bbe297ec3a75b95b7a142ef9a /pscratch/sd/j/josephrb/fs4-20261210b/read/fs4-readout-full.json ok
+pins: 4 input files ok
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.91TiB |    20.00TiB |          89.6% |      8.95M |      10.00M |          89.5% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +3221225472 bytes and +12000 inodes (one display unit each side): space 89.66%, inodes 89.81% of quota (limit 90%): ok
+Submitted batch job 63622415
+sbatch_rc=0
+scontrol_rc=0
+JobId=63622415
+JobName=fs4t1_prep
+Account=m3246_g
+QOS=gpu_debug
+NumNodes=8-8
+TimeLimit=00:30:00
+Features=gpu&a100
+Dependency=(null)
+63622415|fs4t1_prep|PENDING|Priority|N/A|gpu_debug|30:00|8
+SUBMITTED JobId=63622415 JobName=fs4t1_prep Account=m3246_g QOS=gpu_debug NumNodes=8-8 TimeLimit=00:30:00 Features=gpu&a100 Dependency=(null)
+Submitted batch job 63622416
+sbatch_rc=0
+scontrol_rc=0
+JobId=63622416
+JobName=fs4t1_run_0
+Account=m3246_g
+QOS=gpu_regular
+NumNodes=8-8
+TimeLimit=00:45:00
+Features=gpu&a100
+Dependency=afterok:63622415(unfulfilled)
+63622416|fs4t1_run_0|PENDING|Dependency|N/A|gpu_regular|45:00|8
+SUBMITTED JobId=63622416 JobName=fs4t1_run_0 Account=m3246_g QOS=gpu_regular NumNodes=8-8 TimeLimit=00:45:00 Features=gpu&a100 Dependency=afterok:63622415(unfulfilled)
+Submitted batch job 63622417
+sbatch_rc=0
+scontrol_rc=0
+JobId=63622417
+JobName=fs4t1_run_1
+Account=m3246_g
+QOS=gpu_regular
+NumNodes=8-8
+TimeLimit=00:45:00
+Features=gpu&a100
+Dependency=afterok:63622416(unfulfilled)
+63622417|fs4t1_run_1|PENDING|Dependency|N/A|gpu_regular|45:00|8
+SUBMITTED JobId=63622417 JobName=fs4t1_run_1 Account=m3246_g QOS=gpu_regular NumNodes=8-8 TimeLimit=00:45:00 Features=gpu&a100 Dependency=afterok:63622416(unfulfilled)
+Submitted batch job 63622418
+sbatch_rc=0
+scontrol_rc=0
+JobId=63622418
+JobName=fs4t1_run_2
+Account=m3246_g
+QOS=gpu_regular
+NumNodes=8-8
+TimeLimit=00:45:00
+Features=gpu&a100
+Dependency=afterok:63622417(unfulfilled)
+63622418|fs4t1_run_2|PENDING|Dependency|N/A|gpu_regular|45:00|8
+SUBMITTED JobId=63622418 JobName=fs4t1_run_2 Account=m3246_g QOS=gpu_regular NumNodes=8-8 TimeLimit=00:45:00 Features=gpu&a100 Dependency=afterok:63622417(unfulfilled)
+Submitted batch job 63622419
+sbatch_rc=0
+scontrol_rc=0
+JobId=63622419
+JobName=fs4t1_run_3
+Account=m3246_g
+QOS=gpu_regular
+NumNodes=2-2
+TimeLimit=00:45:00
+Features=gpu&a100
+Dependency=afterok:63622418(unfulfilled)
+63622419|fs4t1_run_3|PENDING|Dependency|N/A|gpu_regular|45:00|2
+SUBMITTED JobId=63622419 JobName=fs4t1_run_3 Account=m3246_g QOS=gpu_regular NumNodes=2-2 TimeLimit=00:45:00 Features=gpu&a100 Dependency=afterok:63622418(unfulfilled)
+Submitted batch job 63622420
+sbatch_rc=0
+scontrol_rc=0
+JobId=63622420
+JobName=fs4t1_readout_main
+Account=m3246_g
+QOS=gpu_debug
+NumNodes=1-1
+TimeLimit=00:30:00
+Features=gpu&a100
+Dependency=afterok:63622419(unfulfilled)
+63622420|fs4t1_readout_main|PENDING|Dependency|N/A|gpu_debug|30:00|1
+SUBMITTED JobId=63622420 JobName=fs4t1_readout_main Account=m3246_g QOS=gpu_debug NumNodes=1-1 TimeLimit=00:30:00 Features=gpu&a100 Dependency=afterok:63622419(unfulfilled)
+SUBMIT-OK M=ceed9166b35bb783aef4f9ad012c6f40bfefd0d2 jobs=63622415 63622416 63622417 63622418 63622419 63622420
+end=2026-12-21T17:34:25Z

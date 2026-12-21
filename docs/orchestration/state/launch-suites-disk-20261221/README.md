@@ -71,5 +71,6 @@ They are: kill removed, process group removed, in-loop budget check off, final b
 leftover set to peak, symlinks followed, no inode dedupe, no descent, DISK line removed, timeout off, and the CLI
 budget ignored.
 The second commit's file (sha256 d3966486) adds the DISK-BASE choice and 5 planted cases (47 in all). Its
-hand mutants (the 12 above plus 3 on the base choice) run in a slot after the push, because ops sequenced it that way
-for disk. The result goes to the director with PR:head.
+hand mutants (the 12 above plus 3 on the base choice) ran in a slot after the push, because ops sequenced it that way
+for disk. That first output was deleted before any commit held it, so the same 15 mutants were rerun at origin/main
+7a0cfc02 (file unchanged): `receipts/mutants-round2-d3966486…txt`, 15 of 15 killed (slot 2, 2026-12-21, ended 17:41:27Z).
