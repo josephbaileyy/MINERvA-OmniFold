@@ -124,7 +124,8 @@ class Base(unittest.TestCase):
         write_bkgaware(self.bkgaware, self.n_data, self.n_mc)
         self.merge_dir = self.d / "merge"
         self.merge_dir.mkdir()
-        (self.merge_dir / "completeness.json").write_text('{"playlists": {"1B": {"mc_background": 0, "data": 9}}}')
+        (self.merge_dir / "completeness.json").write_text(
+            '{"playlists": {"1A": {"mc_background": 7}, "1B": {"mc_background": 0, "data": 9}}}')
         self.gen_files = [self.d / "genie_a.gst.root", self.d / "nuwro_b.root"]
         for g in self.gen_files:
             g.write_bytes(b"x" * 7)
@@ -198,6 +199,15 @@ class HappyPath(Base):
         self.assertEqual(u[3], "n_sel=10")
         self.assertEqual(u[6], "n_unmatched=0")
         self.assertEqual(u[7], "dump_sha256=" + P.sha256_file(self.selset))
+
+    def test_other_runs_are_left_out_of_every_tree(self):
+        sel = {"mc_ids": [(MC_RUN0, 1, k) for k in range(10)], "data_ids": [(DATA_RUN0, 1, 0), (9000, 1, 3)],
+               "bkg_ids": [(MC_RUN0, 1, 11), (777000, 1, 0)]}
+        self.build(sel=sel)
+        _, out = self.produce()
+        text = out.read_text()
+        self.assertIn("R\t1B\tselset_mc\tbkg=1\tsig_pass=10\n", text)
+        self.assertIn("R\t1B\tselset_data\tdata=1\n", text)
 
 
 class StopCases(Base):
@@ -327,6 +337,18 @@ class References(Base):
         _, v, stdout = self.grade(out)
         self.assertEqual(v["G0-U"][0], "PASS", stdout)
         self.assertIn("U5c NOT CHECKABLE", stdout)
+
+    def test_an_oversized_json_is_too_large(self):
+        self.build()
+        old = P.JSON_CAP
+        P.JSON_CAP = 16
+        try:
+            _, out = self.produce()
+        finally:
+            P.JSON_CAP = old
+        m = self.r_line(out, "mergejson")
+        self.assertEqual(m[3], "state=too_large")
+        self.assertEqual(m[4], "sha256=" + P.sha256_file(str(self.merge_dir / "completeness.json")))
 
     def test_two_json_or_two_counts_are_ambiguous(self):
         self.build()

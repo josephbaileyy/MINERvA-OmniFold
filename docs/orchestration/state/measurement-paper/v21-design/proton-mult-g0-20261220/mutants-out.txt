@@ -1,3 +1,4 @@
+# mutants_read_g0.py at the #2411 working tree on top of bb9a001d4a9ebdb106f8aaf41eaf332475058adc, 2026-12-21T17:51:13Z
 MUTANT A1-absent-ignored KILLED
 MUTANT A2-missing-ok KILLED
 MUTANT A3-type-not-compared KILLED
@@ -7,8 +8,20 @@ MUTANT U1-zero-sel-ok KILLED
 MUTANT U2-dup-ignored KILLED
 MUTANT U3-dup-ignored KILLED
 MUTANT U4-unmatched-ignored KILLED
-MUTANT U5-count-unchecked KILLED
-MUTANT U5-no-counts-passes KILLED
+MUTANT U5a-data-unchecked KILLED
+MUTANT U5b-unchecked KILLED
+MUTANT U5b-inclusion-reversed KILLED
+MUTANT U5b-made-exact KILLED
+MUTANT U5c-unchecked KILLED
+MUTANT U5c-inclusion-reversed KILLED
+MUTANT U5c-not-checkable-unsaid KILLED
+MUTANT U5-no-r-line-passes KILLED
+MUTANT U5-bkgaware-absent-passes KILLED
+MUTANT U5-mc-consistency-unchecked KILLED
+MUTANT U5-data-consistency-unchecked KILLED
+MUTANT report-gates KILLED
+MUTANT union-sign KILLED
+MUTANT union-dropped KILLED
 MUTANT B1-nonfinite-ignored KILLED
 MUTANT B2-constant-ok KILLED
 MUTANT B2-mode-everywhere-ok KILLED
@@ -20,7 +33,8 @@ MUTANT C3-hist-unchecked KILLED
 MUTANT C3-nsel-unchecked KILLED
 MUTANT D1-wrong-path-ok KILLED
 MUTANT D1-extra-ok KILLED
-MUTANT D-absent-stops KILLED
+MUTANT D-absent-hpss-stops KILLED
+MUTANT D-absent-regen-stops KILLED
 MUTANT id-mislabelled KILLED
 MUTANT rule-dropped-from-map KILLED
 MUTANT rule-moved-check KILLED
@@ -32,4 +46,4 @@ MUTANT exit-stop-0 KILLED
 MUTANT decl-row-dropped KILLED
 MUTANT decl-row-added KILLED
 MUTANT decl-check-changed KILLED
-MUTANTS 34/34 killed
+MUTANTS 47/47 killed

@@ -225,6 +225,13 @@ class Incomplete(unittest.TestCase):
         self.assertEqual(v, "PASS")
         self.assertEqual(res["G0-U-REPORT"], ("REPORT", "FPS - bkgaware sim_pass signal-reco rows = +0"))
 
+    def test_r_data_rows_inconsistent_with_u_are_incomplete(self):
+        # selset_data and bkgaware agree (no U5a), but neither is U's data n_sel
+        lines = rep("R\t1B\tselset_data\t", "data=400", "data=399")(good_lines())
+        lines = rep("R\t1B\tbkgaware\t", "data=400", "data=399")(lines)
+        res, v = run(lines)
+        self.assertEqual(res["G0-U"][0], "INCOMPLETE")
+
     def test_missing_r_line_is_incomplete(self):
         res, v = run(sub(good_lines(), lambda l: l.startswith("R\t1B\tselset_mc\t"), None))
         self.assertEqual(res["G0-U"][0], "INCOMPLETE")
