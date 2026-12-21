@@ -148,7 +148,8 @@ is transport, and the verdict is the set's result. Tests: `Fetch.test_a_failed_r
 
 The launcher's pass check is T0's: ssh rc 0, one `tar_rc=0` line, the count equal to the tar's
 members, every member a regular file on the list. Members named `*.out|*.err|*.log` are renamed `.txt`. Commit the
-OUT (without fetch.out) before reading it.
+WHOLE OUT before reading it, fetch.out included as fetch.out.txt (RULE OCC governs, the director 2026-12-21: the
+out_commit_check requires every OUT file; the T1 failure-path receipt, #2513, is committed so).
 
 ## infra-247's read (at f5d1e8d8) and what changed
 
@@ -240,4 +241,5 @@ sparse shared clone of the named head. Census: clone and live each count the sam
 - `mutants-run3-0f421090.txt` (FS4-LOGINRC-1221, #2508): `--only pignrc` at 0f421090, BASELINE PASS (116), pignrc KILLED.
 - T1-SHAPE-1221 (i), the task time fetch: 10 new mutants (ftasktime, ft0times, ft0dirlink, ft0filelink, ft0prefix,
   ft0count; ctrelog, ctrerunk, ctrefull, ctredeep); flink and fsaid re-anchored to the edited lines with the same
-  intent. Their targeted run's receipt is named here when it lands.
+  intent. `mutants-run4-8a45fb05.txt` (DIR-OK FS4-TIMEFETCH-1221; ops slot 1, 2026-12-21T22:53:26Z to 23:04:48Z): `--only`
+  those 12 at 8a45fb05, rc 0, BASELINE PASS (117, clone == live), 12 killed, 0 survived, 0 invalid, 0 undone.
