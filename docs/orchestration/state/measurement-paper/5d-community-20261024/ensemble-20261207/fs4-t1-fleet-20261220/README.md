@@ -6,10 +6,10 @@ of `../fix-study-20261209/step4/t1-code/README.md` ("The sbatch lines the chain 
 shapes (`STEP4-T1-INTERFACE-SPEC-ERRATUM-6.md`, DIR-RULING-T1-SHAPE-1220). Every digest in the scripts is computed by
 `make_t1_fleet.py`. Re-measure digests from the files; do not copy them from here.
 
-**PROVISIONAL until its last edit.** `make_t1_fleet.DEPLOY_M` is origin/main at the package's start (84e664d7). The
-job, `nd-unfolding/sbatch_fs4_t1.sh`, changes with tier3's erratum-6 re-derive (its own readback of QOS and TimeLimit).
-When that lands, the package's last edit sets DEPLOY_M to the GO's M, runs `make_t1_fleet.py`, then the tests and the
-mutant run at the new head. No GO may name this package before that edit.
+**DEPLOY_M.** `make_t1_fleet.DEPLOY_M` is ceed9166 (main's merge of #2459, tier3's erratum-6 re-derive of the job
+`nd-unfolding/sbatch_fs4_t1.sh` with its own readback of QOS and TimeLimit). The package's last code edit set it,
+ran `make_t1_fleet.py`, the tests and the mutant run (`mutants-run2-f9d20d5a.txt`, 221/221); the package merged as
+#2472. A change of the job or of DEPLOY_M needs the same sequence again before any GO names this package.
 
 ## Files
 
