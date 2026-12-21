@@ -527,8 +527,11 @@ Sources and pins:
     (`inputs_sha256."5b/<rel>"`: the 11 PA and 11 PB unfolds and the 3 truths) equal INVENTORY, 25 of 25; and each truth
     equals `inputs/check_<P>.json` `files.truth`. Both provenances are appended to the member's `pin`.
   - No record holds the members' sizes: `bytes: null`, sha256 is the gate (as g5h), each capped at
-    `MAX_UNPINNED_FILE` and charged to `UNPINNED_BUDGET`. The tar holds hard links; an unlisted link is read past and
-    counted (`links_skipped`), as for s0. The table records `non_lat_all_bytes_at_most` = the tar's bytes minus the
+    `MAX_UNPINNED_FILE` and charged to `UNPINNED_BUDGET`. The tar holds no hard-link entries: `stage0_preserve.sh`
+    (5d-design-20261023/stage0, :18-19) tars exactly the 51 inventoried paths and checks the member count, and the 51
+    INVENTORY sha256s are distinct, so no two members share an inode (preserve.log's "Removing leading `/' from hard
+    link targets" is tar's notice, as FD-CT-PRESERVE-REPORT.md says of the 3B tar). A listed member that is a link
+    would STOP (the stager's rule for every tar group). The table records `non_lat_all_bytes_at_most` = the tar's bytes minus the
     inventory sizes of `lat_ALL.npz` and `lat_ALL_bkg.npz` (4,065,403 B: the 49 other entries, headers included); the
     generator refuses unless it fits `UNPINNED_BUDGET`, and checks those two inventory shas against their INVENTORY rows.
 - **elat** (pscratch, a3-like, STRICT sized pins): `/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_{PA,PB,PC}.npz`
