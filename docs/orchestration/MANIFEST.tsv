@@ -489,6 +489,7 @@ docs/orchestration/HANDOFF-20260929-s5p-recompute-seed-gap-correction.md	tracked
 docs/orchestration/HANDOFF-20261005-2d-coverage-test.md	tracked	ARCHIVAL	document		20261005	terminal	docs/orchestration/OUTCOME-20261005-2d-fixed-truth-coverage-fail.md	exact-path-only	yes
 docs/orchestration/HANDOFF-20261006-s5p-reproduction-tier-d.md	tracked	LIVE	document		20261006	open		route-only	no
 docs/orchestration/HOLD-20260821-clause-c-verification.md	tracked	ARCHIVAL	document		20260821	terminal		exact-path-only	yes
+docs/orchestration/INCIDENT-20261221-lr-agy-unfiltered-clone.md	tracked	LIVE	document		20261221	open		route-only	no
 docs/orchestration/INDEX-20260920-retained-branches-not-on-main.md	tracked	LIVE	index	z-campaign	20260920	open		route-only	no
 docs/orchestration/INDEX-retracted-and-superseded-values.md	tracked	LIVE	index			open		route-only	no
 docs/orchestration/INTEGRATION-20260903-wave1-routing-freeze-and-ledger.md	tracked	LIVE	document	minerva-campaign	20260903	open		route-only	no
