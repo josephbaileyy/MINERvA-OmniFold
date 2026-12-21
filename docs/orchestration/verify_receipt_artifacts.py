@@ -49,7 +49,9 @@ Each citation ends in exactly one state:
                 receipt, and that path is what gets checked;
   UNRESOLVED    none of the above. This is a separate non-green state and is never counted as green.
   EXEMPT        a pinned (receipt, receipt sha256, token) triple in `EXEMPT_BARE` that names no file
-                (the director's ruling, 2026-11-13). It is counted and printed, and never classified.
+                (the director's ruling, 2026-11-13). It is counted and printed, never reported as any
+                other state. (`collect()` classifies every citation once, pins or not, so that a pin set
+                can be applied afterwards by `apply()`; an exempt citation's classification is discarded.)
 
 Exit 0 clean, 1 on MISSING, 2 if it could not run, 3 if the UNRESOLVED set differs from the pinned
 inventory (`UNRESOLVED_COUNT`/`UNRESOLVED_SHA256`), or, with `--strict`, if ANY citation is
@@ -187,6 +189,13 @@ UNRESOLVED_SHA256 = "ad78af4f0ce0f7131a098b585a5c9d745768f4f24d41fd8708caafe79f2
 #: read at this path by `g2r_jobs.order`. Its 12 tokens are P5 per-playlist input file names written by
 #: g2r_prepare.py run() into blocks/map.blocks; not file citations; director ruling 2026-11-13.
 G2R_PREPARE_PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "1N", "1O", "1P")
+#: 2026-12-21, the director's ruling KI113-GUARDS-1221 (guard 2), KI-113 item (4): item4_cz.py's out JSON
+#: setA-completeness-20261212/rebuild/out-20261221/item4_cz.json (ibu-chi's driver, run by note-exec; the job's own output,
+#: so not reworded) keys its replica_sha256 map by the 100 bare names res_boot_1..100.npz. Those are fs4's fetched inputs,
+#: deliberately untracked, on local disk. Each digest is in that same receipt and in fs4's recv.json
+#: (receipts/fetch2-20261221T072707Z, sha 4bc7c673). Exactly 100 triples, pinned at the receipt's bytes only: any change
+#: to the receipt drops them.
+KI113_ITEM4_RB_TOKENS = tuple(f"res_boot_{k}.npz" for k in range(1, 101))
 #: 2026-11-26, the director's ruling on the EVW2D run receipts: EVW2D's run.json (job 62022231), the job's own
 #: output, names its product "weights.npz". That 1.18 GB product is deliberately untracked: it lives on scratch and
 #: goes to the deposit, and its digest bf452352... is pinned in the committed SHA256SUMS (e60867ef).
@@ -238,6 +247,13 @@ ENSEMBLE_MS_TOKENS = (".union.npz",)
 #: table above through make_ms.py, unchanged, so each carries the same side-file glob tail ".union.npz". A cluster
 #: product under the job's $PW, not a deliverable. Pinned at each table's bytes only.
 ENSEMBLE_MS139_TOKENS = (".union.npz",)
+#: 2026-12-20, the F0 writers' RE-VALIDATION (ibu-chi; DIR-RULING-F0-SAMECODE-REF-1220 (i); submitted for the director's
+#: approval with its sha, on the reason of the final-members ruling above): make_final_c.py's final-members-20261210/
+#: tables/reval-members.json is final-members.json's m5, m6 and m7 rows unchanged, so it carries the same two bare
+#: tokens (".union.npz", C-REPEAT's bitwise pattern; "L-5D-PV_e_nuwro.npz", member 7's note's sibling). Cluster
+#: products under the job's $PW, not deliverables. Pinned at the table's bytes only. Re-pinned 2026-12-20
+#: (DIR-RULING-F0-ROLE-1220; submitted for the director's OK with its sha): the table adds m4e, F0 row 4's
+#: s5p_nullexp member in role expectation (make_final_c.row4()); the same two tokens.
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -258,6 +274,10 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
      "smoke-final.json", "a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf", tok)
     for tok in ENSEMBLE_FINAL_SMOKE_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
+     "reval-members.json", "6d61ca9b23b7859b4868da9434d16f20a7ff5c170cff2dbdadaa9e3f5f28c3f8", tok)
+    for tok in ENSEMBLE_FINAL_LR_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/"
      "model-spread.json", "1f44bad2111ca4dcad62f51e388e26cda225bc58de7d5d4a1ec3f299f0a46784", tok)
@@ -291,6 +311,10 @@ EXEMPT_BARE = frozenset({
 } | {
     ("docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/mutation-campaign10.json",
      "f9e732db6453eb48a5e69c82cce479136d1df45ec74b9334200572fa3523a1ce", "a.root"),
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/item4_cz.json", "9b39659c4179bda9d9591c1163fe3203c56e3fe9e1bf7414daab66ccf624a397", tok)
+    for tok in KI113_ITEM4_RB_TOKENS
 })
 
 
@@ -386,20 +410,56 @@ def unresolved_digest(rows):
     return hashlib.sha256(payload).hexdigest()
 
 
-def scan_full(rev=None, root=None):
-    """Every citation in every state/*.json receipt, classified. `rev` evaluates a historical
-    commit instead of the working tree. That is needed to show the check against the cases that
-    motivated it."""
+def _offarea_candidates(receipt, text):
+    """The repo-relative paths outside AREA that resolving_path_citation can test for tracking: both
+    normalisations of every relative citation with a directory (a superset; only membership is asked)."""
+    here, out = os.path.dirname(receipt), set()
+    for m in PATHLIKE.findall(text):
+        if "/" in m and not m.startswith("/"):
+            out.update(c for c in (os.path.normpath(m), os.path.normpath(os.path.join(here, m)))
+                       if not c.startswith(AREA))
+    return out
+
+
+def _tracked_among(paths, rev, root):
+    """The members of `paths` that git tracks (at `rev`, else in the index), asked path by path with
+    `git cat-file --batch-check`: no listing. Tracked = a blob or a gitlink (commit), which is what
+    ls-files / ls-tree -r print. A path that is not a normalised in-repo spelling can never appear in
+    that output, so it is untracked here too and is not sent (git refuses a path outside the repo).
+    A git failure, or an answer of the wrong length, raises: never a silent all-untracked."""
+    asked = sorted(c for c in paths if c and "\n" not in c and c not in (".", "..") and not c.startswith(("/", "../"))
+                   and os.path.normpath(c) == c)
+    if not asked:
+        return set()
+    r = subprocess.run(["git", "cat-file", "--batch-check=%(objecttype)"], cwd=root, capture_output=True,
+                       input="".join(f"{rev or ''}:{c}\n" for c in asked).encode("utf-8", "surrogateescape"))
+    kinds = r.stdout.decode("utf-8", "surrogateescape").split("\n")[:-1]
+    if r.returncode != 0 or len(kinds) != len(asked):
+        raise RuntimeError(f"git cat-file answered {len(kinds)} of {len(asked)} tracked-path queries "
+                           f"(rc {r.returncode}): {r.stderr.decode('utf-8', 'replace').strip()}")
+    return {c for c, k in zip(asked, kinds) if k in ("blob", "commit")}
+
+
+def collect(rev=None, root=None):
+    """Every citation in every state/*.json receipt, classified, with NO exemption applied. `rev`
+    evaluates a historical commit instead of the working tree. That is needed to show the check
+    against the cases that motivated it.
+
+    Split from `scan_full` on 2026-12-20 (D02 step B, DIR-OK-CI-SPEED-ORDER-1220): the pins act only as
+    a filter over this, in `apply()`, so a caller can apply several pin sets to ONE collection. Reads
+    neither EXEMPT_BARE nor is_exempt (test_verify_receipt_artifacts.py pins that)."""
     root = root or repo_root()
+    # D02 listing scope (2026-12-20): list the deliverable area only, never the whole tree. Every membership
+    # test below asks about an AREA path, except a relative citation that normalises outside AREA
+    # (resolving_path_citation); those few are asked path by path (_tracked_among), so `tracked` answers
+    # every question it is asked exactly as the whole-tree set did.
     if rev:
-        tracked = set(_run(["git", "ls-tree", "-r", rev, "--name-only"], root).split("\n"))
-        receipts = [f for f in tracked if f.startswith(AREA) and f.endswith(".json")]
+        area = set(_run(["git", "ls-tree", "-r", "--name-only", rev, "--", AREA], root).split("\n"))
 
         def read(f):
             return _run(["git", "show", f"{rev}:{f}"], root)
     else:
-        tracked = set(_run(["git", "ls-files"], root).split("\n"))
-        receipts = sorted(f for f in tracked if f.startswith(AREA) and f.endswith(".json"))
+        area = set(_run(["git", "ls-files", "--", AREA], root).split("\n"))
 
         def read(f):
             try:
@@ -408,20 +468,38 @@ def scan_full(rev=None, root=None):
             except OSError:
                 return ""
 
+    receipts = sorted(f for f in area if f.startswith(AREA) and f.endswith(".json"))
+    texts = {f: read(f) for f in receipts}
+    tracked = area | _tracked_among(set().union(*[_offarea_candidates(f, x) for f, x in texts.items()]),
+                                    rev, root)
     tracked_dirs = {os.path.dirname(t) for t in tracked if t}
+    per_receipt = []
+    for f in receipts:
+        text = texts[f]
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        named = [(rel, rel in tracked) for rel in sorted(named_artifacts(text, root))]
+        bare = [(name,) + tuple(classify_bare(f, name, text, tracked, tracked_dirs, root))
+                for name in sorted(bare_citations(text))]
+        per_receipt.append((f, digest, named, bare))
+    return {"n_receipts": len(receipts), "per_receipt": per_receipt}
+
+
+def apply(collected, exempt=None):
+    """`scan_full`'s result for one collection under one pin set (default: EXEMPT_BARE, read at call
+    time). A citation is EXEMPT iff (receipt, receipt sha256, token) is in the pin set -- the same
+    test as `is_exempt`. Order and content are exactly what the unsplit scan produced."""
+    exempt = EXEMPT_BARE if exempt is None else exempt
     findings, unresolved, states, n_paths = [], [], {}, 0
-    for f in sorted(receipts):
-        text = read(f)
-        for rel in sorted(named_artifacts(text, root)):
+    for f, digest, named, bare in collected["per_receipt"]:
+        for rel, is_tracked in named:
             n_paths += 1
-            if rel not in tracked:
+            if not is_tracked:
                 findings.append({"receipt": f, "artifact": rel,
                                  "why": "named by a tracked receipt, absent from git"})
-        for name in sorted(bare_citations(text)):
-            if is_exempt(f, name, text):
+        for name, state, where in bare:
+            if (f, digest, name) in exempt:
                 states["EXEMPT"] = states.get("EXEMPT", 0) + 1
                 continue
-            state, where = classify_bare(f, name, text, tracked, tracked_dirs, root)
             states[state] = states.get(state, 0) + 1
             if state == "MISSING":
                 findings.append({"receipt": f, "artifact": where,
@@ -429,9 +507,15 @@ def scan_full(rev=None, root=None):
                                         f"is tracked but does not carry it"})
             elif state == "UNRESOLVED":
                 unresolved.append((f, name))
-    return {"findings": findings, "n_receipts": len(receipts), "n_paths": n_paths,
+    return {"findings": findings, "n_receipts": collected["n_receipts"], "n_paths": n_paths,
             "bare_states": states, "unresolved": unresolved,
             "unresolved_sha256": unresolved_digest(unresolved)}
+
+
+def scan_full(rev=None, root=None):
+    """Every citation in every state/*.json receipt, classified, under the committed pins:
+    `apply(collect(rev, root))`. `rev` evaluates a historical commit instead of the working tree."""
+    return apply(collect(rev=rev, root=root))
 
 
 def scan(rev=None, root=None):
@@ -473,7 +557,7 @@ def self_test(root=None):
     A detector that has never detected anything is not evidence."""
     fake = "docs/orchestration/state/__selftest_nonexistent__/OBJECT.npz"
     caught = bool(named_artifacts(json.dumps({"artifact": {"path": fake}})))
-    tracked = set(_run(["git", "ls-files"], root or repo_root()).split("\n"))
+    tracked = _tracked_among({fake}, None, root or repo_root())   # asked exactly: no listing (D02 scope)
     # Bare-citation controls on a synthetic tree: one green case, plus MISSING and UNRESOLVED.
     rcpt = AREA + "__selftest__.json"
     t_tracked = {AREA + "__selftest__/probe.py", AREA + "__selftest__/kept.out"}

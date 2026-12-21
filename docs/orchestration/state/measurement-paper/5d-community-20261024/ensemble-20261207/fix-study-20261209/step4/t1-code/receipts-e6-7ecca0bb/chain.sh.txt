@@ -1,0 +1,25 @@
+#!/bin/bash
+# T1 E6 rerun chain (ops slot-2 OK): run 1 suite, then run 2 runner mutants, at 7ecca0bb64b3d02ce4205aea2fffbab8cf6c208b. Writes rc files + slot rows.
+cd /home/agent/t3-fleet-wt || exit 9
+H=7ecca0bb64b3d02ce4205aea2fffbab8cf6c208b
+R=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-code/receipts-e6-${H:0:8}
+SL=/home/agent/director-tools/hub/mutant-slots.txt
+RC=/tmp/claude-1000/s/865803049729/scratchpad/e6-rc
+mkdir -p "$R" "$RC"
+ENVV=(env PATH=/home/agent/miniconda3/bin:/usr/bin:/bin PYTHONPATH= TMPDIR=/tmp/claude-1000/s/865803049729/scratchpad OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1)
+[ "$(git rev-parse HEAD)" = "$H" ] && [ -z "$(git status --short --untracked-files=no)" ] || { echo "head or tree moved" > "$RC/abort"; exit 9; }
+S=$(date -u +%FT%TZ)
+printf 'START\ttier3-design\tT1 E6 RERUN at %s (test fix commit %s): run 1 suite then run 2 74 mutants --jobs 1, detached chain, 1500 s timeouts. START %s\n' "${H:0:8}" "${H:0:8}" "$S" >> "$SL"
+O=$R/tests_fleet.txt
+{ echo "# HEAD $H"; echo "# t3-fleet-wt on omni-fleet ($(uname -sr)), clean, $(/home/agent/miniconda3/bin/python3 -V 2>&1), nice 19, BLAS threads 1, $S"; echo "# command: (cd nd-unfolding/tests && python3 -B -W ignore -m unittest -v test_fs4_t1_entry test_fs4_t1_members test_fs4_t1_runner)"; } > "$O"
+(cd nd-unfolding/tests && "${ENVV[@]}" timeout 1500 nice -n 19 /home/agent/miniconda3/bin/python3 -B -W ignore -m unittest -v test_fs4_t1_entry test_fs4_t1_members test_fs4_t1_runner) >> "$O" 2>&1
+r1=$?; { echo "# exit $r1"; echo "# end $(date -u +%FT%TZ)"; } >> "$O"; echo $r1 > "$RC/run1"
+O2=$R/mutation_runner.txt; S2=$(date -u +%FT%TZ)
+{ echo "# HEAD $H"; echo "# start $S2; command: python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py --jobs 1 (nice 19, BLAS threads 1)"; } > "$O2"
+"${ENVV[@]}" timeout 1500 nice -n 19 /home/agent/miniconda3/bin/python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py --jobs 1 >> "$O2" 2>&1
+r2=$?; { echo "# exit $r2"; echo "# end $(date -u +%FT%TZ)"; } >> "$O2"; echo $r2 > "$RC/run2"
+k=$(grep -c '^KILLED' "$O2"); sv=$(grep -c '^SURVIVED' "$O2"); na=$(grep -c '^MUTATION NOT APPLIED' "$O2")
+pw=$(grep -E '^(KILLED|SURVIVED) +prep widened to regular' "$O2" | awk '{print $1}'); rw=$(grep -E '^(KILLED|SURVIVED) +the readout widened to regular' "$O2" | awk '{print $1}')
+t1=$(grep -E '^(Ran|OK|FAILED)' "$O" | tr '\n' ' ')
+printf 'END\ttier3-design\tT1 E6 RERUN at %s: run 1 rc %s (%s); run 2 rc %s, %s/74 KILLED, %s SURVIVED, %s not applied; former survivors: prep->regular %s, readout->regular %s. END %s. SLOT FREE.\n' "${H:0:8}" "$r1" "$t1" "$r2" "$k" "$sv" "$na" "${pw:-absent}" "${rw:-absent}" "$(date -u +%FT%TZ)" >> "$SL"
+echo done > "$RC/chain"

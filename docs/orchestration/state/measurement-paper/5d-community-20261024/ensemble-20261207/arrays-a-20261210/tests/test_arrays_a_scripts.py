@@ -681,14 +681,17 @@ class Login(unittest.TestCase):
         (self.d / "ps").mkdir()
         log = self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}") {" ".join(PLAN_READS)}) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then set -- clone --quiet "${{@: -2:1}}" "${{@: -1}}"; mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}") {" ".join(PLAN_READS)}) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = --version ]; then echo "${{T_GITV-git version 2.43.0}}"; exit 0; fi
 dir=$2; shift 2
 case "$1" in
+  sparse-checkout) case "$2" in set) cat > "$dir/.cone"; echo "$*" > "$dir/.coneargs" ;; list) cat "$dir/.cone" ;; esac ;;
+  config) echo "${{T_IDXSPARSE-false}}" ;;
   checkout) echo "$4" > "$dir/.head" ;;
   rev-parse) case "$*" in *refs/tags/*) [ -n "${{T_TAG_MISSING:-}}" ] && exit 1; echo "${{T_TAG:-{SETA_PRODUCER}}}"; exit 0 ;; esac
     if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
   status) ;;
-  worktree) mkdir -p "$5" ;;
+  worktree) p="${{@: -2:1}}"; mkdir -p "$p"; echo "${{@: -1}}" > "$p/.head" ;;
 esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensarra_main_uni ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
@@ -1400,6 +1403,10 @@ exec {sys.executable} "$@"''')
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
                    "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_spe", "ensarra_main_see2", "ensarra_rep_se",
                    "ensarra_first_seeds", "fs4_t0_full", "ensarra_main_seta", "ensarra_main_set2"}
+        # FULL-TREE BY DESIGN (D02 listing scope, 2026-12-20): the claim is that no OTHER lane's job name, in any
+        # tracked script anywhere, matches this package's cancel pattern, so the listing cannot be narrowed to a
+        # path set without narrowing the claim. Names stay in memory: nothing below prints a path, and a failure
+        # prints only the colliding job names.
         listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.sh"], capture_output=True, text=True,
                                 check=True).stdout.split()
         for rel in listed:
@@ -1600,10 +1607,46 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, t, "submit", M, "setA139", arec, "--check-only").returncode, 2)
         for pwn in ("ensemble-arraysa-setA139-20261210T120000Z", "ensemble-debug-arraysa-setA139-20261210T120000Z"):
             self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        u9rec = self.rec.replace(f"arraysa-{CLS}", "arraysa-universes139")  # DIR-GO-U39-DEBUG-20261220 SUSPENDED
+        self.assertEqual(self.go(self.sha, t, "debug", M, "universes139", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "universes139", u9rec, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "universes139", a9rec, "--check-only").returncode, 2)
+        for pwn in ("ensemble-arraysa-universes139-20261210T120000Z",
+                    "ensemble-debug-arraysa-universes139-20261210T120000Z"):
+            self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
         self.assertFalse((self.d / "ssh.log").exists())
         with open(self.pkg / "login_arrays_a.sh", "a") as fh:
             fh.write("\n")
         self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only").returncode, 3)
+
+    def test_universes139_is_refused_by_the_pre_fix_gates_and_admitted_now(self):
+        """DIR-GO-U39-DEBUG-20261220 SUSPENDED: the connect at a6acb7ac (8e51ad59) listed every class but
+        universes139 in its class (debug, submit) and PW (fetch) regexes. With those three lists put back, each
+        universes139 form refuses at that gate (rc 2) before any connect; with the fix, each passes it."""
+        t = "ACK-COV2D-T1"
+        u9rec = self.rec.replace(f"arraysa-{CLS}", "arraysa-universes139")
+        forms = ((("debug", M, "universes139"), "REFUSED: class must be"),
+                 (("submit", M, "universes139", u9rec), "REFUSED: class must be"),
+                 (("fetch", "ensemble-arraysa-universes139-20261210T120000Z"), "REFUSED: not an arrays-a PW name"),
+                 (("fetch", "ensemble-debug-arraysa-universes139-20261210T120000Z"),
+                  "REFUSED: not an arrays-a PW name"))
+        for args, _ in forms:
+            with self.subTest(fixed=args):
+                r = self.go(self.sha, t, *args, "--check-only")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        src = (self.pkg / "connect_arrays_a.sh").read_text()
+        pre = src.replace("^(universes|seeds|universes139|cresp135|", "^(universes|seeds|cresp135|")
+        pre = pre.replace("arraysa-(universes|seeds|universes139|cresp135|", "arraysa-(universes|seeds|cresp135|")
+        self.assertEqual((src.count("^(universes|seeds|universes139|cresp135|"),
+                          src.count("arraysa-(universes|seeds|universes139|cresp135|")), (2, 1))
+        (self.pkg / "connect_arrays_a.sh").write_text(pre)
+        psha = sha((self.pkg / "connect_arrays_a.sh").read_bytes())
+        for args, why in forms:
+            with self.subTest(pre_fix=args):
+                r = self.go(psha, t, *args, "--check-only")
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(why, r.stdout + r.stderr)
+        self.assertFalse((self.d / "ssh.log").exists())
 
     def test_an_inherited_dry_run_switch_refuses(self):
         """5821e766: the launcher refuses ENS_DRY_RUN, even empty (this class has no dry run)."""

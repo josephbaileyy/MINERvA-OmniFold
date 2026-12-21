@@ -105,6 +105,11 @@ inside a cov2d window.
   where 193 = 175 members + 11 witnesses + 7 anchors. A test pins the exact ceiling. Jobs `ensarra*_u39`; PWs
   `ensemble-(debug-)arraysa-universes139-<UTC>`.
 - **Producer:** `4231b14d`, the same as universes. U-A's deploy `d5617470` has identical bytes for all 13 producer files.
+- **The connect admits it from 2026-12-20.** Until then `connect_arrays_a.sh`'s class regexes (debug, submit) and its
+  PW regex (fetch) listed every class but universes139, though the login, sbatch and fetch admitted it, so the
+  launcher `8e51ad59` refused every universes139 form (DIR-GO-U39-DEBUG-20261220 was suspended on it). All three now
+  list it after `seeds`, as the other copies do; `tests/test_arrays_a_scripts.py` Launcher runs each form refused
+  with the old lists and admitted with the new.
 - **Debug members:** the universes' four (`S1_Flux_0`, `S1_GEANT_Neutron_1`, `S1_MinosEfficiency_0`, `S1_2p2h_0`),
   one of each validation shape.
 - **Tests:** `tests/test_universes139.py` (the plan's exact ceiling and held node-h, byte-for-byte regeneration, roster ↔
@@ -908,6 +913,14 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    **cresp139: the hook CERTIFIES the 11** the same way, against the committed DEF 139 roster's digests, and prints
    `CERTIFIED: cresp139, …`. That line, committed with the TSVs, is the class result; the hook prints no verifier
    command (the class section says why).
+   **laterals139, periods139, seeds139: class admission is its own rollout step** (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220,
+   eav139). Their tables have landed and their production PWs are fetched. The verify runs through
+   `../verify-arrays-20261211/`, whose login now lists the three classes in `SUPPORTED`. It names their arrays-a jobs
+   by `job_names`' `job_tag` (l39, p39, s39), not by the first three letters. The hook prints
+   `class_verify_roster139.py --kind A`'s argv, which the guard runs with its one admitted git launch. Each class's
+   verify is one job, `ensvrfy_l39`, `ensvrfy_p39` or `ensvrfy_s39` (m3246_g, debug, 0:30). Each needs its own GO and
+   a cov2d window, and the verify deploy must be a commit holding the bound files. universes139 (after its run and
+   its 7 anchor C-BINDs) and setA139 (table PENDING) are not in this step.
 
 ## Regenerating
 
@@ -927,3 +940,7 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
   (ll5d_fetch.sh, fetch_arrays_a.sh), (sbatch_ll5d.sh, sbatch_arrays_a.sh), (check_packing.py,
   check_packing_arrays_a.py), run `diff -u --label ll5d-launch-20261209/<a> --label arrays-a-20261210/<b>` from
   `ensemble-20261207/`, concatenated in that order.
+
+## Sparse deploy (DIR-OK-SPARSE-DEPLOY-DESIGN-1220, 2026-12-20)
+
+The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone-wrapper.txt` (wrapper) and `deploy-cone-producer.txt` (the producer worktree, with its own per-worktree cone), which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.

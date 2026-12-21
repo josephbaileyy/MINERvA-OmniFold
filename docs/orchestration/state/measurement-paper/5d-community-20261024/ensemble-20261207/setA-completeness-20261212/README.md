@@ -172,3 +172,12 @@ the fetch manifest, `binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt`, li
 
 Sizes are 16,017,221 or 16,017,222 B. Nobody has checked whether the arrays differ. For 139, set A and the central both
 read lane 4's dump, `d1ea28f5`, pinned by sha256 (the director's ruling, 2026-12-12).
+
+## KI-113 sizing items (2) and (4) (note-exec, 2026-12-21)
+
+Run and verdicts: `rebuild/out-20261221/SKELETON.md` §6, with `run-record.txt` and the drivers' out JSONs beside it. Item (2)
+(Fig. 3(b) bars): the bars move (sigma_X factor 0.884-1.115) but no claim flips; the redraw is a separate accuracy correction
+via director-note after the gate. C-REPRO was relaxed
+post hoc to rtol 1e-9 by director ruling (§5.4 there). Item (4) (C_Z's C_stat in the shipped `covariance_eavailW.npz`):
+material against the seed-1 reproduction floor. The candidate reissue is in `rebuild/out-20261221/reissue-prepared/`,
+PREPARED, NOT PUBLISHED (a publish act for Joseph). Item (5) (Sec. 3.3's stage-0 sigma) is pending fs4's group (e).

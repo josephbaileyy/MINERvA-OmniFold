@@ -9,9 +9,9 @@ The director ruled the vehicle on 2026-12-11 (option 1), with three conditions, 
 
 - **(a) Class-generic.** The class is an argument at every layer: positional in connect, login and job, and
   `--class` in the guard. A second §7 class needs only its own class-manifest hook, never a copy of these scripts.
-  Today `class_manifest_arrays_a.py` accepts `universes` only. A second class first extends that hook (an arrays-a
-  change, re-pinned here by `fill_verify_pins.py`) and then the login's one-line `SUPPORTED` list. Until then the
-  login refuses the class before any sbatch.
+  A new class first extends `class_manifest_arrays_a.py` (an arrays-a change, re-pinned here by `fill_verify_pins.py`)
+  and then the login's `SUPPORTED` list. Until then the login refuses the class before any sbatch. `SUPPORTED` lists
+  universes, seeds, laterals139, periods139 and seeds139 (2026-12-20; the roster-keyed section below).
 - **(b) Account.** One GPU node, explained in the next section.
 - **(c) Write confinement.** All writes stay inside `<PW>/verify-<UTC>/`, and nothing in the PW outside it changes:
   see "Write confinement" below. eav139's tests plant a write attempt for each kind of write and check that the guard
@@ -162,8 +162,15 @@ snapshot sees persistent changes to the index, config, HEAD and `.git` names, no
 manifest rollback is best effort (a failed unlink can leave a file, and the run is then a NOT PASS; a kill between
 the two creates can leave a file with no guard verdict at all; the hook's docstrings word the cleanup as
 unconditional, and it is best effort as stated here); C code could change the native environment. The
-login's `SUPPORTED` list still names only universes and seeds: adding a roster-keyed class there is its own rollout
-step, after its table and landing.
+login's `SUPPORTED` list named only universes and seeds; adding a roster-keyed class there is its own rollout
+step, after its table and landing. **That step is taken for laterals139, periods139 and seeds139**
+(DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220, eav139, 2026-12-20). `SUPPORTED` lists them, and a `case` sets their tag
+from run_arrays_a.job_names' `job_tag` (l39, p39, s39). `${CLS:0:3}` would give lat/per/see, which names none of their
+jobs, so the login's sacct check would STOP. Their verify jobs are `ensvrfy_l39`, `ensvrfy_p39` and `ensvrfy_s39`, a
+new job-name family for the fences. `tests/test_scripts_roster139.py` runs the login's argument, preflight and sacct
+blocks on each class's REAL fetched records (`../arrays-a-run-20261211/fetch-{20261218T152426Z,20261219T130251Z,
+20261220T020920Z}/s.out`). It also shows that the three-letter tag would have stopped every class. universes139 and
+setA139 still STOP here.
 Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
 The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
 
@@ -1010,7 +1017,10 @@ it now passes as a plain test.
 - login: `bash -s <M'> f0 f0 <PW name> <gate dir> <gate sha256>`.
 - job: `sbatch_verify.sh <PW> <M'> f0 <VDIR> f0 <gate dir> <gate sha256>`.
 - guard: `verify_guard.py --pw PW --class f0 --vdir VDIR --mode f0 --gate-dir <gate dir> --expect-gate-sha256 <sha>`.
-- `<gate dir>` is `preverdict-run-<YYYYMMDD>`. `<gate sha256>` is the sha256 of the committed receipt
+- `<gate dir>` is `preverdict-run-<YYYYMMDD>`, with at most one `-<a-z>` suffix (exactly
+  `^preverdict-run-[0-9]{8}(-[a-z])?$` in the connect, login and sbatch, and the same names by `fullmatch` in
+  `verify_guard.F0_GATE_DIR_RE` and `verify_f0_class.GATE_DIR_RE`; DIR-RULING-F0-GATEDIR-SUFFIX-1220, for
+  `preverdict-run-20261220-b`). `<gate sha256>` is the sha256 of the committed receipt
   `../f0-20261213/gates/<gate dir>/out.txt` at M', named in the GO.
 
 **The login's changes** (the other gates are as in verify mode):
@@ -1142,3 +1152,7 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
   - power skips 0. The one skip is test_verify_guard's "no os.chflags on this platform" (Linux), the same in mirror
     and live;
   - the six re-anchored mutants: 6/6 killed by test failures.
+
+## Sparse deploy (DIR-OK-SPARSE-DEPLOY-DESIGN-1220, 2026-12-20)
+
+The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.

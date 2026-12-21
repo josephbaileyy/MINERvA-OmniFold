@@ -99,7 +99,7 @@ plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify
 ``--mode f0`` (F0 rows 1-4, scoped; DIR-RULING-F0-VERDICT-SCOPE-1219, the director's launch ruling, 2026-12-19):
 
     python3 -I -B verify_guard.py --pw PW --class f0 --vdir PW/verify-<UTC> --mode f0 \
-        --gate-dir preverdict-run-<YYYYMMDD> --expect-gate-sha256 SHA
+        --gate-dir preverdict-run-<YYYYMMDD>[-<a-z>] --expect-gate-sha256 SHA
 
 PW must be an ``eav139-f0-submit-<UTC>`` production PW (login_f0.sh step 4; and no other mode takes one). SHA is the
 committed F0 pre-verdict gate receipt's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify mode.
@@ -206,7 +206,7 @@ F0_CONSUMER = ENS / "class-verifier-20261209" / "class_verify_f0.py"
 SCHEMA_F0 = "verify-arrays-guard-f0/1"
 F0_SCHEMA = "ensemble-f0-class/1"                     # verify_f0_class.SCHEMA
 F0_PW_RE = re.compile(r"eav139-f0-submit-[0-9]{8}T[0-9]{6}Z")      # verify_f0_class.PW_RE
-F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}")             # verify_f0_class.GATE_DIR_RE
+F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}(?:-[a-z])?")             # verify_f0_class.GATE_DIR_RE
 F0_CLS = "f0"                                         # --class in --mode f0: F0 rows 1-4, never the F0 class
 F0_TOKENS = {0: "SCOPED_PASS", 3: "SCOPED_INCOMPLETE"}  # class_verify_f0.SCOPED_TOKEN by return code
 F0_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-inputs.tsv", "inputs_sha256"),
@@ -1231,7 +1231,7 @@ def main(argv=None) -> int:
             a.cls != F0_CLS or a.expect_plan_sha256 is not None or any(x is not None for x in (
                 a.manifest, a.expect_manifest_sha256, a.table, a.expect_table_sha256)) or
             not F0_GATE_DIR_RE.fullmatch(a.gate_dir) or not SHA_RE.fullmatch(a.expect_gate_sha256))):
-        _say(f"STOP: --mode f0 takes --class {F0_CLS} and exactly --gate-dir preverdict-run-<YYYYMMDD> and "
+        _say(f"STOP: --mode f0 takes --class {F0_CLS} and exactly --gate-dir preverdict-run-<YYYYMMDD>[-<a-z>] and "
              "--expect-gate-sha256 (64 hex); no other mode takes either")
         return 2
     sr_args = (a.manifest, a.expect_manifest_sha256, a.table, a.expect_table_sha256)

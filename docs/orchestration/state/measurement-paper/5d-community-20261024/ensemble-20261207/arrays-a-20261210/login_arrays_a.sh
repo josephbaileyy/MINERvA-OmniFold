@@ -14,7 +14,9 @@
 #   3. the PW, new and named by the UTC second: ensemble-debug-arraysa-<class>-<UTC> (debug; it gets ENS-DEBUG-PW.json)
 #      or ensemble-arraysa-<class>-<UTC> (submit), reserved by an exclusive mkdir;
 #   4. the deploy: a fresh clone at M, clean, the bound blobs; one detached worktree at the table's producer commit,
-#      clean at it;
+#      clean at it; both SPARSE (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): git 2.36 or later, cone mode, no sparse index, the
+#      wrapper's cone deploy-cone-wrapper.txt and the worktree's own cone deploy-cone-producer.txt (both bound; the
+#      CONE blocks are their bytes), set before each checkout; the deploy's inodes at most DEPLOY_INODE_CAP;
 #   5. the class table: the clone's committed tables/arrays-a-<class>.json copied into PW/tables and checked against
 #      the committed tables/SHA256SUMS (itself a bound blob); its producer_commit is PRODUCER;
 #   6. submit only: the PREFLIGHT (run_arrays_a.py --pass preflight: the plan bound, every gate, the smoke's receipt);
@@ -60,6 +62,8 @@ if [ "$CLS" = periods139 ]; then PRODUCER=2c96065956d59b29a1ec0e7c611d52536f92a7
 if [ "$CLS" = seeds139 ]; then PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69; fi
 DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # the director, 2026-12-10: the smoke is -q debug, TL 0:30
 DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the table step and four members' products
+DEPLOY_INODE_CAP=30000                      # the sparse deploy (wrapper + producer worktree) at most: 15834 + 7001 at
+                                            # 7ceea281/4231b14d (DIR-OK-SPARSE-DEPLOY-DESIGN-1220), +30%; more: STOP
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
 NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39|l39|p39|s39)$'   # this package's job names (run_arrays_a.job_names), and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
@@ -161,14 +165,49 @@ if [ "$MODE" = debug ]; then
   printf '{"schema": "ensemble-debug-pw/1", "package": "arrays-a", "class": "%s", "M": "%s", "created_utc": "%s"}\n' \
     "$CLS" "$M" "$(date -u +%FT%TZ)" > "$PW/ENS-DEBUG-PW.json" || stop "the debug PW marker"
 fi
-git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+gv=$(git --version) || stop "git --version"
+echo "git: $gv"
+[[ $gv =~ ^git\ version\ ([0-9]+)\.([0-9]+) ]] \
+  && { [ "${BASH_REMATCH[1]}" -gt 2 ] || { [ "${BASH_REMATCH[1]}" -eq 2 ] && [ "${BASH_REMATCH[2]}" -ge 36 ]; }; } \
+  || stop "git [$gv] is not 2.36 or later (the sparse deploy needs it)"
+# --- CONE (written by fill_arrays_a_pins.py from deploy-cone-wrapper.txt and deploy-cone-producer.txt at this commit)
+cat > "$PW/cone-wrapper.txt" <<'CONE'
+2d-unfolding
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly
+docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot2-fetch-20261210T161657Z
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z
+nd-unfolding
+CONE
+cat > "$PW/cone-producer.txt" <<'CONE'
+2d-unfolding
+nd-unfolding
+CONE
+# --- end CONE
+[ -s "$PW/cone-wrapper.txt" ] && [ -s "$PW/cone-producer.txt" ] || stop "a CONE block is empty (fill_arrays_a_pins.py was not run)"
+git clone --quiet --no-checkout "$URL" "$W" \
+  && git -C "$W" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt" \
+  && git -C "$W" checkout --quiet --detach "$M" || stop clone
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"
+xs=$(git -C "$W" config --get index.sparse) || stop "the wrapper has no index.sparse setting"
+echo "wrapper cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
+[ "$sl" = "$(cat "$PW/cone-wrapper.txt")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"
 # --- BOUND (written by fill_arrays_a_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 8c7b3abcdb698d1a4dba7d2a4feaf3cad99e6d318bcdc3ce8200c9ef3c73c0f5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
+b9cec5bf03c42e075b165dd8eee9c9374fc506279609014258de0c8cc0f1365c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-producer.txt
+be326cdcc74e4c4a9d6b5df90a937ed4dda8b62faff7d26ca18d66d5a64d8ce9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-wrapper.txt
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
 192cdfe4c28193aff306e3a34683b7b5798345d4239dccbc2460be2981dd68ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
@@ -207,15 +246,26 @@ SUMS
 # --- end BOUND
 [ -s "$PW/bound.sha256" ] || stop "the BOUND block is empty (fill_arrays_a_pins.py was not run)"
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+cmp -s "$PW/cone-wrapper.txt" "$W/$HERE/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HERE/deploy-cone-producer.txt" \
+  || stop "a CONE block is not the clone's deploy-cone file"
 PROD=$DD/producer-$PRODUCER
 if [ -n "$PTAG" ]; then
   tc=$(git -C "$W" rev-parse --verify --quiet "refs/tags/$PTAG^{commit}") || stop "the clone has no tag $PTAG"
   [ "$tc" = "$PRODUCER" ] || stop "tag $PTAG is $tc, not $PRODUCER"
 fi
-git -C "$W" worktree add --quiet --detach "$PROD" "$PRODUCER" || stop "worktree $PRODUCER"
+git -C "$W" worktree add --quiet --no-checkout --detach "$PROD" "$PRODUCER" \
+  && git -C "$PROD" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt" \
+  && git -C "$PROD" checkout --quiet --detach "$PRODUCER" || stop "worktree $PRODUCER"
 st=$(git -C "$PROD" status --porcelain) || stop "git status $PRODUCER"; h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $PRODUCER"
 echo "producer $PRODUCER porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$PRODUCER" ] || stop "producer $PRODUCER is not clean at its commit"
+sl=$(git -C "$PROD" sparse-checkout list) || stop "git sparse-checkout list $PRODUCER"
+xs=$(git -C "$PROD" config --get index.sparse) || stop "producer $PRODUCER has no index.sparse setting"
+echo "producer cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
+[ "$sl" = "$(cat "$PW/cone-producer.txt")" ] && [ "$xs" = false ] || stop "producer $PRODUCER is not the bound cone, or its index is sparse"
+ni=$(set -o pipefail; find "$DD" -xdev | wc -l) || stop "count the deploy's inodes"
+echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"
+[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"
 TN=arrays-a-$CLS.json
 cp "$W/$HERE/tables/$TN" "$PW/tables/$TN" && chmod 0400 "$PW/tables/$TN" || stop "copy the class table"
 SUMS=$W/$HERE/tables/SHA256SUMS   # one '<sha256>  <name>' line per table, each name once (run_arrays_a.SUMS_LINE)

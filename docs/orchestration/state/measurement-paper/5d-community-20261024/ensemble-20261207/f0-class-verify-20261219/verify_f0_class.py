@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The F0 rows 1-4 class verdict, scoped (DIR-RULING-F0-VERDICT-SCOPE-1219): the callee verify_guard.py --mode f0 runs.
 
-    python3 -I -B verify_f0_class.py --pw PW --gate-dir preverdict-run-<YYYYMMDD> --expect-gate-sha256 SHA --out DIR
+    python3 -I -B verify_f0_class.py --pw PW --gate-dir preverdict-run-<YYYYMMDD>[-<a-z>] --expect-gate-sha256 SHA --out DIR
 
 PW is the held F0 production PW, ``eav139-f0-submit-<UTC>`` (login_f0.sh step 4). The gate receipt is eav139's
 committed f0_preverdict.py stdout, ``<this clone>/<F0>/gates/<gate-dir>/out.txt``, at the GO's sha256. DIR must not
@@ -13,7 +13,9 @@ Pins, none typed by the caller beyond the receipt's sha256:
 - the gate code: the sha256 of this clone's ``gates/f0_preverdict.py`` (the revision at M);
 - the receipt's fetch=, submit= and anchor=: each the ONE committed ``fetch-run-*/*/s.out`` or ``submit-run-*/*/s.out``
   in this clone at that sha256 (class_verify_f0 re-hashes them); the submit receipt must name ``PW=<this PW>``;
-- f0-members.json at F0_MEMBERS_SHA (eav139's committed table).
+- f0-members.json at F0_MEMBERS_SHA (eav139's committed table);
+- samecode-validation.json at SAMECODE_SHA, the consumer's ``--expect-code-sha256`` (C-SAMECODE per writer and role,
+  G5). While SAMECODE_SHA is None (the re-validation has not landed) the tool refuses before it writes anything.
 
 Per BIND member <m> (the receipt's BIND block is the scope), from the PW, every path below it with no symlink:
 - ``out-gpu-<m>/`` holds exactly five files: ``<m>.npz``, one ``<stem>.done``, ``<stem>.SHA256SUMS``, and, in
@@ -50,9 +52,17 @@ CONSUMER = ENS / "class-verifier-20261209" / "class_verify_f0.py"
 GATE_CODE = F0 / "gates" / "f0_preverdict.py"
 F0_MEMBERS = F0 / "gates" / "tables" / "f0-members.json"
 F0_MEMBERS_SHA = "75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c29"
+#: C-SAMECODE's per-(writer, role) reference (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i), DIR-RULING-F0-ROLE-1220):
+#: writer -> {role -> {file -> sha256}}, each (writer, role)'s PASSING 135 validation code set, generated from the
+#: re-validation (pilot members 5/6/7 and a row-4 expectation member) at the current code and committed with its
+#: receipt. None until then: the tool refuses (no verdict without the reference).
+SAMECODE = HERE / "samecode-validation.json"
+SAMECODE_SHA = None
 SCHEMA = "ensemble-f0-class/1"
 PW_RE = re.compile(r"eav139-f0-submit-[0-9]{8}T[0-9]{6}Z")
-GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}")
+# applied ONLY by fullmatch (run()), so the pattern needs no ^/$; the same names as the three verify scripts'
+# ^preverdict-run-[0-9]{8}(-[a-z])?$ (DIR-RULING-F0-GATEDIR-SUFFIX-1220; test_the_gate_dir_names)
+GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}(?:-[a-z])?")
 HEX = re.compile(r"[0-9a-f]{64}")
 NAME_RE = re.compile(r"[A-Za-z0-9_.-]+")
 STEM_RE = re.compile(r"RUN-[A-Za-z0-9_.+-]+")
@@ -213,7 +223,7 @@ def run(pw: Path, gate_dir: str, gate_sha: str, out: Path, f=None) -> tuple[int,
     if PW_RE.fullmatch(pw.name) is None or os.path.lexists(pw / "ENS-DEBUG-PW.json"):
         raise Refused(f"{pw.name} is not an F0 production PW (eav139-f0-submit-<UTC>)")
     if not GATE_DIR_RE.fullmatch(gate_dir) or not HEX.fullmatch(gate_sha):
-        raise Refused("--gate-dir is not preverdict-run-<YYYYMMDD> or --expect-gate-sha256 is not 64 hex")
+        raise Refused("--gate-dir is not preverdict-run-<YYYYMMDD>[-<a-z>] or --expect-gate-sha256 is not 64 hex")
     if os.path.lexists(out):
         raise Refused(f"{out} exists")
     gate = F0 / "gates" / gate_dir / "out.txt"
@@ -228,6 +238,13 @@ def run(pw: Path, gate_dir: str, gate_sha: str, out: Path, f=None) -> tuple[int,
     fetch, submit, anchor = (receipt(gm.group(i), k) for i, k in ((2, "fetch"), (3, "submit"), (4, "anchor")))
     if f"PW={pw}".encode() not in read_regular(submit).split():
         raise Refused(f"the submit receipt {submit.relative_to(REPO)} does not name PW={pw}")
+    if SAMECODE_SHA is None:
+        raise Refused("no pinned per-(writer, role) validation code map (SAMECODE_SHA is None): C-SAMECODE's reference "
+                      "is the re-validation (DIR-RULING-F0-SAMECODE-REF-1220, DIR-RULING-F0-ROLE-1220), not yet landed")
+    craw = read_regular(SAMECODE)
+    if sha(craw) != SAMECODE_SHA:
+        raise Refused(f"samecode-validation.json is {sha(craw)}, not {SAMECODE_SHA}")
+    strict(craw, "samecode-validation.json")
     mraw = read_regular(F0_MEMBERS)
     if sha(mraw) != F0_MEMBERS_SHA:
         raise Refused(f"f0-members.json is {sha(mraw)}, not {F0_MEMBERS_SHA}")
@@ -250,7 +267,7 @@ def run(pw: Path, gate_dir: str, gate_sha: str, out: Path, f=None) -> tuple[int,
             "--expect-input-table-sha256", its, "--gate", str(gate), "--expect-gate-sha256", gate_sha,
             "--expect-gate-code-sha256", code, "--gate-fetch", str(fetch), "--gate-submit", str(submit),
             "--gate-anchor", str(anchor), "--f0-members", str(F0_MEMBERS), "--expect-f0-members-sha256",
-            F0_MEMBERS_SHA, "--report", str(out / "class-verify.json")]
+            F0_MEMBERS_SHA, "--expect-code-sha256", str(SAMECODE), "--report", str(out / "class-verify.json")]
     rc = f.main(argv)
     if rc not in (0, 3) or not (out / "class-verify.json").is_file():
         raise Refused(f"the F0 consumer refused (rc {rc})")
@@ -263,7 +280,8 @@ def run(pw: Path, gate_dir: str, gate_sha: str, out: Path, f=None) -> tuple[int,
            "pw": pw.name, "gate": {"path": str(gate.relative_to(REPO)), "sha256": gate_sha, "code_sha256": code,
                                    "fetch": str(fetch.relative_to(REPO)), "submit": str(submit.relative_to(REPO)),
                                    "anchor": str(anchor.relative_to(REPO))},
-           "f0_members_sha256": F0_MEMBERS_SHA, "n_members": len(rows), "manifest_sha256": ms,
+           "f0_members_sha256": F0_MEMBERS_SHA, "samecode_sha256": SAMECODE_SHA,
+           "code_error": rep.get("code_error"), "n_members": len(rows), "manifest_sha256": ms,
            "inputs_sha256": its, "report_sha256": sha(raw), "consumer_rc": rc,
            "C-COMPLETE-SCOPED": rep["C-COMPLETE-SCOPED"], "C-GATE": {"pass": rep["C-GATE"]["pass"],
                                                                      "failed": len(rep["C-GATE"]["failed"])},

@@ -88,6 +88,16 @@ PERLMUTTER_ROOT = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/"
 # `gate2_queue_hedge_controller.sh` were pruned on 2026-09-23 because no live binding names them
 # any more (their receipts left the checkout at the 2026-08-20 compaction).
 KNOWN_PREEXISTING = {
+    # CHARTER WIDENED, deliberately and once (2026-12-21; director ruling on the reissue PR, KI113 repo option (a)):
+    # this list's charter above is drift from before 2026-07-28. This entry is later, but it has the same
+    # submit-time-provenance shape. REISSUE.json is item4_reissue.py's own output and records the release npz it
+    # replaced, at 94679d6d. Joseph's 2026-12-21 decision installed the reissue (9921a88a) at that path
+    # (branch ne/ki113-reissue-repo-20261221), so the binding added by KI113-GUARDS-1221 now reports exactly the change
+    # it was added to surface. Rewriting REISSUE.json would falsify what it read. Exact and source-qualified (D3).
+    ("docs/analysis-note/release-package-20260922/covariance_eavailW.npz",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/reissue-prepared/REISSUE.json",
+     "94679d6dcdf1ff25af739354a12b69b95f8bf110bda1eb0c60ffffde983009e8"),
     ("nd-unfolding/pet/sbatch_dump_g2_mefhc.sh",
      "docs/orchestration/state/g2-dump-submit-20260719.json",
      "324a40811669355bdd219d2b5f7988a80cea22e585cbab2e8d98f2bf178fc46e"),
@@ -795,8 +805,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Against main's 527, 1 ADDED, OK, nothing removed or repointed: the 139 class table's `from` pin,
 #: model-spread-b-20261211/tables/model-spread.json (1f44bad2). Power-tested rc 1, 3/3 pinned, 0 missed
 #: (model-spread-139-20261218/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 528
-RECEIPT_BINDING_SHA256 = "ec9822268b1730a8ea6cd26f8b96782da1239f1d1071ea2a822dcedc123dd004"
+#: 528 -> 529, digest ec982226 -> ac32edb8 (2026-12-21, note-exec: KI-113 item (4), KI113-GUARDS-1221 guard 1).
+#: Against main's 528, 1 ADDED, OK, nothing removed or repointed: setA-completeness-20261212/rebuild/out-20261221/
+#: reissue-prepared/REISSUE.json (item4_reissue.py's own output) binds the shipped release
+#: docs/analysis-note/release-package-20260922/covariance_eavailW.npz at 94679d6d, the file its PREPARED, NOT PUBLISHED
+#: candidate replaces. Meant: a change to the release file surfaces here. Power-tested (out-20261221/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 529
+RECEIPT_BINDING_SHA256 = "ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
@@ -1141,7 +1156,7 @@ def fixture_integrity(root, fixture_files):
     return len(rows), digest, problems
 
 
-def tracked_paths(root):
+def tracked_paths(root, candidates=None):
     """Checkout-relative paths git actually tracks at `root`.
 
     OI-70. The inventory below claims to describe COMMITTED REPOSITORY INVENTORY, but
@@ -1164,6 +1179,11 @@ def tracked_paths(root):
     render the inventory 0/e3b0c442..., which is precisely the quiet pass this file
     exists to make impossible.
     """
+    if candidates is not None:
+        return _tracked_among(root, candidates)
+    # The one-argument form lists the whole index. It is kept only for the committed read scripts
+    # that call it (binding_delta.py and friends under state/); it prints nothing. main() and new
+    # callers pass `candidates` (D02 listing scope, 2026-12-20).
     r = subprocess.run(["git", "-C", root, "ls-files", "-z"],
                        capture_output=True)
     if r.returncode != 0:
@@ -1178,6 +1198,56 @@ def tracked_paths(root):
             f"git reports ZERO tracked files under {root!r}. Refusing to compute an "
             "inventory that would be empty by construction.")
     return set(names)
+
+
+def _is_repo_relative(rel):
+    """True for a normalised path inside the checkout: the only spelling `git ls-files` prints."""
+    return (bool(rel) and "\n" not in rel and not rel.startswith("/") and rel != "."
+            and rel != ".." and not rel.startswith("../") and os.path.normpath(rel) == rel)
+
+
+def _tracked_among(root, candidates):
+    """The members of `candidates` that git tracks at `root`, asked path by path, with no listing.
+
+    D02 listing scope (director, 2026-12-20): a whole-index listing reads every tracked name,
+    read-banned ones included, and the RGS hook cannot see a subprocess. `git cat-file --batch-check`
+    on `:<path>` answers from the index for exactly the paths asked. A path counts as tracked when
+    its index entry is a blob or a gitlink (commit), which is what `ls-files` lists. A path in any
+    other spelling (absolute, `..`, not normalised) can never appear in `ls-files` output, so it is
+    untracked here too and is not sent to git (git refuses a path outside the repository).
+
+    Fails closed exactly as the listing does: a git failure raises, and so does an answer with the
+    wrong number of lines. If candidates exist but none is tracked, that raises too: the inventory
+    would be empty by construction."""
+    asked = sorted({c for c in candidates if _is_repo_relative(c)})
+    if not asked:
+        return set()
+    r = subprocess.run(["git", "-C", root, "cat-file", "--batch-check=%(objecttype)"],
+                       input="".join(f":{c}\n" for c in asked).encode("utf-8", "surrogateescape"),
+                       capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(
+            f"cannot enumerate tracked files under {root!r} (git exited "
+            f"{r.returncode}): {r.stderr.decode('utf-8', 'replace').strip()}. "
+            "The receipt-binding inventory is defined over committed content, so it "
+            "cannot be computed here; run the verifier inside the checkout.")
+    kinds = r.stdout.decode("utf-8", "surrogateescape").split("\n")[:-1]
+    if len(kinds) != len(asked):
+        raise RuntimeError(
+            f"git answered {len(kinds)} lines for {len(asked)} tracked-path queries under "
+            f"{root!r}; refusing to guess which paths are tracked.")
+    found = {c for c, k in zip(asked, kinds) if k in ("blob", "commit")}
+    if not found:
+        raise RuntimeError(
+            f"git reports ZERO of {len(asked)} candidate paths tracked under {root!r}. "
+            "Refusing to compute an inventory that would be empty by construction.")
+    return found
+
+
+def receipt_candidates(pairs, root):
+    """The checkout-relative paths `receipt_inventory` will test for tracking."""
+    return {os.path.relpath(lp, root) for p, _w, _s in pairs
+            for lp in [localize(p, root)] if lp is not None}
 
 
 def receipt_inventory(pairs, root, tracked):
@@ -1289,7 +1359,8 @@ def main():
     # Identity, not a scalar floor: a floor catches collapse but permits erosion.
     # Derive this from receipt_pairs only; shell pins are separate remediation sites.
     receipt_rows, receipt_digest = receipt_inventory(
-        receipt_pairs, a.root, tracked_paths(a.root))
+        receipt_pairs, a.root,
+        tracked_paths(a.root, candidates=receipt_candidates(receipt_pairs, a.root)))
     receipt_inventory_changed = (
         len(receipt_rows) != RECEIPT_BINDING_COUNT
         or receipt_digest != RECEIPT_BINDING_SHA256

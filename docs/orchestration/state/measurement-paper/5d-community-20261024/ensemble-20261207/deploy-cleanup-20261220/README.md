@@ -1,0 +1,101 @@
+# deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
+
+## Rev 3 (CENSUS-1221, 2026-12-21): TWO finished u39 debug PWs
+
+DRAFT. Nothing in rev 3 has run. The director ruled CENSUS-1221 (candidates 3 and 4); cov2d measured both PWs (GO-CENSUS-PWCOUNT-1221,
+status.txt 4574d96d: entries 23,006 and 23,925). Rev 2 ran on 12-21 (list `receipts/list-20261221T122848Z`, delete
+`receipts/delete-20261221T131026Z`, REMAINING 0). Its PW's deploy is gone, so it leaves `ROWS`.
+
+- **Data only; no logic change.** `delete_deploy.sh` `ROWS` holds two rows, each with the wrapper's M and ONE producer
+  worktree at 4231b14d (login_arrays_a.sh :43, the universes producer; the worktree at :246-251 at 84e664d7 and :251-256
+  at 976bc4dc):
+
+  | PW (`/pscratch/sd/j/josephrb/…`) | job | deploy M | producer | evidence (arrays-a-run-20261211/) |
+  |---|---|---|---|---|
+  | `ensemble-debug-arraysa-universes139-20261220T151220Z` | 63544151 (FAILED 3:0) | 84e664d7ce24fec6d3d911c1fbacb9d04baea828 | 4231b14d… | debug-20261220T151217Z (873bf4f2), fetch-20261220T154837Z (0076116f) |
+  | `ensemble-debug-arraysa-universes139-20261220T215451Z` | 63560508 (PASS) | 976bc4dcf240f4050921d8a87eb3a6651f03862c | 4231b14d… | debug-20261220T215447Z (0e209512), fetch-20261221T023224Z (f772b499), VERDICT (e54908d2) |
+
+  Each M and the producer come from that run's SUBMITTED receipt ("wrapper porcelain=[] head=<M>" and "producer
+  4231b14d… head=4231b14d…"). Those four receipt commits are on #2450's branch, so #2450 merges before the LIST.
+  `COUNTS` is `PENDING`, which refuses, until the rev-3 LIST is committed. `list_deploy.sh` names the same two PWs.
+  `connect_cleanup.sh` changes only `SL_SHA`/`SF_SHA` (fill_cleanup_pins.py), and `connect-vs-arrays-a.diff` follows.
+- **NOT TOUCHED:** everything else under each PW (debug/, logs/, tables/, outputs). Not in rev 3: the u39 R2 debug PW
+  `…20261220T141924Z` (86,770 entries, a full clone; it comes later), and the u39 production PW.
+- `test_cleanup.py` (28 tests) has a two-PW fixture in which both producers sit at one shared fake commit, and each PW
+  holds debug/ and logs/ that must stay. `PinnedRows` checks that ROWS is exactly the two census rows, COUNTS is PENDING
+  and list names the same two PWs. The producer tests are back (missing, at another commit, a clone rather than a
+  worktree), plus one new test: PW 2's producer `.git` naming PW 1's wrapper refuses, because both rows pin the same
+  commit. The delete test checks that each PW removes its producer and then its wrapper, 4 REMOVED in all. Six hand
+  mutants were all KILLED (no gitdir check, one row dropped, wrapper first, list one PW, no producer HEAD check, Ms
+  swapped).
+- Written confirm: `ibuchi-confirm-u39-debug-20261221.txt` (ibu-chi, the lane that launched both runs).
+- Order: as for rev 2. LIST GO, then `list --check-only` and ONE `list`, then commit the OUT unread, then cov2d's count
+  check, then the COUNTS pin rev, then DELETE GO, then `delete --check-only` and ONE `delete`, then commit the OUT,
+  then a fresh STATUS.
+
+## Rev 2 (S0F2-WRAPPER-RM-1221, 2026-12-21): ONE PW, the s0f run-2 wrapper clone
+
+DRAFT. Nothing in rev 2 has run. Design: cov2d's `DESIGN-s0f2-wrapper-removal-20261221.txt` (sha256 3527def8…), route A.
+Rev 1 (below) ran on 12-20: list `receipts/list-20261220T113914Z`, delete under cov2d fence cleanup r1.2. Its three
+PWs' deploy dirs are gone, so they leave `ROWS`; otherwise rev 1's all-PW precheck would refuse.
+
+- **Data only; no logic change.** `delete_deploy.sh` `ROWS` is the one row
+  `/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work|d2d4128621ac4ed5d81027e4fd5f9d7156db28b7|`
+  (PW = TOP2r/work, deploy M d2d41286 from `login_tapestage.sh` :178/:222/:232, no producers). The want-set is {wrapper}.
+  `COUNTS` is `PENDING`, which refuses, until the rev-2 LIST is committed. The DELETE rev then pins it from that listing.
+  `list_deploy.sh`'s one PW literal is the same PW. The comments now say "one PW" or "the pinned PWs".
+  `connect_cleanup.sh` changes only `SL_SHA`/`SF_SHA` (fill_cleanup_pins.py). Its generated header still says "three PW
+  literals"; it is left as is so the launcher stays byte-for-byte rev 1 apart from the two pins.
+- **COUNTS pinned (DELETE stage):** from the committed listing `receipts/list-20261221T122848Z` (GO-S0F2-WRM-LIST-1221;
+  s.out sha256 505e0aad…; cov2d's prot check CLEAN and its verify, 12-21 12:3xZ). The one row is
+  `…/work/deploy/wrapper|54292|6320|0`, with CHILD set {wrapper} and HEAD d2d41286. `PinnedRows` re-derives it from that
+  s.out.txt and checks its sha. The DELETE frees 60,612 inodes.
+- **NOT TOUCHED:** the rest of TOP2r/work (logs, the job's private copies) and of TOP2r (staged groups, bound.sha256).
+- `connect-vs-arrays-a.diff` was regenerated. It had gone stale on main when arrays-a's own `SL_SHA` moved at cab272d4
+  (the sparse cone rev), so `Static.test_the_pins_and_the_diff` failed at 2d4f3e6c before this rev. That arrays-a pin
+  line is the only other change in the diff.
+- `test_cleanup.py` (23 tests) now has a one-PW fixture with TOP2r's other contents, which must stay. `PinnedRows` checks
+  ROWS is the design row, COUNTS is PENDING, and list names the same PW. The producer-specific tests are replaced by: a
+  missing wrapper, an unpinned producer worktree, and a wrapper that is a worktree rather than a clone (each refuses
+  with nothing removed). The delete test checks REMOVED wrapper only and that TOP2r's groups and bound list stay.
+- fs4's written confirm is `fs4-confirm-s0f2-wrapper-20261221.txt`: W is unneeded, and no fetch kind reads deploy/.
+  cov2d's fence r1.3 requires it at DRV.
+- Preconditions (DESIGN): fs4 #2474 merged plus out_commit_check; M on origin/main (yes); the LIST committed first, with
+  DIRTY 0 and HEAD == M, else it goes to the director; no live enss0_* job.
+- Order: LIST GO, then `list --check-only` and ONE `list`, then commit the OUT unread, then cov2d's count check, then
+  the COUNTS pin rev, then DELETE GO, then `delete --check-only` and ONE `delete`, then commit the OUT, then a fresh
+  STATUS.
+
+## Rev 1 (2026-12-20)
+
+DRAFT. Nothing here has run. It runs only if cov2d's quota rebase after MS139 is short, on the director's GO for the
+launcher's sha, inside cov2d's held window (cov2d writes the fence).
+
+**What it removes, and only this:** in each PW, `<PW>/deploy/wrapper` (the clone at the PW's deploy M) and the producer
+worktrees `<PW>/deploy/producer-<c>`. `<PW>/deploy` itself and everything else under PW stay.
+
+| PW (`/pscratch/sd/j/josephrb/…`) | deploy M | producer worktrees | made by | evidence |
+|---|---|---|---|---|
+| `ensemble-ms139-smoke-20261218` | a6acb7ac1ac7bd92d3ce366b986edd267eb50d5c | abdc88c5…, ee299e10… | login_ms.sh :52/:135-136 | LR's fetch-20261220T081549Z (993cb708); LR's written YES, `lr-confirm-ms139-smoke-20261220.txt` |
+| `ensemble-debug-arraysa-laterals139-20261218T111937Z` (job 63416535) | 68273e627981993d03c901b6ed918719edbe2532 | c1cba7bf… | login_arrays_a.sh :121/:207 at M | debug-20261218T111933Z (41804ac3), fetch-20261218T125828Z (2d28de5d), laterals139-debug-63416535-verdict.txt |
+| `ensemble-debug-arraysa-seeds139-20261219T215058Z` (job 63501030) | 543495adca7bd27f5c187d9b810fcba5a470e872 | a4fde1d9… | login_arrays_a.sh :123/:210 at M | debug-20261219T215055Z (004c31b3), fetch-20261219T222727Z (b84d6341), seeds139-debug-63501030-verdict.txt |
+
+At each PW's M the login creates only those two kinds of `$DD` children: `$DD/wrapper` and `$DD/producer-<c>`.
+
+**Files.**
+- `connect_cleanup.sh` (be077544; the list ran at 19be6174): the launcher. It is generated by `mk_connect.py` from arrays-a's `connect_arrays_a.sh`, with the same gates (the cov2d token in window.lock, cert, power, portability, snapshot pin, one ssh). Only the modes `list` and `delete`, the two scripts and their pins, the OUT root (`~/ibu-chi-data/deploy-cleanup`) and the blinding scan (the snapshot only) differ. `connect-vs-arrays-a.diff` is the whole difference. The remote command is `exec env -i PATH=/usr/bin:/bin HOME=/tmp timeout -k 10 900 nice -n 19 bash --noprofile --norc -s <mode>`.
+- `list_deploy.sh` (SL_SHA 7097717f): read-only and count-only. For each PW it prints `DD`; for each direct child of DD it prints `CHILD <name> <type> <git>` and `COUNT <name> <files> <dirs>` (find -xdev), and per git child `DIRTY <name> <n>` (`git status --porcelain --ignored --untracked-files=all | wc -l` under `GIT_OPTIONAL_LOCKS=0`, so the index is never rewritten; the director's S1); then the wrapper's `HEAD`; then `end= rc=`.
+- `delete_deploy.sh` (SF_SHA fb54f886): it prechecks ALL three PWs before any removal:
+  - the children are exactly the pinned names;
+  - the wrapper is a clone at the pinned M;
+  - each producer is a worktree of that wrapper (a .git file naming `<W>/.git/worktrees/`) at its pinned c.
+  - each child's files, dirs and DIRTY equal its `COUNTS` row. `COUNTS` was `PENDING` (which refuses) until the S1 pin. It now holds the 7 rows of the committed listing `receipts/list-20261220T113914Z` (all DIRTY 0), copied byte for byte from cov2d's count-check file (sha256 093b9c19). `PinnedCounts` re-derives them from the committed `s.out.txt`. The delete sha (bebf049d) goes to the director before the delete GO.
+
+  Then, per pinned row, producers first: `rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}"`. Then `REMAINING <n>` per PW, then `end=`.
+- `fill_cleanup_pins.py [--check]`; `test_cleanup.py` (22 tests: the pinned COUNTS equal the committed listing's rows; real clones and worktrees on a fake pscratch; list writes nothing; delete removes exactly the pinned children; any bad PW refuses with nothing removed anywhere; usage; static path and word scans; the pins and the diff; S1: DIRTY in the listing, a stale index never rewritten, PENDING counts refuse, a job output inside a tree refuses, a tracked file changed in place refuses; one DIRTY per CHILD after its COUNT, `nogit` for a non-git child).
+
+**Order:**
+1. `list --check-only`, then ONE `list`.
+2. Commit the OUT unread; run `out_commit_check.py`; cov2d checks that the listing's children are exactly the pinned set.
+3. On the delete GO: `delete --check-only`, then ONE `delete`.
+4. Commit the OUT; run `out_commit_check.py`.

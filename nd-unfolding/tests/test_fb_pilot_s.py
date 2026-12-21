@@ -620,7 +620,9 @@ class T12CopyDerived(unittest.TestCase):
     def test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies(self):
         """Erratum 3: the S files read the ensemble stage's copies of the two inputs, never cov2d's protected
         originals; the sha256 pins are the parents'."""
-        s_files = ("fb_pilot_s.py", *DV.DERIVED)
+        # fb_pilot_s_rerun_read.py (step (iii)'s rerun reader, 9ef36d63) is an S file with no parent, so it is not in
+        # DV.DERIVED; it is checked here like the derived ones (KI-172)
+        s_files = ("fb_pilot_s.py", *DV.DERIVED, "fb_pilot_s_rerun_read.py")
         # the originals, from the bound parents' own lines (none retyped): the full paths and their spellings below
         # the user's pscratch root
         parents = {(A.NPZ, A.BKG), (DV.ORIGINAL_NPZ, DV.ORIGINAL_BKG)}
@@ -663,7 +665,17 @@ class T12CopyDerived(unittest.TestCase):
         r = subprocess.run(cmd, input=(ND / "pfb_copy_remote.py").read_bytes(), capture_output=True, env={"PATH": "/usr/bin:/bin"})
         self.assertEqual(r.returncode, 10, r.stderr)  # the parent's bytes are not the pinned script
         r = subprocess.run(cmd, input=remote.read_bytes(), capture_output=True, env={"PATH": "/usr/bin:/bin"})
-        self.assertIn(r.returncode, (2, 3), r.stderr)  # the pinned bytes run and the production entry refuses here
+        # the pinned bytes run and the production entry refuses here, at the first of its gates this host fails
+        # (copy(): O_NOATIME, then the deploy path, then the sacct fence): no O_NOATIME is 3; with O_NOATIME and no
+        # /usr/bin/sacct (a Linux host off NERSC) it is the fence's 9 (KI-172); with both, as before
+        if not getattr(os, "O_NOATIME", 0):
+            self.assertEqual(r.returncode, 3, r.stderr)
+            self.assertIn(b"this platform has no O_NOATIME", r.stderr)
+        elif not os.path.isfile("/usr/bin/sacct"):
+            self.assertEqual(r.returncode, 9, r.stderr)
+            self.assertIn(b"sacct is not at /usr/bin/sacct", r.stderr)
+        else:
+            self.assertIn(r.returncode, (2, 3), r.stderr)
         self.assertNotIn(b"not the pinned one", r.stderr)
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)

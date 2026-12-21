@@ -69,9 +69,21 @@ All runs are in ops' FLEET slot 1 (`hub/mutant-slots.txt`):
 - **Flux.** Neither run uses the ME flux, which is on NERSC and not on the fleet.
 - **Ask.** Ops was asked for the slot and ~7 GB of scratch at 20:3xZ. Outputs stay in the scratchpad and are not committed.
 
+## Run 6: END (pointer only)
+
+This section is a pointer. It holds no NEUT text and no NEUT-derived values, by the director's order of 2026-12-20.
+
+- **Run.** `neutrun6.sh`, sha256 `bbd16fff12fa481fe43e906177348ec051afdeefcf1e50125121cf18b1e9efd7` (DIR-OK-NEUT-RUN6-1220 and DIR-OK-NEUTRUN6-READER-1220). It ran in ops' FLEET slot 2 from 2026-12-20T02:50:11Z to its END at 2026-12-20T08:12:39Z.
+- **Status.** END, rc 0. The rc is **derived, not captured**: no waiter recorded the exit status. It is read from the script's final statement and its logged per-sample codes. The director accepted the derived rc for this run only; later runs capture it with a waiter.
+- **Receipt.** `~/director-tools/hub/neut-ens-build/run6-20261220/RECEIPT.txt`, sha256 `f87381b7e0967c2d12af980063c1758eb5b8b6d2460cca6253d69e553b3d2c43`. It holds the sha256 of every output, and the outputs and logs sit beside it. They are private and stay in the hub until Luke's terms are known.
+
 ## Next
 
 1. ~~The dry run on ops' GO; check the run-total route and energy coverage.~~ Done (above).
-2. A `neut_to_flat_5d` reader that reproduces `nuwro_to_flat_5d.C`'s definitions, with tests.
-3. The ME flux histogram on the fleet. It needs a NERSC fetch, which needs a GO, or an existing committed copy.
-4. Physics runs and comparison with the anc NEUT SF and LFG files of arXiv:2106.16210, kept private until Luke's terms are known.
+2. ~~A `neut_to_flat_5d` reader that reproduces `nuwro_to_flat_5d.C`'s definitions, with tests.~~ Done: `3d-unfolding/genie/neut_to_flat_5d.py` with its synthetic tests (a1c11609). Run 6 used this file byte for byte (sha256 `7447f43a…`).
+3. ~~The ME flux histogram on the fleet.~~ Done without a NERSC fetch. It is built from the existing committed copy, our φ_t (`fd/receipts-f1/run/cluster/f1a/flux_phi_t_0_100.json`), and the build script and its record are in the hub (`neut-ens-build/flux-input/`, `run6-20261220/flux_phit.json`).
+4. ~~Physics runs and comparison with the anc NEUT SF and LFG files of arXiv:2106.16210.~~ Done, and **held privately**:
+   - Run 6 produced one local-Fermi-gas and one spectral-function sample with fixed seeds (pointer above).
+   - A descriptive comparison on the paper's p∥–pT grid (DIR-OK-NEUT-ANC-CHI2-RUN6-1220) ran with all five of its controls passing (C-SHA, C-GRID, C-CELLS, C-T1, C-W). It makes no claim about which configuration the paper used.
+   - Its output, the samples, the anc files and the earlier runs' outputs are in `~/director-tools/hub/neut-ens-build/`, sha-listed in their receipts: `run6-20261220/RECEIPT.txt`, `MOVED-20261220.txt` and the slot rows of the comparison run. None of it is committed or sent until Luke's terms are known.
+5. Open: the points in (b) that only Luke can settle (the asks in `NEUT-SCOPING.md`). Anything NEUT-derived in a note or paper waits on his terms.
