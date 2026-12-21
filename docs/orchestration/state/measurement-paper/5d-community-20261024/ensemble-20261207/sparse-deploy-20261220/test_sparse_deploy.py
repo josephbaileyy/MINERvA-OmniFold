@@ -455,6 +455,7 @@ class Spans(Base):
     def verify(self, text: str | None = None, cap: int | None = None, gitv: str | None = None) -> tuple[int, str, Path]:
         text = text if text is not None else self.vtext
         vdir = Path(tempfile.mkdtemp(prefix="vdir-", dir=self.tmp))
+        self.addCleanup(shutil.rmtree, vdir, True)     # per test, not at tearDownClass (#2465 CI ENOSPC)
         (vdir / "deploy").mkdir()
         body = span(text, "export GIT_CONFIG_NOSYSTEM=1", 'over the cap $DEPLOY_INODE_CAP"')
         pre = (f'stop() {{ echo "STOP $*"; exit 2; }}\nVDIR={shlex.quote(str(vdir))}; W=$VDIR/deploy/wrapper\n'
@@ -467,6 +468,7 @@ class Spans(Base):
                producer: str = "4231b14de5ea693e92cb31b1358a816b5c2f6625") -> tuple[int, str, Path]:
         text = text if text is not None else self.atext
         pw = Path(tempfile.mkdtemp(prefix="pw-", dir=self.tmp))
+        self.addCleanup(shutil.rmtree, pw, True)     # per test, not at tearDownClass (#2465 CI ENOSPC)
         body = span(text, "gv=$(git --version)", 'over the cap $DEPLOY_INODE_CAP"')
         pre = (f'stop() {{ echo "STOP $*"; exit 2; }}\nPW={shlex.quote(str(pw))}; DD=$PW/deploy; W=$DD/wrapper\n'
                f'URL={shlex.quote(str(self.tmp / "src.git"))}; M={REV}; HERE={sd.APKG}; PRODUCER={producer}; PTAG=\n'

@@ -1888,6 +1888,9 @@ class SparseDeploy(unittest.TestCase):
         """(rc, output, the logged calls, the deploy dir) of one whole run of the login in mode smoke-r."""
         text = self.text if text is None else text
         run = Path(tempfile.mkdtemp(prefix="run-", dir=self.tmp))
+        # each run's deploy is ~0.9 GB of checked-out files; removed when its test ends, not at tearDownClass (the
+        # eight runs together reached 3.9 GB and filled the CI runner: #2465 ENOSPC, runs 50695536889 attempts 1-2)
+        self.addCleanup(shutil.rmtree, run, True)
         for old, new in (("\nP=/pscratch/sd/j/josephrb\n", f"\nP={shlex.quote(str(run / 'p'))}\n"),
                          ("\nURL=https://github.com/josephbaileyy/MINERvA-OmniFold\n",
                           f"\nURL={shlex.quote(str(self.tmp / 'src.git'))}\n"),
