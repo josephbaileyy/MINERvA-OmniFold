@@ -38,7 +38,7 @@ measured basis.
 | **M2** | **Development runner.** It runs §6.2's grid × s5e's development rule (`contract-amendment-3…json` `development`: K1 700000–700019 with B0 paired, K2 701000–701019, K3 702000–702019). It produces the D1 table, applies D2 (`development_exit_change.for_R` form), applies D3's tie rule (C2: smaller D, then larger λ; C3′: larger λ; C4: per A2), and writes the selected row as the F manifest. It also provides a queue generator for the GO, with one unfold per row (STEP4-T0 A1 item 1 form). | ens-build | 8–10 | M1 |
 | **M3** | **Smooth-cell step-(iv) runner.** The (T0, smooth) cell on §4.1's shared inputs. It needs a §4.2 pairing manifest (every row paired; only the cell factor differs) and the identity-witness writer from M1. It reuses T0's prep and lane machinery where possible, adapting `fs4_t0_queue.py` and `fs4t1_manifest.py`'s pairing rather than writing new ones. | fs4-readout (built T0/T1 runners) **B0/R proof limit (DIR-RULING-M1-STATIC-B0R-1221):** M1's static proof covers new-files-only pieces. M3's `fs4_t0_entry` wiring, and any later piece that edits a file hashed into B0/R products, needs a real paired B0/R run at NERSC (option (b)), with its own driver sha and GO, before that piece freezes. | 10–14 | M1 |
 | **M4** | **Smooth-cell readout.** A sibling of `fs4t1_readout.py`, not a branch inside it. It drops the fixed-edge witnesses (§3.5 n/a, see A2 (b)). It takes G4(c)'s denominator as (T0,B0)'s b_bkg from T0 FULL (`df6817b8…`, E1's 22 functionals). It checks the smooth identity witness on every fit (F4), runs G3(c)'s 25 disjoint jitter pairs, and covers G4(a) at 17 truths and G4(b) s5e A1/C3 on 40. | fs4-readout | 8–12 | M3 |
-| **M5** | **G5 driver** for the hybrid: 3 data + 4 pseudo-data unfolds, s5p's 183 functionals (`0daa7cd8…`), A3's bars, plus the seed and permutation probes. It is order-gated: C2's trial waits until C1 has stopped (A1). It goes on the data path, so it also needs the hybrid's data-side install (the M1 pattern on the data driver). | ens-build or fs4-readout (whoever finishes M1/M3 first) | 6–8 | M1, a G4 PASS (to run; the code can come earlier) |
+| **M5** | **G5 driver** for the hybrid: 3 data + 4 pseudo-data unfolds, s5p's 183 functionals (`0daa7cd8…`), of which G5 grades 180 (FSD erratum 2, PR #2477), A3's bars, plus the seed and permutation probes. It is order-gated: C2's trial waits until C1 has stopped (A1). It goes on the data path, so it also needs the hybrid's data-side install (the M1 pattern on the data driver). | ens-build or fs4-readout (whoever finishes M1/M3 first) | 6–8 | M1, a G4 PASS (to run; the code can come earlier) |
 | **M6** | **G7 package** (ENSEMBLE §0.1, for 135 and 139.57). This includes a fresh-process + cross-node repeat harness for C2/C3′. I propose generalizing `crepeat_det.py`'s worker/compare to take a module and spec (C4 stays the first user), rather than writing a second harness. It adds a CPU fingerprint (CPU model, BLAS, thread env) as pinned keys for C2/C3′ and for C4-on-CPU (see A2 (a)). | tier3-design reads; author by Codex; owner TBD by director | 8–12 (harness 4–6 of it) | M1; runs only at G7 |
 
 **Order.** Code: M1 → M2 → M3 → M4 → M5 → M6. Within each piece, C2 comes first, then C3′, then C4. Each piece
@@ -162,10 +162,10 @@ keeps the order C1 → C2 → C3′ → C4, once per candidate. "C2 first" in §
 | when (UTC, estimate) | what |
 |---|---|
 | 22T06:00Z | the T1 request and GO line (C1's critical path) |
-| 22T12:00Z | A2 draft and the §2 pricing amendment draft, to tier3 |
+| 21T | Amendment 2 (C4 grid/CPU device, smooth G3(a), K1 pull σ, accounts and pricing) approved: PR #2480 |
 | 23T–24T | M1: C2 install, with C3′ and C4 installs as follow-ups in the same piece about half a day later |
-| 24T–25T | M2, then **all three development GOs in parallel** (after the allocation check; C4 also needs A2 approved) |
-| 26T–27T | M3 and M4 frozen, then **G3/G4 for all three in parallel**. C4's G3 also waits on its C-REPEAT-DET pilot |
+| 24T–25T | M2, then **all three development GOs in parallel**. Each waits until Amendment 2 (PR #2480) is **merged** (M-MAP-A2-GATE-1221: its §5 changes the K1 pull-arm σ for every smooth configuration, not only C4's). C2's and C3′'s also wait for OVERLAP-FIX to freeze (SRFF-OVERLAP-1221, about 24T) |
+| 26T–27T | M3 and M4 frozen, then **G3/G4 for all three in parallel**. C4's G3 also waits on its CPU C-REPEAT pilot (Amendment 2 §2) |
 | about 28T | G3/G4 verdicts for C2, C3′ and C4 |
 | C1's own route | T1 runs about 22T; C1's G3/G4 verdict about 23T; C1's G5 next, after its data fence and GO |
 
@@ -174,8 +174,16 @@ keeps the order C1 → C2 → C3′ → C4, once per candidate. "C2 first" in §
   have not verified the state of C1's G7 package; it is priced in its own declaration.
   <!-- absence-ok: scope of what LR checked for this estimate, not a claim that the package is missing -->
 - **If C1 stops:** C2's G5 can start about 29T, right after its G4 PASS. G7 needs M6, which is written in parallel with
-  M3 and M4. The earliest choice is **2026-12-31T18:00Z**, if C2 passes. Each later candidate adds about 1 day for its
+  M3 and M4. The earliest choice is **2026-12-31T18:00Z to 2027-01-01**, if C2 passes (re-dated 2026-12-21 for SRFF-OVERLAP-1221; the full-size fit cost is still to be measured in M1's timing run). Each later candidate adds about 1 day for its
   G5, since their G3/G4 ran in parallel.
 - The 2027-01-05 date in the row has about 5 days of margin over that path, for review loops and the holidays. I
   propose the row read **2026-12-31T18:00Z (earliest, parallel runs; 2027-01-05 with margin)**, with its note:
   "after C1 G5 verdict; for a smooth candidate, M1–M6 frozen".
+
+**Pieces added since this plan merged (2026-12-21):**
+- **M5-C1**, C1's data path: writer task 0019 (data edge-prep and the D-STRAD count) and the G5 data-unfold driver.
+- **M5-READ**, the shared G5 readout (writer 0020), grading 180 per FSD erratum 2.
+- **OVERLAP-FIX** (writer 0021, SRFF-OVERLAP-1221): the class-hull overlap check in `srff_refine.py` and `spl_refine.py`
+  was about N² and could not run at 3.29M rows. The fix accepts on a certified subsample and refuses only from the
+  unchanged full check. C2's and C3′'s freeze records and M6's pins take the new module shas.
+- **M7-C1** and **a G7 declaration**: owner LR, off the choice path (FIXSTUDY-CHOICE-GATE-1221).
