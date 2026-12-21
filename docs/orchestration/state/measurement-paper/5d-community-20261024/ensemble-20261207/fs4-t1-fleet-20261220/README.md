@@ -220,3 +220,16 @@ Run the tests with nice 19, one thread per BLAS library, and TMPDIR in a private
 over 2 minutes, so it needs an ops slot. The mutant runner runs each target's mutants against its own classes: a
 login or fetch mutant against Login or Fetch, a connect mutant against Launcher, all with Generator. The generator's
 mutants run every class.
+
+## Mutant receipts
+
+Both runs used ops slot 2 HEAVY, with START/END rows in hub/mutant-slots.txt, threads 1 and nice 19. Each ran in a
+sparse shared clone of the named head. Census: clone and live each count the same tests, with no skips.
+
+- `mutants-run1-bc1eb133.txt`: head bc1eb133, 2026-12-20T21:46:17Z to 2026-12-21T00:12:06Z, rc 3. Baseline PASS
+  (114). 220 killed and 1 survived (cfidsre: the connect's fetch job-id pattern, which no test reached), of 221.
+- The fix (f9d20d5a, DIR-OK-T1-FIX-F9D2-1221) is test-only: `Launcher.test_the_fetch_ids_must_be_job_ids`.
+- `mutants-run2-f9d20d5a.txt`: head f9d20d5a, 2026-12-21T02:22:00Z to 04:51:34Z, rc 0. Baseline PASS (115). 221
+  killed, 0 survived, 0 invalid, 0 undone, of 221. No mutant was killed by a timeout or a generator refusal: each one
+  was killed by a named test's FAIL or ERROR (the `by=` column). This meets the director's bar of 221/221 killed with
+  0 invalid.
