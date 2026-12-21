@@ -20,7 +20,7 @@ ran `make_t1_fleet.py`, the tests and the mutant run (`mutants-run2-f9d20d5a.txt
 | `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback <id>,<id>,... <since>` (the set's submitted ids, in chain order, and the submit receipt's utc.txt start). It writes a tar to stdout and nothing else |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
 | `test_t1_fleet.py` | 115 tests (Generator 8, Bound 4, Launcher 35, Login 45, Fetch 23). Login and Fetch are Linux-only, so on the fleet nothing skips |
-| `mutants_t1_fleet.py` | the mutant runner: 221 mutants (connect 60, login 115, fetch 40, generator 6), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
+| `mutants_t1_fleet.py` | the mutant runner: 232 mutants (connect 64, login 116, fetch 46, generator 6), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
 
 ## Modes: six, each its own GO and its own cov2d token family
 
@@ -129,9 +129,13 @@ no job ever started (prep cancelled while pending, or the whole chain cancelled 
 the fetch STOPs 3 at "the charge ledger has no plain entry". Nothing ran and nothing was charged; sacct of the ids
 alone answers it, under the cov2d status route. Then come a listing and the KI-117 partial check (any
 `*.partial-*` under ROOT STOPs with exit 4 and nothing is tarred). The tar holds a fixed list: each log's DONE, STOP,
-FAILED, READOUT, SHA256SUMS, env.log, readout.log, members.log and node-*/{STOP,STEP,*.start,*.end}; members.json,
-rows.json, `read/products-<set>.tsv`, `read/fs4t1-{manifest,readout}-<set>.json`, `charge/*` and every
-`fs4t1_*_<id>.out`.
+FAILED, READOUT, SHA256SUMS, env.log, readout.log, members.log, node-*/{STOP,STEP,*.start,*.end} and
+node-*/tasks/*.time; members.json, rows.json, `read/products-<set>.tsv`, `read/fs4t1-{manifest,readout}-<set>.json`,
+`charge/*` and every `fs4t1_*_<id>.out`. Plus T0 FULL's per-task GNU time records, `T0OUT/log-full/node-*/tasks/*.time`
+(fetch_t1.sh's block now holds T0OUT, as the login's does), tarred under the member prefix `t0/` (a missing or linked
+`T0OUT/log-full` gives none; `t0 times: <n>` is printed). This is T1-SHAPE-1221 (i): the measured per-row peak RSS
+(S, B) for the K-stability-rows rule, 0 node-h. Task logs (`tasks/*.log`) stay unfetched. The launcher takes a
+`.time` member only as `<log>/node-<k>/tasks/<id>.time` or `t0/log-full/node-<k>/tasks/<id>.time` (TRE).
 
 The chain verdict (LR's ruling 1b): the fetch prints exactly one `chain-verdict:` line, from the set's given jobs in
 id order (main: the six; fallback: its pair). `completed (<n> jobs)` only if every one is COMPLETED 0:0.
@@ -144,7 +148,8 @@ is transport, and the verdict is the set's result. Tests: `Fetch.test_a_failed_r
 
 The launcher's pass check is T0's: ssh rc 0, one `tar_rc=0` line, the count equal to the tar's
 members, every member a regular file on the list. Members named `*.out|*.err|*.log` are renamed `.txt`. Commit the
-OUT (without fetch.out) before reading it.
+WHOLE OUT before reading it, fetch.out included as fetch.out.txt (RULE OCC governs, the director 2026-12-21: the
+out_commit_check requires every OUT file; the T1 failure-path receipt, #2513, is committed so).
 
 ## infra-247's read (at f5d1e8d8) and what changed
 
@@ -233,3 +238,8 @@ sparse shared clone of the named head. Census: clone and live each count the sam
   killed, 0 survived, 0 invalid, 0 undone, of 221. No mutant was killed by a timeout or a generator refusal: each one
   was killed by a named test's FAIL or ERROR (the `by=` column). This meets the director's bar of 221/221 killed with
   0 invalid.
+- `mutants-run3-0f421090.txt` (FS4-LOGINRC-1221, #2508): `--only pignrc` at 0f421090, BASELINE PASS (116), pignrc KILLED.
+- T1-SHAPE-1221 (i), the task time fetch: 10 new mutants (ftasktime, ft0times, ft0dirlink, ft0filelink, ft0prefix,
+  ft0count; ctrelog, ctrerunk, ctrefull, ctredeep); flink and fsaid re-anchored to the edited lines with the same
+  intent. `mutants-run4-8a45fb05.txt` (DIR-OK FS4-TIMEFETCH-1221; ops slot 1, 2026-12-21T22:53:26Z to 23:04:48Z): `--only`
+  those 12 at 8a45fb05, rc 0, BASELINE PASS (117, clone == live), 12 killed, 0 survived, 0 invalid, 0 undone.

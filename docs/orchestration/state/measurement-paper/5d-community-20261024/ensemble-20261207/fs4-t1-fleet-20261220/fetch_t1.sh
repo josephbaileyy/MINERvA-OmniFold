@@ -16,6 +16,9 @@
 # Everything but the tar goes to stderr, and the last stderr line is tar_rc=<rc>. The launcher's pass check: exactly
 # one tar_rc= line, tar_rc=0, and the "== fetch N files" count equal to the tar's member count.
 # The set's chain verdict (LR's ruling 1b): one chain-verdict: line on stderr, from sacct's states of the given ids.
+# The per-task GNU time records (T1-SHAPE-1221 (i): measured peak RSS for the K_STAB rule, 0 node-h): every
+# <log>/node-*/tasks/*.time of the set's logs, and T0 FULL's T0OUT/log-full/node-*/tasks/*.time, tarred from T0OUT under
+# the member prefix t0/ (a missing T0OUT/log-full gives none; the count is printed). Task logs (*.log) stay unfetched.
 # KI-117 detection (as T0's fetch): every `*.partial-*` under OUT is counted before the tar; any one STOPs (exit 4)
 # with its paths, and nothing is tarred. A find that fails also STOPs.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
@@ -26,6 +29,7 @@ KIND=${1:-}; IDS=${2:-}; SINCE=${3:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
 OUT=/pscratch/sd/j/josephrb/fs4-t1-20261210
+T0OUT=/pscratch/sd/j/josephrb/fs4-20261210b
 # --- end of the block
 MAIN_FAMS="fs4t1_prep fs4t1_run_0 fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main"
 FB_FAMS="fs4t1_run_fallback fs4t1_readout_fallback"
@@ -113,7 +117,7 @@ echo "partial files under $OUT: $np" >&2
 f=()
 for L in $LOGS; do
   for p in "$L/DONE" "$L/STOP" "$L/FAILED" "$L/READOUT" "$L/SHA256SUMS" "$L/env.log" "$L/readout.log" "$L/members.log" \
-           "$L"/node-*/STOP "$L"/node-*/STEP "$L"/node-*/*.start "$L"/node-*/*.end; do
+           "$L"/node-*/STOP "$L"/node-*/STEP "$L"/node-*/*.start "$L"/node-*/*.end "$L"/node-*/tasks/*.time; do
     [ -f "$p" ] && [ ! -L "$p" ] && f+=("$p")
   done
 done
@@ -122,9 +126,21 @@ for p in members.json rows.json "read/products-$KIND.tsv" "read/fs4t1-manifest-$
   [ -f "$p" ] && [ ! -L "$p" ] && f+=("$p")
 done
 [ "${#f[@]}" -gt 0 ] || stop 3 "none of the fixed list's files exists"
-echo "== fetch ${#f[@]} files" >&2
+t0f=()
+if [ -d "$T0OUT/log-full" ] && [ ! -L "$T0OUT/log-full" ]; then
+  for p in "$T0OUT"/log-full/node-*/tasks/*.time; do
+    [ -f "$p" ] && [ ! -L "$p" ] && t0f+=("${p#"$T0OUT"/}")
+  done
+fi
+echo "t0 times: ${#t0f[@]} under $T0OUT/log-full (members t0/log-full/...)" >&2
+echo "== fetch $(( ${#f[@]} + ${#t0f[@]} )) files" >&2
 printf '%s\n' "${f[@]}" >&2
-tar -cf - "${f[@]}"
+[ "${#t0f[@]}" = 0 ] || printf 't0/%s\n' "${t0f[@]}" >&2
+if [ "${#t0f[@]}" = 0 ]; then
+  tar -cf - "${f[@]}"
+else   # no set member starts with log-full/, so the transform renames only T0's records
+  tar --transform='s,^log-full/,t0/log-full/,' -cf - "${f[@]}" -C "$T0OUT" "${t0f[@]}"
+fi
 echo "tar_rc=$?" >&2
 exit
 }

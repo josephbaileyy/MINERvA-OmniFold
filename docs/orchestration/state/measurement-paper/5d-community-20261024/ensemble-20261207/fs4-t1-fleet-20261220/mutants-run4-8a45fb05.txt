@@ -1,0 +1,16 @@
+baseline head=8a45fb058c667174e9644302c37b7eb36e45e54c rc=0 failed=[] seconds=101.8
+baseline census: clone (117, []), live (117, [])
+BASELINE PASS
+flink	KILLED	rc=1 by=test_a_linked_file_is_left_out seconds=4.9	fetch_t1.sh: a linked log file tarred
+fsaid	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=4.9	fetch_t1.sh: the fetch count off by one
+ftasktime	KILLED	rc=1 by=test_no_t0_log_full_fetches_no_t0_times,test_the_fixed_list_is_tarred_and_counted seconds=5.1	fetch_t1.sh: the set's task time records left out
+ft0times	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=4.9	fetch_t1.sh: T0 FULL's task time records left out
+ft0dirlink	KILLED	rc=1 by=test_no_t0_log_full_fetches_no_t0_times seconds=4.9	fetch_t1.sh: a linked T0OUT/log-full read
+ft0filelink	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=5.0	fetch_t1.sh: a linked T0 task time record tarred
+ft0prefix	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=5.1	fetch_t1.sh: T0's records tarred without the t0/ prefix
+ft0count	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=5.0	fetch_t1.sh: the fetch count leaves T0's records out
+ctrelog	KILLED	rc=1 by=test_fetch_member_refusals seconds=75.7	connect_fs4_t1.sh: a task member other than a .time unpacked
+ctrerunk	KILLED	rc=1 by=test_fetch_member_refusals seconds=75.4	connect_fs4_t1.sh: a task time of a log-run-<two digits> unpacked
+ctrefull	KILLED	rc=1 by=test_fetch_member_refusals seconds=75.9	connect_fs4_t1.sh: a T0 task time without the t0/ prefix unpacked
+ctredeep	KILLED	rc=1 by=test_fetch_member_refusals seconds=76.5	connect_fs4_t1.sh: a task time four deep unpacked
+mutants: 12 killed, 0 survived, 0 invalid, 0 undone, of 12
