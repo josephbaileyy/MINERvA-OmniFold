@@ -11241,6 +11241,11 @@ docs/orchestration/state/lane-a4-20261201/a4d-deck-test/SHA256SUMS	tracked	MACHI
 docs/orchestration/state/lane-a4-20261201/a4d-deck-test/deck-test-with-a4d.txt	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
 docs/orchestration/state/lane-a4-20261201/a4d-deck-test/deck-test-without-a4d.txt	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
 docs/orchestration/state/laned-cstat-crosscheck/LANED_CSTAT_CROSSCHECK.npz	tracked	MACHINE	state-artifact	laned-cstat-crosscheck		generated		exact-path-only	yes
+docs/orchestration/state/launch-suites-disk-20261221/README.md	tracked	MACHINE	state-artifact	launch-suites-disk-20261221		generated		exact-path-only	yes
+docs/orchestration/state/launch-suites-disk-20261221/receipts/ci-50753608542-disk-lines.txt	tracked	MACHINE	state-artifact	launch-suites-disk-20261221		generated		exact-path-only	yes
+docs/orchestration/state/launch-suites-disk-20261221/receipts/measure-1854d47f18adb0c79b620f1b74258805f906bf27.txt	tracked	MACHINE	state-artifact	launch-suites-disk-20261221		generated		exact-path-only	yes
+docs/orchestration/state/launch-suites-disk-20261221/receipts/measure-run1-start-new-session-1854d47f18adb0c79b620f1b74258805f906bf27.txt	tracked	MACHINE	state-artifact	launch-suites-disk-20261221		generated		exact-path-only	yes
+docs/orchestration/state/launch-suites-disk-20261221/receipts/mutants-d007269adb421d221740c7f5e7da7589855e9372bceeec08e0ae143b40f88fb0.txt	tracked	MACHINE	state-artifact	launch-suites-disk-20261221		generated		exact-path-only	yes
 docs/orchestration/state/live-state-last-known.json	tracked	LIVE	state-artifact			open		route-only	no
 docs/orchestration/state/live-state.json	tracked	LIVE	state-artifact			open		route-only	no
 docs/orchestration/state/live-state.schema.json	tracked	LIVE	state-artifact			open		route-only	no
