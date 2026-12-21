@@ -57,6 +57,10 @@ re-measured against `07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922
 3. `item2_rpd.py <repo> ~/ibu-chi-data/ki113-rebuild/rpd out-<date>/item2_rpd.json` (stdout to `item2_rpd.stdout.txt`).
 4. `item4_cz.py <repo> ~/ibu-chi-data/ki113-rebuild/rb ~/ibu-chi-data/ki113-rebuild/stage0/of_inputs_5d.npz <full sha>
    out-<date>/item4_cz.json` (stdout to `item4_cz.stdout.txt`).
+   Item (5), once fs4's group (e) lands (42 files: 33 unfolds, 3 truths, 3 lat, 3 lat_bkg):
+   `item5_s0.py <repo> <e_dir> out-<date>/item5_s0.json`. Pins come from 5B's INVENTORY.sha256 and the check receipts.
+   If PC is partial, the run gives stage 0 only, five_b is NOT SIZED, and the missing files are named.
+   Tests: `test_item5_s0.py` (12, synthetic, numpy).
 5. `check_items24.py full <repo> <recv.json> ~/ibu-chi-data/ki113-rebuild <item2 json> <item4 json> <input npz> <sha>`
    to `check_items24.stdout.txt`; every R/V line must PASS.
 6. `run-record.txt` in #2130's form (code sha, argv, env, start/end UTC, rc, stderr bytes, receipt path). The output
