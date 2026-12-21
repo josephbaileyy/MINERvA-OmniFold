@@ -1,0 +1,32 @@
+# G0-D generator-input list (LR, 2026-12-21) for read_g0.py. Origin/main 2d4f3e6c. Each path also has an HPSS copy in
+# eav139-a9-raw-20261206d.tar (sha 3352e242), receipt docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:15
+genie_cv	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_cv_ALL.gst.root
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:108
+genie_cv_supp	/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/genie_cv/genie_supp_cv.gst.root
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:16
+genie_mec	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_mec_ALL.gst.root
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:109
+genie_mec_supp	/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/genie_mec/genie_supp_mec.gst.root
+# source: docs/orchestration/state/2d-closeout/stageD-inputs/evidence/remote_reads_20261014.txt:36
+nuwro_1	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_p1.root
+# source: docs/orchestration/state/2d-closeout/stageD-inputs/evidence/remote_reads_20261014.txt:37
+nuwro_2	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_p2.root
+# source: docs/orchestration/state/2d-closeout/stageD-inputs/evidence/remote_reads_20261014.txt:38
+nuwro_3	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3/nuwro_p3.root
+# source: docs/orchestration/state/2d-closeout/stageD-inputs/evidence/remote_reads_20261014.txt:39
+nuwro_4	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4/nuwro_p4.root
+# source: docs/orchestration/state/2d-closeout/stageD-inputs/evidence/remote_reads_20261014.txt:40
+nuwro_5	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5/nuwro_p5.root
+# source: docs/orchestration/state/2d-closeout/stageD-inputs/evidence/remote_reads_20261014.txt:41
+nuwro_6	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6/nuwro_p6.root
+# source: docs/orchestration/state/2d-closeout/stageD-inputs/evidence/remote_reads_20261014.txt:42
+nuwro_7	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7/nuwro_p7.root
+# source: docs/orchestration/state/2d-closeout/stageD-inputs/evidence/remote_reads_20261014.txt:43
+nuwro_8	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_p8.root
+# source: docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:302
+nuwro_supp	/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp.root
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:18-97 (task1..task80 FinalEvents.dat; gen_to_xsec5d.py globs this directory, so the directory is the regeneration unit)
+gibuu	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:17
+gibuu_jobcard	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu/gibuu_mefhc_numu.job

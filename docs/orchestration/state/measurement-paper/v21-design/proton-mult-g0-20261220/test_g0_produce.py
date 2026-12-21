@@ -1,0 +1,294 @@
+"""Tests for g0_produce.py on real (small) ROOT files written with uproot, graded by read_g0.py.
+
+Run: python3 -I -B test_g0_produce.py   (needs numpy, awkward, uproot; no network, no NERSC)
+"""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import awkward as ak
+import numpy as np
+import uproot
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import g0_produce as P  # noqa: E402
+
+N_MC_FILES, N_DATA_FILES, ROWS = 2, 2, 40
+MC_RUN0, DATA_RUN0 = 111000, 10068
+
+
+def scalar_values(n, seed):
+    rng = np.random.default_rng(seed)
+    out = {}
+    for b in P.SCALARS + P.MC_ONLY_SCALARS:
+        if b in ("MasterAnaDev_proton_prongType", "VertexTrackMultiplicity", "multiplicity",
+                 "MasterAnaDev_BlobNTracks", "truth_N_proton"):
+            out[b] = rng.integers(0, 4, n).astype(np.int32)
+        else:
+            v = rng.normal(size=n)
+            v[::5] = -9999.0  # a default value on some events, as in real AnaTuples
+            out[b] = v
+    return out
+
+
+def write_anatuple(path, sample, run, rows=ROWS, drop=(), override=None, fixed=False, dup_last=False):
+    ident = P.IDENTITY[sample]
+    cols = {ident[0]: np.full(rows, run, np.int32), ident[1]: np.full(rows, 1, np.int32),
+            ident[2]: np.arange(rows, dtype=np.int32)}
+    if dup_last:
+        cols[ident[2]][-1] = cols[ident[2]][-2]
+    cols.update(scalar_values(rows, run))
+    if sample == "data":
+        cols.pop("truth_N_proton")
+    sz = (np.arange(rows) % 4).astype(np.int32)
+    types = {k: v.dtype for k, v in cols.items()}
+    for a in P.ARRAYS:
+        dt = np.int32 if a.endswith("prongType") else np.float64
+        if fixed:
+            types[a] = (dt, (3,))
+            cols[a] = np.zeros((rows, 3), dt)
+            types[a + "_sz"] = np.int32
+            cols[a + "_sz"] = np.minimum(sz, 3)
+        else:
+            types[a] = "var * " + ("int32" if dt is np.int32 else "float64")
+            cols[a] = ak.Array([[dt(1)] * int(k) for k in sz])
+    for k, v in (override or {}).items():
+        cols[k] = v
+        types[k] = v.dtype
+    for d in drop:
+        cols.pop(d, None)
+        types.pop(d, None)
+    with uproot.recreate(path) as f:
+        f.mktree(P.TREE, types, counter_name=lambda n: n + "_sz")
+        f[P.TREE].extend(cols)
+
+
+def write_selset(path, mc_ids, data_ids, mc_fail=(), extra_run_mc=()):
+    def tree(ids, names):
+        a = np.asarray(ids, np.int32).reshape(-1, 3)
+        return {names[i]: a[:, i] for i in range(3)}
+    sig = tree(list(mc_ids) + list(mc_fail) + list(extra_run_mc), P.IDENTITY["mc"])
+    sig["sim_pass"] = np.array([1] * len(mc_ids) + [0] * len(mc_fail) + [1] * len(extra_run_mc), np.uint8)
+    with uproot.recreate(path) as f:
+        f["mc_signal_reco"] = sig
+        f["mc_background"] = tree([], P.IDENTITY["mc"])
+        f["data"] = tree(data_ids, P.IDENTITY["data"])
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.mdir = self.d / "manifests"
+        self.mdir.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def build(self, mc_kw=None, data_kw=None, other_drop=(), sel=None):
+        """12 playlists; 1B has N_MC_FILES / N_DATA_FILES files, every other playlist one shared file"""
+        other = {s: self.d / ("other_%s.root" % s) for s in ("mc", "data")}
+        write_anatuple(other["mc"], "mc", 999000, drop=other_drop)
+        write_anatuple(other["data"], "data", 9000)
+        files = {"mc": [], "data": []}
+        for s, n, run0, kw in (("mc", N_MC_FILES, MC_RUN0, mc_kw), ("data", N_DATA_FILES, DATA_RUN0, data_kw)):
+            for i in range(n):
+                p = self.d / ("MasterAnaDev_%s_AnaTuple_run%08d_Playlist.root" % (s, run0 + i))
+                write_anatuple(p, s, run0 + i, **((kw or {}).get(i, {})))
+                files[s].append(p)
+        for pl in P.PLAYLISTS:
+            for s in ("mc", "data"):
+                paths = files[s] if pl == "1B" else [other[s]]
+                (self.mdir / P.MANIFEST[s].format(pl)).write_text("".join("%s\n" % p for p in paths))
+        if sel is None:
+            sel = {"mc_ids": [(MC_RUN0 + i, 1, k) for i in range(N_MC_FILES) for k in range(0, ROWS, 2)],
+                   "data_ids": [(DATA_RUN0 + i, 1, k) for i in range(N_DATA_FILES) for k in range(ROWS)]}
+        self.selset = self.d / "selset.root"
+        write_selset(self.selset, **sel)
+        self.n_mc = len(sel["mc_ids"])
+        self.n_data = len(sel["data_ids"])
+
+    def produce(self):
+        out = self.d / "g0.out"
+        rc = P.produce(str(out), str(self.mdir), str(self.selset), uproot.open, now="20261221T000000Z")
+        return rc, out
+
+    def grade(self, out, counts=None):
+        counts = counts or "mc=%d,data=%d" % (self.n_mc, self.n_data)
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "read_g0.py"), str(out), "--v2-counts", counts],
+                           capture_output=True, text=True)
+        verdicts = {}
+        for line in r.stdout.splitlines():
+            parts = line.split(" ", 2)
+            if len(parts) >= 2 and parts[0] in ("G0-A", "G0-U", "G0-B", "G0-C", "G0-D"):
+                verdicts[parts[0]] = (parts[1], parts[2] if len(parts) > 2 else "")
+        return r.returncode, verdicts, r.stdout
+
+
+class HappyPath(Base):
+    def test_all_checks_pass_but_d_is_incomplete_without_list(self):
+        self.build()
+        rc, out = self.produce()
+        self.assertEqual(rc, 0)
+        text = out.read_text()
+        self.assertTrue(text.startswith("== G0-OUT v1 20261221T000000Z\n"))
+        self.assertTrue(text.endswith("== G0-END rc=0\n"))
+        grc, v, stdout = self.grade(out)
+        for c in ("G0-A", "G0-U", "G0-B", "G0-C"):
+            self.assertEqual(v[c][0], "PASS", (c, stdout))
+        self.assertEqual(v["G0-D"][0], "INCOMPLETE")
+        self.assertEqual(grc, 2)
+
+    def test_a_lines_cover_12_playlists_and_types(self):
+        self.build()
+        _, out = self.produce()
+        lines = [l.split("\t") for l in out.read_text().splitlines()]
+        files = [l for l in lines if l[0] == "A" and l[3] == "file"]
+        self.assertEqual(len(files), 24)
+        br = {(l[1], l[2], l[4]): l[5] for l in lines if l[0] == "A" and l[3] == "br"}
+        self.assertEqual(br[("1A", "mc", "MasterAnaDev_proton_score")], "Double_t")
+        self.assertEqual(br[("1P", "data", "multiplicity")], "Int_t")
+        self.assertNotIn(("1B", "data", "truth_N_proton"), br)
+        shapes = [l for l in lines if l[0] == "L" and l[1] == "1B" and l[2] == "mc"]
+        self.assertEqual(len(shapes), 4)
+        self.assertTrue(all(l[4] == "kind=var" and l[6].endswith("_sz") for l in shapes))
+
+    def test_u_counts_exclude_failed_reco_and_other_runs(self):
+        sel = {"mc_ids": [(MC_RUN0, 1, k) for k in range(10)], "data_ids": [(DATA_RUN0, 1, 0)],
+               "mc_fail": [(MC_RUN0, 1, 20)], "extra_run_mc": [(777000, 1, 0)]}
+        self.build(sel=sel)
+        _, out = self.produce()
+        u = [l.split("\t") for l in out.read_text().splitlines() if l.startswith("U\t1B\tmc")][0]
+        self.assertEqual(u[3], "n_sel=10")
+        self.assertEqual(u[6], "n_unmatched=0")
+        self.assertEqual(u[7], "dump_sha256=" + P.sha256_file(self.selset))
+
+
+class StopCases(Base):
+    def test_missing_branch_a2(self):
+        self.build(other_drop=("MasterAnaDev_proton_theta",))
+        _, out = self.produce()
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-A"][0], "STOP")
+        self.assertIn("A2", v["G0-A"][1])
+
+    def test_type_mismatch_a3(self):
+        self.build(mc_kw={0: {"override": {"multiplicity": np.zeros(ROWS, np.float64)}}})
+        _, out = self.produce()
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-A"][0], "STOP")
+        self.assertIn("A3", v["G0-A"][1])
+
+    def test_unmatched_u4(self):
+        sel = {"mc_ids": [(MC_RUN0, 1, 5), (MC_RUN0, 1, ROWS + 7)], "data_ids": [(DATA_RUN0, 1, 0)]}
+        self.build(sel=sel)
+        _, out = self.produce()
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-U"][0], "STOP")
+        self.assertIn("U4", v["G0-U"][1])
+
+    def test_duplicate_in_anatuple_u3(self):
+        self.build(mc_kw={1: {"dup_last": True}})
+        _, out = self.produce()
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-U"][0], "STOP")
+        self.assertIn("U3", v["G0-U"][1])
+
+    def test_count_differs_from_v2_u5(self):
+        self.build()
+        _, out = self.produce()
+        _, v, _ = self.grade(out, counts="mc=%d,data=%d" % (self.n_mc + 1, self.n_data))
+        self.assertEqual(v["G0-U"][0], "STOP")
+        self.assertIn("U5", v["G0-U"][1])
+
+    def test_constant_branch_b2(self):
+        kw = {i: {"override": {"MasterAnaDev_proton_score2": np.full(ROWS, -9999.0)}} for i in range(N_MC_FILES)}
+        self.build(mc_kw=kw)
+        _, out = self.produce()
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-B"][0], "STOP")
+        self.assertIn("B2", v["G0-B"][1])
+
+    def test_nonfinite_b1(self):
+        vals = np.linspace(0, 1, ROWS)
+        vals[4] = np.nan
+        self.build(data_kw={0: {"override": {"MasterAnaDev_proton_theta": vals}}})
+        _, out = self.produce()
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-B"][0], "STOP")
+        self.assertIn("B1", v["G0-B"][1])
+
+    def test_fixed_overflow_c1(self):
+        over = (np.arange(ROWS) % 5).astype(np.int32)  # 4 > capacity 3
+        kw = {i: {"fixed": True, "override": {"MasterAnaDev_sec_protons_proton_scores_sz": over}}
+              for i in range(N_MC_FILES)}
+        self.build(mc_kw=kw)
+        _, out = self.produce()
+        text = out.read_text()
+        self.assertIn("kind=fixed\tcap=3\tcount=NA", text)
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-C"][0], "STOP")
+        self.assertIn("C1", v["G0-C"][1])
+
+
+class Robustness(Base):
+    def test_producer_exception_ends_rc1_and_reads_incomplete(self):
+        self.build()
+        self.selset.unlink()
+        rc, out = self.produce()
+        self.assertEqual(rc, 1)
+        text = out.read_text()
+        self.assertIn("# producer stopped:", text)
+        self.assertTrue(text.endswith("== G0-END rc=1\n"))
+        grc, v, _ = self.grade(out)
+        self.assertEqual(v["G0-A"][0], "PASS")
+        self.assertNotEqual(grc, 0)
+
+    def test_never_overwrites(self):
+        self.build()
+        _, out = self.produce()
+        with self.assertRaises(FileExistsError):
+            self.produce()
+
+    def test_absent_first_file_is_a1(self):
+        self.build()
+        (self.mdir / "1C_Data.txt").write_text("/nonexistent/MasterAnaDev_data_AnaTuple_run00000001_Playlist.root\n")
+        _, out = self.produce()
+        _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-A"][0], "STOP")
+        self.assertIn("A1", v["G0-A"][1])
+
+    def test_relative_manifest_path_stops_the_producer(self):
+        self.build()
+        (self.mdir / "1A_MC.txt").write_text("relative/file.root\n")
+        rc, out = self.produce()
+        self.assertEqual(rc, 1)
+
+    def test_identity_packing_refuses_aliasing_values(self):
+        with self.assertRaises(ValueError):
+            P.ids([np.array([1 << 24]), np.array([0]), np.array([0])])
+        with self.assertRaises(ValueError):
+            P.ids([np.array([1]), np.array([-1]), np.array([0])])
+        a = P.ids([np.array([5, 5]), np.array([1, 2]), np.array([3, 3])])
+        self.assertNotEqual(a[0], a[1])
+
+    def test_usage(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "g0_produce.py"), "--out", "x"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+
+    def test_leaf_type_unsigned(self):
+        p = self.d / "u.root"
+        with uproot.recreate(p) as f:
+            f["T"] = {"u": np.array([1], np.uint32), "c": np.array([1], np.int16)}
+        t = uproot.open(p)["T"]
+        self.assertEqual(P.leaf_type(t["u"]), "UInt_t")
+        self.assertEqual(P.leaf_type(t["c"]), "Short_t")
+
+
+if __name__ == "__main__":
+    unittest.main()

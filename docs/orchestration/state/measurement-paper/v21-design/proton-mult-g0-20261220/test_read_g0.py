@@ -201,11 +201,37 @@ class Incomplete(unittest.TestCase):
 
 
 class Carry(unittest.TestCase):
-    def test_generator_absent_is_carried_not_stopped(self):
-        res, v = run(sub(good_lines(), lambda l: l.startswith("D\tnuwro\t"),
-                         "D\tnuwro\t/x/nuwro.root\tabsent\tsize=NA\tmtime=NA"))
+    ABSENT = "D\tnuwro\t/x/nuwro.root\tabsent\tsize=NA\tmtime=NA"
+
+    def lines(self, h):
+        out = sub(good_lines(), lambda l: l.startswith("D\tnuwro\t"), self.ABSENT)
+        return out if h is None else out[:-1] + [h] + out[-1:]
+
+    def test_absent_with_tar_at_its_size_is_carried_with_a_known_source(self):
+        res, v = run(self.lines("H\t%s\tpresent\tsize=%d" % (R.HPSS_TAR, R.HPSS_TAR_SIZE)))
         self.assertEqual(res["G0-D"][0], "CARRY")
+        self.assertIn("known HPSS source", res["G0-D"][1])
         self.assertEqual(v, "PASS")
+
+    def test_absent_with_tar_absent_or_resized_is_a_regeneration(self):
+        for h in ("H\t%s\tabsent\tsize=NA" % R.HPSS_TAR, "H\t%s\tpresent\tsize=%d" % (R.HPSS_TAR, R.HPSS_TAR_SIZE - 1),
+                  "H\t/home/j/josephrb/other.tar\tpresent\tsize=%d" % R.HPSS_TAR_SIZE):
+            with self.subTest(h=h):
+                res, v = run(self.lines(h))
+                self.assertEqual(res["G0-D"][0], "CARRY")
+                self.assertIn("REGENERATION", res["G0-D"][1])
+                self.assertEqual(v, "PASS")
+
+    def test_absent_without_tar_line_is_incomplete(self):
+        res, v = run(self.lines(None))
+        self.assertEqual(res["G0-D"][0], "INCOMPLETE")
+        self.assertEqual(v, "INCOMPLETE")
+
+    def test_two_tar_lines_are_malformed(self):
+        h = "H\t%s\tpresent\tsize=%d" % (R.HPSS_TAR, R.HPSS_TAR_SIZE)
+        lines = self.lines(h)
+        with self.assertRaises(R.Malformed):
+            run(lines[:-1] + [h] + lines[-1:])
 
 
 class Malformed(unittest.TestCase):

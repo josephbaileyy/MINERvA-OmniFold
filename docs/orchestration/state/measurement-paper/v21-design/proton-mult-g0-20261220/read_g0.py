@@ -1,15 +1,18 @@
 """G0 reader, DRAFT: grades a G0 OUT file against G0-DECLARATION-DRAFT.md section 3. Local only: no network, no NERSC.
 
-The OUT format below is this draft's proposal. The producer, which is not written yet, must emit exactly this format.
-Fields are tab-separated. Line order is free, except that BEGIN comes first and END comes last.
+The OUT format below is the one g0_produce.py emits.
+Fields are tab-separated. Line order is free, except that BEGIN comes first and END comes last. Lines starting with
+"#" are the producer's notes and are skipped.
 
   == G0-OUT v1 <UTC>
   A  <pl> <mc|data> file  <present|absent>
   A  <pl> <mc|data> br    <branch> <type|MISSING>
   U  <pl> <mc|data> n_sel=<int> n_dup_sel=<int> n_dup_anatuple=<int> n_unmatched=<int> dump_sha256=<64 hex>
   B  <pl> <mc|data> <branch> n_sel=<int> n_nonfinite=<int> n_distinct=<int> top=<v:c,...> min=<num|NA> max=<num|NA>
+  L  <pl> <mc|data> <array>  kind=<var|fixed> cap=<int|NA> count=<branch|NA>          (reported, not graded)
   C  <pl> <mc|data> <array>  n_sel=<int> n_len_mismatch=<int> n_cross_mismatch=<int> sz_hist=0:<i>,1:<i>,2:<i>,3+:<i>
   D  <label> <path> <present|absent> size=<int|NA> mtime=<int|NA>
+  H  <hpss tar path> <present|absent> size=<int|NA>                (one line: `hsi -q ls -l` of HPSS_TAR)
   == G0-END rc=<int>
 
 Verdict lines are printed one per check: "G0-A PASS|STOP <reason>". The final line is
@@ -26,6 +29,11 @@ usage: python3 -I -B read_g0.py OUT [--generators LIST.tsv] [--v2-counts mc=<int
 import math
 import re
 import sys
+
+# The generator inputs' HPSS copy (limitation-resolver, 2026-12-21): the tar written and read back on 12-06,
+# v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt:1 (path) and :84 (size).
+HPSS_TAR = "/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar"
+HPSS_TAR_SIZE = 7463485440
 
 # 3d-unfolding/sbatch_evloop_array_3d.sh:26 (checked in citations.tsv)
 PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "1N", "1O", "1P")
@@ -111,12 +119,14 @@ def parse(text):
     m = re.match(r"^== G0-END rc=(-?[0-9]+)$", lines[-1]) if len(lines) > 1 else None
     if not m:
         raise Malformed("last line is not '== G0-END rc=<int>'")
-    rec = {"rc": int(m.group(1)), "A_file": {}, "A_br": {}, "U": {}, "B": {}, "C": {}, "D": {}}
+    rec = {"rc": int(m.group(1)), "A_file": {}, "A_br": {}, "L": {}, "U": {}, "B": {}, "C": {}, "D": {}, "H": None}
     for n, line in enumerate(lines[1:-1], 2):
+        if line.startswith("#"):  # the producer's own note (e.g. why it stopped); never graded
+            continue
         f = line.split("\t")
         tag = f[0]
         try:
-            if tag in "ABCU" and len(tag) == 1:
+            if tag in "ABCLU" and len(tag) == 1:
                 if len(f) < 3 or f[1] not in PLAYLISTS or f[2] not in SAMPLES:
                     raise Malformed("bad playlist or sample")
                 key = (f[1], f[2])
@@ -126,6 +136,11 @@ def parse(text):
                 put(rec["A_file"], key, f[4])
             elif tag == "A" and len(f) == 6 and f[3] == "br":
                 put(rec["A_br"], key + (f[4],), f[5])
+            elif tag == "L":  # array shape, reported only: kind=var|fixed cap=<int|NA> count=<branch|NA>
+                d = kv(f[4:], ("kind", "cap", "count"))
+                if d["kind"] not in ("var", "fixed"):
+                    raise Malformed("array kind")
+                put(rec["L"], key + (f[3],), d)
             elif tag == "U":
                 d = kv(f[3:], ("n_sel", "n_dup_sel", "n_dup_anatuple", "n_unmatched", "dump_sha256"))
                 if not HEX64.match(d["dump_sha256"]):
@@ -150,6 +165,11 @@ def parse(text):
                     "n_sel": nat(d["n_sel"], "n_sel"), "n_len_mismatch": nat(d["n_len_mismatch"], "n_len_mismatch"),
                     "n_cross_mismatch": nat(d["n_cross_mismatch"], "n_cross_mismatch"),
                     "sz_hist": [nat(h.split(":", 1)[1], "sz_hist") for h in hist]})
+            elif tag == "H" and len(f) == 4:
+                if f[2] not in ("present", "absent") or rec["H"] is not None:
+                    raise Malformed("H state, or a second H line")
+                d = kv(f[3:], ("size",))
+                rec["H"] = {"path": f[1], "state": f[2], "size": None if d["size"] == "NA" else nat(d["size"], "size")}
             elif tag == "D" and len(f) == 6:
                 if f[3] not in ("present", "absent"):
                     raise Malformed("D state")
@@ -183,7 +203,7 @@ STOP_RULES = {
     "B1": ("G0-B", "a non-finite value"),
     "B2": ("G0-B", "one value on every selected event"),
     "B3": ("G0-B", "a row inconsistent with itself or with G0-U"),
-    "C1": ("G0-C", "a stored array length differs from its _sz"),
+    "C1": ("G0-C", "a var array's stored length differs from its _sz, or a fixed array's _sz is outside 0..capacity"),
     "C2": ("G0-C", "the secondary-candidate arrays differ in length"),
     "C3": ("G0-C", "a row inconsistent with itself or with G0-U"),
     "D1": ("G0-D", "the rows do not match limitation-resolver's list"),
@@ -277,7 +297,7 @@ def grade(rec, generators, v2_counts=None):
                     probs.append("%s %s %s %s=%d" % (rid, s, a, k, r[k]))
     out.append(verdict("G0-C", probs, missing))
 
-    # G0-D: generator inputs. Proposed consequence (open item O2): absent -> CARRY to G2, not STOP.
+    # G0-D: generator inputs. Ruled (PROTON-G0-OPTIONS O2, 2026-12-21): absent -> CARRY to G3, not STOP.
     if generators is None:
         out.append(("G0-D", "INCOMPLETE", "no generator list given"))
     else:
@@ -289,8 +309,16 @@ def grade(rec, generators, v2_counts=None):
             out.append(("G0-D", "STOP", "D1 rows do not match the list: wrong path %s, extra %s" % (wrong, extra)))
         elif missing:
             out.append(("G0-D", "INCOMPLETE", "no row for %s" % missing))
-        elif absent:
-            out.append(("G0-D", "CARRY", "absent, carried to G2 (O2): %s" % absent))
+        elif absent:  # PROTON-G0-OPTIONS O2: CARRY to G3; the HPSS tar line says which kind
+            h = rec["H"]
+            if h is None:
+                out.append(("G0-D", "INCOMPLETE", "absent %s, and no HPSS tar line" % absent))
+            elif h["path"] == HPSS_TAR and h["state"] == "present" and h["size"] == HPSS_TAR_SIZE:
+                out.append(("G0-D", "CARRY", "absent, carried to G3 (O2) with a known HPSS source (tar at its 12-06 "
+                                             "size): %s" % absent))
+            else:
+                out.append(("G0-D", "CARRY", "absent, carried to G3 (O2) as a REGENERATION (tar %s, size %s): %s"
+                            % (h["state"], h["size"], absent)))
         else:
             out.append(("G0-D", "PASS", "%d inputs present" % len(generators)))
     return out
