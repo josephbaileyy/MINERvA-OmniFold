@@ -2,6 +2,8 @@
 literals (the pscratch root, the deploy M) mapped onto it. Plus the launcher's usage gates and the committed diff.
 Rev 3 (CENSUS-1221): TWO finished u39 debug PWs, each deploy the wrapper clone at its M plus ONE producer worktree at
 the same commit 4231b14d; the fixture also holds each PW's other contents (debug/, logs/), which must stay.
+Rev 4 (the rev-3 COUNTS pin): COUNTS equals the committed listing receipts/list-20261221T230754Z, and the KEEP guard
+(U139-WEIGHTS-KEEP-1221) refuses any row that is, lies inside, contains or resolves into one of the six KEEP PWs.
 Run: python3 -B test_cleanup.py"""
 import hashlib
 import os
@@ -22,12 +24,27 @@ PRODS = [[PRODUCER], [PRODUCER]]
 #: debug receipt: debug-20261220T151217Z (wrapper head 84e664d7, producer 4231b14d, deploy_inodes 22967) and
 #: debug-20261220T215447Z (wrapper head 976bc4dc, producer 4231b14d, deploy_inodes 23854)
 ROWS_WANT = "\n".join(f"{ROOT}/{pw}|{m}|{' '.join(c)}" for pw, m, c in zip(PWS, MS, PRODS))
+#: U139-WEIGHTS-KEEP-1221 / CENSUS-KEEP-ROUTE: production and central PWs holding per-event columns, never a target.
+#: Each name from a committed record: refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out:389 and
+#: arrays-a-run-20261211/{universes139,seeds135,seeds139,laterals139}-production-verdict.txt:7, periods139-...:6.
+KEEP_WANT = [f"{ROOT}/{n}" for n in (
+    "ensemble-refree-leg-20261211",
+    "ensemble-arraysa-universes139-20261221T031354Z",
+    "ensemble-arraysa-seeds-20261219T135543Z",
+    "ensemble-arraysa-seeds139-20261219T223544Z",
+    "ensemble-arraysa-laterals139-20261218T142603Z",
+    "ensemble-arraysa-periods139-20261219T061733Z")]
+#: the rev-3 LIST whose COUNT and DIRTY lines COUNTS pins (GO-CENSUS-LIST-1221; cov2d PROT CLEAN 9de02274, verify PASS)
+LISTING = HERE / "receipts/list-20261221T230754Z/s.out.txt"
+LISTING_SHA256 = "556ab16f39f6007f8b036b7b26472c8d33436202750d12a03c9a9476c6d03377"
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
 
 COUNTS_LINE = re.compile(r"\nCOUNTS='[^']*'\n")
 ROWS_LINE = re.compile(r"\nROWS='([^']*)'\n")
+KEEP_LINE = re.compile(r"\nKEEP='([^']*)'\n")
+GUARD_LINE = """while IFS='|' read -r PW M PRODS; do keep_guard "$PW"; keep_guard "$PW/deploy"; done <<< "$ROWS"\n"""
 
 
 def rows_from_listing(so: str) -> list[str]:
@@ -47,17 +64,29 @@ def rows_from_listing(so: str) -> list[str]:
 
 
 class PinnedRows(unittest.TestCase):
-    """Rev 3 (draft): ROWS is exactly the two census rows; COUNTS is PENDING (refuses) until the rev-3 LIST is pinned."""
+    """Rev 4: ROWS is exactly the two census rows; COUNTS is the committed rev-3 listing's rows; KEEP is the six PWs."""
 
     def test_rows_are_the_two_census_rows(self):
         s = (HERE / "delete_deploy.sh").read_text()
         [rows] = ROWS_LINE.findall(s)
         self.assertEqual(rows, ROWS_WANT)
 
-    def test_counts_are_pending(self):
+    def test_counts_are_the_committed_listing(self):
+        so = LISTING.read_bytes()
+        self.assertEqual(hashlib.sha256(so).hexdigest(), LISTING_SHA256)
+        rows = rows_from_listing(so.decode())
+        self.assertEqual(len(rows), 4)
         s = (HERE / "delete_deploy.sh").read_text()
         [m] = COUNTS_LINE.findall(s)
-        self.assertEqual(m.strip("\n"), "COUNTS='PENDING'")
+        self.assertEqual(m.strip("\n"), "COUNTS='" + "\n".join(rows) + "'")
+
+    def test_keep_is_exactly_the_six(self):
+        s = (HERE / "delete_deploy.sh").read_text()
+        [keep] = KEEP_LINE.findall(s)
+        self.assertEqual(keep.split("\n"), KEEP_WANT)
+        self.assertEqual(s.count(GUARD_LINE), 1)
+        self.assertEqual(s.count('    keep_guard "${PW:?}/deploy/${NAME:?}"\n    rm -rf'), 1)
+        self.assertLess(s.index(GUARD_LINE), s.index('[ "$COUNTS" != PENDING ]'))
 
     def test_list_names_the_same_two_pws(self):
         s = (HERE / "list_deploy.sh").read_text()
@@ -116,19 +145,21 @@ class Remote(unittest.TestCase):
         assert rc == 0, so + se
         return "\n".join(rows_from_listing(so))
 
-    def script(self, name, mapping=None, counts=True):
+    def script(self, name, mapping=None, counts=True, transform=None):
         s = (HERE / name).read_text()
         for k, v in (mapping or self.map).items():
             s = s.replace(k, v)
         if name == "delete_deploy.sh":
             assert len(COUNTS_LINE.findall(s)) == 1
             s = COUNTS_LINE.sub(lambda m: f"\nCOUNTS='{self.counts if counts else 'PENDING'}'\n", s)
+        if transform:
+            s = transform(s)
         p = self.t / name
         p.write_text(s)
         return p
 
-    def run_s(self, name, mode, mapping=None, counts=True):
-        with open(self.script(name, mapping, counts)) as fh:
+    def run_s(self, name, mode, mapping=None, counts=True, transform=None):
+        with open(self.script(name, mapping, counts, transform)) as fh:
             r = subprocess.run(["env", "-i", "PATH=/usr/bin:/bin", "HOME=/tmp", "bash", "--noprofile", "--norc", "-s",
                                 mode], stdin=fh, capture_output=True, text=True, timeout=120)
         return r.returncode, r.stdout, r.stderr
@@ -181,13 +212,86 @@ class Remote(unittest.TestCase):
             self.assertEqual(removed, [f"producer-{self.map[PRODUCER]}", "wrapper"])   # the producer first
         self.assertEqual(so.count("REMOVED "), 4)
 
-    def refused_untouched(self, needle, mapping=None):
+    def refused_untouched(self, needle, mapping=None, transform=None):
         before = fingerprint(self.ps)
-        rc, so, _ = self.run_s("delete_deploy.sh", "delete", mapping)
+        rc, so, _ = self.run_s("delete_deploy.sh", "delete", mapping, transform=transform)
         self.assertEqual(rc, 2, so)
         self.assertIn(needle, so)
         self.assertNotIn("REMOVED", so)
         self.assertEqual(fingerprint(self.ps), before)
+        return so
+
+    # --- KEEP (rev 4). Each case moves PW 1's real, deletable deploy onto a KEEP-shaped path, so without the guard the
+    # delete would PASS its precheck and remove KEEP's children; the guard must refuse first, with nothing removed.
+    def move_pw0(self, dest: Path):
+        """Move PW 1 to dest and repair its worktree links, so its precheck and COUNTS still pass at the new place."""
+        src = self.ps / PWS[0]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        src.rename(dest)
+        w = dest / "deploy" / "wrapper"
+        git("worktree", "repair", *[str(p) for p in sorted((dest / "deploy").glob("producer-*"))], cwd=w)
+
+    def retarget(self, new_pw: str):
+        """The script with PW 1's mapped literal (in ROWS and COUNTS) replaced by new_pw."""
+        old = f"{self.ps}/{PWS[0]}"
+        return lambda s: s.replace(old + "|", new_pw + "|").replace(old + "/deploy/", new_pw + "/deploy/")
+
+    def test_every_keep_pw_refuses_as_a_row_before_the_precheck(self):
+        for k in KEEP_WANT:
+            with self.subTest(keep=k):
+                dest = self.ps / k.rsplit("/", 1)[1]
+                self.move_pw0(dest)
+                so = self.refused_untouched(f"KEEP: {dest} is or lies inside KEEP {dest}", transform=self.retarget(str(dest)))
+                self.assertNotIn("PRECHECK OK", so)
+                dest.rename(self.ps / PWS[0])
+                w = self.ps / PWS[0] / "deploy" / "wrapper"
+                git("worktree", "repair", *[str(p) for p in sorted((self.ps / PWS[0] / "deploy").glob("producer-*"))], cwd=w)
+
+    def test_the_moved_fixture_would_delete_without_the_guard(self):
+        """The fixture is honest: with the guard lines removed, the moved PW passes and is deleted (what KEEP prevents)."""
+        dest = self.ps / KEEP_WANT[1].rsplit("/", 1)[1]
+        self.move_pw0(dest)
+        strip = lambda s: self.retarget(str(dest))(s).replace(GUARD_LINE, "").replace(
+            '    keep_guard "${PW:?}/deploy/${NAME:?}"\n', "")
+        rc, so, _ = self.run_s("delete_deploy.sh", "delete", transform=strip)
+        self.assertEqual(rc, 0, so)
+        self.assertIn(f"REMOVED {dest}/deploy/wrapper", so)
+
+    def test_a_row_inside_a_keep_refuses(self):
+        dest = self.ps / KEEP_WANT[2].rsplit("/", 1)[1] / "sub"
+        self.move_pw0(dest)
+        self.refused_untouched("is or lies inside KEEP", transform=self.retarget(str(dest)))
+
+    def test_a_row_containing_a_keep_refuses(self):
+        self.refused_untouched(f"KEEP: {self.ps} contains KEEP", transform=self.retarget(str(self.ps)))
+
+    def test_a_noncanonical_row_refuses(self):
+        name = KEEP_WANT[3].rsplit("/", 1)[1]
+        self.move_pw0(self.ps / name)
+        for bad in (f"{self.ps}//{name}", f"{self.ps}/x/../{name}", f"{self.ps}/./{name}"):
+            with self.subTest(bad=bad):
+                self.refused_untouched(f"KEEP: {bad} is not a canonical path", transform=self.retarget(bad))
+
+    def test_a_symlink_alias_of_a_keep_refuses(self):
+        dest = self.ps / KEEP_WANT[4].rsplit("/", 1)[1]
+        self.move_pw0(dest)
+        (self.ps / "alias").symlink_to(dest)
+        self.refused_untouched(f"KEEP: {self.ps}/alias is or lies inside KEEP {dest}", transform=self.retarget(f"{self.ps}/alias"))
+
+    def test_a_row_at_the_real_target_of_a_linked_keep_path_refuses(self):
+        """If a KEEP literal is itself a link (as a pscratch path could be), the row at its real target refuses."""
+        real = self.t / "real" / "target"
+        self.move_pw0(real)
+        (self.ps / KEEP_WANT[0].rsplit("/", 1)[1]).symlink_to(real)
+        self.refused_untouched(f"KEEP: {real} resolves into KEEP", transform=self.retarget(str(real)))
+
+    def test_the_per_target_guard_alone_refuses_before_any_rm(self):
+        """Defence in depth: with the ROWS guard removed, the guard before each rm still refuses, nothing removed."""
+        dest = self.ps / KEEP_WANT[5].rsplit("/", 1)[1]
+        self.move_pw0(dest)
+        t = lambda s: self.retarget(str(dest))(s).replace(GUARD_LINE, "")
+        so = self.refused_untouched("is or lies inside KEEP", transform=t)
+        self.assertIn("PRECHECK OK", so)
 
     def test_an_extra_child_in_the_last_pw_refuses_before_any_removal(self):
         (self.dd(1) / "plan.json").write_text("{}\n")
@@ -297,7 +401,8 @@ class Static(unittest.TestCase):
             s = (HERE / name).read_text()
             paths = set(re.findall(r"/pscratch/[^\s|'\";]*", s))
             allowed = {f"{ROOT}/{pw}" for pw in PWS} | {f"{ROOT}/{pw}/deploy" for pw in PWS}
-            if name == "delete_deploy.sh":   # the COUNTS rows: exactly each PW's pinned children, nothing deeper
+            if name == "delete_deploy.sh":   # the COUNTS rows (each PW's pinned children) and the KEEP literals
+                allowed |= set(KEEP_WANT)
                 allowed |= {f"{ROOT}/{pw}/deploy/{c}" for pw, prods in zip(PWS, PRODS)
                             for c in ("wrapper", *(f"producer-{x}" for x in prods))}
             self.assertTrue(paths and paths <= allowed, (name, paths - allowed))
