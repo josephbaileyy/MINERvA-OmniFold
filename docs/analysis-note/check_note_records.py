@@ -128,6 +128,10 @@ P5 then accepts the base paragraph whose digest is <old> if:
   - with pointer tokens masked, the new paragraph equals the base paragraph with the map applied, and the pointer
     counts per class are unchanged. Any other difference fails.
 Every entry of a map that some row uses must change at least one of that map's rows: an unused entry fails.
+A later R-FIX of the same base paragraph supersedes its R-RENAME row (the director's VEW-ROW-P5-1221, 2026-12-21). The
+row is then accepted, and the map entries it applied count as used, ONLY IF (1) the row's <old> is the <old> of an R-FIX
+row that holds, and (2) that R-FIX's printed paragraph still carries the rename: no applied entry's old string prints in
+it, and every applied entry's new string does. Without (2) a fix could quietly undo the rename; that fails.
 
 THE PIN (plan commit 3, 2026-10-21). The posted note cites the records as NoteRecords2026 (technote.bib), whose URL
 names one full commit sha. `pin` requires, in the canonical repository:
@@ -531,6 +535,21 @@ def apply_rename_map(text: str, entries: list[tuple[int, str, str, str]]) -> str
     return text
 
 
+def superseding_rfixes(inv: dict, rtext: dict[str, str], rall: str, ledger: Path) -> dict[str, str]:
+    """{base digest: printed paragraph} for every R-FIX row that holds (rfix_accepted, its failures discarded here: they
+    are reported by rfix_accepted itself). Clause (1) of a superseded R-RENAME (docstring, "R-RENAME")."""
+    base = {digest(p): p for p in inv["record_paragraphs"]}
+    now = {digest(p): p for t in rtext.values() for p in paragraphs(t)}
+    held = rfix_accepted(inv, rtext, rall, ledger, [])
+    return {c[1]: now[c[2]] for _, c in rfix_rows(ledger)
+            if len(c) == 5 and base.get(c[1]) in held and c[2] in now}
+
+
+def rename_still_holds(fixed: str, applied: list[tuple[int, str, str, str]]) -> bool:
+    """Clause (2): no applied entry's old string prints in the fixed paragraph, and every applied entry's new one does."""
+    return all(old not in fixed for _, old, _, _ in applied) and all(new in fixed for _, _, new, _ in applied)
+
+
 def rrename_accepted(inv: dict, rtext: dict[str, str], rall: str, ledger: Path, fails: list[str],
                      maps_path: Path | None = None) -> set[str]:
     """The base RECORD paragraphs an R-RENAME row accounts for (docstring, "R-RENAME"); each row that does not hold,
@@ -541,6 +560,7 @@ def rrename_accepted(inv: dict, rtext: dict[str, str], rall: str, ledger: Path, 
     if not rows:
         return set()
     maps = rename_maps(maps_path or ledger.parent / RENAME_MAPS, fails)
+    sup = superseding_rfixes(inv, rtext, rall, ledger)
     used: dict[str, set[int]] = {}
     accepted = set()
     for rid, cells in rows:
@@ -565,6 +585,15 @@ def rrename_accepted(inv: dict, rtext: dict[str, str], rall: str, ledger: Path, 
         old = base.get(old_d)
         if old is None:
             fails.append(f"P5 R-RENAME row {rid}: old digest {old_d} is the digest of no base RECORD paragraph")
+            continue
+        if old_d in sup:
+            applied = [e for e in entries if e[1] in old]
+            if not rename_still_holds(sup[old_d], applied):
+                fails.append(f"P5 R-RENAME row {rid}: superseded by an R-FIX whose paragraph undoes the rename (map "
+                             f"{cells[3]}: an old string prints, or a new one does not)")
+                continue
+            used.setdefault(cells[3], set()).update(e[0] for e in applied)
+            accepted.add(old)
             continue
         if old in rall:
             fails.append(f"P5 R-RENAME row {rid}: stale: base paragraph {old_d} still prints verbatim in the "
@@ -1487,6 +1516,44 @@ _RR_ONE = [("T-90", 1, "rank deficiency at", "rank shortfall at")]
 _RR_TWO = [("T-90", 1, "rank deficiency at", "rank loss at"), ("T-90", 2, "rank loss at", "rank gap at")]
 # the map application's mutant: the entries applied in reverse order; the out-of-order plant must kill it
 RENAME_MUTANT_PLANT = "R-RENAME map applied out of order"
+# VEW-ROW-P5-1221: an R-FIX that supersedes an R-RENAME. The fixed anchors: renamed and then fixed beyond the map
+# (control); fixed back to the old words (reverts); fixed to neither word (drops the new words); both words print.
+_RRF_NEW = _RR_NEW.replace("From", "Since")
+_RRF_REVERT = _R_ANCHOR.replace("From", "Since")
+_RRF_DROP = _R_ANCHOR.replace("rank deficiency", "rank gap")   # the anchor ends at "deficiency"; " at" follows it
+_RRF_BOTH = _RR_NEW.replace("rank shortfall", "rank deficiency at, now rank shortfall")
+# each plant must change its source text: a no-op plant would quietly become another test (VEW-ROW-P5-GUARD-R2-1221)
+for _plant, _src in ((_RR_NEW, _R_ANCHOR), (_RRF_NEW, _RR_NEW), (_RRF_REVERT, _R_ANCHOR), (_RRF_DROP, _R_ANCHOR),
+                     (_RRF_BOTH, _RR_NEW)):
+    if _plant == _src:
+        raise SystemExit(f"self-test plant is a no-op: {_plant!r} equals its source text")
+
+
+def _sup_rows(fixed: str, **rfix_kw):
+    """The two planted rows: R-RENAME-90 (base -> the map-only rename, which no longer prints) and R-FIX-90 (base ->
+    `fixed`)."""
+    return lambda inv: _rrename_row(inv, _RR_NEW) + "\n" + _rfix_row(inv, fixed, **rfix_kw)
+
+
+def _m_sup_any_rfix(inv, rtext, rall, ledger):
+    """Mutant of clause (1): any R-FIX row supersedes, whether or not it holds."""
+    now = {digest(p): p for t in rtext.values() for p in paragraphs(t)}
+    return {c[1]: now[c[2]] for _, c in rfix_rows(ledger) if len(c) == 5 and c[2] in now}
+
+
+# {plant: (mutant label, module global replaced, replacement)}; each plant must kill its mutant
+SUPERSEDE_MUTANTS = {
+    "R-RENAME superseded by an R-FIX that does not hold": (
+        "clause (1) dropped: any R-FIX supersedes", "superseding_rfixes", _m_sup_any_rfix),
+    "R-FIX that reverts the rename": (
+        "clause (2) dropped", "rename_still_holds", lambda fixed, applied: True),
+    "R-FIX that keeps the renamed and the old words": (
+        "clause (2) without its old-string half", "rename_still_holds",
+        lambda fixed, applied: all(new in fixed for _, _, new, _ in applied)),
+    "R-FIX that drops the renamed words": (
+        "clause (2) without its new-string half", "rename_still_holds",
+        lambda fixed, applied: all(old not in fixed for _, old, _, _ in applied)),
+}
 
 
 PLANTS = [
@@ -1629,6 +1696,20 @@ PLANTS = [
      lambda inv: _rrename_row(inv, _R_ANCHOR.replace("From", "Since"))),
     ("R-RENAME row naming no map", "P5 R-RENAME row R-RENAME-90: no map", "app_history.tex",
      _rr_edit(_RR_NEW, _RR_ONE), None, lambda inv: _rrename_row(inv, _RR_NEW, map_id="T-99")),
+    # VEW-ROW-P5-1221 (docstring, "R-RENAME"): an R-FIX of a renamed paragraph supersedes its R-RENAME row only if the
+    # fix holds and the rename still holds in the fixed paragraph.
+    ("superseded rename (control)", None, "app_history.tex", _rr_edit(_RRF_NEW, _RR_ONE), None, _sup_rows(_RRF_NEW)),
+    ("renamed paragraph edited, no R-FIX", "P5 R-RENAME row R-RENAME-90: no records paragraph has", "app_history.tex",
+     _rr_edit(_RRF_NEW, _RR_ONE), None, lambda inv: _rrename_row(inv, _RR_NEW)),
+    ("R-RENAME superseded by an R-FIX that does not hold", "P5 R-RENAME row R-RENAME-90: no records paragraph has",
+     "app_history.tex", _rr_edit(_RRF_NEW, _RR_ONE), None, _sup_rows(_RRF_NEW, authority="")),
+    ("R-FIX that reverts the rename", "P5 R-RENAME row R-RENAME-90: superseded by an R-FIX whose paragraph undoes",
+     "app_history.tex", _rr_edit(_RRF_REVERT, _RR_ONE), None, _sup_rows(_RRF_REVERT)),
+    ("R-FIX that keeps the renamed and the old words",
+     "P5 R-RENAME row R-RENAME-90: superseded by an R-FIX whose paragraph undoes", "app_history.tex",
+     _rr_edit(_RRF_BOTH, _RR_ONE), None, _sup_rows(_RRF_BOTH)),
+    ("R-FIX that drops the renamed words", "P5 R-RENAME row R-RENAME-90: superseded by an R-FIX whose paragraph undoes",
+     "app_history.tex", _rr_edit(_RRF_DROP, _RR_ONE), None, _sup_rows(_RRF_DROP)),
 ]
 
 
@@ -1759,6 +1840,18 @@ def self_test(base: Path, new: Path, ledger: Path) -> int:
                     failures.append(f"mutant (rename map applied in reverse order) SURVIVED plant {name!r}")
                 else:
                     print(f"  killed mutant (rename map applied in reverse order) by plant {name!r}")
+            if name in SUPERSEDE_MUTANTS:
+                label, gname, repl_fn = SUPERSEDE_MUTANTS[name]
+                real_fn = globals()[gname]
+                globals()[gname] = repl_fn
+                try:
+                    mutant_got = probe_fails(inv, work, led, thin, head)
+                finally:
+                    globals()[gname] = real_fn
+                if any(f.startswith(want) for f in mutant_got):
+                    failures.append(f"mutant ({label}) SURVIVED plant {name!r}")
+                else:
+                    print(f"  killed mutant ({label}) by plant {name!r}")
             if want is None:
                 if got:
                     failures.append(f"{name}: expected SILENT, got {got[:3]}")
