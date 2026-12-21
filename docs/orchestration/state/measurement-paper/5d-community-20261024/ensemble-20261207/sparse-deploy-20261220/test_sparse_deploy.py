@@ -216,6 +216,35 @@ class T1Required(Base):
                          {"4f5a613f383d3776db0be64eccc05e2d89af4a86", "abdc88c52b909cfc1eb658ae97bd9defc8f640e7",
                           "ee299e106ca0a79fc5710666a9bcb3a9587f4677", "66cf3129a10742c633842ca5c5ef0840a3039562"})
 
+    def test_a_git_object_read_is_exempt_only_while_its_reading_code_holds(self):
+        """OPEN 2 of #2465: ess_capture names fd_data_product_cpl.json (joined literal) but reads it only by
+        `git show MAIN_PIN:<path>` with a sha256 check (:257, :208-215), so arrays-a's cone need not hold it. If that
+        read ever moves to the working tree, the exemption lapses and the path is required (and outside the cone)."""
+        from unittest import mock
+        (path, (f, anchors)), = sd.GIT_OBJECT_READS.items()
+        self.assertEqual(sd.git_object_reads(REV, f), {path})
+        self.assertIn(path, sd.joined_literals(REV, sd.show(REV, f)))
+        self.assertNotIn(path, sd.required(REV, "wrapper"))
+        real = sd.show
+        src = real(REV, f)
+        for edit in ((anchors[1], '    dp = json.loads((deploy / cfg["repo"]["dp"][0]).read_text())\n'),   # a tree read
+                     (anchors[1], anchors[1] + '    dp2 = (deploy / cfg["repo"]["dp"][0]).read_bytes()\n'),  # plus one
+                     (anchors[2], anchors[2].replace("d6752d2c", "00000000")),                           # another sha
+                     (anchors[4], "        pass\n")):                                                   # unchecked
+            moved = src.replace(edit[0], edit[1], 1)
+            self.assertNotEqual(moved, src, edit)
+            with mock.patch.object(sd, "show", lambda rev, p: moved if p == f else real(rev, p)):
+                self.assertEqual(sd.git_object_reads(REV, f), set(), edit)
+
+    def test_without_the_exemption_the_wrapper_requires_the_git_object_read(self):
+        from unittest import mock
+        (path, _), = sd.GIT_OBJECT_READS.items()
+        with mock.patch.object(sd, "git_object_reads", lambda rev, b: set()):
+            w = sd.required(REV, "wrapper")
+        self.assertIn(path, w)
+        self.assertTrue(w[path].startswith("joined literal in nd-unfolding/ess_e/ess_capture.py"), w[path])
+        self.assertNotEqual(self.outside({path: w[path]}, sd.cone(REV, "wrapper")), {}, "outside arrays-a's cone")
+
     def test_every_required_final_wrapper_path_is_in_the_final_wrapper_cone(self):
         self.assertEqual(self.outside(sd.required(REV, "final-wrapper"), sd.cone(REV, "final-wrapper")), {})
 

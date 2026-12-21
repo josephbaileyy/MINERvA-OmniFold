@@ -255,7 +255,22 @@ final mode=smoke-r deploy=22730 wrapper=9098 producers=4f5a613f:2049,66cf3129:20
 - In `mutants_final_c.py`: no cap check, no `--no-sparse-index`, a full clone, the producer given the wrapper cone,
   the CONE cmp dropped, and a gate that admits 2.35.
 
-**Joined literals under arrays-a: not applied.** Run over the arrays-a bound code, `joined_literals` also finds
-`release-finegrid-20261207/RELEASE-MANIFEST.tsv`, which is in arrays-a's cone, and
-`fd/with-cpl/data-product/fd_data_product_cpl.json` (ess_capture.REPO `dp`), which is NOT. Whether arrays-a's
-runtime opens the latter is for its lane to rule.
+**Joined literals under arrays-a and verify: applied, with one git-object exemption** (ibu-chi, 2026-12-21; the
+director accepted OPEN 2 as a false positive and asked for this pin). `required()` now runs `joined_literals` over the
+verify and wrapper bound code too. Over arrays-a's it finds `release-finegrid-20261207/RELEASE-MANIFEST.tsv`, which
+is in arrays-a's cone, and `fd/with-cpl/data-product/fd_data_product_cpl.json` (ess_capture.REPO `dp`), which is not.
+ess_capture never opens that path in the working tree. Its one use of `REPO["dp"]` is `git_show(deploy, MAIN_PIN,
+...)` at :257, which runs `git show 025459c8:<path>` and refuses bytes other than sha256 d6752d2c (:208-215). The
+login's clone is full-object (`--no-checkout`, no `--filter`), and 025459c8 is an ancestor of every deploy commit, so
+the object is there whatever the cone. `GIT_OBJECT_READS` exempts the path while all five anchors in ess_capture
+occur exactly once:
+- the subscript `["dp"]`;
+- the :257 read line;
+- the REPO entry with its sha;
+- git_show's `git show`;
+- git_show's sha refusal.
+
+If the read moves to the working tree, the path is required again and falls outside the cone, and T1 fails.
+Tests: `test_a_git_object_read_is_exempt_only_while_its_reading_code_holds` (four edits, each lapses the exemption)
+and `test_without_the_exemption_the_wrapper_requires_the_git_object_read`. Mutants: `t1-gitobj-anchors-unchecked`
+and `t1-joined-literals-wrapper-dropped`.
