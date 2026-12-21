@@ -49,6 +49,7 @@ MAX_ITER = 3000
 THREADS = 32
 ACCOUNTS = ("m3246_g", "m5425")  # default first, then the fallback
 EAVAIL_RATIO = "docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json"
+EAVAIL_SHA256 = "45cc3e0abfe0dfae985113137e54b1d3f3961e86f4d29c454e08a0aa9f1f08a2"
 K1 = ("nominal", 0.0, None, range(700000, 700020))
 K2 = ("eavail_shape", 1.0, EAVAIL_RATIO, range(701000, 701020))
 K3 = ("q3_given_eavail_w", 0.3, None, range(702000, 702020))
@@ -136,7 +137,8 @@ def manifests(npz: Path, bkg: Path, npz_sha: str, bkg_sha: str, sigma_spec: str,
         if sha256_path(path) != want:
             raise DevRefusal(f"{path} does not hash to {want}")
     sigma = sigma_source(sigma_spec, names_spec)
-    fresh_dir(out)
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise DevRefusal(f"{out} exists and is not an empty directory")
     import numpy as np
     import s5n_pseudo
     import smooth_candidate
@@ -144,9 +146,15 @@ def manifests(npz: Path, bkg: Path, npz_sha: str, bkg_sha: str, sigma_spec: str,
     edges = s5n_pseudo.s5c_unfold.load_inputs(npz)["edges"]  # only the window edges; no data value is kept
     with np.load(bkg, allow_pickle=True) as archive:
         try:
-            dump_ = {key: archive[key] for key in ("bkg_reco", "bkg_w", "bkg_nd")}
+            dump_ = {key: archive[key] for key in ("bkg_reco", "bkg_w", "bkg_nd", "meta")}
         except KeyError as exc:
             raise DevRefusal(f"{bkg} lacks {exc.args[0]}") from exc
+    try:  # s5n_pseudo refuses this pair at run time; refuse it at prep (LR F8)
+        dumped_against = json.loads(str(dump_.pop("meta")))["npz_sha256"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise DevRefusal(f"{bkg} meta has no npz_sha256") from exc
+    if dumped_against != npz_sha:
+        raise DevRefusal(f"{bkg} was dumped against npz {dumped_against}, not {npz_sha}")
     # SMOOTH-CONSTANTS-1221: the template is build_data's background side taken from the dump directly (no observed
     # rows); n_rows is M1's pinned simulation-side N_ROWS, never a data count.
     # Director's binding (2026-12-21): no C2 manifest is built before M1 v3.3, which makes N_ROWS_SOURCE one line.
@@ -158,9 +166,13 @@ def manifests(npz: Path, bkg: Path, npz_sha: str, bkg_sha: str, sigma_spec: str,
     if n_rows != smooth_candidate.N_ROWS:
         raise DevRefusal(f"n_rows {n_rows} is not M1's pinned N_ROWS {smooth_candidate.N_ROWS}")
     template = np.ascontiguousarray(template_feat, dtype=np.float64)
+    try:
+        docs = [smooth_candidate.build_c2_manifest(template, n_rows, D, c, SEED, TOL, MAX_ITER, THREADS) for D, c in GRID]
+    except smooth_candidate.SmoothRefusal as exc:
+        raise DevRefusal(f"C2 manifest: {exc}") from exc
+    fresh_dir(out)
     files = {}
-    for (D, c), nm in zip(GRID, NAMES):
-        doc = smooth_candidate.build_c2_manifest(template, n_rows, D, c, SEED, TOL, MAX_ITER, THREADS)
+    for doc, nm in zip(docs, NAMES):
         path = out / f"c2_{nm}.json"
         smooth_candidate.write_manifest(doc, path)
         files[path.name] = sha256_path(path)
@@ -189,7 +201,12 @@ def rows_for(cell: str, k: str, spec, npz: str, bkg: str, prep: dict, root: str,
     return rows
 
 
+PREP_KEYS = ("schema", "npz_sha256", "bkg_sha256", "n_rows", "template_rows", "template_sha256", "seed", "tol",
+             "max_iter", "threads", "manifests", "sigma_source", "b0_k1_reuse")
+
+
 def load_prep(spec: str) -> tuple[Path, str, dict]:
+    """The pinned prep record, with every manifest opened and checked against its name and the pins (LR F2, F7)."""
     path, sha = pinned(spec)
     try:
         prep = json.loads(path.read_bytes())
@@ -197,37 +214,79 @@ def load_prep(spec: str) -> tuple[Path, str, dict]:
         raise DevRefusal(f"{path} is not JSON") from exc
     if not isinstance(prep, dict) or prep.get("schema") != PREP_SCHEMA:
         raise DevRefusal(f"{path} is not a {PREP_SCHEMA} record")
-    files = prep.get("manifests")
+    if sorted(prep) != sorted(PREP_KEYS):
+        raise DevRefusal(f"prep.json keys differ from {sorted(PREP_KEYS)}")
+    files = prep["manifests"]
     if not isinstance(files, dict) or sorted(files) != sorted(f"c2_{nm}.json" for nm in NAMES):
         raise DevRefusal("prep.json must list exactly the nine grid manifests")
-    for fname, want in files.items():
-        if sha256_path(path.parent / fname) != want:
-            raise DevRefusal(f"manifest {fname} does not hash to prep.json's {want}")
-    if prep.get("threads") != THREADS or prep.get("seed") != SEED:
-        raise DevRefusal("prep.json threads or seed differ from the pinned values")
+    if (prep["threads"], prep["seed"], prep["tol"], prep["max_iter"]) != (THREADS, SEED, TOL, MAX_ITER):
+        raise DevRefusal("prep.json threads, seed, tol or max_iter differ from the pinned values")
+    for key in ("npz_sha256", "bkg_sha256"):
+        if not (isinstance(prep[key], str) and len(prep[key]) == 64):
+            raise DevRefusal(f"prep.json {key} is not a sha256")
+    import smooth_candidate
+
+    if prep["n_rows"] != smooth_candidate.N_ROWS:
+        raise DevRefusal(f"prep.json n_rows is not M1's pinned N_ROWS {smooth_candidate.N_ROWS}")
+    stats = set()
+    for (D, c), nm in zip(GRID, NAMES):
+        fname = f"c2_{nm}.json"
+        try:
+            doc = smooth_candidate.load_manifest(path.parent / fname, files[fname])
+        except smooth_candidate.SmoothRefusal as exc:
+            raise DevRefusal(f"manifest {fname}: {exc}") from exc
+        want = {"D": D, "c": c, "seed": SEED, "tol": TOL, "max_iter": MAX_ITER, "threads": THREADS,
+                "n_rows": smooth_candidate.N_ROWS}
+        if {key: doc.get(key) for key in want} != want:
+            raise DevRefusal(f"manifest {fname} does not hold its name's (D, c) and the pinned scalars")
+        stats.add((doc.get("mean_sha256"), doc.get("sd_sha256")))
+    if len(stats) != 1:
+        raise DevRefusal("the nine manifests do not share one template mean and sd")
     return path, sha, prep
 
 
-def queue(prep_spec: str, npz: str, bkg: str, root: str, out: Path, after_k1, account: str = ACCOUNTS[0]) -> dict:
-    if account not in ACCOUNTS:
-        raise DevRefusal(f"account {account!r} is not one of {ACCOUNTS}")
-    prep_path, prep_sha, prep = load_prep(prep_spec)
+def eavail_check() -> str:
+    """The K2 ratio file must be the pinned one (LR F4); rows name it by its repo path."""
+    path = _ND.parent / EAVAIL_RATIO
+    if sha256_path(path) != EAVAIL_SHA256:
+        raise DevRefusal(f"{EAVAIL_RATIO} does not hash to the pinned {EAVAIL_SHA256}")
+    return EAVAIL_SHA256
+
+
+def k1_pass_list(table_spec: str, prep_sha: str, build_k1) -> tuple[str, list]:
+    """The K1 pass record, bound to this prep and to the exact K1 queue it came from (LR F3)."""
+    table_path, table_sha = pinned(table_spec)
+    try:
+        table = json.loads(table_path.read_bytes())
+    except ValueError as exc:
+        raise DevRefusal(f"{table_path} is not a K1 pass record") from exc
+    if not isinstance(table, dict) or sorted(table) != ["account", "k1_sha256sums", "pass", "prep_sha256"]:
+        raise DevRefusal(f"{table_path} is not a K1 pass record (account, k1_sha256sums, pass, prep_sha256)")
+    passing = table["pass"]
+    if not isinstance(passing, list) or not passing or not all(isinstance(nm, str) for nm in passing) \
+            or len(set(passing)) != len(passing) or any(nm not in NAMES for nm in passing):
+        raise DevRefusal("the K1 pass list must be a nonempty list of distinct grid names")
+    if table["prep_sha256"] != prep_sha:
+        raise DevRefusal("the K1 pass record names another prep")
+    if table["account"] not in ACCOUNTS:
+        raise DevRefusal(f"the K1 pass record's account is not one of {ACCOUNTS}")
+    k1_sums = hashlib.sha256(build_k1(table["account"])["SHA256SUMS"]).hexdigest()
+    if table["k1_sha256sums"] != k1_sums:
+        raise DevRefusal("the K1 pass record's k1_sha256sums is not this K1 queue (same prep, inputs, root, account)")
+    return table_sha, passing
+
+
+def build_queue(prep_path: Path, prep_sha: str, prep: dict, npz: str, bkg: str, root: str, account: str,
+                after_sha, passing) -> dict:
+    """Every output file's bytes, built in memory; nothing is written here."""
     head = lambda nm: ["smooth_candidate.py", "--candidate", "C2", "--config",  # noqa: E731
                        f"{prep_path.parent / f'c2_{nm}.json'}:{prep['manifests'][f'c2_{nm}.json']}"]
-    rows, after_sha = [], None
-    if after_k1 is None:
+    rows = []
+    if passing is None:
         for nm in NAMES:
             rows += rows_for(nm, "k1", K1, npz, bkg, prep, root, head(nm))
         rows += rows_for("B0", "k1", K1, npz, bkg, prep, root, ["s5e_candidate.py", "--candidate", "B0"])
     else:
-        table_path, after_sha = pinned(after_k1)
-        try:
-            passing = json.loads(table_path.read_bytes()).get("pass")
-        except (ValueError, AttributeError) as exc:
-            raise DevRefusal(f"{table_path} is not a K1 pass record") from exc
-        if not isinstance(passing, list) or not passing or len(set(passing)) != len(passing) \
-                or any(nm not in NAMES for nm in passing):
-            raise DevRefusal("the K1 pass list must be a nonempty list of distinct grid names")
         for nm in NAMES:
             if nm in passing:
                 rows += rows_for(nm, "k2", K2, npz, bkg, prep, root, head(nm))
@@ -236,19 +295,34 @@ def queue(prep_spec: str, npz: str, bkg: str, root: str, out: Path, after_k1, ac
     outs = [r[r.index("--out") + 1] for r in rows]
     if len(set(ids)) != len(ids) or len(set(outs)) != len(outs):
         raise DevRefusal("queue row ids or outputs are not unique")
-    smoke = [] if after_k1 is not None else [next(r for r in rows if r[0].startswith(f"{c}_k1_")) for c in SMOKE_CELLS]
-    fresh_dir(out)
+    smoke = [] if passing is not None else [next(r for r in rows if r[0].startswith(f"{c}_k1_")) for c in SMOKE_CELLS]
     tsv = lambda rs: "".join("\t".join(r) + "\n" for r in rs).encode("utf-8")  # noqa: E731
-    (out / "queue.tsv").write_bytes(tsv(rows))
-    (out / "smoke.tsv").write_bytes(tsv(smoke))
     meta = {"schema": QUEUE_SCHEMA, "account": account, "rows": len(rows), "smoke_rows": len(smoke),
-            "prep_sha256": prep_sha, "after_k1_sha256": after_sha, "stage": "K1" if after_k1 is None else "K2K3",
+            "prep_sha256": prep_sha, "after_k1_sha256": after_sha, "stage": "K1" if passing is None else "K2K3",
             "threads_env": {v: str(THREADS) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")},
-            "b0_k1_reuse": prep["b0_k1_reuse"] if after_k1 is None else None}
-    (out / "queue.json").write_bytes(dump(meta))
-    names = ("queue.json", "queue.tsv", "smoke.tsv")
-    (out / "SHA256SUMS").write_bytes("".join(f"{sha256_path(out / n)}  {n}\n" for n in names).encode("utf-8"))
-    return meta
+            "b0_k1_reuse": prep["b0_k1_reuse"] if passing is None else None,
+            "eavail_ratio": None if passing is None else {"path": EAVAIL_RATIO, "sha256": EAVAIL_SHA256}}
+    files = {"queue.json": dump(meta), "queue.tsv": tsv(rows), "smoke.tsv": tsv(smoke)}
+    files["SHA256SUMS"] = "".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n" for n, b in files.items()).encode("utf-8")
+    return files
+
+
+def queue(prep_spec: str, npz: str, bkg: str, root: str, out: Path, after_k1, account: str = ACCOUNTS[0]) -> dict:
+    if account not in ACCOUNTS:
+        raise DevRefusal(f"account {account!r} is not one of {ACCOUNTS}")
+    prep_path, prep_sha, prep = load_prep(prep_spec)
+    build = lambda acct, after_sha=None, passing=None: build_queue(  # noqa: E731
+        prep_path, prep_sha, prep, npz, bkg, root, acct, after_sha, passing)
+    if after_k1 is None:
+        files = build(account)
+    else:
+        eavail_check()
+        after_sha, passing = k1_pass_list(after_k1, prep_sha, build)
+        files = build(account, after_sha, passing)
+    fresh_dir(out)
+    for name, data in files.items():
+        (out / name).write_bytes(data)
+    return json.loads(files["queue.json"])
 
 
 def main(argv=None) -> int:

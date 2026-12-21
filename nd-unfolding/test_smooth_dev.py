@@ -45,12 +45,32 @@ class StandIns:
         cand.template_rows = lambda exp: (np.asarray(exp["tmpl"], float)[exp["tmpl_w"] > 0], self.n_rows)
         self.n_rows = cand.N_ROWS
 
+        class SmoothRefusal(ValueError):
+            pass
+
+        cand.SmoothRefusal = SmoothRefusal
+        self.build_refuses = False
+
         def build(template_feat, n_rows, D, c, seed, tol, max_iter, threads):
+            if self.build_refuses:
+                raise SmoothRefusal("template statistics must be finite")
             self.calls.append((template_feat.shape, n_rows, D, c, seed, tol, max_iter, threads))
+            mean, sd_ = template_feat.mean(0), template_feat.std(0)
             return {"D": D, "c": c, "n_rows": n_rows, "seed": seed, "tol": tol, "max_iter": max_iter, "threads": threads,
-                    "mean": template_feat.mean(0).tolist()}
+                    "mean": mean.tolist(), "mean_sha256": hashlib.sha256(mean.tobytes()).hexdigest(),
+                    "sd_sha256": hashlib.sha256(sd_.tobytes()).hexdigest()}
+
+        def load_manifest(path, sha256):
+            try:  # as the real load_manifest: an unreadable file is a SmoothRefusal
+                raw = Path(path).read_bytes()
+            except OSError as exc:
+                raise SmoothRefusal("could not read manifest") from exc
+            if hashlib.sha256(raw).hexdigest() != sha256:
+                raise SmoothRefusal("manifest digest mismatch")
+            return json.loads(raw)
 
         cand.build_c2_manifest = build
+        cand.load_manifest = load_manifest
         cand.write_manifest = lambda doc, path: Path(path).write_text(json.dumps(doc, sort_keys=True, indent=1) + "\n")
         pseudo = types.ModuleType("s5n_pseudo")
         pseudo.s5c_unfold = types.SimpleNamespace(load_inputs=lambda p: NoData(edges=[0.5]))
@@ -75,7 +95,8 @@ class Base(unittest.TestCase):
         reco[:, 0] = np.where(np.arange(34) < 30, np.minimum(reco[:, 0], 0.4), 0.9)
         w = np.ones(34)
         w[3] = 0.0  # a zero-weight row in the window is dropped
-        np.savez(self.bkg, bkg_reco=reco, bkg_w=w, bkg_nd=np.ones(1))
+        self.reco, self.w = reco, w
+        np.savez(self.bkg, bkg_reco=reco, bkg_w=w, bkg_nd=np.ones(1), meta=json.dumps({"npz_sha256": sha(self.npz)}))
         self.expect_template = reco[:30][w[:30] > 0]
         self.fn = [f"EW{i}" for i in range(153)]
         self.write_sigma()
@@ -103,6 +124,24 @@ class Base(unittest.TestCase):
     def queue(self, out_name="q", after=None, prep=None):
         prep = prep or self.prep()
         return sd.queue(f"{prep}:{sha(prep)}", "/s/in.npz", "/s/bkg.npz", "/root", self.dir / out_name, after)
+
+    def k1_table(self, prep, passing, account="m3246_g", root="/root", name="k1.json", **change):
+        """A K1 pass record bound to the K1 queue this prep and these inputs give."""
+        k1 = self.dir / f"k1q_{name}"
+        sd.queue(f"{prep}:{sha(prep)}", "/s/in.npz", "/s/bkg.npz", root, k1, None, account)
+        doc = {"pass": passing, "prep_sha256": sha(prep), "account": account,
+               "k1_sha256sums": sha(k1 / "SHA256SUMS"), **change}
+        table = self.dir / name
+        table.write_text(json.dumps(doc))
+        return f"{table}:{sha(table)}"
+
+    def variant(self, prep, name, **change):
+        """prep.json rewritten beside its manifests, re-hashed: what a tampering editor would produce."""
+        doc = {**json.loads(prep.read_text()), **change}
+        doc = {k: v for k, v in doc.items() if v is not None}
+        path = prep.parent / name
+        path.write_text(json.dumps(doc))
+        return f"{path}:{sha(path)}"
 
     def rows(self, out_name="q"):
         return [line.split("\t") for line in (self.dir / out_name / "queue.tsv").read_text().splitlines()]
@@ -163,6 +202,29 @@ class ManifestsTest(Base):
         with self.assertRaises(sd.DevRefusal):
             sd.manifests(self.npz, self.bkg, sha(self.npz), sha(self.bkg), *good[4:], self.dir / "nokey")
 
+    def test_more_refusals(self):
+        a_file = self.dir / "a_file"
+        a_file.write_text("x")
+        with self.assertRaises(sd.DevRefusal):
+            self.prep(a_file)
+        cases = {"names not json": ("{", "not readable JSON"),
+                 "names short": (json.dumps({"functional_names": self.fn[:152]}), "lacks 153")}
+        for label, (text, why) in cases.items():  # the message pins which check refused
+            self.names.write_text(text)
+            with self.subTest(label), mock.patch.object(sd, "NAMES_SHA256", sha(self.names)):
+                with self.assertRaisesRegex(sd.DevRefusal, why):
+                    self.prep(self.dir / label.replace(" ", "_"))
+        self.names.write_text(json.dumps({"functional_names": self.fn, "sigma_replicas": 100}))
+        np.savez(self.bkg, bkg_reco=self.reco, bkg_w=self.w, bkg_nd=np.ones(1), meta=json.dumps({"npz_sha256": "0" * 64}))
+        with self.assertRaises(sd.DevRefusal):  # a bkg dumped against another npz (LR F8)
+            self.prep(self.dir / "meta")
+        np.savez(self.bkg, bkg_reco=self.reco, bkg_w=self.w, bkg_nd=np.ones(1), meta=json.dumps({"npz_sha256": sha(self.npz)}))
+        self.stand.build_refuses = True
+        with self.assertRaises(sd.DevRefusal):  # SmoothRefusal is reported as a DevRefusal (LR F7)
+            self.prep(self.dir / "build")
+        for label in ("a_file", "names_not_json", "names_short", "meta", "build"):
+            self.assertTrue(not (self.dir / label).is_dir() or not any((self.dir / label).iterdir()), label)
+
 
 class SigmaTest(Base):
     def test_sigma_refusals(self):
@@ -189,6 +251,41 @@ class RealSigmaTest(unittest.TestCase):
         sigma, names = state / "s5n/stage1/dev_receipt.json", state / "s5e/cand/assess_receipt.json"
         got = sd.sigma_source(f"{sigma}:{sd.SIGMA_SHA256}", f"{names}:{sd.NAMES_SHA256}")
         self.assertEqual((got["n"], got["sigma_replicas"], got["sha256"]), (153, 200, sd.SIGMA_SHA256))
+
+
+class LoadPrepTest(Base):
+    def test_load_prep_refusals(self):
+        prep = self.prep()
+        manifests = json.loads(prep.read_text())["manifests"]
+        sd.queue(self.variant(prep, "same.json"), "n", "b", "/r", self.dir / "same", None)  # the unchanged variant passes
+        swapped = prep.parent / "c2_D64_c0.0001.json"
+        cases = {"no b0_k1_reuse": dict(b0_k1_reuse=None), "extra key": dict(note="x"), "threads": dict(threads=8),
+                 "seed": dict(seed=7), "tol": dict(tol=1e-6), "max_iter": dict(max_iter=30),
+                 "n_rows": dict(n_rows=3289239), "npz sha form": dict(npz_sha256="x"),
+                 "manifest list": dict(manifests={swapped.name: manifests[swapped.name]}), "schema": dict(schema="other/1")}
+        for label, change in cases.items():  # every manifest is intact here, so only the change can refuse
+            with self.subTest(label), self.assertRaises(sd.DevRefusal):
+                sd.queue(self.variant(prep, f"{label}.json", **change), "n", "b", "/r", self.dir / label, None)
+            self.assertFalse((self.dir / label).exists(), label)
+        swapped.write_bytes((prep.parent / "c2_D256_c0.01.json").read_bytes())
+        with self.assertRaises(sd.DevRefusal):  # D256's manifest under D64's name, prep re-hashed
+            sd.queue(self.variant(prep, "swap.json", manifests={**manifests, swapped.name: sha(swapped)}),
+                     "n", "b", "/r", self.dir / "swap", None)
+        odd = json.loads(swapped.read_text())
+        odd.update(D=64, c=1e-4, seed=7)
+        swapped.write_text(json.dumps(odd))
+        with self.assertRaises(sd.DevRefusal):  # right name and (D, c), wrong pinned seed
+            sd.queue(self.variant(prep, "seed7.json", manifests={**manifests, swapped.name: sha(swapped)}),
+                     "n", "b", "/r", self.dir / "seed7", None)
+        odd.update(seed=1042, mean_sha256="0" * 64)
+        swapped.write_text(json.dumps(odd))
+        with self.assertRaises(sd.DevRefusal):  # a manifest from another template
+            sd.queue(self.variant(prep, "mean.json", manifests={**manifests, swapped.name: sha(swapped)}),
+                     "n", "b", "/r", self.dir / "mean", None)
+        not_json = prep.parent / "nj.json"
+        not_json.write_text("{")
+        with self.assertRaises(sd.DevRefusal):
+            sd.queue(f"{not_json}:{sha(not_json)}", "n", "b", "/r", self.dir / "nj", None)
 
 
 class QueueTest(Base):
@@ -229,9 +326,8 @@ class QueueTest(Base):
 
     def test_after_k1(self):
         prep = self.prep()
-        table = self.dir / "k1.json"
-        table.write_text(json.dumps({"pass": ["D256_c0.01", "D64_c0.0001"]}))
-        meta = self.queue("k23", after=f"{table}:{sha(table)}", prep=prep)
+        meta = self.queue("k23", after=self.k1_table(prep, ["D256_c0.01", "D64_c0.0001"]), prep=prep)
+        self.assertEqual(meta["eavail_ratio"], {"path": sd.EAVAIL_RATIO, "sha256": sd.EAVAIL_SHA256})
         rows = self.rows("k23")
         self.assertEqual(len(rows), 80)
         self.assertEqual(meta["stage"], "K2K3")
@@ -249,16 +345,43 @@ class QueueTest(Base):
     def test_refusals(self):
         prep = self.prep()
         good = f"{prep}:{sha(prep)}"
-        with self.assertRaises(sd.DevRefusal):
+        with self.assertRaisesRegex(sd.DevRefusal, "does not hash"):
             sd.queue(f"{prep}:{'0' * 64}", "n", "b", "/r", self.dir / "a", None)
-        table = self.dir / "t.json"
-        for label, doc in {"empty": {"pass": []}, "unknown": {"pass": ["D32_c0.001"]}, "dup": {"pass": ["D64_c0.001"] * 2},
-                           "shape": {"pass": "D64_c0.001"}}.items():
-            table.write_text(json.dumps(doc))
-            with self.subTest(label), self.assertRaises(sd.DevRefusal):
-                sd.queue(good, "n", "b", "/r", self.dir / f"t_{label}", f"{table}:{sha(table)}")
+        for spec in (str(prep), f"{prep}:{sha(prep)[:63]}", f":{sha(prep)}"):
+            with self.subTest(spec=spec), self.assertRaisesRegex(sd.DevRefusal, "is not PATH:SHA256"):
+                sd.queue(spec, "n", "b", "/r", self.dir / "a", None)
+        tables = {"empty": dict(passing=[]), "unknown": dict(passing=["D32_c0.001"]),
+                  "dup": dict(passing=["D64_c0.001"] * 2), "shape": dict(passing="D64_c0.001"),
+                  "element type": dict(passing=[["D64_c0.001"]]),
+                  "other prep": dict(passing=["D64_c0.001"], prep_sha256="0" * 64),
+                  "other K1": dict(passing=["D64_c0.001"], k1_sha256sums="0" * 64),
+                  "other root": dict(passing=["D64_c0.001"], root="/elsewhere"),
+                  "bad account": dict(passing=["D64_c0.001"], account="m3246"),
+                  "extra key": dict(passing=["D64_c0.001"], note="x")}
+        for label, kw in tables.items():
+            passing = kw.pop("passing")
+            if label == "bad account":
+                spec = self.k1_table(prep, passing, name=f"{label}.json")
+                path = Path(spec.rpartition(":")[0])
+                path.write_text(json.dumps({**json.loads(path.read_text()), **kw}))
+                spec = f"{path}:{sha(path)}"
+            else:
+                spec = self.k1_table(prep, passing, name=f"{label}.json", **kw)
+            why = "account is not one of" if label == "bad account" else ""
+            with self.subTest(label), self.assertRaisesRegex(sd.DevRefusal, why):
+                sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / f"t_{label}", spec)
+            self.assertFalse((self.dir / f"t_{label}").exists())
+        not_json = self.dir / "nj.json"
+        not_json.write_text("{")
         with self.assertRaises(sd.DevRefusal):
-            sd.queue(good, "n", "b", "/r", self.dir / "bad_after", f"{table}:{'0' * 64}")
+            sd.queue(good, "n", "b", "/r", self.dir / "bad_after", f"{not_json}:{sha(not_json)}")
+        with self.assertRaises(sd.DevRefusal):
+            sd.queue(good, "n", "b", "/r", self.dir / "bad_after", f"{not_json}:{'0' * 64}")
+        spec = self.k1_table(prep, ["D64_c0.001"], name="ok.json")
+        with mock.patch.object(sd, "EAVAIL_SHA256", "f" * 64), self.assertRaises(sd.DevRefusal):
+            sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / "eavail", spec)
+        with mock.patch.object(sd, "K1", ("nominal", 0.0, None, [700000, 700000])), self.assertRaises(sd.DevRefusal):
+            sd.queue(good, "n", "b", "/r", self.dir / "dup_rows", None)
         busy = self.dir / "busy"
         busy.mkdir()
         (busy / "x").write_text("x")
