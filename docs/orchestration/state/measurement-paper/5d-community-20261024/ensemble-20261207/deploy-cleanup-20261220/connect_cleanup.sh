@@ -99,8 +99,8 @@ esac
 # <<< fleet portability
 SL=$HERE/list_deploy.sh
 SF=$HERE/delete_deploy.sh
-SL_SHA=7097717f0aa9bd124f4559d3b7d9069aececbae4c4a95543e726b75dcf26ebb1
-SF_SHA=bebf049dc25be866ad96356caf5001d89706a91495c343df3de20ffdff5a4614
+SL_SHA=25079bb7b0eee154a8afa2d2e6297877a7d210b38b32740620e9f8a427e7b557
+SF_SHA=5f112a31afb88becdf1f45a2e3a19d80005ea2675830d5c9831578a56f49c68d
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in

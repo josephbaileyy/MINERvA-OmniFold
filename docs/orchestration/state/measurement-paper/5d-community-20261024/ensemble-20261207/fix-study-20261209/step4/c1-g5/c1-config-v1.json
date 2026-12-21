@@ -1,0 +1,13 @@
+{"schema": "c1-config/1",
+ "npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+ "bkg_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+ "eavail_ratio_sha256": null,
+ "iters": 5,
+ "threads": 32,
+ "estimator_seed": 42,
+ "capacity": null,
+ "refine_config": "R",
+ "edge_set": "E1",
+ "max_bin": 255,
+ "offset": 0.0,
+ "lightgbm": "4.6.0"}

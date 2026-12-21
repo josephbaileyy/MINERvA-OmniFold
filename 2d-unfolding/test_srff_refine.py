@@ -4,6 +4,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from time import perf_counter
 from unittest.mock import patch
 
 
@@ -15,10 +16,57 @@ for variable in THREAD_VARIABLES:
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
-from scipy.optimize import OptimizeResult
+from scipy.optimize import OptimizeResult, linprog
 
 import srff_refine
 from srff_refine import SRFFRefusal, draw_frequencies, refine_stay_positive_srff
+
+
+# Reference copy of the merged full-row overlap check.
+def _merged_check_overlap(z, positive):
+    """Refuse unless the class convex hulls in z intersect; contact counts.
+
+    Documented limit: the check is relative to the per-axis span, with a
+    HiGHS primal feasibility tolerance of 1e-10. A gap below about 1e-10 * span,
+    or one lost in float64 when the min-shift is >= 2**53 * gap, counts as
+    contact, and contact is accepted by design. Production |z| stays small via
+    the pinned template standardization.
+    """
+    # Documented limit: a gap below ~1e-10 * span (HiGHS tolerance, span-relative)
+    # or lost to float64 at a min-shift >= 2**53 * gap counts as contact (accepted).
+    # An invertible affine rescaling of each axis preserves hull intersection.
+    # Halve extreme coordinates before taking a range to keep it finite.
+    with np.errstate(under="ignore"):
+        largest = np.max(np.abs(z), axis=0)
+        coordinates = z * np.where(largest > np.finfo(np.float64).max / 2, 0.5, 1.0)
+        coordinates -= coordinates.min(axis=0)
+        span = coordinates.max(axis=0)
+        coordinates /= np.where(span > 0.0, span, 1.0)
+
+    # Find nonnegative convex coefficients for each class with equal barycenters.
+    a_eq = np.vstack((positive, ~positive, coordinates.T))
+    a_eq[2:, ~positive] *= -1.0
+    b_eq = np.zeros(a_eq.shape[0], dtype=np.float64)
+    b_eq[:2] = 1.0
+    try:
+        result = linprog(
+            np.zeros(z.shape[0], dtype=np.float64),
+            A_eq=a_eq,
+            b_eq=b_eq,
+            bounds=(0.0, None),
+            method="highs",
+            options={"primal_feasibility_tolerance": 1e-10},
+        )
+    except (ArithmeticError, RuntimeError, ValueError) as exc:
+        raise SRFFRefusal("convex hull overlap solver failed") from exc
+    if result.status == 2:
+        raise SRFFRefusal("the class convex hulls do not intersect")
+    if not result.success:
+        raise SRFFRefusal(f"convex hull overlap solver failed: {result.message}")
+    # A strict gap along any axis certifies disjointness even below the LP tolerance.
+    pos_z, neg_z = z[positive], z[~positive]
+    if np.any(pos_z.max(axis=0) < neg_z.min(axis=0)) or np.any(neg_z.max(axis=0) < pos_z.min(axis=0)):
+        raise SRFFRefusal("the class convex hulls do not intersect")
 
 
 class SRFFTests(unittest.TestCase):
@@ -35,6 +83,140 @@ class SRFFTests(unittest.TestCase):
         args = dict(self.options, feat=self.feat, signed_w=self.signed_w)
         args.update(overrides)
         return refine_stay_positive_srff(**args)
+
+    def test_seeded_overlap_equivalence(self):
+        rng = np.random.default_rng(845821)
+        outcomes = set()
+        for case in range(216):
+            max_rows = 3000 if case % 11 == 0 else 500
+            n_rows = int(rng.integers(50, max_rows + 1))
+            n_rows = {0: 50, 6: 3000}.get(case, n_rows)
+            n_positive = 2500 if case == 6 else int(rng.integers(n_rows // 5, 4 * n_rows // 5))
+            labels = np.arange(n_rows) < n_positive
+            feat = rng.uniform(-1.0, 1.0, size=(n_rows, int(rng.integers(2, 5))))
+            kind = case % 6
+            if kind == 0:
+                feat[n_positive] = feat[0]  # Guarantee overlap.
+            elif kind in (1, 2, 3):
+                gap = {1: 0.2, 2: 1e-9, 3: 1e-11}[kind]
+                feat[labels, 0] = rng.uniform(0.0, 0.5, n_positive)
+                feat[~labels, 0] = rng.uniform(0.5 + gap, 1.0, n_rows - n_positive)
+                feat[[0, 1, n_positive, n_positive + 1], 0] = [0.0, 0.5, 0.5 + gap, 1.0]
+                feat[n_positive, 1:] = feat[1, 1:]
+            else:
+                # Separate along x + y while the individual axis ranges overlap.
+                gap = 0.2 if kind == 4 else 1e-11
+                feat[:, 1] = -feat[:, 0] + np.where(labels, 0.0, gap)
+            order = rng.permutation(n_rows)
+            feat, labels = feat[order], labels[order]
+            with self.subTest(case=case, n_rows=n_rows, kind=kind):
+                try:
+                    _merged_check_overlap(feat, labels)
+                except SRFFRefusal:
+                    expected = False
+                else:
+                    expected = True
+                try:
+                    srff_refine._check_overlap(feat, labels)
+                except SRFFRefusal:
+                    accepted = False
+                else:
+                    accepted = True
+                self.assertEqual(accepted, expected)
+                outcomes.add(accepted)
+        self.assertEqual(outcomes, {False, True})
+
+    def test_subsample_misses_full_hull_overlap(self):
+        labels = np.ones(srff_refine.OVERLAP_K + 3, dtype=bool)
+        labels[[0, -1]] = False
+        majority = np.flatnonzero(labels)
+        rng = np.random.default_rng(srff_refine.OVERLAP_SEED)
+        sampled_majority = rng.choice(majority, srff_refine.OVERLAP_K, replace=False)
+        omitted, = np.setdiff1d(majority, sampled_majority)
+        feat = np.zeros((labels.size, 1))
+        feat[~labels] = 1.0
+        feat[omitted] = 2.0  # This row sets the full span and makes the hulls meet.
+
+        info = {}
+        with patch.object(srff_refine, "linprog", wraps=linprog) as solve:
+            srff_refine._check_overlap(feat, labels, overlap_info=info)
+        self.assertEqual(solve.call_count, 2)
+        sample, full = (call.kwargs for call in solve.call_args_list)
+        selected = np.sort(np.concatenate((sampled_majority, np.flatnonzero(~labels))))
+        np.testing.assert_array_equal(sample["A_eq"], full["A_eq"][:, selected])
+        np.testing.assert_array_equal(sample["b_eq"], full["b_eq"])
+        for key in ("bounds", "method", "options"):
+            self.assertEqual(sample[key], full[key])
+        self.assertEqual(info, dict(overlap_path="full", k=2048, seed=20261221, n_rows=labels.size))
+
+    def test_failed_subsample_certificate_falls_back(self):
+        feat = np.array([[0.0], [1.0], [0.0], [1.0]])
+        labels = np.array([True, True, False, False])
+        for first in (
+            OptimizeResult(status=0, success=True, x=np.zeros(4)),
+            OptimizeResult(status=0, success=True, x=np.full(4, np.nan)),
+            OptimizeResult(status=2, success=False, x=None),
+            RuntimeError("subsample solver failed"),
+        ):
+            with self.subTest(first=first):
+                info = {}
+
+                def solve_sample_then_full(c, **kwargs):
+                    if solve.call_count == 1:
+                        if isinstance(first, RuntimeError):
+                            raise first
+                        return first
+                    return linprog(c, **kwargs)
+
+                with patch.object(srff_refine, "linprog", side_effect=solve_sample_then_full) as solve:
+                    srff_refine._check_overlap(feat, labels, overlap_info=info)
+                self.assertEqual(solve.call_count, 2)
+                self.assertEqual(info["overlap_path"], "full")
+
+    def test_certificate_clamps_negative_roundoff(self):
+        feat = np.array([[0.0], [1.0], [0.0], [1.0]])
+        labels = np.array([True, True, False, False])
+        result = OptimizeResult(status=0, success=True, fun=0.0, x=[1.0, -1e-9, 1.0, 0.0])
+        info = {}
+        with patch.object(srff_refine, "linprog", return_value=result) as solve:
+            srff_refine._check_overlap(feat, labels, overlap_info=info)
+        solve.assert_called_once()
+        self.assertEqual(info["overlap_path"], "subsample")
+
+    def test_large_overlap_uses_subsample(self):
+        n_rows = 200_000
+        rng = np.random.default_rng(92531)
+        feat = rng.random((n_rows, 3))
+        labels = np.arange(n_rows) % 2 == 0
+        info = {}
+
+        def bounded_solve(c, **kwargs):
+            self.assertEqual(c.size, 4096)
+            return linprog(c, **kwargs)
+
+        start = perf_counter()
+        with patch.object(srff_refine, "linprog", side_effect=bounded_solve) as solve:
+            srff_refine._check_overlap(feat, labels, overlap_info=info)
+        self.assertLess(perf_counter() - start, 20.0)
+        solve.assert_called_once()
+        self.assertEqual(info, dict(overlap_path="subsample", k=2048, seed=20261221, n_rows=n_rows))
+
+    def test_gap_refuses_before_any_lp(self):
+        info = {}
+        feat = np.array([[0.0], [0.5], [0.5 + 1e-11], [1.0]])
+        with patch.object(srff_refine, "linprog") as solve:
+            with self.assertRaisesRegex(SRFFRefusal, "the class convex hulls do not intersect"):
+                self.fit(feat=feat, overlap_info=info)
+        solve.assert_not_called()
+        self.assertEqual(info, dict(overlap_path="axis_gap", k=2048, seed=20261221, n_rows=4))
+
+    def test_public_overlap_info_and_default(self):
+        info = {}
+        baseline = self.fit()
+        for values in (self.fit(overlap_info=None), self.fit(overlap_info=info)):
+            for before, after in zip(baseline, values):
+                self.assertEqual(before.tobytes(), after.tobytes())
+        self.assertEqual(info, dict(overlap_path="subsample", k=2048, seed=20261221, n_rows=4))
 
     def test_lambda_must_be_positive(self):
         for lam in (0.0, -0.5):
