@@ -1,0 +1,41 @@
+universes139 PRODUCTION (class universes139) at M 976bc4dc: VERDICT by the stated rule (ibu-chi, 2026-12-21). The ruling
+is the director's. Under GO-U39-PROD-FETCH-1221 (PASS line: first ok, main 11/11, repeat agrees, fetch 175/175 PASS
+deploy_commit 976bc4dc, no C-INPUT STOP; else STOP to director, no re-run).
+
+Inputs, all committed unread before they were read:
+- the submit OUT  submit-20261221T031351Z/  (commit fe539adf, 74 lines): SUBMITTED first=63578008 main=63578009
+  repeat=63578010 array=0-10%11, PW /pscratch/sd/j/josephrb/ensemble-arraysa-universes139-20261221T031354Z
+- the end-fetch OUT  fetch-20261221T172333Z/  (commit a1b62b12, MANIFEST e34155e5; s.out 0e1e030f, 1,383,077 B,
+  24262 lines, last line "end=2026-12-21T17:23:55Z rc=0"; s.err 0 B; s-rc 0; token ACK-COV2D-U39PRODFETCH-20261221T172304Z,
+  FENCE_OUT 990dd8f4 CLEAR; launcher e78a99c7, script 1c45f5fb; ONE fetch 17:23:33Z-17:23:55Z, no retry;
+  cov2d PROT-CHECK CLEAN files=8, released 17:28:35Z)
+
+Checks:
+1. Jobs, from the fetch sacct block (s.out:5-269, ElapsedRaw; sacct Start/End are NERSC local time): all 23 COMPLETED 0:0.
+   first 63578008 1598 s (nid001596); main 63578009_0..10 3160/3162/3150/3205/3173/3196/3161/3163/3171/3178/3126 s;
+   repeat 63578010_0..10 756/756/757/788/790/780/770/781/775/781/781 s. No member log tail in the fetch (production
+   prints tails only for non-PASS rows).
+2. check_packing_arrays_a.py at M (launch clone run-ibuchi-u39s-976bc4dc, porcelain 0 after) on the fetch s.out: rc 0,
+   "PACKING PASS", 57 wave lines ok (first 2 + main 44 + repeat 11)
+   (output: fetch-20261221T172333Z-check-packing.txt).
+3. All 73 printed files re-hashed from their printed bytes (by the declared byte count): 0 mismatches. All 24 JSON
+   records (preflight bc9158aa, first 06602413, main task-0..10, repeat task-0..10) have class universes139,
+   deploy_commit 976bc4dcf240f4050921d8a87eb3a6651f03862c (== M), producer_commit 4231b14d, pass_all true.
+4. first: the 7 C-ANCHOR members, all rc 0, verdict PASS, every check true, 742.2-772.2 s.
+5. main: 175 of 175 members rc 0, verdict PASS, every check true (tasks 0-9 16 each, task 10 15), 727.1-830.2 s.
+6. C-REPEAT, one witness per task (11), each on another node than its main run; pass true, column and union files
+   bitwise equal (2 pairs each, same sha256 twice), product comparison PASS, c_repeat.pass true in all 11:
+   S1_Flux_0, S1_Flux_10, S1_Flux_26, S1_Flux_42, S1_Flux_58, S1_Flux_74, S1_Flux_90, S1_BhtBY_1, S1_FrElas_N_0,
+   S1_MaNCEL_1, S1_Rvn1pi_1 (jobs and nodes per witness: fetch-20261221T172333Z-summary.txt).
+7. No "C-INPUT" and no "STOP" anywhere in s.out.
+8. Charge: iris m3246_g row at submit (submit s.out:57) "balance_node_h=180000.0 - 169631.0 this=20.0 rc=0".
+
+Checks 3-6 were made by fetch-20261221T172333Z-summarize.py (sha256 e06fe826..., ibu-chi; fails on any hash
+mismatch or non-PASS attempt; rc 0, "file blocks 73 hash failures 0 json records 24", "ALL ATTEMPTS + REPEATS OK").
+A first line-split version flagged logs/login.log as a mismatch: that file's own text holds the login's "== iris" /
+"== lfs quota" lines. Read by its declared 7744 bytes it hashes to the printed 18e09f9c; the committed script reads
+by byte count.
+
+VERDICT by the rule: PASS (first 7 anchors ok, main 11/11 tasks, 175/175 members, 11/11 repeat witnesses agree,
+deploy_commit 976bc4dc, no C-INPUT STOP). Class admission is NOT claimed here: README step 7 (class_manifest_arrays_a.py
+on NERSC + its verifier) runs under its own GO.
