@@ -1,0 +1,60 @@
+fs4-t1 login: mode=queue M=ceed9166b35bb783aef4f9ad012c6f40bfefd0d2 host=login08 start=2026-12-21T17:29:45Z
+cov2d: no unended cov2d job in sacct's last 14 days
+bound: the 60 bound files in the deploy are their bytes at M
+{"files": ["job-0-node-0.tsv", "job-0-node-1.tsv", "job-0-node-2.tsv", "job-0-node-3.tsv", "job-0-node-4.tsv", "job-0-node-5.tsv", "job-0-node-6.tsv", "job-0-node-7.tsv", "job-0.tsv", "job-1-node-0.tsv", "job-1-node-1.tsv", "job-1-node-2.tsv", "job-1-node-3.tsv", "job-1-node-4.tsv", "job-1-node-5.tsv", "job-1-node-6.tsv", "job-1-node-7.tsv", "job-1.tsv", "job-2-node-0.tsv", "job-2-node-1.tsv", "job-2-node-2.tsv", "job-2-node-3.tsv", "job-2-node-4.tsv", "job-2-node-5.tsv", "job-2-node-6.tsv", "job-2-node-7.tsv", "job-2.tsv", "job-3-node-0.tsv", "job-3-node-1.tsv", "job-3.tsv", "job-fallback-node-0.tsv", "job-fallback-node-1.tsv", "job-fallback-node-2.tsv", "job-fallback.tsv", "prep-node-0.tsv", "prep-node-1.tsv", "prep-node-2.tsv", "prep-node-3.tsv", "prep-node-4.tsv", "prep-node-5.tsv", "prep-node-6.tsv", "prep-node-7.tsv", "prep.tsv", "products.tsv", "rows.json", "run.tsv"], "prep": 60, "run": 202, "fallback": 20, "jobs": [64, 64, 64, 10], "nodes": {"prep": 8, "jobs": [8, 8, 8, 2], "fallback": 3}, "products": 222, "out": "/pscratch/sd/j/josephrb/fs4-t1-20261210"}
+queue_rc=0
+queue: the 46 queue files at /pscratch/sd/j/josephrb/fs4-t1-20261210 are OK against the deploy's sums
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+pins: 2 input files ok
+total 123
+drwxrwx---   2 josephrb josephrb   4096 Dec 21 09:29 .
+drwx------ 566 josephrb josephrb  94208 Dec 21 09:29 ..
+-rw-rw----   1 josephrb josephrb   6481 Dec 21 09:29 job-0-node-0.tsv
+-rw-rw----   1 josephrb josephrb   6480 Dec 21 09:29 job-0-node-1.tsv
+-rw-rw----   1 josephrb josephrb   6480 Dec 21 09:29 job-0-node-2.tsv
+-rw-rw----   1 josephrb josephrb   6480 Dec 21 09:29 job-0-node-3.tsv
+-rw-rw----   1 josephrb josephrb   8371 Dec 21 09:29 job-0-node-4.tsv
+-rw-rw----   1 josephrb josephrb   8062 Dec 21 09:29 job-0-node-5.tsv
+-rw-rw----   1 josephrb josephrb   6264 Dec 21 09:29 job-0-node-6.tsv
+-rw-rw----   1 josephrb josephrb   5112 Dec 21 09:29 job-0-node-7.tsv
+-rw-rw----   1 josephrb josephrb  53730 Dec 21 09:29 job-0.tsv
+-rw-rw----   1 josephrb josephrb   5112 Dec 21 09:29 job-1-node-0.tsv
+-rw-rw----   1 josephrb josephrb   5112 Dec 21 09:29 job-1-node-1.tsv
+-rw-rw----   1 josephrb josephrb   5112 Dec 21 09:29 job-1-node-2.tsv
+-rw-rw----   1 josephrb josephrb   5989 Dec 21 09:29 job-1-node-3.tsv
+-rw-rw----   1 josephrb josephrb   6515 Dec 21 09:29 job-1-node-4.tsv
+-rw-rw----   1 josephrb josephrb   6520 Dec 21 09:29 job-1-node-5.tsv
+-rw-rw----   1 josephrb josephrb   6520 Dec 21 09:29 job-1-node-6.tsv
+-rw-rw----   1 josephrb josephrb   6520 Dec 21 09:29 job-1-node-7.tsv
+-rw-rw----   1 josephrb josephrb  47400 Dec 21 09:29 job-1.tsv
+-rw-rw----   1 josephrb josephrb   6520 Dec 21 09:29 job-2-node-0.tsv
+-rw-rw----   1 josephrb josephrb   6644 Dec 21 09:29 job-2-node-1.tsv
+-rw-rw----   1 josephrb josephrb   8425 Dec 21 09:29 job-2-node-2.tsv
+-rw-rw----   1 josephrb josephrb   8231 Dec 21 09:29 job-2-node-3.tsv
+-rw-rw----   1 josephrb josephrb   5866 Dec 21 09:29 job-2-node-4.tsv
+-rw-rw----   1 josephrb josephrb   5152 Dec 21 09:29 job-2-node-5.tsv
+-rw-rw----   1 josephrb josephrb   5152 Dec 21 09:29 job-2-node-6.tsv
+-rw-rw----   1 josephrb josephrb   5152 Dec 21 09:29 job-2-node-7.tsv
+-rw-rw----   1 josephrb josephrb  51142 Dec 21 09:29 job-2.tsv
+-rw-rw----   1 josephrb josephrb   5152 Dec 21 09:29 job-3-node-0.tsv
+-rw-rw----   1 josephrb josephrb   1288 Dec 21 09:29 job-3-node-1.tsv
+-rw-rw----   1 josephrb josephrb   6440 Dec 21 09:29 job-3.tsv
+-rw-rw----   1 josephrb josephrb   6472 Dec 21 09:29 job-fallback-node-0.tsv
+-rw-rw----   1 josephrb josephrb   6479 Dec 21 09:29 job-fallback-node-1.tsv
+-rw-rw----   1 josephrb josephrb   3240 Dec 21 09:29 job-fallback-node-2.tsv
+-rw-rw----   1 josephrb josephrb  16191 Dec 21 09:29 job-fallback.tsv
+-rw-rw----   1 josephrb josephrb   8080 Dec 21 09:29 prep-node-0.tsv
+-rw-rw----   1 josephrb josephrb   7794 Dec 21 09:29 prep-node-1.tsv
+-rw-rw----   1 josephrb josephrb   6598 Dec 21 09:29 prep-node-2.tsv
+-rw-rw----   1 josephrb josephrb   5048 Dec 21 09:29 prep-node-3.tsv
+-rw-rw----   1 josephrb josephrb   5048 Dec 21 09:29 prep-node-4.tsv
+-rw-rw----   1 josephrb josephrb   5048 Dec 21 09:29 prep-node-5.tsv
+-rw-rw----   1 josephrb josephrb   5048 Dec 21 09:29 prep-node-6.tsv
+-rw-rw----   1 josephrb josephrb   2524 Dec 21 09:29 prep-node-7.tsv
+-rw-rw----   1 josephrb josephrb  45188 Dec 21 09:29 prep.tsv
+-rw-rw----   1 josephrb josephrb  16749 Dec 21 09:29 products.tsv
+-rw-rw----   1 josephrb josephrb   7542 Dec 21 09:29 rows.json
+-rw-rw----   1 josephrb josephrb 158712 Dec 21 09:29 run.tsv
+QUEUE-OK M=ceed9166b35bb783aef4f9ad012c6f40bfefd0d2 root=/pscratch/sd/j/josephrb/fs4-t1-20261210 files=46
+end=2026-12-21T17:30:00Z
