@@ -1,10 +1,11 @@
-# G0 declaration, DRAFT: AnaTuple proton-branch fill and generator inputs (tier3-design, 2026-12-20)
+# G0 declaration: AnaTuple proton-branch fill and generator inputs (tier3-design, 2026-12-20; package 2026-12-21)
 
-**Status: DRAFT, not an ask.** This is pull-forward preparation for gate G0 of the v2.1 proton-multiplicity program
-(`../proton-multiplicity-scope-20261219/SCOPE.md`, #2386 plus the #2393 addendum). It starts no job, no read and no
-NERSC action. The SCOPE rule stands: "G0 comes to the director as its own package when v2.1 opens". Until then this file
-stays a draft, and its STOP rules are proposals, not frozen. The package still needs a producer script, tests, mutants
-and a sha (SCOPE §5). Section 5 lists what is not done.
+**Status: the G0 package, for the director's sha review (due 2026-12-23T18Z). It is not a GO.** Gate G0 of the v2.1
+proton-multiplicity program (`../proton-multiplicity-scope-20261219/SCOPE.md`, #2386, the #2393 addendum and the
+2026-12-21 PROTON-G3-CONDITIONAL addendum). The director has ruled O1–O5 (section 6). The STOP rules in section 3a
+freeze when the director accepts the package sha. Nothing here starts a job: the three NERSC steps (deploy, submit,
+fetch) each need their own GO and cov2d window (section 7). The file keeps its draft name because the code and the
+mutant harnesses cite it.
 
 Every repo citation below is checked by `check_citations.py` (in `../../../cresp-axis-check-20261219/`) against
 `citations.tsv` in this directory. Its output is `citations-check.txt`.
@@ -37,9 +38,9 @@ The 20 branches below, taken from the 1B survey (`branches_fhc_mc_1B.json`, `bra
 | truth, MC only | `truth_N_proton` (Int_t) |
 
 The upstream systematic-shift branches (`*_score1_{Birks_bias, …}`) are left out of G0. Phase 3 needs them, and G0
-would only double its own output to cover them. **Proposed:** phase 3's own declaration checks them.
+would only double its own output to cover them. **Ruled (O3):** G3's declaration checks them.
 
-## 3. The checks and their STOP rules (proposed)
+## 3. The checks and their STOP rules (frozen when the director accepts the package sha)
 
 **G0-A. Presence and schema, all 12 playlists (metadata only).**
 - For one MC and one data AnaTuple per playlist, the input file exists. Its tree `MasterAnaDev` lists every branch in §2
@@ -64,8 +65,13 @@ proton candidate, so a default value is expected. Phase 1's declaration decides 
 number.
 
 **G0-C. Array lengths, playlist 1B, MC and data.** On every selected event:
-- for each array branch, the stored length equals its `_sz` value;
+- for each array branch stored as a leaf-count array, the stored length equals its `_sz` value;
+- for an array stored with a fixed size, its `_sz` lies in 0..capacity (the stored length is the capacity, so `_sz` is
+  the only length the file holds);
 - the four secondary-candidate arrays have equal lengths.
+
+Which form each array has is read from the file and reported on an L line (kind, capacity, count branch). L lines are
+not graded.
 
 STOP: any mismatch, reported with the count of events affected. The distribution of `_sz` over 0/1/2/3+ is reported.
 This settles the survey's third column, which reads 1 for every branch (T3 :59).
@@ -73,15 +79,20 @@ This settles the survey's third column, which reads 1 for every branch (T3 :59).
 **G0-D. Generator inputs (LR §3), listing only.**
 - LR supplies a committed list of the raw input paths for the five predictions (GENIE 2.12.10 CV and MEC, Tune v1,
   NuWro, GiBUU).
-- G0 checks only that each path exists, and records its size and mtime. No file is opened.
-- **Proposed consequence:** an absent input does **not** stop G1, because G1 uses only the MC and data AnaTuples. It is
-  carried to G2 as a regeneration cost next to the re-flatten.
-- This differs from "Any unfilled branch → STOP", which applies to G0-A to G0-C only. **The director decides it (open
-  item O2).**
+- LR's list is `generators.tsv` (15 rows, each with its source line; I re-read every source line at origin/main).
+- G0 checks only that each path exists, and records its size and mtime (`os.stat`). No file is opened.
+- **Ruled (O2):** an absent input does **not** stop G0 or G1, because G1 uses only the MC and data AnaTuples. It is
+  CARRY to G3, as a cost next to the re-flatten.
+- The H line says which kind of CARRY. Every listed path also has a copy in the 12-06 HPSS tar
+  (`eav139-a9-raw-20261206d.tar`; its written size is `hpss-stdout.txt:84`). The login lists the tar's directory once
+  with `hsi`, read-only. If the tar is there at that size, an absent input reads CARRY with a known HPSS source.
+  Otherwise it reads CARRY as a REGENERATION.
 
-**Order.** G0-A runs first. If G0-A stops, nothing else runs. G0-D is independent of the others.
+**Order.** The reader grades G0-A first; if G0-A stops, nothing else is graded. The producer runs A–C, D and H as
+three separate parts, so a failure in one (for example an absent selected set) still leaves the others' lines. G0-D
+is independent of the others.
 
-### 3a. The STOP rules, by ID (proposed)
+### 3a. The STOP rules, by ID
 
 This table is the one list of G0's STOP rules. `read_g0.py` starts every STOP reason with the rule's ID, from its
 `STOP_RULES` map. `test_read_g0.py` plants one case per rule and checks that the named check stops with that ID. It also
@@ -104,39 +115,86 @@ or in the reader, without the other and without a planted case fails the test.
 | B1 | G0-B | a non-finite value |
 | B2 | G0-B | one value on every selected event (n_distinct ≤ 1, or the mode's count equals n_sel) |
 | B3 | G0-B | a row inconsistent with itself or with G0-U (n_sel differs, or top counts exceed n_sel) |
-| C1 | G0-C | a stored array length differs from its `_sz` |
+| C1 | G0-C | a leaf-count array's stored length differs from its `_sz`, or a fixed-size array's `_sz` is outside 0..capacity |
 | C2 | G0-C | the four secondary-candidate arrays differ in length |
 | C3 | G0-C | a row inconsistent with itself or with G0-U (sz_hist does not sum to n_sel, or n_sel differs) |
 | D1 | G0-D | the rows do not match limitation-resolver's list (a wrong path or an extra label) |
 
 These are not STOPs:
-- an absent generator input, which is CARRY to G2 (O2);
-- a missing row or a nonzero producer rc, which make G0 INCOMPLETE, not PASS.
+- an absent generator input, which is CARRY to G3 (O2);
+- a missing row, a nonzero producer rc, an absent bkgaware reference, or R rows inconsistent with U, which make G0
+  INCOMPLETE, not PASS;
+- the G0-U-REPORT row (section 4), which is reported and never gates.
 
-G0-U applies to design (iii) only. Under design (i) its rules would be replaced when O1 is ruled.
+**What a STOP means for the design.** A U5a, U5b or U5c STOP sends G0 to design (i), as ruled (section 4). Any other
+STOP is a G0 result: a branch is unfilled or malformed, and the SCOPE rule "Any unfilled branch → STOP" applies.
 
-## 4. Producer design (proposed; the choice is the director's, open item O1)
+## 4. Producer design (ruled: O1 design (iii), with (i) as the fallback)
 
 "Selected events" must mean exactly the events the v2 loop selects: `michelcuts.isMCSelected(...)` in the MC
 reco-signal loop, the same call in the MC background loop, and `michelcuts.isDataSelected(...)` in the data loop
 (`runEventLoopOmniFold.cpp:1152,1447,1587`). The MC selected set is the union of the signal and background reco rows.
 
-**(iii) Preferred: match by event identity, with no event-loop change and no loop pass.**
-- The point-cloud dumps already store event identity for every selected row:
+**(iii) The design: match by event identity, with no event-loop change and no loop pass.**
+- The point-cloud dumps store event identity for every selected row:
   - MC: `mc_run`, `mc_subrun`, `mc_nthEvtInFile`, in the reco-signal tree (`runEventLoopOmniFold.cpp:1033-1035`,
     filled at `:1292-1294`) and in the background tree (`:1390-1392`, filled at `:1512-1514`);
   - data: `ev_run`, `ev_subrun`, `ev_gate` (`:1573`, filled at `:1608-1610`).
 - The AnaTuples carry the same identity branches (`branches_fhc_mc_1B.json:20270,20275,20310`;
   `branches_fhc_data_1B.json:18205,18210,18225`).
-- The G0 producer therefore reads only the §2 branches and the identity branches from the 1B AnaTuples. It keeps the
-  entries whose identity is in the existing dump's selected set. The event selection is never re-implemented.
-- **Two things G0 itself must confirm, each with a STOP:**
-  - (a) the 1B point-cloud dump product still exists after the 12-17/18 purges, and the sha256 of its event table is
-    recorded;
-  - (b) the identity is unique among the selected events and in the AnaTuple. A data gate can hold several slices, so
-    (`ev_run`, `ev_subrun`, `ev_gate`) may not be unique. On a duplicate, G0-B/C stop for data and fall back to (i).
+- `g0_produce.py` reads only the §2 branches and the identity branches from the 1B AnaTuples. It keeps the entries
+  whose identity is in the selected set. The event selection is never re-implemented.
+- The selected set's MC rows are `mc_signal_reco` rows with `sim_pass != 0` (`sim_pass = passesReco`, `:1175`), plus
+  every `mc_background` row (written only for selected events, `:1447`). Data rows are every `data` row. Each tree is
+  restricted to the runs named in 1B's committed manifests.
+- uproot reads each tree's highest cycle, as ROOT does (event-loop files carry AutoSave cycles:
+  `AUDIT-FINDINGS-20260820.md:264-270`).
 
-**(i) Fallback: an env-flagged block in the event loop** (in the form of the existing `MNV101_DUMP_*` switches).
+**The selected set: the G2 FPS merged omnifile.**
+- It is the only identity-carrying event-loop product in the records (records pass of 2026-12-20; LR's
+  `V2-1B-SOURCE.md`, sha 0e20ce03: no 5-D file has identity branches recorded).
+- Path, sha256 and size: `G2_MEFHC_MERGE_RECEIPT.json:26-28` (sha256 `9a16331f…`, 113,496,440,965 B). It was run with
+  `MNV101_FULL_PHASE_SPACE=1`, from a binary built at source `486e53e`.
+- Two things G0 itself confirms:
+  - (a) the product still exists after the 12-17/18 purges. If it is absent, the producer's A–C part stops and G0 reads
+    INCOMPLETE. U records its full sha256, which can be compared with the receipt's. The comparison is reported, not
+    graded.
+  - (b) the identity is unique among the selected events and in the AnaTuple (U2, U3). A data gate can hold several
+    slices, so (`ev_run`, `ev_subrun`, `ev_gate`) may not be unique.
+
+**U5: the selected set against v2's selection (PROTON-G0-O5-AMEND and -AMEND-2, 2026-12-21).** No v2 1B count was ever
+committed (LR, `V2-1B-SOURCE.md`). So the job measures its references itself:
+- **the bkgaware 1B event loop on CFS**, `/global/cfs/cdirs/m3246/josephrb/eventloop-5d-bkgaware-preservation-20261101/
+  runEventLoopOmniFold_5D_1B_universes_full_bkgaware.root`: its `data` rows and its `mc_signal_reco` rows with
+  `sim_pass != 0`. In 1A the plain and bkgaware files agree on both (LR, `V2-1B-SOURCE.md`). It is read on the compute
+  node, inside the job, counts only.
+- **the merge-completeness JSON**, the one `.json` in `/pscratch/sd/j/josephrb/mnv-5d-merge-completeness`, if it
+  survived: its single integer under a key path naming `1B` and `mc_background`, the plain 1B background count.
+
+The FPS product's truth phase space keeps only the fiducial cuts. The muon-angle and muon-momentum truth cuts are off
+(`runEventLoopOmniFold.cpp:1722-1741`). `mc_signal_reco` keeps a row only if it is signal and in that phase space
+(`:1135`, `:1182-1198`), and `mc_background` takes the selected rows that are not (`:1454-1456`). So FPS moves every
+reco-selected CC event whose truth muon is outside v2's acceptance from background into signal. Its signal and
+background counts cannot equal v2's, even with an identical reco selection. The rules are therefore:
+- **U5a, EXACT:** FPS 1B data rows = bkgaware 1B data rows. Data selection has no truth term, so this is the exact
+  test of reco-cut drift between `486e53e` and v2's source.
+- **U5b, inclusion:** FPS sim_pass signal-reco rows ≥ bkgaware's. With the same reco selection, v2's signal rows are a
+  subset of FPS's.
+- **U5c, inclusion:** FPS background rows ≤ the JSON's plain count, when the JSON is found. With the same reco
+  selection, FPS's background is a subset of v2's. When the JSON is absent, ambiguous or too large, U5c is NOT
+  CHECKABLE, reported and declared as a limit.
+- **Any U5a, U5b or U5c violation sends G0 to design (i).**
+- **Reported, never graded (G0-U-REPORT):** FPS − bkgaware signal rows, FPS − plain background rows, and, when the
+  JSON is found, the union difference FPS (sig + bkg) − (bkgaware sig + plain bkg). The union difference shows the
+  truth-tree key-gate edge events (`:1185-1198`), which can leave the two unions unequal.
+
+**Declared limit of G0's selected set.** G0-B and G0-C's MC statistics are taken over FPS's reco-selected union. Its
+split into signal and background is wider than v2's (`runEventLoopOmniFold.cpp:1722-1741`). The split does not
+matter for reco-level AnaTuple branch fill. The union itself may differ from v2's by the key-gate edge events, and the
+reported union difference measures that. The U5 checks use counts, not identities, so the inclusions are necessary,
+not sufficient. U5a is the exact guard.
+
+**(i) The fallback: an env-flagged block in the event loop** (in the form of the existing `MNV101_DUMP_*` switches).
 - It accumulates the §2 statistics inside the two selection loops.
 - Cost: the T3 phase-0 row, ~0.06 GPU node-h for one playlist, MC + data (T3 :161).
 - Risk: it edits the pinned v2 loop. It needs a byte-identity test with the flag unset, and the login-pin re-pin.
@@ -144,52 +202,72 @@ reco-signal loop, the same call in the MC background loop, and `michelcuts.isDat
 **(ii) Rejected:** a standalone macro that re-applies the cuts. It would re-implement the selection, and could drift from
 v2.
 
-**Compute.**
-- (iii) reads branches, not events through the loop.
-- The 1B MC file is 21,456,672,032 bytes (`branches_fhc_mc_1B.json:3`). Reading about 30 branches of its 184,276
-  `MasterAnaDev` entries is far below a full pass.
-- The target stays the T3 row: one connect, GPU m3246_g. No cost basis for (iii) is measured, so the T3 figure
-  (~0.06 GPU node-h) is kept as the ceiling to declare.
+## 5. The package
 
-## 5. Not done yet (package to-do before any ask)
+All files are in this directory, on PR #2411.
 
-1. The producer script for the chosen design, run remotely through the approved launcher in the form of the S3 probe
-   (`../../5d-community-20261024/fd/s3-gdnu-probe-20261219/`). It needs bounded output, no find or glob, and every
-   command under `timeout`.
-2. ~~A local reader~~ **Drafted 2026-12-20:** `read_g0.py` grades G0-A, the identity match (G0-U), and G0-B to G0-D
-   from an OUT file whose format its docstring proposes. The producer must emit that format. `test_read_g0.py` runs
-   23 tests on synthetic OUT files. One of them is table-driven: 20 planted cases, at least one per §3a rule (the
-   director's 12-20 request). `mutants_read_g0.py` kills 34/34 (`mutants-out.txt`). Three of those mutants edit only
-   the §3a table. The 12 playlists are 1A–1G and
-   1L–1P (`3d-unfolding/sbatch_evloop_array_3d.sh:26`). T3 :60's "2B–1P" is read here as "the playlists other than
-   1B"; T3 itself is not edited.
-3. LR's generator path list (G0-D).
-4. Which point-cloud dump product is the 1B selected set for (iii). **First records pass, 2026-12-20:**
-   - The only identity-carrying event-loop product found in the records is the **G2 FPS full-event merged omnifile**:
-     `nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root`, on the cluster. Its sha256 is
-     `9a16331f…`, and `uncertainty-preparation-20261008/b/populations.tsv:10` marks it "AVAILABLE (different
-     selection)".
-   - It was run with `MNV101_FULL_PHASE_SPACE=1` from a binary built at source `486e53e`
-     (`VALIDATION_LEDGER.md:1940-1943`, for its 1A validation).
-   - FPS turns off only the truth phase-space cuts (`runEventLoopOmniFold.cpp:1728-1741`). In principle, then, the
-     data rows and the union of MC signal and background reco rows could equal v2's selected set. Two things are not
-     established:
-     - populations.tsv's "different selection", which is stated against the 2D omnifile;
-     - any change to the reco cuts since `486e53e`.
-   - So (iii) on this product needs an extra G0-U check against v2's own row counts for 1B:
-     - data rows must be exactly equal;
-     - the MC reco-selected union must be exactly equal.
+| file | what it is | checked by |
+|---|---|---|
+| `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (35 tests on uproot-written fixtures); `mutants_g0_produce.py` (38) |
+| `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (32 tests, one table-driven case per rule); `mutants_read_g0.py` (47/47 killed, `mutants-out.txt`) |
+| `generators.tsv` | LR's G0-D list, 15 rows with source lines | each source line re-read at origin/main |
+| `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (59 tests); `mutants_g0_fleet.py` (93) |
+| `login_g0.sh`, `sbatch_g0.sh`, `fetch_g0.sh` | the login, job and fetch scripts | the same |
+| `make_g0_fleet.py` | fills the pins: 27 bound files (producer, generators.tsv, job script, the 24 playlist manifests) | `--check`; `check_login_pins.py` (login-pins.txt ACTIVE) |
+| `citations.tsv`, `citations-check.txt` | this file's repo citations | `check_citations.py` |
 
-     A mismatch sends G0 to (i). Whether the product survived the 12-17/18 purges is G0-U (a). **Open item O5.**
-5. Whether the NERSC side has an uproot- or ROOT-capable python for (iii). The S3 probe used only shell tools.
+The driver is `step4/e-witness`'s, adapted. Its gates, step, fetch pass check, job re-exec and guards are that
+package's code. The fleet tests run the login, fetch and job scripts locally with fake Slurm, hsi and python. The job
+script's in-Slurm readback branch (node count, job name, QOS, TimeLimit) is read, not tested. The login's tested
+readback guards the same four fields before the job can start. The director accepted this (G0-MUTANT-HARNESSES-1221).
 
-## 6. Open items for the director
+The 12 playlists are 1A–1G and 1L–1P (`3d-unfolding/sbatch_evloop_array_3d.sh:26`). T3 :60's "2B–1P" is read here as
+"the playlists other than 1B"; T3 itself is not edited.
 
-- **O1.** Producer design (iii), with (i) as the fallback (§4).
-- **O2.** Whether an absent generator input stops G0 or is carried to G2 (§3, G0-D).
-- **O3.** Whether the systematic-shift branches stay out of G0 and go to phase 3 (§2).
-- **O5.** Design (iii) can use only the G2 FPS product (§5 item 4). Its selection must equal v2's to the row (the
-  extra G0-U count check), and it predates the current loop source. If the director would rather not depend on that,
-  (i) becomes the primary design, at the T3 phase-0 cost.
-- **O4.** The SCOPE G0 row says "all 12 playlists". T3's phase-0 row says "1 playlist". This draft resolves the two as
-  all 12 for presence and schema (G0-A, metadata only) and 1B for fill and lengths (G0-B/C). Confirm or widen.
+## 6. Rulings (director, 2026-12-21)
+
+- **O1 (PROTON-G0-OPTIONS):** design (iii), with (i) as the fallback.
+- **O2:** an absent generator input is CARRY to G3, not a G0 STOP.
+- **O3:** the systematic-shift branches go to G3's declaration.
+- **O4:** all 12 playlists for presence and schema (G0-A, metadata only); 1B for fill and lengths (G0-B, G0-C).
+- **O5**, as amended twice:
+  - first: the FPS omnifile serves only on exact count equality with v2's own 1B counts;
+  - **PROTON-G0-O5-AMEND** (option B): no v2 1B count was ever committed, so the job measures the references itself
+    (bkgaware 1B on CFS, the merge JSON). The bkgaware read happens on the compute node inside the job, and cov2d's
+    fence decides whether the path is protected;
+  - **PROTON-G0-O5-AMEND-2** (option B′): U5a EXACT; U5b and U5c the inclusions of section 4; any violation means (i);
+    the differences and the union difference reported; the wider-split limit declared with the `:1722-1741` citation.
+
+## 7. NERSC steps, the cov2d fence and the cost
+
+**M** is a commit on origin/main that carries this package: the login refuses an M that is not on origin/main. So
+#2411 merges before the first GO. Each step is its own GO naming `connect_g0.sh`'s sha256 and the mode, in its own
+cov2d window. Nothing chains.
+
+| step | what it does on NERSC | token family | window families |
+|---|---|---|---|
+| deploy | login node: clone at M into the deploy dir, check the 27 bound files, create the stage dir | `ACK-COV2D-G0DEPLOY-` | `-` |
+| submit | login node: check the deploy, create W, one read-only `hsi -q "ls -l <tar dir>"` into W, one sbatch with Slurm's readback | `ACK-COV2D-G0SUBMIT-` | `g0_proton` |
+| fetch | login node, read-only: sacct, a listing, a tar of the fixed list | `ACK-COV2D-G0FETCH-` | `-` |
+
+**Paths for cov2d's fence bound set.** Writes, all new directories:
+- `/pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy` (the deploy)
+- `/pscratch/sd/j/josephrb/protonmult-g0-20261224-stage` (Slurm's out/err)
+- `/pscratch/sd/j/josephrb/protonmult-g0-20261224` (W: `hsi-ls.txt`, `g0.out`, `logs/`, `SHA256SUMS`, `status.json`)
+
+Reads, by the job on the compute node unless marked:
+- the 12 playlists' first AnaTuples, headers only, and every 1B AnaTuple (11 MC, 47 data), all under
+  `/pscratch/sd/j/josephrb/minerva/minerva_large_files/`, as the committed manifests in
+  `2d-unfolding/playlist_manifests/` name them;
+- the selected set, `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root`,
+  the identity and `sim_pass` branches, plus one full read for its sha256;
+- the bkgaware 1B file on CFS (section 4), counts only. **The director asked for this path to be in the fence's bound
+  set: cov2d decides whether it is protected;**
+- `/pscratch/sd/j/josephrb/mnv-5d-merge-completeness` (a listing, and the one JSON if it is alone);
+- the 15 generator paths in `generators.tsv`, `os.stat` only;
+- (login node, submit) the HPSS directory `/home/j/josephrb/mnv-eav139-a9-hpss-20261206`, one `hsi ls -l`.
+
+**Compute and cost.** One job: `g0_proton`, 1 GPU node, m3246_g, gpu_debug (requested as `-C gpu -q debug`), 00:30:00,
+one process (no GPU use). The largest single cost is the selected set's sha256 over 113.5 GB, an estimated 3–6 min
+on one stream. The rest is a few GB of branch reads. Declared ceiling: the 30-minute wall, 0.5 GPU node-h. This
+replaces the T3 phase-0 figure (~0.06 GPU node-h), which had no full-file hash; I expect well under the ceiling.

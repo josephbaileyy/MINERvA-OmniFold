@@ -134,3 +134,23 @@ What this changes here:
   - G3 runs only after v2 and the G1 readout.
 - **Unchanged:** the gates, §2a-§2e, the stop at the first failed gate, and "G0 comes to the director as its own
   package when v2.1 opens". Until Joseph answers, G0 stays as planned.
+
+## Addendum 2026-12-21: G3 is conditional on G1, not on v2 (PROTON-G3-CONDITIONAL)
+
+Source: two messages from limitation-resolver to tier3-design on 2026-12-21, relaying the director under GPU-PLAN-1221.
+- The first relays Joseph: "let's see how far we can get with proton multiplicity" (PROTON-G3-CONDITIONAL). "G0+G1
+  runs now, and G3 follows if G1 passes its declared test."
+- The second: "PROTON-G3-CONDITIONAL is confirmed. It replaces SCOPE.md :131's 'only after v2'." The director asks for
+  the G0 package per SCOPE :118-119 (target 23T–24T). The fix study keeps priority. "Delta time is fine within an
+  existing allocation; anything new goes to Joseph."
+
+What this changes here:
+- **Timing.** The 2026-12-20 addendum's "G3 runs only after v2 and the G1 readout" is replaced. G0 and G1 run now. G3
+  runs when G1 passes its declared test, with no new ask. "G0 + G1 run after v2's T0 FULL" is replaced too: they run now.
+- **G3's declaration is frozen before G1 is read.** limitation-resolver drafts it from 2026-12-26. Because G3 now
+  follows a G1 pass without an ask, its bars (§3, including the §2c recovery bar) must be fixed before anyone sees G1's
+  numbers, the §2b feasibility read included.
+- **Accounts.** G3's GPU hours are inside m3246_g while it lasts. Hours after its year end go to m5425 (director,
+  PROTON-G0-OPTIONS dates). Any new allocation or request is Joseph's (§5).
+- **Unchanged:** the gates and their rules, §2a–§2e, the stop at the first failed gate, and G2 as Joseph's decision.
+  When G2 is put to him relative to G3's run is not stated in the relayed ruling; the director confirms it.
