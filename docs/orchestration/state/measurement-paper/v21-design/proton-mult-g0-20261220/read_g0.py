@@ -210,8 +210,8 @@ STOP_RULES = {
     "U3": ("G0-U", "a duplicate identity in the AnaTuple"),
     "U4": ("G0-U", "a selected identity not found in the AnaTuple"),
     "U5a": ("G0-U", "the selected set's 1B data rows differ from the bkgaware 1B data rows"),
-    "U5b": ("G0-U", "the selected set's 1B sim_pass signal-reco rows differ from the bkgaware 1B ones"),
-    "U5c": ("G0-U", "the selected set's 1B background rows differ from the merge-completeness JSON's 1B count"),
+    "U5b": ("G0-U", "the selected set's 1B sim_pass signal-reco rows are fewer than the bkgaware 1B ones"),
+    "U5c": ("G0-U", "the selected set's 1B background rows exceed the merge-completeness JSON's 1B count"),
     "B1": ("G0-B", "a non-finite value"),
     "B2": ("G0-B", "one value on every selected event"),
     "B3": ("G0-B", "a row inconsistent with itself or with G0-U"),
@@ -265,18 +265,25 @@ def grade(rec, generators):
         for rid, k in (("U2", "n_dup_sel"), ("U3", "n_dup_anatuple"), ("U4", "n_unmatched")):
             if u[k]:
                 probs.append("%s %s %s=%d" % (rid, s, k, u[k]))
-    # U5 (PROTON-G0-O5-AMEND): EXACT equality with references measured in the same job
-    notes = []
+    # U5 (PROTON-G0-O5-AMEND, as amended by -AMEND-2 on 2026-12-21): references measured in the same job.
+    # U5a data rows EXACT. The selected set is the FPS product, whose truth phase space drops the muon cuts
+    # (runEventLoopOmniFold.cpp:1722-1741), so reco-selected out-of-acceptance CC events move from mc_background into
+    # mc_signal_reco (:1182-1198, :1454-1456). With the reco selection unchanged, v2's signal rows are a subset of
+    # FPS's and FPS's background rows a subset of v2's: U5b FPS sig >= bkgaware sig, U5c FPS bkg <= plain bkg. Both
+    # differences, and the union difference FPS (sig+bkg) - (bkgaware sig + plain bkg), are reported, never graded.
+    notes, reports = [], []
     sm, sd, bk, mj = (rec["R"].get(k) for k in ("selset_mc", "selset_data", "bkgaware", "mergejson"))
     if sm is None or sd is None or bk is None or mj is None:
         missing.append("U5: an R line (selset_mc, selset_data, bkgaware, mergejson)")
     elif bk["state"] != "present":
         missing.append("U5a/U5b: the bkgaware 1B reference is %s" % bk["state"])
     else:
-        for rid, got, ref, what in (("U5a", sd["data"], bk["data"], "data"),
-                                    ("U5b", sm["sig_pass"], bk["sig_pass"], "sim_pass signal-reco")):
-            if nat(got, rid) != nat(ref, rid):
-                probs.append("%s 1B %s rows %s, bkgaware %s" % (rid, what, got, ref))
+        if nat(sd["data"], "U5a") != nat(bk["data"], "U5a"):
+            probs.append("U5a 1B data rows %s, bkgaware %s" % (sd["data"], bk["data"]))
+        d_sig = nat(sm["sig_pass"], "U5b") - nat(bk["sig_pass"], "U5b")
+        reports.append("FPS - bkgaware sim_pass signal-reco rows = %+d" % d_sig)
+        if d_sig < 0:
+            probs.append("U5b 1B sim_pass signal-reco rows %s, fewer than bkgaware %s" % (sm["sig_pass"], bk["sig_pass"]))
         if sm is not None and (FILL_PLAYLIST, "mc") in rec["U"] and \
                 nat(sm["sig_pass"], "sig_pass") + nat(sm["bkg"], "bkg") != rec["U"][(FILL_PLAYLIST, "mc")]["n_sel"]:
             missing.append("R selset_mc sig_pass + bkg is not U's mc n_sel (inconsistent rows)")
@@ -285,13 +292,23 @@ def grade(rec, generators):
             missing.append("R selset_data data is not U's data n_sel (inconsistent rows)")
     if mj is not None:
         if mj["state"] == "found":
-            if sm is not None and nat(sm["bkg"], "U5c") != nat(mj["bkg"], "U5c"):
-                probs.append("U5c 1B background rows %s, merge-completeness JSON %s" % (sm["bkg"], mj["bkg"]))
+            if sm is not None:
+                d_bkg = nat(sm["bkg"], "U5c") - nat(mj["bkg"], "U5c")
+                reports.append("FPS - plain background rows = %+d" % d_bkg)
+                if d_bkg > 0:
+                    probs.append("U5c 1B background rows %s, more than the merge-completeness JSON's %s"
+                                 % (sm["bkg"], mj["bkg"]))
+                if bk is not None and bk["state"] == "present":
+                    reports.append("union FPS (sig+bkg) - (bkgaware sig + plain bkg) = %+d" % (
+                        nat(sm["sig_pass"], "sig_pass") + nat(sm["bkg"], "bkg")
+                        - nat(bk["sig_pass"], "sig_pass") - nat(mj["bkg"], "bkg")))
         else:
             notes.append("U5c NOT CHECKABLE (merge-completeness JSON %s); declared as a limit" % mj["state"])
     out.append(verdict("G0-U", probs, missing))
     if out[-1][1] == "PASS" and notes:
         out[-1] = ("G0-U", "PASS", "; ".join(notes))
+    if reports:  # REPORT rows never gate: overall() reads only STOP and INCOMPLETE
+        out.append(("G0-U-REPORT", "REPORT", "; ".join(reports)))
     n_sel = {s: rec["U"][(FILL_PLAYLIST, s)]["n_sel"] for s in SAMPLES if (FILL_PLAYLIST, s) in rec["U"]}
 
     # G0-B: scalar fill

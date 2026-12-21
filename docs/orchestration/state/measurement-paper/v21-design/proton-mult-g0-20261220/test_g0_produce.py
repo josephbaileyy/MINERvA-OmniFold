@@ -67,7 +67,7 @@ def write_anatuple(path, sample, run, rows=ROWS, drop=(), override=None, fixed=F
         f[P.TREE].extend(cols)
 
 
-def write_selset(path, mc_ids, data_ids, mc_fail=(), extra_run_mc=()):
+def write_selset(path, mc_ids, data_ids, mc_fail=(), extra_run_mc=(), bkg_ids=()):
     def tree(ids, names):
         a = np.asarray(ids, np.int32).reshape(-1, 3)
         return {names[i]: a[:, i] for i in range(3)}
@@ -75,7 +75,7 @@ def write_selset(path, mc_ids, data_ids, mc_fail=(), extra_run_mc=()):
     sig["sim_pass"] = np.array([1] * len(mc_ids) + [0] * len(mc_fail) + [1] * len(extra_run_mc), np.uint8)
     with uproot.recreate(path) as f:
         f["mc_signal_reco"] = sig
-        f["mc_background"] = tree([], P.IDENTITY["mc"])
+        f["mc_background"] = tree(bkg_ids, P.IDENTITY["mc"])
         f["data"] = tree(data_ids, P.IDENTITY["data"])
 
 
@@ -211,8 +211,8 @@ class StopCases(Base):
         self.assertEqual(v["G0-U"][0], "STOP")
         self.assertIn("U3", v["G0-U"][1])
 
-    def u_after(self, data=0, sig=0, bkg=None):
-        self.build()
+    def u_after(self, data=0, sig=0, bkg=None, sel=None):
+        self.build(sel=sel)
         write_bkgaware(self.bkgaware, self.n_data + data, self.n_mc + sig)
         if bkg is not None:
             (self.merge_dir / "completeness.json").write_text('{"1B": {"mc_background": %d}}' % bkg)
@@ -224,15 +224,29 @@ class StopCases(Base):
         self.assertEqual(u[0], "STOP")
         self.assertIn("U5a", u[1])
 
-    def test_sig_pass_count_differs_from_bkgaware_u5b(self):
-        u = self.u_after(sig=-1)
+    def test_fewer_sig_pass_rows_than_bkgaware_u5b(self):
+        u = self.u_after(sig=1)
         self.assertEqual(u[0], "STOP")
         self.assertIn("U5b", u[1])
 
-    def test_background_differs_from_merge_json_u5c(self):
-        u = self.u_after(bkg=4)
+    def test_more_background_rows_than_plain_u5c(self):
+        sel = {"mc_ids": [(MC_RUN0, 1, k) for k in range(0, ROWS, 2)], "data_ids": [(DATA_RUN0, 1, 0)],
+               "bkg_ids": [(MC_RUN0, 1, k) for k in (1, 3, 5)]}
+        u = self.u_after(bkg=2, sel=sel)
         self.assertEqual(u[0], "STOP")
         self.assertIn("U5c", u[1])
+
+    def test_wider_fps_split_passes_with_the_differences_reported(self):
+        sel = {"mc_ids": [(MC_RUN0, 1, k) for k in range(0, ROWS, 2)], "data_ids": [(DATA_RUN0, 1, 0)],
+               "bkg_ids": [(MC_RUN0, 1, k) for k in (1, 3, 5)]}
+        self.build(sel=sel)
+        write_bkgaware(self.bkgaware, self.n_data, self.n_mc - 2)
+        (self.merge_dir / "completeness.json").write_text('{"1B": {"mc_background": 5}}')
+        _, out = self.produce()
+        _, v, stdout = self.grade(out)
+        self.assertEqual(v["G0-U"][0], "PASS", stdout)
+        self.assertIn("G0-U-REPORT REPORT FPS - bkgaware sim_pass signal-reco rows = +2; "
+                      "FPS - plain background rows = -2; union FPS (sig+bkg) - (bkgaware sig + plain bkg) = +0", stdout)
 
     def test_constant_branch_b2(self):
         kw = {i: {"override": {"MasterAnaDev_proton_score2": np.full(ROWS, -9999.0)}} for i in range(N_MC_FILES)}

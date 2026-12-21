@@ -74,7 +74,7 @@ class Good(unittest.TestCase):
     def test_pass(self):
         res, v = run(good_lines())
         self.assertEqual(v, "PASS", res)
-        self.assertEqual(set(res), {"G0-A", "G0-U", "G0-B", "G0-C", "G0-D"})
+        self.assertEqual(set(res), {"G0-A", "G0-U", "G0-U-REPORT", "G0-B", "G0-C", "G0-D"})
 
     def test_branch_counts(self):
         self.assertEqual(len(R.expected_branches("mc")), 20)
@@ -116,8 +116,7 @@ STOP_CASES = [
     ("U4", "G0-U", rep("U\t1B\tmc\t", "n_unmatched=0", "n_unmatched=1")),
     ("U5a", "G0-U", rep("R\t1B\tbkgaware\t", "data=400", "data=401")),
     ("U5a", "G0-U", rep("R\t1B\tselset_data\t", "data=400", "data=399")),
-    ("U5b", "G0-U", rep("R\t1B\tbkgaware\t", "sig_pass=980", "sig_pass=979")),
-    ("U5b", "G0-U", rep("R\t1B\tselset_mc\t", "sig_pass=980", "sig_pass=979")),
+    ("U5b", "G0-U", rep("R\t1B\tbkgaware\t", "sig_pass=980", "sig_pass=981")),
     ("U5c", "G0-U", rep("R\t1B\tmergejson\t", "bkg=20", "bkg=19")),
     ("B1", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_theta\t", "n_nonfinite=0", "n_nonfinite=2")),
     ("B2", "G0-B", rep("B\t1B\tdata\tVertexTrackMultiplicity\t", "n_distinct=37", "n_distinct=1")),
@@ -208,6 +207,23 @@ class Incomplete(unittest.TestCase):
         lines = rep("R\t1B\tmergejson\t", "bkg=20", "bkg=10")(lines)
         res, v = run(lines)
         self.assertEqual(res["G0-U"][0], "INCOMPLETE")
+
+    def test_inclusions_hold_pass_and_report_the_differences(self):
+        # FPS: 10 more signal rows, 10 fewer background rows than v2 (the wider split); plain bkg 25: union -5
+        lines = rep("R\t1B\tselset_mc\t", "bkg=20\tsig_pass=980", "bkg=10\tsig_pass=990")(good_lines())
+        lines = rep("R\t1B\tmergejson\t", "bkg=20", "bkg=25")(lines)
+        res, v = run(lines)
+        self.assertEqual(res["G0-U"][0], "PASS", res["G0-U"])
+        self.assertEqual(res["G0-U-REPORT"], ("REPORT", "FPS - bkgaware sim_pass signal-reco rows = +10; "
+                                              "FPS - plain background rows = -15; "
+                                              "union FPS (sig+bkg) - (bkgaware sig + plain bkg) = -5"))
+
+    def test_report_never_gates_and_has_no_union_without_the_json(self):
+        lines = sub(good_lines(), lambda l: l.startswith("R\t1B\tmergejson\t"),
+                    "R\t1B\tmergejson\tstate=absent\tsha256=NA\tbkg=NA\tfile=NA")
+        res, v = run(lines)
+        self.assertEqual(v, "PASS")
+        self.assertEqual(res["G0-U-REPORT"], ("REPORT", "FPS - bkgaware sim_pass signal-reco rows = +0"))
 
     def test_missing_r_line_is_incomplete(self):
         res, v = run(sub(good_lines(), lambda l: l.startswith("R\t1B\tselset_mc\t"), None))
