@@ -98,3 +98,6 @@ grender	KILLED	rc=1 by=test_drift_is_refused seconds=11.2	make_g0_fleet.py: the 
 gcheck	KILLED	rc=1 by=test_drift_is_refused seconds=11.6	make_g0_fleet.py: --check passes on drift
 gcrlf	KILLED	rc=1 by=test_a_carriage_return_refuses_and_writes_nothing seconds=11.2	make_g0_fleet.py: a carriage return in a pinned file accepted
 mutants: 93 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 93
+
+# --validate at cb0e697acdf65e7fdfc529e2b8848b627cc92503 (G0-LSTAT-1221: pin-only launcher change, no rerun of the 93), ops FLEET slot 1, rc2=0 end2=2026-12-21T18:46:06Z verbatim:
+validate: 93 of 93 mutants apply exactly once

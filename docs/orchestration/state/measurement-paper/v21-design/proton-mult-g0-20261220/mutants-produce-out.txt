@@ -1,5 +1,5 @@
-# mutants_g0_produce.py (sha256 dedfba69d41c434f1a2ceccf1e6e1fc9e58ad4a9ed92333d771916ef67731c90) at 2322f26c932441313db1a57b78caa24cf9e2bd86, ops FLEET slot 1 (GO 18:25:29Z), start1=2026-12-21T18:25:49Z rc1=0 end1=2026-12-21T18:32:47Z 
-# supersedes the 34/38 run at da8c3878 above it in history; body below is the run's stdout+stderr, verbatim
+# mutants_g0_produce.py (sha256 42007b2201f2d715e4cb560634232af79682301ff5f37421035db43a85fcfe21, DIR-OK G0-LSTAT-1221) at cb0e697acdf65e7fdfc529e2b8848b627cc92503, ops FLEET slot 1, start1=2026-12-21T18:38:34Z rc1=0 end1=2026-12-21T18:46:06Z 
+# supersedes the 38/38 run at 2322f26c and the 34/38 run at da8c3878 (both in this file's history); body below is the run's stdout+stderr, verbatim
 MUTANT A-absent-as-present KILLED
 MUTANT A-type-unread KILLED
 MUTANT A-missing-unsaid KILLED
@@ -30,6 +30,8 @@ MUTANT R-json-two-counts-ok KILLED
 MUTANT R-json-cap-ignored KILLED
 MUTANT D-absent-as-present KILLED
 MUTANT D-relative-ok KILLED
+MUTANT D-follows-symlinks KILLED
+MUTANT D-second-stat KILLED
 MUTANT H-no-header-ok KILLED
 MUTANT H-empty-dir-unread KILLED
 MUTANT H-any-error-absent KILLED
@@ -38,4 +40,4 @@ MUTANT H-any-file-name KILLED
 MUTANT parts-not-independent KILLED
 MUTANT rc-not-set KILLED
 MUTANT never-overwrites-dropped KILLED
-MUTANTS 38/38 killed
+MUTANTS 40/40 killed
