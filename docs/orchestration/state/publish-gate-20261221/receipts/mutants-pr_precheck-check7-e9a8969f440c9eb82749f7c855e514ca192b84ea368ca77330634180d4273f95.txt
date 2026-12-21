@@ -1,0 +1,17 @@
+# pr_precheck.sh CHECK 7 (PUBLISH-GATE-CHECK) hand mutants, infra-247; DIR-OK install 2026-12-21
+# file: installed ~/director-tools/hub/pr_precheck.sh, sha256 e9a8969f440c9eb82749f7c855e514ca192b84ea368ca77330634180d4273f95; mutated copy beside ki_merge_check.py
+# each mutant = one exact-string replacement (must match once); KILLED = its --self-test exits non-zero (fail>0)
+unmutated :: SELF-TEST pass=59 fail=0
+deletions-count :: SELF-TEST pass=58 fail=1 :: FAIL check 7: deleting a data product publishes nothing: OK (got '1/1/no', want '0/0/yes')|
+npz-not-a-product :: SELF-TEST pass=50 fail=9 :: FAIL check 7: two changed npz, each with its row: OK, both named (got 'yes/0', want 'yes/2|FAIL check 7 hit, publish-acts.tsv missing: FAIL, file and sha named (got '0/no/0', want '|FAIL check 7 hit, no row for this PR (a row naming its head under PR 22 does not count): F|
+extension-case-sensitive :: SELF-TEST pass=58 fail=1 :: FAIL check 7: 8 hits (release-package json, rebuild/out csv, reissue tsv, Result-Products |
+release-dirs-off :: SELF-TEST pass=58 fail=1 :: FAIL check 7: 8 hits (release-package json, rebuild/out csv, reissue tsv, Result-Products |
+rebuild-out-off :: SELF-TEST pass=58 fail=1 :: FAIL check 7: 8 hits (release-package json, rebuild/out csv, reissue tsv, Result-Products |
+malformed-row-ignored :: SELF-TEST pass=58 fail=1 :: FAIL check 7: malformed row of this PR (4 fields): FAIL (got '1/yes/0', want '1/yes/1')|
+other-prs-rows-count :: SELF-TEST pass=58 fail=1 :: FAIL check 7 hit, no row for this PR (a row naming its head under PR 22 does not count): F|
+missing-tsv-not-named :: SELF-TEST pass=58 fail=1 :: FAIL check 7 hit, publish-acts.tsv missing: FAIL, file and sha named (got '1/yes/0', want |
+head-not-checked :: SELF-TEST pass=58 fail=1 :: FAIL check 7: row for an older head: FAIL stale head (got '1/yes/0', want '1/yes/1')|
+sha-not-checked :: SELF-TEST pass=58 fail=1 :: FAIL check 7: row with another sha: FAIL wrong sha (got '1/yes/0', want '1/yes/1')|
+desk-ref-not-checked :: SELF-TEST pass=58 fail=1 :: FAIL check 7: row whose desk-ref is '-': FAIL (got '0/no/0', want '1/yes/1')|
+skipped-is-ok :: SELF-TEST pass=58 fail=1 :: FAIL gh stub errors: check 1 FAIL, 2-5 and 7 FAIL as skipped (got '1/yes/5', want '1/yes/6|
+verdict-ignored :: SELF-TEST pass=52 fail=7 :: FAIL check 7 hit, publish-acts.tsv missing: FAIL, file and sha named (got '0/no/1', want '|FAIL check 7 hit, no row for this PR (a row naming its head under PR 22 does not count): F|FAIL check 7: row for an older head: FAIL stale head (got '0/no/1', want '1/yes/1')|
