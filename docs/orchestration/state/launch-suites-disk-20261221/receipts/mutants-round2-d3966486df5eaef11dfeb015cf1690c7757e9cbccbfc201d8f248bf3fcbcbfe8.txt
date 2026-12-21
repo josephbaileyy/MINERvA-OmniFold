@@ -1,0 +1,19 @@
+# launch_suites.py round-2 hand mutants (RERUN; the 12:41-12:56Z output was deleted before commit), infra-247
+# file: origin/main docs/orchestration/launch_suites.py, sha256 d3966486df5eaef11dfeb015cf1690c7757e9cbccbfc201d8f248bf3fcbcbfe8
+# each mutant = one exact-string replacement (must match once); KILLED = its --self-test reports FAIL
+unmutated :: LAUNCH-SUITES SELF-TEST :: OK :: 47 planted cases
+no-kill :: LAUNCH-SUITES SELF-TEST :: FAIL :: 3 of 47 :: e2e-over-budget-suite-killed-named-with-its-peak, e2e-budget-kill-reaches-the-suites-children, e2e-timeout-still-kills-and-fails
+no-pgroup :: LAUNCH-SUITES SELF-TEST :: FAIL :: 3 of 47 :: e2e-over-budget-suite-killed-named-with-its-peak, e2e-budget-kill-reaches-the-suites-children, e2e-timeout-still-kills-and-fails
+no-budget-check :: LAUNCH-SUITES SELF-TEST :: FAIL :: 2 of 47 :: e2e-over-budget-suite-killed-named-with-its-peak, e2e-budget-kill-reaches-the-suites-children
+no-posthoc :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: e2e-over-budget-suite-killed-named-with-its-peak
+peak-not-max :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: e2e-disk-peak-outlives-a-removed-file
+left-is-peak :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: e2e-disk-peak-outlives-a-removed-file
+follow-symlinks :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: tree-bytes-counts-a-file-once-not-a-symlink-target
+no-inode-dedupe :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: tree-bytes-counts-a-file-once-not-a-symlink-target
+no-recurse :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: tree-bytes-counts-a-file-once-not-a-symlink-target
+no-disk-line :: LAUNCH-SUITES SELF-TEST :: FAIL :: 3 of 47 :: e2e-budget-x-jobs-picks-the-base, e2e-disk-line-reports-the-tmpdir-peak, e2e-disk-peak-outlives-a-removed-file
+no-timeout :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: e2e-timeout-still-kills-and-fails
+budget-cli-ignored :: LAUNCH-SUITES SELF-TEST :: FAIL :: 2 of 47 :: e2e-over-budget-suite-killed-named-with-its-peak, e2e-budget-kill-reaches-the-suites-children
+base-free-check-off :: LAUNCH-SUITES SELF-TEST :: FAIL :: 2 of 47 :: disk-base-small-runtime-dir-goes-to-home-lst, e2e-budget-x-jobs-picks-the-base
+base-need-not-passed :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: e2e-budget-x-jobs-picks-the-base
+base-privacy-check-off :: LAUNCH-SUITES SELF-TEST :: FAIL :: 1 of 47 :: disk-base-shared-runtime-dir-refused
