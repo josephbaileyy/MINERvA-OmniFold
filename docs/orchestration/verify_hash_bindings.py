@@ -795,8 +795,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Against main's 527, 1 ADDED, OK, nothing removed or repointed: the 139 class table's `from` pin,
 #: model-spread-b-20261211/tables/model-spread.json (1f44bad2). Power-tested rc 1, 3/3 pinned, 0 missed
 #: (model-spread-139-20261218/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 528
-RECEIPT_BINDING_SHA256 = "ec9822268b1730a8ea6cd26f8b96782da1239f1d1071ea2a822dcedc123dd004"
+#: 528 -> 529, digest ec982226 -> ac32edb8 (2026-12-21, note-exec: KI-113 item (4), KI113-GUARDS-1221 guard 1).
+#: Against main's 528, 1 ADDED, OK, nothing removed or repointed: setA-completeness-20261212/rebuild/out-20261221/
+#: reissue-prepared/REISSUE.json (item4_reissue.py's own output) binds the shipped release
+#: docs/analysis-note/release-package-20260922/covariance_eavailW.npz at 94679d6d, the file its PREPARED, NOT PUBLISHED
+#: candidate replaces. Meant: a change to the release file surfaces here. Power-tested (out-20261221/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 529
+RECEIPT_BINDING_SHA256 = "ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

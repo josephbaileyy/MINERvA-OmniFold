@@ -16,6 +16,8 @@ class SPLRefusal(ValueError):
 
 _THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 _SOLVER_ERRORS = (TypeError, ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError)
+OVERLAP_K = 2048
+OVERLAP_SEED = 20261221
 
 
 def _float64_array(value, name):
@@ -76,7 +78,18 @@ def template_knots(template_feat, n_knots):
     return knots
 
 
-def _require_overlap(feat, labels):
+def _require_overlap(feat, labels, *, overlap_info: dict | None = None):
+    """Require class hull overlap within the 1e-10 span-relative tolerance.
+
+    SRFF-OVERLAP-1221 allows a verified subsample certificate to accept.
+    Otherwise the original full LP and its post-checks decide. If the full LP
+    hangs at large N, the job reaches its wall limit as INCOMPLETE without
+    an overlap decision.
+    """
+    n_rows = feat.shape[0]
+    if isinstance(overlap_info, dict):
+        overlap_info.update(k=OVERLAP_K, seed=OVERLAP_SEED, n_rows=n_rows)
+
     lower = feat.min(axis=0)
     upper = feat.max(axis=0)
     with np.errstate(over="ignore"):
@@ -90,6 +103,41 @@ def _require_overlap(feat, labels):
     a_eq = np.vstack((scaled.T * np.where(labels, 1.0, -1.0), labels, ~labels))
     b_eq = np.zeros(a_eq.shape[0], dtype=np.float64)
     b_eq[-2:] = 1.0
+    del scaled
+
+    rng = np.random.default_rng(OVERLAP_SEED)
+    class_rows = [np.flatnonzero(labels), np.flatnonzero(~labels)]
+    columns = np.sort(np.concatenate([
+        rng.choice(rows, OVERLAP_K, replace=False) if rows.size > OVERLAP_K else rows
+        for rows in class_rows
+    ]))
+    del class_rows
+    try:
+        sample_result = linprog(
+            np.zeros(columns.size, dtype=np.float64),
+            A_eq=a_eq[:, columns],
+            b_eq=b_eq,
+            bounds=(0.0, None),
+            method="highs",
+            options={"primal_feasibility_tolerance": 1e-10},
+        )
+        # The primal vector must certify overlap independently of solver status.
+        x = getattr(sample_result, "x", None)
+        if np.shape(x) == columns.shape and np.isfinite(x).all():
+            x_pad = np.zeros(n_rows, dtype=np.float64)
+            x_pad[columns] = np.maximum(x, 0.0)
+            with np.errstate(over="ignore", invalid="ignore"):
+                residual = np.max(np.abs(a_eq @ x_pad - b_eq))
+            del x_pad
+            if residual <= 1e-10:
+                if isinstance(overlap_info, dict):
+                    overlap_info["overlap_path"] = "subsample"
+                return
+    except _SOLVER_ERRORS:
+        pass  # Let the full LP decide when the sample can't supply a certificate.
+
+    if isinstance(overlap_info, dict):
+        overlap_info["overlap_path"] = "full"
     try:
         result = linprog(
             np.zeros(feat.shape[0], dtype=np.float64),
@@ -178,7 +226,10 @@ def _fit(design, signs, fit_weights, lam, tol, max_iter):
     return result.x
 
 
-def refine_stay_positive_spl(feat, signed_w, *, axis_knots, pair_knots, lam, threads, tol, max_iter):
+def refine_stay_positive_spl(
+    feat, signed_w, *, axis_knots, pair_knots, lam, threads, tol, max_iter,
+    overlap_info: dict | None = None,
+):
     """Fit a stay-positive reweighting with pinned cubic B-splines.
 
     The design has an intercept, all 10 cubic B-splines per axis from the
@@ -196,8 +247,10 @@ def refine_stay_positive_spl(feat, signed_w, *, axis_knots, pair_knots, lam, thr
     to [1e-6, 1 - 1e-6] before computing w_refined = abs(signed_w) *
     max(0, 2*g - 1). frac_clipped is the fraction of rows with 2*g - 1 < 0.
 
-    The class convex hulls must intersect; hulls within 1e-10 of the normalized
-    span count as touching.
+    See _require_overlap for the overlap ruling and its span-relative tolerance.
+    If supplied, overlap_info records the decision path, sample size limit,
+    seed, and row count. A hanging full LP ends at the job's wall limit as
+    INCOMPLETE without an overlap decision.
     """
     threads = _integer(threads, "threads", 1)
     for name in _THREAD_VARS:
@@ -237,7 +290,7 @@ def refine_stay_positive_spl(feat, signed_w, *, axis_knots, pair_knots, lam, thr
     if fit_weights[labels].sum() <= 0.0 or fit_weights[~labels].sum() <= 0.0:
         raise SPLRefusal("both classes must have positive total weight")
 
-    _require_overlap(feat, labels)
+    _require_overlap(feat, labels, overlap_info=overlap_info)
     try:
         design = _design_matrix(feat, axis_knots, pair_knots)
     except _SOLVER_ERRORS as exc:

@@ -8,8 +8,9 @@
 #   wrapper is a dir with a .git DIR and HEAD == the pinned M; each producer-<c> is a dir whose .git is a FILE
 #   naming "gitdir: <PW>/deploy/wrapper/.git/worktrees/..." and whose HEAD == c; and each child's files, dirs
 #   (find -xdev) and DIRTY (git status --porcelain --ignored --untracked-files=all | wc -l) are EXACTLY the COUNTS
-#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 2: PENDING (which refuses) until the rev-2
-#   LIST is committed; rev 1's rows came from receipts/list-20261220T113914Z (cov2d sha256 093b9c19...).
+#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 2: from receipts/list-20261221T122848Z
+#   (s.out sha256 505e0aad..., GO-S0F2-WRM-LIST-1221; cov2d verify 12-21 12:3xZ: wrapper 54292 files / 6320 dirs, DIRTY 0);
+#   rev 1's rows came from receipts/list-20261220T113914Z (cov2d sha256 093b9c19...).
 # Then, per pinned row, producers first and the wrapper last: rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}".
 # Then per PW: REMAINING <n> (ls -A PW/deploy | wc -l; 0 expected; PW/deploy itself stays). Nothing else under PW
 # is touched (rev 2: the rest of TOP2r/work and of TOP2r stays; DESIGN 3527def8 NOT TOUCHED).
@@ -21,7 +22,7 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 # PW | deploy M of its wrapper | the producer commits of its worktrees (space-separated)
 ROWS='/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work|d2d4128621ac4ed5d81027e4fd5f9d7156db28b7|'
 # <PW>/deploy/<name> | files | dirs | dirty, one row per child, from the committed listing's COUNT and DIRTY lines
-COUNTS='PENDING'
+COUNTS='/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work/deploy/wrapper|54292|6320|0'
 measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
   local f d k
   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \

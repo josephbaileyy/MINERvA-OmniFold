@@ -1,0 +1,20 @@
+Receipt-binding inventory delta from reissue-prepared/REISSUE.json (KI-113 item (4), note-exec, 2026-12-21; director
+ruling KI113-GUARDS-1221, guard 1, following the 527 -> 528 precedent).
+
+The inventory comes from verify_hash_bindings.py over the working tree with this directory staged:
+  without (= main's constant): 528 rows, sha256 ec9822268b1730a8ea6cd26f8b96782da1239f1d1071ea2a822dcedc123dd004
+  with:                        529 rows, sha256 ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e
+  ADDED   docs/analysis-note/release-package-20260922/covariance_eavailW.npz 94679d6dcdf1ff25af739354a12b69b95f8bf110bda1eb0c60ffffde983009e8
+The one row is REISSUE.json's shipped.{path, sha256}: the released file that the PREPARED, NOT PUBLISHED candidate
+replaces. Its sha equals the release README.md:76 digest and the file at HEAD. Nothing was removed or repointed. Of this
+directory's other receipts, item4_rule.json's floor.source and REISSUE.json's candidate.file pair with no tracked path,
+and item2_rpd.json and item4_cz.json carry no pair. REISSUE.json is item4_reissue.py's own output (sha256 7b138b93...),
+so its keys were not renamed. The binding is meant: a later change to the release file, for example installing the
+reissue, surfaces here.
+
+After the bump (RECEIPT_BINDING_COUNT 528 -> 529, RECEIPT_BINDING_SHA256 ec982226 -> ac32edb8):
+  unflipped: verify_hash_bindings.py rc 0, "ALL BINDINGS INTACT" (22 s).
+Power test: the pin's final hex digit was flipped (8 -> 9) in REISSUE.json in place, then restored from a saved copy and
+cmp-verified (sha256 7b138b9375321f35f53ebff5e1b0170e62505423444a1dcc84e356c4c7ab9066):
+  flipped:  rc 1, "*** RECEIPT BINDING INVENTORY CHANGED ***", "MISMATCH docs/analysis-note/release-package-20260922/covariance_eavailW.npz", "*** BINDINGS BROKEN ***" (restored, cmp OK)
+  restored: rc 0, "ALL BINDINGS INTACT".

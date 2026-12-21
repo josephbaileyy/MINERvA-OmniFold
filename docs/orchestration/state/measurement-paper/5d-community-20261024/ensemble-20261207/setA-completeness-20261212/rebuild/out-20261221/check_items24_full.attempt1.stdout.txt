@@ -1,0 +1,6 @@
+PASS V2.3 Fig. 3(b) after-unfolding points and bars = 100 x fd_rpd.json R1 t_X, sigma_X (12 playlists)
+PASS R2/R4 stage2.json rpd = fetch-group-c-rpd.tsv (396 rows, 12 lat pins = SHA256SUMS.rpd_dumps); rb = res_boot_1..100, res_boot_1 pinned only
+PASS KNOWN_ISSUES 113 prints C_stat's sqrt-trace in the form item4_cz.py's C-REPRO compares
+PASS R1-R4 recv.json PASS; 496 rpd/rb files re-hashed here = recorded sha256/bytes, pins hold
+PASS R5 item4 input of_inputs_5d.npz sha256 = the given 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+FAIL V2.2: item2 unfixed t/sigma for 1A differ from fd_rpd.json R1
