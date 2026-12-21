@@ -82,11 +82,7 @@ def main(argv: list[str]) -> int:
     import project_cov_nd as P  # noqa: E402
     eps = oi160_eps(repo)
     o4 = json.loads(j4.read_text())
-    found: dict = {}
-    for q in sorted(bdir.rglob("res_boot_*.npz")):        # a duplicate basename is refused, never silently chosen
-        if q.name in found:
-            raise L.Refused(f"{q.name} occurs twice: {found[q.name]} and {q}")
-        found[q.name] = q
+    found = L.index_unique(bdir, "res_boot_*.npz")   # a duplicate basename is refused
     want = [f"res_boot_{k}.npz" for k in range(1, 101)]
     if [n for n in want if n not in found]:
         raise L.Refused("replicas missing")

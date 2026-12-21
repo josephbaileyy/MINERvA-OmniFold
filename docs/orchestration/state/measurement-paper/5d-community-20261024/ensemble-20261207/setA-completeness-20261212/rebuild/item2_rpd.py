@@ -36,7 +36,7 @@ MP = "docs/orchestration/state/measurement-paper/5d-community-20261024"
 RJ = json.loads((repo / f"{MP}/fd/receipts-rpd/run/readout/fd_rpd.json").read_text())
 MAN = repo / f"{MP}/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps"
 pins = {Path(l.split()[1]).name: l.split()[0] for l in MAN.read_text().splitlines()}
-found = {p.name: p for p in rdir.rglob("*.npz")}
+found = L.index_unique(rdir, "*.npz")   # a duplicate basename is refused
 
 grid = R.Grid(repo / "nd-unfolding/pv-ladder/readouts/h2_definition.json")
 e = RJ["exposure_share"]
