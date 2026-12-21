@@ -4,10 +4,12 @@ It runs on ONE Perlmutter GPU node under the omnifold_py310 python, which has up
 PROTON-G0-OPTIONS, 2026-12-21: O1 (iii), O4 12 playlists for metadata, 1B for fill). It writes only --out.
 It never globs: every input path comes from a committed playlist manifest or a command-line argument.
 
-    python3 -I -B g0_produce.py --manifests DIR --selset FILE --out OUT
+    python3 -I -B g0_produce.py --manifests DIR --selset FILE --generators LIST --hsi HSI --out OUT
 
   DIR      2d-unfolding/playlist_manifests at the deploy commit: <pl>_MC.txt and <pl>_Data.txt for the 12 playlists.
   FILE     the event-loop product that holds the 1B selected set (trees mc_signal_reco, mc_background, data).
+  LIST     generators.tsv (limitation-resolver's G0-D list): label<TAB>absolute path rows.
+  HSI      the login step's raw `hsi -q ls -l` output for the HPSS tar, ending in one hsi_rc=<int> line.
 
 What it writes (the format is read_g0.py's docstring; the L lines are new and reported only):
   A   for each playlist and sample: whether the manifest's FIRST file exists, then each section-2 branch's ROOT leaf
@@ -24,6 +26,8 @@ What it writes (the format is read_g0.py's docstring; the L lines are new and re
       event loop's data and sim_pass != 0 signal-reco counts, and the merge-completeness JSON's 1B background count.
   C   per section-2 array, over the matched selected rows. A var array mismatches when its stored length differs
       from its _sz; a fixed array mismatches when its _sz is negative or above its capacity.
+  D   per LIST row: present or absent, size and mtime (os.stat only; no generator file is opened).
+  H   the HPSS tar's presence and size, from HSI.
 
 Any exception ends the file with "== G0-END rc=1" after the lines already written, so the reader reads INCOMPLETE
 (never PASS) for whatever is missing.
@@ -201,6 +205,52 @@ def references(emit, open_file, bkgaware, merge_dir):
     emit("R", FILL_PLAYLIST, "mergejson", "state=" + state, "sha256=" + sha, "bkg=" + bkg, "file=" + where)
 
 
+# The generator inputs' HPSS copy (read_g0.HPSS_TAR; limitation-resolver, 2026-12-21). Compute nodes cannot reach
+# HPSS, so the login step runs `hsi -q "ls -l <the tar's directory>"` before the sbatch (the 12-06 package's form,
+# eavail139_a9_hpss.sh:156, whose output is "<dir>:" then one row per file by basename: receipt hpss-stdout.txt:83-84)
+# and leaves the raw output, ending in one hsi_rc=<int> line, in the witness root; the job turns it into the H line.
+HPSS_TAR = "/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar"
+HSI_ROW = re.compile(r"^-[-rwxsStT]{9}\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\S+\s+\d+\s+\S+\s+(\S+)$")
+HSI_ABSENT = re.compile(r"No such file or directory|HPSS_ENOENT")
+
+
+def g0_d(emit, generators):
+    """D lines: each listed generator input's existence, size and mtime (os.stat; no file is opened)"""
+    with open(generators, encoding="utf-8") as fh:
+        rows = [l.rstrip("\n").split("\t") for l in fh if l.strip() and not l.startswith("#")]
+    for row in rows:
+        if len(row) != 2 or not row[1].startswith("/"):
+            raise ValueError("generator list row %r is not label<TAB>absolute path" % (row,))
+        label, path = row
+        try:
+            st = os.stat(path)
+        except FileNotFoundError:
+            emit("D", label, path, "absent", "size=NA", "mtime=NA")
+            continue
+        if not os.path.isfile(path):
+            raise ValueError("generator input %s is not a regular file" % path)
+        emit("D", label, path, "present", "size=%d" % st.st_size, "mtime=%d" % int(st.st_mtime))
+
+
+def g0_h(emit, hsi):
+    """the H line from the login step's raw `hsi -q ls -l HPSS_TAR` output; unreadable output writes no H line"""
+    with open(hsi, encoding="utf-8", errors="replace") as fh:
+        lines = [l.rstrip("\n") for l in fh.read(1 << 16).splitlines()]
+    rcs = [l for l in lines if l.startswith("hsi_rc=")]
+    if len(rcs) != 1 or lines[-1] != rcs[0] or not re.fullmatch(r"hsi_rc=\d+", rcs[0]):
+        raise ValueError("the hsi output does not end in exactly one hsi_rc= line")
+    rc = int(rcs[0][7:])
+    rows = [m for m in (HSI_ROW.match(l) for l in lines) if m and m.group(2) == os.path.basename(HPSS_TAR)]
+    header = lines.count(os.path.dirname(HPSS_TAR) + ":") == 1
+    if rc == 0 and header and len(rows) == 1:
+        emit("H", HPSS_TAR, "present", "size=%s" % rows[0].group(1))
+    elif (rc == 0 and header and not rows) or (rc != 0 and not rows and any(HSI_ABSENT.search(l) for l in lines)):
+        emit("H", HPSS_TAR, "absent", "size=NA")
+    else:
+        raise ValueError("the hsi output is neither one listing row with rc 0 nor an absence (rc %d, rows %d)"
+                         % (rc, len(rows)))
+
+
 def fmt(v):
     return repr(float(v)) if isinstance(v, (float, np.floating)) else str(int(v))
 
@@ -285,7 +335,8 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def produce(out, mdir, selset, open_file, now=None, bkgaware=BKGAWARE_1B, merge_dir=MERGE_DIR):
+def produce(out, mdir, selset, open_file, now=None, bkgaware=BKGAWARE_1B, merge_dir=MERGE_DIR, generators=None,
+            hsi=None):
     stamp = now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     with open(out, "x", encoding="utf-8") as fh:  # "x": never over an existing file
         def emit(*fields):
@@ -293,24 +344,37 @@ def produce(out, mdir, selset, open_file, now=None, bkgaware=BKGAWARE_1B, merge_
             fh.flush()
         fh.write("== G0-OUT v1 %s\n" % stamp)
         rc = 0
-        try:
+
+        def a_to_r():
             shapes = g0_a(emit, open_file, mdir)
             g0_fill(emit, open_file, mdir, selset, sha256_file(selset), shapes)
             references(emit, open_file, bkgaware, merge_dir)
-        except Exception as exc:  # the reader reads INCOMPLETE for what is missing
-            fh.write("# producer stopped: %s: %s\n" % (type(exc).__name__, str(exc)[:200]))
-            rc = 1
+        # G0-D is independent of the rest (declaration section 3, "Order"), so each part has its own try
+        parts = [("A-U-B-R-C", a_to_r)]
+        if generators is not None:
+            parts.append(("D", lambda: g0_d(emit, generators)))
+        if hsi is not None:
+            parts.append(("H", lambda: g0_h(emit, hsi)))
+        for name, part in parts:
+            try:
+                part()
+            except Exception as exc:  # the reader reads INCOMPLETE for what is missing
+                fh.write("# producer stopped (%s): %s: %s\n" % (name, type(exc).__name__, str(exc)[:200]))
+                fh.flush()
+                rc = 1
         fh.write("== G0-END rc=%d\n" % rc)
     return rc
 
 
 def main(argv):
     args = dict(zip(argv[0::2], argv[1::2]))
-    if len(argv) != 6 or sorted(args) != ["--manifests", "--out", "--selset"]:
-        print("usage: g0_produce.py --manifests DIR --selset FILE --out OUT", file=sys.stderr)
+    if len(argv) != 10 or sorted(args) != ["--generators", "--hsi", "--manifests", "--out", "--selset"]:
+        print("usage: g0_produce.py --manifests DIR --selset FILE --generators LIST --hsi HSI --out OUT",
+              file=sys.stderr)
         return 2
     import uproot
-    return produce(args["--out"], args["--manifests"], args["--selset"], uproot.open)
+    return produce(args["--out"], args["--manifests"], args["--selset"], uproot.open,
+                   generators=args["--generators"], hsi=args["--hsi"])
 
 
 if __name__ == "__main__":

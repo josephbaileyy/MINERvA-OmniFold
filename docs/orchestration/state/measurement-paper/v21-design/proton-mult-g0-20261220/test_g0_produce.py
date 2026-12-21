@@ -16,6 +16,7 @@ import uproot
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import g0_produce as P  # noqa: E402
+import read_g0 as RD  # noqa: E402
 
 N_MC_FILES, N_DATA_FILES, ROWS = 2, 2, 40
 MC_RUN0, DATA_RUN0 = 111000, 10068
@@ -124,26 +125,44 @@ class Base(unittest.TestCase):
         self.merge_dir = self.d / "merge"
         self.merge_dir.mkdir()
         (self.merge_dir / "completeness.json").write_text('{"playlists": {"1B": {"mc_background": 0, "data": 9}}}')
+        self.gen_files = [self.d / "genie_a.gst.root", self.d / "nuwro_b.root"]
+        for g in self.gen_files:
+            g.write_bytes(b"x" * 7)
+        self.generators = self.d / "generators.tsv"
+        self.generators.write_text("# a comment\n" + "".join("%s\t%s\n" % (g.stem, g) for g in self.gen_files))
+        self.hsi = self.d / "hsi-ls.txt"
+        self.write_hsi(RD.HPSS_TAR_SIZE)
+
+    def write_hsi(self, size=None, rc=None, text=None):
+        if text is None:
+            if size is None:
+                text = "*** hpss_Lstat: No such file or directory [-2: HPSS_ENOENT]\n    %s\nhsi_rc=72\n" % P.HPSS_TAR
+            else:
+                text = "%s:\n-rw-r-----    1 josephrb  josephrb  %d Dec  6 09:31 %s\nhsi_rc=%d\n" % (
+                    P.HPSS_TAR.rsplit("/", 1)[0], size, P.HPSS_TAR.rsplit("/", 1)[1], 0 if rc is None else rc)
+        self.hsi.write_text(text)
 
     def produce(self):
         out = self.d / "g0.out"
         rc = P.produce(str(out), str(self.mdir), str(self.selset), uproot.open, now="20261221T000000Z",
-                       bkgaware=str(self.bkgaware), merge_dir=str(self.merge_dir))
+                       bkgaware=str(self.bkgaware), merge_dir=str(self.merge_dir),
+                       generators=str(self.generators), hsi=str(self.hsi))
         return rc, out
 
     def grade(self, out):
-        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "read_g0.py"), str(out)],
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "read_g0.py"), str(out),
+                            "--generators", str(self.generators)],
                            capture_output=True, text=True)
         verdicts = {}
         for line in r.stdout.splitlines():
             parts = line.split(" ", 2)
-            if len(parts) >= 2 and parts[0] in ("G0-A", "G0-U", "G0-B", "G0-C", "G0-D"):
+            if len(parts) >= 2 and parts[0] in ("G0-A", "G0-U", "G0-B", "G0-C", "G0-D", "G0"):
                 verdicts[parts[0]] = (parts[1], parts[2] if len(parts) > 2 else "")
         return r.returncode, verdicts, r.stdout
 
 
 class HappyPath(Base):
-    def test_all_checks_pass_but_d_is_incomplete_without_list(self):
+    def test_all_checks_pass(self):
         self.build()
         rc, out = self.produce()
         self.assertEqual(rc, 0)
@@ -151,10 +170,10 @@ class HappyPath(Base):
         self.assertTrue(text.startswith("== G0-OUT v1 20261221T000000Z\n"))
         self.assertTrue(text.endswith("== G0-END rc=0\n"))
         grc, v, stdout = self.grade(out)
-        for c in ("G0-A", "G0-U", "G0-B", "G0-C"):
+        for c in ("G0-A", "G0-U", "G0-B", "G0-C", "G0-D"):
             self.assertEqual(v[c][0], "PASS", (c, stdout))
-        self.assertEqual(v["G0-D"][0], "INCOMPLETE")
-        self.assertEqual(grc, 2)
+        self.assertIn("G0 VERDICT PASS", stdout)
+        self.assertEqual(grc, 0)
 
     def test_a_lines_cover_12_playlists_and_types(self):
         self.build()
@@ -324,6 +343,82 @@ class References(Base):
         self.assertIn("U5c NOT CHECKABLE", stdout)
 
 
+class GeneratorsAndHpss(Base):
+    def d_verdict(self):
+        _, out = self.produce()
+        return self.grade(out)[1]["G0-D"], out.read_text()
+
+    def test_d_rows_carry_size_and_mtime(self):
+        self.build()
+        _, text = self.d_verdict()
+        g = self.gen_files[0]
+        self.assertIn("D\t%s\t%s\tpresent\tsize=7\tmtime=%d\n" % (g.stem, g, int(os.stat(g).st_mtime)), text)
+        self.assertIn("H\t%s\tpresent\tsize=%d\n" % (RD.HPSS_TAR, RD.HPSS_TAR_SIZE), text)
+
+    def test_absent_input_with_the_tar_is_carry_hpss(self):
+        self.build()
+        self.gen_files[1].unlink()
+        v, text = self.d_verdict()
+        self.assertIn("absent\tsize=NA\tmtime=NA", text)
+        self.assertEqual(v[0], "CARRY")
+        self.assertIn("known HPSS source", v[1])
+
+    def test_absent_input_and_absent_tar_is_carry_regeneration(self):
+        self.build()
+        self.gen_files[1].unlink()
+        self.write_hsi(None)
+        v, text = self.d_verdict()
+        self.assertIn("H\t%s\tabsent\tsize=NA" % P.HPSS_TAR, text)
+        self.assertEqual(v[0], "CARRY")
+        self.assertIn("REGENERATION", v[1])
+
+    def test_directory_without_the_tar_is_absent(self):
+        self.build()
+        self.gen_files[1].unlink()
+        self.write_hsi(text="%s:\n-rw-r-----    1 josephrb  josephrb  5 Dec  6 09:31 other.tar\nhsi_rc=0\n"
+                       % P.HPSS_TAR.rsplit("/", 1)[0])
+        v, text = self.d_verdict()
+        self.assertIn("H\t%s\tabsent\tsize=NA" % P.HPSS_TAR, text)
+        self.assertIn("REGENERATION", v[1])
+
+    def test_tar_at_another_size_is_carry_regeneration(self):
+        self.build()
+        self.gen_files[1].unlink()
+        self.write_hsi(RD.HPSS_TAR_SIZE - 1)
+        v, _ = self.d_verdict()
+        self.assertIn("REGENERATION", v[1])
+
+    def test_unreadable_hsi_output_writes_no_h_line(self):
+        row = "-rw-r----- 1 a b 5 Dec 6 09:31 eav139-a9-raw-20261206d.tar\n"
+        for text in ("hsi_rc=0\n", "garbage\n", row + "hsi_rc=0\nx\n", "Permission denied\nhsi_rc=1\n",
+                     row + "hsi_rc=0\n"):  # the last: a row but no "<dir>:" header
+            with self.subTest(text=text):
+                self.build()
+                self.gen_files[1].unlink()
+                self.write_hsi(text=text)
+                rc, out = self.produce()
+                body = out.read_text()
+                self.assertEqual(rc, 1)
+                self.assertNotIn("\nH\t", body)
+                self.assertIn("# producer stopped (H):", body)
+                self.assertEqual(self.grade(out)[1]["G0-D"][0], "INCOMPLETE")
+                self.tearDown()
+                self.setUp()
+
+    def test_relative_generator_path_stops_d_only(self):
+        self.build()
+        self.generators.write_text("genie\trelative/x.root\n")
+        rc, out = self.produce()
+        self.assertEqual(rc, 1)
+        text = out.read_text()
+        self.assertIn("# producer stopped (D):", text)
+        self.assertIn("\nH\t", text)
+        self.assertIn("\nR\t1B\tbkgaware\t", text)
+
+    def test_hpss_tar_is_the_readers(self):
+        self.assertEqual(P.HPSS_TAR, RD.HPSS_TAR)
+
+
 class Robustness(Base):
     def test_producer_exception_ends_rc1_and_reads_incomplete(self):
         self.build()
@@ -331,10 +426,11 @@ class Robustness(Base):
         rc, out = self.produce()
         self.assertEqual(rc, 1)
         text = out.read_text()
-        self.assertIn("# producer stopped:", text)
+        self.assertIn("# producer stopped (A-U-B-R-C):", text)
         self.assertTrue(text.endswith("== G0-END rc=1\n"))
         grc, v, _ = self.grade(out)
         self.assertEqual(v["G0-A"][0], "PASS")
+        self.assertEqual(v["G0-D"][0], "PASS")  # D and H do not depend on the selected set
         self.assertNotEqual(grc, 0)
 
     def test_never_overwrites(self):
