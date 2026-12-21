@@ -1,0 +1,2 @@
+host=login33 send start=2026-12-21T07:28:09Z files=496
+send end=2026-12-21T07:28:58Z tar rc=0

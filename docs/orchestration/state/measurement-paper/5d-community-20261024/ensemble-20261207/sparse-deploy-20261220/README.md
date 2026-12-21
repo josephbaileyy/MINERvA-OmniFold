@@ -191,3 +191,86 @@ arrays-a producer=c1cba7bfb214a82abde5580c72c9ef3c4704e73f deploy=18111 wrapper=
 - arrays-a `tests/test_arrays_a_scripts.py` OK and laterals139-rebind `tests/test_rebind139.py` OK (their regenerated diffs).
 - `t4-cab272d40daec98e73aeb4bd5da20a3888dcfebe.txt`: T4 OK (ops slot 1, 16:39:09-16:41:35Z, rc 0). Its first slot attempt did not run: my run script left out
   `--rev`.
+
+## The final-members login (ibu-chi, DIR-RULING-F0-REVAL-INODES-1220 (B), 2026-12-20)
+
+**What.** `final-members-20261210/login_f.sh` now deploys sparse too. Before, it made a full clone plus a full
+worktree per producer: 83,069 inodes at M for `smoke-r`, with no cap. `make_final_c.sparse_login` generates the
+sequence above in arrays-a's shape. Each producer worktree gets the producer cone. The cap STOP comes after the
+producers and before the presubmit, the preflight and any sbatch.
+
+| deploy | cone (committed, bound in login_f's SUMS) |
+|---|---|
+| final-members wrapper | `final-members-20261210/deploy-cone-wrapper.txt`: final-members, pilot, pilot-c, repilot-lr/tables, the carrier's two staging receipt dirs, the fence's dir, release-finegrid-20261207, fd/with-cpl/data-product, docs/orchestration/state/s5p/ratios/nullsF (m4e's `--hypothesis {W}/…`, F0's base), nd-unfolding, 2d-unfolding |
+| final-members producer worktrees | `final-members-20261210/deploy-cone-producer.txt`: nd-unfolding, 2d-unfolding, docs/orchestration/state/s5p/ratios/nullsF (m5's `--hypothesis {PROD}/…`) |
+
+**What `sparse_deploy.py` adds.**
+- `CONES` gains final-wrapper and final-producer. `LOGINS` gains final. `CAPS` gains final, 38000.
+- `required(rev, "final-wrapper")` derives from login_f's bound files and literals, and walks every table its
+  `TABLES_` lines name. A `{PROD}/` path counts as the producer's, not W's.
+- `joined_literals` reads a path that the parser joins from adjacent string literals. That is how
+  `ens_capture.RELEASE` (:590-591) is written, and the line scan misses it. It applies to the final-members wrapper
+  only.
+- `producer_required(rev, "final")` covers each producer's code_sha256 files, the `{PROD}/` paths its attempts'
+  cmds name, and the walked dirs.
+- `final_modes` and `final_producers` give each mode's producer set, as login_f's PRODUCERS step computes it.
+- `measure` prints one `final mode=...` line per mode.
+
+**Cap.** 38000 = the worst mode (`submit-p`, 28477) + 30% (37020), rounded up to the thousand.
+`receipts/measure-e632fa108f1501cd9ea218a08dde4f064e5891bd.txt` was measured at e632fa10, where the login still
+pinned a provisional 100000. Its `cap=` column is the module's CAPS, i.e. the cap this measurement set.
+
+Re-measured at c0ecdaf1 after m4e's hypothesis moved to `{W}` (DIR-RULING-M4E-HYPOTHESIS-ROOT-1220; the wrapper cone
+gains s5p/ratios/nullsF, +43 inodes): smoke-r/submit-r 22773, the worst mode submit-p 28520 (+30% = 37076, under the
+cap 38000). `receipts/measure-c0ecdaf113b4026dcbc2529f06e1368669bef04d.txt`.
+
+```
+final mode=submit deploy=20700 wrapper=9088 producers=4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=submit-p deploy=28477 wrapper=9098 producers=2c960659:7767,4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=p-only deploy=16836 wrapper=9068 producers=2c960659:7767 cap=38000
+final mode=smoke deploy=20700 wrapper=9088 producers=4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=smoke-p deploy=16836 wrapper=9068 producers=2c960659:7767 cap=38000
+final mode=submit-r deploy=22730 wrapper=9098 producers=4f5a613f:2049,66cf3129:2020,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=smoke-r deploy=22730 wrapper=9098 producers=4f5a613f:2049,66cf3129:2020,abdc88c5:1983,ee299e10:7579 cap=38000
+```
+
+(A mode's wrapper count differs by its number of producers: each worktree adds `.git/worktrees/<name>` to the wrapper.)
+
+**Tests.**
+- Here, T1:
+  - the final derivation is not vacuous;
+  - every required final-wrapper path is in its cone and exists in a real sparse checkout;
+  - every final producer holds its code, its `{PROD}/` paths and its walked dirs, whole.
+- T1 imports: the final wrapper's and producers' closures, with IMPORT_OUTSIDE `omnifold` for both and its premise
+  test.
+- T2: pilot-c's run_pilot_c.py adds three ENUM_SITES entries, all outputs. Wrapper- and producer-rooted sites are
+  checked under the final cones too.
+- T3, Budget, and Static (the gate, the cap, the filler `make_final_c.py --check`, the cones bound).
+- The login's own STOPs run in `final-members-20261210/test_final_c.py` (`SparseDeploy`, the whole login with fake
+  Slurm binaries).
+
+**Mutants.**
+- Here: `cone-final-wrapper-drop-release` and `t1-joined-literals-dropped`. `t1-manifest-walk-dropped` now replaces
+  both copies of the manifest walk (arrays-a's and final-members'). `make_final_c.py` is a filler.
+- In `mutants_final_c.py`: no cap check, no `--no-sparse-index`, a full clone, the producer given the wrapper cone,
+  the CONE cmp dropped, and a gate that admits 2.35.
+
+**Joined literals under arrays-a and verify: applied, with one git-object exemption** (ibu-chi, 2026-12-21; the
+director accepted OPEN 2 as a false positive and asked for this pin). `required()` now runs `joined_literals` over the
+verify and wrapper bound code too. Over arrays-a's it finds `release-finegrid-20261207/RELEASE-MANIFEST.tsv`, which
+is in arrays-a's cone, and `fd/with-cpl/data-product/fd_data_product_cpl.json` (ess_capture.REPO `dp`), which is not.
+ess_capture never opens that path in the working tree. Its one use of `REPO["dp"]` is `git_show(deploy, MAIN_PIN,
+...)` at :257, which runs `git show 025459c8:<path>` and refuses bytes other than sha256 d6752d2c (:208-215). The
+login's clone is full-object (`--no-checkout`, no `--filter`), and 025459c8 is an ancestor of every deploy commit, so
+the object is there whatever the cone. `GIT_OBJECT_READS` exempts the path while all five anchors in ess_capture
+occur exactly once:
+- the subscript `["dp"]`;
+- the :257 read line;
+- the REPO entry with its sha;
+- git_show's `git show`;
+- git_show's sha refusal.
+
+If the read moves to the working tree, the path is required again and falls outside the cone, and T1 fails.
+Tests: `test_a_git_object_read_is_exempt_only_while_its_reading_code_holds` (four edits, each lapses the exemption)
+and `test_without_the_exemption_the_wrapper_requires_the_git_object_read`. Mutants: `t1-gitobj-anchors-unchecked`
+and `t1-joined-literals-wrapper-dropped`.

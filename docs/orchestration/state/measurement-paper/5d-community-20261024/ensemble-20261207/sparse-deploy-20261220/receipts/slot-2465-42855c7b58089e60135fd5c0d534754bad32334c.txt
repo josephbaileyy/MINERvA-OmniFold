@@ -1,0 +1,5 @@
+ops FLEET slot 1 (GO ops 2026-12-20, PR #2465), tree /home/agent/ibuchi-fsparse-wt at 42855c7b58089e60135fd5c0d534754bad32334c, porcelain 0 before and after, sequential, nice 19, BLAS 1, miniconda python3
+(1) final-members-20261210/mutants_final_c.py: rc 0, 22:40:48-22:46:10Z, BASELINE PASS 108/108, 150/150 killed, RESTORED OK -> final-members-20261210/mutants.txt
+(2) sparse-deploy-20261220/mutants_sparse.py --rev 42855c7b58089e60135fd5c0d534754bad32334c: rc 0, 22:46:10-23:29:15Z, 16/16 killed -> receipts/mutants-42855c7b58089e60135fd5c0d534754bad32334c.tsv
+(3) sparse-deploy-20261220/t4_sparse_suites.py --rev 42855c7b58089e60135fd5c0d534754bad32334c: rc 0, 23:29:15-23:31:43Z, T4 OK (verify cone 6 suites OK; wrapper cone 3 suites, test_arrays_a_scripts 1 declared FULL-TREE-ONLY error) -> receipts/t4-42855c7b58089e60135fd5c0d534754bad32334c.txt
+T4 has no final-members leg: final-members sparse login is exercised by test_final_c SparseDeploy (real git, the whole login with fake Slurm), 108 OK in (1)s baseline.
