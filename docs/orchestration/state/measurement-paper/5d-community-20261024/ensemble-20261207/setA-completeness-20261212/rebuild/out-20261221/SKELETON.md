@@ -15,7 +15,7 @@ coverage or closure sentence is worded here (12-19 recusal); if one is needed it
 | (2) | RPD R1 per-playlist sigma_X and sigma_tbar, KI-113-fixed replicas (`item2_rpd.py`) | **Fig. 3** (`fig:runperiod-steps`, p. 14; `sec3_strategy.tex:116-120`), panel (b) after-unfolding bars. The installed PDF and its values are pinned by `check_sec4_receipts.py:1733-1735` (FIG5_DIR, FIG5_VALUES_SHA, FIG5_PDF_SHA). `check_items24.py records` shows the bars are exactly 100 x `fd_rpd.json` R1 sigma_X (V2.3 PASS at the commit above) | bars: yes (sigma only). Points t_X: no (no bootstrap in the central value) |
 | (2) | the same sigma_X, in a printed claim | records document `records_r11_trim.tex:267`, "consistent with zero in the early playlists", bound by `check_sec4_receipts.py:1617` `_rpd_playlists` as abs(t_X) < 2 sigma_X for 1A-1F | can flip if sigma_X shrinks: check C2b |
 | (2) | Fig. 3 caption claims ("persists at similar magnitude after unfolding", "largest in the middle run periods") and the 1L/1M ranking | `sec3_strategy.tex:119`; `check_sec4_receipts.py:1753` `_fig5_caption`, `:1617` | no: t_X only (C2a) |
-| (2) GAP | **Sec. 3.3**'s printed (`rpd-s0` ± `rpd-s0-sigma`) % | `sec3_strategy.tex:114`; also `records_r11_trim.tex:267`; generator `make_values_fived16.py:627` reads `fd_rpd.json` **stage0** s0/sigma0 | **not an output of `item2_rpd.py`.** sigma0 is the RMS of PA/PB period-replica step pairs (`nd-unfolding/fd_rpd.py:501-520`, `run_stage0`). Whether those period replicas took the KI-113 path is not established here: question to ibu-chi/director (§5) |
+| (2) GAP | **Sec. 3.3**'s printed (`rpd-s0` ± `rpd-s0-sigma`) % | `sec3_strategy.tex:114`; also `records_r11_trim.tex:267`; generator `make_values_fived16.py:627` reads `fd_rpd.json` **stage0** s0/sigma0 | **not an output of `item2_rpd.py`.** sigma0 is the RMS of PA/PB period-replica step pairs (`nd-unfolding/fd_rpd.py:501-520`, `run_stage0`). Whether those period replicas took the KI-113 path: ibu-chi determines (§5.1, DIR-RULING-KI113-S0-GAP-1221) |
 | (4) | C_Z's C_stat block, the 100 `bootstrap_nd.py` replicas, projected: dV_EW = M dC_stat M^T (`item4_cz.py`) | shipped: `docs/analysis-note/release-package-20260922/covariance_eavailW.npz` (`C_eavailW`). The deposit is named at **App. A** (`appD_reproducibility.tex:23`, V_EW deposited, no number). No main-note number is computed from V_EW: **Fig. 7** (`fig:eavailWexcess`, p. 20) says "no reported uncertainty" (`sec5_xsec.tex:70`) | the shipped file, only if it is reissued |
 | (4) | records-document identity rows that would change on a reissue | `app_release_records.tex:26-32` (V_EW digest, bytes, lambda_min, lambda_max, condition number, sqrt-trace, job), `:17` (V_Z sqrt-trace, assembling revision, producing job) | only on a reissue |
 
@@ -82,25 +82,56 @@ Any run over 2 minutes gets an ops slot GO first (START/END rows).
 - **C2a** Fig. 3 caption and ranking claims: t-only, HOLD by construction once V2.2 passes.
 - **C2b** "consistent with zero in the early playlists" re-evaluated with sigma_fixed: HOLDS / FLIPS (which playlists).
 - **GAP2** Sec. 3.3's `rpd-s0-sigma` reported as NOT SIZED by item 2.
-- **C4** no main-note number depends on V_EW; the item-4 verdict rule is the director's (§5).
+- **C4** no main-note number depends on V_EW. The verdict follows §5.2: max |Δσ_EW|/σ_EW, the Frobenius ratio and the PSD test, computed by `../item4_rule.py`; the comparison with the reproduction floor is added once the floor route is set (§5.3).
 
-## 5. Open before the verdict paragraph (not mine to decide)
+## 5. Rulings (director, 2026-12-21)
 
-1. **Sec. 3.3 `rpd-s0-sigma` (stage 0).** Do the PA/PB period replicas behind sigma0 take the KI-113 path (MC
-   w_truth Poisson-resampled with completeness from the resampled weights)? If yes, item (2) as scoped does not cover a
-   printed number; that needs a stage-0 driver and inputs not in group c. ibu-chi or the director rules.
-2. **Item (4) verdict rule.** No main-note number is computed from V_EW, so "unchanged" cannot mean "unchanged at printed
-   precision" as it did for item (1). The director sets the rule (for example, a tolerance on the per-cell sigma_EW
-   change and on positive-definiteness of the fixed V_EW) and whether a material change reissues
-   `covariance_eavailW.npz` and its identity rows.
+1. **Sec. 3.3 `rpd-s0-sigma` (DIR-RULING-KI113-S0-GAP-1221).** Out of item (2)'s scope; not note-exec's to size.
+   ibu-chi determines, read-only and citing code lines, whether the PA/PB period replicas behind
+   `fd_rpd.py:501-520`'s sigma0 took the KI-113 path.
+   - If they did, that becomes KI-113 item (5), which ibu-chi scopes and dates, and item (2)'s paragraph states that
+     it does not cover `sec3_strategy.tex:114`.
+   - If they did not, ibu-chi's evidence line goes into this receipt.
+   - **ibu-chi's determination (2026-12-21): affected.** Its evidence (cited, not re-read here):
+     - `fd_rpd.py:504-509`: sigma0 is the RMS of the PA/PB replica-pair steps over `cp.BOOT`;
+     - `fd_ct_periods.py:56-59, 154-163`: s5p-numerics/1 data replicas with bootstrap_seed b, which go
+       through `s5p_numerics:199-200` to `s5n_pseudo.bootstrap_replica`;
+     - `fd_ct_periods.py:455-457`: denom_nd is left unchanged.
+     **RULED, DIR-RULING-KI113-ITEM5-1221:** this becomes KI-113 item (5), owned by note-exec with ibu-chi as the gate.
+     - Driver `rebuild/item5_s0.py`, to ibu-chi's spec: C-INPUT, C-REPRO at rtol 1e-12, and the printed check at
+       `sec3_strategy.tex:114`. It also sizes five_b_block (PA/PB/PC).
+     - Inputs come from a separate fs4 group (e) fetch, under its own GO, after the s0f fetch.
+     - The driver and its tests may land before the inputs do.
+2. **Item (4) rule (DIR-RULING-KI113-ITEM4-RULE-1221).** No invented tolerance.
+   - The floor is the producer's reproduction floor, measured by re-running the UNFIXED `bootstrap_nd.py` path at the
+     same seeds; if the path is deterministic, the floor is bitwise.
+   - "Unchanged" means the fixed V_EW is within that floor of the shipped `covariance_eavailW.npz`, cell by cell.
+   - Reported: max |Δσ_EW|/σ_EW, the Frobenius ratio ‖V_fixed − V_shipped‖_F / ‖V_shipped‖_F, and the minimum
+     eigenvalue of V_fixed against the PSD test min eig ≥ −1e-12·trace.
+   - Beyond the floor is material, and the shipped file needs reissue. Reissuing a deposited file is a PUBLISH act and
+     goes to Joseph first. This PR prepares it and publishes nothing.
+   - Existing evidence on the floor: OI-160's one-replica reproduction (`docs/orchestration/state/oi160-reproduction-20261029/`,
+     REPORT.md, `run/out/readout.json`, NERSC job 60484242) re-ran this unfixed path at seed 1 on the same input
+     (sha256 07fccc1a…).
+     - `K1_A1_equals_A2` is false: the path is **not** bitwise-deterministic.
+     - `describe.A1_vs_A2` and `describe.A1_vs_S_top` record the per-cell differences.
+     - REPORT.md is NOT CITABLE FOR any replica other than seed 1.
+   - The route for the 100-seed floor (a NERSC re-run, or the seed-1 measurement) is the director's choice; see §5.3.
+3. **Floor route:** ⟨slot: the director's choice⟩.
 
 ## 6. Verdict paragraph (to be filled; the README of `setA-completeness-20261212/` gets the final form)
 
 **Item (2), Fig. 3(b) bars.** With KI-113-fixed replicas, per-playlist sigma_X moves by a factor ⟨slot: min⟩–⟨slot:
 max⟩ (`item2_rpd.json` readings.sigma_ratio); sigma_tbar ⟨slot: produced⟩ → ⟨slot: fixed⟩. t_X is unchanged. The
 early-playlist claim ⟨slot: HOLDS / FLIPS for …⟩ (C2b). Verdict: ⟨slot: unchanged at the figure's resolution / redraw
-with the fixed sigma⟩. Sec. 3.3's stage-0 sigma: ⟨slot: per §5.1⟩.
+with the fixed sigma⟩. Item (2) does not cover Sec. 3.3's stage-0 sigma (`sec3_strategy.tex:114`), which ibu-chi found KI-113-affected
+(§5.1). KI-113 item (5) covers it (DIR-RULING-KI113-ITEM5-1221).
 
-**Item (4), C_Z's C_stat in V_EW.** sqrt-trace of C_stat ⟨slot: produced⟩ → ⟨slot: fixed⟩ (ratio ⟨slot⟩); per-cell
-sigma_EW change ⟨slot: min / median / max⟩ % (largest at row ⟨slot⟩); fixed V_EW smallest/largest eigenvalue ⟨slot⟩.
-Verdict under the director's rule: ⟨slot⟩.
+**Item (4), C_Z's C_stat in V_EW.**
+- sqrt-trace of C_stat: ⟨slot: produced⟩ → ⟨slot: fixed⟩.
+- max |Δσ_EW|/σ_EW: ⟨slot⟩ (row ⟨slot⟩).
+- Frobenius ratio: ⟨slot⟩.
+- V_fixed min eigenvalue: ⟨slot⟩ against −1e-12·trace = ⟨slot⟩ (PSD ⟨slot⟩).
+- Reproduction floor: ⟨slot⟩ (route §5.3).
+- Verdict: ⟨slot: unchanged, within the floor cell by cell / material: reissue prepared in this PR and sent to Joseph
+  as a publish act, not published⟩.
