@@ -1,0 +1,47 @@
+# run.sh (2026-12-21T13:20:12Z); worktree HEAD f263311c4e4f40cc4eb5baa383176af8b64d1654
+env figure: python 3.11.18 matplotlib 3.10.8 numpy 2.4.6
+tools/make_fig3b_ki113.py sha256 ef839a7e75aefab81efcdfd868d07dc8523fe70a24282461ce1eab5894f85749
+tools/run.sh sha256 acb22afbce5dd0455019719a816cf59753eb0d65f2896aa72e6a99a26d89c17e
+docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/tools/make_fig3_col.py sha256 2b8fbffcb2295d889f7d6b0f58c6716b8492106d352da0b20784a677b276600f
+docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/tools/collision_check.py sha256 fe28dd1ea63090365fa833d21c8bd636bb2337e9327a2575200f7fbc0450f0f4
+docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/tools/checks_q11a.py sha256 be719a063c19fe919bf0b4d05ffcd695af090588bacec2e3b5bb0ba0f54ff633
+docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/fig5_values.json sha256 15ffb1fbaebc5b5f89220245420817f4806ae1142e995f2c4ce2e8358970ad9a
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/out-20261221/item2_rpd.json sha256 6c853bb44790f6a6f4839b5521ef2f047ad2c5fbad3ff9d15366bba4fa1568da
+== Fig. runperiod-steps (runperiod_steps.pdf; PRD column, 3.4 in)
+   | # inputs: runperiod_values f63074b1d8af; work_proxy 42ce788bb289; proxy_meta a71186e1c950; fd_rpd c0b06cfd2d11; item2_rpd 6c853bb44790
+   |   ok   same-reference against pooled-yield reconstructed steps: max |difference| 0.0029 percentage points
+   |   ok   item2_rpd.json t equals fd_rpd.json R1 t (rtol 1e-9): max rel 1.38e-12
+   |   ok   item2_rpd.json sigma_produced equals fd_rpd.json R1 sigma (rtol 1e-9): max rel 5.15e-11
+   |   ok   G4's printed middle step reproduced by the dashed levels: 5.992332 vs 5.992332 %
+   |   ok   palette: after-unfolding markers and bars are note_palette this_work: marker edge #c0392b, bars #c0392b, this_work #c0392b
+   |   ok   palette: before-unfolding and left-panel points are note_palette reco_data: ['#000000']
+   |   ok   palette: window fills are two distinct light greys, neither mc_background: #F0F0F0, #DCDCDC; mc_background #BBBBBB
+   | COLLISION-CHECK: 45 texts against 102 artist pieces (markers, line and bar segments) and each other, pad 1.0 px at 220 dpi
+   | COLLISION-CHECK :: PASS (0 collisions)
+   |   ok   collision check (text against markers, lines, bars and text): 0 collisions
+   |   ok   legend inside the 3.4 in canvas: legend x 0.69-2.79 in, y 0.17-0.50 in of 3.40 x 4.75 in
+   |   ok   every text inside the canvas (the PDF is saved at the canvas, not cropped): []
+   |   ok   fonts: CID TrueType only, no sans: DejaVuSerif CID TrueType, STIXGeneral-Regular CID TrueType, Cmmi10 CID TrueType, Cmr10 CID TrueType, Cmsy10 CID TrueType
+   |   ok   PDF page no wider than 3.4 in: 244.80 pt
+   | CHECKS :: PASS
+  OK   the producer's own checks
+  OK   runperiod_steps.pdf byte-equal across two runs
+  OK   fig5_values.json byte-equal across two runs
+  bars before -> after (%), from the two records:
+   | 1A  0.675 -> 0.628  (x0.9300)
+   | 1B  1.325 -> 1.310  (x0.9889)
+   | 1C  1.030 -> 0.910  (x0.8839)
+   | 1D  0.544 -> 0.595  (x1.0933)
+   | 1E  0.831 -> 0.789  (x0.9497)
+   | 1F  0.706 -> 0.643  (x0.9102)
+   | 1G  0.599 -> 0.555  (x0.9265)
+   | 1L  1.425 -> 1.537  (x1.0785)
+   | 1M  0.754 -> 0.699  (x0.9275)
+   | 1N  0.655 -> 0.623  (x0.9508)
+   | 1O  1.285 -> 1.232  (x0.9589)
+   | 1P  1.077 -> 1.200  (x1.1150)
+  OK   fig5_values.json equals the installed record's at every leaf but the bars, code_sha256 and the added item2_rpd pin
+  OK   runperiod_steps.pdf: 59 text spans, none intersecting another (0 allowed line pairs of one label; offending: [])
+figs/runperiod_steps.pdf 60f1f8edd6490b441deafe018a40fae30a14eb552bbe9044551f8d00cbe3d25c
+fig5_values.json 41f681a13f05d9e3180bd6f8eb5bb49535879b06f0f65d9fb481df0120e1c734
+RUN :: PASS
