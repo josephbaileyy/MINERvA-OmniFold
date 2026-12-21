@@ -88,6 +88,16 @@ PERLMUTTER_ROOT = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/"
 # `gate2_queue_hedge_controller.sh` were pruned on 2026-09-23 because no live binding names them
 # any more (their receipts left the checkout at the 2026-08-20 compaction).
 KNOWN_PREEXISTING = {
+    # CHARTER WIDENED, deliberately and once (2026-12-21; director ruling on the reissue PR, KI113 repo option (a)):
+    # this list's charter above is drift from before 2026-07-28. This entry is later, but it has the same
+    # submit-time-provenance shape. REISSUE.json is item4_reissue.py's own output and records the release npz it
+    # replaced, at 94679d6d. Joseph's 2026-12-21 decision installed the reissue (9921a88a) at that path
+    # (branch ne/ki113-reissue-repo-20261221), so the binding added by KI113-GUARDS-1221 now reports exactly the change
+    # it was added to surface. Rewriting REISSUE.json would falsify what it read. Exact and source-qualified (D3).
+    ("docs/analysis-note/release-package-20260922/covariance_eavailW.npz",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/reissue-prepared/REISSUE.json",
+     "94679d6dcdf1ff25af739354a12b69b95f8bf110bda1eb0c60ffffde983009e8"),
     ("nd-unfolding/pet/sbatch_dump_g2_mefhc.sh",
      "docs/orchestration/state/g2-dump-submit-20260719.json",
      "324a40811669355bdd219d2b5f7988a80cea22e585cbab2e8d98f2bf178fc46e"),
