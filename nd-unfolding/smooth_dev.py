@@ -304,7 +304,7 @@ def k1_pass_list(table_spec: str, prep_sha: str, build_k1, products: Path, root:
     if table["k1_sha256sums"] != hashlib.sha256(k1["SHA256SUMS"]).hexdigest():
         raise DevRefusal("the K1 pass record's k1_sha256sums is not this K1 queue (same prep, inputs, root, account)")
     k1_products_check(products, table["k1_products_sha256sums"], k1["queue.tsv"], root)
-    return table_sha, passing, table["k1_products_sha256sums"]
+    return table_sha, passing, table["k1_products_sha256sums"], table["account"]
 
 
 def build_queue(prep_path: Path, prep_sha: str, prep: dict, npz: str, bkg: str, root: str, account: str,
@@ -357,7 +357,9 @@ def queue(prep_spec: str, npz: str, bkg: str, root: str, out: Path, after_k1, ac
         files = build(account)
     else:
         eavail_check()
-        after_sha, passing, products_sha = k1_pass_list(after_k1, prep_sha, build, Path(k1_products), root)
+        after_sha, passing, products_sha, k1_account = k1_pass_list(after_k1, prep_sha, build, Path(k1_products), root)
+        if account != k1_account:  # tier3 M1: A2 §6 chooses the node class once, before the development GO
+            raise DevRefusal(f"--account {account} differs from the K1 pass record's account {k1_account}")
         files = build(account, after_sha, passing, products_sha)
     fresh_dir(out)
     for name, data in files.items():

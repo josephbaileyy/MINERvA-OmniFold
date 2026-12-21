@@ -422,6 +422,20 @@ class QueueTest(Base):
             sd.k1_products_check(products, sha(products / "SHA256SUMS"), tsv, "/root")
         self.assertEqual(run(spec)["stage"], "K2K3")  # the undamaged products pass
 
+    def test_k23_account_is_the_k1_account(self):
+        """tier3 M1: K2/K3 run on the account K1 ran on (A2 §6: the node class is chosen once)."""
+        prep = self.prep()
+        good = f"{prep}:{sha(prep)}"
+        for k1_account, cli in (("m3246_g", "m5425"), ("m5425", "m3246_g")):
+            spec = self.k1_table(prep, ["D64_c0.001"], account=k1_account, name=f"acct_{k1_account}.json")
+            with self.subTest(k1=k1_account, cli=cli), self.assertRaisesRegex(sd.DevRefusal, "differs from the K1 pass"):
+                sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / f"x_{cli}", spec, cli,
+                         self.products(spec), "/repo")
+            self.assertFalse((self.dir / f"x_{cli}").exists())
+            meta = sd.queue(good, "/s/in.npz", "/s/bkg.npz", "/root", self.dir / f"ok_{k1_account}", spec, k1_account,
+                            self.products(spec), "/repo")
+            self.assertEqual((meta["account"], meta["stage"]), (k1_account, "K2K3"))
+
     def test_refusals(self):
         prep = self.prep()
         good = f"{prep}:{sha(prep)}"
