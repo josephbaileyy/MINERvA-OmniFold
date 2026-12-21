@@ -1,0 +1,73 @@
+start=2026-12-21T12:39:16Z host=omni-fleet sha=9e9db2e8650d3b04e6d68d5a12fcb9c9b736a7e4 pid=912890
+status_before=[0]
+== (1) nice -n 19 python3 -I -B test_tapestage.py
+Ran 334 tests in 57.523s
+
+OK
+(1) rc=0
+== (2) nice -n 19 python3 -I -B mutants_tapestage.py --jobs 1 --only 'run 4:' --only 'send4:' --only 'submit4:' --only 'fetch4:' --only 'R36 ' --only 'R37 ' --only 'U10 ' --only 'U11 ' --only 'U13 '
+snapshot README.md=3e084fa1bddc connect_tapestage.sh=748330b5b0a8 fetch_tapestage.sh=bc7d9e2f7a62 login_tapestage.sh=4c48f0462103 make_tapestage.py=107c57ad8a43 mutants_tapestage.py=cd9d39cef90f recv_stage0.py=0a4bcc12c97d sbatch_tapestage.sh=e1a62e0f46b9 send_stage0.sh=f59895b7127f stage_tape.py=edc716d45f39 test_tapestage.py=363fbf2dd431
+live tree skips: []
+copy tree skips: [('test_tapestage.Generator.test_check_login_pins_passes_at_head', 'no git checkout')] (direct run skipped=1)
+BASELINE PASS
+KILLED   R36 run 2: the destinations need not be the run's  FAIL: test_a_run1_stream_with_run2_destinations_stops (__main__.Recv2.test_a_run1_stream_with_run2_destinations_stops)
+KILLED   R37 run 2: rpd/rb files are all required  FAIL: test_missing_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv2.test_missing_files_pass_as_partial_only_when_the_stager_listed_them) (
+KILLED   U10 run 3: the receipt's budget fields are run 2's alone  ERROR: test_pass_stages_every_file_at_its_pin_and_records_its_size (__main__.Stager3.test_pass_stages_every_file_at_its_pin_and_records_its_size)
+KILLED   U11 run 3: g5h stages a g5 dest  ERROR: test_a_member_over_the_file_cap_or_the_budget_stops_the_run (__main__.Stager3H.test_a_member_over_the_file_cap_or_the_budget_stops_the_run)
+KILLED   U13 run 3: g5h files may be missing  FAIL: test_staged_sent_and_received_whole (__main__.Chain3H.test_staged_sent_and_received_whole)
+KILLED   W01 run 4: any 5B unfold boot or period passes (e5b names)  FAIL: test_an_e5b_member_off_the_table_is_never_written_and_a_table_name_off_the_list_refuses (__main__.Stager4.test_an_e5b_member_off_the_table_is_never_writte
+KILLED   W02 run 4: any npz under dumps/ passes (elat names)  FAIL: test_an_e5b_member_off_the_table_is_never_written_and_a_table_name_off_the_list_refuses (__main__.Stager4.test_an_e5b_member_off_the_table_is_never_writte
+KILLED   W03 run 4: an e5b member is not capped or charged (not sizeless)  FAIL: test_an_e5b_member_over_the_cap_or_the_md5_stops (__main__.Stager4.test_an_e5b_member_over_the_cap_or_the_md5_stops)
+KILLED   W04 run 4: e5b is not streamed from the tar  ERROR: test_the_stager_and_the_receiver_accept_the_generated_table (__main__.Generator4.test_the_stager_and_the_receiver_accept_the_generated_table)
+KILLED   W05 run 4: the stager's run-4 groups lose elat  ERROR: test_the_stager_and_the_receiver_accept_the_generated_table (__main__.Generator4.test_the_stager_and_the_receiver_accept_the_generated_table)
+KILLED   W06 run 4: the receipt's budget fields omit e5b  ERROR: test_pass_stages_both_groups_at_their_pins (__main__.Stager4.test_pass_stages_both_groups_at_their_pins)
+KILLED   W07 run 4: elat may lie anywhere under josephrb/  ERROR: test_the_stager_and_the_receiver_accept_the_generated_table (__main__.Generator4.test_the_stager_and_the_receiver_accept_the_generated_table)
+KILLED   W08 run 4: elat is read from run 3's directory  ERROR: test_the_stager_and_the_receiver_accept_the_generated_table (__main__.Generator4.test_the_stager_and_the_receiver_accept_the_generated_table)
+KILLED   W10 run 4: e5b files may be missing (not strict)  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W11 run 4: elat files are published before the stream passes  FAIL: test_a_bad_elat_file_stops_and_is_named_with_its_source (__main__.Recv4.test_a_bad_elat_file_stops_and_is_named_with_its_source)
+KILLED   W12 run 4: each group needs its own destination option  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W13 run 4: two dests may land on one path  FAIL: test_two_dests_landing_on_one_path_refuse (__main__.Recv4.test_two_dests_landing_on_one_path_refuse)
+KILLED   W14 run 4: a PARTIAL counts for item 5  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W15 run 4: a PARTIAL exits 0  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W16 run 4: the files that did not arrive are not named  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W17 run 4: a received or bad file's source is not recorded  ERROR: test_a_bad_elat_file_stops_and_is_named_with_its_source (__main__.Recv4.test_a_bad_elat_file_stops_and_is_named_with_its_source)
+KILLED   W18 run 4: the sources of the two groups are swapped  ERROR: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_
+KILLED   W19 run 4: the stager's reason is not recorded  ERROR: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_
+KILLED   W20 run 4: the receiver refuses e5b's sizeless pins  ERROR: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_
+KILLED   W21 run 4: the shared destination is refused as one directory  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W22 run 4: no source or pin provenance is recorded  ERROR: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_
+KILLED   W30 send4: a stream missing an e5b member is sent  FAIL: test_a_partial_may_lack_elat_rows_only (__main__.Send4.test_a_partial_may_lack_elat_rows_only)
+KILLED   W31 send4: a PASS receipt may lack elat rows  FAIL: test_a_pass_needs_all_42_pins (__main__.Send4.test_a_pass_needs_all_42_pins)
+KILLED   W32 send4: elat is not a send4 group  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W33 send4: bound to run 3's pins  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W34 send4: not bound to any pins  FAIL: test_an_e5b_file_off_the_table_is_never_sent (__main__.Chain4.test_an_e5b_file_off_the_table_is_never_sent)
+KILLED   W35 send4: sends run 3's TOP  FAIL: test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_partial (__main__.Chain4.test_a_missing_elat_file_is_staged_sent_and_received_as_a_named_p
+KILLED   W40 submit4: run 3's quota need  FAIL: test_submit4 (__main__.Login4.test_submit4)
+KILLED   W41 submit4: run 3's TOP  FAIL: test_a_held_lock_or_an_existing_top_refuses_submit4 (__main__.Login4.test_a_held_lock_or_an_existing_top_refuses_submit4)
+KILLED   W42 submit4: run 3's table  FAIL: test_a_held_lock_or_an_existing_top_refuses_submit4 (__main__.Login4.test_a_held_lock_or_an_existing_top_refuses_submit4)
+KILLED   W50 submit4: the job stages e5b alone  FAIL: test_submit4_runs_the_stager_on_both_groups (__main__.Job4.test_submit4_runs_the_stager_on_both_groups)
+KILLED   W51 submit4: the job does not check its TOP  ERROR: tearDownModule (__main__)
+KILLED   W52 submit4: the job takes run 3h's table  FAIL: test_submit4_refuses_another_top_and_another_runs_table (__main__.Job4.test_submit4_refuses_another_top_and_another_runs_table)
+KILLED   W55 fetch4: reads run 3's TOP  FAIL: test_fetch4_reads_its_own_top_only (__main__.Fetch4.test_fetch4_reads_its_own_top_only)
+KILLED   W60 fetch4: runs send3  FAIL: test_a_fetch4_partial_exits_5 (__main__.Launcher4.test_a_fetch4_partial_exits_5)
+KILLED   W61 fetch4: checks run 3's destination  FAIL: test_a_fetch4_partial_exits_5 (__main__.Launcher4.test_a_fetch4_partial_exits_5)
+KILLED   W62 fetch4: receives against run 3's table  FAIL: test_a_fetch4_partial_exits_5 (__main__.Launcher4.test_a_fetch4_partial_exits_5)
+KILLED   W70 run 4: the RPD stage0.json cross-check is dropped  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [not ] (rel='docs/orchestration/state/measurement-paper/5d-community
+KILLED   W71 run 4: the check_P truth cross-check is dropped  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [files.truth is] (rel='docs/orchestration/state/measurement-paper/5d
+KILLED   W72 run 4: the 36 / 25-of-25 counts are not checked  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [35 5B INVENTORY rows] (rel='docs/orchestration/state/measurement-pa
+KILLED   W73 run 4: the tar.sha256 file and the put line are not compared  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [disagrees] (rel='docs/orchestration/state/measurement-paper/5d-comm
+KILLED   W74 run 4: the lat_ALL inventory shas are not compared to INVENTORY  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [lat_ALL.npz is not its] (rel='docs/orchestration/state/measurement-
+KILLED   W75 run 4: the non-lat_ALL bound is not checked  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [do not fit] (rel='docs/orchestration/state/v2-20261130/eavail139/in
+KILLED   W76 run 4: check_P's lat sha256 is not compared to the inventory  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [is not] (rel='docs/orchestration/state/measurement-paper/5d-communi
+KILLED   W77 run 4: check_P's lat path is not checked  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [files.lat_npz is not] (rel='docs/orchestration/state/measurement-pa
+KILLED   W78 run 4: elat sizes are not recorded  ERROR: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught)
+KILLED   W79 run 4: the inventory line is not checked to be the dumps dir  FAIL: test_a_drifted_record_is_caught (__main__.Generator4.test_a_drifted_record_is_caught) [is not the] (rel='docs/orchestration/state/v2-20261130/eavail139/in
+KILLED   W80 run 4: the e5b members keep the leading /  ERROR: test_the_stager_and_the_receiver_accept_the_generated_table (__main__.Generator4.test_the_stager_and_the_receiver_accept_the_generated_table)
+KILLED   W81 run 4: the 5B tar's md5 is not recorded  ERROR: test_the_stager_and_the_receiver_accept_the_generated_table (__main__.Generator4.test_the_stager_and_the_receiver_accept_the_generated_table)
+KILLED   W82 send4: the shipped pins are run 3's  FAIL: test_the_shipped_pins_are_the_tables (__main__.Send4.test_the_shipped_pins_are_the_tables)
+KILLED   W83 submit4: the quota need is run 3's  FAIL: test_the_bound_and_the_quota_need (__main__.Generator4.test_the_bound_and_the_quota_need)
+KILLED   W84 fetch4: the connect's table spec is run 3's  FAIL: test_the_bound_and_the_quota_need (__main__.Generator4.test_the_bound_and_the_quota_need)
+mutants: 57 run of 419 defined, 0 not killed
+(2) rc=0
+status_after=[0]
+end=2026-12-21T13:34:11Z rc1=0 rc2=0
