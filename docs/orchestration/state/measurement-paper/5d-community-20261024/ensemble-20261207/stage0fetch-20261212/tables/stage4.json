@@ -1,0 +1,333 @@
+{
+ "dest_top": "/pscratch/sd/j/josephrb/ensemble-stage0fetch4-20261221",
+ "groups": {
+  "e5b": {
+   "members": [
+    {
+     "bytes": null,
+     "dest": "e5b/truth/truth_PA.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/truth/truth_PA.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:15; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/truth/truth_PA.npz; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PA.json:files.truth",
+     "sha256": "c8bb23496fbc3adce34940936e654a1f9b18b406177c0898986cfc5b1cf7f8cf"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/truth/truth_PB.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/truth/truth_PB.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:16; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/truth/truth_PB.npz; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PB.json:files.truth",
+     "sha256": "b6462c4a27eba67dbd22b3198b56033fa3a0e689ac4357c14beb61a415d36ce2"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/truth/truth_PC.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/truth/truth_PC.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:17; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/truth/truth_PC.npz; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PC.json:files.truth",
+     "sha256": "ebf9a39ce54312157c93dde31cae3cc92446921ce2eb5ac52794b729500d5532"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1001_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1001_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:19; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1001_j-.npz",
+     "sha256": "481a16a943f1ed74c1e49969a964dd22f13d57ad5b0ed1fbe9c4e1b2b4050ebe"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1002_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1002_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:20; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1002_j-.npz",
+     "sha256": "00c271e2a343a853032d9cef3688c71dadb4f7806bec2072bb00672256f28935"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1003_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1003_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:21; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1003_j-.npz",
+     "sha256": "2dcca63b946a1425aa478032e0f403888c335c4ef0525d3454885d25b077dc90"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1004_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1004_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:22; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1004_j-.npz",
+     "sha256": "d3ec8e8c70b8a9dbc31482f983408033ec56aa87bce737b891c2997f883ccef0"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1005_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1005_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:23; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1005_j-.npz",
+     "sha256": "2437a3ce766a7e66d3c0196e8ad2706e6b5bfc2988f58c4885394deee9dca7a2"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1006_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1006_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:24; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1006_j-.npz",
+     "sha256": "912423272030aa71253082000e998a8a9484e4b3942680d76a3fe1d5c2c6a136"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1007_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1007_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:25; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1007_j-.npz",
+     "sha256": "b154618d56fc75bea5013b17df5552ea81881c80ca13342a2aa48fa0124a0584"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1008_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1008_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:26; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1008_j-.npz",
+     "sha256": "05602c3e14fb82ddf6a6607067bdd8cebf1f85946ed1961ad48d0bbc99cbaed6"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1009_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1009_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:27; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1009_j-.npz",
+     "sha256": "180bc7c275bce6a2d333cf0fb16eacfd40b29243e649f351f1408818edd70fe3"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b1010_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b1010_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:28; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b1010_j-.npz",
+     "sha256": "023120eba11010dc4b4b6e55659b5d4d39f862f63f57186591bd252903c49db1"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PA/5b_PA_b-_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PA/5b_PA_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:29; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PA/5b_PA_b-_j-.npz",
+     "sha256": "98a019d14f3150767f6fc2093ac4a3cb5d84335e2fe37f3e3e22eafde94fb6b1"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2001_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2001_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:30; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2001_j-.npz",
+     "sha256": "a7e4592115d11d9457dee2637e9a89cbdcade0548c877d693efc61c469b8ae0d"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2002_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2002_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:31; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2002_j-.npz",
+     "sha256": "9aa6f3b7040488c52a1e6f90e8fdbdf982c0f6b52d4373be05b880bc191e7f73"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2003_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2003_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:32; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2003_j-.npz",
+     "sha256": "847ec79df32754532d2910d12bc131fb92f2616ad5d5fac8897dbb2bc49b3d27"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2004_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2004_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:33; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2004_j-.npz",
+     "sha256": "f0f5840228b54eaf30625bd1a32ee2c899e5f3275fc55eef05bdc20823386261"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2005_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2005_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:34; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2005_j-.npz",
+     "sha256": "a6fedb8ffb3882de9e6454cbf4138840c08595f00dc856fc98252b71a40287f7"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2006_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2006_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:35; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2006_j-.npz",
+     "sha256": "c39839f2d642af5c54633c989c9b14dbba7f064b4da2e037c7b5ba409c6ffa65"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2007_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2007_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:36; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2007_j-.npz",
+     "sha256": "8176fb9713fe54556d0c5ac42c91d048e5faf5375e5033247632ec2f5ca84e02"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2008_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2008_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:37; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2008_j-.npz",
+     "sha256": "a84794b3be2584fccd01970514f349d9b278475046f2c8aa71eb82c636a1ab49"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2009_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2009_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:38; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2009_j-.npz",
+     "sha256": "71bedea224698affcaab698e165658baa1679e5c625525dc7abb5c8f8ca314bc"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b2010_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b2010_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:39; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b2010_j-.npz",
+     "sha256": "a098523180ebcaeb6304ae8b61b7eee65b25b8ce5197a37c6386140df29b6493"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PB/5b_PB_b-_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PB/5b_PB_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:40; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-rpd/run/stage0.json:inputs_sha256.5b/unf/PB/5b_PB_b-_j-.npz",
+     "sha256": "0c054f65b1380ea4a0802af8eb5f2560bde3e215e0c3958c05b8e0339ef36d33"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3001_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3001_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:41",
+     "sha256": "dc2e887f5dc2bf58162c93db26d7e9b92f6d53e596dde6eb365d64969eb23ba3"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3002_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3002_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:42",
+     "sha256": "845b0113179ef7ac23623f9c055b1438dfb9c218e277028674b08c9813c49e2a"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3003_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3003_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:43",
+     "sha256": "5f81c8e3c5332670ec6e0864e9b5b15e59f7f08fab40f7647a437985d0eb0a7f"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3004_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3004_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:44",
+     "sha256": "bfbd0b599a946675de7657831f6e7990b99d7318d1dde8514630c025c8cf656b"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3005_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3005_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:45",
+     "sha256": "68a91df0ab257145c135977490936a620978eb8b3c573e8fc1cb7a4d70cf42e0"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3006_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3006_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:46",
+     "sha256": "4f6d640f090cbfbd57f3395a90025579e5c8eed5c7be7db36614eb03eeda89ba"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3007_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3007_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:47",
+     "sha256": "35ce53095557c7f7383ea91020bc72a7bb4b1af7db4d1ac4339eae3301b4863e"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3008_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3008_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:48",
+     "sha256": "e513c03fa7b71011a40a4b333f6bb855ee519cd343cd8a643461fa7bb1412b62"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3009_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3009_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:49",
+     "sha256": "3b4e73cb3f7be29e598581f764a2896e9441aca5ba7f52579936bb373b64d2f5"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b3010_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b3010_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:50",
+     "sha256": "031971369d34bfa4d6a31909e5a8168dd433975923b9a1e34bbd382f256d56f5"
+    },
+    {
+     "bytes": null,
+     "dest": "e5b/unf/PC/5b_PC_b-_j-.npz",
+     "member": "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/PC/5b_PC_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256:51",
+     "sha256": "e0594420bebcd27cc8b228bfc690af1f1a8afa1272ea720b8ed2fcd6410f5e4a"
+    }
+   ],
+   "source": {
+    "bytes": 1580871680,
+    "hpss": "/home/j/josephrb/mnv-5d-ct-5b-20261030/stage0-inputs.tar",
+    "md5": "53895079a349925b30782fb17edb0ca4",
+    "non_lat_all_bytes_at_most": 4065403,
+    "pscratch_copy": null,
+    "records": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/preserve.log",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/stage0-inputs.tar.sha256",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/preserve/INVENTORY.sha256",
+     "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl"
+    ],
+    "sha256": "cf33e7ad7e5700ea4aa43b396479de47f95fc7e1cca2d235c80980c347f6bc81"
+   }
+  },
+  "elat": {
+   "members": [
+    {
+     "bytes": 799215024,
+     "dest": "elat/dumps/lat_PA.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PA.json:files.lat_npz[1]; docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl:17:entries.lat_PA.npz.stat.size",
+     "sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3"
+    },
+    {
+     "bytes": 14310842,
+     "dest": "elat/dumps/lat_PA_bkg.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PA.json:files.lat_bkg[1]; docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl:17:entries.lat_PA_bkg.npz.stat.size",
+     "sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8"
+    },
+    {
+     "bytes": 478955123,
+     "dest": "elat/dumps/lat_PB.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PB.json:files.lat_npz[1]; docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl:17:entries.lat_PB.npz.stat.size",
+     "sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f"
+    },
+    {
+     "bytes": 8936843,
+     "dest": "elat/dumps/lat_PB_bkg.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PB.json:files.lat_bkg[1]; docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl:17:entries.lat_PB_bkg.npz.stat.size",
+     "sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca"
+    },
+    {
+     "bytes": 270149780,
+     "dest": "elat/dumps/lat_PC.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PC.json:files.lat_npz[1]; docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl:17:entries.lat_PC.npz.stat.size",
+     "sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2"
+    },
+    {
+     "bytes": 5363360,
+     "dest": "elat/dumps/lat_PC_bkg.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PC.json:files.lat_bkg[1]; docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl:17:entries.lat_PC_bkg.npz.stat.size",
+     "sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5"
+    }
+   ],
+   "source": {
+    "kind": "pscratch-files",
+    "records": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PA.json",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PB.json",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PC.json",
+     "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl"
+    ]
+   }
+  }
+ },
+ "quota_factor": 1.5,
+ "schema": "stage0fetch-run4/1",
+ "unpinned_budget": 2147483648
+}

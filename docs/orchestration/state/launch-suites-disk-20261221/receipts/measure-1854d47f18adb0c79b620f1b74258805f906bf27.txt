@@ -1,0 +1,157 @@
+# launch_suites.py per-suite TMPDIR measurement on omni-fleet (Linux, 8 cores), infra-247, FLEET slot 1 (ops GO 2026-12-21T03:28:08Z)
+# checkout: clone --shared of origin/main 1854d47f18adb0c79b620f1b74258805f906bf27 (full), with only docs/orchestration/launch_suites.py replaced
+# runner: launch_suites.py sha256 2c4100f5bc603c39d0969e0d6bdd52d98eb1ab51d2a9543959441343c66eacf2 (this PR's file before its BASIS comment; behavior identical)
+# command: XDG_RUNTIME_DIR=/nonexistent-lst (TMPDIR base ~/.lst on /, as on a runner without a private runtime dir) OMP/OPENBLAS/MKL_NUM_THREADS=1
+#          setsid nice -n 19 <miniconda python 3.12.16, numpy 1.26.4 scipy 1.15.2 scikit-learn 1.6.1> -B docs/orchestration/launch_suites.py --jobs 4
+# run 2, rc 0, ended 2026-12-21T03:59:05Z. The free-disk columns move with other lanes' work on this shared host; they are not this run's.
+# --- full stdout ---
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209 [ACTIVE] suites=3
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209 [ACTIVE] suites=7
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210 [ACTIVE] suites=4
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210 [ACTIVE] suites=11
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 [ACTIVE] suites=1
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211 [ACTIVE] suites=12
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211 [ACTIVE] suites=1
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218 [ACTIVE] suites=1
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212 [ACTIVE] suites=1
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212 [ACTIVE] suites=1
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213 [ACTIVE] suites=1
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch [ACTIVE] suites=2
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness [ACTIVE] suites=2
+PACKAGE docs/orchestration/state/v2-20261130/eavail139/potread-20261214 [ACTIVE] suites=3
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215 [ACTIVE] suites=1
+PACKAGE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213 [EXTRA: F0 stage + gates (eav139)] suites=5
+PACKAGE docs/orchestration/state/v2-20261130/eavail139/binding-order3 [EXTRA: order3 binding (eav139)] suites=2
+PACKAGE docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215 [EXTRA: gen5d validation refs CFS copy (login route)] suites=1
+PACKAGE docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220 [EXTRA: s5e boot files CFS copy (login route)] suites=1
+EXCLUDED docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py :: owner limitation-resolver :: by 2026-12-21 :: macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, pmset, ioreg)')
+DISK-PLAN :: budget 2048M per suite x jobs 4 = 8192M in flight at most; free 27.97G on TMPDIR's filesystem (/home/agent/.lst); sampled every 1s
+OK    142 tests   0 skipped     9.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py
+DISK peak     0M left     0M  free 27.97G before 27.97G after 27.97G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py
+OK     97 tests   0 skipped    55.1s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy_launch.py
+DISK peak     1M left     0M  free 27.97G before 29.76G after 27.90G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy_launch.py
+OK     37 tests   0 skipped    11.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_hpss.py
+DISK peak     0M left     0M  free 27.97G before 27.97G after 27.97G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_hpss.py
+OK      8 tests   0 skipped     2.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/a3-comparator/test_a3_comparator.py
+DISK peak     0M left     0M  free 27.97G before 27.97G after 27.97G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/a3-comparator/test_a3_comparator.py
+OK      4 tests   1 skipped     1.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/c6/test_c6_fetch.py
+DISK peak     0M left     0M  free 27.97G before 27.97G after 27.97G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/c6/test_c6_fetch.py
+       skip 1x: GNU host: no shims installed
+OK      7 tests   0 skipped    12.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/c6/test_c6_srun.py
+DISK peak     2M left     0M  free 27.97G before 27.97G after 27.97G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/c6/test_c6_srun.py
+OK    135 tests   0 skipped    25.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_launch.py
+DISK peak     1M left     1M  free 27.97G before 27.96G after 27.90G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_launch.py
+OK     60 tests   0 skipped    41.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_scripts.py
+DISK peak     6M left     0M  free 27.97G before 28.17G after 27.90G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_scripts.py
+OK     12 tests   0 skipped    16.2s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_sparse.py
+DISK peak    67M left     0M  free 27.97G before 27.96G after 27.90G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_sparse.py
+OK     37 tests   0 skipped    68.1s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_verify_ll5d_class.py
+DISK peak     0M left     0M  free 27.96G before 29.74G after 27.96G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_verify_ll5d_class.py
+OK      7 tests   0 skipped     1.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/c6/test_c6_roots.py
+DISK peak     0M left     0M  free 27.96G before 27.96G after 27.96G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/c6/test_c6_roots.py
+OK      6 tests   0 skipped     2.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/c6/test_c6_srun.py
+DISK peak     0M left     0M  free 27.96G before 27.96G after 27.96G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/c6/test_c6_srun.py
+OK     30 tests   9 skipped     2.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/test_stage_periods.py
+DISK peak     0M left     0M  free 27.96G before 27.96G after 27.96G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/test_stage_periods.py
+       skip 9x: period_stage_connect.sh is an already-run one-shot macOS connect (run-20261210T223530Z; its sha is fenced history in SHA256SUMS.txt): BSD date -j and getconf DARWIN_USER_TEMP_DIR, not ported (TEST-FIX
+OK     97 tests   0 skipped    76.1s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/test_final_c.py
+DISK peak     1M left     0M  free 27.96G before 29.74G after 27.96G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/test_final_c.py
+OK     89 tests   0 skipped    89.1s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_arrays_a_scripts.py
+DISK peak    12M left     0M  free 28.17G before 29.75G after 28.17G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_arrays_a_scripts.py
+OK     13 tests   0 skipped     1.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_cap_arrays_a.py
+DISK peak     0M left     0M  free 29.76G before 29.76G after 29.76G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_cap_arrays_a.py
+OK     94 tests   1 skipped    26.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_check_packing_arrays_a.py
+DISK peak     0M left     0M  free 29.76G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_check_packing_arrays_a.py
+       skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+OK    149 tests   0 skipped     7.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_class_manifest_arrays_a.py
+DISK peak     0M left     0M  free 29.75G before 29.74G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_class_manifest_arrays_a.py
+OK     56 tests   0 skipped    49.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_make_arrays_a_tables.py
+DISK peak     0M left     0M  free 29.74G before 29.74G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_make_arrays_a_tables.py
+OK     36 tests   0 skipped    13.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_rebind139_classes.py
+DISK peak     1M left     0M  free 29.74G before 29.74G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_rebind139_classes.py
+OK    131 tests   0 skipped     7.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_run_arrays_a.py
+DISK peak     0M left     0M  free 29.74G before 29.74G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_run_arrays_a.py
+OK     25 tests   0 skipped   288.9s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_seeds139.py
+DISK peak     7M left     0M  free 29.74G before 31.51G after 27.95G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_seeds139.py
+OK     25 tests   0 skipped    43.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_setA139.py
+DISK peak     1M left     0M  free 29.74G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_setA139.py
+OK     32 tests   0 skipped    27.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_universes139.py
+DISK peak     0M left     0M  free 29.74G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_universes139.py
+OK     44 tests   0 skipped     2.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_universes139_refusals.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_universes139_refusals.py
+OK    104 tests   0 skipped    14.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/test_refree_leg.py
+DISK peak     3M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/test_refree_leg.py
+OK     26 tests   0 skipped     2.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_class_manifest_latredump.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_class_manifest_latredump.py
+OK     14 tests   0 skipped     2.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_d01_census.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_d01_census.py
+OK     25 tests   0 skipped     3.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_f0.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_f0.py
+OK     22 tests   0 skipped     1.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_latredump.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_latredump.py
+OK     26 tests   0 skipped     2.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_ll5d.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_ll5d.py
+OK     10 tests   0 skipped     1.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_roster139.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_roster139.py
+OK     14 tests   0 skipped     1.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_second_reader.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_second_reader.py
+OK     20 tests   0 skipped     2.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_verify.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_verify.py
+OK     99 tests   1 skipped    32.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard.py
+DISK peak     6M left     0M  free 29.75G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard.py
+       skip 1x: no os.chflags on this platform
+OK     13 tests   0 skipped     7.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_f0.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_f0.py
+OK     30 tests   0 skipped     8.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_ll5d.py
+DISK peak     1M left     0M  free 29.75G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_ll5d.py
+OK     43 tests   0 skipped    15.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_second_reader.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_second_reader.py
+OK     51 tests   0 skipped     9.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/test_ms.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/test_ms.py
+OK     64 tests   3 skipped     4.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/test_ms139.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/test_ms139.py
+       skip 2x: validation-135.txt exists (PR 2)
+       skip 1x: job files or validation-135.txt exist: ['tables/model-spread-139.json', 'tables/smoke-ms139.json', 'tables/carrier-members.json', 'login_ms.sh', 'fetch_ms.sh', 'connect_ms.sh', 'check_input_roots_f.py
+OK     90 tests   0 skipped    13.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/test_tapestage.py
+DISK peak    10M left     0M  free 29.75G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/test_tapestage.py
+OK    292 tests   0 skipped    56.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/test_tapestage.py
+DISK peak     9M left     0M  free 29.75G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/test_tapestage.py
+OK    136 tests   0 skipped     6.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/test_dc.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/test_dc.py
+OK     54 tests   0 skipped    63.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/tests/test_f0_connect.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.74G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/tests/test_f0_connect.py
+OK     93 tests   0 skipped   330.6s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/tests/test_f0_launch.py
+DISK peak     4M left     0M  free 29.75G before 31.51G after 27.95G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/tests/test_f0_launch.py
+OK     59 tests   0 skipped    14.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/test_e_witness.py
+DISK peak     1M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/test_e_witness.py
+OK     49 tests   0 skipped    11.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/test_ew_fleet.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/test_ew_fleet.py
+OK     27 tests   0 skipped     2.0s  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/test_pot_meta_sum.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/test_pot_meta_sum.py
+OK     29 tests   0 skipped    24.0s  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/test_potread_connect.py
+DISK peak     0M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/test_potread_connect.py
+OK     54 tests   0 skipped    20.0s  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/test_potread_login.py
+DISK peak     1M left     0M  free 29.75G before 29.75G after 29.75G lowest  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/test_potread_login.py
+OK     88 tests   0 skipped    42.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tests/test_rebind139.py
+DISK peak     0M left     0M  free 29.75G before 27.95G after 27.95G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tests/test_rebind139.py
+OK    142 tests   0 skipped    20.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/test_f0_gates.py
+DISK peak     0M left     0M  free 29.75G before 29.43G after 29.43G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/test_f0_gates.py
+OK    159 tests   0 skipped   181.1s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/test_f0_preverdict.py
+DISK peak     8M left     0M  free 29.43G before 31.52G after 27.95G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/test_f0_preverdict.py
+OK     54 tests   0 skipped    67.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/tests/test_f0_connect.py
+DISK peak     0M left     0M  free 27.95G before 31.51G after 27.95G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/tests/test_f0_connect.py
+OK     93 tests   0 skipped   292.7s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/tests/test_f0_launch.py
+DISK peak     4M left     0M  free 31.51G before 31.51G after 29.72G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/tests/test_f0_launch.py
+OK     63 tests   0 skipped     8.0s  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/test_f0_stage.py
+DISK peak     0M left     0M  free 31.51G before 31.51G after 31.51G lowest  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/test_f0_stage.py
+OK     93 tests   2 skipped     4.0s  docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py
+DISK peak     0M left     0M  free 31.51G before 31.51G after 31.51G lowest  docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py
+       skip 2x: no ROOT on PATH
+OK     27 tests   0 skipped     3.0s  docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_stage.py
+DISK peak     0M left     0M  free 31.51G before 31.51G after 31.51G lowest  docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_stage.py
+OK     80 tests   0 skipped    15.0s  docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py
+DISK peak     0M left     0M  free 31.51G before 31.51G after 31.51G lowest  docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py
+OK     80 tests   0 skipped    24.0s  docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/test_s5e_boot.py
+DISK peak     1M left     0M  free 31.51G before 31.51G after 31.50G lowest  docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/test_s5e_boot.py
+LAUNCH-SUITES DISK :: max-peak    67M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_sparse.py budget 2048M free 27.97G start 27.90G lowest 31.51G end
+LAUNCH-SUITES :: OK :: packages=19 discovered=61 suites=60 tests=3696 skipped=17 excluded=1 wall=691s suite-seconds=2174 jobs=4

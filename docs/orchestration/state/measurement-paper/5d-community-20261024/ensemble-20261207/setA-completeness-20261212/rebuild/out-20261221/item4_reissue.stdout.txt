@@ -1,0 +1,23 @@
+{
+ "status": "PREPARED, NOT PUBLISHED: reissuing the deposited covariance_eavailW.npz is a publish act for Joseph, routed by the director through desk after ibu-chi's gate",
+ "candidate": {
+  "file": "covariance_eavailW.npz",
+  "sha256": "9921a88aa5ed72107455d931220b622c5806c6bb0c38ec34e3de88c5b94996b0",
+  "bytes": 10081,
+  "changed_member": "C_eavailW",
+  "unchanged_members": [
+   "row_index",
+   "cv_marginal"
+  ]
+ },
+ "checks": {
+  "X1_replicas_as_item4_cz": true,
+  "X2_sigma_EW_fixed_rtol_1e-12": true,
+  "X3_metrics_as_item4_rule_rtol_1e-12": true,
+  "X3_psd": true,
+  "X4_verdict": "material",
+  "W1_members_in_order": true,
+  "W2_unchanged_members_identical": true,
+  "W3_C_eavailW_is_the_candidate": true
+ }
+}

@@ -26,6 +26,9 @@
 # NEED_KIB_SUBMIT3; its fallback (`submit3h`, only after the 12-18 purge): TOP3H, TABLE3H (group g5h, the same five
 # files from the A9 HPSS tar) and NEED_KIB_SUBMIT3H. Each is the pinned sized bytes plus the stager's budget (which
 # bounds the files of no recorded size), x1.5. The ONE bound block holds all four tables; the job gets its run's rows.
+# RUN 4 (`bash -s <M> submit4`, the director 2026-12-21, KI-113 item 5): TOP4, TABLE4 (groups e5b, 36 members of the 5B
+# Stage 0 HPSS tar, and elat, the six 5B lat dumps on pscratch) and NEED_KIB_SUBMIT4 (the elat bytes plus the stager's
+# budget, which bounds the sizeless e5b members, x1.5). The ONE bound block now holds all five tables.
 # D01 (the director, 2026-12-13): a STOP after this login made TOP and before sbatch printed anything renames that TOP
 # aside to <TOP>.stopped-<UTC>-<pid>, if it is still the directory this login made (the same inode, not a link); nothing
 # is deleted, and the aside keeps the attempt's logs. Once sbatch printed anything, TOP stays. If sbatch ran and printed
@@ -38,6 +41,7 @@ TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
 TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213
 TOP3=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213
 TOP3H=/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213
+TOP4=/pscratch/sd/j/josephrb/ensemble-stage0fetch4-20261221
 LOCK=/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock   # read 4: ONE submit (either mode) at a time
 LOCK_PARENTS="/pscratch/sd/j/josephrb"   # read 5: the lock's parent, resolved, is one of these (only the exact LOCK_PARENTS dir: cov2d D01)
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
@@ -48,18 +52,21 @@ TABLE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 TABLE2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df"
 TABLE3="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f"
 TABLE3H="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json:be3251750f72accc46ccd15f938f3bcc4d389d6f3d3141d072f6bafd135c08a7"
+TABLE4="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage4.json:c9c0cd96c451c568b4d62c3250691e2dd9dd21a6ce338f424b308f425efdf027"
 NEED_KIB_SUBMIT=4857249
 NEED_KIB_SUBMIT2=5414194
 NEED_KIB_SUBMIT3=3145728
 NEED_KIB_SUBMIT3H=3145728
+NEED_KIB_SUBMIT4=5455686
 write_bound() {
 cat > "$1" <<'SUMS'
-3620e6c4e48f47ac4ad269aeddb17ef9b287c7fb6fe4b65bcffac96504802777  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-ea806cac1d40a080f102b13243a3508f0240101c9606df18af685b064b11070f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+edc716d45f39af0a76aa24544b661fedd44812ecdaff67862dd903e46180cf19  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+e1a62e0f46b9de6bcb94867348e166a70ab65567d5b6dbf33a1977333597f8f9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
 d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json
 be3251750f72accc46ccd15f938f3bcc4d389d6f3d3141d072f6bafd135c08a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json
+c9c0cd96c451c568b4d62c3250691e2dd9dd21a6ce338f424b308f425efdf027  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage4.json
 SUMS
 }
 # --- end PINS
@@ -173,7 +180,8 @@ case "$MODE" in
   submit2) NEED_KIB=$NEED_KIB_SUBMIT2; TOP=$TOP2; TBL=$TABLE2; TN=stage2 ;;
   submit3) NEED_KIB=$NEED_KIB_SUBMIT3; TOP=$TOP3; TBL=$TABLE3; TN=stage3 ;;
   submit3h) NEED_KIB=$NEED_KIB_SUBMIT3H; TOP=$TOP3H; TBL=$TABLE3H; TN=stage3h ;;
-  *) echo "STOP mode must be submit, submit2, submit3, submit3h or unlock"; exit 2 ;;
+  submit4) NEED_KIB=$NEED_KIB_SUBMIT4; TOP=$TOP4; TBL=$TABLE4; TN=stage4 ;;
+  *) echo "STOP mode must be submit, submit2, submit3, submit3h, submit4 or unlock"; exit 2 ;;
 esac
 WK=$TOP/work; DD=$WK/deploy; W=$DD/wrapper
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
@@ -236,7 +244,7 @@ st=$(bgit -C "$W" status --porcelain --untracked-files=no) || stop "git status";
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 write_bound "$WK/bound.sha256" || stop "bound.sha256"
-(cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"          # all 6 rows: every run's table
+(cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"          # all 7 rows: every run's table
 # the job's bound.sha256 is exactly this run's rows (the stager, the job script, this run's table): drop the other table
 awk -v t="${TBL%:*}" 'index($2, "/tables/") == 0 || $2 == t' "$WK/bound.sha256" > "$WK/bound.run" \
   && mv -f -- "$WK/bound.run" "$WK/bound.sha256" || stop "bound.sha256 (this run's rows)"
