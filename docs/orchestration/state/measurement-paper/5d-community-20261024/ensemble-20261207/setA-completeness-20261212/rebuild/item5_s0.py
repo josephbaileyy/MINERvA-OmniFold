@@ -146,6 +146,17 @@ def read_truth(path: Path, lat_pin: str) -> np.ndarray:
     return t
 
 
+def index_files(edir: Path) -> dict:
+    """Every *.npz under e_dir by basename. A basename seen twice is refused, with its paths named, so the file that
+    fed the result is never an unrecorded choice (fs4's cross-check copies; ibu-chi's gate, 2026-12-21)."""
+    found: dict = {}
+    for q in sorted(edir.rglob("*.npz")):
+        if q.name in found:
+            raise L.Refused(f"C-INPUT: {q.name} occurs twice: {found[q.name]} and {q}")
+        found[q.name] = q
+    return found
+
+
 def period_files(R, P) -> list[str]:
     return ([f"lat_{P}.npz", f"lat_{P}_bkg.npz", f"truth_{P}.npz"]
             + [f"5b_{P}_b{'-' if b is None else b}_j-.npz" for b in (None, *R.cp.BOOT[P])])
@@ -155,7 +166,7 @@ def load_products(R, repo: Path, edir: Path, fix) -> tuple[dict, dict, dict, lis
     """prod_unfixed, prod_fixed, input record, missing PC files. `fix(path, P)` returns a replica's fixed xsec_flat;
     centrals never reach it. A missing PA/PB file is refused; if a PC file is missing, PC is left out and named."""
     inv = inventory(repo)
-    found = {p.name: p for p in edir.rglob("*.npz")}
+    found = index_files(edir)
     missing_pc = [n for n in period_files(R, "PC") if n not in found]
     p0, p1, rec = {}, {}, {}
     for P in PERS:
@@ -198,10 +209,11 @@ def main(argv: list[str]) -> int:
         raise L.Refused("C-REPRO: fd_rpd.json's stage0 is not stage0.json's")
     grid = R.Grid(repo / "nd-unfolding/pv-ladder/readouts/h2_definition.json")
     inputs: dict = {}
+    found = index_files(edir)                    # the same unique index load_products builds
 
     def fix(path, P):
         if P not in inputs:
-            inputs[P] = L.Input(next(edir.rglob(f"lat_{P}.npz")), R.check_5b(repo, P)["files"]["lat_npz"][1])
+            inputs[P] = L.Input(found[f"lat_{P}.npz"], R.check_5b(repo, P)["files"]["lat_npz"][1])
         return L.fixed_product(path, inputs[P])[0]
 
     p0, p1, rec, missing_pc = load_products(R, repo, edir, fix)
@@ -235,7 +247,9 @@ def main(argv: list[str]) -> int:
         "code_sha256": {n: L.sha256(p) for n, p in (("item5_s0.py", Path(__file__)), ("rebuild_lib.py", HERE / "rebuild_lib.py"),
                                                     ("fd_rpd.py", repo / "nd-unfolding/fd_rpd.py"),
                                                     ("fd_ct_periods.py", repo / "nd-unfolding/fd_ct_periods.py"),
-                                                    ("s1_assemble.py", repo / "nd-unfolding/s1_assemble.py"))},
+                                                    ("s1_assemble.py", repo / "nd-unfolding/s1_assemble.py"),
+                                                    ("h2_definition.json",
+                                                     repo / "nd-unfolding/pv-ladder/readouts/h2_definition.json"))},
         "argv": ["item5_s0.py", *argv],
     }
     json.dump(res, open(out, "w"), indent=1)

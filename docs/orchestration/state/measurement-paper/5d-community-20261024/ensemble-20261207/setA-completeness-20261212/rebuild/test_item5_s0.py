@@ -241,6 +241,21 @@ class T9PartialPC(unittest.TestCase):
                 I.load_products(fake, repo, d, lambda path, P: np.full(3, 3.0))
 
 
+class T11DuplicateBasenames(unittest.TestCase):
+    def test_duplicate_refused_and_named(self):
+        with tempfile.TemporaryDirectory() as t:
+            d, repo, fake = fake_tree(Path(t))
+            (d / "copy").mkdir()
+            dup = d / "copy" / "lat_PA.npz"
+            dup.write_bytes((d / "dumps" / "lat_PA.npz").read_bytes())    # an identical cross-check copy
+            with self.assertRaises(L.Refused) as cm:
+                I.load_products(fake, repo, d, lambda path, P: np.full(3, 3.0))
+            self.assertIn("occurs twice", str(cm.exception))
+            self.assertIn(str(dup), str(cm.exception))
+            with self.assertRaises(L.Refused):
+                I.index_files(d)
+
+
 class T10PinSources(unittest.TestCase):
     def test_stage0_digests_equal_inventory(self):
         """The addendum's single pin source: stage0.json's 25 staged unfold/truth digests equal 5B's INVENTORY."""

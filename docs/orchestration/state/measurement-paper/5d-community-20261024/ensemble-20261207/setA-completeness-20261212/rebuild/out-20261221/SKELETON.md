@@ -121,7 +121,14 @@ Any run over 2 minutes gets an ops slot GO first (START/END rows).
      - `describe.A1_vs_A2` and `describe.A1_vs_S_top` record the per-cell differences.
      - REPORT.md is NOT CITABLE FOR any replica other than seed 1.
    - The route for the 100-seed floor (a NERSC re-run, or the seed-1 measurement) is the director's choice; see §5.3.
-3. **Floor route:** ⟨slot: the director's choice⟩.
+3. **Floor route: (b) (DIR-RULING-KI113-ITEM4-FLOOR-1221).**
+   - Per-replica floor eps: OI-160's `describe.A1_vs_A2.max_rel_diff_union_nonzero`, read by `item4_rule.py` from the
+     sha-pinned readout.json.
+   - It is propagated to a per-cell sigma_EW bound: floor_rel_j = 2 eps sqrt(N/(N-1)) max_b (M|x_b|)_j / sigma_j.
+     `test_item4_rule.py` checks it against random and adversarial perturbations.
+   - Guard: if max |Δσ_EW|/σ_EW < 1e-8, the verdict prints UNDECIDED-FLOOR, and the director then rules on a measured
+     re-run (option (a); CPU balance 0, so it would also need Joseph).
+   - Caveat in the receipt and in the verdict: "floor measured at seed 1 only (OI-160 REPORT not citable for other seeds)".
 
 ## 6. Verdict paragraph (to be filled; the README of `setA-completeness-20261212/` gets the final form)
 
@@ -136,6 +143,6 @@ with the fixed sigma⟩. Item (2) does not cover Sec. 3.3's stage-0 sigma (`sec3
 - max |Δσ_EW|/σ_EW: ⟨slot⟩ (row ⟨slot⟩).
 - Frobenius ratio: ⟨slot⟩.
 - V_fixed min eigenvalue: ⟨slot⟩ against −1e-12·trace = ⟨slot⟩ (PSD ⟨slot⟩).
-- Reproduction floor: ⟨slot⟩ (route §5.3).
-- Verdict: ⟨slot: unchanged, within the floor cell by cell / material: reissue prepared in this PR and sent to Joseph
+- Reproduction floor: ⟨slot: floor_rel_max⟩ (route (b), §5.3); floor measured at seed 1 only (OI-160 REPORT not citable for other seeds).
+- Verdict: ⟨slot: UNDECIDED-FLOOR / unchanged, within the floor cell by cell / material: reissue prepared in this PR and sent to Joseph
   as a publish act, not published⟩.
