@@ -1,7 +1,8 @@
 """list_deploy.sh and delete_deploy.sh on a fake pscratch: real git clones and worktrees in a temp dir, each script's
 literals (the pscratch root, the deploy M) mapped onto it. Plus the launcher's usage gates and the committed diff.
-Rev 2 (S0F2-WRAPPER-RM-1221): ONE PW, the s0f run-2 work dir, whose deploy holds only the wrapper clone (no producers);
-the fixture also holds TOP2r's other contents, which must stay. Run: python3 -B test_cleanup.py"""
+Rev 3 (CENSUS-1221): TWO finished u39 debug PWs, each deploy the wrapper clone at its M plus ONE producer worktree at
+the same commit 4231b14d; the fixture also holds each PW's other contents (debug/, logs/), which must stay.
+Run: python3 -B test_cleanup.py"""
 import hashlib
 import os
 import re
@@ -13,12 +14,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = "/pscratch/sd/j/josephrb"
-TOP2R = "ensemble-stage0fetch2r-20261213"
-PWS = [f"{TOP2R}/work"]
-MS = ["d2d4128621ac4ed5d81027e4fd5f9d7156db28b7"]
-PRODS = [[]]
-#: DESIGN-s0f2-wrapper-removal-20261221.txt (3527def8): exactly this one row
-ROWS_WANT = f"{ROOT}/{TOP2R}/work|d2d4128621ac4ed5d81027e4fd5f9d7156db28b7|"
+PWS = ["ensemble-debug-arraysa-universes139-20261220T151220Z", "ensemble-debug-arraysa-universes139-20261220T215451Z"]
+MS = ["84e664d7ce24fec6d3d911c1fbacb9d04baea828", "976bc4dcf240f4050921d8a87eb3a6651f03862c"]
+PRODUCER = "4231b14de5ea693e92cb31b1358a816b5c2f6625"
+PRODS = [[PRODUCER], [PRODUCER]]
+#: CENSUS-1221 (cov2d's GO-CENSUS-PWCOUNT-1221 ask): exactly these two rows. M and the producer from each SUBMITTED
+#: debug receipt: debug-20261220T151217Z (wrapper head 84e664d7, producer 4231b14d, deploy_inodes 22967) and
+#: debug-20261220T215447Z (wrapper head 976bc4dc, producer 4231b14d, deploy_inodes 23854)
+ROWS_WANT = "\n".join(f"{ROOT}/{pw}|{m}|{' '.join(c)}" for pw, m, c in zip(PWS, MS, PRODS))
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -43,35 +46,23 @@ def rows_from_listing(so: str) -> list[str]:
     return rows
 
 
-LISTING = HERE / "receipts" / "list-20261221T122848Z" / "s.out.txt"
-#: sha256 of the committed rev-2 listing (cov2d's prot check and verify, 2026-12-21)
-LISTING_SHA = "505e0aadb0c93d089ee8d3fd765a0498c7f7ad68caa6cc588b8f54016f04ebdd"
-
-
 class PinnedRows(unittest.TestCase):
-    """Rev 2 (DELETE stage): ROWS is the design's one row; COUNTS is exactly the committed rev-2 listing's one row."""
+    """Rev 3 (draft): ROWS is exactly the two census rows; COUNTS is PENDING (refuses) until the rev-3 LIST is pinned."""
 
-    def test_rows_is_the_one_design_row(self):
+    def test_rows_are_the_two_census_rows(self):
         s = (HERE / "delete_deploy.sh").read_text()
         [rows] = ROWS_LINE.findall(s)
         self.assertEqual(rows, ROWS_WANT)
 
-    def test_the_pinned_counts_are_the_committed_listings_rows(self):
+    def test_counts_are_pending(self):
         s = (HERE / "delete_deploy.sh").read_text()
         [m] = COUNTS_LINE.findall(s)
-        pinned = m.strip("\n")[len("COUNTS='"):-1]
-        self.assertNotEqual(pinned, "PENDING")
-        self.assertEqual(hashlib.sha256(LISTING.read_bytes()).hexdigest(), LISTING_SHA)
-        listing = LISTING.read_text()
-        self.assertTrue(listing.rstrip("\n").endswith("rc=0"), "the listing did not end rc=0")
-        self.assertIn("HEAD d2d4128621ac4ed5d81027e4fd5f9d7156db28b7\n", listing)
-        rows = rows_from_listing(listing)
-        self.assertEqual(rows, [f"{ROOT}/{PWS[0]}/deploy/wrapper|54292|6320|0"])
-        self.assertEqual(pinned.split("\n"), rows)
+        self.assertEqual(m.strip("\n"), "COUNTS='PENDING'")
 
-    def test_list_names_the_same_one_pw(self):
+    def test_list_names_the_same_two_pws(self):
         s = (HERE / "list_deploy.sh").read_text()
-        self.assertEqual(re.findall(r"^for PW in (.*); do$", s, re.M), [f"{ROOT}/{PWS[0]}"])
+        m = re.search(r"^for PW in (.*?); do$", s, re.M | re.S)
+        self.assertEqual(m.group(1).replace("\\\n", " ").split(), [f"{ROOT}/{pw}" for pw in PWS])
 
 
 def git(*a, cwd=None):
@@ -105,21 +96,17 @@ class Remote(unittest.TestCase):
         for pw, m, prods in zip(PWS, MS, PRODS):
             dd = self.t / "ps" / pw / "deploy"
             dd.mkdir(parents=True)
-            top = self.t / "ps" / TOP2R   # TOP2r's staged groups and bound list: NOT TOUCHED (DESIGN 3527def8)
-            (top / "groups").mkdir(exist_ok=True)
-            (top / "groups" / "g.npz").write_bytes(b"staged\n")
-            (top / "bound.sha256").write_text("x  g.npz\n")
-            (self.t / "ps" / pw / "logs").mkdir()
+            (self.t / "ps" / pw / "logs").mkdir()   # the PW's other contents: NOT TOUCHED
             (self.t / "ps" / pw / "logs" / "keep.txt").write_text("keep\n")
+            (self.t / "ps" / pw / "debug").mkdir()
+            (self.t / "ps" / pw / "debug" / "debug-run.json").write_text("{}\n")
             w = dd / "wrapper"
             git("clone", "-q", str(src), str(w))
-            mm = next(it)
+            mm = self.map.setdefault(m, next(it))
             git("checkout", "-q", "--detach", mm, cwd=w)
-            self.map[m] = mm
             for c in prods:
-                cc = next(it)
+                cc = self.map.setdefault(c, next(it))   # one real producer commit: one fake commit in every PW
                 git("worktree", "add", "-q", "--detach", str(dd / f"producer-{cc}"), cc, cwd=w)
-                self.map[c] = cc
         self.ps = self.t / "ps"
         self.counts = self.pin_counts()
 
@@ -157,9 +144,10 @@ class Remote(unittest.TestCase):
         for i in range(len(PWS)):
             self.assertIn(f"DD {self.dd(i)}\n", so)
             self.assertIn(f"HEAD {self.map[MS[i]]}\n", so)
-        self.assertIn("CHILD wrapper dir dir-with-.git\n", so)
-        self.assertEqual(len(re.findall(r"^CHILD ", so, re.M)), 1)
-        self.assertEqual(len(re.findall(r"^COUNT \S+ [0-9]+ [0-9]+$", so, re.M)), 1)
+        self.assertEqual(len(re.findall(r"^CHILD wrapper dir dir-with-\.git$", so, re.M)), 2)
+        self.assertEqual(len(re.findall(r"^CHILD producer-[0-9a-f]{40} dir file-\.git$", so, re.M)), 2)
+        self.assertEqual(len(re.findall(r"^CHILD ", so, re.M)), 4)
+        self.assertEqual(len(re.findall(r"^COUNT \S+ [0-9]+ [0-9]+$", so, re.M)), 4)
         self.assertRegex(so.splitlines()[-1], r"^end=\S+ rc=0$")
 
     def test_every_child_gets_one_dirty_line_after_its_count(self):
@@ -188,10 +176,10 @@ class Remote(unittest.TestCase):
             self.assertEqual(list(self.dd(i).iterdir()), [])
             self.assertIn(f"REMAINING 0 {self.ps / PWS[i]}/deploy", so)
             self.assertEqual((self.ps / PWS[i] / "logs" / "keep.txt").read_text(), "keep\n")
-        self.assertEqual(so.count("REMOVED "), 1)
-        self.assertIn(f"REMOVED {self.dd(0)}/wrapper\n", so)
-        self.assertEqual((self.ps / TOP2R / "groups" / "g.npz").read_bytes(), b"staged\n")
-        self.assertEqual((self.ps / TOP2R / "bound.sha256").read_text(), "x  g.npz\n")
+            self.assertEqual((self.ps / PWS[i] / "debug" / "debug-run.json").read_text(), "{}\n")
+            removed = re.findall(rf"^REMOVED {re.escape(str(self.dd(i)))}/(\S+)$", so, re.M)
+            self.assertEqual(removed, [f"producer-{self.map[PRODUCER]}", "wrapper"])   # the producer first
+        self.assertEqual(so.count("REMOVED "), 4)
 
     def refused_untouched(self, needle, mapping=None):
         before = fingerprint(self.ps)
@@ -201,16 +189,40 @@ class Remote(unittest.TestCase):
         self.assertNotIn("REMOVED", so)
         self.assertEqual(fingerprint(self.ps), before)
 
-    def test_an_extra_child_refuses_before_any_removal(self):
-        (self.dd(0) / "plan.json").write_text("{}\n")
+    def test_an_extra_child_in_the_last_pw_refuses_before_any_removal(self):
+        (self.dd(1) / "plan.json").write_text("{}\n")
         self.refused_untouched("not exactly")
+
+    def test_a_missing_producer_refuses(self):
+        shutil.rmtree(next(self.dd(1).glob("producer-*")))
+        self.refused_untouched("not exactly")
+
+    def test_a_producer_at_another_commit_refuses(self):
+        p = next(self.dd(0).glob("producer-*"))
+        git("checkout", "-q", "--detach", git("rev-list", "-1", "--all", "--not", "HEAD", cwd=p), cwd=p)
+        self.refused_untouched("HEAD is not")
+
+    def test_a_producer_that_is_a_clone_not_a_worktree_refuses(self):
+        p = next(self.dd(1).glob("producer-*"))
+        shutil.rmtree(p)
+        git("clone", "-q", str(self.dd(1) / "wrapper"), str(p))
+        git("checkout", "-q", "--detach", self.map[PRODUCER], cwd=p)
+        self.refused_untouched("is not a worktree")
+
+    def test_a_producer_that_is_the_other_pws_worktree_refuses(self):
+        """Both rows pin the same producer commit: a worktree of the OTHER PW's wrapper must not pass."""
+        p = next(self.dd(1).glob("producer-*"))
+        g = (p / ".git").read_text()
+        p.joinpath(".git").write_text(g.replace(str(self.dd(1) / "wrapper"), str(self.dd(0) / "wrapper")))
+        self.assertNotEqual((p / ".git").read_text(), g)
+        self.refused_untouched("does not name a worktree of")
 
     def test_a_missing_wrapper_refuses(self):
         shutil.rmtree(self.dd(0) / "wrapper")
         self.refused_untouched("not exactly")
 
     def test_an_unpinned_producer_worktree_refuses(self):
-        """The row pins no producers: a worktree beside the wrapper is an unlisted child."""
+        """Each row pins one producer: a second worktree beside it is an unlisted child."""
         w = self.dd(0) / "wrapper"
         git("worktree", "add", "-q", "--detach", str(self.dd(0) / "producer-x"), "HEAD", cwd=w)
         self.refused_untouched("not exactly")
@@ -236,7 +248,7 @@ class Remote(unittest.TestCase):
 
     def test_list_counts_dirty_lines_and_writes_no_index(self):
         rc, so, _ = self.run_s("list_deploy.sh", "list")
-        self.assertEqual(len(re.findall(r"^DIRTY \S+ 0$", so, re.M)), 1)
+        self.assertEqual(len(re.findall(r"^DIRTY \S+ 0$", so, re.M)), 4)
         (self.dd(0) / "wrapper" / "job-output.npz").write_bytes(b"x")
         before = fingerprint(self.ps)
         rc, so, _ = self.run_s("list_deploy.sh", "list")
@@ -264,8 +276,8 @@ class Remote(unittest.TestCase):
         self.assertEqual(fingerprint(self.ps), before)
 
     def test_a_job_output_written_inside_a_tree_refuses(self):
-        """Director S1: an untracked file inside the wrapper changes its counts and its DIRTY."""
-        (self.dd(0) / "wrapper" / "out.npz").write_bytes(b"x")
+        """Director S1: an untracked file inside a producer worktree changes its counts and its DIRTY."""
+        (next(self.dd(1).glob("producer-*")) / "out.npz").write_bytes(b"x")
         self.refused_untouched("files/dirs/dirty are")
 
     def test_a_tracked_file_changed_in_place_refuses_by_dirty(self):
