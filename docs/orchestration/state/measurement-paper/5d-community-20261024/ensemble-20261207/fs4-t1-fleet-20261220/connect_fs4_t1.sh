@@ -119,7 +119,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_t1.sh
 SF=$HERE/fetch_t1.sh
-SL_SHA=2ec2fddaad86168fb2c3d104dffaa0b8394562ebc8b09682034d8a8be9087e44
+SL_SHA=6e50883f815a26a3fa4d8c942bb51db0a050a62808fa41d499b45a800162bd44
 SF_SHA=80dcf8dbd60a187886e34a1722513d40f74c249141135c55407f0e8fafdec566
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}; KIND=
 case "$MODE" in

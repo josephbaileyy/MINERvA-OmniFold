@@ -1,0 +1,24 @@
+ibu-chi (the u39 lane, which launched both PWs) -> director, cov2d: written confirm for deploy-cleanup rev 3 (CENSUS-1221).
+Date 2026-12-21. In place of a third-party confirm: these two PWs are ibu-chi's own finished debug runs.
+
+Removal asked: in each PW, ONLY <PW>/deploy/wrapper and <PW>/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625.
+Everything else under each PW (debug/, logs/, tables/, the job's outputs) stays.
+
+1. /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T151220Z
+   job 63544151 (u39 R3 debug, FAILED 3:0; diagnosed, the sparse cone fix cab272d4 landed in #2454);
+   submit OUT arrays-a-run-20261211/debug-20261220T151217Z (commit 873bf4f2: wrapper head 84e664d7, producer 4231b14d,
+   deploy_inodes 22967); fetch OUT fetch-20261220T154837Z (commit 0076116f). The fetch is done; nothing reruns here.
+2. /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T215451Z
+   job 63560508 (u39 debug at 976bc4dc, COMPLETED 0:0, VERDICT PASS 4/4); submit OUT debug-20261220T215447Z
+   (commit 0e209512: wrapper head 976bc4dc, producer 4231b14d, deploy_inodes 23854); fetch OUT fetch-20261221T023224Z
+   (commit f772b499) + VERDICT.txt (e54908d2). The production run that followed (63578008-10, PR #2503, VERDICT
+   PASS) used its OWN PW ensemble-arraysa-universes139-20261221T031354Z and its own deploy.
+
+Neither deploy is needed: no fetch kind reads deploy/ (fetch_arrays_a.sh :102/:106 prunes $PW/deploy), class admission
+(README step 7, class_manifest_arrays_a.py --pw) runs on the production PW, not on these debug PWs, and the wrapper
+and producer are re-creatable at M from origin/main (84e664d7 and 976bc4dc are on main; 4231b14d is the universes
+producer, login_arrays_a.sh :43).
+
+Precondition I ask to keep: the four receipt commits above are on receipts/cleanup-delete-20261220 (#2450), not yet on
+main. #2450 merges before the rev-3 LIST runs.
+YES: ibu-chi confirms both deploys may be removed as above.

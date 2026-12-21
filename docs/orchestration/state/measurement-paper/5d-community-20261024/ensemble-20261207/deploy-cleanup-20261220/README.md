@@ -1,5 +1,38 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
+## Rev 3 (CENSUS-1221, 2026-12-21): TWO finished u39 debug PWs
+
+DRAFT. Nothing in rev 3 has run. The director ruled CENSUS-1221 (candidates 3 and 4); cov2d measured both PWs (GO-CENSUS-PWCOUNT-1221,
+status.txt 4574d96d: entries 23,006 and 23,925). Rev 2 ran on 12-21 (list `receipts/list-20261221T122848Z`, delete
+`receipts/delete-20261221T131026Z`, REMAINING 0). Its PW's deploy is gone, so it leaves `ROWS`.
+
+- **Data only; no logic change.** `delete_deploy.sh` `ROWS` holds two rows, each with the wrapper's M and ONE producer
+  worktree at 4231b14d (login_arrays_a.sh :43, the universes producer; the worktree at :246-251 at 84e664d7 and :251-256
+  at 976bc4dc):
+
+  | PW (`/pscratch/sd/j/josephrb/…`) | job | deploy M | producer | evidence (arrays-a-run-20261211/) |
+  |---|---|---|---|---|
+  | `ensemble-debug-arraysa-universes139-20261220T151220Z` | 63544151 (FAILED 3:0) | 84e664d7ce24fec6d3d911c1fbacb9d04baea828 | 4231b14d… | debug-20261220T151217Z (873bf4f2), fetch-20261220T154837Z (0076116f) |
+  | `ensemble-debug-arraysa-universes139-20261220T215451Z` | 63560508 (PASS) | 976bc4dcf240f4050921d8a87eb3a6651f03862c | 4231b14d… | debug-20261220T215447Z (0e209512), fetch-20261221T023224Z (f772b499), VERDICT (e54908d2) |
+
+  Each M and the producer come from that run's SUBMITTED receipt ("wrapper porcelain=[] head=<M>" and "producer
+  4231b14d… head=4231b14d…"). Those four receipt commits are on #2450's branch, so #2450 merges before the LIST.
+  `COUNTS` is `PENDING`, which refuses, until the rev-3 LIST is committed. `list_deploy.sh` names the same two PWs.
+  `connect_cleanup.sh` changes only `SL_SHA`/`SF_SHA` (fill_cleanup_pins.py), and `connect-vs-arrays-a.diff` follows.
+- **NOT TOUCHED:** everything else under each PW (debug/, logs/, tables/, outputs). Not in rev 3: the u39 R2 debug PW
+  `…20261220T141924Z` (86,770 entries, a full clone; it comes later), and the u39 production PW.
+- `test_cleanup.py` (28 tests) has a two-PW fixture in which both producers sit at one shared fake commit, and each PW
+  holds debug/ and logs/ that must stay. `PinnedRows` checks that ROWS is exactly the two census rows, COUNTS is PENDING
+  and list names the same two PWs. The producer tests are back (missing, at another commit, a clone rather than a
+  worktree), plus one new test: PW 2's producer `.git` naming PW 1's wrapper refuses, because both rows pin the same
+  commit. The delete test checks that each PW removes its producer and then its wrapper, 4 REMOVED in all. Six hand
+  mutants were all KILLED (no gitdir check, one row dropped, wrapper first, list one PW, no producer HEAD check, Ms
+  swapped).
+- Written confirm: `ibuchi-confirm-u39-debug-20261221.txt` (ibu-chi, the lane that launched both runs).
+- Order: as for rev 2. LIST GO, then `list --check-only` and ONE `list`, then commit the OUT unread, then cov2d's count
+  check, then the COUNTS pin rev, then DELETE GO, then `delete --check-only` and ONE `delete`, then commit the OUT,
+  then a fresh STATUS.
+
 ## Rev 2 (S0F2-WRAPPER-RM-1221, 2026-12-21): ONE PW, the s0f run-2 wrapper clone
 
 DRAFT. Nothing in rev 2 has run. Design: cov2d's `DESIGN-s0f2-wrapper-removal-20261221.txt` (sha256 3527def8…), route A.

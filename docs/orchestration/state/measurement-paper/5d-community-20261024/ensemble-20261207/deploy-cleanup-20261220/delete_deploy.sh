@@ -1,28 +1,29 @@
 #!/bin/bash
 # DIR-RULING-PSCRATCH-INODES-1220 (2): delete ONLY <PW>/deploy/wrapper and the producer worktrees under <PW>/deploy, in
-# the pinned PWs. Rev 2 (S0F2-WRAPPER-RM-1221): ONE PW, the s0f run-2 work dir, whose deploy holds only the wrapper
-# clone (no producers); the logic is rev 1's, unchanged. Sent by connect_cleanup.sh as `bash --noprofile --norc -s delete` under `env -i`.
+# the pinned PWs. Rev 3 (CENSUS-1221): TWO finished u39 debug PWs (jobs 63544151, 63560508), each deploy the wrapper
+# clone at its M plus ONE producer worktree at 4231b14d; the logic is rev 1's, unchanged. Sent by connect_cleanup.sh as `bash --noprofile --norc -s delete` under `env -i`.
 # Everything is pinned below as literals: the PWs, each wrapper's deploy M, and each PW's exact deploy children.
 # PRECHECK, all pinned PWs, before ANY removal (one failure: STOP, nothing removed):
 #   PW and PW/deploy are real dirs (no link); the sorted children of PW/deploy are EXACTLY the pinned names;
 #   wrapper is a dir with a .git DIR and HEAD == the pinned M; each producer-<c> is a dir whose .git is a FILE
 #   naming "gitdir: <PW>/deploy/wrapper/.git/worktrees/..." and whose HEAD == c; and each child's files, dirs
 #   (find -xdev) and DIRTY (git status --porcelain --ignored --untracked-files=all | wc -l) are EXACTLY the COUNTS
-#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 2: from receipts/list-20261221T122848Z
-#   (s.out sha256 505e0aad..., GO-S0F2-WRM-LIST-1221; cov2d verify 12-21 12:3xZ: wrapper 54292 files / 6320 dirs, DIRTY 0);
-#   rev 1's rows came from receipts/list-20261220T113914Z (cov2d sha256 093b9c19...).
+#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 3: PENDING (which refuses) until the rev-3
+#   LIST is committed; rev 2's row came from receipts/list-20261221T122848Z (505e0aad...), rev 1's from
+#   receipts/list-20261220T113914Z (cov2d sha256 093b9c19...).
 # Then, per pinned row, producers first and the wrapper last: rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}".
 # Then per PW: REMAINING <n> (ls -A PW/deploy | wc -l; 0 expected; PW/deploy itself stays). Nothing else under PW
-# is touched (rev 2: the rest of TOP2r/work and of TOP2r stays; DESIGN 3527def8 NOT TOUCHED).
+# is touched (rev 3: each PW's debug/, logs/, tables/ and the rest stay).
 set -u -o pipefail
 [ "$#" -eq 1 ] && [ "$1" = delete ] || { echo "STOP usage: delete"; exit 2; }
 export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0
 stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ) rc=2"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 # PW | deploy M of its wrapper | the producer commits of its worktrees (space-separated)
-ROWS='/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work|d2d4128621ac4ed5d81027e4fd5f9d7156db28b7|'
+ROWS='/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T151220Z|84e664d7ce24fec6d3d911c1fbacb9d04baea828|4231b14de5ea693e92cb31b1358a816b5c2f6625
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T215451Z|976bc4dcf240f4050921d8a87eb3a6651f03862c|4231b14de5ea693e92cb31b1358a816b5c2f6625'
 # <PW>/deploy/<name> | files | dirs | dirty, one row per child, from the committed listing's COUNT and DIRTY lines
-COUNTS='/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work/deploy/wrapper|54292|6320|0'
+COUNTS='PENDING'
 measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
   local f d k
   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \

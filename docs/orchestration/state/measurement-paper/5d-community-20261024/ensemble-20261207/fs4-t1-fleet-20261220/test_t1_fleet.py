@@ -1168,6 +1168,18 @@ class Login(unittest.TestCase):
         self.assertIn(f"bound: the {NBOUND} bound files in the deploy are their bytes at M", out)
         self.assertIn(f"DEPLOY-OK M={self.m}", out)
         self.assertEqual(git(self.deploy, "rev-parse", "HEAD").stdout.strip(), self.m)
+        self.assertIn("porcelain_ignored=0\n", out)
+
+    def test_deploy_stops_on_a_failed_ignored_status(self):
+        """the porcelain_ignored count takes git's status first: a failed `status --ignored` STOPs, never prints 0"""
+        real = shutil.which("git", path="/usr/bin:/bin")
+        self.stub("bin/git", f'for a in "$@"; do [ "$a" = --ignored ] && {{ echo boom >&2; exit 128; }}; done\n'
+                             f'exec {real} "$@"')
+        rc, out = self.run_l("deploy")
+        self.assertEqual(rc, 9, out)
+        self.assertIn("STOP: git status --ignored in the deploy", out)
+        self.assertNotIn("porcelain_ignored=", out)
+        self.assertNotIn("DEPLOY-OK", out)
 
     def test_deploy_refuses_an_existing_root_or_deploy(self):
         for p in (self.out, self.deploy):
