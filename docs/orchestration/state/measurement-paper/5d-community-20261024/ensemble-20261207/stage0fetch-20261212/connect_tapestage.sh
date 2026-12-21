@@ -33,6 +33,11 @@
 # from the A9 HPSS tar; only after the 12-18 purge; TABLE_SPEC3H, DEST_G5H, send3h).
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> submit3|submit3h <M> [--check-only]
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> fetch3|fetch3h [--check-only]
+# RUN 4 (the director, 2026-12-21, KI-113 item 5): modes submit4 and fetch4 for groups e5b (36 members of the 5B Stage 0
+# HPSS tar) and elat (the six 5B lat dumps on pscratch); TABLE_SPEC4, send4, and ONE destination for both groups,
+# DEST_E (the receiver's --dest-e; its parent must be mode exactly 0700 and it must be empty, as for the others).
+#   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> submit4 <M> [--check-only]
+#   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> fetch4 [--check-only]
 # READ 5: mode unlock removes a STALE package submit lock (a submit or its job that died); the login checks the owner's
 # epoch and that no enss0_* job is unended. Only under a director GO naming this file's sha, M and the epoch:
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> unlock <M> <owner epoch> [--check-only]
@@ -62,6 +67,7 @@ DEST_RPD=/Users/josephbailey/ibu-chi-data/ki113-rebuild/rpd
 DEST_RB=/Users/josephbailey/ibu-chi-data/ki113-rebuild/rb
 DEST_G5=/Users/josephbailey/fs4-readout-data/gen5d-run3/g5
 DEST_G5H=/Users/josephbailey/fs4-readout-data/gen5d-run3/g5h
+DEST_E=/Users/josephbailey/ibu-chi-data/ki113-rebuild/e
 # --- end of the block
 # >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
 # portable.sh: the fleet portability block (the director's ruling, 2026-12-14, the "fleet portability" family).
@@ -133,23 +139,24 @@ SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=402c4f36e2163a61737bed97297deabb0905e0374a175283ed6247fc578b7e0e
-SF_SHA=28d5af36ee1d763c720a1c1e12006a5e8abab52a1da045e93a9f7581ef46f963
-SS_SHA=ec3eb8bdbf6ae1b7768b3fc5260d9821bbdf54cb2bfc7e732cf18c9ce77237fc
-SR_SHA=cd87a1a0c2e588a6fcda1a529524f38461781d3becefd9ef9a97778a0be7f7e2
+SL_SHA=4c48f04621031be82f703c3487e61d332f0935250ffbb2b5d5ea7c0f1a5ea093
+SF_SHA=bc7d9e2f7a6286a1c9470e63164d5425a41d8bc7dcf5acef5355399f443e43cb
+SS_SHA=f59895b7127f3d820d985dc48d4a5b8c4381545daabeb2229d03f8bd5d84c9c5
+SR_SHA=0a4bcc12c97d79f255ce6c47d17b00eefe280118f5a7f3f15be095d446381efc
 TABLE_SPEC="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
 TABLE_SPEC2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df"
 TABLE_SPEC3="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f"
 TABLE_SPEC3H="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json:be3251750f72accc46ccd15f938f3bcc4d389d6f3d3141d072f6bafd135c08a7"
+TABLE_SPEC4="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage4.json:c9c0cd96c451c568b4d62c3250691e2dd9dd21a6ce338f424b308f425efdf027"
 # --- end PINS
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
-  submit|submit2|submit3|submit3h)
+  submit|submit2|submit3|submit3h|submit4)
           [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> $MODE <M> [--check-only]"; exit 2; }
           M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800; KIND=submit
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $M $MODE" ;;
-  fetch|fetch2|fetch3|fetch3h)
+  fetch|fetch2|fetch3|fetch3h|fetch4)
           [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> $MODE [--check-only]"; exit 2; }
           FLAG=${4:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200; KIND=fetch
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s $MODE" ;;
@@ -159,13 +166,14 @@ case "$MODE" in
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           [[ "$EP" =~ ^[0-9]{9,11}$ ]] || { echo "REFUSED: the owner epoch is not 9-11 digits"; exit 2; }
           RCMD="exec timeout -k 10 300 nice -n 19 bash -s $M unlock $EP" ;;
-  *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch | submit2 <M> | fetch2 | submit3 <M> | fetch3 | submit3h <M> | fetch3h | unlock <M> <owner epoch> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch | submit2 <M> | fetch2 | submit3 <M> | fetch3 | submit3h <M> | fetch3h | submit4 <M> | fetch4 | unlock <M> <owner epoch> [--check-only]"; exit 2 ;;
 esac
 BLOCK=write_bound   # the login's ONE bound block, every run (check_login_pins: no path pinned twice)
 case "$MODE" in   # the run's table, its destinations and its send command
   submit|fetch) TSPEC=$TABLE_SPEC; DESTS=("$DEST_S0" "$DEST_A3"); RARGS=(--dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3"); SEND=send ;;
   submit3|fetch3) TSPEC=$TABLE_SPEC3; DESTS=("$DEST_G5"); RARGS=(--dest-g5 "$DEST_G5"); SEND=send3 ;;
   submit3h|fetch3h) TSPEC=$TABLE_SPEC3H; DESTS=("$DEST_G5H"); RARGS=(--dest-g5h "$DEST_G5H"); SEND=send3h ;;
+  submit4|fetch4) TSPEC=$TABLE_SPEC4; DESTS=("$DEST_E"); RARGS=(--dest-e "$DEST_E"); SEND=send4 ;;   # run 4: ONE dest
   *) TSPEC=$TABLE_SPEC2; DESTS=("$DEST_RPD" "$DEST_RB"); RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB"); SEND=send2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
