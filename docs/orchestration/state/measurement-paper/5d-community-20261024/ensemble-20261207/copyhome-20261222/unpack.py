@@ -2,7 +2,7 @@
 """Check one copied tar against its pins, then unpack it into a new directory (copyhome-20261222; stdlib only).
 
     python3 -I -B unpack.py ms139|closure|central|pool <s.out> <new directory>
-    python3 -I -B unpack.py gencmp <s.out> <new directory> <PW name> <sha256 of its out.sha256>
+    python3 -I -B unpack.py gencmp|gencmpH <s.out> <new directory> <PW name> <sha256 of its out.sha256>
 
 Every member must be a plain file on the list, once, with its pinned size and sha256, and none may be missing. Any failure:
 exit 2; the set is checked in full before anything is written. The paths below the new directory are those below /pscratch/sd/j/josephrb."""
@@ -20,12 +20,17 @@ def sha(b):
 
 
 def pins(which, listing, extra):
-    if which != "gencmp":
+    if not which.startswith("gencmp"):
         rows = [ln.split("\t") for ln in (HERE / "files.tsv").read_text().splitlines()]
         return {p: (s, int(n)) for w, s, n, p in rows if w == which}
     pw, want = extra
     if listing is None or sha(listing) != want:
         raise ValueError("out.sha256 is missing or not the pinned one")
+    if which == "gencmpH":
+        rows = [re.fullmatch(r"([0-9a-f]{64})  (out(?:/[A-Za-z0-9][A-Za-z0-9._-]*){1,2})", ln) for ln in listing.decode().splitlines()]
+        if not rows or not all(rows):
+            raise ValueError("out.sha256 does not hold plain rows")
+        return {f"{pw}/out.sha256": (want, None)} | {f"{pw}/{m[2]}": (m[1], None) for m in rows}
     rows = [re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9][A-Za-z0-9._-]*)", ln) for ln in listing.decode().splitlines()]
     if len(rows) != 34 or not all(rows):
         raise ValueError("out.sha256 does not hold 34 plain rows")
@@ -43,7 +48,7 @@ def digest(fh, to=None):
 
 
 def main(argv):
-    if not (len(argv) == 3 and argv[0] in ("ms139", "closure", "central", "pool") or len(argv) == 5 and argv[0] == "gencmp"):
+    if not (len(argv) == 3 and argv[0] in ("ms139", "closure", "central", "pool") or len(argv) == 5 and argv[0] in ("gencmp", "gencmpH")):
         print(__doc__)
         return 2
     which, src, out = argv[0], Path(argv[1]), Path(argv[2])
@@ -53,7 +58,7 @@ def main(argv):
             for m in t:
                 if not m.isreg() or m.name in got:
                     raise ValueError(f"{m.name}: not a plain file, or twice")
-                if which == "gencmp" and m.name == f"{argv[3]}/out.sha256" and m.size < 1 << 16:
+                if which.startswith("gencmp") and m.name == f"{argv[3]}/out.sha256" and m.size < 1 << 16:
                     listing = t.extractfile(m).read()
                 got[m.name] = digest(t.extractfile(m))
             want = pins(which, listing, argv[3:])
