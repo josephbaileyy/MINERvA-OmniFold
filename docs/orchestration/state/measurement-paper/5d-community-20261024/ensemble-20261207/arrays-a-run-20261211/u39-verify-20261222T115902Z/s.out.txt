@@ -1,0 +1,39 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+host=login20 start=2026-12-22T11:59:04Z M'=39656d737bbf91bafa0adf2a13f0b7f2a3b4f337 mode=verify class=universes139 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-universes139-20261221T031354Z pid=753095
+PW preflight: PASS, n_tasks=11
+PW jobs: [63578008|ensarra_first_u39|COMPLETED;63578009_0|ensarra_main_u39|COMPLETED;63578009_1|ensarra_main_u39|COMPLETED;63578009_2|ensarra_main_u39|COMPLETED;63578009_3|ensarra_main_u39|COMPLETED;63578009_4|ensarra_main_u39|COMPLETED;63578009_5|ensarra_main_u39|COMPLETED;63578009_6|ensarra_main_u39|COMPLETED;63578009_7|ensarra_main_u39|COMPLETED;63578009_8|ensarra_main_u39|COMPLETED;63578009_9|ensarra_main_u39|COMPLETED;63578009_10|ensarra_main_u39|COMPLETED;63578010_0|ensarra_rep_u39|COMPLETED;63578010_1|ensarra_rep_u39|COMPLETED;63578010_2|ensarra_rep_u39|COMPLETED;63578010_3|ensarra_rep_u39|COMPLETED;63578010_4|ensarra_rep_u39|COMPLETED;63578010_5|ensarra_rep_u39|COMPLETED;63578010_6|ensarra_rep_u39|COMPLETED;63578010_7|ensarra_rep_u39|COMPLETED;63578010_8|ensarra_rep_u39|COMPLETED;63578010_9|ensarra_rep_u39|COMPLETED;63578010_10|ensarra_rep_u39|COMPLETED]
+PW jobs ended: first 1, main 11 tasks, repeat 11 tasks
+squeue: []
+VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-universes139-20261221T031354Z/verify-20261222T115906Z
+git: git version 2.51.3
+config.worktree=[core.sparsecheckout=true core.sparsecheckoutcone=true index.sparse=false ]
+clone porcelain=[] head=39656d737bbf91bafa0adf2a13f0b7f2a3b4f337
+clone cone=[docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 nd-unfolding/ensemble nd-unfolding/pv-ladder/readouts ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/pv-ladder/readouts/h2_definition.json: OK
+deploy_inodes=9652 cap=12000
+== iris
+m3246_g             2173.1            90000.0    169996.1     180000.0
+balance_node_h=180000.0 - 169996.1 this=0.5 rc=0
+== lfs quota
+      /pscratch 19284573140  21474836480 32212254720       - 9031409  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+63682797 records=1 JobName=ensvrfy_u39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63682797 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_u39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63682797 PENDING None N/A]
+end=2026-12-22T11:59:55Z
+RELAYED tee_rc=0
+SUBMITTED verify=63682797 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-universes139-20261221T031354Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-universes139-20261221T031354Z/verify-20261222T115906Z

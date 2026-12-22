@@ -1,0 +1,35 @@
+unchanged v2_period_audit.py: pass
+ 1 CAUGHT       a file's bytes are not checked: test_bytes_that_are_not_the_manifests_are_refused
+ 2 CAUGHT       a readout of another manifest passes: test_a_readout_of_other_inputs_is_refused
+ 3 CAUGHT       a readout of another 5A passes: test_a_readout_of_other_inputs_is_refused
+ 4 CAUGHT       the unfolds' digests are not the readout's: test_a_missing_an_extra_or_another_unfold_is_refused
+ 5 CAUGHT       an extra unfold passes: test_a_missing_an_extra_or_another_unfold_is_refused
+ 6 CAUGHT       a member from the other part's manifest passes: test_a_member_from_the_other_parts_manifest_is_refused
+ 7 CAUGHT       the replicas are read under the centrals' folder: test_bytes_that_are_not_the_manifests_are_refused
+ 8 CAUGHT       a replica without the completeness fix passes: test_a_replica_without_the_completeness_fix_is_refused
+ 9 CAUGHT       one of the fixed files is not pinned: test_the_parts_are_the_blocks_and_the_fixed_files_are_pinned
+10 CAUGHT       malformed manifests pass: test_malformed_manifests_are_refused
+11 CAUGHT       another seed passes: test_an_unfold_with_another_seed_or_input_is_refused
+12 CAUGHT       another period's input passes: test_an_unfold_with_another_seed_or_input_is_refused
+13 CAUGHT       two background files pass: test_an_unfold_with_another_seed_or_input_is_refused
+14 CAUGHT       another period's truth passes: test_a_truth_from_another_period_is_refused
+15 CAUGHT       the shares are the readout's own: test_a_planted_change_in_the_readout_is_found
+16 CAUGHT       the block is the readout's own: test_a_changed_unfold_is_found_though_every_digest_agrees
+17 CAUGHT       the floor is not compared: test_a_planted_change_in_the_readout_is_found
+18 CAUGHT       sigma_M is not compared: test_a_planted_change_in_the_readout_is_found
+19 CAUGHT       the offsets are not compared: test_a_planted_change_in_the_readout_is_found
+20 CAUGHT       the offsets' noise is not compared: test_a_planted_change_in_the_readout_is_found
+21 CAUGHT       the noise forgets the common part: test_a_2d_unfold_with_other_bytes_is_refused
+22 CAUGHT       another 2D file passes: test_another_2d_file_is_refused
+23 CAUGHT       version 1's input passes the audit: test_a_central_made_from_other_files_is_refused
+24 CAUGHT       the audit's assembly is not checked: test_an_assembly_from_another_source_is_refused
+25 CAUGHT       version 1's own first step runs: test_a_2d_unfold_with_other_bytes_is_refused
+26 CAUGHT       the 2D unfolds' digests are not checked: test_a_2d_unfold_with_other_bytes_is_refused
+27 CAUGHT       the 2D unfolds are read at their old paths: test_a_2d_unfold_with_other_bytes_is_refused
+28 CAUGHT       the 2D truth forgets the bin widths: test_the_2d_reader_by_the_formula
+29 CAUGHT       the 2D grid is not checked: test_the_2d_reader_by_the_formula
+30 CAUGHT       a 2D cell without flux gets a number: test_the_2d_reader_by_the_formula
+31 CAUGHT       a relative folder passes: test_folders_that_are_not_absolute_are_refused
+32 CAUGHT       the replicas are in another order: test_the_audit_is_version_1s_on_the_same_numbers
+33 CAUGHT       the ratios handed on are the offsets: test_the_audit_is_version_1s_on_the_same_numbers
+33 of 33 caught

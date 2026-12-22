@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher, thirteen sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher, sixteen sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -18,13 +18,32 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `run5a` | 5 | under 2 MB (EST) | the 139 run-period readout: the main run of v2's central product and `playlist_term.npz`, which it cannot run without; and version 1's `s1_assembly.npz`, `cresp.npz` and Tune v1 prediction, to check it on version 1's inputs |
 | `period2d` | 36 | not recorded; 500 MB limit | the 2D unfolds by run period (three periods; seeds 42 and 43 and ten replicas each), for the audit of the run-period uncertainty |
 | `pool` | 6 | 1.60 GB | the neutrino-direction arrays `pool_b0..5.npy` that the Table IV job reads; last access on record 2026-10-22, so scratch may purge them |
+| `v2members` | 630 | 234 MB | the members of version 2's ensemble that exist so far: batch 1 of the statistical replicas (50), the universes (175), the seeds (80) and the laterals (10). Two files each, the product and the union histogram |
+| `v1replay` | 3 | 1.74 GB | version 1's `weights.npz`, `constants.npz` and `constants.json`: the projection code must reproduce version 1 from them (control 6) before it opens any version-2 file |
+| `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**copied, not accepted**). Two files each, the product and the union histogram |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
 size would pass. The copy logs each one's sha256 as read on NERSC, and `unpack.py` requires the same bytes at home; that shows the
 transfer was exact, not that the file is the right one. What would show it is the 135 macro reproducing the pinned flat file beside it
 (`../gencmpN139-20261222/`, rule 2). Until then, call them unverified. The 138 flat files beside them are checked by sha256.
 
-`central` and `ptruth` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
+`central`, `ptruth`, `v2members` and `v2added` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
+
+**`v2members` is all or nothing,** and every file has a pinned sha256 and size. Both come from the listing in each class's committed production fetch, and a
+test compares the digests with the ones that the production jobs printed themselves. The copy doesn't replace the class verification: the assembler and its checker
+use a class only through its accepted manifest and report, and refuse a file that differs from them. The per-event weights (131 MB each) stay on NERSC. Batches 2 to 4 of the
+replicas (1,950 members, about 1.45 GB) come in a later set. The copied files stay out of git.
+
+**`v2added` holds two classes with different standing.** All or nothing, and every file has the sha256 and size of its class's committed production fetch.
+- **C_resp (`cresp139`, 11 members): accepted.** Its record is `../cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/`, and a test compares the pins with that record's manifest.
+- **Run periods (`periods139`, 3 centrals): copied, not accepted.** The class still waits for its 30 reruns and the join, so nothing may use these files as an accepted
+  class before then. The class's 30 old replicas stay on NERSC: they lack the fix of KNOWN_ISSUES 113 and are superseded.
+- **Who reads them:** `v2_cresp.py` and `v2_run_periods.py` read the products, and `v2_projection.py` reads the products and the union histograms. The 5A program
+  (`v2_period_offsets.py`) reads none of these members. None of these four reads the members' per-event weights, so those stay on NERSC.
+
+**`v1replay` holds version 1 only.** Its three digests are the ones that the projection's declaration names. They and the sizes stand in two records, the
+input manifest of version 1's projection and the logs of the files' HPSS archive, and the generator stops if the two differ. If scratch has purged a file, nothing is
+sent; the same bytes are in `/home/j/josephrb/mnv-evw5d-20261125-r2/evw5d-20261125-r2.tar` on HPSS, which would need its own step and GO.
 
 **If a `pool` file is already gone**, nothing is sent and the log names it. It is not replaced: the remake is the MP-5 job's first step
 (`measurement-paper/phase1/mp5/mp5_tune.py`), and needs its own decision.
