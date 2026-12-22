@@ -122,7 +122,7 @@ class Identity(unittest.TestCase):
                                 *(p.relative_to(PKG_DIR / "tables").as_posix()
                                   for t in ("attempts-139", "rosters") for p in (PKG_DIR / "tables" / t).rglob("*")
                                   if p.is_file() and p.name not in ("cresp-139.tsv", "laterals-139.tsv", "periods-139.tsv", "periods-anchor-139.tsv",
-                                                                "seeds-139.tsv", *batches))])     # other classes' rosters
+                                                                "seeds-139.tsv", "setA-139.tsv", *batches))])     # other classes' rosters
             self.assertEqual(made, committed)
             for rel in made:
                 self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes(), rel)
