@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import builtins
 import contextlib
+import copy
 import hashlib
 import io
 import json
@@ -75,6 +77,7 @@ class SmoothEntryTest(unittest.TestCase):
         self.force_refine = False
         self.background = None
         self.meta_edit = lambda meta: None
+        self.before_write = lambda arrays, meta: None
         self.after_hold = lambda: None
         self.actual_evidence = self.evidence
         self.load_inputs = mock.Mock(side_effect=self.inputs)
@@ -93,8 +96,10 @@ class SmoothEntryTest(unittest.TestCase):
         self.truths = self.module("s5p_truths", load_fine_rho=lambda ratio: ratio)
         self.module("s5p_nullexp", ExpectationRNG=ExpectationRNG)
         self.module("estimator_stability_probe", main=self.probe_main)
+        self.original_truths = self.pseudo.TRUTHS
+        self.truth_contents = tuple(self.original_truths)
         self.baseline = [(self.pseudo, key, getattr(self.pseudo, key))
-                         for key in ("refine", "refine_params", "code_digests", "truth_weight", "TRUTHS",
+                         for key in ("refine", "refine_params", "code_digests", "truth_weight",
                                      "build_pseudo", "write_product", "recorded_classifier")]
         self.baseline.extend([(self.s5e, "install", self.s5e.install),
                               (self.truths, "load_fine_rho", self.truths.load_fine_rho),
@@ -222,7 +227,9 @@ class SmoothEntryTest(unittest.TestCase):
         meta = {"code_sha256": self.pseudo.code_digests(), "refinement": evidence, "experiment": experiment}
         self.meta_edit(meta)
         for i in range(self.write_count):
-            self.pseudo.write_product(ns.out / f"product-{i}.npz", {"xsec_flat": np.ones(1)}, meta)
+            arrays = {"xsec_flat": np.ones(1)}
+            self.before_write(arrays, meta)
+            self.pseudo.write_product(ns.out / f"product-{i}.npz", arrays, meta)
         self.after_hold()
         return self.runner_rc
 
@@ -262,11 +269,23 @@ class SmoothEntryTest(unittest.TestCase):
     def assert_restored(self):
         for module, name, original in self.baseline:
             self.assertIs(getattr(module, name), original, name)
-        self.assertEqual(self.pseudo.TRUTHS, ["nominal"])
+        self.assertIs(self.pseudo.TRUTHS, self.original_truths)
+        self.assertEqual(tuple(self.pseudo.TRUTHS), self.truth_contents)
 
     def assert_no_output(self):
         self.assertEqual(self.writes, [])
         self.assertFalse(any(self.root.glob("out*/product-*.npz")))
+
+    def remember_product(self, arrays, meta):
+        self.submitted = arrays, meta
+        self.expected_product = copy.deepcopy(self.submitted)
+
+    @staticmethod
+    def arrays_equal(actual, expected):
+        return actual.keys() == expected.keys() and all(
+            actual[key].dtype == value.dtype and np.array_equal(actual[key], value)
+            for key, value in expected.items()
+        )
 
     def test_r1_install_recursion_and_restoration(self):
         self.invoke(self.argv("R"))
@@ -307,6 +326,23 @@ class SmoothEntryTest(unittest.TestCase):
         self.assertEqual(self.entry_calls, [])
         self.assert_no_output()
 
+    def test_r2_refuses_unreadable_background(self):
+        truncated = self.bkg.read_bytes()[:-16]
+        backgrounds = (
+            ("missing bkg_w", lambda: np.savez(self.bkg, bkg_reco=self.reco)),
+            ("missing bkg_reco", lambda: np.savez(self.bkg, bkg_w=self.weights)),
+            ("empty", lambda: self.bkg.write_bytes(b"")),
+            ("truncated", lambda: self.bkg.write_bytes(truncated)),
+        )
+        for problem, write in backgrounds:
+            with self.subTest(problem=problem):
+                write()
+                self.bkg_sha = t0.sha256_path(self.bkg)
+                self.load_inputs.reset_mock()
+                self.invoke(self.argv(), 4, "cannot read the staged inputs")
+                self.assert_no_output()
+                self.assert_restored()
+
     def test_r3_signal_only_success(self):
         self.invoke(self.argv("closure", signal_only=True))
         self.assertEqual(self.builds, [True])
@@ -330,6 +366,18 @@ class SmoothEntryTest(unittest.TestCase):
         for route in ("stability", "B0", "R"):
             with self.subTest(route=route):
                 self.invoke(self.argv(route, signal_only=True), 2, "--signal-only")
+        self.assert_no_output()
+        self.assert_restored()
+
+    def test_r3_signal_only_refuses_caught_refine_attempt(self):
+        def try_refine(meta):
+            with self.assertRaisesRegex(sm.ProductRefusal, "called refine"):
+                self.pseudo.refine()
+            self.assertIs(meta["refinement"]["ran"], False)
+
+        self.meta_edit = try_refine
+        self.invoke(self.argv("closure", signal_only=True), 4, "called refine")
+        self.assertEqual(self.builds, [True])
         self.assert_no_output()
         self.assert_restored()
 
@@ -412,10 +460,13 @@ class SmoothEntryTest(unittest.TestCase):
             failures = [
                 argv,
                 self.replace(argv, "--expect-npz-sha256", "0" * 64),
+                self.replace(argv, "--expect-bkg-sha256", "0" * 64),
                 self.replace(argv, "--npz", self.root / "not-staged.npz"),
                 self.replace(argv, "--bkg", self.root / "missing.npz"),
                 self.replace(argv, "--config", f"{self.config}:" + "0" * 64),
                 self.replace(argv, "--config", "malformed"),
+                self.replace(argv, "--candidate", "C3P"),
+                self.replace(argv, "--candidate", "C4"),
             ]
             bkg_index = argv.index("--bkg")
             failures.append([*argv[:bkg_index], *argv[bkg_index + 2:]])
@@ -429,6 +480,7 @@ class SmoothEntryTest(unittest.TestCase):
                 self.roots.side_effect = AssertionError("roots before observed-data guard")
                 stack.callback(setattr, self.roots, "side_effect", None)
                 for obj, key in ((t0, "sha256_path"), (np, "load"), (self.pseudo.s5c_unfold, "load_inputs"),
+                                 (builtins, "open"), (Path, "open"),
                                  (self.smooth, "install"), (self.s5e, "install")):
                     stack.enter_context(mock.patch.object(obj, key, side_effect=AssertionError(key)))
                 for option in route_options:
@@ -460,6 +512,21 @@ class SmoothEntryTest(unittest.TestCase):
         self.assertEqual(self.builds, [])
         self.assert_no_output()
 
+    def test_r7_pair_syntax(self):
+        for pairs in ("bogus", "1", "1:2:3", "a:1"):
+            with self.subTest(pairs=pairs):
+                self.invoke([*self.argv()[:-1], f"--pairs={pairs}"], 2, "--pairs")
+                self.assertEqual(self.smooth_calls, [])
+                self.assertEqual(self.base_calls, [])
+                self.assertEqual(self.builds, [])
+                self.assert_no_output()
+        for pairs in ("-:-", "1:-", "1:101"):
+            with self.subTest(pairs=pairs):
+                argv = self.argv(out=self.root / f"out-{len(self.writes)}")
+                before = len(self.writes)
+                self.invoke([*argv[:-1], f"--pairs={pairs}"])
+                self.assertEqual(len(self.writes), before + 1)
+
     def test_r7_publish_only_on_success_with_one_write(self):
         argv = self.argv()
         self.after_hold = self.assert_no_output
@@ -474,6 +541,45 @@ class SmoothEntryTest(unittest.TestCase):
         self.runner_rc = 0
         self.invoke(argv)
         self.assertEqual(len(self.writes), 1)
+
+    def test_r7_publishes_product_as_submitted(self):
+        changes = {
+            "refinement identity": lambda arrays, meta: meta["refinement"]["identity"].update(overlap_k=99),
+            "candidate digest": lambda arrays, meta: meta["code_sha256"].update(candidate="R"),
+            "experiment value": lambda arrays, meta: meta["experiment"].update(pseudo_background_events=2.0),
+            "experiment key": lambda arrays, meta: meta["experiment"].update(extra=True),
+            "array contents": lambda arrays, meta: arrays["xsec_flat"].fill(2),
+            "array replacement": lambda arrays, meta: arrays.update(xsec_flat=np.zeros(1)),
+            "array key": lambda arrays, meta: arrays.update(extra=np.ones(1)),
+        }
+        self.before_write = self.remember_product
+        for i, (name, change) in enumerate(changes.items()):
+            with self.subTest(change=name):
+                self.after_hold = lambda: change(*self.submitted)
+                self.invoke(self.argv(out=self.root / f"out-{i}"))
+                out, arrays, meta = self.writes[-1]
+                expected_arrays, expected_meta = self.expected_product
+                with np.load(out) as dump:
+                    disk_meta = json.loads(dump["meta"].item())
+                    disk_arrays = {key: dump[key] for key in dump.files if key != "meta"}
+                disk_block = disk_meta.pop("fs4")
+                self.assertTrue(disk_block == meta["fs4"], "fs4 metadata differs on disk")
+                matches = {
+                    "writer metadata": {key: value for key, value in meta.items() if key != "fs4"} == expected_meta,
+                    "disk metadata": disk_meta == expected_meta,
+                    "writer arrays": self.arrays_equal(arrays, expected_arrays),
+                    "disk arrays": self.arrays_equal(disk_arrays, expected_arrays),
+                }
+                self.assertEqual([key for key, equal in matches.items() if not equal], [])
+
+    def test_r7_leaves_runner_product_alone(self):
+        self.before_write = self.remember_product
+        self.invoke(self.argv())
+        arrays, meta = self.submitted
+        expected_arrays, expected_meta = self.expected_product
+        self.assertNotIn("fs4", meta.keys())
+        self.assertTrue(meta == expected_meta, "runner metadata changed")
+        self.assertTrue(self.arrays_equal(arrays, expected_arrays), "runner arrays changed")
 
     def test_r1_source_hashes_and_truths_on_success_and_exception(self):
         files = [sm._ND / "fs4_t0_entry.py", sm._ND / "s5e_candidate.py"]
@@ -490,6 +596,38 @@ class SmoothEntryTest(unittest.TestCase):
         self.assert_restored()
         self.assertEqual(len(self.writes), 1)
         self.assertEqual([t0.sha256_path(path) for path in files], before)
+
+    def test_r1_restores_truths_tuple(self):
+        truths = ("nominal", "eavail_shape", "q3_given_eavail_w")
+
+        def check_installed(meta):
+            self.assertIsNot(self.pseudo.TRUTHS, truths)
+            self.assertIsInstance(self.pseudo.TRUTHS, tuple)
+            self.assertEqual(self.pseudo.TRUTHS, truths + ("ratio_nd",))
+            if outcome == "refusal":
+                meta["code_sha256"]["candidate"] = "R"
+
+        def fail_after_hold():
+            raise RuntimeError("runner failed")
+
+        self.meta_edit = mock.Mock(side_effect=check_installed)
+        self.original_truths = self.truth_contents = truths
+        for outcome in ("success", "exception", "refusal"):
+            with self.subTest(outcome=outcome):
+                self.pseudo.TRUTHS = truths
+                self.meta_edit.reset_mock()
+                argv = self.argv(out=self.root / f"out-{outcome}")
+                if outcome == "exception":
+                    self.after_hold = fail_after_hold
+                    with self.assertRaisesRegex(RuntimeError, "runner failed"):
+                        sm.main(argv)
+                    self.after_hold = lambda: None
+                elif outcome == "refusal":
+                    self.invoke(argv, 4, "code_sha256.candidate")
+                else:
+                    self.invoke(argv)
+                self.meta_edit.assert_called_once()
+                self.assert_restored()
 
     def test_staged_audit_and_fine_ratio_relocation(self):
         original = Path(self.staged["forbid"][0]) / "ratio.npz"
