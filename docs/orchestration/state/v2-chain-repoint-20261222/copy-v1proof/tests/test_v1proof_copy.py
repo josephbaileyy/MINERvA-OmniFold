@@ -61,8 +61,18 @@ class Pins(unittest.TestCase):
         self.assertIn(f"HTAR Create complete for {tape}. {size} bytes written for 351 member files", (E_RUN / "hpss/htar.log").read_text())
         self.assertIn(f"\nTN={size}\n", src)
 
-    def test_the_names_are_the_ones_the_chain_reads(self):
+    def test_the_eight_are_files_that_version_1s_chain_reads(self):
+        """Run E's four are in its committed Stage G readout; the other four are in its profile."""
+        readout = (E_RUN.parents[1] / "with-vf/readout/vf-with-E/fd_g_readout.json").read_text()
+        profile = (REPO / "nd-unfolding/profiles/v1.json").read_text()
         self.assertEqual(len({Path(p).name for p in U.TAPE} | set(U.DISK)), 8)
+        for path, (digest, _) in U.TAPE.items():
+            self.assertIn(f'"file": "gencmp_e/{Path(path).name}",\n   "sha256": "{digest}"', readout)
+        for name, (digest, _) in U.DISK.items():
+            self.assertIn(f'"gen5d_fluxfix/{name}",\n      "sha256": "{digest}"', profile)
+
+    def test_the_size_that_must_come_home(self):
+        self.assertEqual((U.tar_size(), U.ARCHIVE[0] + U.tar_size()), (6625280, 143945728))
 
 
 class Copy(unittest.TestCase):
@@ -74,7 +84,7 @@ class Copy(unittest.TestCase):
         self.src = (PKG / "fetch_v1proof.sh").read_text()
         self.kept, disk, tape = {}, {}, {}
         for i, (name, (digest, size)) in enumerate(U.DISK.items()):
-            body = name.encode() * (50 + i)
+            body = name.encode() * (20 + i)
             (self.cfs / name).write_bytes(body)
             os.utime(self.cfs / name, (1_000_000_000, 1_000_000_000))
             self.src = self.src.replace(f"{digest} {size} ", f"{sha(body)} {len(body)} ")
@@ -117,8 +127,11 @@ case "$2" in "ls -l "*) cat {self.d}/listing; exit ${{T_LS:-0}} ;; "get - : "*/g
         return rc, log.getvalue()
 
     def test_it_round_trips_and_leaves_the_access_times(self):
+        look = lambda: {q.name: (q.lstat().st_mtime_ns, q.lstat().st_ctime_ns, q.lstat().st_size) for q in [self.cfs, *self.cfs.iterdir()]}
+        before = look()
         r = self.fetch()
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(look(), before, "it changed something")
         self.assertNotIn(b"read the script", r.stderr)
         self.assertEqual(len((self.d / "hsi.log").read_text().splitlines()), 2)
         rc, log = self.unpack()
@@ -126,6 +139,24 @@ case "$2" in "ls -l "*) cat {self.d}/listing; exit ${{T_LS:-0}} ;; "get - : "*/g
         self.assertEqual({q.name: q.read_bytes() for q in (self.d / "new").iterdir()}, self.kept)
         self.assertEqual({(self.cfs / n).stat().st_atime for n in U.DISK}, {1_000_000_000})
         self.assertEqual(self.unpack()[0], 2)                  # the directory exists
+        (self.d / "empty").mkdir()
+        self.assertEqual(self.unpack("empty")[0], 2)
+        self.assertEqual(list((self.d / "empty").iterdir()), [])
+
+    def test_a_failed_write_leaves_nothing(self):
+        self.fetch()
+        real, n = open, []
+
+        def full(path, mode="r", *a, **k):
+            if mode == "xb":
+                n.append(path)
+                if len(n) == 3:
+                    raise OSError(28, "No space left on device")
+            return real(path, mode, *a, **k)
+        with mock.patch.object(U, "open", full, create=True):
+            self.assertEqual(self.unpack()[0], 2)
+        self.assertEqual([q.name for q in self.d.iterdir() if q.name.startswith("new")], [])
+        self.assertEqual(self.unpack()[0], 0)
 
     def test_nothing_is_sent_if_a_cfs_file_is_wrong(self):
         for i, name in enumerate(U.DISK):
@@ -162,21 +193,40 @@ case "$2" in "ls -l "*) cat {self.d}/listing; exit ${{T_LS:-0}} ;; "get - : "*/g
     def test_a_failed_transfer_stops_and_is_refused_at_home(self):
         self.assertEqual(self.fetch(T_GET="1").returncode, 3)
         self.assertEqual(self.unpack()[0], 2)
+        fake_bin(self.d, "tar", '/usr/bin/tar "$@" | head -c 3000; exit 2')
+        self.assertEqual(self.fetch().returncode, 3)
+        self.assertEqual(self.unpack()[0], 2)
 
     def test_unpack_refuses_anything_else(self):
         self.fetch()
         good, n = (self.d / "s.out").read_bytes(), len(self.tar)
-        extra = io.BytesIO()
-        with tarfile.open(fileobj=extra, mode="w", format=tarfile.USTAR_FORMAT) as t:
-            for name in [*U.DISK, "more"]:
-                body = self.kept.get(name, b"x")
-                m = tarfile.TarInfo(name)
-                m.size = len(body)
-                t.addfile(m, io.BytesIO(body))
-        at = good.index(self.kept["nuwro_cv_xsec5d_full.npz"][:40], n + 1)
-        for name, raw, word in (("the archive only", good[:n], "bytes: not"), ("far too long", good + b"\0" * U.REST, "bytes: not"),
-                                ("a byte of the archive", good[:600] + b"X" + good[601:], "md5"), ("noise in front", b"x" + good, "md5"),
-                                ("a byte of a CFS file", good[:at] + b"X" + good[at + 1:], ""), ("a ninth file", good[:n] + extra.getvalue(), "not one of the four"),
+        self.assertEqual(len(good), n + U.tar_size())
+
+        def tar(*names, link=None):
+            """Another second tar of the right size."""
+            b = io.BytesIO()
+            with tarfile.open(fileobj=b, mode="w", format=tarfile.USTAR_FORMAT) as t:
+                for name in names:
+                    m = tarfile.TarInfo(name)
+                    if name == link:
+                        m.type, m.linkname = tarfile.SYMTYPE, names[0]
+                        t.addfile(m)
+                        continue
+                    body = self.kept.get(name, b"x")
+                    m.size = len(body)
+                    t.addfile(m, io.BytesIO(body))
+            self.assertEqual(len(b.getvalue()), U.tar_size())
+            return good[:n] + b.getvalue()
+        last = "nuwro_cv_xsec5d_full.npz"
+        pad = good.index(self.kept[last], n) + len(self.kept[last])
+        self.assertNotEqual((pad - n) % 512, 0)
+        at = good.index(self.kept[last][:40], n + 1)
+        for name, raw, word in (("the archive only", good[:n], "bytes, not"), ("longer by zeros", good + b"\0" * 20, "bytes, not"),
+                                ("the last zeros gone", good[:-4096], "bytes, not"), ("text between the two", good[:n] + b"x" * 512 + good[n:-512], ""),
+                                ("a byte of the padding", good[:pad] + b"X" + good[pad + 1:], "padding"), ("a last byte", good[:-1] + b"X", "after the last file"),
+                                ("a file twice", tar(*U.DISK, last), "or twice"), ("a link", tar(*U.DISK, link=last), "not a plain file"),
+                                ("a byte of the archive", good[:600] + b"X" + good[601:], "md5"), ("noise in front", b"x" + good[:-1], "md5"),
+                                ("a byte of a CFS file", good[:at] + b"X" + good[at + 1:], ""), ("a ninth file", tar(*U.DISK, "more"), "not one of the four"),
                                 ("the tar cut off", good[:n + 1024], "")):
             with self.subTest(name):
                 (self.d / "s.out").write_bytes(raw)
@@ -189,12 +239,13 @@ case "$2" in "ls -l "*) cat {self.d}/listing; exit ${{T_LS:-0}} ;; "get - : "*/g
             for k, (digest, size) in getattr(U, table).items():
                 with self.subTest(k), mock.patch.dict(getattr(U, table), {k: ("0" * 64, size)}):
                     self.assertIn("differs from its pin", self.unpack()[1])
-            with mock.patch.dict(getattr(U, table), {"absent.npz": ("0" * 64, None)}):
+            with mock.patch.dict(getattr(U, table), {"absent.npz": ("0" * 64, 0)}), mock.patch.object(U, "tar_size", lambda: len(good) - n):
                 self.assertIn("missing", self.unpack()[1])
 
     def test_no_writing_command(self):
         code = "\n".join(ln for ln in (PKG / "fetch_v1proof.sh").read_text().splitlines() if not ln.startswith("#"))
-        self.assertIsNone(re.search(r"\b(sbatch|srun|salloc|scancel|scontrol|chmod|mv|cp|ln|touch|rm|rmdir|mkdir|git|tee|put|htar)\b", code))
+        self.assertIsNone(re.search(r"\b(sbatch|srun|salloc|scancel|scontrol|chmod|mv|cp|ln|touch|rm|rmdir|mkdir|git|tee|put|htar|truncate|install|rsync|delete)\b", code))
+        self.assertNotIn("of=", code)
         self.assertEqual(re.findall(r">(?!&2)[^\n]*", code.replace("2>&1", "")), [])
 
 

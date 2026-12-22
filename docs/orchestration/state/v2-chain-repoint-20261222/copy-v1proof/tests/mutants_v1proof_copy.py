@@ -2,8 +2,8 @@
 """Broken copies of fetch_v1proof.sh and unpack_v1proof.py: each must fail test_v1proof_copy.py's Copy tests.   python3 -B tests/mutants_v1proof_copy.py
 
 The package is copied to the same place in a temporary tree whose other files are links to this one. A test error that is not a failure counts as BROKEN.
-Three faults are left out because a second check catches each, so no test can fail: the link test in fetch_v1proof.sh (stat gives a link's own size, which
-is not the pinned one), going on after a bad CFS file (fewer than four files then stop it), and mkdir on an existing folder (files are opened with "x")."""
+Two faults are left out because a second check catches each, so no test can fail: the link test in fetch_v1proof.sh (stat gives a link's own size, which
+is not the pinned one), and going on after a bad CFS file (fewer than four files then stop it)."""
 import re
 import shutil
 import subprocess
@@ -28,7 +28,15 @@ MUTANTS = [
     ("sha256 not checked", U, "if hashlib.sha256(body).hexdigest() != digest or size not in (None, len(body)):", "if False:"),
     ("other files beside the four accepted", U, "if not others:", "if False:"),
     ("a missing file accepted", U, "if set(good) != set(want):", "if False:"),
-    ("the total size not checked", U, "if not size < src.stat().st_size <= size + REST:", "if False:"),
+    ("the total size not checked", U, "if src.stat().st_size != size + tar_size():", "if False:"),
+    ("a failed tar ignored", F, '|| stop "tar failed"', '|| say "tar failed"'),
+    ("a changed CFS folder", F, 'LIST=()', 'LIST=(); : > "$C/new"; rm "$C/new"'),
+    ("padding not checked", U, "if any(raw[m.offset_data + m.size:end]):", "if False:"),
+    ("the end not checked", U, "if not others and any(raw[end:]):", "if False:"),
+    ("a link in the tar accepted", U, "if not m.isreg() or m.name in good:", "if m.name in good:"),
+    ("a file twice accepted", U, "if not m.isreg() or m.name in good:", "if not m.isreg():"),
+    ("an existing folder accepted", U, "if os.path.lexists(out):", "if False:"),
+    ("a failed write leaves its part", U, "            shutil.rmtree(part)\n", ""),
 ]
 
 

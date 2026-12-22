@@ -15,9 +15,9 @@ bash connect_v1proof.sh <launcher sha256> <token> v1proof
 python3 -I -B unpack_v1proof.py <OUT>/s.out <new directory>
 ```
 
-- **On NERSC,** `fetch_v1proof.sh` first checks all four CFS files and the archive's listed size. If anything differs, nothing is sent. It writes, submits and deletes nothing there, and the CFS files' access times stay as they were.
-- **At home,** `s.out` is the archive and then a tar of the four CFS files. `unpack_v1proof.py` checks the archive's size and md5 and each of the eight files, and only then writes them. It reads the names of the archive's other files but doesn't open them.
+- **On NERSC,** `fetch_v1proof.sh` first checks all four CFS files and the archive's listed size. If anything differs, nothing is sent. It writes, submits and deletes nothing on scratch, CFS or HPSS, and the CFS files' access times stay as they were.
+- **At home,** `s.out` is the archive and then a tar of the four CFS files. `unpack_v1proof.py` checks the total size (143,945,728 bytes), the archive's md5, each of the eight files, and that nothing else is in the stream. Only then does it write them, and a failed write leaves no folder. It reads the names of the archive's other files but doesn't open them.
 - **The launcher** is made by `mk_connect.py` with `copyhome-20261222`'s own generator. Its gates, its single connect and its limits (55 minutes on NERSC, 75 minutes left on the key) are those of `connect_covcmptape.sh`; `mk_connect.py --diff` prints every changed line.
-- **Not tried yet on NERSC:** sending an archive with `hsi -q "get - : ..."` from a login node into an ssh connection. If `hsi` printed anything into the stream, the md5 check at home would refuse it.
+- **Not tried yet on NERSC:** sending an archive with `hsi -q "get - : ..."` from a login node into an ssh connection. If `hsi` printed anything into the stream, the size and md5 checks at home would refuse it.
 
-**Tests:** `python3 -B tests/test_v1proof_copy.py` (12 tests, with made-up files and a made-up `hsi`) and `python3 -B tests/mutants_v1proof_copy.py` (14 broken copies, all caught).
+**Tests:** `python3 -B tests/test_v1proof_copy.py` (14 tests, with made-up files and a made-up `hsi`) and `python3 -B tests/mutants_v1proof_copy.py` (22 broken copies, all caught).

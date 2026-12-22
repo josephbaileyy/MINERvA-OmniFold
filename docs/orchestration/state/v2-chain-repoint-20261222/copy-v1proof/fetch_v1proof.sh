@@ -37,6 +37,6 @@ n=$(awk -v f="$T" -v s="$TN" '{ g = $NF; sub(/.*\//, "", g) } g == f { k++; for 
 hsi -q "get - : $H/$T" < /dev/null; r=$?
 say "get $T rc=$r $(date -u +%FT%TZ)"
 [ "$r" -eq 0 ] || stop "the archive's transfer failed"
-tar --create --file=- --format=ustar --atime-preserve=system --no-recursion -C "$C" -- "${LIST[@]}" || stop "tar failed"
+TAR_OPTIONS='' tar --create --file=- --format=ustar --blocking-factor=20 --atime-preserve=system --no-recursion -C "$C" -- "${LIST[@]}" || stop "tar failed"
 say "end=$(date -u +%FT%TZ) rc=0"
 exit 0
