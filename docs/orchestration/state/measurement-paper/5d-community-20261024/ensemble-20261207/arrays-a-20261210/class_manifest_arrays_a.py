@@ -141,6 +141,8 @@ def files_of(pw: Path, attempt: str, reference_name: str | None) -> dict:
 
 #: classes whose verdict this hook certifies itself (no class verifier runs on them)
 VALIDATION_CLASSES = ("cresp135", "cresp139")
+#: a one-member fix validation: no release class of its own, so no class verifier takes it (review of #2581, D5)
+NO_VERIFIER = {"periodsfix": "make_periods_fix_table.py reads its PASS from its committed fetch when it builds periods139r"}
 #: each validation class's fixed member set, name -> its committed reference's sha256 (read-cresp-2 BLOCKER: a table
 #: of no members, or of others, certified nothing); run_arrays_a.CLASSES[cls]["roster_members"] names the same set
 #: (test_the_validation_members_are_the_drivers)
@@ -504,6 +506,8 @@ def main(argv=None) -> int:
         name = pw.name
         if name.startswith("ensemble-debug-") or (pw / "ENS-DEBUG-PW.json").exists():
             raise Refused(f"{pw} is a debug PW: the class is verified from production only")
+        if a.cls in NO_VERIFIER:
+            raise Refused(f"{a.cls} has no class verifier and no class manifest: {NO_VERIFIER[a.cls]}")
         rows, reps = build(pw, a.cls)
         pins = roster_pins(pw, a.cls) if a.cls in ROSTER_CLASSES else None    # before any write (read r139-1 M7)
         a.out.mkdir(parents=True, exist_ok=True)

@@ -244,13 +244,14 @@ be326cdcc74e4c4a9d6b5df90a937ed4dda8b62faff7d26ca18d66d5a64d8ce9  docs/orchestra
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
 74180b4f70cecc7a319ce184bb58b767ab41c5c52bf69d4f932aadb65777062e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 32cc8ef3e6cb76e2450aafed47fd784c5ad855f30e50dd785175569a296f8c7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-bdee3b22bc8fe26c29fc34ec85876585bd95d4b3f27f2003317eeee818c1e132  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+d5bb3b5ffd074e8e5aa90b82d617ff739a81e01d1a4ea3c3ea9014c2f1abf51b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 8ae823c1f0b8abb10ceb4ece7dc140924f03840b6a01378968f79a50c35ad149  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-aaf52101f38fcfe0bc98073166ddccc6a1f0452ba52c0ddba2524534d80e9b18  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
+8500925caf07954978794e90b65f8b3b7029ed14ec9d9628452b8c4e1e425d97  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
 55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json
 d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-laterals139.json
 d11ecd0035251c0322fefffd2bfc1847544fb8d000f28de43a3469101cc17a74  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json
+73f5119af093ef8766f3731e3c05e7c0e40dd38484f10d69ed645ea76e8b1a93  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139r.json
 c12ac173a12a79d48efedd4b5a329974e5ab9612f275e0bf57a36e9c64be3426  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periodsfix.json
 601723daf962d7fe64f38cf0870d64df4b9a4d845b47da81e571071c0907401b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
 7ef52e5a53d806cb56ed9b43dc743136463921b98a96494c2465c20d2f935c98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds139.json

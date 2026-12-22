@@ -591,3 +591,13 @@ added 4 removed 0
   ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json  1ced96c4  OK
 constant set to 543 af381536; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
 power test (each added pin flipped in the tables, then restored): MISMATCH on each, rc 1
+
+== periods139r landing (ibu-chi 2026-12-22, its table, built at 553abb6a; at the merge a240e66b of main eace95ef)
+binding_delta.py variant excluding exactly the table, by name, against the constant 543 af381536:
+without-new-files 543 af381536674a043583d3eefcc7194965115ac900ddb988fd50a0cca9867f51cc
+with              544 58b1f3a29d25f356e313a4a0c1e60aae5d9ca908967dc54bbf6fa2fcafd4dca2
+constant (before) 543 af381536674a043583d3eefcc7194965115ac900ddb988fd50a0cca9867f51cc
+added 1 removed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out  2766306f  OK
+constant set to 544 58b1f3a2; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
+power test (the added pin flipped in the table, then restored): MISMATCH on that path, rc 1

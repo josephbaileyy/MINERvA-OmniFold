@@ -834,8 +834,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: -b4.tsv (e4994f14) and tables/setA-139-argv-template.json (1ced96c4). The inventory without the 3 tables is exactly
 #: 539 (digest 2315bb17). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
 #: (arrays-a-20261210/binding-delta.txt, last section).
-RECEIPT_BINDING_COUNT = 543
-RECEIPT_BINDING_SHA256 = "af381536674a043583d3eefcc7194965115ac900ddb988fd50a0cca9867f51cc"
+#: 543 -> 544, digest af381536 -> 58b1f3a2 (2026-12-22, ibu-chi: periods139r's table). 1 ADDED, OK, nothing removed or
+#: repointed: the new tables/arrays-a-periods139r.json binds periodsfix's production fetch,
+#: arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out, at 2766306f. The inventory without the table is exactly 543
+#: (digest af381536). Power-tested: that pin flipped gives MISMATCH on that path, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+RECEIPT_BINDING_COUNT = 544
+RECEIPT_BINDING_SHA256 = "58b1f3a29d25f356e313a4a0c1e60aae5d9ca908967dc54bbf6fa2fcafd4dca2"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

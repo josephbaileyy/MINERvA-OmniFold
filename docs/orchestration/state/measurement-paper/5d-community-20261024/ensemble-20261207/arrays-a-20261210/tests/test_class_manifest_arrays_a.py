@@ -509,6 +509,23 @@ class EveryClass(unittest.TestCase):
                     self.assertIsInstance(rc, int)
                     self.assertNotEqual(rc, 0)
 
+    def test_the_roster_classes_are_the_drivers_reference_free_ones(self):
+        """every DEF 139 class but cresp139 (C-BIND, no roster 139 verifier) is keyed by its roster's class column, so
+        the hook prints the roster verifier's argv for it, never the DEF 135 verifier's"""
+        want = {c: s["roster_class"] for c, s in ra.CLASSES.items() if ra.reference_free(c)}
+        self.assertEqual(cm.ROSTER_CLASSES, want)
+        self.assertEqual(cm.ROSTER_CLASSES["periods139r"], "C_PL,5D")
+
+    def test_a_one_member_fix_validation_has_no_class_verifier(self):
+        """review of #2581, D5: the hook refuses periodsfix by name, before it reads the PW or writes anything"""
+        with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()) as so, \
+                contextlib.redirect_stderr(io.StringIO()) as se:
+            rc = cm.main(["--pw", f"{t}/ensemble-arraysa-periodsfix-20261211T010000Z", "--class", "periodsfix",
+                          "--out", f"{t}/out"])
+            self.assertFalse((Path(t) / "out").exists())
+        self.assertNotEqual(rc, 0)
+        self.assertIn("periodsfix has no class verifier and no class manifest", so.getvalue() + se.getvalue())
+
 
 class CrespHook(Hook):
     """Every Hook test again, on a cresp135 PW (C_resp's DEF 135 validation): no verifier command; the hook CERTIFIES

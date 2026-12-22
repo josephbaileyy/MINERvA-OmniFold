@@ -647,7 +647,7 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
     `tests/p139-landing-mutant-names.txt`): every baseline 0 FAIL/ERROR, SKIP-GATE OK, killed 84 of 84, controls
     survived 3 of 3, rc 0.
 
-## The classes: periodsfix and periods139r (the run periods' KI-113 rerun, 2026-12-22; ibu-chi; periods139r's table PENDING)
+## The classes: periodsfix and periods139r (the run periods' KI-113 rerun, 2026-12-22; ibu-chi; both tables LANDED)
 
 periods139's 30 bootstrap products ran at producer `2c960659`, without the KI-113 fix, so they are rerun
 (DIR-RULING PERIODS139-RERUN-1222). Its 3 centrals (`b = -`) and its 5b_ALL anchor stand: the fix does not reach `b = -`.
@@ -679,10 +679,13 @@ copy, so a purged stage stops each replica at its own lookup.
 (`run_arrays_a.SUPERSEDED`). Its table stays committed, since periods139r's is derived from it, and its finished PWs can
 still be fetched and verified.
 
-**Tables** (`make_periods_fix_table.py`): `arrays-a-periodsfix.json` is committed, built at main `36a0d455`. periods139r's
-waits on the committed fetch of periodsfix's production PASS:
-`--commit <main> --producer a4fde1d9cae498d39161dd0478de95258db36c69 --validation-fetch <that fetch's s.out>`; then drop the
-class from both PENDING lists, add the table's line to `tables/SHA256SUMS` and refill the pins.
+**Tables** (`make_periods_fix_table.py`): `arrays-a-periodsfix.json` is committed, built at main `36a0d455`. `arrays-a-periods139r.json`
+LANDED 2026-12-22 (30 members), sha256 `73f5119af093ef8766f3731e3c05e7c0e40dd38484f10d69ed645ea76e8b1a93`. It is built at `553abb6a` with periodsfix's
+production fetch, and two runs gave the same bytes:
+`--commit 553abb6ab3c83ffb632b418f20296f1d41d076e4 --producer a4fde1d9cae498d39161dd0478de95258db36c69 --validation-fetch
+<ensemble-20261207>/arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out`. That fetch is a PASS (the verdict is beside
+it, `periodsfix-production-verdict.txt`). The builder also reads the fetch's MANIFEST (`whole_files`): both runs' files must still
+be there, at their recorded digests. The class manifest refuses `periodsfix`, which has no class verifier.
 
 **Plan:** periodsfix holds 1.25 node-h (cap 1.5), periods139r 3.70 (cap 3.75). Batches 2-4 launch from #2560's code, which
 counts a live `pfx` or `p39r` at 1.5 and 4.0; a test keeps both plans at or below that.
