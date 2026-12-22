@@ -97,6 +97,7 @@ class Tables(Base):
                     same = set(m0) - {"name", "stem", "pair", "cmd", "inputs_sha256", "task_argv_sha256", "producer_argv",
                                       "task_line"}
                     self.assertEqual({k: m[k] for k in same}, {k: m0[k] for k in same})
+                    self.assertEqual(set(m0) - set(m), {"producer_argv", "task_line"})      # b1's own: no batch member has them
                     self.assertEqual(set(m) - set(m0), set())
 
     def test_a_roster_or_template_that_is_not_the_generated_one_refuses(self):
