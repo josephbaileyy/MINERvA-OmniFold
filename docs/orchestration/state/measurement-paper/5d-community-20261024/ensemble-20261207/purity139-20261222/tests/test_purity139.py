@@ -31,6 +31,7 @@ def load(name, p):
 
 MK = load("mk_purity139", PKG / "mk_purity139.py")
 CK = load("check_purity139", PKG / "check_purity139.py")
+BS = load("background_share", PKG / "background_share.py")
 sys.path.insert(0, str(PKG.parents[6] / "docs/orchestration/fleet-power"))
 import fleet_test_support as fts  # noqa: E402
 
@@ -94,6 +95,82 @@ class Lines(unittest.TestCase):
         self.assertLessEqual(set((PKG / "code.sha256").read_text().splitlines()), set((MK.SMALL / "code.sha256").read_text().splitlines()))
 
 
+class Poison:
+    """An object array of these can only be read by unpickling, which background_share.py's np.load refuses: reading a column it must not read stops it."""
+
+
+def share_files(d):
+    """A tiny event file and background file with a known answer: signal 2.5 + 4.0, background 1.0 + 0.3. Every other row breaks one condition."""
+    grid = [[0, 0.07, 0.15, 0.25, 0.33, 0.4, 0.47, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5], [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 15, 20, 40, 60],
+            [0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100], [0, 0.2, 0.4, 0.6, 0.8, 1.2, 2.0, 100], [0, 1.1, 1.4, 1.8, 2.2, 3.0, 100]]
+    good = [1.0, 5.0, 1.0, 1.0, 5.0]
+    rows = [good, [0.0, 1.5, 0.0, 0.0, 3.0]] + [good[:k] + [x] + good[k + 1:] for k, x in ((0, 4.5), (1, 1.4), (1, 60.0), (2, 100.0), (3, -9999.0), (4, 2.99), (4, 100.0))] + [good]
+    n = len(rows)
+    poison = np.array([Poison()] * n, dtype=object)
+    ev = {"MCreco": np.array(rows, np.float32), "pass_reco": np.array([True] * (n - 1) + [False]), "w_reco": np.array([2.5, 4.0] + [1000.0] * (n - 2)), "nedges": 5,
+          **{f"edges_{i}": np.array(e, float) for i, e in enumerate(grid)}, **{k: poison for k in ("measured", "measured_weights", "MCgen", "w_truth", "pass_truth", "axes")}}
+    bk = {"bkg_reco": np.array(rows[:-1], np.float32), "bkg_w": np.array([1.0, 0.3] + [1000.0] * (n - 3)), "bkg_nd": poison, "meta": poison}
+    np.savez(d / "of_inputs_5d_v2.npz", **ev)
+    np.savez(d / "bkg_dump.npz", **bk)
+    return ev, bk
+
+
+class Share(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.d)
+        (self.d / "out").mkdir()
+        self.ev, self.bk = share_files(self.d)
+        self.pin()
+
+    def pin(self):
+        (self.d / "INPUTS-P139.sha256").write_text("".join(f"{sha(self.d / n)}  {self.d / n}\n" for n in ("of_inputs_5d_v2.npz", "bkg_dump.npz")))
+
+    def test_the_known_answer(self):
+        """A reference by plain Python loops over the formula, and the number worked out by hand."""
+        BS.main([str(self.d)])
+        got = json.loads((self.d / "out/background_share.json").read_text())
+        self.assertEqual((got["background_over_signal"], got["background_events"], got["signal_events"]), (1.3 / 6.5, 2, 2))
+        edges = [self.ev[f"edges_{i}"] for i in range(5)]
+
+        def ref(rows, w, ok):
+            return sum(x for r, x, o in zip(rows.tolist(), w, ok, strict=True) if o and 3 <= r[4] < 100 and all(e[0] <= v < e[-1] for v, e in zip(r[:4], edges)))
+        self.assertEqual(got["background_over_signal"], ref(self.bk["bkg_reco"], self.bk["bkg_w"], [True] * len(self.bk["bkg_w"])) / ref(self.ev["MCreco"], self.ev["w_reco"], self.ev["pass_reco"]))
+        with self.assertRaises(FileExistsError):
+            BS.main([str(self.d)])
+
+    def test_a_data_column_cannot_be_read(self):
+        self.assertFalse({"measured", "measured_weights"} & {*BS.EVENTS, *BS.BKG})
+        for k in ("measured", "measured_weights"):
+            with mock.patch.object(BS, "EVENTS", (*BS.EVENTS, k)), self.assertRaises(ValueError):    # the poison works
+                BS.main([str(self.d)])
+
+    def test_what_stops_it(self):
+        def stops(ev=None, bk=None, pin=True):
+            np.savez(self.d / "of_inputs_5d_v2.npz", **{**self.ev, **(ev or {})})
+            np.savez(self.d / "bkg_dump.npz", **{**self.bk, **(bk or {})})
+            if pin:
+                self.pin()
+            with self.assertRaises(SystemExit) as e:
+                BS.main([str(self.d)])
+            self.assertFalse((self.d / "out/background_share.json").exists())
+            return str(e.exception)
+        self.assertIn("pinned", stops({"w_reco": self.ev["w_reco"] * 2}, pin=False))
+        self.assertIn("grid", stops({"edges_4": np.array([0, 1.1, 1.4, 1.8, 2.2, 2.9, 100])}))
+        self.assertIn("grid", stops({"edges_3": self.ev["edges_3"][1:]}))
+        self.assertIn("finite", stops({"w_reco": np.full(len(self.ev["w_reco"]), np.nan)}))
+        self.assertIn("no event", stops(bk={"bkg_reco": self.bk["bkg_reco"] * 0}))
+        self.assertIn("one row per event", stops(bk={"bkg_w": self.bk["bkg_w"][1:]}))
+        self.assertIn("not positive", stops({"w_reco": -self.ev["w_reco"]}))
+
+
+class Rules(unittest.TestCase):
+    def test_the_readme_names_the_rules_on_this_tree(self):
+        rules = "docs/orchestration/state/v2-20261130/purity139-20261222/RULES.md"
+        text = (PKG / "README.md").read_text()
+        self.assertIn(f"`{rules}`, sha256 `{sha(MK.S.REPO / rules)}`", text)
+
+
 class Integrals(unittest.TestCase):
     def test_the_list_is_the_135_comparisons(self):
         """Every quantity that the 135 MeV comparison (C7) names is in the list."""
@@ -122,9 +199,9 @@ class Remote(unittest.TestCase):
                      "python3": f'case "$*" in *mnv_guarded_run.py*) exec {sys.executable} -B {PKG}/tests/fake_driver.py "$@" ;; '
                                 f'*"numpy, lightgbm, ROOT"*) echo "${{ENVV:-python 3.11.14 numpy 1.26.4 lightgbm 4.6.0}}"; exit "${{NOLIB:-0}}" ;; esac; exec {sys.executable} "$@"'}.items():
             fake_bin(self.d, n, b)
-        shutil.copy(PKG / "check_purity139.py", self.pkg)
-        (self.root / "of_inputs_5d_v2.npz").write_text("a")
-        (self.root / "bkg_dump.npz").write_text("b")
+        for f in ("check_purity139.py", "background_share.py"):
+            shutil.copy(PKG / f, self.pkg)
+        share_files(self.root)
         self.gen = {n: (PKG / n).read_bytes() for n in ("tasks-139.tsv", "cone.txt", "code.sha256", "submit_tail.sh")}
         for f, *ed in (("submit_head.sh", (f"\nP={P}\n", f"\nP={self.ps}\n"), ("\nURL=https://github.com/josephbaileyy/MINERvA-OmniFold\n", f"\nURL={MK.S.REPO}\n")),
                        ("job.sh", ("^/pscratch/sd/j/josephrb/", f"^{self.ps}/"), ("\nENVP=/global/homes/j/josephrb/.conda/envs/root_6_28\n", f"\nENVP={sys.prefix}\n"),
@@ -173,9 +250,10 @@ class Remote(unittest.TestCase):
         self.assertLess(int(re.search(r"clone files=(\d+)", r.stdout).group(1)), 700)
         r = self.job(pw)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1500:])
-        self.assertIn("PRODUCTS 14 of 14 pass\nPURITY139 rc=0 ", r.stdout)
+        self.assertIn("PRODUCTS 14 of 14 pass\nBACKGROUND-SHARE pass\nPURITY139 rc=0 ", r.stdout)
         self.assertEqual(len(re.findall(r"(?m)^TASK \S+ rc=0 seconds=\d+$", r.stdout)), 14)
-        self.assertNotRegex(r.stdout, r"EXTRA|BAD|0\.123456|total_xsec")
+        self.assertNotRegex(r.stdout, r"EXTRA|BAD|0\.123456|total_xsec|0\.2|background_over")
+        self.assertEqual(json.loads((pw / "out/background_share.json").read_text())["background_over_signal"], 0.2)
         self.assertEqual(len((pw / "products.sha256").read_text().splitlines()), 14)
         for s in range(73001, 73005):                    # the same signal draw with and without background, from the real sampling code
             a, b = (self.record(pw / f"out/{k}/{k}_s{s}.npz") for k in ("bkg", "nobkg"))
@@ -188,7 +266,8 @@ class Remote(unittest.TestCase):
         (pw / "logs/job-777.err").write_text("")
         r = self.fetch(pw)
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout[-800:])
-        self.assertNotRegex(r.stdout, r"0\.123456|total_xsec|last lines")
+        self.assertNotRegex(r.stdout, r"0\.123456|total_xsec|last lines|background_over")
+        self.assertIn(f"== SHARE out/background_share.json sha256={sha(pw / 'out/background_share.json')}\n", r.stdout)
         self.assertEqual(r.stdout.count(".npz\n"), 14 * 2)
         r = self.submit()                                # the job has ended, so only its folder can stop a second one
         self.assertEqual((r.returncode, "has already started" in r.stdout, len(self.calls())), (2, True, 2), r.stdout[-600:])
@@ -219,6 +298,11 @@ class Remote(unittest.TestCase):
                     f = self.fetch(pw)
                     self.assertIn("bkg_s73005, last lines of its error output\nmade-up failure\n", f.stdout)
                 reset()
+        # the share fails; the fits' verdicts and the exit status stay
+        r = self.sh((pw / "job.sh").read_text().replace("background_share.py \"$PW\"", "background_share.py /nowhere"), str(pw), SLURM_JOB_ID="777", BKG_SHA=sha(self.root / "bkg_dump.npz"))
+        self.assertEqual((r.returncode, "PRODUCTS 14 of 14 pass\nBACKGROUND-SHARE fail\nPURITY139 rc=0 " in r.stdout), (0, True), r.stdout[-900:] + r.stderr[-500:])
+        self.assertRegex(self.fetch(pw).stdout, r"== SHARE out/background_share.json missing\n(.*\n)*FileNotFoundError")
+        reset()
         for env in ({"NOCONDA": "1"}, {"NOLIB": "1"}, {"ENVV": "python 3.11.14 numpy 1.26.4 lightgbm 4.7.0"}):
             r = self.job(pw, **env)
             self.assertEqual((r.returncode, "TASK" in r.stdout), (2, False))
@@ -267,11 +351,12 @@ class Remote(unittest.TestCase):
                 self.assertEqual((r.returncode, why in r.stdout, self.calls(), list(self.ps.iterdir())), (2, True, [], []), r.stdout[-600:])
 
     def test_a_changed_input_code_tag_or_cap_stops_before_any_job(self):
+        b = (self.root / "bkg_dump.npz").read_bytes()
         (self.root / "bkg_dump.npz").write_text("c")
         r = self.submit()
         self.assertEqual((r.returncode, "not the pinned file" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
         self.clear()
-        (self.root / "bkg_dump.npz").write_text("b")
+        (self.root / "bkg_dump.npz").write_bytes(b)
         for edit, why in ((("INODE_CAP=700 ", "INODE_CAP=100 "), "over 100"), (("TAG=producer-abdc88c5-ki113", "TAG=no-such-tag"), "has no tag")):
             r = self.submit(edit=[edit])
             self.assertEqual((r.returncode, why in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])

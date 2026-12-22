@@ -56,5 +56,8 @@ for ((i = 1; i <= NTASK; i++)); do
 done
 same || rc=9
 python3 -I -B check_purity139.py "$PW" || { c=$?; [ "$rc" -ne 0 ] || rc=$c; }
+s=fail                                             # simulation only; it can't change the fits' verdicts or the exit status
+python3 -I -B background_share.py "$PW" > /dev/null 2> logs/background_share.err && s=pass
+echo "BACKGROUND-SHARE $s"
 echo "PURITY139 rc=$rc end=$(date -u +%FT%TZ)"
 exit "$rc"

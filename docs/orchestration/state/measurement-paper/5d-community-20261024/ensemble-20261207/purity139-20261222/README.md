@@ -1,7 +1,7 @@
 # The 14 purity-subtracted fits at 139.57 MeV
 
 **State:** written and tested, not run (note-exec, 2026-12-22; the director accepted these 14 as group A of the reruns). It waits for the
-director's read, cov2d's fence and its check of the seeds, version 2's windows, a line in the day's NERSC plan, and a GO for each step.
+director's read, cov2d's fence, version 2's windows, a line in the day's NERSC plan, and a GO for each step.
 
 **What runs:** one job on one CPU node of m5425, at most 1 node-hour.
 
@@ -10,13 +10,15 @@ director's read, cov2d's fence and its check of the seeds, version 2's windows, 
 | 1-9 | nominal pseudo-experiments with background, half split, seeds 73001-73009 | `out/bkg/` (9) |
 | 10-13 | the same without background, seeds 73001-73004 | `out/nobkg/` (4) |
 | 14 | the real data | `out/data/data.npz` (1) |
+| after the check | the background share at high W, from simulation only | `out/background_share.json` |
 
-**What uses them:** Fig. 2(a) and three statements of Sec. 3.2 of the note: how low the purity result is at high W, that the bias goes away without
-background, and how much purity changes the tested integrals on data.
+**What uses them:** Fig. 2(a) and four statements of Sec. 3.2 of the note: how low the purity result is at high W, how large the background is there, that
+the bias goes away without background, and how much purity changes the tested integrals on data.
 
 **Who may open the products:** nobody yet.
-- **The 13 pseudo-experiments:** after tier3-design's rules for the text are on main (`PURITY-RULES.md`, sha256
-  cf4d089367f88fb9259ad0fbb5052cf3b1d6294c6545da4b0049614d1a472424 as sent on 2026-12-22). They need no bound declaration.
+- **The 13 pseudo-experiments and the background share:** by tier3-design's rules, which were fixed before any result:
+  `docs/orchestration/state/v2-20261130/purity139-20261222/RULES.md`, sha256 `2af27cfb8d6ca23d15fdcd6d1482f97822eaf704543951a1382881bb6ff9d61e`. A test stops
+  if that file changes. These fits need no bound declaration.
 - **The data fit:** only its form may be checked. Nobody forms a sum or a ratio from it before "V2-PROJ FIRST NUMBER GO" and the director's OK.
   `integrals-153.txt` fixes the quantities and the formula of that comparison. The driver itself writes the total cross section into the
   product's record and its own output file on scratch. The job's log and the fetch show neither.
@@ -36,6 +38,18 @@ pseudo-experiment seed or split key in a task list under `state/s5c`, `s5e`, `s5
 `fd/gencmp/receipts/d_SEEDS.txt` lists 73001-73128 as second fallback seeds for a NuWro event generation. That is another program and another random
 stream, and those runs are not combined with these.
 
+**cov2d's check** (2026-12-22): it found no clash in its own studies' files on main. It didn't open protected files or check other lanes' studies.
+
+## The background share at high W
+`background_share.py` computes the number behind Sec. 3.2's "about 13% of the signal", by the formula in RULES.md section 2: the summed `bkg_w` of the background
+events over the summed `w_reco` of the signal events, for reconstructed W in [3, 100) GeV and the other four reconstructed variables inside the grid. At
+135 MeV, `OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md` section 2 gives 13%; no script for it was found. If the result is
+outside 12% to 14%, tier3-design checks the definition with the director before the note prints it (the director, 2026-12-22).
+- **Simulation only:** it loads nine arrays of the event file (the grid's edges, `MCreco`, `pass_reco`, `w_reco`) and two of the background file. It never loads
+  the data columns; a test makes every other column unreadable.
+- **It can't change the fits' verdicts:** it runs after their check, and its failure leaves the job's exit status as it was. The log says `BACKGROUND-SHARE pass`
+  or `fail`. The fetch prints the file's digest, or the error output if there is no file.
+
 ## What is shared with small139
 `../small139-20261222/README.md` explains the producer commit, the environment check, the code copy and what the tests can't cover; the same holds here. The
 scripts are small139's with the name changed and the edits listed in `EDITS` of `mk_purity139.py`, so a change of small139's scripts makes `--check` fail here.
@@ -47,11 +61,7 @@ scripts are small139's with the name changed and the edits listed in `EDITS` of 
 
 ## Time
 A data fit took 631 s at 135 MeV (`state/s5c/p1/p1_summary.json`, `f2_s42`), on 32 CPUs. The 14 fits of `d1-tasks.tsv` took 901 s in all (job 58860907,
-`open-item/OI-210-EAVAIL139-LABEL135-REBUILDS.md`). Expected here: two rounds on eight lanes, about 25 minutes or 0.4 node-hours. The limit is one hour.
-
-## Not in this package
-**The background share at high W** ("about 13% of the signal"), which the rules want recomputed. The products' records hold only the totals. It needs the
-event file and the background file, both on scratch.
+`open-item/OI-210-EAVAIL139-LABEL135-REBUILDS.md`). Expected here: two rounds on eight lanes, about 25 minutes or 0.4 node-hours. The background share adds the time to hash and read the two files, a few minutes at most (not measured). The limit is one hour.
 
 ## Steps, each one connect on its own GO, `--check-only` first
 1. `bash connect_purity139.sh <sha> <token> submit`: a new scratch folder, the clone, the checks, one held job, read back and released.

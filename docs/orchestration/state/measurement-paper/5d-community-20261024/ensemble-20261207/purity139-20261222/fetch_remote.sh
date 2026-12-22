@@ -21,6 +21,9 @@ while IFS=$'\t' read -r name _; do
   echo "$s"
   if [[ $s != *" rc=0 "* ]] && [ -f "$PW/logs/task-$name.err" ]; then echo "-- $name, last lines of its error output"; tail -n 15 "$PW/logs/task-$name.err"; fi
 done < "$PW/tasks-139.tsv"
+f=out/background_share.json                        # its digest only; its content is not printed
+if [ -f "$PW/$f" ] && [ ! -L "$PW/$f" ] && s=$(sha256sum < "$PW/$f"); then echo "== SHARE $f sha256=${s%% *}"
+else echo "== SHARE $f missing"; tail -n 15 "$PW/logs/background_share.err"; fi
 echo "== SIZES"; find "$PW" -path "$PW/code" -prune -o -type f -printf '%s %P\n' | LC_ALL=C sort -k2 || RC=3
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit "$RC"

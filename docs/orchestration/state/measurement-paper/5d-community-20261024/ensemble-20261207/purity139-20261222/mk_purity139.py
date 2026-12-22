@@ -49,7 +49,11 @@ EDITS = {
         (b"the 16 lines of", b"the 14 lines of"),
         (b"NTASK=16; ", b"NTASK=14; "),
         (b"^s5[ep]_[a-z]+", b"^s5c_[a-z]+"),
-        (b"mkdir tmp status inventory out ||", b"mkdir tmp status inventory out out/bkg out/nobkg out/data ||")],
+        (b"mkdir tmp status inventory out ||", b"mkdir tmp status inventory out out/bkg out/nobkg out/data ||"),
+        (b"echo \"PURITY139 rc=", b"""s=fail                                             # simulation only; it can't change the fits' verdicts or the exit status
+python3 -I -B background_share.py "$PW" > /dev/null 2> logs/background_share.err && s=pass
+echo "BACKGROUND-SHARE $s"
+echo "PURITY139 rc=""")],
     "submit_head.sh": [
         TITLE,
         (b"both inputs and v2's central re-hashed in full", b"both inputs re-hashed in full"),
@@ -62,7 +66,11 @@ EDITS = {
         (b'[ "$n" -eq 3 ] || stop "INPUTS-P139.sha256 lists [$n] files, not 3"', b'[ "$n" -eq 2 ] || stop "INPUTS-P139.sha256 lists [$n] files, not 2"')],
     "fetch_remote.sh": [
         TITLE,
-        (b"A step's own output holds two refinement numbers per product, so it is not printed:", b"The data step's own output holds its total cross section, so no step's output is printed:")],
+        (b"A step's own output holds two refinement numbers per product, so it is not printed:", b"The data step's own output holds its total cross section, so no step's output is printed:"),
+        (b'echo "== SIZES"', b"""f=out/background_share.json                        # its digest only; its content is not printed
+if [ -f "$PW/$f" ] && [ ! -L "$PW/$f" ] && s=$(sha256sum < "$PW/$f"); then echo "== SHARE $f sha256=${s%% *}"
+else echo "== SHARE $f missing"; tail -n 15 "$PW/logs/background_share.err"; fi
+echo "== SIZES\"""")],
 }
 
 
@@ -151,9 +159,9 @@ def code():
 
 
 def submit(gen, here=HERE):
-    """here: where check_purity139.py is read from (the tests give another folder)."""
+    """here: where the two checking programs are read from (the tests give another folder)."""
     sent = [(n, gen[n]) for n in ("INPUTS-P139.sha256", "tasks-139.tsv", "cone.txt", "code.sha256", "job.sh")]
-    sent.append(("check_purity139.py", (here / "check_purity139.py").read_bytes()))
+    sent += [(n, (here / n).read_bytes()) for n in ("check_purity139.py", "background_share.py")]
     out, end = [gen["submit_head.sh"]], S.M.END
     for name, raw in sent:
         if not raw.endswith(b"\n") or end.encode() in raw or b"\0" in raw:
