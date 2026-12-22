@@ -10,9 +10,11 @@ The construction is nd-unfolding/pv-ladder/build_cmodel5d.py, unchanged and pinn
   2. replays 135 on the real 135 products with the builder's own EXPECT: S, x, both matrix digests and the positive
      control must equal the committed readouts/cmodel_5d.json exactly;
   3. builds 139. The builder refuses unless Tune v1's 139 unfold equals the central (r1) bit for bit.
-Two rules were fixed by the director before any result (2026-12-22): that comparison gets no tolerance, and the positive
-control keeps its 0.67 slope floor. Exit: 0 built and the positive control PASSED; 1 built, but the control did not pass
-(labelled "not evidence": v2 does not use it, and it goes to the director and tier3); 2 refused, nothing in <out>.
+The director's rules, fixed before any result (2026-12-22; CMODEL5D-139-1222): that comparison gets no tolerance; the
+positive control keeps its rule (at least 20 cells with |bias| > 1 %, correlation >= 0.7, slope 0.67-1.5); and whatever the control says, the
+matrix is v2's declared model spread. If it does not pass, the label goes with the matrix and v2 makes no claim that the
+spread tracks the bias. Exit: 0 built and the control PASSED; 1 built and the control did not pass, so the label must be
+printed and the result goes to the director and Joseph; 2 refused, nothing in <out>.
 The 16 reporting cells and the 27 graded base cells stay as defined at 135 (the director, 2026-12-22).
 """
 import argparse
@@ -40,6 +42,8 @@ PREP139 = HERE / "prep-SHA256SUMS-139"
 PREP139_SHA = "9d9cd82739a42c567598c52d028a26b3aadd61c04f25b12ad7588f30d40ec3c4"
 FILES_SHA = "21bf4930339827b58cded3454203ee2a8083cb4b0544a737d6252d298fdaf9b2"
 CENTRAL = "central139_r1.npz"
+USE = "v2's declared model spread, whatever the positive control says (CMODEL5D-139-1222, fixed before any result)"
+NO_CLAIM = "; the control did not pass: print its label, and make no claim that the spread tracks the bias"
 # measured on the 135 samples; not re-measured at 139
 LABELS139 = {
     "gibuu": "GiBUU's shape is applied on p_parallel < 10 GeV/c; above it the prior is unchanged. At 6 <= p_parallel < 10 "
@@ -121,6 +125,7 @@ def build139(work, expect, prep=PREP139, config=CONFIG139):
     rec["definition"] = {"name": "139", "mass_pi_pm_gev": 0.13957}
     rec["central"] = "refree-leg member r1 (DIR-RULING-CENTRAL139-1222); inputs.p5_sha256 is its digest"
     rec["cells_note"] = "the 16 reporting cells and the 27 graded base cells are the ones defined at DEF 135, unchanged"
+    rec["use"] = USE + ("" if rec["positive_control"]["verdict"] == "PASS" else NO_CLAIM)
     rec["argv"] = ["build_cmodel139.py"]
     return rec, out / "cmodel_5d.npz"
 
@@ -167,6 +172,7 @@ def main(argv=None):
     s, pc = rec["summary"], rec["positive_control"]
     g = pc["base27"]
     print(f"[c139] positive control (27 base cells) {pc['verdict']}: n {g['n_cells']}, corr {g['corr']}, slope {g['slope']}")
+    print(f"[c139] use: {rec['use']}")
     print(f"[c139] sqrt diag median {100 * s['sqrt_diag']['median']:.2f} %, max {100 * s['sqrt_diag']['max']:.2f} %")
     print(f"[c139] C_model {rec['matrix_sha256']['C_model']} C_abs {rec['matrix_sha256']['C_abs']} npz {rec['npz_sha256']}")
     return 0 if pc["verdict"] == "PASS" else 1
