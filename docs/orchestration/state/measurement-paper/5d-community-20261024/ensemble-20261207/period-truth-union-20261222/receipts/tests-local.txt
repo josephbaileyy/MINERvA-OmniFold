@@ -1,0 +1,67 @@
+2026-12-22T08:56:21Z, local, single-threaded, nice 19
+ab0ebd6d6132ad04f20be7acc7567132f508e7575bb1a007ae582405709fe8af  build_ptruth.py
+75c28f04443d5ac0bdc900b66eef9b494f8a05992fd51d8e05911ca6f577b4c2  mk_ptruth.py
+8ece9ce1f6b1477accb378ba8887db075ad1b926955cf26f4de9f1d826e3878f  remote_ptruth.py
+4d20a5c6c1bdb3fa214ff609ab3f8e8fd12f63dfce6a74fb0be455b189983a89  connect_ptruth.sh
+6e89ec62a2ec363c30b2ab5503600f095b612e403b4be508bba9d5bd2d8636df  fetch_ptruth.sh
+32e0876aa3d1b417b50f330b69c4637ee4f7c12a82161dfbaef67a05483b756f  pins.tsv
+afcc9f18e63e9950de4046f05c5f0416c70d7204929308483a1e1d5f84662ccb  truths.tsv
+57201e180c9f353b71b3d79bb0251b02ab29a008f4d059d8580b16a70b41077f  tests/faults_ptruth.py
+8b2a5437e5f5d0ce374b3d2da2018a8f57f4bd326be36018720eee155da62455  tests/test_ptruth.py
+
+test_a_changed_remote_script_or_a_tape_path_refuses (__main__.Launcher.test_a_changed_remote_script_or_a_tape_path_refuses) ... ok
+test_one_connect_sends_the_pinned_script_and_keeps_the_out (__main__.Launcher.test_one_connect_sends_the_pinned_script_and_keeps_the_out) ... ok
+test_the_gates (__main__.Launcher.test_the_gates) ... ok
+test_a_changed_period_input_is_never_filled (__main__.OneBadInput.test_a_changed_period_input_is_never_filled) ... ok
+test_the_rest_goes_on (__main__.OneBadInput.test_the_rest_goes_on) ... ok
+test_usage (__main__.OneBadInput.test_usage) ... ok
+test_generated_files_match (__main__.Pins.test_generated_files_match) ... ok
+test_no_writing_command (__main__.Pins.test_no_writing_command) ... ok
+test_the_grid_is_the_ensembles (__main__.Pins.test_the_grid_is_the_ensembles) ... ok
+test_a_control_that_fails_after_writing_leaves_nothing (__main__.RoundTrip.test_a_control_that_fails_after_writing_leaves_nothing) ... ok
+test_a_stop_after_the_periods_still_gives_the_truths (__main__.RoundTrip.test_a_stop_after_the_periods_still_gives_the_truths) ... ok
+test_a_stop_inside_the_periods_gives_nothing (__main__.RoundTrip.test_a_stop_inside_the_periods_gives_nothing) ... ok
+test_access_times_stay (__main__.RoundTrip.test_access_times_stay) ... ok
+test_an_existing_output_is_not_touched (__main__.RoundTrip.test_an_existing_output_is_not_touched) ... ok
+test_any_other_failure_is_a_stop_that_leaves_nothing (__main__.RoundTrip.test_any_other_failure_is_a_stop_that_leaves_nothing) ... ok
+test_bad_fetches_refuse (__main__.RoundTrip.test_bad_fetches_refuse) ... ok
+test_fetch (__main__.RoundTrip.test_fetch) ... ok
+test_no_value_is_printed (__main__.RoundTrip.test_no_value_is_printed) ... ok
+test_the_limit_and_a_missing_denominator (__main__.RoundTrip.test_the_limit_and_a_missing_denominator) ... ok
+test_the_union_truths_are_the_ensembles_own (__main__.RoundTrip.test_the_union_truths_are_the_ensembles_own) ... ok
+test_wrong_truths_refuse (__main__.RoundTrip.test_wrong_truths_refuse) ... ok
+test_a_member_is_out_whole_before_the_next_starts (__main__.Stream.test_a_member_is_out_whole_before_the_next_starts) ... ok
+test_the_periods_must_add_up_to_all (__main__.WrongExposure.test_the_periods_must_add_up_to_all) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 18.685s
+
+OK
+rc=0
+
+KILLED 0 remote_ptruth.py if h.hexdigest() != digest:
+KILLED 1 remote_ptruth.py i[x == e[-1]] = len(e) - 2
+KILLED 2 remote_ptruth.py side="right") - 1
+KILLED 3 remote_ptruth.py | os.O_NOATIME
+KILLED 4 remote_ptruth.py rc = 3 if period else max(rc, 4) if rc != 3 else 3
+KILLED 5 remote_ptruth.py np.nan_to_num(wt.astype(np.float64)[m], nan=0.0, posinf=0.0,
+KILLED 6 remote_ptruth.py * (-len(raw) % 512))
+    stream.flush()
+KILLED 7 build_ptruth.py need(r <= RTOL if k != "n" else r == 0
+KILLED 8 build_ptruth.py need(sha(raw) == m["sha256"]
+KILLED 9 build_ptruth.py need(r["rows_equal"] and r["xsec_max_rel"] <= RTOL
+KILLED 10 build_ptruth.py need(r["rows_equal"] and r["xsec_max_rel"] <= RTOL
+KILLED 11 build_ptruth.py need(abs(r) <= 1e-9
+KILLED 12 build_ptruth.py == ("s5p-mc-truth-pred/1", *source)
+KILLED 13 build_ptruth.py need((sha(raw), len(raw)) == (digest, int(size))
+KILLED 14 build_ptruth.py phi[parent] / vu
+KILLED 15 build_ptruth.py worst <= LIMIT and lost == 0
+KILLED 16 build_ptruth.py worst <= LIMIT and lost == 0
+KILLED 17 build_ptruth.py meta_field="meta_json")
+KILLED 18 build_ptruth.py except Exception as e:
+KILLED 19 build_ptruth.py             shutil.rmtree(tmp)
+KILLED 20 build_ptruth.py         need(not final.exists(), f"{final} exists")
+
+KILLED 21 build_ptruth.py return 1 if over or missing else 0
+22 of 22
+rc=0
