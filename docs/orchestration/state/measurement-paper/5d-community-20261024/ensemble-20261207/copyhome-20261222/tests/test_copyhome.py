@@ -39,10 +39,10 @@ class Pins(unittest.TestCase):
     def test_the_sets(self):
         rows = [ln.split("\t") for ln in (PKG / "files.tsv").read_text().splitlines()]
         n = {w: (sum(r[0] == w for r in rows), sum(int(r[2]) for r in rows if r[0] == w)) for w in ("ms139", "closure", "central", "pool")}
-        self.assertEqual((n["ms139"], n["closure"][0], n["central"]), ((36, 5942216), 224, (2, 1548458731 + 131399136)))
+        self.assertEqual((n["ms139"], n["closure"][0], n["central"]), ((36, 5942216), 224, (3, 131399136 + 1215420643 + 646600)))
         self.assertEqual(n["pool"], (6, 1596996224))
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
-        self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.npz": "3fcf34c2"})
+        self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
 
 class Copy(unittest.TestCase):
@@ -111,6 +111,37 @@ class Copy(unittest.TestCase):
         self.assertEqual((self.d / "new" / PW / "out/a7.npz").read_bytes(), b"a7.npz")
         self.assertEqual(self.unpack("gencmp", PW, "0" * 64, name="other")[0], 2)
 
+    def test_the_hydrogen_arrays_round_trip_with_and_without_a_skipped_step(self):
+        for i, names in enumerate((["out/flats.json", "out/h139/a_gen.npz", "out/genie135/b.npz"], ["out/flats.json", "out/h139/a_gen.npz"])):
+            with self.subTest(names):
+                pw = f"gencmpH139-20261222T06000{i}Z"
+                for x in names:
+                    self.put(f"{pw}/{x}", x.encode())
+                self.put(f"{pw}/out/h139/unlisted.py", b"x")
+                text = "".join(f"{sha(x.encode())}  {x}\n" for x in names).encode()
+                self.put(f"{pw}/out.sha256", text)
+                r = self.fetch("gencmpH", pw, sha(text))
+                self.assertEqual(r.returncode, 0, r.stderr)
+                rc, log = self.unpack("gencmpH", pw, sha(text), name=pw)
+                self.assertEqual(rc, 0, log)
+                got = {str(q.relative_to(self.d / pw / pw)) for q in (self.d / pw).rglob("*") if q.is_file()}
+                self.assertEqual(got, {*names, "out.sha256"})
+                self.assertEqual(self.fetch("gencmpH", pw, "0" * 64).stdout, b"")
+                (self.root / pw / names[1]).write_bytes(b"changed")
+                r = self.fetch("gencmpH", pw, sha(text))
+                self.assertEqual((r.returncode, r.stdout), (3, b""))
+        for row in ("out/../x", "/etc/hosts", "out/a/b/c", "stage/x", "out/.x"):
+            with self.subTest(row):
+                text = f"{sha(b'x')}  {row}\n".encode()
+                self.put(f"{pw}/out.sha256", text)
+                r = self.fetch("gencmpH", pw, sha(text))
+                self.assertEqual((r.returncode, r.stdout), (3, b""))
+                self.assertIn(b"a bad row", r.stderr)
+                with self.assertRaises(ValueError):
+                    U.pins("gencmpH", text, [pw, sha(text)])
+        self.put(f"{pw}/out.sha256", b"")
+        self.assertEqual(self.fetch("gencmpH", pw, sha(b"")).stdout, b"")
+
     def test_one_bad_file_sends_nothing(self):
         p = self.root / self.rows[0][3]
         keep = p.read_bytes()
@@ -155,7 +186,8 @@ class Copy(unittest.TestCase):
         self.assertEqual({p.stat().st_atime for p in paths}, {1_700_000_000})
 
     def test_usage(self):
-        for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz")):
+        for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
+                  ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139"))):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -247,10 +279,10 @@ class Launcher(unittest.TestCase):
         self.refused(4, self.sha, TOKEN, "pool", T_CERT="4000")
         h = "a" * 64
         for bad in ((), ("fetch",), ("ms139", "x"), ("closure", "--check-only", "x"), ("gencmp",), ("gencmp", PW), ("gencmp", PW, "zz"),
-                    ("gencmp", "x; id", h), ("gencmp", PW, h, "x")):
+                    ("gencmp", "x; id", h), ("gencmp", PW, h, "x"), ("gencmpH", PW, h), ("gencmpH", PW.replace("139", "H139"), "zz")):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
-        for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h)):
+        for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 

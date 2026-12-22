@@ -2,6 +2,8 @@
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
 #   ms139 | closure | central | pool             the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
+#   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
+#                                                they are the whole list (a job that skipped a step has fewer)
 # Each file must be a regular file, no link, with its pinned size and sha256. Only if ALL pass does it write one tar to stdout;
 # otherwise stdout stays empty. The log goes to stderr. It writes, submits, changes and deletes nothing on NERSC.
 # Every read of a listed file is O_NOATIME (dd, tar), so a copy leaves the access times as they were.
@@ -13,6 +15,7 @@ MODE=${1:-}
 case "$MODE" in
   ms139|closure|central|pool) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
+  gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   *) say "STOP usage"; exit 2 ;;
 esac
 say "host=$(hostname) start=$(date -u +%FT%TZ) set=$MODE"
@@ -279,7 +282,8 @@ closure	5a1dc1e9019ac638fde2009a65482f357ee6ce1a239efa14221ffe439265f228	1287902
 closure	2b6ba5e8406a424435c121877fd0980708553feecd392489a4a5d1e91eaa5977	1287870	ensemble-ll5d-validation-20261213T194300Z/main/task-3/ll5d_ar23_central_T/ensemble-union/ll5d_ar23_central_T.union.npz
 closure	7496f8c36da05d40ae5d6f6df5ed5ba84ba24803445cc011e02599dad7070ff9	1287866	ensemble-ll5d-rerun-20261215T162854Z/main/task-412/ll5d_g18_central_T/ensemble-union/ll5d_g18_central_T.union.npz
 central	db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5	131399136	ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz
-central	3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f	1548458731	eav139-b1-run2/out/of_inputs_5d_v2.npz
+central	a207d63bdef5c4d5de79dbf8c890e88b7acedec081fa21f0c49b3562f30be78e	1215420643	ensemble-refree-leg-20261211/main/table/of_inputs_5d_v2.table.npz
+central	72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16	646600	ensemble-refree-leg-20261211/main/r1/product/ensemble-union/data_b-_j-.union.npz
 pool	587358a997860d61533dac0610c2098ad2e999b861858c8756714cdb440518d3	75162272	measurement-paper/phase1/mp5/run/pool/pool_b0.npy
 pool	71545c153416b7da9e89b47321a5d04e9e005f0ad43b8eed60f5eeea27916761	357617280	measurement-paper/phase1/mp5/run/pool/pool_b1.npy
 pool	98c57cecc1606fdf5246a833792cf9fbc381b9d1fdf808944f1f02a5c1d5b64b	824090624	measurement-paper/phase1/mp5/run/pool/pool_b2.npy
@@ -306,6 +310,15 @@ if [ "$MODE" = gencmp ]; then
       check "$s" - "$2/out/$name"; n=$((n + 1))
     done < "$P/$2/out.sha256"
     [ "$n" -eq 34 ] || { say "FETCH-ERROR out.sha256 has $n rows, not 34 (33 arrays and rebuild.json)"; BAD=1; }
+  fi
+elif [ "$MODE" = gencmpH ]; then
+  check "$3" - "$2/out.sha256"
+  if [ "$BAD" -eq 0 ]; then
+    while read -r s name; do
+      [[ $s =~ ^[0-9a-f]{64}$ && $name =~ ^out(/[A-Za-z0-9][A-Za-z0-9._-]*){1,2}$ ]] || { say "FETCH-ERROR a bad row in out.sha256"; BAD=1; continue; }
+      check "$s" - "$2/$name"
+    done < "$P/$2/out.sha256"
+    [ "${#LIST[@]}" -gt 1 ] || { say "FETCH-ERROR out.sha256 lists nothing"; BAD=1; }
   fi
 else
   while IFS=$'\t' read -r set s n path; do [ "$set" = "$MODE" ] && check "$s" "$n" "$path"; done < <(rows)
