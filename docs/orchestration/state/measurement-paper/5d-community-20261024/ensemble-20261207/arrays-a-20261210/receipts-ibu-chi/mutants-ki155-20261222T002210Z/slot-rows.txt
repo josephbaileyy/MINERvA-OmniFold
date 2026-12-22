@@ -1,0 +1,6 @@
+GO	ibu-chi	FLEET slot 2: KI155 mutant re-run (9 named mutants) in /home/agent/ibuchi-ki155-wt at baed9da6 (PR #2521), 1 thread, nice 19, 45-75 min. GO from ops 2026-12-21T23:45:52Z
+START	ibu-chi	FLEET slot 2 (ops GO): KI155 9 named mutants at baed9da6 (PR #2521); setsid pid 4010012, rc file /tmp/claude-1000/s/816618062348/scratchpad/ki155mut/rc.txt; nice 19, 1 thread. START 2026-12-21T23:46:09Z
+END	ibu-chi	FLEET slot 2: KI155 9 named mutants at baed9da6: rc 143 DISK-STOP free=25603751936; min free 25603751936 B; . END 2026-12-22T00:13:44Z
+GO	ibu-chi	FLEET slot 2: KI155 mutant re-run (9 named mutants) RESTART after DISK-STOP, /home/agent/ibuchi-ki155-wt at baed9da6 (PR #2521), 1 thread, nice 19, 26e9 stop, 45-75 min. GO from ops 2026-12-22T00:20:17Z
+START	ibu-chi	FLEET slot 2 (ops GO): KI155 9 named mutants at baed9da6 (PR #2521); setsid pid 1055447, rc file /tmp/claude-1000/s/816618062348/scratchpad/ki155mut2/rc.txt; nice 19, 1 thread. START 2026-12-22T00:22:10Z
+END	ibu-chi	FLEET slot 2: KI155 9 named mutants at baed9da6: rc 0; min free 35931951104 B; controls survived 3 of 3; killed 9 of 9; expected survivors 0. END 2026-12-22T01:52:11Z
