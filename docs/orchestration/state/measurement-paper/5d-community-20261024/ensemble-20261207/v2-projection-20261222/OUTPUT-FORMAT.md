@@ -48,7 +48,7 @@ every binning but `LR`. Also `M205/V_stat`, `M205/X_stat` (one row per replica),
 
 **`controls.json`**: `pass`, `failed` (a list), `controls` (one entry per control, each with `pass`), `replay_sha256`, and `outputs_sha256` of the
 two files above. When control 2 to 5, 7 or the seed check fails, this is the only file. Control 1, control 6 and control 2's check of the period
-truths stop the program before it writes anything.
+truths stop the program before it writes anything. A difference that isn't finite is written as `"infinite"` or `"not a number"`, and fails its control.
 
 ## `comparison/` (from `v2_projection_compare.py`)
 

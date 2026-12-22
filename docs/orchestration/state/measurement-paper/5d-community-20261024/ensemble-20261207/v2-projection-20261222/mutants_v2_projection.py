@@ -52,6 +52,10 @@ MUTANTS = [
     ("empty: blank bins kept", P, "filled = g_all > 0", "filled = g_all >= 0"),
     # gates
     ("GO line anywhere in the text", P, "if GO_LINE not in [ln.strip() for ln in raw.decode(\"utf-8\", \"replace\").splitlines()]:", "if GO_LINE.encode() not in raw:"),
+    ("limits: max() again", P, "    return all(v <= limit for v in values)\n", "    return max(values) <= limit\n"),
+    ("a value that is not finite stops controls.json", P, "\"controls\": finite(controls), ", "\"controls\": controls, "),
+    ("projection.json may hold a value that is not finite", P, "allow_nan=False) + ", "allow_nan=True) + "),
+    ("control 2: a value that is not a number", P, " or not np.all(np.isfinite(C)) or not np.all(np.isfinite(ref)):\n        return float(\"inf\")\n    return float(np.max(np.abs(C - ref)", ":\n        return float(\"inf\")\n    return float(np.max(np.abs(C - ref)"),
     ("GO need not be committed", P, "    if committed(base / pin[\"path\"]) != raw:\n", "    if False:\n"),
     ("any number of replicas", P, "    if d_asm[\"n_stat\"] != N_STAT and STATUS != MADE_UP:\n", "    if False:\n"),
     ("half the declared replicas", P, "N_STAT = 2000 ", "N_STAT = 1000 "),
@@ -109,7 +113,7 @@ MUTANTS = [
     ("neighbours: covariance, not correlation", P, "/ (s[at[a]] * s[at[b]])", "/ s[at[a]] ** 2"),
     ("neighbours: mean", P, "float(np.median(rho)) if rho", "float(np.mean(rho)) if rho"),
     # controls
-    ("control 2: blocks unchecked", P, "f16 <= 1e-10 and max(two.values()) <= 1e-10 and", "f16 <= 1e-10 and"),
+    ("control 2: blocks unchecked", P, "within(1e-10, f16, *two.values()) and", "within(1e-10, f16) and"),
     ("control 2: total unchecked", P, '    two["total"] = scaled_max(tot16, infl[fv.REPORTED_F], tot16)\n', ""),
     ("control 2: C_e unchecked", P, """    two["C_e of the inflation file"] = scaled_max(infl["C_e"], asm["C_e"], tot16)\n""", ""),
     ("control 3 off", P, '"3": three <= 1e-3 and bool(big.any())', '"3": bool(big.any())'),
@@ -121,7 +125,7 @@ MUTANTS = [
     ("control 4: a class may be missing", P, """            out["failed"][k] = "not measured"\n""", ""),
     ("control 4: weight without a denominator", P, "if np.any((d <= 0) & (w != 0)):", "if False:"),
     ("control 4: low values pass", P, "off = np.abs(np.divide(w, d, out=np.ones(w.shape), where=d > 0) - 1)", "off = np.divide(w, d, out=np.ones(w.shape), where=d > 0) - 1"),
-    ("control 5: sums unchecked", P, '"5": max(five.values()) <= 1e-12 and', '"5":'),
+    ("control 5: sums unchecked", P, "\"5\": within(1e-12, *five.values()) and ", "\"5\": "),
     ("control 7: asymmetry", P, "if np.abs(C - C.T).max() > 1e-12 * np.abs(C).max():", "if False:"),
     ("control 7: negative eigenvalue", P, "    if e.min() < -1e-12 * e.max(): ", "    if e.min() < -1e-1 * e.max(): "),
     ("control 7: an eigenvalue in the text", P, "eigenvalue {e.min() / e.max():.1e} of the largest", "eigenvalue {e.min():.1e} of {e.max():.1e}"),

@@ -156,6 +156,20 @@ def dump(doc) -> bytes:
     return (json.dumps(doc, indent=1, sort_keys=True, allow_nan=False) + "\n").encode()
 
 
+def finite(x):
+    """The same document with "infinite" or "not a number" for such a value, which JSON cannot hold."""
+    if isinstance(x, dict):
+        return {k: finite(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [finite(v) for v in x]
+    return x if not isinstance(x, float) or np.isfinite(x) else "not a number" if np.isnan(x) else "infinite"
+
+
+def within(limit: float, *values) -> bool:
+    """Every value is at most the limit. max() would pass over a value that is not a number."""
+    return all(v <= limit for v in values)
+
+
 def code_digests() -> dict:
     return {**va.code_digests(), **{Path(m).name: sa.sha256(Path(m).resolve()) for m in (__file__, vc.__file__, vp.__file__,
                                                                                          au.__file__, vc.bc.__file__)}}
@@ -512,10 +526,12 @@ def matrix_problem(C: np.ndarray) -> str | None:
 
 
 def scaled_max(C, ref, total) -> float:
-    """The largest |dC_ij| / sqrt(C_ii C_jj)."""
+    """The largest |dC_ij| / sqrt(C_ii C_jj); infinite where the shapes differ or a value is not a number."""
     s = np.sqrt(np.diag(total))
     C, ref = np.asarray(C, float), np.asarray(ref, float)
-    return float(np.max(np.abs(C - ref) / np.outer(s, s))) if C.shape == ref.shape else float("inf")
+    if C.shape != ref.shape or not np.all(np.isfinite(C)) or not np.all(np.isfinite(ref)):
+        return float("inf")
+    return float(np.max(np.abs(C - ref) / np.outer(s, s)))
 
 
 def group_of(name: str) -> str:
@@ -657,10 +673,10 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
         "7": {"what": "each V_B and DeltaC_e: finite, symmetric, no eigenvalue below -1e-12 of the largest",
               "problems": {k: v for k, v in seven.items() if v}},
         "seed": {"what": "the seed block is zero: every seed's mean is the same, bit for bit", "same": same_seed}}
-    ok = {"1": max(controls["1"]["max_rel"].values()) <= 1e-12,
-          "2": f16 <= 1e-10 and max(two.values()) <= 1e-10 and truth["union_max_rel"] <= 1e-12,
+    ok = {"1": within(1e-12, *controls["1"]["max_rel"].values()),
+          "2": within(1e-10, f16, *two.values()) and within(1e-12, truth["union_max_rel"]),
           "3": three <= 1e-3 and bool(big.any()), "4": not four["failed"],
-          "5": max(five.values()) <= 1e-12 and abs(corner) <= 1e-9 and max(five_h.values()) <= 1e-9,
+          "5": within(1e-12, *five.values()) and within(1e-9, abs(corner), *five_h.values()),
           "7": not controls["7"]["problems"], "seed": same_seed}
     for k, v in ok.items():
         controls[k]["pass"] = bool(v)
@@ -744,7 +760,7 @@ def measure(inputs: Path, expect_sha256: str, out: Path) -> tuple[int, dict]:
     controls, arrays, doc = build(d, base)
     failed = [k for k, v in controls.items() if not v["pass"]]
     head = {"inputs_file_sha256": expect_sha256, "code_sha256": code_digests()}
-    out_controls = {"schema": "v2-projection-controls/1", "status": STATUS, **head, "controls": controls, "failed": failed,
+    out_controls = {"schema": "v2-projection-controls/1", "status": STATUS, **head, "controls": finite(controls), "failed": failed,
                     "pass": not failed, "replay_sha256": d["replay"]["sha256"], "outputs_sha256": {}}
     files = {}
     if not failed:

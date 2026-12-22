@@ -665,6 +665,13 @@ class Measure(World):
             got = self.fails("2", self.doc(inflation=self.m.pin(put_npz(self.base / "x.npz", **c))))["blocks_max_over_sigma"]
             self.assertGreater(got[what], 1e-10)
             self.assertLess(max(v for k, v in got.items() if k not in (what, "inflation")), 1e-10)
+        nan = good["DeltaC_e"].copy()
+        nan[3, 3] = np.nan                                     # not the first of the blocks: max() would pass over it
+        total = good[pj.fv.REPORTED_F].copy()
+        total[3, 3] = np.inf
+        for key, bad, what in (("DeltaC_e", good["DeltaC_e"][:15, :15], "inflation"), ("DeltaC_e", nan, "inflation"), (pj.fv.REPORTED_F, total, "total")):
+            got = self.fails("2", self.doc(inflation=self.m.pin(put_npz(self.base / "x.npz", **{**good, key: bad}))))["blocks_max_over_sigma"]
+            self.assertEqual([k for k, v in got.items() if v == "infinite"], [what])
         d = copy.deepcopy(self.m.per_doc)
         d["C_PL5D"]["C_PL5D_rel"][2][2] *= 1 + 1e-5
         self.fails("2", self.doc(run_periods={**self.m.doc["run_periods"], "readout": self.m.put("x", d)}))
@@ -714,6 +721,17 @@ class Measure(World):
         self.assertEqual(run(lambda h: h["bank"][1].__setitem__((1, 1, 1, 1, 1), 0)), {"bank": "weight in a cell without a denominator"})
         with mock.patch.object(pj, "PB_INPUT", "0" * 64):
             self.assertEqual(list(self.fails("4", self.doc())["failed"]), ["period_PB"])
+
+    def test_values_that_are_not_finite(self):
+        nan, inf = float("nan"), float("inf")
+        self.assertEqual(pj.finite({"a": [1.5, nan, np.float64(inf)], "b": {"c": -inf, "d": "x", "e": 3, "f": True}}),
+                         {"a": [1.5, "not a number", "infinite"], "b": {"c": "infinite", "d": "x", "e": 3, "f": True}})
+        self.assertEqual([pj.within(1, *v) for v in ((0, 1), (0, 1.1), (0, nan), (nan, 0), (0, inf))], [True, False, False, False, False])
+        I = np.eye(2)
+        self.assertEqual([pj.scaled_max(*x) for x in ((I, I * nan, I), (I * inf, I, I), (np.eye(3), I, I))], [inf] * 3)
+        self.assertAlmostEqual(pj.scaled_max(I * 4, I * 5, I * 4), 0.25)
+        with self.assertRaises(ValueError):                    # projection.json never holds one
+            pj.dump({"x": nan})
 
     def test_control_7_and_the_sums(self):
         self.assertIsNone(pj.matrix_problem(np.eye(3)))
