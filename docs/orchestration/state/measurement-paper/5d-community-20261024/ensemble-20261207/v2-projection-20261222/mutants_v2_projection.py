@@ -1,0 +1,202 @@
+"""Mutation run of the version-2 projection: each mutant is one change in a temporary copy of a module, run against
+tests/test_v2_projection.py.
+
+    python3 mutants_v2_projection.py [PART OF | NAME]      # 1 3: the first third; NAME: the mutants whose name holds it
+
+A mutant counts as killed only when the tests ran and one failed: a run that reaches the time limit is a BAD MUTANT.
+Exit 0: the baseline passes and every mutant of the part was killed."""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[7]
+ND = REPO / "nd-unfolding"
+P, C, F, U, A = "v2_projection.py", "v2_projection_compare.py", "v2_projection_figure.py", "v2_union_cells.py", "v2_s1_assemble.py"
+TEST, LIMIT = "test_v2_projection.py", 600
+MUTANTS = [
+    # the director's: a weight-only universe whose union histogram was summed from per-event weights with completeness 1
+    ("universe summed over events with completeness 1", U, 'if not c["pass"]:\n        refuse(f"{name}: C-UNION', 'if False:\n        refuse(f"{name}: C-UNION'),
+    ("another member's per-event weights are summed", P, 'if m.get("product_identity_sha256") != side_meta["product_identity_sha256"]:', "if False:"),
+    # events
+    ("last bin edge open", P, "    i[x == e[-1]] = e.size - 2\n", ""),
+    ("bins closed above", P, 'side="right") - 1\n    i[x', 'side="left") - 1\n    i[x'),
+    ("flux of a neighbouring bin", P, "phi, np.float64)[i] *", "phi, np.float64)[np.maximum(i - 1, 0)] *"),
+    ("cm2 per m2", P, "CM2 = 1.0e4", "CM2 = 1.0"),
+    ("exposure left out", P, "[i] * nucleons * pot)", "[i] * nucleons)"),
+    ("completeness ignored", P, "* factor / completeness", "* factor"),
+    ("selection ignored", P, "(cell >= 0) & select", "(cell >= 0)"),
+    ("added events left out of f_B", P, '{"all": event_sums(cell, w, factor)', '{"all": event_sums(cell, w, factor, on_grid)'),
+    ("prior is the unfolded weight", P, 'event_sums(cell, t["w_prior"], factor)', "event_sums(cell, w, factor)"),
+    ("events the declaration does not cover", P, "if other or np.any(on_grid & undefined):", "if False:"),
+    ("undefined event on the grid", P, "if other or np.any(on_grid & undefined):", "if other:"),
+    ("negative weights", P, " or np.any(w < 0):", ":"),
+    ("unreported corner in the sums", P, "    m[inside] = full[inside]\n", "    m[:] = full\n"),
+    # replay
+    ("replay: left-out share", P, "event_sums(cell, wu, 1.0, ~inside)", "event_sums(cell, wu, 1.0, inside)"),
+    ("replay: bins not divided by area", P, "good, comp) / AREA", "good, comp)"),
+    ("replay: values not compared", P, "bool(a <= 1e-9 and b <= 1e-9)", "bool(b <= 1e-9)"),
+    ("replay: shares not compared", P, "bool(a <= 1e-9 and b <= 1e-9)", "bool(a <= 1e-9)"),
+    ("replay: bins unchecked", P, """if cells != uc.v2_proj_binnings()["M205"]["reported"] or set(rec["dropped"]) != set(rec["values"]):""", "if False:"),
+    # empty bins
+    ("empty: restriction ignored", P, 'if b["restrict"] is not None:\n            r = grid_cell', "if False:\n            r = grid_cell"),
+    ("empty: list not written", P, '        if lists[name]:\n            d["empty"] = lists[name]\n', ""),
+    ("empty: another table's list", P, '"v2-projection-empty/1", DECLARATION, PINS["table"]) or', '"v2-projection-empty/1", DECLARATION, e.get("table_sha256")) or'),
+    ("empty: another declaration's list", P, '"v2-projection-empty/1", DECLARATION, PINS["table"]) or', '"v2-projection-empty/1", e.get("declaration_sha256"), PINS["table"]) or'),
+    ("empty: file and list differ", P, 'd.get("empty", []) != row["empty"] or', "False or"),
+    ("empty: file of another binning", P, "if b.name != name or", "if"),
+    ("empty: an empty bin with a value", P, "if np.any(whole[cells] != 0):", "if False:"),
+    ("empty: blank bins kept", P, "filled = g_all > 0", "filled = g_all >= 0"),
+    # gates
+    ("GO line anywhere in the text", P, "if GO_LINE not in [ln.strip() for ln in go.splitlines()]:", "if GO_LINE not in go:"),
+    ("replay need not have passed", P, '("v2-projection-replay/1", True, code_digests())', '("v2-projection-replay/1", r.get("pass"), code_digests())'),
+    ("replay by other code", P, '("v2-projection-replay/1", True, code_digests())', '("v2-projection-replay/1", True, r.get("code_sha256"))'),
+    ("another ruling", P, 'if d["completeness_ruling"]["sha256"] != RULING:', "if False:"),
+    ("values written after a failure", P, "    if not failed:\n        buf", "    if True:\n        buf"),
+    ("failure exits 0", P, "return (3 if failed else 0)", "return (0)"),
+    # inputs
+    ("another central", P, 'if central["side_sha256"] != PINS["central_union"]:', "if False:"),
+    ("another input npz", P, '("assembly", "139", PINS["input_npz"])', '("assembly", "139", d_asm["input_npz_sha256"])'),
+    ("members the assembly did not read", P, 'if used != asm_meta["members_sha256"]:', "if False:"),
+    ("assembly of another inputs file", P, '("v2-s1-assembly/1", d["assembly"]["inputs"]["sha256"])', '("v2-s1-assembly/1", asm_meta.get("inputs_file_sha256"))'),
+    ("C_resp of another assembly", P, 'd["inputs"]["sha256"], asm_sha, d["npz"]["sha256"])', 'd["inputs"]["sha256"], said[3], d["npz"]["sha256"])'),
+    ("C_resp's matrix unnamed", P, 'd["inputs"]["sha256"], asm_sha, d["npz"]["sha256"])', 'd["inputs"]["sha256"], asm_sha, said[4])'),
+    ("run periods of another assembly", P, '(d["inputs"]["sha256"], asm_sha, cresp_sha)', '(d["inputs"]["sha256"], said.get("source_assembly"), cresp_sha)'),
+    ("run periods of another C_resp", P, '(d["inputs"]["sha256"], asm_sha, cresp_sha)', '(d["inputs"]["sha256"], asm_sha, said.get("cresp"))'),
+    ("another period central", P, ' or m["product_sha256"] != said["unfolds"][P]["None"]:', ":"),
+    ("C_model verdict missing", P, 'if verdict not in ("PASS", "FAIL", "NOT_POWERED") or made', "if made"),
+    ("C_model of other unfolds", P, " or made != {v: p for v, (p, _) in MODELS.items()}:", ":"),
+    ("histograms of another run", P, 'if rep.get("tar_sha256") != d["histograms"]["sha256"]:', "if False:"),
+    ("truth not the report's", P, """if (rep.get("truths") or {}).get(P, {}).get("union_sha256") != d[P]["sha256"]:""", "if False:"),
+    ("truth of another period", P, '(common.SCHEMA_UNION, "139", P, npz)', '(common.SCHEMA_UNION, "139", m.get("period"), m.get("input_npz_sha256"))'),
+    ("truth on other edges", P, 'if not all(np.array_equal(a[f"union_edges_{k}"], e) for k, e in enumerate(uc.UNION_EDGES)):', "if False:"),
+    ("truth split from another truth", P, """if m.get("product_sha256") != said["truths"][P] or""", "if"),
+    ("truth does not re-sum", P, 'if not c["pass"]:', "if False:"),
+    ("truth zero in a filled bin", P, 'if not all(np.all(v > 0) for v in (*truth_x.values(), model_x["tune_v1"])):', "if False:"),
+    # the blocks
+    ("C_model: additive", P, 'model_x[v] / model_x["tune_v1"] - 1.0', '(model_x[v] - model_x["tune_v1"]) / g'),
+    ("C_model: a model left out", P, 'VERTICES = ("genie_mec", "nuwro", "gibuu")', 'VERTICES = ("genie_mec", "nuwro")'),
+    ("C_resp: one-sided", P, 'np.array([cresp_x[f"{s}_m1"], cresp_x[f"{s}_p1"]])', 'np.array([x[va.CENTRAL], cresp_x[f"{s}_p1"]])'),
+    ("run periods: truth not divided out", P, "{P: per_x[P] / truth_x[P] for P in vp.PER}", "{P: per_x[P] for P in vp.PER}"),
+    ("run periods: relative block", P, 'blocks["C_PL5D"] = C_rel * gg', 'blocks["C_PL5D"] = C_rel * g[0] ** 2'),
+    ("inflation: by the bin's own total", P, "return out / np.bincount(r[r >= 0], weights=content[r >= 0], minlength=cells16.n)",
+     "return out / np.maximum(out.sum(axis=1, keepdims=True), 1e-300)"),
+    ("inflation left out of the total", P, "    total = sum(blocks.values())\n", '    total = sum(v for k, v in blocks.items() if k != "inflation")\n'),
+    ("V not scaled to f_B", P, "V[k] = total[at_of[k], at_of[k]] * np.outer(s, s)", "V[k] = total[at_of[k], at_of[k]]"),
+    ("V scaled once", P, "V[k] = total[at_of[k], at_of[k]] * np.outer(s, s)", "V[k] = total[at_of[k], at_of[k]] * np.sqrt(np.outer(s, s))"),
+    ("statistical block not scaled", P, """blocks["C_stat"][a205, a205] * np.outer(scale["M205"], scale["M205"])""", 'blocks["C_stat"][a205, a205]'),
+    ("replicas not scaled", P, """X_stat[:, a205] * scale["M205"]""", "X_stat[:, a205]"),
+    ("block uncertainties not scaled", P, "(s * np.sqrt(sum(", "(np.sqrt(sum("),
+    ("added share against g_B", P, "(1 - on_grid[k] / f[k])", "(f[k] / on_grid[k] - 1)"),
+    # controls
+    ("control 2: blocks unchecked", P, "f16 <= 1e-10 and max(two.values()) <= 1e-10 and", "f16 <= 1e-10 and"),
+    ("control 2: total unchecked", P, '    two["total"] = scaled_max(tot16, infl[fv.REPORTED_F], tot16)\n', ""),
+    ("control 2: C_e unchecked", P, """    two["C_e of the inflation file"] = scaled_max(infl["C_e"], asm["C_e"], tot16)\n""", ""),
+    ("control 3 off", P, '"3": three <= 1e-3 and bool(big.any())', '"3": bool(big.any())'),
+    ("control 3 with the added events", P, 'three = rel_max(on_grid["M205"][big]', 'three = rel_max(f["M205"][big]'),
+    ("control 4: limit", P, "C_LIMIT = 1e-3", "C_LIMIT = 1.1e-3"),
+    ("control 4: PB's cells for every period", P, 'PB_CELLS if k == "period_PB" and pb_input == PB_INPUT else {}', 'PB_CELLS if k.startswith("period_") and pb_input == PB_INPUT else {}'),
+    ("control 4: PB's cells at any input", P, 'k == "period_PB" and pb_input == PB_INPUT else', 'k == "period_PB" else'),
+    ("control 4: PB's cells at any value", P, "if off[c] > allowed.get(c, 0) * (1 + 1e-12)]", "if c not in allowed]"),
+    ("control 4: a class may be missing", P, """            out["failed"][k] = "not measured"\n""", ""),
+    ("control 4: weight without a denominator", P, "if np.any((d <= 0) & (w != 0)):", "if False:"),
+    ("control 4: low values pass", P, "off = np.abs(np.divide(w, d, out=np.ones(w.shape), where=d > 0) - 1)", "off = np.divide(w, d, out=np.ones(w.shape), where=d > 0) - 1"),
+    ("control 5: sums unchecked", P, '"5": max(five.values()) <= 1e-12 and', '"5":'),
+    ("control 7: asymmetry", P, "if np.abs(C - C.T).max() > 1e-12 * np.abs(C).max():", "if False:"),
+    ("control 7: negative eigenvalue", P, "if e.min() < -1e-12 * e.max() else None", "if e.min() < -1e-1 * e.max() else None"),
+    ("control 7: not finite", P, "    if not np.all(np.isfinite(C)):\n        return \"not finite\"\n", ""),
+    ("a seed that changes something", P, "same_seed = bool(np.all(seed_means == seed_means[0]))", "same_seed = bool(np.allclose(seed_means, seed_means[0], rtol=1e-6, atol=0))"),
+    ("zero reference accepts a value", P, " or np.any(a[~nz]):", ":"),
+    # the comparisons
+    ("compare: controls need not be committed", C, "    if head != raw:\n", "    if False:\n"),
+    ("compare: failed controls", C, '("v2-projection-controls/1", True, [])', '("v2-projection-controls/1", c.get("pass"), c.get("failed"))'),
+    ("compare: one failed control", C, """            or not all(v.get("pass") is True for v in c["controls"].values()):""", "            or False:"),
+    ("compare: other code", C, 'if c["code_sha256"] != pj.code_digests():', "if False:"),
+    ("compare: run twice", C, "    if pj.os.path.lexists(out):\n        refuse(f\"{out} exists: each comparison is run once\")\n", ""),
+    ("compare: seven iterations", C, "IBU_ITERATIONS = 10", "IBU_ITERATIONS = 7"),
+    ("compare: MINERvA's transposed", C, "h.values(flow=False), float).T.ravel()", "h.values(flow=False), float).ravel()"),
+    ("compare: densities", C, 'return {"x": x * pj.AREA,', 'return {"x": x,'),
+    ("compare: low-recoil cell areas", C, "A[i, j] = (e1 - e0) * (p1 - p0)", "A[i, j] = (e1 - e0)"),
+    ("shape: covariance only divided", C, "J = ((np.eye(x.size) - np.outer(y, np.ones(x.size))) / x.sum())[keep]", "J = (np.eye(x.size) / x.sum())[keep]"),
+    ("shape: first bin dropped", C, "drop = int(np.argmax(f))", "drop = 0"),
+    ("shape: covariance at our values", C, "ym, Cm = shape(m, Vm, drop)", "ym, Cm = shape(m, Vm, drop)[0], shape(f, Vm, drop)[1]"),
+    ("shape: seed", C, "SEED, DRAWS, MIN_EIGEN, MAX_CHANGE = 20261222,", "SEED, DRAWS, MIN_EIGEN, MAX_CHANGE = 20261223,"),
+    ("shape: eigenvalue condition", C, "    if ratio < MIN_EIGEN:\n        return out\n", ""),
+    ("shape: half-replica condition", C, "if max(map(abs, change)) <= MAX_CHANGE:", "if True:"),
+    ("shape: halves at the full rho", C, "+ rest) / r_half for X", "+ rest) / r_all for X"),
+    ("shape: calibration multiplied", C, "whole = chi2(d, C) / r_all", "whole = chi2(d, C) * r_all"),
+    ("shape: rest without the statistical part", C, "+ rest) for _ in range(draws)]", ") for _ in range(draws)]"),
+    ("agreement: integral", C, "abs(a) <= 0.005", "a <= 0.005"),
+    ("agreement: eleven bins", C, "int(b.sum()) <= 10", "int(b.sum()) <= 20"),
+    ("agreement: two sigma", C, '"c": not c.any()', '"c": True'),
+    ("closer: reversed", C, "np.abs(f - m) < np.abs(f - prior)", "np.abs(f - m) > np.abs(f - prior)"),
+    ("low E_avail: numerator's error only", C, "g = (low - s) / f.sum()", "g = low / f.sum()"),
+    ("quadrants: ranges", C, '"pT<0.7, p||>4.5": ((0.0, 0.7), (4.5, 60.0), range(4, 8))', '"pT<0.7, p||>4.5": ((0.0, 0.7), (4.5, 60.0), range(8, 12))'),
+    ("four results: IBU and 2D swapped", C, """"separate_2d": (er[cells] / m).tolist(), "ibu_2d": (ibu[cells] / m).tolist()""", """"separate_2d": (ibu[cells] / m).tolist(), "ibu_2d": (er[cells] / m).tolist()"""),
+    # the figure
+    ("figure: bars on the separate result", F, 'if k == "projection":\n                ax.errorbar', 'if k != "ibu_2d":\n                ax.errorbar'),
+    ("figure: bars are MINERvA's", F, 'yerr=r["projection_sigma"][at]', 'yerr=r["minerva_sigma"][at]'),
+    ("figure: another number of iterations", F, """d.get("ratios_to"), d.get("ibu_iterations")) != ("v2-projection-four-results/1", "6a", "MINERvA's result", 10)""",
+     """d.get("ratios_to")) != ("v2-projection-four-results/1", "6a", "MINERvA's result")"""),
+    ("figure: bins out of order", F, "cells != sorted(set(cells)) or", "False or"),
+    ("figure: points outside the panel", F, "ax.set_ylim(centres.min() - pad, centres.max() + 3 * pad)", "ax.set_ylim(0.95, 1.05)"),
+    ("figure: not labelled preliminary", F, 'title=r["status"]', 'title=""'),
+]
+
+
+def tests(module: str, text: str) -> tuple[int, str]:
+    """The test file, run in a tree of links whose only real copy is the changed module."""
+    with tempfile.TemporaryDirectory(prefix="v2mut-") as t:
+        root = Path(t) / "repo"
+        nd = root / "nd-unfolding"
+        nd.mkdir(parents=True)
+        for p in REPO.iterdir():
+            if p.name not in ("nd-unfolding", ".git"):
+                (root / p.name).symlink_to(p)
+        for p in ND.iterdir():
+            if p.name not in ("tests", "ensemble") and p.suffix != ".py":
+                (nd / p.name).symlink_to(p)
+            elif p.suffix == ".py":
+                shutil.copy(p, nd / p.name)
+        shutil.copytree(ND / "tests", nd / "tests", ignore=lambda d, names: [n for n in names if not n.endswith(".py")])
+        shutil.copytree(ND / "ensemble", nd / "ensemble")
+        (nd / module).write_text(text)
+        env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "TMPDIR": t}
+        try:
+            r = subprocess.run([sys.executable, "-I", "-B", str(nd / "tests" / TEST), "-f"], capture_output=True, text=True, env=env, timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            return 99, f"no result after {LIMIT} s"
+    said = [x for x in r.stderr.splitlines() if x.startswith(("FAIL:", "ERROR:", "Ran ", "OK", "FAILED"))]
+    return (r.returncode if said else 99), " | ".join(said) or r.stderr[-200:]
+
+
+def main() -> int:
+    part, of = map(int, sys.argv[1:3]) if len(sys.argv) == 3 else (1, 1)
+    alive = 0
+    for f in (*(ND / m for m in (P, C, F, U, A)), ND / "tests" / TEST):
+        print(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  nd-unfolding/{f.relative_to(ND)}")
+    rc, said = tests(P, (ND / P).read_text())
+    print(f"BASELINE rc {rc}: {said}", flush=True)
+    if rc:
+        return 1
+    chosen = [x for x in MUTANTS if len(sys.argv) != 2 or sys.argv[1] in x[0]][part - 1::of]
+    if not chosen:
+        raise SystemExit("no such mutant")
+    for name, module, old, new in chosen:
+        text = (ND / module).read_text()
+        if text.count(old) != 1:
+            alive += 1
+            print(f"BAD MUTANT {name}: the pattern occurs {text.count(old)} times", flush=True)
+            continue
+        rc, said = tests(module, text.replace(old, new))
+        alive += rc in (0, 99)
+        print(f"{ {0: 'SURVIVED', 99: 'BAD MUTANT'}.get(rc, 'KILLED')} {name}: {said}", flush=True)
+    print(f"part {part} of {of}: {len(chosen) - alive} of {len(chosen)} mutants killed")
+    return 1 if alive else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,64 @@
+# The projection readout of the version-2 result
+
+Owner: ens-build, 2026-12-22. **Status: code and synthetic tests. It has read no version-2 file and holds no version-2 number.**
+It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589). limitation-resolver reads the code.
+
+| file | what |
+|---|---|
+| `nd-unfolding/v2_projection.py` | the replay of version 1 (control 6), the empty bins, and the projection with controls 1 to 5 and 7 |
+| `nd-unfolding/v2_projection_compare.py` | the declaration's sections 5 and 6, and the numbers of 6a's figure |
+| `nd-unfolding/v2_projection_figure.py` | the four two-dimensional results in one figure, with its caption |
+| `nd-unfolding/tests/test_v2_projection.py` | the tests, on made-up members. The real files they read are published or version-1 ones |
+| `mutants_v2_projection.py` | the mutation run |
+
+## The steps, in the declaration's order
+
+    python3 v2_projection.py replay  --files DIR --out NEW_DIR                                   # version 1's files, control 6
+    python3 v2_projection.py empty   --table TABLE.npz --declaration DECLARATION.md --out NEW_DIR # the bins with no event
+    # the director's line "V2-PROJ FIRST NUMBER GO"
+    python3 v2_projection.py measure --inputs INPUTS.json --expect-inputs-sha256 SHA --out NEW_DIR
+    # commit controls.json
+    python3 v2_projection_compare.py --projection DIR --expect-controls-sha256 SHA --out NEW_DIR
+    python3 v2_projection_figure.py  --four-results four-results.json --expect-sha256 SHA --out NEW_DIR
+
+- **`measure` exits 3 when a control fails.** It then writes `controls.json` only, with no projected value.
+- **`v2_projection_compare.py` runs only on a committed `controls.json`** in which every control passed. It refuses to run twice into
+  one directory.
+
+## The inputs file of `measure`
+
+`schema` is `v2-projection-inputs/1` and `definition` is `139`. Every other key names a file as `{path, sha256}`, relative to the
+inputs file, unless the table says otherwise.
+
+| key | what |
+|---|---|
+| `first_number_go` | the file with the director's line |
+| `replay`, `empty` | `replay.json` and `empty.json` from the first two steps |
+| `assembly` | `inputs` and `npz`: the sixteen-cell assembly and the inputs file it was made from. Every member is read again from there |
+| `central` | `weights` and `table`, as plain paths: their digests are the declaration's, in the program |
+| `cresp` | `inputs`, `run` and `npz` of `v2_cresp.py` |
+| `run_periods` | `inputs` and `readout` of `v2_run_periods.py` |
+| `truths` | `report`, `histograms`, `PA`, `PB`, `PC`, `ALL`: the union-grid truths and the run that made them |
+| `models` | for each of the four unfolds, `product` and `side`, as plain paths: their digests are in the program |
+| `model_label` | the C_model readout, for its positive control's verdict |
+| `inflation` | the npz with `C_e`, `C_e_infl`, `DeltaC_e` and the reported total |
+| `completeness_ruling` | `RULING-COMPLETENESS-1222.md`, sha256 `a852a26b…` |
+
+## How the completeness ruling is enforced
+
+- **Weight-only universes** enter only through their union histograms. Each one must re-sum to that member's `xsec_flat` in every
+  fine cell, to 1e-12, and the program stops at the first that doesn't. `controls.json` prints the size of c with no limit for them.
+- **Per-event weights** are summed for the central member alone. The weights must carry the central's own product identity.
+- **`period_PB`:** the two named cells, at the named input and at no larger a value.
+- **Everything else** keeps the 1e-3 limit. c is recomputed from the fetched histograms, not taken from their report.
+- **The director's test** is `test_a_weight_only_universe_summed_with_completeness_1`, and its mutant is the first in the list.
+
+## What the reader should know
+
+- **The added events** (no true q3 or W) count in f_B for the muon binnings only. They get the fractional uncertainty of the other
+  events in their bin, as the declaration says.
+- **The seed block must be zero.** If any seed's mean differs, the run stops.
+- **The correlation scan is only flagged.** `comparison.json` says whether its eigenvalue condition holds. The scan itself needs a
+  statistical and systematic split of version 2's extra blocks, and that split must be declared first.
+- **An event outside the fine grid that has both a true q3 and a true W** is refused, because the declaration covers only events that
+  lack one of them.
