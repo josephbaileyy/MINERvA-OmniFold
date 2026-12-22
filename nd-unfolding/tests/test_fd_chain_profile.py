@@ -1,9 +1,11 @@
 """fd_chain_profile.py and fd_chain_compare.py: the unchanged tools with their pins from a profile, and the comparison of
 two runs. Run: python3 -B nd-unfolding/tests/test_fd_chain_profile.py"""
 import ast
+import contextlib
 import copy
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -13,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ND = Path(__file__).resolve().parents[1]
 REPO = ND.parent
@@ -251,6 +254,33 @@ class Machine(Tmp):
                 said = (out / "logs/without-g.err").read_text()
                 self.assertEqual(said.count(" core Zen threads 1"), 2 * through, said)
                 self.assertEqual(json.loads((out / "PROFILE.json").read_text())["machine"]["core"] == "Zen", through)
+
+
+    @unittest.skipUnless(importlib.util.find_spec("threadpoolctl"), "needs threadpoolctl")
+    def test_the_drivers_own_work_is_on_zen_with_one_thread_from_start_to_end(self):
+        """vf-block works in the driver's process. Zen set by hand with two threads is refused before it starts; a second thread
+        that appears during the work makes the run end with 9, and its record says so."""
+        q = carried()
+        for m in q["machine"].values():
+            for role in m.values():
+                role["core"] = "Zen"
+        p, clean = self.write(q), {k: v for k, v in os.environ.items() if not k.startswith(("OPENBLAS", "OMP", "MKL"))}
+        out = self.tmp / "two"
+        r = subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "run", "--profile", str(p), "--profile-sha256", sha(p.read_bytes()), "vf-block",
+                            "--", "--repo", str(REPO), "--out-dir", str(out)], capture_output=True, text=True, cwd=self.tmp,
+                           env={**clean, "OPENBLAS_CORETYPE": "Zen", "OPENBLAS_NUM_THREADS": "2"})
+        self.assertEqual((r.returncode, out.exists()), (9, False), r.stderr[-1500:])
+        self.assertIn("REFUSED the driver, before", r.stderr)
+        for threads, rc in ((1, 0), (2, 9)):
+            out = self.tmp / f"work{threads}"
+            (self.tmp / "fakework.py").write_text(f"import pathlib\ndef main(argv):\n    import threadpoolctl\n    threadpoolctl.threadpool_limits({threads})\n"
+                                                  f"    pathlib.Path({str(out)!r}).mkdir()\n    return 0\n")
+            code = (f"import sys\nsys.path[:0] = [{str(ND)!r}, {str(self.tmp)!r}]\nimport fd_chain_profile as P\n"
+                    f"P.COMMANDS['vf-block'] = ('fakework', [])\nsys.exit(P.main(['run', '--profile', {str(p)!r}, '--profile-sha256', "
+                    f"{sha(p.read_bytes())!r}, 'vf-block', '--', '--out-dir', {str(out)!r}]))\n")
+            r = subprocess.run([*PY, "-c", code], capture_output=True, text=True, cwd=self.tmp,
+                               env={**clean, "OPENBLAS_CORETYPE": "Zen", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
+            self.assertEqual((r.returncode, json.loads((out / "PROFILE.json").read_text())["rc"]), (rc, rc), r.stderr[-1500:])
 
 
 # ------------------------------------------------------------------------------------------------ setting the values
@@ -703,7 +733,8 @@ def noted(self, name, arm, tool, argv, outputs, *a, **k):
 M.Chain.run = noted
 if M is not A:
     import fd_gencmp_e as E
-    M.check_renderer = lambda c, D: c.check("C the renderer", True, None)
+    if {figures!r}:                                       # without figures the chain must not ask which matplotlib this is
+        M.check_renderer = lambda c, D: c.check("C the renderer", True, None)
     E.load_chdefs = lambda pred: json.loads((M.DEPLOY / M.CHDEFS_SPEC).read_bytes())
 rc = M.main(["chain", "--run-dir", str(BA), "--scratch", "/pscratch/sd/j/josephrb", *{extra!r}])
 """
@@ -837,7 +868,8 @@ class Omit(Tmp):
         ba = self.tmp / f"{mod}-{len(omit)}"
         ba.mkdir()
         extra = ["--run-e", str(FD5 / "fd/gencmp-e/rerun1")] if mod == "fd_vf_addition" else []
-        out = self.inside(self.profile(omit), REPLAY.format(mod=mod, ba=str(ba), v1run=str(V1RUN / "run"), fd=str(FD5), extra=extra)
+        out = self.inside(self.profile(omit), REPLAY.format(mod=mod, ba=str(ba), v1run=str(V1RUN / "run"), fd=str(FD5), extra=extra,
+                                                                    figures="figures" not in omit)
                           + "print('rc', rc)\n")
         self.assertEqual(out.strip().splitlines()[-1], "rc 0", out[-3000:])
         made = "fd_f0|fd_f1" + "|fd_g_fig" * ("figures" in omit)
@@ -857,9 +889,19 @@ class Omit(Tmp):
                 self.assertEqual(len(whole), len(v1))
                 gone = re.compile(r"(R|C|S) .*\b(f0|f0b|f1|F0|figure)\b")
                 files = re.compile(r"R (docs/\S+: the committed file|[a-z0-9_]+: the committed readout) is the pinned bytes")
-                want = [x for x in whole if x[0] not in ("f0", "f0b", "f1", "figures", "figures_check")
+                want = [x for x in whole if x[0] not in ("f0", "f0b", "f1", "figures", "figures_check", "C the renderer")
                         and (x[1] or files.match(x[0]) or not gone.match(x[0]))]
                 self.assertEqual(less, want)
+
+    def test_the_figures_folder_is_not_looked_for_when_they_are_left_out(self):
+        for omit in (CLOSURE, {k: v for k, v in CLOSURE.items() if k != "figures"}):
+            prof = json.loads(self.profile(omit).read_text())
+            prof["modules"]["fd_cpl_addition"]["FD"] = "docs/not/made"
+            prof["split"] = {FD5.relative_to(REPO).as_posix(): "for this test"}
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(P.check_files(P.load(self.write(prof))), 1)
+            self.assertEqual("docs/not/made/fd/figures" in out.getvalue(), "figures" not in omit)
+            self.assertIn("docs/not/made/fd/deposit-candidate", out.getvalue())
 
     def test_the_figures_stay_without_f0b(self):
         """With f0b left out and the figures not: v1's steps and controls less F0's, F0b's and F1's, and each figure step is
@@ -935,6 +977,11 @@ class Later(Tmp):
             prof = carried()
             prof[part][key] = "$later"
             self.refused(prof, "'$later'")
+        prof = carried()                                    # v1 gives this file no digest
+        prof["modules"]["fd_vf_p2"]["XK_V0"] = json.loads(json.dumps(BASE["modules"]["fd_vf_p2"]["XK_V0"]))
+        self.assertIsNone(prof["modules"]["fd_vf_p2"]["XK_V0"]["$tuple"][1])
+        prof["modules"]["fd_vf_p2"]["XK_V0"]["$tuple"][1] = "$later"
+        self.refused(prof, "'$later'")
 
     def test_fill_takes_it_from_the_file_in_the_new_place(self):
         q = self.write(self.later())
@@ -951,32 +998,70 @@ class Later(Tmp):
         part, fd = {k: BASE[k] for k in P.PARTS}, FD5.relative_to(REPO).as_posix()
         made = {sha(Path(q).read_bytes()) for q in P.named(BASE) if q.startswith(f"{FD5}/") and Path(q).is_file()}
         text, n = json.dumps(part).replace(fd, f"{fd}/../{FD5.name}"), 0
+        want = text
         for h in sorted({x for _, x in P.leaves(part) if isinstance(x, str) and P.HEX.fullmatch(x) and any(m.startswith(x) for m in made)}):
             n += text.count(f'"{h}"')
             text = text.replace(f'"{h}"', '"$later"')
+            want = want.replace(f'"{h}"', json.dumps(next(m for m in made if m.startswith(h))[::-1][:len(h)]))
         self.assertGreater(n, 100)
-        new, left = P.fill_later(self.write({**carried(), **json.loads(text)}))
+        q = self.write({**carried(), **json.loads(text)})
+        new, left = P.fill_later(q)                         # v1's own bytes are no new file
+        self.assertEqual((new, len(left)), (json.loads(q.read_text()), n))
+        self.assertTrue(all("has the base's bytes" in x for x in left), left[:3])
+        with mock.patch.object(P, "committed", lambda p: (sha(Path(p).read_bytes())[::-1], "")):    # as if each file were new
+            new, left = P.fill_later(q)
         self.assertEqual(left, [])
-        self.assertEqual(json.dumps({k: new[k] for k in P.PARTS}).replace(f"{fd}/../{FD5.name}", fd), json.dumps(part))
+        self.assertEqual({k: new[k] for k in P.PARTS}, json.loads(want))
 
     def test_fill_leaves_what_has_no_file_or_still_the_bases(self):
         h = sha(G_OLD.read_bytes())
         gone = moved(self.parts(), G_NEW.relative_to(REPO).as_posix(), "docs/not/made/yet.json")
-        for part in (gone, {k: BASE[k] for k in P.PARTS}):
+        for part, why in ((gone, "yet.json is not committed"), ({k: BASE[k] for k in P.PARTS}, "is still the base's file")):
             prof = {**carried(), **json.loads(json.dumps(part).replace(f'"{h}"', '"$later"'))}
             new, left = P.fill_later(self.write(prof))
             self.assertEqual(new, prof)
             self.assertEqual(len(left), sum(x == "$later" for _, x in P.leaves(prof)))
+            self.assertTrue(all(x.endswith(why) for x in left), left[:3])
 
-    def test_fill_stops_when_one_file_became_two(self):
-        old, other = (q.relative_to(REPO).as_posix() for q in (G_OLD, FD5 / "fd/readout/fd_ct_5b_audit.json"))
+    def split(self, other: str) -> tuple[dict, list]:
+        """The V_F module's Stage G readout is ``other`` now, everyone else's is G_NEW: the filled profile and what is left."""
+        old = G_OLD.relative_to(REPO).as_posix()
         prof = self.later()
         vf = moved(BASE["modules"]["fd_vf_addition"], old, other)
         prof["modules"]["fd_vf_addition"] = json.loads(json.dumps(vf).replace(f'"{sha(G_OLD.read_bytes())}"', '"$later"'))
         prof["split"] = {old: "for this test"}
-        with self.assertRaises(P.Stop) as e:
-            P.fill_later(self.write(prof))
-        self.assertIn("several different ones", str(e.exception))
+        return P.fill_later(self.write(prof))
+
+    def test_when_one_file_became_two_a_digest_is_its_neighbours_or_none(self):
+        audit = FD5 / "fd/readout/fd_ct_5b_audit.json"
+        for other, said in ((audit.relative_to(REPO).as_posix(), "several different ones"), ("docs/not/made/yet.json", "is not committed")):
+            new, left = self.split(other)
+            with self.subTest(other):
+                pair = new["modules"]["fd_vf_addition"]["OLD_S"]["nopl"]["g"]["$tuple"]
+                self.assertEqual(pair, [other, sha(audit.read_bytes()) if said.startswith("several") else "$later"])
+                self.assertEqual(new["modules"]["fd_cpl_addition"]["COMMITTED"]["g"]["$tuple"][1], sha(G_NEW.read_bytes()))
+                self.assertTrue(any(x.startswith("modules/fd_data_product/PINS/g_readout: ") and said in x for x in left), left)
+                self.assertEqual(len(left), sum(x == "$later" for _, x in P.leaves(new)))
+
+    def test_fill_takes_only_a_committed_file(self):
+        """A repository of its own, so that a file can be uncommitted, or changed since."""
+        repo = self.tmp / "repo"
+        (repo / "docs").mkdir(parents=True)
+        git = ["git", "-C", str(repo), "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@t.invalid"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        for n in ("same", "edited", "gone"):
+            (repo / "docs" / n).write_text(n)
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-qm", "t"], check=True)
+        (repo / "docs/edited").write_text("another")
+        (repo / "docs/gone").unlink()
+        (repo / "docs/new").write_text("new")
+        subprocess.run([*git, "add", "docs/new"], check=True)               # staged is not committed
+        with mock.patch.object(P, "REPO", repo):
+            self.assertEqual(P.committed(f"{repo}/docs/../docs/same"), (sha(b"same"), ""))
+            for n, why in (("docs/edited", "is not the committed file"), ("docs/gone", "is not the committed file"), ("docs/new", "is not committed"),
+                           ("../p.json", "is not in the repository")):
+                self.assertEqual(P.committed(f"{repo}/{n}"), (None, f"{os.path.normpath(repo / n)} {why}"))
 
     def test_a_run_that_writes_the_stand_in_fails(self):
         for text, rc in (("x", 0), (UNMADE[:16], 1)):
@@ -1104,11 +1189,18 @@ class First(Tmp):
             self.assertFalse([s for s in steps if s["step"].startswith("figures")] or list(ba.rglob("*fig*")))
 
     def test_figures_that_would_need_f0b_are_refused(self):
-        self.assertIn("without F0b", self.first("without", omit={}, rc=1)[2])
+        for omit in ({}, {"figures": WHY}):                 # F0b and F1 kept: the chain needs them and this run doesn't make them
+            self.assertIn("this run doesn't make them", self.first("without", omit=omit, rc=1)[2])
 
     def test_a_used_directory_is_refused(self):
         ba, _, err = self.first("without", rc=1, used=True)
         self.assertIn("no overwrite", err)
+        self.assertEqual([q.name for q in ba.iterdir()], ["x"])
+        prof = self.write({**carried(), "omit": self.KEEP}, "used.json")
+        for used in (ba, ba / "x"):                         # by the driver too, which leaves no record of its own there
+            r = self.drive(prof, "first-without", "--", "--run-dir", str(used), "--scratch", str(self.tmp / "none"))
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("is already used: nothing is written there", r.stderr)
         self.assertEqual([q.name for q in ba.iterdir()], ["x"])
 
     def test_a_readout_on_another_file_or_with_other_error_bars_stops(self):

@@ -110,7 +110,7 @@ def main(argv, omit: dict) -> int:
     a = ap.parse_args(argv)
     BA = a.run_dir.resolve()
     try:
-        A.report("C", "the figures are left out or drawn without F0b", "figures" in omit or "f0b" in omit)
+        A.report("C", "the profile leaves F0b and F1 out: this run doesn't make them, and draws the figures without F0b", "f0b" in omit)
         A.report("C", f"{BA} is empty or not there (no overwrite)", not BA.exists() or not any(BA.iterdir()))
         for d in ("logs", "pins", "mpl", "tmp"):
             (BA / d).mkdir(parents=True)

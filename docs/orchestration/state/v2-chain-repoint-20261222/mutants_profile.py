@@ -123,6 +123,7 @@ MUTANTS += [
     ("the driver doesn't pass what is left out", P, """digests,
                                   prof["omit"])""", "digests)", CHAINS),
 ]
+LATE, FIRSTS = ("test_fd_chain_profile.py", "Later"), ("test_fd_chain_profile.py", "First")
 SET, FIVE = ("test_fd_chain_profile.py", "Base", "Set"), ("test_fd_chain_profile.py", "Predictions")
 MUTANTS += [
     ("the default deposit keeps v1's labels", P, "dataclasses.replace(new[id(v)], **same)", "new[id(v)]", SET),
@@ -152,8 +153,8 @@ MUTANTS += [
     ("a path or a label can be later", P, "if new == LATER and isinstance(base, str) and HEX.fullmatch(base):", "if new == LATER:", NEW),
     ("a run that writes the stand-in passes", P, "        rc = rc or int(bool(bad))\n", "", NEW),
     ("PROFILE.json does not say what was later", P, '"later": prof["_later"]', '"later": []', NEW),
-    ("fill takes the base's own file", P, " and place(b) != place(n)}", "}", NEW),
-    ("fill picks one of two files", P, "            if len(found) > 1:\n", "            if False:\n", NEW),
+    ("fill takes the base's own file", P, 'committed(n) if b != n else (None, f"{n} is still the base\'s file")', "committed(n)", NEW),
+    ("fill picks one of two files", P, "if not why and len({h for h, _ in found.values()}) > 1:", "if False:", NEW),
     ("fill forgets the files at fixed places", P, "for m, rels in UNDER_FD.items() for rel in rels]\n    pairs = {",
      "for m, rels in () for rel in rels]\n    pairs = {", NEW),
     ("a first run needs the machine of readouts it doesn't reproduce", P, 'if command in FIRST else ("runs_on", "upstream_made_on")',
@@ -171,7 +172,7 @@ MUTANTS += [
     ("other CH predictions pass", F, "A.sha256(p.s5p_sums) == V.CHDEFS_SUMS, str", "True, str", NEW),
     ("the CH readouts are pinned to the first set's manifest", F, '{"s5p_sums": V.CHDEFS_SUMS})', "{})", NEW),
     ("a used directory passes", F, "not BA.exists() or not any(BA.iterdir())", "True", NEW),
-    ("figures that need F0b pass", F, '"figures" in omit or "f0b" in omit', "True", NEW),
+    ("figures that need F0b pass", F, '"f0b" in omit)', "True)", NEW),
     ("figures are drawn though left out", F, '    if "figures" in omit:\n        return\n', "", NEW),
     ("the CH figures don't name their block and set", F, '(c.p, "figures", xb, xb, out, fig, "without"), *extra]', '(c.p, "figures", xb, xb, out, fig, "without")]', NEW),
     ("the CH figures' check is not told the set", F, 'if x in ("--prediction-set", "gencmp-chdefs")', "if False", NEW),
@@ -180,6 +181,21 @@ MUTANTS += [
     ("the core is not looked at", P, '"core": core()}', '"core": "Zen"}', ZEN),
     ("the run-period block's labels aren't a setting", P, '"fd_cpl_addition": ("LABELS",), ', "", SET),
     ("V_F's labels aren't a setting", P, ', "fd_vf_addition": ("LABELS",)}', "}", SET),
+    ("fill takes a file that isn't committed", P, 'return (h, "") if Path(p).is_file() and sha256(p) == h else (None, f"{p} is not the committed file")', 'return sha256(p), ""', LATE),
+    ("fill gives an uncommitted file git's empty answer", P, "    if r.returncode:\n", "    if False:\n", LATE),
+    ("fill takes a file outside the repository", P, '    if not p.startswith(f"{REPO}/"):', "    if False:", LATE),
+    ("fill takes the base's bytes at a new place", P, "if h == old[b] else (h, why)", "if False else (h, why)", LATE),
+    ("fill forgets a new file that isn't there yet", P, "            why = [w for h, w in found.values() if h is None]\n",
+     "            found, why = {n: hw for n, hw in found.items() if hw[0]}, []\n", LATE),
+    ("fill doesn't look at the file beside the digest", P, "found = {n: found[n] for n in beside if n in found} or found", "found = dict(found)", LATE),
+    ("$later passes where the base has no digest", P, "    elif isinstance(new, str):\n", "    elif isinstance(new, str) and base is not None:\n", LATE),
+    ("the driver writes into a used directory", P, "    if out.exists() and (not out.is_dir() or any(out.iterdir())):", "    if False:", FIRSTS),
+    ("a first run without figures doesn't say F0b is missing", F, '"f0b" in omit)', '"figures" in omit or "f0b" in omit)', FIRSTS),
+    ("the driver's own threads aren't checked before", P, '        on_zen("before")\n', "        pass\n", ZEN),
+    ("the driver's own threads aren't checked after", P, '            on_zen("after") ', "            pass ", ZEN),
+    ("the record keeps the exit code from before that check", P, "            rc = e.code\n", "            sys.exit(e.code)\n", ZEN),
+    ("without figures the chain still asks for their matplotlib", O, '        ("figures", "        check_renderer(cS, D)\\n", ""),\n', ""),
+    ("the figures' folder is looked for though they are left out", P, 'if rel != "fd/figures" or "figures" not in prof["omit"]]', "]", CHAINS),
 ]
 MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}
@@ -190,6 +206,7 @@ def main() -> int:
     ap.add_argument("--clone", type=Path, required=True)
     ap.add_argument("--first", type=int, default=1, help="start at this mutant, to finish a run that was stopped")
     ap.add_argument("--changed", action="store_true", help="only fd_chain_omit.py's mutants and those from 55 on")
+    ap.add_argument("--only", type=int, nargs="+", help="only these, by number")
     args = ap.parse_args()
     nd = args.clone.resolve() / "nd-unfolding"
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("STOP: SIGTERM"))    # so a stopped run puts the file back
@@ -202,7 +219,7 @@ def main() -> int:
                            timeout=300)
         last = [ln for ln in r.stderr.splitlines() if ln.startswith(("FAIL:", "ERROR:", "Ran", "OK"))]
         return r.returncode, " | ".join(last)[:200], time.time() - t
-    bad, run = 0, [(i, m) for i, m in enumerate(MUTANTS, 1) if i >= args.first and (not args.changed or i > 54 or m[1] == O)]
+    bad, run = 0, [(i, m) for i, m in enumerate(MUTANTS, 1) if i >= args.first and (args.only is None or i in args.only) and (not args.changed or i > 54 or m[1] == O)]
     suites = list(dict.fromkeys(m[4:] or (ALL,) for _, m in run))
     for which in suites:
         rc, last, s = tests(*which)

@@ -274,10 +274,10 @@ def fill(new, base, at: str, todo: list, bad: list):
         return [fill(n, b, f"{at}[{i}]", todo, bad) for i, (n, b) in enumerate(zip(new, base))]
     if type(new) is not type(base) and base is not None:
         bad.append(f"{at}: {type(new).__name__}, the base has {type(base).__name__}")
-    elif isinstance(new, str) and isinstance(base, str):
+    elif isinstance(new, str):
         if new.startswith("$") and new[:3] not in ("$D/", "$P/"):
             bad.append(f"{at}: {new!r}")
-        elif HEX.fullmatch(base) and not (HEX.fullmatch(new) and len(new) == len(base)):
+        elif base is not None and HEX.fullmatch(base) and not (HEX.fullmatch(new) and len(new) == len(base)):
             bad.append(f"{at}: not a {len(base)}-digit digest")
     return new
 
@@ -416,6 +416,14 @@ def check_machine(prof: dict, command: str) -> None:
         if diff:
             raise Stop(f"machine.{command}.{role} is not this machine (profile, here): {diff}")
     prof["_zen"] = m["runs_on"]["core"] == "Zen"
+    if prof["_zen"]:
+        on_zen("before")
+
+
+def on_zen(when: str) -> None:
+    """v2_run_zen.py's own check, for the work done in this process: every OpenBLAS on its core, with one thread, or exit 9."""
+    import v2_run_zen
+    v2_run_zen.check(f"the driver, {when}")
 
 
 # ---------------------------------------------------------------- setting the values
@@ -606,7 +614,8 @@ def check_files(prof: dict) -> int:
     want = {a: b for a, b in want.items() if a.startswith(("docs/", "nd-unfolding/")) and not unmade(b)}
     if prof["_later"]:
         print(f"[profile] {len(prof['_later'])} digests are still {LATER}", flush=True)
-    fixed = [f"{prof['modules'][m]['FD']}/{rel}" for m, rels in UNDER_FD.items() for rel in rels]
+    fixed = [f"{prof['modules'][m]['FD']}/{rel}" for m, rels in UNDER_FD.items() for rel in rels
+             if rel != "fd/figures" or "figures" not in prof["omit"]]
     bad = [a for a, b in want.items() if not (REPO / a).is_file() or not sha256(REPO / a).startswith(b)]
     bad += [f"under FD: {x}" for x in fixed if not (REPO / x).exists()]
     n = len(want) + len(fixed)
@@ -616,32 +625,55 @@ def check_files(prof: dict) -> int:
     return 1 if bad else 0
 
 
+def committed(p: str) -> tuple[str | None, str]:
+    """The sha256 of a repository file as the last commit holds it, or None and why it has none to give."""
+    p = os.path.normpath(p)
+    if not p.startswith(f"{REPO}/"):
+        return None, f"{p} is not in the repository"
+    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{os.path.relpath(p, REPO)}"], capture_output=True)
+    if r.returncode:
+        return None, f"{p} is not committed"
+    h = hashlib.sha256(r.stdout).hexdigest()
+    return (h, "") if Path(p).is_file() and sha256(p) == h else (None, f"{p} is not the committed file")
+
+
 def fill_later(path: Path) -> tuple[dict, list]:
-    """The profile with each "$later" digest that has its file now, and the places still "$later". A digest the base gives one
-    of its committed files becomes the digest of the file the profile names in that one's place."""
+    """The profile with each "$later" digest that has its file now, and the places still "$later", with the reason. A digest the base
+    gives one of its committed files becomes the digest of the committed file the profile names in that one's place: the file named
+    beside the digest, or else every file named for that one, if they are one file."""
     prof, base, raw = load(path), json.loads(BASE.read_bytes()), json.loads(Path(path).read_bytes())
     part, bpart = ({k: d[k] for k in PARTS} for d in (prof, base))
     pairs = [(b, n) for (_, b), (_, n) in zip(leaves(bpart), leaves(part)) if isinstance(b, str) and "/" in b]
     pairs += [(f"{base['modules'][m]['FD']}/{rel}", f"{prof['modules'][m]['FD']}/{rel}") for m, rels in UNDER_FD.items() for rel in rels]
-    pairs = {(on_disk(b), on_disk(n)) for b, n in pairs if on_disk(b) and on_disk(n) and place(b) != place(n)}
-    new: dict = {}
+    pairs = {(on_disk(b), on_disk(n)) for b, n in pairs if on_disk(b) and on_disk(n)}
+    old = {b: sha256(b) for b in sorted({b for b, _ in pairs}) if b.startswith(f"{REPO}/") and Path(b).is_file()}
+    new: dict = {}                                          # {the base's digest: {the file now: (its digest or None, why)}}
     for b, n in sorted(pairs):
-        if b.startswith(f"{REPO}/") and Path(b).is_file() and Path(n).is_file():
-            new.setdefault(sha256(b), {}).setdefault(sha256(n), n)
+        if b in old:
+            h, why = committed(n) if b != n else (None, f"{n} is still the base's file")
+            new.setdefault(old[b], {})[n] = (None, f"{n} has the base's bytes") if h == old[b] else (h, why)
     left = []
 
-    def go(x, b, at):
+    def go(x, y, b, at, beside=()):                         # the value as written, as loaded, and the base's
         if x == LATER:
-            found = {h[:len(b)]: n for old, hs in new.items() if old.startswith(b) for h, n in hs.items()}
-            if len(found) > 1:
-                raise Stop(f"{at}: the base's one file is several different ones now: {sorted(found.values())}")
-            if not found:
-                left.append(at)
-            return next(iter(found), LATER)
-        if isinstance(x, dict):
-            return {k: go(y, b[k], f"{at}/{k}") for k, y in x.items()}
-        return [go(y, c, f"{at}[{i}]") for i, (y, c) in enumerate(zip(x, b))] if isinstance(x, list) else x
-    return {k: go(v, base[k], k) if k in PARTS else v for k, v in raw.items()}, left
+            found = {n: hw for h, files in new.items() if h.startswith(b) for n, hw in files.items()}
+            found = {n: found[n] for n in beside if n in found} or found
+            why = [w for h, w in found.values() if h is None]
+            if not why and len({h for h, _ in found.values()}) > 1:
+                why = [f"the base's one file is several different ones now: {sorted(found)}"]
+            if why or not found:
+                left.append(": ".join([at, "; ".join(why) or "no committed file of the base has this digest"]))
+                return LATER
+            return next(iter(found.values()))[0][:len(b)]
+        if isinstance(x, (dict, list)):
+            keys = list(x) if isinstance(x, dict) else range(len(x))
+            at_ = "{}/{}" if isinstance(x, dict) else "{}[{}]"
+            files = {k: (old[on_disk(b[k])], on_disk(y[k])) for k in keys if isinstance(b[k], str) and "/" in b[k] and on_disk(b[k]) in old}
+            out = [go(x[k], y[k], b[k], at_.format(at, k), [n for h, n in files.values() if isinstance(b[k], str) and h.startswith(b[k])])
+                   for k in keys]
+            return dict(zip(keys, out)) if isinstance(x, dict) else out
+        return x
+    return {k: go(v, prof[k], base[k], k) if k in PARTS else v for k, v in raw.items()}, left
 
 
 def check_predictions(prof: dict, reference: Path, figure: Path) -> int:
@@ -748,6 +780,8 @@ def main(argv=None) -> int:
     out = out_dir(a.command, args)
     if out is None:
         raise Stop("give the output directory once (--run-dir for a chain, --out-dir otherwise)")
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise Stop(f"{out} is already used: nothing is written there")
     os.environ.pop("PYTHONPATH", None)
     install(prof)
     mod, first = COMMANDS[a.command]
@@ -762,6 +796,11 @@ def main(argv=None) -> int:
         print(f"[profile] left out: {step}: {why}", flush=True)
     sys.argv = [str(ND / f"{mod}.py"), *first, *args]
     rc = M.main(sys.argv[1:], prof["omit"]) if a.command in FIRST else M.main(sys.argv[1:])
+    if prof.get("_zen"):
+        try:
+            on_zen("after")                                 # before the record, so that it holds this run's real exit code
+        except SystemExit as e:
+            rc = e.code
     if out.is_dir():
         bad = holds_unmade(out)
         for x in bad:

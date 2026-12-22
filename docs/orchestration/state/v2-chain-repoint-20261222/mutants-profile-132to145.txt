@@ -1,0 +1,37 @@
+unmutated test_fd_chain_profile.py Later First: rc 0, Ran 18 tests in 13.139s | OK, 13 s
+unmutated test_fd_chain_profile.py Later: rc 0, Ran 8 tests in 1.461s | OK, 2 s
+unmutated test_fd_chain_profile.py First: rc 0, Ran 10 tests in 9.613s | OK, 10 s
+unmutated test_fd_chain_profile.py Machine: rc 0, Ran 4 tests in 4.560s | OK, 5 s
+unmutated test_fd_chain_profile.py Omit: rc 0, Ran 9 tests in 20.163s | OK, 20 s
+108 SURVIVED fill takes the base's own file: Ran 18 tests in 13.341s | OK, 14 s
+109 KILLED   fill picks one of two files: FAIL: test_when_one_file_became_two_a_digest_is_its_neighbours_or_none (__main__.Later.test_when_one_file_became_two_a_digest_is_its_neighbours_or_none) [docs/orchestration/state/measurement-paper/5d-, 2 s
+123 KILLED   figures that need F0b pass: FAIL: test_figures_that_would_need_f0b_are_refused (__main__.First.test_figures_that_would_need_f0b_are_refused) | Ran 14 tests in 9.847s, 10 s
+132 KILLED   fill takes a file that isn't committed: FAIL: test_fill_takes_only_a_committed_file (__main__.Later.test_fill_takes_only_a_committed_file) | Ran 5 tests in 1.244s, 1 s
+133 KILLED   fill gives an uncommitted file git's empty answer: FAIL: test_fill_takes_only_a_committed_file (__main__.Later.test_fill_takes_only_a_committed_file) | Ran 5 tests in 1.082s, 1 s
+134 KILLED   fill takes a file outside the repository: FAIL: test_fill_takes_only_a_committed_file (__main__.Later.test_fill_takes_only_a_committed_file) | Ran 5 tests in 1.388s, 2 s
+135 KILLED   fill takes the base's bytes at a new place: FAIL: test_fill_reaches_every_file_under_the_chains_folder (__main__.Later.test_fill_reaches_every_file_under_the_chains_folder) | Ran 3 tests in 1.588s, 2 s
+136 KILLED   fill forgets a new file that isn't there yet: FAIL: test_fill_reaches_every_file_under_the_chains_folder (__main__.Later.test_fill_reaches_every_file_under_the_chains_folder) | Ran 3 tests in 1.118s, 1 s
+137 KILLED   fill doesn't look at the file beside the digest: FAIL: test_when_one_file_became_two_a_digest_is_its_neighbours_or_none (__main__.Later.test_when_one_file_became_two_a_digest_is_its_neighbours_or_none) [docs/orchestration/state/measurement-paper/5d-, 2 s
+138 KILLED   $later passes where the base has no digest: FAIL: test_only_a_digest_can_be_later (__main__.Later.test_only_a_digest_can_be_later) | Ran 7 tests in 2.237s, 3 s
+139 KILLED   the driver writes into a used directory: FAIL: test_a_used_directory_is_refused (__main__.First.test_a_used_directory_is_refused) | Ran 2 tests in 6.498s, 7 s
+140 KILLED   a first run without figures doesn't say F0b is missing: FAIL: test_figures_that_would_need_f0b_are_refused (__main__.First.test_figures_that_would_need_f0b_are_refused) | Ran 6 tests in 12.303s, 12 s
+141 KILLED   the driver's own threads aren't checked before: FAIL: test_the_drivers_own_work_is_on_zen_with_one_thread_from_start_to_end (__main__.Machine.test_the_drivers_own_work_is_on_zen_with_one_thread_from_start_to_end) | Ran 4 tests in 3.787s, 4 s
+142 KILLED   the driver's own threads aren't checked after: FAIL: test_the_drivers_own_work_is_on_zen_with_one_thread_from_start_to_end (__main__.Machine.test_the_drivers_own_work_is_on_zen_with_one_thread_from_start_to_end) | Ran 4 tests in 3.881s, 4 s
+143 KILLED   the record keeps the exit code from before that check: ERROR: test_the_drivers_own_work_is_on_zen_with_one_thread_from_start_to_end (__main__.Machine.test_the_drivers_own_work_is_on_zen_with_one_thread_from_start_to_end) | Ran 4 tests in 4.058s, 4 s
+144 KILLED   without figures the chain still asks for their matplotlib: FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) | Ran 1 test in 4.481s, 5 s
+145 KILLED   the figures' folder is looked for though they are left out: FAIL: test_the_figures_folder_is_not_looked_for_when_they_are_left_out (__main__.Omit.test_the_figures_folder_is_not_looked_for_when_they_are_left_out) | Ran 7 tests in 12.010s, 12 s
+unmutated again test_fd_chain_profile.py Later First: rc 0, Ran 18 tests in 9.893s | OK, 10 s
+unmutated again test_fd_chain_profile.py Later: rc 0, Ran 8 tests in 1.389s | OK, 2 s
+unmutated again test_fd_chain_profile.py First: rc 0, Ran 10 tests in 10.203s | OK, 10 s
+unmutated again test_fd_chain_profile.py Machine: rc 0, Ran 4 tests in 3.817s | OK, 4 s
+unmutated again test_fd_chain_profile.py Omit: rc 0, Ran 9 tests in 16.903s | OK, 17 s
+16 of 17 killed: 108 109 123 132 133 134 135 136 137 138 139 140 141 142 143 144 145
+
+108 survived there: no test looked at the reason given for a file that is still the base's. The test now does. 108 again, and 11:
+unmutated test_fd_chain_profile.py: rc 0, Ran 82 tests in 42.965s | OK, 43 s
+unmutated test_fd_chain_profile.py Later First: rc 0, Ran 18 tests in 8.144s | OK, 8 s
+11 KILLED   a short digest passes: FAIL: test_a_short_digest_is_refused (__main__.Load.test_a_short_digest_is_refused) | Ran 44 tests in 18.792s, 19 s
+108 KILLED   fill takes the base's own file: FAIL: test_fill_leaves_what_has_no_file_or_still_the_bases (__main__.Later.test_fill_leaves_what_has_no_file_or_still_the_bases) | Ran 2 tests in 0.978s, 1 s
+unmutated again test_fd_chain_profile.py: rc 0, Ran 82 tests in 42.620s | OK, 43 s
+unmutated again test_fd_chain_profile.py Later First: rc 0, Ran 18 tests in 8.202s | OK, 8 s
+2 of 2 killed: 11 108
