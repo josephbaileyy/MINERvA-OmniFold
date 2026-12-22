@@ -1,0 +1,50 @@
+The checker's own tests, after the one path change (139 tests):
+----------------------------------------------------------------------
+Ran 139 tests in 143.618s
+
+OK
+
+Faults planted in the checker, against its comparison, output and good-case tests:
+as wanted none 0 Ran 54 tests in 15.629s | OK
+as wanted recompute: ddof 0 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | FAIL: C_e: comparison outside bound | FAIL: C_total: comparison outside bound | Ran 1 test in 4.555s
+as wanted recompute: seed 42 left out 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | FAIL: C_e: comparison outside bound | FAIL: C_total: comparison outside bound | FAIL: X_seed_means: X_seed_means shape | Ra
+as wanted recompute: flux unweighted 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | FAIL: C_e: comparison outside bound | FAIL: C_total: comparison outside bound | Ran 1 test in 3.819s
+as wanted recompute: MINOS factor dropped 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | FAIL: C_e: comparison outside bound | FAIL: C_total: comparison outside bound | Ran 1 test in 3.957s
+as wanted recompute: total without the model 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | Ran 1 test in 3.523s
+as wanted compare: bound 100 times wider 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=10) | Ran 1 test in 3.339s
+as wanted compare: difference not checked 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=10) | Ran 1 test in 3.221s
+as wanted compare: covariances against themselves 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=10) | Ran 1 test in 4.008s
+WRONG compare: an unexpected array passes 0 Ran 54 tests in 10.848s | OK
+bad 1
+
+The last one is caught by test_extra_array, which that selection left out:
+caught FAIL: test_extra_array (__main__.CheckerTests.test_extra_array) | Ran 1 test in 2.508s | FAILED (failures=1)
+
+The checker on the assembler's synthetic ensemble, definition 139 (ens-build's harness):
+as wanted | good | good | exit 0 | 
+NOT TESTED | assembly | volume dropped | the assembler itself stopped: refused: cmodel: diag(f) C diag(f) is not the builder's absolute matrix (another central value, or swapped keys)
+NOT TESTED | assembly | parent pT by index | the assembler itself stopped: refused: cmodel: diag(f) C diag(f) is not the builder's absolute matrix (another central value, or swapped keys)
+as wanted | assembly | X01 by union bin | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+WRONG | assembly | cells outside kept | exit 0 | 
+as wanted | assembly | X01 dropped | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | X01 endpoints swapped | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | X01 on every lateral | exit 1 | FAIL: C_lat_BeamAngleX: comparison outside bound ; FAIL: C_lat_BeamAngleY: comparison outside bound ; FAIL: C_lat_MuonResolution: comparison outside bound ; FAIL: C_lat_Muon_E
+as wanted | assembly | ddof 0 | exit 1 | FAIL: C_stat: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | flux unweighted | exit 1 | FAIL: C_band_Flux: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | every band weighted | exit 1 | FAIL: C_band_2p2h: comparison outside bound ; FAIL: C_band_AGKYxF1pi: comparison outside bound ; FAIL: C_band_AhtBY: comparison outside bound ; FAIL: C_band_BhtBY: comparison o
+as wanted | assembly | seed 42 from all replicas | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: comparison outside bound
+as wanted | assembly | seed 42 left out | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: X_seed_means shape
+as wanted | assembly | last seed replica lost | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: comparison outside bound
+as wanted | assembly | normalization fraction | exit 1 | FAIL: C_normalization: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | Flux weight order | exit 1 | FAIL: C_band_Flux: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | not labelled preliminary | exit 1 | FAIL: meta: status mismatch
+as wanted | inputs | wrong band, in the roster too | exit 1 | FAIL: MaRESx unknown universe band
+as wanted | inputs | a universe missing | exit 1 | FAIL: universe member range mismatch; missing ['S1_Flux_57'], extra []
+as wanted | inputs | replica missing | exit 1 | FAIL: stat member range mismatch; missing ['data_b50_j150'], extra []
+as wanted | inputs | replica missing from the manifest only | exit 1 | FAIL: stat: member missing from manifest: ['data_b50_j150']
+as wanted | inputs | class report failed | exit 1 | FAIL: stat: manifest: report: C-COMPLETE.pass
+as wanted | inputs | two members one product | exit 1 | FAIL: S1_Flux_57: product: shared product sha256
+as wanted | inputs | another normalization fraction | exit 1 | FAIL: inputs: normalization_fraction mismatch
+as wanted | inputs | model null | exit 1 | FAIL: inputs: cmodel is null
+as wanted | inputs | Rvp1pi added | exit 1 | FAIL: S1_Rvp1pi_0 Rvp1pi refused
+checker da4e08aac7d5a86d4c7b2af8c4ced5898d7d387ecec1b2f596453ba2a2b779ff: 23 of 24 as wanted
