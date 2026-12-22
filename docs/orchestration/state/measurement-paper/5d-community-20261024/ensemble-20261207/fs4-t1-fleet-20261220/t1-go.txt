@@ -1,7 +1,0 @@
-M=ceed9166b35bb783aef4f9ad012c6f40bfefd0d2
-step_left=30
-ceiling=30 (E3, DIR-RULING-EW-WITNESS-ACCEPT-20261219)
-t0out=/pscratch/sd/j/josephrb/fs4-20261210b
-t0_manifest_sha256=7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26
-t0_readout_sha256=51fddc1adf1410a441b5e2bd447c1bcd3abe640bbe297ec3a75b95b7a142ef9a
-gate=DIR-RULING-T1-SHAPE-1220

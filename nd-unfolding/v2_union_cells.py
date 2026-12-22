@@ -11,7 +11,8 @@ v2-assembly-20261222/FORMAT.md`` (sections 2 and 3). This module holds
 * ``Binning.project``: sum of union_xsec x volume over each output cell, divided by the cell's divisor.
 
 A ``grid`` binning is refused unless the committed declaration it names is in ``ACCEPTED_DECLARATIONS`` (the director's
-V2-PROJECTION-DECLARE, 2026-12-22: no projected version-2 value is computed before its declaration is committed).
+V2-PROJECTION-DECLARE, 2026-12-22: no projected version-2 value is computed before its declaration is committed), and
+unless it is one of the binnings that declaration lists.
 
 MEASURES: one member's values on a binning. CANNOT AUTHORIZE: a projection, a covariance or a claim.
 """
@@ -39,9 +40,35 @@ UNION_SHAPE = tuple(e.size - 1 for e in UNION_EDGES)
 N_FINE, N_UNION = int(np.prod(FINE_SHAPE)), int(np.prod(UNION_SHAPE))
 SCHEMA_BINNING = "v2-binning/1"
 N_CELLS16 = 16
-# sha256 of every committed declaration that allows a ``grid`` binning. EMPTY until tier3-design's is committed; an entry
-# is added only in the pull request that commits it.
-ACCEPTED_DECLARATIONS: frozenset[str] = frozenset()
+# MINERvA's published p_T edges, and in each of those 14 p_T bins the first reported p-parallel bin: the 19 bins before
+# them lie outside the 20-degree limit, which leaves 205 of 224.
+PUBLISHED_PT = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]
+FIRST_REPORTED_PZ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 5, 8]
+
+
+def v2_proj_binnings() -> dict[str, dict]:
+    """The binnings of DECLARATION V2-PROJ (rev 2), section 1: each one's edges, restriction and reported grid cells
+    (None: all of them). Every value is an integral."""
+    fine = {a: e.tolist() for a, e in zip(AXES, FINE_EDGES)}
+    muon = {"pt": PUBLISHED_PT, "pz": fine["pz"]}
+    m205 = [16 * i + j for i, first in enumerate(FIRST_REPORTED_PZ) for j in range(first, 16)]
+    inside = {"edges": muon, "keep": m205}
+
+    def one(edges, restrict=None, reported=None):
+        return {"edges": edges, "value": "integral", "restrict": restrict, "reported": reported}
+    out = {"M205": one(muon, None, m205), "P-pT": one({"pt": PUBLISHED_PT}, inside), "P-pz": one({"pz": fine["pz"]}, inside),
+           "TOT": one({}, inside)}
+    for name, axes in (("P-Eav", ("eavail",)), ("P-q3", ("q3",)), ("P-W", ("W",)), ("J-Eav-q3", ("eavail", "q3")),
+                       ("J-Eav-W", ("eavail", "W"))):
+        out[name] = one({a: fine[a] for a in axes})
+    out["LR"] = one({"eavail": [0.0, 0.4], "q3": [0.4, 0.6, 1.2]}, {"edges": {"pz": [1.5, 20.0]}})
+    return out
+
+
+# Every committed declaration that allows ``grid`` binnings: its sha256, and the binnings it lists. The one entry is
+# DECLARATION V2-PROJ (rev 2), docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md.
+ACCEPTED_DECLARATIONS: dict[str, dict[str, dict]] = {
+    "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae": v2_proj_binnings()}
 
 
 class Refused(SystemExit):
@@ -162,18 +189,16 @@ def cells16(name: str, definition_raw: bytes, fine_map_sha256: str) -> Binning:
     return Binning(name, "h2-cells", fm[parent_fine()], np.ones(N_CELLS16), [f"R{c:02d}" for c in range(N_CELLS16)])
 
 
-def grid(name: str, edges: dict, value: str) -> Binning:
-    """A projection onto the named axes; each named edge is a union edge, each unnamed axis is summed whole."""
-    if not isinstance(edges, dict) or not edges or not set(edges) <= set(AXES):
-        refuse(f"binning {name}: edges must name one or more of {list(AXES)}")
-    if value not in ("density", "integral"):
-        refuse(f"binning {name}: value {value!r} is not density or integral")
+def product_cells(name: str, edges: dict, what: str) -> tuple[np.ndarray, list, list, list]:
+    """Each union cell's cell on the product grid of the named axes (C order, -1 outside), with the grid's shape, widths
+    and axis names. No axis at all is one cell that holds everything."""
+    if not isinstance(edges, dict) or not set(edges) <= set(AXES):
+        refuse(f"binning {name}: {what} must name axes among {list(AXES)}")
     idx = np.unravel_index(np.arange(N_UNION), UNION_SHAPE)
-    shape, cidx, widths, inside = [], [], [], np.ones(N_UNION, bool)
-    for k, a in enumerate(AXES):
-        if a not in edges:
-            continue
-        raw = edges[a]
+    cell, inside, shape, widths = np.zeros(N_UNION, np.int64), np.ones(N_UNION, bool), [], []
+    names = [a for a in AXES if a in edges]
+    for a in names:
+        k, raw = AXES.index(a), edges[a]
         if not isinstance(raw, list) or len(raw) < 2 or not all(type(v) in (int, float) for v in raw):
             refuse(f"binning {name}: the {a} edges are not a list of at least two numbers")
         e = np.asarray(raw, np.float64)
@@ -181,21 +206,64 @@ def grid(name: str, edges: dict, value: str) -> Binning:
             refuse(f"binning {name}: the {a} edges are not increasing union edges")
         c = (np.searchsorted(e, UNION_EDGES[k][:-1], side="right") - 1)[idx[k]]
         inside &= (c >= 0) & (c < e.size - 1)
-        cidx.append(np.clip(c, 0, e.size - 2))
+        cell = cell * (e.size - 1) + c
         shape.append(e.size - 1)
         widths.append(np.diff(e))
-    cell = np.where(inside, np.ravel_multi_index(cidx, shape), -1)
-    n = int(np.prod(shape))
+    return np.where(inside, cell, -1), shape, widths, names
+
+
+def kept_cells(name: str, keep, n: int, what: str) -> np.ndarray:
+    """The kept cells' numbers on a grid of n cells: every one when the list is not given."""
+    if keep is None:
+        return np.arange(n)
+    if not isinstance(keep, list) or not keep or not all(type(v) is int and 0 <= v < n for v in keep) \
+            or any(b <= a for a, b in zip(keep, keep[1:])):
+        refuse(f"binning {name}: {what} is not an increasing list of cell numbers below {n}")
+    return np.array(keep)
+
+
+def grid(name: str, edges: dict, value: str, keep: list | None = None, restrict: dict | None = None) -> Binning:
+    """A projection onto the named axes; each named edge is a union edge, each unnamed axis is summed whole. ``keep`` lists
+    the grid cells that are reported. ``restrict`` is a second grid with its own kept cells: union cells outside them are
+    left out before the sum."""
+    if value not in ("density", "integral") or (value == "density" and edges == {}):
+        refuse(f"binning {name}: value {value!r} is not density or integral, or a density names no axis")
+    cell, shape, widths, names = product_cells(name, edges, "edges")
+    n = int(np.prod(shape, dtype=np.int64))
+    if restrict is not None:
+        r_cell, r_shape, _, r_names = product_cells(name, restrict["edges"], "restrict")
+        if not r_names:
+            refuse(f"binning {name}: restrict names no axis")
+        r_keep = kept_cells(name, restrict.get("keep"), int(np.prod(r_shape, dtype=np.int64)), "restrict's keep")
+        cell = np.where(np.isin(r_cell, r_keep), cell, -1)
+    kept = kept_cells(name, keep, n, "keep")
+    number = np.full(n + 1, -1)                               # the last entry serves cell -1
+    number[kept] = np.arange(kept.size)
+    divisor = np.ones(1)
     if value == "density":
-        v = widths[0]
-        for w in widths[1:]:
-            v = np.multiply.outer(v, w)
-        divisor = v.ravel(order="C")
-    else:
-        divisor = np.ones(n)
-    names = [a for a in AXES if a in edges]
-    labels = ["/".join(f"{a}{i}" for a, i in zip(names, np.unravel_index(c, shape))) for c in range(n)]
-    return Binning(name, "grid", cell, divisor, labels)
+        for w in widths:
+            divisor = np.multiply.outer(divisor, w)
+    divisor = np.broadcast_to(divisor.ravel(order="C"), (n,))
+    labels = ["/".join(f"{a}{i}" for a, i in zip(names, np.unravel_index(c, shape))) if names else "all" for c in kept]
+    return Binning(name, "grid", number[cell], divisor[kept], labels)
+
+
+def check_declared(d: dict, listed: dict[str, dict]) -> None:
+    """The file is one of the declaration's binnings, unchanged. The only cells it may leave out of the reported ones are
+    those it names as ``empty``."""
+    if d["name"] not in listed:
+        refuse(f"binning {d['name']}: the declaration lists only {sorted(listed)}")
+    want = listed[d["name"]]
+    for k in ("edges", "value", "restrict"):
+        if d.get(k) != want[k]:
+            refuse(f"binning {d['name']}: its {k} is not the declared one")
+    n = int(np.prod([len(e) - 1 for e in want["edges"].values()], dtype=np.int64))
+    reported = list(range(n)) if want["reported"] is None else want["reported"]
+    empty = kept_cells(d["name"], d["empty"], n, "empty").tolist() if "empty" in d else []
+    if not set(empty) <= set(reported):
+        refuse(f"binning {d['name']}: an empty cell is not a reported one")
+    if d.get("keep", list(range(n))) != [c for c in reported if c not in empty]:
+        refuse(f"binning {d['name']}: keep is not the declared cells without the empty ones")
 
 
 def load_binning(pin: dict, base: Path, definition_raw: bytes, fine_map_sha256: str) -> Binning:
@@ -205,7 +273,14 @@ def load_binning(pin: dict, base: Path, definition_raw: bytes, fine_map_sha256: 
     if kind == "h2-cells":
         exact_keys(d, ("schema", "name", "kind"), "the binning")
     elif kind == "grid":
-        exact_keys(d, ("schema", "name", "kind", "edges", "value", "declaration"), "the binning")
+        exact_keys({k: v for k, v in d.items() if k not in ("keep", "restrict", "empty")},
+                   ("schema", "name", "kind", "edges", "value", "declaration"), "the binning")
+        if "restrict" in d:
+            if not isinstance(d["restrict"], dict):
+                refuse("the binning's restrict is not an object")
+            exact_keys({k: v for k, v in d["restrict"].items() if k != "keep"}, ("edges",), "the binning's restrict")
+        if any(k in x and x[k] is None for x in (d, d.get("restrict", {})) for k in ("keep", "empty")):
+            refuse("the binning's keep or empty is null; leave it out instead")
     else:
         refuse(f"the binning's kind {kind!r} is not h2-cells or grid")
     if d["schema"] != SCHEMA_BINNING or not isinstance(d["name"], str) or not d["name"]:
@@ -216,7 +291,8 @@ def load_binning(pin: dict, base: Path, definition_raw: bytes, fine_map_sha256: 
     if d["declaration"]["sha256"] not in ACCEPTED_DECLARATIONS:
         refuse(f"binning {d['name']}: no accepted declaration allows this projection (V2-PROJECTION-DECLARE)")
     pinned_bytes(d["declaration"], base, "the binning's declaration")
-    return grid(d["name"], d["edges"], d["value"])
+    check_declared(d, ACCEPTED_DECLARATIONS[d["declaration"]["sha256"]])
+    return grid(d["name"], d["edges"], d["value"], d.get("keep"), d.get("restrict"))
 
 
 # ---------------------------------------------------------------------------------------------------- one member

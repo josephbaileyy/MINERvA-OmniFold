@@ -6,20 +6,25 @@ function exactly once, so a changed tool stops here instead of running half an e
 place: no file is written for it, and nothing that would read its output runs.
 
 f0, f0b, f1   the closure grades. Left out together: the edits are written for all three, and f1 reads f0b.
-figures       the ratio, modes and sens figures and their check. fd_g_figures.py needs an F0b readout made with the same
-              matrix, so they go when f0b goes. Readers of the figures' sidecars in the V_F chain go with them.
+figures       the ratio, modes and sens figures and their check. Readers of the figures' sidecars in the V_F chain go with them.
+              When f0b goes and the figures stay, they are drawn with fd_g_figures.py's --without-f0b and f0b's reason: control S
+              on Stage G's own S1 product and block takes the place of F0b's checks (the director's ruling of 2026-12-22).
 prr, rsn, xk  phase 2's three recomputations from fetched files. prr reads F0b's readout and rsn F1's, so they go when f0b goes.
 vatlas        reads F0b's readout beside the new matrix, so it goes when f0b goes.
 eav           grades the first-order shift from 135 to 139 MeV.
+e2, e2sens    stay dated 135 records, and gover is dropped (the director's rulings of 2026-12-22). Their records may stay v1's.
 cr-verdict    cr is made, and its 2D outcomes and their rule are null: the scan that supports them was run at 135 MeV.
+cr            is not made here: v2_cr.py makes version 2's quadrant comparison straight from the final product, as differences only.
+              xk makes cr too, so it goes when cr goes.
 """
 from __future__ import annotations
 
 import inspect
 
-STEPS = ("f0", "f0b", "f1", "figures", "vatlas", "eav", "prr", "rsn", "xk", "cr-verdict")
+STEPS = ("f0", "f0b", "f1", "figures", "vatlas", "eav", "e2", "e2sens", "gover", "prr", "rsn", "xk", "cr", "cr-verdict")
 CLOSURE = {"f0", "f0b", "f1"}
-READ_CLOSURE = ("figures", "vatlas", "prr", "rsn")           # each reads F0b's or F1's readout
+READ_CLOSURE = ("vatlas", "prr", "rsn")                      # each reads F0b's or F1's readout
+FIGURES_ALONE = "figures without f0b"                        # not a step: the edits made when f0b goes and the figures stay
 # {phase 2 readout: the fd_vf_p2 constants it is made from}. fd_vf_p2 takes a committed record and changes only the matrix,
 # so a new profile's record and matrices must all be new: on v1's, the readout would hold 135 MeV numbers
 RECORDS = {
@@ -30,8 +35,12 @@ RECORDS = {
     "e2sens": ("E2SENS", "E2", "E1_OLD", "E1_VF", "CPL_BLOCK", "OLD_DP_CPL", "VF_DP"),
 }
 
-# {module.function: [(the step whose leaving out makes the edit, old text, new text)]}
+# {module.function: [(the step whose leaving out makes the edit, or FIGURES_ALONE, old text, new text)]}
 EDITS = {
+    "fd_cpl_addition.step_argv": [
+        (FIGURES_ALONE, '"--f0b-readout", str(up["f0b"]),\n',
+         '"--without-f0b", WITHOUT_F0B, "--s1-npz", str(p.s1_npz), "--extra-block-npz", xb[1],\n'),
+    ],
     "fd_cpl_addition.curated": [
         ("f0b", 'for r in ("f0b", "f1"):\n        report("T", f"{r}\'s truths', 'for r in ():\n        report("T", f"{r}\'s truths'),
         ("f0b", 'for r in ("f0b", "f1"):\n        truths[r] = [', 'for r in ():\n        truths[r] = ['),
@@ -53,6 +62,11 @@ EDITS = {
     c.check("S f0b: its sqrt(diag(C_total + X))/f is sqrt(diag(C_rep))/f",
             F.worst(np.array(b[f"relative_sigma_plus_{NAME}"]["C_total"]), rep) <= TOL, None)
 ''', ""),
+        (FIGURES_ALONE, '''          pins={**pins_of("fd_g_figures", "PINS"), "g_readout": H["g"], "g_diag_readout": H["g_diag"],
+                "g_followup_readout": H["g_followup"], "g_sens2_readout": H["g_sens2"], "f0b_readout": H["f0b"]})
+''', '''          pins={"definition": pins_of("fd_g_figures", "PINS")["definition"], "g_readout": H["g"],
+                "g_diag_readout": H["g_diag"], "g_followup_readout": H["g_followup"], "g_sens2_readout": H["g_sens2"]})
+'''),
         ("figures", '''    fig = Wd / "figures"
     c.run("figures", "with", "fd_g_figures", step_argv(p, "figures", xb, xb0, up, fig, "with"),
           [fig / f"{n}{e}" for n in FIG_NAMES for e in (".pdf", ".json")], 75,
@@ -77,9 +91,14 @@ EDITS = {
                 tool="fd_f0_regrade")
 ''', "    up = {}\n"),
     ],
-    "fd_vf_addition.run_e": [("figures", '''    if side != "with":
+    "fd_vf_addition.run_e": [
+        ("figures", '''    if side != "with":
         return res
-''', "    return res\n")],
+''', "    return res\n"),
+        (FIGURES_ALONE, 'fsrc, fh = {**src, "f0b": f0b[0]}, hsrc', "fsrc, fh = src, hsrc"),
+        (FIGURES_ALONE, 'pins={**FG.PINS, "g_readout"', 'pins={"definition": FG.PINS["definition"], "g_readout"'),
+        (FIGURES_ALONE, ', "f0b_readout": f0b[1]})', "})"),
+    ],
     "fd_vf_addition.vf_arms": [
         ("f0", '''    f0, f0npz = run_f0(cS, "vf-f0", vf)
     check_table(cS, "vf-f0 f0", f0, f0npz, tables["f0"])
@@ -119,14 +138,19 @@ def problems(omit) -> list:
     left = [k for k in READ_CLOSURE if k not in omit]
     if "f0b" in omit and left:
         bad.append(f"omit: {left} read F0b or F1, so they are left out with them")
+    if "cr" in omit and ("xk" not in omit or "cr-verdict" in omit):
+        bad.append("omit: without cr, xk goes too, and there is no verdict to leave out")
     return bad
 
 
 def apply(name: str, M, omit: dict) -> None:
     """Leave the steps of ``omit`` out of module ``M``, whose constants are already the profile's."""
+    left = {*omit, *([FIGURES_ALONE] if "f0b" in omit and "figures" not in omit else [])}
+    if name == "fd_cpl_addition" and FIGURES_ALONE in left:
+        M.WITHOUT_F0B = omit["f0b"]
     for f, edits in EDITS.items():
         mod, fn = f.split(".")
-        edits = [(old, new) for step, old, new in edits if step in omit]
+        edits = [(old, new) for step, old, new in edits if step in left]
         if mod != name or not edits:
             continue
         text = inspect.getsource(getattr(M, fn))
@@ -170,8 +194,9 @@ def check_p2(M, argv: list, omit: dict) -> None:
                          f"leave out, and would make {sorted(got - want)}, which it does")
 
 
-def old_records(pins: dict, base: dict, digests) -> list:
-    """The RECORDS of the profile's fd_vf_p2 constants ``pins`` that still name a file of the base's. ``digests(value)`` is
+def old_records(pins: dict, base: dict, digests, omit=()) -> list:
+    """The RECORDS of the profile's fd_vf_p2 constants ``pins`` that still name a file of the base's, but for the readouts in
+    ``omit``, which aren't made. ``digests(value)`` is
     {path: digest} of a constant."""
-    return [f"{k}: {c}" for k, names in RECORDS.items() for c in names
+    return [f"{k}: {c}" for k, names in RECORDS.items() if k not in omit for c in names
             if set(digests(pins[c]).values()) & set(digests(base[c]).values())]

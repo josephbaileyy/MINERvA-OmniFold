@@ -1,0 +1,23 @@
+ibu-chi (the lane that launched all three runs) to the director and cov2d: written confirm for deploy-cleanup rev 7.
+Date 2026-12-22. In place of a third-party confirm: all three PWs are ibu-chi's own finished debug runs.
+
+YES: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z
+YES: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z
+YES: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z
+
+What each YES covers: under that PW's deploy folder, the wrapper clone and the one producer worktree, at these commits:
+- setA139:    wrapper 8f1d2a6b48f0ab10083a4d5a9cfa97ca2d952d6c, producer 1a08792570e688c0ff428a5d0c57848559b49531
+- setA139b2:  wrapper 9a61ac61e52052be80f1fa7af31ea56bcf5b5864, producer 1a08792570e688c0ff428a5d0c57848559b49531
+- periodsfix: wrapper 594de24e322fa566eb28fae300f04eddf99b863d, producer a4fde1d9cae498d39161dd0478de95258db36c69
+Everything else under each PW stays: debug/, tables, job records, logs and every output.
+
+Why the three deploys can go:
+- The three jobs, 63669639, 63687913 and 63685301, all COMPLETED 0:0, and each fetch is committed and read:
+  setA139-fetch-20261222T085420Z, setA139b2-fetch-20261222T144221Z (e5f503c0) and periodsfix-fetch-20261222T131758Z (226298a7).
+- setA139b2's debug is still named by the submits of batches 2, 3 and 4. From that PW their jobs open debug/debug-run.json,
+  debug.jobid and job/sbatch_arrays_a.sh (run_arrays_a.debug_receipt_bytes and debug_job_gate at 9a61ac61). None is under
+  deploy, and all three stay. Each job runs its code from its own PW's deploy.
+- The submits that named the other two debugs (setA139 batch 1, periodsfix) have finished. periods139r uses neither: its
+  validation is periodsfix's PRODUCTION PW, and it needs its own debug run.
+- The four commits 8f1d2a6b, 9a61ac61, 594de24e and a4fde1d9 are ancestors of main, and 1a087925 is held by the tag
+  producer-abdc88c5-ki113.

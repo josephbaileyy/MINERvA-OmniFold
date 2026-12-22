@@ -1,4 +1,5 @@
-"""Rev 5 mutants (the outside review of #2519: D2, D4, D6, D10, D11), and rev 4's 14 again on the rev-5 scripts.
+"""Rev 5 mutants (the outside review of #2519: D2, D4, D6, D10, D11), rev 4's 14 again on the rev-5 scripts, and rev 9's
+eight of the write-permission check (L1-L8).
 Run: python3 -B mutants_rev5.py <empty scratch dir>. It copies this package and arrays-a's launcher there and never edits
 the tracked files. A mutant is KILLED only if the suite reaches its "Ran N tests" line with the baseline's N and a FAIL or
 ERROR names a test (review D13: a run that cannot start is INVALID, not a kill). Each rev-5 mutant must be killed by
@@ -17,8 +18,8 @@ P, A = S / "deploy-cleanup-20261220", S / "arrays-a-20261210"
 shutil.copytree(HERE, P, ignore=shutil.ignore_patterns("__pycache__"))
 A.mkdir()
 shutil.copy2(HERE.parent / "arrays-a-20261210/connect_arrays_a.sh", A)
-D, C = "delete_deploy.sh", "connect_cleanup.sh"
-orig = {f: (P / f).read_text() for f in (D, C)}
+D, C, LS = "delete_deploy.sh", "connect_cleanup.sh", "list_deploy.sh"
+orig = {f: (P / f).read_text() for f in (D, C, LS)}
 FS = "git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C \"$1\" "
 NOFS = "git -c core.hooksPath=/dev/null -C \"$1\" "
 GUARD = """while IFS='|' read -r PW M PRODS; do keep_guard "$PW"; keep_guard "$PW/deploy"; done <<< "$ROWS"\n"""
@@ -42,6 +43,18 @@ MUTS = {
                                              "test_a_child_left_after_the_removals_stops"),
     "R9 D10 a failed rc write is ignored": (C, tail, RC, "test_a_step_whose_rc_file_cannot_be_written_never_exits_0"),
     "R10 D10 a failed rc write returns ssh's 0": (C, "return 8; }", 'return "$rc"; }', "test_a_step_whose_rc_file_cannot_be_written_never_exits_0"),
+    "L1 no write check of the children": (D, '    [ "$l" = 0 ] || stop "$X is LOCKED: $l of its directories are not ours or not writable"\n', "",
+                                          "test_a_write_protected_folder_in_the_last_row_refuses_before_any_removal"),
+    "L2 no write check of deploy itself": (D, '  [ "$l" = 0 ] || stop "$DD is LOCKED: it is not ours or not writable"\n', "", "test_a_write_protected_deploy_refuses"),
+    "L3 an unmade count passes": (D, '|| stop "$X cannot be checked for write permission"', "|| l=0", "test_an_unreadable_folder_refuses"),
+    "L4 the owner is not checked": (D, '! \\( -user "$(id -u)" -perm -u=rwx \\)', "! -perm -u=rwx", "test_a_folder_of_another_user_refuses"),
+    "L5 the mode is not checked": (D, '! \\( -user "$(id -u)" -perm -u=rwx \\)', '! -user "$(id -u)"',
+                                   "test_a_write_protected_folder_in_the_last_row_refuses_before_any_removal"),
+    "L6 only the child's own directory is checked": (D, 'l=$(locked "$X")', 'l=$(locked "$X" -maxdepth 0)',
+                                                     "test_a_write_protected_folder_in_the_last_row_refuses_before_any_removal"),
+    "L7 the listing hides a locked count": (LS, 'echo "LOCKED $n $k"', 'echo "LOCKED $n 0"', "test_list_counts_locked_folders"),
+    "L8 an unreadable folder lists rc 0": (LS, 'echo "LOCKED $n unreadable"; rc=1; continue;', 'echo "LOCKED $n unreadable"; continue;',
+                                           "test_list_reports_an_unreadable_folder"),
     "M1 no ROWS guard": (D, GUARD, "", None),
     "M2 no per-target guard": (D, '    keep_guard "${PW:?}/deploy/${NAME:?}"\n', "", None),
     "M3 no inside case": (D, '      case "$q" in "$k"|"$k"/*) stop "KEEP: $p is or lies inside KEEP $k" ;; esac\n', "", None),

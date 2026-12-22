@@ -87,7 +87,7 @@ class SmoothEntryTest(unittest.TestCase):
             "s5n_pseudo", np=np, s5c_unfold=types.SimpleNamespace(load_inputs=self.load_inputs),
             fid_mask=self.fid_mask, build_pseudo=self.build_pseudo, build_data=self.build_data,
             refine=self.original_refine, refine_params=lambda: {}, code_digests=lambda: {},
-            truth_weight=lambda: 1, TRUTHS=["nominal"], recorded_classifier=self.recorded_classifier,
+            truth_weight=lambda: 1, TRUTHS=("nominal",), recorded_classifier=self.recorded_classifier,
             write_product=self.write_product,
         )
         self.s5e = self.module("s5e_candidate", install=self.base_install, main=self.s5e_main)
@@ -643,6 +643,13 @@ class SmoothEntryTest(unittest.TestCase):
                     self.invoke(argv)
                 self.meta_edit.assert_called_once()
                 self.assert_restored()
+
+    def test_r1_truths_list_is_restored_in_place(self):
+        """The real TRUTHS is a tuple, as in setUp. A list, which the B0 install extends in place, is restored too."""
+        truths = self.pseudo.TRUTHS = ["nominal"]
+        self.invoke(self.argv())
+        self.assertIs(self.pseudo.TRUTHS, truths)
+        self.assertEqual(truths, ["nominal"])
 
     def test_staged_audit_and_fine_ratio_relocation(self):
         original = Path(self.staged["forbid"][0]) / "ratio.npz"

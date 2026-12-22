@@ -745,6 +745,7 @@ echo $id''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 [ "$1" = release ] && touch {self.d}/released
 [ "$1" = show ] && [ -n "${{T_SLOWDIAG:-}}" ] && [ -f {self.d}/released ] && sleep 30
+[ "$1" = show ] && [ -f {self.d}/records.$3 ] && {{ cat {self.d}/records.$3; exit 0; }}
 if [ "$1" = show ]; then
   rec=$(cat {self.d}/job.$3) || exit 1
   t=${{T_TL:-$(cat {self.d}/tl.$3 2>/dev/null)}}; [ -n "$t" ] && rec=$(sed "s/TimeLimit=[^ ]*/TimeLimit=$t/" <<< "$rec")
@@ -1082,6 +1083,17 @@ exec {sys.executable} "$@"''')
         r, past = self.live("periods139r", "ensarra_main_p39", "ensarra_main_p39r")
         self.assertFalse(past)
         self.assertIn("STOP a job of this class (periods139r) is queued or running: ensarra_main_p39r\n", r.stdout)
+
+    def test_each_class_deploys_its_own_producer(self):
+        """The producer worktree is the class's: its table's producer_commit, or for a class whose table is not on main
+        yet (the login goes on to stop at "copy the class table") the one the driver holds its table to."""
+        for cls in (c for c in ra.CLASSES if c not in ra.SUPERSEDED):
+            f = PKG_DIR / "tables" / ra.table_name(cls)
+            want = json.loads(f.read_text())["producer_commit"] if f.exists() else {"periods139r": ra.P139R_PRODUCER}[cls]
+            with self.subTest(cls):
+                self.clear()
+                r = self.go(M, "debug", cls, T_TAG=want)
+                self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [want], r.stdout[-400:])
 
     def test_the_superseded_periods139_is_never_submitted(self):
         """Its 30 replicas ran without the KI-113 fix: debug and submit stop before a command runs or a folder is made."""
@@ -1702,7 +1714,9 @@ exec {sys.executable} "$@"''')
 
     def test_each_job_is_read_back_whole(self):
         cases = {
-            "an array split in two": ({"T_SPLIT": "102"}, None, "STOP job 102 has 2 records"),
+            "an array split in two": ({"T_SPLIT": "102"}, None, "STOP array 102's ArrayTaskIds are [0 0 1 1 "),
+            "a plain job in two records": ({"T_SPLIT": "101"}, None, "STOP job 101 has 2 records, not one"),
+            "a job with no record": ({}, ("103", "d"), "STOP job 103 shows no record"),
             "an array missing elements": ({}, ("102", "s/ArrayTaskId=[^ ]*/ArrayTaskId=0-9%4/"), "STOP array 102's ArrayTaskId"),
             "another throttle": ({}, ("103", "s/ArrayTaskThrottle=4/ArrayTaskThrottle=5/"), "STOP array 103's throttle"),
             "the two throttles disagree": ({}, ("103", "s/ArrayTaskId=0-10%4/ArrayTaskId=0-10%5/"), "STOP array 103's throttle"),
@@ -1768,6 +1782,86 @@ exec {sys.executable} "$@"''')
             (self.d / ("edit.101" if "Reason" in edit else "edit.102")).write_text(edit + "\n")
             r = self.go(M, "submit", CLS, self.receipt())
             self.assertEqual(r.returncode, 0, edit + r.stdout[-300:])
+
+    #: set A batch 3's stopped submit of 2026-12-22 (setA139b3-submit-20261222T164132Z, s.out sha256 5b954769...): what
+    #: jobcheck printed of the repeat array 63695602, which Slurm had split. The records in scontrol's order
+    REAL_TASKS = ["10-39%20", "9", "8", "7", "6", "5", "4", "3", "2", "1", "0"]
+    REAL = ("ArrayJobId=63695602 ArrayTaskId={t} ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular "
+            "TimeLimit=00:30:00")
+
+    def split_records(self, edit=lambda i, r: r, tasks=None):
+        """scontrol's records of the split repeat array, laid out as scontrol prints them: REAL's fields, plus the state, the
+        node count and the dependency that batch 2's submit of the same day printed for ITS split array (63691284)."""
+        out = []
+        for i, t in enumerate(tasks or self.REAL_TASKS):
+            f = (f"JobId={63695602 + i} " + self.REAL.format(t=t) + " JobState=PENDING Reason=Dependency "
+                 "Dependency=aftercorr:63695600_*(unfulfilled) NumNodes=1-1 OverSubscribe=NO")
+            f = (f.replace("63695602", "103").replace("63695600", "102").replace("ensarra_rep_a39b3", "ensarra_rep_uni")
+                 .replace("TimeLimit=00:30:00", f"TimeLimit={self.PF['repeat_time_limit']}"))
+            f = edit(i, f)
+            if f:
+                out.append(f.replace(" JobState=", "\n   JobState=").replace(" NumNodes=", "\n   NumNodes=") + "\n")
+        (self.d / "records.103").write_text("\n".join(out))
+
+    def submit_split(self):
+        self.clear()
+        return self.go(M, "submit", CLS, self.receipt(),
+                       T_PF=json.dumps({**self.PF, "n_tasks": 40, "array_max_concurrent": 20}))
+
+    def test_an_array_that_slurm_split_is_read_whole(self):
+        """The real 11 records of 2026-12-22 pass, and the first job is released; so does an array split to its last task."""
+        for tasks in (None, ["0-39%20"], [str(t) for t in range(40)], ["0,2-39%20", "1"]):
+            with self.subTest(tasks=tasks):
+                self.split_records(tasks=tasks)
+                r = self.submit_split()
+                self.assertEqual(r.returncode, 0, r.stdout[-600:])
+                self.assertIn(f"103 records={len(tasks or self.REAL_TASKS)} ArrayJobId=103", r.stdout)
+                self.assertIn("scontrol release 101", self.calls())
+                self.assertNotIn("scancel", self.calls())
+
+    def test_a_split_array_with_one_wrong_record_stops(self):
+        def at(k, a, b):
+            def edit(i, r):
+                if i != k:
+                    return r
+                self.assertIn(a, r)
+                return r.replace(a, b)
+            return edit
+        drop = lambda k: (lambda i, r: "" if i == k else r)
+        cases = {
+            "a missing task": (drop(4), "STOP array 103's ArrayTaskIds are [0 1 2 3 4 5 7 "),
+            "the rest missing": (drop(0), "STOP array 103's ArrayTaskIds are [0 1 2 3 4 5 6 7 8 9 ]"),
+            "a task twice": (at(4, "ArrayTaskId=6 ", "ArrayTaskId=7 "), "STOP array 103's ArrayTaskIds are [0 1 2 3 4 5 7 7 "),
+            "a task twice and none missing": (at(0, "ArrayTaskId=10-39%20", "ArrayTaskId=9-39%20"),
+                                              "STOP array 103's ArrayTaskIds are [0 1 2 3 4 5 6 7 8 9 9 "),
+            "a task beyond the range": (at(0, "ArrayTaskId=10-39%20", "ArrayTaskId=10-40%20"), "STOP array 103's ArrayTaskIds are [0 "),
+            "a stepped range": (at(0, "ArrayTaskId=10-39%20", "ArrayTaskId=10-39:1%20"), "is not a list of tasks"),
+            "a shortened list": (at(0, "ArrayTaskId=10-39%20", "ArrayTaskId=10,11,...%20"), "is not a list of tasks"),
+            "a running task": (at(10, "JobState=PENDING", "JobState=RUNNING"), "STOP array 103 has a record that is not PENDING"),
+            "another array's record": (at(3, "ArrayJobId=103", "ArrayJobId=104"), "STOP array 103 has a record of another array"),
+            "no array id": (at(3, "ArrayJobId=103 ", ""), "STOP array 103 has a record of another array"),
+            "another throttle": (at(10, "ArrayTaskThrottle=20", "ArrayTaskThrottle=5"), "STOP array 103's throttle is [5], not 20"),
+            "no throttle on one": (at(10, "ArrayTaskThrottle=20 ", ""), "STOP array 103 shows no throttle"),
+            "no task number on one": (at(10, "ArrayTaskId=0 ", ""), "STOP array 103 shows no ArrayTaskId"),
+            "another name": (at(10, "JobName=ensarra_rep_uni", "JobName=ensarra_main_uni"), "STOP job 103 is not ensarra_rep_uni"),
+            "another account": (at(10, "Account=m3246_g", "Account=m3246"), "STOP job 103 is not ensarra_rep_uni"),
+            "another QOS": (at(10, "QOS=gpu_regular", "QOS=gpu_debug"), "STOP job 103's QOS is not regular"),
+            "another limit": (at(10, "TimeLimit=", "TimeLimit=1-"), "STOP job 103's time limit is not"),
+            "two nodes": (at(10, "NumNodes=1-1", "NumNodes=2-2"), "STOP job 103 does not ask for exactly one node"),
+            "another dependency": (at(10, "aftercorr:102_*", "aftercorr:101_*"), "STOP job 103's dependency is ["),
+            "a second dependency field": (at(10, "NumNodes=", "Dependency=afterany:5 NumNodes="), "STOP job 103 shows not exactly one"),
+            "no dependency on one": (at(10, "Dependency=aftercorr:102_*(unfulfilled) ", ""), "STOP job 103 shows not exactly one"),
+            "two readings of it": (at(10, "aftercorr:102_*(unfulfilled)", "aftercorr:102_*(fulfilled)"),
+                                   "STOP job 103's records show two dependencies"),
+        }
+        for what, (edit, why) in cases.items():
+            with self.subTest(what=what):
+                self.split_records(edit)
+                r = self.submit_split()
+                self.assertEqual(r.returncode, 2, r.stdout[-600:])
+                self.assertIn(why, r.stdout)
+                self.assertIn("scancel 101 102 103", self.calls())
+                self.assertNotIn("scontrol release", self.calls())
 
     def test_the_debug_time_limit_cannot_exceed_30_min(self):
         self.script.write_text(self.script.read_text().replace("DEBUG_TL=00:30:00;", "DEBUG_TL=00:30:01;", 1))
@@ -2173,6 +2267,9 @@ class Fetch(unittest.TestCase):
                                     ("ensemble-arraysa-seeds-20261210T120000Z", True, False),
                                     ("ensemble-arraysa-seeds-20261210T130000Z", False, True),
                                     ("ensemble-arraysa-seeds139-20261210T120000Z", False, False),
+                                    ("ensemble-arraysa-periodsfix-20261210T120000Z", True, False),    # periods139r's
+                                    ("ensemble-arraysa-periods139r-20261210T120000Z", False, False),
+                                    ("ensemble-debug-arraysa-periodsfix-20261210T120000Z", False, False),
                                     ("ensemble-debug-arraysa-seeds-20261210T120000Z", False, False),
                                     ("ensemble-debug-arraysa-setA-20261210T120000Z", False, False)):
             with self.subTest(name):

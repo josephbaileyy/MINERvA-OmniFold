@@ -277,6 +277,8 @@ of re-dumping. The 20 dump files `PW/dump/dumps/lat_<E>{,_bkg}.npz` STAY on scra
 eav139 binding 2's production fetch is committed and eav139 sends a recorded ack. No step of this package deletes them.
 Any later purge of `PW` must check for that ack first, by its commit. NERSC's own scratch purge is the one exposure:
 eav139's fetch must land within the scratch retention window.
+**The ack is recorded (2026-12-22):** commit `5165a39b1c0dddb9cf7f38712666df3bae57c477`,
+`docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/s8-dumps-ack.txt`. Any purge still needs its own GO.
 <!-- absence-ok: a statement about this package's own steps, not a claim that a result does not exist -->
 
 ## Commit-gate rulings needed
