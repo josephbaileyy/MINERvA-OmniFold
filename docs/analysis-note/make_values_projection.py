@@ -69,6 +69,7 @@ def neighbors(views: dict) -> dict:
         at = [divmod(c, shape[1]) if len(shape) == 2 else (0, c) for c in cells]
         x = [C[i][j] for i in range(len(at)) for j in range(i) if abs(at[i][0] - at[j][0]) + abs(at[i][1] - at[j][1]) == 1]
         med = statistics.median(x)
+        assert abs(med - views[name]["neighbours"]["median"]) < 1e-9, f"{name}: the readout's own median correlation is another one"
         v[f"vp-neighbor-median-{name}"] = f"{med:.3f}"
         if med >= STRONG:
             strong.append(words)
@@ -167,11 +168,11 @@ def budget(m: dict) -> dict:
     return v
 
 
-def ratios(view: dict, shape: tuple) -> dict | None:
-    """{grid cell: (ratio to the prior, its data part's uncertainty)}, or None while the readout holds no prior for this view."""
-    if "prior_tune_v1" not in view:
-        return None
+def ratios(view: dict, shape: tuple) -> dict:
+    """{grid cell: (ratio to the prior, our uncertainty of it, the excess)}; the readout's own ratios must be the same."""
     assert len(view["prior_tune_v1"]) == len(view["cells"]) and all(x > 0 for x in view["prior_tune_v1"])
+    for a, own in (("f_B", "ratio_to_prior"), ("sigma", "ratio_to_prior_sigma")):
+        assert all(abs(x / q / y - 1) < 1e-9 for x, q, y in zip(view[a], view["prior_tune_v1"], view[own], strict=True)), f"{own} is not {a} over the prior"
     return {divmod(c, shape[1]) if len(shape) == 2 else c: (f / p, s / p, f - p)
             for c, f, s, p in zip(view["cells"], view["f_B"], view["sigma"], view["prior_tune_v1"])}
 
@@ -180,31 +181,28 @@ def hadronic(views: dict) -> dict:
     """Sec. 5.2's ratios to the prior. The rows and bins are fixed here, before any number exists."""
     v = {}
     r = ratios(views["P-Eav"], (7,))
-    if r is not None:
-        v["vp-eav-r-first"], v["vp-eav-r-first-unc"] = f"{r[0][0]:.2f}", f"{r[0][1]:.2f}"
-        for key, bins in (("mid", (2, 3)), ("high", (5, 6))):           # 0.2 to 0.8 GeV; above 1.5 GeV
-            x = sorted(r[b][0] for b in bins)
-            v[f"vp-eav-r-{key}-lo"], v[f"vp-eav-r-{key}-hi"] = f"{x[0]:.2f}", f"{x[1]:.2f}"
-        assert r[0][0] - 1 > r[0][1] and all(r[b][0] - 1 > r[b][1] for b in (5, 6)), \
-            "the note says the excess lies at both ends of the available-energy spectrum"
+    v["vp-eav-r-first"], v["vp-eav-r-first-unc"] = f"{r[0][0]:.2f}", f"{r[0][1]:.2f}"
+    for key, bins in (("mid", (2, 3)), ("high", (5, 6))):           # 0.2 to 0.8 GeV; above 1.5 GeV
+        x = sorted(r[b][0] for b in bins)
+        v[f"vp-eav-r-{key}-lo"], v[f"vp-eav-r-{key}-hi"] = f"{x[0]:.2f}", f"{x[1]:.2f}"
+    assert r[0][0] - 1 > r[0][1] and all(r[b][0] - 1 > r[b][1] for b in (5, 6)), \
+        "the note says the excess lies at both ends of the available-energy spectrum"
     r = ratios(views["J-Eav-q3"], (7, 7))
-    if r is not None:
-        filled = [j for j in range(7) if (3, j) in r]                     # 0.4 <= E_avail < 0.8 GeV
-        row = [r[3, j] for j in filled]
-        v["vp-q3-bin-low"] = interval("q_3", Q3[filled[0]], Q3[filled[0] + 1], "GeV") + "/c"
-        x = [a[0] for a in row]
-        rises, falls = all(a < b for a, b in zip(x, x[1:])), all(a > b for a, b in zip(x, x[1:]))
-        assert len(x) >= 3 and (rises or falls), "the ratio neither rises nor falls steadily with q3"
-        v["vp-q3-r-low"], v["vp-q3-r-low-unc"], v["vp-WORD-q3-rises-falls"] = f"{x[0]:.2f}", f"{row[0][1]:.2f}", "rises" if rises else "falls"
+    filled = [j for j in range(7) if (3, j) in r]                     # 0.4 <= E_avail < 0.8 GeV
+    row = [r[3, j] for j in filled]
+    v["vp-q3-bin-low"] = interval("q_3", Q3[filled[0]], Q3[filled[0] + 1], "GeV") + "/c"
+    x = [a[0] for a in row]
+    rises, falls = all(a < b for a, b in zip(x, x[1:])), all(a > b for a, b in zip(x, x[1:]))
+    assert len(x) >= 3 and (rises or falls), "the ratio neither rises nor falls steadily with q3"
+    v["vp-q3-r-low"], v["vp-q3-r-low-unc"], v["vp-WORD-q3-rises-falls"] = f"{x[0]:.2f}", f"{row[0][1]:.2f}", "rises" if rises else "falls"
     r = ratios(views["J-Eav-W"], (7, 6))
-    if r is not None:
-        excess = [sum(r[i, j][2] for i in range(3) if (i, j) in r) for j in range(6)]
-        j = max(range(6), key=lambda k: excess[k])                        # the W bin that holds most of the excess below 0.4 GeV
-        assert excess[j] > 0.5 * sum(x for x in excess if x > 0), "no single W bin holds most of the low-recoil excess"
-        x = [r[i, j][0] for i in range(3) if (i, j) in r]
-        v["vp-w-range-low"], v["vp-w-r-lo"], v["vp-w-r-hi"] = interval("W", W[j], W[j + 1], "GeV"), f"{min(x):.2f}", f"{max(x):.2f}"
-        i, j = max((c for c in r if c[0] in (5, 6)), key=lambda c: r[c][0])
-        v["vp-w-range-max"], v["vp-w-r-max"], v["vp-w-r-max-unc"] = interval("W", W[j], W[j + 1], "GeV"), f"{r[i, j][0]:.2f}", f"{r[i, j][1]:.2f}"
+    excess = [sum(r[i, j][2] for i in range(3) if (i, j) in r) for j in range(6)]
+    j = max(range(6), key=lambda k: excess[k])                        # the W bin that holds most of the excess below 0.4 GeV
+    assert excess[j] > 0.5 * sum(x for x in excess if x > 0), "no single W bin holds most of the low-recoil excess"
+    x = [r[i, j][0] for i in range(3) if (i, j) in r]
+    v["vp-w-range-low"], v["vp-w-r-lo"], v["vp-w-r-hi"] = interval("W", W[j], W[j + 1], "GeV"), f"{min(x):.2f}", f"{max(x):.2f}"
+    i, j = max((c for c in r if c[0] in (5, 6)), key=lambda c: r[c][0])
+    v["vp-w-range-max"], v["vp-w-r-max"], v["vp-w-r-max-unc"] = interval("W", W[j], W[j + 1], "GeV"), f"{r[i, j][0]:.2f}", f"{r[i, j][1]:.2f}"
     return v
 
 
@@ -275,7 +273,9 @@ def made_up() -> tuple[dict, dict, dict]:
         d = {"cells": list(cells), "f_B": list(f), "sigma": [rel * x for x in f]}
         n = len(d["cells"])
         d["correlation"] = [[0.8 ** abs(i - j) for j in range(n)] for i in range(n)] if n < 50 else None
-        return {**d, **({"prior_tune_v1": list(prior)} if prior is not None else {})}
+        d["neighbours"] = {"median": 0.8}
+        return {**d, **({"prior_tune_v1": list(prior), "ratio_to_prior": [a / b for a, b in zip(f, prior)],
+                         "ratio_to_prior_sigma": [rel * a / b for a, b in zip(f, prior)]} if prior is not None else {})}
     f = [3.0e-38 / 205 * (1 + (k % 7 - 3) / 10) for k in range(205)]
     t = sum(f)
     m = view(cells, f, prior=[x / 1.1 for x in f])
@@ -288,6 +288,7 @@ def made_up() -> tuple[dict, dict, dict]:
     views = {"M205": m, "P-pT": view(range(14), [t / 14] * 14), "P-pz": view(range(16), [t / 16] * 16), "TOT": view([0], [t], prior=[t / 1.1]),
              "P-Eav": view(range(7), eav, prior=[x / r for x, r in zip(eav, (1.2, 1.1, 1.05, 1.0, 1.1, 1.15, 1.25))]),
              "P-q3": view(range(7), [t / 7] * 7), "P-W": view(range(6), [t / 6] * 6), "J-Eav-q3": q3, "J-Eav-W": w, "LR": view([0, 1], [t / 9, t / 8])}
+    views["J-Eav-q3"]["neighbours"]["median"], views["J-Eav-W"]["neighbours"]["median"] = (0.8 + 0.8 ** 7) / 2, 0.8 ** 6     # 42 and 42 pairs; 35 and 36
     proj = {"schema": "v2-projection/1", "status": "PRELIMINARY", "definition": "139", "views": views, "notes": {"C_model": "positive control: PASS"}}
     d = [0.4] * 205
     agr = {"schema": "v2-projection-agreement/1", "status": "PRELIMINARY", "controls_sha256": "c", "cells": cells, "integral_difference": 0.003,
@@ -343,29 +344,33 @@ def self_test() -> int:
     for name in HADRONIC:
         n = len(w[name]["cells"])
         w[name]["correlation"] = [[1.0 if i == j else STRONG for j in range(n)] for i in range(n)]
+        w[name]["neighbours"]["median"] = STRONG
     say(neighbors(w)["vp-PASSAGE-neighbor-correlation"] == "Neighboring bins are strongly correlated.", "all five at the limit itself: the plain sentence")
     for name in HADRONIC:
         n = len(w[name]["cells"])
         w[name]["correlation"] = [[1.0 if i == j else 0.69 for j in range(n)] for i in range(n)]
+        w[name]["neighbours"]["median"] = 0.69
     say(neighbors(w)["vp-PASSAGE-neighbor-correlation"] == "" and neighbors(w)["vp-neighbor-median-P-W"] == "0.690", "none: no sentence, and the medians are still recorded")
     c = [[1.0 if i == j else 0.0 for j in range(42)] for i in range(42)]
     for i in range(42):
         for j in range(42):
             c[i][j] = 0.9 if abs(i - j) == 6 or (abs(i - j) == 1 and i // 6 == j // 6) else c[i][j]
-    w["J-Eav-W"]["correlation"] = c
+    w["J-Eav-W"].update(correlation=c, neighbours={"median": 0.9})
     say(neighbors(w)["vp-neighbor-median-J-Eav-W"] == "0.900", "bins that share an edge: across each row and column, never around a row's end")
     say("$0\\leq p_T<0.075$, $1.5\\leq p_\\parallel<2" in agreement_passage(differ(made_up(), 0.0, 3, 1)[1]), "the largest differences are named by their bins")
     q = made_up()[2]["shape_only"]
     q["secondary"] = {"printed": True, "chi2_calibrated": 654.3}
     say("With ours it is $654$" in shape_passage(q), "our chi2 is the calibrated one")
-    q = made_up()
-    del q[0]["views"]["P-Eav"]["prior_tune_v1"], q[0]["views"]["J-Eav-W"]["prior_tune_v1"], q[0]["views"]["J-Eav-q3"]["prior_tune_v1"]
-    x = values(*q)
-    say(not [k for k in x if k.startswith(("vp-eav-r-", "vp-q3-", "vp-w-", "vp-PASSAGE-closer", "vp-PASSAGE-summed", "vp-int-ratio"))], "no prior, no choice, no flux ratio: no key")
-    say(missing([r"\fvval{vp-int} \fvval{vp-w-r-lo} \fvval{other}"], x) == ["vp-w-r-lo"], "a printed key without a value is listed")
+    x = values(*made_up())
+    say(not [k for k in x if k.startswith(("vp-PASSAGE-closer", "vp-PASSAGE-summed", "vp-int-ratio"))], "no choice, no flux ratio: no key")
+    say(missing([r"\fvval{vp-int} \fvval{vp-mec-gap-lo} \fvval{other}"], x) == ["vp-mec-gap-lo"], "a printed key without a value is listed")
 
     def views(p, name):
         return p[0]["views"][name]
+
+    def prior(p, name, x):
+        v = views(p, name)
+        v.update(prior_tune_v1=x, ratio_to_prior=[a / b for a, b in zip(v["f_B"], x)], ratio_to_prior_sigma=[a / b for a, b in zip(v["sigma"], x)])
     plants = (
         ("another schema", lambda p: p[0].update(schema="x")), ("the 135 MeV definition", lambda p: p[0].update(definition="135")),
         ("two different projections", lambda p: p[1].update(controls_sha256="d")), ("a missing binning", lambda p: p[0]["views"].pop("LR")),
@@ -384,17 +389,19 @@ def self_test() -> int:
         ("a seed term", lambda p: views(p, "M205")["sigma_by_block"]["seed"].__setitem__(4, 1e-42)),
         ("an unknown group", lambda p: views(p, "M205")["sigma_by_block"].update(new=[0.0] * 205)),
         ("groups that miss part of the total", lambda p: views(p, "M205")["sigma_by_block"].update(stat=[0.0] * 205)),
-        ("no excess at the low end", lambda p: views(p, "P-Eav")["prior_tune_v1"].__setitem__(0, views(p, "P-Eav")["f_B"][0])),
-        ("a ratio without a trend in q3", lambda p: views(p, "J-Eav-q3")["prior_tune_v1"].__setitem__(23, 1.0)),
-        ("a low-recoil excess spread over W", lambda p: views(p, "J-Eav-W").update(prior_tune_v1=[x / 1.2 for x in views(p, "J-Eav-W")["f_B"]])))
+        ("no excess at the low end", lambda p: prior(p, "P-Eav", [views(p, "P-Eav")["f_B"][0], *views(p, "P-Eav")["prior_tune_v1"][1:]])),
+        ("a ratio without a trend in q3", lambda p: prior(p, "J-Eav-q3", [x * (9 if c == 23 else 1) for c, x in enumerate(views(p, "J-Eav-q3")["prior_tune_v1"])])),
+        ("a low-recoil excess spread over W", lambda p: prior(p, "J-Eav-W", [x / 1.2 for x in views(p, "J-Eav-W")["f_B"]])),
+        ("another median correlation in the readout", lambda p: views(p, "P-q3")["neighbours"].update(median=0.5)),
+        ("a ratio that is not f_B over the prior", lambda p: views(p, "P-Eav")["ratio_to_prior"].__setitem__(3, 1.5)))
     for what, plant in plants:
         p = made_up()
         plant(p)
         try:
             values(*p)
             say(False, f"{what} was accepted")
-        except AssertionError:
-            say(True, f"{what} is refused")
+        except AssertionError as exc:
+            say(True, f"{what} is refused: {exc}")
         except Exception as exc:                                              # a crash is not a refusal
             say(False, f"{what}: {type(exc).__name__}: {exc}")
     print(f"VALUES-PROJECTION SELF-TEST :: {'PASS' if ok else 'FAIL'}")
