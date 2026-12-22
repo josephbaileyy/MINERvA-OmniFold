@@ -647,6 +647,29 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
     `tests/p139-landing-mutant-names.txt`): every baseline 0 FAIL/ERROR, SKIP-GATE OK, killed 84 of 84, controls
     survived 3 of 3, rc 0.
 
+## The read-back and Slurm's split (2026-12-22; ibu-chi, the director's order)
+
+**What happened.** Set A batch 3's first submit (`setA139b3-submit-20261222T164132Z`) queued its three jobs, then cancelled them before any task ran: `jobcheck`
+took exactly one record per job, and `scontrol` showed the repeat array as 11 (tasks 0 to 9 one by one, then `10-39%20`).
+
+**Why.** Slurm splits a waiting array that has an `aftercorr` dependency. Whenever the scheduler builds its queue, it gives the first
+`correspond_after_task_cnt` waiting tasks a record of their own (`slurm.conf`, default 10; `_split_job_on_schedule` in `src/slurmctld/job_scheduler.c`,
+SchedMD's master, read 2026-12-22). A hold does not prevent it. Our count fits that default. **NERSC's own setting has not been seen.** It is a matter
+of timing: in batch 2's submit and in batch 3's second one, the read-back passed and the same split showed in the log's last lines, seconds later.
+
+**What the login accepts now.**
+- **A plain job** (the debug, the first job): one record, as before.
+- **An array:** one or more records. Every record must be PENDING, carry this array's id, and have the expected name, account, QOS, time limit, node count and
+  throttle. Their task numbers together must be exactly the declared range, each once. A task list in any other form (a step, a shortened list) is a STOP.
+- **`depcheck`:** every record must show exactly one Dependency field, the expected one, and the same text in all of them.
+- Anything else stops and cancels, as before. The last read-back only prints, so several records never stopped it.
+
+**One case still stops by design.** A record without a throttle is refused. The 11 records of that day all showed one. Whether Slurm shows it for an array
+split to its last task, such as periods139r's three repeats, has not been seen.
+
+**Tests:** `Login.test_an_array_that_slurm_split_is_read_whole` and `test_a_split_array_with_one_wrong_record_stops`, on the real 11 records. Their state, node count
+and dependency are from the split array that batch 2's log shows, since batch 3's stopped run never printed them.
+
 ## The classes: periodsfix and periods139r (the run periods' KI-113 rerun, 2026-12-22; ibu-chi; both tables LANDED)
 
 periods139's 30 bootstrap products ran at producer `2c960659`, without the KI-113 fix, so they are rerun
