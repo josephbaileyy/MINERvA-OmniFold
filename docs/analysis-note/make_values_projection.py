@@ -39,7 +39,7 @@ GROUPS = {"flux": ("flux", "the flux"), "interaction": ("model", "the interactio
           "inflation": ("scale", "the scaling")}
 # our flux integral over the one Ref. [7] quotes; bound by check_sec4_receipts.py's N2 record (1.2% below, READINGS.md:29)
 OURS_OVER_REF7_FLUX = None
-# passages a person picks: tier3-design's wording (NOTE-2D-WORDING.md 93d6ea56). None leaves the key unmade
+# passages a person picks: tier3-design's wording (NOTE-2D-WORDING.md 117183a0). None leaves the key unmade
 CHOICES = {"vp-PASSAGE-closer-to-truth": None, "vp-PASSAGE-summed-closure": None}
 
 
