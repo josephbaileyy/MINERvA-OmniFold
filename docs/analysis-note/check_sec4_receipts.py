@@ -1544,11 +1544,24 @@ def rpd_record():
     return {"rec": json.loads(raw), "decl": decl.decode()}
 
 
+# 2026-12-21 (KI-113 item 2, director-note): Fig. 3(b)'s after-unfolding bars are now item2_rpd.json's sigma_fixed (the
+# KI-113-fixed replicas), so "consistent with zero in the early playlists" must hold against those bars as well as R1's.
+ITEM2_REL = ("measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/out-20261221/"
+             "item2_rpd.json")
+ITEM2_SHA = "6c853bb44790f6a6f4839b5521ef2f047ad2c5fbad3ff9d15366bba4fa1568da"
+
+
+def item2_sigma_fixed():
+    raw = (STATE / ITEM2_REL).read_bytes()
+    return json.loads(raw)["readings"]["sigma_fixed"] if hashlib.sha256(raw).hexdigest() == ITEM2_SHA else None
+
+
 def _rpd_playlists(s: dict[str, str]) -> bool:
     """1L and 1M are the two largest unfolded t_X; 1G and every late t_X lie below both; every early |t_X| is within
-    2 sigma_X; R1 was computed (stage-0 SEES); and the declaration's R1 reference leaves X out of the 1A-1F mean."""
-    d = rpd_record()
-    if d is None:
+    2 sigma_X, both R1's and KI-113 item 2's sigma_fixed (Fig. 3(b)'s bars); R1 was computed (stage-0 SEES); and the
+    declaration's R1 reference leaves X out of the 1A-1F mean."""
+    d, sf = rpd_record(), item2_sigma_fixed()
+    if d is None or sf is None:
         return False
     try:
         r1, br = d["rec"]["R1"], d["rec"]["stage0"]["branch"]
@@ -1556,7 +1569,7 @@ def _rpd_playlists(s: dict[str, str]) -> bool:
         rank = sorted(tt, key=tt.get, reverse=True)
         ok = (br == "SEES" and sorted(tt) == sorted(RPD_EARLY + ["1G", "1L", "1M"] + RPD_LATE)
               and set(rank[:2]) == {"1L", "1M"} and all(tt[x] < min(tt["1L"], tt["1M"]) for x in ["1G"] + RPD_LATE)
-              and all(abs(tt[x]) < 2 * sg[x] for x in RPD_EARLY))
+              and all(abs(tt[x]) < 2 * sg[x] and abs(tt[x]) < 2 * sf[x] for x in RPD_EARLY))
     except (KeyError, TypeError):
         return False
     return (ok and "**The reference** A*_X is the exposure-weighted combination of the 1A–1F playlists' D values." in d["decl"]
@@ -1660,9 +1673,13 @@ def _g4_windows(s: dict[str, str]) -> bool:
 # drawn by make_fig3_col.py, whose computation is make_fig5_rfinal.py's byte for byte (derive_fig3_col.py); its
 # fig5_values.json equals the earlier record's at every leaf but code_sha256 and one summation-order float, 3.7e-11
 # (runs/CHECKS.txt).
-FIG5_DIR = "2d-closeout/stageF/methods/note-q11a-panels-20261212"
-FIG5_VALUES_SHA = "15ffb1fbaebc5b5f89220245420817f4806ae1142e995f2c4ce2e8358970ad9a"
-FIG5_PDF_SHA = "000cdf024db83050ae3ccd7e353c276b1a36ce38071f21ea3e8e6ad8c6a20fcc"
+# 2026-12-21 (KI-113 item 2, director-note; the director's request after #2484): the figure is now
+# note-ki113-fig3b-20261221's redraw, make_fig3b_ki113.py = make_fig3_col.py with panel (b)'s after-unfolding bars from
+# item2_rpd.json readings.sigma_fixed (KI-113-fixed replicas). Its fig5_values.json equals note-q11a-panels-20261212's at
+# every leaf but the bars (exactly 100 x sigma_fixed), code_sha256 and an added item2_rpd input pin (runs/CHECKS.txt).
+FIG5_DIR = "2d-closeout/stageF/methods/note-ki113-fig3b-20261221"
+FIG5_VALUES_SHA = "41f681a13f05d9e3180bd6f8eb5bb49535879b06f0f65d9fb481df0120e1c734"
+FIG5_PDF_SHA = "60f1f8edd6490b441deafe018a40fae30a14eb552bbe9044551f8d00cbe3d25c"
 FIG5_OVERRIDE = None  # the self-test plants an altered record here
 FIG5_MIDDLE = ["1G", "1L", "1M"]
 
@@ -2480,8 +2497,9 @@ B3W_FILES = {
     "regrade_py": f"docs/orchestration/state/{_B3W_RG}/regrade_crep.py",
     "decl": f"docs/orchestration/state/{_B3W_RG}/REGRADE-DECLARATION.md",
     "gencmp_e": f"docs/orchestration/state/{_B3W_FD}/FD-GENCMP-AMENDMENT-E-DECLARATION.md",
-    "fig5py": "docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/tools/make_fig3_col.py",
-    "rpdpy": "nd-unfolding/fd_rpd.py",
+    "fig5py": "docs/orchestration/state/2d-closeout/stageF/methods/note-ki113-fig3b-20261221/tools/make_fig3b_ki113.py",
+    "rpdpy": "nd-unfolding/fd_rpd.py",  # t_noise's region variance, which item2_rpd.py imports
+    "item2py": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/item2_rpd.py",  # KI-113 item 2: the bars' producer since 2026-12-21 (was nd-unfolding/fd_rpd.py, R1)
     "mecpy": "3d-unfolding/genie/compare_mec_eavail.py",
 }
 B3W_JSON = {  # name -> (path under STATE, sha256 prefix or None when the run directory pins it)
@@ -2553,13 +2571,16 @@ def _b3w_bias(d: dict) -> bool:
 
 def _b3w_fig5_bars(d: dict) -> bool:
     """Fig. 5 right panel: the reconstructed bars combine data and simulation statistics (a_sig: D, B2, S2), and the
-    unfolded bars are RPD R1's sigma, the bootstrap spread with the finite-MC truth variance (t_noise's 'tv')."""
-    f, r = d["fig5py"], d["rpdpy"]
+    unfolded bars are item2_rpd.json's sigma_fixed (KI-113 item 2; was RPD R1's sigma), the bootstrap spread of the
+    KI-113-fixed replicas with the finite-MC truth variance (t_noise's 'tv')."""
+    f, r, i2 = d["fig5py"], d["rpdpy"], d["item2py"]
     return (fig5_record() is not None
             and "    return a, math.sqrt(D / S**2 + B2 / S**2 + a**2 * S2 / S**2)\n" in f
             and "eb_r = axr.errorbar(x - 0.12, reco, yerr=reco_s, zorder=3, **RECO)" in f
-            and 'us = [100 * rpd["R1"]["sigma"][p] for p in PL]' in f
-            and '    sig = {X: math.sqrt(sd([q["t"][X] for q in reps]) ** 2 + tn[X]) for X in PL}\n' in r
+            and 'us = [100 * item2["sigma_fixed"][p] for p in PL]' in f
+            and '    sig = {X: math.sqrt(sd([q["t"][X] for q in reps]) ** 2 + tn[X]) for X in R.PL}\n' in i2
+            and '    tn = {X: R.t_noise(grid, P, e, lambda D, X=X: R.r1_quantities(D, e)["t"][X]) for X in R.PL}\n' in i2
+            and '"sigma_fixed": r1["sigma"]' in i2
             and '    rv = {X: grid.region_var(prod[X]["tv"]) / T[X] ** 2 for X in prod}\n' in r)
 
 
@@ -2732,7 +2753,7 @@ BATCH3W_CLAIMS = (
      "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
      lambda d, s: _b3w_tested_cov(d)),
     ("B3-5: Fig. 5 right: statistical uncertainties (data and simulation) before unfolding; bootstrap and "
-     "simulation-truth after (make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_strategy.tex",
+     "simulation-truth after (make_fig5_rfinal.py a_sig; KI-113 item 2 item2_rpd.py sigma_fixed, t_noise)", "sec3_strategy.tex",
      "(b)~The step $s$ for each run period before unfolding (statistical uncertainties) and after the "
      "five-observable unfolding (bootstrap and simulation-truth uncertainties).",
      lambda d, s: _b3w_fig5_bars(d)),
@@ -3512,8 +3533,8 @@ LIT_TITLES = {  # texkey -> title, converted from the APS (PRD) title in its INS
 LIT_OVERRIDE = None  # the self-test plants an altered bib or record state here
 _LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements check their extraction methods with fake data "
              "from alternative generators or modified simulations~\\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,"
-             "MicroBooNE:2021sfa,NOvA:2024zmr}. Some compare extracted cross sections with the known fake-data truths using "
-             "the extraction covariance~\\cite{T2K:2020jav,MicroBooNE:2021sfa}, and a separate T2K study compares bin means "
+             "MicroBooNE:2021sfa,NOvA:2024zmr}. One of them compares extracted cross sections with the known fake-data truths "
+             "using the extraction covariance~\\cite{T2K:2020jav}, and a separate T2K study compares bin means "
              "and spreads from nominal-model toys with bin values and errors from a fit to the nominal prediction~\\cite{"
              "T2K:2025kdk}. Here we also count how often the joint uncertainty region contains the true cross section across "
              "repeated pseudo-experiments at two alternative generator tunes (Secs.~\\ref{"
@@ -4061,7 +4082,7 @@ READABILITY_CLAIMS = [
      "the middle group and $+\\fvval{rp-pc-reco}\\%$ for the late group. The late group's double ratio is also 5--6\\% above "
      "unity in both windows.", _g4_windows),
     ("Fig. 5 caption: the step persists at similar magnitude after unfolding and is largest in the middle run periods; the "
-     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 000cdf02; note-q11a-panels-20261212)", "sec3_strategy.tex",
+     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 60f1f8ed; note-ki113-fig3b-20261221)", "sec3_strategy.tex",
      "The run-period step across $p_\\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after "
      "unfolding, and is largest in the middle run periods (1G--1M).", _fig5_caption),
     ("abstract: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells within "
@@ -4115,25 +4136,32 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # Was sec_intro d6efaf66..., main_note 3048539d...; sec2_datasets.tex unchanged.
 # Re-pinned 2026-12-10 again (Joseph's own edit, DECISION-20261210-joseph-abstract-release-sentence.md): the abstract's
 # release sentence replaced with his wording. Was main_note 4297fcc1...; sec_intro.tex and sec2_datasets.tex unchanged.
+# Re-pinned 2026-12-22: Ben moved his marker to the top of Sec. 3 (Overleaf 3f39f14, merged as 8ea0c33; sec2_datasets
+# blob b6c8ccff, sec3_strategy blob 1ad51084). The frozen span is now ALL of sec_intro.tex and ALL of sec2_datasets.tex
+# (neither may hold a marker) plus sec3_strategy.tex from its start through the marker line;
+# RECORD-20261222-ben-marker-moved-to-sec3. main_note.tex and sec_intro.tex are unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
-BEN_MARKER_FILE = "sec2_datasets.tex"
+BEN_MARKER_FILE = "sec3_strategy.tex"
+BEN_WHOLE_FILES = ("sec_intro.tex", "sec2_datasets.tex")  # frozen whole; no marker allowed
 BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-19 (Joseph's own edit, DECISION-20261219-joseph-intro17-wording.md): Sec. 1's closure-test
     # sentence (line 17) replaced with his wording. Was a33e99bd...; sec2_datasets.tex and main_note.tex unchanged.
     "sec_intro.tex": "dbc2fa7cb55f8bc4df76d87dc327480b43f724ffc1059ad5c60b79e2d0735e7c",
     # Re-pinned 2026-12-18 (Ben's review round: Ben 68f0720, Codex 2e52bc6/bcdd194/cbc965cf, Joseph's \\jrb replies;
     # Joseph approved integration 2026-12-15). Was f3bc2b9f (sec2) and 7da12fee (main_note).
-    "sec2_datasets.tex": "734442efe18946f0d5948ff72747458b31e0cec3008513524515657490e42442",
+    # Re-pinned 2026-12-22 (Ben's edits, Overleaf 3f39f14): was 734442ef..., the span through the old marker.
+    "sec2_datasets.tex": "1580adde2eafda00ccafa5f6d3d55dde4459b8ec39610d411c6d1fba118c0a3f",
+    "sec3_strategy.tex": "177f69bd60e76a6e31227baa040c6a1c63966313516bb2a87fcf819e06cee023",
     "main_note.tex": "ee9fdd62192ceabd3c8317eea11f418a9240b1b8a0f4e7b0f921b7596f465a0d",
 }
 
 
 def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
     """Each frozen span's text (None if its delimiters are not each found exactly once). The marker must occur
-    exactly once, in BEN_MARKER_FILE, and nowhere in sec_intro.tex."""
+    exactly once, in BEN_MARKER_FILE, and nowhere in BEN_WHOLE_FILES."""
     out: dict[str, str | None] = {}
-    si = sources["sec_intro.tex"]
-    out["sec_intro.tex"] = si if si.count("Left off here") == 0 else None
+    for f in BEN_WHOLE_FILES:
+        out[f] = sources[f] if sources[f].count("Left off here") == 0 else None
     lines = sources[BEN_MARKER_FILE].split("\n")
     at = [i for i, x in enumerate(lines) if x == BEN_MARKER]
     n = sum(x.count("Left off here") for x in lines)
@@ -4150,7 +4178,7 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     spans = ben_frozen_spans(sources)
     bad = [f for f, pin in BEN_FREEZE_PINS.items()
            if spans[f] is None or hashlib.sha256(spans[f].encode()).hexdigest() != pin]
-    return ("BEN-FREEZE: the title, the abstract, Sec. 1, and Sec. 2 through Ben's marker equal the pinned bytes (DECISION-20261205)",
+    return ("BEN-FREEZE: the title, the abstract, Secs. 1 and 2, and Sec. 3 through Ben's marker equal the pinned bytes (DECISION-20261205)",
             not bad, "all spans equal their pins" if not bad else f"changed or not delimited: {bad}")
 
 
@@ -6468,7 +6496,7 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("Fig. 5 reconstructed bars without the simulation terms",
              lambda d: d.__setitem__("fig5py", d["fig5py"].replace("D / S**2 + B2 / S**2 + a**2 * S2 / S**2", "D / S**2")), ("B35",)),
             ("RPD sigma without the truth variance",
-             lambda d: d.__setitem__("rpdpy", d["rpdpy"].replace(' ** 2 + tn[X]) for X in PL}', ' ** 2) for X in PL}', 1)), ("B35",)),
+             lambda d: d.__setitem__("item2py", d["item2py"].replace(' ** 2 + tn[X]) for X in R.PL}', ' ** 2) for X in R.PL}', 1)), ("B35",)),
             ("2D AR23 M' moved by 0.01", lambda d: (rg("ar23")(d).__setitem__("M_prime", rg("ar23")(d)["M_prime"] + 0.01),
                                                     rg("ar23")(d).__setitem__("M_full", rg("ar23")(d)["M_full"] + 0.01)), ("F1", "F2")),
             ("2D AR23 M_full not M' + tau", lambda d: rg("ar23")(d).__setitem__("M_full", rg("ar23")(d)["M_full"] + 1e-6), ("F1", "F2")),
@@ -6838,12 +6866,12 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
 
 def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
-    """An edit before Ben's marker (anywhere in Sec. 1, the title, the abstract, or Sec. 2 above the marker), a second
-    marker, a marker in Sec. 1, or a removed marker must fail BEN-FREEZE. An edit after the marker must pass every row.
-    Returns (caught, ok). Since the 2026-12-09 re-pin the marker is in BEN_MARKER_FILE (Sec. 2)."""
+    """An edit before Ben's marker (anywhere in Secs. 1 and 2, the title, the abstract, or Sec. 3 above the marker), a
+    second marker, a marker in Sec. 1 or 2, or a removed marker must fail BEN-FREEZE. An edit after the marker must pass
+    every row. Returns (caught, ok). Since the 2026-12-22 re-pin the marker is in BEN_MARKER_FILE (Sec. 3)."""
     caught, ok = 0, True
     lab = ben_freeze_row(base)[0]
-    si, mn, s2 = "sec_intro.tex", "main_note.tex", BEN_MARKER_FILE
+    si, mn, s2, s3 = "sec_intro.tex", "main_note.tex", "sec2_datasets.tex", BEN_MARKER_FILE
     for what, f, old, new, must_fail in (
             ("before the marker: Sec. 1", si, "Oscillation probabilities depend on neutrino energy",
              "Oscillation probabilities depend strongly on neutrino energy", True),
@@ -6855,9 +6883,14 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
             ("before the marker: Sec. 2's subsection heading", s2, "\\subsection{Particle-level simulations}",
              "\\subsection{Particle-Level Simulations}", True),
-            ("the marker removed", s2, BEN_MARKER + "\n", "\n", True),
-            ("a second marker appended after the marker", s2, None, "\n" + BEN_MARKER + "\n", True),
-            ("after the marker: a sentence inserted right after it", s2, BEN_MARKER + "\n",
+            ("before the marker: a sentence appended to Sec. 2", s2, None,
+             "\nThis sentence is planted at the end of Sec. 2.\n", True),
+            ("a marker put back into Sec. 2", s2, None, "\n" + BEN_MARKER + "\n", True),
+            ("before the marker: Sec. 3's heading", s3, "\\section{Measurement strategy}",
+             "\\section{Measurement Strategy}", True),
+            ("the marker removed", s3, BEN_MARKER + "\n", "\n", True),
+            ("a second marker appended after the marker", s3, None, "\n" + BEN_MARKER + "\n", True),
+            ("after the marker: a sentence inserted right after it", s3, BEN_MARKER + "\n",
              BEN_MARKER + "\n\nThis sentence is planted after the marker.\n", False)):
         if old is not None and base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
@@ -8487,6 +8520,7 @@ def self_test() -> int:
         return lambda d: d["rec"]["R1"]["t"].__setitem__(x, v)
     for what, edit in (("1G above 1L", _rpd_t("1G", 0.08)), ("a late playlist above 1L", _rpd_t("1O", 0.075)),
                        ("an early playlist beyond 2 sigma", _rpd_t("1D", 0.012)),
+                       ("an early playlist within 2 R1 sigma, beyond 2 sigma_fixed (KI-113)", _rpd_t("1C", 0.019)),
                        ("R1 not computed", lambda d: d["rec"]["stage0"].__setitem__("branch", "DOES NOT SEE")),
                        ("the reference keeps X in", lambda d: d.__setitem__("decl", d["decl"].replace("leaving X out", "keeping X in")))):
         d = json.loads(json.dumps(rpd))
