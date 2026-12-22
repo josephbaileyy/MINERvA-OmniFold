@@ -17,6 +17,10 @@ echo "clone files=$ni cap=$INODE_CAP"
 # Both inputs, hashed in full here; the drivers hash them again before each step reads them.
 n=$(grep -cE '^[0-9a-f]{64}  /' "$PW/INPUTS-P139.sha256"); [ "$n" -eq 2 ] || stop "INPUTS-P139.sha256 lists [$n] files, not 2"
 sha256sum -c --strict "$PW/INPUTS-P139.sha256" || stop "an input is missing or not the pinned file"
+# The clone and the hashing take minutes, so the two checks for another job are repeated here.
+sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
+awk -v j="$J" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a $J job was submitted meanwhile"
+old=$(compgen -G "$P/$J-*/status") && stop "a $J job has started meanwhile: $old"
 SENT=1
 JOB=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW") || stop "sbatch"

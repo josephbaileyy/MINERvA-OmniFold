@@ -20,6 +20,9 @@ name, change = label.split(":")[1], os.environ.get("CHANGE", "").split(":")
 if change[0] == "fail" and change[1] == name:
     print("made-up failure", file=sys.stderr)
     sys.exit(7)
+if change[0] == "code" and change[1] == name:          # somebody changes the code copy while the fits run
+    with (drv.parent / "xsec_nd.py").open("a") as f:
+        f.write("#\n")
 sys.path.insert(0, str(drv.parent))
 import s5c_unfold  # noqa: E402
 
@@ -38,6 +41,10 @@ s5c_unfold.load_inputs = lambda p: events
 xs = np.full(N, 0.123456)
 if change[0] == "nan" and change[1] == name:
     xs[1, 1, 1, 1, 1] = np.nan
+if change[0] == "zero" and change[1] == name:
+    xs[:] = 0
+if change[0] == "events" and change[1] == name:        # another event sample, so another number of signal events
+    events["w_reco"] = events["w_reco"] * 2
 s5c_unfold.unfold = lambda *x: (xs, [{}])
 sys.modules.setdefault("lightgbm", types.SimpleNamespace(__version__="fake"))
 # the driver is run with the patched module in place: s5c_pseudo.py by path, as the guard runs it, and s5c_unfold.py through its own main()

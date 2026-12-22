@@ -1,6 +1,6 @@
 #!/bin/bash
 # The purity-subtracted fits at 139.57 MeV (purity139-20261222): job.sh <PW>, one exclusive CPU node on m5425. It runs
-# the 14 lines of tasks-139.tsv, eight at a time, 32 CPUs and 56 GB each, as the 135 MeV runs did (nd-unfolding/s5c_steps.sh).
+# the 14 lines of tasks-139.tsv, eight at a time, 32 CPUs and 56 GB each.
 # Each line is one step: `job.sh <PW> <line>`. It writes only under <PW>, and prints no measured value.
 umask 077
 PW=$1; I=${2:-}
@@ -57,7 +57,7 @@ done
 same || rc=9
 python3 -I -B check_purity139.py "$PW" || { c=$?; [ "$rc" -ne 0 ] || rc=$c; }
 s=fail                                             # simulation only; it can't change the fits' verdicts or the exit status
-python3 -I -B background_share.py "$PW" > /dev/null 2> logs/background_share.err && s=pass
+timeout -k 30 600 python3 -I -B background_share.py "$PW" > /dev/null 2> logs/background_share.err && s=pass
 echo "BACKGROUND-SHARE $s"
 echo "PURITY139 rc=$rc end=$(date -u +%FT%TZ)"
 exit "$rc"

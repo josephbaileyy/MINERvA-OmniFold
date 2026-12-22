@@ -98,10 +98,10 @@ bd6499f0621a76518a6c3652681cedc902908dfea2348d1587d0f1bade5d1868  nd-unfolding/m
 b7f78a7250f012b90a9699073973c138925ed27474dcad6772d5fcb6565315e6  nd-unfolding/mnv_guard_shim/sitecustomize.py
 9585602404fccd1ca879283852d3c124916d995ba4f59ef97a18e8f767c9bd22  nd-unfolding/mnv_guard_shim/wrapper_exec.py
 @@END-OF-SENT-FILE@@
-put job.sh 60e8b8c847725b3317779e3f951a4a25cd8163763e75b369a64723cf9e0fe447 <<'@@END-OF-SENT-FILE@@'
+put job.sh b8460cd56fe795ca042d67f3f5fc93ccb2517cb09ddfee446e6d3dab9122ba28 <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # The purity-subtracted fits at 139.57 MeV (purity139-20261222): job.sh <PW>, one exclusive CPU node on m5425. It runs
-# the 14 lines of tasks-139.tsv, eight at a time, 32 CPUs and 56 GB each, as the 135 MeV runs did (nd-unfolding/s5c_steps.sh).
+# the 14 lines of tasks-139.tsv, eight at a time, 32 CPUs and 56 GB each.
 # Each line is one step: `job.sh <PW> <line>`. It writes only under <PW>, and prints no measured value.
 umask 077
 PW=$1; I=${2:-}
@@ -158,19 +158,20 @@ done
 same || rc=9
 python3 -I -B check_purity139.py "$PW" || { c=$?; [ "$rc" -ne 0 ] || rc=$c; }
 s=fail                                             # simulation only; it can't change the fits' verdicts or the exit status
-python3 -I -B background_share.py "$PW" > /dev/null 2> logs/background_share.err && s=pass
+timeout -k 30 600 python3 -I -B background_share.py "$PW" > /dev/null 2> logs/background_share.err && s=pass
 echo "BACKGROUND-SHARE $s"
 echo "PURITY139 rc=$rc end=$(date -u +%FT%TZ)"
 exit "$rc"
 @@END-OF-SENT-FILE@@
-put check_purity139.py db2c650b5a5eaff02366ebfb194adfd0bae23535bf1dfc1be34ef72360745e00 <<'@@END-OF-SENT-FILE@@'
+put check_purity139.py a5b0694092a5d239984e5d962cadff9bd3ef773bfac36e5d0575fd43dde81b67 <<'@@END-OF-SENT-FILE@@'
 #!/usr/bin/env python3
 """Check purity139's products and list their digests: check_purity139.py <PW>. Run by job.sh after the last step.
 
 The expected file names come from tasks-139.tsv, never from a listing. For each one: it opens; its cross section, and a
-pseudo-experiment's true cross section, have the analysis grid's shape and only finite values; its record names the pinned input or
-inputs, the estimator settings, its own seed, split key and background choice, and the pinned code. It prints names, sizes, digests and
-verdicts. It prints no cross section and combines nothing. Exit 0 only if every product passes.
+pseudo-experiment's true cross section, have the analysis grid's shape and only finite values, none negative and not all zero; its record names
+the pinned input or inputs, the estimator settings, its own seed, split key and background choice, and the pinned code; a pseudo-experiment has signal
+events, and background events exactly if it should. A fit without background must have as many signal events as the fit with the same seed and
+background. It prints names, sizes, digests and verdicts. It prints no cross section and combines nothing. Exit 0 only if every product passes.
 """
 import hashlib
 import json
@@ -180,6 +181,7 @@ from pathlib import Path
 import numpy as np
 
 GRID = (14, 16, 7, 7, 6)
+EXTRA = {"bin_construct_sample_cnt": 2**31 - 1, "deterministic": True, "force_row_wise": True, "num_threads": 32}     # s5c_unfold.config_params("deterministic", 32)
 
 
 def sha(p):
@@ -198,7 +200,8 @@ def expected(tasks, bkg_sha):
 
         def opt(o):
             return a[a.index(o) + 1]
-        want = {"input_npz_sha256": opt("--expect-npz-sha256"), "config": opt("--config"), "estimator_seed": int(opt("--estimator-seed")), "threads": 32, "iters": 5}
+        want = {"input_npz_sha256": opt("--expect-npz-sha256"), "config": opt("--config"), "estimator_seed": int(opt("--estimator-seed")), "threads": 32, "iters": 5,
+                "extra_params": EXTRA}
         if entry == "s5c_pseudo.py":
             want |= {"schema": "s5c-pseudo/1", "bkg_dump_sha256": bkg_sha, "truth": opt("--truth"), "amplitude": 0.0, "split_key": int(opt("--split-key")),
                      "pseudo_seed": int(opt("--pseudo-seed")), "no_background": "--no-background" in a}
@@ -220,13 +223,24 @@ def problem(p, want, code):
     for k, x in xs.items():
         if x.shape != (int(np.prod(GRID)),) or not np.isfinite(x).all():
             return f"its {k} is not finite in its declared shape"
+        if (x < 0).any() or not (x > 0).any():
+            return f"its {k} has a negative cell or is zero everywhere"
     for k, v in want.items():
         if k not in meta or meta[k] != v or type(meta[k]) is not type(v):
             return f"its record's {k} is not {v}"
+    if "pseudo_seed" in want:
+        n = meta["experiment"]
+        if not n["pseudo_signal_events"] > 0 or (n["pseudo_background_events"] > 0) == want["no_background"]:
+            return "its pseudo-data has no signal, or the wrong background choice"
     got = meta["code_sha256"]
     need = {"s5c_unfold.py", "s5c_pseudo.py" if "pseudo_seed" in want else "omnifold_nn_core.py"}
     bad = sorted(k for k in need | set(got) if got.get(k) is None or got[k] != code.get(k))
     return f"its record names other code: {bad}" if bad else None
+
+
+def signal_events(p):
+    with np.load(p, allow_pickle=False) as z:
+        return json.loads(str(z["meta"]))["experiment"]["pseudo_signal_events"]
 
 
 def main(argv):
@@ -235,9 +249,12 @@ def main(argv):
     rows = expected((pw / "tasks-139.tsv").read_text().replace("@PW@", str(pw)), bkg)
     code = {Path(f).name: h for h, f in (ln.split("  ", 1) for ln in (pw / "code.sha256").read_text().splitlines())}
     bad, lines = 0, []
+    partner = {w["pseudo_seed"]: p for _, p, w in rows if w.get("no_background") is False}
     for name, p, want in rows:
         try:
             why = problem(p, want, code)
+            if not why and want.get("no_background") and signal_events(p) != signal_events(partner[want["pseudo_seed"]]):
+                why = "its signal count differs from the fit with background and the same seed"
         except Exception as e:  # an unreadable product is a failed product, and the others are still checked
             why = f"unreadable ({type(e).__name__})"
         rel = p.relative_to(pw)
@@ -351,6 +368,10 @@ echo "clone files=$ni cap=$INODE_CAP"
 # Both inputs, hashed in full here; the drivers hash them again before each step reads them.
 n=$(grep -cE '^[0-9a-f]{64}  /' "$PW/INPUTS-P139.sha256"); [ "$n" -eq 2 ] || stop "INPUTS-P139.sha256 lists [$n] files, not 2"
 sha256sum -c --strict "$PW/INPUTS-P139.sha256" || stop "an input is missing or not the pinned file"
+# The clone and the hashing take minutes, so the two checks for another job are repeated here.
+sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
+awk -v j="$J" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a $J job was submitted meanwhile"
+old=$(compgen -G "$P/$J-*/status") && stop "a $J job has started meanwhile: $old"
 SENT=1
 JOB=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW") || stop "sbatch"

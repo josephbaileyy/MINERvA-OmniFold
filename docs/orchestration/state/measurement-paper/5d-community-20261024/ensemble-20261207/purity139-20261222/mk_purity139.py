@@ -47,11 +47,12 @@ EDITS = {
     "job.sh": [
         TITLE,
         (b"the 16 lines of", b"the 14 lines of"),
+        (b", as the 135 MeV runs did (nd-unfolding/s5c_steps.sh)", b""),
         (b"NTASK=16; ", b"NTASK=14; "),
         (b"^s5[ep]_[a-z]+", b"^s5c_[a-z]+"),
         (b"mkdir tmp status inventory out ||", b"mkdir tmp status inventory out out/bkg out/nobkg out/data ||"),
         (b"echo \"PURITY139 rc=", b"""s=fail                                             # simulation only; it can't change the fits' verdicts or the exit status
-python3 -I -B background_share.py "$PW" > /dev/null 2> logs/background_share.err && s=pass
+timeout -k 30 600 python3 -I -B background_share.py "$PW" > /dev/null 2> logs/background_share.err && s=pass
 echo "BACKGROUND-SHARE $s"
 echo "PURITY139 rc=""")],
     "submit_head.sh": [
@@ -63,7 +64,13 @@ echo "PURITY139 rc=""")],
     "submit_tail.sh": [
         (b"# Both inputs and v2's central, hashed in full here; the drivers hash the inputs again before each step reads them.",
          b"# Both inputs, hashed in full here; the drivers hash them again before each step reads them."),
-        (b'[ "$n" -eq 3 ] || stop "INPUTS-P139.sha256 lists [$n] files, not 3"', b'[ "$n" -eq 2 ] || stop "INPUTS-P139.sha256 lists [$n] files, not 2"')],
+        (b'[ "$n" -eq 3 ] || stop "INPUTS-P139.sha256 lists [$n] files, not 3"', b'[ "$n" -eq 2 ] || stop "INPUTS-P139.sha256 lists [$n] files, not 2"'),
+        (b"SENT=1\n", b"""# The clone and the hashing take minutes, so the two checks for another job are repeated here.
+sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
+awk -v j="$J" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a $J job was submitted meanwhile"
+old=$(compgen -G "$P/$J-*/status") && stop "a $J job has started meanwhile: $old"
+SENT=1
+""")],
     "fetch_remote.sh": [
         TITLE,
         (b"A step's own output holds two refinement numbers per product, so it is not printed:", b"The data step's own output holds its total cross section, so no step's output is printed:"),

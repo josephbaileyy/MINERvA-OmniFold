@@ -2,8 +2,8 @@
     python3 -B tests/test_purity139.py [-v]
 
 The login script runs for real on a fake pscratch with stub Slurm commands and a real sparse clone of this repository at the producer
-commit. The job then runs from the files it wrote: the real drivers of that commit, with only the inputs and the fit replaced
-(fake_driver.py), so the names and records that check_purity139.py reads are the drivers' own."""
+commit. The job then runs from the files it wrote: the real drivers of that commit, with the inputs and the fit replaced (fake_driver.py), so the names
+and records that check_purity139.py reads are the drivers' own. Also stubs: the import guard around the drivers, conda, the version check, srun, GitHub."""
 import hashlib
 import importlib.util
 import json
@@ -188,13 +188,16 @@ class Remote(unittest.TestCase):
         for x in (self.ps, self.pkg, self.root):
             x.mkdir()
         sc = "echo \"JobId=777 JobName=purity139 Account=${T_ACC:-m5425} TimeLimit=01:00:00 QOS=${T_QOS:-regular_1} NumNodes=1-1 JobState=PENDING Reason=JobHeldUser x\""
-        for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
+        for n, b in {"squeue": 'printf "x" >> "$T/sq"; [ "$(wc -c < "$T/sq")" -lt "${SQ_FROM:-1}" ] || printf "%s" "${SQ:-}"',
+                     # SIG=hash: TERM reaches the login script while the inputs are hashed; SIG=sbatch: while sbatch runs
+                     "sha256sum": '[[ "${SIG:-}" != hash || "$*" != *INPUTS* ]] || kill -TERM "$(cat "$T/pid")"; exec /usr/bin/sha256sum "$@"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                      "lfs": 'echo "      /pscratch 19283522952  21474836480 32212254720       - ${FILES:-9021743}  10000000 11000000       -"',
-                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; [ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"', "scancel": 'echo "scancel $*" >> "$T/calls"',
+                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; [ "${SIG:-}" != sbatch ] || kill -TERM "$(cat "$T/pid")"; [ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"', "scancel": 'echo "scancel $*" >> "$T/calls"',
                      "scontrol": f'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${{REL:-0}}"; fi; {sc}',
                      # the clone shares this repository's objects; every other git call is the real one
                      "git": f'[ "$3" = clone ] && set -- "$1" "$2" clone --shared "${{@:4}}"; exec {GIT} "$@"',
-                     "srun": 'while [[ $1 == --* ]]; do [[ $1 == --cpus-per-task=* ]] && export SLURM_CPUS_PER_TASK=${1#*=}; shift; done; exec "$@"',
+                     "srun": 'echo "start $*" >> "$T/srun"; while [[ $1 == --* ]]; do [[ $1 == --cpus-per-task=* ]] && export SLURM_CPUS_PER_TASK=${1#*=}; shift; done; "$@"; r=$?; '
+                             'echo end >> "$T/srun"; exit "$r"',
                      "sleep": "exec /usr/bin/sleep 0.2", "conda": '[ -z "${NOCONDA:-}" ] && echo "conda() { :; }"',
                      "python3": f'case "$*" in *mnv_guarded_run.py*) exec {sys.executable} -B {PKG}/tests/fake_driver.py "$@" ;; '
                                 f'*"numpy, lightgbm, ROOT"*) echo "${{ENVV:-python 3.11.14 numpy 1.26.4 lightgbm 4.6.0}}"; exit "${{NOLIB:-0}}" ;; esac; exec {sys.executable} "$@"'}.items():
@@ -211,7 +214,7 @@ class Remote(unittest.TestCase):
 
     def sh(self, src, *argv, **env):
         clean = {k: v for k, v in os.environ.items() if not k.startswith(("SLURM_", "SBATCH_", "GIT_"))}
-        return subprocess.run(["bash", "-s", *argv], input=src, capture_output=True, text=True, timeout=300,
+        return subprocess.run(["bash", "-c", 'echo $$ > "$T/pid"; exec bash -s "$@"', "x", *argv], input=src, capture_output=True, text=True, timeout=300,
                               env={**clean, "PATH": f"{self.d}/bin:{os.environ['PATH']}", "T": str(self.d), **env})
 
     def submit(self, edit=(), **env):
@@ -243,7 +246,7 @@ class Remote(unittest.TestCase):
         pw = self.pw()
         c = self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
-        for w in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", "-t 01:00:00", "-J purity139", f"{pw}/job.sh {pw}"):
+        for w in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", "-t 01:00:00", "-J purity139", "--exclusive", "--no-requeue", f"{pw}/job.sh {pw}"):
             self.assertIn(w, c[0])
         self.assertIn("777|purity139|PENDING\nSUBMITTED job=777 ", r.stdout)
         self.assertEqual(r.stdout.count(": OK\n"), 2)
@@ -252,6 +255,12 @@ class Remote(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1500:])
         self.assertIn("PRODUCTS 14 of 14 pass\nBACKGROUND-SHARE pass\nPURITY139 rc=0 ", r.stdout)
         self.assertEqual(len(re.findall(r"(?m)^TASK \S+ rc=0 seconds=\d+$", r.stdout)), 14)
+        log, at_once, most = (self.d / "srun").read_text().splitlines(), 0, 0
+        for ln in log:
+            at_once += 1 if ln.startswith("start") else -1
+            most = max(most, at_once)
+            self.assertTrue(ln == "end" or ln.startswith("start --exact --nodes=1 --ntasks=1 --cpus-per-task=32 --mem=56G bash "), ln)
+        self.assertEqual((len(log), most), (28, 8))
         self.assertNotRegex(r.stdout, r"EXTRA|BAD|0\.123456|total_xsec|0\.2|background_over")
         self.assertEqual(json.loads((pw / "out/background_share.json").read_text())["background_over_signal"], 0.2)
         self.assertEqual(len((pw / "products.sha256").read_text().splitlines()), 14)
@@ -287,6 +296,9 @@ class Remote(unittest.TestCase):
             (pw / "products.sha256").unlink(missing_ok=True)
         for env, rc, words in (({"CHANGE": "fail:bkg_s73005"}, 1, ["TASK bkg_s73005 rc=7 ", "BAD out/bkg/bkg_s73005.npz task=bkg_s73005: missing", "PRODUCTS 13 of 14 pass"]),
                                ({"CHANGE": "nan:data"}, 3, ["BAD out/data/data.npz task=data: its xsec_flat is not finite", "PRODUCTS 13 of 14 pass"]),
+                               ({"CHANGE": "zero:bkg_s73009"}, 3, ["task=bkg_s73009: its xsec_flat has a negative cell or is zero everywhere", "PRODUCTS 13 of 14 pass"]),
+                               ({"CHANGE": "events:nobkg_s73002"}, 3, ["task=nobkg_s73002: its signal count differs", "PRODUCTS 13 of 14 pass"]),
+                               ({"CHANGE": "code:bkg_s73001"}, 9, ["STOP the code copy is not clean", "PURITY139 rc=9"]),
                                ({"CHANGE": "otherbkg"}, 1, ["TASK data rc=0 ", "TASK nobkg_s73001 rc=4 ", "PRODUCTS 1 of 14 pass"]),
                                ({"BKG_SHA": "0" * 64}, 3, ["its record's bkg_dump_sha256 is not", "PRODUCTS 1 of 14 pass"])):
             with self.subTest(env):
@@ -297,6 +309,8 @@ class Remote(unittest.TestCase):
                 if env.get("CHANGE", "").startswith("fail"):
                     f = self.fetch(pw)
                     self.assertIn("bkg_s73005, last lines of its error output\nmade-up failure\n", f.stdout)
+                if env.get("CHANGE", "").startswith("code"):
+                    subprocess.run([GIT, "-C", str(pw / "code"), "checkout", "-q", "--", "nd-unfolding/xsec_nd.py"], check=True)
                 reset()
         # the share fails; the fits' verdicts and the exit status stay
         r = self.sh((pw / "job.sh").read_text().replace("background_share.py \"$PW\"", "background_share.py /nowhere"), str(pw), SLURM_JOB_ID="777", BKG_SHA=sha(self.root / "bkg_dump.npz"))
@@ -320,7 +334,7 @@ class Remote(unittest.TestCase):
                 (rows[12], ("s5c_pseudo.py", "s5c_unfold.py"), {"bkg_dump_sha256": "0", "split_key": 1004, "pseudo_seed": 4, "no_background": False, "truth": "eavail_tilt",
                                                                "amplitude": 0.2}),
                 (rows[13], ("s5c_unfold.py", "omnifold_nn_core.py"), {"permute_seed": 1})):
-            good = dict(want, code_sha256={f: code[f] for f in files})
+            good = dict(want, code_sha256={f: code[f] for f in files}, experiment={"pseudo_signal_events": 5.0, "pseudo_background_events": 0.0})
             p.parent.mkdir(parents=True)
 
             def verdict(meta, x=np.ones(n), shape=CK.GRID, true=np.ones(n)):
@@ -337,6 +351,13 @@ class Remote(unittest.TestCase):
             self.assertIn("grid", verdict(good, shape=(16, 14, 7, 7, 6)))
             bad = np.where(np.arange(n) == 5, np.nan, 1.0)
             self.assertIn("xsec_flat", verdict(good, x=bad))
+            for x in (np.zeros(n), np.where(np.arange(n) == 5, -1.0, 1.0)):
+                self.assertIn("negative cell or is zero", verdict(good, x=x))
+            if "pseudo_seed" in want:
+                self.assertIn("xtrue_flat has a negative", verdict(good, true=np.zeros(n)))
+                for s, b in ((0.0, 0.0), (5.0, 1.0)):
+                    self.assertIn("pseudo-data", verdict(dict(good, experiment={"pseudo_signal_events": s, "pseudo_background_events": b})))
+            self.assertIn("extra_params", verdict(dict(good, extra_params={})))
         _, p, want = rows[0]
         p.parent.mkdir(parents=True)
         np.savez(p, xsec_flat=np.ones(n), xtrue_flat=bad, shape=np.array(CK.GRID), meta="{}")
@@ -370,6 +391,17 @@ class Remote(unittest.TestCase):
             r = self.submit(**env)
             self.assertEqual((r.returncode, self.calls()[-1], "SUBMITTED" in r.stdout), (2, "scancel 777", False), r.stdout[-600:])
             self.clear()
+
+    def test_a_signal_stops_it_and_leaves_no_job(self):
+        r = self.submit(SIG="hash")
+        self.assertEqual((r.returncode, "STOP signal" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
+        self.clear()
+        r = self.submit(SIG="sbatch")
+        self.assertEqual((r.returncode, "STOP signal" in r.stdout, len(self.calls()), self.calls()[-1]), (2, True, 2, "scancel 777"), r.stdout[-600:])
+
+    def test_a_job_that_appears_during_the_checks_stops_it(self):
+        r = self.submit(SQ="5 purity139 PENDING\n", SQ_FROM="2")
+        self.assertEqual((r.returncode, "was submitted meanwhile" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
 
     def test_a_job_that_sbatch_did_not_number_is_cancelled_by_name(self):
         for env in ({"SBFAIL": "1"}, {"SBOUT": "x"}):
