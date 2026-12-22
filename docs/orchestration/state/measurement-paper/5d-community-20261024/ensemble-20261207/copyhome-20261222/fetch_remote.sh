@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central | pool | native    the files of that set in the list below
+#   ms139 | closure | central | pool | native | ptruth | carbon135   the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 #   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
 #                                                they are the whole list (a job that skipped a step has fewer)
@@ -9,13 +9,15 @@
 # list): they are checked by size ONLY, logged as SIZE-ONLY with the sha256 read here, which unpack.py then requires. Only if ALL pass does it write one tar to stdout;
 # otherwise stdout stays empty. The log goes to stderr. It writes, submits, changes and deletes nothing on NERSC.
 # Every read of a listed file is O_NOATIME (dd, tar), so a copy leaves the access times as they were.
-# Exit 0: the whole tar was written; 3: a file failed, or tar did; 2: usage. GENERATED: fetch_remote.sh, by mk_copyhome.py.
+# `dnrepeat` and `run5a` only: a file that is not there is logged as MISSING and the others are still sent (exit 4). A file that is there but
+# differs from its pin still stops the whole set.
+# Exit 0: the whole tar was written; 4: it was, without the MISSING files; 3: a file failed, or tar did; 2: usage. GENERATED: fetch_remote.sh, by mk_copyhome.py.
 set -o pipefail
 P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central|pool|native) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
@@ -569,12 +571,29 @@ native	5d7c14f788cec7b1afbf6e13d7b6c69276d4d810bd0ce201c0a3b2014e062563	621052	g
 native	-	20472582	gencmp-20261101/d/gen/supp/c009/a0/nuwro.root
 native	2d18132b1c1bbf4ada20053cbfc34743001fc2be0f0b7d300c5fdedb84e090a1	621040	gencmp-20261101/d/gen/supp/c010/a0/flat5d.root
 native	-	20448876	gencmp-20261101/d/gen/supp/c010/a0/nuwro.root
+ptruth	31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121	224605	eav139-u1b/lane0/out/check_ALL/truth_ALL.npz
+ptruth	6db8c577535755b75cb5f8b0197d5f78874d9f1471a23a75f3ec9cff4d739322	217872	eav139-u1b/lane0/out/check_PA/truth_PA.npz
+ptruth	29db53754de4d998dc982696a7bef1a5ff3a68b7b21629cf72014cd83a7f083b	212053	eav139-u1b/lane0/out/check_PB/truth_PB.npz
+ptruth	80a9412f87757fa80287d17ee2640cfac95903865d5f3e7f070d6ee42a900820	205048	eav139-u1b/lane0/out/check_PC/truth_PC.npz
+carbon135	596bfecabcad9a2add10937e2af23bdef5bc4644f3ccda9051bc2129d8a40484	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611011.npz
+carbon135	a4ad0b0a5fa059f7ab831d22e57fd8fd3f9f0f26468edbb36adfcf1df86d62b4	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611012.npz
+carbon135	cc25772b00235ba209be8c41228a3dc667127b15a7fe4c6aee3d6956653ea2c9	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611013.npz
+carbon135	dd8cd9dfc7c7549be92a76b01c01db27a240faa7f33508540ae72c9985c817a1	1587280	gencmp-20261101/b/out/nuwro_C12_ana_s202611014.npz
+carbon135	8b065863e3c679185f177505a7b08571cb5fcaececd887853173ce011f32492e	1587284	gencmp-20261101/b/out/nuwro_C12_ana_s202611015.npz
+dnrepeat	a160dbea95006f552f3f724302d30c0da852bf7747907268e712a2251ccf593b	17305	ibu1-20261022/run/products/D_N.npz
+dnrepeat	a6ddba5baacf2ca1147b5f94c0d67c9b75558682de117bb2e56996b8256c6e4d	95584	ensemble-refree-leg-20261211/repeat/r1/product/data_b-_j-.npz
+run5a	91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365	95589	ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz
+run5a	c1723cb5e185ae7a6176fbbe523432ab87877c8cddcfe721eaed71f0a43b9476	-	tmp-playlist-term-20261016/out/playlist_term.npz
+run5a	db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4	119273	s1-20261024/s1_assembly.npz
+run5a	4d8b579732b79cbbb8e6c9a4f6335c4bda4eae6dd4194241a0d8cd6e7ea8a20a	12952	cresp-20261026/out/cresp.npz
+run5a	bf7bd27873427d4b1ff9864403b895529931f113440acec3daa28479f958466c	224713	s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz
 @@END
 }
-BAD=0; LIST=()
+BAD=0; GONE=0; LIST=()
 check() {   # check <sha256, or - when only the size is> <bytes, or - when only the digest is pinned> <path below $P>
   local f=$P/$3 s n w=OK
   [ "$1$2" != -- ] || { say "FETCH-ERROR $3: no pin"; BAD=1; return; }
+  case "$MODE" in dnrepeat|run5a) if [ ! -e "$f" ] && [ ! -L "$f" ]; then say "MISSING $3"; GONE=$((GONE + 1)); return; fi ;; esac
   if [ ! -f "$f" ] || [ -L "$f" ]; then say "FETCH-ERROR $3: not a regular file"; BAD=1; return; fi
   n=$(stat -c %s -- "$f") && s=$(dd if="$f" iflag=noatime bs=4M status=none | sha256sum) || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
   if [ "$1" = - ]; then w=SIZE-ONLY; else [ "${s%% *}" = "$1" ]; fi || { say "FETCH-ERROR $3: sha256 ${s%% *}, not $1"; BAD=1; return; }
@@ -607,5 +626,6 @@ RC=3
 if [ "$BAD" -eq 0 ] && [ "${#LIST[@]}" -gt 0 ]; then
   tar --create --file=- --format=ustar --atime-preserve=system --no-recursion -C "$P" -- "${LIST[@]}" && RC=0 || say "FETCH-ERROR tar"
 else say "STOP nothing sent"; fi
-say "end=$(date -u +%FT%TZ) files=${#LIST[@]} rc=$RC"
+[ "$RC" -ne 0 ] || [ "$GONE" -eq 0 ] || RC=4
+say "end=$(date -u +%FT%TZ) files=${#LIST[@]} missing=$GONE rc=$RC"
 exit "$RC"

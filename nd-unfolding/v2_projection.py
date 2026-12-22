@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """V2-PROJ, the arithmetic: 2D, 3D, 4D and (E_avail, W) views of the version-2 five-observable result.
 
-Written against the combined DRAFT revision 2 of the projection declaration (sha256 66dd232c6869...), which is NOT BOUND. This is a
-library: it opens no data file and has no command line, so it makes no projected number by itself. The driver that reads
-the pinned inputs is written against the bound text, and runs only after the director's "V2-PROJ FIRST NUMBER GO".
+Written against the bound projection declaration, revision 2 (DECLARATION, DECLARATION_SHA256 below). This is a library: it opens
+no data file and has no command line, so it makes no projected number by itself. The driver that reads the pinned inputs
+is a separate file, and makes a version-2 number only after the director's line "V2-PROJ FIRST NUMBER GO".
 
 Every vector here holds bin INTEGRALS in cm^2/nucleon. The existing builders' formulas are repeated for any number of
 bins, and the tests compare them with those builders: build_cmodel5d (C_model), build_cresp (C_resp), fd_ct_periods
@@ -26,6 +26,8 @@ import ensemble_common as common  # noqa: E402
 import s5e_trace  # noqa: E402
 import s5p_stage1_inspect as s1  # noqa: E402
 
+DECLARATION = "docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md"
+DECLARATION_SHA256 = "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae"
 FINE = [np.asarray(s1.FINE[a], float) for a in s1.AXES]
 UNION = common.union_edges(FINE)
 SHAPE = tuple(e.size - 1 for e in UNION)

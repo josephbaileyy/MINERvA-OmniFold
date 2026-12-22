@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of v2_projection.py on made-up numbers, against direct sums and the existing builders' formulas."""
+import hashlib
 import re
 import sys
 import unittest
@@ -274,6 +275,16 @@ class NoData(unittest.TestCase):
     def test_the_library_cannot_read_a_file(self):
         code = Path(V.__file__).read_text().split('"""', 2)[2]
         self.assertIsNone(re.search(r"\bopen\(|np\.load|read_bytes|read_text|uproot|argparse|__main__", code))
+
+
+class Declaration(unittest.TestCase):
+    def test_the_code_names_the_bound_text(self):
+        """A revision of the declaration must bring this code back for review."""
+        raw = (ND.parent / V.DECLARATION).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), V.DECLARATION_SHA256)
+        text = raw.decode()
+        for said in ("`standard_normal((N, 204))`", "`numpy.random.default_rng(20261222)`", "one fewer degree of freedom than the number of filled bins"):
+            self.assertIn(said, text)
 
 
 if __name__ == "__main__":
