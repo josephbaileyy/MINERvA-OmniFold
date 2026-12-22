@@ -668,6 +668,7 @@ class Omit(Tmp):
         for omit, text in (({"f9": WHY}, "'f9' is not one of"), ({**CLOSURE, "f1": " "}, "f1 needs a reason"),
                            ({"f0": WHY}, "left out together"), *(({k: v for k, v in CLOSURE.items() if k != x}, f"['{x}'] read F0b or F1")
                              for x in ("vatlas", "prr", "rsn")),
+                           ({"cr": WHY}, "without cr, xk goes too"), ({"cr": WHY, "xk": WHY, "cr-verdict": WHY}, "no verdict to leave out"),
                            (["f0"], "omit is not {step: reason}")):
             with self.subTest(omit=omit):
                 self.refused({**carried(), "omit": omit}, text)
@@ -710,6 +711,11 @@ class Omit(Tmp):
         code = f"import fd_vf_p2 as M\nP.omitted.check_p2(M, ['--only', *{four!r}, '--out-dir', 'x'], {omit!r})\nprint('ok')\n"
         self.assertEqual(self.inside(self.profile(omit), code).strip(), "ok")
 
+        omit["cr"] = WHY                                            # with v2_cr.py in cr's place
+        for made, end in ((["gch", "gdefs", "gnat"], "ok"), (four, "would make ['cr']")):
+            code = f"import fd_vf_p2 as M\ntry:\n    P.omitted.check_p2(M, ['--only', *{made!r}, '--out-dir', 'x'], {omit!r})\n    print('ok')\nexcept SystemExit as e:\n    print(e)\n"
+            self.assertIn(end, self.inside(self.profile(omit), code).strip())
+
     def test_phase_2_does_not_run_on_v1s_records(self):
         """The director's fourth addition (2026-12-22): "$carry" must not put a 139 matrix into a 135 record."""
         omit = {k: WHY for k in ("eav", "vatlas", "prr", "rsn", "xk")}
@@ -739,6 +745,7 @@ class Omit(Tmp):
         fresh = {c: new(v) for c, v in base.items()} | {c: base[c] for c in ("E2", "E2SENS", "GOVER")}
         self.assertEqual(O.old_records(fresh, base, P.digests, {k: WHY for k in RULED}), [])
         self.assertEqual(O.old_records({**fresh, "CR": base["CR"]}, base, P.digests, {k: WHY for k in RULED}), ["cr: CR"])
+        self.assertEqual(O.old_records({**fresh, "CR": base["CR"]}, base, P.digests, {k: WHY for k in (*RULED, "cr")}), [])
         self.assertEqual(O.old_records(fresh, base, P.digests, {"e2": WHY, "gover": WHY}), ["e2sens: E2SENS", "e2sens: E2"])
         left = {**omit, **{k: WHY for k in RULED}}
         r = self.drive(self.profile(left), "p2", "--", "--only", "cr", "gch", "gdefs", "gnat", "--out-dir", str(self.tmp / "p2"))

@@ -13258,6 +13258,29 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/packing-fetch-20261211T051000Z.txt	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139-debug-63428808-verdict.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139-production-verdict.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/launch-notes.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/launcher-stdout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/s.err.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/s.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/s.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-20261222T210358Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-debug-63709713-verdict.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z-check-packing.txt	tracked	MACHINE	state-artifact	measurement-paper	20261222	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/launcher-stdout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/s.err.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/s.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/s.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periods139r-fetch-20261222T213016Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periodsfix-debug-20261222T125732Z/launch-notes.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periodsfix-debug-20261222T125732Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periodsfix-debug-20261222T125732Z/launcher-stdout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -13976,9 +13999,11 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/fetch_covcmp.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/fetch_covcmptape.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/fetch_v2batches.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/files.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/mk_copyhome.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/mk_grid_edges.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/receipts/ARCHIVES-DELETED-20261222.md	tracked	MACHINE	state-artifact	measurement-paper	20261222	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/receipts/UNPACKED-20261222.md	tracked	MACHINE	state-artifact	measurement-paper	20261222	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/receipts/carbon135-20261222T091803Z/LABEL.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/receipts/carbon135-20261222T091803Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -14174,6 +14199,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/mutants-rev5.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/mutants-rev7-a22e87fd.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/mutants-rev8-64983526.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/mutants-rev9-421a08d6.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/mutants_keep_rev4.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/mutants_rev5.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261220T133210Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -14222,6 +14248,17 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T190239Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T190239Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T190239Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/launch-notes.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/launcher-stdout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/s.err.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/s.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/s.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/delete-20261222T205744Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/list-20261220T113914Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/list-20261220T113914Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/list-20261220T113914Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -14289,6 +14326,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/receipts/s2-pretool-out-byte-compare-20261220.txt	tracked	MACHINE	state-artifact	measurement-paper	20261220	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/references-rev9.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/rev8-delete-verdict-20261222.txt	tracked	MACHINE	state-artifact	measurement-paper	20261222	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/rev9-delete-verdict-20261222.txt	tracked	MACHINE	state-artifact	measurement-paper	20261222	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-20261220/test_cleanup.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/drafts/B-command.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/drafts/B-prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -17971,6 +18009,24 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/producer-root-20261210/mutants-producer-root-run1.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/producer-root-20261210/mutants_producer_root.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/producer-root-20261210/red-at-5b3316d5.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/INPUTS-P139.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/background_share.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/check_purity139.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/code.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/cone.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/connect_purity139.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/integrals-153.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/job.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/mk_purity139.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/submit_head.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/submit_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/submit_tail.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/tasks-139.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/tasks-diff.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/tests/fake_driver.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/tests/test_purity139.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-1/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-1/command.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-1/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -47985,6 +48041,7 @@ docs/orchestration/state/v2-chain-repoint-20261222/copy-v1proof/tests/mutants_v1
 docs/orchestration/state/v2-chain-repoint-20261222/copy-v1proof/tests/test_v1proof_copy.py	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/copy-v1proof/unpack_v1proof.py	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/figures_without_f0b_proof.py	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-101to103.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-1to41.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-42to54.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-86to100.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
@@ -47992,6 +48049,9 @@ docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-changed-reaso
 docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-changed.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/mutants_profile.py	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/proof-figures.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-cr-20261222/README.md	tracked	MACHINE	state-artifact	v2-cr-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-cr-20261222/mutants-v2-cr.txt	tracked	MACHINE	state-artifact	v2-cr-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-cr-20261222/mutants_v2_cr.py	tracked	MACHINE	state-artifact	v2-cr-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-period-labels-20261222/README.md	tracked	MACHINE	state-artifact	v2-period-labels-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-period-labels-20261222/mutants-v2-period-labels.txt	tracked	MACHINE	state-artifact	v2-period-labels-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-period-labels-20261222/mutants_v2_period_labels.py	tracked	MACHINE	state-artifact	v2-period-labels-20261222		generated		exact-path-only	yes
@@ -48006,6 +48066,10 @@ docs/orchestration/state/v2-run-period-offsets-20261222/v1_check.py	tracked	MACH
 docs/orchestration/state/v2-to-s1-layout-20261222/README.md	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-to-s1-layout-20261222/trial_end_to_end.py	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-to-s1-layout-20261222/trial_end_to_end.txt	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-vf-inputs-20261222/README.md	tracked	MACHINE	state-artifact	v2-vf-inputs-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-vf-inputs-20261222/mutants-v2-vf-inputs.txt	tracked	MACHINE	state-artifact	v2-vf-inputs-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-vf-inputs-20261222/mutants_v2_vf_inputs.py	tracked	MACHINE	state-artifact	v2-vf-inputs-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-vf-inputs-20261222/on-version-1s-files.txt	tracked	MACHINE	state-artifact	v2-vf-inputs-20261222		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/.gitignore	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/PLAN.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
 docs/orchestration/state/valencia-feasibility-20261011/REPAIR.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
