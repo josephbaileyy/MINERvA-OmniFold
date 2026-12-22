@@ -28,7 +28,7 @@
 #      lfs quota: the pscratch headroom holds the need (debug: DEBUG_NEED_KIB; submit: the plan's scratch_need_kib);
 #   8. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one. debug: ONE job, QOS debug, TL at
 #      most 30 min, pass debug. submit: the first job HELD, the main array after it (afterok), the repeat array after
-#      the main array element by element (aftercorr), every id written at once, every job read back (ONE record each:
+#      the main array element by element (aftercorr), every id written at once, every job read back (a plain job ONE record, an array all its records:
 #      its name, account, QOS, TimeLimit; the arrays' ArrayTaskId is exactly 0-(tasks-1) at the plan's throttle; the
 #      smoke and the first job are no array), then the first job released. Then squeue --start into the OUT (a failure
 #      is reported, not a STOP: the jobs exist), then the read-backs for the record.
@@ -394,28 +394,50 @@ cp "$W/$HERE/sbatch_arrays_a.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the j
 want=$(awk -v f="$HERE/sbatch_arrays_a.sh" '$2 == f {print $1}' "$PW/bound.sha256")
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
 SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
-jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-  local sj n kv t
+RECS=()
+records() {   # records <job id>: every record scontrol shows of it, one line each, into RECS; none is a STOP
+  local sj r kv
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
-  n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
-  kv=" $(tr '\n' ' ' <<< "$sj") "
-  echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId|ArrayTaskThrottle)=[^ ]*' <<< "$kv" | tr -d '\n')"
-  [ "$n" = 1 ] || stop "job $1 has $n records, not one (every element must still be pending)"
-  [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
-  [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
-  [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
-  [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
-  if [ "$#" -eq 4 ]; then
-    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
-    return 0
-  fi
-  [[ $kv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "array $1 shows no ArrayTaskId"
-  t=${BASH_REMATCH[1]}; local th=()
-  if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
-  [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
-  [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
-  [ "${#th[@]}" -gt 0 ] || stop "array $1 shows no throttle"
-  for x in "${th[@]}"; do [ "$x" = "$6" ] || stop "array $1's throttle is [${th[*]}], not $6"; done
+  r=$(awk '/^JobId=/ {if (n++) print ""} n {printf " %s ", $0}' <<< "$sj") || stop "could not split job $1's records"
+  RECS=()
+  while IFS= read -r kv; do [ -z "$kv" ] || RECS+=("$kv"); done <<< "$r"
+  [ "${#RECS[@]}" -gt 0 ] || stop "job $1 shows no record"
+}
+# jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back. A plain job is ONE record. An
+# array may be several, because Slurm splits tasks off a waiting aftercorr array (README, "The read-back and Slurm's
+# split"): every record must be PENDING, of this array and alike in all that is checked, and together their task
+# numbers must be exactly the range, each once
+jobcheck() {
+  local kv t x a b i got want th=() ps=() ids=()
+  records "$1"
+  echo "$1 records=${#RECS[@]}$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId|ArrayTaskThrottle)=[^ ]*' <<< "${RECS[*]}" | tr -d '\n')"
+  [ "$#" -eq 6 ] || [ "${#RECS[@]}" = 1 ] || stop "job $1 has ${#RECS[@]} records, not one"
+  for kv in "${RECS[@]}"; do
+    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+    [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+    if [ "$#" -eq 4 ]; then
+      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+      return 0
+    fi
+    [[ $kv == *" JobState=PENDING "* ]] || stop "array $1 has a record that is not PENDING"
+    [[ $kv == *" ArrayJobId=$1 "* ]] || stop "array $1 has a record of another array"
+    [[ $kv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "array $1 shows no ArrayTaskId"
+    t=${BASH_REMATCH[1]}; th=()
+    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
+    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
+    [ "${#th[@]}" -gt 0 ] || stop "array $1 shows no throttle"
+    for x in "${th[@]}"; do [ "$x" = "$6" ] || stop "array $1's throttle is [${th[*]}], not $6"; done
+    IFS=, read -ra ps <<< "$t"
+    for x in "${ps[@]}"; do
+      [[ $x =~ ^(0|[1-9][0-9]{0,4})(-([1-9][0-9]{0,4}))?$ ]] || stop "array $1's ArrayTaskId [$t] is not a list of tasks"
+      a=${BASH_REMATCH[1]}; b=${BASH_REMATCH[3]:-$a}
+      for ((i = a; i <= b; i++)); do ids+=("$i"); done
+    done
+  done
+  got=$(printf '%s\n' "${ids[@]}" | sort -n | tr '\n' ' '); want=$(seq "${5%-*}" "${5#*-}" | tr '\n' ' ')
+  [ "$got" = "$want" ] || stop "array $1's ArrayTaskIds are [$got], not exactly $5 once each"
 }
 # the queue again, at the last moment (review of #2560, 1): the deploy took minutes. Before NAMES is set, so a STOP here
 # cancels nothing. A login that submits in the second after this is not seen: one GO and one window per launch cover that.
@@ -456,14 +478,17 @@ if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 jobcheck "$first" regular "$FTL" "${J}_first_$TAG"
 jobcheck "$main" regular "$TL" "${J}_main_$TAG" "$RANGE" "$CONC"
 jobcheck "$rep" regular "$RTL" "${J}_rep_$TAG" "$RANGE" "$CONC"
-depcheck() {   # depcheck <job id> <type> <on job id>: the WHOLE Dependency field is that one dependency (reads 1, 2)
-  local sj kv dep
-  sj=$(scontrol show job "$1") || stop "scontrol show $1"
-  kv=" ${sj//$'\n'/ } "
-  [ "$(grep -o ' Dependency=' <<< "$kv" | wc -l)" -eq 1 ] || stop "job $1 shows not exactly one Dependency field (read 3)"
-  [[ $kv =~ \ Dependency=([^ ]*)\  ]] || stop "job $1 shows no Dependency field"
-  dep=${BASH_REMATCH[1]}
-  [[ $dep =~ ^$2:$3(_\*)?(\((unfulfilled|fulfilled)\))?$ ]] || stop "job $1's dependency is [$dep], not exactly $2:$3"
+depcheck() {   # depcheck <job id> <type> <on job id>: the WHOLE Dependency field is that one dependency (reads 1, 2), the same in every record
+  local kv dep one=
+  records "$1"
+  for kv in "${RECS[@]}"; do
+    [ "$(grep -o ' Dependency=' <<< "$kv" | wc -l)" -eq 1 ] || stop "job $1 shows not exactly one Dependency field (read 3)"
+    [[ $kv =~ \ Dependency=([^ ]*)\  ]] || stop "job $1 shows no Dependency field"
+    dep=${BASH_REMATCH[1]}
+    [[ $dep =~ ^$2:$3(_\*)?(\((unfulfilled|fulfilled)\))?$ ]] || stop "job $1's dependency is [$dep], not exactly $2:$3"
+    [ -z "$one" ] || [ "$dep" = "$one" ] || stop "job $1's records show two dependencies: [$one] and [$dep]"
+    one=$dep
+  done
 }
 depcheck "$main" afterok "$first"
 depcheck "$rep" aftercorr "$main"
