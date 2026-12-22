@@ -71,7 +71,9 @@ class Rows(unittest.TestCase):
     def test_a_row_that_names_the_root_elsewhere_is_refused(self):
         r, n = self.text.splitlines()[0], PI.NEW_ROOT
         out = f"--out\t{n}/runs/"
-        for bad in (r + f"\t{n}/x", r.replace(out, "--out\t/pscratch/x/runs/"), r + f"\t--out\t{n}/runs/y",
+        for bad in (r + f"\t{n}/x", r.replace(out, "--out\t/pscratch/x/runs/"),
+                    r.replace(out, f"--out\t{n}-b/runs/"),  # a sibling of the root
+                    r + f"\t--out\t{n}/runs/y",
                     r.replace(f"--root\t{n}", f"--root\t{n}-other"), r.replace("\trun\t", "\tprep\t"),
                     r.replace("--task-id\tfs4_T1R", "--task-id\tfs4_T1B0")):
             self.assertNotEqual(bad, r)
@@ -144,6 +146,14 @@ class Inputs(unittest.TestCase):
         for x in ("3 input files", f"MISSING {self.old}/prep/a.json", f"DIFFERENT {self.old}/sets/a/INDEX.json",
                   f"MISSING {self.s}/E1_reg.json"):
             self.assertIn(x, why)
+
+    def test_a_bad_file_in_either_place_is_enough(self):
+        (self.s / "INDEX.json").write_text("other")
+        self.assertIn(f"1 input files are missing or different\nDIFFERENT {self.s}/INDEX.json", self.refusal())
+        (self.s / "INDEX.json").write_text("INDEX.json")
+        self.assertIn("3 prep files", PI.check(self.old, self.s, **self.kw))
+        (self.old / "sets/a/E1_ref.json").write_text("other")
+        self.assertIn(f"DIFFERENT {self.old}/sets/a/E1_ref.json", self.refusal())
 
     def test_a_link_counts_as_missing(self):
         p = self.old / "prep/a.json"

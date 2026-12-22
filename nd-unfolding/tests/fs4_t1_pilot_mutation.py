@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fs4_t1_runner_mutation as R  # noqa: E402
 
 PY, SH, QU = "fs4_t1_pilot.py", "sbatch_fs4_t1_pilot.sh", "fs4_t1_queue.py"
-R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 24, {}
+R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 25, {}
 WHOLE, SHAPE = "test_a_whole_pilot", "test_another_shape_of_job_is_refused"
 R.MUTATIONS = [
     # the rows
@@ -44,7 +44,8 @@ R.MUTATIONS = [
     ("the check stops at the first bad file", PY, '            bad.append(f"MISSING {p}")\n', '            return [f"MISSING {p}"]\n',
      "test_every_missing_or_different_file_is_named"),
     ("a changed file passes", PY, "        elif sha256(p) != want:", "        elif False:", "test_every_missing_or_different_file_is_named"),
-    ("set S is not checked", PY, "    if bad or s:", "    if bad:", "test_a_missing_input_stops_the_job_before_any_task"),
+    ("set S is not checked", PY, "    if bad or s:", "    if bad:", "test_a_bad_file_in_either_place_is_enough"),
+    ("prep's files are not checked", PY, "    if bad or s:", "    if s:", "test_a_bad_file_in_either_place_is_enough"),
     ("a link is followed", PY, "if p.is_symlink() or not p.is_file():", "if not p.is_file():", "test_a_link_counts_as_missing"),
     ("the list's length is not checked", PY, "if len(rows) != n or any(", "if any(", "test_the_list_itself_is_checked_first"),
     ("the list may name any path", PY, '\n                                 or ".." in r[1].split("/") for r in rows):', " for r in rows):",
