@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check one copied tar against its pins, then unpack it into a new directory (copyhome-20261222; stdlib only).
 
-    python3 -I -B unpack.py ms139|closure|central <s.out> <new directory>
+    python3 -I -B unpack.py ms139|closure|central|pool <s.out> <new directory>
     python3 -I -B unpack.py gencmp <s.out> <new directory> <PW name> <sha256 of its out.sha256>
 
 Every member must be a plain file on the list, once, with its pinned size and sha256, and none may be missing. Any failure:
@@ -43,7 +43,7 @@ def digest(fh, to=None):
 
 
 def main(argv):
-    if not (len(argv) == 3 and argv[0] in ("ms139", "closure", "central") or len(argv) == 5 and argv[0] == "gencmp"):
+    if not (len(argv) == 3 and argv[0] in ("ms139", "closure", "central", "pool") or len(argv) == 5 and argv[0] == "gencmp"):
         print(__doc__)
         return 2
     which, src, out = argv[0], Path(argv[1]), Path(argv[2])
