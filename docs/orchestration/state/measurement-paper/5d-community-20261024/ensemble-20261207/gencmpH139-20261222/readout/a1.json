@@ -1,0 +1,19 @@
+{
+ "schema": "fd-gencmp-a1/1",
+ "pass": true,
+ "basis": "not rerun: it is the carbon rebuild's B0, bit for bit against order 3's 139 products",
+ "inputs": {
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/nuwro_139.npz": {
+   "sha256": "d86bd6a75706803cb4e19d75451156e338a3731e0e03a56bf33968655cefe74a"
+  },
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/gibuu_139.npz": {
+   "sha256": "ee6023dfd655f1759e1b06cd199923b4e214596a7ee7010f637b1903079b1617"
+  },
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz": {
+   "sha256": "68d0f560f8eebd5234d1832318dbc5d3da6c261001224df12e17f397a64ecda4"
+  },
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz": {
+   "sha256": "2cd9a6baf0d972a6321f967d876d2265e7d8090b4f3f3e9d4f134b8850efaa8a"
+  }
+ }
+}
