@@ -638,6 +638,49 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
     `tests/p139-landing-mutant-names.txt`): every baseline 0 FAIL/ERROR, SKIP-GATE OK, killed 84 of 84, controls
     survived 3 of 3, rc 0.
 
+## The classes: periodsfix and periods139r (the run periods' KI-113 rerun, 2026-12-22; ibu-chi; periods139r's table PENDING)
+
+periods139's 30 bootstrap products ran at producer `2c960659`, without the KI-113 fix, so they are rerun
+(DIR-RULING PERIODS139-RERUN-1222). Its 3 centrals (`b = -`) and its 5b_ALL anchor stand: the fix does not reach `b = -`.
+**The 30 old bootstrap products are superseded. Do not use them.** The 5b_ALL PASS covers the inputs and the unfixed code
+only; it says nothing about the fixed code.
+
+- **periodsfix** (job tag `pfx`, producer `a4fde1d9`, the seeds' M'): the fix validation. ONE member, `5b_PC_b3001_j-`, at
+  DEF 135, remade and bound to its stored reference by the completeness identity, with its repeat. Its two inputs and its
+  reference are cov2d's staged copies (`ensemble-periodsfix-stage-20261222`, receipt in `../p139fix-stage-20261222/`), each
+  at the digest the 135 run, the product's own record and the frozen release give. Keep that folder until periods139r's
+  class verdict is committed: every replica reads the reference again.
+- **periods139r** (job tag `p39r`, the same producer): the 30 replicas `5b_PA_b1001`-`b1010`, `5b_PB_b2001`-`b2010` and
+  `5b_PC_b3001`-`b3010`, reference-free at DEF 139, citing periodsfix's PASS. The table must equal the committed
+  periods139 table's members with only these changed (`run_arrays_a.periods_rerun`): the producer, the code set, the
+  validation, the fix record among the inputs, and the route. The argv files and the frozen 33-row roster are periods139's.
+
+**The route** is `nd-unfolding/ensemble/periodfix/ens_period_fix.py`: `fixval/ens_data_fix.py` at its pinned bytes with one
+lookup replaced (DIR-RULING PERIODFIX-WRAPPER-1222), because the reference is on tape and the original reads only products
+stored in git. It admits these 30 names alone, and its own digest is one more key, `periodfix/ens_period_fix.py`, in
+every run's `wrapper_code_sha256`. Readers of that record: `ensemble_data.validation_code` and the table builder compare
+the whole set, so a replica binds only to a validation that ran through this file; the packing check and the class
+verifier require one set across a class. No other class may name the route (a test).
+It opens the staged copy with `O_NOATIME` and refuses on a platform without that flag (DIR-RULING-PERIODFIX-NOATIME-1222):
+the stage is not one of a replica's read roots, and `ensemble_data`'s guard refuses a plain read there. A test runs the
+lookup under the real guard and fence with each of the 30 replicas' own roots. The preflight does not look at the staged
+copy, so a purged stage stops each replica at its own lookup.
+
+**periods139 never runs again:** the login refuses its debug and submit, and the driver every pass of it
+(`run_arrays_a.SUPERSEDED`). Its table stays committed, since periods139r's is derived from it, and its finished PWs can
+still be fetched and verified.
+
+**Tables** (`make_periods_fix_table.py`): `arrays-a-periodsfix.json` is committed, built at main `36a0d455`. periods139r's
+waits on the committed fetch of periodsfix's production PASS:
+`--commit <main> --producer a4fde1d9cae498d39161dd0478de95258db36c69 --validation-fetch <that fetch's s.out>`; then drop the
+class from both PENDING lists, add the table's line to `tables/SHA256SUMS` and refill the pins.
+
+**Plan:** periodsfix holds 1.25 node-h (cap 1.5), periods139r 3.70 (cap 3.75). Batches 2-4 launch from #2560's code, which
+counts a live `pfx` or `p39r` at 1.5 and 4.0; a test keeps both plans at or below that.
+
+**Verification** is one step later, in its own PR: the class is then two PWs (3 centrals, 30 replicas), verified as two
+`ensemble-class-part/1` parts and joined.
+
 ## The class: seeds139 (the seeds' DEF 139 production, 2026-12-18; ibu-chi; table LANDED 2026-12-19)
 
 **Status: LANDED (2026-12-19).** The seeds135 production (jobs 63483702 first, 63483704 main 0-4%5, 63483706 rep; all
@@ -824,17 +867,15 @@ before it creates anything. It goes on only if every live `ensarra` job passes a
 - its name is exactly one of this package's job names, on a squeue line of the expected five fields;
 - it is not of the class being launched, in any mode (tags are compared whole: `a39` is not `a39b2`);
 - its class and the class being launched are both on the login's `OVERLAP` list: `cresp139`, `periods139`, `setA139` and
-  its batches `setA139b2`, `setA139b3`, `setA139b4`. Any other class needs the director's OK. Two tags of classes that a
-  later commit adds are listed too (the director, 2026-12-22): `pfx`, the run periods' KI-113 fix validation, and `p39r`,
-  their 30 bootstrap replicas rerun. Without them, a live job of either would stop a batch launched from this commit.
+  its batches `setA139b2`, `setA139b3`, `setA139b4`. Any other class needs the director's OK. The
+  run periods' two classes are on it too (the director, 2026-12-22): `periodsfix` (`pfx`) and `periods139r` (`p39r`).
 
 The rule runs twice: at the start, and again just before the first `sbatch`, because the deploy takes minutes. The second
 read also STOPs on a class that was not live at the balance check. A STOP there cancels nothing. A second login that
 submits in the second after that read is not seen, so one GO and one cov2d window per launch stay necessary. Slurm's
 query variables (`SQUEUE_*`, `SACCT_*` and the like) are unset first, so none can hide a live job. The balance gate adds
-the `reservation_node_h` of every other live class to this launch's own hours (the review of #2560). `pfx` and `p39r` have
-no plan row here, so they count at fixed prices, 1.5 and 4.0 node-h; the commit that adds them tests that their plans
-reserve no more.
+the `reservation_node_h` of every other live class to this launch's own hours (the review of #2560). #2560's
+login counts `pfx` and `p39r` at fixed figures, 1.5 and 4.0 node-h; a test keeps their plans at or below those.
 
 Two live classes share no state: each has its own PW and deploy, polling (`fetch`, the smoke's `sacct` gate) goes by the
 job ids its own PW recorded, and a cancel goes by this run's ids and its exact, class-tagged job names. The login's quota

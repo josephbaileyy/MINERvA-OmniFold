@@ -292,7 +292,9 @@ its sha256, are inside a committed job record.
 | `h2_definition` (one file for both) | `nd-unfolding/pv-ladder/readouts/h2_definition.json` | `b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89` |
 | binning, 16 cells | `binning-cells16.json` | `f91d54185bed8a4d8d91d9257d7dbd13d81cc6f0e8344f8c8c48f206a7cf833e` |
 
-**No committed definition 139 example was found for these, so they are still untested on one:**
+**When this page was written, no committed definition 139 example was found for these.** Since then, both programs have read the real
+manifests, reports and products of the central, the seeds, the laterals, the universes and the first 50 replicas
+(`../v2-plumbing-20261222/`). Any grid binning is still untested on a real file.
 Search: `# ensemble-class-manifest/2`; `"schema": "ensemble-class-verify/1"` in ensemble-20261207/ (the hits are programs, tests, and records of other classes or of definition 135) @ 2ed40309a0de
 
 | file type | compared with instead |
@@ -300,5 +302,5 @@ Search: `# ensemble-class-manifest/2`; `"schema": "ensemble-class-verify/1"` in 
 | class manifest and class report of stat, seed, universe and lateral | the 135 universes' manifest (sha256 `f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c`) and report (`4a26867b8279926ac43c3fdf4a1a87c8f7abbf8c0230f7ae127058af8e203398`), both printed in `../verify-arrays-run-20261211/fetch-20261211T074107Z/s.out`; for definition 139, the programs that write them: `class_manifest_arrays_a.py` (sha256 `0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817`) and `class_verify_roster139.py` (`078ab1671cf05a9be58314cab2a44ff05c450175555cef9ddb2781b99f508c62`) |
 | class manifest and class report of the central | nothing. The central (`../central139-20261222/README.md`) has a run record but neither of these |
 | product meta of stat, seed, universe and lateral | the 135 release's products in `../../s1/readout/s1_assembly/`: 20 stat, 80 seed, 175 universe and 10 lateral, each at its sha256 in that folder's `SHA256SUMS` |
-| `x01` | the file is not committed (sha256 `8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d`). Its arrays are from the script that writes it, `docs/orchestration/state/2d-closeout/c04-repair/scripts/build_repair.py` |
+| `x01` | nothing further was needed: the file is in this repository, `docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz` (sha256 `8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d`). An earlier version of this page said that it was not |
 | any grid binning | nothing: none is declared yet |

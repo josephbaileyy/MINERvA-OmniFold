@@ -1,0 +1,33 @@
+{
+ "parts": [
+  {
+   "folder": "per81a-1",
+   "head": "63683e1d03a3331f43fb058a607cb1997574db0b"
+  },
+  {
+   "folder": "per81b-1",
+   "head": "63683e1d03a3331f43fb058a607cb1997574db0b"
+  },
+  {
+   "folder": "per81late-1",
+   "head": "74beabe1d6e8d3b932fe5611bbddffe8b3a55ae4"
+  },
+  {
+   "folder": "per81late-2",
+   "head": "74beabe1d6e8d3b932fe5611bbddffe8b3a55ae4"
+  }
+ ],
+ "expect": [
+  "per81a.txt",
+  "per81b.txt",
+  "per81late.txt"
+ ],
+ "reasons": {
+  "P139R-chk-tables-any": "test gap; periods139r only; accepted by the director 2026-12-22",
+  "P139R-ft-mrec-dropped": "test gap (D17); takes periodsfix off the fetch's member records; the table builder then refuses",
+  "P139R-lg-producer-one-class": "caught by Pins, a suite the runner does not run for this file; periods139r only",
+  "XR2521-D1-hex-any": "equivalent; EXPECTED_SURVIVORS since the setA receipt",
+  "P139R-cm-ensemble-dropped": "test gap; periods139r only; the 135 verifier refuses the class",
+  "P139R-ck-table-steps-dropped": "test gap; the tag p39r only"
+ }
+}

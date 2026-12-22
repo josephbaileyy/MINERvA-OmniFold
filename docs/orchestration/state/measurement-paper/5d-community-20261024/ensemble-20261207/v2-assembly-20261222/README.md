@@ -1,8 +1,9 @@
 # v2 assembly: the statistical and systematic covariance of the version-2 result
 
 Owner: ens-build, 2026-12-22, under DIR-RULING V2-ASSEMBLY-1222 and V2-N-1222.
-**Status: code and synthetic tests. The member reader has checked 7 real definition 139 side files; the assembler has run on
-synthetic members only, and there is no version-2 number here.**
+**Status: code and synthetic tests. The member reader has checked 7 real definition 139 side files; the assembler has
+computed covariances on synthetic members only, and there is no version-2 number here.** In plumbing mode, which computes none, it and the
+checker have read 316 real members (`../v2-plumbing-20261222/`).
 
 | file | what |
 |---|---|
@@ -50,5 +51,6 @@ response and run-period blocks on these binnings, and its controls are not in th
 
 - C_resp, the run-period block, V_F and the data product at definition 139: the version-1 builders still carry version-1
   pins.
-- The inputs file for the real assembly. It is written when set A 139's class manifests exist.
+- The inputs file for the real assembly. It is written when all of set A 139's class manifests exist; `../v2-plumbing-20261222/mk_inputs.py` makes
+  the one for a plumbing run.
 - A model covariance on any binning but the 16 cells. Until a projection has one, the assembler refuses it.

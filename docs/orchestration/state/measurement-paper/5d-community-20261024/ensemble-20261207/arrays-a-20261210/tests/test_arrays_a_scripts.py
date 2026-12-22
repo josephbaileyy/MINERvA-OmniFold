@@ -229,14 +229,18 @@ class Pins(unittest.TestCase):
         self.assertEqual(mt.LAT139_PRODUCER, cresp)
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = periods139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [mt.PER139_PRODUCER])
+        # the run periods' fix validation and its replicas rerun at the seeds' producer too (their tables' producer_commit)
+        self.assertEqual(re.findall(r'^if \[\[ "\$CLS" =~ \^periods\(fix\|139r\)\$ \]\]; then PRODUCER=([0-9a-f]{40}); fi$', text,
+                                    flags=re.M), [seeds])
+        self.assertEqual(json.loads((PKG_DIR / "tables" / "arrays-a-periodsfix.json").read_text())["producer_commit"], seeds)
         # seeds139 at the seeds' producer (C-SAMECODE binds seeds135's executed set; DIR-RULING-SEEDS135-RUN-1218)
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = seeds139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [seeds])
         # set A's batches at setA139's producer, through its tag
         self.assertEqual(re.findall(r'^if \[\[ "\$CLS" =~ \^setA139b\[234\]\$ \]\]; then PRODUCER=([0-9a-f]{40}); PTAG=([a-z0-9-]+); fi$',
                                     text, flags=re.M), [(SETA_PRODUCER, "producer-abdc88c5-ki113")])
-        # default, seeds, cresp135, setA, cresp139, setA139, its batches, laterals139, periods139, seeds139
-        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 10)
+        # default, seeds, cresp135, setA, cresp139, setA139, its batches, laterals139, periods139, periods' fix, seeds139
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 11)
 
     def test_the_login_names_the_setA_tables_producer_and_its_tag(self):
         """setA (LANE 2) runs at P'', its table's producer_commit, which only the protected tag reaches: the login names
@@ -1031,9 +1035,9 @@ exec {sys.executable} "$@"''')
 
     #: DIR-RULING ENSARRA-OVERLAP-1222: the only classes that may be live beside each other, by exact job tag
     OVERLAP = {"cresp139": "c39", "periods139": "p39", "setA139": "a39", "setA139b2": "a39b2", "setA139b3": "a39b3",
-               "setA139b4": "a39b4"}
-    #: two classes of a later commit of this package, tag -> the most each may reserve (the director, 2026-12-22)
-    AHEAD = {"pfx": 1.5, "p39r": 4.0}
+               "setA139b4": "a39b4", "periodsfix": "pfx", "periods139r": "p39r"}
+    #: the listed classes a login still launches: periods139 is superseded (its tag stays on the list)
+    RUNS = {c: t for c, t in OVERLAP.items() if c != "periods139"}
 
     def live(self, cls, *lines, mode="debug", tail="RUNNING 1:00 1"):
         """One login of <cls> with these live jobs: (the login's result, True if it went past the live-job rule)."""
@@ -1059,7 +1063,7 @@ exec {sys.executable} "$@"''')
         self.assertLess(names, s.index("$(sbatch "))
 
     def test_listed_classes_may_be_live_beside_each_other(self):
-        for cls, tag in self.OVERLAP.items():
+        for cls, tag in self.RUNS.items():
             others = [f"ensarra_main_{t}" for t in self.OVERLAP.values() if t != tag] + \
                      [f"ensarradbg_{t}" for t in self.OVERLAP.values() if t != tag]
             for mode in ("debug", "submit"):
@@ -1067,29 +1071,33 @@ exec {sys.executable} "$@"''')
                     r, past = self.live(cls, *others, mode=mode)
                     self.assertTrue(past, r.stdout)
 
-    def test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class(self):
-        for cls in self.OVERLAP:
-            for tag in self.AHEAD:
-                for mode in ("debug", "submit"):
-                    with self.subTest(cls=cls, tag=tag, mode=mode):
-                        names = [f"ensarra{k}_{tag}" for k in ("dbg", "_first", "_main", "_rep")]
-                        r, past = self.live(cls, *names, mode=mode)
-                        self.assertTrue(past, r.stdout)
-
-    def test_a_near_miss_of_a_later_classs_tag_stops(self):
+    def test_a_near_miss_of_the_periods_tags_stops(self):
         """Exact tags only: neither p39 nor p39r matches the other, and nothing else that begins or ends like them."""
         for name in ("pfx2", "pf", "xpfx", "p39r2", "p39rr", "p3", "p39x"):
             with self.subTest(name):
                 r, past = self.live("cresp139", f"ensarra_main_{name}")
                 self.assertEqual((r.returncode, past), (2, False), r.stdout)
                 self.assertIn(f"STOP a live ensarra job's name is not this package's: ensarra_main_{name}\n", r.stdout)
-        self.assertTrue(self.live("periods139", "ensarra_main_p39r")[1])               # another class
-        r, past = self.live("periods139", "ensarra_main_p39r", "ensarra_main_p39")
+        self.assertTrue(self.live("periods139r", "ensarra_main_p39")[1])               # another class
+        r, past = self.live("periods139r", "ensarra_main_p39", "ensarra_main_p39r")
         self.assertFalse(past)
-        self.assertIn("STOP a job of this class (periods139) is queued or running: ensarra_main_p39\n", r.stdout)
+        self.assertIn("STOP a job of this class (periods139r) is queued or running: ensarra_main_p39r\n", r.stdout)
+
+    def test_the_superseded_periods139_is_never_submitted(self):
+        """Its 30 replicas ran without the KI-113 fix: debug and submit stop before a command runs or a folder is made."""
+        for mode in ("debug", "submit"):
+            with self.subTest(mode):
+                self.clear()
+                args = (M, mode, "periods139") + ((self.receipt().replace(f"arraysa-{CLS}", "arraysa-periods139"),)
+                                                  if mode == "submit" else ())
+                r = self.go(*args)
+                self.assertEqual((r.returncode, self.sbatches()), (2, []), r.stdout)
+                self.assertIn("STOP periods139 is superseded by periods139r", r.stdout)
+                self.assertNotIn("squeue", self.calls())
+                self.assertEqual(self.pws("ensemble-arraysa-periods139-"), [])
 
     def test_a_live_job_of_the_same_class_stops_in_any_mode(self):
-        for cls, tag in self.OVERLAP.items():
+        for cls, tag in self.RUNS.items():
             for name in (f"ensarradbg_{tag}", f"ensarra_first_{tag}", f"ensarra_main_{tag}", f"ensarra_rep_{tag}"):
                 for mode in ("debug", "submit"):
                     with self.subTest(cls=cls, name=name, mode=mode):       # and behind an allowed job
@@ -1168,22 +1176,14 @@ exec {sys.executable} "$@"''')
         self.clear()
         self.assertIn("live_others=0 [] rc=0", self.go(M, "debug", "cresp139").stdout)
 
-    def test_the_balance_counts_a_class_of_a_later_commit_at_its_fixed_price(self):
-        for tags, held in ((["pfx"], 1.5), (["p39r"], 4.0), (["p39r", "p39", "pfx"],
-                           5.5 + _PLAN["classes"]["periods139"]["reservation_node_h"])):
+    def test_the_balance_counts_the_periods_classes_at_their_plan(self):
+        for tags, held in ((["pfx"], 1.5), (["p39r"], 3.75), (["p39r", "p39", "pfx"], 3.75 + 4.0 + 1.5)):
             live = "\n".join(f"{i} ensarra_{k}_{t} RUNNING 1:00 1" for i, (t, k) in enumerate(
                 ((t, k) for t in tags for k in ("main", "rep")), 7))                   # two jobs a class, counted once
-            for short, rc in ((0, 0), (0.01, 2)):                                      # used 100
-                with self.subTest(tags=tags, rc=rc):
-                    self.clear()
-                    r = self.go(M, "debug", "cresp139", T_LIVE=live, T_ALLOC=f"{100 + 2 * (0.5 + held) - short:.2f}")
-                    self.assertEqual(r.returncode, rc, r.stdout[-600:])
-                    self.assertIn(f"this=0.5 live_others={held:.2f} [{' '.join(tags)}] rc={3 if rc else 0}", r.stdout)
-        # a tag is priced here only while its class is not in this commit's driver; afterwards its plan row is used
-        src = (PKG_DIR / "login_arrays_a.sh").read_text()
-        [ahead] = re.findall(r"^AHEAD = (\{[^}]*\})", src, re.M)
-        self.assertEqual({t: float(v) for t, v in json.loads(ahead).items()}, self.AHEAD)
-        self.assertEqual({ra.job_names(c)["main"].removeprefix("ensarra_main_") for c in ra.CLASSES} & set(self.AHEAD), set())
+            with self.subTest(tags=tags):
+                self.clear()
+                r = self.go(M, "debug", "cresp139", T_LIVE=live)
+                self.assertIn(f"this=0.5 live_others={held:.2f} [{' '.join(tags)}] rc=0", r.stdout)
 
     def test_slurm_query_filters_in_the_environment_are_dropped(self):
         """Review of #2560, 3: SQUEUE_STATES=RUNNING would hide a pending job from squeue."""
@@ -1431,7 +1431,7 @@ exec {sys.executable} "$@"''')
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
             "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, "
-                      "periods139 or seeds139", (M, "debug", "spectators"), {}),
+                      "periods139, periods139r, periodsfix or seeds139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -1648,7 +1648,8 @@ exec {sys.executable} "$@"''')
                                 "ensarra_rep_l39", "ensarradbg_p39", "ensarra_first_p39", "ensarra_main_p39",
                                 "ensarra_rep_p39", "ensarradbg_s39", "ensarra_first_s39", "ensarra_main_s39",
                                 "ensarra_rep_s39", *(f"ensarra{k}_a39b{i}" for i in (2, 3, 4)
-                                                     for k in ("dbg", "_first", "_main", "_rep"))})
+                                                     for k in ("dbg", "_first", "_main", "_rep")),
+                                *(f"ensarra{k}_{t}" for t in ("pfx", "p39r") for k in ("dbg", "_first", "_main", "_rep"))})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",

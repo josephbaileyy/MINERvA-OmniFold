@@ -108,8 +108,100 @@ class T2Queue(unittest.TestCase):
     def test_the_counts(self):
         s = self.summary
         self.assertEqual((s["prep"], s["run"], s["fallback"], s["products"]), (60, 202, 20, 222))
-        self.assertEqual(s["jobs"], [64, 64, 64, 10])
-        self.assertEqual(s["nodes"], {"prep": 8, "jobs": [8, 8, 8, 2], "fallback": 3})
+        self.assertEqual(s["jobs"], [64, 61, 61, 16])
+        self.assertEqual(s["nodes"], {"prep": 8, "jobs": [8, 8, 8, 2], "fallback": 5})
+
+    # T1 erratum 7: the four memory classes, the rule and the layout. The classes and peaks are written out again here,
+    # and read from the row's own command, so that a wrong peak or a wrong class in the generator fails.
+    PEAK = {("R", True): 44.0, ("R", False): 29.3, ("B0", True): 15.9, ("B0", False): 11.6}
+
+    def node_files(self, job):
+        k = 0
+        while (self.out / f"{job}-node-{k}.tsv").exists():
+            yield [(opt(c, "--install"), "_stability_" in c[0]) for c in rows_of(self.out / f"{job}-node-{k}.tsv")]
+            k += 1
+
+    def test_e7_every_node_is_within_the_memory_rule(self):
+        nodes = [n for k in range(4) for n in self.node_files(f"job-{k}")]
+        fallback = list(self.node_files("job-fallback"))
+        self.assertEqual((len(nodes), len(fallback)), (26, 5))
+        for n in nodes + fallback:
+            self.assertTrue(1 <= len(n) <= 8, n)
+            self.assertLessEqual(1.25 * sum(self.PEAK[c] for c in n), 240.0, n)
+        self.assertEqual(Q.PEAKS_GIB, {"R stability": 44.0, "R other": 29.3, "B0 stability": 15.9, "B0 other": 11.6})
+        self.assertEqual((Q.MARGIN, Q.NODE_GIB, Q.LANES), (1.25, 240.0, 8))
+
+    def test_e7_the_layout_and_the_class_totals(self):
+        order = [("R", True), ("R", False), ("B0", True), ("B0", False)]
+        got = [tuple(n.count(c) for c in order) for k in range(4) for n in self.node_files(f"job-{k}")]
+        self.assertEqual(got, [(2, 1, 1, 4)] * 13 + [(1, 3, 3, 0)] * 6 + [(0, 4, 3, 1)] * 7)
+        self.assertEqual([sum(x) for x in zip(*got)], [32, 59, 52, 59])
+        self.assertEqual([tuple(n.count(c) for c in order) for n in self.node_files("job-fallback")], [(4, 0, 0, 0)] * 5)
+
+    def test_e7_the_rows_are_the_ones_before_the_layout_changed(self):
+        """The 202 main and 20 fallback rows, compared as sets with a digest of the rows the queue held before erratum 7
+        (#2458's generator, its root written as ROOT)."""
+        import hashlib
+        for name, n, want in (("run", 202, "ae22eb28a9bb4293cf503459739028d8a0802159956fc88061592985522c481f"), ("job-fallback", 20, "737df688b9f3bd28e66ffbcd8c1498d90bab52fac959dfda101b5f61a0e88f0b")):
+            rows = sorted((self.out / f"{name}.tsv").read_text().replace(ROOT, "ROOT").splitlines())
+            self.assertEqual((len(rows), len(set(rows))), (n, n))
+            self.assertEqual(hashlib.sha256("\n".join(rows).encode()).hexdigest(), want, name)
+
+    def refuses_and_writes_nothing(self, q, why):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "q"
+            with self.assertRaisesRegex(Q.Refusal, why):
+                Q.write(q, out)
+            self.assertFalse(out.exists(), "a refusal writes nothing")
+
+    def planted(self):
+        """The queue with fresh node lists, to plant a defect in."""
+        return {**self.q, "jobs": [[list(n) for n in j] for j in self.q["jobs"]],
+                "fallback_nodes": [list(n) for n in self.q["fallback_nodes"]]}
+
+    def test_e7_a_node_over_the_rule_is_refused(self):
+        q = self.planted()  # node 0's B0 stability row and node 1's R row change places: 241.2 GiB with the margin
+        a, b = q["jobs"][0][0], q["jobs"][0][1]
+        a[3], b[2] = b[2], a[3]
+        self.refuses_and_writes_nothing(q, "job 0 node 0 needs 241.2 GiB with the margin")
+        q = self.planted()  # eight R rows on one node: what stopped the first root
+        r = [x for j in q["jobs"] for n in j for x in n if q["classes"][x[0]].startswith("R ")][:8]
+        q["jobs"][0][0] = r
+        self.refuses_and_writes_nothing(q, "job 0 node 0 needs")
+        q = self.planted()
+        q["fallback_nodes"] = [q["fallback"][:5], *[q["fallback"][i:i + 4] for i in range(5, 20, 4)]]
+        self.refuses_and_writes_nothing(q, "job 0 node 0 needs 275.0 GiB")
+
+    def test_e7_a_node_of_nine_rows_is_refused(self):
+        q = self.planted()
+        small = [x for j in q["jobs"] for n in j for x in n if q["classes"][x[0]] == "B0 other"]
+        q["jobs"][3][0] = small[:9]  # 130.5 GiB with the margin, in the 16-row job: the node is refused for its row count
+        self.refuses_and_writes_nothing(q, "job 3 node 0 has 9 rows")
+
+    def test_e7_a_job_over_64_rows_is_refused(self):
+        q = self.planted()
+        q["jobs"][0].append(q["jobs"][3].pop())
+        self.refuses_and_writes_nothing(q, "job 0 has 72 rows, more than 64")
+
+    def test_e7_a_missing_or_repeated_row_is_refused(self):
+        for case in ("missing", "repeated", "swapped for a copy"):
+            with self.subTest(case=case):
+                q = self.planted()
+                n = q["jobs"][1][5]
+                if case == "missing":
+                    n.pop()
+                elif case == "repeated":
+                    n.append(q["jobs"][3][1][-1])
+                else:
+                    n[-1] = n[-2]
+                self.refuses_and_writes_nothing(q, "do not hold every row exactly once")
+
+    def test_e7_a_layout_that_does_not_fit_the_rows_is_refused(self):
+        rows, cls = self.q["run"], self.q["classes"]
+        with self.assertRaisesRegex(Q.Refusal, "needs more R stability rows"):
+            Q.place(rows, cls, ((17, (2, 0, 0, 0)),))
+        with self.assertRaisesRegex(Q.Refusal, "leaves rows without a node"):
+            Q.place(rows, cls, Q.LAYOUT[:2])
 
     def test_the_node_shards_are_disjoint_and_their_union_is_the_job(self):
         jobs = [f"job-{k}" for k in range(len(self.q["jobs"]))] + ["job-fallback", "prep"]
@@ -186,6 +278,13 @@ class T2Queue(unittest.TestCase):
             (root / "members.json").write_text(json.dumps(doc))
             with self.assertRaises(Q.Refusal):
                 Q.product_list(root, "main")
+
+
+class T2Build(unittest.TestCase):
+    """Apart from T2Queue, whose setUpClass a refused build would stop before any test runs."""
+    def test_e7_the_generator_accepts_its_own_layout(self):
+        q = Q.build(REPO, ROOT)
+        self.assertEqual([len(j) for j in q["jobs"]], [8, 8, 8, 2])
 
 
 # -------------------------------------------------------------------------------------------------- 3. the job
@@ -349,7 +448,7 @@ class T3Job(unittest.TestCase):
         shutil.copytree(self.tpl[stage], self.OUT, symlinks=True)
 
     @staticmethod
-    def job_(self, mode, nodes, arg=None, cap=None, qos=None, tl=None, name=None, t0=None, env=None, step=None):
+    def job_(self, mode, nodes, arg=None, cap=None, qos=None, tl=None, name=None, t0=None, env=None, step=None, limit=None):
         """One job: a fresh job id, and afterwards the sacct row of an ended job of ``nodes`` x ELAPSED s."""
         script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t1.sh"))  # the harness's mutant
         jid = str(100 + len(list(self.r.glob("srun-*"))))
@@ -360,7 +459,7 @@ class T3Job(unittest.TestCase):
              "SLURM_JOB_NAME": name or f"fs4t1_{mode}", "FS4_QOS": qos or self.QOS.get(mode, "debug"),
              "FS4_TL": tl or self.TL.get(mode, "00:30:00"),
              "FS4_SRUN_LOG": str(srun)}
-        extra = [] if arg is None else [arg]
+        extra = ([] if arg is None else [arg]) + ([] if limit is None else [limit])  # limit: a run job's TimeLimit (E7)
         if mode == "readout":
             extra += t0 if t0 is not None else [str(self.T0OUT), *self.t0_shas]
         p = subprocess.run(["bash", script, mode, str(self.D), self.pin, str(self.OUT),
@@ -441,7 +540,7 @@ class T3Job(unittest.TestCase):
         rd = (self.OUT / "read" / "fs4t1-readout-main.json").read_text().split(" ")
         self.assertEqual(rd[0], "t1")
         self.assertEqual(opt(rd, "--t0-readout"), str(self.T0OUT / "read/fs4-readout-full.json"))
-        f = self.job("run", 3, "fallback", cap=1.8)
+        f = self.job("run", 5, "fallback", cap=3.0)
         self.assertEqual(f.returncode, 0, f.stderr)
         self.assertEqual(json.loads((self.OUT / "log-run-fallback" / "DONE").read_text())["tasks"], 20)
         p = self.job("readout", 1, "fallback")
@@ -634,6 +733,34 @@ class T3Job(unittest.TestCase):
                 p = self.job("run", 8, "0", cap=4.8, qos=qos)  # 0.6 per node: over 0:30's 1500 s, within 0:45's 2400
                 self.assertEqual(p.returncode, 0, p.stderr[-2000:])
 
+    def test_e7_a_run_jobs_limit_is_0_45_or_1_00(self):
+        """T1 erratum 7: the eighth argument, 00:45:00 or 01:00:00. Slurm's readback must be the one it names, and any other
+        value is refused, whatever Slurm shows."""
+        for want, tl in (("01:00:00", "01:00:00"), ("00:45:00", "00:45:00"), ("", "00:45:00")):
+            with self.subTest(accepts=want):
+                self.at("prep")
+                cap = 7.2 if want == "01:00:00" else 4.8  # 0.9 per node: 3240 s, over 0:45's 2400, within 1:00's 3300
+                p = self.job("run", 8, "0", cap=cap, tl=tl, limit=want)
+                self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+        self.at("prep")
+        for want, tl in (("01:00:00", "00:45:00"), ("00:45:00", "01:00:00"), (None, "01:00:00")):
+            with self.subTest(named=want, slurm=tl):
+                p = self.job("run", 8, "0", cap=2.4, tl=tl, limit=want)
+                self.refused(p, "log-run-0")
+                self.assertIn("TimeLimit " + tl, p.stderr)
+        for want in ("00:30:00", "01:10:00", "1:00:00", "00:45:01", "02:00:00", "00:45:00 ", "x"):
+            with self.subTest(refuses=want):
+                p = self.job("run", 8, "0", cap=2.4, tl=want, limit=want)
+                self.refused(p, "log-run-0")
+                self.assertIn("a run job's TimeLimit is 00:45:00 or 01:00:00", p.stderr)
+
+    def test_e7_the_charge_guard_counts_a_1_00_run_job_at_1_00(self):
+        for step, rc in (("9.33", 2), ("9.34", 0)):  # prep's 4800 s + 8 x 1:00 = 33600 s = 9.333 node-h
+            with self.subTest(step=step):
+                self.at("prep")
+                p = self.job("run", 8, "0", cap=2.4, tl="01:00:00", limit="01:00:00", step=step)
+                self.assertEqual(p.returncode, rc, p.stderr[-2000:])
+
     def test_e6_prep_and_the_readout_refuse_regular(self):
         """T1 erratum 6 changes the run jobs only: prep and the readout still refuse regular and 0:45, alone and as a
         run job's full readback (QOS and TimeLimit together, so a widened mode cannot pass on the other default)."""
@@ -741,7 +868,7 @@ class T3Job(unittest.TestCase):
     def test_the_readout_refuses_a_run_done_that_does_not_count_its_tasks(self):
         self.at("run")
         d = self.OUT / "log-run-3" / "DONE"
-        d.write_text(d.read_text().replace('"tasks": 10,', '"tasks": 9,'))
+        d.write_text(d.read_text().replace('"tasks": 16,', '"tasks": 15,'))
         self.refused(self.job("readout", 1, "main"), "log-readout-main")
 
     def test_the_readout_refuses_changed_prep_files(self):
