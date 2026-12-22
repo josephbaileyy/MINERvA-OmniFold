@@ -398,7 +398,7 @@ def check_free_b(run, roster_row, a, entries, what="the run record"):
         raise Incomplete(f"{what}'s inputs_after did not pass (C-INPUT)")
 
 
-def check_artifacts_b(root, row, a, release_digest):
+def check_artifacts_b(root, row, a, release_digest, released=()):
     """(B) R3's side meta and R4's product: the side file carries definition 139 and the input-manifest pin; the
     product is not the release roster's 135 product of that name, and its meta's definition, if any, is 139."""
     meta = v.meta_of(v.npz(v.load_hashed(root, row["side"], row["side_sha256"], "the side"), "the side"), "the side")
@@ -407,7 +407,7 @@ def check_artifacts_b(root, row, a, release_digest):
             raise Incomplete(f"the side's meta {field} is {meta.get(field)!r}, not the run's {want!r}")
     if has_key(meta, "reference_sha256"):
         raise Incomplete("the side's meta names a saved reference (reference_sha256)")
-    check_product_b(root, row, a, release_digest, a._released)
+    check_product_b(root, row, a, release_digest, released)
 
 
 def check_product_b(root, row, a, release_digest, released=()):
@@ -548,7 +548,7 @@ def verify(a):
                 if kind == "B":
                     run = b_record(root, rows[name]["done"], rows[name]["done_sha256"], "the run record")
                     check_free_b(run, members[name], a, a._entries)
-                    check_artifacts_b(root, rows[name], a, release_rows.get(name))
+                    check_artifacts_b(root, rows[name], a, release_rows.get(name), a._released)
                     result["definition"] = run["definition"]
                 else:
                     check_free(record_of(root, result["attempt"], result["run_record_sha256"], "the run record"),
