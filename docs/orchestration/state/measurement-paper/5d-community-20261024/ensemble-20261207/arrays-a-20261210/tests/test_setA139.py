@@ -119,6 +119,7 @@ PRODUCT = "product/data_b1_j101.npz"                         # the four files a 
 UNION = "product/ensemble-union/data_b1_j101.union.npz"
 JOBS = {"main": "102", "repeat": "103"}                      # the main and repeat Slurm jobs
 NODES = ("nid001", "nid002")
+DEPLOY = "d" * 40                                            # a deploy commit that is not the build's (review D6)
 
 
 def argv_rel():
@@ -165,7 +166,8 @@ def task_recs():
     rep = {**rec, "pass": "repeat", "node": "nid009", "members": ["data_b1_j101"], "slurm_job": JOBS["repeat"],
            "attempts": {"data_b1_j101": {**row, "node": NODES[1]}},
            "c_repeat": {"pass": True, "attempts": {"data_b1_j101": {"pass": True, "nodes": list(NODES),
-                                                                    "bitwise": {BITWISE: [BW, BW]}}}}}
+                                                                    "bitwise": {BITWISE: [BW, BW], UNION: ["b" * 64] * 2},
+                                                                    "products": {PRODUCT: {"pass": True}}}}}}
     return main, rep
 
 
@@ -381,6 +383,8 @@ class Builder(unittest.TestCase):
             "the code under another PW's producer": (run_doc(code={k.replace("20261215T000000Z", "20261214T000000Z"): v
                                                                    for k, v in code.items()}), CODE),
             "no reference code set": (run_doc(reference_code_sha256={}), REF),
+            "an extra reference module with a hyphen (review D5)": (run_doc(reference_code_sha256={
+                **good["reference_code_sha256"], "extra-module.py": "0" * 64}), REF),
             "an altered reference code digest": (run_doc(reference_code_sha256={**good["reference_code_sha256"],
                                                                                 "s5p_numerics.py": "0" * 64}), REF),
             "reference code under paths only": (run_doc(reference_code_sha256={"nd-unfolding/s5p_numerics.py": "0" * 64}),
@@ -402,6 +406,8 @@ class Builder(unittest.TestCase):
         crep = rep["c_repeat"]["attempts"]["data_b1_j101"]
         drop = lambda rel: {k: v for k, v in records().items() if k != rel}  # noqa: E731
         both = lambda **kv: dict(main={**main, **kv}, repeat={**rep, **kv})  # noqa: E731
+        crepeat = lambda **kv: records(repeat={**rep, "c_repeat": {"pass": True, "attempts": {  # noqa: E731
+            "data_b1_j101": {**crep, **kv}}}})
         DONE, TASK, BITW = ("the done chain does not hold", "is not a PASS of the committed setA table",
                             "does not list the bitwise digests")
         three = {k: v for k, v in done["products"].items() if k != UNION}       # KI 155: no union file, self-consistent
@@ -466,7 +472,28 @@ class Builder(unittest.TestCase):
             "C-REPEAT compared no bitwise product": (records(repeat={**rep, "c_repeat": {"pass": True, "attempts": {
                 "data_b1_j101": {**crep, "bitwise": {}}}}}), BITW),
             "C-REPEAT's bitwise digest not the member's": (records(repeat={**rep, "c_repeat": {"pass": True, "attempts": {
-                "data_b1_j101": {**crep, "bitwise": {BITWISE: ["e" * 64, "e" * 64]}}}}}), BITW),
+                "data_b1_j101": {**crep, "bitwise": {**crep["bitwise"], BITWISE: ["e" * 64, "e" * 64]}}}}}), BITW),
+            # the outside review of #2521: D1 (each alone keeps every other digest true), D3, D4, D8
+            "C-REPEAT compared an unlisted file with no digests (D1)": (crepeat(bitwise={
+                **crep["bitwise"], "unlisted.npz": [None, None]}), BITW),
+            "C-REPEAT compared run.json alone (D1)": (crepeat(bitwise={"run.json": [sha(run_b)] * 2}), BITW),
+            "C-REPEAT compared no union file (D1)": (crepeat(bitwise={BITWISE: [BW, BW]}), BITW),
+            "C-REPEAT compared no column file (D1)": (crepeat(bitwise={UNION: ["b" * 64] * 2}), BITW),
+            "C-REPEAT's two digests differ (D1)": (crepeat(bitwise={**crep["bitwise"], BITWISE: [BW, "e" * 64]}), BITW),
+            "C-REPEAT compared no product (D1)": (crepeat(products={}), "no PASS comparison of exactly the product"),
+            "C-REPEAT's product comparison failed (D1)": (crepeat(products={PRODUCT: {"pass": False}}),
+                                                          "no PASS comparison of exactly the product"),
+            "C-REPEAT compared a second product (D1)": (crepeat(products={PRODUCT: {"pass": True}, "x.npz": {"pass": True}}),
+                                                        "no PASS comparison of exactly the product"),
+            "a number as the repeat's node (D3)": (records(repeat={
+                **rep, "attempts": {"data_b1_j101": {**ratt, "node": 7}}, "c_repeat": {"pass": True, "attempts": {
+                    "data_b1_j101": {**crep, "nodes": [NODES[0], 7]}}}}), "repeat attempt is not"),
+            "an empty node (D3)": (records(repeat={
+                **rep, "attempts": {"data_b1_j101": {**ratt, "node": ""}}, "c_repeat": {"pass": True, "attempts": {
+                    "data_b1_j101": {**crep, "nodes": [NODES[0], ""]}}}}), "repeat attempt is not"),
+            "only the repeat naming no Slurm job (D8)": (records(repeat={**rep, "slurm_job": None}), TASK),
+            "only the repeat's Slurm job not decimal (D8)": (records(repeat={**rep, "slurm_job": "103x"}), TASK),
+            "only main naming no Slurm job (D8)": (records(main={**main, "slurm_job": None}), TASK),
         }
         two = records()
         two["main/task-1/arrays-run.json"] = two["main/task-0/arrays-run.json"]
@@ -474,6 +501,22 @@ class Builder(unittest.TestCase):
         for what, (files, why) in cases.items():
             with self.subTest(what=what):
                 self.refuses(fetched(files), why)
+
+    def test_attempts_that_are_no_object_refuse_and_do_not_crash(self):
+        """the outside review of #2521, D4. fetch_arrays_a.sh itself fails on such a record, so the block is changed in a
+        whole fetch, its header and its manifest row made true again."""
+        raw, rel = fetched(), "main/task-0/arrays-run.json"
+        old = mt.cp.fetch_sections(raw)[1][rel]
+        for bad in (7, [["data_b1_j101"]], "data_b1_j101", None):
+            new = json.dumps({**json.loads(old), "attempts": bad}).encode()
+            out = raw
+            for a, b in ((f"== FILE {rel} sha256={sha(old)} bytes={len(old)}\n".encode() + old,
+                          f"== FILE {rel} sha256={sha(new)} bytes={len(new)}\n".encode() + new),
+                         (f"{sha(old)}\t{len(old)}\t{rel}\n".encode(), f"{sha(new)}\t{len(new)}\t{rel}\n".encode())):
+                self.assertEqual(out.count(a), 1)
+                out = out.replace(a, b)
+            with self.subTest(attempts=bad):
+                self.refuses(out, "main attempt is not")
 
     def test_the_fetch_is_read_at_its_top_level(self):
         """read 2 of setA139, M2: the PW is the first line's, the evidence ends at the first TAIL or MANIFEST, and the
@@ -499,6 +542,11 @@ class Builder(unittest.TestCase):
             "text after the last line": (raw + b"x\n", "not a whole fetch"),
             "no manifest (a tail, then the footer)": (raw[:man] + b"== TAIL main/task-0/logs/x.out\nlog\n" + lines[-2] + b"\n",
                                                       "not a whole fetch"),
+            # the outside review of #2521, D2: the word MANIFEST inside a log line, then the footer
+            "the word MANIFEST in a log line is no manifest": (
+                raw[:man] + b"== TAIL main/task-0/logs/x.out\nlog mentions == MANIFEST here\n" + lines[-2] + b"\n",
+                "not a whole fetch"),
+            "a manifest header with no rows": (raw[:raw.index(b"\n", man) + 1] + lines[-2] + b"\n", "not a whole fetch"),
             "the real block moved into an unframed tail": (
                 raw[:man].replace(blk, b"") + b"== TAIL main/task-0/logs/data_b1_j101.out\n" + blk + raw[man:],
                 "dumps no main/task-0/data_b1_j101/run.json"),
@@ -667,40 +715,62 @@ class Builder(unittest.TestCase):
                                                                           fdir + "/").split() if p.endswith(".py")))
 
     def test_the_deploys_wrapper_must_be_this_commits_with_the_fix(self):
-        """KI 155 (read-seeds139-1 finding 4): setA_validation reads the wrapper digests AT THE DEPLOY (its first
-        fixval_digests call; the commit's is the second): no fix wrapper there, or any digest not the commit's, refuses;
-        so does a deploy equal to the commit when NEITHER has the fix wrapper (the membership test alone decides)."""
-        real = mt.fixval_digests
+        """KI 155 (read-seeds139-1 finding 4): setA_validation reads the wrapper digests AT THE DEPLOY, a commit that is
+        NOT the build's here (the outside review of #2521, D6: with both at BASE, reading the build's twice passed): no fix
+        wrapper there, or any digest not the build commit's, refuses; so does the fix wrapper missing from both."""
+        real, real_show = mt.fixval_digests, mt.mpt.show
+        main, rep = task_recs()
+        raw = fetched(records(main={**main, "deploy_commit": DEPLOY}, repeat={**rep, "deploy_commit": DEPLOY}))
         nofix = lambda d: {k: v for k, v in d.items() if k != "fixval/ens_data_fix.py"}  # noqa: E731
-        for what, alter, both in (("no fix wrapper at the deploy", nofix, False),
+        same = lambda d: d  # noqa: E731
+
+        def show_deploy(repo, commit, path, binary=False):          # the deploy's tree is BASE's
+            return real_show(repo, BASE if commit == DEPLOY else commit, path, binary=binary)
+        for what, alter, both in (("the same wrapper at both", same, True),
+                                  ("no fix wrapper at the deploy", nofix, False),
                                   ("a deploy digest not the commit's", lambda d: {**d, "ensemble_data.py": "0" * 64}, False),
                                   ("no fix wrapper at the deploy or the commit", nofix, True)):
             calls = []
 
             def fake(repo, commit, alter=alter, calls=calls, both=both):
                 calls.append(commit)
-                d = real(repo, commit)
-                return alter(d) if len(calls) == 1 or both else d
-            with self.subTest(what=what), unittest.mock.patch.object(mt, "fixval_digests", fake):
-                self.refuses(fetched(), "wrapper digests are not")
-                self.assertEqual(calls[0], BASE)
+                d = real(repo, BASE)
+                return alter(d) if commit == DEPLOY or both else d
+            with self.subTest(what=what), unittest.mock.patch.object(mt, "fixval_digests", fake), \
+                    unittest.mock.patch.object(mt.mpt, "show", show_deploy):
+                if alter is same:
+                    build(raw)
+                else:
+                    self.refuses(raw, "wrapper digests are not")
+                self.assertEqual(calls[:2], [DEPLOY, BASE])
 
     def test_every_executed_file_is_rehashed_at_the_producer(self):
-        """KI 155 (read-seeds139-1 finding 6): all 11 executed files re-hashed AT --producer; the stage-1 inspect
-        file (a code_pins constant, outside the frozen guard) altered there refuses."""
-        real = mt.mpt.show
-        raw = fetched()
+        """KI 155 (read-seeds139-1 finding 6): all 11 executed files re-hashed AT --producer. The frozen guard's own
+        result is held fixed, so each of the 11 altered there is seen by the re-hash alone (the review's D7)."""
+        real, raw = mt.mpt.show, fetched()
+        kept = []
+        guard = mt.frozen_guard
 
-        def fake(repo, commit, path, binary=False):
-            if path == FETCH:
-                return raw if binary else raw.decode()
-            if commit == P2 and path == STAGE1:
-                return b"# altered\n" if binary else "# altered\n"
-            return real(repo, commit, path, binary=binary)
-        with unittest.mock.patch.object(mt.mpt, "show", fake), self.assertRaises(mt.Refused) as cm:
-            mt.build_setA139(str(REPO), BASE, P2, validation_fetch=FETCH)
-        self.assertIn(f"re-hashed at {P2} is not its 11 pins", str(cm.exception))
-        self.assertIn(STAGE1, str(cm.exception))
+        def keep(*a, **kw):
+            kept.append(guard(*a, **kw))
+            return kept[-1]
+        with unittest.mock.patch.object(mt, "frozen_guard", keep):
+            build(raw)
+        pins = sorted(kept[0]["pins"])
+        self.assertEqual((len(kept), len(pins)), (1, 11))
+        self.assertIn(STAGE1, pins)
+        for altered in pins:
+            def fake(repo, commit, path, binary=False, altered=altered):
+                if path == FETCH:
+                    return raw if binary else raw.decode()
+                if commit == P2 and path == altered:
+                    return b"# altered\n" if binary else "# altered\n"
+                return real(repo, commit, path, binary=binary)
+            with self.subTest(altered=altered), unittest.mock.patch.object(mt.mpt, "show", fake), \
+                    unittest.mock.patch.object(mt, "frozen_guard", lambda *a, **kw: kept[0]), \
+                    self.assertRaises(mt.Refused) as cm:
+                mt.build_setA139(str(REPO), BASE, P2, validation_fetch=FETCH)
+            self.assertIn(f"re-hashed at {P2} is not its 11 pins: ['{altered}']", str(cm.exception))
 
     def test_a_task_line_missing_a_pair_refuses(self):
         """the task lines' pairs must be exactly the release's 50 rows: line 6 without 1:101 refuses"""
