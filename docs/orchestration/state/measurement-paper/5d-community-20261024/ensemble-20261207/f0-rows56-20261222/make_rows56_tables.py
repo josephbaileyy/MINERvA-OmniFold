@@ -9,7 +9,7 @@ with one --out are ONE group: its argv with the seed range replaced by {SEED}:{S
 group and a seed; `expand` gives the f0-members/2 record that rows 1-4's table holds for each of its members.
 
 The rules are rows 1-4's, by the same code (../f0-20261213/gates/make_f0_tables.py): map_reads (every path is staged, in
-place or a repo file), the JSON paths a writer opens, odd_paths and the protected-path fence. The sizes are those of
+place or a repo file), the JSON paths a writer opens, odd_paths and the protected-path fence. The references get a stage root of their own, REFROOT. The sizes are those of
 htar's verify log of f0b.tar.
 
 tables/rows56-groups.json   the 11 groups: argv, reads, class, counts; the sha256 of every source
@@ -33,6 +33,7 @@ import make_f0_tables as T  # noqa: E402
 
 need, Refused = T.need, T.Refused
 SEED = "{SEED}"
+REFROOT = "/pscratch/sd/j/josephrb/eav139-f0-refs56-20261222"      # the references' own stage root
 S5P = "docs/orchestration/state/s5p/prod/tables/"
 HTAR = ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/"
         "cluster/logs/htar-f0b.log.txt")
@@ -64,7 +65,7 @@ def expand(groups, row):
     """The f0-members/2 record of one member: the group's argv with its seed and its staged reference."""
     g = groups["groups"][row["group"]]
     original = f"{g['original_dir']}/{row['name']}.npz"
-    staged = f"{T.ROOT}/f0b/{original[len(T.P) + 1:]}"
+    staged = f"{REFROOT}/f0b/{original[len(T.P) + 1:]}"
     fill = {"{REFERENCE}": staged, f"{SEED}:{SEED}": f"{row['seed']}:{row['seed']}"}
     return {"name": row["name"], "class": g["class"], "row": g["row"], "writer": "s5p_nullexp", "wrapper": T.WRAPPER["s5p_nullexp"],
             "argv": [fill.get(t, t) for t in g["argv"]], "product": row["name"] + ".npz", "pkey": g["class"], "reads": g["reads"],
@@ -150,7 +151,7 @@ def build(repo, commit):
             out[tag]["n_members"] += 1
             rows.append((name, tag, str(seed), str(ln), s, sizes[p], t, str(k)))
     need(len({r[4] for r in rows}) == len(rows) == 8323, "the members are not 8,323 distinct references")
-    doc = {"schema": "f0-rows56-groups/1", "root": T.ROOT, "class_name": T.F0_CLASS, "groups": out,
+    doc = {"schema": "f0-rows56-groups/1", "root": T.ROOT, "reference_root": REFROOT, "class_name": T.F0_CLASS, "groups": out,
            "classes": {c: {"row": s["row"], "n_members": s["n"], "f0b_lines": list(s["f0b"])} for c, s in CLASSES.items()},
            "producer_commit": {c: None for c in CLASSES},
            "sources": {k: {"path": v, "sha256": hashlib.sha256(raw[k]).hexdigest()} for k, v in sorted(src.items())}}

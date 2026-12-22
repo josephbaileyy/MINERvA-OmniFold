@@ -1299,6 +1299,7 @@
   "f0r5": null,
   "f0r6": null
  },
+ "reference_root": "/pscratch/sd/j/josephrb/eav139-f0-refs56-20261222",
  "root": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213",
  "schema": "f0-rows56-groups/1",
  "sources": {

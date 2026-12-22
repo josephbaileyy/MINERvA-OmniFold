@@ -103,7 +103,14 @@ file has changed, rename, remove. A refusal (exit 3) removes nothing. Exit 4 mea
   in-place files as row 4's. The three `altR` files of row 6 are in the repo. Nothing else new is read.
 - The references are in HPSS `f0b.tar` (1,590,736,896 bytes), where rows 1–4's came from. Rows 1–4's stage took 222 of
   them.
-- The stage root must still be whole. I have not checked it since rows 1–4 ran. The package's preflight re-hashes every
+- **The stage** (`stage/`): `connect_refs56.sh` makes two connects. The first makes the references' own root,
+  `/pscratch/sd/j/josephrb/eav139-f0-refs56-20261222`, and writes the table there. The second reads `f0b.tar` once as a
+  stream and writes only the 8,323 listed files (1,540,648,097 bytes). Each is checked against its sha256, and none gets
+  its final name until all have passed. A `RECEIPT.json` with verdict PASS comes last.
+- **Reused code:** both steps are the programs that ran on 2026-12-15, with the six edits listed in `make_refs_stage.py`. The
+  launcher is rows 1–4's without its other two steps (`carryover-launcher.diff`). The references need their own root because
+  that program never runs twice in one root.
+- The rows 1–4 stage root must still be whole. I have not checked it since rows 1–4 ran. The package's preflight re-hashes every
   staged file before a submit.
 
 ## Order of work
