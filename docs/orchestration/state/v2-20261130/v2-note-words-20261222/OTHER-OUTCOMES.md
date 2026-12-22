@@ -63,6 +63,8 @@ They state version 1's outcome in words, and the guard would fail if version 2 d
 - **tier3-design**, who changed C2, C3, C6 and C7, stated on 2026-12-22 that they hadn't seen them.
 - **ens-build** supplied the dates and files, and no value.
 
+**Correction, 2026-12-22, 23:55Z (director-note, on the director's instruction).** tier3-design's statement of 2026-12-22 was wrong. At 03:36Z that day, before they approved these rules, a command they ran had printed the values of some of the sixteen cells at 139.57 MeV, from a file on main. They found this when they checked their record that evening and reported it themselves. So "before their authors had seen them" above does not hold for tier3-design, and neither does "I haven't seen them" in section C of `OTHER-OUTCOMES-ANSWER.md`. The sixteen-cell rules are being read again by a fresh reader. For the projected spectra, "before any version 2 projected value" is still true.
+
 The total covariance of the sixteen cells didn't exist yet, so the rule in C5 that uses the uncertainties did come before those. Its starting-shape part existed (2026-12-22). Sections A and B concern the projected spectra, which had not been made when these words were fixed.
 
 ## D. Not covered

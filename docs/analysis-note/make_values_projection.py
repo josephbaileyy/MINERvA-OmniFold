@@ -12,22 +12,28 @@ Readouts (nd-unfolding/v2_projection.py and v2_projection_compare.py, DECLARATIO
 All must carry status PRELIMINARY, their schema, and one controls.json between them.
 
 ``values`` returns {key: text}. Where a sentence depends on how the numbers come out, its words for every outcome are here, fixed
-before any version-2 projected value existed (OTHER-OUTCOMES.md and tier3-design's answer to it, ad1f8990..., 2026-12-22). It refuses (AssertionError)
-only a wrong or inconsistent file. A key it cannot make is left out, and \fvval stops the build at
+before any version-2 projected value existed (OTHER-OUTCOMES.md and tier3-design's answer to it, ad1f8990..., 2026-12-22). The sixteen cells'
+own values did exist, and OTHER-OUTCOMES.md says what the rules' authors had seen of them. It refuses (AssertionError) only a wrong or inconsistent file. A key it cannot make is left out, and \fvval stops the build at
 an unknown key, so nothing is printed in its place. ``CHOICES`` holds two passages that depend on tests, not on these numbers.
 
-make_values_fived16.py does not call this file yet. No pin of a real readout is here: they are added, with their sha256, once
-the readouts are on main. CANNOT AUTHORIZE: a projected number, a statement of agreement, coverage.
+make_values_fived16.py calls ``from_committed``. While ``PINS`` is empty, that adds no key. Once the readouts are on main, their
+paths and sha256 go into ``PINS``, all five files at once; nothing else here or there changes. The sixteen-cell sentences are then made
+from the data product and the Stage G readout that make_values_fived16.py pins, if they belong to the same measurement. CANNOT AUTHORIZE: a projected number, a statement of agreement, coverage.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
 import statistics
 import sys
+import tempfile
 from pathlib import Path
 
+# {name: (path from the repository root, sha256)} of the committed readouts: empty, or all of NAMES
+PINS: dict = {}
+NAMES = ("controls", "projection", "agreement", "comparison", "figures")
 PT = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]            # MINERvA's edges
 PZ = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 15.0, 20.0, 40.0, 60.0]
 EAV = [0.0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100.0]
@@ -220,7 +226,7 @@ def ratios(view: dict, shape: tuple) -> dict:
 
 
 def hadronic(views: dict) -> dict:
-    """Sec. 5.2's ratios to the prior. The rows and bins are fixed here, before any number exists."""
+    """Sec. 5.2's ratios to the prior. The rows and bins were fixed here before any version-2 projected value existed."""
     v = {}
     r = ratios(views["P-Eav"], (7,))
     v["vp-eav-r-first"], v["vp-eav-r-first-unc"] = f"{r[0][0]:.2f}", f"{r[0][1]:.2f}"
@@ -400,6 +406,57 @@ def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_rati
     return v
 
 
+# the sixteen cells' muon quadrants as v2_projection_compare.py names them, with each one's pT and p-parallel range and first cell
+QUADRANTS = {"pT<0.7, p||<4.5": ([0.0, 0.7], [1.5, 4.5], 0), "pT<0.7, p||>4.5": ([0.0, 0.7], [4.5, 60.0], 4),
+             "pT>0.7, p||<4.5": ([0.7, 4.5], [1.5, 4.5], 8), "pT>0.7, p||>4.5": ([0.7, 4.5], [4.5, 60.0], 12)}
+REPORTED = ("C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e", "C_total + C_resp + C_PL5D + DeltaC_e")           # in the data product, in Stage G
+
+
+def sixteen_of(dp: dict, g: dict, comp: dict, printed: dict) -> dict:
+    """``sixteen`` for the pinned data product and Stage G readout. Both must have the reported covariance, the predictions must be in the
+    analysis definitions and on hydrocarbon, and the four quadrants' uncertainties must be the ones the projection found."""
+    name = [f"R{k:02d}" for k in range(16)]
+    assert [c["cell"] for c in dp["cells"]] == name, "the data product's cells are not R00 to R15"
+    f, C = dp["f"], dp["matrices"][REPORTED[0]]
+    assert set(comp["muon_quadrants"]) == set(QUADRANTS), "the projection's muon quadrants"
+    for q, (pt, pz, k) in QUADRANTS.items():
+        assert all((c["box"]["pt"], c["box"]["pz"]) == (pt, pz) for c in dp["cells"][k:k + 4]), f"{q}: the cells are not that quadrant's"
+        own = math.sqrt(sum(C[i][j] for i in range(k, k + 4) for j in range(k, k + 4))) / sum(f[k:k + 4])
+        there = comp["muon_quadrants"][q]
+        assert abs(there["sigma_ours"] / (1 + there["difference"]) / own - 1) < 1e-8, f"{q}: the data product and the projection are not the same measurement"
+    pred = {p["name"]: p for p in g["predictions"]}
+    for n, words in (("genie_cv", "; CH, analysis definitions"), ("genie_mec", "; CH, analysis definitions"), ("mnvtune_v1", "the analysis MC truth: prior")):
+        p = pred[n]
+        assert words in p["label"], f"{n}: the readout's label lacks '{words}'"
+        assert p["reported_covariance"] == REPORTED[1] and p["cells"] == name, f"{n}: another covariance, or not the sixteen cells"
+        assert all(abs(a / b - 1) < 1e-12 for a, b in zip(p["f"], f, strict=True)), f"{n}: compared with other integrals than the data product's"
+    return sixteen(f, [math.sqrt(C[i][i]) for i in range(16)], *(pred[n]["g"] for n in ("genie_cv", "genie_mec", "mnvtune_v1")),
+                   [printed[f"f-{n}"] for n in name])
+
+
+def from_committed(root: Path, dp: dict, g: dict, printed: dict, pins: dict | None = None) -> dict:
+    """What make_values_fived16.py adds to its values: nothing while no readout is pinned, otherwise every vp- key. ``dp`` and ``g`` are
+    its own data product and Stage G readout, ``printed`` its values."""
+    pins = PINS if pins is None else pins
+    if not pins:
+        return {}
+    assert tuple(sorted(pins)) == tuple(sorted(NAMES)), f"pinned: {sorted(pins)}; all of {sorted(NAMES)} are needed"
+    d = {}
+    for name, (path, sha) in pins.items():
+        raw = (Path(root) / path).read_bytes()
+        got = hashlib.sha256(raw).hexdigest()
+        assert got == sha, f"{path} has sha256 {got}, pinned {sha}"
+        d[name] = json.loads(raw)
+    c = d["controls"]
+    assert (c["schema"], c["status"], c["pass"], c["failed"]) == ("v2-projection-controls/1", "PRELIMINARY", True, []), "the projection's controls did not all pass"
+    assert c["outputs_sha256"]["projection.json"] == pins["projection"][1], "projection.json is not the one these controls are for"
+    assert d["agreement"]["controls_sha256"] == pins["controls"][1], "the agreement and the comparison are of another projection"
+    v = values(d["projection"], d["agreement"], d["comparison"], figs=d["figures"])
+    s = sixteen_of(dp, g, d["comparison"], printed)
+    assert not set(v) & set(s) and not (set(v) | set(s)) & set(printed), "a key made twice"
+    return {**v, **s}
+
+
 def missing(sources: list[str], v: dict) -> list[str]:
     used = {k for s in sources for k in re.findall(r"\\fvval\{(vp-[A-Za-z0-9-]+)\}", s)}
     return sorted(used - set(v))
@@ -444,7 +501,7 @@ def made_up() -> tuple[dict, dict, dict]:
             "with_minerva_1D": {**one, "closer_of_30": 28},
             "with_low_recoil": {"cells": [0, 1], "ratio": [1.08, 1.05], "sigma_ours": [0.06, 0.05], "sigma_minerva": [0.07, 0.04]},
             "share_of_E_avail_below_0.8": {"share": 0.5, "sigma": 0.012},
-            "muon_quadrants": {str(k): {"difference": x} for k, x in enumerate((0.021, -0.011, 0.004, 0.002))}}
+            "muon_quadrants": {k: {"difference": x, "sigma_ours": 0.05 * (1 + x)} for k, x in zip(QUADRANTS, (0.021, -0.011, 0.004, 0.002))}}
     return proj, agr, comp
 
 
@@ -461,6 +518,71 @@ def made_up_figures(proj: dict, below=(1.25, 1.2, 1.1), closed: float = 0.5) -> 
             "two_p_two_h": {"ours": ours, "genie": cv, "genie_mec": tot, "share_of_ours_in_3_to_100_GeV_percent": 100 * ours[6] / sum(ours),
                             "below_0.4_GeV": {"sentences_hold": not why, "why_not": why, "smallest_excess_percent": min(gap), "largest_excess_percent": max(gap),
                                               "share_closed_percent": share, "largest_remaining_gap": {"bin_edges_GeV": EAV[k:k + 2], "percent": left[k]}}}}
+
+
+def made_up_cells() -> tuple[dict, dict, dict]:
+    """A data product, a Stage G readout and the printed integrals for the made-up quadrants: the four cells of a quadrant are fully correlated."""
+    f = [q * 1e-40 for q in (2.0, 1.8, 0.3, 0.4, 5.0, 1.0, 0.5, 0.2, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0)]
+    C = [[0.05 ** 2 * a * b if i // 4 == j // 4 else 0.0 for j, b in enumerate(f)] for i, a in enumerate(f)]
+    name = [f"R{k:02d}" for k in range(16)]
+    where = [(pt, pz) for pt, pz, _ in QUADRANTS.values() for _ in range(4)]
+    dp = {"cells": [{"cell": n, "box": {"pt": pt, "pz": pz}} for n, (pt, pz) in zip(name, where)], "f": f, "matrices": {REPORTED[0]: C}}
+    g = {"predictions": [{"name": n, "label": t, "reported_covariance": REPORTED[1], "cells": name, "f": list(f), "g": [x * q for q in f]} for n, t, x in (
+        ("genie_cv", "GENIE 2.12.10 CV, no MEC; CH, analysis definitions", 0.9), ("genie_mec", "GENIE 2.12.10 + Valencia MEC; CH, analysis definitions", 0.95),
+        ("mnvtune_v1", "MINERvA Tune v1, the analysis MC truth: prior (not an independent prediction)", 0.92))]}
+    return dp, g, {f"f-{n}": f"{q / 1e-40:.2f}" for n, q in zip(name, f)}
+
+
+def hook_test(say) -> None:
+    """``from_committed`` on made-up files in a temporary folder."""
+    def run(change=lambda d, dp, g, printed: None, after=lambda pins, folder: None):
+        proj, agr, comp = made_up()
+        d = {"projection": proj, "agreement": agr, "comparison": comp, "figures": made_up_figures(proj),
+             "controls": {"schema": "v2-projection-controls/1", "status": "PRELIMINARY", "pass": True, "failed": [], "outputs_sha256": {}}}
+        dp, g, printed = made_up_cells()
+        change(d, dp, g, printed)
+        with tempfile.TemporaryDirectory() as folder:
+            pins = {}
+            for name in ("projection", "controls", "agreement", "comparison", "figures"):        # each names the sha256 of the ones before it
+                if name == "controls":
+                    d[name]["outputs_sha256"].setdefault("projection.json", pins["projection"][1])
+                elif name in ("agreement", "comparison") and d[name]["controls_sha256"] == "c":
+                    d[name]["controls_sha256"] = pins["controls"][1]
+                elif name == "figures":
+                    d[name]["inputs_sha256"]["projection/controls.json"] = pins["controls"][1]
+                raw = json.dumps(d[name], sort_keys=True).encode()
+                (Path(folder) / f"{name}.json").write_bytes(raw)
+                pins[name] = (f"{name}.json", hashlib.sha256(raw).hexdigest())
+            after(pins, Path(folder))
+            return from_committed(Path(folder), dp, g, printed, pins)
+    proj, agr, comp = made_up()
+    dp, g, printed = made_up_cells()
+    c = [g["predictions"][k]["g"] for k in (0, 1, 2)]
+    want = {**values(proj, agr, comp, figs=made_up_figures(proj)),
+            **sixteen(dp["f"], [0.05 * q for q in dp["f"]], *c, [printed[f"f-R{k:02d}"] for k in range(16)])}
+    say(run() == want, "from files: the values of the three readouts, of the figures and of the sixteen cells")
+    say(from_committed(Path("/nonexistent"), {}, {}, {}, {}) == {}, "no pins: no file is read and no key is made")
+    for what, change, after in (
+            ("four of the five files", None, lambda p, _: p.pop("figures")), ("a wrong sha256", None, lambda p, _: p.update(agreement=(p["agreement"][0], "0" * 64))),
+            ("a file changed after it was pinned", None, lambda _, f: (f / "comparison.json").write_text("{}")),
+            ("controls that failed", lambda d, *_: d["controls"].update({"pass": False, "failed": ["4"]}), None),
+            ("controls of another projection.json", lambda d, *_: d["controls"]["outputs_sha256"].update({"projection.json": "0" * 64}), None),
+            ("an agreement and comparison of another projection", lambda d, *_: [d[k].update(controls_sha256="e") for k in ("agreement", "comparison")], None),
+            ("a data product with another covariance", lambda d, dp, *_: dp["matrices"][REPORTED[0]][5].__setitem__(5, 1e-79), None),
+            ("a data product with another integral", lambda d, dp, *_: dp["f"].__setitem__(14, 7e-40), None),
+            ("cells in another order", lambda d, dp, *_: dp["cells"].reverse(), None),
+            ("a cell of another quadrant", lambda d, dp, *_: dp["cells"][3]["box"].update(pz=[4.5, 60.0]), None),
+            ("GENIE in its own definitions", lambda d, dp, g, _: g["predictions"][0].update(label="GENIE 2.12.10 CV, no MEC"), None),
+            ("a prediction compared with version 1's covariance", lambda d, dp, g, _: g["predictions"][1].update(reported_covariance="C_total"), None),
+            ("a prediction compared with other integrals", lambda d, dp, g, _: g["predictions"][2]["f"].__setitem__(0, 1.9e-40), None),
+            ("a vp- key that exists already", lambda d, dp, g, printed: printed.update({"vp-int": "1"}), None)):
+        try:
+            run(*(x for x in (change or (lambda *_: None), after or (lambda *_: None))))
+            say(False, f"{what} was accepted")
+        except AssertionError as exc:
+            say(True, f"{what} is refused: {str(exc)[:110]}")
+        except Exception as exc:                                              # a crash is not a refusal
+            say(False, f"{what}: {type(exc).__name__}: {exc}")
 
 
 def self_test() -> int:
@@ -697,6 +819,7 @@ def self_test() -> int:
             say(True, f"{what} is refused: {exc}")
         except Exception as exc:                                              # a crash is not a refusal
             say(False, f"{what}: {type(exc).__name__}: {exc}")
+    hook_test(say)
     print(f"VALUES-PROJECTION SELF-TEST :: {'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 
