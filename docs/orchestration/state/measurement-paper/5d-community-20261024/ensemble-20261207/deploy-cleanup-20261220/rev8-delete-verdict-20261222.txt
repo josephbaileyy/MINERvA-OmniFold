@@ -1,0 +1,21 @@
+Deploy cleanup rev 8, the DELETE of 2026-12-22 (GO-CLEANUP8-DELETE-1222, form sha256 3d8f14b2..., M 92b1532011a69c342b5dceffeea9cf2787c62e56):
+STOPPED, rc 2 (ibu-chi, 2026-12-22). One run, 19:02:39Z to 19:04:09Z, and no retry. The GO is used up.
+
+Input, committed unread before it was read: receipts/delete-20261222T190239Z/ (commit 2fb0c004, s.out.txt 171680e0; prot CLEAN).
+
+What it did, from s.out.txt:
+1. All three rows passed the precheck.
+2. REMOVED, in full: ensemble-arraysa-periodsfix-20261222T132828Z/deploy, its producer worktree and its wrapper; REMAINING 0.
+   Rev 8's listing counts 25,917 files and folders for the two.
+3. STOP at the second row, ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T113648Z/deploy/wrapper: rm failed. All
+   8,193 lines of s.err.txt are "Permission denied" under that one wrapper, and it has no line about any other path.
+4. The third row, .../verify-20261222T145133Z/deploy, was never reached.
+
+Cause: batch 1's second verify write-locks the whole run folder except its own part, and so locked the first verify's copy too
+(its fetch shows write_lock_changed 9661; found by cov2d). rm needs write permission in each directory it empties. The precheck
+compared names, commits and counts, and did not look at permissions.
+
+Not measured: whether rm removed anything inside the locked wrapper before it failed. s.out.txt has no count after the stop.
+
+Ruling (the director, 2026-12-22): both verify copies stay for now, and nobody changes the locked one's permissions. The DELETE of
+rev 9 (#2677) checks write permission on every row before its first removal.
