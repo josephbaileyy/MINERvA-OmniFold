@@ -1,5 +1,5 @@
 --- ../../f0-20261213/gates/sbatch_f0_pack.sh
-+++ sbatch_rows56.sh
++++ this package
 @@ -1,24 +1,27 @@
  #!/bin/bash
 -# F0 rows 1-4, step 4 packed: K members of ONE class on ONE node (eav139, 2026-12-15). f0_gates.py production prints

@@ -245,7 +245,7 @@ class Plans(unittest.TestCase):
         for k, text in ((dict(throttle=0), "positive"), (dict(throttle=100), "under 100"), (dict(need_kib=1.5), "positive"), (dict(need_inodes=True), "positive"),
                         (dict(schema="x"), "not exactly"), (dict(extra=1), "not exactly"), (dict(tasks="DROP"), "not exactly"),
                         (dict(tasks="0-521"), "below 521"), (dict(tasks="3,3", earlier=[pw]), "increasing"), (dict(tasks="5-3", earlier=[pw]), "increasing"),
-                        (dict(tasks="1;2", earlier=[pw]), "not an array list"), (dict(tasks="4"), "a partial one must"), (dict(earlier=[pw]), "names no earlier"),
+                        (dict(tasks="1;2", earlier=[pw]), "not an array list"), (dict(tasks="4"), "a partial run must"), (dict(tasks=",".join(map(str, range(100, 115))), earlier=[pw]), "59 characters"),
                         (dict(tasks="4", earlier=["x"]), "submit folders"), (dict(tasks="4", earlier=[pw, pw]), "submit folders"),
                         (dict(smoke_fetch="docs/x"), "smoke_fetch"), (dict(smoke_fetch="a" * 40 + ":docs/orchestration/state/../x"), "smoke_fetch")):
             refused(self, text, self.params, **k)
@@ -254,16 +254,23 @@ class Plans(unittest.TestCase):
         self.assertEqual((p["n_tasks"], p["earlier"]), (4, [pw]))
 
     def test_earlier_runs(self):
-        a, b = "eav139-f0r56-submit-20261230T000000Z", "eav139-f0r56-submit-20261231T000000Z"
+        a, b, me = (f"eav139-f0r56-submit-202612{d}T000000Z" for d in (29, 30, 31))
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(G.earlier(self.params(), d), 0)
+            refused(self, "not a submit folder", G.earlier, self.params(), d, me)
+            os.mkdir(f"{d}/{me}")
+            os.mkdir(d + "/eav139-f0r56-packsmoke-20261230T000000Z")
+            self.assertEqual(G.earlier(self.params(), d, me), 0)
             os.makedirs(f"{d}/{a}/tars")
             Path(d, a, "tars/task-003.tar").write_text("x")
-            os.mkdir(d + "/eav139-f0r56-packsmoke-20261230T000000Z")
-            refused(self, "PARAMS names", G.earlier, self.params(), d)
-            refused(self, "PARAMS names", G.earlier, self.params(tasks="4", earlier=[a, b]), d)
-            self.assertEqual(G.earlier(self.params(tasks="4", earlier=[a]), d), 1)
-            refused(self, "task 3 has finished", G.earlier, self.params(tasks="2-4", earlier=[a]), d)
+            refused(self, "PARAMS names", G.earlier, self.params(), d, me)
+            refused(self, "PARAMS names", G.earlier, self.params(tasks="4", earlier=[a, b]), d, me)
+            refused(self, "PARAMS names", G.earlier, self.params(tasks="4", earlier=[a, me]), d, me)
+            self.assertEqual(G.earlier(self.params(tasks="4", earlier=[a]), d, me), 1)
+            refused(self, "task 3 has finished", G.earlier, self.params(earlier=[a]), d, me)
+            os.rename(f"{d}/{a}/tars", f"{d}/x")                 # a submit that stopped before its job: a full run may follow it
+            self.assertEqual(G.earlier(self.params(earlier=[a]), d, me), 1)
+            os.rename(f"{d}/x", f"{d}/{a}/tars")
+            refused(self, "task 3 has finished", G.earlier, self.params(tasks="2-4", earlier=[a]), d, me)
 
     def test_lines_the_parser_must_refuse(self):
         a = G.line("submit", "01:00:00", "0-520%40")
@@ -446,8 +453,10 @@ class Cli(unittest.TestCase):
             h = X.sha(Path(d, "p").read_text())
             rc, out, err = cli("production", *self.T, "--params", d + "/p", "--expect-params-sha256", h, "--smoke-fetch", d + "/f")
             self.assertEqual((rc, json.loads(out or "0")), (0, G.production(TABLE, p, Plans.FETCH)), err)
-            self.assertEqual(cli("earlier", *self.T, "--params", d + "/p", "--expect-params-sha256", h, "--pscratch", d)[:2], (0, '{"earlier": 0}\n'))
-            self.assertEqual(cli("earlier", *self.T, "--params", d + "/p", "--expect-params-sha256", "0" * 64, "--pscratch", d)[0], 2)
+            me = "eav139-f0r56-submit-20261231T000000Z"
+            os.mkdir(f"{d}/{me}")
+            for sha, want in ((h, (0, '{"earlier": 0}\n')), ("0" * 64, (2, ""))):
+                self.assertEqual(cli("earlier", *self.T, "--params", d + "/p", "--expect-params-sha256", sha, "--pscratch", d, "--this", me)[:2], want)
         self.assertEqual(cli("sbatch", "--", *G.packsmoke(TABLE)["line"])[0], 0)
         rc, out, err = cli("members", *self.T, "--task", "600", "--producer-commit", G.PRODUCER)
         self.assertEqual((rc, out), (2, ""))

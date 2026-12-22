@@ -183,7 +183,7 @@ class Job(unittest.TestCase):
 
     def test_what_differs_from_the_rows_1_to_4_script(self):
         a, b = OLD.read_text().splitlines(True), SCRIPT.read_text().splitlines(True)
-        d = "".join(difflib.unified_diff(a, b, "../../f0-20261213/gates/sbatch_f0_pack.sh", "sbatch_rows56.sh"))
+        d = "".join(difflib.unified_diff(a, b, "../../f0-20261213/gates/sbatch_f0_pack.sh", "this package"))
         self.assertEqual((PKG / "gates/carryover-job.diff").read_text(), d)
 
 

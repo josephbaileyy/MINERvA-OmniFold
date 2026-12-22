@@ -52,7 +52,7 @@ members' commands with the ones that rows 1–4's own builder makes.
 - **One member has already run on it.** The first row 5 member (GENIE_2_12_10_CV, seed 1220000) passed in pilot-c's
   re-smoke on two GPU nodes with this producer (`pilot-c-run-20261209/resmoke-verdict-20261210.txt`). The wrapper compares
   the producer's code with the reference's record before it unfolds.
-- **The gate:** after staging, `resolve_producers.py` reads all 8,323 records. A second code record in either row stops
+- **The gate:** after staging, `postrefs` prints all 8,323 records and `resolve_rows56.py` judges them. A second code record in either row stops
   the package and comes back to the director, as it did for row 4.
 
 ## Cost (decision 1)
@@ -95,7 +95,9 @@ the whole task. The order is: read and check all members, write and sync, read b
 file has changed, rename, remove. A refusal (exit 3) removes nothing. Exit 4 means that the tar is complete but some loose files could not be removed.
 `task_tar.py check <tar> <list>` is the same check for use at home.
 
-**What it changes:** the F0 class verifier reads loose files today, so it needs a reader for these tars.
+**Reading the tars back:** `open_tars.py` writes the 521 tars out as loose files on a node's own disk, so the F0 class verifier's code reads them
+unchanged. It takes each submit folder with its committed fetch. Every tar must be the one the fetch hashed, every task must have exactly one, and
+each must hold its own members' nine files. A test runs the verifier's own member reader on the result.
 
 ## Checks and the job (`gates/`)
 
@@ -109,7 +111,28 @@ file has changed, rename, remove. A refusal (exit 3) removes nothing. Exit 4 mea
 - **The packed smoke** runs 8 members with 8 different commands, two of each row in each wave, then the tar step. The time limit of the array job must be
   at least 1.5 times (the smoke's time outside its waves + 4 times its slowest member). The checks read this from the smoke's fetch.
   They refuse a smoke member over 751 s or over 56 GiB.
-- **Reruns:** a second submit must list the tasks to repeat and name every earlier run. A task whose tar exists is refused.
+- **Reruns:** a second submit must list the tasks to repeat and name every earlier run. A task whose tar exists is refused. A submit that stopped before
+  its job also leaves a folder; the next full submit then names it as earlier. A task list over 56 characters is refused, because Slurm shortens long
+  lists in the read-back that the login checks. Such a rerun goes in parts.
+
+## Launch scripts (`launch/`)
+
+One connect per call, each with its own GO and cov2d window:
+
+| mode | what it does at NERSC |
+|---|---|
+| `postrefs` | after the stage: reads all 8,323 references and prints their code records; submits nothing |
+| `packsmoke` | full check of the inputs, then one debug node |
+| `submit` | full check of the inputs, then the one array job, planned from the smoke's committed fetch |
+| `fetch` | prints the job's records, logs and file hashes; reads nothing inside a tar and prints no npz |
+
+- They are rows 1–4's scripts. Each `carryover-*.diff` shows every line that differs, and a test recomputes them. `fill_rows56_pins.py` writes the
+  file hashes that the login and launcher check.
+- **New in the login:** one array job in place of a list of jobs, so the read-back also checks the array's task list and throttle, and a cancel handles
+  an array's id. The free inodes must hold the plan's need, as well as the free space.
+- A job is submitted held and released only after its read-back. If anything stops the login before the end, the job is cancelled.
+- **Fetch:** a finished task has its members' logs in its tar, so the fetch prints member logs only for tasks that did not finish, at most 400 files.
+- The tests use a made-up NERSC. Nothing here has run there.
 
 ## References and inputs (decision 3)
 
@@ -133,7 +156,9 @@ file has changed, rename, remove. A refusal (exit 3) removes nothing. Exit 4 mea
 2. The package PR: member table, stage of the references, gates, packed smoke, array job with the tar step, fetch. Tests
    and mutants for each.
 3. Stage the references, then read all 8,323 code records. Then the packed smoke. Then the submit.
-4. The class verdict, through the F0 verifier with the tar reader.
+4. The class verdict. The F0 pre-verdict gate (`f0_preverdict.py`) and the verdict script (`verify_f0_class.py`) accept rows 1–4 only: their member table,
+   job lists and submit folder names. Rows 5–6 need their own versions of both. **They are not in this package.** They are needed only after the
+   production.
 
 Each NERSC step has its own GO and cov2d window. This work ranks below T1's deploy and the production rerun, and the
 ~1,500 node-h reserve (GPU-PLAN-1221 (A)) stays untouched.

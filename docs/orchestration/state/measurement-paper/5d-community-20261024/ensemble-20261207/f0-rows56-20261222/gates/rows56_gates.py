@@ -6,7 +6,7 @@ It AUTHORIZES NOTHING: every run needs its own director GO inside a cov2d window
       postrefs   --receipt D                       after the stage: every reference credited, its paths and its code record read
       packsmoke                                    the one packed debug node, printed as a plan
       production --params P --expect-params-sha256 H --smoke-fetch F     the one array line, printed as a plan
-      earlier    --params P --expect-params-sha256 H --pscratch DIR      a rerun's earlier runs are the ones PARAMS names
+      earlier    --params P --expect-params-sha256 H --pscratch DIR --this PWNAME     a rerun's earlier runs are the ones PARAMS names
       members    --task smoke|NNN --producer-commit C                    one task's waves, one line each
       preflight  --read-set R --expect-read-set-sha256 H --bank-verdict B --expect-bank-verdict-sha256 H --out F     the census
       job        --census F --expect-census-sha256 H --name N --pw PW --wrapper-root W --producer D       one member, in its own step
@@ -57,6 +57,7 @@ SMOKE_WAVES = (("cal_GENIE_2_12_10_CV", "cal_GENIE_2_12_10_MEC", "pow_P1_a1.0", 
                ("cal_MnvTune_v1", "cal_NuWro_21_09", "pow_P2_a1.0", "pow_P3g_a1.0"))
 NAME = {"packsmoke": "eav139_f0k56", "submit": "eav139_f0p56"}
 JOB = "{PW}/job/sbatch_rows56.sh"
+LIST_MAX = 56                                    # Slurm shows 64 characters of an array list with its throttle, then "..."
 PARAMS = {"schema", "time_limit", "throttle", "need_kib", "need_inodes", "tasks", "earlier", "smoke_fetch", "smoke_fetch_sha256"}
 SUBMIT_PW = re.compile(r"eav139-f0r56-submit-[0-9]{8}T[0-9]{6}Z")
 F.SB_EQ = dict(F.SB_EQ, **{"--array": re.compile(r"[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*%[1-9][0-9]?")})
@@ -265,6 +266,7 @@ def smoke_times(raw, plan):
 def task_list(text):
     """The task numbers of an --array list, increasing and distinct."""
     need(isinstance(text, str) and re.fullmatch(r"[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*", text) is not None, f"tasks {text!r} is not an array list")
+    need(len(text) <= LIST_MAX, f"tasks: a list of {len(text)} characters, over {LIST_MAX}: Slurm would shorten it in its read-back; run it in parts")
     got = []
     for part in text.split(","):
         a, _, b = part.partition("-")
@@ -301,7 +303,7 @@ def load_params(path, want):
     n = len(task_list(p["tasks"]))
     e = p["earlier"]
     need(isinstance(e, list) and all(isinstance(x, str) and SUBMIT_PW.fullmatch(x) for x in e) and len(set(e)) == len(e), "earlier is not a list of submit folders")
-    need(bool(e) == (n < N_TASKS), "a full run names no earlier run, and a partial one must")
+    need(e or n == N_TASKS, "a partial run must name the earlier ones")       # a full one may: a submit that stopped early leaves its folder
     need(isinstance(p["smoke_fetch"], str) and F.FETCH_REF.fullmatch(p["smoke_fetch"]) and ".." not in p["smoke_fetch"], "smoke_fetch is not <commit>:<path>")
     return p
 
@@ -317,9 +319,11 @@ def production(table, p, fetch):
                 earlier=p["earlier"], need_kib=p["need_kib"], need_inodes=p["need_inodes"], smoke=t)
 
 
-def earlier(p, pscratch):
-    """The submit folders under pscratch are exactly the ones PARAMS names, and none holds a tar of a task to be run."""
+def earlier(p, pscratch, this):
+    """The submit folders under pscratch, less this run's own, are exactly the ones PARAMS names; none holds a tar of a task to be run."""
     have = sorted(x for x in os.listdir(pscratch) if SUBMIT_PW.fullmatch(x))
+    need(this in have, f"{this} is not a submit folder there")
+    have.remove(this)
     need(have == sorted(p["earlier"]), f"the submit folders are {have}, PARAMS names {sorted(p['earlier'])}")
     for pw in have:
         for k in task_list(p["tasks"]):
@@ -333,7 +337,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
     sub = ap.add_subparsers(dest="cmd", required=True)
     opts = {"postrefs": ["receipt"], "packsmoke": [], "production": ["params", "expect-params-sha256", "smoke-fetch"],
-            "earlier": ["params", "expect-params-sha256", "pscratch"], "members": ["task", "producer-commit"],
+            "earlier": ["params", "expect-params-sha256", "pscratch", "this"], "members": ["task", "producer-commit"],
             "preflight": ["read-set", "expect-read-set-sha256", "bank-verdict", "expect-bank-verdict-sha256", "out"],
             "job": ["census", "expect-census-sha256", "name", "pw", "wrapper-root", "producer"]}
     for cmd, names in opts.items():
@@ -358,7 +362,7 @@ def main(argv=None):
             with open(a.smoke_fetch, "rb") as fh:
                 print(json.dumps(production(t, load_params(a.params, a.expect_params_sha256), fh.read()), indent=1, sort_keys=True))
         elif a.cmd == "earlier":
-            print(json.dumps({"earlier": earlier(load_params(a.params, a.expect_params_sha256), a.pscratch)}))
+            print(json.dumps({"earlier": earlier(load_params(a.params, a.expect_params_sha256), a.pscratch, a.this)}))
         elif a.cmd == "members":
             print("\n".join(" ".join(w) for w in waves(t, a.task, a.producer_commit)))
         elif a.cmd == "preflight":
