@@ -1,0 +1,22 @@
+local start 2026-12-22T15:04:57Z token=ACK-COV2D-STATUS-20261222T150451Z ids=63690554 qos=5
+status host=login26 utc=2026-12-22T15:05:01Z ids=63690554 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63690554|ensvrfy_a39|gpu_ss11|gpu_debug|COMPLETED|0:0|2026-12-22T06:52:23|2026-12-22T06:53:31|2026-12-22T06:54:49|00:01:18|00:30:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.97TiB |    20.00TiB |          89.8% |      9.11M |      10.00M |          91.1% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-22T15:05:02Z
