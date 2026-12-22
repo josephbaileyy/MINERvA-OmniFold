@@ -36,7 +36,7 @@ LOGIN, FETCH, CONNECT = HERE / "login_t1.sh", HERE / "fetch_t1.sh", HERE / "conn
 PUTBACK = HERE / "putback_t1.sh"
 BEGIN = "cat > \"$T/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\nNB="
-#: the deploy commit: PR #2623's head, which carries erratum 7's queue (#2620) and the pilot. The deploy mode requires it
+#: the deploy commit: the parent of PR #2623's head (the commit after it changes only a test), which carries erratum 7's queue (#2620) and the pilot. The deploy mode requires it
 #: on origin/main, so it works only once #2623 is merged. The first T1 run's was ceed9166 (erratum 6)
 DEPLOY_M = "ba0346efda4771662b1e5088f7139e95e1fe9ad3"
 #: the T1 job's sha256 the GO expects: erratum 7's (PR #2620). The Bound
