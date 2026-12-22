@@ -19,8 +19,8 @@ python3 nd-unfolding/v2_cr.py --product <data product with V_F>.json SHA256 --ce
 
 **Made straight from the final product.** Version 1 made `cr` on the matrix without V_F, and phase 2 of the chain then put in the new matrix. That step also forms outcomes and a 3D side, which version 2 doesn't have. So a version 2 profile leaves `cr` out of phase 2 (`"omit": {"cr": "...", "xk": "...", ...}`), and this program runs after the V_F chain's data product. `xk` has to go too, because it makes `cr` inside; version 2 leaves it out anyway.
 
-**Checks before anything is written:** each input by sha256; the cells in order; finite positive values; symmetric, positive definite matrices, with C_PL5D positive semidefinite; the definition's quadrants equal to `fd_gencmp.QUADRANTS`; the central's integrals over the cells equal to the product's f to 1e-12. It prints no number and never replaces a file.
+**Checks before anything is written:** each input by sha256; the cells in order; finite positive values; symmetric, positive definite matrices, with C_PL5D positive semidefinite; the definition's quadrants equal to `fd_gencmp.QUADRANTS`; the central's integrals over the cells equal to the product's f to 1e-12. It prints no number and never replaces a file. The record names the OpenBLAS copy and core it ran with.
 
-**Tests:** `python3 nd-unfolding/tests/test_v2_cr.py`. On version 1's committed product and boxes it gives version 1's committed sums, uncertainties and shares to 1e-12, and the differences to 1e-9. `mutants_v2_cr.py`: 28 broken copies, all caught (`mutants-v2-cr.txt`).
+**Tests:** `python3 nd-unfolding/tests/test_v2_cr.py`. On version 1's committed product and boxes it gives version 1's committed sums, uncertainties and shares to 1e-12, and the differences to 1e-9. Leaving `cr` out of the chain is tested in `test_fd_chain_profile.py`, class `Omit`. `mutants_v2_cr.py`: 41 broken copies, all caught (`mutants-v2-cr.txt`).
 
 Run it with `OPENBLAS_CORETYPE=Zen`, like every version 2 calculation step here, and say so in the receipt.

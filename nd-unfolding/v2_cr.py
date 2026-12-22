@@ -38,6 +38,7 @@ if str(ND) not in sys.path:
     sys.path.append(str(ND))
 import fd_g_predictions139 as P  # noqa: E402  (the pin of Tune v1's 139 truth)
 import fd_gencmp as G  # noqa: E402
+import v2_run_zen as Z  # noqa: E402
 
 LABEL = "PRELIMINARY (not released): differences only, no verdict"
 TWO_D = G.FD / "fd/with-vf/p2/cr.vf.json"
@@ -65,15 +66,18 @@ def product(data: bytes) -> tuple[np.ndarray, dict]:
         stop("the product doesn't hold the sixteen cells in order, with finite positive values")
     for k, m in R.items():
         if m.shape != (G.N_CELLS,) * 2 or not np.isfinite(m).all() or not np.allclose(m, m.T, rtol=0, atol=1e-12 * np.abs(np.diag(m)).max()) \
-                or np.linalg.eigvalsh(m)[0] <= 0:
+                or np.linalg.eigvalsh((m + m.T) / 2)[0] <= 0:       # the half eigvalsh doesn't read is summed below too
             stop(f"{MATRICES[k]} is not a finite, symmetric, positive definite 16 x 16 matrix")
-    if np.linalg.eigvalsh(R["reported"] - R["without_C_PL5D"])[0] < -1e-9 * np.abs(np.diag(R["reported"])).max():
+    pl = R["reported"] - R["without_C_PL5D"]
+    if np.linalg.eigvalsh((pl + pl.T) / 2)[0] < -1e-9 * np.abs(np.diag(R["reported"])).max():
         stop("C_PL5D, the difference of the two matrices, is not positive semidefinite")
     return f, R
 
 
 def fine(data: bytes, what: str) -> np.ndarray:
     with np.load(io.BytesIO(data), allow_pickle=False) as z:
+        if "xsec_flat" not in z.files:
+            stop(f"{what} has no xsec_flat")
         x = np.asarray(z["xsec_flat"], float)
     if x.shape != (G.N_FINE,) or not np.isfinite(x).all():
         stop(f"{what} is not a finite fine grid of {G.N_FINE} cells")
@@ -102,7 +106,7 @@ def quadrant(Q: dict, f, R: dict, boxes: dict, share_tune: float, d2: dict) -> d
 
 
 def quadrants(f, R: dict, x, tune, d2: dict) -> dict:
-    defn = json.loads(G.DEFINITION.read_bytes())
+    defn = json.loads(pinned(G.DEFINITION, G.sa.DEFINITION_SHA256))
     qc = G.quadrant_cells(defn)
     if any(qc[q]["cells"] != Q["cells"] or qc[q]["unreported"] != Q["unreported"] or len(qc[q]["boxes"]) != 8 for q, Q in G.QUADRANTS.items()):
         stop("the definition's quadrants are not fd_gencmp.QUADRANTS")
@@ -114,7 +118,7 @@ def quadrants(f, R: dict, x, tune, d2: dict) -> dict:
     out = {}
     for q, Q in G.QUADRANTS.items():
         open_ = Q["unreported"]
-        share = sum(box["tune"][b] for b in open_) / sum(box["tune"][b] for b in qc[q]["boxes"])
+        share = sum(box["tune"][b] for b in open_) / sum(box["tune"][b] for b in qc[q]["boxes"]) if open_ else 0.0
         out[q] = quadrant(Q, f, R, {str(b): box["central"][b] for b in open_}, share, d2[q])
     return out
 
@@ -132,13 +136,19 @@ def main(argv=None) -> int:
     rows = quadrants(f, R, fine(pinned(*a.central), "the central"), fine(pinned(a.tune, P.TUNE_SHA256), "Tune v1"), two_d())
     rec = {"schema": "v2-cr/1", "def": "139", "status": LABEL, "quadrants": rows, "matrices": MATRICES,
            "inputs": {"product": a.product[1], "central": a.central[1], "tune": P.TUNE_SHA256, "two_d": TWO_D_SHA256,
-                      "definition": hashlib.sha256(G.DEFINITION.read_bytes()).hexdigest()},
+                      "definition": G.sa.DEFINITION_SHA256},
+           "openblas": {f"{Path(p).parent.name}/{Path(p).name}": dict(zip(("version", "core", "threads"), v)) for p, v in Z.cores().items()},
            "code_sha256": {Path(p).name: hashlib.sha256(Path(p).read_bytes()).hexdigest()
                            for p in (__file__, G.__file__, G.fg.__file__, G.sa.__file__, G.sa.s1.__file__)}}
     part = a.out.with_name(a.out.name + ".part")
     with open(part, "x") as fh:
         fh.write(json.dumps(rec, indent=1) + "\n")
-    os.rename(part, a.out)
+    try:
+        os.link(part, a.out)                                               # unlike a rename, this never replaces a file made meanwhile
+    except FileExistsError:
+        stop(f"{a.out} exists already")
+    finally:
+        os.unlink(part)
     print("PASS v2_cr: four quadrants written,", hashlib.sha256(a.out.read_bytes()).hexdigest())      # no number is printed
     return 0
 

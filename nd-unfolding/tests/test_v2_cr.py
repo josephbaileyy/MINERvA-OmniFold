@@ -43,6 +43,7 @@ class Version1(unittest.TestCase):
                 np.testing.assert_allclose(got[a], old[b], rtol=1e-12, err_msg=f"{q} {a}")
             for k in ("S", "sigma"):
                 self.assertEqual(got["2D"][k], old["2D"][k])
+            self.assertEqual(got["unreported_share_MnvTune"], old["unreported_share_MnvTune"])
             for k in ("d", "d_pct"):
                 np.testing.assert_allclose(got["2D"][k], old["2D"][k], rtol=1e-9, err_msg=f"{q} {k}")
 
@@ -68,7 +69,7 @@ class Whole(unittest.TestCase):
         for n, b in data.items():
             (self.d / n).write_bytes(b)
         said = io.StringIO()
-        with mock.patch.object(C.P, "TUNE_SHA256", pins.get("pin_tune", sha(data["t.npz"]))), contextlib.redirect_stdout(said):
+        with mock.patch.object(C.P, "TUNE_SHA256", pins.get("pin_tune", sha(data["t.npz"]))), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
             C.main(["--product", str(self.d / "p.json"), pins.get("pin_product", sha(data["p.json"])),
                     "--central", str(self.d / "c.npz"), pins.get("pin_central", sha(data["c.npz"])),
                     "--tune", str(self.d / "t.npz"), "--out", str(self.d / "out.json")])
@@ -106,6 +107,7 @@ class Whole(unittest.TestCase):
 
     def test_no_verdict_no_3d_and_nothing_printed(self):
         rec = self.run_it()
+        self.assertEqual(set(rec), {"schema", "def", "status", "quadrants", "matrices", "inputs", "openblas", "code_sha256"})
         for r in rec["quadrants"].values():
             self.assertEqual(set(r), {"cells", "S16", "sigma16_reported", "sigma16_without_C_PL5D", "unreported_boxes_central",
                                       "unreported_share_central", "unreported_share_MnvTune", "label", "2D"})
@@ -113,12 +115,35 @@ class Whole(unittest.TestCase):
         self.assertRegex(self.said, r"^PASS v2_cr: four quadrants written, [0-9a-f]{64}\n$")
         self.assertIn("PRELIMINARY", rec["status"])
 
+    def test_the_record_says_which_openblas(self):
+        got = [v for k, v in self.run_it()["openblas"].items() if k.startswith("numpy.libs/")]
+        self.assertEqual([set(v) for v in got], [{"version", "core", "threads"}])
+        self.assertEqual(got[0]["core"], next(v[1] for p, v in C.Z.cores().items() if "numpy.libs" in p))
+
+    def test_only_s_and_sigma_of_the_2d_record_are_used(self):
+        bare = {"quadrants": {q: {"2D": {"S": 1.0 + i, "sigma": 0.5}} for i, q in enumerate(G.QUADRANTS)}}
+        (self.d / "2d.json").write_text(json.dumps(bare))
+        with mock.patch.object(C, "TWO_D", self.d / "2d.json"), mock.patch.object(C, "TWO_D_SHA256", sha(json.dumps(bare).encode())):
+            rec = self.run_it()
+        self.assertEqual([(r["2D"]["S"], r["2D"]["sigma"]) for r in rec["quadrants"].values()], [(1.0 + i, 0.5) for i in range(4)])
+
+    def test_no_simulated_share_where_everything_is_reported(self):
+        cmap, _ = G.sa.s1.coarse_map(G.sa.s1.H2_EDGES)
+        rec = self.run_it(tune=npz(np.where(np.isin(cmap, G.quadrant_boxes(G.QUADRANTS["QC"])), 0.0, self.tune)))
+        self.assertEqual(rec["quadrants"]["QC"]["unreported_share_MnvTune"], 0.0)
+
     def test_the_pins(self):
         for k in ("product", "central", "tune"):
             with self.subTest(k):
                 self.stops("not the pinned file", **{f"pin_{k}": "0" * 64})
         with mock.patch.object(C, "TWO_D_SHA256", "0" * 64):
             self.stops("not the pinned file")
+        real = C.pinned                                                    # the definition is compared before it is parsed
+        with mock.patch.object(C, "pinned", lambda p, want: real(p, "0" * 64 if p == G.DEFINITION else want)), \
+                mock.patch.object(G, "quadrant_cells", side_effect=AssertionError("used")):
+            self.stops("not the pinned file")
+        with mock.patch.object(G, "quadrant_cells", return_value={q: {"cells": [0], "unreported": [], "boxes": [0]} for q in G.QUADRANTS}):
+            self.stops("quadrants are not")
 
     def test_what_it_refuses(self):
         def p(**kw):
@@ -134,18 +159,43 @@ class Whole(unittest.TestCase):
         self.stops("in order", p=p(cells=self.p["cells"][::-1]))
         self.stops("finite positive", p=p(f=[-1.0, *self.f[1:]]))
         self.stops("symmetric", p=p(rep=lop))
+        low = np.diag(self.nopl).max()                                     # lower half positive definite, but the sum over QC negative
+        thin = np.diag([1e-14 if c in G.QUADRANTS["QC"]["cells"] else 1.0 for c in range(16)]) * low
+        i, j = G.QUADRANTS["QC"]["cells"][:2]
+        thin[i, j] = -1e-13 * low
+        self.stops("positive definite", p=p(rep=thin, nopl=thin))
+        self.stops("16 x 16", p=p(rep=self.rep[:15, :15]))
+        for bad in (np.nan, np.inf):
+            m = self.rep.copy()
+            m[2, 2] = bad
+            self.stops("finite, symmetric", p=p(rep=m))
         self.stops("positive definite", p=p(nopl=self.nopl - 2 * np.diag(np.diag(self.nopl))))
         self.stops("positive semidefinite", p=p(rep=self.nopl, nopl=self.rep))
         self.stops("C0", p=p(f=[self.f[0] * (1 + 1e-9), *self.f[1:]]))
         self.stops("fine grid", central=npz(self.x[:-1]))
+        b = io.BytesIO()
+        np.savez(b, xsec=self.x)
+        self.stops("no xsec_flat", central=b.getvalue())
         self.stops("fine grid", tune=npz(np.r_[self.tune[:-1], np.nan]))
 
     def test_it_never_overwrites(self):
         self.run_it()
         before = (self.d / "out.json").read_bytes()
-        with self.assertRaises(SystemExit):
+        with mock.patch.object(C, "pinned", side_effect=AssertionError("an input was opened")), self.assertRaisesRegex(SystemExit, "exists already"):
             self.run_it()
         self.assertEqual((self.d / "out.json").read_bytes(), before)
+
+    def test_a_file_made_meanwhile_stays(self):
+        real = json.dumps
+
+        def late(*a, **k):
+            if k.get("indent"):
+                (self.d / "out.json").write_text("someone else's")
+            return real(*a, **k)
+        with mock.patch.object(C.json, "dumps", late), self.assertRaisesRegex(SystemExit, "exists already"):
+            self.run_it()
+        self.assertEqual((self.d / "out.json").read_text(), "someone else's")
+        self.assertEqual([p.name for p in self.d.iterdir() if p.name.startswith("out")], ["out.json"])
 
 
 if __name__ == "__main__":

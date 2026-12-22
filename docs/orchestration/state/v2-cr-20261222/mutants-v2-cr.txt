@@ -1,4 +1,4 @@
-unbroken: 0 ['Ran 6 tests in 0.174s']
+unbroken: 0 ['Ran 10 tests in 0.304s']
 CAUGHT   a pin isn't checked | FAIL: test_the_pins (__main__.Whole.test_the_pins) [product]
 CAUGHT   the matrices are swapped | ERROR: test_it_gives_version_1s_numbers (__main__.Version1.test_it_gives_version_1s_numbers)
 CAUGHT   the matrix without V_F | ERROR: test_it_gives_version_1s_numbers (__main__.Version1.test_it_gives_version_1s_numbers)
@@ -27,4 +27,17 @@ CAUGHT   an existing file is replaced | FAIL: test_it_never_overwrites (__main__
 CAUGHT   a number is printed | FAIL: test_no_verdict_no_3d_and_nothing_printed (__main__.Whole.test_no_verdict_no_3d_and_nothing_printed)
 CAUGHT   an outcome is written | FAIL: test_no_verdict_no_3d_and_nothing_printed (__main__.Whole.test_no_verdict_no_3d_and_nothing_printed)
 CAUGHT   the record isn't marked preliminary | FAIL: test_no_verdict_no_3d_and_nothing_printed (__main__.Whole.test_no_verdict_no_3d_and_nothing_printed)
-all caught (28 broken copies)
+CAUGHT   only half of a matrix is looked at | FAIL: test_what_it_refuses (__main__.Whole.test_what_it_refuses)
+CAUGHT   a matrix of another shape passes | ERROR: test_what_it_refuses (__main__.Whole.test_what_it_refuses)
+CAUGHT   an infinite entry in a matrix passes | ERROR: test_what_it_refuses (__main__.Whole.test_what_it_refuses)
+CAUGHT   a central without its array is an error, not a stop | ERROR: test_what_it_refuses (__main__.Whole.test_what_it_refuses)
+CAUGHT   the definition isn't checked | FAIL: test_the_pins (__main__.Whole.test_the_pins)
+CAUGHT   the definition's quadrants aren't compared | FAIL: test_the_pins (__main__.Whole.test_the_pins)
+CAUGHT   a share is formed where everything is reported | ERROR: test_no_simulated_share_where_everything_is_reported (__main__.Whole.test_no_simulated_share_where_ever
+CAUGHT   the simulation's share is another | FAIL: test_the_whole_run (__main__.Whole.test_the_whole_run)
+CAUGHT   another field of the 2D record is needed | ERROR: test_only_s_and_sigma_of_the_2d_record_are_used (__main__.Whole.test_only_s_and_sigma_of_the_2d_record_
+CAUGHT   the record holds an outcome | FAIL: test_no_verdict_no_3d_and_nothing_printed (__main__.Whole.test_no_verdict_no_3d_and_nothing_printed)
+CAUGHT   a number is printed to stderr | FAIL: test_no_verdict_no_3d_and_nothing_printed (__main__.Whole.test_no_verdict_no_3d_and_nothing_printed)
+CAUGHT   a file made meanwhile is replaced | FAIL: test_a_file_made_meanwhile_stays (__main__.Whole.test_a_file_made_meanwhile_stays)
+CAUGHT   the record names another core | FAIL: test_the_record_says_which_openblas (__main__.Whole.test_the_record_says_which_openblas)
+all caught (41 broken copies)
