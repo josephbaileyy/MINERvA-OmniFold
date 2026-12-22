@@ -319,8 +319,19 @@ required. Refused (exit 2):
   it must be a regular file (`ensemble_class_verify.read_inside`). Those bytes are compared with the pin and with the
   ONE stage-0 index entry of exactly that path (`git ls-files -s`). That is `ensemble_common.check_tracked`'s rule,
   which re-opens the file (read 1, BLOCKER 1; read 2);
-- any row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
-  pin, its form checked) lists. That row has a saved reference.
+- a row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
+  pin, its form checked) lists, unless rule R1 allows it: it is a (139, `--class`) row, and the release roster lists
+  that name in `--class` itself. One release name at two digests is refused.
+
+**R1 and the 135 file names (ROSTER139-R1-A-1222, 2026-12-22, eav139).** Until this date the (A) mode refused every
+row that shared a release file name. The 139 members keep their 135 members' file names, so on the committed rosters
+it refused all of laterals139 (10 rows), seeds139 (80), universes139 (175) and periods139 (33), and it would have
+refused setA139's b1-b50. No verify of these classes had run. The earlier tests used names the release does not list,
+so they did not show it. R1, which the (B) path had from 2026-12-18, now holds for both kinds. What it gives up is
+made up for on each member's and each witness's product: its sha256 is not the release roster's `--class` digest of
+that file name, and its meta's `definition`, if it states one, is 139. `RealRosters` runs the roster check on the four
+committed rosters and on setA139's b1-b50 names (read from the generator's own source lines; the argv digests are
+placeholders until its table is built after the setA validation) against the real release roster.
 
 **The roster.** The roster's rows of (`--definition`, `--class`) are the class's members, each named `<stem>.npz`.
 `ensemble_common.roster_row` reads each selected row. So the form is the wrapper's own: the `# ensemble-roster/1` line,
@@ -426,11 +437,11 @@ MS rows fails there too.
         --expect-validation-sha256 <the 135 validation done sha> --expect-code-sha256 CODE.json \
         [--repeats R.tsv --expect-repeats-sha256 <sha>] --report OUT.json
 
-Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and still refuses a (B) class. The rules:
+Without `--kind`, the CLI is the (A) mode, and still refuses a (B) class. The rules:
 - **R0.** `--kind` must equal the declaration's kind of `--class`. `--input-manifest`, `--expect-validation-sha256`
   and `--expect-code-sha256` are required with `--kind B`; the first two are refused with an (A) class. verify()
   works on a copy of the caller's namespace, and the (A) mode never imports `ens_capture`.
-- **R1, the saved-reference rule narrowed.** A 139 roster row whose `<stem>.npz` the release roster lists is allowed
+- **R1, the saved-reference rule narrowed** (for (A) classes too since 2026-12-22, above). A 139 roster row whose `<stem>.npz` the release roster lists is allowed
   only if it is a (139, `--class`) row and the release roster lists that name in `--class` itself. Another class's row,
   another definition's row, or a release row of another class only is refused as before. One release name at two
   digests is refused, here and in `ens_capture.release_products` (the ruling's case: a 135 and a 139 MS row under one
