@@ -950,3 +950,4 @@ spec names each by path and sha256.
 
 **The mutant runner** scores any time limit NO RESULT, never killed (the director, 2026-12-22). An R mutant now runs
 its own suite only. P1 to P28 cover the binding and `--part`; J1 to J51 cover the join.
+`mutants-class-verify-run24-join.txt`: R23 and all of P and J, 80 of 80 killed at `6217181c`.
