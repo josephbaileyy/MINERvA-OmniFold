@@ -624,7 +624,8 @@ def main(argv=None) -> int:
     M = importlib.import_module(mod)
     if a.command == "p2" and not prof["_base"]:
         omitted.check_p2(M, args, prof["omit"])
-        old = omitted.old_records(prof["modules"]["fd_vf_p2"], json.loads(BASE.read_bytes())["modules"]["fd_vf_p2"], digests)
+        old = omitted.old_records(prof["modules"]["fd_vf_p2"], json.loads(BASE.read_bytes())["modules"]["fd_vf_p2"], digests,
+                                  prof["omit"])
         if old:
             raise Stop(f"phase 2 would put a new matrix into the base's own records: {old}")
     for step, why in prof["omit"].items():

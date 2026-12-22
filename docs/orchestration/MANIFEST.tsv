@@ -47535,9 +47535,13 @@ docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261204.t
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/w_redundancy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/README.md	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/binding-delta.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/figures_without_f0b_proof.py	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-1to41.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-42to54.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-changed-reasons.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-changed.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/mutants_profile.py	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/proof-figures.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/README.md	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run-audit.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
