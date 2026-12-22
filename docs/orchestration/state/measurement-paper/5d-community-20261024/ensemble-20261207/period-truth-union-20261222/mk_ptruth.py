@@ -11,8 +11,9 @@ pins.tsv            name, role, sha256, path below /pscratch/sd/j/josephrb, in t
                     denominator files must be byte-identical (same sha256) in all eight.
 truths.tsv          period, sha256, bytes of the fine-grid truth files, from the same December 13 fetch.
 fetch_ptruth.sh     remote_ptruth.py with pins.tsv filled in, as one bash script.
-connect_ptruth.sh   copyhome-20261222's launcher with the edits below, each an exact, once-only replacement. Its gates,
-                    snapshot, power and portability blocks and its step are carried unchanged.
+connect_ptruth.sh   copyhome-20261222's launcher as of fe4c9cec, with its modes replaced. It is generated from cmodel139's
+                    launcher, which copyhome's is itself made from, so a later change to copyhome's modes does not touch
+                    this package. Its gates, snapshot, power and portability blocks and its step are carried unchanged.
 """
 import hashlib
 import json
@@ -26,7 +27,7 @@ TABLES = ENS / "arrays-a-20261210/tables"
 STATE = ENS.parents[2]
 CHECKS = STATE / "v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub"
 PS = "/pscratch/sd/j/josephrb/"
-LAUNCHER_SHA = "fe4c9cec5d512ac90577043b78df9ff6becb122504678ba31c76df5f5f94e52c"
+LAUNCHER_SHA = "3267c6cf3f693017e9f982700c22fa51946c690ac1d6311e9d2fb6113c722ff8"
 PY = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"
 
 HEADER = '''#!/bin/bash
@@ -118,8 +119,8 @@ def remote(rows):
 
 
 def connect(remote_sha):
-    raw = (ENS / "copyhome-20261222/connect_copyhome.sh").read_bytes()
-    assert sha(raw) == LAUNCHER_SHA, "copyhome's launcher changed"
+    raw = (ENS / "cmodel139-20261222/connect_cmodel139.sh").read_bytes()
+    assert sha(raw) == LAUNCHER_SHA, "cmodel139's launcher changed"
     text = raw.decode()
 
     def once(old, new):
@@ -129,11 +130,11 @@ def connect(remote_sha):
         text = text.replace(old, new)
 
     text = HEADER + text[text.index("\nset -u\n") + 1:]
-    once("OUTROOT=/Users/josephbailey/ibu-chi-data/copyhome\n", "OUTROOT=/Users/josephbailey/fs4-data/ptruth\n")
+    once("OUTROOT=/Users/josephbailey/ibu-chi-data/cmodel139\n", "OUTROOT=/Users/josephbailey/fs4-data/ptruth\n")
     once("SR=$HERE/fetch_remote.sh\n", "SR=$HERE/fetch_ptruth.sh\n")
     once(re.search(r"^SR_SHA=[0-9a-f]{64}\n", text, re.M).group(0), f"SR_SHA={remote_sha}\n")
-    a, b = text.index("  ms139|closure|central|pool|native)\n"), 'bash -s $ARGS"'
-    text = text[:a] + MODES + text[text.index(b, a) + len(b):]
+    a = text.index("  fetch)  [")
+    text = text[:a] + MODES + text[text.index("\nesac\n", a) + len("\nesac"):]
     return text.encode()
 
 
