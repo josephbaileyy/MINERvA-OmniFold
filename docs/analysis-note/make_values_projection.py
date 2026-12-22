@@ -61,6 +61,12 @@ def power(x: float) -> str:
     return rf"{m}\times10^{{{int(e)}}}"
 
 
+# bins with fewer than 100 simulated events, {bin: events}, from ens-build's run-139/bin-counts.json (PR 2659). The note calls their
+# values poorly determined (tier3-design, 2026-12-22, before any version-2 projected value). So the q3 sentence neither quotes one nor
+# rests on one, and a muon bin that is named says so. No other view has any; the smallest (E_avail, W) bin has 1,227
+THIN = {"J-Eav-q3": {14: 39, 22: 87, 31: 36}, "M205": {216: 29}}
+
+
 def neighbors(views: dict) -> dict:
     """The sentence on correlations, and the five medians, which are recorded whatever they are."""
     v, strong = {}, []
@@ -129,7 +135,8 @@ def agreement_passage(agr: dict) -> str:
     where = []
     for k in sorted(top, key=lambda k: agr["cells"][k]):
         a, b = divmod(agr["cells"][k], 16)
-        where.append(rf"${PT[a]:g}\leq p_T<{PT[a + 1]:g}$, ${PZ[b]:g}\leq p_\parallel<{PZ[b + 1]:g}~\mathrm{{GeV}}/c$")
+        where.append(rf"${PT[a]:g}\leq p_T<{PT[a + 1]:g}$, ${PZ[b]:g}\leq p_\parallel<{PZ[b + 1]:g}~\mathrm{{GeV}}/c$"
+                     + (f", a bin with only {THIN['M205'][agr['cells'][k]]} simulated events" if agr["cells"][k] in THIN["M205"] else ""))
     places = where[0] if len(where) == 1 else "; ".join(where[:-1]) + "; and " + where[-1] if where else ""
     verb = "difference, in units of the summed result's uncertainty, is" if len(where) == 1 else "differences, in units of the summed result's uncertainty, are"
     largest = rf"The largest {verb} at {places} (Fig.~\ref{{fig:muon-four-way}}). " if where else ""
@@ -194,7 +201,7 @@ def hadronic(views: dict) -> dict:
     per_gev = [x / (EAV[c + 1] - EAV[c]) for c, x in zip(views["P-Eav"]["cells"], views["P-Eav"]["f_B"], strict=True)]
     assert per_gev.index(max(per_gev)) in (0, 1, 2), "the note says the spectrum peaks at low recoil (below 0.4 GeV, per GeV)"
     r = ratios(views["J-Eav-q3"], (7, 7))
-    filled = [j for j in range(7) if (3, j) in r]                     # 0.4 <= E_avail < 0.8 GeV
+    filled = [j for j in range(7) if (3, j) in r and 21 + j not in THIN["J-Eav-q3"]]     # 0.4 <= E_avail < 0.8 GeV
     row = [r[3, j] for j in filled]
     v["vp-q3-bin-low"] = interval("q_3", Q3[filled[0]], Q3[filled[0] + 1], "GeV") + "/c"
     x = [a[0] for a in row]
@@ -408,6 +415,18 @@ def self_test() -> int:
     q = made_up()[2]["shape_only"]
     q["secondary"] = {"printed": True, "chi2_calibrated": 654.3}
     say("With ours it is $654$" in shape_passage(q), "our chi2 is the calibrated one")
+    p = differ(made_up(), 0.0, 1, 1)
+    p[1]["difference_over_sigma"].insert(p[1]["cells"].index(216), p[1]["difference_over_sigma"].pop(0))
+    t = agreement_passage(p[1])
+    say("is at $2.5\\leq p_T<4.5$, $6\\leq p_\\parallel<7~\\mathrm{GeV}/c$, a bin with only 29 simulated events (Fig." in t, "a named muon bin with few simulated events says so")
+    w = made_up()[0]["views"]
+    q = w["J-Eav-q3"]                                       # the real pattern in this row: q3 bin 0 blank, bin 1 thin, here far off the trend
+    q["prior_tune_v1"][22] /= 9
+    q["ratio_to_prior"][22], q["ratio_to_prior_sigma"][22] = 9 * q["ratio_to_prior"][22], 9 * q["ratio_to_prior_sigma"][22]
+    for k in ("cells", "f_B", "sigma", "prior_tune_v1", "ratio_to_prior", "ratio_to_prior_sigma"):
+        del q[k][21]
+    h = hadronic(w)
+    say((h["vp-q3-r-low"], h["vp-q3-bin-low"], h["vp-WORD-q3-rises-falls"]) == ("0.90", r"0.4\leq q_3<0.6~\mathrm{GeV}/c", "rises"), "a bin with few simulated events is neither quoted nor part of the trend")
     x = values(*made_up())
     say(not [k for k in x if k.startswith(("vp-PASSAGE-closer", "vp-PASSAGE-summed", "vp-int-ratio"))], "no choice, no flux ratio: no key")
     y = made_up()
