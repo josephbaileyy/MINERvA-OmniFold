@@ -26,6 +26,8 @@ REPO = Path(__file__).resolve().parents[2]
 DEFINITION = REPO / "nd-unfolding/pv-ladder/readouts/h2_definition.json"
 PACKAGE = REPO / ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
                   "v2-assembly-20261222")
+RECORD = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-run-20261211/"
+          "fetch-20261211T074107Z/s.out")
 FINE_MAP = "930326a3a7c0852d4047b5468d8ea3b63d046b896e4a4de1557e29f95102e18c"
 BANK_DIR, DET_DIR = "bank_v2", "bank_detector_v2"
 PUB_PT = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]
@@ -115,7 +117,12 @@ def write_member(d: Path, stem: str, u: np.ndarray, meta: dict, definition="135"
 def manifest_text(rows: dict, root: Path) -> str:
     out = [va.MANIFEST_HEADER, "\t".join(va.MANIFEST_COLUMNS)]
     for stem, r in rows.items():
-        c = {**{k: "-" for k in va.MANIFEST_COLUMNS}, "member": stem, "product": str(r["product"].relative_to(root)),
+        if r["product"].name != f"{stem}.npz":                # another member's file under this member's name
+            alias = root / "alias" / f"{stem}.npz"
+            alias.parent.mkdir(exist_ok=True)
+            shutil.copy(r["product"], alias)
+            r = {**r, "product": alias}
+        c = {**{k: "-" for k in va.MANIFEST_COLUMNS}, "member": f"{stem}.npz", "product": str(r["product"].relative_to(root)),
              "reference_sha256": fake(stem), "attempt": "a1", "done": "a1/DONE.json", "done_sha256": fake("done"),
              "side": str(r["side"].relative_to(root)), "product_sha256": r["product_sha256"], "side_sha256": r["side_sha256"]}
         out.append("\t".join(c[k] for k in va.MANIFEST_COLUMNS))
@@ -292,7 +299,10 @@ class Member(Tmp):
         r = self.member(stem="w")
         raises(self, "wrong form", self.read, self.resave(r, "side", union_xsec=u.astype("f4")))
         raises(self, "wrong form", self.read, self.resave(r, "side", union_xsec=u.ravel()))
-        raises(self, "the side file holds", self.read, self.resave(r, "side", union_xtrue=u))
+        raises(self, "the side file lacks ['union_edges_4']", self.read,
+               self.resave(self.member(stem="y"), "side", union_edges_4=None))
+        more = self.resave(self.member(stem="z"), "side", union_xtrue=2 * u)       # the closures' real side files have it
+        np.testing.assert_array_equal(self.read(more)["union_xsec"], u)
         e = uc.UNION_EDGES[0].copy()
         e[2] = 0.0751
         r = self.member(stem="x")
@@ -339,10 +349,11 @@ class Ensemble:
             for i in (0, 1):
                 add("lateral", f"lat_{band}_{i}_b-_j-", cv * multiplier(rng),
                     product_meta("lateral", npz=fake(f"{band}{i}npz"), bkg=fake(f"{band}{i}bkg")))
+        receipt = None if definition == "135" else "receipts/fake.json"      # every pin of definition 139 cites one
         pins = [{"name": f"p/{DET_DIR if b in sa.DETECTOR_BANDS else BANK_DIR}/{b}_{i}_{k}.npy", "sha256": weight_sha(f"{b}_{i}", k),
-                 "receipt": None} for b, n in sa.EXPECT.items() for i in range(n)
+                 "receipt": receipt} for b, n in sa.EXPECT.items() for i in range(n)
                 for k in ("wt", "wr", "bkgw", "denom_nd" if b in sa.DETECTOR_BANDS else "tdw")]
-        pins += [{"name": f"q/{b}_{i}/lat_{b}_{i}_{v}.npz", "sha256": fake(f"{b}{i}{k}"), "receipt": None}
+        pins += [{"name": f"q/{b}_{i}/lat_{b}_{i}_{v}.npz", "sha256": fake(f"{b}{i}{k}"), "receipt": receipt}
                  for b in sa.LATERAL_BANDS for i in (0, 1) for v, k in (("v2", "npz"), ("bkg", "bkg"))]
         (tmp / "pins.json").write_text(json.dumps({"schema": "ensemble-inputs/1", "definition": definition, "inputs": pins}))
         rngc = np.random.default_rng(5)
@@ -567,6 +578,33 @@ class EndToEnd(unittest.TestCase):
         doc = self.doc()
         doc["classes"]["universe"] = self.e.klass("universe", rows, "u4")
         self.refused("class universe: 2 members outside the declared set or the roster, e.g. S1_MaRESx_0", doc)
+
+    def test_a_manifest_names_the_product_file(self):
+        c = self.e.klass("lateral", self.e.rows["lateral"], "n1")
+        text = (self.tmp / c["manifests"][0]["path"]).read_text()
+        name = "lat_BeamAngleX_0_b-_j-"
+        for old, new, bad in ((f"\n{name}.npz\t", f"\n{name}\t", name), (f"{name}.npz\t", f"{name}\t", name),
+                              (f"\n{name}.npz\t", "\nlat_BeamAngleX_1_b-_j-.npz\t", "lat_BeamAngleX_1_b-_j-.npz")):
+            m = self.tmp / "lateral-n2.manifest.tsv"
+            m.write_text(text.replace(old, new))
+            q = self.tmp / "lateral-n2.report.json"
+            q.write_text(report_text(sha(m)))
+            doc = self.doc()
+            doc["classes"]["lateral"] = {**c, "manifests": [{**pin(m, self.tmp), "root": "lateral", "report": pin(q, self.tmp)}]}
+            self.refused(f"class lateral: member {bad} is not the file name of its product", doc)
+
+    def test_a_real_class_manifest_and_report_are_read(self):
+        """The 135 universes' class manifest and report, from the committed job record that prints them."""
+        raw = (REPO / RECORD).read_bytes()
+        for name, digest in (("class-manifest.tsv", "f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c"),
+                             ("class-verify.json", "4a26867b8279926ac43c3fdf4a1a87c8f7abbf8c0230f7ae127058af8e203398")):
+            head = re.search(rb"^== FILE out/%s sha256=%s bytes=(\d+)\n" % (re.escape(name.encode()), digest.encode()), raw, re.M)
+            (self.tmp / name).write_bytes(raw[head.end():head.end() + int(head[1])])
+            self.assertEqual(sha(self.tmp / name), digest)
+        c = {"rosters": [], "manifests": [{**pin(self.tmp / "class-manifest.tsv", self.tmp), "root": "nowhere",
+                                           "report": pin(self.tmp / "class-verify.json", self.tmp)}]}
+        members, _ = va.load_class("universe", c, self.tmp, "135")
+        self.assertEqual(set(members), {f"S1_{b}_{i}" for b, n in va.sa.EXPECT.items() for i in range(n)})
 
     def test_the_format_page_lists_the_bands(self):
         text = (PACKAGE / "FORMAT.md").read_text()

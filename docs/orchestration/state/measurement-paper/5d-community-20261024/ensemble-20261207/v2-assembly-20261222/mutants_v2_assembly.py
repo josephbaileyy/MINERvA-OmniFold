@@ -19,7 +19,8 @@ A, U = f"{ND}/v2_s1_assemble.py", f"{ND}/v2_union_cells.py"
 TEST = f"{ND}/tests/test_v2_s1_assemble.py"
 FILES = (A, U, TEST, f"{ND}/s1_assemble.py", f"{ND}/s5p_stage1_inspect.py", f"{ND}/ensemble/ensemble_common.py",
          f"{ND}/pv-ladder/readouts/h2_definition.json",
-         *((HERE / f).relative_to(REPO).as_posix() for f in ("binning-cells16.json", "FORMAT.md")))
+         *((HERE / f).relative_to(REPO).as_posix() for f in ("binning-cells16.json", "FORMAT.md")),
+         (HERE.parent / "verify-arrays-run-20261211/fetch-20261211T074107Z/s.out").relative_to(REPO).as_posix())
 CRASH = 99              # neither a test summary nor a refusal: the mutant broke Python, so it shows nothing
 MUTANTS = [
     ("volume dropped", U, "weights=x[self._inside] * self._volume", "weights=x[self._inside]"),
@@ -41,7 +42,8 @@ MUTANTS = [
     ("non-finite values", U, "if not np.all(np.isfinite(a)) or np.any(a < 0):", "if np.any(a < 0):"),
     ("C-LINK", U, 'if side_meta.get("product_identity_sha256") != common.product_identity_sha256(p):', "if False:"),
     ("C-UNION", U, 'if not c["pass"]:', "if False:"),
-    ("side arrays", U, "if set(s) != set(SIDE_ARRAYS):", "if not set(SIDE_ARRAYS) <= set(s):"),
+    ("extra side arrays refused", U, "if not set(SIDE_ARRAYS) <= set(s):", "if set(s) != set(SIDE_ARRAYS):"),
+    ("missing side arrays", U, "if not set(SIDE_ARRAYS) <= set(s):", "if False:"),
     ("pin unchecked", U, 'if got != pin["sha256"]:', "if False:"),
     ("repeated JSON key", U, "if len(keys) != len(set(keys)):", "if False:"),
     ("replicas beyond N", A, "if d[\"mode\"] == \"assembly\" and s[\"replicas\"] > d[\"n_stat\"]:", "if False:"),
@@ -49,7 +51,6 @@ MUTANTS = [
     ("C-REPEAT ignored", A, 'for k in ("C-COMPLETE", "C-REPEAT"))', 'for k in ("C-COMPLETE",))'),
     ("C-COMPLETE ignored", A, 'for k in ("C-COMPLETE", "C-REPEAT"))', 'for k in ("C-REPEAT",))'),
     ("another manifest's report", A, 'if not ok or (r.get("manifest") or {}).get("sha256") != m["sha256"]:', "if not ok:"),
-    ("a member in two batches", A, 'if row["member"] in members:', "if False:"),
     ("missing members", A, 'if d["mode"] == "assembly" and want - got:', "if False:"),
     ("roster short", A, "extra = sorted(got - want) + (sorted(got - stems) if stems is not None else [])", "extra = sorted(got - want)"),
     ("roster long", A, 'if d["mode"] == "assembly" and stems is not None and stems != want:', "if False:"),
@@ -87,6 +88,11 @@ MUTANTS = [
     ("overwrite readout", A, "or any(os.path.lexists(p) for p in (out, js)):", "or os.path.lexists(out):"),
     ("path outside the root", A, 'if p.is_absolute() or ".." in p.parts or not p.parts:', "if not p.parts:"),
     ("not labelled preliminary", A, 'STATUS = "PRELIMINARY"', 'STATUS = "FINAL"'),
+    ("member name unchecked", A, 'if stem == row["member"] or Path(row["product"]).name != row["member"]:', "if False:"),
+    ("bare member name allowed", A, 'if stem == row["member"] or Path(', "if Path("),
+    ("member under another file name", A, 'if stem == row["member"] or Path(row["product"]).name != row["member"]:',
+     'if stem == row["member"]:'),
+    ("a member named twice", A, "            if stem in members:\n", "            if False:\n"),
     ("one product twice", A, 'if seen.setdefault(sha, e["stem"]) != e["stem"]:', "if False:"),
     ("not symmetric or not PSD", A, "if np.linalg.eigvalsh((C + C.T) / 2).min() < -PSD_TOL * top:", "if False:"),
 ]

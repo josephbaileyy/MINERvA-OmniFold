@@ -31,10 +31,10 @@ the inputs file. "Pinned file" means an object `{"path": …, "sha256": …}`, w
 | `input_npz_sha256`, `bkg_dump_sha256` | the two dumps that every central, replica, seed and universe product must record |
 | `normalization_fraction` | 0.014 |
 | `flux_constraint` | pinned file: the ν-e + IMD constraint weights, `Flux i w` lines. The real file has 1,000 of them, i = 0 … 999; only i < 100 is used (§4), and the rest are ignored |
-| `x01` | pinned npz: `phi_cv` (14 values, one per fine pT bin) and `scale` (2 × 14) |
+| `x01` | pinned npz: `phi_cv` (14 values, one per fine pT bin) and `scale` (2 × 14). The real file holds three more arrays (`phi_minos`, `x_rescaled`, `x_adopted`), which are not used |
 | `input_manifests` | list of pinned files, schema `ensemble-inputs/1`: the digests of the universe weight files and the lateral dumps |
 | `weight_dirs` | `{"bank": …, "detector": …}`: the directory names of the two weight sources inside those manifests |
-| `cmodel` | pinned npz, plus `key` and `abs_key`: the fractional and the absolute model covariance on this binning. Null is allowed in plumbing mode only |
+| `cmodel` | pinned npz, plus `key` and `abs_key`: the fractional and the absolute model covariance on this binning, K × K float64. The real file holds other arrays too (`S`, `x`, `cells`). Null is allowed in plumbing mode only |
 | `classes` | object with `central`, `stat`, `seed`, `universe`, `lateral` |
 
 Each class is `{"rosters": [pinned file, …], "manifests": [{"path", "sha256", "root", "report"}, …]}`:
@@ -42,9 +42,19 @@ Each class is `{"rosters": [pinned file, …], "manifests": [{"path", "sha256", 
   task_argv_sha256`, then one tab-separated row per member. `definition` must be the inputs file's.
   `class` and `writer` are the roster's own words and are not compared with the names in this file: the frozen rosters
   say `C_stat set A`, `C_seed`, `universes` and `laterals`. `central` has an empty roster list;
-- a **manifest** is an `ensemble-class-manifest/2` TSV. Its `product` and `side` paths are relative to `root`;
+- a **manifest** is an `ensemble-class-manifest/2` TSV: line 1 `# ensemble-class-manifest/2`, line 2 the header `member
+  reference_sha256 done done_sha256 product product_sha256 side side_sha256 column column_sha256 attempt rejected_attempts
+  rerun_sha256`, then one tab-separated row per member. An empty cell is written `-`.
+  - **`member` is the product's file name, `<stem>.npz`**, for example `S1_Flux_0.npz`. The rosters and §3 give the stem
+    without `.npz`. The last component of `product` is the same file name.
+  - `product` and `side` are paths relative to `root`, for example `main/task-0/S1_Flux_0/product/S1_Flux_0.npz` and
+    `main/task-0/S1_Flux_0/product/ensemble-union/S1_Flux_0.union.npz`.
+  - `reference_sha256` is the sha256 of an older saved product of the same member, or `-` where there is none, as for a
+    definition 139 member of a frozen roster. It is not the roster's `task_argv_sha256`, which is the digest of the member's
+    command line, and the two are never compared. Only the class verifier uses either;
 - a **report** is the class verifier's pinned `ensemble-class-verify/1` JSON for that manifest. `C-COMPLETE.pass` and
-  `C-REPEAT.pass` must both be true, and `manifest.sha256` must be this manifest's. Null is allowed in plumbing mode only.
+  `C-REPEAT.pass` must both be true, and `manifest.sha256` must be this manifest's. It has many other keys, and they differ
+  between the verifier's modes. Null is allowed in plumbing mode only.
 
 Also refused: `replicas` greater than `n_stat` in assembly mode; a seed named twice; an `ensemble-inputs/1` manifest of
 another definition, or two of them that give one name different digests; an X01 factor that is not finite and positive; a
@@ -123,8 +133,16 @@ definition 139 roster, `../arrays-a-20261210/tables/rosters/universes-139.tsv` (
 of them is missing the assembly is refused. Nothing replaces it.
 
 Each member has two files, from its manifest row:
-- the **product**: `xsec_flat` (65,856 values, cm²/nucleon per unit volume, fine grid) and `meta`;
-- the **side file**: `union_edges_0` … `union_edges_4`, `union_xsec` (17 × 16 × 7 × 7 × 6, float64, same unit) and `meta`.
+- the **product**: `xsec_flat` (float64, 65,856 values, cm²/nucleon per unit volume, fine grid), `shape` (the fine grid's five
+  lengths, int64) and `meta`, a JSON string;
+- the **side file**: `union_edges_0` … `union_edges_4`, `union_xsec` (17 × 16 × 7 × 7 × 6, float64, same unit) and `meta`, a
+  JSON string.
+
+Both metas have more keys than the checks below name. The side meta's keys are `schema`, `definition`,
+`product_identity_sha256`, `input_npz_sha256`, `table_sha256`, `fine_edges_sha256`, `union_edges_sha256`, `code_sha256` and
+`normalization`, and `input_manifest_sha256` for a member made without a saved reference. `normalization` is an object with
+`source`, `input_npz_sha256`, `data_pot`, `n_nucleons`, `flux_cv_sha256`, `flux_cv_dtype` (`<f8` in every real record read),
+`flux_cv_shape` (`[14]`) and `extraction`.
 
 **Checks on every member**, each a refusal:
 1. both files hash to the manifest's digests, and are parsed from the bytes that were hashed;
@@ -227,3 +245,36 @@ It proves the readers on classes that exist, before the set is complete. It is n
 - Every member check of §3 runs, but a class's member set may be incomplete.
 - It writes one JSON, schema `v2-s1-plumbing/1`: per class, the number of members checked and the largest C-UNION (a)
   deviation. **It writes no cross-section value and no uncertainty.**
+
+## 7. The real files this page was compared with
+
+Each file type was compared with a real file in this repository, on 2026-12-22. "Printed in" means that the file's bytes, and
+its sha256, are inside a committed job record.
+
+| file type | real definition 139 file | sha256 |
+|---|---|---|
+| roster, stat | `../arrays-a-20261210/tables/rosters/setA-139.tsv` | `93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a` |
+| roster, seed | the same folder, `seeds-139.tsv` | `ba62ffbb85c064297fca0bbe746ae6cb63cdcb5c117244b1d76ea6644ab4a22c` |
+| roster, universe | the same folder, `universes-139.tsv` | `095dd81339edbb0572708c89bbae6fd0bddec87d0259e8d3fe348a69bdd19afe` |
+| roster, lateral | the same folder, `laterals-139.tsv` | `33ecb0d889c53dda22386722d4bb1ea5cb635441b7bcf5897716abf4264ee3ec` |
+| class manifest | cresp139's, printed in `../cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/s.out.txt`. It is not one of the five classes here; the same program writes theirs | `be3aaa0703255a887863f12003b4b4f57389ce53909cf9881aac9685ca407b97` |
+| `ensemble-inputs/1`, universes | `../inputs-139-20261211/inputs-139.json`. The two weight directories in it are `bank_v2` and `bank_detector_v2` | `527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77` |
+| `ensemble-inputs/1`, laterals | `../inputs-139-rebind-20261216/inputs-139-rebind.json` | `13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca` |
+| product and its meta, central | `data_b-_j-.npz`, printed in `../cmodel139-20261222/receipts/fetch-20261222T044854Z/s.out.txt` | `91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365` |
+| `normalization`, and the product identity | the central's `run.json`, printed in `../refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out`. The identity recomputed from the product above is the one recorded there | `30f564ee0c891ce68fb35cd3c82fd43b054f3154a2a7f86e65201516e1b0f8b9` |
+| side file, central | `data_b-_j-.union.npz`, not committed; read from the fetched copy on this machine. A side file may hold more: the two model closures' also have `union_xtrue`, and the metas of the six model-spread side files also have `product` and `writer`. No check reads these | `72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16` |
+| `cmodel` | `../cmodel139-20261222/readout/cmodel_5d_139.npz`, keys `C_model` and `C_abs` | `c845c94026fb5d4b4a40abc56a70fc66dab4499b9a0fa33fd145bea56a7eb846` |
+| flux constraint (one file for both definitions) | `docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt` | `e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2` |
+| `h2_definition` (one file for both) | `nd-unfolding/pv-ladder/readouts/h2_definition.json` | `b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89` |
+| binning, 16 cells | `binning-cells16.json` | `f91d54185bed8a4d8d91d9257d7dbd13d81cc6f0e8344f8c8c48f206a7cf833e` |
+
+**No committed definition 139 example was found for these, so they are still untested on one:**
+Search: `# ensemble-class-manifest/2`; `"schema": "ensemble-class-verify/1"` in ensemble-20261207/ (the hits are programs, tests, and records of other classes or of definition 135) @ 2ed40309a0de
+
+| file type | compared with instead |
+|---|---|
+| class manifest and class report of stat, seed, universe and lateral | the 135 universes' manifest (sha256 `f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c`) and report (`4a26867b8279926ac43c3fdf4a1a87c8f7abbf8c0230f7ae127058af8e203398`), both printed in `../verify-arrays-run-20261211/fetch-20261211T074107Z/s.out`; for definition 139, the programs that write them: `class_manifest_arrays_a.py` (sha256 `0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817`) and `class_verify_roster139.py` (`078ab1671cf05a9be58314cab2a44ff05c450175555cef9ddb2781b99f508c62`) |
+| class manifest and class report of the central | nothing. The central (`../central139-20261222/README.md`) has a run record but neither of these |
+| product meta of stat, seed, universe and lateral | the 135 release's products in `../../s1/readout/s1_assembly/`: 20 stat, 80 seed, 175 universe and 10 lateral, each at its sha256 in that folder's `SHA256SUMS` |
+| `x01` | the file is not committed (sha256 `8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d`). Its arrays are from the script that writes it, `docs/orchestration/state/2d-closeout/c04-repair/scripts/build_repair.py` |
+| any grid binning | nothing: none is declared yet |

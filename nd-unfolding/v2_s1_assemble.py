@@ -151,12 +151,15 @@ def load_class(name: str, c: dict, base: Path, definition: str) -> tuple[dict, s
         root = Path(m["root"])
         root = root if root.is_absolute() else base / root
         for row in rows:
-            if row["member"] in members:
-                refuse(f"class {name}: {row['member']} is named twice")
+            stem = row["member"].removesuffix(".npz")          # the manifest names the product file, the rosters its stem
+            if stem == row["member"] or Path(row["product"]).name != row["member"]:
+                refuse(f"class {name}: member {row['member']} is not the file name of its product {row['product']}")
+            if stem in members:
+                refuse(f"class {name}: {stem} is named twice")
             for k in ("product_sha256", "side_sha256"):
                 if not is_sha256(row[k]):
                     refuse(f"class {name}: {row['member']}: {k} is not a sha256")
-            members[row["member"]] = {
+            members[stem] = {
                 "product": below(root, row["product"], row["member"]), "product_sha256": row["product_sha256"],
                 "side": below(root, row["side"], row["member"]), "side_sha256": row["side_sha256"]}
     if name == "central":
