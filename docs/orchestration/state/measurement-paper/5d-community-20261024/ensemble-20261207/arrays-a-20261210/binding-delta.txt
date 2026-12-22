@@ -569,3 +569,16 @@ added 2 removed 0
   ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261222T052153Z/s.out  b63e5b2b  OK
 constant set to 531 d30c3bfe; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
 power test (both added pins flipped in the table, then restored): MISMATCH on each, rc 1
+
+== setA139b2, b3, b4 landing (ibu-chi 2026-12-22, the three batch tables, built at fc2064ca; at main 39656d73)
+binding_delta.py variant excluding exactly the 3 files this commit ADDS (git diff --cached --diff-filter=A: the tables), against main's constant 538 73c25907:
+without-new-files 538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
+with              542 dae87b4ed910101378ed18e14b5867d1e135aa0504101fd5dcaca45bdea8f5f9
+constant (before) 538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
+added 4 removed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b2.tsv  f08c1a38  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b3.tsv  2200ed5c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b4.tsv  e4994f14  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json  1ced96c4  OK
+constant set to 542 dae87b4e; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
+power test (each added pin flipped in the tables, then restored): MISMATCH on each, rc 1

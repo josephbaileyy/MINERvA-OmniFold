@@ -822,8 +822,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: recheck139.json: the four committed 135 arrays and the two 135 records its controls reproduce, and s5c/contract.json
 #: (the cell list). The inventory without that folder is exactly main's 531 (digest d30c3bfe). Power-tested: MISMATCH on
 #: each of the 7 and on nothing else, rc 1 (gencmpH139-20261222/readout/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 538
-RECEIPT_BINDING_SHA256 = "73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c"
+#: 538 -> 542, digest 73c25907 -> dae87b4e (2026-12-22, ibu-chi: the tables of setA139b2, b3 and b4, at main 39656d73).
+#: Against main's 538, 4 ADDED, all OK, nothing removed or repointed: the three frozen rosters tables/rosters/
+#: setA-139-b2.tsv (f08c1a38), -b3.tsv (2200ed5c), -b4.tsv (e4994f14) and tables/setA-139-argv-template.json (1ced96c4).
+#: The inventory without the 3 tables is exactly main's 538 (digest 73c25907). Power-tested: MISMATCH on each of the 4
+#: when its pin is flipped, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
+RECEIPT_BINDING_COUNT = 542
+RECEIPT_BINDING_SHA256 = "dae87b4ed910101378ed18e14b5867d1e135aa0504101fd5dcaca45bdea8f5f9"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

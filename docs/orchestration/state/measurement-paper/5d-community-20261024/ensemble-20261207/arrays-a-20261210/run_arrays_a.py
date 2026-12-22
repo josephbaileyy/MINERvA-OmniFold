@@ -158,7 +158,7 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
 #: stage 1's committed fetch (their rebound backgrounds' digests), periods139's also on P's committed p-only fetch;
 #: seeds139's on the committed read-only (re-)fetch of the seeds135 production PW (DIR-RULING-SEEDS135-FETCH-B-1218;
 #: LANDED 2026-12-19 from the re-fetch at main 744d1fd7, fetch-20261219T185937Z). setA139 LANDED 2026-12-22 (fetch-20261222T052153Z)
-PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4")
+PENDING_TABLES = ()
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both

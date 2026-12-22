@@ -536,7 +536,16 @@ class, PW name and roster, so that each is verified as it lands (the class verif
   `--pairs=b:100+b`. The same rule at b1-b50 gives setA139's own roster byte for byte (`tests/test_setA139_rosters.py`).
 - **Frozen before any run.** The rosters depend on nothing the setA fix validation decides. The driver binds each roster's
   sha256 (`run_arrays_a.SA139_BATCHES`); a table whose members do not equal these rows refuses.
-- **The classes** (tables PENDING, on the setA validation's committed PASS): setA139's class over a later range, job tags
+- **The tables: LANDED (2026-12-22).** Built at main `fc2064cabb31351ce988ed2dab1f92f6ece6f5cc` (#2560's merge) with
+  setA139's own validation fetch, `arrays-a-run-20261211/fetch-20261222T052153Z/s.out`, two runs byte-identical;
+  `tests/test_setA139_batches.py` Landed regenerates them. Nothing in them depends on batch 1's results:
+
+  ```
+  32fb996a69739c89f1b4786d0ef57a372fb41027d084b3cadeaf5499b5bbe05c  arrays-a-setA139b2.json  members=640
+  b93149fcdf0b48fddd8faf7304edc0cfcdae8e72f493e13891d096eae3259d41  arrays-a-setA139b3.json  members=640
+  f0a429cec2dc040f54b9d6ba36ad0a59f5685534a1f198b957b4c1eabb456d80  arrays-a-setA139b4.json  members=670
+  ```
+- **The classes:** setA139's class over a later range, job tags
   `a39b2`, `a39b3`, `a39b4`. `make_setA139_batch_tables.py --class` builds a batch table from setA139's own, replacing only
   the name, pair, roster and argv file of its first member. `run_arrays_a.check_setA139` checks it as setA139's.
 - **No argv.json is committed for a batch** (the director, 2026-12-22). `tables/setA-139-argv-template.json` is the one
