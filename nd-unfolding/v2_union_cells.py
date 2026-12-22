@@ -11,7 +11,8 @@ v2-assembly-20261222/FORMAT.md`` (sections 2 and 3). This module holds
 * ``Binning.project``: sum of union_xsec x volume over each output cell, divided by the cell's divisor.
 
 A ``grid`` binning is refused unless the committed declaration it names is in ``ACCEPTED_DECLARATIONS`` (the director's
-V2-PROJECTION-DECLARE, 2026-12-22: no projected version-2 value is computed before its declaration is committed).
+V2-PROJECTION-DECLARE, 2026-12-22: no projected version-2 value is computed before its declaration is committed), and
+unless it is one of the binnings that declaration lists.
 
 MEASURES: one member's values on a binning. CANNOT AUTHORIZE: a projection, a covariance or a claim.
 """
@@ -39,9 +40,34 @@ UNION_SHAPE = tuple(e.size - 1 for e in UNION_EDGES)
 N_FINE, N_UNION = int(np.prod(FINE_SHAPE)), int(np.prod(UNION_SHAPE))
 SCHEMA_BINNING = "v2-binning/1"
 N_CELLS16 = 16
-# sha256 of every committed declaration that allows a ``grid`` binning. EMPTY until tier3-design's is committed; an entry
-# is added only in the pull request that commits it.
-ACCEPTED_DECLARATIONS: frozenset[str] = frozenset()
+# MINERvA's published p_T edges, and in each of those 14 p_T bins the first reported p-parallel bin: the 19 bins before
+# them lie outside the 20-degree limit, which leaves 205 of 224.
+PUBLISHED_PT = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]
+FIRST_REPORTED_PZ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 5, 8]
+
+
+def v2_proj_binnings() -> dict[str, dict]:
+    """The binnings of DECLARATION V2-PROJ (rev 2), section 1: each one's edges, restriction and reported grid cells
+    (None: all of them). Every value is an integral."""
+    fine = {a: e.tolist() for a, e in zip(AXES, FINE_EDGES)}
+    muon = {"pt": PUBLISHED_PT, "pz": fine["pz"]}
+    m205 = [16 * i + j for i, first in enumerate(FIRST_REPORTED_PZ) for j in range(first, 16)]
+    inside = {"edges": muon, "keep": m205}
+
+    def one(edges, restrict=None, reported=None):
+        return {"edges": edges, "value": "integral", "restrict": restrict, "reported": reported}
+    out = {"M205": one(muon, None, m205), "P-pT": one({"pt": PUBLISHED_PT}, inside), "P-pz": one({"pz": fine["pz"]}, inside),
+           "TOT": one({}, inside)}
+    for name, axes in (("P-Eav", ("eavail",)), ("P-q3", ("q3",)), ("P-W", ("W",)), ("J-Eav-q3", ("eavail", "q3")),
+                       ("J-Eav-W", ("eavail", "W"))):
+        out[name] = one({a: fine[a] for a in axes})
+    out["LR"] = one({"eavail": [0.0, 0.4], "q3": [0.4, 0.6, 1.2]}, {"edges": {"pz": [1.5, 20.0]}})
+    return out
+
+
+# Every committed declaration that allows ``grid`` binnings: its sha256, and the binnings it lists. EMPTY until V2-PROJ is
+# on main; its entry, {sha256: v2_proj_binnings()}, is added only then.
+ACCEPTED_DECLARATIONS: dict[str, dict[str, dict]] = {}
 
 
 class Refused(SystemExit):
@@ -221,6 +247,24 @@ def grid(name: str, edges: dict, value: str, keep: list | None = None, restrict:
     return Binning(name, "grid", number[cell], divisor[kept], labels)
 
 
+def check_declared(d: dict, listed: dict[str, dict]) -> None:
+    """The file is one of the declaration's binnings, unchanged. The only cells it may leave out of the reported ones are
+    those it names as ``empty``."""
+    if d["name"] not in listed:
+        refuse(f"binning {d['name']}: the declaration lists only {sorted(listed)}")
+    want = listed[d["name"]]
+    for k in ("edges", "value", "restrict"):
+        if d.get(k) != want[k]:
+            refuse(f"binning {d['name']}: its {k} is not the declared one")
+    n = int(np.prod([len(e) - 1 for e in want["edges"].values()], dtype=np.int64))
+    reported = list(range(n)) if want["reported"] is None else want["reported"]
+    empty = kept_cells(d["name"], d["empty"], n, "empty").tolist() if "empty" in d else []
+    if not set(empty) <= set(reported):
+        refuse(f"binning {d['name']}: an empty cell is not a reported one")
+    if d.get("keep", list(range(n))) != [c for c in reported if c not in empty]:
+        refuse(f"binning {d['name']}: keep is not the declared cells without the empty ones")
+
+
 def load_binning(pin: dict, base: Path, definition_raw: bytes, fine_map_sha256: str) -> Binning:
     raw = pinned_bytes(pin, base, "the binning")
     d = strict_json(raw, "the binning")
@@ -228,14 +272,14 @@ def load_binning(pin: dict, base: Path, definition_raw: bytes, fine_map_sha256: 
     if kind == "h2-cells":
         exact_keys(d, ("schema", "name", "kind"), "the binning")
     elif kind == "grid":
-        exact_keys({k: v for k, v in d.items() if k not in ("keep", "restrict")},
+        exact_keys({k: v for k, v in d.items() if k not in ("keep", "restrict", "empty")},
                    ("schema", "name", "kind", "edges", "value", "declaration"), "the binning")
         if "restrict" in d:
             if not isinstance(d["restrict"], dict):
                 refuse("the binning's restrict is not an object")
             exact_keys({k: v for k, v in d["restrict"].items() if k != "keep"}, ("edges",), "the binning's restrict")
-        if any("keep" in x and x["keep"] is None for x in (d, d.get("restrict", {}))):
-            refuse("the binning's keep is null; leave it out to keep every cell")
+        if any(k in x and x[k] is None for x in (d, d.get("restrict", {})) for k in ("keep", "empty")):
+            refuse("the binning's keep or empty is null; leave it out instead")
     else:
         refuse(f"the binning's kind {kind!r} is not h2-cells or grid")
     if d["schema"] != SCHEMA_BINNING or not isinstance(d["name"], str) or not d["name"]:
@@ -246,6 +290,7 @@ def load_binning(pin: dict, base: Path, definition_raw: bytes, fine_map_sha256: 
     if d["declaration"]["sha256"] not in ACCEPTED_DECLARATIONS:
         refuse(f"binning {d['name']}: no accepted declaration allows this projection (V2-PROJECTION-DECLARE)")
     pinned_bytes(d["declaration"], base, "the binning's declaration")
+    check_declared(d, ACCEPTED_DECLARATIONS[d["declaration"]["sha256"]])
     return grid(d["name"], d["edges"], d["value"], d.get("keep"), d.get("restrict"))
 
 

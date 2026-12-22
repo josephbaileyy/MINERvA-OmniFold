@@ -264,25 +264,83 @@ class BinningFile(Tmp):
         self.assertEqual((b.kind, b.n), ("h2-cells", 16))
 
     def test_no_projection_without_its_committed_declaration(self):
-        self.assertEqual(uc.ACCEPTED_DECLARATIONS, frozenset())   # changes only with the declaration's own commit
+        self.assertEqual(uc.ACCEPTED_DECLARATIONS, {})            # changes only once the declaration is on main
         decl = self.put("D.md", "declared")
         doc = {"schema": "v2-binning/1", "name": "2d", "kind": "grid", "edges": {"pt": PUB_PT, "pz": PZ},
                "value": "density", "declaration": pin(decl, self.tmp)}
         raises(self, "no accepted declaration", self.load, doc)
-        with mock.patch.object(uc, "ACCEPTED_DECLARATIONS", frozenset({sha(decl)})):
+        muon = {"edges": doc["edges"], "keep": [0, 5]}
+        listed = {"2d": {"edges": doc["edges"], "value": "density", "restrict": None, "reported": None},
+                  "three": {"edges": doc["edges"], "value": "density", "restrict": None, "reported": [0, 5, 223]},
+                  "cut": {"edges": doc["edges"], "value": "density", "restrict": muon, "reported": [0, 5]},
+                  "one": {"edges": {}, "value": "integral", "restrict": muon, "reported": None}}
+        with mock.patch.object(uc, "ACCEPTED_DECLARATIONS", {sha(decl): listed}):
             self.assertEqual(self.load(doc).n, 224)
-            muon = {"edges": doc["edges"], "keep": [0, 5]}
-            self.assertEqual(self.load({**doc, "keep": [0, 5, 223]}).labels, ["pt0/pz0", "pt0/pz5", "pt13/pz15"])
-            self.assertEqual(self.load({**doc, "keep": [0, 5], "restrict": muon}).n, 2)
-            one = self.load({**doc, "edges": {}, "value": "integral", "restrict": muon})
+            self.assertEqual(self.load({**doc, "name": "three", "keep": [0, 5, 223]}).labels,
+                             ["pt0/pz0", "pt0/pz5", "pt13/pz15"])
+            self.assertEqual(self.load({**doc, "name": "cut", "keep": [0, 5], "restrict": muon}).n, 2)
+            one = self.load({**doc, "name": "one", "edges": {}, "value": "integral", "restrict": muon})
             self.assertEqual(int((one.cell_of_union == 0).sum()), 2 * 2 * 7 * 7 * 6)    # published pT bin 0 is two union bins
             raises(self, "restrict is not an object", self.load, {**doc, "restrict": [1]})
             raises(self, "restrict has keys", self.load, {**doc, "restrict": {**muon, "value": "integral"}})
-            raises(self, "keep is null", self.load, {**doc, "keep": None})
-            raises(self, "keep is null", self.load, {**doc, "restrict": {**muon, "keep": None}})
+            raises(self, "keep or empty is null", self.load, {**doc, "keep": None})
+            raises(self, "keep or empty is null", self.load, {**doc, "empty": None})
+            raises(self, "keep or empty is null", self.load, {**doc, "restrict": {**muon, "keep": None}})
             raises(self, "has keys", self.load, {**doc, "boxes": []})
             decl.write_text("changed")
             raises(self, "the binning's declaration", self.load, doc)
+
+    def declared(self, which, **over):
+        """The file a caller writes for one of V2-PROJ's binnings."""
+        want = uc.v2_proj_binnings()[which]
+        doc = {"schema": "v2-binning/1", "name": which, "kind": "grid", "edges": want["edges"], "value": want["value"],
+               "declaration": pin(self.put("P.md", "projections"), self.tmp)}
+        doc.update({k: v for k, v in (("restrict", want["restrict"]), ("keep", want["reported"])) if v is not None})
+        return {**doc, **over}
+
+    def test_the_declared_binnings(self):
+        """V2-PROJ's binnings: their sizes, the 205 bins against two committed records, and sums that must agree."""
+        records = json.loads((REPO / "2d-unfolding/pv2d/ratios/projections.json").read_text())["reported_cells"]
+        published = json.loads((REPO / "docs/orchestration/state/proj5d-published-r2-20261210/proj5d-out.json").read_text())
+        m205 = uc.v2_proj_binnings()["M205"]["reported"]
+        self.assertEqual(m205, sorted(records))
+        self.assertEqual(m205, sorted(16 * (b["ip"] - 1) + b["iz"] - 1 for b in published["bins"]))
+        u, x = base_union(), {}
+        with mock.patch.object(uc, "ACCEPTED_DECLARATIONS", {sha(self.put("P.md", "projections")): uc.v2_proj_binnings()}):
+            for name in uc.v2_proj_binnings():
+                x[name] = self.load(self.declared(name)).project(u)
+        self.assertEqual({k: v.size for k, v in x.items()},
+                         {"M205": 205, "P-pT": 14, "P-pz": 16, "TOT": 1, "P-Eav": 7, "P-q3": 7, "P-W": 6, "J-Eav-q3": 49,
+                          "J-Eav-W": 42, "LR": 2})
+        grid = np.zeros(224)
+        grid[m205] = x["M205"]
+        np.testing.assert_allclose(x["P-pT"], grid.reshape(14, 16).sum(axis=1), rtol=1e-12)
+        np.testing.assert_allclose(x["P-pz"], grid.reshape(14, 16).sum(axis=0), rtol=1e-12)
+        np.testing.assert_allclose(x["TOT"], [grid.sum()], rtol=1e-12)
+        H = u * uc.union_volume().reshape(uc.UNION_SHAPE)
+        for name, axes in (("P-Eav", (0, 1, 3, 4)), ("P-q3", (0, 1, 2, 4)), ("P-W", (0, 1, 2, 3)), ("J-Eav-q3", (0, 1, 4)),
+                           ("J-Eav-W", (0, 1, 3))):
+            np.testing.assert_allclose(x[name], H.sum(axis=axes).ravel(), rtol=1e-12)       # the whole muon range
+        np.testing.assert_allclose(x["LR"], [H[:, :14, :3, 2].sum(), H[:, :14, :3, 3:5].sum()], rtol=1e-12)
+
+    def test_only_the_declared_binnings(self):
+        m205 = uc.v2_proj_binnings()["M205"]["reported"]
+        with mock.patch.object(uc, "ACCEPTED_DECLARATIONS", {sha(self.put("P.md", "projections")): uc.v2_proj_binnings()}):
+            raises(self, "the declaration lists only", self.load, self.declared("P-W", name="P-W2"))
+            raises(self, "its edges is not the declared", self.load, self.declared("P-W", edges={"W": [1.1, 1.8]}))
+            raises(self, "its value is not the declared", self.load, self.declared("P-W", value="density"))
+            raises(self, "its restrict is not the declared", self.load, self.declared("P-W", restrict={"edges": {"pz": [1.5, 20.0]}}))
+            no_cut = self.declared("P-pT")
+            del no_cut["restrict"]
+            raises(self, "its restrict is not the declared", self.load, no_cut)
+            raises(self, "keep is not the declared", self.load, self.declared("M205", keep=m205[1:]))
+            raises(self, "keep is not the declared", self.load, self.declared("M205", keep=list(range(224))))
+            raises(self, "keep is not the declared", self.load, self.declared("M205", empty=[204]))
+            raises(self, "an empty cell is not a reported one", self.load, self.declared("M205", empty=[144]))
+            raises(self, "empty is not an increasing list", self.load, self.declared("P-W", empty=[6]))
+            all_but_two = [c for c in m205 if c not in (3, 204)]
+            self.assertEqual(self.load(self.declared("M205", keep=all_but_two, empty=[3, 204])).n, 203)
+            self.assertEqual(self.load(self.declared("P-W", keep=[1, 2, 3, 4, 5], empty=[0])).labels[0], "W1")
 
     def test_the_file_is_exact(self):
         good = {"schema": "v2-binning/1", "name": "c", "kind": "h2-cells"}
@@ -559,7 +617,8 @@ class EndToEnd(unittest.TestCase):
         np.savez(self.tmp / "cm2d.npz", C_model=A.T @ A, C_abs=(A.T @ A) * np.outer(f2, f2))
         doc = self.doc(binning=e.pin("b2.json"), cmodel={**e.pin("cm2d.npz"), "key": "C_model", "abs_key": "C_abs"})
         self.refused("no accepted declaration", doc)
-        with mock.patch.object(uc, "ACCEPTED_DECLARATIONS", frozenset({sha(self.tmp / "DECL.md")})):
+        listed = {"pub2d": {"edges": {"pt": PUB_PT, "pz": PZ}, "value": "density", "restrict": None, "reported": None}}
+        with mock.patch.object(uc, "ACCEPTED_DECLARATIONS", {sha(self.tmp / "DECL.md"): listed}):
             self.assertEqual(e.run(doc, "p2.npz"), 0)
         a = e.load("p2.npz")
         np.testing.assert_allclose(a["f"], f2, rtol=1e-12)

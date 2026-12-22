@@ -36,7 +36,12 @@ synthetic members only, and there is no version-2 number here.**
 The binning can be any grid of union edges, which includes MINERvA's published p_T edges, in up to five axes. A `keep` list
 names the bins that are reported, and `restrict` cuts on axes that aren't shown (FORMAT.md §2). The code
 refuses every such grid until the declaration for it is committed and its sha256 is added to
-`v2_union_cells.ACCEPTED_DECLARATIONS`. That list is empty (V2-PROJECTION-DECLARE, 2026-12-22).
+`v2_union_cells.ACCEPTED_DECLARATIONS`. That table is empty (V2-PROJECTION-DECLARE, 2026-12-22). A declaration also allows
+only the binnings it lists: `v2_union_cells.v2_proj_binnings()` holds those of DECLARATION V2-PROJ (rev 2), and a test
+checks its 205 bins against two committed records.
+
+This covers the binnings only. The declaration's central values from per-event weights, its inflation term, its model,
+response and run-period blocks on these binnings, and its controls are not in this code.
 
 ## Not here yet
 
