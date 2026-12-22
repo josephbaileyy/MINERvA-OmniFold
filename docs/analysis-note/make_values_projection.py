@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-r"""The version-2 projected-result values of the note: the \fvval{vp-...} keys, from the projection's three readouts.
+r"""The version-2 projected-result values of the note: the \fvval{vp-...} keys, from the projection's readouts.
 
     python3 make_values_projection.py --self-test
     python3 make_values_projection.py --keys FILE [FILE ...]     the vp- keys these sources print that no rule here makes
 
 Readouts (nd-unfolding/v2_projection.py and v2_projection_compare.py, DECLARATION V2-PROJ rev 2, sha256 b73eef13...):
-  projection.json   f_B, sigma, sigma_by_block, the correlation and, for the muon views, the prior, per binning
+  projection.json   f_B, sigma, sigma_by_block, the correlation and the prior, per binning
   agreement.json    section 6: the summed result against the separate 2D result
   comparison.json   section 5: MINERvA's result, the low-recoil result, the share below 0.8 GeV, the muon quadrants
-All three must carry status PRELIMINARY, their schema, and one controls.json between them.
+  figures.json      nd-unfolding/v2_note_figures.py: the 2p2h numbers. Without this file they are not made
+All must carry status PRELIMINARY, their schema, and one controls.json between them.
 
 ``values`` returns {key: text}. It refuses (AssertionError) when a sentence of the note would be false as worded: two numbers
 that no longer point the same way, or a trend that is not one. A key it cannot make is left out, and \fvval stops the build at
@@ -211,7 +212,31 @@ def hadronic(views: dict) -> dict:
     return v
 
 
-def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_ratio: float | None = OURS_OVER_REF7_FLUX) -> dict:
+def two_p_two_h(figs: dict, proj: dict, agr: dict) -> dict:
+    """The 2p2h sentences of Sec. 5.2 and the caption of fig:modedecomp, from the figures.json of nd-unfolding/v2_note_figures.py.
+    Every number is worked out again from its three spectra. If the sentences do not hold, nothing is made and the build stops."""
+    assert (figs.get("schema"), figs.get("what"), figs.get("status")) == ("v2-note-figures/1", "projected", "PRELIMINARY"), "not a real figures.json"
+    assert figs["inputs_sha256"]["projection/controls.json"] == agr["controls_sha256"], "the figures were drawn from another projection"
+    d = figs["two_p_two_h"]
+    low, ours, cv, tot = d["below_0.4_GeV"], d["ours"], d["genie"], d["genie_mec"]
+    assert ours == proj["views"]["P-Eav"]["f_B"] and len(cv) == len(tot) == 7, "the 2p2h figure's result is not the readout's E_avail spectrum"
+    assert low["sentences_hold"] is True and low["why_not"] == [], "the 2p2h sentences do not hold: " + "; ".join(low["why_not"] or ["no reason given"])
+    gap = [100 * (a / b - 1) for a, b in zip(ours[:3], cv)]
+    left = [100 * (a / b - 1) for a, b in zip(ours[:3], tot)]
+    share, k = 100 * (sum(tot[:3]) - sum(cv[:3])) / (sum(ours[:3]) - sum(cv[:3])), left.index(max(left))
+    assert min(gap) > 0 and 0 < share < 100 and left[k] > 0, "the 2p2h sentences do not hold on the spectra themselves"
+    rest = 100 * ours[6] / sum(ours)
+    top = low["largest_remaining_gap"]
+    assert top["bin_edges_GeV"] == EAV[k:k + 2] and all(abs(a - b) < 1e-7 for a, b in (
+        (low["smallest_excess_percent"], min(gap)), (low["largest_excess_percent"], max(gap)), (low["share_closed_percent"], share),
+        (top["percent"], left[k]), (d["share_of_ours_in_3_to_100_GeV_percent"], rest))), "a 2p2h number is not what its spectra give"
+    return {"vp-mec-gap-lo": f"{min(gap):.1f}", "vp-mec-gap-hi": f"{max(gap):.1f}", "vp-mec-share": f"{share:.0f}",
+            "vp-WORD-mec-share": "about half" if 45 <= share <= 55 else rf"about ${share:.0f}\%$",
+            "vp-mec-gap-bin": interval(r"E_{\mathrm{avail}}", EAV[k], EAV[k + 1], "GeV"), "vp-mec-overflow": f"{rest:.1f}"}
+
+
+def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_ratio: float | None = OURS_OVER_REF7_FLUX,
+           figs: dict | None = None) -> dict:
     check(proj, agr, comp)
     views, v = proj["views"], {}
     tot, m = views["TOT"], comp["with_minerva_M205"]
@@ -257,6 +282,8 @@ def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_rati
     v["vp-prior-control"] = {"PASS": "passed", "FAIL": "failed", "NOT_POWERED": "had too little power to decide"}[label[1]]
     v.update(neighbors(views))
     v.update(hadronic(views))
+    if figs is not None:
+        v.update(two_p_two_h(figs, proj, agr))
     assert set(choices) == set(CHOICES)
     v.update({k: t for k, t in choices.items() if t is not None})
     return v
@@ -308,6 +335,21 @@ def made_up() -> tuple[dict, dict, dict]:
             "share_of_E_avail_below_0.8": {"share": 0.5, "sigma": 0.012},
             "muon_quadrants": {str(k): {"difference": x} for k, x in enumerate((0.021, -0.011, 0.004, 0.002))}}
     return proj, agr, comp
+
+
+def made_up_figures(proj: dict, below=(1.25, 1.2, 1.1), closed: float = 0.5) -> dict:
+    """A figures.json for that made-up projection: ours over GENIE below 0.4 GeV, and the part of each bin's gap that 2p2h closes."""
+    ours = list(proj["views"]["P-Eav"]["f_B"])
+    cv = [x / q for x, q in zip(ours, (*below, 1.05, 1.0, 1.0, 1.0))]
+    tot = [c + closed * (x - c) for c, x in zip(cv, ours)]
+    gap, left = ([100 * (a / b - 1) for a, b in zip(ours[:3], y)] for y in (cv, tot))
+    share = 100 * (sum(tot[:3]) - sum(cv[:3])) / (sum(ours[:3]) - sum(cv[:3]))
+    k = left.index(max(left))
+    why = [t for bad, t in ((min(gap) <= 0, "ours is not above GENIE 2.12.10 in all three bins"), (not 0 <= share <= 100, "the share")) if bad]
+    return {"schema": "v2-note-figures/1", "what": "projected", "status": "PRELIMINARY", "inputs_sha256": {"projection/controls.json": "c"},
+            "two_p_two_h": {"ours": ours, "genie": cv, "genie_mec": tot, "share_of_ours_in_3_to_100_GeV_percent": 100 * ours[6] / sum(ours),
+                            "below_0.4_GeV": {"sentences_hold": not why, "why_not": why, "smallest_excess_percent": min(gap), "largest_excess_percent": max(gap),
+                                              "share_closed_percent": share, "largest_remaining_gap": {"bin_edges_GeV": EAV[k:k + 2], "percent": left[k]}}}}
 
 
 def self_test() -> int:
@@ -368,6 +410,32 @@ def self_test() -> int:
     say("With ours it is $654$" in shape_passage(q), "our chi2 is the calibrated one")
     x = values(*made_up())
     say(not [k for k in x if k.startswith(("vp-PASSAGE-closer", "vp-PASSAGE-summed", "vp-int-ratio"))], "no choice, no flux ratio: no key")
+    y = made_up()
+    z = values(*y, figs=made_up_figures(y[0]))
+    say({k: t for k, t in z.items() if "mec" in k} == {"vp-mec-gap-lo": "10.0", "vp-mec-gap-hi": "25.0", "vp-mec-share": "50", "vp-WORD-mec-share": "about half",
+        "vp-mec-gap-bin": r"E_{\mathrm{avail}}<0.1~\mathrm{GeV}", "vp-mec-overflow": "20.0"}, "the 2p2h numbers")
+    say(two_p_two_h(made_up_figures(y[0], closed=0.7), y[0], y[1])["vp-WORD-mec-share"] == r"about $70\%$", "a share of 70% is not called half")
+    say(not [k for k in x if "mec" in k], "no figures.json: no 2p2h number, so the build stops")
+
+    def low(g):
+        return g["two_p_two_h"]["below_0.4_GeV"]
+    for what, kw, spoil in (
+        ("a bin where ours is below GENIE", {"below": (1.25, 1.2, 0.95)}, None), ("2p2h that closes more than the gap", {"closed": 1.2}, None),
+        ("a flag that says no", {}, lambda g: low(g).update(sentences_hold=False, why_not=["a reason"])),
+        ("a flag that says yes against its spectra", {"below": (1.25, 1.2, 0.95)}, lambda g: low(g).update(sentences_hold=True, why_not=[])),
+        ("a share that is not integrated", {}, lambda g: low(g).update(share_closed_percent=52.0)),
+        ("another bin with the largest gap", {}, lambda g: low(g)["largest_remaining_gap"].update(bin_edges_GeV=[0.1, 0.2])),
+        ("figures from made-up numbers", {}, lambda g: g.update(status="MADE-UP NUMBERS")),
+        ("figures from another projection", {}, lambda g: g["inputs_sha256"].update({"projection/controls.json": "d"})),
+        ("another spectrum in the figure", {}, lambda g: g["two_p_two_h"]["ours"].__setitem__(5, 1e-39))):
+        g = made_up_figures(y[0], **kw)
+        if spoil:
+            spoil(g)
+        try:
+            values(*y, figs=g)
+            say(False, f"{what} was accepted")
+        except AssertionError as exc:
+            say(True, f"{what} is refused: {exc}")
     say(missing([r"\fvval{vp-int} \fvval{vp-mec-gap-lo} \fvval{other}"], x) == ["vp-mec-gap-lo"], "a printed key without a value is listed")
 
     def views(p, name):
@@ -431,7 +499,8 @@ def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
     if argv[:1] == ["--keys"] and argv[1:]:
-        made = values(*made_up(), choices={k: "x" for k in CHOICES}, flux_ratio=1.0)
+        y = made_up()
+        made = values(*y, choices={k: "x" for k in CHOICES}, flux_ratio=1.0, figs=made_up_figures(y[0]))
         for k in missing([Path(p).read_text(encoding="utf-8") for p in argv[1:]], made):
             print(k)
         return 0
