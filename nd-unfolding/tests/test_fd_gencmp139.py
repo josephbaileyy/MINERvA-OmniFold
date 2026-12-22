@@ -28,6 +28,12 @@ ALT 139 OK: 3 arrays equal the reference bit for bit
 GENIE 135 OK
 GENIE 139 OK
 """
+NLOG = """FLATS 135 OK 138 files, 135 bit for bit
+GEN 135 OK: all 8 variants equal the 135 rebuild's bit for bit
+FLATS 139 OK 138 files; 139 differs by 5 charged pions x 0.00457 GeV
+GEN 139 OK
+GENCMPN139 rc=0 end=2026-12-22T07:46:15Z
+"""
 
 
 def spd(scale):
@@ -120,14 +126,21 @@ class Refs(Base):
         for pw in (c, h):
             self.relist(pw)
         (self.d / "job.log").write_text(LOG)
+        self.n = self.d / "gencmpN139"
+        for d in ("n135", "n139"):           # the 135 arrays sit beside the 139 ones and must not be taken for them
+            (self.n / "out" / d).mkdir(parents=True)
+            rebuild(self.n / "out" / d, W.NATIVE, {})
+        self.relist(self.n)
+        (self.d / "native.log").write_text(NLOG)
         return c, h
 
     @staticmethod
     def relist(pw):
         (pw / "out.sha256").write_text("".join(f"{W.sha(p)}  {p.relative_to(pw)}\n" for p in sorted((pw / "out").rglob("*.*")) if p.is_file()))
 
-    def refs(self, c, h):
-        W.main(["refs", "--carbon", str(c), "--hydrogen", str(h), "--job-log", str(self.d / "job.log"), "--out", str(self.d / "refs")])
+    def refs(self, c, h, native=False):
+        W.main(["refs", "--carbon", str(c), "--hydrogen", str(h), "--job-log", str(self.d / "job.log"), "--out", str(self.d / "refs"),
+                *(["--native", str(self.n), "--native-log", str(self.d / "native.log")] if native else [])])
         return self.d / "refs/refs.json"
 
     def test_refs_then_defs_then_ch(self):
@@ -164,9 +177,61 @@ class Refs(Base):
         for name in ("ch.json", "defs.json"):
             o = json.loads((self.d / name).read_text())
             self.assertEqual(o["refs_sha256"], W.sha(rj))
-            self.assertIn("NOT rechecked at 139", o["at_139"]["labels"])
+            self.assertIn("made at 135", o["at_139"]["labels"])
         self.assertEqual(json.loads((self.d / "ch.json").read_text())["generators"]["nuwro"]["CH"]["chi2"],
                          r["generators"]["nuwro"]["CH"]["generator_definitions"]["chi2"])
+
+    def test_refs_with_native_then_native(self):
+        rj = self.refs(*self.jobs(), native=True)
+        refs = json.loads(rj.read_text())
+        built = Path(refs["rebuilt"])
+        self.assertEqual(len(list(built.glob("nuwro_CHnative_*.npz"))), 8)
+        for p in built.glob("nuwro_CHnative_*.npz"):
+            self.assertEqual(p.read_bytes(), (self.n / "out/n139" / p.name).read_bytes())
+        self.assertEqual(refs["native_job_log"]["sha256"], W.sha(self.d / "native.log"))
+        U = G.cell_matrix()
+        f = U @ RNG.uniform(1e-42, 2e-42, N)
+        base = spd(0.05 * f)
+        W.main(["native", "--refs", str(rj), "--result", *self.result({"f": f, "nopl": base, "reported": base + spd(0.01 * f)}),
+                "--out", str(self.d / "native.json")])
+        r = json.loads((self.d / "native.json").read_text())
+        with np.load(refs["files"]["NUWRO_NPZ"]["path"]) as z, np.load(built / "nuwro_CHnative_gen.npz") as y:
+            gA, VA = G.integrate(U, z["xsec_CH"], z["sumw2_CH"], G.ALL_CELLS)
+            gD, VD = G.integrate(U, y["xsec_flat"], y["sumw2_flat"], G.ALL_CELLS)
+        self.assertEqual(r["generator_definitions"]["rule"], json.loads(json.dumps(G.native_rule(gA, VA, gD, VD, G.ALL_CELLS))))
+        self.assertIn("rule", r["analysis_definitions"])
+        self.assertIn("no earlier native", r["at_139"]["native"])
+        self.assertIn("PRELIMINARY", r["label"])
+
+    def test_native_leaves_the_other_files_as_they_were(self):
+        jobs = self.jobs()
+        a = json.loads(self.refs(*jobs).read_text())
+        (self.d / "refs").rename(self.d / "refs-without")
+        b = json.loads(self.refs(*jobs, native=True).read_text())
+        self.assertEqual({k: v["sha256"] for k, v in a["files"].items()}, {k: v["sha256"] for k, v in b["files"].items()})
+        self.assertNotIn("native", a["at_139"])
+        a["rebuilt"] = str(self.d / "refs-without/rebuilt")
+        (self.d / "without.json").write_text(json.dumps(a))
+        with self.assertRaises(fg.Stop):
+            W.main(["native", "--refs", str(self.d / "without.json"), "--result", "x", "0" * 64, "--out", str(self.d / "o.json")])
+
+    def test_a_bad_native_job_is_refused(self):
+        def edit(rel, f):
+            p = self.n / rel
+            p.write_bytes(f(p.read_bytes()))
+        for name, f in {"array": lambda: edit("out/n139/nuwro_CHnative_wonly.npz", lambda b: b + b" "),
+                        "record": lambda: edit("out/n139/rebuild.json", lambda b: b + b" "),
+                        "incomplete": lambda: (edit("out/n139/rebuild.json", lambda b: b.replace(b'"complete": true', b'"complete": false')), self.relist(self.n)),
+                        **{f"log {i}": lambda ln=ln: (self.d / "native.log").write_text(NLOG.replace(ln, "")) for i, ln in enumerate(NLOG.splitlines(keepends=True))}}.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as t:
+                self.d = Path(t)
+                jobs = self.jobs()
+                f()
+                with self.assertRaises(fg.Stop):
+                    self.refs(*jobs, native=True)
+                self.assertFalse((self.d / "refs").exists() and name != "array")
+        with self.assertRaises(SystemExit):
+            W.main(["refs", "--carbon", "a", "--hydrogen", "b", "--job-log", "c", "--out", "d", "--native", "e"])
 
     def test_a_changed_array_is_refused(self):
         for rel in ("out/nuwro_C12_wonly.npz", "H/out/h139/gibuu_H_ana_s%d.npz" % K.SEEDS[0], "H/out/gibuu_H_alt_139.npz",

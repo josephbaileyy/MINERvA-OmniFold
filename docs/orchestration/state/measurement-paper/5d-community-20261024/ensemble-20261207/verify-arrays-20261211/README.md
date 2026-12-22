@@ -176,6 +176,11 @@ their verify jobs are `ensvrfy_u39` and `ensvrfy_a39`. universes139's cases run 
 (`fetch-20261221T172333Z/s.out.txt`). setA139 has no production PW yet, so its preflight and sacct cases run on
 records the test makes to its 50-member shape; they are re-run on its real fetch before its first verify GO. cresp139
 still STOPs: its own hook certifies it.
+**The verifier's R1 rule (ROSTER139-R1-A-1222, 2026-12-22, eav139).** The bound `class_verify_roster139.py` used to
+refuse every roster row that shares a release file name, which is every member of laterals139, periods139, seeds139
+and universes139, so a verify of any of them would have ended REFUSED. None had run. It now allows the overlap within
+the same class and checks that no product is the 135 file; see `../class-verifier-20261209/README.md`. Its new digest
+moves the login's and the launcher's pins, so a GO written against the earlier launcher does not start this one.
 Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
 The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
 
@@ -1161,3 +1166,23 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
 ## Sparse deploy (DIR-OK-SPARSE-DEPLOY-DESIGN-1220, 2026-12-20)
 
 The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.
+
+## One config file in the clone (L39's failed verify, eav139, 2026-12-22)
+
+**What failed.** The L39 verify (job 63674962) ended FAILED 2:0 after 55 s, before any member was checked:
+`STOP: Refused: the clone's .git/config sets 'worktree': refused before the one git launch`
+(`../arrays-a-run-20261211/l39-fetch-20261222T094858Z/` on run/eav139-ls39-20261222, commit db7d8566). The guard refuses a
+second git config, which it does not read. The login's own `git sparse-checkout set` turns on
+`extensions.worktreeConfig` and writes `.git/config.worktree`. So every verify of `laterals139`, `seeds139`, `setA139`,
+`periods139` or `universes139` through the sparse login would have stopped there. The other modes skip that check.
+
+**The change is in `login_verify.sh` only** (the director's ruling, 2026-12-22; the guard is unchanged):
+- right after the checkout it logs `config.worktree`, copies its three settings to `.git/config`, unsets
+  `extensions.worktreeConfig` and removes the file;
+- the existing checks (clean at M', the cone, `index.sparse`) now run on the rewritten clone;
+- before any sbatch it stops if `.git/config` names a worktree, or if `.git` has `config.worktree` or `commondir`. This
+  runs under NERSC's own git, which a local test can't stand in for.
+
+**Tests.** `tests/test_login_sparse_config.py` runs the login's own lines with real git and gives the clone to the guard's
+real `git_setup`: admitted as shipped, and refused with L39's exact message on the old lines. Mutants:
+`tests/mutants_login_sparse_config.py`, one or more per new line.

@@ -1,0 +1,5 @@
+role	sha256	bytes	path	other_copies
+events	07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f	1548438020	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz	HPSS /home/j/josephrb/mnv-at-risk-20261111/shared_inputs.tar; staged copies under ensemble-stage-20261208/inputs and eav139-f0-stage-20261213/inputs (both on the keep-list)
+background	2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955	16017201	/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz	HPSS, the same tar; the same two staged copies
+OmniFold central value	fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c	95564	/pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz	directory already on the keep-list
+IBU-1 reference (G-IBU1)	a160dbea95006f552f3f724302d30c0da852bf7747907268e712a2251ccf593b	17305	/pscratch/sd/j/josephrb/ibu1-20261022/run/products/D_N.npz	none found in the records searched

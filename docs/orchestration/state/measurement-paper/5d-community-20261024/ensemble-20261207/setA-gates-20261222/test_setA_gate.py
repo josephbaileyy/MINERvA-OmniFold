@@ -99,8 +99,9 @@ class DebugPass(Base):
     def test_the_receipt_line_is_the_submit_launchers_argument(self):
         rec = g.debug_pass(self.put(self.f().bytes()))[-1].removeprefix("RECEIPT=")
         launcher = (HERE.parent / "arrays-a-20261210" / "connect_arrays_a.sh").read_text()
-        self.assertIn(r'"$REC" =~ ^$PS/ensemble-debug-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$',
+        self.assertIn(r'"$REC" =~ ^$PS/ensemble-debug-arraysa-$DCLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$',
                       launcher)
+        self.assertIn('DCLS=$5; case "$5" in setA139b[34]) DCLS=setA139b2 ;; esac', launcher)      # setA: its own debug PW
         self.assertRegex(rec, r"^/pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA-[0-9]{8}T[0-9]{6}Z/debug/"
                               r"debug-run[.]json:[0-9a-f]{64}$")
 

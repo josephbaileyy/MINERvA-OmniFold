@@ -534,8 +534,28 @@ class, PW name and roster, so that each is verified as it lands (the class verif
 - **The rule** (`make_setA139_rosters.py`): a row is `139`, `C_stat set A`, `s5p_numerics`, `data_b{b}_j{100+b}` and the
   sha256 of the member's `argv.json`. That argv is setA139's one template (`run_arrays_a.SA139_ARGV_TEMPLATE`) with its own
   `--pairs=b:100+b`. The same rule at b1-b50 gives setA139's own roster byte for byte (`tests/test_setA139_rosters.py`).
-- **Frozen before any run.** The rosters depend on nothing the setA fix validation decides. The batch tables, their
-  argv.json files and the classes' code are not here yet; a table whose members do not equal these rows must refuse.
+- **Frozen before any run.** The rosters depend on nothing the setA fix validation decides. The driver binds each roster's
+  sha256 (`run_arrays_a.SA139_BATCHES`); a table whose members do not equal these rows refuses.
+- **The classes** (tables PENDING, on the setA validation's committed PASS): setA139's class over a later range, job tags
+  `a39b2`, `a39b3`, `a39b4`. `make_setA139_batch_tables.py --class` builds a batch table from setA139's own, replacing only
+  the name, pair, roster and argv file of its first member. `run_arrays_a.check_setA139` checks it as setA139's.
+- **No argv.json is committed for a batch** (the director, 2026-12-22). `tables/setA-139-argv-template.json` is the one
+  template, its sha256 the digest the driver already binds (`SA139_ARGV_TEMPLATE`). The driver derives each member's bytes
+  (`rule_argvs`), refuses unless their sha256 is the roster row's, scans their paths before any job as it does a committed
+  argv.json's (`check_reads`), and each pass writes its own members' files to `<pass root>/argv/<name>.argv.json` before
+  its first step (`place_argvs`). One inode a member, and none in the deploy. setA139 keeps its committed argv.json files.
+- **One debug smoke** (the director, 2026-12-22): setA139b3 and setA139b4 submit on setA139b2's debug receipt
+  (`DEBUG_OF`, `debug_twin`), only at the same deploy commit, code and plan, and only if the two tables are equal in
+  everything but the member range and roster. All three submits therefore use ONE merge commit.
+- **Plan** (`plan.json`; basis: setA139's limits): 16 members a task, throttle 20, main 1:15, repeat 0:30.
+
+  | class | tasks | held node-h | cap | scratch need (KiB) |
+  |---|---|---|---|---|
+  | setA139b2, setA139b3 | 40 | 70.25 | 70.5 | 116,229,673 |
+  | setA139b4 | 42 | 73.75 | 74.0 | 121,391,942 |
+
+  `scratch_need_kib` is ceil(1.25 x (outputs, main and repeat, x 132,154,086 B + 1,215,420,643 + 4,135,148,544) / 1024),
+  universes139's rule. Each batch has its own deploy (18,431 inodes measured in setA's debug login, 2026-12-22).
 - **Shared bootstrap seeds.** A replica's data, MC and template draws are seeded by b alone
   (`s5n_pseudo.bootstrap_replica`). b1001-b1010 are also the seeds of periods139's PA replicas `5b_PA_b1001_j-` to
   `5b_PA_b1010_j-`. Each covariance is computed within its own class, so this changes neither. **The two classes must never
@@ -797,6 +817,28 @@ seeds139 uses `s39` (5 elements, as the seeds; its table is landed).
 
 The submit's preflight binds that receipt: this class, this table, producer and code at the deploy's M, and a
 COMPLETED debug-QOS sacct job of the receipt's PW.
+
+**Which classes may be live together** (DIR-RULING ENSARRA-OVERLAP-1222). The login reads the live jobs (`squeue --me`)
+before it creates anything. It goes on only if every live `ensarra` job passes all of these; otherwise it STOPs:
+
+- its name is exactly one of this package's job names, on a squeue line of the expected five fields;
+- it is not of the class being launched, in any mode (tags are compared whole: `a39` is not `a39b2`);
+- its class and the class being launched are both on the login's `OVERLAP` list: `cresp139`, `periods139`, `setA139` and
+  its batches `setA139b2`, `setA139b3`, `setA139b4`. Any other class needs the director's OK. Two tags of classes that a
+  later commit adds are listed too (the director, 2026-12-22): `pfx`, the run periods' KI-113 fix validation, and `p39r`,
+  their 30 bootstrap replicas rerun. Without them, a live job of either would stop a batch launched from this commit.
+
+The rule runs twice: at the start, and again just before the first `sbatch`, because the deploy takes minutes. The second
+read also STOPs on a class that was not live at the balance check. A STOP there cancels nothing. A second login that
+submits in the second after that read is not seen, so one GO and one cov2d window per launch stay necessary. Slurm's
+query variables (`SQUEUE_*`, `SACCT_*` and the like) are unset first, so none can hide a live job. The balance gate adds
+the `reservation_node_h` of every other live class to this launch's own hours (the review of #2560). `pfx` and `p39r` have
+no plan row here, so they count at fixed prices, 1.5 and 4.0 node-h; the commit that adds them tests that their plans
+reserve no more.
+
+Two live classes share no state: each has its own PW and deploy, polling (`fetch`, the smoke's `sacct` gate) goes by the
+job ids its own PW recorded, and a cancel goes by this run's ids and its exact, class-tagged job names. The login's quota
+gate counts only what is already on disk, so space for another live class's coming outputs is kept by cov2d's reserve.
 
 ## Gates (each refuses before anything runs)
 
