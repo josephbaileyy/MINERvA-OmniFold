@@ -178,7 +178,8 @@ No control or tolerance was changed. These are recorded as they are.
 - **`$later`, `fill` and the first runs:** the tests hand v1's bytes to each step that needs /pscratch or NERSC's python. Then every
   step's pins and argument list are the ones v1's chains recorded, but for F0b's readout. The deposit is really built and checked.
   Another test changes Stage G's readout and finds each later step pinned to the changed file. `fill` gives back every digest v1's profile
-  has for a file under the chains' folder. 23 more broken copies, 104 to 126 (`mutants-profile-104to126.txt`).
+  has for a file under the chains' folder. 23 more broken copies, 104 to 126, all
+  caught (`mutants-profile-104to126.txt`). 9 and 10 ran again, because the line they change is new: caught too.
 - `mutants-profile-changed-reasons.txt` gives the line that failed for each of the 41. 39 are failed assertions about what
   was broken. Two are errors at that same place: without the shape check (62) numpy can't add the 15-cell block, and with
   F0b still read (67) the tool opens a file that was not given.
