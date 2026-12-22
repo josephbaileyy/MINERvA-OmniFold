@@ -20,6 +20,7 @@ TEST = f"{ND}/tests/test_v2_s1_assemble.py"
 FILES = (A, U, TEST, f"{ND}/s1_assemble.py", f"{ND}/s5p_stage1_inspect.py", f"{ND}/ensemble/ensemble_common.py",
          f"{ND}/pv-ladder/readouts/h2_definition.json", "2d-unfolding/pv2d/ratios/projections.json",
          "docs/orchestration/state/proj5d-published-r2-20261210/proj5d-out.json",
+         "docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md",
          *((HERE / f).relative_to(REPO).as_posix() for f in ("binning-cells16.json", "FORMAT.md")),
          (HERE.parent / "verify-arrays-run-20261211/fetch-20261211T074107Z/s.out").relative_to(REPO).as_posix())
 CRASH = 99              # neither a test summary nor a refusal: the mutant broke Python, so it shows nothing
@@ -48,6 +49,7 @@ MUTANTS = [
     ("null keep means all", U, 'for k in ("keep", "empty")):', 'for k in ("empty",)):'),
     ("null empty", U, 'for k in ("keep", "empty")):', 'for k in ("keep",)):'),
     ("another key in restrict", U, """exact_keys({k: v for k, v in d["restrict"].items() if k != "keep"}, ("edges",), "the binning's restrict")""", "pass"),
+    ("declaration table empty", U, '    "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae": v2_proj_binnings()}', "}"),
     ("declaration not needed", U, 'if d["declaration"]["sha256"] not in ACCEPTED_DECLARATIONS:', "if False:"),
     ("declaration bytes unread", U, 'pinned_bytes(d["declaration"], base, "the binning\'s declaration")\n    check',
      "check"),

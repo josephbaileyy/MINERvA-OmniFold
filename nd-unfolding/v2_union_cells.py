@@ -65,9 +65,10 @@ def v2_proj_binnings() -> dict[str, dict]:
     return out
 
 
-# Every committed declaration that allows ``grid`` binnings: its sha256, and the binnings it lists. EMPTY until V2-PROJ is
-# on main; its entry, {sha256: v2_proj_binnings()}, is added only then.
-ACCEPTED_DECLARATIONS: dict[str, dict[str, dict]] = {}
+# Every committed declaration that allows ``grid`` binnings: its sha256, and the binnings it lists. The one entry is
+# DECLARATION V2-PROJ (rev 2), docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md.
+ACCEPTED_DECLARATIONS: dict[str, dict[str, dict]] = {
+    "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae": v2_proj_binnings()}
 
 
 class Refused(SystemExit):

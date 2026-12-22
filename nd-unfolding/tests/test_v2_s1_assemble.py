@@ -264,7 +264,8 @@ class BinningFile(Tmp):
         self.assertEqual((b.kind, b.n), ("h2-cells", 16))
 
     def test_no_projection_without_its_committed_declaration(self):
-        self.assertEqual(uc.ACCEPTED_DECLARATIONS, {})            # changes only once the declaration is on main
+        committed = REPO / "docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md"
+        self.assertEqual(uc.ACCEPTED_DECLARATIONS, {sha(committed): uc.v2_proj_binnings()})
         decl = self.put("D.md", "declared")
         doc = {"schema": "v2-binning/1", "name": "2d", "kind": "grid", "edges": {"pt": PUB_PT, "pz": PZ},
                "value": "density", "declaration": pin(decl, self.tmp)}
