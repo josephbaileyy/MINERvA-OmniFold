@@ -679,6 +679,9 @@ copy, so a purged stage stops each replica at its own lookup.
 (`run_arrays_a.SUPERSEDED`). Its table stays committed, since periods139r's is derived from it, and its finished PWs can
 still be fetched and verified.
 
+**Their class manifests hold one part each** (PERIODS-PARTS-1222, eav139): `class_manifest_arrays_a.py` needs `--part` for
+periods139 and periods139r and writes only the part's members (`../verify-arrays-20261211/README.md`).
+
 **Tables** (`make_periods_fix_table.py`): `arrays-a-periodsfix.json` is committed, built at main `36a0d455`. `arrays-a-periods139r.json`
 LANDED 2026-12-22 (30 members), sha256 `73f5119af093ef8766f3731e3c05e7c0e40dd38484f10d69ed645ea76e8b1a93`. It is built at `553abb6a` with periodsfix's
 production fetch, and two runs gave the same bytes:

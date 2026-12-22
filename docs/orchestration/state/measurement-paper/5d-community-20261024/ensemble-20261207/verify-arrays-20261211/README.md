@@ -1179,6 +1179,34 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
 
 The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.
 
+## The run periods are verified in parts (PERIODS-PARTS-1222, eav139, 2026-12-22)
+
+**Why.** The roster class C_PL,5D has 33 members on two code sets. The 3 centrals keep their run, `periods139`. The 30
+replicas are rerun at the KNOWN_ISSUES 113 fix as `periods139r`. Verified whole, `periods139` would pass its 30 replicas
+without the fix. So each run is verified for its own members only, and `class_join_roster139.py` joins the two reports.
+
+**The part file.** `parts/periods139.json` (`ensemble-class-part/1`) names the class, the roster, the run folder, the 3
+centrals, and their validation, producer commit and code set. Every value is the committed table's or the production
+fetch's (`tests/test_periods_parts.py`). It names cluster products, so `verify_receipt_artifacts.py` holds an exemption
+at its sha256: a changed file needs a new one from the director.
+
+**Who refuses what.**
+- **The hook** (`class_manifest_arrays_a.py --part PART.json --expect-part-sha256 SHA`): `periods139` and `periods139r`
+  need the option and no other class takes it. It reads and judges every record as before, then writes only the part's
+  members and their witnesses. A member the run lacks refuses. It prints the part, its sha256 and how many members and
+  witnesses it left out.
+- **The guard:** finds the part file itself (`PART_FILES`) and passes it to the hook and to the verifier. Without one it
+  stops before the write lock. The hook's printed command must carry the same part, and `guard.json` records it.
+- **The login:** the part file is a bound file. For these two classes the login stops before any job if the file isn't
+  bound or names another run folder.
+
+**periods139r** isn't offered by the login and has no part file yet: both come in one change after its production. That
+change adds the file, its `PART_FILES` entry, its bound row, its exemption, and its class and job tag in the login.
+
+**Tests and mutants:** `PeriodsHook` in `../arrays-a-20261210/tests/test_class_manifest_arrays_a.py`, `PartSandbox`,
+`PartlessSandbox` and `WholeClassTakesNoPart` in `tests/test_verify_guard.py`, `tests/test_periods_parts.py`, and the
+runner `tests/mutants_periods_parts.py`.
+
 ## One config file in the clone (L39's failed verify, eav139, 2026-12-22)
 
 **What failed.** The L39 verify (job 63674962) ended FAILED 2:0 after 55 s, before any member was checked:

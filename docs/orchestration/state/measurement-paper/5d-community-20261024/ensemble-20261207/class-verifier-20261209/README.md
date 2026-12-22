@@ -943,8 +943,10 @@ batches (SETA139-VERIFY-1222), and the run periods, whose 30 replicas are rerun 
 - The verdict names each part's validation sha256, producer commit and code digests. Exit 0 PASS, 3 INCOMPLETE,
   2 REFUSED.
 
-**Still to come.** The job guard and login must pass `--part` before the rerun periods can be verified. #2609 admits
-set A's batches b2 to b4 in the login. A join spec follows when a class's last part is verified. Reports are committed
+**In the job.** The guard and the login pass `--part` for the run periods and refuse them without it
+(`../verify-arrays-20261211/README.md`, PERIODS-PARTS-1222). The login admits set A's batches b2 to b4 (#2609).
+
+**Still to come.** A join spec follows when a class's last part is verified. Reports are committed
 as `.json.txt` (CLASS-REPORT-TXT-1222), and the spec names each by path and sha256.
 
 **Set A's batch 1 must be verified once more before the join.** Its accepted report
