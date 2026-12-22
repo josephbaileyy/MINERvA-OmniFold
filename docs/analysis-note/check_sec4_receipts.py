@@ -6531,7 +6531,7 @@ S5R_CLAIMS = (
      "0.4 GeV) (f_redraw3d.log mec)",
      "The largest remaining gap is at $0.10\\leq E_{\\mathrm{avail}}<0.20~\\mathrm{GeV}$.", _q2(_q2_gap)),
     ("S5R-40 Sec. 5.2: both pion-FSI dials move [0.10,0.20) by under 1% at +-1 sigma (genie_fsi_*_xsec3d_summary.txt)",
-     "The tested pion final-state-interaction variations move the prediction there by less than $1\\%$,", _q2(_q2_fsi)),
+     "one at a time by one standard deviation. Each moved the prediction there by less than $1\\%$,", _q2(_q2_fsi)),
     ("S5R-41 Fig. modedecomp caption: the refined 3D points have no reported uncertainty (UPLOAD-MANIFEST.md 3D "
      "projections: central values only; installed figure cfbbfd75; Q13's lower-panel and unit sentences)",
      "Red points: the refined 3D result, which has no reported uncertainty.", _q8_fig8),
