@@ -22,7 +22,7 @@ Drawn by `nd-unfolding/v2_note_figures.py` (limitation-resolver, 2026-12-22). Te
 | `paper_fig2_joint` | the readout |
 | `mode_decomp_mec_eavail_central` | the readout, and GENIE 2.12.10 at 139.57 MeV with and without Valencia 2p2h |
 
-- **It computes no projection.** Our values and uncertainties are read from ens-build's readout, and a readout whose controls did not pass is refused.
+- **It computes no projection.** Our values and uncertainties are read from ens-build's readout, and a readout is refused if its controls did not pass, its projection file changed afterwards, its comparison was made from another projection, or its definition is not 139.
 - **They have been drawn on made-up numbers only.** Such figures are stamped MADE-UP NUMBERS, and none is kept here.
 - **GENIE:** the mean of the five draws of the neutrino axis (analysis definition). The ten files are pinned in the script. They are in the copy home `gencmp-20261222T050823Z`.
 - **The 2p2h numbers for the text** are written to `figures.json`, by director-note's rules of 2026-12-22, fixed before any version-2 number existed:

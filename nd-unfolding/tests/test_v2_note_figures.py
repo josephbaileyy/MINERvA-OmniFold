@@ -16,7 +16,7 @@ import v2_note_figures as F  # noqa: E402
 GRID = (14, 16, 7, 7, 6)
 
 
-def write_readout(root: Path, seed: int = 1) -> Path:
+def write_readout(root: Path, seed: int = 1, definition: str = "139") -> Path:
     """Our result is MINERvA's times about 1.02; the hadronic views are about 1.1 times a made-up prior."""
     r, M = np.random.default_rng(seed), F.minerva({})
     rep = np.flatnonzero(M["f"] > 0)[1:]                                            # one reported bin left blank
@@ -45,11 +45,11 @@ def write_readout(root: Path, seed: int = 1) -> Path:
     status = "MADE-UP NUMBERS"
     for d in ("projection", "comparison"):
         (root / d).mkdir(parents=True)
-    raw = json.dumps({"status": status, "views": views}).encode()
+    raw = json.dumps({"status": status, "definition": definition, "views": views}).encode()
     (root / "projection/projection.json").write_bytes(raw)
-    (root / "projection/controls.json").write_text(json.dumps({"status": status, "pass": True, "failed": [],
-                                                               "outputs_sha256": {"projection.json": hashlib.sha256(raw).hexdigest()}}))
-    (root / "comparison/comparison.json").write_text(json.dumps({"status": status, "with_minerva_M205": {"difference_over_minerva_sigma": {
+    controls = json.dumps({"status": status, "pass": True, "failed": [], "outputs_sha256": {"projection.json": hashlib.sha256(raw).hexdigest()}}).encode()
+    (root / "projection/controls.json").write_bytes(controls)
+    (root / "comparison/comparison.json").write_text(json.dumps({"status": status, "controls_sha256": hashlib.sha256(controls).hexdigest(), "with_minerva_M205": {"difference_over_minerva_sigma": {
         "mean": float(each.mean()), "spread": float(each.std(ddof=1)), "each": each.tolist()}}}))
     return root
 
@@ -155,6 +155,24 @@ class Projected(unittest.TestCase):
         self.assertIn("controls did not pass", self.stop(edit("projection/controls.json", failed=["control 3"])))
         self.assertIn("not the one its controls", self.stop(edit("projection/projection.json", extra=1)))
         self.assertIn("different statuses", self.stop(edit("comparison/comparison.json", status="PRELIMINARY")))
+
+    def test_a_comparison_from_another_projection_is_refused(self):
+        def swap(root):
+            other = write_readout(root / "other", seed=2)                            # valid by itself, and with the same status
+            (root / "comparison/comparison.json").write_bytes((other / "comparison/comparison.json").read_bytes())
+        self.assertIn("made from another projection", self.stop(swap))
+
+        def drop(root):
+            p = root / "comparison/comparison.json"
+            p.write_text(json.dumps({k: v for k, v in json.loads(p.read_text()).items() if k != "controls_sha256"}))
+        self.assertIn("made from another projection", self.stop(drop))
+
+    def test_another_definition_is_refused(self):
+        def swap(root):                                                              # consistent in every other way
+            other = write_readout(root / "other", definition="135")
+            for n in ("projection/projection.json", "projection/controls.json", "comparison/comparison.json"):
+                (root / n).write_bytes((other / n).read_bytes())
+        self.assertIn("definition is '135'", self.stop(swap))
 
     def test_a_changed_genie_file_is_refused(self):
         bad = {s: dict.fromkeys(v, "0" * 64) for s, v in self.pins.items()}

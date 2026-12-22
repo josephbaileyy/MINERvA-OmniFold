@@ -61,6 +61,7 @@ Q3 = np.array([0, 0.2, 0.4, 0.6, 0.8, 1.2, 2, 100])
 W = np.array([0, 1.1, 1.4, 1.8, 2.2, 3, 100])
 OURS, PRIOR, MEC, GREY, INK = "#c0392b", "#1f5fbf", "#e8833a", "0.62", "0.15"
 MAP = "RdBu_r"
+DEFINITION = "139"                                                                  # the readout's pion-mass definition
 
 
 class Stop(Exception):
@@ -392,16 +393,19 @@ def mec_figure(P: dict, folder: Path, used: dict, out: Path, status: str) -> dic
 def projected(readout: Path, genie: Path, out: Path) -> dict:
     used: dict = {}
     files = {n: readout / n for n in ("projection/projection.json", "projection/controls.json", "comparison/comparison.json")}
-    docs = {n: json.loads(p.read_text()) for n, p in files.items()}
+    raw = {n: p.read_bytes() for n, p in files.items()}                             # read once: what is hashed is what is drawn
+    docs, sha = {n: json.loads(b) for n, b in raw.items()}, {n: hashlib.sha256(b).hexdigest() for n, b in raw.items()}
     control = docs["projection/controls.json"]
     need(control["pass"] is True and not control["failed"], "the readout's controls did not pass")
-    need(control["outputs_sha256"]["projection.json"] == hashlib.sha256(files["projection/projection.json"].read_bytes()).hexdigest(),
-         "projection.json is not the one its controls passed on")
+    need(control["outputs_sha256"]["projection.json"] == sha["projection/projection.json"], "projection.json is not the one its controls passed on")
+    need(docs["comparison/comparison.json"].get("controls_sha256") == sha["projection/controls.json"], "comparison.json was made from another projection")
+    definition = docs["projection/projection.json"].get("definition")
+    need(definition == DEFINITION, f"the projection's definition is {definition!r}, not {DEFINITION!r}")
     status = {d["status"] for d in docs.values()}
     need(len(status) == 1, f"the readout's files have different statuses: {sorted(status)}")
     status = status.pop()
     need(status in ("PRELIMINARY", "MADE-UP NUMBERS"), f"unknown status {status!r}")
-    used |= {n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in files.items()}
+    used |= sha
     P, C, M = docs["projection/projection.json"]["views"], docs["comparison/comparison.json"], minerva(used)
     return {"status": status, "muon_projections": muon_projections(P, M, out, status), "difference_map": difference_map(P, C, out, status),
             "q3": q3_figure(P, out, status), "eavail_W": joint_figure(P, out, status), "two_p_two_h": mec_figure(P, genie, used, out, status),
