@@ -154,17 +154,29 @@ def has_hadronic(coords) -> np.ndarray:
 
 # ---------------------------------------------------------------------------------------- the blocks the assembler lacks
 
+def model_reference(fine_tune, fine_central, union_tune, union_central) -> float:
+    """CMODEL5D-139-1222 on the fine grid: Tune v1's unfold must equal the central bit for bit there. Returns, for information
+    only (CMODEL-REF-1222), the largest |a - b| / max(|a|, |b|) between their two union histograms."""
+    a, b = np.asarray(fine_tune), np.asarray(fine_central)
+    need(a.dtype == b.dtype == np.float64 and a.size == b.size == int(np.prod([e.size - 1 for e in FINE])), "not two float64 fine-grid unfolds")
+    need(a.tobytes() == b.tobytes(), "Tune v1's fine-grid unfold is not the central bit for bit")
+    u, v = (np.asarray(x, float).ravel() for x in (union_tune, union_central))
+    need(u.size == v.size == N_UNION and np.isfinite(u).all() and np.isfinite(v).all(), "not two finite union histograms")
+    top = np.maximum(np.abs(u), np.abs(v))
+    return float(np.max(np.abs(u - v)[top > 0] / top[top > 0], initial=0.0))
+
+
 def c_model(central, varied: dict) -> tuple[np.ndarray, np.ndarray]:
-    """(fractional, absolute) C_model = sum_k s_k s_k^T, s_k = x_k / x_0 - 1, over the three model unfolds. ``central`` is
-    the central member's vector, which Tune v1's unfold must equal bit for bit (CMODEL5D-139-1222)."""
-    x0 = np.asarray(central, float)
+    """(fractional, absolute) C_model = sum_k s_k s_k^T, s_k = x_k / x_0 - 1, over the three model unfolds. x_0 is the vector of
+    Tune v1's own unfold (CMODEL-REF-1222); ``central``, the central member's vector, only scales the absolute form."""
+    g = np.asarray(central, float)
     need(set(varied) == {"tune_v1", *VERTICES}, f"C_model needs tune_v1 and {VERTICES}, not {sorted(varied)}")
-    need(np.array_equal(varied["tune_v1"], x0), "Tune v1's unfold is not the central bit for bit")
-    need(np.all(x0 > 0), "C_model: a bin of the central is not positive")
+    x0 = np.asarray(varied["tune_v1"], float)
+    need(x0.shape == g.shape and np.all(x0 > 0) and np.all(g > 0), "C_model: a bin of Tune v1 or of the central is not positive")
     S = np.array([np.asarray(varied[v], float) / x0 - 1.0 for v in VERTICES])
     C = S.T @ S
     C = (C + C.T) / 2
-    return C, C * np.outer(x0, x0)
+    return C, C * np.outer(g, g)
 
 
 def c_resp(ends: dict) -> np.ndarray:

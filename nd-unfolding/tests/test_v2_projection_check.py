@@ -117,10 +117,43 @@ class Blocks(unittest.TestCase):
         self.assertEqual(V.VERTICES, B5.VERTICES)
         np.testing.assert_allclose(C, B5.B2.cmodel(S), rtol=1e-13)
         np.testing.assert_allclose(A, B5.B2.absolute(C, self.f), rtol=1e-13)
-        with self.assertRaisesRegex(V.Stop, "bit for bit"):
-            V.c_model(self.f, {"tune_v1": self.f * (1 + 1e-15), **self.v})
         with self.assertRaises(V.Stop):
             V.c_model(self.f, {"tune_v1": self.f, "nuwro": self.f})
+
+    def test_c_model_divides_by_tune_v1_and_scales_by_the_central(self):
+        tune = self.f * np.random.default_rng(12).normal(1, 0.03, 16)          # the real two differ far less
+        C, A = V.c_model(self.f, {"tune_v1": tune, **self.v})
+        want = np.zeros((16, 16))
+        for k in ("genie_mec", "nuwro", "gibuu"):
+            for i in range(16):
+                for j in range(16):
+                    want[i, j] += (self.v[k][i] / tune[i] - 1) * (self.v[k][j] / tune[j] - 1)
+        np.testing.assert_allclose(C, want, rtol=1e-12, atol=1e-16)
+        np.testing.assert_allclose(A, want * self.f[:, None] * self.f, rtol=1e-12, atol=1e-16)
+        self.assertGreater(np.abs(V.c_model(self.f, {"tune_v1": self.f, **self.v})[0] / want - 1).max(), 0.01)
+        for bad in (np.where(np.arange(16) == 3, 0, tune), tune[:15]):
+            with self.assertRaises(V.Stop):
+                V.c_model(self.f, {"tune_v1": bad, **self.v})
+
+    def test_the_reference_is_exact_on_the_fine_grid_only(self):
+        r = np.random.default_rng(13)
+        fine, union = r.uniform(1, 2, 65856), r.uniform(1, 2, V.N_UNION)
+        fine[5] = union[7] = 0
+        self.assertEqual(V.model_reference(fine, fine.copy(), union, union.copy()), 0)
+        other = union.copy()
+        other[9] *= 1 + 5e-4
+        self.assertAlmostEqual(V.model_reference(fine, fine, union, other), 5e-4 / (1 + 5e-4), places=12)
+        self.assertAlmostEqual(V.model_reference(fine, fine, other, union), 5e-4 / (1 + 5e-4), places=12)
+        other[7] = 1                                                            # filled in one only: reported, not refused
+        self.assertEqual(V.model_reference(fine, fine, union, other), 1)
+        near = fine.copy()
+        near[11] = np.nextafter(near[11], 3)
+        with self.assertRaisesRegex(V.Stop, "bit for bit"):
+            V.model_reference(near, fine, union, union)
+        for args in ((fine[1:], fine[1:], union, union), (fine, fine, union[1:], union), (fine.astype("f4"), fine, union, union),
+                     (fine, fine, np.where(np.arange(V.N_UNION) == 2, np.nan, union), union)):
+            with self.assertRaises(V.Stop):
+                V.model_reference(*args)
 
     def test_c_resp_is_the_builders(self):
         r = np.random.default_rng(9)

@@ -34,3 +34,18 @@ The limits were agreed before either side saw the other's numbers: relative 1e-1
 - ens-build ran its own comparison and found the same.
 
 **What it does not show:** both programs follow the same declaration, on made-up numbers. It does not test whether the real files are read correctly, or whether the declaration is right. In these inputs the members barely vary along E_avail and q3.
+
+## C_model's reference (the director's ruling CMODEL-REF-1222, 2026-12-22)
+
+ens-build found that the two real union histograms, Tune v1's and the central's, are not equal bit for bit. My `c_model` divided by the
+central and refused unless the two were equal in every binning, so it would probably have stopped on the real files. As ruled:
+
+- **`c_model` now divides by Tune v1's own union histogram.** The central only scales the absolute form, as in ens-build's program.
+- **The bit-for-bit rule (CMODEL5D-139-1222) is checked on the fine grid only,** by the new function `model_reference`.
+- **Measured here with my own code** (`model_reference.py`, output in `model_reference.txt`; it reads inputs and makes no projected number):
+  the fine-grid unfolds are equal bit for bit. The union histograms differ by at most 4.992e-08 relative, all of it in the split pT bins;
+  elsewhere the difference is rounding, at most 2.923e-14. ens-build had reported 5.0e-8 and 2.9e-14.
+- **The 206 outputs above do not change:** a rerun with the changed code gives the same file, sha256 `945c3ef3...`.
+
+**The match of 206 arrays does not test this point,** because Tune v1 equals the central in the shared inputs. My tests now use a Tune v1 that is
+3% away from the central and compare `c_model` with the formula written out as loops.
