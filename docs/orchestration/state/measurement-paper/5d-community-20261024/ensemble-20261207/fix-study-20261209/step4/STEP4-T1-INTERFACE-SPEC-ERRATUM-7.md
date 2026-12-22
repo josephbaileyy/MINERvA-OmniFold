@@ -60,12 +60,14 @@ On every node: **1.25 × the sum of its rows' declared peaks is at most 240 GiB*
 - **Mutants:** drop the rule; drop the factor 1.25; give R rows the B0 peaks; put 8 R rows on a node; drop a row.
 - **The run jobs' time limit becomes a setting of the runner** with exactly two allowed values, 0:45 (the default) and 1:00 (the director). It goes
   through the derivation table, with its own tests and mutants, and any other value is refused. 1:00 is used only if section 4 calls for it.
+  The per-node cap is then 0.85 node-hours instead of 0.6, which leaves the same 240 s before the first task (fs4-readout).
 - **Unchanged:** the rows and their commands, 8 lanes, prep's and the readout's time limits, and the gate.
 
 ## 4. The pilot, before the full submit
 
 **Why it is needed.** Memory is well supported. **Time is not.** A run job of 0:45 has 2,400 s for its work, not 2,700, because the runner
-keeps 300 s in reserve. T1 used 77 s before its tasks started, so a task has about 2,320 s.
+keeps 300 s in reserve. Start-up is allowed 77 s, the longest measured (T0's smoke, job 62955291, with its
+truth control). T1's own first run job took at least 31 s. So a task has about 2,320 s.
 
 | how R stability is estimated on a full GPU node | s |
 |---|---|
@@ -103,7 +105,7 @@ every 10 s, which shows the real load when peaks don't coincide. Nothing else is
 
 **What follows** (fixed before the measurement)
 
-**The time t** is the pilot's longest task plus 77 s, **times 1.016**. The factor is there because the pilot has one R stability task and the main
+**The time t** is the pilot's longest task plus the 77 s for start-up, **times 1.016**. The factor is there because the pilot has one R stability task and the main
 chain has 32. In step (iii)'s 24 jitter tasks the slowest took 976.0 s and the median 873.7 s, a ratio of 1.117. The director allows 1.10 of that
 inside the limits below, and 1.117 / 1.10, rounded up, is 1.016.
 
