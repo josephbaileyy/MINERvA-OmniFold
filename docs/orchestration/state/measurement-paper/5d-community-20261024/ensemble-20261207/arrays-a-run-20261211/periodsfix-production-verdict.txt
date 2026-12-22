@@ -1,0 +1,49 @@
+periodsfix PRODUCTION (the run periods' KI-113 fix validation) at M 594de24e: VERDICT by the stated rule (ibu-chi, 2026-12-22).
+The ruling is the director's. Under GO-PERIODSFIX-SUBMIT-1222 and GO-PERIODSFIX-ENDFETCH-1222 (form sha256 ea9dcebc).
+
+RESULT: PASS. C-BIND's largest relative difference is 6.076192378138991e-16, against a limit of 1e-12, over the 9,583 cells it
+compares. No cell fails.
+
+CORRECTION, the limit: the two forms and the debug verdict say C-BIND has a "1e-9 limit". That is wrong, and the mistake is
+ibu-chi's. The code's limit is 1e-12 (nd-unfolding/ensemble/fixval/ens_identity.py, TOLERANCE), 1,000 times stricter. The 1e-9 limit
+belongs to another check of the same member, C-F. The result meets both, so no decision changes. The code was not changed.
+
+Inputs, both committed unread before they were read:
+- the submit OUT  periodsfix-submit-20261222T132826Z/  (commit 9080b4b4): jobs 63686791 (first), 63686792 (main), 63686793 (repeat);
+  PW /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z
+- the end fetch   periodsfix-fetch-20261222T135445Z/   (commit 553abb6a, s.out 2766306f, last line "end=2026-12-22T13:54:50Z rc=0").
+  All 16 files it prints reproduce their headers' sha256.
+
+1. Jobs: all three COMPLETED 0:0 (cov2d's status read 04b7fb42, and the fetch's own sacct): 33 s, 329 s and 161 s. The main ran
+   on nid001088 and the repeat on nid001208.
+2. deploy_commit 594de24e322fa566eb28fae300f04eddf99b863d in all three records; producer a4fde1d9cae498d39161dd0478de95258db36c69;
+   both checkouts porcelain=[]; table c12ac173, plan 32cc8ef3.
+3. The member 5b_PC_b3001_j-: PASS, rc 0, all 9 driver checks true, and every control in its run.json passes.
+4. C-BIND of the MEMBER, kind "fix-validation" (run.json 1c9cd0f2). It asks whether the fixed product equals the saved one once the
+   completeness is swapped, xs_new = xs_ref * c_b / c:
+     max_rel_a                6.076192378138991e-16   (limit 1e-12)
+     cells                    65,856 = 9,583 compared + 277 with c_b = 0 + 55,996 with c = 0; failures 0 + 0 + 0
+     without the swap         9,282 of the 9,583 fail (96.9 %; at least 50 % must), with a median difference of 6.4 %. So the check can
+                              tell the fixed product from the unfixed one
+     reference                cov2d's staged copy, dc2e887f5dc2bf58162c93db26d7e9b92f6d53e596dde6eb365d64969eb23ba3
+5. C-BIND of the REPEAT: PASS, and the number is the same, 6.076192378138991e-16. This number is DERIVED, not printed: the fetch prints
+   only the main run's run.json. It follows from three things in the fetch:
+   - the repeat's own checks "done", "run_json" and "pass" are true, and a member whose C-BIND misses writes no done marker
+     (ensemble_data.py:1119-1121);
+   - C-REPEAT found the repeat's product arrays, xsec_flat included, equal to the member's bit for bit;
+   - both runs' commands name the same argv file, the same --input-root and the same reference at the same sha256.
+   The repeat's own run.json is on scratch, sha256 2254ba48, 17,097 bytes.
+6. C-REPEAT: PASS, two jobs on two nodes. Column f41ef22b and union 48044b23 have the same sha256 in both runs; the product's arrays
+   are equal, and its metadata is equal apart from the per-run fields.
+7. The other limits, for the record: C-F over the reported cells 2.314e-10 (limit 1e-9) and over the fine cells 5.80e-8 (limit 1e-6);
+   C-UNION 7.5e-15 (limit 1e-12).
+8. Files (review of #2581, D2): periodsfix-fetch-20261222T135445Z-files-check/. filescheck.py PASSes on the fetch: 6 of 6 files in each run,
+   and the column is 23,324,916 bytes in both. It refuses both broken copies: the repeat's column gone, and the main column's size changed.
+9. Packing: check_packing_arrays_a.py at M, rc 0, "PACKING PASS" (periodsfix-fetch-20261222T135445Z-check-packing.txt).
+
+The same C-BIND in earlier fix validations, recomputed from their committed fetches:
+  seeds135            fetch-20261219T185937Z/s.out   80 of 80 PASS, largest 6.776555519507691e-16
+  set A's validation  fetch-20261222T052153Z/s.out    1 of 1 PASS,          5.995836388330831e-16
+
+VERDICT by the rule: PASS. It allows building the periods139r table on this fetch. Keep the stage folder
+/pscratch/sd/j/josephrb/ensemble-periodsfix-stage-20261222 until periods139r's class verdict is committed.
