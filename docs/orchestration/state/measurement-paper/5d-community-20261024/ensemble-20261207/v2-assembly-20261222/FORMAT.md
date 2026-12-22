@@ -77,13 +77,19 @@ and a `kind`:
     int32 little-endian in C order, must hash to `fine_map_sha256` and to the definition's own `fine_map_sha256_int32le`;
   - each union cell takes its parent's reporting cell.
 - **`grid`:** also has
-  - `edges`: an object naming one or more of the axes `pt`, `pz`, `eavail`, `q3`, `W`, each with a list of increasing
+  - `edges`: an object naming any of the axes `pt`, `pz`, `eavail`, `q3`, `W`, each with a list of increasing
     edges. Every edge must be an edge of the union grid on that axis. An axis that is not named is summed over its full
-    range;
+    range. An empty object is one cell that holds the whole grid, and its `value` must be `integral`;
   - `value`: `density` (D_c is the product of the output cell's widths on the named axes) or `integral` (D_c = 1);
   - `declaration`: a pinned file, the committed declaration that allows this projection.
-  - Output cells are in C order over the named axes, in the axis order above. A union cell outside the named edges belongs
-    to no output cell.
+  - `keep`, optional: the numbers of the grid cells that are reported, as an increasing list. The others are in no array.
+    Without it every grid cell is reported. The list comes from the declaration, never from the data;
+  - `restrict`, optional: `{"edges": …, "keep": …}`, a second grid with the same rules (its `keep` is optional, and it names
+    at least one axis). A union cell that is not in one of its kept cells belongs to no output cell. Examples: p∥ below
+    20 GeV/c is `{"edges": {"pz": [1.5, 20.0]}}`, since the union grid starts at 1.5; a p_T projection of the 205 reported
+    (p_T, p∥) bins restricts to their grid with those 205 kept.
+  - The grid's cells are numbered from 0 in C order over the named axes, in the axis order above. Output cells are the kept
+    ones in that order. A union cell outside the named edges belongs to no output cell.
 
 **No `grid` binning runs until its declaration is committed.** The assembler keeps a list of accepted declaration digests
 and refuses any other; today that list is empty, so every `grid` binning is refused.

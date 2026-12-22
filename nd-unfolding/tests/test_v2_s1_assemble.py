@@ -186,9 +186,47 @@ class Grid(unittest.TestCase):
         raises(self, "not increasing union edges", uc.grid, "g", {"pt": [0.0, 0.08, 4.5]}, "density")
         raises(self, "not increasing union edges", uc.grid, "g", {"pt": [0.4, 0.15]}, "density")
         raises(self, "edges must name", uc.grid, "g", {"q0": [0.0, 1.0]}, "density")
-        raises(self, "edges must name", uc.grid, "g", {}, "density")
+        raises(self, "a density names no axis", uc.grid, "g", {}, "density")
         raises(self, "at least two numbers", uc.grid, "g", {"pt": [0.0]}, "density")
         raises(self, "density or integral", uc.grid, "g", {"pt": [0.0, 4.5]}, "mean")
+
+    def test_kept_cells_keep_their_values_and_order(self):
+        u, edges = base_union(), {"pt": PUB_PT, "pz": PZ}
+        keep = [c for c in range(224) if c % 16 < 15 or c < 100]
+        for value in ("density", "integral"):
+            whole, some = uc.grid("a", edges, value), uc.grid("b", edges, value, keep)
+            self.assertEqual(some.n, len(keep))
+            np.testing.assert_array_equal(some.project(u), whole.project(u)[keep])
+            np.testing.assert_array_equal(some.divisor, whole.divisor[keep])
+            self.assertEqual(some.labels, [whole.labels[c] for c in keep])
+        self.assertEqual(int((some.cell_of_union >= 0).sum()), int(np.isin(whole.cell_of_union, keep).sum()))
+
+    def test_a_restricted_sum(self):
+        """The pT, p-parallel and total sums over some (pT, p-parallel) bins equal the sums of those bins; a cut on an axis
+        that is not shown takes its cells out of the sum and leaves the divisor alone."""
+        u, edges = base_union(), {"pt": PUB_PT, "pz": PZ}
+        keep = [c for c in range(224) if (7 * c) % 11 not in (0, 3)]
+        bins = np.zeros(224)
+        bins[keep] = uc.grid("m", edges, "integral", keep).project(u)
+        cut = {"edges": edges, "keep": keep}
+        for axes, want in (({"pt": PUB_PT}, bins.reshape(14, 16).sum(axis=1)), ({"pz": PZ}, bins.reshape(14, 16).sum(axis=0)),
+                           ({}, [bins.sum()])):
+            np.testing.assert_allclose(uc.grid("r", axes, "integral", None, cut).project(u), want, rtol=1e-12)
+        self.assertEqual(uc.grid("t", {}, "integral").labels, ["all"])
+        H = u * uc.union_volume().reshape(uc.UNION_SHAPE)
+        low = uc.grid("lr", {"q3": [0.4, 0.6, 1.2], "eavail": [0.0, 0.4]}, "density", None, {"edges": {"pz": [1.5, 20.0]}})
+        want = [H[:, :14, :3, 2].sum() / (0.4 * 0.2), H[:, :14, :3, 3:5].sum() / (0.4 * 0.6)]
+        np.testing.assert_allclose(low.project(u), want, rtol=1e-12)
+        self.assertEqual(low.labels, ["eavail0/q30", "eavail0/q31"])
+
+    def test_a_kept_list_is_exact(self):
+        e = {"pt": [0.0, 0.7, 4.5]}
+        for bad in ([], [1, 0], [0, 0], [2], [-1], [True], [0.0], "0", {"0": 1}):
+            raises(self, "not an increasing list", uc.grid, "g", e, "integral", bad)
+            raises(self, "restrict's keep", uc.grid, "g", e, "integral", None, {"edges": e, "keep": bad})
+        raises(self, "restrict names no axis", uc.grid, "g", e, "integral", None, {"edges": {}})
+        raises(self, "restrict must name", uc.grid, "g", e, "integral", None, {"edges": {"q0": [0.0, 1.0]}})
+        raises(self, "an output cell holds no union cell", uc.grid, "g", e, "integral", None, {"edges": {"pt": [0.0, 0.7]}})
 
 
 class Tmp(unittest.TestCase):
@@ -221,6 +259,16 @@ class BinningFile(Tmp):
         raises(self, "no accepted declaration", self.load, doc)
         with mock.patch.object(uc, "ACCEPTED_DECLARATIONS", frozenset({sha(decl)})):
             self.assertEqual(self.load(doc).n, 224)
+            muon = {"edges": doc["edges"], "keep": [0, 5]}
+            self.assertEqual(self.load({**doc, "keep": [0, 5, 223]}).labels, ["pt0/pz0", "pt0/pz5", "pt13/pz15"])
+            self.assertEqual(self.load({**doc, "keep": [0, 5], "restrict": muon}).n, 2)
+            one = self.load({**doc, "edges": {}, "value": "integral", "restrict": muon})
+            self.assertEqual(int((one.cell_of_union == 0).sum()), 2 * 2 * 7 * 7 * 6)    # published pT bin 0 is two union bins
+            raises(self, "restrict is not an object", self.load, {**doc, "restrict": [1]})
+            raises(self, "restrict has keys", self.load, {**doc, "restrict": {**muon, "value": "integral"}})
+            raises(self, "keep is null", self.load, {**doc, "keep": None})
+            raises(self, "keep is null", self.load, {**doc, "restrict": {**muon, "keep": None}})
+            raises(self, "has keys", self.load, {**doc, "boxes": []})
             decl.write_text("changed")
             raises(self, "the binning's declaration", self.load, doc)
 

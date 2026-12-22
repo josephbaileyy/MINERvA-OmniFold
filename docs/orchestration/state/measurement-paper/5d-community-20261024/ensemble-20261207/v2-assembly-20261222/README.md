@@ -28,7 +28,8 @@ Owner: ens-build, 2026-12-22, under DIR-RULING V2-ASSEMBLY-1222 and V2-N-1222.
 
 ## Projections are closed for now
 
-The binning can be any grid of union edges, which includes MINERvA's published p_T edges, in one to five axes. The code
+The binning can be any grid of union edges, which includes MINERvA's published p_T edges, in up to five axes. A `keep` list
+names the bins that are reported, and `restrict` cuts on axes that aren't shown (FORMAT.md §2). The code
 refuses every such grid until the declaration for it is committed and its sha256 is added to
 `v2_union_cells.ACCEPTED_DECLARATIONS`. That list is empty (V2-PROJECTION-DECLARE, 2026-12-22).
 
