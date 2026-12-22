@@ -150,8 +150,10 @@ MUTATIONS = [
     ("gpu_regular is refused", JOB, "QOS_GPU=gpu_regular;", "QOS_GPU=;", "test_e6_a_run_job_is_regular_and_0_45"),
     ("prep widened to regular", JOB, 'if [ "$MODE" = run ]; then QOS_WANT=regular;',
      'if [ "$MODE" != readout ]; then QOS_WANT=regular;', "test_e6_prep_and_the_readout_refuse_regular"),
-    ("the readout widened to regular", JOB, 'if [ "$MODE" = run ]; then QOS_WANT=regular;',
-     'if [ "$MODE" != prep ]; then QOS_WANT=regular;', "test_e6_prep_and_the_readout_refuse_regular"),
+    # (a readout's eighth argument is T0's root, not a TimeLimit, so the widened readout names its limit itself)
+    ("the readout widened to regular", JOB, "else QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug; fi",
+     'elif [ "$MODE" = readout ]; then QOS_WANT=regular; TL_WANT=00:45:00; QOS_GPU=gpu_regular; '
+     "else QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug; fi", "test_e6_prep_and_the_readout_refuse_regular"),
     # E7: a run job's TimeLimit is 0:45 or 1:00, named by its eighth argument
     ("E7: any named limit runs", JOB, '[ "$MODE" != run ] || [ "$TL_WANT" = 00:45:00 ] || [ "$TL_WANT" = 01:00:00 ] ||', "true ||",
      "test_e7_a_run_jobs_limit_is_0_45_or_1_00"),
