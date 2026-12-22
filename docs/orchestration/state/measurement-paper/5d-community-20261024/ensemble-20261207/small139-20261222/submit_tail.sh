@@ -17,9 +17,10 @@ echo "clone files=$ni cap=$INODE_CAP"
 # Both inputs and v2's central, hashed in full here; the drivers hash the inputs again before each step reads them.
 n=$(grep -cE '^[0-9a-f]{64}  /' "$PW/INPUTS-S139.sha256"); [ "$n" -eq 3 ] || stop "INPUTS-S139.sha256 lists [$n] files, not 3"
 sha256sum -c --strict "$PW/INPUTS-S139.sha256" || stop "an input is missing or not the pinned file"
+SENT=1
 JOB=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW") || stop "sbatch"
-JOB=${JOB%%;*}; [[ $JOB =~ ^[0-9]+$ ]] || { b=$JOB; JOB=; timeout 20 scancel -u josephrb -n "$J"; stop "sbatch printed [$b]"; }
+JOB=${JOB%%;*}; [[ $JOB =~ ^[0-9]+$ ]] || { b=$JOB; JOB=; stop "sbatch printed [$b]"; }
 echo "$JOB" > "$PW/job.jobid" || stop "job.jobid"
 kv=$(scontrol show job "$JOB") || stop "scontrol"; kv=" $(tr '\n' ' ' <<< "$kv") "
 for w in "JobId=$JOB" "JobName=$J" "Account=$ACC" "TimeLimit=$TL" "JobState=PENDING"; do [[ $kv == *" $w "* ]] || stop "job $JOB does not show $w"; done

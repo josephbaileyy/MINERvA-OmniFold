@@ -8,6 +8,7 @@ ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
 C=1a08792570e688c0ff428a5d0c57848559b49531        # the producer commit (README, "Producer")
 NTASK=16; LANES=8
+ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"  # what v2's central ran with (README, "Environment")
 [[ $PW =~ ^/pscratch/sd/j/josephrb/small139-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
 W=$PW/code
 if [ -n "$I" ]; then                               # one step: line I (from 0) of the list
@@ -38,8 +39,10 @@ hook=$("$CONDA" shell.bash hook) && eval "$hook" && conda activate "$ENVP" || { 
 unset PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 TMPDIR=$PW/tmp
 [ "$(python3 -I -c 'import sys; print(sys.prefix)')" = "$ENVP" ] || { echo "STOP python3 is not $ENVP's"; exit 2; }
-python3 -I -c 'import sys, numpy, lightgbm, ROOT; print("python", sys.version.split()[0], "numpy", numpy.__version__, "lightgbm", lightgbm.__version__)' \
+env=$(python3 -I -c 'import sys, numpy, lightgbm, ROOT; print("python", sys.version.split()[0], "numpy", numpy.__version__, "lightgbm", lightgbm.__version__)') \
   || { echo "STOP numpy, lightgbm or ROOT does not import"; exit 2; }
+echo "$env"
+[ "$env" = "$ENV_WANT" ] || { echo "STOP the environment is not v2's central's: $ENV_WANT"; exit 2; }
 for ((i = 0; i < NTASK; i++)); do
   while [ "$(jobs -rp | wc -l)" -ge "$LANES" ]; do sleep 5; done
   srun --exact --nodes=1 --ntasks=1 --cpus-per-task=32 --mem=56G bash "$PW/job.sh" "$PW" "$i" &

@@ -102,14 +102,14 @@ class Remote(unittest.TestCase):
         sc = "echo \"JobId=777 JobName=small139 Account=${T_ACC:-m5425} TimeLimit=02:30:00 QOS=${T_QOS:-regular_1} NumNodes=1-1 JobState=PENDING Reason=JobHeldUser x\""
         for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                      "lfs": 'echo "      /pscratch 19283522952  21474836480 32212254720       - ${FILES:-9021743}  10000000 11000000       -"',
-                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo 777', "scancel": 'echo "scancel $*" >> "$T/calls"',
+                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; [ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"', "scancel": 'echo "scancel $*" >> "$T/calls"',
                      "scontrol": f'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${{REL:-0}}"; fi; {sc}',
                      # the clone shares this repository's objects; every other git call is the real one
                      "git": f'[ "$3" = clone ] && set -- "$1" "$2" clone --shared "${{@:4}}"; exec {GIT} "$@"',
                      "srun": 'while [[ $1 == --* ]]; do [[ $1 == --cpus-per-task=* ]] && export SLURM_CPUS_PER_TASK=${1#*=}; shift; done; exec "$@"',
                      "sleep": "exec /usr/bin/sleep 0.2", "conda": '[ -z "${NOCONDA:-}" ] && echo "conda() { :; }"',
                      "python3": f'case "$*" in *mnv_guarded_run.py*) exec {sys.executable} -B {PKG}/tests/fake_driver.py "$@" ;; '
-                                f'*"numpy, lightgbm, ROOT"*) echo "python 3 stub"; exit "${{NOLIB:-0}}" ;; esac; exec {sys.executable} "$@"'}.items():
+                                f'*"numpy, lightgbm, ROOT"*) echo "${{ENVV:-python 3.11.14 numpy 1.26.4 lightgbm 4.6.0}}"; exit "${{NOLIB:-0}}" ;; esac; exec {sys.executable} "$@"'}.items():
             fake_bin(self.d, n, b)
         for f in ("submit_head.sh", "submit_tail.sh", "check139.py"):
             shutil.copy(PKG / f, self.pkg)
@@ -117,7 +117,7 @@ class Remote(unittest.TestCase):
                        ("job.sh", ("^/pscratch/sd/j/josephrb/", f"^{self.ps}/"), ("\nENVP=/global/homes/j/josephrb/.conda/envs/root_6_28\n", f"\nENVP={sys.prefix}\n"),
                         ("\nCONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda\n", f"\nCONDA={self.d}/bin/conda\n"))):
             (self.pkg / f).write_text(subst((PKG / f).read_text(), *ed))
-        np.savez(self.root / "data_b-_j-.npz", xsec_flat=np.arange(6.0))
+        np.savez(self.root / "data_b-_j-.npz", xsec_flat=np.arange(6.0), shape=np.array([2, 3]))
         (self.root / "npz").write_text("a")
         (self.root / "bkg").write_text("b")
         self.gen = {n: (PKG / n).read_bytes() for n in ("tasks-139.tsv", "cone.txt", "code.sha256")}
@@ -177,6 +177,9 @@ class Remote(unittest.TestCase):
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout[-800:])
         self.assertNotRegex(r.stdout, r"0\.123456|0\.654321|last lines")
         self.assertEqual(r.stdout.count(".npz\n"), 81 * 2)
+        r = self.submit()                                # the job has ended, so only its folder can stop a second one
+        self.assertEqual((r.returncode, "has already started" in r.stdout, len(self.calls())), (2, True, 2), r.stdout[-600:])
+        self.pw()
 
     def test_what_the_job_reports_when_something_is_wrong(self):
         self.assertEqual(self.submit().returncode, 0)
@@ -195,11 +198,17 @@ class Remote(unittest.TestCase):
                 for x in ("tmp", "status", "inventory", "out"):
                     shutil.rmtree(pw / x)
                 (pw / "products.sha256").unlink()
-        for env in ({"NOCONDA": "1"}, {"NOLIB": "1"}):
+        for env in ({"NOCONDA": "1"}, {"NOLIB": "1"}, {"ENVV": "python 3.11.14 numpy 1.26.4 lightgbm 4.7.0"}):
             r = self.job(pw, **env)
             self.assertEqual((r.returncode, "TASK" in r.stdout), (2, False))
             for x in ("tmp", "status", "inventory", "out"):
                 shutil.rmtree(pw / x)
+        np.savez(self.root / "data_b-_j-.npz", xsec_flat=np.arange(6.0) + 1, shape=np.array([2, 3]))
+        r = self.job(pw)
+        self.assertEqual((r.returncode, "BAD v2's central is not the pinned file" in r.stdout, "CONTROL not compared" in r.stdout), (3, True, True), r.stdout[-900:])
+        for x in ("tmp", "status", "inventory", "out"):
+            shutil.rmtree(pw / x)
+        (pw / "products.sha256").unlink()
         with (pw / "code/nd-unfolding/s5n_pseudo.py").open("a") as f:
             f.write("#\n")
         r = self.job(pw)
@@ -213,9 +222,9 @@ class Remote(unittest.TestCase):
         good = dict(want, code_sha256={"candidate": "R", "candidate_refine_override": {}, "s5n_pseudo.py": code["s5n_pseudo.py"]})
         p.parent.mkdir(parents=True)
 
-        def verdict(meta, x=(1.0, 2.0)):
-            np.savez(p, xsec_flat=np.array(x), shape=np.array([2]), meta=json.dumps(meta))
-            return CK.problem(p, want, code)
+        def verdict(meta, x=(1.0, 2.0), shape=(2,), **more):
+            np.savez(p, xsec_flat=np.array(x), shape=np.array(shape), meta=json.dumps(meta), **{"xtrue_flat": np.array([1.0, 2.0]), **more})
+            return CK.problem(p, want, code, (2,))
         self.assertIsNone(verdict(good))
         for k, v in (("input_npz_sha256", "0"), ("bkg_dump_sha256", "0"), ("threads", 16), ("iters", 4), ("estimator_seed", 43), ("pseudo_seed", 802019),
                      ("truth", "nominal"), ("amplitude", 0.2)):
@@ -223,6 +232,11 @@ class Remote(unittest.TestCase):
         self.assertIn("candidate", verdict(dict(good, code_sha256=dict(good["code_sha256"], candidate="B0"))))
         self.assertIn("other code", verdict(dict(good, code_sha256=dict(good["code_sha256"], **{"s5n_pseudo.py": "0" * 64}))))
         self.assertIn("finite", verdict(good, (1.0,)))
+        self.assertIn("xtrue_flat", verdict(good, xtrue_flat=np.array([1.0, np.nan])))
+        self.assertIn("not v2's central's", verdict(good, shape=(1, 2)))
+        np.savez(p, xsec_flat=np.array([1.0, 2.0]), shape=np.array([2]), meta=json.dumps(good))
+        with self.assertRaises(KeyError):                # main() reports it as unreadable
+            CK.problem(p, want, code, (2,))
 
     def test_each_refusal_comes_before_any_job(self):
         cases = [({"SQ": "5 small139 PENDING\n"}, "is queued or running"), ({"SA": "9|cov2d_x|RUNNING\n"}, "cov2d job is unended"),
@@ -250,6 +264,12 @@ class Remote(unittest.TestCase):
         for env in ({"T_ACC": "m3246"}, {"T_QOS": "debug"}, {"REL": "1"}):
             r = self.submit(**env)
             self.assertEqual((r.returncode, self.calls()[-1], "SUBMITTED" in r.stdout), (2, "scancel 777", False), r.stdout[-600:])
+            self.clear()
+
+    def test_a_job_that_sbatch_did_not_number_is_cancelled_by_name(self):
+        for env in ({"SBFAIL": "1"}, {"SBOUT": "x"}):
+            r = self.submit(**env)
+            self.assertEqual((r.returncode, self.calls()[-1], "SUBMITTED" in r.stdout), (2, "scancel -u josephrb -n small139", False), r.stdout[-600:])
             self.clear()
 
     def test_the_fetch_refuses_other_names(self):

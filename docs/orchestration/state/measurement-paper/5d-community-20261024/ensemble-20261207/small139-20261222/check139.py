@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Check small139's products and list their digests: check139.py <PW>. Run by job.sh after the last step.
 
-The expected file names come from tasks-139.tsv, never from a listing. For each one: it opens; its cross section has the declared shape
-and only finite values; its record names the two pinned inputs, the estimator settings, its own seeds and the pinned code. The control's
+The expected file names come from tasks-139.tsv, never from a listing. For each one: it opens; its cross section, and a closure
+product's true cross section, have the shape of v2's central and only finite values; its record names the two pinned inputs, the estimator settings, its own seeds and the pinned code. The control's
 cross section is compared with v2's accepted central. It prints names, sizes, digests, verdicts and, for the control, equal or the
-largest relative difference. It prints no cross section and combines no two products. Exit 0 only if every product passes; the control's
-comparison is reported and does not change the exit status.
+largest relative difference. It prints no cross section and combines no two products. Exit 0 only if every product passes and v2's
+central is still the pinned file; the control's comparison is reported and does not change the exit status.
 """
 import hashlib
 import json
@@ -55,14 +55,18 @@ def expected(tasks):
     return out
 
 
-def problem(p, want, code):
+def problem(p, want, code, grid):
     """None if the product passes, else what is wrong with it."""
     if p.is_symlink() or not p.is_file():
         return "missing"
     with np.load(p, allow_pickle=False) as z:
-        x, shape, meta = z["xsec_flat"], z["shape"], json.loads(str(z["meta"]))
-    if x.size != int(np.prod(shape)) or x.size == 0 or not np.isfinite(x).all():
-        return "its cross section is not finite in its declared shape"
+        shape, meta = tuple(z["shape"].tolist()), json.loads(str(z["meta"]))
+        xs = {k: z[k] for k in ("xsec_flat", "xtrue_flat")[:2 if "pseudo_seed" in want else 1]}
+    if grid is not None and shape != grid:
+        return "its shape is not v2's central's"
+    for k, x in xs.items():
+        if x.size != int(np.prod(shape)) or x.size == 0 or not np.isfinite(x).all():
+            return f"its {k} is not finite in its declared shape"
     for k, v in want.items():
         if k not in meta or meta[k] != v:
             return f"its record's {k} is not {v}"
@@ -78,10 +82,19 @@ def main(argv):
     pw = Path(argv[0])
     rows = expected((pw / "tasks-139.tsv").read_text().replace("@PW@", str(pw)))
     code = {Path(f).name: h for h, f in (ln.split("  ", 1) for ln in (pw / "code.sha256").read_text().splitlines())}
-    bad, lines = 0, []
+    bad, lines, grid = 0, [], None
+    (pin, ref), = [ln.split("  ", 1) for ln in (pw / "INPUTS-S139.sha256").read_text().splitlines() if ln.endswith("/data_b-_j-.npz")]
+    try:
+        if sha(ref) != pin:
+            raise ValueError
+        with np.load(ref, allow_pickle=False) as a:
+            central, grid = a["xsec_flat"], tuple(a["shape"].tolist())
+    except Exception as e:
+        bad += 1
+        print(f"BAD v2's central is not the pinned file, or is unreadable ({type(e).__name__}): no product's shape is checked against it")
     for name, p, want in rows:
         try:
-            why = problem(p, want, code)
+            why = problem(p, want, code, grid)
         except Exception as e:  # an unreadable product is a failed product, and the others are still checked
             why = f"unreadable ({type(e).__name__})"
         rel = p.relative_to(pw)
@@ -97,11 +110,12 @@ def main(argv):
     for p in sorted(q for q in (pw / "out").rglob("*") if q.is_file() and q not in names):
         print(f"EXTRA {p.relative_to(pw)}")
     print(f"PRODUCTS {len(lines)} of {len(rows)} pass")
-    ref, = [ln.split("  ", 1)[1] for ln in (pw / "INPUTS-S139.sha256").read_text().splitlines() if ln.endswith("/data_b-_j-.npz")]
     mine, = [p for n, p, _ in rows if n == "ctrl_central"]
     try:
-        with np.load(ref, allow_pickle=False) as a, np.load(mine, allow_pickle=False) as b:
-            x, y = a["xsec_flat"], b["xsec_flat"]
+        if grid is None:
+            raise ValueError
+        with np.load(mine, allow_pickle=False) as b:
+            x, y = central, b["xsec_flat"]
         if x.shape != y.shape:
             print("CONTROL the shapes differ")
         elif np.array_equal(x, y):
