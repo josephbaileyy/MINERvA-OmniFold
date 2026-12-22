@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """C_model,5D at DEF 139 from the committed fetch (numpy only; cmodel139-20261222).
 
-    python3 -B build_cmodel139.py --fetch <OUT>/s.out.txt --work <new dir> --out <new dir>
+    python3 -B build_cmodel139.py --fetch <OUT>/s.out --work <new dir> --out <new dir>
+
+The repository is public and DEF 139 values are unpublished: --fetch is the full s.out in its local OUT folder, and --work
+and --out are refused inside any git checkout. Only <out>/public.txt (verdicts and digests, no value) may be committed.
 
 The construction is nd-unfolding/pv-ladder/build_cmodel5d.py, unchanged and pinned: this file only gives its build() the
 139 pins (EXPECT139), the 139 ladder config and the 139 ratio digests. In order, it
@@ -61,6 +64,25 @@ def pinned(path, want):
     if got != want:
         raise SystemExit(f"[FAIL] {path}: sha256 {got}, not the pinned {want}")
     return Path(path)
+
+
+def outside_git(path):
+    p = Path(path).resolve()
+    for d in (p, *p.parents):
+        if (d / ".git").exists():
+            raise SystemExit(f"[FAIL] {path} is inside the git checkout {d}: DEF 139 values stay out of the public repository")
+
+
+def public(rec):
+    """What may be committed: verdicts and digests only."""
+    rep, pc = rec["replay_135"], rec["positive_control"]
+    return [("Tune v1's unfold equals the central bit for bit", rec["nominal_control"]["a_full_grid_bitwise"]),
+            ("the 135 replay", rep["verdict"]), ("replayed 135 C_model sha256", rep["matrix_sha256"]["C_model"]),
+            ("replayed 135 C_abs sha256", rep["matrix_sha256"]["C_abs"]),
+            ("positive control (27 base cells)", pc["verdict"]), ("label", pc["label"]),
+            ("139 C_model sha256", rec["matrix_sha256"]["C_model"]), ("139 C_abs sha256", rec["matrix_sha256"]["C_abs"]),
+            ("cmodel_5d_139.npz sha256", rec["npz_sha256"]), ("fetch s.out sha256", rec["fetch_sha256"]),
+            ("build_cmodel139.py sha256", rec["wrapper_sha256"])]
 
 
 def file_rows():
@@ -137,6 +159,8 @@ def main(argv=None):
         code = {Path(m.__file__).name: sha(Path(m.__file__).read_bytes()) for m in (B, B.B2, B.P, B.A, B.L, B.s1)}
         if code != ref["code_sha256"]:
             raise SystemExit("[FAIL] the builder's code is not what built the committed 135 readout")
+        outside_git(a.work)
+        outside_git(a.out)
         if a.out.exists():
             raise SystemExit(f"[FAIL] refusing to overwrite {a.out}")
         a.work.mkdir()
@@ -157,19 +181,18 @@ def main(argv=None):
         rec["npz_sha256"] = sha(raw)
         a.out.mkdir()
         (a.out / "cmodel_5d_139.npz").write_bytes(raw)
-        (a.out / "cmodel_5d_139.json").write_text(json.dumps(rec, indent=1) + "\n")
+        js = json.dumps(rec, indent=1) + "\n"
+        (a.out / "cmodel_5d_139.json").write_text(js)
+        rows = [*public(rec), ("cmodel_5d_139.json sha256", sha(js.encode()))]
+        (a.out / "public.txt").write_text("".join(f"{k}: {v}\n" for k, v in rows))
     except SystemExit as e:
         print(e.code)
         return 2
     except Exception as e:
         print(f"[FAIL] {type(e).__name__}: {e}")
         return 2
-    s, pc = rec["summary"], rec["positive_control"]
-    g = pc["base27"]
-    print(f"[c139] positive control (27 base cells) {pc['verdict']}: n {g['n_cells']}, corr {g['corr']}, slope {g['slope']}")
-    print(f"[c139] sqrt diag median {100 * s['sqrt_diag']['median']:.2f} %, max {100 * s['sqrt_diag']['max']:.2f} %")
-    print(f"[c139] C_model {rec['matrix_sha256']['C_model']} C_abs {rec['matrix_sha256']['C_abs']} npz {rec['npz_sha256']}")
-    return 0 if pc["verdict"] == "PASS" else 1
+    print((a.out / "public.txt").read_text(), end="")
+    return 0 if rec["positive_control"]["verdict"] == "PASS" else 1
 
 
 if __name__ == "__main__":
