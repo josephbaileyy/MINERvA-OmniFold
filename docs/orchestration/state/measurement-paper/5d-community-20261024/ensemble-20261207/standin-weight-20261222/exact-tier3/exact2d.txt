@@ -1,0 +1,20 @@
+slope on shift, largest leftover (signed), largest shift (signed), shift rms
+hard, data as prior              +0.0065 +0.00584 +0.5466 0.3506
+hard, e*w term +.15 (as toy)     +0.0076 +0.00808 +0.5595 0.3528
+hard, e*w term -.15              +0.0055 +0.00639 +0.5352 0.3487
+hard, e slope +.4                +0.0047 +0.00567 +0.5465 0.3483
+hard, e slope -.4                +0.0084 +0.00763 +0.5466 0.3533
+hard, W slope +.4                -0.0014 -0.00261 +0.5147 0.3339
+hard, W slope -.4                +0.0153 +0.01251 +0.5850 0.3712
+hard, only e response            -0.0026 -0.00211 +0.3750 0.1621
+hard, only W response            +0.0070 +0.00744 +0.5409 0.3503
+class up in data x2              +0.0010 +0.00203 +0.5225 0.3417
+class response 1.3               +0.0024 -0.00188 -0.3805 0.1927
+class weight .5                  +0.0036 -0.00175 -0.2367 0.1626
+eff0 .9                          +0.0081 +0.00864 +0.5721 0.3577
+WEIGHTED regression, as toy      +0.0000 +0.00000 +0.6150 0.3725
+1500 random: slope negative in 38%; |largest leftover|/|largest shift| 50/90/99/100%: [0.0006 0.0041 0.0127 0.0184] slope 1/50/99%: [-0.0015  0.      0.0074]
+   most negative slope of the 1500: -0.0037
+only fs4's hard class (weight 2, eff .5, response .6 on both, fraction .1 to .5), random spectra, data shapes and efficiencies:
+  as coded slope min/1/50/99/max%: [-0.0358 -0.0296 -0.001   0.0172  0.0227] negative in 54.3% |largest leftover|/|largest shift| 50/99/100%: [0.0142 0.033  0.0382] shift rms 1/99%: [0.326 0.434]
+  weighted regression slope min/1/50/99/max%: [-0. -0.  0.  0.  0.] negative in 0.0% |largest leftover|/|largest shift| 50/99/100%: [0. 0. 0.] shift rms 1/99%: [0.319 0.43 ]

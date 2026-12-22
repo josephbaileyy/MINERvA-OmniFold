@@ -1,0 +1,13 @@
+random cases, 5 iterations: quantiles 50/90/99/100
+largest leftover                 [2.400e-05 3.420e-04 1.586e-03 5.362e-03]
+over largest shift               [0.00041  0.002053 0.004743 0.009357]
+over max|c-1|                    [0.000375 0.002998 0.011138 0.029729]
+max|c-1|                         [0.074068 0.178322 0.253127 0.322174]
+largest shift                    [0.067141 0.222342 0.432042 0.65185 ]
+leftover, weighted regression    [0. 0. 0. 0.]
+|slope on shift|                 [9.200e-05 9.070e-04 3.060e-03 5.245e-03]
+--- control fairness from the saved LightGBM runs (shared real-weight run: corr should be 0.5 and var(L-Z)=var(L)=var(Z) if the noise is saturated)
+flux rms L 0.00222 Z 0.00253 L-Z 0.00193 corr 0.69 | seed-averaged L-Z largest cell 0.00287, largest |t| (3 dof) 6.0
+flux3 rms L 0.00246 Z 0.00223 L-Z 0.00238 corr 0.47 | seed-averaged L-Z largest cell 0.00237, largest |t| (3 dof) 2.3
+process rms L 0.00220 Z 0.00227 L-Z 0.00203 corr 0.57 | seed-averaged L-Z largest cell 0.00123, largest |t| (3 dof) 3.3
+all: rms L 0.00230 Z 0.00235 L-Z 0.00212; corr 0.59 (68%: 0.54 to 0.63); rms(L-Z)/rms(Z) 0.90 (68%: 0.85 to 0.96)
