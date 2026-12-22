@@ -15,6 +15,7 @@ import numpy as np
 import met_partb as met
 
 ND = Path(__file__).resolve().parents[1]
+FULL_CELLS = 12
 H2 = ND / "pv-ladder/readouts/h2_definition.json"
 NAMES = sorted([f"{p}_{i}" for p in (*met.ZERO_PARAMETERS, "FrAbs_N", "FrAbs_pi",
                                     *(f"Model{j:02}" for j in range(26))) for i in range(2)]
@@ -26,7 +27,8 @@ def digest(path):
 
 
 class Bank:
-    def __init__(self, directory, grid, seed=73):
+    def __init__(self, directory, grid, seed=73, real_precision=False):
+        self.real_precision = real_precision
         self.directory = Path(directory)
         self.bank = self.directory / "bank_v2"
         self.bank.mkdir()
@@ -43,6 +45,10 @@ class Bank:
         fine_ids = first + [np.flatnonzero(cell_map == c)[0] for c in range(1, met.N_CELLS)]
         self.first = first
         sizes = [(20, 20, 1), (20, 20, 2), (19, 21, 3)] + [(20, 2, 1)] * (met.N_CELLS - 1)
+        if real_precision:  # fully detected fine cells in reporting cell 1
+            full = np.flatnonzero(cell_map == 1)[1:1 + FULL_CELLS]
+            assert full.size == FULL_CELLS
+            fine_ids, sizes = [*fine_ids, *full], sizes + [(25, 0, 1)] * FULL_CELLS
         gen, is_detected, weights, group_ids = [], [], [], []
         for group, (fine, (nd, nm, w)) in enumerate(zip(fine_ids, sizes)):
             center = [(e[i] + e[i + 1]) / 2 for i, e in zip(np.unravel_index(fine, shape), edges)]
@@ -52,6 +58,9 @@ class Bank:
             group_ids.extend([group] * (nd + nm))
         self.gen = np.array(gen + [[-9999.] * 5, gen[0]])
         self.wt = np.array(weights + [7, 11], dtype=np.float64)
+        if real_precision:  # w_truth in 64 bits, with values that 32 bits can't hold
+            self.wt *= np.random.default_rng(seed).uniform(.2, .9, self.wt.size)
+            assert np.all(self.wt != self.wt.astype(np.float32))
         self.reco = np.array(is_detected + [True, True])
         self.selected = np.ones(self.wt.size, dtype=bool)
         self.selected[-1] = False
@@ -75,7 +84,12 @@ class Bank:
         for name in NAMES:
             varied_wt, varied_tdw = self.wt.copy(), self.wt.copy()
             f0, f1, f2 = (self.groups == i for i in range(3))
-            if name == "FrAbs_N_0":
+            if real_precision:
+                if name == "FrAbs_N_0":
+                    fully_detected = self.groups >= met.N_CELLS + 2
+                    varied_wt[fully_detected] *= 1.5
+                    varied_tdw[fully_detected] *= 1.5
+            elif name == "FrAbs_N_0":
                 varied_wt[f0 & self.reco] *= 1.5
                 varied_tdw[f0 & self.reco] *= 1.5
                 varied_tdw[f0 & ~self.reco] *= 0.75
@@ -106,7 +120,7 @@ class Bank:
     def save_weight(self, name, suffix, values):
         filename = f"{name}_{suffix}.npy"
         path = self.bank / filename
-        np.save(path, values)
+        np.save(path, values.astype(np.float32) if self.real_precision else values)
         self.pins[filename] = digest(path)
 
     def write_manifest(self):
@@ -228,6 +242,25 @@ class ReaderTests(unittest.TestCase):
                                    r"negative_wt=\d+, negative_tdw=\d+, negative_missed=\d+, "
                                    r"variance_fallback=\d+$")
         self.assertRegex(lines[-1], r"^Part B PASS: 67 variations, 16 reporting cells, \d+\.\d+s$")
+
+    def test_fully_detected_cells_in_the_real_precision(self):
+        # The real event file has 64-bit weights and the bank has 32-bit ones.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        bank = Bank(tmp.name, self.grid, real_precision=True)
+        full = bank.groups >= met.N_CELLS + 2
+        self.assertEqual(np.count_nonzero(full), 25 * FULL_CELLS)
+        rounding = [np.sum(bank.wt[bank.groups == g] - bank.wt[bank.groups == g].astype(np.float32))
+                    for g in np.unique(bank.groups[full])]
+        self.assertGreater(max(rounding), 0)    # both signs, so neither side may be larger by chance
+        self.assertLess(min(rounding), 0)
+        status, log = bank.run()
+        self.assertEqual(status, 0, log)
+        with np.load(bank.output, allow_pickle=False) as z:
+            i = list(z["variations"]).index("FrAbs_N_0")
+            self.assertGreater(z["shift"][i, 1], 1)          # the cells do change
+            self.assertLess(abs(z["B_u"][i, 1]), 1e-10)      # and add no transfer error
+            self.assertLess(z["var_B_u"][i, 1], 1e-10)
 
     def test_completeness_stops(self):
         bank = self.new_bank()

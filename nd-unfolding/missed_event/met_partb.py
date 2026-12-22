@@ -411,6 +411,8 @@ def collect(event, bank, manifest, definition):
     names, pins = bank_pins(manifest)
     eflat, wt, tflat, denom, k, controls = read_central(event, cv, edges, flat_index)
     truth_wt, proxy_controls = central_truth(bank, pins, wt, tflat, denom)
+    # M_f needs both sums from 32-bit weights. w_truth is 64-bit, so a fully detected cell would not cancel.
+    wt = weight_map(bank, pins, PROXY, "wt").astype(np.float64, subok=False)
     detected, truth = sample(eflat, wt), sample(tflat, truth_wt)
     missed = central_missed(detected.total, truth.total)
     counts = np.bincount(eflat[eflat >= 0], minlength=N_FINE).astype(np.int64, copy=False)
