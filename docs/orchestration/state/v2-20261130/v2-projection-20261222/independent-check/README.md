@@ -24,3 +24,13 @@ The limits were agreed before either side saw the other's numbers: relative 1e-1
 
 - Commit 1808d7e4 gave the digest of my first 186 arrays, `118e166e53650f62ddda556bcef707be6b304321a58b7006c72904d99d63d27a`. Git ignores npz files, so the file itself was left out of that commit by mistake.
 - ens-build then asked for 20 more arrays, still before either side had seen the other's: the Tune v1 prior and the neighbour correlations of the five hadronic binnings. The first 186 arrays are bit for bit the same in this file.
+
+## The comparison
+
+**The two programs agree.** `compare.py` compares `check-outputs.npz` with ens-build's `ours.npz` (sha256 `75f437c1de60be0d11715faf5483415dfe8a33a8f580310474044a9d9427b924`, the digest given before the comparison) at the limits above. Its output is `compare.txt`.
+
+- None of the 206 arrays is over its limit, and 98 are bit for bit equal. The closest is the shape test's eigenvalue ratios, at 15% of the limit.
+- The comparison can see a difference this small: a change of 3e-12 (3e-10 for the random-draw outputs), planted in one array at a time, was caught every time. All-zero and empty arrays were skipped.
+- ens-build ran its own comparison and found the same.
+
+**What it does not show:** both programs follow the same declaration, on made-up numbers. It does not test whether the real files are read correctly, or whether the declaration is right. In these inputs the members barely vary along E_avail and q3.
