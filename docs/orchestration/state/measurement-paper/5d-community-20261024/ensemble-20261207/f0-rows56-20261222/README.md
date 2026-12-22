@@ -134,6 +134,16 @@ One connect per call, each with its own GO and cov2d window:
 - **Fetch:** a finished task has its members' logs in its tar, so the fetch prints member logs only for tasks that did not finish, at most 400 files.
 - The tests use a made-up NERSC. Nothing here has run there.
 
+**Not tested against the real NERSC**
+
+| what | what we know | what is left |
+|---|---|---|
+| the read-back of a large array (`scontrol`, `squeue`) | our earlier arrays there show the same forms: 975 tasks (`ensemble-20261207/ll5d-launch-run-20261218/fetch-20261219T012157Z/s.out:84853`), a list of single tasks (`ensemble-20261207/ll5d-launch-run-20261220/fetch-20261220T035122Z/s.out:351`). The scripts' patterns accept every array id in those logs | the form for 521 tasks with this throttle; if it differs, the login stops and cancels the held job |
+| the accounting rows of an array and its steps (`sacct`) | `arrays-a-run-20261211/fetch-20261221T172333Z/s.out.txt` has them for 22 tasks | nothing known |
+| the submit line that `sacct` gives for each task of an array, which the fetch checks | seen for single jobs only | first seen at the production's fetch. If it differs, the fetch says so and prints no job rows; it changes nothing at NERSC |
+
+The packed smoke is a single job, so it can't show any of these array forms.
+
 ## References and inputs (decision 3)
 
 - The bank, the detector files and both inputs are the ones staged for rows 1–4. The four `rho` files are the same
