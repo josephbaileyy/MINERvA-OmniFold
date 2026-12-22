@@ -834,8 +834,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: -b4.tsv (e4994f14) and tables/setA-139-argv-template.json (1ced96c4). The inventory without the 3 tables is exactly
 #: 539 (digest 2315bb17). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
 #: (arrays-a-20261210/binding-delta.txt, last section).
-RECEIPT_BINDING_COUNT = 543
-RECEIPT_BINDING_SHA256 = "af381536674a043583d3eefcc7194965115ac900ddb988fd50a0cca9867f51cc"
+#: 543 -> 544, digest af381536 -> 04b1f64e (2026-12-22, infra-247: the v2 chain's base profile; re-measured at the merge of
+#: main 9a61ac61, after #2581 and #2611). 1 ADDED, OK, nothing removed or repointed, bound by the new
+#: nd-unfolding/profiles/v1.json, which holds v1's own pins: fd/receipts-ref-g1/a1-read/readout.json (4db170d3).
+#: The inventory without that folder is exactly main's 543 (digest af381536). Power-tested: MISMATCH when its pin is
+#: flipped, rc 1 (state/v2-chain-repoint-20261222/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 544
+RECEIPT_BINDING_SHA256 = "04b1f64e28a8abc83deb36b1992930a7063cc924a93460b769b552ddae7dc80a"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
