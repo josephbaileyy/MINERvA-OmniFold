@@ -84,25 +84,25 @@ def sha(b) -> str:
 
 
 class Files:
-    """Reads files at their sha256 and remembers each one."""
+    """Reads files at their sha256 and remembers each one by a label: LL5D's originals and the reruns share file names."""
 
     def __init__(self):
         self.seen: dict[str, str] = {}
 
-    def raw(self, path, want: str) -> bytes:
+    def raw(self, path, want: str, label: str) -> bytes:
         try:
             b = Path(path).read_bytes()
         except OSError as e:
             raise Stop(f"control 1: {Path(path).name} cannot be read ({type(e).__name__})") from None
         need(sha(b) == want, f"control 1: {Path(path).name} is not at its sha256")
-        self.seen[Path(path).name if Path(path).name not in self.seen else str(path)] = want
+        need(self.seen.setdefault(label, want) == want, f"{label}: two files under one label")
         return b
 
     def repo(self, key: str) -> bytes:
-        return self.raw(v.REPO / PINS[key][0], PINS[key][1])
+        return self.raw(v.REPO / PINS[key][0], PINS[key][1], PINS[key][0])
 
-    def npz(self, path, want: str) -> dict:
-        with np.load(io.BytesIO(self.raw(path, want)), allow_pickle=False) as z:
+    def npz(self, path, want: str, label: str) -> dict:
+        with np.load(io.BytesIO(self.raw(path, want, label)), allow_pickle=False) as z:
             return {k: z[k] for k in z.files}
 
 
@@ -140,7 +140,7 @@ def members(files: Files, root: Path) -> dict[str, dict]:
         need(len(rows) == len(want) and {r["member"] for r in rows} == set(want), f"the table of {k} files does not have exactly the members that the test needs")
         for r in rows:
             need(r["path"].startswith(PS) and ".." not in Path(r["path"]).parts and r["source"] in SOURCES, f"{r['member']}: a bad row")
-            out.setdefault(r["member"], {"says": want[r["member"]], "source": r["source"]})[k] = (str(root / r["path"][len(PS):]), r["sha256"])
+            out.setdefault(r["member"], {"says": want[r["member"]], "source": r["source"]})[k] = (str(root / r["path"][len(PS):]), r["sha256"], "reruns/" + r["path"][len(PS):])
     for name, m in out.items():
         u, p = Path(m["union"][0]), Path(m["product"][0])
         need(u.parent.name == "ensemble-union" and u.parent.parent == p.parent and u.name == p.stem + ".union.npz", f"{name}: its two files are not a pair")
@@ -150,7 +150,7 @@ def members(files: Files, root: Path) -> dict[str, dict]:
 def check_verdicts(files: Files) -> dict:
     out = {}
     for name, (path, want, says) in VERDICTS.items():
-        raw = files.raw(v.REPO / path, want).decode()
+        raw = files.raw(v.REPO / path, want, path).decode()
         if isinstance(says, dict):
             d = json.loads(raw)
             need(all(d.get(k) == x for k, x in says.items()), f"the class {name} has no PASS verdict")
@@ -226,7 +226,7 @@ def read_all(ms: dict, place: Place, scale: dict, jobs: int) -> dict[str, dict]:
 
 def minos_scales(files: Files) -> tuple[dict, str]:
     """The MINOS factors of the two muon-energy endpoints, by member name, and the digest of the flux they were made for."""
-    z = files.npz(v.REPO / PINS["minos"][0], PINS["minos"][1])
+    z = files.npz(v.REPO / PINS["minos"][0], PINS["minos"][1], PINS["minos"][0])
     scale = np.asarray(z["scale"], float)
     need(scale.shape == (2, v.MUON[0]) and (scale > 0).all(), "the MINOS factors are not 2 x 14 positive numbers")
     return {f"lat_{s1.MINOS}_{i}_b-_j-.union.npz": scale[i] for i in (0, 1)}, sha(np.asarray(z["phi_cv"], "<f8").tobytes())
@@ -241,7 +241,7 @@ def saved_differences(files: Files, place: Place, scale: dict) -> dict:
         for i in (0, 1):
             r = rows[f"lat_{b}_{i}_b-_j-.npz"]
             need(r["location"].startswith("repo:"), f"{r['file_name']} is not in the repository")
-            fine = np.asarray(files.npz(v.REPO / r["location"].removeprefix("repo:"), r["sha256"])["xsec_flat"], float)
+            fine = np.asarray(files.npz(v.REPO / r["location"].removeprefix("repo:"), r["sha256"], r["location"])["xsec_flat"], float)
             f = scale.get(f"lat_{b}_{i}_b-_j-.union.npz")
             x.append(place.U @ (fine if f is None else fine * f[place.pt]))
         out[b] = x[1] - x[0]
@@ -250,7 +250,7 @@ def saved_differences(files: Files, place: Place, scale: dict) -> dict:
 
 def s1_blocks(files: Files, path: Path, place: Place) -> dict:
     """Version 1's sixteen data values, lateral vectors and fractional C_model."""
-    z = files.npz(path, S1_ASSEMBLY)
+    z = files.npz(path, S1_ASSEMBLY, "s1_assembly.npz")
     need(np.array_equal(place.U.astype(np.float32), np.asarray(z["U"]).astype(np.float32)), "the sixteen cells are not version 1's")
     d = json.loads(files.repo("cmodel_5d"))
     frac, built = np.asarray(z["C_model_frac"], float), sum(np.outer(x, x) for x in np.asarray(d["S"], float))
@@ -266,7 +266,7 @@ def control2(files: Files, folder: Path, place: Place, one: dict, w_flux) -> dic
     def get(name):
         used.add(name + ".npz")
         need(name + ".npz" in pins, f"{name} is not among LL5D's listed originals")
-        z = files.npz(folder / f"{name}.npz", pins[name + ".npz"])
+        z = files.npz(folder / f"{name}.npz", pins[name + ".npz"], f"originals/{name}.npz")
         return z
     for t in v.TUNES:
         def x(role, item, key="xsec_flat"):
@@ -298,7 +298,7 @@ def half_2d(files: Files, folder: Path, cells) -> dict:
     """The 2D half's bias, its error and the spread, on the same bins in the same order."""
     out = {}
     for t, (name, want) in HALF2D.items():
-        rows = rows_of(files.raw(folder / name, want))
+        rows = rows_of(files.raw(folder / name, want, f"half2d/{name}"))
         need([int(r["cell"]) for r in rows] == list(cells) and all(int(r["pt_row"]) * v.MUON[1] + int(r["pz_col"]) == int(r["cell"]) for r in rows),
              f"{name}: not the 205 reported bins in order")
         out[t] = {k: np.array([float(r[k]) for r in rows]) for k in ("bias", "bias_se", "spread")}
@@ -423,6 +423,7 @@ def run(a) -> dict:
     texts = {"bins-own.tsv": table(m, cells, "own"), "bins-published.tsv": table(m, cells, "published"), "readout.json": json.dumps(readout(m, cells), indent=1, allow_nan=False) + "\n"}
     seen = dict(files.seen)
     for name in ms:
+        need(not set(seen) & set(got[name]["seen"]), f"{name}: two files under one label")
         seen |= got[name]["seen"]
     code = {p.name: sha(p.read_bytes()) for p in (Path(__file__), Path(v.__file__), Path(v.null.__file__), Path(s1.__file__), Path(common.__file__), v.REPO / v.STATS)}
     texts["controls.json"] = json.dumps(plain({"schema": "v2-covcmp-controls/1", "status": STATUS, "controls": controls, "code_sha256": code, "numpy": np.__version__,

@@ -231,6 +231,13 @@ class Run(World):
         c = json.loads(out["controls.json"])
         self.assertEqual({k: x["pass"] for k, x in c["controls"].items() if k != "classes"}, dict.fromkeys("51234", True))
         self.assertEqual(c["controls"]["1"]["files"], 2 * len(R.expected()))
+        seen = c["inputs_sha256"]
+        rerun = {"reruns/" + r[3].removeprefix(R.PS): r[1] for k in self.rows for r in self.rows[k]}
+        self.assertEqual({k: x for k, x in seen.items() if k.startswith("reruns/")}, rerun)
+        self.assertEqual({k for k in seen if k.startswith("originals/")}, {f"originals/{n}.npz" for n in self.old})
+        # and the pinned files of the repository, the six verdicts, the ten saved endpoints, version 1's assembly and the two 2D tables
+        self.assertEqual(len(seen), len(rerun) + len(self.old) + len(R.PINS) + 6 + 10 + 1 + 2)
+        self.assertIn(f"files read at their sha256: {len(seen)}\n", log)
         r = json.loads(out["readout.json"])
         self.assertEqual((r["reading"]["joint_coverage"], r["joint"]["own"]["g18"]["conditioning"]["holds"]), ("not evaluated", False))      # 24 replicas
 
