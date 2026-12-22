@@ -2117,6 +2117,25 @@ class Fetch(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
 
+    def test_every_class_is_fetched(self):
+        """each driver class's production and debug PW passes the class gate, a name one letter longer does not (the
+        #2560 mutant run: no test fetched a setA139b2, b3 or b4 PW)"""
+        for cls in ra.CLASSES:
+            for debug in (False, True):
+                pw = self.d / f"ps/ensemble-{'debug-' * debug}arraysa-{cls}-20261210T120000Z"
+                root = pw / ("debug" if debug else "main/task-0")
+                root.mkdir(parents=True)
+                (pw / ("debug.jobid" if debug else "main.jobid")).write_text("201\n")
+                if debug:
+                    (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+                rec = root / ("debug-run.json" if debug else "arrays-run.json")
+                rec.write_text(json.dumps({"attempts": {"m": {"verdict": "PASS", "rc": 0}}}))
+                with self.subTest(pw.name):
+                    r = self.go("fetch", pw.name)
+                    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                    self.assertIn(f"== FILE {rec.relative_to(pw)} sha256=", r.stdout)
+                    self.assertEqual(self.go("fetch", pw.name.replace(f"-{cls}-", f"-{cls}x-")).returncode, 2)
+
     def test_a_setA_pw_is_fetched(self):
         """LANE 2's setA class: its debug and production PW names are fetched (fetch_arrays_a.sh's class gate)"""
         pw = self.d / "ps/ensemble-debug-arraysa-setA-20261210T120000Z"
