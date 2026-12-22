@@ -75,6 +75,8 @@ rerun `xk`. A profile says so in `omit`, one reason per step:
 - `f0`, `f0b` and `f1` go together. `vatlas`, `prr` and `rsn` go with them, because they read F0b's or F1's readout.
 - `figures` can go or stay. If it stays, the chains draw the figures with `--without-f0b` and `f0b`'s reason (below).
 - `cr-verdict` makes `cr`, with its 2D outcomes and their rule null. Every number stays.
+- `cr` leaves the readout out here: `nd-unfolding/v2_cr.py` makes version 2's quadrant comparison straight from the final product
+  (`docs/orchestration/state/v2-cr-20261222/`). `xk` goes with it, and `cr-verdict` is then not allowed.
 - A v2 `p2` run stops unless it makes exactly the readouts that are not left out. `PROFILE.json` records `omit`,
   and the sha256 of the driver, of `fd_chain_omit.py` and of the base profile.
 - **Phase 2 changes only the matrix in a committed record**, not its data or generator values. So a v2 `p2` run also stops
@@ -156,6 +158,7 @@ No control or tolerance was changed. These are recorded as they are.
   `fd_chain_omit.py`, and the 31 new ones, 55 to 85 (`mutants-profile-changed.txt`). The other 44 stand from the run before
   it (`mutants-profile-1to41.txt`, `mutants-profile-42to54.txt`).
 - **The labels and the predictions check:** 15 more broken copies, 86 to 100, all caught (`mutants-profile-86to100.txt`).
+- **`cr` left out:** three more, 101 to 103, all caught (`mutants-profile-101to103.txt`).
 - `mutants-profile-changed-reasons.txt` gives the line that failed for each of the 41. 39 are failed assertions about what
   was broken. Two are errors at that same place: without the shape check (62) numpy can't add the 15-cell block, and with
   F0b still read (67) the tool opens a file that was not given.
