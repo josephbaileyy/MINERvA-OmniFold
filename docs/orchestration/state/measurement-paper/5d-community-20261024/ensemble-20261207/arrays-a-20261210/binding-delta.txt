@@ -558,3 +558,13 @@ mismatches 0
 constant set to 527 24cfb4a5; verify_hash_bindings.py: ALL BINDINGS INTACT
 binding_power.py (every 64-hex pin in the package flipped in memory):
 rc=1 pinned_tracked=284 mismatch_from_package=284 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== periodsfix (ibu-chi 2026-12-22, class periodsfix: its table with cov2d's staging receipt; at 548cec80 = #2560's head)
+binding_delta.py variant excluding exactly the 7 files this commit ADDS (git diff --cached --diff-filter=A), against main's constant 529 ac32edb8:
+without-new-files 529 ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e
+with              530 701737cb7a37704af214629e2a41f4fd0eeadf75cd01e5945ecc08ea154ac1f9
+constant (before)  529 ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e
+added 1 removed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt 3591e889 OK
+constant set to 530 701737cb; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
+power test (the one added pin flipped in the table, then restored): MISMATCH on that path, rc 1

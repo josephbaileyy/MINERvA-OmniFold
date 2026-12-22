@@ -63,6 +63,9 @@ if [ "$CLS" = cresp139 ]; then PRODUCER=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
 # its executed set), periods139 at the 5B deploy (P's and U-B lane 0's; DIR-RULING-PERIODS-P-VALIDATION-20261216)
 if [ "$CLS" = laterals139 ]; then PRODUCER=c1cba7bfb214a82abde5580c72c9ef3c4704e73f; fi
 if [ "$CLS" = periods139 ]; then PRODUCER=2c96065956d59b29a1ec0e7c611d52536f92a785; fi
+# the run periods' KI-113 fix validation and their 30 replicas rerun on it (DIR-RULING PERIODS139-RERUN-1222): the seeds' M', whose files are the 5B
+# products' recorded code set with the fix's declared files
+if [[ "$CLS" =~ ^periods(fix|139r)$ ]]; then PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69; fi
 # the seeds' DEF 139 production: the seeds' M' (C-SAMECODE binds seeds135's executed set; DIR-RULING-SEEDS135-RUN-1218)
 if [ "$CLS" = seeds139 ]; then PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69; fi
 DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # the director, 2026-12-10: the smoke is -q debug, TL 0:30
@@ -70,9 +73,7 @@ DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the table step
 DEPLOY_INODE_CAP=30000                      # the sparse deploy (wrapper + producer worktree) at most: 15834 + 7001 at
                                             # 7ceea281/4231b14d (DIR-OK-SPARSE-DEPLOY-DESIGN-1220), +30%; more: STOP
 # the classes (by exact job tag) that may be live beside each other: cresp139, periods139, setA139 and its batches b2-b4
-# (DIR-RULING ENSARRA-OVERLAP-1222; another class needs the director's OK), and two classes of a later commit of
-# this package (the director, 2026-12-22): pfx, the run periods' KI-113 fix validation, and p39r, their 30 bootstrap
-# replicas rerun. Their names are known here, and AHEAD below prices each until it is in run_arrays_a.CLASSES
+# (DIR-RULING ENSARRA-OVERLAP-1222; another class needs the director's OK), and (the director, 2026-12-22) periodsfix (pfx) and periods139r (p39r)
 OVERLAP='c39 p39 a39 a39b2 a39b3 a39b4 pfx p39r'
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
 NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39|a39b2|a39b3|a39b4|l39|p39|pfx|p39r|s39)$'   # this package's job names (run_arrays_a.job_names), and only those
@@ -140,8 +141,8 @@ case "$MODE" in
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|seeds139) ;; *) echo "STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, periods139 or seeds139"; exit 2 ;; esac
-case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; setA139) TAG=a39 ;; setA139b[234]) TAG=a39${CLS#setA139} ;; laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; *) TAG=${CLS:0:3} ;; esac     # run_arrays_a.job_names' tag
+case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139) ;; *) echo "STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, periods139, periods139r, periodsfix or seeds139"; exit 2 ;; esac
+case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; setA139) TAG=a39 ;; setA139b[234]) TAG=a39${CLS#setA139} ;; laterals139) TAG=l39 ;; periods139) TAG=p39 ;; periods139r) TAG=p39r ;; periodsfix) TAG=pfx ;; seeds139) TAG=s39 ;; *) TAG=${CLS:0:3} ;; esac     # run_arrays_a.job_names' tag
 [[ $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the producer commit is not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
 bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
@@ -235,19 +236,20 @@ echo "wrapper cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
 # --- BOUND (written by fill_arrays_a_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-bcf4284e9226ce21dbcda8ff5f2e6e805369c0c27ce879f5c009cb9ddd385c7c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
+1239a8a503aeaa011ac353147eeaa78ab1fbc6e7536e0b905ad766b68ccc6a07  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
 b9cec5bf03c42e075b165dd8eee9c9374fc506279609014258de0c8cc0f1365c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-producer.txt
 be326cdcc74e4c4a9d6b5df90a937ed4dda8b62faff7d26ca18d66d5a64d8ce9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-wrapper.txt
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
-4049325d3173c3dcf139d5290300c1979b19dfca54e9558b64881da62d4f3bd1  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
-e0f2a48db8d4a7fc9299e316b5f02408e3fdaace4b014eaa829d67aaed08ff5b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-36b5c17bb652ed089018dad9a6986188f269ef4aee29e817c281c5f06e8501d0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-31cf53ce9868abbbab1389b216f35943992b2b67177f4c74dd200a2703c6e39b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-2f1d9fd270b6463f26e64282789e0db830d028bf83444da3d82e179a39c71ab2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
+74180b4f70cecc7a319ce184bb58b767ab41c5c52bf69d4f932aadb65777062e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
+32cc8ef3e6cb76e2450aafed47fd784c5ad855f30e50dd785175569a296f8c7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
+9f0266d0d896abd6afb952cfab02421febc632cb068f4e573a4f9eb9c0fc9c79  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+8ae823c1f0b8abb10ceb4ece7dc140924f03840b6a01378968f79a50c35ad149  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
+df3e334bf4d1246b3c23972c38a9bfc8fc81fec19f21dae7ccd917aa3e882d18  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
 55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json
 d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-laterals139.json
 d11ecd0035251c0322fefffd2bfc1847544fb8d000f28de43a3469101cc17a74  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json
+c12ac173a12a79d48efedd4b5a329974e5ab9612f275e0bf57a36e9c64be3426  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periodsfix.json
 601723daf962d7fe64f38cf0870d64df4b9a4d845b47da81e571071c0907401b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
 7ef52e5a53d806cb56ed9b43dc743136463921b98a96494c2465c20d2f935c98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds139.json
 4405971ebe869f9eab4019abaca5ea6ddfe34c840029e8b4843212d7f802cb7b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json
@@ -269,6 +271,7 @@ cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/e
 f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
 0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8  nd-unfolding/ensemble/fixval/fixval_core.py
 5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
+de5a52a0fafa09150a2afb7b1ad16c49b208871e578bfefc330e6c614fc62c48  nd-unfolding/ensemble/periodfix/ens_period_fix.py
 4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da  nd-unfolding/ess_e/ess_capture.py
 f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/evw5d/evw5d.py
 ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
@@ -349,12 +352,11 @@ from fractions import Fraction
 sys.path.insert(0, sys.argv[1])
 import run_arrays_a as r
 rows = json.load(open(sys.argv[1] + "/plan.json"), parse_float=str, parse_int=str)["classes"]
-AHEAD = {"pfx": "1.5", "p39r": "4.0"}    # classes of a later commit: the most each may reserve
 total = Fraction(0)
 for tag in sys.argv[2:]:
-    mine = [c for c in r.CLASSES if r.job_names(c)["main"] == "ensarra_main_" + tag]
-    held = Fraction(rows[mine[0]]["reservation_node_h"] if len(mine) == 1 else AHEAD[tag])
-    assert len(mine) < 2 and held > 0 and held * 100 % 1 == 0, (tag, mine, held)
+    [cls] = [c for c in r.CLASSES if r.job_names(c)["main"] == "ensarra_main_" + tag]
+    held = Fraction(rows[cls]["reservation_node_h"])
+    assert held > 0 and held * 100 % 1 == 0, (cls, held)
     total += held
 print(f"{int(total * 100) // 100}.{int(total * 100) % 100:02d}")' \
     "$W/$HERE" $COUNTED) || stop "could not read the live classes' reserved node-h [$COUNTED]"
