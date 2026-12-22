@@ -4914,8 +4914,11 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Re-pinned 2026-12-22 (the 139.57 MeV text, DECISION-20261222-joseph-sec2-pion-mass.md; tier3-design's V2-GROUPD-1222):
 # literal:37 and the four literal:39 rows move to anchors in the new sentences, and the sites that left with the cut sentences take the count from 2523 to 2517, 239 rows
 # (build_manifest.py --strict). Was d85a7142, 2523.
-CPUB_SHA = "fe120ff0e4f69c334480beadc578a546b74caf49c77f353668da517027059a3e"
-CPUB_NSITES = 2517
+# 2026-12-22, the director's ruling on PHASE2-SCOPE.md: gover leaves make_values_fived16.py, so its two rows and the four g3d-
+# values' sites in each arm go (2517 - 8 = 2509); g135 and gdefs135, the 135 MeV pins e2 is checked against, add four rows that
+# print nothing (239 - 2 + 4 = 241 rows, build_manifest.py --strict). Was fe120ff0, 2517.
+CPUB_SHA = "ad383a6344fd46f9a6d58eee9054588b09116c394b68026100c43349395ec84f"
+CPUB_NSITES = 2509
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
