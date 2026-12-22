@@ -117,6 +117,9 @@ def submit(gen, t135):
             ("jobcard/gibuu_mefhc_numu.job", (REPO / M.JOBCARD).read_bytes()), *((f"code/{f}", (REPO / f).read_bytes()) for f in code),
             *((f"tree139/{f}", (REPO / f).read_bytes()) for f in M.TREE), *((f"tree135/{f}", b) for f, b in sorted(t135.items()))]
     head = (OLD / "submit_head.sh").read_bytes().replace(b"gencmp139", b"gencmpH139")
+    # the Slurm job name is lowercase, the only form the window guard and the job registry accept; folder names keep the H
+    head = once(head, b"\nJ=gencmpH139\n", b"\nJ=gencmph139\n")
+    head = once(head, b"PW=$P/$J-$(date ", b"PW=$P/gencmpH139-$(date ")
     head = once(head, b"Table IV's generator rebuild", b"The generator records' hydrogen half")
     head = once(head, b"# 5 GiB: 33 products of about 1.6 MB and the logs", b"# 5 GiB: 1.6 GB staged, 60 flat files, about 40 arrays")
     head = once(head, b"from submit_head.sh and submit_tail.sh", b"from gencmp139-20261222's submit_head.sh and submit_tail.sh, and submit_extra.sh")

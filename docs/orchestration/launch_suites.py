@@ -72,6 +72,9 @@ EXTRA_PACKAGES = {
     # 2026-12-22, limitation-resolver: the generator records' hydrogen half (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222":
         "NuWro, GiBUU and GENIE hydrogen at 139 (login route, one debug job)",
+    # 2026-12-22, limitation-resolver: the coverage test's two truths (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222":
+        "The two GENIE v3 tunes' truth ratios at 139 (login route, one debug job)",
     # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222":
         "Copy pinned files home, read-only (login route)",
