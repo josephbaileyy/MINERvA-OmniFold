@@ -44,9 +44,9 @@ KEEP_WANT = [f"{ROOT}/{n}" for n in (
     "ensemble-arraysa-seeds139-20261219T223544Z",
     "ensemble-arraysa-laterals139-20261218T142603Z",
     "ensemble-arraysa-periods139-20261219T061733Z")]
-#: rev 9's own LIST, whose COUNT and DIRTY lines COUNTS pins: None until it has run, and until then a delete refuses
-LISTING = None
-LISTING_SHA256 = None
+#: rev 9's own LIST, whose COUNT and DIRTY lines COUNTS pins
+LISTING = HERE / "receipts/list-20261222T201128Z" / "s.out.txt"
+LISTING_SHA256 = "575c960765a554d33ab6babc3f636dfa8686d8c8ea345c0b4d538718bba265c5"
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 

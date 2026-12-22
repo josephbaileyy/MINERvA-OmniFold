@@ -57,7 +57,7 @@
 +SL=$HERE/list_deploy.sh
 +SF=$HERE/delete_deploy.sh
 +SL_SHA=6397011aa3157c95cc89bf5740f40aa439e6064db15180db00f8f6b57cf48ec7
-+SF_SHA=be7fdeb5441a49fc3b64c559396f00666461f95965edd3fe85980172d125b2ea
++SF_SHA=e1b3aa63b3774ad83220f17da5ece9a26d37b43d1e7dbec928d47a1f9c02bc65
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in
