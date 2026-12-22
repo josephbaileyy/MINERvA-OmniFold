@@ -88,7 +88,11 @@
   silent REORDER_OK entry silences its own pair (control) -> no failure
   killed mutant (REORDER_OK ignores the pair key) by plant 'REORDER_OK entry, the other pairs of the same swap still fail'
   fired  REORDER_OK entry, the other pairs of the same swap still fail -> P5h base headings out of order: '\\subsection{RC7 contents and verifier tolerances}' now prints afte
+  killed mutant (an unplaced base heading is only counted in the report) by plant 'base heading glued to the block below it'
+  fired  base heading glued to the block below it -> P5h base heading not placed: '\\subsection{Withdrawn arguments}' is not a block of its own in the fo
+  fired  base heading moved to a records file outside the four -> P5h base heading not placed: '\\subsection{Withdrawn arguments}' is not a block of its own in the fo
+  silent REORDER_OK entry lists a base heading as not placed (control) -> no failure
   re-derived the base short blocks, in order, at 1ce68061: equal to the pinned records-short-base-20261122.json
   refused short-inventory with a --sha that is not HEAD
   fired  R-EDIT digest message          -> two distinct full digests: 1120b9 vs 1120b0
-RECORDS-MOVE SELF-TEST :: PASS (delivered move silent: True; 60 of 60 planted defects fired their probe; 14 of 14 listed drops and recorded pointer edits or fixes stayed silent)
+RECORDS-MOVE SELF-TEST :: PASS (delivered move silent: True; 62 of 62 planted defects fired their probe; 15 of 15 listed drops and recorded pointer edits or fixes stayed silent)

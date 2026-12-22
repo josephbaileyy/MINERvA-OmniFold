@@ -300,8 +300,18 @@ def now_records(rtext: dict[str, str]) -> dict[str, str]:
 # order, so a heading moved within its file or into another file fails. The base order is the frozen order of
 # SHORT_INVENTORY (short-inventory writes it in file, then block, order; the self-test re-derives it from the base tree
 # and asserts it, and pins the file's sha). A new heading may print anywhere; \paragraph run-in headings and the order of
-# full paragraphs are not checked. An intended reorder is listed in REORDER_OK, reviewed by guard sha; it ships empty.
-REORDER_OK: tuple[tuple[str, str, str], ...] = ()   # (director ruling id, base heading A, base heading B): A after B
+# full paragraphs are not checked. A base heading that is not placed (not a block of its own in those four files, nor is
+# a ledger row's new text for it) fails by name. An intended reorder or unplaced heading is listed in REORDER_OK,
+# reviewed by guard sha; it ships empty.
+# Limits (director ruling on infra-247's read of 5fccece4; case ids are that read's). The order checked is
+# POST_MOVE_RECORD_FILES order, not the printed one: main_records.tex prints the two release files first (through
+# records_r10_reproducibility.tex), so ranking by its \input lines would fail the delivered tree. Not caught: \input
+# lines reordered (F1); a heading moved over a file boundary with the four-file order kept (E1-E3); a heading moved
+# past paragraphs but no base heading (G1); a renamed and moved heading whose ledger row names another block (B1, B5:
+# the row's review is the check); a second, unlabelled copy of a heading (D1: the first print is the one placed).
+UNPLACED = "not placed"
+REORDER_OK: tuple[tuple[str, str, str], ...] = ()   # (director ruling id, base heading A, base heading B): A after B;
+#                                                     (director ruling id, base heading A, UNPLACED): A not placed
 SHORT_INVENTORY_SHA = "05fdcc18d362ed06f5a2050337e9f085c54adbf284559fb9a8b29449fa2d92ba"
 HEAD_KEY = re.compile(r"\\(?:section|subsection|subsubsection)\*?\{[^{}]*\}")
 
@@ -347,28 +357,38 @@ def heading_places(rtext: dict[str, str]) -> dict[str, tuple[int, int, str]]:
     return at
 
 
+def unplaced_fails(missing: list[str]) -> list[str]:
+    """P5h failures: each base heading that heading_places did not find, unless REORDER_OK lists it as UNPLACED."""
+    return [f"P5h base heading not placed: {h!r} is not a block of its own in the four record files, nor is a ledger "
+            "row's new text for it" for h in missing if not reorder_allowed(h, UNPLACED)]
+
+
 def heading_order_fails(inv: dict, rtext: dict[str, str], ledger: Path, info: dict | None = None) -> list[str]:
-    """P5h failures: every pair of still-printing base headings whose order is not the base order (each pair once).
+    """P5h failures: every base heading not placed, and every pair of placed ones not in base order (each pair once).
     `info`, if given, receives head_placed: how many base headings were placed (the self-test asserts all of them on
     the clean tree, so a placement that silently finds nothing cannot pass)."""
     base = base_headings(inv)
     fails: list[str] = []
     keys = {head_key(h) for h in base}
     for e in REORDER_OK:
-        if len(e) != 3 or not e[0] or e[1] not in keys or e[2] not in keys:
-            fails.append(f"P5h REORDER_OK entry {e!r}: want (director ruling id, base heading A, base heading B)")
+        if len(e) != 3 or not e[0] or e[1] not in keys or (e[2] not in keys and e[2] != UNPLACED):
+            fails.append(f"P5h REORDER_OK entry {e!r}: want (director ruling id, base heading A, base heading B or "
+                         "UNPLACED)")
     moved: dict[str, list[str]] = {}
     for rows in (redit_rows(ledger), rfix_rows(ledger), rrename_rows(ledger)):
         for _, c in rows:
             if len(c) >= 3:
                 moved.setdefault(c[1], []).append(c[2])
     at = heading_places(rtext)
-    pos = []
+    pos, missing = [], []
     for h in base:
         d = digest(h)
         where = at.get(d) or next((at[x] for x in moved.get(d, []) if x in at), None)
-        if where is not None:                       # a heading that prints nowhere is P5s's failure, not P5h's
+        if where is None:
+            missing.append(head_key(h))
+        else:
             pos.append((where, head_key(h)))
+    fails += unplaced_fails(missing)
     if info is not None:
         info["head_placed"] = len(pos)
     for i, (wa, a) in enumerate(pos):
@@ -1832,6 +1852,8 @@ SUPERSEDE_MUTANTS.update({
         "REORDER_OK ignores the pair key", "reorder_allowed", lambda a, b: bool(REORDER_OK)),
     "REORDER_OK entry silences its own pair (control)": (
         "REORDER_OK not consulted", "reorder_allowed", lambda a, b: False),
+    "base heading glued to the block below it": (
+        "an unplaced base heading is only counted in the report", "unplaced_fails", lambda missing: []),
 })
 
 
@@ -1898,6 +1920,16 @@ def _move_chunk(key: str, dest: str | None = None):
     return edit
 
 
+def _glue_chunk(key: str):
+    """Edit: move the chunk holding `key` to directly above its file's last block, with no blank line between."""
+    def edit(p: Path) -> None:
+        rest, chunk = _cut_chunk(p.read_text(), key)
+        parts = re.split(r"(\n\s*\n)", rest.rstrip())
+        parts[-1] = chunk.strip("\n") + "\n" + parts[-1]
+        p.write_text("".join(parts) + "\n")
+    return edit
+
+
 def _swap_chunks(ka: str, kb: str):
     """Edit: swap the raw chunks holding `ka` and `kb` (one file)."""
     def edit(p: Path) -> None:
@@ -1918,6 +1950,7 @@ _SHIPPED_REORDER_OK = REORDER_OK
 PLANT_REORDER_OK = {
     "REORDER_OK entry silences its own pair (control)": (("PLANTED-RULING", _HO_WITHDRAWN, _HO_SUPERSEDED),),
     "REORDER_OK entry, the other pairs of the same swap still fail": (("PLANTED-RULING", _HO_SCHEMA, _HO_EXAMPLE),),
+    "REORDER_OK entry lists a base heading as not placed (control)": (("PLANTED-RULING", _HO_WITHDRAWN, UNPLACED),),
 }
 
 
@@ -2110,6 +2143,12 @@ PLANTS = [
     ("REORDER_OK entry silences its own pair (control)", None, "app_history.tex", _move_chunk(_HO_WITHDRAWN), None),
     ("REORDER_OK entry, the other pairs of the same swap still fail", _ho_want(_HO_RC7, _HO_EXAMPLE),
      "app_release_records.tex", _swap_chunks(_HO_SCHEMA, _HO_EXAMPLE), None),
+    ("base heading glued to the block below it", f"P5h base heading not placed: {_HO_WITHDRAWN!r}", "app_history.tex",
+     _glue_chunk(_HO_WITHDRAWN), None),
+    ("base heading moved to a records file outside the four", f"P5h base heading not placed: {_HO_WITHDRAWN!r}",
+     "app_history.tex", _move_chunk(_HO_WITHDRAWN, "records_r11_trim.tex"), None),
+    ("REORDER_OK entry lists a base heading as not placed (control)", None, "app_history.tex",
+     _move_chunk(_HO_WITHDRAWN, "records_r11_trim.tex"), None),
 ]
 
 
