@@ -34,8 +34,9 @@ KEEP_WANT = [f"{ROOT}/{n}" for n in (
     "ensemble-arraysa-seeds139-20261219T223544Z",
     "ensemble-arraysa-laterals139-20261218T142603Z",
     "ensemble-arraysa-periods139-20261219T061733Z")]
-#: rev 6's own LIST, whose COUNT and DIRTY lines COUNTS will pin; None until it is committed
-LISTING, LISTING_SHA256 = None, None
+#: rev 6's own LIST (GO-SETA-DEPLOY-LIST-1222), whose COUNT and DIRTY lines COUNTS pins
+LISTING = HERE / "receipts/list-20261222T071035Z" / "s.out.txt"
+LISTING_SHA256 = "79ebbc973548892a1dcd907f2642a094424d3a438a9601f216e517f7107a7a2e"
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -63,7 +64,7 @@ def rows_from_listing(so: str) -> list[str]:
 
 
 class PinnedRows(unittest.TestCase):
-    """Rev 6: ROWS is exactly setA's two PWs; COUNTS is PENDING until their listing is committed; KEEP is the six PWs."""
+    """Rev 6: ROWS is exactly setA's two PWs; COUNTS is their committed listing's four rows; KEEP is the six PWs."""
 
     def test_rows_are_the_two_setA_rows(self):
         s = (HERE / "delete_deploy.sh").read_text()
