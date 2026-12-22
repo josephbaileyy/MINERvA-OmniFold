@@ -11331,6 +11331,8 @@ kv=" $(scontrol show job "$JOB" | tr '\n' ' ') " || stop "scontrol"
 for w in "JobName=$J" "Account=m3246_g" "TimeLimit=$TL"; do [[ $kv == *" $w "* ]] || stop "job $JOB does not show $w"; done
 [[ $kv == *" QOS=debug "* || $kv == *" QOS=gpu_debug "* ]] && [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $JOB is not one debug node"
 trap '' PIPE
+st=UNKNOWN; [[ $kv =~ \ JobState=([A-Z_]+)\  ]] && st=${BASH_REMATCH[1]}
+echo "$JOB|$J|$st"
 echo "SUBMITTED job=$JOB PW=$PW"
 echo "end=$(date -u +%FT%TZ) rc=0"
 exit 0

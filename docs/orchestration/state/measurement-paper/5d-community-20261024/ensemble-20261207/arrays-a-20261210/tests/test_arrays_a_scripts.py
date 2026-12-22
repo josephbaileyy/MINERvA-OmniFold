@@ -95,7 +95,10 @@ class Pins(unittest.TestCase):
             fake = Path(d) / PKG / "tables"
             fake.mkdir(parents=True)
             (fake / "arrays-a-setA139.json").write_text("{}\n")
-            with unittest.mock.patch.object(fill, "REPO", Path(d)), contextlib.redirect_stdout(io.StringIO()) as out:
+            # setA139 LANDED (2026-12-22): the rule is tested on it put back
+            with unittest.mock.patch.object(fill, "REPO", Path(d)), \
+                    unittest.mock.patch.object(fill, "PENDING", ("setA139",)), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(fill.main(["--check"]), 1)
             self.assertIn("still PENDING but its table exists", out.getvalue())
 
@@ -1246,40 +1249,58 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertEqual(self.sbatches(), [])
 
-    def test_the_setA139_class_stops_at_its_pending_table_then_runs_as_a39(self):
-        """setA139 (DIR-RULING-SETA139-SCOPE-20261215 (a)): P'' through the protected tag, as setA; with no committed
-        table (PENDING) the login stops at "copy the class table" before any sbatch; given a table (a synthetic one,
-        its SHA256SUMS line added out of BOUND as the sums test does) the smoke runs as ensarradbg_a39"""
+    def test_the_setA139_class_debug_runs_its_committed_table_as_a39(self):
+        """setA139 (DIR-RULING-SETA139-SCOPE-20261215 (a); LANDED 2026-12-22 from the setA fix validation's production
+        fetch): P'' through the protected tag, as setA; its COMMITTED table (in SHA256SUMS, so the login copies it) runs
+        the smoke as ensarradbg_a39 and the submit at --array=0-3%4; with its SHA256SUMS line gone, the login stops."""
         cls, tn = "setA139", "arrays-a-setA139.json"
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = setA139 \]; then PRODUCER=([0-9a-f]{40}); PTAG=([a-z0-9-]+); fi$',
                                     self.script.read_text(), flags=re.M), [(SETA_PRODUCER, "producer-abdc88c5-ki113")])
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        self.assertEqual(json.loads((PKG_DIR / "tables" / tn).read_text())["producer_commit"], SETA_PRODUCER)
+        self.assertIn(f"{tsha}  {tn}\n", (PKG_DIR / "tables" / "SHA256SUMS").read_text())
         r = self.go(M, "debug", cls)
-        self.assertEqual(r.returncode, 2, r.stdout[-600:])
-        self.assertIn("copy the class table", r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        self.assertNotIn("copy the class table", r.stdout)
         calls = self.calls().splitlines()
         self.assertTrue(any("rev-parse --verify --quiet refs/tags/producer-abdc88c5-ki113^{commit}" in l for l in calls))
         self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [SETA_PRODUCER])
-        self.assertEqual(self.sbatches(), [])
+        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+        [sb] = self.sbatches()
+        self.assertIn("-q debug -t 00:30:00 -J ensarradbg_a39", sb)
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, cls))
         self.clear()
+        # the rendered submit: 4 tasks at throttle 4 (read 2 MINOR of #2202: asserted at landing)
+        plan = _PLAN["classes"][cls]
+        pf = {**self.PF, "n_tasks": 4, "held_node_h": 7.25, "time_limit": plan["time_limit"],
+              "repeat_time_limit": plan["repeat_time_limit"], "first_time_limit": plan["first_time_limit"],
+              "array_max_concurrent": plan["array_max_concurrent"]}
+        rec = f"{self.d}/ps/ensemble-debug-arraysa-{cls}-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+        r = self.go(M, "submit", cls, rec, T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws(f"ensemble-arraysa-{cls}-")
+        sb = self.sbatches()
+        self.assertEqual(len(sb), 3)
+        self.assertIn("-t 00:15:00 -J ensarra_first_a39", sb[0])
+        self.assertIn("-t 01:15:00 --array=0-3%4 --dependency=afterok:101 --kill-on-invalid-dep=yes -J ensarra_main_a39", sb[1])
+        self.assertIn("-t 00:30:00 --array=0-3%4 --dependency=aftercorr:102 --kill-on-invalid-dep=yes -J ensarra_rep_a39", sb[2])
+        for s_ in sb:
+            self.assertIn(f" {pw}/tables/{tn}:{tsha} ", s_)
+        self.clear()
+        # the class's sums line dropped in the deploy (SHA256SUMS out of BOUND, as the sums test does): no job
         sums_rel = f"{PKG}/tables/SHA256SUMS"
         lines = self.script.read_text().splitlines(keepends=True)
         kept = [l for l in lines if not l.endswith(f"  {sums_rel}\n")]
         self.assertEqual(len(lines) - len(kept), 1)
         self.script.write_text("".join(kept))
-        table = json.dumps({"class": cls, "producer_commit": SETA_PRODUCER}).encode()
-        tsha = sha(table)
-        (self.d / tn).write_bytes(table)
-        add = (f"(cd {REPO} && tar cf - {sums_rel}) | (cd \"$4\" && tar xf -); /bin/cp {self.d / tn} \"$4/{PKG}/tables/{tn}\"; "
-               f"printf '%s  %s\\n' {tsha} {tn} >> \"$4/{sums_rel}\"")
         git = (self.d / "bin" / "git").read_text()
-        (self.d / "bin" / "git").write_text(git.replace("exit 0; fi", f"{add}; exit 0; fi", 1))
+        drop = f"(cd {REPO} && tar cf - {sums_rel}) | (cd \"$4\" && tar xf -); /bin/sed -i '/  {tn}$/d' \"$4/{sums_rel}\""
+        (self.d / "bin" / "git").write_text(git.replace("exit 0; fi", f"{drop}; exit 0; fi", 1))
         r = self.go(M, "debug", cls)
-        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
-        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
-        [sb] = self.sbatches()
-        self.assertIn("-q debug -t 00:30:00 -J ensarradbg_a39", sb)
-        self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [SETA_PRODUCER])
-        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertEqual(r.returncode, 2, r.stdout[-600:])
+        self.assertIn(f"STOP tables/SHA256SUMS names {tn} not exactly once", r.stdout)
+        self.assertEqual(self.sbatches(), [])
 
     def test_the_setA139_batches_stop_at_their_pending_tables_on_the_setA_producer(self):
         """setA139b2-b4 (DIR-RULING SETA139-BATCHES-1222): each stops at "copy the class table" before any sbatch, on

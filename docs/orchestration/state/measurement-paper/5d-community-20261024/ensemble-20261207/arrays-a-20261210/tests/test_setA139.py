@@ -2,8 +2,8 @@
 """Tests of class setA139, set A's DEF 139 production (DIR-RULING-SETA139-SCOPE-20261215 (a); local, no NERSC).
 Run: python3 -B tests/test_setA139.py
 
-The class has NO committed table: it waits on the committed fetch of the setA fix validation's PASS (the director,
-2026-12-15). So every test here builds the table from a SYNTHETIC setA production PW, put through the REAL
+The class's table is COMMITTED (2026-12-22, from the setA fix validation's production fetch; class Landed regenerates
+it). Every other test here builds the table from a SYNTHETIC setA production PW, put through the REAL
 fetch_arrays_a.sh (read 1 of #2202, BLOCKER: the fixture is in the fetch's real format, not one the test invents), and
 the fetch's output is injected where the generator reads the committed fetch (``mpt.show`` for that one path). Only
 the fetch's ``PW=`` line is moved from the temporary scratch root to /pscratch/sd/j/josephrb, where the PW will live.
@@ -806,6 +806,50 @@ class Builder(unittest.TestCase):
                     with self.assertRaises(SystemExit) as cm:
                         mt.main([*argv, "--repo", str(REPO), "--commit", BASE, "--producer", P2, "--out", d])
                     self.assertIn(want, str(cm.exception))
+
+
+class Landed(unittest.TestCase):
+    """The COMMITTED table (2026-12-22): the generator at the table's own commit (main e1b19869 plus the fetch's bytes at
+    s.out) regenerates every file byte for byte; its validation is the setA production PW the director accepted
+    (SETA-ACCEPT-1222); and the driver's check_table passes it on this checkout's own files."""
+
+    def setUp(self):
+        self.table = json.loads((PKG_DIR / "tables" / f"arrays-a-{CLS}.json").read_bytes())
+        if not has_commit(self.table["commit"]):
+            self.skipTest(f"{REPO} lacks the table's commit {self.table['commit']}")
+
+    def test_the_validation_is_the_accepted_setA_production(self):
+        [v] = self.table["validations"].values()
+        self.assertEqual(v["fetch"], f"{mt.ENS}/arrays-a-run-20261211/fetch-20261222T052153Z/s.out")
+        self.assertTrue(ra.SA139_FETCH.fullmatch(v["fetch"]))
+        self.assertEqual(v["fetch_sha256"], "b63e5b2b6d96b0798f97e656e1a54df0dd00b09e5b7906af8f9cc8ac46bb5dee")
+        self.assertEqual(sha(show(v["fetch"], self.table["commit"])), v["fetch_sha256"])
+        self.assertEqual(show(v["fetch"] + ".txt", self.table["commit"]), show(v["fetch"], self.table["commit"]))
+        self.assertEqual(v["done"], "/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/"
+                                    "data_b1_j101/ensemble_data.done")
+        self.assertEqual(v["sha256"], "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3")
+        self.assertEqual(self.table["producer_commit"], P2)
+        self.assertEqual((self.table["fix"]["path"], self.table["fix"]["sha256"]), ra.SA139_FIX)
+
+    def test_the_driver_passes_the_committed_table_on_the_committed_files(self):
+        self.assertNotIn(CLS, ra.PENDING_TABLES)
+        members = ra.check_table(copy.deepcopy(self.table), CLS, PKG_DIR.parents[6])
+        self.assertEqual([m["name"] for m in members], [f"data_b{b}_j{100 + b}" for b in range(1, 51)])
+
+    def test_the_table_regenerates_byte_for_byte(self):
+        [v] = self.table["validations"].values()
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "tables"
+            r = subprocess.run([sys.executable, "-I", "-B", str(PKG_DIR / "make_arrays_a_tables.py"), "--class", CLS,
+                                "--repo", str(REPO), "--commit", self.table["commit"], "--producer", P2,
+                                "--out", str(out), "--validation-fetch", v["fetch"]], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            made = sorted(q.relative_to(out).as_posix() for q in out.rglob("*") if q.is_file())
+            self.assertEqual(made, sorted([f"arrays-a-{CLS}.json", "rosters/setA-139.tsv",
+                                           *(f"attempts-setA139/data_b{b}_j{100 + b}/argv.json" for b in range(1, 51))]))
+            for rel in made:
+                with self.subTest(rel=rel):
+                    self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes())
 
 
 class Driver(unittest.TestCase):

@@ -1,0 +1,1 @@
+PRELIMINARY (not released): any DEF 139 value in this receipt is an input to version 2, committed unread as fetched.
