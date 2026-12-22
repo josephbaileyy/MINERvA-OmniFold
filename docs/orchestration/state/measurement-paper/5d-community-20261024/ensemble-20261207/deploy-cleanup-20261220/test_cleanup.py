@@ -1,7 +1,7 @@
 """list_deploy.sh and delete_deploy.sh on a fake pscratch: real git clones and worktrees in a temp dir, each script's
 literals (the pscratch root, the deploy M) mapped onto it. Plus the launcher's usage gates and the committed diff.
-Rev 6: setA's debug and production PWs, each deploy the wrapper clone at b01d197d plus ONE producer worktree at
-the same commit 1a087925; the fixture also holds each PW's other contents (debug/, logs/), which must stay.
+Rev 7: three finished debug PWs (setA139 batch 1, setA139b2, periodsfix), each deploy the wrapper clone at its own M plus
+ONE producer worktree, at 1a087925 for the first two and a4fde1d9 for the third; the fixture also holds each PW's other contents (debug/, logs/), which must stay.
 Rev 4 (the rev-3 COUNTS pin): COUNTS equals the committed listing receipts/list-20261221T230754Z, and the KEEP guard
 (U139-WEIGHTS-KEEP-1221) refuses any row that is, lies inside, contains or resolves into one of the six KEEP PWs.
 Run: python3 -B test_cleanup.py"""
@@ -16,13 +16,17 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = "/pscratch/sd/j/josephrb"
-PWS = ["ensemble-debug-arraysa-setA-20261222T033732Z", "ensemble-arraysa-setA-20261222T043847Z"]
-MS = ["b01d197d9b6fb9be3eaedec4fcf3843acd704602", "b01d197d9b6fb9be3eaedec4fcf3843acd704602"]
+PWS = ["ensemble-debug-arraysa-setA139-20261222T082716Z",
+       "ensemble-debug-arraysa-setA139b2-20261222T140450Z",
+       "ensemble-debug-arraysa-periodsfix-20261222T125735Z"]
+MS = ["8f1d2a6b48f0ab10083a4d5a9cfa97ca2d952d6c",
+      "9a61ac61e52052be80f1fa7af31ea56bcf5b5864",
+      "594de24e322fa566eb28fae300f04eddf99b863d"]
 PRODUCER = "1a08792570e688c0ff428a5d0c57848559b49531"
-PRODS = [[PRODUCER], [PRODUCER]]
-#: Rev 6: exactly these two rows. The PW, M and the producer from each committed login output (arrays-a-run-20261211 on
-#: receipts/setA-validation-20261222): debug-20261222T033728Z and submit-20261222T043844Z (each: wrapper head b01d197d,
-#: producer 1a087925, deploy_inodes 18431)
+PRODS = [[PRODUCER], [PRODUCER], ["a4fde1d9cae498d39161dd0478de95258db36c69"]]
+#: Rev 7: exactly these three rows. The PW, M and the producer from each committed login output under arrays-a-run-20261211:
+#: setA139-debug-20261222T082713Z (deploy_inodes 18889), setA139b2-debug-20261222T140447Z (19996; branch
+#: receipts/setA139b2-20261222) and periodsfix-debug-20261222T125732Z (25918)
 ROWS_WANT = "\n".join(f"{ROOT}/{pw}|{m}|{' '.join(c)}" for pw, m, c in zip(PWS, MS, PRODS))
 #: U139-WEIGHTS-KEEP-1221 / CENSUS-KEEP-ROUTE: production and central PWs holding per-event columns, never a target.
 #: Each name from a committed record: refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out:389 and
@@ -34,9 +38,9 @@ KEEP_WANT = [f"{ROOT}/{n}" for n in (
     "ensemble-arraysa-seeds139-20261219T223544Z",
     "ensemble-arraysa-laterals139-20261218T142603Z",
     "ensemble-arraysa-periods139-20261219T061733Z")]
-#: rev 6's own LIST (GO-SETA-DEPLOY-LIST-1222), whose COUNT and DIRTY lines COUNTS pins
-LISTING = HERE / "receipts/list-20261222T071035Z" / "s.out.txt"
-LISTING_SHA256 = "79ebbc973548892a1dcd907f2642a094424d3a438a9601f216e517f7107a7a2e"
+#: rev 7's own LIST, whose COUNT and DIRTY lines COUNTS pins: None until it has run, and until then a delete refuses
+LISTING = None
+LISTING_SHA256 = None
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -64,9 +68,9 @@ def rows_from_listing(so: str) -> list[str]:
 
 
 class PinnedRows(unittest.TestCase):
-    """Rev 6: ROWS is exactly setA's two PWs; COUNTS is their committed listing's four rows; KEEP is the six PWs."""
+    """Rev 7: ROWS is exactly the three debug PWs; COUNTS is their committed listing's six rows; KEEP is the six PWs."""
 
-    def test_rows_are_the_two_setA_rows(self):
+    def test_rows_are_the_three_debug_rows(self):
         s = (HERE / "delete_deploy.sh").read_text()
         [rows] = ROWS_LINE.findall(s)
         self.assertEqual(rows, ROWS_WANT)
@@ -78,7 +82,7 @@ class PinnedRows(unittest.TestCase):
         so = LISTING.read_bytes()
         self.assertEqual(hashlib.sha256(so).hexdigest(), LISTING_SHA256)
         rows = rows_from_listing(so.decode())
-        self.assertEqual(len(rows), 4)
+        self.assertEqual(len(rows), 6)
         s = (HERE / "delete_deploy.sh").read_text()
         [m] = COUNTS_LINE.findall(s)
         self.assertEqual(m.strip("\n"), "COUNTS='" + "\n".join(rows) + "'")
@@ -91,7 +95,7 @@ class PinnedRows(unittest.TestCase):
         self.assertEqual(s.count('    keep_guard "${PW:?}/deploy/${NAME:?}"\n    rm -rf'), 1)
         self.assertLess(s.index(GUARD_LINE), s.index('[ "$COUNTS" != PENDING ]'))
 
-    def test_list_names_the_same_two_pws(self):
+    def test_list_names_the_same_pws(self):
         s = (HERE / "list_deploy.sh").read_text()
         m = re.search(r"^for PW in (.*?); do$", s, re.M | re.S)
         self.assertEqual(m.group(1).replace("\\\n", " ").split(), [f"{ROOT}/{pw}" for pw in PWS])
@@ -178,10 +182,10 @@ class Remote(unittest.TestCase):
         for i in range(len(PWS)):
             self.assertIn(f"DD {self.dd(i)}\n", so)
             self.assertIn(f"HEAD {self.map[MS[i]]}\n", so)
-        self.assertEqual(len(re.findall(r"^CHILD wrapper dir dir-with-\.git$", so, re.M)), 2)
-        self.assertEqual(len(re.findall(r"^CHILD producer-[0-9a-f]{40} dir file-\.git$", so, re.M)), 2)
-        self.assertEqual(len(re.findall(r"^CHILD ", so, re.M)), 4)
-        self.assertEqual(len(re.findall(r"^COUNT \S+ [0-9]+ [0-9]+$", so, re.M)), 4)
+        self.assertEqual(len(re.findall(r"^CHILD wrapper dir dir-with-\.git$", so, re.M)), 3)
+        self.assertEqual(len(re.findall(r"^CHILD producer-[0-9a-f]{40} dir file-\.git$", so, re.M)), 3)
+        self.assertEqual(len(re.findall(r"^CHILD ", so, re.M)), 6)
+        self.assertEqual(len(re.findall(r"^COUNT \S+ [0-9]+ [0-9]+$", so, re.M)), 6)
         self.assertRegex(so.splitlines()[-1], r"^end=\S+ rc=0$")
 
     def test_every_child_gets_one_dirty_line_after_its_count(self):
@@ -212,8 +216,8 @@ class Remote(unittest.TestCase):
             self.assertEqual((self.ps / PWS[i] / "logs" / "keep.txt").read_text(), "keep\n")
             self.assertEqual((self.ps / PWS[i] / "debug" / "debug-run.json").read_text(), "{}\n")
             removed = re.findall(rf"^REMOVED {re.escape(str(self.dd(i)))}/(\S+)$", so, re.M)
-            self.assertEqual(removed, [f"producer-{self.map[PRODUCER]}", "wrapper"])   # the producer first
-        self.assertEqual(so.count("REMOVED "), 4)
+            self.assertEqual(removed, [f"producer-{self.map[PRODS[i][0]]}", "wrapper"])   # the producer first
+        self.assertEqual(so.count("REMOVED "), 6)
 
     def refused_untouched(self, needle, mapping=None, transform=None):
         before = fingerprint(self.ps)
@@ -373,7 +377,7 @@ class Remote(unittest.TestCase):
         self.assertTrue(late.is_dir())
 
     def test_an_extra_child_in_the_last_pw_refuses_before_any_removal(self):
-        (self.dd(1) / "plan.json").write_text("{}\n")
+        (self.dd(len(PWS) - 1) / "plan.json").write_text("{}\n")
         self.refused_untouched("not exactly")
 
     def test_a_missing_producer_refuses(self):
@@ -393,7 +397,7 @@ class Remote(unittest.TestCase):
         self.refused_untouched("is not a worktree")
 
     def test_a_producer_that_is_the_other_pws_worktree_refuses(self):
-        """Both rows pin the same producer commit: a worktree of the OTHER PW's wrapper must not pass."""
+        """The first two rows pin the same producer commit: a worktree of the OTHER PW's wrapper must not pass."""
         p = next(self.dd(1).glob("producer-*"))
         g = (p / ".git").read_text()
         p.joinpath(".git").write_text(g.replace(str(self.dd(1) / "wrapper"), str(self.dd(0) / "wrapper")))
@@ -431,7 +435,7 @@ class Remote(unittest.TestCase):
 
     def test_list_counts_dirty_lines_and_writes_no_index(self):
         rc, so, _ = self.run_s("list_deploy.sh", "list")
-        self.assertEqual(len(re.findall(r"^DIRTY \S+ 0$", so, re.M)), 4)
+        self.assertEqual(len(re.findall(r"^DIRTY \S+ 0$", so, re.M)), 6)
         (self.dd(0) / "wrapper" / "job-output.npz").write_bytes(b"x")
         before = fingerprint(self.ps)
         rc, so, _ = self.run_s("list_deploy.sh", "list")
