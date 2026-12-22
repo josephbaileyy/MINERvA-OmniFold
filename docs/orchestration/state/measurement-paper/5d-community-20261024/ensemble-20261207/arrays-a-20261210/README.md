@@ -304,21 +304,27 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
     (one member, one task). Each must be a `pass_all` PASS of the committed `tables/arrays-a-setA.json` at its sha256
     (path `PW/tables/…`) at the setA producer. Both must name ONE 40-hex `deploy_commit` and the plan
     `PW/deploy/wrapper/<package>/plan.json` at the sha256 of `plan.json` at that commit, and share main's PASSing
-    preflight and its kinematics table (`PW/first/<the setA table's table path>`). Each pass has exactly one attempt
+    preflight and its kinematics table (`PW/first/<the setA table's table path>`), in a Slurm job (a decimal
+    `slurm_job`). Each pass has exactly one attempt
     row, `data_b1_j101`, at rc 0, verdict PASS, checks PASS, on a named node. The repeat's C-REPEAT passes for that
     member on `[main node, repeat node]`, two DIFFERENT nodes, and compared at least one product bitwise. Every
     compared digest must be listed in the member's `SHA256SUMS`.
-  - **The done chain**, as `ensemble_common.done_chain` checks it: the marker's schema `ensemble-data/1` and PASS,
-    `SHA256SUMS` at the marker's `sha256sums_sha256` and listing exactly its `products`, and `run.json` at its listed
-    digest.
-  - **run.json**, field by field as ensemble_data's `validation_code` and ens_data_fix's swap 6 check it: verdict PASS,
-    mode reproduction, C-BIND pass, kind `fix-validation`, the fix record {sha256, pr, head, files}, and
-    `completeness_check.argv_sha256` and `task_argv_sha256` both equal to the committed setA table's argv digest.
-    Its `task_argv` must be the committed `argv.json` itself, its `node` main's attempt node, and its `table` the
-    kinematics table above. Also: definition 135, writer `s5p_numerics`, classes exactly `["C_stat set A"]`, and wrapper
-    digests equal to ens_data_fix's (ensemble_data, ensemble_common and each `fixval/*.py` but `test_*.py`). Its
-    `reference` must be `PW/deploy/wrapper/<the setA table's reference>` at the 135 release's digest, which the
-    committed npz re-hashes to.
+  - **The member, by the seeds' own reader** (KI 155, read-seeds139-1 finding 4):
+    `check_packing_arrays_a.member_chain` at class `C_stat set A`. It checks the done chain as
+    `ensemble_common.done_chain` does: the marker's schema `ensemble-data/1` and PASS, `SHA256SUMS` at the
+    marker's `sha256sums_sha256`, listing exactly its `products`, which are exactly the four files a PASS writes,
+    and `run.json` at its listed digest. Then run.json: verdict PASS, mode reproduction, definition 135, writer
+    `s5p_numerics`, classes exactly `["C_stat set A"]`, its stem, every control passing (C-BIND, C-PINS,
+    C-REHASH), C-BIND's kind `fix-validation` and fix digest, `completeness_check.argv_sha256` and
+    `task_argv_sha256` both the committed setA table's argv digest, `node` main's attempt node, `slurm_job`
+    main's, and its `table` the kinematics table above at its path AND sha256. Until KI 155 this function held its
+    own copy of these checks, which missed the stem, C-PINS, C-REHASH, the Slurm job and the table digest.
+  - **The rest of run.json:** the fix record {sha256, pr, head, files}; its `task_argv` the committed `argv.json`
+    itself; its `reference` `PW/deploy/wrapper/<the setA table's reference>` at the 135 release's digest, which the
+    committed npz re-hashes to. Its wrapper digests (ensemble_data, ensemble_common and each `fixval/*.py` but
+    `test_*.py`) must be the DEPLOY commit's, and the deploy's must be this commit's and include
+    `fixval/ens_data_fix.py` (KI 155: else every setA139 member's runtime C-SAMECODE would stop after the table
+    is accepted).
   - **The code, as swap 6 derives it** (read 2 M3; `frozen_guard`): the FROZEN `fixval_core.fix_code_guard` runs on the
     committed reference npz, the KI-113 record and P'''s tracked tree. Then the frozen `ensemble_data.code_pins` runs
     on the guard's M' set. Both run from THIS commit's bytes (`git archive` of `nd-unfolding/ensemble`,
@@ -328,7 +334,8 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
     producer's `git ls-tree`, so every declared file must be tracked once at its declared digest. The run's
     `reference_code_sha256` (`*.py` keys) must be the guard's reference files. Its `code` must be exactly the code pins
     under `PW/deploy/producer-<P''>/`. The setA table's code set plus the stage-1 pin must be those pins too. They
-    are the 11 files above.
+    are the 11 files above, and each of the 11 is re-hashed at `--producer` (KI 155, read-seeds139-1 finding 6:
+    not only those the frozen guard covers).
 
   A fetch that the run's checks would refuse is refused here first. Each refusal is tested FOR ITS OWN REASON (the
   test names a fragment of the refusal) on a fixture made by running the REAL `fetch_arrays_a.sh` on a temporary PW.
