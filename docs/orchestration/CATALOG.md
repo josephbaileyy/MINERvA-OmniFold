@@ -2009,6 +2009,7 @@ valid and does not carry forward** — round 11 below says so in its own first b
 - Queue overflow: [`../CURRENT_WORK_OVERFLOW.md`](../CURRENT_WORK_OVERFLOW.md).
 - Unpromoted active records: [`../CURRENT_WORK_BACKLOG.md`](../CURRENT_WORK_BACKLOG.md).
 - Active process rules: [`PLAYBOOK.md`](PLAYBOOK.md).
+- What every assistant may read, and what nobody opens: [`READING-RULES.md`](READING-RULES.md).
 - Open/deferred source records: [`../OPEN_ITEMS.md`](../OPEN_ITEMS.md).
 - Joseph-only decisions: [`USER-DECISIONS.md`](USER-DECISIONS.md).
 - **The whole remaining publication path, ordered by dependency:**

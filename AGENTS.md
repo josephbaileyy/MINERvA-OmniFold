@@ -2,6 +2,7 @@
 
 This is the shared orientation surface for Codex and Claude. It summarizes the current scientific picture but is **not evidence or authorization**. Before quoting a result,
 changing code, launching compute, or deciding a gate, open the routed canonical artifact and re-measure any volatile state.
+**What you may read, and what nobody opens:** [`READING-RULES.md`](docs/orchestration/READING-RULES.md), for every assistant.
 
 ## Before any campaign work: read the session and campaign review
 
