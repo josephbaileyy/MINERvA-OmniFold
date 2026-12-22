@@ -974,6 +974,19 @@ class Launcher(unittest.TestCase):
         self.assertEqual(rc, 9, out)
         self.assertIn("tar member [read/fs4t1-readout-main.json] is not on the fixed list", out)
 
+    def test_a_pilot_fetch_takes_only_the_pilots_records_and_console(self):
+        """the pilot has its own fixed list: a file that a main fetch may hold is refused, and so is one a level deeper"""
+        good = ["records/REPORT", "records/DELETED", "records/node-0.free", "fs4-t1-pilot-20261222_4300.out"]
+        for name, extra in (("the pilot's own files", None), ("a main fetch's file", "log-run-0/DONE"),
+                            ("a file below records", "records/sub/x"), ("another job's console", "fs4t1_run_0_4300.out")):
+            with self.subTest(name=name):
+                self.fetch_reply(good + ([extra] if extra else []))
+                rc, out = self.run_fetch("pilot")
+                self.assertEqual(rc, 9 if extra else 0, out)
+                self.assertIn(f"tar member [{extra}] is not on the fixed list" if extra else f"FETCH-PASS: {len(good)} files", out)
+                shutil.rmtree(self.d / "out")
+                (self.d / "ssh-argv").unlink()
+
     def test_the_chain_verdict_is_recorded_and_must_be_one_line(self):
         """LR's ruling 1b: fetch_t1.sh's one chain-verdict: line goes to chain-verdict.txt and the output; none or two
         is a FETCH-FAIL before anything is unpacked. A verdict other than completed still fetches (transport)"""
@@ -2668,7 +2681,7 @@ class Putback(unittest.TestCase):
         self.names = list(AT_RISK)
         p = subprocess.run(["/usr/bin/python3", "-I", "-B", str(PACK), str(self.home), str(repo)], capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.tar = p.stdout
+        self.tar, self.repo = p.stdout, repo
         self.script = re.sub(r"^LIST_SHA=\S+$", f"LIST_SHA={sha(copy_tsv())}", rewrite_block(PUTBACK.read_text(), dict(PS=str(self.ps))), flags=re.M)
 
     def run_p(self, tar=None, env=None):
@@ -2706,7 +2719,7 @@ class Putback(unittest.TestCase):
         (self.ps / self.names[0]).unlink()
         (self.ps / self.names[9]).write_bytes(b"someone's change")
         (self.ps / self.names[11]).unlink()
-        (self.ps / self.names[11]).symlink_to(self.ps / self.names[12])
+        (self.ps / self.names[11]).symlink_to(self.home / self.names[11])   # the right bytes, so only the link itself is wrong
         before = self.tree()
         rc, out, err = self.run_p()
         self.assertEqual(rc, 4, out + err)
@@ -2743,6 +2756,15 @@ class Putback(unittest.TestCase):
 
     def test_inside_a_job(self):
         self.assertEqual(self.run_p(env={"SLURM_JOB_ID": "1"})[0], 3)
+
+    def test_a_link_at_home_is_not_packed(self):
+        """also when it leads to the right bytes: only regular files are sent"""
+        f = self.home / self.names[3]
+        f.rename(self.home / "moved")
+        f.symlink_to(self.home / "moved")
+        p = subprocess.run(["/usr/bin/python3", "-I", "-B", str(PACK), str(self.home), str(self.repo)], capture_output=True)
+        self.assertEqual((p.returncode, p.stdout), (1, b""))
+        self.assertIn(f"1 file(s) at home are missing or not the receipt's: {self.names[3]}", p.stderr.decode())
 
     def test_the_receipt_pinned_is_the_one_at_deploy_m(self):
         self.assertIn(f"\nLIST_SHA={sha(mk.m_blob(mk.ATRISK))}\n", PUTBACK.read_text())

@@ -23,7 +23,7 @@ changes, run `make_t1_fleet.py`, the tests and the mutants again before any GO n
 | `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback\|pilot <id>,<id>,... <since>` (the set's submitted ids, in chain order, and the submit receipt's utc.txt start). It writes a tar to stdout and nothing else |
 | `putback_t1.sh`, `putback_pack.py` | the put-back of the at-risk scratch files: the remote script, and the local packer of the tar it reads |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t1_fleet.py` | 137 tests (Generator 8, Bound 4, Launcher 40, Login 52, Fetch 27, Putback 6). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
+| `test_t1_fleet.py` | 139 tests (Generator 8, Bound 4, Launcher 41, Login 52, Fetch 27, Putback 7). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
 | `mutants_t1_fleet.py` | the mutant runner: 294 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
 | `GO-FORM.md` | the steps in order, each with its own GO line |
 
@@ -273,7 +273,17 @@ mutants run every class.
 
 ## Mutant receipts
 
-These runs are of the first T1 package. The rerun's count goes here when it has run.
+**The rerun's package: 294 of 294 killed.** ops slot of 2026-12-22, two shards, CPU threads 6 and 7, idle class.
+- `mutants-run5-a8823d53-shard0.txt` and `-shard1.txt`: head a8823d53, 13:50:03Z to 15:56:41Z. Baseline PASS (137, clone == live). 291
+  killed, each by a named test, 3 survived, 0 invalid, 0 undone, of 294.
+- The three survivors were gaps in the tests; no script changed. fpmember: nothing checked the pilot fetch's own list of files. pblink
+  and pklink: the link in the test led to the wrong bytes, so the hash check caught it first.
+- The fix is test-only: `Launcher.test_a_pilot_fetch_takes_only_the_pilots_records_and_console`,
+  `Putback.test_a_link_at_home_is_not_packed`, and a link to the right bytes in
+  `Putback.test_a_different_file_on_scratch_stops_it_before_any_write`.
+- `mutants-run6-survivors.txt`: those three at the head with the fix, which its first line names.
+
+The runs below are of the first T1 package.
 
 Both runs used ops slot 2 HEAVY, with START/END rows in hub/mutant-slots.txt, threads 1 and nice 19. Each ran in a
 sparse shared clone of the named head. Census: clone and live each count the same tests, with no skips.
