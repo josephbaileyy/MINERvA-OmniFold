@@ -18,6 +18,9 @@ stops the run. A file in this repository that the profile pairs with a digest mu
     fd_chain_profile.py template --name NAME             print a new profile with every value "$todo"
     fd_chain_profile.py check --profile P [--files]      load P; with --files, check each committed (path, sha256) pair
     fd_chain_profile.py machine                          print this machine's record, for a profile's "machine"
+    fd_chain_profile.py predictions --profile P --reference R --figure F
+                                                        the deposit's predictions-reference.json and the note's generator figure
+                                                        hold the profile's five prediction files, by sha256
     fd_chain_profile.py run --profile P --profile-sha256 H {cpl-chain,vf-chain,vf-block,p2} -- ARGS...
 
 A profile other than the base must state every value: a new one, or "$carry" for the base's. A missing, "$todo", unknown
@@ -48,7 +51,7 @@ import fd_chain_omit as omitted  # noqa: E402
 
 REPO = ND.parent
 BASE = ND / "profiles" / "v1.json"
-BASE_SHA256 = "72c31f8cc223fe958994eb9d4ab2b0dfb47f18a56f9689e15c5a3e2c1be15595"
+BASE_SHA256 = "79040b9e374940cce798ffdc1937cad07d1d81a64de578d37d45a7cc4b9ccd7d"
 SCHEMA = "fd-chain-profile/1"
 P2_DIRS = (ND / "prior_retention", ND / "rsn", REPO / "docs/orchestration/state/2d-closeout/valid-region-20261107")
 CHAIN_MODULES = ("s1_assemble", "fd_data_product", "fd_deposit_candidate", "fd_cpl_addition", "fd_gencmp_e", "fd_g_compare",
@@ -61,7 +64,8 @@ COMMANDS = {"cpl-chain": ("fd_cpl_addition", ["chain"]), "vf-chain": ("fd_vf_add
             "vf-block": ("fd_vf_addition", ["block"]), "p2": ("fd_vf_p2", ["p2"])}
 # constants that hold a path or a digest and are not upstream inputs: where the code is, and names of formats and fields
 CODE_LOCATIONS = {"_ND", "ND", "_REPO", "REPO", "_ROOT", "ROOT", "_HERE", "HERE", "_p", "DEPLOY"}
-EXTRA = {"fd_vf_p2": ("N_ROWS", "N_BYTES")}                   # counts of the fetch list: neither a path nor a digest
+# values that are neither a path nor a digest: counts of the fetch list, and the deposit's labels, whose wording a release may change
+EXTRA = {"fd_vf_p2": ("N_ROWS", "N_BYTES"), "fd_deposit_candidate": ("REFERENCE_LABEL", "LABELS")}
 FORMATS = {"SCHEMA", "SCHEMAS", "FINE_SCHEMA", "PRED_SCHEMA", "UNITS", "FIG_EXCLUDE", "DP_EXCLUDE", "R_EXCLUDE", "R0_EXCLUDE",
            "XK_ENV_FIELDS"}
 # fd_cpl_addition.Paths' inputs written inside f0() and f1(), by flag; every other input is an attribute
@@ -69,10 +73,18 @@ INLINE_FLAGS = ("--d16-dir", "--f4-root", "--stage0-inventory", "--s5e-assess", 
                 "--pvl-products", "--f1-prep-sums", "--f1-prep-sums-sha256", "--f1-products-sums",
                 "--f1-products-sums-sha256", "--f1-root")
 NOT_INPUTS = {"D", "P", "BA", "T", "nd", "committed"}       # roots, and COMMITTED's paths (a module constant)
+# the deposit variants' covariance label, from "chi2 for" on; its words are a setting, like LABELS
+CHI2_LABEL = ("chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of "
+              "g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; "
+              "g and V_g are the prediction's, not part of the measurement")
 # inputs written inside a function and read there (or named there in a record): {module.function: literals}
 INLINE = {
-    "fd_cpl_addition.deposit_variant": ("fd/with-cpl/data-product/", "fd/with-cpl/readout/fd_g_readout.json"),
-    "fd_vf_addition.deposit_variant": ("fd/with-vf/data-product/", "fd/with-vf/readout/S/vf-with/fd_g_readout.json"),
+    "fd_cpl_addition.deposit_variant": ("fd/with-cpl/data-product/", "fd/with-cpl/readout/fd_g_readout.json",
+                                        "C_total + C_resp + C_PL5D = C_e + C_model_abs + C_resp + C_PL5D, the revised reported "
+                                        "covariance (the with-block data product's C_total_plus_C_resp_plus_C_PL5D). The paper's "
+                                        f"{CHI2_LABEL}"),
+    "fd_vf_addition.deposit_variant": ("fd/with-vf/data-product/", "fd/with-vf/readout/S/vf-with/fd_g_readout.json",
+                                       f"). The paper's {CHI2_LABEL}"),
     "fd_vf_p2.fetch_rows": ("run/node/NODE-SHA256.txt", "xcov/run/hpss/files.sha256", "INPUTS-g2r.sha256",
                             "gencmp-e/INPUTS.sha256", "xcov/INPUTS.sha256",
                             "receipts-prr/ibu/attempt3/cluster/log-ibu/SHA256SUMS", "fd-prr-20261108/"),
@@ -407,6 +419,10 @@ class Setter(importlib.abc.MetaPathFinder):
         new = {}
         for k, v in have.items():
             new[id(v)] = decode(want[k], v)
+            if dataclasses.is_dataclass(v):                 # a field that is itself one of these constants (Variant.labels)
+                same = {f.name: new[id(getattr(v, f.name))] for f in dataclasses.fields(v)
+                        if isinstance(getattr(v, f.name), dict) and id(getattr(v, f.name)) in new}
+                new[id(v)] = dataclasses.replace(new[id(v)], **same)
             setattr(M, k, new[id(v)])
         for fn in vars(M).values():                         # a function's default bound to one of these constants
             if isinstance(fn, types.FunctionType) and fn.__module__ == name:
@@ -563,6 +579,26 @@ def check_files(prof: dict) -> int:
     return 1 if bad else 0
 
 
+def check_predictions(prof: dict, reference: Path, figure: Path) -> int:
+    """The deposit's reference predictions and the figure's are the profile's Stage G files: the same names, paths and digests in
+    the same order, and the figure read the Stage G readout the deposit names as its source."""
+    want = [(p["name"], p["path"], p["sha256"]) for p in decode(prof["modules"]["fd_g_compare"]["PREDICTIONS"])]
+    ref, fig = json.loads(Path(reference).read_bytes()), json.loads(Path(figure).read_bytes())
+    got = {"deposit": [(p["name"], p["source"], p["source_sha256"]) for p in ref["predictions"]],
+           "figure": [(p["name"], p["file"], p["sha256"]) for p in fig.get("predictions", ())]}
+    bad = [f"the {k} has {len(v)} predictions, the profile {len(want)}" for k, v in got.items() if len(v) != len(want)]
+    bad += [f"{k}, {w[0]}: {g} is not the profile's {w}" for k, v in got.items() for g, w in zip(v, want) if g != w]
+    if ref["source"]["sha256"] not in [x["bytes_digest_sha256"] for x in fig["inputs"].values()]:
+        bad.append(f"the figure did not read the deposit's Stage G readout {ref['source']['sha256']}")
+    for x in bad:
+        print(f"[predictions] DIFFERENT: {x}", flush=True)
+    if not bad:
+        print(f"[predictions] the deposit and the figure hold the profile's {len(want)} files:", flush=True)
+        for w in want:
+            print("  " + " ".join(w), flush=True)
+    return 1 if bad else 0
+
+
 def dump(d: dict) -> str:
     return json.dumps(d, indent=1, ensure_ascii=False) + "\n"
 
@@ -593,6 +629,9 @@ def main(argv=None) -> int:
     c = sub.add_parser("check")
     c.add_argument("--profile", type=Path, required=True)
     c.add_argument("--files", action="store_true")
+    q = sub.add_parser("predictions")
+    for k in ("profile", "reference", "figure"):
+        q.add_argument(f"--{k}", type=Path, required=True)
     r = sub.add_parser("run")
     r.add_argument("--profile", type=Path, required=True)
     r.add_argument("--profile-sha256", required=True)
@@ -612,6 +651,8 @@ def main(argv=None) -> int:
         prof = load(a.profile)
         print(f"[profile] {prof['name']} {prof['_sha256']}: every value stated", flush=True)
         return check_files(prof) if a.files else 0
+    if a.cmd == "predictions":
+        return check_predictions(load(a.profile), a.reference, a.figure)
     prof = load(a.profile, a.profile_sha256)
     check_machine(prof, a.command)
     args = a.args[1:] if a.args[:1] == ["--"] else a.args

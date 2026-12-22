@@ -283,6 +283,49 @@ class Set(Tmp):
                 "print(DC.DEFAULT.pins['g_readout'], DC.DEFAULT.labels is DC.LABELS, DC.check.__defaults__[-1] is DC.DEFAULT)\n")
         self.assertEqual(self.inside(self.write(q), code).split(), [ZERO, "True", "True"])
 
+    def test_the_deposits_labels_are_settings_and_the_base_keeps_v1s_words(self):
+        code = ("import json, fd_deposit_candidate as DC, fd_cpl_addition as A, fd_vf_addition as V\n"
+                "pins = {'data_product': '0' * 64, 'g_readout': '1' * 64}\n"
+                "vs = [DC.DEFAULT, A.deposit_variant(pins), V.deposit_variant(pins)]\n"
+                "print(json.dumps([DC.REFERENCE_LABEL, *(v.labels for v in vs), DC.DEFAULT.labels is DC.LABELS]))\n")
+        old = json.loads(self.inside(P.BASE, code))
+        self.assertTrue(all("aper's chi2" in x for x in (old[0], *(v["covariance"] for v in old[1:4]))))
+        plain = subprocess.run([*PY, "-c", f"import sys\nsys.path.insert(0, {str(ND)!r})\n" + code], capture_output=True, text=True)
+        self.assertEqual(json.loads(plain.stdout), old)                     # the unchanged tools, without this driver
+
+        def said(x: str) -> str:
+            return x.replace("The paper's chi2", "The chi2").replace("reference predictions used for the paper's chi2", "five predictions")
+        q = carried()
+        dc = BASE["modules"]["fd_deposit_candidate"]
+        q["modules"]["fd_deposit_candidate"].update(REFERENCE_LABEL=said(dc["REFERENCE_LABEL"]),
+                                                    LABELS={k: said(v) for k, v in dc["LABELS"].items()})
+        for f in ("fd_cpl_addition.deposit_variant", "fd_vf_addition.deposit_variant"):
+            q["inline"][f] = {k: said(v) for k, v in BASE["inline"][f].items()}
+        new = json.loads(self.inside(self.write(q), code))
+        self.assertEqual(new, [said(old[0]), *({k: said(v) for k, v in d.items()} for d in old[1:4]), True])
+        self.assertNotIn("aper's chi2", json.dumps(new))
+
+    def test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only(self):
+        """fd_deposit_candidate's own build and check, on v1's committed data product and Stage G readout."""
+        q, old = carried(), "reference predictions used for the paper's chi2; not part of the measurement"
+        dc = q["modules"]["fd_deposit_candidate"]
+        dc["REFERENCE_LABEL"] = "other words (test)"
+        dc["LABELS"] = {k: v.replace("The paper's chi2", "The chi2")
+                        for k, v in BASE["modules"]["fd_deposit_candidate"]["LABELS"].items()}
+        for name, prof in (("v1", P.BASE), ("new", self.write(q))):
+            out, dp, g = self.tmp / name, FDV / "data-product/fd_data_product.json", FDV / "readout/fd_g_readout.json"
+            code = ("import fd_deposit_candidate as DC\n"
+                    f"for a in (['build', '--out-dir', {str(out)!r}], ['check', '--package', {str(out)!r}]):\n"
+                    f"    assert DC.main([*a, '--data-product', {str(dp)!r}, '--g-readout', {str(g)!r}]) == 0\n")
+            self.inside(prof, code)
+            for f in sorted(p.name for p in out.iterdir()):
+                want, got = ((d / f).read_text() for d in (FDV / "deposit-candidate", out))
+                if name == "new":
+                    want = want.replace(old, "other words (test)").replace("The paper's chi2", "The chi2")
+                if f.endswith(".json"):
+                    want, got = ({k: v for k, v in json.loads(x).items() if k != "code_sha256"} for x in (want, got))
+                self.assertEqual(got, want, f)
+
     def test_a_module_imported_before_the_profile_is_refused(self):
         r = subprocess.run([*PY, "-c", f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport s1_assemble, fd_chain_profile as P\n"
                             f"P.install(P.load({str(P.BASE)!r}))"], capture_output=True, text=True)
@@ -373,6 +416,50 @@ def inline_literals(m: str):
                             "/" in v and re.search(r"[A-Za-z0-9]", v)
                             or re.fullmatch(r"[\w.+-]+\.(npz|npy|json|csv|tsv|txt|md|root|pdf|sha256|py)", v)):
                         yield name, v
+
+
+class Predictions(Tmp):
+    """The deposit's reference file and the figure's values file against the profile's five prediction files."""
+
+    def files(self):
+        q = carried()
+        q["modules"]["fd_g_compare"]["PREDICTIONS"] = swap(BASE["modules"]["fd_g_compare"]["PREDICTIONS"],
+                                                           "gen5d_fluxfix/nuwro_cv_xsec5d_full.npz", "g139/nuwro_carbon_ana.npz")
+        five = [(p["name"], p["path"], p["sha256"]) for p in q["modules"]["fd_g_compare"]["PREDICTIONS"]["$tuple"]]
+        ref = {"predictions": [{"name": n, "source": f, "source_sha256": h} for n, f, h in five], "source": {"sha256": ZERO}}
+        fig = {"predictions": [{"name": n, "file": f, "sha256": h} for n, f, h in five],
+               "inputs": {"dp": {"bytes_digest_sha256": "1" * 64}, "g": {"bytes_digest_sha256": ZERO}}}
+        return q, ref, fig
+
+    def check(self, q, ref, fig) -> tuple[int, str]:
+        r = subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "predictions", "--profile", str(self.write(q)), "--reference",
+                            str(self.write(ref, "ref.json")), "--figure", str(self.write(fig, "fig.json"))],
+                           capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_the_same_five_files_pass(self):
+        rc, text = self.check(*self.files())
+        self.assertEqual(rc, 0, text)
+        self.assertEqual(text.count("g139/nuwro_carbon_ana.npz"), 1)
+
+    def test_every_difference_is_refused(self):
+        cases = {"the figure's file": lambda q, r, f: f["predictions"][3].update(sha256="2" * 64),
+                 "the deposit's file": lambda q, r, f: r["predictions"][4].update(source_sha256="2" * 64),
+                 "both, but not the profile's": lambda q, r, f: (r["predictions"][0].update(source_sha256="2" * 64),
+                                                                 f["predictions"][0].update(sha256="2" * 64)),
+                 "another path": lambda q, r, f: f["predictions"][1].update(file="x.npz"),
+                 "another order": lambda q, r, f: f["predictions"].reverse(),
+                 "four in the figure": lambda q, r, f: f["predictions"].pop(),
+                 "four in the deposit": lambda q, r, f: r["predictions"].pop(),
+                 "a figure without the list": lambda q, r, f: f.pop("predictions"),
+                 "another readout": lambda q, r, f: f["inputs"]["g"].update(bytes_digest_sha256="3" * 64)}
+        for name, change in cases.items():
+            with self.subTest(name):
+                files = self.files()
+                change(*files)
+                rc, text = self.check(*files)
+                self.assertEqual(rc, 1, text)
+                self.assertIn("DIFFERENT", text)
 
 
 class Inline(Tmp):

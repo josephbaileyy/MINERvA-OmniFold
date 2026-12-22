@@ -1,0 +1,12 @@
+unmutated test_fd_chain_profile.py Base Set: rc 0, Ran 14 tests in 4.220s | OK, 4 s
+unmutated test_fd_chain_profile.py Predictions: rc 0, Ran 2 tests in 0.680s | OK, 1 s
+86 KILLED   the default deposit keeps v1's labels: FAIL: test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only (__main__.Set.test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only) | Ran 6 tests in 1.811s, 2 s
+87 KILLED   the reference file's label isn't a setting: FAIL: test_setting_the_base_changes_no_constant (__main__.Base.test_setting_the_base_changes_no_constant) | Ran 3 tests in 0.346s, 0 s
+88 KILLED   the final deposit's chi2 sentence isn't a setting: FAIL: test_the_base_is_what_the_unchanged_code_holds (__main__.Base.test_the_base_is_what_the_unchanged_code_holds) | Ran 4 tests in 1.311s, 1 s
+89 KILLED   the deposit's files aren't compared: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [the deposit's file] | Ran 1 test in 0.176s, 0 s
+90 KILLED   only the deposit and the figure are compared, not the profile: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [both, but not the profile's] | Ran 1 test in 0.255s, 0 s
+91 KILLED   a shorter list passes: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [four in the figure] | Ran 1 test in 0.444s, 1 s
+92 KILLED   a figure from another readout passes: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [another readout] | Ran 1 test in 0.652s, 1 s
+unmutated again test_fd_chain_profile.py Base Set: rc 0, Ran 14 tests in 4.296s | OK, 4 s
+unmutated again test_fd_chain_profile.py Predictions: rc 0, Ran 2 tests in 0.730s | OK, 1 s
+7 of 7 killed: 86 87 88 89 90 91 92
