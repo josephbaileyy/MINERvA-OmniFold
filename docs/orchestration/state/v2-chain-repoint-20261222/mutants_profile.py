@@ -143,6 +143,11 @@ MUTANTS += [
      '    if isinstance(base, dict) and isinstance(new, dict):\n        new = {k: new.get(k, "$carry") for k in base} if "inline" in at else new\n',
      ("test_fd_chain_profile.py", "Load")),
 ]
+MUTANTS += [
+    ("cr can't be left out", O, '"xk", "cr", "cr-verdict"', '"xk", "cr-verdict"', CHAINS),
+    ("cr goes and xk still makes it", O, 'if "cr" in omit and ("xk" not in omit or', 'if "cr" in omit and (', CHAINS),
+    ("cr goes and its verdict is left out too", O, ' or "cr-verdict" in omit):', "):", CHAINS),
+]
 MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}
 

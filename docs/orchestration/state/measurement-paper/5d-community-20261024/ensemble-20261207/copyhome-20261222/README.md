@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher and nineteen sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher and twenty-one sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -23,6 +23,8 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**copied, not accepted**). Two files each, the product and the union histogram |
 | `u1c` | 272 | 408 MB | eavail139's accepted 2b products at 139.57 (job 62880831): 168 universes, 80 seed products and 24 background dumps. A safety copy: their first home copy was on the laptop and is not on the fleet machine |
 | `order3` | 14 | 18.5 MB | the 12 generator grids at 139.57 MeV, `phi_t.npz` and `phi_t.json` of eavail139's order 3, for the ratio files of the 139.57 reruns |
+| `v2b2` | 1,280 | 0.48 GB | batch 2 of version 2's statistical replicas (b51 to b690), for its assembly: two files per member, the product and the union histogram. All or none. This set and the next have their own remote script, `fetch_v2batches.sh`, and are not in `files.tsv` |
+| `v2b3` | 1,280 | 0.48 GB | the same for batch 3 (b691 to b1330). Batch 4 (b1331 to b2000) becomes the set `v2b4` once its end fetch is on main |
 | `covcmp` | 9,938 | 4.5 GB | LL5D's completeness-fix reruns at 135, for the projection half of V2-COVCMP: the union histogram and the product of each of tier3-design's 4,969 members. All or none. It has its own remote script, `fetch_covcmp.sh`, and is not in `files.tsv`: its rows come from the two tables in `docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/`. 18 files have no recorded size and are checked by sha256 alone |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
@@ -30,12 +32,20 @@ size would pass. The copy logs each one's sha256 as read on NERSC, and `unpack.p
 transfer was exact, not that the file is the right one. What would show it is the 135 macro reproducing the pinned flat file beside it
 (`../gencmpN139-20261222/`, rule 2). Until then, call them unverified. The 138 flat files beside them are checked by sha256.
 
-`central`, `ptruth`, `v2members` and `v2added` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
+`central`, `ptruth`, `v2members`, `v2b2`, `v2b3` and `v2added` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
 
 **`v2members` is all or nothing,** and every file has a pinned sha256 and size. Both come from the listing in each class's committed production fetch, and a
 test compares the digests with the ones that the production jobs printed themselves. The copy doesn't replace the class verification: the assembler and its checker
 use a class only through its accepted manifest and report, and refuse a file that differs from them. The per-event weights (131 MB each) stay on NERSC. Batches 2 to 4 of the
-replicas (1,950 members, about 1.45 GB) come in a later set. The copied files stay out of git.
+replicas (1,950 members, about 1.45 GB) are the sets `v2b2`, `v2b3` and, later, `v2b4`. The copied files stay out of git.
+
+**`v2b2` and `v2b3` work like `v2members`:** the same two files per member, with the digests and sizes of each batch's committed production fetch. Each batch is a set of its
+own with its own GO, so a problem in one doesn't hold up the others.
+- **Copied is not accepted.** A batch may be copied before its class verification ends. Until it has passed, nothing may use the copied files. If it fails, the files here
+  are not used; any rerun is in another folder with other digests, so it needs a new set.
+- **Checks:** the generator stops unless batches 1 onward together are replicas b1, b2, … with none missing or twice. A test compares the digests with those that the
+  jobs printed themselves. ens-build made its own list of the same files from the same records; batches 2 and 3 were compared with it row by row and are equal.
+- **Batch 3's folder** is `ensemble-arraysa-setA139b3-20261222T165400Z`. The similarly named `…T164136Z` is its stopped first try, and no row may point there.
 
 **`v2added` holds two classes with different standing.** All or nothing, and every file has the sha256 and size of its class's committed production fetch.
 - **C_resp (`cresp139`, 11 members): accepted.** Its record is `../cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/`, and a test compares the pins with that record's manifest.
