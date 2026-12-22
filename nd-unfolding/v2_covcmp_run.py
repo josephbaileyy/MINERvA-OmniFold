@@ -8,8 +8,9 @@
 --half2d     cov2d's bins_G18.tsv and bins_AR23.tsv
 
 Order: control 5 (rule (a) on made-up numbers); the class verdicts; control 2 on LL5D's originals; then the reruns, each file at its sha256
-(control 1) and each union histogram against its fine one (control 3); control 4; and only then the 2D half's tables and the rules. A control that
-fails is a STOP: the program names it, writes nothing else and exits 3. It gives no number from the failed control.
+(control 1) and each union histogram against its fine one (control 3); control 4; and only then the 2D half's tables and the rules. A failure of any kind
+is one STOP line and exit 3, with nothing written. The line never has a result: controls 3 and 4 give the relative size of a mismatch, and an error that the
+program did not expect gives its type and place only. That the paths exist, the 2D half's two tables included, is checked by name at the start.
 
 Standard output has counts and hashes only. The values are in the new directory: ``bins-own.tsv`` (all 205 bins on our pT edges, both results and the
 rules), ``bins-published.tsv`` (the projection on MINERvA's edges, no verdict) and ``readout.json``. ``controls.json`` has the controls and every input's hash.
@@ -24,7 +25,9 @@ import hashlib
 import io
 import json
 import multiprocessing
+import subprocess
 import sys
+import traceback
 from pathlib import Path
 
 import numpy as np
@@ -144,6 +147,7 @@ def members(files: Files, root: Path) -> dict[str, dict]:
     for name, m in out.items():
         u, p = Path(m["union"][0]), Path(m["product"][0])
         need(u.parent.name == "ensemble-union" and u.parent.parent == p.parent and u.name == p.stem + ".union.npz", f"{name}: its two files are not a pair")
+        need(p.stem == name.removesuffix(".union.npz"), f"{name}: its files have another member's name")
     return out
 
 
@@ -394,8 +398,19 @@ def readout(m: dict, cells) -> dict:
                   "sixteen_cells_from_the_reruns_no_verdict": sixteen, "sample_shift": "not bounded (section 6)"})
 
 
+def code_record() -> dict:
+    """The sha256 of every file of the repository that this process runs, and the commit it runs from."""
+    loaded = {Path(m.__file__).resolve() for m in list(sys.modules.values()) if getattr(m, "__file__", None)} | {Path(__file__).resolve(), v.REPO / v.STATS}
+    code = {str(p.relative_to(v.REPO)): sha(p.read_bytes()) for p in sorted(loaded) if p.is_relative_to(v.REPO)}
+    git = lambda *a: subprocess.run(["git", "-C", str(v.REPO), *a], capture_output=True, text=True, check=True).stdout.split("\n")[:-1]  # noqa: E731
+    return {"code_sha256": code, "commit": git("rev-parse", "HEAD")[0], "changed_tracked_files": len(git("status", "--porcelain", "--untracked-files=no"))}
+
+
 def run(a) -> dict:
     need(not a.out.exists(), f"{a.out} exists")
+    need(a.out.parent.is_dir(), f"{a.out.parent} is not a folder, so {a.out.name} could not be written")
+    for p, there in [(a.reruns, Path.is_dir), (a.originals, Path.is_dir), (a.s1_assembly, Path.is_file)] + [(a.half2d / name, Path.is_file) for name, _ in HALF2D.values()]:
+        need(there(p), f"{p.name} is not there, so it cannot be read")
     files = Files()
     for k in ("declaration", "file_list"):
         files.repo(k)
@@ -425,8 +440,7 @@ def run(a) -> dict:
     for name in ms:
         need(not set(seen) & set(got[name]["seen"]), f"{name}: two files under one label")
         seen |= got[name]["seen"]
-    code = {p.name: sha(p.read_bytes()) for p in (Path(__file__), Path(v.__file__), Path(v.null.__file__), Path(s1.__file__), Path(ll5d.__file__), Path(common.__file__), v.REPO / v.STATS)}
-    texts["controls.json"] = json.dumps(plain({"schema": "v2-covcmp-controls/1", "status": STATUS, "controls": controls, "code_sha256": code, "numpy": np.__version__,
+    texts["controls.json"] = json.dumps(plain({"schema": "v2-covcmp-controls/1", "status": STATUS, "controls": controls, **code_record(), "numpy": np.__version__,
                                                "lateral_signs": signs, "outputs_sha256": {k: sha(x.encode()) for k, x in texts.items()}, "inputs_sha256": seen}), indent=1, allow_nan=False) + "\n"
     a.out.mkdir(mode=0o700)
     for name, text in texts.items():
@@ -440,10 +454,15 @@ def main(argv=None) -> int:
     for k in ("--reruns", "--originals", "--s1-assembly", "--half2d", "--out"):
         p.add_argument(k, type=Path, required=True)
     p.add_argument("--jobs", type=int, default=4)
+    a = p.parse_args(argv)
     try:
-        r = run(p.parse_args(argv))
+        r = run(a)
     except Stop as e:
         print(f"STOP {e}")
+        return 3
+    except (Exception, SystemExit) as e:                       # a helper's own refusal, or an error nobody expected: no text of it, only where
+        at = traceback.extract_tb(e.__traceback__)[-1]
+        print(f"STOP {type(e).__name__} at {Path(at.filename).name}:{at.lineno}")
         return 3
     print(f"controls passed: {' '.join(r['controls'])}; files read at their sha256: {r['files_read']}")
     for k, x in r["outputs"].items():

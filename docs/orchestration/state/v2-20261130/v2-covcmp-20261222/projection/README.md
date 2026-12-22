@@ -23,7 +23,9 @@ python3 -B nd-unfolding/v2_covcmp_run.py --reruns <unpacked covcmp> --originals 
     --s1-assembly <the copy at home of version 1's s1_assembly.npz> --half2d <folder of the 2D half's tables> --out <new directory> --jobs 4
 ```
 
-It exits 0 when everything was written, or 3 with one `STOP` line and no output. Standard output has only counts and hashes.
+It exits 0 when everything was written, or 3 with one `STOP` line and no output, whatever the failure. Standard output has only counts and hashes; a failed control 3
+or 4 gives the relative size of the mismatch. The run checks at the start, by name only, that the folder for `--out` and every input path exist, the 2D half's two tables included.
+Run it from a clean checkout of the approved commit: `controls.json` records the commit and the number of changed tracked files.
 
 ## Order, and what stops it
 
@@ -39,6 +41,12 @@ It exits 0 when everything was written, or 3 with one `STOP` line and no output.
 - `bins-own.tsv`: all 205 bins on our pT edges, with both results and what the rules say. The 7 bins that can't be judged say `not judged`.
 - `bins-published.tsv`: the projection on MINERvA's edges, without a verdict.
 - `readout.json`: the readings, the joint counts, the conditioning, and the sixteen cells from the reruns (no verdict).
-- `controls.json`: each control, the sha256 of every input, output and code file.
+- `controls.json`: each control, the sha256 of every input and output, and of every file of this repository that the program loads.
 
-If the covariance fails the declared conditioning check, only the joint part says `not evaluated`.
+If the covariance fails the declared conditioning check, only the joint part says `not evaluated`. That also happens if it fails at one tune only.
+
+## Three definitions to know before anyone writes a sentence
+
+- **Sigma relative to the truth** is sigma over the mean truth of the 300 pseudo-experiments, the same divisor as the bias.
+- **"Largest difference"** is the largest difference of the two biases' sizes over the named bins and both tunes.
+- **"Lowest fraction"** is also over both tunes, although one low tune is enough to name a bin.

@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -186,7 +187,7 @@ class World(unittest.TestCase):
         p.write_text(text)
         pins[f"readout_{t}"] = (str(p), sha(text.encode()))
 
-    def go(self, out, jobs=1, pins=None, **where):
+    def go(self, out="stopped", jobs=1, pins=None, **where):
         a = {"reruns": self.d / "reruns", "originals": self.d / "originals", "s1-assembly": self.d / "s1.npz", "half2d": self.d, "out": self.d / out, **where}
         log = io.StringIO()
         with mock.patch.object(R, "PINS", {**self.pins, **(pins or {})}), contextlib.redirect_stdout(log):
@@ -194,7 +195,7 @@ class World(unittest.TestCase):
         return rc, log.getvalue()
 
     def stops(self, word, **k):
-        rc, log = self.go("stopped", **k)
+        rc, log = self.go(**{"out": "stopped", **k})
         self.assertEqual((rc, log.count("\n")), (3, 1), log)
         self.assertRegex(log, "^STOP .*" + word)
         self.assertFalse((self.d / "stopped").exists())
@@ -238,6 +239,10 @@ class Run(World):
         # and the pinned files of the repository, the six verdicts, the ten saved endpoints, version 1's assembly and the two 2D tables
         self.assertEqual(len(seen), len(rerun) + len(self.old) + len(R.PINS) + 6 + 10 + 1 + 2)
         self.assertIn(f"files read at their sha256: {len(seen)}\n", log)
+        self.assertEqual(c["commit"], subprocess.run(["git", "-C", str(v.REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
+        for name in ("nd-unfolding/v2_covcmp_run.py", "nd-unfolding/v2_covcmp.py", "nd-unfolding/s5p_stage1_inspect.py", "nd-unfolding/fd_1b_inv.py",
+                     "nd-unfolding/ll5d.py", v.STATS):
+            self.assertEqual(c["code_sha256"][name], sha((v.REPO / name).read_bytes()))
         r = json.loads(out["readout.json"])
         self.assertEqual((r["reading"]["joint_coverage"], r["joint"]["own"]["g18"]["conditioning"]["holds"]), ("not evaluated", False))      # 24 replicas
 
@@ -306,6 +311,25 @@ class Run(World):
             self.stops("cannot be read", jobs=2)
             p.write_bytes(keep)
 
+    def test_a_wrong_path_stops_at_the_start(self):
+        with mock.patch.object(R, "reported", side_effect=AssertionError("something was read")):
+            self.stops("no-folder is not a folder", out=self.d / "no-folder/out")
+            for k in ("reruns", "originals", "s1-assembly", "half2d"):
+                self.stops("cannot be read", **{k: self.d / "nowhere"})
+
+    def test_an_unexpected_error_is_one_stop_line_without_its_text(self):
+        for e in (v.null.Refusal("secret 0.123"), SystemExit("secret 0.123"), ZeroDivisionError("secret 0.123")):
+            with mock.patch.object(R, "reported", side_effect=e):
+                rc, log = self.go("stopped")
+            self.assertEqual((rc, log.count("\n")), (3, 1))
+            self.assertRegex(log, f"^STOP {type(e).__name__} at mock.py:")
+            self.assertNotIn("secret", log)
+            self.assertFalse((self.d / "stopped").exists())
+
+    def test_the_minos_factor_belongs_to_its_endpoint(self):
+        for i, want in ((0, np.linspace(0.9, 1.1, 14)), (1, np.linspace(1.1, 0.95, 14))):
+            np.testing.assert_array_equal(self.scale[f"lat_{s1.MINOS}_{i}_b-_j-.union.npz"], want)
+
     def test_a_file_that_is_not_the_member(self):
         toy = f"ll5d_g18_toy_all_{TOYS['g18'][2]}"
         x = self.hist["ll5d_g18_stat_2"]["X"].copy()
@@ -338,6 +362,11 @@ class Run(World):
         pins = {}
         self.write_table("product", rows, pins)
         self.stops("not a pair", pins=pins)
+        # two members' rows exchanged in both tables
+        pins, (a, b) = {}, (f"lat_BeamAngleX_{i}_b-_j-.union.npz" for i in (0, 1))
+        for k in ("union", "product"):
+            self.write_table(k, [[{a: b, b: a}.get(r[0], r[0]), *r[1:]] for r in self.rows[k]], pins)
+        self.stops("another member's name", pins=pins)
 
 
 class Joint(World):
@@ -361,6 +390,93 @@ class Joint(World):
         r = R.readout(m, self.cells)
         self.assertEqual((r["joint"]["published"]["ar23"]["seed"], r["joint"]["own"]["g18"]["vectors"]), (4_850_220, 3000))
         self.assertIsInstance(r["joint"]["own"]["g18"]["covered"], int)
+
+
+class Rules(World):
+    """The declared rules from end to end on planted biases, redone with scipy from the written tables alone."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        full = {t: range(x.start, x.start + v.N_PSEUDO) for t, x in TOYS.items()}
+        for k, x in (("TOYS", full), ("N_STAT", 260)):
+            cls.enterClassContext(mock.patch.object(R, k, x))
+
+    def made(self, seed, size):
+        """In memory: two sets of edges that differ in the 96 changed bins, and planted biases and widths that put many bins near the rules' limits."""
+        rng, same = np.random.default_rng(seed), v.same_edges(self.cells)
+        level = {"own": np.linspace(1, 3, 205), "cells": np.ones(16)}
+        level["published"] = np.where(same, level["own"], 5.0)
+        plant = {w: rng.normal(size=205) * 0.07 * size for w in ("own", "published")}
+        plant["published"] = np.where(same, plant["own"], plant["published"])
+        width, got = np.linspace(0.05, 0.3, 205) * size, {}
+
+        def places(error, bias=False, wide=1.0):
+            e = {"own": error[0], "published": np.where(same, error[0], error[1])}
+            out = {w: level[w] * (1 + wide * e[w] + bias * plant[w]) for w in e}
+            return {**out, "cells": 1 + 0.05 * error[0][:16]}
+        for name in R.expected():
+            toy = "_toy_" in name
+            e = got[name.replace("_seed_", "_central_")]["e"] if "_seed_" in name else rng.normal(size=(2, 205)) * (1 if toy else 0.05)
+            draw = {"lateral_s": {b: int(rng.choice([-1, 1])) for b in s1.LATERAL_BANDS}, "normalization_z": float(rng.normal())} if toy else None
+            got[name] = {"e": e, "X": places(e, toy, width if toy else 1.0), "T": places(0 * e), "draw": draw}
+        two = {t: {"bias": plant["own"][::-1] + 0.005 * rng.normal(size=205), "bias_se": np.full(205, 0.004), "spread": np.full(205, 0.1)} for t in v.TUNES}
+        m, _ = R.measure(got, np.ones(3), dict.fromkeys(s1.LATERAL_BANDS, 1), self.cells, lambda: two)
+        return m, R.rows_of(R.table(m, self.cells, "own").encode()), R.readout(m, self.cells)
+
+    def test_every_word_bin_and_verdict(self):
+        from scipy.stats import binom
+        m, rows, r = self.made(7, 1.0)
+        self.assertEqual(sum(row["judged"] == "no" for row in rows), 7)
+        x = lambda row, k: float(row[k])  # noqa: E731
+        want = {"less accurate": [], "more accurate": [], "low": []}
+        size = {"less accurate": [], "more accurate": []}
+        differs, fractions = 0, []
+        for row in rows:
+            if row["judged"] == "no":
+                continue
+            votes, low, plain_low = [], False, False
+            for t in ("g18", "ar23"):
+                d = abs(x(row, f"{t}_bias")) - abs(x(row, f"{t}_2d_bias"))
+                limit = max(0.25 * x(row, f"{t}_sigma"), 3 * (x(row, f"{t}_bias_se") ** 2 + x(row, f"{t}_2d_bias_se") ** 2) ** 0.5)
+                votes.append(1 if d > limit else -1 if -d > limit else 0)
+                p, n = x(row, f"{t}_target"), int(row[f"{t}_covered"])
+                self.assertAlmostEqual(x(row, f"{t}_target_used"), max(0, p - 3 * (p * (1 - p) / 3000) ** 0.5), delta=1e-12)
+                low |= bool(binom.cdf(n, 300, x(row, f"{t}_target_used")) < 0.025 / 198)
+                plain_low |= bool(binom.cdf(n, 300, p) < 0.025 / 198)
+            word = {(1, 1): "less accurate", (-1, -1): "more accurate"}.get(tuple(votes), "no difference seen")
+            self.assertEqual((row["accuracy"], row["coverage"]), (word, "low" if low else "not low"), row["cell"])
+            differs += low != plain_low
+            for k in size:
+                if word == k:
+                    want[k].append(int(row["cell"]))
+                    size[k] += [abs(abs(x(row, f"{t}_bias")) - abs(x(row, f"{t}_2d_bias"))) for t in ("g18", "ar23")]
+            if low:
+                want["low"].append(int(row["cell"]))
+                fractions += [int(row[f"{t}_covered"]) / 300 for t in ("g18", "ar23")]
+        self.assertTrue(all(len(x) > 5 for x in want.values()) and differs > 0, (list(map(len, want.values())), differs))      # the test can see each outcome
+        says = r["reading"]
+        self.assertEqual((says["less_accurate"], says["more_accurate"], says["low_coverage"]), tuple(want.values()))
+        self.assertAlmostEqual(says["largest_difference_less"], max(size["less accurate"]), delta=1e-15)
+        self.assertAlmostEqual(says["largest_difference_more"], max(size["more accurate"]), delta=1e-15)
+        self.assertEqual((says["more_than_one_fifth"], says["lowest_fraction"]), (len(want["less accurate"]) > 39, min(fractions)))
+
+    def test_the_joint_verdict(self):
+        from scipy.stats import binom
+        seen = set()
+        for size in (0.05, 1.0):
+            _, _, r = self.made(8, size)
+            j = r["joint"]["own"]
+            low = any(binom.cdf(j[t]["covered"], 300, j[t]["target_used"]) < 0.025 for t in ("g18", "ar23"))
+            self.assertEqual(r["reading"]["joint_coverage"], "low" if low else "not low")
+            seen.add(low)
+        self.assertEqual(seen, {True, False})
+        with mock.patch.object(v, "rule_c", return_value="low") as rule:                 # and it gets our own bins' counts, and the target less three errors
+            _, _, r = self.made(8, 0.12)
+        j = r["joint"]["own"]
+        self.assertNotEqual([j[t]["covered"] for t in v.TUNES], [r["joint"]["published"][t]["covered"] for t in v.TUNES])
+        self.assertEqual([dict(x) for x in rule.call_args.args], [{t: j[t][k] for t in v.TUNES} for k in ("covered", "target_used")])
+        self.assertTrue(all(j[t]["target_used"] < j[t]["target"] for t in v.TUNES))
 
 
 class Pins(unittest.TestCase):
