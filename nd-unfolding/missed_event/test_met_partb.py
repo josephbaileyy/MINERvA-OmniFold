@@ -1,0 +1,435 @@
+#!/usr/bin/env python3
+"""Synthetic tests for the declared Part B reader."""
+from contextlib import redirect_stderr, redirect_stdout
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+import met_partb as met
+
+ND = Path(__file__).resolve().parents[1]
+FULL_CELLS = 12
+H2 = ND / "pv-ladder/readouts/h2_definition.json"
+NAMES = sorted([f"{p}_{i}" for p in (*met.ZERO_PARAMETERS, "FrAbs_N", "FrAbs_pi",
+                                    *(f"Model{j:02}" for j in range(26))) for i in range(2)]
+               + [f"2p2h_{i}" for i in range(3)])
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class Bank:
+    def __init__(self, directory, grid, seed=73, real_precision=False):
+        self.real_precision = real_precision
+        self.directory = Path(directory)
+        self.bank = self.directory / "bank_v2"
+        self.bank.mkdir()
+        self.event = self.directory / "event.npz"
+        self.cv = self.bank / "cv.npz"
+        self.manifest = self.directory / "inputs-139.json"
+        self.output = self.directory / "partb.npz"
+        cell_map, edges, _ = grid
+        self.edges = edges
+        shape = tuple(len(e) - 1 for e in edges)
+        fine_ids = np.flatnonzero(cell_map == 0)
+        stride = int(np.prod(shape[1:]))
+        first = [fine_ids[fine_ids // stride == pt][0] for pt in range(3)]
+        fine_ids = first + [np.flatnonzero(cell_map == c)[0] for c in range(1, met.N_CELLS)]
+        self.first = first
+        sizes = [(20, 20, 1), (20, 20, 2), (19, 21, 3)] + [(20, 2, 1)] * (met.N_CELLS - 1)
+        if real_precision:  # fully detected fine cells in reporting cell 1
+            full = np.flatnonzero(cell_map == 1)[1:1 + FULL_CELLS]
+            assert full.size == FULL_CELLS
+            fine_ids, sizes = [*fine_ids, *full], sizes + [(25, 0, 1)] * FULL_CELLS
+        gen, is_detected, weights, group_ids = [], [], [], []
+        for group, (fine, (nd, nm, w)) in enumerate(zip(fine_ids, sizes)):
+            center = [(e[i] + e[i + 1]) / 2 for i, e in zip(np.unravel_index(fine, shape), edges)]
+            gen.extend([center] * (nd + nm))
+            is_detected.extend([True] * nd + [False] * nm)
+            weights.extend([w] * (nd + nm))
+            group_ids.extend([group] * (nd + nm))
+        self.gen = np.array(gen + [[-9999.] * 5, gen[0]])
+        self.wt = np.array(weights + [7, 11], dtype=np.float64)
+        if real_precision:  # w_truth in 64 bits, with values that 32 bits can't hold
+            self.wt *= np.random.default_rng(seed).uniform(.2, .9, self.wt.size)
+            assert np.all(self.wt != self.wt.astype(np.float32))
+        self.reco = np.array(is_detected + [True, True])
+        self.selected = np.ones(self.wt.size, dtype=bool)
+        self.selected[-1] = False
+        self.groups = np.array(group_ids + [-1, -1])
+        self.flux = np.ones(shape[0])
+        self.flux[1:3] = [2, 4]
+        self.denom = np.histogramdd(self.gen[self.selected], bins=edges,
+                                    weights=self.wt[self.selected])[0]
+        self.write_event()
+
+        gen_cv = self.gen.copy()
+        gen_cv[-2] = np.nan
+        truth_coords = self.gen.copy()
+        truth_coords[-1] = -9999
+        order = np.random.default_rng(seed).permutation(self.wt.size)
+        coords = dict(zip(met.TD_COORDS, truth_coords[order].T))
+        np.savez(self.cv, MCgen=gen_cv, pass_truth=self.selected, pass_reco=self.reco, **coords)
+        self.order = order
+
+        self.pins = {}
+        for name in NAMES:
+            varied_wt, varied_tdw = self.wt.copy(), self.wt.copy()
+            f0, f1, f2 = (self.groups == i for i in range(3))
+            if real_precision:
+                if name == "FrAbs_N_0":
+                    fully_detected = self.groups >= met.N_CELLS + 2
+                    varied_wt[fully_detected] *= 1.5
+                    varied_tdw[fully_detected] *= 1.5
+            elif name == "FrAbs_N_0":
+                varied_wt[f0 & self.reco] *= 1.5
+                varied_tdw[f0 & self.reco] *= 1.5
+                varied_tdw[f0 & ~self.reco] *= 0.75
+                varied_wt[f2 & self.reco] *= 2
+                varied_tdw[f2 & self.reco] *= 2
+                varied_tdw[f2 & ~self.reco] *= 0.5
+            elif name == "FrAbs_N_1":
+                varied_tdw[f1 & ~self.reco] *= -0.5
+            elif name == "FrAbs_pi_0":
+                varied_wt[f0 & self.reco] *= 2
+                varied_tdw[f0] *= 2
+                varied_wt[f1 & self.reco] *= 0.5
+                varied_tdw[f1] *= 0.5
+            elif name == "FrAbs_pi_1":
+                varied_wt[0] = varied_tdw[0] = np.nan
+                varied_wt[-1] = -np.inf
+                varied_tdw[-1] = np.inf
+            self.save_weight(name, "wt", varied_wt)
+            self.save_weight(name, "tdw", varied_tdw[order])
+        self.proxy_sha = self.pins[f"{met.PROXY}_tdw.npy"]
+        self.write_manifest()
+
+    def write_event(self):
+        np.savez(self.event, MCgen=self.gen, pass_truth=self.selected, pass_reco=self.reco,
+                 w_truth=self.wt, denom_nd=self.denom, flux=self.flux,
+                 **{f"edges_{i}": e for i, e in enumerate(self.edges)})
+
+    def save_weight(self, name, suffix, values):
+        filename = f"{name}_{suffix}.npy"
+        path = self.bank / filename
+        np.save(path, values.astype(np.float32) if self.real_precision else values)
+        self.pins[filename] = digest(path)
+
+    def write_manifest(self):
+        self.manifest.write_text(json.dumps(dict(definition="139", inputs=[
+            dict(name=f"bank_v2/{name}", sha256=sha) for name, sha in sorted(self.pins.items())])))
+
+    def run(self):
+        with patch.multiple(met, N_ROWS=self.wt.size, SENTINEL_ROWS=1, CHUNK_ROWS=113,
+                            EVENT_SHA256=digest(self.event), CV_SHA256=digest(self.cv),
+                            MANIFEST_SHA256=digest(self.manifest), PROXY_SHA256=self.proxy_sha):
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = met.main([str(p) for p in
+                                   (self.event, self.bank, self.manifest, H2, self.output)])
+        return status, stdout.getvalue() + stderr.getvalue()
+
+
+class ReaderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.grid = met.study_grid(H2)
+        cls.base = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.base.cleanup)
+        bank = Bank(cls.base.name, cls.grid)
+        cls.bank = bank
+        status, cls.log = bank.run()
+        if status:
+            raise AssertionError(cls.log)
+        with np.load(bank.output, allow_pickle=False) as z:
+            cls.product = {k: z[k] for k in z.files}
+
+    def variation(self, name):
+        return list(self.product["variations"]).index(name)
+
+    def new_bank(self, seed=73):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Bank(tmp.name, self.grid, seed)
+
+    def refused(self, bank, message):
+        status, log = bank.run()
+        self.assertEqual(status, 1, log)
+        self.assertIn(message, log)
+        self.assertFalse(bank.output.exists())
+        self.assertEqual(list(bank.directory.glob(".partb.npz.*")), [])
+
+    def test_equal_ratios(self):
+        i = self.variation("FrAbs_pi_0")
+        np.testing.assert_array_equal(self.product["B_u"][i], np.zeros(16))
+        self.assertNotEqual(self.product["shift"][i, 0], 0)
+
+    def test_planted_difference_and_flux(self):
+        i = self.variation("FrAbs_N_0")
+        # Central cross section 40/1 + 80/2 + 120/4. Only the first fine cell contributes B.
+        denom = 110
+        expected = np.zeros(16)
+        expected[0] = 100 * 20 * (1.5 - .75) / denom
+        np.testing.assert_allclose(self.product["B_u"][i], expected, atol=1e-12)
+        shift = 100 * (5 + (19 - 21 / 2) * 3 / 4) / denom
+        self.assertAlmostEqual(self.product["shift"][i, 0], shift)
+        self.assertAlmostEqual(self.product["error_over_shift"][i, 0], expected[0] / shift)
+        self.assertTrue(np.isnan(self.product["error_over_shift"][i, 1]))
+
+    def test_support_threshold(self):
+        np.testing.assert_array_equal(self.product["detected_fine"][self.bank.first], [20, 20, 19])
+        self.assertEqual(self.product["unsupported_missed_weight"][0], 63)
+        self.assertAlmostEqual(self.product["unsupported_missed_percent"][0], 100 * 63 / 4 / 110)
+        self.assertAlmostEqual(self.product["B_u"][self.variation("FrAbs_N_0"), 0], 100 * 15 / 110)
+
+    def test_negative_varied_missed_sum_kept(self):
+        i = self.variation("FrAbs_N_1")
+        self.assertEqual(self.product["negative_missed"][i], 1)
+        self.assertEqual(self.product["negative_tdw"][i], 20)
+        self.assertEqual(self.product["negative_wt"][i], 0)
+        self.assertAlmostEqual(self.product["B_u"][i, 0], 100 * 40 * 1.5 / 2 / 110)
+
+    def test_nonfinite_and_alignment_counts(self):
+        i = self.variation("FrAbs_pi_1")
+        self.assertEqual(self.product["nonfinite_wt"][i], 2)
+        self.assertEqual(self.product["nonfinite_tdw"][i], 2)
+        self.assertEqual(self.product["negative_wt"][i], 0)
+        self.assertAlmostEqual(self.product["B_u"][i, 0], -100 / 110)
+        self.assertIn("FrAbs_pi_1:", self.log)
+        self.assertEqual(self.product["sentinel_rows"], 1)
+        self.assertEqual(self.product["mc_rows"], self.bank.wt.size)
+        self.assertEqual(self.product["event_off_grid"], 1)
+        self.assertEqual(self.product["truth_off_grid"], 2)
+
+    def test_zero_controls_and_declaration(self):
+        self.assertEqual(self.product["declaration_sha256"].item(), met.DECLARATION_SHA256)
+        np.testing.assert_array_equal(self.product["zero_parameters"], met.ZERO_PARAMETERS)
+        np.testing.assert_array_equal(self.product["zero_variations"], met.ZERO_VARIATIONS)
+        for name in met.ZERO_VARIATIONS:
+            i = self.variation(name)
+            self.assertTrue(np.all(self.product["B_u"][i] == 0))
+            self.assertTrue(np.all(self.product["var_B_u"][i] == 0))
+        self.assertLess(self.product["zero_control_max"], 1e-4)
+
+    def test_failed_zero_control_has_no_product(self):
+        bank = self.new_bank()
+        wt = bank.wt.copy()
+        wt[0] *= 2
+        bank.save_weight("MaNCEL_0", "wt", wt)
+        bank.write_manifest()
+        self.refused(bank, "zero variations FAIL")
+
+    def test_no_early_readout(self):
+        # Accept only the known status, control, count and time lines.
+        lines = self.log.splitlines()
+        self.assertEqual(len(lines), len(NAMES) + 8)
+        self.assertRegex(lines[0], r"^alignment PASS: \d+ event rows, \d+ sentinel rows, \d+ other differences$")
+        self.assertRegex(lines[1], r"^off grid: \d+ truth-selected event rows, \d+ truth-array rows$")
+        for line, label in zip(lines[2:6] + lines[-2:-1], (
+                "event completeness", "central proxy event weights", "central proxy fine totals",
+                "central proxy grid total", "zero variations")):
+            self.assertRegex(line, rf"^{label} PASS: largest deviation [0-9.e+\-]+$")
+        for line, name in zip(lines[6:-2], NAMES):
+            self.assertRegex(line, rf"^{re.escape(name)}: \d+\.\d+s, nonfinite_wt=\d+, nonfinite_tdw=\d+, "
+                                   r"negative_wt=\d+, negative_tdw=\d+, negative_missed=\d+, "
+                                   r"variance_fallback=\d+$")
+        self.assertRegex(lines[-1], r"^Part B PASS: 67 variations, 16 reporting cells, \d+\.\d+s$")
+
+    def test_fully_detected_cells_in_the_real_precision(self):
+        # The real event file has 64-bit weights and the bank has 32-bit ones.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        bank = Bank(tmp.name, self.grid, real_precision=True)
+        full = bank.groups >= met.N_CELLS + 2
+        self.assertEqual(np.count_nonzero(full), 25 * FULL_CELLS)
+        rounding = [np.sum(bank.wt[bank.groups == g] - bank.wt[bank.groups == g].astype(np.float32))
+                    for g in np.unique(bank.groups[full])]
+        self.assertGreater(max(rounding), 0)    # both signs, so neither side may be larger by chance
+        self.assertLess(min(rounding), 0)
+        status, log = bank.run()
+        self.assertEqual(status, 0, log)
+        with np.load(bank.output, allow_pickle=False) as z:
+            i = list(z["variations"]).index("FrAbs_N_0")
+            self.assertGreater(z["shift"][i, 1], 1)          # the cells do change
+            self.assertLess(abs(z["B_u"][i, 1]), 1e-10)      # and add no transfer error
+            self.assertLess(z["var_B_u"][i, 1], 1e-10)
+
+    def test_completeness_stops(self):
+        bank = self.new_bank()
+        bank.wt[20] += .08  # Change one missed event while the truth proxy still closes.
+        bank.write_event()
+        bank.save_weight(met.PROXY, "wt", bank.wt)
+        bank.write_manifest()
+        self.refused(bank, "event completeness FAIL")
+
+    def test_proxy_event_weight_stops(self):
+        bank = self.new_bank()
+        wt = bank.wt.copy()
+        wt[0] *= 1 + 2e-7
+        bank.save_weight(met.PROXY, "wt", wt)
+        bank.write_manifest()
+        self.refused(bank, "central proxy event weights FAIL")
+
+    def change_proxy(self, bank, change):
+        truth = bank.wt.copy()
+        change(truth)
+        for name in met.ZERO_VARIATIONS:
+            bank.save_weight(name, "tdw", truth[bank.order])
+        bank.proxy_sha = bank.pins[f"{met.PROXY}_tdw.npy"]
+        bank.write_manifest()
+
+    def test_proxy_fine_total_stops(self):
+        bank = self.new_bank()
+
+        def move_weight(wt):
+            wt[0] += .08                        # 0.2% in the first fine cell
+            wt[40] -= .08                       # no whole-grid difference
+
+        self.change_proxy(bank, move_weight)
+        self.refused(bank, "central proxy fine totals FAIL")
+
+    def test_proxy_whole_grid_total_stops(self):
+        bank = self.new_bank()
+        self.change_proxy(bank, lambda wt: np.multiply(wt, 1.00001, out=wt))
+        self.refused(bank, "central proxy grid total FAIL")
+
+    def test_proxy_hashes_stop(self):
+        bank = self.new_bank()
+        bank.pins["NormNCRES_1_tdw.npy"] = "1" * 64
+        bank.write_manifest()
+        self.refused(bank, "central truth proxy hashes disagree")
+
+    def test_truth_row_permutation(self):
+        bank = self.new_bank(seed=61)
+        self.assertFalse(np.array_equal(bank.order, self.bank.order))
+        status, log = bank.run()
+        self.assertEqual(status, 0, log)
+        with np.load(bank.output, allow_pickle=False) as z:
+            for field in self.product:
+                np.testing.assert_array_equal(z[field], self.product[field], err_msg=field)
+        self.assertAlmostEqual(self.product["B_u"][self.variation("FrAbs_N_0"), 0], 100 * 15 / 110)
+
+    def test_file_hash_checked_before_use(self):
+        bank = self.new_bank()
+        path = bank.bank / "FrAbs_N_0_tdw.npy"
+        with path.open("ab") as stream:
+            stream.write(b"changed")
+        self.refused(bank, "SHA-256 mismatch for FrAbs_N_0_tdw.npy")
+
+    def test_wrong_variation_shape_refused(self):
+        bank = self.new_bank()
+        bank.save_weight("FrAbs_N_0", "tdw", bank.wt[:, None])
+        bank.write_manifest()
+        self.refused(bank, "FrAbs_N_0_tdw.npy must be a numeric array of shape")
+
+    def test_alignment_refuses_non_sentinel_difference(self):
+        bank = self.new_bank()
+        with np.load(bank.cv, allow_pickle=False) as z:
+            cv = {k: z[k] for k in z.files}
+        cv["MCgen"][0, 0] += .01
+        np.savez(bank.cv, **cv)
+        self.refused(bank, "alignment FAIL: 1 other differences")
+
+    def test_overwrite_refused_at_publication(self):
+        bank = self.new_bank()
+        bank.output.write_bytes(b"existing product")
+        with self.assertRaises(FileExistsError):
+            met.write_product(bank.output, self.product)
+        self.assertEqual(bank.output.read_bytes(), b"existing product")
+        self.assertEqual(list(bank.directory.glob(".partb.npz.*")), [])
+
+    def test_variation_counts(self):
+        # Count from the pinned list, never by scanning the directory.
+        for count in (66, 68):
+            with self.subTest(count=count):
+                bank = self.new_bank()
+                if count == 66:
+                    del bank.pins["FrAbs_N_1_tdw.npy"]
+                else:
+                    extra = bank.pins["FrAbs_N_1_tdw.npy"]
+                    bank.pins["New_0_tdw.npy"] = extra
+                    bank.pins["New_0_wt.npy"] = extra
+                bank.write_manifest()
+                self.refused(bank, f"expected 67 variations, found {count}")
+
+
+class FormulaTests(unittest.TestCase):
+    def test_negative_central_missed_stops(self):
+        with self.assertRaisesRegex(ValueError, "negative central truth or missed sum"):
+            met.central_missed(np.array([2., 1.]), np.ones(2))
+        np.testing.assert_array_equal(met.central_missed(np.array([1. + 1e-10, 1. - 1e-10]),
+                                                        np.ones(2)), [0, 0])
+
+    def test_combine_parameters_and_correlated_errors(self):
+        p = np.array(["FrAbs_N", "FrAbs_N", "FrAbs_pi", "FrAbs_pi", "2p2h", "2p2h", "2p2h"])
+        b = np.array([3., 4., -12., 5., 3., -6., 9.])[:, None]
+        v = np.array([1., 4., 9., 16., 1., 4., 9.])[:, None]
+        result = met.combine(p, b, v)
+        squared = (9 + 16) / 2 + (144 + 25) / 2 + (9 + 36 + 81) / 3
+        noise = (1 + 4) / 2 + (9 + 16) / 2 + (1 + 4 + 9) / 3
+        np.testing.assert_allclose(result["B_tot_raw"], np.sqrt(squared))
+        np.testing.assert_allclose(result["B_tot"], np.sqrt(squared - noise))
+        expected_se = ((3 + 8) / 2 + (36 + 20) / 2 + (3 + 12 + 27) / 3) / np.sqrt(squared)
+        np.testing.assert_allclose(result["B_tot_se"], expected_se)
+        np.testing.assert_allclose(result["B_tot_half_width"], 2.95 * expected_se)
+        zero = met.combine(p, np.zeros_like(b), v)
+        np.testing.assert_allclose(zero["B_tot_se"], np.sqrt(noise))
+        np.testing.assert_array_equal(zero["B_tot"], 0)
+
+    def test_variance_fallback(self):
+        # One negative square difference and one negative residual difference.
+        df, tf = np.array([0, 1, -1, -1]), np.array([0, 0, 1, 1])
+        dw, tw = np.array([2., 1., 0., 0.]), np.array([1.5, 1.5, 1., 1.])
+        dv, tv = np.array([7., 4., 0., 0.]), np.array([2., 2., 3., 3.])
+        with patch.multiple(met, N_FINE=2, N_ROWS=4):
+            d, t = met.sample(df, dw), met.sample(tf, tw)
+            dm, tm = met.varied_moments(d, dv), met.varied_moments(t, tv)
+            missed = t.total - d.total
+            supported = np.ones(2, dtype=bool)
+            _, rm = met.ratios(d.total, missed, dm[0], tm[0] - dm[0], supported)
+            var, fallback = met.missed_variance(d, t, dm, tm, tv, missed, rm, supported)
+        self.assertEqual(fallback, 2)
+        np.testing.assert_allclose(var, [2 * (2 + 3 * 1.5) ** 2, 2 * (3 - 2) ** 2])
+
+    def repeated_null(self):
+        rng = np.random.default_rng(861573)
+        trials, nd, nm = 2600, 45, 35
+        labels = np.repeat(np.arange(trials), nd + nm)
+        is_detected = np.tile(np.arange(nd + nm) < nd, trials)
+        detected_flat = np.where(is_detected, labels, -1)
+        central = rng.uniform(.6, 1.4, labels.size)
+        noise = rng.normal(0, np.where(is_detected, .42, .61))
+        varied = 1.1 * central + noise
+        wt = np.where(is_detected, varied, central)
+        with patch.multiple(met, N_FINE=trials, N_CELLS=trials, N_ROWS=labels.size):
+            detected = met.sample(detected_flat, central)
+            truth = met.sample(labels, central)
+            missed = met.central_missed(detected.total, truth.total)
+            supported = np.full(trials, True)
+            with patch.object(met, "weight_map", side_effect=[wt, varied]):
+                b, v, _, counts = met.evaluate(None, None, "null", detected, truth, missed,
+                                               supported, np.ones(trials), truth.total, np.arange(trials))
+        self.assertEqual(counts["variance_fallback"], 0)
+        return b, v
+
+    def test_variance_repeated_samples(self):
+        b, v = self.repeated_null()
+        self.assertAlmostEqual(v.mean() / b.var(ddof=1), 1., delta=.1)
+
+    def test_null_noise_subtraction(self):
+        b, v = self.repeated_null()
+        combined = met.combine(np.repeat("null", b.size), b[:, None], v[:, None])
+        self.assertGreater(combined["B_tot_raw"][0], 1.)
+        self.assertLess(combined["B_tot"][0], .25 * combined["B_tot_raw"][0])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
