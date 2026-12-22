@@ -1,0 +1,17 @@
+{
+ "_base_sha": "1ce680617792fd70345e38e2fc111a04a27b05fc",
+ "_derived_by": "docs/analysis-note/check_note_records.py short-inventory <base-note-dir> <out> --sha <base>",
+ "record_short": [
+  "\\section{Provenance} \\label{app:provenance}",
+  "\\section{Superseded values and withdrawn results} \\label{app:history}",
+  "\\subsection{Struck values} \\label{app:history-errata}",
+  "\\subsubsection{The struck entries in context} \\label{app:history-errata-context}",
+  "\\subsection{Withdrawn arguments} \\label{app:history-withdrawn}",
+  "\\subsection{Superseded uncertainty constructions and their figures} \\label{app:history-superseded}",
+  "\\subsection{Identities already fixed} \\label{app:release-identities}",
+  "These are the audit details behind App.~\\ref{app:multidimensional-statistics}.",
+  "\\subsection{Release schema} \\label{app:release-schema}",
+  "\\subsection{RC7 contents and verifier tolerances}",
+  "\\subsection{One minimal projection example} \\label{app:release-example}"
+ ]
+}

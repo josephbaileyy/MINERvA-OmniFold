@@ -103,7 +103,7 @@ def fingerprint(d: Path):
     for p in sorted(d.rglob("*")):
         st = p.lstat()
         rows.append((str(p.relative_to(d)), st.st_mode, st.st_size,
-                     hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() and not p.is_symlink() else ""))
+                     hashlib.sha256(p.read_bytes()).hexdigest() if not p.is_symlink() and p.is_file() else ""))
     return rows
 
 
@@ -293,6 +293,82 @@ class Remote(unittest.TestCase):
         so = self.refused_untouched("is or lies inside KEEP", transform=t)
         self.assertIn("PRECHECK OK", so)
 
+    # --- rev 5: the outside review of #2519 (D2, D4, D6, D11)
+    def link_keep(self, target):
+        k = self.ps / KEEP_WANT[0].rsplit("/", 1)[1]
+        k.symlink_to(target)
+        return k
+
+    def test_a_keep_that_resolves_inside_a_row_refuses(self):
+        """D2: a KEEP name linking INTO a pinned wrapper. The link lies outside the deploy, so every count still agrees."""
+        k = self.link_keep(self.dd(0) / "wrapper" / ".git")
+        so = self.refused_untouched(f"KEEP: KEEP {k} resolves inside {self.ps / PWS[0]}")
+        self.assertNotIn("PRECHECK OK", so)
+
+    def test_the_linked_keep_fixture_would_delete_without_the_d2_check(self):
+        self.link_keep(self.dd(0) / "wrapper" / ".git")
+        line = '    case "$rk" in "$rp"/*) stop "KEEP: KEEP $k resolves inside $p" ;; esac\n'
+        def strip(s):
+            self.assertEqual(s.count(line), 1)
+            return s.replace(line, "")
+        _, so, _ = self.run_s("delete_deploy.sh", "delete", transform=strip)
+        self.assertIn(f"REMOVED {self.dd(0)}/wrapper", so)   # the KEEP target went with it; D4 stops only afterwards
+        self.assertFalse((self.dd(0) / "wrapper").exists())
+
+    def test_a_keep_that_cannot_be_resolved_refuses(self):
+        """D4: only a truly absent KEEP is skipped (the other five are absent here); a dangling link, a loop and a
+        target behind an unsearchable directory each refuse."""
+        locked = self.t / "locked"
+        (locked / "x").mkdir(parents=True)
+        self.addCleanup(locked.chmod, 0o700)
+        k = self.ps / KEEP_WANT[0].rsplit("/", 1)[1]
+        for case, target in (("dangling", self.t / "gone"), ("loop", k), ("denied", locked / "x")):
+            with self.subTest(case=case):
+                k.symlink_to(target)
+                locked.chmod(0o000 if case == "denied" else 0o700)
+                self.refused_untouched(f"KEEP: KEEP {k} cannot be resolved")
+                k.unlink()
+
+    def test_a_keep_behind_an_unsearchable_directory_refuses(self):
+        """D4: no link anywhere, so only realpath's own message tells "cannot look" from "absent"."""
+        locked = self.t / "locked"
+        (locked / "x").mkdir(parents=True)
+        self.addCleanup(locked.chmod, 0o700)
+        locked.chmod(0)
+        k = self.ps / KEEP_WANT[0].rsplit("/", 1)[1]
+        def move(s):
+            self.assertEqual(s.count(f"KEEP='{k}\n"), 1)
+            return s.replace(f"KEEP='{k}\n", f"KEEP='{locked}/x\n")
+        self.refused_untouched(f"KEEP: KEEP {locked}/x cannot be resolved", transform=move)
+
+    def test_a_row_that_cannot_be_resolved_refuses_in_the_guard(self):
+        (self.ps / "dangling").symlink_to(self.t / "gone")
+        self.refused_untouched(f"KEEP: {self.ps}/dangling cannot be resolved", transform=self.retarget(f"{self.ps}/dangling"))
+
+    def test_a_repository_fsmonitor_never_runs(self):
+        """D6: a core.fsmonitor helper named in a wrapper's own config writes a file if any git call runs it."""
+        ran, helper = self.t / "fsmonitor-ran", self.t / "helper.sh"
+        helper.write_text(f"#!/bin/sh\necho x >> {ran}\n")
+        helper.chmod(0o755)
+        w = self.dd(0) / "wrapper"
+        git("config", "core.fsmonitor", str(helper), cwd=w)
+        git("status", "--porcelain", cwd=w)
+        self.assertTrue(ran.exists(), "the fixture's helper does not run at all")
+        ran.unlink()
+        rc, so, _ = self.run_s("delete_deploy.sh", "delete")
+        self.assertEqual(rc, 0, so)
+        self.assertFalse(ran.exists())
+
+    def test_a_child_left_after_the_removals_stops(self):
+        """D11: a child that appears after the precheck is never removed, and the run must not end rc 0."""
+        late = self.dd(1) / "late"
+        t = lambda s: s.replace("# --- removals:", f"mkdir {late}\n# --- removals:")
+        rc, so, _ = self.run_s("delete_deploy.sh", "delete", transform=t)
+        self.assertEqual(rc, 2, so)
+        self.assertIn(f"REMAINING 1 {self.dd(1)}\nSTOP 1 children remain under {self.dd(1)}\n", so)
+        self.assertRegex(so.splitlines()[-1], r"^end=\S+ rc=2$")
+        self.assertTrue(late.is_dir())
+
     def test_an_extra_child_in_the_last_pw_refuses_before_any_removal(self):
         (self.dd(1) / "plan.json").write_text("{}\n")
         self.refused_untouched("not exactly")
@@ -421,6 +497,42 @@ class Static(unittest.TestCase):
         rms = [l.strip() for l in s.splitlines() if re.search(r"\brm\b", l) and not l.lstrip().startswith("#")]
         self.assertEqual(rms, ['rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}" || stop "rm ${PW}/deploy/${NAME} failed"'])
         self.assertNotIn("*", s.split("ROWS='")[1].split("'")[0])
+
+    def test_every_git_call_disables_hooks_and_fsmonitor(self):
+        code = [l for l in (HERE / "delete_deploy.sh").read_text().splitlines() if not l.lstrip().startswith("#")]
+        calls = [c for l in code for c in re.findall(r"(?:^|[ (;&|])git +(-\S.*)", l)]
+        self.assertEqual(len(calls), 2, calls)
+        for c in calls:
+            self.assertTrue(c.startswith("-c core.hooksPath=/dev/null -c core.fsmonitor=false -C "), c)
+
+    def run_step(self, ssh_rc, block):
+        """The launcher's own text from step() to its end, with a fake ssh; block: s-rc.txt cannot be written."""
+        t = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, t, ignore_errors=True)
+        (t / "ssh").write_text(f"#!/bin/sh\ncat > /dev/null\necho out\nexit {ssh_rc}\n")
+        (t / "ssh").chmod(0o755)
+        (t / "snap").write_text("x\n")
+        out = t / "OUT"
+        out.mkdir()
+        if block:
+            (out / "s-rc.txt").mkdir()
+        s = (HERE / "connect_cleanup.sh").read_text()
+        self.assertEqual(s.count("\nstep() {"), 1)
+        head = (f"set -u\nset -o noclobber\ncertleft() {{ echo 99999; }}\nCAFF=; PERL=/usr/bin/perl; SSH={t}/ssh; NUSER=u\n"
+                f"KEY=k; CERT=c; HOST_L=h; RCMD=r; SNAP={t}/snap; WALL=60; OUT={out}\n")
+        r = subprocess.run(["bash", "-c", head + s[s.index("\nstep() {"):]], capture_output=True, text=True, timeout=60)
+        self.assertEqual((out / "s.out").read_text(), "out\n", r.stdout + r.stderr)   # the fake ssh did run
+        return r, out
+
+    def test_a_step_whose_rc_file_cannot_be_written_never_exits_0(self):
+        """D10"""
+        r, out = self.run_step(0, block=False)
+        self.assertEqual((r.returncode, (out / "s-rc.txt").read_text()), (0, "0\n"), r.stdout + r.stderr)
+        r, _ = self.run_step(0, block=True)
+        self.assertEqual(r.returncode, 8, r.stdout + r.stderr)
+        self.assertIn("STOP step s: ssh_rc=0", r.stdout)
+        r, _ = self.run_step(5, block=True)
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
 
     def test_the_pins_and_the_diff(self):
         r = subprocess.run(["python3", "-I", "-B", str(HERE / "fill_cleanup_pins.py"), "--check"], capture_output=True, text=True)

@@ -1,5 +1,6 @@
 """Write connect_cleanup.sh from arrays-a's connect_arrays_a.sh: each edit an exact, once-only replacement (fails loudly).
-The gates, cert reads, power and portability blocks, snapshot and step are carried unchanged; only the header, the
+The gates, cert reads, power and portability blocks and snapshot are carried unchanged; step has one change (rev 5,
+D10: a step whose rc file cannot be written never returns 0). Besides that only the header, the
 OUT root, the two scripts sent and their pins, the modes and the blinding scan differ (connect-vs-arrays-a.diff is the
 whole difference). Run: python3 -B mk_connect.py <repo root>; then fill_cleanup_pins.py."""
 import re
@@ -13,7 +14,8 @@ lines = src.split("\n")
 i = lines.index("set -u")
 header = '''#!/bin/bash
 # The deploy cleanup launcher (deploy-cleanup-20261220; DIR-RULING-PSCRATCH-INODES-1220 (2)): ONE attached connect to
-# saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates, snapshot and step are carried unchanged; only
+# saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates and snapshot are carried unchanged; step has one
+# change (rev 5, D10: if s-rc.txt cannot be written it returns ssh's rc, or 8 if that was 0). Besides that only
 # the modes, the scripts sent and their pins, the OUT root and the blinding scan differ (the committed
 # connect-vs-arrays-a.diff is the whole difference).
 #   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> list   [--check-only]
@@ -62,6 +64,9 @@ blind = '''hit=$(/usr/bin/grep -nE "$TAPE_RE" "$SNAP"); rc=$?
 echo "blinding: the snapshot names no .tape path"
 '''
 text = text[:a] + blind + text[b:]
+once('  echo "$rc" > "$OUT/$x-rc.txt"\n',
+     '  echo "$rc" > "$OUT/$x-rc.txt" || { echo "STOP step $x: ssh_rc=$rc, and $OUT/$x-rc.txt could not be written"; '
+     '[ "$rc" -ne 0 ] && return "$rc"; return 8; }\n')
 out = E / "deploy-cleanup-20261220/connect_cleanup.sh"
 out.write_text(text)
 out.chmod(0o755)

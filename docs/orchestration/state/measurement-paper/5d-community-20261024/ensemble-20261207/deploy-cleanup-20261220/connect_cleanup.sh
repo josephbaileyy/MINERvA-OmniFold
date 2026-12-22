@@ -1,6 +1,7 @@
 #!/bin/bash
 # The deploy cleanup launcher (deploy-cleanup-20261220; DIR-RULING-PSCRATCH-INODES-1220 (2)): ONE attached connect to
-# saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates, snapshot and step are carried unchanged; only
+# saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates and snapshot are carried unchanged; step has one
+# change (rev 5, D10: if s-rc.txt cannot be written it returns ssh's rc, or 8 if that was 0). Besides that only
 # the modes, the scripts sent and their pins, the OUT root and the blinding scan differ (the committed
 # connect-vs-arrays-a.diff is the whole difference).
 #   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> list   [--check-only]
@@ -100,7 +101,7 @@ esac
 SL=$HERE/list_deploy.sh
 SF=$HERE/delete_deploy.sh
 SL_SHA=e4f50c79e0058f750fb1a9f7ffde1df94249dc1a60c5b2ca16422833fd2d24a9
-SF_SHA=bb925fa9d951ebe2c2869f65890a9f91978fb45f56c88777ec7de906f9f65ec7
+SF_SHA=a65b602a145810256bc4c118cbfdca41e6ae12c837bb1cca6b9b9461b9a05ffa
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -234,7 +235,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
     < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
   rc=$?
-  echo "$rc" > "$OUT/$x-rc.txt"
+  echo "$rc" > "$OUT/$x-rc.txt" || { echo "STOP step $x: ssh_rc=$rc, and $OUT/$x-rc.txt could not be written"; [ "$rc" -ne 0 ] && return "$rc"; return 8; }
   echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
   return "$rc"

@@ -1,5 +1,24 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
+## Rev 5 (five fixes from the outside review of #2519; the director's ruling, 2026-12-22)
+
+ROWS, COUNTS and KEEP are rev 4's, unchanged, and so is `list_deploy.sh`. The review's D2, D4, D6, D10 and D11 are
+fixed; the director accepted D1, D3, D5, D7, D8 and D9 as they are (reasons in director.md).
+
+- **D2:** the KEEP guard also STOPs if a KEEP path's real target lies inside the row's real path.
+- **D4:** a path is skipped as absent only if `realpath` says "No such file or directory" and the path is not a link.
+  A dangling link, a link loop, or a permission or I/O error STOPs. This holds for the KEEP paths and for the row.
+- **D6:** both git calls pass `-c core.fsmonitor=false`.
+- **D11:** if anything remains under `<PW>/deploy` after its removals, the script STOPs (rc 2). A later PW is then not
+  touched.
+- **D10:** if `s-rc.txt` cannot be written, `connect_cleanup.sh` exits with ssh's rc, or 8 if that was 0. `mk_connect.py`
+  makes the edit, so the step is no longer byte-equal to arrays-a's; `connect-vs-arrays-a.diff` shows the one line.
+
+Pins: connect `964f246ce7b3b00a7c33d2a09b5c1b118dc9e72dd081c43da2e868afa39f64f6`, delete
+`a65b602a145810256bc4c118cbfdca41e6ae12c837bb1cca6b9b9461b9a05ffa`, list `e4f50c79…` (unchanged). `test_cleanup.py`: 46 tests.
+`mutants_rev5.py` (10 new mutants plus rev 4's 14; a run that does not reach its full test count is INVALID, review
+D13): 24 of 24 KILLED, `mutants-rev5.txt`.
+
 ## Rev 4 (the rev-3 COUNTS pin + KEEP guard; CENSUS-KEEP-ROUTE, U139-WEIGHTS-KEEP-1221; 2026-12-21)
 
 The DELETE stage of rev 3. Nothing in rev 4 has run. The rev-3 LIST ran under GO-CENSUS-LIST-1221 (launch clone at
