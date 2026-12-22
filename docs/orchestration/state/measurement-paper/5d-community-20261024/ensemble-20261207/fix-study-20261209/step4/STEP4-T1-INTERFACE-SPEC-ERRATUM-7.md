@@ -58,7 +58,9 @@ On every node: **1.25 × the sum of its rows' declared peaks is at most 240 GiB*
 - **Node counts:** the run jobs stay at 8, 8, 8 and 2. Only the fallback changes, from 3 to 5 (`S4/t1-code/README.md:30` and the chain plan).
 - **Tests:** each refusal above; the 26 nodes and the four class totals; the same rows as before (202 main, 20 fallback), compared as sets.
 - **Mutants:** drop the rule; drop the factor 1.25; give R rows the B0 peaks; put 8 R rows on a node; drop a row.
-- **Unchanged:** the rows and their commands, the runner, 8 lanes, the time limits and the gate.
+- **The run jobs' time limit becomes a setting of the runner** with exactly two allowed values, 0:45 (the default) and 1:00 (the director). It goes
+  through the derivation table, with its own tests and mutants, and any other value is refused. 1:00 is used only if section 4 calls for it.
+- **Unchanged:** the rows and their commands, 8 lanes, prep's and the readout's time limits, and the gate.
 
 ## 4. The pilot, before the full submit
 
@@ -80,8 +82,15 @@ The last one is probably too high: most of T0's C3 tasks ran after the first wav
   long, so its lanes stay busy the longest. It has 7 rows, so a node with 8 could run slightly slower; the 10% margin below allows for that.
   The choice is fixed here, before any measurement.
 - **Its own small script,** as the prep probe was. The bound runner refuses a run job without its own finished prep, and it must not be loosened.
-- **Prep sets:** those of the stopped root, read only, each checked against its SHA256SUMS. fs4-readout confirms that they still exist. If they
-  don't, the pilot needs its own prep, a new price and a new decision.
+- **The rows' commands** are the node file's, with two paths changed: `--root` names the stopped root, where the prep sets and `members.json` are,
+  and `--out` names the pilot's own directory. Nothing else in them changes, and a test compares them. The pilot writes nothing in the stopped root.
+- **Prep sets,** read only. Every file is checked against its committed sha256 before any task starts, and a missing or different one stops the job:
+  - the sets that T1's prep built, in the stopped root, against its `log-prep/SHA256SUMS`;
+  - set S, which every stability row uses. T1 reuses step (iii)'s, in `/pscratch/sd/j/josephrb/pfbs-20261210/edges`: `INDEX.json` and the four E1 role
+    files, against step (iii)'s committed SHA256SUMS.
+
+  The records show no sign that these files are gone, but nobody has listed them since the run. If one is missing, the pilot needs its own prep, a new
+  price and a new decision.
 
 **What it records:** GNU time's peak memory, elapsed time and exit status per task; the start and end times; and the node's available memory
 every 10 s, which shows the real load when peaks don't coincide. Nothing else is fetched.
@@ -101,7 +110,7 @@ inside the limits below, and 1.117 / 1.10, rounded up, is 1.016.
 | t | next step |
 |---|---|
 | up to **2,160 s** (90% of 2,400) | run jobs stay at 0:45. The full submit may be asked for |
-| above 2,160 and up to **2,970 s** (90% of 3,300) | run jobs of **1:00**, and the ceiling becomes 38 (section 5). The runner's limit changes with them, by its own re-derivation and binding |
+| above 2,160 and up to **2,970 s** (90% of 3,300) | run jobs of **1:00**, and the ceiling becomes 38 (section 5). The runner's setting for it is in section 3 |
 | above 2,970 s, a task that does not finish, or any failure | STOP to the director |
 
 **Memory:** if a class peaks above its declared value, that value is raised to the measured one, rounded up, and the layout is made again. If that
