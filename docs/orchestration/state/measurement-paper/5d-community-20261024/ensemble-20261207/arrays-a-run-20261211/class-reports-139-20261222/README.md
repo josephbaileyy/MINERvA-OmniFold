@@ -16,7 +16,8 @@ batch 1's second verify at `7bbaf911d8593371b9a1f4b1a0c47843f722b312`. In each j
   before #2634 and lacks what the join compares: each member's `validation_sha256`, `producer_commit` and
   `producer_code_sha256`, and the report's `producer_code`. `setA139-b1-second/` has them, and it is the report the join
   names. The two member lists are the same file, all 50 products have the same identity, and every member field the two
-  reports share is equal. The join's own report check (`class_join_roster139.check_part_report`) accepts the second.
+  reports share is equal. The join's own report check
+  accepts the second and calls the first INCOMPLETE: `setA139-b1-second/join-check.txt`, made by `join_check.py` beside it.
 - **The universes' 7 anchors are not rows.** They ran in the first pass, a gate. Each anchor's name is also a roster
   member, with its own main run, and the manifest takes that run.
 - **Bytes:** each file is cut from its fetch's `s.out.txt` at the length and sha256 printed there. `SHA256SUMS` in each
