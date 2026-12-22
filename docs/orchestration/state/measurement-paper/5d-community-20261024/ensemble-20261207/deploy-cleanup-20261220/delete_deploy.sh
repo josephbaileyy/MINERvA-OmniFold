@@ -8,8 +8,8 @@
 #   wrapper is a dir with a .git DIR and HEAD == the pinned M; each producer-<c> is a dir whose .git is a FILE
 #   naming "gitdir: <PW>/deploy/wrapper/.git/worktrees/..." and whose HEAD == c; and each child's files, dirs
 #   (find -xdev) and DIRTY (git status --porcelain --ignored --untracked-files=all | wc -l) are EXACTLY the COUNTS
-#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 7: PENDING its own listing (six rows);
-#   rev 6's four rows are from receipts/list-20261222T071035Z (79ebbc97...); rev 4's four rows came from receipts/list-20261221T230754Z,
+#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 7: its six rows are from
+#   receipts/list-20261222T151416Z (fe496261...); rev 4's four rows came from receipts/list-20261221T230754Z,
 #   rev 2's row came from receipts/list-20261221T122848Z (505e0aad...), rev 1's from receipts/list-20261220T113914Z.
 # KEEP (rev 4; U139-WEIGHTS-KEEP-1221, CENSUS-KEEP-ROUTE): the production and central PWs below hold per-event columns
 #   and are never a deletion target. keep_guard STOPs, for every ROWS PW and its deploy BEFORE the COUNTS check and the
@@ -58,7 +58,12 @@ ROWS='/pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z|8f
 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z|9a61ac61e52052be80f1fa7af31ea56bcf5b5864|1a08792570e688c0ff428a5d0c57848559b49531
 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z|594de24e322fa566eb28fae300f04eddf99b863d|a4fde1d9cae498d39161dd0478de95258db36c69'
 # <PW>/deploy/<name> | files | dirs | dirty, one row per child, from the committed listing's COUNT and DIRTY lines
-COUNTS='PENDING'
+COUNTS='/pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z/deploy/producer-1a08792570e688c0ff428a5d0c57848559b49531|1147|107|0
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z/deploy/wrapper|15714|1920|0
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/deploy/producer-1a08792570e688c0ff428a5d0c57848559b49531|1147|107|0
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/deploy/wrapper|16700|2041|0
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69|6930|315|0
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/deploy/wrapper|16638|2034|0'
 measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
   local f d k
   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \
