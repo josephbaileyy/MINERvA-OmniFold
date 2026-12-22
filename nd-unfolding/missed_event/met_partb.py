@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Missed-event test, Part B. Read the declared simulation bank at 139.57 MeV.
 
-NPZ schema met-partb/1. All fields below are NumPy arrays, including scalars
+NPZ schema met-partb/2. All fields below are NumPy arrays, including scalars
 (shape ()). Strings are NumPy Unicode. There are no objects or pickles.
+The 136 originals (event file, cv.npz, 134 weight files) are opened with O_NOATIME, never with a plain read.
 Rows of all (67, ...) arrays follow variations. The reporting cell axis is
 R00 through R15 in H2 definition ID order.
 
-schema                 () str         "met-partb/1"
+schema                 () str         "met-partb/2"
 declaration_sha256     () str         SHA-256 of the bound declaration with section 11
+code_sha256            () str         JSON {path in the repository: SHA-256} of this file and each in CODE_SHA256
+input_sha256           () str         JSON {event, cv, manifest, h2_definition: SHA-256}, of the bytes the job checked
+atime_moved            () str         JSON list of {path, before, after}, in ns since 1970: the originals whose access
+                                         time moved during the run, and nothing else did. Empty if none
 variations           (67,) str        Variation names, lexicographically sorted
 parameters           (67,) str        Parameter of each variation, in the same order
 zero_parameters       (4,) str        Parameters with zero transfer error by construction
@@ -45,7 +50,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-import ctypes
 import hashlib
 import json
 import os
@@ -74,6 +78,8 @@ CODE_SHA256 = {
     "s5n_pseudo.py": "029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945",
     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
     "writer_temp.py": "6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc",
+    "ref_g1/ref_g1.py": "8e34c48552857f5eec55e1067f70f4d26b2a6de0eaae46c57983fd91fbc6e7b1",
+    "ibu1/ibu1.py": "f862a953425c006f6c73f2190bd65172eb9295f0f6c181d3d2247d4de881cf12",
 }
 N_ROWS, N_FINE, N_CELLS = 32_849_103, 65_856, 16
 SENTINEL_ROWS = 2801
@@ -85,30 +91,78 @@ PROXY = "EtaNCEL_0"
 TD_COORDS = ("td_pt", "td_pz", "td_ea", "td_q3", "td_w")
 
 
-def require_sha(path, expected):
+# Open an original without moving its access time. If that fails the job stops: no plain read instead.
+def open_original(path):
+    import ref_g1  # loaded by study_grid, after its pin
+    try:
+        return ref_g1.open_noatime(path)
+    except ref_g1.GateFailure as exc:
+        raise OSError(str(exc)) from None
+
+
+# np.load(path, mmap_mode="r", allow_pickle=False), which takes no open file. The map keeps O_NOATIME.
+def map_original(path):
+    header = {(1, 0): np.lib.format.read_array_header_1_0, (2, 0): np.lib.format.read_array_header_2_0}
+    with open_original(path) as f:
+        version = np.lib.format.read_magic(f)
+        if version not in header:
+            raise ValueError(f"{path.name}: unexpected .npy version {version}")
+        shape, fortran, dtype = header[version](f)
+        if dtype.hasobject:
+            raise ValueError(f"{path.name}: Python objects can't be memory-mapped")
+        return np.memmap(f, dtype=dtype, mode="r", offset=f.tell(), shape=shape, order="F" if fortran else "C")
+
+
+def file_state(path):
+    st = os.stat(path)
+    return dict(size=st.st_size, mtime=st.st_mtime_ns, atime=st.st_atime_ns, inode=st.st_ino)
+
+
+# A changed size, modification time or inode stops the job. An access time that moved alone is reported: this job
+# can't move one, so something else read the file.
+def check_unmoved(before):
+    atime_moved = []
+    for path, old in before.items():
+        now = file_state(path)
+        moved = [key for key in old if now[key] != old[key]]
+        if moved == ["atime"]:
+            atime_moved.append(dict(path=str(path), before=old["atime"], after=now["atime"]))
+        elif moved:
+            raise ValueError(f"{path.name} changed during the run: {', '.join(moved)}")
+    for row in atime_moved:
+        print(f"ATIME MOVED: {row['path']}, before {row['before']}, after {row['after']} (ns since 1970)")
+    return atime_moved
+
+
+def require_sha(path, expected, opener=lambda path: path.open("rb")):
     h = hashlib.sha256()
-    with path.open("rb") as f:
+    with opener(path) as f:
         for block in iter(lambda: f.read(1 << 24), b""):
             h.update(block)
     if h.hexdigest() != expected:
         raise ValueError(f"SHA-256 mismatch for {path.name}")
+    return h.hexdigest()
 
 
 def study_grid(definition):
     nd = Path(__file__).resolve().parents[1]
+    own = Path(__file__).resolve()
+    code = {str(own.relative_to(nd.parent)): hashlib.sha256(own.read_bytes()).hexdigest()}
     for name, digest in CODE_SHA256.items():
-        require_sha(nd / name, digest)
-    require_sha(definition, H2_SHA256)
-    sys.path.insert(0, str(nd))
+        code[str((nd / name).relative_to(nd.parent))] = require_sha(nd / name, digest)
+    h2 = require_sha(definition, H2_SHA256)
+    previous_path = list(sys.path)
+    sys.path[:0] = [str(nd), str(nd / "ref_g1")]
     previous = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
     try:
         from s1_assemble import fine_map, s1
         from s5e_trace import flat_index
+        import ref_g1  # noqa: F401  (for open_original)
     finally:
         sys.dont_write_bytecode = previous
-        sys.path.remove(str(nd))
-    return fine_map(definition), [np.asarray(s1.FINE[axis]) for axis in s1.AXES], flat_index
+        sys.path[:] = previous_path
+    return fine_map(definition), [np.asarray(s1.FINE[axis]) for axis in s1.AXES], flat_index, code, h2
 
 
 def parameter(variation):
@@ -197,7 +251,8 @@ def control(label, deviation, tolerance):
 
 def read_central(event_path, cv_path, expected_edges, flat_index):
     shape = tuple(len(e) - 1 for e in expected_edges)
-    with np.load(event_path, allow_pickle=False) as event, np.load(cv_path, allow_pickle=False) as cv:
+    with open_original(event_path) as event_file, open_original(cv_path) as cv_file, \
+            np.load(event_file, allow_pickle=False) as event, np.load(cv_file, allow_pickle=False) as cv:
         edges = []
         for i, expected in enumerate(expected_edges):
             key = f"edges_{i}"
@@ -243,8 +298,8 @@ def read_central(event_path, cv_path, expected_edges, flat_index):
 def weight_map(bank, pins, name, suffix):
     filename = f"{name}_{suffix}.npy"
     path = bank / filename
-    require_sha(path, pins[filename])
-    return checked(np.load(path, mmap_mode="r", allow_pickle=False), filename, (N_ROWS,))
+    require_sha(path, pins[filename], open_original)
+    return checked(map_original(path), filename, (N_ROWS,))
 
 
 def central_truth(bank, pins, wt, tflat, denom):
@@ -403,12 +458,14 @@ def combine(parameters, bias, variance):
 
 
 def collect(event, bank, manifest, definition):
-    require_sha(event, EVENT_SHA256)
-    cv = bank / "cv.npz"
-    require_sha(cv, CV_SHA256)
-    require_sha(manifest, MANIFEST_SHA256)
-    cell_map, edges, flat_index = study_grid(definition)
+    inputs = dict(manifest=require_sha(manifest, MANIFEST_SHA256))
+    cell_map, edges, flat_index, code, inputs["h2_definition"] = study_grid(definition)
     names, pins = bank_pins(manifest)
+    cv = bank / "cv.npz"
+    before = {path: file_state(path) for path in (
+        event, cv, *(bank / f"{name}_{suffix}.npy" for name in names for suffix in ("wt", "tdw")))}
+    inputs["event"] = require_sha(event, EVENT_SHA256, open_original)
+    inputs["cv"] = require_sha(cv, CV_SHA256, open_original)
     eflat, wt, tflat, denom, k, controls = read_central(event, cv, edges, flat_index)
     truth_wt, proxy_controls = central_truth(bank, pins, wt, tflat, denom)
     # M_f needs both sums from 32-bit weights. w_truth is 64-bit, so a fully detected cell would not cancel.
@@ -436,11 +493,13 @@ def collect(event, bank, manifest, definition):
         results.append(dict(B_u=bias, var_B_u=var, shift=shift, error_over_shift=quotient, **diagnostics))
         print(f"{name}: {time.monotonic() - start:.2f}s, "
               + ", ".join(f"{key}={value}" for key, value in diagnostics.items()))
+    atime_moved = check_unmoved(before)
     control("zero variations", zero_max, np.nextafter(1e-4, 0.0))
 
     arrays = {key: np.asarray([row[key] for row in results]) for key in results[0]}
     parameters = np.asarray([parameter(name) for name in names])
-    return dict(schema="met-partb/1", declaration_sha256=DECLARATION_SHA256, variations=names,
+    return dict(schema="met-partb/2", declaration_sha256=DECLARATION_SHA256, variations=names,
+                code_sha256=json.dumps(code), input_sha256=json.dumps(inputs), atime_moved=json.dumps(atime_moved),
                 parameters=parameters, zero_parameters=ZERO_PARAMETERS, zero_variations=ZERO_VARIATIONS,
                 detected_fine=counts, zero_control_max=zero_max,
                 unsupported_missed_weight=report(unsupported, cell_map),
@@ -449,28 +508,17 @@ def collect(event, bank, manifest, definition):
                 **combine(parameters, arrays["B_u"], arrays["var_B_u"]))
 
 
-def rename_new(source, target):
-    # Atomically publish a complete file and refuse a concurrently created target.
-    libc = ctypes.CDLL(None, use_errno=True)
-    src, dst = os.fsencode(source), os.fsencode(target)
-    if sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
-        status = libc.renameat2(-100, src, -100, dst, 1)  # AT_FDCWD, RENAME_NOREPLACE
-    elif sys.platform == "darwin":
-        status = libc.renamex_np(src, dst, 4)  # RENAME_EXCL
-    else:
-        raise OSError("atomic no-replace rename unavailable")
-    if status:
-        error = ctypes.get_errno()
-        raise OSError(error, os.strerror(error), target)
-
-
+# Write a complete file beside the target and publish it with a hard link: one step, which fails if the target exists.
+# There is no other way if the link fails. Lustre refuses every rename that carries a no-overwrite flag.
 def write_product(path, arrays):
     temp = None
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", delete=False) as out:
             temp = Path(out.name)
             np.savez(out, **arrays)
-        rename_new(temp, path)
+            out.flush()
+            os.fsync(out.fileno())
+        os.link(temp, path)
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)

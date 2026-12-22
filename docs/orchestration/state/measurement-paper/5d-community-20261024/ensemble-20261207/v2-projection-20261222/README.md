@@ -8,6 +8,7 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `nd-unfolding/v2_projection.py` | the replay of version 1 (control 6), the empty bins, and the projection with controls 1 to 5 and 7 |
 | `nd-unfolding/v2_projection_compare.py` | the declaration's sections 5 and 6, and the numbers of 6a's figure |
 | `nd-unfolding/v2_projection_figure.py` | the four two-dimensional results in one figure, with its caption |
+| `nd-unfolding/v2_run_zen.py`, `zen-20261222/` | starts a step with OpenBLAS's Zen code, or stops it; and the checks with that setting |
 | `nd-unfolding/tests/test_v2_projection.py` | the tests, on made-up members. The real files they read are published or version-1 ones |
 | `mutants_v2_projection.py` | the mutation run |
 | `mutants-run1-ce63c7c8.txt` | all 137 mutants at ce63c7c8: 133 killed, 4 survived. The tests were then extended to catch those four; the programs didn't change |
@@ -20,6 +21,10 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `SHARED-INPUTS.md`, `shared_inputs.py` | the made-up inputs for the comparison with limitation-resolver's program, the limits fixed beforehand, and the script that makes, records and compares |
 
 ## The steps, in the declaration's order
+
+**On this machine every real `measure`, comparison and figure is started by `v2_run_zen.py`** (`zen-20261222/README.md`):
+`python3 -I -B v2_run_zen.py v2_projection.py measure …`. **Before the first real figure is used, someone looks at it:** the hatching must
+be visible next to MINERvA's grey band and hide no point or error bar (the director, 2026-12-22). Its receipt says so.
 
     python3 v2_projection.py replay  --files DIR --out NEW_DIR                                   # version 1's files, control 6
     python3 v2_projection.py empty   --table TABLE.npz --declaration DECLARATION.md --out NEW_DIR # the bins with no event

@@ -1,0 +1,41 @@
+unbroken: 0 ['Ran 15 tests in 0.194s']
+CAUGHT   version 1's V_F isn't compared | FAIL: test_a_changed_formula_refuses_before_the_inputs_are_opened (__main__.Run.test_a_changed_formula_refuses
+CAUGHT   version 1's L isn't compared | FAIL: test_a_changed_formula_refuses_before_the_inputs_are_opened (__main__.Run.test_a_changed_formula_refuses
+CAUGHT   control R is loose | FAIL: test_a_changed_formula_refuses_before_the_inputs_are_opened (__main__.Run.test_a_changed_formula_refuses
+CAUGHT   the comparison is loose | FAIL: test_a_changed_formula_refuses_before_the_inputs_are_opened (__main__.Run.test_a_changed_formula_refuses
+CAUGHT   the bands are shifted | ERROR: test_it_never_replaces_a_file (__main__.Run.test_it_never_replaces_a_file)
+CAUGHT   another kind of product passes | FAIL: test_another_product_refuses (__main__.Run.test_another_product_refuses)
+CAUGHT   the cells' order isn't checked | FAIL: test_another_product_refuses (__main__.Run.test_another_product_refuses)
+CAUGHT   the product's digest isn't checked | FAIL: test_another_digest_refuses (__main__.Run.test_another_digest_refuses)
+CAUGHT   the S1 file's digest isn't checked | FAIL: test_another_digest_refuses (__main__.Run.test_another_digest_refuses)
+CAUGHT   the definition isn't checked | FAIL: test_another_definition_refuses (__main__.Run.test_another_definition_refuses)
+CAUGHT   a file without a definition passes | FAIL: test_another_definition_refuses (__main__.Run.test_another_definition_refuses)
+CAUGHT   C_e isn't compared | FAIL: test_a_c_e_from_another_assembly_refuses (__main__.Run.test_a_c_e_from_another_assembly_refuses)
+CAUGHT   C_e is compared loosely | FAIL: test_a_bad_c_e_refuses (__main__.Run.test_a_bad_c_e_refuses)
+CAUGHT   the shape isn't checked | ERROR: test_a_bad_c_e_refuses (__main__.Run.test_a_bad_c_e_refuses)
+CAUGHT   an asymmetric C_e passes | FAIL: test_a_bad_c_e_refuses (__main__.Run.test_a_bad_c_e_refuses)
+CAUGHT   a lost mode passes | FAIL: test_a_bad_c_e_refuses (__main__.Run.test_a_bad_c_e_refuses)
+CAUGHT   a mode at zero passes | FAIL: test_a_bad_c_e_refuses (__main__.Run.test_a_bad_c_e_refuses)
+CAUGHT   an L that doesn't commute passes | FAIL: test_an_l_that_does_not_fit_refuses (__main__.Run.test_an_l_that_does_not_fit_refuses)
+CAUGHT   version 1's V_F is written | FAIL: test_the_bands_follow_the_c_e_given (__main__.Run.test_the_bands_follow_the_c_e_given)
+CAUGHT   an existing file is replaced | FAIL: test_it_never_replaces_a_file (__main__.Run.test_it_never_replaces_a_file)
+CAUGHT   only one file is looked for | FAIL: test_it_never_replaces_a_file (__main__.Run.test_it_never_replaces_a_file)
+CAUGHT   the label is missing | FAIL: test_what_the_record_says (__main__.Run.test_what_the_record_says)
+CAUGHT   the record isn't marked preliminary | FAIL: test_what_the_record_says (__main__.Run.test_what_the_record_says)
+CAUGHT   the CSV's digest is another | ERROR: test_the_block_accepts_the_files_for_version_1s_c_e (__main__.Run.test_the_block_accepts_the_files_for_
+CAUGHT   the inputs' digests are swapped | FAIL: test_what_the_record_says (__main__.Run.test_what_the_record_says)
+CAUGHT   the band edges are off by one | FAIL: test_the_bands_follow_the_c_e_given (__main__.Run.test_the_bands_follow_the_c_e_given)
+CAUGHT   a file made meanwhile is replaced | FAIL: test_a_file_made_meanwhile_stays (__main__.Run.test_a_file_made_meanwhile_stays)
+CAUGHT   the first file stays when the second can't be written | FAIL: test_a_file_made_meanwhile_stays (__main__.Run.test_a_file_made_meanwhile_stays)
+CAUGHT   the unfinished files stay | FAIL: test_a_file_made_meanwhile_stays (__main__.Run.test_a_file_made_meanwhile_stays)
+CAUGHT   a V_F that isn't L C_e L^T passes | FAIL: test_a_v_f_that_is_not_l_c_e_l_refuses (__main__.Run.test_a_v_f_that_is_not_l_c_e_l_refuses)
+CAUGHT   an asymmetric V_F - C_e passes | FAIL: test_an_asymmetry_only_the_difference_shows_refuses (__main__.Run.test_an_asymmetry_only_the_difference_
+CAUGHT   an S1 file without meta or C_e isn't refused by name | ERROR: test_another_definition_refuses (__main__.Run.test_another_definition_refuses)
+CAUGHT   version 1's factors are read without their digest | FAIL: test_version_1s_files_must_be_the_pinned_ones (__main__.Run.test_version_1s_files_must_be_the_pinned_one
+CAUGHT   the comparison allows 1e-11 | FAIL: test_a_changed_formula_refuses_before_the_inputs_are_opened (__main__.Run.test_a_changed_formula_refuses
+CAUGHT   C_e is compared as numbers | FAIL: test_a_bad_c_e_refuses (__main__.Run.test_a_bad_c_e_refuses)
+CAUGHT   an infinite C_e reaches the eigenmodes | ERROR: test_a_bad_c_e_refuses (__main__.Run.test_a_bad_c_e_refuses)
+CAUGHT   the record names another OpenBLAS copy | FAIL: test_what_the_record_says (__main__.Run.test_what_the_record_says)
+CAUGHT   the record names another core | FAIL: test_what_the_record_says (__main__.Run.test_what_the_record_says)
+CAUGHT   the L that is written is scaled | ERROR: test_the_block_accepts_the_files_for_version_1s_c_e (__main__.Run.test_the_block_accepts_the_files_for_
+all caught (39 broken copies)

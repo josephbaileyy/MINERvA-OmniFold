@@ -1,0 +1,19 @@
+Deploy cleanup rev 9, the DELETE of 2026-12-22 (GO-CLEANUP9-DELETE-1222, form cleanup9-delete.md sha256
+799d882166eb2dc4521424f99fa3ddb3aa3d6296ae8452f9438eb3594d4e7269, M 8519224963f8bf826e9d58d66e36143a179dd807): PASS, rc 0
+(ibu-chi, 2026-12-22). One run, 20:57:47Z to 20:59:14Z.
+
+Input, committed unread before it was read: receipts/delete-20261222T205744Z/ (commit 0d0786c6, s.out.txt e3844670; prot CLEAN).
+
+From s.out.txt, against the form's PASS line:
+1. All three folders passed the precheck before the first removal: exact children, commits, counts, and every directory ours and
+   writable.
+2. 5 REMOVED, producers before wrappers, and REMAINING 0 in all three:
+   ensemble-arraysa-setA139b3-20261222T164136Z/deploy        19,995 files and folders
+   ensemble-debug-arraysa-seeds-20261212T021001Z/deploy      81,092
+   ensemble-ll5d-pilot-part-resmoke-20261211/deploy          53,837
+   154,924 in all, by the pinned counts. The empty deploy folders stay, and so does everything beside them.
+3. Independent sign: NERSC's display of files used was 9.12M at 19:50Z, before batch 4's 20,302-file deploy, and 8.99M at
+   21:03Z (cov2d's readings).
+
+Mutants: 32 of 32 killed at 421a08d656f377f106dc475457a2ca2f8ca6de78, the head of #2682 (mutants-rev9-421a08d6.txt, sha256
+ee3ed7dc2d8dd86818e443a653cdc764c97f85b0cb610d453a719ca2692cc112).
