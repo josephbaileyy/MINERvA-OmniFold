@@ -1,0 +1,7 @@
+fcbb985607da3d1100694391486ecdb2131f6ad6ade11545f45068a1496fc8f0  class-verifier-20261209/class_join_roster139.py
+ea53545c5de5fa07acb36000b9c2dea57a6a6da5710aa6a7dc0c87a9a13dec8e  class-verifier-20261209/class_verify_roster139.py
+93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a  arrays-a-20261210/tables/rosters/setA-139.tsv
+f008b0776e6217157dea608040d6a9c677f90d3247d3a47fa339006798657573  arrays-a-run-20261211/class-reports-139-20261222/setA139-b1/class-verify.json.txt
+setA139-b1: INCOMPLETE data_b10_j110.npz has no validation_sha256
+6deefcfa42b1eca222b1e4967cebc99ca7434a63a1f81613f9a84fde6199690b  arrays-a-run-20261211/class-reports-139-20261222/setA139-b1-second/class-verify.json.txt
+setA139-b1-second: ACCEPTED {"name": "b1", "n_members": 50, "witnesses": 4, "validation_sha256": "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3", "producer_commit": "1a08792570e688c0ff428a5d0c57848559b49531", "producer_code_sha256": "bf73ce29168d9918e36222db55d3527adf54a75578b5a095dad736a10f71d541", "wrapper_code_sha256": "df47f93e042c55629a70532d810ab80eac700038038a041990be7b1956a96909", "input_manifest_sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
