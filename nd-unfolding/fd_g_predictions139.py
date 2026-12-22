@@ -15,7 +15,8 @@ checked against the digest its own job recorded, and the directory against the o
 integrates to defs.json's g and gives defs.json's chi2 to 1e-12. Nothing is written unless every check passes.
 
 It compares version 2's sixteen cells with generators, so on the real files it runs only after the director's go-ahead for the first
-number. It prints no cross section and no chi2. CANNOT AUTHORIZE: a reading, a claim or paper text.
+number. A run that passes prints no cross section and no chi2; a failed chi2 check names the two values that differ.
+CANNOT AUTHORIZE: a reading, a claim or paper text.
 """
 from __future__ import annotations
 
