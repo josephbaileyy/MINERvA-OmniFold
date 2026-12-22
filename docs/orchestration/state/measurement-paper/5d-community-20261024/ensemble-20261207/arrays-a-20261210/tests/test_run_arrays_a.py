@@ -132,6 +132,18 @@ class Layout(Base):
                                       "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp",
                                                    "census": True, "roster_members": ("mp1s1_zero_b-_j-.npz",),
                                                    "attempts": "attempts-cresp"},
+                                      "periods139r": {"n_members": 30, "writer": "s5p_numerics",
+                                                      "roster_class": "C_PL,5D", "definition": "139", "job_tag": "p39r",
+                                                      "validations": ("periodsfix",), "per_member_tables": True,
+                                                      "fixval_free": True, "roster_only": r"5b_P[ABC]_b[0-9]+_j-",
+                                                      "fix_route": "nd-unfolding/ensemble/periodfix/ens_period_fix.py"},
+                                      "periodsfix": {"n_members": 1, "writer": "s5p_numerics",
+                                                     "manifest_ensemble": "C_PL,5D", "fixval": True,
+                                                     "roster_members": ("5b_PC_b3001_j-.npz",),
+                                                     "attempts": "attempts-periodsfix", "job_tag": "pfx",
+                                                     "fix_route": "nd-unfolding/ensemble/periodfix/ens_period_fix.py",
+                                                     "staged_reference": "/pscratch/sd/j/josephrb/ensemble-periodsfix-"
+                                                                         "stage-20261222/5b_PC_b3001_j-.npz"},
                                       "setA": {"n_members": 1, "writer": "s5p_numerics",
                                                "manifest_ensemble": "C_stat set A", "fixval": True,
                                                "roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"},
@@ -142,6 +154,18 @@ class Layout(Base):
                                       "setA139": {"n_members": 50, "writer": "s5p_numerics",
                                                   "roster_class": "C_stat set A", "definition": "139",
                                                   "job_tag": "a39", "validations": ("setA",), "fixval_free": True},
+                                      "setA139b2": {"n_members": 640, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b2", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
+                                      "setA139b3": {"n_members": 640, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b3", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
+                                      "setA139b4": {"n_members": 670, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b4", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
                                       # DIR-RULING-INPUTS-139-REBIND-20261216 / DIR-RULING-PERIODS-P-VALIDATION-20261216
                                       "laterals139": {"n_members": 10, "writer": "s5p_numerics",
                                                       "roster_class": "laterals", "definition": "139",
@@ -154,7 +178,7 @@ class Layout(Base):
                                       "seeds139": {"n_members": 80, "writer": "s5p_numerics", "roster_class": "C_seed",
                                                    "definition": "139", "job_tag": "s39", "validations": ("seeds",),
                                                    "fixval_free": True}})
-        self.assertEqual(ra.PENDING_TABLES, ())        # seeds139 LANDED 2026-12-19, setA139 2026-12-22
+        self.assertEqual(ra.PENDING_TABLES, ())        # seeds139 LANDED 2026-12-19, setA139, its batches and periods139r 2026-12-22
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -166,7 +190,9 @@ class Layout(Base):
                 if cls in ra.PENDING_TABLES:           # no table until its validation's fetch is committed
                     self.assertFalse((PKG_DIR / "tables" / ra.table_name(cls)).exists())
                     self.assertEqual(ra.DEBUG_MEMBERS[cls], {     # each a member of its class (the builders' tests)
-                        "setA139": ("data_b1_j101",),
+                        "periods139r": ("5b_PA_b1001_j-", "5b_PB_b2001_j-", "5b_PC_b3001_j-"),
+                        "setA139": ("data_b1_j101",), "setA139b2": ("data_b51_j151",),
+                        "setA139b3": ("data_b691_j791",), "setA139b4": ("data_b1331_j1431",),
                         "seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
                         "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
                         "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-")}[cls])
@@ -176,7 +202,7 @@ class Layout(Base):
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
                 # a validation class debugs its whole (one-member) table; cresp139 its slowest U-B member (the budget's basis)
-                want = 1 if cls in ("cresp135", "setA", "cresp139", "setA139") else 2 if cls == "laterals139" else 3 if cls == "periods139" else 4
+                want = 1 if cls in ("cresp135", "setA", "cresp139", "setA139", "setA139b2", "setA139b3", "setA139b4", "periodsfix") else 2 if cls == "laterals139" else 3 if cls in ("periods139", "periods139r") else 4
                 self.assertEqual(len(dbg), want)
                 self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
@@ -838,6 +864,16 @@ class DebugPwIsolation(Base):
             if env is None:
                 os.environ.pop(ra.DRY_ENV, None)
             ra.mode_guard(SimpleNamespace(which=which, pw=pw, cls=cls))
+
+    def test_a_superseded_class_never_runs_again(self):
+        """periods139's 30 replicas ran without the KI-113 fix (DIR-RULING-PERIODFIX-NOATIME-1222): no pass of it starts;
+        its table still passes check_table, which periods139r's own check needs."""
+        self.assertEqual(ra.SUPERSEDED, {"periods139": "periods139r"})
+        dbg, prod = (self.pw(f"ensemble-{k}arraysa-periods139-{self.STAMP}", marker=bool(k)) for k in ("debug-", ""))
+        for which in ("debug", "preflight", "first", "main", "repeat"):
+            with self.subTest(which), self.assertRaisesRegex(ra.Refused, "periods139 is superseded by periods139r"):
+                self.guard(which, dbg if which == "debug" else prod, cls="periods139")
+        self.guard("debug", self.pw(f"ensemble-debug-arraysa-periods139r-{self.STAMP}"), cls="periods139r")
 
     def test_the_committed_table_names_no_debug_pw(self):
         table, _ = real_table()

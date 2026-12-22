@@ -1,0 +1,9 @@
+null rms, all 12 runs: 0.00235; per run 0.00176 to 0.00276; largest single cell 0.00670
+flux     runs 4 leftover rms 0.00222 max 0.00785 | null rms 0.00253 max 0.00670 | shift rms 0.0084 | excess rms -0.00076 | mean over runs: rms 0.00101 (null 0.00121; 95% of null draws under 0.00173) max 0.00211 | slope on shift -0.0377 +- 0.0326 | max c-1 0.0095 | mean of all cells +0.00010 +- 0.00029
+flux3    runs 4 leftover rms 0.00246 max 0.00626 | null rms 0.00223 max 0.00524 | shift rms 0.0231 | excess rms 0.00074 | mean over runs: rms 0.00142 (null 0.00153; 95% of null draws under 0.00173) max 0.00281 | slope on shift +0.0296 +- 0.0284 | max c-1 0.0252 | mean of all cells -0.00036 +- 0.00028
+process  runs 4 leftover rms 0.00220 max 0.00548 | null rms 0.00227 max 0.00577 | shift rms 0.0239 | excess rms -0.00082 | mean over runs: rms 0.00113 (null 0.00118; 95% of null draws under 0.00169) max 0.00232 | slope on shift +0.0349 +- 0.0169 | max c-1 0.0943 | mean of all cells +0.00052 +- 0.00030
+
+flux             runs  4 fraction of the shift left +0.0082 +- 0.0289; one-sided 95% limit +0.0761; mean shift rms 0.0083 -> under 0.00063 | per run [0.005, 0.011, 0.079, -0.062]
+flux3            runs  4 fraction of the shift left +0.0253 +- 0.0239; one-sided 95% limit +0.0816; mean shift rms 0.0231 -> under 0.00189 | per run [0.025, 0.026, -0.033, 0.084]
+process          runs  4 fraction of the shift left +0.0086 +- 0.0249; one-sided 95% limit +0.0673; mean shift rms 0.0237 -> under 0.00160 | per run [0.082, -0.017, -0.001, -0.028]
+flux3+process    runs  8 fraction of the shift left +0.0170 +- 0.0163; one-sided 95% limit +0.0479; mean shift rms 0.0234 -> under 0.00112 | per run [0.025, 0.026, -0.033, 0.084, 0.082, -0.017, -0.001, -0.028]

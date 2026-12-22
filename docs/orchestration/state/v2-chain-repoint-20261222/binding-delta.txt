@@ -1,0 +1,18 @@
+verify_hash_bindings.py receipt-binding inventory: 543 -> 544, digest af381536 -> 04b1f64e (2026-12-22, the base profile).
+
+Measured on this tree at the merge of main 9a61ac61 (its 543 is #2611's), by arrays-a-20261210/binding_delta.py, unchanged, with and without nd-unfolding/profiles/:
+  without 543 af381536674a043583d3eefcc7194965115ac900ddb988fd50a0cca9867f51cc
+  with    544 04b1f64e28a8abc83deb36b1992930a7063cc924a93460b769b552ddae7dc80a
+  constant 544 04b1f64e28a8abc83deb36b1992930a7063cc924a93460b769b552ddae7dc80a
+  added 1 removed 0 repointed 0
+    ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/a1-read/readout.json  4db170d3  OK
+  mismatches 0
+
+profiles/v1.json holds v1's constants as they stand in the tools, and one of them is a {file, sha256} pair, the shape this check
+collects. The driver checks every other committed pair in the profile itself (`fd_chain_profile.py check --files`).
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, on nd-unfolding/profiles/.
+  rc=1 pinned_tracked=1 mismatch_from_package=1 missed=0 extra=0 mismatch_from_elsewhere=0
+
+Earlier, at main 16ec7b484, the same file took 538 (73c25907) to 539 (2268ff99). #2581 then took main's own 538 to 539 (2315bb17), and
+with this file it was 540 (c198f539). #2611 took main's to 543 (af381536).

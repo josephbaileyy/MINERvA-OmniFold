@@ -1038,7 +1038,10 @@ class Driver(unittest.TestCase):
             "members out of order": (lambda t: t["members"].reverse(), "are not data_b{b}_j{100+b}"),
             "another validation digest in a cmd": (lambda t: m0(t)["cmd"].__setitem__(
                 m0(t)["cmd"].index("--expect-validation-sha256") + 1, "0" * 64), RF),
-            "every --writer another": (writer_other, "--writer is not s5p_numerics"),
+            "every --writer another": (writer_other, "its cmd is not the class's exact command"),
+            "one member's extra option": (lambda t: t["members"][-1]["cmd"].extend(["--dtype", "float32"]),
+                                          "its cmd is not the class's exact command"),
+            "one member's pair": (lambda t: t["members"][-1].update(pair="1:101"), "are not its name's"),
             "an extra read under an allowed root": (extra_read, "reads are not exactly"),
             "another input root list, coherently": (roots_coherent, "input_roots are not"),
             "the table step without --make-table": (lambda t: t["table"]["cmd"].remove("--make-table"),

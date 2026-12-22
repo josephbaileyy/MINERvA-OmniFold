@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Mutants of fd_chain_profile.py, fd_chain_omit.py and fd_chain_compare.py, and one of a tool, each run against tests/test_fd_chain_profile.py;
+and of --without-f0b in the figure tool, its checker and the chains, each run against the test classes named with it.
+
+Run in a scratch clone, never in a working tree: it writes the mutated file there and puts it back.
+    python3 -I -B mutants_profile.py --clone DIR     (DIR/.scratch-clone must exist)
+Exit 0 when the unmutated tests pass before and after and every mutant is killed."""
+import argparse
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+P, C, O = "fd_chain_profile.py", "fd_chain_compare.py", "fd_chain_omit.py"
+GRADE = "    import fd_f0_regrade as F\n    dp = json.loads("
+MUTANTS = [
+    ("the values are never set", P, "            setattr(M, k, new[id(v)])\n", "            pass\n"),
+    ("bound defaults keep the old value", P, "tuple(new.get(id(d), d) for d in fn.__defaults__)", "fn.__defaults__"),
+    ("a pinned step runs without the profile", P, "cmd = [*cmd[:4], head + cmd[4], *cmd[5:]]", "pass"),
+    ("a script step runs without the profile", P, 'cmd = [*cmd[:3], "-c", head + "_P.script(sys.argv[1:])\\n", *cmd[3:]]', "pass"),
+    ("the inline inputs stay v1's", P, "            if out[i] in prof[\"flags\"]:", "            if False:"),
+    ("the path inputs stay v1's", P, "            setattr(self, k, rooted(v, self))", "            pass"),
+    ("half-changed copies pass", P, "if len(v) > 1 and k not in split]", "if False]"),
+    ("$todo passes", P, "        todo.append(at)\n", "        pass\n"),
+    ("the running machine is not checked", P, 'for role in ("runs_on", "upstream_made_on"):', 'for role in ("upstream_made_on",):'),
+    ("the upstream's machine is not checked", P, 'for role in ("runs_on", "upstream_made_on"):', 'for role in ("runs_on",):'),
+    ("a short digest passes", P, "HEX.fullmatch(new) and len(new) == len(base)", "HEX.fullmatch(new)"),
+    ("the profile's digest is not checked", P, "if want_sha is not None and h != want_sha:", "if False:"),
+    ("an unnamed pin passes", P, "if set(have) != set(want):", "if set(want) - set(have):"),
+    ("a script step loses its argv[0]", P, "    sys.argv = list(argv)\n", "    sys.argv = list(argv[1:])\n"),
+    ("an early import passes", P, "    if early:\n", "    if False:\n"),
+    ("another length passes", P, "        if len(new) != len(base):", "        if False:"),
+    ("a split needs no reason", P, "isinstance(v, str) and v.strip() for v", "True for v"),
+    ("a stale split passes", P, "for k in unused]", "for k in ()]"),
+    ("numbers are compared to 6 decimals", C, "            if a == b:\n",
+     "            if re.sub(rb'(\\.\\d{6})\\d+', rb'\\1', a) == re.sub(rb'(\\.\\d{6})\\d+', rb'\\1', b):\n"),
+    ("digests of different files are replaced too", C, "    todo = sorted(set(old) & set(new))\n",
+     "    todo = sorted(set(old) & set(new))\n    SEED = {sha(new[n]): (sha(old[n]), n) for n in todo}\n"),
+    ("a longer directory name is replaced", C, 'END = rb"(?![A-Za-z0-9._+-])"', 'END = rb""'),
+    ("times are left out everywhere", C, "                if name in times:\n", "                if True:\n"),
+    ("times cover every number", C, '("wall_s": )', '("[a-z_]+": )'),
+    ("a missing file passes", C, 'len(rep["missing"]) + ', ""),
+    ("a missing file is not reported", C, "sorted(set(old) - set(new))", "[]"),
+    ("an extra file is not reported", C, "sorted(set(new) - set(old) - NEW_ONLY)", "[]"),
+    ("a new run that names the old directory passes", C, "re.search(re.escape(o) + END, b)", "False"),
+    ("the old run's list is not checked", C, "        if sha(out[name]) != h:", "        if False:"),
+    ("an input written in a function is not set", P, "                fn.__code__ = recoded(fn.__code__, values, f)\n",
+     "                pass\n"),
+    ("a tool gains an input written in a function", "prior_retention/prr_read.py", GRADE,
+     GRADE.replace("    dp", '    _ = "docs/new/input.json"\n    dp')),
+    ("a literal a function lost passes", P, "    if left:\n", "    if False:\n"),
+    ("a replaced file can be opened", P, "            if p in replaced:", "            if False:"),
+    ("changed bytes can be opened", P, "            if p in want and not sha256(p)", "            if False and not sha256(p)"),
+    ("the base's inline literals count as named", P, 'if k != "inline"} | {"inline": [list(d.values()) for d in prof["inline"].values()]}',
+     "}"),
+    ("a function no command runs still runs", P, '            setattr(M, f, stopped(f"{name}.{f}"))\n', "            pass\n"),
+    ("two spellings of one path may differ", P, "else (place(b), place(n))", "else (b, n)"),
+    ("a wrong omit passes", P, '        bad += omitted.problems(prof.setdefault("omit", {}))\n', ""),
+    ("nothing is left out", P, '        omitted.apply(name, M, self.prof["omit"])\n', ""),
+    ("PROFILE.json does not say what was left out", P, ' "omit": prof["omit"],', ""),
+    ("a short phase 2 run passes", P, '        omitted.check_p2(M, args, prof["omit"])\n', "        pass\n"),
+    ("a step is left out without a reason", O, "isinstance(v, str) and v.strip()", "True"),
+    ("half the closure grades are left out", O, "CLOSURE & set(omit) and not CLOSURE <= set(omit)", "False"),
+    ("the readers of F0b and F1 stay without them", O, '"f0b" in omit and left', "False"),
+    ("vatlas stays without F0b", O, 'READ_CLOSURE = ("vatlas", "prr", "rsn")', 'READ_CLOSURE = ("prr", "rsn")'),
+    ("eav can't be left out", O, '"figures", "vatlas", "eav", "e2"', '"figures", "vatlas", "e2"'),
+    ("PROFILE.json does not name the code that makes the edits", P, '"omit_sha256": sha256(omitted.__file__), ', ""),
+    ("PROFILE.json does not name the base profile", P, 'sha256(omitted.__file__), "base_sha256": BASE_SHA256,',
+     "sha256(omitted.__file__),"),
+    ("phase 2 runs on v1's records", P, "        if old:\n", "        if False:\n"),
+    ("a phase 2 record is not checked", O, '"gdefs": ("GDEFS", "E1_VF", ', '"gdefs": ("GDEFS", '),
+    ("an edit that finds no text passes", O, "            if text.count(old) != 1:", "            if False:"),
+    ("an edit takes control S with it", O, '        check_s(cS, arm, out["g"], None, blk, side)\n', ""),
+    ("an edit takes the chdefs readouts' control R with it", O, """            if side == "with":
+                check_r_figures(cE, f"E {arm}", D, res["fig"])
+\'\'\', "")""", """            for k in E_STEPS:
+                check_r(cE, f"E {arm} {k}", D, *OLD_E[side][k], res["out"][k], strings=(side == "with"))
+            if side == "with":
+                check_r_figures(cE, f"E {arm}", D, res["fig"])
+\'\'\', "")"""),
+    ("cr keeps an outcome", O, '                d["outcome"] = None\n', "                pass\n"),
+    ("a changed binary passes", C, "            if a == b:\n", "            if a == b or Path(name).suffix not in TEXT:\n"),
+]
+FIG, CHK, NEW = "fd_g_figures.py", "fd_g_figures_check.py", ("test_fd_g_figures.py", "WithoutF0b")
+OLD = ("test_fd_g_figures.py", "Controls", "EndToEnd", "Check", "Invocation")
+CHAINS, ALL = ("test_fd_chain_profile.py", "Omit"), ("test_fd_chain_profile.py",)
+MUTANTS += [
+    ("control S doesn't run", FIG, 's_files = {} if without_f0b(a) is None else control_s(a, r["g_readout"])', "s_files = {}", NEW),
+    ("control S reads any files", FIG, 'report("S", f"{k} is the file Stage G ran on", got == want[k],', 'report("S", f"{k} is the file Stage G ran on", True,', NEW),
+    ("control S leaves out the block", FIG, "sig = np.sqrt(np.diag(Ct + X)) / f", "sig = np.sqrt(np.diag(Ct)) / f", NEW),
+    ("control S leaves out C_total", FIG, "sig = np.sqrt(np.diag(Ct + X)) / f", "sig = np.sqrt(np.diag(X)) / f", NEW),
+    ("control S is loose", FIG, 'rel(p["sigma_total_over_f"], sig[cell_index(p["cells"])]) <= EXACT', 'rel(p["sigma_total_over_f"], sig[cell_index(p["cells"])]) <= 1e-6', NEW),
+    ("control S reads one prediction", FIG, """    for p in g["predictions"]:
+        report("S",""", """    for p in g["predictions"][:1]:
+        report("S",""", NEW),
+    ("control S doesn't read the block's own sigma", FIG, 'rel(xb["relative_sigma"], np.sqrt(np.diag(X)) / f) <= EXACT', "True", NEW),
+    ("control S takes any shape", FIG, "(f.shape, Ct.shape, X.shape) == ((n,), (n, n), (n, n))", "True", NEW),
+    ("control S takes another matrix of the file", FIG, 'z[xb["key"]]', 'z["C_resp"]', NEW),
+    ("the sidecar doesn't say why", FIG, '"reason": why, ', '"reason": "", ', NEW),
+    ("the sidecar doesn't name control S", FIG, '"K1", *(["S"] if s_files else []), ', '"K1", ', NEW),
+    ("the sidecar doesn't name the two files", FIG, "**s_files}, ", "}, ", NEW),
+    ("F0b is still read when left out", FIG, "return INPUTS if without_f0b(a) is None else", "return INPUTS if True else", NEW),
+    ("F0b can be missing without a reason", FIG, "if a.without_f0b is None and (a.f0b_readout is None or any(s_files)):", "if False:", NEW),
+    ("F0b can be given and left out", FIG, "a.without_f0b is not None and (a.f0b_readout is not None or ", "a.without_f0b is not None and (", NEW),
+    ("a blank reason passes", FIG, " or not a.without_f0b.strip()):", "):", NEW),
+    ("with F0b, its block isn't checked", FIG, '(b is None or b["extra_block"]["sha256"] == xb["sha256"])', "True", OLD),
+    ("with F0b, its sigma isn't checked", FIG, "    if b is not None:\n", "    if False:\n", OLD),
+    ("with F0b, its definition isn't checked", FIG, "for k in INPUTS[:5] if k in r}", "for k in INPUTS[:4] if k in r}", OLD),
+    ("the checker takes any reason", CHK, 's["options"].get("without_f0b", {}).get("reason") == a.without_f0b', "True", NEW),
+    ("the checker doesn't ask for control S", CHK, '("S" in s["controls_passed"]) == left_out', "True", NEW),
+    ("the checker takes files Stage G didn't use", CHK, """[digests["s1_npz"], digests["extra_block_npz"]]
+           == [g["inputs_sha256"]["s1_npz"], g["extra_block"]["sha256"]])""", "True)", NEW),
+    ("the checker takes half the option", CHK, "    if {left_out} != {", "    if False and {left_out} != {", NEW),
+    ("a chain gives the figures another block", O, 'str(p.s1_npz), "--extra-block-npz", xb[1],', 'str(p.s1_npz), "--extra-block-npz", str(p.cresp),', CHAINS),
+    ("a chain gives the figures no reason of the profile's", O, 'M.WITHOUT_F0B = omit["f0b"]', 'M.WITHOUT_F0B = "left out"', CHAINS),
+    ("the C_PL5D chain's figure pins still name an F0b", O, """pins={"definition": pins_of("fd_g_figures", "PINS")["definition"], "g_readout\"""", """pins={**pins_of("fd_g_figures", "PINS"), "g_readout\"""", CHAINS),
+    ("the V_F chain's figure pins still name an F0b", O, """'pins={"definition": FG.PINS["definition"], "g_readout"'""", """'pins={**FG.PINS, "g_readout"'""", CHAINS),
+    ("the figures' edits are made when the figures go too", O, 'if "f0b" in omit and "figures" not in omit else', 'if "f0b" in omit else', CHAINS),
+    ("e2 can't be left out", O, '"eav", "e2", "e2sens"', '"eav", "e2sens"', CHAINS),
+    ("a left-out readout's record must still be new", O, "for k, names in RECORDS.items() if k not in omit for c in names", "for k, names in RECORDS.items() for c in names", CHAINS),
+    ("the driver doesn't pass what is left out", P, """digests,
+                                  prof["omit"])""", "digests)", CHAINS),
+]
+MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
+SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--clone", type=Path, required=True)
+    ap.add_argument("--first", type=int, default=1, help="start at this mutant, to finish a run that was stopped")
+    ap.add_argument("--changed", action="store_true", help="only fd_chain_omit.py's mutants and those from 55 on")
+    args = ap.parse_args()
+    nd = args.clone.resolve() / "nd-unfolding"
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("STOP: SIGTERM"))    # so a stopped run puts the file back
+    if not (nd.parent / ".scratch-clone").is_file():
+        sys.exit("STOP: not a scratch clone")
+
+    def tests(which=ALL) -> tuple:
+        t = time.time()
+        r = subprocess.run([sys.executable, "-B", f"tests/{which[0]}", "-f", *which[1:]], cwd=nd, capture_output=True, text=True,
+                           timeout=300)
+        last = [ln for ln in r.stderr.splitlines() if ln.startswith(("FAIL:", "ERROR:", "Ran", "OK"))]
+        return r.returncode, " | ".join(last)[:200], time.time() - t
+    bad, run = 0, [(i, m) for i, m in enumerate(MUTANTS, 1) if i >= args.first and (not args.changed or i > 54 or m[1] == O)]
+    suites = list(dict.fromkeys(m[4:] or (ALL,) for _, m in run))
+    for which in suites:
+        rc, last, s = tests(*which)
+        print(f"unmutated {' '.join(*which)}: rc {rc}, {last}, {s:.0f} s", flush=True)
+        if rc:
+            return 1
+    for i, (name, f, a, b, *which) in run:
+        src = (nd / f).read_text()
+        new = src
+        for x, y in ((a, b), *([SECOND[name]] if name in SECOND else [])):
+            if new.count(x) != 1:
+                sys.exit(f"STOP: mutant {i} {name}: its text is in {f} {new.count(x)} times")
+            new = new.replace(x, y)
+        try:
+            (nd / f).write_text(new)
+            rc, last, s = tests(*which)
+        finally:
+            (nd / f).write_text(src)
+        bad += rc == 0
+        print(f"{i:2d} {'KILLED  ' if rc else 'SURVIVED'} {name}: {last}, {s:.0f} s", flush=True)
+    rc = 0
+    for which in suites:
+        one, last, s = tests(*which)
+        rc |= one
+        print(f"unmutated again {' '.join(*which)}: rc {one}, {last}, {s:.0f} s")
+    print(f"{len(run) - bad} of {len(run)} killed: {' '.join(str(i) for i, _ in run)}")
+    return 1 if bad or rc else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

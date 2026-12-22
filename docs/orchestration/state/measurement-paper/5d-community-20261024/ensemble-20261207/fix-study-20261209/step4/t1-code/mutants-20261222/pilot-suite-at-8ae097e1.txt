@@ -1,0 +1,4 @@
+unmutated suite: 28 tests OK, none skipped, in the mirrored tree
+KILLED    the queue is not checked against the committed sums by test_a_queue_that_is_not_the_committed_one_is_refused
+MUTATION CHECK :: PASS (1 mutations)
+rc=0

@@ -1,0 +1,180 @@
+checking 740b722af9a0ede65c2087b64e9f39400027ec62 with check_batch_tables.py a0bf710c8e44a0a9e213a934281ec9752e53a3b2b7a32ca41099e6a3891d57ef
+PASS setA139b2: 640 members, b51-b690; table sha256 32fb996a69739c89f1b4786d0ef57a372fb41027d084b3cadeaf5499b5bbe05c; roster f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b
+PASS setA139b3: 640 members, b691-b1330; table sha256 b93149fcdf0b48fddd8faf7304edc0cfcdae8e72f493e13891d096eae3259d41; roster 2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9
+PASS setA139b4: 670 members, b1331-b2000; table sha256 f0a429cec2dc040f54b9d6ba36ad0a59f5685534a1f198b957b4c1eabb456d80; roster e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99
+PASS members: 1950, b51-b2000, each once; with the release manifest's b1-b50 there is no gap and no overlap
+PASS rows: every name, pair, argv, digest, input file and roster row belongs to its member; no output is shared
+PASS pinned files: 6 repository files have the bytes the members pin
+PASS code: the 11 pinned code files have those bytes at the producer commit 1a08792570e688c0ff428a5d0c57848559b49531
+PASS commands: all 1950 rows equal the one below; the three tables equal the one after it
+== THE ONE MEMBER ROW
+{
+ "cmd": [
+  "{W}/nd-unfolding/ensemble/fixval/ens_data_fix.py",
+  "--reference-free",
+  "--fix-files",
+  "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json",
+  "--expect-fix-files-sha256",
+  "47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98",
+  "--",
+  "--writer",
+  "s5p_numerics",
+  "--argv-json",
+  "{ARGV}/<NAME>.argv.json",
+  "--table",
+  "{TABLE}",
+  "--dtype",
+  "float32",
+  "--out",
+  "{OUT}",
+  "--out-root",
+  "{ROOT}",
+  "--definition",
+  "139",
+  "--reference-free",
+  "--input-manifest",
+  "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json",
+  "--expect-input-manifest-sha256",
+  "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77",
+  "--validation",
+  "/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done",
+  "--expect-validation-sha256",
+  "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3",
+  "--roster",
+  "{W}/<ROSTER>",
+  "--expect-roster-sha256",
+  "<ROSTER SHA256>",
+  "--input-root",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out",
+  "--input-root",
+  "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg",
+  "--producer-repo",
+  "{PROD}"
+ ],
+ "code_sha256": {
+  "2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+  "nd-unfolding/s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+  "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "nd-unfolding/s5n_pseudo.py": "c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1",
+  "nd-unfolding/s5p_numerics.py": "9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a",
+  "nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "dtype": "float32",
+ "inputs_sha256": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json": "47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98",
+  "<ROSTER>": "<ROSTER SHA256>",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json": "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77"
+ },
+ "name": "<NAME>",
+ "pair": "<PAIR>",
+ "producer_commit": "1a08792570e688c0ff428a5d0c57848559b49531",
+ "reads": {
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+ },
+ "repeat": {
+  "bitwise": [
+   "product/ensemble-columns/*.npz",
+   "product/ensemble-union/*.npz"
+  ],
+  "products": [
+   "product/*.npz"
+  ],
+  "record": "run.json"
+ },
+ "stem": "<NAME>",
+ "task_argv_sha256": "<ARGV SHA256>",
+ "validation": "setA",
+ "writer": "s5p_numerics"
+}
+== THE ONE TABLE, WITHOUT ITS MEMBERS
+{
+ "argv_template": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json",
+  "sha256": "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6"
+ },
+ "class": "<CLASS>",
+ "commit": "fc2064cabb31351ce988ed2dab1f92f6ece6f5cc",
+ "definition": {
+  "def": "139",
+  "not_members": "the central data_b-_j- (the fix does not reach b = '-'; a separate item)",
+  "run": "production: reference-free through ens_data_fix.py --reference-free (C-SAMECODE against the setA fix validation, C-INPUT, the frozen ensemble-roster/1), reading eav139's DEF 139 inputs in place (DIR-RULING-SETA139-SCOPE-20261215 (a))",
+  "u_a": "the comparison with U-A's 50 replicas and central is a DECLARED difference, not a gate"
+ },
+ "dtype": "float32",
+ "fence": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json",
+  "sha256": "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
+ },
+ "fix": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json",
+  "sha256": "47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98"
+ },
+ "input_manifest": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json",
+  "sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77"
+ },
+ "input_roots": [
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out",
+  "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg"
+ ],
+ "producer_commit": "1a08792570e688c0ff428a5d0c57848559b49531",
+ "roster": {
+  "path": "<ROSTER>",
+  "sha256": "<ROSTER SHA256>"
+ },
+ "schema": "ensemble-arrays-a/1",
+ "table": {
+  "cmd": [
+   "{W}/nd-unfolding/ensemble/ensemble_data.py",
+   "--writer",
+   "s5p_numerics",
+   "--argv-json",
+   "<FIRST MEMBER'S ARGV>",
+   "--table",
+   "{TABLE}",
+   "--make-table",
+   "--out-root",
+   "{ROOT}",
+   "--definition",
+   "139",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg",
+   "--producer-repo",
+   "{PROD}"
+  ],
+  "path": "table/of_inputs_5d_v2.table.npz"
+ },
+ "validations": {
+  "setA": {
+   "done": "/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done",
+   "executed": {
+    "2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+    "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "nd-unfolding/s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+    "nd-unfolding/s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+    "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+    "nd-unfolding/s5n_pseudo.py": "c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1",
+    "nd-unfolding/s5p_numerics.py": "9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a",
+    "nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+    "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "fetch": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261222T052153Z/s.out",
+   "fetch_sha256": "b63e5b2b6d96b0798f97e656e1a54df0dd00b09e5b7906af8f9cc8ac46bb5dee",
+   "sha256": "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3"
+  }
+ },
+ "writer": "s5p_numerics"
+}
+== END
+ALL PASS

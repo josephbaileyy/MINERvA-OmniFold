@@ -89,16 +89,40 @@ and a `kind`:
     int32 little-endian in C order, must hash to `fine_map_sha256` and to the definition's own `fine_map_sha256_int32le`;
   - each union cell takes its parent's reporting cell.
 - **`grid`:** also has
-  - `edges`: an object naming one or more of the axes `pt`, `pz`, `eavail`, `q3`, `W`, each with a list of increasing
+  - `edges`: an object naming any of the axes `pt`, `pz`, `eavail`, `q3`, `W`, each with a list of increasing
     edges. Every edge must be an edge of the union grid on that axis. An axis that is not named is summed over its full
-    range;
+    range. An empty object is one cell that holds the whole grid, and its `value` must be `integral`;
   - `value`: `density` (D_c is the product of the output cell's widths on the named axes) or `integral` (D_c = 1);
   - `declaration`: a pinned file, the committed declaration that allows this projection.
-  - Output cells are in C order over the named axes, in the axis order above. A union cell outside the named edges belongs
-    to no output cell.
+  - `keep`, optional: the numbers of the grid cells that are reported, as an increasing list. The others are in no array.
+    Without it every grid cell is reported. The list is the declaration's, less the cells in `empty`. It never comes from
+    the data;
+  - `empty`, optional: the reported cells that hold no event of the central member's truth table, by the same numbers, as an
+    increasing list. They are left out of `keep`;
+  - `restrict`, optional: `{"edges": …, "keep": …}`, a second grid with the same rules (its `keep` is optional, and it names
+    at least one axis). A union cell that is not in one of its kept cells belongs to no output cell. Examples: p∥ below
+    20 GeV/c is `{"edges": {"pz": [1.5, 20.0]}}`, since the union grid starts at 1.5; a p_T projection of the 205 reported
+    (p_T, p∥) bins restricts to their grid with those 205 kept.
+  - The grid's cells are numbered from 0 in C order over the named axes, in the axis order above. Output cells are the kept
+    ones in that order. A union cell outside the named edges belongs to no output cell.
 
-**No `grid` binning runs until its declaration is committed.** The assembler keeps a list of accepted declaration digests
-and refuses any other; today that list is empty, so every `grid` binning is refused.
+**No `grid` binning runs until its declaration is committed.** The assembler keeps a table: each accepted declaration's
+sha256, and the binnings it lists. It refuses any other declaration, any name that is not listed, and a listed name whose
+`edges`, `value`, `restrict` or `keep` differ from the listed ones, apart from the `empty` cells. Today the table holds one
+declaration, V2-PROJ (rev 2), sha256 `b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae`.
+
+The binnings of DECLARATION V2-PROJ (rev 2) in that table all have `value` `integral`. "The 205" are the reported
+(pT, p∥) bins: on the grid of MINERvA's 14 pT bins and 16 p∥ bins, the first reported p∥ bin is 0 in pT bins 0–8, then 1,
+2, 3, 5 and 8 in pT bins 9–13.
+
+| name | edges | restrict | cells |
+|---|---|---|---|
+| `M205` | published pT, all p∥ | none; `keep` is the 205 | 205 |
+| `P-pT`, `P-pz` | published pT; all p∥ | the 205 | 14, 16 |
+| `TOT` | none | the 205 | 1 |
+| `P-Eav`, `P-q3`, `P-W` | the axis's fine edges | none | 7, 7, 6 |
+| `J-Eav-q3`, `J-Eav-W` | the two axes' fine edges | none | 49, 42 |
+| `LR` | E_avail 0, 0.4; q3 0.4, 0.6, 1.2 | p∥ 1.5–20 | 2 |
 
 ## 3. The members and their names
 
@@ -242,7 +266,7 @@ and not with C.
 
 It proves the readers on classes that exist, before the set is complete. It is not a result.
 - Any class may be absent, and a manifest's `report` may be null.
-- Every member check of §3 runs, but a class's member set may be incomplete.
+- Every member check of §3 runs, but a class's member set may be incomplete. A run with no member at all is refused.
 - It writes one JSON, schema `v2-s1-plumbing/1`: per class, the number of members checked and the largest C-UNION (a)
   deviation. **It writes no cross-section value and no uncertainty.**
 
@@ -268,7 +292,9 @@ its sha256, are inside a committed job record.
 | `h2_definition` (one file for both) | `nd-unfolding/pv-ladder/readouts/h2_definition.json` | `b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89` |
 | binning, 16 cells | `binning-cells16.json` | `f91d54185bed8a4d8d91d9257d7dbd13d81cc6f0e8344f8c8c48f206a7cf833e` |
 
-**No committed definition 139 example was found for these, so they are still untested on one:**
+**When this page was written, no committed definition 139 example was found for these.** Since then, both programs have read the real
+manifests, reports and products of the central, the seeds, the laterals, the universes and the first 50 replicas
+(`../v2-plumbing-20261222/`). Any grid binning is still untested on a real file.
 Search: `# ensemble-class-manifest/2`; `"schema": "ensemble-class-verify/1"` in ensemble-20261207/ (the hits are programs, tests, and records of other classes or of definition 135) @ 2ed40309a0de
 
 | file type | compared with instead |
@@ -276,5 +302,5 @@ Search: `# ensemble-class-manifest/2`; `"schema": "ensemble-class-verify/1"` in 
 | class manifest and class report of stat, seed, universe and lateral | the 135 universes' manifest (sha256 `f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c`) and report (`4a26867b8279926ac43c3fdf4a1a87c8f7abbf8c0230f7ae127058af8e203398`), both printed in `../verify-arrays-run-20261211/fetch-20261211T074107Z/s.out`; for definition 139, the programs that write them: `class_manifest_arrays_a.py` (sha256 `0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817`) and `class_verify_roster139.py` (`078ab1671cf05a9be58314cab2a44ff05c450175555cef9ddb2781b99f508c62`) |
 | class manifest and class report of the central | nothing. The central (`../central139-20261222/README.md`) has a run record but neither of these |
 | product meta of stat, seed, universe and lateral | the 135 release's products in `../../s1/readout/s1_assembly/`: 20 stat, 80 seed, 175 universe and 10 lateral, each at its sha256 in that folder's `SHA256SUMS` |
-| `x01` | the file is not committed (sha256 `8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d`). Its arrays are from the script that writes it, `docs/orchestration/state/2d-closeout/c04-repair/scripts/build_repair.py` |
+| `x01` | nothing further was needed: the file is in this repository, `docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz` (sha256 `8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d`). An earlier version of this page said that it was not |
 | any grid binning | nothing: none is declared yet |

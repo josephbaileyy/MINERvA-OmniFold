@@ -1,0 +1,139 @@
+# The later-calculation chain with its upstream pins in a profile file
+
+v2 step (STEPS67 section 4 item 1; director ruling V2-CHAIN-REPOINT-1222). Nothing here is a result.
+
+## What it does
+
+- `nd-unfolding/fd_chain_profile.py` runs `fd_cpl_addition.py chain`, `fd_vf_addition.py chain`,
+  `fd_vf_addition.py block` and `fd_vf_p2.py p2` with their upstream paths and sha256 values read from a profile file.
+- The tools are byte-unchanged. Their records carry their own `code_sha256`, and the V_F chain stops unless it rebuilds
+  `vf_block.json` byte for byte, so an edit to `fd_vf_addition.py` would change v1's records.
+- `nd-unfolding/profiles/v1.json` holds what the unchanged code holds: every module constant with a path or a digest in
+  the 22 modules the chains and phase 2 import, the 14 input paths of `fd_cpl_addition.Paths`, and the 12 inputs its
+  argv builders write inline, and the inputs six functions write in their own bodies.
+- **Inputs written inside a function** (for example C_model's file in `prr_read.grade_matrices`) are set in the function's
+  code object. A test reads every function of the 22 modules: each path or digest must be set by the profile, sit under a
+  profile `FD` (`UNDER_FD`), be in a function no command runs (`NOT_RUN`, which stops if called), or be on a declared
+  list with its reason.
+- **Files opened for reading** follow two rules, whoever opens them. A v1 file the profile replaces stops the run. A file
+  in this repository that the profile pairs with a digest must be those bytes.
+- `nd-unfolding/fd_chain_compare.py` compares two runs of a chain byte for byte. It replaces only the run and deploy
+  directories, and the digests of files already shown equal, and it lists each replacement.
+
+## A v2 profile
+
+1. `fd_chain_profile.py template --name v2 > nd-unfolding/profiles/v2.json`. Every value starts as `$todo`.
+2. Give each value, or write `$carry` to keep v1's. A missing, unknown, `$todo` or differently shaped value stops the run.
+3. Values that are one file or one digest in v1 must stay equal to each other. `split` names an exception and says why.
+4. `machine` gives, for each command, the machine it runs on and the machine that made the readouts it reproduces
+   (`fd_chain_profile.py machine` prints this one). The run stops unless both are the machine it is on. Reason: phase 2's
+   `eav` control demands exact equality.
+5. The chains also read some files at fixed places under a module's `FD`, so a new `FD` must hold them. The driver lists
+   them in `UNDER_FD`. `check --files` looks for them and checks every committed (path, sha256) pair.
+
+Order for v2. Each chain first reproduces committed files and compares them, so these must be made and committed before it:
+
+1. The 139 readouts, without C_PL5D and with it, before the V_F chain.
+2. If the profile keeps the figures: the 139 figures, drawn with `--without-f0b` and the same reason the profile gives for
+   `f0b`. `cpl-chain` compares the figures without C_PL5D (`fd/figures` under its `FD`). `vf-chain` compares the ones with
+   C_PL5D on the CH analysis definitions (`OLD_E_FIG`), byte for byte, so they need the same python, numpy and matplotlib
+   as the chain's run. Leaving `figures` out needs none of this, and gives no figures.
+
+Not in a profile: label texts, output file names, and step time limits. They are the tools' own.
+
+## Leaving steps out
+
+tier3-design's correction to STEPS67, accepted by the director: v2 does not regrade `f0`, `f0b`, `f1`, `prr` or `rsn`, or
+rerun `xk`. A profile says so in `omit`, one reason per step:
+
+    "omit": {"f0": "...", "f0b": "...", "f1": "...", "vatlas": "...", "prr": "...", "rsn": "...", "xk": "...",
+             "eav": "...", "e2": "...", "e2sens": "...", "gover": "...", "cr-verdict": "..."}
+
+- `fd_chain_omit.py` edits the chain functions' text in memory. Each edit must find its text exactly once, or it stops.
+  The tools' files do not change.
+- `f0`, `f0b` and `f1` go together. `vatlas`, `prr` and `rsn` go with them, because they read F0b's or F1's readout.
+- `figures` can go or stay. If it stays, the chains draw the figures with `--without-f0b` and `f0b`'s reason (below).
+- `cr-verdict` makes `cr`, with its 2D outcomes and their rule null. Every number stays.
+- A v2 `p2` run stops unless it makes exactly the readouts that are not left out. `PROFILE.json` records `omit`,
+  and the sha256 of the driver, of `fd_chain_omit.py` and of the base profile.
+- **Phase 2 changes only the matrix in a committed record**, not its data or generator values. So a v2 `p2` run also stops
+  if any record or matrix behind `gdefs`, `gch`, `gnat`, `gover`, `e2`, `e2sens` or `cr` is still v1's. The 139 records must
+  be made first. This driver does not make them.
+- **The director's rulings of 2026-12-22:** `e2` and `e2sens` stay dated 135 records, and v2 leaves out `gover` too. `omit`
+  names all three. The records of a left-out readout may stay v1's. `cr` keeps its numbers and gives no verdict.
+- The pins of a left-out step still need a value: `$carry`. The chains still check those v1 files' bytes.
+- With all four chain steps left out, the V_F chain has 36 steps, which took v1 58 s. The other ten took 581 s.
+
+## The figures without F0b
+
+v2 makes no F0b readout, and `fd_g_figures.py` needed one. Its `--without-f0b REASON` (off by default; the director's
+ruling of 2026-12-22) puts **control S** in the place of F0b's checks. The tool takes the S1 product and the block that
+Stage G's readout names by sha256, recomputes `sqrt(diag(C_total + block))/f`, and stops unless it is every prediction's
+error bar to 1e-12. The figure's record gives the reason, both files' sha256 and "S" among the controls passed.
+`fd_g_figures_check.py` takes the same option and fails if the record's reason is another or missing.
+
+`figures_without_f0b_proof.py` draws four of v1's committed sets on the fleet (`proof-figures.txt`: 104 checks, 0 failed):
+
+| | result, for ratio, modes and sens in each set |
+|---|---|
+| old code against new, option off | the same PDF bytes; the same record but the code's sha256, the commit and `argv[0]` |
+| option on | the same PDF bytes and plotted numbers; the record says why |
+| another block, or one variance of `C_total` changed by 1e-9 | stops at control S, nothing written |
+
+The sets: C_resp; with C_PL5D; the same with the CH analysis definitions; and with C_PL5D and V_F. The old code is
+`fd_g_figures.py` 3ce0b2c5 and `fd_g_figures_check.py` d4bb0295.
+
+The V_F chain compares its figures with committed ones, so a v2 profile that keeps them needs those drawn first, with the
+option and the same reason.
+
+## v1's proof on NERSC must run at v1's commit
+
+Not run yet. The V_F chain draws v1's figures again and compares them with committed ones. On 2026-11-29 `7e346538` changed
+the labels of the modes figure, and the committed ones were drawn before that. So at a later commit, v1's chain would stop at
+that control, with or without this driver. The proof therefore takes v1's commit `c0fa0d01` and adds only
+`fd_chain_profile.py`, `fd_chain_omit.py` and `profiles/v1.json`. In that layout both chains replay to the end on the fleet
+(161 and 59 records), with v1's output handed to the steps that need NERSC's files.
+
+## What has been shown, and what has not
+
+Fleet (x86_64, AMD family 25 model 17, python 3.12.16, numpy 1.26.4), base profile:
+
+| part | through the driver |
+|---|---|
+| `vf_block.npz`, `vf_block.json` | v1's bytes |
+| phase 2 vatlas, gover, cr | v1's bytes |
+| phase 2 e2, e2sens, gdefs, gnat | the unchanged tool's bytes on this machine; both differ from v1's records in late digits |
+| phase 2 eav, gch | the unchanged tool's stop on this machine, the same line |
+| phase 2 prr, rsn, xk | not run: they need the 402 fetched files |
+| the V_F chain, the C_PL5D chain | not run: they read inputs on /pscratch. Replayed instead, see Tests |
+
+v1 ran phase 2 on macOS arm64 (`fd/receipts-vf/p2/P2-RECEIPT.md`). On the fleet the unchanged `fd_vf_p2.py` at
+`06351d64` gives, against v1's records:
+
+| readout | difference |
+|---|---|
+| eav | stop: `norm_sqrt_dCinvd` 0.42950522242110345, committed 0.4295052224211044 (control: exact equality) |
+| gch | stop: chi2 relative 5.88e-11 (control: 1e-12) |
+| e2 | largest relative difference 8.8e-8, outside `vf_patch` |
+| gnat | 4.3e-9 |
+| gdefs | 4.1e-9 |
+| e2sens | differs; size not measured |
+
+No control or tolerance was changed. These are recorded as they are.
+
+## Tests
+
+- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 53 tests. They pass on python 3.12 and on 3.11.18, both with
+  numpy 1.26.4 (NERSC has python 3.11.14). `test_fd_g_figures.py`: 53 tests.
+- They include v1's own 214-file Phase 1 run rewritten as if it had run in another directory (equal), and the same with
+  one chi2 changed by about 1e-13 (different, with every record that quotes the file).
+- They replay both chains on the bytes v1's runs wrote. The steps that need /pscratch or NERSC's python are handed v1's
+  output; every other step and every control of the chain runs, except the renderer's version check. With nothing left
+  out, the steps are v1's. With the closure grades and the figures left out, the steps and the controls are v1's less the
+  ones for those.
+- **Broken copies** (`mutants_profile.py`): 85, all caught. This change reran 41 of them with `--changed`: those of
+  `fd_chain_omit.py`, and the 31 new ones, 55 to 85 (`mutants-profile-changed.txt`). The other 44 stand from the run before
+  it (`mutants-profile-1to41.txt`, `mutants-profile-42to54.txt`).
+- `mutants-profile-changed-reasons.txt` gives the line that failed for each of the 41. 39 are failed assertions about what
+  was broken. Two are errors at that same place: without the shape check (62) numpy can't add the 15-cell block, and with
+  F0b still read (67) the tool opens a file that was not given.

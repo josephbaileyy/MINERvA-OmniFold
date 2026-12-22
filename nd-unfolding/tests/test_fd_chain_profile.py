@@ -1,0 +1,862 @@
+"""fd_chain_profile.py and fd_chain_compare.py: the unchanged tools with their pins from a profile, and the comparison of
+two runs. Run: python3 -B nd-unfolding/tests/test_fd_chain_profile.py"""
+import ast
+import copy
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ND = Path(__file__).resolve().parents[1]
+REPO = ND.parent
+sys.path.insert(0, str(ND))
+import fd_chain_compare as C  # noqa: E402
+import fd_chain_omit as O  # noqa: E402
+import fd_chain_profile as P  # noqa: E402
+
+FDV = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/fd"
+V1RUN = FDV / "receipts-vf/p1/run"
+PY = [sys.executable, "-I", "-B"]
+BASE = json.loads(P.BASE.read_bytes())
+ZERO = "0" * 64
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def carried(name="t") -> dict:
+    """A new profile that carries every value of the base, on this machine."""
+    here = P.this_machine()
+    return {"schema": P.SCHEMA, "name": name, "base_sha256": P.BASE_SHA256,
+            "machine": {c: {"runs_on": dict(here), "upstream_made_on": dict(here)} for c in P.COMMANDS}, "split": {},
+            "modules": {m: {k: "$carry" for k in d} for m, d in BASE["modules"].items()},
+            "paths": {k: "$carry" for k in BASE["paths"]}, "flags": {k: "$carry" for k in BASE["flags"]},
+            "inline": {f: {x: "$carry" for x in d} for f, d in BASE["inline"].items()}}
+
+
+def swap(x, old: str, new: str):
+    """``x`` with every string leaf that is ``old`` (a digest: or its first 8 digits) replaced."""
+    if isinstance(x, dict):
+        return {k: swap(v, old, new) for k, v in x.items()}
+    if isinstance(x, list):
+        return [swap(v, old, new) for v in x]
+    if x == old:
+        return new
+    return new[:len(x)] if isinstance(x, str) and len(x) in (8, 16) and len(old) == 64 and old.startswith(x) else x
+
+
+class Tmp(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="chain-profile-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def write(self, prof: dict, name="p.json") -> Path:
+        p = self.tmp / name
+        p.write_text(json.dumps(prof, indent=1))
+        return p
+
+    def refused(self, prof: dict, text: str):
+        with self.assertRaises(P.Stop) as e:
+            P.load(self.write(prof))
+        self.assertIn(text, str(e.exception))
+
+    def drive(self, profile: Path, *args, digest=None):
+        return subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "run", "--profile", str(profile), "--profile-sha256",
+                               digest or sha(profile.read_bytes()), *args], capture_output=True, text=True, cwd=self.tmp)
+
+    def inside(self, profile: Path, code: str):
+        """``code`` in a fresh python after the profile is installed."""
+        head = (f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport fd_chain_profile as P\n"
+                f"prof = P.load({str(profile)!r}, {sha(profile.read_bytes())!r})\nP.install(prof)\n")
+        r = subprocess.run([*PY, "-c", head + code], capture_output=True, text=True, cwd=self.tmp)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        return r.stdout
+
+
+# ------------------------------------------------------------------------------------------------ the base profile
+
+class Base(Tmp):
+    def test_the_base_is_what_the_unchanged_code_holds(self):
+        r = subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "extract"], capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertEqual(r.stdout, P.BASE.read_bytes())
+
+    def test_setting_the_base_changes_no_constant(self):
+        code = ("import importlib, json\n"
+                "s = sys.meta_path[0]\n"
+                "s.set_, bad = s.set, []\n"
+                "def check(name, M):\n"
+                "    before = {k: (repr(v), type(v)) for k, v in vars(M).items() if not k.startswith('__')}\n"
+                "    s.set_(name, M)\n"
+                "    after = {k: (repr(v), type(v)) for k, v in vars(M).items() if not k.startswith('__')}\n"
+                "    bad.extend(f'{name}.{k}' for k in before if before[k] != after[k] and k != 'subprocess')\n"
+                "s.set = check\n"
+                "for m in P.MODULES: importlib.import_module(m)\n"
+                "print(json.dumps([bad, sorted(s.done) == sorted(P.MODULES)]))\n")
+        bad, every = json.loads(self.inside(P.BASE, code))
+        self.assertEqual([sorted(bad), every], [sorted(f"{m}.{f}" for m, fs in P.NOT_RUN.items() for f in fs), True])
+
+    def test_every_committed_file_it_names_is_there_and_matches(self):
+        r = subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "check", "--profile", str(P.BASE), "--files"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-2000:])
+
+    def test_no_other_constant_is_computed_from_a_pin(self):
+        """A constant a module computes from its pins must be set too, or it keeps the base's value."""
+        known = {"fd_g_figures": {"ORDER", "SIXTEEN"}}                 # from fd_g_compare.PREDICTIONS' names, set before
+        for m in P.MODULES:
+            path = next(d / f"{m}.py" for d in (ND, *P.P2_DIRS) if (d / f"{m}.py").exists())
+            pins = set(BASE["modules"][m])
+            for n in ast.parse(path.read_text()).body:
+                if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name):
+                    name = n.targets[0].id
+                    inner = {x for f in ast.walk(n.value) if isinstance(f, ast.Lambda) for x in ast.walk(f)}
+                    used = {x.id for x in ast.walk(n.value) if isinstance(x, ast.Name) and x not in inner} & pins
+                    if used and name not in pins | known.get(m, set()) | P.FORMATS:
+                        self.fail(f"{m}.{name} is computed from {sorted(used)} and is not in the profile")
+
+
+# ------------------------------------------------------------------------------------------------ a new profile
+
+class Load(Tmp):
+    def test_all_carried_is_the_base(self):
+        got = P.load(self.write(carried()))
+        self.assertEqual([got[k] for k in P.PARTS], [BASE[k] for k in P.PARTS])
+
+    def test_the_template_is_refused_until_filled(self):
+        self.refused(P.template("t"), "values still $todo")
+
+    def test_a_missing_value_is_refused(self):
+        for drop in (("modules", "fd_vf_addition", "OLD_F0"), ("modules", "s1_assemble"), ("paths", "s1_npz"),
+                     ("flags", "--f1-root"), ("inline", "prr_read.grade_matrices"),
+                     ("inline", "fd_vf_p2.xk_run_dir", "cov2d-xk-g2r-20261116/run")):
+            q = carried()
+            d = q
+            for k in drop[:-1]:
+                d = d[k]
+            del d[drop[-1]]
+            with self.subTest(drop):
+                self.refused(q, drop[-1])
+
+    def test_an_unknown_value_is_refused(self):
+        q = carried()
+        q["modules"]["fd_vf_addition"]["NEW"] = "x/y"
+        self.refused(q, "NEW")
+
+    def test_another_shape_is_refused(self):
+        q = carried()
+        q["modules"]["fd_vf_addition"]["OLD_F0"] = {"$tuple": ["docs/x"]}
+        self.refused(q, "1 items, the base has 2")
+
+    def test_a_short_digest_is_refused(self):
+        q = carried()
+        q["modules"]["fd_vf_addition"]["VF_BLOCK_NPZ"] = "cef8460a"
+        self.refused(q, "not a 64-digit digest")
+
+    def test_one_of_two_copies_changed_is_refused(self):
+        q = carried()
+        q["modules"]["fd_g_compare"]["PINS"] = {**BASE["modules"]["fd_g_compare"]["PINS"], "s1_npz": ZERO}
+        self.refused(q, "one file in the base differ")
+
+    def test_a_split_needs_a_reason_and_must_be_one(self):
+        q = carried()
+        q["modules"]["fd_g_compare"]["PINS"] = {**BASE["modules"]["fd_g_compare"]["PINS"], "s1_npz": ZERO}
+        q["split"] = {"db000707": "a test"}
+        P.load(self.write(q))
+        q["split"] = {"db000707": " "}
+        self.refused(q, "says why")
+        q = carried()
+        q["split"] = {"db000707": "nothing is split"}
+        self.refused(q, "which is not split")
+
+    def test_the_name_v1_and_another_base_are_refused(self):
+        self.refused(carried("v1"), "its own name")
+        self.refused({**carried(), "base_sha256": ZERO}, "its own name")
+
+    def test_the_profile_must_be_the_bytes_named(self):
+        r = self.drive(P.BASE, "vf-block", "--", "--repo", str(REPO), "--out-dir", str(self.tmp / "b"), digest=ZERO)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("STOP", r.stderr)
+        self.assertFalse((self.tmp / "b").exists())
+
+
+class Machine(Tmp):
+    def test_a_new_profile_runs_only_on_its_machine(self):
+        for role in ("runs_on", "upstream_made_on"):
+            for k in P.MACHINE_KEYS:
+                q = carried()
+                q["machine"]["vf-block"][role][k] = "another"
+                r = self.drive(self.write(q), "vf-block", "--", "--repo", str(REPO), "--out-dir", str(self.tmp / "b"))
+                with self.subTest(role=role, key=k):
+                    self.assertNotEqual(r.returncode, 0)
+                    self.assertIn(f"machine.vf-block.{role} is not this machine", r.stderr)
+                    self.assertFalse((self.tmp / "b").exists())
+
+    def test_a_new_profile_without_a_machine_is_refused(self):
+        q = carried()
+        del q["machine"]["vf-block"]["upstream_made_on"]
+        r = self.drive(self.write(q), "vf-block", "--", "--repo", str(REPO), "--out-dir", str(self.tmp / "b"))
+        self.assertIn("machine.vf-block.upstream_made_on must give", r.stderr)
+
+
+# ------------------------------------------------------------------------------------------------ setting the values
+
+class Set(Tmp):
+    OLD = BASE["modules"]["fd_g_compare"]["PINS"]["s1_npz"]
+
+    def changed(self) -> Path:
+        """Every copy of the S1 assembly's digest, its path and the F1 root changed; the rest carried."""
+        q = carried()
+        q["modules"] = swap(BASE["modules"], self.OLD, ZERO)
+        q["modules"]["fd_xcov_steps"]["S1_NPZ"] = {"$path": P.SCRATCH + "s1-new/s1.npz"}
+        q["paths"]["s1_npz"] = "$P/s1-new/s1.npz"
+        q["flags"]["--f1-root"] = "$P/f1-new"
+        return self.write(q)
+
+    def test_every_module_gets_the_new_value_in_this_process_and_in_both_kinds_of_step(self):
+        p = self.changed()
+        code = ("import json, fd_g_compare as G, fd_g_diag as D, fd_g_followup as U, fd_flux_boot as B, fd_f0_regrade as R\n"
+                "import fd_cpl_addition as A, fd_vf_addition as V, fd_gencmp_e as E\n"
+                "print(json.dumps([x['s1_npz'] for x in (G.PINS, D.PINS, U.PINS, U.SENS2_PINS, B.PINS, R.PINS, A.PINS)]\n"
+                "                 + [E.step_pins('g_diag', {'g': 'x'}, {})['s1_npz']]))\n")
+        self.assertEqual(json.loads(self.inside(p, code)), [ZERO] * 8)
+        for m in ("fd_cpl_addition", "fd_vf_addition"):
+            code = (f"import {m} as M, subprocess\n"
+                    "r = M.subprocess.run([sys.executable, '-I', '-B', '-c', 'import sys, fd_g_compare as G; "
+                    "print(G.PINS[\"s1_npz\"], sys.argv[1:])', 'a', 'b'], stdout=subprocess.PIPE, text=True)\n"
+                    "print(r.returncode, r.stdout)\n")
+            self.assertEqual(self.inside(p, code).split(), ["0", ZERO, "['a',", "'b']"])
+
+    def test_a_script_step_runs_the_tools_own_main_with_its_argv(self):
+        q = carried()
+        q["modules"] = swap(BASE["modules"], BASE["modules"]["fd_vf_addition"]["PINS"]["v_f_csv"], ZERO)
+        code = ("import fd_vf_addition as V, subprocess\n"
+                f"r = V.subprocess.run([sys.executable, '-I', '-B', {str(ND / 'fd_vf_addition.py')!r}, 'block', '--repo', "
+                f"{str(REPO)!r}, '--out-dir', {str(self.tmp / 'b')!r}], capture_output=True, text=True)\n"
+                "print(r.returncode); print(r.stderr)\n")
+        ok = self.inside(P.BASE, code)
+        self.assertEqual(ok.split()[0], "0", ok)
+        self.assertEqual((self.tmp / "b/vf_block.json").read_bytes(), (FDV / "with-vf/block/vf_block.json").read_bytes())
+        shutil.rmtree(self.tmp / "b")
+        bad = self.inside(self.write(q), code)
+        self.assertEqual(bad.split()[0], "1", bad)
+        self.assertIn("V0", bad)
+        self.assertFalse((self.tmp / "b").exists())
+
+    def test_an_unknown_kind_of_step_is_refused(self):
+        run = P.steps({"_path": "x", "_sha256": "y"}).run
+        for cmd in (["bash", "-c", "true"], [sys.executable, "-B", "x.py"]):
+            with self.assertRaises(P.Stop):
+                run(cmd)
+
+    def test_the_chains_input_paths_are_the_profiles(self):
+        code = ("import json, pathlib, fd_cpl_addition as A, fd_gencmp_e as E\n"
+                "p = A.Paths(pathlib.Path('/d'), pathlib.Path('/p'), pathlib.Path('/b'))\n"
+                "e = E.Paths(pathlib.Path('/d'), pathlib.Path('/b'), pathlib.Path('/r'), 'chdefs')\n"
+                "f = [*p.f0(), *p.f1('F', 'S')]\n"
+                "print(json.dumps([str(p.s1_npz), f[f.index('--s1-npz') + 1], f[f.index('--f1-root') + 1], str(e.s1_npz),\n"
+                "                  str(e.s5p_root), f[f.index('--f0b-readout') + 1], f[f.index('--d16-dir') + 1]]))\n")
+        self.assertEqual(json.loads(self.inside(self.changed(), code)),
+                         ["/p/s1-new/s1.npz", "/p/s1-new/s1.npz", "/p/f1-new", "/r/inputs/s1-new/s1.npz", "/r/pred", "F",
+                          "/d/docs/orchestration/state/s5p/stage3/f4"])
+
+    def test_a_default_bound_to_a_pin_follows_it(self):
+        q = carried()
+        q["modules"] = swap(BASE["modules"], BASE["modules"]["fd_g_compare"]["PINS"]["cmodel_json"], ZERO)
+        code = ("import prr_read as R, fd_deposit_candidate as DC\n"
+                "d = R.check_inputs.__defaults__[-1]\n"
+                "print(d['nd-unfolding/pv-ladder/readouts/cmodel_5d.json'], d is R.INPUT_PINS)\n"
+                "print(all(DC.DEFAULT in f.__defaults__ for f in (DC.package, DC.reference, DC.check, DC.load_pinned)))\n")
+        self.assertEqual(self.inside(self.write(q), code).split(), [ZERO, "True", "True"])
+
+    def test_a_deposit_variants_pins_follow_and_its_labels_stay(self):
+        q = carried()
+        q["modules"] = swap(BASE["modules"], BASE["modules"]["fd_deposit_candidate"]["PINS"]["g_readout"], ZERO)
+        code = ("import fd_deposit_candidate as DC\n"
+                "print(DC.DEFAULT.pins['g_readout'], DC.DEFAULT.labels is DC.LABELS, DC.check.__defaults__[-1] is DC.DEFAULT)\n")
+        self.assertEqual(self.inside(self.write(q), code).split(), [ZERO, "True", "True"])
+
+    def test_a_module_imported_before_the_profile_is_refused(self):
+        r = subprocess.run([*PY, "-c", f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport s1_assemble, fd_chain_profile as P\n"
+                            f"P.install(P.load({str(P.BASE)!r}))"], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("imported before the profile was installed", r.stderr)
+
+    def test_a_pin_the_profile_does_not_name_is_refused(self):
+        q = P.load(P.BASE)
+        del q["modules"]["s1_assemble"]["X01_SHA256"]
+        s = P.Setter(q)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("s1_probe", ND / "s1_assemble.py")
+        M = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(M)
+        with self.assertRaises(P.Stop) as e:
+            s.set("s1_assemble", M)
+        self.assertIn("X01_SHA256", str(e.exception))
+
+
+# ------------------------------------------------------------------------------------------------ inputs inside functions
+
+def source(m: str) -> Path:
+    return next(d / f"{m}.py" for d in (ND, *P.P2_DIRS) if (d / f"{m}.py").exists())
+
+
+# what a literal inside a function may be without naming an input the driver must set
+FORMAT = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*/\d+|class_tau_1/3|schema/config/(background|capacity)")   # a schema's name, or a control's
+CODE = re.compile(r"[A-Za-z0-9_]+\.py")                        # a tool's name in its own code_sha256
+FIELD = re.compile(r"/([A-Za-z0-9_*]+(/[A-Za-z0-9_*]+)*/?)?")   # a field of a JSON record: no extension
+_HELP = {"nd-unfolding/pv-ladder/readouts/h2_definition.json", "nd-unfolding/pv-ladder/readouts/cmodel_5d.json",
+         "s1-20261024/s1_assembly.npz", "state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt"}
+DECLARED = {                                                   # {why: {module or module.function: literals}}
+    "help text of a flag that is required, so no path here is a default": {
+        "fd_g_diag.build_args": _HELP, "fd_g_followup.build_args": _HELP,
+        "fd_flux_boot.build_args": _HELP | {"sorted_NuEConstraint_FHC_RHC_IMD.txt"},
+    },
+    "the run's own output, or an output of an earlier step of the same run": {
+        "fd_cpl_addition": {"cpl_block.npz", "cpl_block.json", "_cells.csv", "fd_cpl_table.json", "fd_cpl_table.md", "chain.json",
+                            "fd_f0b_experiments.npz", "fd_f1_experiments.npz", "fd_data_product.json", "deposit.json"},
+        "fd_data_product": {"_cells.csv"},
+        "fd_deposit_candidate": {"cells.csv", "covariance.csv", "correlation.csv", "deposit.json"},
+        "fd_f0_regrade": {".partial.npz"},
+        "fd_vf_addition": {"vf_block.npz", "vf_block.json", "_cells.csv", "fd_vf_table.json", "fd_vf_table.md", "chain.json",
+                           "fd_f0_readout.json", "fd_f0_experiments.npz", "fd_f0b_experiments.npz", "fd_f1_experiments.npz",
+                           "deposit.json", "table-pairs.json", "predictions-chdefs.json"},
+        "fd_vf_p2": {".vf.json", ".vf.txt", "rsnregrade.vf.json", "k/k.json", "k/", "inputs/"},
+        "fd_xcov_steps": {"k.json"},
+    },
+    "a member of a directory the profile sets, by the name its producer gives it": {
+        "fd_f0_regrade": {"runs/prod/cal", "runs/prod/pow", "L-5D-PV_e_closure_tune_v1.npz", "./ratios/L-5D-PV/", "./bridged/"},
+        "fd_gencmp_e": {"predictions.json"},                                                 # --run-e's pred/
+        "fd_vf_addition": {"fd_g_fig_modes.json"},                                           # OLD_E_FIG
+        "fd_vf_p2": {"run/v0-a1/v0.json", "run/v1-a2/v1.json", "v0-a1/v0.json", "v1-a2/v1.json"},   # keys of the run copy's list
+        "fd_xcov_steps": {"v0.json", "v1.json", "partb/out/ER/xsec.root", "partb/out/S1_", "partb/out/S3_", "/xsec.root",
+                          "_b-_j-.npz", "S1_CV.npz"},                                                      # RE2, K's run directory, S1's list
+        "s1_assemble": {"_b-_j-.npz"},
+        "valid_region": {"INPUTS.sha256"},                                                   # DECL_DIR
+    },
+    "the key of an input the profile sets": {
+        "fd_cpl_addition": {"cresp.npz"}, "fd_vf_addition": {"V_F.csv"},
+        "fd_vf_p2": {"route2.npz", "route2.json", "s1_assembly.npz"},
+    },
+    "where code is, a reader's name and line in the fetch list, or a file it refuses": {
+        "fd_vf_p2": {"docs/analysis-note", "nd-unfolding/prior_retention", "nd-unfolding/rsn", "data_b-_j-.npz",
+                     "nd-unfolding/prior_retention/prr_read.py:", ",nd-unfolding/rsn/rsn_regrade.py:", "/S3_", "run/"},
+        "fd_gencmp": {"/pscratch/"},
+    },
+}
+# fd_cpl_addition.Paths: every input in these is an attribute or a flag the profile sets (path_inputs() refuses another)
+PATHS_METHODS = {("fd_cpl_addition", f) for f in ("Paths.__init__", "Paths.f0", "Paths.f1")}
+
+
+def inline_literals(m: str):
+    """(function, literal) for each path or digest a function of module ``m`` holds, but docstrings and argparse's help."""
+    for top in ast.parse(source(m).read_text()).body:
+        inner = [(f"{top.name}.{x.name}", x) for x in top.body if isinstance(x, ast.FunctionDef)] if isinstance(top, ast.ClassDef) else []
+        for name, fn in ([(top.name, top)] if isinstance(top, ast.FunctionDef) else inner):
+            skip = set()
+            for n in ast.walk(fn):
+                if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant):
+                    skip.add(id(n.value))
+                if isinstance(n, ast.keyword) and n.arg == "help":
+                    skip |= {id(x) for x in ast.walk(n)}
+            for n in ast.walk(fn):
+                if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip:
+                    v = n.value
+                    if re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{16}|[0-9a-f]{64}", v) or not re.search(r"\s", v) and (
+                            "/" in v and re.search(r"[A-Za-z0-9]", v)
+                            or re.fullmatch(r"[\w.+-]+\.(npz|npy|json|csv|tsv|txt|md|root|pdf|sha256|py)", v)):
+                        yield name, v
+
+
+class Inline(Tmp):
+    CMODEL = "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
+
+    def undeclared(self, m: str) -> list:
+        ok = set().union(*(d.get(m, set()) for d in DECLARED.values())) | set(P.UNDER_FD.get(m, ()))
+        return sorted({(f, v) for f, v in inline_literals(m) if not (
+            f in P.NOT_RUN.get(m, ()) or (m, f) in PATHS_METHODS or v in P.INLINE.get(f"{m}.{f}", ()) or v in ok
+            or any(v in d.get(f"{m}.{f}", ()) for d in DECLARED.values())
+            or FORMAT.fullmatch(v) or CODE.fullmatch(v) or FIELD.fullmatch(v))})
+
+    def test_every_input_a_function_writes_is_set_or_declared(self):
+        for m in P.MODULES:
+            with self.subTest(m):
+                self.assertEqual(self.undeclared(m), [])
+
+    def test_the_scan_sees_a_new_one(self):
+        saved = P.INLINE["prr_read.grade_matrices"]
+        try:
+            P.INLINE["prr_read.grade_matrices"] = tuple(x for x in saved if x != self.CMODEL)
+            self.assertEqual(self.undeclared("prr_read"), [("grade_matrices", self.CMODEL)])
+        finally:
+            P.INLINE["prr_read.grade_matrices"] = saved
+
+    def test_nothing_is_declared_that_no_function_holds(self):
+        for why, d in DECLARED.items():
+            for m, names in d.items():
+                mod, _, fn = m.partition(".")
+                self.assertEqual(names - {v for f, v in inline_literals(mod) if fn in ("", f)}, set(), f"{m}: {why}")
+
+    def test_a_function_no_command_runs_stops(self):
+        code = ("import importlib\nbad = []\n"
+                "for m, fs in P.NOT_RUN.items():\n"
+                "    M = importlib.import_module(m)\n"
+                "    for f in fs:\n"
+                "        try: getattr(M, f)(); bad.append(f)\n"
+                "        except P.Stop as e: bad += [] if 'is not run under a profile' in str(e) else [f]\n"
+                "print(bad)\n")
+        self.assertEqual(self.inside(P.BASE, code).strip(), "[]")
+
+    def repo(self, cmodel: str) -> Path:
+        """grade_matrices' four inputs in a scratch repository, with C_model at ``cmodel``."""
+        fd = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl"
+        for src, dst in ((self.CMODEL, cmodel), *((f"{fd}/{x}",) * 2 for x in (
+                "data-product/fd_data_product_cpl.json", "block/cpl_block.npz", "readout/fd_f0b_readout.json"))):
+            (self.tmp / "repo" / dst).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / src, self.tmp / "repo" / dst)
+        return self.tmp / "repo"
+
+    def renamed(self, new: str, but=()) -> dict:
+        """A profile with C_model's file renamed everywhere the base names it, except the parts in ``but``."""
+        q = carried()
+        q.update({k: json.loads(json.dumps(BASE[k]).replace(self.CMODEL, new)) for k in P.PARTS if k not in but})
+        if "inline" not in but:
+            q["inline"]["prr_read.grade_matrices"] = {k.replace(new, self.CMODEL): v for k, v in
+                                                      q["inline"]["prr_read.grade_matrices"].items()}
+        return q
+
+    def test_a_new_c_model_file_is_the_one_grade_matrices_opens(self):
+        """The director's case (2026-12-22): the path is written in the function, not in a constant."""
+        new = "nd-unfolding/pv-ladder/readouts/cmodel_new.json"
+        repo = self.repo(new)
+        code = f"import pathlib, prr_read as R\nprint(R.grade_matrices(pathlib.Path({str(repo)!r}))[2]['pass'])\n"
+        self.assertEqual(self.inside(self.write(self.renamed(new)), code).strip(), "True")
+        self.assertFalse((repo / self.CMODEL).exists())
+
+    def test_a_c_model_path_changed_in_one_place_only_is_refused(self):
+        for but in ("inline", "paths", "modules"):
+            with self.subTest(but):
+                self.refused(self.renamed("nd-unfolding/pv-ladder/readouts/cmodel_new.json", but=(but,)), self.CMODEL)
+
+    def test_a_c_model_that_is_not_its_digest_stops_when_opened(self):
+        q = carried()
+        q["modules"] = swap(BASE["modules"], BASE["modules"]["fd_g_compare"]["PINS"]["cmodel_json"], ZERO)
+        code = ("import pathlib, prr_read as R\n"
+                "try: R.grade_matrices(P.REPO)\n"
+                "except P.Stop as e: print(e)\n")
+        self.assertIn("cmodel_5d.json is opened: it is not the bytes the profile names", self.inside(self.write(q), code))
+        self.assertEqual(self.inside(P.BASE, code), "")
+
+    def test_a_file_the_profile_replaces_cannot_be_opened(self):
+        p = self.write(self.renamed("nd-unfolding/pv-ladder/readouts/cmodel_new.json"))
+        for how in (f"open({str(REPO / self.CMODEL)!r})", f"os.open({str(REPO / self.CMODEL)!r}, os.O_RDONLY)",
+                    f"json.loads(pathlib.Path({str(REPO / self.CMODEL)!r}).read_text())"):
+            code = f"import os, json, pathlib\ntry: {how}; print('opened')\nexcept P.Stop as e: print(e)\n"
+            with self.subTest(how):
+                self.assertIn("the base's file, which this profile replaces", self.inside(p, code))
+                self.assertEqual(self.inside(P.BASE, code).strip(), "opened")
+
+    def test_a_literal_the_function_no_longer_holds_is_refused(self):
+        with self.assertRaises(P.Stop) as e:
+            P.recoded((lambda: "a/b").__code__, {"a/b": "x", "c/d": "y"}, "m.f")
+        self.assertIn("m.f does not hold ['c/d']", str(e.exception))
+
+    def test_a_dict_keyed_by_paths_can_name_new_ones(self):
+        new = "nd-unfolding/pv-ladder/readouts/cmodel_new.json"
+        out = self.inside(self.write(self.renamed(new)), "import prr_read as R\nprint(*R.INPUT_PINS)\n").split()
+        self.assertIn(new, out)
+        self.assertNotIn(self.CMODEL, out)
+
+
+# ------------------------------------------------------------------------------------------------ steps left out
+
+WHY = "135 MeV pseudo-data"
+CLOSURE = {k: WHY for k in ("f0", "f0b", "f1", "figures", "vatlas", "prr", "rsn")}
+FD5 = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024"
+CTRUN = FD5 / "fd/receipts-ct/5b/addition/run/chain.json"
+# A chain's own flow on this machine: a step that needs /pscratch files or NERSC's python gets the bytes v1's run wrote for
+# it; every other step, and every control of the chain, runs.
+REPLAY = """
+import json, pathlib, shutil, types
+import {mod} as M
+import fd_cpl_addition as A
+BA, REAL = pathlib.Path({ba!r}), ("fd_vf_addition", "fd_cpl_addition", "fd_deposit_candidate")
+step, real = {{}}, M.subprocess.run
+def source(q):
+    rel = q.relative_to(BA)
+    if M is not A:
+        return pathlib.Path({v1run!r}) / rel
+    T = pathlib.Path({fd!r})
+    if rel.parts[0] == "with":
+        return T / "fd/with-cpl" / pathlib.Path(*rel.parts[1:])
+    return T / "fd" / pathlib.Path(*rel.parts[1:])
+def run(cmd, **kw):
+    if step["tool"] in REAL and step["name"] not in ("block",) * (M is A):
+        return real(cmd, **kw)
+    for q in step["outputs"]:
+        q.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source(q), q)
+        if step["tool"] == "fd_data_product":
+            for x in source(q).parent.glob("*.csv"):
+                shutil.copyfile(x, q.parent / x.name)
+    return types.SimpleNamespace(returncode=0)
+M.subprocess = types.SimpleNamespace(run=run, TimeoutExpired=TimeoutError)
+orig = M.Chain.run
+def noted(self, name, arm, tool, argv, outputs, *a, **k):
+    step.update(name=name, tool=tool, outputs=outputs)
+    return orig(self, name, arm, tool, argv, outputs, *a, **k)
+M.Chain.run = noted
+if M is not A:
+    import fd_gencmp_e as E
+    M.check_renderer = lambda c, D: c.check("C the renderer", True, None)
+    E.load_chdefs = lambda pred: json.loads((M.DEPLOY / M.CHDEFS_SPEC).read_bytes())
+rc = M.main(["chain", "--run-dir", str(BA), "--scratch", "/pscratch/sd/j/josephrb", *{extra!r}])
+"""
+
+
+RULED = ("e2", "e2sens", "gover")
+
+
+class Omit(Tmp):
+    def profile(self, omit: dict, name="o.json") -> Path:
+        return self.write({**carried(), "omit": omit}, name)
+
+    def test_only_known_steps_with_a_reason(self):
+        for omit, text in (({"f9": WHY}, "'f9' is not one of"), ({**CLOSURE, "f1": " "}, "f1 needs a reason"),
+                           ({"f0": WHY}, "left out together"), *(({k: v for k, v in CLOSURE.items() if k != x}, f"['{x}'] read F0b or F1")
+                             for x in ("vatlas", "prr", "rsn")),
+                           (["f0"], "omit is not {step: reason}")):
+            with self.subTest(omit=omit):
+                self.refused({**carried(), "omit": omit}, text)
+
+    def test_a_changed_tool_is_refused(self):
+        saved = O.EDITS["fd_vf_addition.run_e"]
+        try:
+            O.EDITS["fd_vf_addition.run_e"] = [("figures", "not in the function", "")]
+            s = P.Setter(P.load(self.profile(CLOSURE)))
+            sys.path.insert(0, str(ND))
+            import fd_vf_addition as V
+            with self.assertRaises(SystemExit) as e:
+                O.apply("fd_vf_addition", V, s.prof["omit"])
+            self.assertIn("0 times, not once", str(e.exception))
+        finally:
+            O.EDITS["fd_vf_addition.run_e"] = saved
+            for m in P.MODULES:
+                sys.modules.pop(m, None)
+
+    def test_a_phase_2_run_makes_exactly_what_is_left_in(self):
+        omit = {"prr": WHY, "rsn": WHY, "xk": WHY}
+        for o, args, text in (({}, [], "would not make ['prr', 'rsn', 'xk']"),
+                              (omit, ["--only", "cr", "eav"], "would not make ['e2'"),
+                              (omit, ["--fetch-dir", str(self.tmp)], "would make ['prr', 'rsn', 'xk'], which it does"),
+                              ({"prr": WHY}, ["--fetch-dir", str(self.tmp)], "would make ['prr']"),
+                              ({**omit, "eav": WHY, "vatlas": WHY}, ["--only", "cr", "eav"], "would make ['eav']")):
+            with self.subTest(o=o, args=args):
+                r = self.drive(self.profile(o), "p2", "--", *args, "--out-dir", str(self.tmp / "p2"))
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn(text, r.stderr)
+                self.assertFalse((self.tmp / "p2").exists())
+        code = f"import fd_vf_p2 as M\nP.omitted.check_p2(M, ['--out-dir', 'x'], {omit!r})\nprint('ok')\n"
+        self.assertEqual(self.inside(self.profile(omit), code).strip(), "ok")
+        seven = ["cr", "e2", "e2sens", "gch", "gdefs", "gnat", "gover"]
+        omit.update(eav=WHY, vatlas=WHY)
+        code = f"import fd_vf_p2 as M\nP.omitted.check_p2(M, ['--only', *{seven!r}, '--out-dir', 'x'], {omit!r})\nprint('ok')\n"
+        self.assertEqual(self.inside(self.profile(omit), code).strip(), "ok")
+        four = [k for k in seven if k not in RULED]                 # v2's own phase 2, by the director's rulings
+        omit.update({k: WHY for k in RULED})
+        code = f"import fd_vf_p2 as M\nP.omitted.check_p2(M, ['--only', *{four!r}, '--out-dir', 'x'], {omit!r})\nprint('ok')\n"
+        self.assertEqual(self.inside(self.profile(omit), code).strip(), "ok")
+
+    def test_phase_2_does_not_run_on_v1s_records(self):
+        """The director's fourth addition (2026-12-22): "$carry" must not put a 139 matrix into a 135 record."""
+        omit = {k: WHY for k in ("eav", "vatlas", "prr", "rsn", "xk")}
+        seven = ["--only", "cr", "e2", "e2sens", "gch", "gdefs", "gnat", "gover"]
+        r = self.drive(self.profile(omit), "p2", "--", *seven, "--out-dir", str(self.tmp / "p2"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("phase 2 would put a new matrix into the base's own records: ['gover: GOVER', 'gover: OLD_DP_CPL'", r.stderr)
+        self.assertFalse((self.tmp / "p2").exists())
+        base = BASE["modules"]["fd_vf_p2"]
+
+        def new(v):
+            """A constant with every digest in it changed."""
+            if isinstance(v, dict):
+                return {k: new(x) for k, x in v.items()}
+            if isinstance(v, list):
+                return [new(x) for x in v]
+            return ZERO[:len(v)] if isinstance(v, str) and P.HEX.fullmatch(v) else v
+        self.assertEqual(sorted(O.RECORDS), seven[1:])
+        for k, names in O.RECORDS.items():
+            fresh = {c: new(v) for c, v in base.items()}
+            self.assertEqual(O.old_records(fresh, base, P.digests), [])
+            for c in names:
+                with self.subTest(readout=k, constant=c):
+                    self.assertIn(f"{k}: {c}", O.old_records({**fresh, c: base[c]}, base, P.digests))
+                    self.assertNotIn(f"{k}: {c}", O.old_records({**fresh, c: base[c]}, base, P.digests, {k: WHY}))
+        # the records of the three left-out readouts may stay v1's; one of another readout may not
+        fresh = {c: new(v) for c, v in base.items()} | {c: base[c] for c in ("E2", "E2SENS", "GOVER")}
+        self.assertEqual(O.old_records(fresh, base, P.digests, {k: WHY for k in RULED}), [])
+        self.assertEqual(O.old_records({**fresh, "CR": base["CR"]}, base, P.digests, {k: WHY for k in RULED}), ["cr: CR"])
+        self.assertEqual(O.old_records(fresh, base, P.digests, {"e2": WHY, "gover": WHY}), ["e2sens: E2SENS", "e2sens: E2"])
+        left = {**omit, **{k: WHY for k in RULED}}
+        r = self.drive(self.profile(left), "p2", "--", "--only", "cr", "gch", "gdefs", "gnat", "--out-dir", str(self.tmp / "p2"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("the base's own records: ['cr: CR'", r.stderr)
+        for k in RULED:
+            self.assertNotIn(f"'{k}: ", r.stderr)
+
+    def test_the_records_are_the_constants_each_readout_reads(self):
+        tree = {n.name: n for n in ast.parse(source("fd_vf_p2").read_text()).body if isinstance(n, ast.FunctionDef)}
+        reads = lambda f: {x.id for x in ast.walk(tree[f]) if isinstance(x, ast.Name)}  # noqa: E731
+        made = {"e2": reads("p2_e2"), "e2sens": reads("p2_e2sens"), **{k: reads("p2_overlap") for k in ("gover", "cr")},
+                **{k: reads("gencmp_matrices") | reads("p2_compare") for k in ("gch", "gnat")},
+                "gdefs": reads("gencmp_matrices") | reads("p2_compare") | reads("gdefs_extra")}
+        base = BASE["modules"]["fd_vf_p2"]
+        for k, names in made.items():
+            self.assertEqual({c for c in names if c in base and P.digests(base[c])} | {k.upper(), "VF_DP"}, set(O.RECORDS[k]), k)
+
+    def test_cr_without_its_verdict(self):
+        code = ("import json, fd_vf_p2 as M\nvf, _ = M.pinned_json(M.VF_DP)\nprint(json.dumps(M.P2['cr'](vf)))\n")
+        got = json.loads(self.inside(self.profile({"cr-verdict": WHY}), code).splitlines()[-1])
+        old = json.loads((FDV / "with-vf/p2/cr.vf.json").read_text())
+        left = got["vf_patch"].pop("left_out")
+        old["vf_patch"].pop("vf_data_product_sha256")
+        self.assertEqual([left["what"], left["reason"], len(left["null"])], ["cr-verdict", WHY, 9])
+        for at in left["null"]:
+            d, o = got, old
+            *path, last = at.strip("/").split("/")
+            for k in path:
+                d, o = d[k], o[k]
+            self.assertIsNone(d[last])
+            self.assertIsInstance(o[last], str)
+            d[last] = o[last]
+        self.assertEqual(got, old)
+
+    def replay(self, mod: str, omit: dict) -> list:
+        ba = self.tmp / f"{mod}-{len(omit)}"
+        ba.mkdir()
+        extra = ["--run-e", str(FD5 / "fd/gencmp-e/rerun1")] if mod == "fd_vf_addition" else []
+        out = self.inside(self.profile(omit), REPLAY.format(mod=mod, ba=str(ba), v1run=str(V1RUN / "run"), fd=str(FD5), extra=extra)
+                          + "print('rc', rc)\n")
+        self.assertEqual(out.strip().splitlines()[-1], "rc 0", out[-3000:])
+        made = "fd_f0|fd_f1" + "|fd_g_fig" * ("figures" in omit)
+        self.assertEqual([p for p in ba.rglob("*") if omit and re.search(made, p.name)], [])
+        return json.loads((ba / "chain.json").read_text())["steps"]
+
+    def test_a_chain_without_the_closure_grades_is_v1s_less_those_steps(self):
+        for mod, receipt in (("fd_vf_addition", V1RUN / "run/chain.json"), ("fd_cpl_addition", CTRUN)):
+            v1 = json.loads(receipt.read_text())["steps"]
+
+            def named(steps):
+                """Each step or control as its name, its arm and its tool; the renderer's control without its detail."""
+                return [(s["step"].split(": python")[0], s.get("arm"), s.get("tool")) for s in steps]
+            whole, less = named(self.replay(mod, {})), named(self.replay(mod, CLOSURE))
+            with self.subTest(mod):
+                self.assertEqual([x for x in whole if x[1]], [x for x in named(v1) if x[1]])
+                self.assertEqual(len(whole), len(v1))
+                gone = re.compile(r"(R|C|S) .*\b(f0|f0b|f1|F0|figure)\b")
+                files = re.compile(r"R (docs/\S+: the committed file|[a-z0-9_]+: the committed readout) is the pinned bytes")
+                want = [x for x in whole if x[0] not in ("f0", "f0b", "f1", "figures", "figures_check")
+                        and (x[1] or files.match(x[0]) or not gone.match(x[0]))]
+                self.assertEqual(less, want)
+
+    def test_the_figures_stay_without_f0b(self):
+        """With f0b left out and the figures not: v1's steps and controls less F0's, F0b's and F1's, and each figure step is
+        given f0b's reason, S1's product and its own arm's block in F0b's place."""
+        import fd_g_figures as FG
+        import fd_g_figures_check as FC
+        omit = {k: v for k, v in CLOSURE.items() if k != "figures"}
+        for mod, receipt in (("fd_vf_addition", V1RUN / "run/chain.json"), ("fd_cpl_addition", CTRUN)):
+            v1, steps = json.loads(receipt.read_text())["steps"], self.replay(mod, omit)
+            gone = re.compile(r"(R|C|S) .*\b(f0|f0b|f1|F0)\b(?! readout)")
+            files = re.compile(r"R (docs/\S+: the committed file|[a-z0-9_]+: the committed readout) is the pinned bytes")
+            want = [(s["step"].split(": python")[0], s.get("arm")) for s in v1 if s["step"] not in ("f0", "f0b", "f1")
+                    and (s.get("arm") or files.match(s["step"]) or not gone.match(s["step"]))]
+            with self.subTest(mod):
+                self.assertEqual([(s["step"].split(": python")[0], s.get("arm")) for s in steps], want)
+                figs = [s for s in steps if s["step"] in ("figures", "figures_check")]
+                self.assertEqual(len(figs), len([s for s in v1 if s["step"] in ("figures", "figures_check")]))
+                blocks = {s["arm"]: s["argv"][s["argv"].index("--extra-block") + 1] for s in steps if s["step"] == "g_diag"}
+                for s in figs:
+                    if s["step"] == "figures":
+                        a = FG.build_args(s["argv"])
+                        self.assertNotIn("f0b_readout", s["pins"] or {})
+                        if s["pins"]:
+                            self.assertEqual(set(s["pins"]), set(FG.INPUTS) - {"f0b_readout"})
+                    self.assertNotIn("--f0b-readout", s["argv"])
+                    at = {k: s["argv"][s["argv"].index(k) + 1] for k in ("--without-f0b", "--s1-npz", "--extra-block-npz")}
+                    self.assertEqual(at["--without-f0b"], WHY)
+                    self.assertTrue(at["--s1-npz"].endswith("/s1_assembly.npz"), at)
+                    self.assertEqual(at["--extra-block-npz"], blocks[s["arm"]])
+        self.assertEqual(FC.INPUTS, FG.INPUTS)
+
+
+# ------------------------------------------------------------------------------------------------ v1 through the driver
+
+class V1(Tmp):
+    P2_SAME = ("vatlas", "gover", "cr")                    # equal to v1's records on every machine tried
+    P2_ALL = ("eav", "e2", "e2sens", "gch", "gdefs", "gnat", *P2_SAME)
+
+    def test_the_block_is_v1s_byte_for_byte(self):
+        less = {**carried(), "omit": CLOSURE}
+        for prof, omit in ((P.BASE, {}), (self.write(carried()), {}), (self.write(less, "less.json"), CLOSURE)):
+            out = self.tmp / f"b-{prof.stem}"
+            r = self.drive(prof, "vf-block", "--", "--repo", str(REPO), "--out-dir", str(out))
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            for n in ("vf_block.npz", "vf_block.json"):
+                self.assertEqual((out / n).read_bytes(), (FDV / "with-vf/block" / n).read_bytes(), n)
+            rec = json.loads((out / "PROFILE.json").read_text())
+            self.assertEqual([rec["profile_sha256"], rec["rc"], rec["omit"]], [sha(prof.read_bytes()), 0, omit])
+            self.assertEqual(r.stdout.count("[profile] left out: "), len(omit))
+            self.assertEqual([rec["driver_sha256"], rec["omit_sha256"], rec["base_sha256"]],
+                             [sha((ND / "fd_chain_profile.py").read_bytes()), sha((ND / "fd_chain_omit.py").read_bytes()),
+                              sha(P.BASE.read_bytes())])
+
+    def test_phase_2_is_the_unchanged_tools_byte_for_byte_or_the_same_stop(self):
+        """v1 ran phase 2 on an arm64 Mac, so on another machine the tool itself differs from v1's records in late
+        digits, or stops on its own control. The driver must do on each machine exactly what the tool does there."""
+        for name in self.P2_ALL:
+            a, b = self.tmp / f"a-{name}", self.tmp / f"b-{name}"
+            t = subprocess.run([sys.executable, "-B", str(ND / "fd_vf_p2.py"), "p2", "--only", name, "--out-dir", str(a)],
+                               capture_output=True, text=True, cwd=self.tmp)
+            d = self.drive(P.BASE, "p2", "--", "--only", name, "--out-dir", str(b))
+            with self.subTest(name):
+                self.assertEqual((t.returncode, t.stderr.strip().splitlines()[-1:]),
+                                 (d.returncode, d.stderr.strip().splitlines()[-1:]))
+                got = {q.name: q.read_bytes() for q in b.glob("*") if q.name != "PROFILE.json"} if b.exists() else {}
+                self.assertEqual({q.name: q.read_bytes() for q in a.glob("*")} if a.exists() else {}, got)
+                self.assertEqual(bool(got), t.returncode == 0)
+                if name in self.P2_SAME:
+                    self.assertEqual(got[f"{name}.vf.json"], (FDV / f"with-vf/p2/{name}.vf.json").read_bytes())
+
+
+# ------------------------------------------------------------------------------------------------ the comparison
+
+OLDDIR, NEWDIR = "/pscratch/sd/j/josephrb/vf-20261125-p1", "/pscratch/sd/j/josephrb/v1-replay"
+
+
+def relocated(old: dict) -> dict:
+    """The old run as it would be written in NEWDIR: its paths, then every digest of a file those changed, repeated."""
+    names = {n: b.replace(OLDDIR.encode(), NEWDIR.encode()) if Path(n).suffix in C.TEXT else b for n, b in old.items()}
+    start = {n: sha(b) for n, b in old.items()}
+    for _ in range(40):
+        now = {n: sha(b) for n, b in names.items() if n != "chain.json"}
+        moved = {start[n]: now[n] for n in now if start[n] != now[n]}
+        if not moved:
+            return names
+        start.update(now)
+        names = {n: C.SHA.sub(lambda m: moved.get(m.group().decode(), m.group().decode()).encode(), b)
+                 if Path(n).suffix in C.TEXT else b for n, b in names.items()}
+    raise AssertionError("the digests do not settle")
+
+
+class Compare(Tmp):
+    @classmethod
+    def setUpClass(cls):
+        cls.old = C.listed(V1RUN / "run", V1RUN / "receipts/run.sha256")
+        cls.new = relocated(cls.old)
+
+    def report(self, new: dict, times=("chain.json",)):
+        return C.compare(self.old, new, C.dirs([f"{OLDDIR}={NEWDIR}"], new), list(times))
+
+    def test_v1s_run_in_another_directory_is_equal(self):
+        r = self.report(self.new)
+        self.assertEqual([r["different"], r["missing"], r["extra"], len(r["equal"])], [{}, [], [], 214])
+        moved = [n for n, v in r["equal"].items() if v != "bytes"]
+        self.assertGreater(len(moved), 30)
+        self.assertEqual(sorted(r["replacements"]), sorted(moved))
+
+    def test_one_changed_number_fails_with_every_record_that_quotes_the_file(self):
+        """The director's mutant (2026-12-22): a changed number must stay a difference."""
+        name = "E/vf-with/readout/fd_g_readout.json"
+        q = json.loads(self.new[name])
+        q["predictions"][0]["total"]["chi2"] *= 1 + 1e-13
+        self.assertNotEqual(q, json.loads(self.new[name]))
+        new = dict(self.new)
+        new[name] = (json.dumps(q, indent=1) + "\n").encode()
+        r = self.report(new)
+        self.assertIn(name, r["different"])
+        self.assertIn("chi2", r["different"][name]["old"])
+        # its digest rewritten wherever the changed run would have written it: those records differ too
+        a, b = sha(self.new[name]).encode(), sha(new[name]).encode()
+        quoting = {n for n, x in new.items() if a in x and n != name}
+        self.assertTrue(quoting)
+        r = self.report({n: x.replace(a, b) for n, x in new.items()})
+        self.assertLessEqual({name} | quoting, set(r["different"]))
+
+    def test_a_changed_number_fails_in_every_text_file(self):
+        for name in ("table/fd_vf_table.md", "S/vf-with/readout/fd_f0b_readout.json", "chain.json"):
+            m = max(re.finditer(rb"\d\.\d{2,}", self.new[name]), key=lambda x: len(x.group()))
+            digit = b"1" if m.group()[-1:] != b"1" else b"2"
+            new = {**self.new, name: self.new[name][:m.end() - 1] + digit + self.new[name][m.end():]}
+            with self.subTest(name):
+                self.assertIn(name, self.report(new)["different"])
+
+    def test_a_changed_binary_a_missing_and_an_extra_file_fail(self):
+        fig = "E/vf-with/figures/fd_g_fig_modes.pdf"
+        self.assertIn(fig, self.report({**self.new, fig: self.new[fig] + b" "})["different"])
+        self.assertEqual(self.report({k: v for k, v in self.new.items() if k != fig})["missing"], [fig])
+        self.assertEqual(self.report({**self.new, "x.json": b"{}"})["extra"], ["x.json"])
+
+    def test_a_wrong_digest_is_not_replaced(self):
+        name = "table/fd_vf_table.json"
+        h = C.SHA.search(self.new[name]).group()
+        self.assertIn(name, self.report({**self.new, name: self.new[name].replace(h, ZERO.encode())})["different"])
+
+    def test_times_are_left_out_of_the_receipt_only_and_only_when_named(self):
+        new = {**self.new, "chain.json": re.sub(rb'"wall_s": [\d.]+', b'"wall_s": 99.9', self.new["chain.json"])}
+        self.assertNotEqual(new["chain.json"], self.new["chain.json"])
+        self.assertEqual(self.report(new)["different"], {})
+        self.assertIn("chain.json", self.report(new, times=())["different"])
+        rc = new["chain.json"].replace(b'"rc": 0', b'"rc": 1', 1)
+        self.assertIn("chain.json", self.report({**new, "chain.json": rc})["different"])
+
+    def test_a_longer_directory_name_is_not_replaced(self):
+        used = []
+        pairs = [(b"/a/old", b"/a/new")]
+        self.assertEqual(C.canonical(b"/a/new/x /a/new2/x /a/new.bak \"/a/new\"", pairs, {}, used),
+                         b"/a/old/x /a/new2/x /a/new.bak \"/a/old\"")
+        self.assertEqual(used[0]["times"], 2)
+
+    def test_a_new_run_that_names_the_old_directory_is_refused(self):
+        with self.assertRaises(C.Refused):
+            self.report({**self.new, "x.json": OLDDIR.encode()})
+        for bad in ("/a=/a/b", "/a/b=/a/b", "a/b=/a/c", "/a/b", "/a/b=/a/c/"):
+            with self.subTest(bad), self.assertRaises(C.Refused):
+                C.dirs([bad], {})
+
+    def test_the_command(self):
+        for side, d in (("old", self.old), ("new", self.new)):
+            for n, b in d.items():
+                (self.tmp / side / n).parent.mkdir(parents=True, exist_ok=True)
+                (self.tmp / side / n).write_bytes(b)
+        (self.tmp / "new/PROFILE.json").write_text("{}")
+        cmd = [*PY, str(ND / "fd_chain_compare.py"), "--old", str(V1RUN / "run"), "--listed",
+               str(V1RUN / "receipts/run.sha256"), "--new", str(self.tmp / "new"), "--dir", f"{OLDDIR}={NEWDIR}",
+               "--times", "chain.json"]
+        r = subprocess.run([*cmd, "--out", str(self.tmp / "r.json")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr)
+        self.assertIn("214 of 214 files equal", r.stdout)
+        p = self.tmp / "new/vf/data-product/fd_data_product_vf_C_e.csv"
+        p.write_bytes(p.read_bytes().replace(b"1", b"2", 1))
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("different: vf/data-product/fd_data_product_vf_C_e.csv", r.stdout)
+        p.write_bytes(self.new["vf/data-product/fd_data_product_vf_C_e.csv"])
+        p.rename(self.tmp / "gone.csv")
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual((r.returncode, "missing: vf/data-product/fd_data_product_vf_C_e.csv" in r.stdout), (1, True))
+        sums = self.tmp / "s"
+        sums.write_text(f"{ZERO}  ./chain.json\n")
+        r = subprocess.run([*cmd[:cmd.index("--listed") + 1], str(sums), *cmd[cmd.index("--new"):]], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

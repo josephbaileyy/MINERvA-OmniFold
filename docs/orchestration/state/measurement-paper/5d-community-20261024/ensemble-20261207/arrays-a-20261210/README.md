@@ -534,8 +534,37 @@ class, PW name and roster, so that each is verified as it lands (the class verif
 - **The rule** (`make_setA139_rosters.py`): a row is `139`, `C_stat set A`, `s5p_numerics`, `data_b{b}_j{100+b}` and the
   sha256 of the member's `argv.json`. That argv is setA139's one template (`run_arrays_a.SA139_ARGV_TEMPLATE`) with its own
   `--pairs=b:100+b`. The same rule at b1-b50 gives setA139's own roster byte for byte (`tests/test_setA139_rosters.py`).
-- **Frozen before any run.** The rosters depend on nothing the setA fix validation decides. The batch tables, their
-  argv.json files and the classes' code are not here yet; a table whose members do not equal these rows must refuse.
+- **Frozen before any run.** The rosters depend on nothing the setA fix validation decides. The driver binds each roster's
+  sha256 (`run_arrays_a.SA139_BATCHES`); a table whose members do not equal these rows refuses.
+- **The tables: LANDED (2026-12-22).** Built at main `fc2064cabb31351ce988ed2dab1f92f6ece6f5cc` (#2560's merge) with
+  setA139's own validation fetch, `arrays-a-run-20261211/fetch-20261222T052153Z/s.out`, two runs byte-identical;
+  `tests/test_setA139_batches.py` Landed regenerates them. Nothing in them depends on batch 1's results:
+
+  ```
+  32fb996a69739c89f1b4786d0ef57a372fb41027d084b3cadeaf5499b5bbe05c  arrays-a-setA139b2.json  members=640
+  b93149fcdf0b48fddd8faf7304edc0cfcdae8e72f493e13891d096eae3259d41  arrays-a-setA139b3.json  members=640
+  f0a429cec2dc040f54b9d6ba36ad0a59f5685534a1f198b957b4c1eabb456d80  arrays-a-setA139b4.json  members=670
+  ```
+- **The classes:** setA139's class over a later range, job tags
+  `a39b2`, `a39b3`, `a39b4`. `make_setA139_batch_tables.py --class` builds a batch table from setA139's own, replacing only
+  the name, pair, roster and argv file of its first member. `run_arrays_a.check_setA139` checks it as setA139's.
+- **No argv.json is committed for a batch** (the director, 2026-12-22). `tables/setA-139-argv-template.json` is the one
+  template, its sha256 the digest the driver already binds (`SA139_ARGV_TEMPLATE`). The driver derives each member's bytes
+  (`rule_argvs`), refuses unless their sha256 is the roster row's, scans their paths before any job as it does a committed
+  argv.json's (`check_reads`), and each pass writes its own members' files to `<pass root>/argv/<name>.argv.json` before
+  its first step (`place_argvs`). One inode a member, and none in the deploy. setA139 keeps its committed argv.json files.
+- **One debug smoke** (the director, 2026-12-22): setA139b3 and setA139b4 submit on setA139b2's debug receipt
+  (`DEBUG_OF`, `debug_twin`), only at the same deploy commit, code and plan, and only if the two tables are equal in
+  everything but the member range and roster. All three submits therefore use ONE merge commit.
+- **Plan** (`plan.json`; basis: setA139's limits): 16 members a task, throttle 20, main 1:15, repeat 0:30.
+
+  | class | tasks | held node-h | cap | scratch need (KiB) |
+  |---|---|---|---|---|
+  | setA139b2, setA139b3 | 40 | 70.25 | 70.5 | 116,229,673 |
+  | setA139b4 | 42 | 73.75 | 74.0 | 121,391,942 |
+
+  `scratch_need_kib` is ceil(1.25 x (outputs, main and repeat, x 132,154,086 B + 1,215,420,643 + 4,135,148,544) / 1024),
+  universes139's rule. Each batch has its own deploy (18,431 inodes measured in setA's debug login, 2026-12-22).
 - **Shared bootstrap seeds.** A replica's data, MC and template draws are seeded by b alone
   (`s5n_pseudo.bootstrap_replica`). b1001-b1010 are also the seeds of periods139's PA replicas `5b_PA_b1001_j-` to
   `5b_PA_b1010_j-`. Each covariance is computed within its own class, so this changes neither. **The two classes must never
@@ -617,6 +646,55 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
     Mutants at `7e9c7821` on the fleet (`tests/fleet-mutants-p139-landing-7e9c7821.txt`, the 84 names in
     `tests/p139-landing-mutant-names.txt`): every baseline 0 FAIL/ERROR, SKIP-GATE OK, killed 84 of 84, controls
     survived 3 of 3, rc 0.
+
+## The classes: periodsfix and periods139r (the run periods' KI-113 rerun, 2026-12-22; ibu-chi; both tables LANDED)
+
+periods139's 30 bootstrap products ran at producer `2c960659`, without the KI-113 fix, so they are rerun
+(DIR-RULING PERIODS139-RERUN-1222). Its 3 centrals (`b = -`) and its 5b_ALL anchor stand: the fix does not reach `b = -`.
+**The 30 old bootstrap products are superseded. Do not use them.** The 5b_ALL PASS covers the inputs and the unfixed code
+only; it says nothing about the fixed code.
+
+- **periodsfix** (job tag `pfx`, producer `a4fde1d9`, the seeds' M'): the fix validation. ONE member, `5b_PC_b3001_j-`, at
+  DEF 135, remade and bound to its stored reference by the completeness identity, with its repeat. Its two inputs and its
+  reference are cov2d's staged copies (`ensemble-periodsfix-stage-20261222`, receipt in `../p139fix-stage-20261222/`), each
+  at the digest the 135 run, the product's own record and the frozen release give. Keep that folder until periods139r's
+  class verdict is committed: every replica reads the reference again.
+- **periods139r** (job tag `p39r`, the same producer): the 30 replicas `5b_PA_b1001`-`b1010`, `5b_PB_b2001`-`b2010` and
+  `5b_PC_b3001`-`b3010`, reference-free at DEF 139, citing periodsfix's PASS. The table must equal the committed
+  periods139 table's members with only these changed (`run_arrays_a.periods_rerun`): the producer, the code set, the
+  validation, the fix record among the inputs, and the route. The argv files and the frozen 33-row roster are periods139's.
+
+**The route** is `nd-unfolding/ensemble/periodfix/ens_period_fix.py`: `fixval/ens_data_fix.py` at its pinned bytes with one
+lookup replaced (DIR-RULING PERIODFIX-WRAPPER-1222), because the reference is on tape and the original reads only products
+stored in git. It admits these 30 names alone, and its own digest is one more key, `periodfix/ens_period_fix.py`, in
+every run's `wrapper_code_sha256`. Readers of that record: `ensemble_data.validation_code` and the table builder compare
+the whole set, so a replica binds only to a validation that ran through this file; the packing check and the class
+verifier require one set across a class. No other class may name the route (a test).
+It opens the staged copy with `O_NOATIME` and refuses on a platform without that flag (DIR-RULING-PERIODFIX-NOATIME-1222):
+the stage is not one of a replica's read roots, and `ensemble_data`'s guard refuses a plain read there. A test runs the
+lookup under the real guard and fence with each of the 30 replicas' own roots. The preflight does not look at the staged
+copy, so a purged stage stops each replica at its own lookup.
+
+**periods139 never runs again:** the login refuses its debug and submit, and the driver every pass of it
+(`run_arrays_a.SUPERSEDED`). Its table stays committed, since periods139r's is derived from it, and its finished PWs can
+still be fetched and verified.
+
+**Their class manifests hold one part each** (PERIODS-PARTS-1222, eav139): `class_manifest_arrays_a.py` needs `--part` for
+periods139 and periods139r and writes only the part's members (`../verify-arrays-20261211/README.md`).
+
+**Tables** (`make_periods_fix_table.py`): `arrays-a-periodsfix.json` is committed, built at main `36a0d455`. `arrays-a-periods139r.json`
+LANDED 2026-12-22 (30 members), sha256 `73f5119af093ef8766f3731e3c05e7c0e40dd38484f10d69ed645ea76e8b1a93`. It is built at `553abb6a` with periodsfix's
+production fetch, and two runs gave the same bytes:
+`--commit 553abb6ab3c83ffb632b418f20296f1d41d076e4 --producer a4fde1d9cae498d39161dd0478de95258db36c69 --validation-fetch
+<ensemble-20261207>/arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out`. That fetch is a PASS (the verdict is beside
+it, `periodsfix-production-verdict.txt`). The builder also reads the fetch's MANIFEST (`whole_files`): both runs' files must still
+be there, at their recorded digests. The class manifest refuses `periodsfix`, which has no class verifier.
+
+**Plan:** periodsfix holds 1.25 node-h (cap 1.5), periods139r 3.70 (cap 3.75). Batches 2-4 launch from #2560's code, which
+counts a live `pfx` or `p39r` at 1.5 and 4.0; a test keeps both plans at or below that.
+
+**Verification** is one step later, in its own PR: the class is then two PWs (3 centrals, 30 replicas), verified as two
+`ensemble-class-part/1` parts and joined.
 
 ## The class: seeds139 (the seeds' DEF 139 production, 2026-12-18; ibu-chi; table LANDED 2026-12-19)
 
@@ -797,6 +875,26 @@ seeds139 uses `s39` (5 elements, as the seeds; its table is landed).
 
 The submit's preflight binds that receipt: this class, this table, producer and code at the deploy's M, and a
 COMPLETED debug-QOS sacct job of the receipt's PW.
+
+**Which classes may be live together** (DIR-RULING ENSARRA-OVERLAP-1222). The login reads the live jobs (`squeue --me`)
+before it creates anything. It goes on only if every live `ensarra` job passes all of these; otherwise it STOPs:
+
+- its name is exactly one of this package's job names, on a squeue line of the expected five fields;
+- it is not of the class being launched, in any mode (tags are compared whole: `a39` is not `a39b2`);
+- its class and the class being launched are both on the login's `OVERLAP` list: `cresp139`, `periods139`, `setA139` and
+  its batches `setA139b2`, `setA139b3`, `setA139b4`. Any other class needs the director's OK. The
+  run periods' two classes are on it too (the director, 2026-12-22): `periodsfix` (`pfx`) and `periods139r` (`p39r`).
+
+The rule runs twice: at the start, and again just before the first `sbatch`, because the deploy takes minutes. The second
+read also STOPs on a class that was not live at the balance check. A STOP there cancels nothing. A second login that
+submits in the second after that read is not seen, so one GO and one cov2d window per launch stay necessary. Slurm's
+query variables (`SQUEUE_*`, `SACCT_*` and the like) are unset first, so none can hide a live job. The balance gate adds
+the `reservation_node_h` of every other live class to this launch's own hours (the review of #2560). #2560's
+login counts `pfx` and `p39r` at fixed figures, 1.5 and 4.0 node-h; a test keeps their plans at or below those.
+
+Two live classes share no state: each has its own PW and deploy, polling (`fetch`, the smoke's `sacct` gate) goes by the
+job ids its own PW recorded, and a cancel goes by this run's ids and its exact, class-tagged job names. The login's quota
+gate counts only what is already on disk, so space for another live class's coming outputs is kept by cov2d's reserve.
 
 ## Gates (each refuses before anything runs)
 

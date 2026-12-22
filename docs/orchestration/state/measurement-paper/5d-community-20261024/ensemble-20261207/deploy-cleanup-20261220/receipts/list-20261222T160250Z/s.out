@@ -1,0 +1,20 @@
+host=login31 start=2026-12-22T16:02:52Z
+DD /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z/deploy
+CHILD producer-a4fde1d9cae498d39161dd0478de95258db36c69 dir file-.git
+COUNT producer-a4fde1d9cae498d39161dd0478de95258db36c69 6930 315
+DIRTY producer-a4fde1d9cae498d39161dd0478de95258db36c69 0
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 16638 2034
+DIRTY wrapper 0
+HEAD 594de24e322fa566eb28fae300f04eddf99b863d
+DD /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T113648Z/deploy
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 8191 1460
+DIRTY wrapper 0
+HEAD 39656d737bbf91bafa0adf2a13f0b7f2a3b4f337
+DD /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T145133Z/deploy
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 9001 1556
+DIRTY wrapper 0
+HEAD 7bbaf911d8593371b9a1f4b1a0c47843f722b312
+end=2026-12-22T16:03:38Z rc=0
