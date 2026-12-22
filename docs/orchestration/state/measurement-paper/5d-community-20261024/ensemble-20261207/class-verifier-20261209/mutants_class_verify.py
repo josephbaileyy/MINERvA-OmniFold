@@ -1320,7 +1320,9 @@ def mirror(root):
     shutil.copytree(HERE.parent / "arrays-a-20261210" / "tables" / "rosters", rosters)
     cp = dst / REL.parent / "copy-20261209"            # the G suite's reader census: a COPY, read-only (director)
     shutil.copytree(HERE.parent / "copy-20261209", cp, ignore=shutil.ignore_patterns("__pycache__"))
-    subprocess.run(["chmod", "-R", "a-w", str(cp)], check=True)
+    ck = dst / REL.parent / "v2-assembly-checker-20261222"                      # a second reader, the same way
+    shutil.copytree(HERE.parent / "v2-assembly-checker-20261222", ck, ignore=shutil.ignore_patterns("__pycache__"))
+    subprocess.run(["chmod", "-R", "a-w", str(cp), str(ck)], check=True)
     return dst / REL
 
 
