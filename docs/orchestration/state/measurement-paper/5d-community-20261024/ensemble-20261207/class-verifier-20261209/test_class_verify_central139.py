@@ -101,7 +101,7 @@ class Passes(Case):
                          ("ensemble-class-verify/1", c.CLASS, True, True))
         self.assertEqual(r["roster"]["sha256"], self.roster_sha)
         self.assertEqual(r["manifest"]["sha256"], c.sha((self.out / "class-manifest.tsv").read_bytes()))
-        self.assertEqual((x["witnesses_compared"], x["repeat_on_a_different_node"]), (1, True))
+        self.assertEqual((x["witness_given"], x["witnesses_passed"], x["repeat_on_a_different_node"]), (True, 1, True))
         self.assertEqual(x["main"], {"attempt": "main/r1", "slurm_job": "63016699", "node": "nid1"})
         self.assertEqual(x["repeat"], {"attempt": "repeat/r1", "slurm_job": "63016700", "node": "nid2"})
         self.assertEqual(x["main_run_copies_used_for_the_repeat"],
@@ -131,7 +131,8 @@ class Passes(Case):
         self.assertEqual(self.run_it("--allow-no-witness", src=self.src[:2]), 0, self.err)
         self.assertIn("C-REPEAT PASS (0 witnesses, nothing compared)", self.said)
         x = self.report["central139"]
-        self.assertEqual((x["witnesses_compared"], x["main_run_copies_used_for_the_repeat"], x["why_copies"]), (0, {}, None))
+        self.assertEqual((x["witness_given"], x["witnesses_passed"], x["main_run_copies_used_for_the_repeat"], x["why_copies"]),
+                         (False, 0, {}, None))
         self.assertFalse((self.root / c.REPEAT).exists() or (self.out / "class-repeats.tsv").exists())
 
     def test_the_flag_does_not_drop_a_witness_that_is_given(self):
@@ -145,15 +146,26 @@ class Fails(Case):
         self.nodes[c.REPEAT] = "nid1"
         self.make()
         self.assertEqual(self.run_it(), 3, self.err)
-        self.assertIn("CENTRAL139 FAIL: C-COMPLETE 1/1, C-REPEAT FAIL (0 witnesses, nothing compared)", self.said)
+        self.assertIn("CENTRAL139 FAIL: C-COMPLETE 1/1, C-REPEAT FAIL (its witness was compared or refused, and "
+                      "did not pass)", self.said)
         self.assertIn("own node", self.said)
-        self.assertFalse(self.report["central139"]["repeat_on_a_different_node"])
+        x = self.report["central139"]
+        self.assertEqual((x["witness_given"], x["witnesses_passed"], x["repeat_on_a_different_node"]), (True, 0, False))
+
+    def test_a_repeat_whose_product_differs_fails_and_is_not_called_uncompared(self):
+        """The comparison ran and failed: the verdict line must not say that nothing was compared (outside read, D3)."""
+        self.make()
+        with mock.patch.object(v.common, "check_rerun", lambda *a, **k: {"pass": False, "why": "planted"}):
+            self.assertEqual(self.run_it(), 3, self.err)
+        self.assertIn("C-COMPLETE 1/1, C-REPEAT FAIL (its witness was compared or refused, and did not pass)", self.said)
+        self.assertNotIn("nothing compared", self.said)
+        self.assertEqual(self.report["central139"]["witnesses_passed"], 0)
 
     def test_a_verifier_that_passes_with_nothing_compared_is_refused(self):
         self.make()
         real = v.c_repeat
         with mock.patch.object(v, "c_repeat", lambda *a, **k: {**real(*a, **k), "witnesses": [], "pass": True}):
-            self.refused("passed with 0 witnesses compared, not 1")
+            self.refused("passed with 0 passing witnesses, not 1")
 
     def test_a_member_that_does_not_verify_fails(self):
         def drop_column_from_sums(root):
@@ -180,6 +192,27 @@ class Refusals(Case):
                     self.make()
                     self.refused("names no node" if key == "node" else f"{a}: run.json is not the recorded run's: "
                                                                        f"{{'{key}'")
+
+    def test_a_run_record_whose_verdict_alone_is_fail(self):
+        """The done marker says PASS and every digest is rebuilt, so only the run record's own verdict is wrong."""
+        for a in (c.MAIN, c.REPEAT):
+            def edit(root):
+                run, sums, done = (root / a / n for n in c.RECORDS[:1] + ("SHA256SUMS", "ensemble_data.done"))
+                old = c.sha(run.read_bytes())
+                run.write_text(json.dumps({**json.loads(run.read_text()), "verdict": "FAIL"}))
+                new = c.sha(run.read_bytes())
+                self.assertEqual(sums.read_text().count(old), 1)
+                sums.write_text(sums.read_text().replace(old, new))
+                d = json.loads(done.read_text())
+                self.assertEqual(d["verdict"], "PASS")
+                d["products"]["run.json"], d["sha256sums_sha256"] = new, c.sha(sums.read_bytes())
+                done.write_text(json.dumps(d))
+            with self.subTest(run=a):
+                shutil.rmtree(self.d / "pw", ignore_errors=True)
+                self.make(edit)
+                self.refused(f"{a}: run.json is not the recorded run's: {{'verdict': 'FAIL'}}")
+                self.refused(f"{a}: run.json is not the recorded run's: {{'verdict': 'FAIL'}}", "--allow-no-witness",
+                             src=self.src[:2])
 
     def test_the_done_marker(self):
         def edit(**ch):
@@ -221,6 +254,11 @@ class Refusals(Case):
         self.refused("which neither run lists", src=[*self.src, stray])
         self.refused("no --src is the main run's ['product/ensemble-union", src=self.src[1:])
         self.refused("no --src is the main run's ['product/ensemble-columns", src=[self.src[0], self.src[2]])
+
+    def test_a_refusal_inside_the_verifier_puts_the_roster_back(self):
+        self.make()
+        with mock.patch.object(v, "verify", side_effect=v.Refused("planted")):
+            self.refused("planted")                     # run_it checks the frozen roster after every run
 
     def test_a_product_or_reference_the_135_release_lists(self):
         self.make()
@@ -276,7 +314,13 @@ class RealPins(unittest.TestCase):
         self.assertEqual(list(ref), [c.MEMBER])
         fetch = v.pinned(c.FETCH, c.FETCH_SHA, "fetch")
         m, r = (c.run_of(fetch, a, ref[c.MEMBER]) for a in (c.MAIN, c.REPEAT))
-        self.assertNotEqual(m["node"], r["node"])
+        # ../central139-20261222/README.md's table: the nodes and the main run's four files
+        self.assertEqual((m["node"], r["node"]), ("nid008209", "nid008596"))
+        self.assertEqual([m["files"][c.PRODUCT], m["files"][c.COLUMN], m["files"][c.SIDE], c.sha(m["raw"]["run.json"])],
+                         ["91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365",
+                          "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5",
+                          "72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16",
+                          "30f564ee0c891ce68fb35cd3c82fd43b054f3154a2a7f86e65201516e1b0f8b9"])
         self.assertEqual([m["files"][k] == r["files"][k] for k in (c.SIDE, c.COLUMN, c.PRODUCT)], [True, True, False])
         self.assertEqual(c.sha(c.packed(v.pinned(c.CMODEL, c.CMODEL_SHA, "cmodel"), m["files"][c.PRODUCT])),
                          m["files"][c.PRODUCT])

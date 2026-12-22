@@ -905,6 +905,18 @@ python3 -I -B class_verify_central139.py --root NEWDIR --out NEWDIR --src COLUMN
 - **Output:** `class-manifest.tsv`, `class-repeats.tsv` and `class-verify.json` (`ensemble-class-verify/1` with one
   more key, `central139`).
 
-**State.** The official report is not made yet. It follows this program's outside read. The repeat's product was copied
-home on 2026-12-22 (`dnrepeat-20261222T095825Z`), so nothing more is needed from NERSC. Tests:
-`test_class_verify_central139.py`. Mutants: `mutants-class-verify-central139-run1.txt`.
+**Outside read (Codex, 2026-12-22, on b5799199).** 11 findings; the director ruled on each. No finding lets a wrong
+central value in. The report is `~/director-tools/hub/school1-ro-tasks/central139-1/out/last-message.txt`, sha256
+`619ff1c215ede8ca8a3bcfc1be06dbc95140bb05eb972da8c86a0baae9422e56`.
+- **Changed.** D3: a witness that was compared and failed was printed as "0 witnesses, nothing compared". The verdict line
+  now says it did not pass, and the report has `witness_given` and `witnesses_passed` in place of `witnesses_compared`.
+  Tests added for D5 (only `run.json`'s verdict is FAIL), D6 (the recorded nodes and four file sha256s) and D8 (the
+  verifier itself refuses, and the frozen roster is put back).
+- **Not changed.** D1: the product fetch's headers have two fields, `== FILE 139 central139_r1.npz sha256=...`, as the
+  parser expects. The file is pinned, so its headers can't differ. D2: a repeat on the main run's node is a failed check,
+  exit 3, never a pass; the recorded nodes differ. D4: the early stop is stricter than the verifier, not weaker. D7, D9,
+  D10 and D11: no wrong result can follow in a new folder with one user, an unchanged verifier and a non-zero exit.
+
+**State.** The official report is not made yet. The repeat's product was copied home on 2026-12-22
+(`dnrepeat-20261222T095825Z`), so nothing more is needed from NERSC. Tests: `test_class_verify_central139.py`. Mutants:
+`mutants-class-verify-central139-run2.txt` (run 1 is the version the outside reader saw).
