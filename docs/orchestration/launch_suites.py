@@ -71,6 +71,7 @@ EXTRA_PACKAGES = {
         "Table IV generator rebuild at 139 (login route, one debug job)",
     # 2026-12-22, limitation-resolver: the generator records' hydrogen half (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222":
+        "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpN139-20261222":
         "NuWro, GiBUU and GENIE hydrogen at 139 (login route, one debug job)",
     # 2026-12-22, limitation-resolver: the coverage test's two truths (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222":
