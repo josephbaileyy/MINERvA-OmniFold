@@ -93,6 +93,10 @@ class Pins(unittest.TestCase):
         for name, (s, _) in v1.items():
             self.assertIn(f"`{name}` `{s}`", declared)
         self.assertTrue(all(r[3].startswith("evw5d-20261125-r2/evw5d/") for r in rows if r[0] == "v1replay"))
+        uc = [r for r in rows if r[0] == "u1c"]
+        self.assertEqual((len(uc), sum(int(r[2]) for r in uc), len({r[3].split("/")[1] for r in uc})), (272, 408081137, 24))
+        rec = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209"
+        self.assertEqual({f"{r[1]}  {r[2]}  ./out/{r[3].removeprefix('eav139-u1c/')}" for r in uc}, set((rec / "npz.manifest.txt").read_text().splitlines()[1:]))
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -146,7 +150,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added"):
+        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -347,7 +351,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("covcmp", "x")):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("u1c", "x"), ("covcmp", "x")):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -450,7 +454,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("covcmp",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("covcmp",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 

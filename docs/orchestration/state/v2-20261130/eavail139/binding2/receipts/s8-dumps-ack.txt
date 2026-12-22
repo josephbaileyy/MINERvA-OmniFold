@@ -1,0 +1,12 @@
+EAVAIL139 binding 2: ACK that the 20 dump files of ENSEMBLE section 8, run 1, are no longer needed (eav139, 2026-12-22T17:15:32Z).
+Asked for by lateral-redump-20261209/README.md, "Order and hold". This is not an approval to delete anything.
+
+Folder: /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps (lat_<E>.npz and lat_<E>_bkg.npz, ten endpoints)
+
+1. Nothing of eav139's reads this folder again. Only the pilot and the nine production configs have steps that open it, and those jobs
+   are finished: pilot2-fetch-20261210T161657Z (BeamAngleX_1) and prod-fetchend-20261210T235317Z (the other nine, committed at
+   3836ac2ea1ca69b34f0c1eac58c810c51065b674). The configs of the two Muon_Energy_MINOS bands' diagnostic, release and rerun open no file in it.
+2. eav139 keeps its own copies, in eav139-b2-prod/<E>/ (18 files) and eav139-b2-pilot2/BeamAngleX_1/ (2 files). Each of the 20 was
+   re-hashed after the copy and equals section 8's recorded sha256 (the consume steps of the steps.json files in those two receipts).
+   The scratch listing of 2026-12-12 shows each folder at the size of its two copies plus its product. The copies were not looked at again
+   for this ack: it made no NERSC connection. Both folders are on the NERSC keep-list.
