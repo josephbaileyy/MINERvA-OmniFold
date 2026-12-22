@@ -259,6 +259,11 @@ ENSEMBLE_MS139_TOKENS = (".union.npz",)
 #: the class verifier takes, names the three centrals' products. They are cluster products under that run's $PW, not
 #: deliverables. Pinned at the file's bytes only.
 PERIODS139_PART_TOKENS = ("5b_PA_b-_j-.npz", "5b_PB_b-_j-.npz", "5b_PC_b-_j-.npz")
+#: 2026-12-22, its other half (eav139; PERIODS-PARTS-1222; submitted for the director's OK with the file's sha256):
+#: parts/periods139r.json names the 30 replicas of the rerun at the KNOWN_ISSUES 113 fix. The same kind of input, pinned
+#: the same way.
+PERIODS139R_PART_TOKENS = tuple(f"5b_P{p}_b{b}_j-.npz" for p, b0 in (("A", 1001), ("B", 2001), ("C", 3001))
+                                for b in range(b0, b0 + 10))
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -324,6 +329,10 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/"
      "parts/periods139.json", "fa82ebdcc0a16ee88c4739a20ca0040328e4abe47d35bee2046a4f34dd7878e0", tok)
     for tok in PERIODS139_PART_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/"
+     "parts/periods139r.json", "a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e", tok)
+    for tok in PERIODS139R_PART_TOKENS
 })
 
 

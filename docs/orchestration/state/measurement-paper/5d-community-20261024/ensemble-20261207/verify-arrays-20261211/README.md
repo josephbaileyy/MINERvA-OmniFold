@@ -1185,10 +1185,12 @@ The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else 
 replicas are rerun at the KNOWN_ISSUES 113 fix as `periods139r`. Verified whole, `periods139` would pass its 30 replicas
 without the fix. So each run is verified for its own members only, and `class_join_roster139.py` joins the two reports.
 
-**The part file.** `parts/periods139.json` (`ensemble-class-part/1`) names the class, the roster, the run folder, the 3
-centrals, and their validation, producer commit and code set. Every value is the committed table's or the production
-fetch's (`tests/test_periods_parts.py`). It names cluster products, so `verify_receipt_artifacts.py` holds an exemption
-at its sha256: a changed file needs a new one from the director.
+**The part files.** `parts/periods139.json` and `parts/periods139r.json` (`ensemble-class-part/1`) each name the class, the
+roster, the run folder, the part's members (3 centrals, 30 replicas), and their validation, producer commit and code set.
+Every value is the committed table's, except the run folder's name, which is the production fetch's or submit's
+(`tests/test_periods_parts.py`; it also checks that the two parts are the class and share no member). They name cluster
+products, so `verify_receipt_artifacts.py` holds an exemption at each sha256: a changed file needs a new one from the
+director.
 
 **Who refuses what.**
 - **The hook** (`class_manifest_arrays_a.py --part PART.json --expect-part-sha256 SHA`): `periods139` and `periods139r`
@@ -1200,11 +1202,12 @@ at its sha256: a changed file needs a new one from the director.
 - **The login:** the part file is a bound file. For these two classes the login stops before any job if the file isn't
   bound or names another run folder.
 
-**periods139r** isn't offered by the login and has no part file yet: both come in one change after its production. That
-change adds the file, its `PART_FILES` entry, its bound row, its exemption, and its class and job tag in the login.
+**periods139r** came in one change, once its production run had a folder: its part file, its `PART_FILES` entry, its bound
+row, its exemptions, and its class and job tag (`p39r`) in the login. A run-period class without a part file still
+refuses. The rerun is verified only after its production has ended and been accepted.
 
 **Tests and mutants:** `PeriodsHook` in `../arrays-a-20261210/tests/test_class_manifest_arrays_a.py`, `PartSandbox`,
-`PartlessSandbox` and `WholeClassTakesNoPart` in `tests/test_verify_guard.py`, `tests/test_periods_parts.py`, and the
+`PartSandboxRerun`, `PartlessSandbox` and `WholeClassTakesNoPart` in `tests/test_verify_guard.py`, `tests/test_periods_parts.py`, and the
 runner `tests/mutants_periods_parts.py`.
 
 ## One config file in the clone (L39's failed verify, eav139, 2026-12-22)
