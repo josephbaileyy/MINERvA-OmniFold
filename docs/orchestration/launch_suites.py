@@ -66,6 +66,9 @@ EXTRA_PACKAGES = {
     # 2026-12-22, limitation-resolver: C_model,5D at 139, a v2 input (the director ruled the build 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222":
         "C_model,5D at 139 fetch, read-only (login route)",
+    # 2026-12-22, limitation-resolver: Table IV's generator rows at 139, a v2 input (the director ruled the rebuild 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmp139-20261222":
+        "Table IV generator rebuild at 139 (login route, one debug job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
