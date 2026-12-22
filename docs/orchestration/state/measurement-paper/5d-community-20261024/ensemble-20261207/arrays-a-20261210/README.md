@@ -299,16 +299,18 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
     `== MANIFEST` line. Each block is exactly its header's byte count, sha256 and the dump's newline, and a path printed
     twice refuses. Any other line in that region (except `== SKIPPED` and `FETCH-ERROR`) refuses. After it, the fetch
     prints UNFRAMED log tails, and nothing there is ever read as a block or a PW. The fetch must end with its manifest
-    and a last line `end=… rc=0`. Every JSON refuses repeated keys and NaN/Infinity.
+    and a last line `end=… rc=0` (`check_packing_arrays_a.fetch_complete`: the header on its own line, then only its
+    rows, which list every dumped block at its sha256 and size; #2521 review D2). Every JSON refuses repeated keys and NaN/Infinity.
   - **The task records, bound to the attempt** (read 2 M1): exactly task 0's `main` and `repeat` `arrays-run.json`
     (one member, one task). Each must be a `pass_all` PASS of the committed `tables/arrays-a-setA.json` at its sha256
     (path `PW/tables/…`) at the setA producer. Both must name ONE 40-hex `deploy_commit` and the plan
     `PW/deploy/wrapper/<package>/plan.json` at the sha256 of `plan.json` at that commit, and share main's PASSing
     preflight and its kinematics table (`PW/first/<the setA table's table path>`), in a Slurm job (a decimal
     `slurm_job`). Each pass has exactly one attempt
-    row, `data_b1_j101`, at rc 0, verdict PASS, checks PASS, on a named node. The repeat's C-REPEAT passes for that
-    member on `[main node, repeat node]`, two DIFFERENT nodes, and compared at least one product bitwise. Every
-    compared digest must be listed in the member's `SHA256SUMS`.
+    row, `data_b1_j101`, at rc 0, verdict PASS, checks PASS, on a named node (a non-empty string; D3). The repeat's
+    C-REPEAT passes for that member on `[main node, repeat node]`, two DIFFERENT nodes. As the seeds' gate requires, it
+    compared bitwise exactly the member's column and union files, as 64-hex digests that the member's `SHA256SUMS` lists,
+    and its product comparison is a PASS of exactly `product/data_b1_j101.npz` (D1).
   - **The member, by the seeds' own reader** (KI 155, read-seeds139-1 finding 4):
     `check_packing_arrays_a.member_chain` at class `C_stat set A`. It checks the done chain as
     `ensemble_common.done_chain` does: the marker's schema `ensemble-data/1` and PASS, `SHA256SUMS` at the
@@ -332,13 +334,18 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
     its cwd a fresh temp dir. The child first checks that the materialized tree is exactly the commit's files and
     that each one re-hashes to its git blob id, and refuses otherwise. The guard's `_tracked_by_basename` is the
     producer's `git ls-tree`, so every declared file must be tracked once at its declared digest. The run's
-    `reference_code_sha256` (`*.py` keys) must be the guard's reference files. Its `code` must be exactly the code pins
+    `reference_code_sha256` (every key ending in `.py`, whatever its spelling; D5) must be the guard's reference files. Its `code` must be exactly the code pins
     under `PW/deploy/producer-<P''>/`. The setA table's code set plus the stage-1 pin must be those pins too. They
     are the 11 files above, and each of the 11 is re-hashed at `--producer` (KI 155, read-seeds139-1 finding 6:
     not only those the frozen guard covers).
 
   A fetch that the run's checks would refuse is refused here first. Each refusal is tested FOR ITS OWN REASON (the
   test names a fragment of the refusal) on a fixture made by running the REAL `fetch_arrays_a.sh` on a temporary PW.
+- **The outside review of #2521 (2026-12-22, `xreview-PR2521-setA-20261222T010526Z`):** D1-D3 and D5 are the reader
+  changes marked above; D4: `attempts` that are no object refuse instead of crashing; D6: the deploy-wrapper test has a
+  deploy commit that is not the build's; D7: each of the 11 executed files is altered in turn; D8: a missing Slurm job
+  is tested for main and repeat apart. The mutants are `XR2521-*`. D9 and D10 are about the review packet's stand-in
+  `CHECK.sh`, no file of this package. No finding touches what the setA job runs at b01d197d.
 - **D01, log text never selects evidence** (the director's sweep for read 2 M2, every parser in the package that reads
   fetch text):
   - `make_arrays_a_tables.setA_fetch` / `setA_validation`: the top-level reader above;
@@ -511,6 +518,27 @@ The class has no anchors. Its members are compared with U-A in the readout, and 
   a fetch with tails but no manifest, C-REPEAT's member row not PASS, the frozen guard's fresh empty cwd outside the
   repository, and the setA table's code against the guard's pins (`test_the_setA_tables_code_must_be_the_guards_pins`).
   They are re-run in `tests/fleet-mutants-setA139-surv7-*.txt`.
+
+## set A's added replicas, b51-b2000: the frozen rosters (2026-12-22; ibu-chi; DIR-RULING SETA139-BATCHES-1222)
+
+N = 2,000 is b1-b2000, contiguous. b1-b50 are the class setA139 above. The other 1,950 are three batches, each its own
+class, PW name and roster, so that each is verified as it lands (the class verifier needs every row of a roster present):
+
+| class | members | rows | roster (`tables/rosters/`) | sha256 |
+|---|---|---|---|---|
+| setA139b2 | b51-b690 | 640 | `setA-139-b2.tsv` | `f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b` |
+| setA139b3 | b691-b1330 | 640 | `setA-139-b3.tsv` | `2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9` |
+| setA139b4 | b1331-b2000 | 670 | `setA-139-b4.tsv` | `e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99` |
+
+- **The rule** (`make_setA139_rosters.py`): a row is `139`, `C_stat set A`, `s5p_numerics`, `data_b{b}_j{100+b}` and the
+  sha256 of the member's `argv.json`. That argv is setA139's one template (`run_arrays_a.SA139_ARGV_TEMPLATE`) with its own
+  `--pairs=b:100+b`. The same rule at b1-b50 gives setA139's own roster byte for byte (`tests/test_setA139_rosters.py`).
+- **Frozen before any run.** The rosters depend on nothing the setA fix validation decides. The batch tables, their
+  argv.json files and the classes' code are not here yet; a table whose members do not equal these rows must refuse.
+- **Shared bootstrap seeds.** A replica's data, MC and template draws are seeded by b alone
+  (`s5n_pseudo.bootstrap_replica`). b1001-b1010 are also the seeds of periods139's PA replicas `5b_PA_b1001_j-` to
+  `5b_PA_b1010_j-`. Each covariance is computed within its own class, so this changes neither. **The two classes must never
+  be cross-correlated**, and a joint covariance must not be formed from their replicas.
 
 ## The classes: laterals139 and periods139 (the rebind classes, 2026-12-16; ibu-chi; tables PENDING)
 
