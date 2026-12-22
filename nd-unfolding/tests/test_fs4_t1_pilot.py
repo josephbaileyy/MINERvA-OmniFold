@@ -90,10 +90,13 @@ class Rows(unittest.TestCase):
             (other / PI.NODE_FILE).write_text(self.text.replace("--iters\t5", "--iters\t6", 1))
             with self.assertRaisesRegex(PI.Refusal, "sha256"):
                 PI.make_rows(other, sums, out)
+            (other / "sums").write_text(f"{PI.sha256(other / PI.NODE_FILE)}  {PI.NODE_FILE}\n")
+            with self.assertRaisesRegex(PI.Refusal, "sha256", msg="a queue and its sums that moved together"):
+                PI.make_rows(other, other / "sums", out)
             (other / PI.NODE_FILE).write_text("".join(self.text.splitlines(True)[1:]))  # its own sums, another shape
             (other / "sums").write_text(f"{PI.sha256(other / PI.NODE_FILE)}  {PI.NODE_FILE}\n")
             with self.assertRaisesRegex(PI.Refusal, "holds"):
-                PI.make_rows(other, other / "sums", out)
+                PI.make_rows(other, other / "sums", out, pin=PI.sha256(other / PI.NODE_FILE))
 
 
 class Inputs(unittest.TestCase):

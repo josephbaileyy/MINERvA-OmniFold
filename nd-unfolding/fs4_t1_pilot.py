@@ -27,6 +27,7 @@ from pathlib import Path
 NEW_ROOT = "/pscratch/sd/j/josephrb/fs4-t1-20261222"   # fs4_t1_queue.ROOT: the root the rerun's queue is made at
 OLD_ROOT = "/pscratch/sd/j/josephrb/fs4-t1-20261210"   # the stopped root: prep's sets and members.json, read only
 NODE_FILE = "job-1-node-5.tsv"  # the first with 1 R stability, 3 R other and 3 B0 stability rows (erratum 7, section 4)
+NODE_SHA256 = "d5808f21f710125e09e65712b8a9161017611b2029b9560840712c7efa6e6640"  # its line in fs4_t1_queue.sha256
 SHAPE = {"R stability": 1, "R other": 3, "B0 stability": 3, "B0 other": 0}
 PEAKS_GIB = {"R stability": 44.0, "R other": 29.3, "B0 stability": 15.9, "B0 other": 11.6}  # fs4_t1_queue's
 # prep's DONE (job 63622415) records both; its fetched copy is in fs4-t1-fleet-20261220's receipts
@@ -117,11 +118,11 @@ def shape(rows: list) -> dict:
     return got
 
 
-def make_rows(queue: Path, sums: Path, out: Path) -> str:
+def make_rows(queue: Path, sums: Path, out: Path, pin: str = NODE_SHA256) -> str:
     """records/rows.tsv from the generated node file, which must be at its committed sha256 and of erratum 7's shape."""
     want = [ln.split()[0] for ln in sums.read_text().splitlines() if ln.split()[1:] == [NODE_FILE]]
-    if len(want) != 1 or sha256(queue / NODE_FILE) != want[0]:
-        raise Refusal(f"{NODE_FILE} is not the one file {sums.name} lists at its sha256")
+    if want != [pin] or sha256(queue / NODE_FILE) != pin:
+        raise Refusal(f"{NODE_FILE}, or its line in {sums.name}, is not at the sha256 {pin}")
     rows = pilot_rows((queue / NODE_FILE).read_text(), NEW_ROOT, OLD_ROOT, f"{out}/products")
     if shape(rows) != SHAPE:
         raise Refusal(f"{NODE_FILE} holds {shape(rows)}, not {SHAPE}")

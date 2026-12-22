@@ -32,8 +32,10 @@ R.MUTATIONS = [
      "test_a_row_that_names_the_root_elsewhere_is_refused"),
     ("any --out passes", PY, 'if len(outs) != 1 or not c[outs[0] + 1].startswith(new + "/runs/"):', "if len(outs) != 1:",
      "test_a_row_that_names_the_root_elsewhere_is_refused"),
-    ("the node file's sha256 is not checked", PY, "if len(want) != 1 or sha256(queue / NODE_FILE) != want[0]:", "if len(want) != 1:",
+    ("the node file's sha256 is not checked", PY, "if want != [pin] or sha256(queue / NODE_FILE) != pin:", "if want != [pin]:",
      "test_a_node_file_that_is_not_the_committed_one_is_refused"),
+    ("the node file follows the committed list, not its pin", PY, "if want != [pin] or sha256(queue / NODE_FILE) != pin:",
+     "if want != [sha256(queue / NODE_FILE)]:", "test_a_node_file_that_is_not_the_committed_one_is_refused"),
     ("the shape is not checked", PY, "    if shape(rows) != SHAPE:", "    if False:",
      "test_a_node_file_that_is_not_the_committed_one_is_refused"),
     # the inputs

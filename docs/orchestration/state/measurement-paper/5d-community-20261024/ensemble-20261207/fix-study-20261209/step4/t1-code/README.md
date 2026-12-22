@@ -318,7 +318,8 @@ the 26-node submit. It needs its own GO, and it gives no result.
 - **The job:** 1 GPU node, QOS `gpu_regular`, 1:15, job name `fs4t1_pilot`. It refuses any other readback. Its sbatch line
   carries the same options as a run job's (`-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue`), with
   `-N 1 -q regular --time=01:15:00`.
-- **The rows** are the node file's, generated in the job and checked against `fs4_t1_queue.sha256`. Two values change:
+- **The rows** are the node file's, generated in the job and checked against `fs4_t1_queue.sha256` and
+  the file's own pinned sha256. Two values change:
   `--root` becomes the stopped root, `fs4-t1-20261210`, where prep's sets and `members.json` are, and `--out` moves from the
   fresh root to the pilot's own directory. A row that names the root anywhere else is refused.
 - **Inputs, checked by sha256 before anything is written:** prep's 354 files and `members.json` in the stopped root, and set S
