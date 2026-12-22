@@ -23,6 +23,8 @@ REPO = ENS.parents[5]
 LOGIN = (PKG / "login_verify.sh").read_text()
 PART = PKG / "parts" / "periods139.json"
 FETCH = ENS / "arrays-a-run-20261211" / "fetch-20261219T130251Z" / "s.out"      # periods139's production fetch
+RERUN = PKG / "parts" / "periods139r.json"
+SUBMIT = ENS / "arrays-a-run-20261211" / "periods139r-submit-20261222T215540Z" / "s.out.txt"      # periods139r's production submit
 
 
 def module(path: Path):
@@ -71,6 +73,43 @@ class ThePartFile(unittest.TestCase):
                 self.assertEqual((m["producer_commit"], m["validation"]), (self.table["producer_commit"], "periodP"))
 
 
+class TheRerunsPartFile(unittest.TestCase):
+    """parts/periods139r.json, the same way: the 30 replicas of the rerun on its own validation, producer and code."""
+
+    def setUp(self):
+        self.doc = cv.part_doc(RERUN.read_bytes())
+        self.table = json.loads((ENS / "arrays-a-20261210" / "tables" / "arrays-a-periods139r.json").read_bytes())
+        self.roster = REPO / self.table["roster"]["path"]
+
+    def test_the_verifier_reads_it_for_the_production_pw(self):
+        members = cv.roster_rows_139(self.roster.read_bytes(), "139", "C_PL,5D")
+        [pw] = set(re.findall(r"^SUBMITTED .*\bPW=(\S+)", SUBMIT.read_text(), re.M))
+        a = argparse.Namespace(part=RERUN, expect_part_sha256=hashlib.sha256(RERUN.read_bytes()).hexdigest(),
+                               klass="C_PL,5D", definition="139", root=pw,
+                               expect_roster_sha256=hashlib.sha256(self.roster.read_bytes()).hexdigest())
+        self.assertEqual(cv.read_part(a, members), self.doc)
+
+    def test_it_names_the_tables_thirty_replicas(self):
+        names = sorted(f"{m['name']}.npz" for m in self.table["members"])
+        self.assertEqual((len(names), self.doc["members"]), (30, names))
+
+    def test_the_two_parts_are_the_class_and_share_no_member(self):
+        first = cv.part_doc(PART.read_bytes())
+        self.assertEqual(set(first["members"]) & set(self.doc["members"]), set())
+        self.assertEqual(set(first["members"]) | set(self.doc["members"]),
+                         set(cv.roster_rows_139(self.roster.read_bytes(), "139", "C_PL,5D")))
+        self.assertEqual(first["roster_sha256"], self.doc["roster_sha256"])
+        for key in ("part", "pw", "validation", "producer_commit", "producer_code"):
+            self.assertNotEqual(first[key], self.doc[key], key)
+
+    def test_its_producer_is_the_tables(self):
+        [val] = self.table["validations"].values()
+        self.assertEqual(self.doc["validation"], {"done": val["done"], "sha256": val["sha256"]})
+        self.assertEqual((self.doc["producer_code"], self.doc["producer_commit"]), (val["executed"], self.table["producer_commit"]))
+        for m in self.table["members"]:
+            self.assertEqual((m["producer_commit"], m["code_sha256"]), (self.doc["producer_commit"], self.doc["producer_code"]))
+
+
 class OneSetOfNames(unittest.TestCase):
     def test_the_hook_and_the_guard_agree(self):
         self.assertEqual(cm.PART_CLASSES, vg.PART_CLASSES)
@@ -100,7 +139,7 @@ class TheLoginsCheck(Shell):
         d = self.t / "W" / self.HERE / "parts"
         d.mkdir(parents=True, exist_ok=True)
         for c in ("periods139", "periods139r"):
-            (d / f"{c}.json").write_bytes(PART.read_bytes() if part is None else part)
+            (d / f"{c}.json").write_bytes((PKG / "parts" / f"{c}.json").read_bytes() if part is None else part)
         (self.t / "bound.sha256").write_text("".join(f"{'a' * 64}  {self.HERE}/parts/{c}.json\n" for c in bound)
                                              + f"{'b' * 64}  {self.HERE}/verify_guard.py\n")
         return self.bash(f'stop() {{ echo "STOP $1"; exit 2; }}\nVDIR={q(str(self.t))}; W={q(str(self.t / "W"))}; '
@@ -108,6 +147,12 @@ class TheLoginsCheck(Shell):
 
     def test_the_centrals_pass_on_their_pw(self):
         self.assertEqual(self.check()[:2], (0, "PASSED\n"))
+
+    def test_the_rerun_passes_on_its_own_pw_only(self):
+        pw = json.loads(RERUN.read_bytes())["pw"]
+        self.assertEqual(self.check("periods139r", pw, ("periods139", "periods139r"))[:2], (0, "PASSED\n"))
+        rc, so, _ = self.check("periods139r", self.PWN, ("periods139", "periods139r"))
+        self.assertEqual((rc, so), (2, f"STOP {self.HERE}/parts/periods139r.json is not the part file of {self.PWN}\n"))
 
     def test_the_check_runs_after_the_bound_files_are_verified_and_before_the_job(self):
         at = [LOGIN.index(x) for x in ('sha256sum -c "$VDIR/bound.sha256"', self.FIRST, "SB=(-A m3246_g")]
