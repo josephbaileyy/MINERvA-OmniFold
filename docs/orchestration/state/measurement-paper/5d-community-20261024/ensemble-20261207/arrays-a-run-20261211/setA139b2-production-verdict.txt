@@ -1,0 +1,30 @@
+setA139b2 (batch 2 of set A at DEF 139, data bootstrap b51-b690) PRODUCTION at M 9a61ac61e52052be80f1fa7af31ea56bcf5b5864:
+VERDICT by the stated rule (ibu-chi, 2026-12-22). The ruling is the director's. Under GO-SETA139B2-ENDFETCH-1222 (form
+sha256 e5841ac78cfbd8fc055f1c83791a674e0a268018f61d69116308e1d76c116225).
+
+Inputs, both committed unread before they were read:
+- the submit OUT  setA139b2-submit-20261222T150557Z/  (commit 6308856f): first 63691282, main 63691283_0-39, repeat
+  63691284_0-39, PW /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b2-20261222T150600Z
+- the end-fetch OUT  setA139b2-fetch-20261222T190926Z/  (commit 83ab9233, s.out 060c42f4, last line
+  "end=2026-12-22T19:10:28Z rc=0"; token ACK-COV2D-B2ENDFETCH-20261222T190901Z; prot CLEAN)
+
+Checks:
+1. Jobs: 81 of 81 tasks COMPLETED 0:0, and every step of them, in the fetch's own sacct; cov2d's committed status read
+   a543221d says the same of the tasks. first 147 s; main 3,453-3,919 s (limit 4,500 s); repeat 778-1,005 s (limit 1,800 s).
+   The tasks' elapsed times add up to 51.3 h, one node each.
+2. check_packing_arrays_a.py (at M) on the fetch's s.out: rc 0, "PACKING PASS" (setA139b2-fetch-20261222T190926Z-check-packing.txt).
+3. Every printed file, 247 of 247, is at its printed sha256. All 81 pass records have class setA139b2, deploy_commit
+   9a61ac61, producer_commit 1a087925, table 32fb996a and pass_all true.
+4. Main members: 640 of 640 rc 0, verdict PASS, all ten checks true, 754.2-1,234.3 s. They are exactly data_b51_j151 to
+   data_b690_j790, each once.
+5. C-REPEAT, one witness a task, 40 of 40, each on another node than its main run: column and union files bitwise equal,
+   product comparison PASS.
+6. Repeat files (filescheck.py, committed beside its output): for all 40 witnesses the files of both runs are in the
+   fetch's manifest at the recorded sha256, the column present with the same size in both.
+
+Checks 3-5 were made by fetch-20261221T172333Z-summarize.py (unchanged; its output is
+setA139b2-fetch-20261222T190926Z-summary.txt) and by a separate short script for the member list, the table hash and the
+sacct counts.
+
+VERDICT by the rule: PASS (640 members + 40 repeat witnesses). Class verification is NOT claimed here: it runs under its own GO,
+and the assembly may use the batch only after it passes.
