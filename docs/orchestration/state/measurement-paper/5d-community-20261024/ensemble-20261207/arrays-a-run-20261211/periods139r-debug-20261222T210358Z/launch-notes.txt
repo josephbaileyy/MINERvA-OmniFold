@@ -1,0 +1,7 @@
+periods139r DEBUG. Written 2026-12-22T21:03:56Z, just before launch.
+GO-PERIODS139R-DEBUG-FIX-1222, form periods139r-debug-fix.md sha256 56c4dc6d28d01e78c2473ca576b3b44cde57a1e8598c92ba66ff859e3a1801eb.
+Rev 8's DELETE and rev 9's DELETE have ended (rev 9: 0d0786c6639f40ffbc51b59d10993998c239c80a, five of five removed, by cov2d's check).
+Quota read by cov2d at 2026-12-22T21:03:05Z, after rev 9's DELETE; NERSC's own display 8.99M files and 18.16 TiB:
+  files: used (upper bound of the rounding) 8,995,000 + batch 4 still to come 9,494 + this debug 26,893 + margin 30,000 = 9,061,387 <= 9,200,000
+  space: used (upper bound of the rounding) 18.165 TiB + batch 4 115.8 GiB + 20 GiB = 18.298 TiB <= 18.4 TiB
+Batches 2 and 3 have ended and are fetched, so they hold no reservation.

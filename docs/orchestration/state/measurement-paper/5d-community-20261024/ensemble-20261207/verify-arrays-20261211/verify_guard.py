@@ -187,9 +187,9 @@ ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "setA1
                   "seeds139": "C_seed"}
 #: class_manifest_arrays_a.PART_CLASSES (a test binds the two): each is verified as ONE PART of its roster class, never
 #: whole (PERIODS-PARTS-1222), with the part file committed here and bound in login_verify.sh. A class of PART_CLASSES
-#: without a file here is refused: periods139r's comes with its production
+#: without a file here is refused
 PART_CLASSES = ("periods139", "periods139r")
-PART_FILES = {"periods139": "parts/periods139.json"}
+PART_FILES = {"periods139": "parts/periods139.json", "periods139r": "parts/periods139r.json"}
 PART = []                                            # [(path, sha256)] in a part's run, set before the lock
 ROSTER_REL = re.compile(r"docs/orchestration/state/[A-Za-z0-9_./-]+\.tsv")
 #: DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218: the ONE process a roster-keyed verification may start is the verifier's C-PINS
