@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher, nine sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher, ten sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass. It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -13,6 +13,7 @@ only if all of them pass. It writes, submits and deletes nothing on NERSC, and i
 | `closure` | 224 | ~290 MB | tier3-design's closure study (135 MeV); all 224 or none |
 | `central` | 3 | 1.35 GB | v2's central member: its weight per event, the kinematics table in the same row order, and its union histogram |
 | `ptruth` | 4 | 0.86 MB | the DEF 139 truths for the whole run and its three periods, which the sixteen cells need for the run-period uncertainty |
+| `carbon135` | 5 | 7.9 MB | the 135 rebuild's NuWro-on-carbon seed variants (`nuwro_C12_ana_s202611011` to `015`), so that gnat's agreement test can reproduce its 135 answer in the analysis definitions |
 | `pool` | 6 | 1.60 GB | the neutrino-direction arrays `pool_b0..5.npy` that the Table IV job reads; last access on record 2026-10-22, so scratch may purge them |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right

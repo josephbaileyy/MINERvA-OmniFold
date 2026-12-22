@@ -38,11 +38,15 @@ class Pins(unittest.TestCase):
 
     def test_the_sets(self):
         rows = [ln.split("\t") for ln in (PKG / "files.tsv").read_text().splitlines()]
-        n = {w: (sum(r[0] == w for r in rows), sum(int(r[2]) for r in rows if r[0] == w)) for w in ("ms139", "closure", "central", "pool", "native", "ptruth")}
+        n = {w: (sum(r[0] == w for r in rows), sum(int(r[2]) for r in rows if r[0] == w)) for w in ("ms139", "closure", "central", "pool", "native", "ptruth", "carbon135")}
         self.assertEqual((n["ms139"], n["closure"][0], n["central"]), ((36, 5942216), 224, (3, 131399136 + 1215420643 + 646600)))
         self.assertEqual(n["pool"], (6, 1596996224))
         self.assertEqual(n["native"], (276, 2898698925))
         self.assertEqual(n["ptruth"], (4, 224605 + 217872 + 212053 + 205048))
+        self.assertEqual(n["carbon135"], (5, 3 * 1587288 + 1587280 + 1587284))
+        second = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/INPUTS.sha256"
+        listed = {p: s for s, p in (ln.split("  ", 1) for ln in second.read_text().splitlines() if "/b/out/nuwro_C12_ana_s" in ln)}
+        self.assertEqual({f"/pscratch/sd/j/josephrb/{r[3]}": r[1] for r in rows if r[0] == "carbon135"}, listed)      # a second record of the pins
         self.assertEqual({Path(r[3]).name: r[1][:8] for r in rows if r[0] == "ptruth"},
                          {"truth_ALL.npz": "31f7fb97", "truth_PA.npz": "6db8c577", "truth_PB.npz": "29db5375", "truth_PC.npz": "80a9412f"})
         self.assertEqual({(r[0], Path(r[3]).name) for r in rows if r[1] == "-"}, {("native", "nuwro.root")})      # no other file goes without a sha256
@@ -100,7 +104,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central", "pool", "ptruth"):
+        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -237,7 +241,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x")):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x")):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -335,7 +339,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 
