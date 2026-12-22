@@ -1,0 +1,24 @@
+local start 2026-12-22T13:50:10Z token=ACK-COV2D-STATUS-20261222T135002Z ids=63686791,63686792,63686793 qos=5
+status host=login11 utc=2026-12-22T13:50:15Z ids=63686791,63686792,63686793 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63686791|ensarra_first_pfx|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T05:29:32|2026-12-22T05:30:08|2026-12-22T05:30:41|00:00:33|00:15:00|None
+63686792_0|ensarra_main_pfx|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T05:29:32|2026-12-22T05:32:39|2026-12-22T05:38:08|00:05:29|00:30:00|Dependency
+63686793_0|ensarra_rep_pfx|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T05:29:32|2026-12-22T05:39:49|2026-12-22T05:42:30|00:02:41|00:30:00|Dependency
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.96TiB |    20.00TiB |          89.8% |      9.08M |      10.00M |          90.8% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-22T13:50:16Z
