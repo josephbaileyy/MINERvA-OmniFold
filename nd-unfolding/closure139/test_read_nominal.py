@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 from unittest import mock
 
@@ -20,6 +21,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import read_nominal as rn  # noqa: E402
+import s5p_stage1_inspect  # noqa: E402
 
 NPZ_135 = "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
 SHAPE = (14, 16, 7, 7, 6)
@@ -40,7 +42,7 @@ def sha(path):
 
 def fine_cells():
     """[(cell, volume)] per fine bin by plain loops, without s1_assemble's map and matrix."""
-    fine = rn.s1_assemble.s1.FINE
+    fine = s5p_stage1_inspect.FINE
     cut = {"pt": 0.7, "pz": 4.5, "eavail": 0.8, "q3": 2.0, "W": 1.8}
     box_to_cell = json.loads((rn.ROOT / rn.PINNED["h2_definition.json"][0]).read_text())["h2_to_reporting_cell"]
     out = [(0, 1.0)]
@@ -125,27 +127,66 @@ class ReadNominal(unittest.TestCase):
         shutil.copytree(self.base, run, copy_function=os.link)
         return run
 
-    def run_it(self, run, *lists, out=None):
-        argv = ["--run-dir", str(run), "--out", str(out or self.out)]
-        for p in lists or (run / "products.sha256",):
-            argv += ["--passed", str(p)]
+    def run_it(self, run, passed=None, more=(), out=None):
+        argv = ["--run-dir", str(run), "--passed", str(passed or run / "products.sha256"), "--out", str(out or self.out), *more]
         stdout, stderr = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), warnings.catch_warnings():
+            warnings.simplefilter("always")
             code = rn.main(argv)
         return code, stdout.getvalue(), stderr.getvalue()
 
-    def result(self, run, *lists, out=None):
-        code, text, err = self.run_it(run, *lists, out=out)
+    def result(self, run, more=(), out=None):
+        code, text, err = self.run_it(run, more=more, out=out)
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(text, ((out or self.out) / "result.txt").read_text())
-        return json.loads(((out or self.out) / "result.json").read_text()), text
+        res = json.loads(((out or self.out) / "result.json").read_text())
+        self.check_summary(res, text)
+        return res, text
 
-    def refused(self, run, *words, lists=()):
+    def check_t(self, shown, t):
+        digits = len(shown.partition(".")[2])
+        self.assertEqual(shown, f"{t:.{digits}f}")
+        self.assertEqual(digits > 2, abs(t) > 3.6 and f"{abs(t):.2f}" == "3.60")
+        self.assertEqual(abs(float(shown)) > 3.6, abs(t) > 3.6)
+
+    def check_summary(self, res, text):
+        """The summary in result.json follows from its sixteen cells, and result.txt says the same."""
+        cells = res["cells"]
+        self.assertEqual([c["name"] for c in cells], [f"R{c:02d}" for c in range(16)])
+        miss = [c for c in cells if abs(c["t"]) > 3.6]
+        near = [c["name"] for c in cells if 3 < abs(c["t"]) <= 3.6]
+        self.assertEqual(res["verdict"], "misses" if miss else "meets")
+        self.assertEqual(res["cells_that_miss"], {"number": len(miss), "names": [c["name"] for c in miss]})
+        self.assertEqual(res["between_3_and_limit"], {"label": "named only, no rule", "names": near})
+        lines = text.splitlines()
+        self.assertEqual([x for x in lines if x.startswith("verdict")], [f"verdict: {res['verdict']}"])
+        self.assertEqual([x for x in lines if x.startswith("cells that miss")],
+                         [" ".join(["cells that miss:", str(len(miss))] + [c["name"] for c in miss])])
+        self.assertEqual([x for x in lines if x.startswith("3 <")],
+                         ["3 < |t| <= 3.6 (named only, no rule): " + (" ".join(near) if near else "none")])
+        rows = [x.split() for x in lines if re.match(r"R\d\d ", x)]
+        self.assertEqual([r[:3] for r in rows],
+                         [[c["name"], f"{100 * c['mean']:.4f}", f"{100 * c['standard_error']:.4f}"] for c in cells])
+        for row, c in zip(rows, cells):
+            self.check_t(row[3], c["t"])
+        shown = [x for x in lines if x.startswith("largest absolute mean")]
+        if not miss:
+            self.assertEqual((shown, res["largest_mean_among_misses"]), ([], None))
+            return
+        top = sorted(miss, key=lambda c: abs(c["mean"]))[-1]
+        self.assertEqual(res["largest_mean_among_misses"],
+                         {"name": top["name"], "mean_percent": 100 * top["mean"], "t": top["t"]})
+        self.assertEqual(len(shown), 1)
+        found = re.fullmatch(r"largest absolute mean among them: (R\d\d), (\S+) %, t = (\S+)", shown[0])
+        self.assertEqual((found[1], found[2]), (top["name"], f"{100 * top['mean']:.4f}"))
+        self.check_t(found[3], top["t"])
+
+    def refused(self, run, *words, passed=None, more=()):
         before = sorted(p.name for p in self.dir.iterdir())
-        code, text, err = self.run_it(run, *lists)
+        code, text, err = self.run_it(run, passed, more)
         self.assertEqual((code, text), (2, ""), err)
         self.assertRegex(err, r"\AREFUSED: [^\n]+\n\Z")
-        self.assertNotRegex(err, r"\d\.\d|\de[-+]\d|\bnan\b|\binf\b|mean|meets|misses")
+        self.assertNotRegex(err.replace(TILT, ""), r"\d\.\d|\de[-+]\d|\bnan\b|\binf\b|mean|meets|misses")
         for w in words:
             self.assertIn(w, err)
         self.assertEqual(before, sorted(p.name for p in self.dir.iterdir()))
@@ -252,6 +293,30 @@ class ReadNominal(unittest.TestCase):
                          {"name": "R03", "mean_percent": 100 * res["cells"][3]["mean"], "t": t[3]})
         self.assertIn("cells that miss: 2 R03 R09\n", text)
 
+    def test_largest_mean_is_negative_and_only_among_misses(self):
+        """R05 has the largest mean but doesn't miss. R03 has the largest among the misses, and it is negative."""
+        def change(i, x):
+            sign, factors = (1 if i % 2 else -1), np.ones(16)
+            factors[3], factors[5], factors[9] = 0.90 + 0.05 * sign, 1.15 + 0.9 * sign, 1.02
+            return self.scaled(x, factors)
+        res, _ = self.result(self.with_unfolded(change))
+        mean = [c["mean"] for c in res["cells"]]
+        self.assertGreater(mean[5], -mean[3])
+        self.assertGreater(-mean[3], mean[9])
+        self.assertEqual(res["cells_that_miss"]["names"], ["R03", "R09"])
+        self.assertEqual(res["largest_mean_among_misses"],
+                         {"name": "R03", "mean_percent": 100 * mean[3], "t": res["cells"][3]["t"]})
+
+    def test_text_with_chosen_numbers(self):
+        above = math.nextafter(3.6, 4)
+        for k, chosen in enumerate(({2: 3.3, 4: -3.6}, {2: 3.3, 5: above, 6: -9.0}, {5: -3.6004}, {1: 3.0})):
+            t = [chosen.get(c, 0.1 * c) for c in range(16)]
+            mean = [x * 0.001 * (c + 1) for c, x in enumerate(t)]
+            error = [0.001 * (c + 1) for c in range(16)]
+            with self.subTest(chosen), mock.patch.object(rn, "statistics", return_value=(mean, error, t)):
+                res, _ = self.result(self.base, out=self.dir / f"chosen{k}")
+                self.assertEqual([c["t"] for c in res["cells"]], t)
+
     def test_named_only_and_digits(self):
         t = [0.0] * 16
         t[1], t[2], t[4], t[5] = 3.0, math.nextafter(3.0, 4), -3.6, math.nextafter(3.6, 4)
@@ -274,6 +339,7 @@ class ReadNominal(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["result.json", "result.txt"])
         self.assertEqual(set(res), {"schema", "declaration_sha256", "n", "limit", "verdict", "cells", "cells_that_miss",
                                     "largest_mean_among_misses", "between_3_and_limit", "check_135", "inputs_sha256",
+                                    "repeated_seeds",
                                     "code_sha256"})
         self.assertEqual((res["schema"], res["n"], res["limit"]), ("closure139-nominal/1", 40, 3.6))
         self.assertEqual(res["declaration_sha256"], sha(rn.ROOT / rn.PINNED["DECLARATION.md"][0]))
@@ -287,6 +353,8 @@ class ReadNominal(unittest.TestCase):
                                            ("tasks-139.tsv", "code.sha256", "h2_definition.json", "fd_f0_readout.json")})
         for f in ("closure139/read_nominal.py", "s1_assemble.py", "s5p_stage1_inspect.py", "s5c_pseudo.py"):
             self.assertEqual(res["code_sha256"][f"nd-unfolding/{f}"], sha(rn.ND / f))
+        for f in ("s5c_unfold.py", "xsec_nd.py"):
+            self.assertEqual(f"nd-unfolding/{f}" in res["code_sha256"], (rn.ND / f).exists())
         for digest in [*inputs["products"].values(), *inputs["files"].values(), *res["code_sha256"].values(),
                        inputs["passed_lists"][0]["sha256"], res["declaration_sha256"]]:
             self.assertIn(digest, text)
@@ -299,6 +367,84 @@ class ReadNominal(unittest.TestCase):
         self.assertEqual(first.stdout, (self.out / "result.txt").read_text())
         second = subprocess.run(argv, env=env, capture_output=True, text=True)
         self.assertEqual((second.returncode, second.stdout), (2, ""))
+
+    # ---- the project modules
+
+    def small_repository(self):
+        """The program, its pinned files and its modules, with stand-ins for what s5c_pseudo.py imports."""
+        self.count += 1
+        root = self.dir / f"repository{self.count}"
+        for f in [p for p, _ in rn.PINNED.values()] + [f"nd-unfolding/{m}.py" for m in rn.MODULES] + \
+                ["nd-unfolding/closure139/read_nominal.py"]:
+            (root / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(rn.ROOT / f, root / f)
+        (root / "nd-unfolding/s5c_unfold.py").write_text("")
+        (root / "nd-unfolding/xsec_nd.py").write_text("extract_cross_section_nd = None\n")
+        return root
+
+    def run_in(self, root, run, *folders):
+        env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, folders)), PYTHONDONTWRITEBYTECODE="1")
+        return subprocess.run([sys.executable, root / "nd-unfolding/closure139/read_nominal.py", "--run-dir", run,
+                               "--passed", self.base / "products.sha256", "--out", self.out],
+                              env=env, capture_output=True, text=True)
+
+    def refused_in(self, root, *words, folders=()):
+        """The run folder is empty, so a refusal that names a module came before any product."""
+        got = self.run_in(root, self.dir / "empty", *folders)
+        self.assertEqual((got.returncode, got.stdout), (2, ""), got.stderr)
+        self.assertRegex(got.stderr, r"\AREFUSED: [^\n]+\n\Z")
+        for w in words:
+            self.assertIn(w, got.stderr)
+        self.assertFalse(self.out.exists())
+
+    def test_every_loaded_project_module_is_recorded(self):
+        root = self.small_repository()
+        got = self.run_in(root, self.base)
+        self.assertEqual((got.returncode, got.stderr), (0, ""))
+        files = [f"nd-unfolding/{m}.py" for m in (*rn.MODULES, "s5c_unfold", "xsec_nd", "closure139/read_nominal")]
+        self.assertEqual(json.loads((self.out / "result.json").read_text())["code_sha256"],
+                         {f: sha(root / f) for f in files})
+
+    def test_modules_are_pinned(self):
+        self.assertEqual(set(rn.MODULES), {"s1_assemble", "s5p_stage1_inspect", "s5c_pseudo"})
+        for m, pin in rn.MODULES.items():
+            with self.subTest(m):
+                self.assertEqual(sha(rn.ND / f"{m}.py"), pin)
+                root = self.small_repository()
+                with open(root / f"nd-unfolding/{m}.py", "a") as f:
+                    f.write("# changed\n")
+                self.refused_in(root, "not at its pinned sha256", f"{m}.py")
+
+    def test_module_from_another_folder(self):
+        root = self.small_repository()
+        nd = root / "nd-unfolding"
+        for m in rn.MODULES:
+            with self.subTest(m):
+                other = self.dir / f"other_{m}"
+                other.mkdir()
+                shutil.copy(nd / f"{m}.py", other)  # even the same content
+                self.refused_in(root, "another folder", f"{m}.py", folders=(other, nd))
+                (nd / f"{m}.py").rename(self.dir / "kept")
+                self.refused_in(root, "another folder", f"{m}.py", folders=(other,))
+                (nd / f"{m}.py").symlink_to(other / f"{m}.py")
+                self.refused_in(root, "another folder", f"{m}.py")
+                (nd / f"{m}.py").unlink()
+                (self.dir / "kept").rename(nd / f"{m}.py")
+
+    def test_failed_import_is_a_refusal(self):
+        root = self.small_repository()
+        (root / "nd-unfolding/s1_assemble.py").unlink()
+        self.refused_in(root, "missing", "s1_assemble.py")
+        for error in (ImportError("two\nlines"), ModuleNotFoundError("x", name="x"), SyntaxError("x"), SystemExit("x")):
+            def load(module, real=importlib.import_module, error=error):
+                if module == "s1_assemble":
+                    raise error
+                return real(module)
+            with self.subTest(type(error).__name__), mock.patch.object(importlib, "import_module", load):
+                self.refused(self.base, "cannot be imported", "s1_assemble.py")
+        with mock.patch.dict(sys.modules, {"s5c_unfold": None}):
+            sys.modules.pop("s5c_pseudo", None)
+            self.refused(self.base, "cannot be imported", "s5c_pseudo.py")
 
     def test_failed_write_leaves_nothing(self):
         real = Path.write_text
@@ -356,12 +502,12 @@ class ReadNominal(unittest.TestCase):
         run, lines = self.copy(), (self.base / "products.sha256").read_text().splitlines(True)
         short, wrong, form = (self.dir / x for x in ("short", "wrong", "form"))
         short.write_text("".join(lines[:-1]))
-        self.refused(run, "not in a --passed list", name(816039), lists=[short])
+        self.refused(run, "not in any list", name(816039), passed=short)
         wrong.write_text("".join(["0" * 64 + lines[0][64:]] + lines[1:]))
-        self.refused(run, "not the listed one", name(816000), lists=[wrong])
+        self.refused(run, "not the listed one", name(816000), passed=wrong)
         form.write_text("".join(lines) + "no digest\n")
-        self.refused(run, "form", lists=[form])
-        self.refused(run, "absent", lists=[self.dir / "absent"])
+        self.refused(run, "form", passed=form)
+        self.refused(run, "absent", passed=self.dir / "absent")
 
     def test_arrays(self):
         x, t = self.unfolded[20], self.true[20]
@@ -409,6 +555,8 @@ class ReadNominal(unittest.TestCase):
         code = made_meta(0)["code_sha256"]
         self.refused_file(816039, "code.sha256", code_sha256=dict(code, **{"s5n_pseudo.py": "0" * 64}))
         self.refused_file(816039, "code.sha256", code_sha256=dict(code, **{"other.py": "0" * 64}))
+        self.refused_file(816039, "code.sha256", code_sha256=dict(code, **{"other.py": None}))
+        self.refused_file(816000, "code.sha256", code_sha256=dict(code, **{"other.py": None}))
         self.refused_file(816000, "code.sha256", code_sha256={"candidate": "R"})
         self.refused_file(816039, "candidate", code_sha256=dict(code, candidate="B0"))
         self.refused_file(816039, "candidate", drop=["code_sha256"])
@@ -431,12 +579,20 @@ class ReadNominal(unittest.TestCase):
         with self.assertRaisesRegex(rn.Refusal, "zero spread"):
             rn.statistics(np.full((40, 16), 1 + value), np.ones((40, 16)))
 
-    def test_import_fails(self):
-        with mock.patch.dict(sys.modules, {"s5c_unfold": None}):
-            sys.modules.pop("s5c_pseudo", None)
-            self.refused(self.base, "s5c_pseudo.py")
+    def test_extreme_values(self):
+        """A refusal is one line, and a result has nothing on stderr: no NumPy warning in either case."""
+        self.refused(self.with_unfolded(lambda i, x: x * 1e250), "too large", "R00")
+        self.refused(self.with_unfolded(lambda i, x: x / 1e-42 * 1e306), "a cell value is not finite")
+        self.refused_file(816007, "a cell value is not finite", t=self.true[7] / 1e-42 * 1e306)
+        run = self.with_unfolded(lambda i, x: x * 1e250)
+        for i, s in enumerate(SEEDS):
+            self.save(run / name(s), self.unfolded[i] * 1e250, self.true[i] * 1e-250, made_meta(s))
+        self.relist(run)
+        self.refused(run, "too large", "R00")
+        res, _ = self.result(self.with_unfolded(lambda i, x: x * 1e100))
+        self.assertEqual(res["cells_that_miss"]["number"], 16)
 
-    # ---- other files, and two lists
+    # ---- files of other tests
 
     def test_tilt_files_are_never_opened(self):
         run = self.copy()
@@ -454,20 +610,120 @@ class ReadNominal(unittest.TestCase):
             del r["inputs_sha256"]["passed_lists"]
         self.assertEqual(with_tilt, without)
 
-    def test_two_lists(self):
-        run, second = self.copy(), self.dir / "second"
-        first = run / "products.sha256"
-        lines = first.read_text().splitlines(True)
-        second.write_text(lines[12])
-        first.unlink()
-        first.write_text("".join(lines[:12] + lines[13:]))
-        self.refused(run, "not in a --passed list", name(816012))
-        res, _ = self.result(run, first, second)
-        self.assertEqual([x["sha256"] for x in res["inputs_sha256"]["passed_lists"]], [sha(first), sha(second)])
-        self.result(run, first, second, first, out=self.dir / "repeated")
+    # ---- repeated seeds
+
+    def crashed(self, *seeds):
+        """A run in which these seeds left no file, and one rerun folder for each of them."""
+        run, reruns = self.copy(), []
+        for s in seeds:
+            again = self.dir / f"again{s}_{self.count}"
+            (again / name(s)).parent.mkdir(parents=True)
+            (run / name(s)).rename(again / name(s))
+            self.relist(again)
+            reruns.append(again)
+        self.relist(run)
+        return run, reruns
+
+    @staticmethod
+    def rerun(*folders):
+        return [x for f in folders for x in ("--rerun", str(f), str(f / "products.sha256"))]
+
+    def numbers(self, res):
+        return {k: v for k, v in res.items() if k not in ("inputs_sha256", "repeated_seeds")}
+
+    def test_repeated_seeds(self):
+        whole, text = self.result(self.base, out=self.dir / "whole")
+        self.assertEqual(whole["repeated_seeds"], [])
+        self.assertIn("\nrepeated seeds: none\n", text)
+        for seeds in ((816012,), (816039, 816000)):
+            with self.subTest(seeds):
+                run, folders = self.crashed(*seeds)
+                (folders[0] / "tasks-139.tsv").write_text("its own job list\n")
+                shutil.copy(rn.ROOT / rn.PINNED["code.sha256"][0], folders[0])
+                res, text = self.result(run, more=self.rerun(*folders), out=self.dir / f"repeated{len(seeds)}")
+                self.assertEqual(self.numbers(res), self.numbers(whole))
+                self.assertEqual(res["inputs_sha256"]["products"], whole["inputs_sha256"]["products"])
+                lists = {s: str(f / "products.sha256") for s, f in zip(seeds, folders)}
+                self.assertEqual(res["repeated_seeds"], [{"seed": s, "list": lists[s]} for s in sorted(seeds)])
+                self.assertIn("\nrepeated seeds: " + ", ".join(f"{s} (from {lists[s]})" for s in sorted(seeds)) + "\n", text)
+                self.assertEqual(res["inputs_sha256"]["passed_lists"],
+                                 [{"path": str(f / "products.sha256"), "sha256": sha(f / "products.sha256")}
+                                  for f in (run, *folders)])
+
+    def test_seed_in_two_lists_or_none(self):
+        run, (again,) = self.crashed(816012)
+        self.refused(run, "not in any list", name(816012))
+        both = self.copy()  # the crashed run's list, with the repeated file added
+        self.refused(both, "in more than one list", name(816012), more=self.rerun(again))
+        with open(run / "products.sha256", "a") as f:  # named by RUN's list too, but no file there
+            f.write((again / "products.sha256").read_text())
+        self.refused(run, "in more than one list", name(816012), more=self.rerun(again))
+        self.save(again / name(816012), self.unfolded[12] * 1.5, self.true[12], made_meta(816012))
+        self.relist(again)
+        self.refused(run, "two different sha256s", name(816012), more=self.rerun(again))
+
+    def test_repeated_file_is_checked_like_the_others(self):
+        run, (again,) = self.crashed(816012)
+        good, x, t = made_meta(816012), self.unfolded[12], self.true[12]
+        code = {k: v for k, v in good["code_sha256"].items() if k != "s5e_deform.py"}
+        for words, record in (("code.sha256", dict(good, code_sha256=dict(code, **{"s5n_pseudo.py": "0" * 64}))),
+                              ("differs", dict(good, code_sha256=code)),
+                              ("input_npz_sha256", dict(good, input_npz_sha256=NPZ_135)),
+                              ("pseudo_seed", made_meta(816013))):
+            self.save(again / name(816012), x, t, record)
+            self.relist(again)
+            self.refused(run, words, name(816012), more=self.rerun(again))
+        self.save(again / name(816012), x * math.nan, t, good)
+        self.relist(again)
+        self.refused(run, "not finite", name(816012), more=self.rerun(again))
+        self.save(again / name(816012), x, t, good)
+        self.refused(run, "not the listed one", name(816012), more=self.rerun(again))
+        self.relist(again)
+        (again / name(816012)).rename(again / "real.npz")
+        self.refused(run, "missing", name(816012), more=self.rerun(again))
+        (again / name(816012)).symlink_to(again / "real.npz")
+        self.refused(run, "symbolic link", name(816012), more=self.rerun(again))
+
+    def test_same_folder_twice(self):
+        run, (again,) = self.crashed(816012)
+        link = self.dir / "link"
+        link.symlink_to(again)
+        for folders in ((again, again), (again, link), (again, again / "out" / ".."), (run,), (again, run)):
+            self.refused(run, "the same folder", more=self.rerun(*folders))
+
+    def test_file_left_for_a_repeated_seed(self):
+        run, (again,) = self.crashed(816012)
+        left = run / name(816012)
+        left.write_text("did not pass")
+        self.refused(run, "seed 816012 was repeated", more=self.rerun(again))
+        left.unlink()
+        left.symlink_to("nowhere")
+        self.refused(run, "seed 816012 was repeated", more=self.rerun(again))
+        left.unlink()
+        other = self.dir / "other"  # the same in a second rerun folder
+        (other / name(816012)).parent.mkdir(parents=True)
+        (other / name(816012)).write_text("did not pass")
+        (other / "products.sha256").write_text("")
+        self.refused(run, "seed 816012 was repeated", more=self.rerun(again, other))
+
+    def test_code_list_in_a_rerun_folder(self):
+        run, (again,) = self.crashed(816012)
+        (again / "code.sha256").write_text("other\n")
+        self.refused(run, "code.sha256 in the rerun folder", more=self.rerun(again))
+
+    def test_other_paths_in_two_lists(self):
+        run, (again,) = self.crashed(816012)
+        for f in (run, again):
+            self.relist(f, f"{'1' * 64}  {TILT}\n")
+        self.result(run, more=self.rerun(again))
+        self.relist(again, f"{'0' * 64}  {TILT}\n")
         shutil.rmtree(self.out)
-        second.write_text(lines[12] + "0" * 64 + lines[0][64:])
-        self.refused(run, "two different sha256s", name(816000), lists=[first, second])
+        self.refused(run, "two different sha256s", TILT, more=self.rerun(again))
+
+    def test_run_dir_and_passed_only_once(self):
+        listed = str(self.base / "products.sha256")
+        self.refused(self.base, "exactly once", more=["--passed", listed])
+        self.refused(self.base, "exactly once", more=["--run-dir", str(self.base)])
 
     # ---- the 135 MeV check
 

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """CLOSURE-139, the 3.6 test: read the 40 nominal pseudo-experiments once and apply section 3 of the declaration.
 
-    read_nominal.py --run-dir RUN --passed LIST [--passed LIST2 ...] --out DIR
+    read_nominal.py --run-dir RUN --passed LIST [--rerun RUN2 LIST2 ...] --out DIR
 
+A seed that crashed and left no file is repeated in a folder of its own, with its own list, given with --rerun.
 A refusal exits 2 with one line, writes nothing and prints no result. This program opens no covariance.
 """
 import argparse
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -22,7 +24,6 @@ ND = Path(__file__).resolve().parents[1]
 ROOT = ND.parent
 if str(ND) not in sys.path:
     sys.path.insert(0, str(ND))
-import s1_assemble  # noqa: E402
 
 STATE = "docs/orchestration/state/"
 SMALL139 = STATE + "measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/"
@@ -35,6 +36,11 @@ PINNED = {  # name: (path in the repository, sha256)
                            "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"),
     "fd_f0_readout.json": (STATE + "measurement-paper/5d-community-20261024/fd/readout/fd_f0_readout.json",
                            "6e7d718bd393dd0600e974d0ce9b5c389486890cb7112550b22289008d6d312b"),
+}
+MODULES = {  # in the order of loading: s1_assemble imports the first
+    "s5p_stage1_inspect": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+    "s1_assemble": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+    "s5c_pseudo": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
 }
 LIMIT = 3.6
 N = 40
@@ -61,7 +67,7 @@ def read_bytes(path, name):
         raise Refusal(f"cannot be read ({type(e).__name__}): {name}")
 
 
-def read_pinned(run):
+def read_pinned(run, reruns):
     out = {}
     for name, (path, sha) in PINNED.items():
         out[name] = read_bytes(ROOT / path, name)
@@ -69,9 +75,30 @@ def read_pinned(run):
             # The director may add lines to the declaration later. Which sha256 is then recorded is not settled.
             what = "not settled: the declaration has changed" if name == "DECLARATION.md" else "not at its pinned sha256"
             raise Refusal(f"{what}: {name}")
-    for name in ("tasks-139.tsv", "code.sha256"):  # the job kept its own copies: they may not differ
-        if os.path.lexists(run / name) and digest(read_bytes(run / name, name)) != PINNED[name][1]:
-            raise Refusal(f"not at its pinned sha256: {name} in the run folder")
+    # The job kept its own copies: they may not differ. A repeat has its own job list, which is not compared.
+    for folder, name in [(run, "tasks-139.tsv"), (run, "code.sha256")] + [(f, "code.sha256") for f in reruns]:
+        if os.path.lexists(folder / name) and digest(read_bytes(folder / name, name)) != PINNED[name][1]:
+            raise Refusal(f"not at its pinned sha256: {name} in the {'run' if folder == run else 'rerun'} folder {folder}")
+    return out
+
+
+def load_modules():
+    """The pinned project modules. Each is checked before its code runs."""
+    out = {}
+    for name, sha in MODULES.items():
+        try:
+            spec = importlib.util.find_spec(name)
+        except ValueError:  # already loaded, from no known file
+            spec = None
+        if spec is None or Path(spec.origin or "").resolve() != ND / f"{name}.py":
+            raise Refusal(f"missing, or would be loaded from another folder: {name}.py")
+        if digest(read_bytes(ND / f"{name}.py", f"{name}.py")) != sha:
+            raise Refusal(f"not at its pinned sha256: {name}.py")
+        try:
+            out[name] = importlib.import_module(name)
+        except (Exception, SystemExit) as e:
+            missing = f", {e.name}" if isinstance(e, ModuleNotFoundError) else ""
+            raise Refusal(f"cannot be imported ({type(e).__name__}{missing}): {name}.py")
     return out
 
 
@@ -127,8 +154,9 @@ def expected_files(tasks, split_key_for):
 
 
 def read_lists(paths):
-    listed, used = {}, []
-    for p in paths:
+    """({path: sha256}, {path: the numbers of the lists that name it}, the lists with their sha256s)."""
+    listed, lists_of, used = {}, {}, []
+    for i, p in enumerate(paths):
         data = read_bytes(p, p)
         used.append({"path": str(p), "sha256": digest(data)})
         for line in data.decode(errors="replace").splitlines():
@@ -137,19 +165,32 @@ def read_lists(paths):
                 raise Refusal(f"a line is not '<sha256>  <path>': {p}")
             if listed.setdefault(m[2], m[1]) != m[1]:
                 raise Refusal(f"listed with two different sha256s: {m[2]}")
-    return listed, used
+            lists_of.setdefault(m[2], set()).add(i)
+    return listed, lists_of, used
 
 
-def read_product(run, path, listed):
-    p = run / path
+def find_sources(want, folders, lists_of):
+    """{path: the number of the one folder it is read from}. A file may exist in that folder only."""
+    out = {}
+    for path, record in want.items():
+        named = lists_of.get(path, set())
+        if len(named) != 1:
+            raise Refusal(f"{'in more than one list' if named else 'not in any list'}: {path}")
+        out[path], = named
+        for i, folder in enumerate(folders):
+            if i != out[path] and os.path.lexists(folder / path):
+                raise Refusal(f"seed {record['pseudo_seed']} was repeated, but another folder has a file for it: {folder / path}")
+    return out
+
+
+def read_product(folder, path, sha):
+    p = folder / path
     if p.is_symlink():
         raise Refusal(f"is a symbolic link: {path}")
     if not p.is_file():
         raise Refusal(f"missing: {path}")
-    if path not in listed:
-        raise Refusal(f"not in a --passed list: {path}")
     data = read_bytes(p, path)  # hashed and parsed from the same bytes
-    if digest(data) != listed[path]:
+    if digest(data) != sha:
         raise Refusal(f"sha256 is not the listed one: {path}")
     try:
         with np.load(io.BytesIO(data), allow_pickle=False) as z:
@@ -178,15 +219,15 @@ def check_meta(meta, want, code, path):
     if not isinstance(got, dict) or got.get("candidate") != "R":
         raise Refusal(f"meta candidate is not R: {path}")
     files = {k: v for k, v in got.items() if k not in ("candidate", "candidate_refine_override")}
-    if not files or any(code.get(k) != v for k, v in files.items()):
+    if not files or any(k not in code or code[k] != v for k, v in files.items()):
         raise Refusal(f"meta code_sha256 is not as in code.sha256: {path}")
 
 
-def cell_values(run, want, listed, code, U):
+def cell_values(folder_of, want, listed, code, U):
     """The sixteen unfolded and true cell values of every file, after all checks on the files."""
     unfolded, true, first = [], [], None
     for path, record in want.items():
-        xsec, xtrue, shape, meta = read_product(run, path, listed)
+        xsec, xtrue, shape, meta = read_product(folder_of[path], path, listed[path])
         check_arrays((xsec, xtrue), shape, path)
         check_meta(meta, record, code, path)
         first = first or meta["code_sha256"]
@@ -204,9 +245,13 @@ def cell_values(run, want, listed, code, U):
 
 
 def statistics(unfolded, true):
-    r = unfolded / true - 1.0
-    mean, spread = r.mean(axis=0), r.std(axis=0, ddof=1)
-    for c, name in enumerate(CELLS):  # rounding in the mean can give equal numbers a tiny spread
+    with np.errstate(all="ignore"):  # an overflow is refused below, not printed as a warning
+        r = unfolded / true - 1.0
+        mean, spread = r.mean(axis=0), r.std(axis=0, ddof=1)
+    for c, name in enumerate(CELLS):
+        if not (math.isfinite(mean[c]) and math.isfinite(spread[c])):
+            raise Refusal(f"the numbers are too large to compute with: cell {name}")
+        # rounding in the mean can give equal numbers a tiny spread
         if spread[c] == 0 or r[:, c].min() == r[:, c].max():
             raise Refusal(f"zero spread over the 40 files: cell {name}")
     error = spread / math.sqrt(N)
@@ -238,6 +283,7 @@ def t_text(t):
 def as_text(res):
     miss, top, near = res["cells_that_miss"], res["largest_mean_among_misses"], res["between_3_and_limit"]
     old, inputs = res["check_135"], res["inputs_sha256"]
+    repeated = ", ".join(f"{x['seed']} (from {x['list']})" for x in res["repeated_seeds"])
     lines = [f"CLOSURE-139, nominal truth, 139.57 MeV, n = {N}, limit |t| = {LIMIT}", f"verdict: {res['verdict']}", "",
              "cell   mean (%)   std. error (%)        t"]
     lines += [f"{c['name']}  {100 * c['mean']:9.4f}  {100 * c['standard_error']:15.4f}  {t_text(c['t']):>7}" for c in res["cells"]]
@@ -247,6 +293,7 @@ def as_text(res):
     lines += [f"3 < |t| <= {LIMIT} ({near['label']}): {' '.join(near['names']) or 'none'}",
               f"135 MeV check: largest |t| {old['largest_abs_t']:.2f}, standard errors "
               f"{old['smallest_standard_error_percent']:.3f} % to {old['largest_standard_error_percent']:.3f} %, verdict meets",
+              f"repeated seeds: {repeated or 'none'}",
               "", f"sha256 of the declaration: {res['declaration_sha256']}", "sha256 of the inputs:"]
     lines += [f"{sha}  {name}" for part in ("files", "products") for name, sha in inputs[part].items()]
     lines += [f"{x['sha256']}  {x['path']}" for x in inputs["passed_lists"]]
@@ -277,23 +324,29 @@ def write(out, texts):
         shutil.rmtree(part, ignore_errors=True)
 
 
-def read_test(run, passed, out):
+def read_test(run, passed, reruns, out):
+    if len(run) != 1 or len(passed) != 1:
+        raise Refusal("give it exactly once: --run-dir, --passed")
     if os.path.lexists(out):
         raise Refusal(f"exists: --out {out}")
-    data = read_pinned(run)
+    folders, paths = run + [Path(f) for f, _ in reruns], passed + [Path(p) for _, p in reruns]
+    if len({f.resolve() for f in folders}) != len(folders):
+        raise Refusal("the same folder is given twice: --run-dir, --rerun")
+    data = read_pinned(folders[0], folders[1:])
     old = check_135(data["fd_f0_readout.json"])
+    modules = load_modules()
+    s1_assemble, split_key_for = modules["s1_assemble"], modules["s5c_pseudo"].split_key_for
     try:
         U = s1_assemble.functional_matrix(s1_assemble.fine_map(ROOT / PINNED["h2_definition.json"][0]))
     except SystemExit:
         raise Refusal("s1_assemble refuses the cells: h2_definition.json")
-    try:
-        from s5c_pseudo import split_key_for
-    except ImportError as e:
-        raise Refusal(f"cannot be imported ({e.name} is missing): s5c_pseudo.py")
     want = expected_files(data["tasks-139.tsv"], split_key_for)
-    listed, lists = read_lists(passed)
+    listed, lists_of, lists = read_lists(paths)
+    source = find_sources(want, folders, lists_of)
+    folder_of = {p: folders[i] for p, i in source.items()}
     code = {Path(f).name: h for h, f in (x.split("  ", 1) for x in data["code.sha256"].decode().splitlines())}
-    res = build_result(*statistics(*cell_values(run, want, listed, code, U)))
+    res = build_result(*statistics(*cell_values(folder_of, want, listed, code, U)))
+    res["repeated_seeds"] = [{"seed": want[p]["pseudo_seed"], "list": str(paths[i])} for p, i in source.items() if i > 0]
     res["check_135"] = old
     res["inputs_sha256"] = {"products": {p: listed[p] for p in want}, "passed_lists": lists,
                             "files": {k: PINNED[k][1] for k in PINNED if k != "DECLARATION.md"}}
@@ -305,12 +358,13 @@ def read_test(run, passed, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
-    ap.add_argument("--run-dir", type=Path, required=True)
+    ap.add_argument("--run-dir", type=Path, action="append", required=True)
     ap.add_argument("--passed", type=Path, action="append", required=True)
+    ap.add_argument("--rerun", nargs=2, metavar=("RUN2", "LIST2"), action="append", default=[])
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
-        text = read_test(a.run_dir, a.passed, a.out)
+        text = read_test(a.run_dir, a.passed, a.rerun, a.out)
     except Refusal as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
