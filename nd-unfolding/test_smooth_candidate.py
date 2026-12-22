@@ -355,6 +355,15 @@ class SmoothCandidateTest(unittest.TestCase):
         self.assertEqual(identity["overlap_n_rows"], len(signed))
         self.assertEqual(self.pseudo.code_digests(), self.c2_digests())
 
+    def test_fit_gets_tol_and_max_iter_from_manifest(self):
+        doc = smooth.build_c2_manifest(self.template, **dict(SCALARS, tol=3e-7, max_iter=137))
+        self.pin = self.write_config(doc)
+        self.install_c2()
+        with mock.patch.object(smooth, "refine_stay_positive_srff", wraps=srff.refine_stay_positive_srff) as fit:
+            self.pseudo.refine(self.feat, self.weights, 42, 1)
+        fit.assert_called_once()
+        self.assertEqual((fit.call_args.kwargs["tol"], fit.call_args.kwargs["max_iter"]), (3e-7, 137))
+
     def test_refine_refusals(self):
         self.install_c2()
         with mock.patch.object(smooth, "refine_stay_positive_srff") as fit:
@@ -639,6 +648,15 @@ class C3PTest(unittest.TestCase):
         wrong_pair = dict(self.doc, pair_knots=axis, pair_knots_sha256=array_sha(axis))
         self.assert_manifest_refuses(self.write_config(wrong_pair), "pair_knots shape")
 
+    def test_knots_out_of_order_on_any_axis(self):
+        for field in KNOT_FIELDS:
+            for axis in range(5):
+                with self.subTest(field=field, axis=axis):
+                    knots = np.array(self.doc[field])
+                    knots[[1, 2], axis] = knots[[2, 1], axis]
+                    doc = dict(self.doc, **{field: knots.tolist(), f"{field}_sha256": array_sha(knots)})
+                    self.assert_manifest_refuses(self.write_config(doc), f"{field}: knots must be strictly increasing")
+
     def test_one_ulp_changes_to_knots_and_template(self):
         for field in KNOT_FIELDS:
             with self.subTest(field=field):
@@ -739,6 +757,15 @@ class C3PTest(unittest.TestCase):
             "frac_clipped": float(frac), "seconds": 0.125, "overlap_path": info["overlap_path"],
             "overlap_k": spl.OVERLAP_K, "overlap_seed": spl.OVERLAP_SEED, "overlap_n_rows": len(signed),
         })
+
+    def test_fit_gets_tol_and_max_iter_from_manifest(self):
+        doc = smooth.build_c3p_manifest(self.template, **dict(C3P_SCALARS, tol=3e-7, max_iter=137))
+        self.pin = self.write_config(doc)
+        self.install_c3p()
+        with mock.patch.object(spl, "refine_stay_positive_spl", wraps=spl.refine_stay_positive_spl) as fit:
+            self.pseudo.refine(self.feat, self.weights, 42, 1)
+        fit.assert_called_once()
+        self.assertEqual((fit.call_args.kwargs["tol"], fit.call_args.kwargs["max_iter"]), (3e-7, 137))
 
     def test_refine_refusals(self):
         self.install_c3p()

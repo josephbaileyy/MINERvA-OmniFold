@@ -34,7 +34,7 @@ _USAGE = f"usage: smooth_candidate.py --candidate {{{','.join(CANDIDATES)}}} --c
 
 
 class SmoothRefusal(ValueError):
-    """The run does not satisfy the pinned C2 configuration."""
+    """The run does not satisfy the candidate's pinned configuration."""
 
 
 def _sha256_path(path):
