@@ -1,6 +1,6 @@
 --- connect_arrays_a.sh
 +++ connect_cleanup.sh
-@@ -1,23 +1,16 @@
+@@ -1,23 +1,17 @@
  #!/bin/bash
 -# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
 -# connect_ll5d.sh (whose gates, snapshot and step it carries unchanged): only the modes' class argument, the scripts
@@ -22,7 +22,8 @@
 -# (exit 6). The driver refuses the same at use (run_pilot.check_blinding), on the committed table's every command
 -# and read.
 +# The deploy cleanup launcher (deploy-cleanup-20261220; DIR-RULING-PSCRATCH-INODES-1220 (2)): ONE attached connect to
-+# saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates, snapshot and step are carried unchanged; only
++# saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates and snapshot are carried unchanged; step has one
++# change (rev 5, D10: if s-rc.txt cannot be written it returns ssh's rc, or 8 if that was 0). Besides that only
 +# the modes, the scripts sent and their pins, the OUT root and the blinding scan differ (the committed
 +# connect-vs-arrays-a.diff is the whole difference).
 +#   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> list   [--check-only]
@@ -36,7 +37,7 @@
  # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
  # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
  set -u
-@@ -31,7 +24,7 @@
+@@ -31,7 +25,7 @@
  CERT=/Users/josephbailey/.ssh/nersc-cert.pub
  KEY=/Users/josephbailey/.ssh/nersc
  NUSER=josephrb
@@ -45,7 +46,7 @@
  CAFF="/usr/bin/caffeinate -is"
  PERL=/usr/bin/perl
  STAT=/usr/bin/stat
-@@ -104,30 +97,20 @@
+@@ -104,30 +98,20 @@
  *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
  esac
  # <<< fleet portability
@@ -56,7 +57,7 @@
 +SL=$HERE/list_deploy.sh
 +SF=$HERE/delete_deploy.sh
 +SL_SHA=e4f50c79e0058f750fb1a9f7ffde1df94249dc1a60c5b2ca16422833fd2d24a9
-+SF_SHA=f7eb4b127aa325eb783fe782e9bd2fa23b6c63631a4ec1750d632cecbd2e3e2f
++SF_SHA=a65b602a145810256bc4c118cbfdca41e6ae12c837bb1cca6b9b9461b9a05ffa
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in
@@ -87,7 +88,7 @@
  esac
  [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
-@@ -225,23 +208,9 @@
+@@ -225,23 +209,9 @@
  left=$(certleft)
  [[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
  TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
@@ -114,3 +115,12 @@
  echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
  [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
  TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
+@@ -265,7 +235,7 @@
+     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
+     < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
+   rc=$?
+-  echo "$rc" > "$OUT/$x-rc.txt"
++  echo "$rc" > "$OUT/$x-rc.txt" || { echo "STOP step $x: ssh_rc=$rc, and $OUT/$x-rc.txt could not be written"; [ "$rc" -ne 0 ] && return "$rc"; return 8; }
+   echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
+   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
+   return "$rc"

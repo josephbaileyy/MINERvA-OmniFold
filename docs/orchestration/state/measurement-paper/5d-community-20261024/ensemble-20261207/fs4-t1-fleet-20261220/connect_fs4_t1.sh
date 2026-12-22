@@ -120,7 +120,7 @@ esac
 SL=$HERE/login_t1.sh
 SF=$HERE/fetch_t1.sh
 SL_SHA=6e50883f815a26a3fa4d8c942bb51db0a050a62808fa41d499b45a800162bd44
-SF_SHA=80dcf8dbd60a187886e34a1722513d40f74c249141135c55407f0e8fafdec566
+SF_SHA=bd31c22e4d4feaa6cf7098ea3e6a64eac034c1ee5dc795b8cc408ba8426009f8
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}; KIND=
 case "$MODE" in
   deploy|queue|submit|submit-fallback)
@@ -388,7 +388,9 @@ echo "pass-check: ssh_rc=$rc tar_rc_lines=$nl tar_rc0=$t0 fetch_said=$said tar_m
 cvn=$(/usr/bin/grep -c '^chain-verdict: ' "$OUT/fetch.err.txt")
 [ "$cvn" = 1 ] || { echo "FETCH-FAIL: $cvn chain-verdict: lines in fetch.err.txt, not 1"; exit 9; }
 /usr/bin/grep '^chain-verdict: ' "$OUT/fetch.err.txt" > "$OUT/chain-verdict.txt" || { echo "FETCH-FAIL: chain-verdict.txt"; exit 9; }
-MRE="^(log-(prep|run-[0-9]|run-fallback|readout-(main|fallback))/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?|charge/[1-9][0-9]{0,11}|members[.]json|rows[.]json|read/(products-$KIND[.]tsv|fs4t1-(manifest|readout)-$KIND[.]json)|fs4t1_[a-z0-9_]+_[1-9][0-9]{0,11}[.]out)$"
+# T1-SHAPE-1221 (i): the per-task GNU time records, the set's (<log>/node-<k>/tasks/<id>.time) and T0 FULL's (under t0/).
+TRE="(log-(run-[0-9]|prep|run-fallback|readout-(main|fallback))|t0/log-full)/node-[0-9]{1,2}/tasks/[A-Za-z0-9_.-]+[.]time"
+MRE="^($TRE|log-(prep|run-[0-9]|run-fallback|readout-(main|fallback))/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?|charge/[1-9][0-9]{0,11}|members[.]json|rows[.]json|read/(products-$KIND[.]tsv|fs4t1-(manifest|readout)-$KIND[.]json)|fs4t1_[a-z0-9_]+_[1-9][0-9]{0,11}[.]out)$"
 while IFS= read -r mb; do
   [[ "$mb" =~ $MRE ]] && case "/$mb/" in */../*|*/./*) false ;; *) true ;; esac || { echo "FETCH-FAIL: tar member [$mb] is not on the fixed list"; exit 9; }
 done < "$OUT/tar-list.txt"
