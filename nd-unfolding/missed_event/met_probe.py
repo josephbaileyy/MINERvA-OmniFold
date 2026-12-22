@@ -2,7 +2,7 @@
 """MET probe: the pins, the 89 tasks, one unfold of one arm, staging, the gate and the control checks of the
 missed-event transfer test at 139.57 MeV. Declaration: ``DECLARATION_SHA256`` (sections 2, 6, 7 and 11).
 
-    met_probe.py run --arm A --truth T --stage STAGE_JSON -- <s5p_nullexp arguments>   (a queue line)
+    met_probe.py run --arm A --truth T --stage STAGE_JSON --code SHA256 -- <s5p_nullexp arguments>   (a queue line)
     met_probe.py tasks --run-dir OUT | manifest --run-dir OUT | preflight --run-dir OUT --job {dry,main}
     met_probe.py stage --run-dir OUT | verify-stage --run-dir OUT
     met_probe.py gate --task ID --queue TSV --log DIR --t0 EPOCH --limit-h H --job {dry,main}
@@ -12,7 +12,8 @@ missed-event transfer test at 139.57 MeV. Declaration: ``DECLARATION_SHA256`` (s
 One task is ``s5p_nullexp.main``, unchanged, on FD-PRR's noise-free line at the nominal hypothesis, plus this truth's
 ratio. For that one call ``install`` rebinds, and restores on exit, the runner's parse (every check on its arguments and
 files runs there, before the runner makes a directory), ``build_pseudo`` (r is captured on the unfolding half),
-``unfold_one`` (the arm's traced unfold; B0u keeps the original) and ``write_product``.
+``unfold_one`` (the arm's traced unfold; B0u keeps the original) and ``write_product``. It also puts back what
+the runner itself replaces in ``s5n_pseudo`` and leaves there (refinement settings, truths).
 
 THE PRODUCT: ``<run dir>/runs/<arm>/<truth>/met_<arm>_<truth>_s<seed>.npz``. The final reader is written from this text.
 F = 65,856 fine truth cells: axes pT (14), p_parallel (16), E_avail (7), q3 (7), W (6), flat in C order. K is the
@@ -27,7 +28,7 @@ Every arm, B0u included:
   xsec_flat           (F,)     the unfolded differential cross section after K iterations, from w_push
   xtrue_flat          (F,)     the pseudo-data half's true differential cross section
   meta                ()       a JSON text, described below
-Every arm but B0u, one array per side <s> = det, miss:
+Every arm but B0u (it runs without the tracer, which is what sees w_pull), one array per side <s> = det, miss:
   n_<s>               (F,) int number of events in the fine cell
   wt_<s>              (F,)     sum of w_truth
   wtr_<s>             (F,)     sum of w_truth x r
@@ -51,7 +52,8 @@ Tier 3's own trace (``t3p_arms.ArmRecorder.arrays``), every arm but B0u:
   miss_share16        (K, 16)  the missed events' share of X16_pull
   norm_pull, norm_push  (K,)   mean w_pull, w_push weighted by w_truth
   mean_fill_fail      (K,)     the missed events' plain mean new_w
-  clip_step1, clip_step2  (K, 2)  numbers of events (as floats) at the classifier's low and high probability limits
+  clip_step1, clip_step2  (K, 2)  numbers of events (as floats) at the classifier's low and high probability limits.
+                               OD's step 1 is not clipped: its row counts the events that OP's form would have clipped
   xs_k5               (F,)     as xsec_flat, after iteration 5 (absent for OP)
 ``meta`` is the runner's own record (s5p_nullexp: hypothesis, alternative, pseudo_seed, split_key, iters, refinement,
 estimator_params, input_npz_sha256, bkg_dump_sha256, code_sha256, seconds_unfold) plus ``met``:
@@ -76,7 +78,9 @@ estimator change, or a run. Nothing here prints an error quantity, a spread or a
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import sys
 import time
 from contextlib import contextmanager
@@ -107,6 +111,8 @@ HYPOTHESIS = "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
 NO_RATIO = f"{_P5D}/fd/stab/no-ratio.json"
 INPUTS_139 = f"{_P5D}/ensemble-20261207/inputs-139-20261211/inputs-139.json"
 RATIOS_139 = f"{_P5D}/ensemble-20261207/model-spread-139-20261218/ms139-inputs.json"
+MASS_LOG = "docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/fetch-20261218T071243Z/job.out.txt"
+MASS_PI_PM = "0.13957"  # GeV, as MASS_LOG prints it
 H2_DEFINITION = "nd-unfolding/pv-ladder/readouts/h2_definition.json"
 CODE_PINS = {  # every project file a task, the staging or a control imports or reads, at main ca88e6b9
     "nd-unfolding/tier3/t3p_arms.py": "4a685bde238dcc6dc25e9b1121029994f33becafab486cbec1a7bf846206bf84",
@@ -138,7 +144,9 @@ CODE_PINS = {  # every project file a task, the staging or a control imports or 
     NO_RATIO: "fdec82431b7e7dfdd3e6dc19d73130a301a319ec648d08bad65492c054baa642",
     INPUTS_139: "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77",
     RATIOS_139: "1d83247709485026ea64c2b2e2e30507749d3483dfd69cc3db577a2f57fc7ee9",
+    MASS_LOG: "6fbed4bcf7c70e9f93526240ed15fed1e8153eceec91b0f0165ffba68e0af6b6",
 }
+OWN_CODE = ("met_arms.py", "met_probe.py")  # these can't pin themselves: every queue line carries their digest
 SCRATCH = "/pscratch/sd/j/josephrb"
 EVENT_FILE = f"{SCRATCH}/eav139-b1-run2/out/of_inputs_5d_v2.npz"
 BANK = f"{SCRATCH}/eav139-b1-run2/out/bank_v2"
@@ -174,7 +182,9 @@ N_TASKS = {"dry": 8, "main": 81}
 LANES = P.LANES  # 8
 TASK_S = 900.0  # section 7: the limits use 900 s per unfold, OP's two iterations included
 JOB_LIMIT_H = {"dry": 0.75, "main": 3.0, "partb": 1.0}  # together the cap, 4.75 node-hours
-GATE_FRACTION = P.GATE_FRACTION  # 0.9 of the job's limit, as Tier 3
+# Tier 3 stops at 0.9 of the limit. Main's declared price, 2.75 h at 900 s per unfold, is above 0.9 x 3:00 = 2.70 h, so
+# that would refuse it. 0.95 is 2.85 h: the price fits, and 9 minutes stay for verify-stage before and controls after.
+GATE_FRACTION = 0.95
 PRICED_ONLY = ("MO",)  # the declared dry job holds no MO, so main prices it at TASK_S; every other arm needs a dry rate
 
 
@@ -213,14 +223,25 @@ def price() -> dict:
 
 
 # ------------------------------------------------------------------------------------------- what may be printed
-SAYABLE = {"job", "tasks", "queued", "staged", "control", "pass", "checked", "failed", "largest_deviation",
-           "missed_kept", "wall_h", "limit_h"}
+def is_count(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+
+def _is_size(x) -> bool:  # a time or a deviation: a control that can't compare reports infinity
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0
+
+
+SAYABLE = {**dict.fromkeys(("tasks", "staged", "checked", "failed", "missed_kept"), is_count),
+           **dict.fromkeys(("largest_deviation", "wall_h", "limit_h"), _is_size),
+           "job": lambda x: x in JOBS, "control": lambda x: x in CONTROLS, "pass": lambda x: isinstance(x, bool),
+           "queued": lambda x: set(x) == set(JOBS) and all(is_count(v) for v in x.values())}
 
 
 def say(**rec) -> None:
     """The only output of this module besides a refusal (section 11, item 2)."""
-    if not set(rec) <= SAYABLE:
-        raise RuntimeError(f"not printable before the one read: {sorted(set(rec) - SAYABLE)}")
+    bad = sorted(k for k, v in rec.items() if k not in SAYABLE or not SAYABLE[k](v))
+    if bad:
+        raise RuntimeError(f"not printable before the one read: {bad}")
     print(json.dumps(rec), flush=True)
 
 
@@ -248,6 +269,42 @@ def check_139() -> None:
         name = "bank_v2/cv.npz" if e["role"] == "bank_cv" else e["src"][len(SCRATCH) + 1:]
         if listed.get(name) != e["sha256"]:
             raise Refused(f"{e['role']}: its pin is not the 139.57 MeV file's")
+    check_mass()
+
+
+def check_mass() -> None:
+    """The ratio files' pion mass (section 6), from the committed output of the job that made them. Before it made
+    anything, that job read the mass from each prediction's own label (GiBUU's from the product it was rebuilt from) and
+    refused any but 0.13957. It then printed the sha256 of the ratio files, which must be the pinned ones."""
+    try:
+        lines = (REPO / MASS_LOG).read_text().splitlines()
+    except OSError:
+        raise Refused(f"{MASS_LOG} can't be read") from None
+    found = [re.match(r"\[C-DEF\] (?:vertex )?(\w+): m_pi (\S+) GeV, sha256 [0-9a-f]{64}(?: |$)", x) for x in lines]
+    masses = [m.groups() for m in found if m]
+    if sorted(masses) != [(k, MASS_PI_PM) for k in ("genie_mec", "gibuu", "nuwro", "reference")] or \
+            "[C-DEF] PASS: 4 predictions at DEF 139" not in lines or \
+            sum(x.startswith("[pvl] prep rc=0 ") for x in lines) != 1:
+        raise Refused(f"{MASS_LOG} does not show that the ratio files were made at {MASS_PI_PM} GeV")
+    for e in SOURCES:
+        if e["role"].startswith("ratio_") and \
+                f"{e['sha256']}  ./ratios/L-5D-PV/{Path(e['name']).name}" not in lines:
+            raise Refused(f"{e['role']}: {MASS_LOG} did not make this file")
+
+
+def check_sources(files: list[dict]) -> None:
+    """Every input's digest at its source, read through O_NOATIME as the staging does, before anything is written."""
+    R = P._ref_g1()
+    for e in files:
+        h = hashlib.sha256()
+        try:
+            with R.open_noatime(Path(e["src"])) as fh:
+                while block := fh.read(1 << 24):
+                    h.update(block)
+        except R.GateFailure as exc:
+            raise Refused(str(exc)) from None
+        if h.hexdigest() != e["sha256"]:
+            raise Refused(f"{e['role']}: {e['src']} is not its pinned file ({e['sha256'][:12]}...)")
 
 
 def manifest() -> dict:
@@ -292,19 +349,26 @@ def runner_argv(run_dir: Path, arm: str, truth: str, seed: int) -> list[str]:
     return argv
 
 
+def own_digest() -> str:
+    """One sha256 over the digests of met_arms.py and met_probe.py."""
+    return hashlib.sha256("".join(sha256_path(HERE / n) for n in OWN_CODE).encode()).hexdigest()
+
+
 def queue_lines(run_dir: Path, job: str) -> list[str]:
-    """A job's queue: tab-separated id, arm, seconds, script, arguments."""
+    """A job's queue: tab-separated id, arm, seconds, script, arguments. Each line carries ``own_digest``."""
+    code = own_digest()
     lines = [f"# MET queue {job}: columns id, arm, seconds, script, arguments (longest first)",
              f"# declaration sha256 {DECLARATION_SHA256}"]
     for arm, t, s in job_tasks(job):
-        argv = ["run", "--arm", arm, "--truth", t, "--stage", f"{run_dir}/stage.json", "--",
-                *runner_argv(run_dir, arm, t, s)]
+        argv = ["run", "--arm", arm, "--truth", t, "--stage", f"{run_dir}/stage.json", "--code", code,
+                "--", *runner_argv(run_dir, arm, t, s)]
         lines.append("\t".join([task_id(arm, t, s), arm, str(TASK_S), "missed_event/met_probe.py", *argv]))
     return lines
 
 
 def preflight(run_dir: Path, job: str) -> None:
-    """Before a job writes anything: the pins, the inputs' lists, the manifest (dry) and the queue, line for line."""
+    """Before a job writes anything: the pins, the inputs' lists, the queue, line for line, and for the dry job the
+    manifest and the inputs themselves."""
     P.check_pins(CODE_PINS, REPO)
     check_139()
     if job == "dry":
@@ -313,10 +377,12 @@ def preflight(run_dir: Path, job: str) -> None:
         check_stage(read_json(run_dir / "stage.json"))
     if (run_dir / "queues" / f"{job}.tsv").read_text() != "\n".join(queue_lines(run_dir, job)) + "\n":
         raise Refused(f"the {job} queue is not the declared {N_TASKS[job]} tasks")
+    if job == "dry":
+        check_sources(SOURCES)
 
 
 # ------------------------------------------------------------------------------------------- the checks of one run
-def check_namespace(ns, arm: str, truth: str) -> str | None:
+def check_namespace(ns, arm: str, truth: str, run_dir: Path) -> str | None:
     """The refusal, decided on the runner's own parsed arguments (last value wins, abbreviations resolved)."""
     if getattr(ns, "config", None) != "R":
         return "every arm is built on configuration (e): --config must be R"
@@ -333,8 +399,8 @@ def check_namespace(ns, arm: str, truth: str) -> str | None:
         return f"({arm}, {truth}, seed {a}) is not a declared task"
     if getattr(ns, "estimator_seed", None) != 42 or getattr(ns, "threads", None) != 32:
         return "the estimator seed is 42 and the thread count 32, as in Tier 3"
-    if getattr(ns, "tag", None) != f"met_{arm}_{truth}" or Path(ns.out).parts[-3:] != ("runs", arm, truth):
-        return f"the product of this task is runs/{arm}/{truth}/met_{arm}_{truth}_s{a}.npz"
+    if getattr(ns, "tag", None) != f"met_{arm}_{truth}" or Path(ns.out) != run_dir / "runs" / arm / truth:
+        return f"the product of this task is {run_dir}/runs/{arm}/{truth}/met_{arm}_{truth}_s{a}.npz"
     if ns.expect_npz_sha256 != pin_of("of_inputs_5d") or ns.expect_bkg_sha256 != pin_of("bkg_dump"):
         return "the expected input digests are not the 139.57 MeV files'"
     if str(getattr(ns, "hypothesis", "")) != HYPOTHESIS:
@@ -418,6 +484,7 @@ def install(arm: str, truth: str, stage_rec: dict):
     if arm not in ARMS or truth not in ALTERNATIVE:
         raise Refused(f"unknown arm or truth: {arm!r}, {truth!r}")
     copies = check_stage(stage_rec)
+    run_dir = Path(stage_rec["dest"]).parent
     state = {"inputs": None, "columns": None, "seed": None, "builds": 0, "unfolds": 0, "r_A": None, "trace": {},
              "evidence": None}
     saved = [(argparse.ArgumentParser, "parse_args", argparse.ArgumentParser.parse_args),
@@ -425,11 +492,14 @@ def install(arm: str, truth: str, stage_rec: dict):
              (s5p_numerics, "unfold_one", s5p_numerics.unfold_one),
              (s5n_pseudo, "write_product", s5n_pseudo.write_product)]
     orig_parse, orig_build, orig_unfold, orig_write = (v for _, _, v in saved)
+    # s5p_nullexp.main installs these through s5e_candidate and s5p_truths and never takes them out
+    left = ("refine_params", "code_digests", "truth_weight", "TRUTHS")
+    saved += [(s5n_pseudo, k, getattr(s5n_pseudo, k)) for k in left]
 
     def parse_args(self, args=None, namespace=None):
         ns = orig_parse(self, args, namespace)
         if hasattr(ns, "pseudo_seeds"):  # the runner's own parse
-            why = check_namespace(ns, arm, truth)
+            why = check_namespace(ns, arm, truth, run_dir)
             if why:
                 raise Refused(why)
             seed = int(ns.pseudo_seeds.split(":")[0])
@@ -495,17 +565,22 @@ def install(arm: str, truth: str, stage_rec: dict):
 
 
 def code_digests() -> dict[str, str]:
-    here = {f"nd-unfolding/missed_event/{n}": sha256_path(HERE / n) for n in ("met_arms.py", "met_probe.py")}
+    here = {f"nd-unfolding/missed_event/{n}": sha256_path(HERE / n) for n in OWN_CODE}
     return {**CODE_PINS, **here}
 
 
-def run(arm: str, truth: str, stage_json: Path, rest: list[str]) -> int:
+def run(arm: str, truth: str, stage_json: Path, code: str, rest: list[str]) -> int:
     P.check_pins(CODE_PINS, REPO)
+    if code != own_digest():
+        raise Refused(f"{' or '.join(OWN_CODE)} is not the file this queue was written with")
     why = P.refuse_argv(rest)
     if why:
         raise Refused(why)
     import s5p_nullexp
-    with install(arm, truth, read_json(stage_json)), esp.pvl_truth():
+    rec = read_json(stage_json)
+    if Path(stage_json) != Path(rec["dest"]).parent / "stage.json":
+        raise Refused(f"{stage_json} is not the stage record of its own run folder")
+    with install(arm, truth, rec), esp.pvl_truth():
         return s5p_nullexp.main(list(rest))
 
 
@@ -524,53 +599,100 @@ def product_path(runs: Path, arm: str, truth: str, seed: int) -> Path:
 
 
 def load_product(path: Path) -> tuple[dict, dict]:
-    with np.load(path, allow_pickle=False) as z:
+    with open(path, "rb") as fh, np.load(fh, allow_pickle=False) as z:
         arrays = {k: np.asarray(z[k]) for k in z.files}
     return arrays, json.loads(str(arrays.pop("meta")))
 
 
 def product_problem(p: dict, meta: dict, arm: str, truth: str, seed: int) -> str | None:
-    """Why this file is not the product of this task, or None."""
-    m, alt = meta.get("met") or {}, ALTERNATIVE[truth]
+    """Why this file is not the product of this task, or None. ``meta`` is the runner's record, ``meta["met"]`` ours."""
+    import s5c_pseudo
+    m, alt = meta["met"], ALTERNATIVE[truth]
+    pin = {"of_inputs_5d": pin_of("of_inputs_5d"), "bkg_dump": pin_of("bkg_dump"), "bank_cv": pin_of("bank_cv"),
+           "hypothesis": CODE_PINS[HYPOTHESIS],
+           "alternative": None if alt is None else CODE_PINS.get(alt[0]) or pin_of(alt[0])}
     want = {"schema": SCHEMA, "declaration_sha256": DECLARATION_SHA256, "arm": arm, "truth": truth, "seed": seed,
             "iters": ITERS[arm], "traced": arm != "B0u", "min_detected": MA.MIN_DETECTED, "code_sha256": code_digests(),
-            "input_sha256": {"of_inputs_5d": pin_of("of_inputs_5d"), "bkg_dump": pin_of("bkg_dump"),
-                             "bank_cv": pin_of("bank_cv"), "hypothesis": CODE_PINS[HYPOTHESIS],
-                             "alternative": None if alt is None else CODE_PINS.get(alt[0]) or pin_of(alt[0])}}
+            "input_sha256": pin, "input_columns": list(P.AXES)}
+    runner = {"pseudo_seed": seed, "split_key": s5c_pseudo.split_key_for(seed), "iters": ITERS[arm], "config": "R",
+              "capacity": None, "nuisance_draw": None, "development": {"expectation": True, "mc_fraction": "half"},
+              "input_npz_sha256": pin["of_inputs_5d"], "bkg_dump_sha256": pin["bkg_dump"]}
     bad = [k for k, v in want.items() if m.get(k) != v]
-    if bad or meta.get("pseudo_seed") != seed or meta.get("iters") != ITERS[arm]:
-        return f"the product's record differs in {bad or ['pseudo_seed or iters']}"
-    every = {k: ITERS[arm] for k in ("step1_mc_weights", "step2_pull_weights")}
-    if arm != "B0u" and m["evidence"]["trace_checks"] != every:
+    bad += [k for k, v in runner.items() if k not in meta or meta[k] != v]
+    if meta["hypothesis"]["sha256"] != pin["hypothesis"]:
+        bad.append("hypothesis")
+    got = meta["alternative"] and tuple(meta["alternative"][k] for k in ("sha256", "truth", "amplitude"))
+    if got != (alt and (pin["alternative"], *alt[1:])):
+        bad.append("alternative")
+    if meta["refinement"]["ran"] is not True:
+        bad.append("refinement")
+    if [e["num_threads"] for e in meta["estimator_params"]] != [32] * 3:
+        bad.append("estimator_params")
+    if not (_is_size(meta["seconds_unfold"]) and set(meta["code_sha256"])):
+        bad.append("seconds_unfold or code_sha256")
+    if bad:
+        return f"the product's record differs in {bad}"
+    return array_problem(p, p, arm) or evidence_problem(p, m["evidence"], arm)
+
+
+def evidence_problem(p: dict, ev: dict | None, arm: str) -> str | None:
+    """Whether the arm's record is complete: one finite number per iteration, and CA's count is the product's own."""
+    if arm == "B0u":
+        return None if ev is None else "an untraced product has no record"
+    k = ITERS[arm]
+    full = {"max_rel_oracle": arm in ("OD", "MO", "OP"), "max_abs_ca": arm == "CA",
+            "fill_is_regressors": arm in MA.NEW_ARMS}
+    for name, on in full.items():
+        x = ev[name]
+        if len(x) != (k if on else 0) or not np.all(np.isfinite(np.asarray(x, float))):
+            return f"{name} is not one finite entry per iteration"
+    if ev["trace_checks"] != dict.fromkeys(("step1_mc_weights", "step2_pull_weights"), k):
         return "Tier 3's checks did not run at every iteration"
-    return array_problem(p, p, arm)
+    if not (_is_size(ev["max_rel_close"]) and np.isfinite(ev["max_rel_close"])):
+        return "max_rel_close is not a finite number"
+    kept = int(p["n_miss"][p["n_det"] < MA.MIN_DETECTED].sum() + p["n_off_miss"]) if arm == "CA" else None
+    if ev["ca_missed_kept"] != kept or isinstance(ev["ca_missed_kept"], float):
+        return "ca_missed_kept is not the product's own count"
+    return None
 
 
 def arm_deviation(p: dict, ev: dict, arm: str) -> tuple[float, bool]:
-    """An arm's largest deviation from its own rule, from the run's record and again from the product's sums; and
-    whether the record covers every iteration."""
-    k = ITERS[arm]
-    dev = ev["max_abs_ca"] if arm == "CA" else ev["max_rel_oracle"]
-    whole = len(dev) == k and (arm not in MA.NEW_ARMS or ev["fill_is_regressors"] == [True] * k)
+    """An arm's largest deviation from its own rule, from the run's record and again from the product's sums, off the
+    grid too; and whether the regressor's value was kept at every iteration. A NaN stays a NaN, which fails."""
     if arm == "CA":
         on = (p["n_det"] >= MA.MIN_DETECTED) & (p["wt_miss"] > 0)
         again = np.abs(p["wtpull_miss"][:, on] / p["wt_miss"][on] - p["wtpull_det"][:, on] / p["wt_det"][on])
-        return max([*dev, float(np.max(again, initial=0.0))]), whole
-    sides = {"OD": ("det",), "MO": ("miss",), "OP": MA.SIDES}[arm]
-    again = [_relative(p[f"wtpull_{s}"], np.broadcast_to(p[f"wtr_{s}"], p[f"wtpull_{s}"].shape)) for s in sides]
-    return max([*dev, *again]), whole
+        dev = [*ev["max_abs_ca"], np.max(again, initial=0.0)]
+    else:
+        dev = list(ev["max_rel_oracle"])
+        for s in {"OD": ("det",), "MO": ("miss",), "OP": MA.SIDES}[arm]:
+            for pull, true in ((p[f"wtpull_{s}"], p[f"wtr_{s}"]), (p[f"wtpull_off_{s}"], p[f"wtr_off_{s}"])):
+                dev.append(_relative(pull, np.broadcast_to(true, pull.shape)))
+    return float(np.max(dev)), arm not in MA.NEW_ARMS or all(x is True for x in ev["fill_is_regressors"])
 
 
-# What each control compares, and its limit. All of them end in pass or fail and the largest deviation.
+def sums_deviation(p: dict, ev: dict, arm: str) -> float:
+    """The product's sums, turned into the sixteen cells, against Tier 3's own numbers: all events, and the missed ones
+    alone. (Fine cells outside the sixteen have only the run's own check, ``max_rel_close``.)"""
+    dev = [ev["max_rel_close"]]
+    for i in range(ITERS[arm]):
+        miss = MA.to_cells(p, p["wtpull_miss"][i])
+        dev += [_relative(MA.to_cells(p, p["wtpull_det"][i] + p["wtpull_miss"][i]), p["X16_pull"][i]),
+                _relative(miss, p["miss_share16"][i] * p["X16_pull"][i])]
+    return float(np.max(dev))
+
+
+# What each control compares, and its limit. All of them end in pass or fail and the largest deviation. Each one also
+# needs every product it is about: a missing or refused product fails "product" and each control that needed it.
 CONTROLS = {
     "product": 0.0,  # each file with its task (arm, truth, seed, iterations, hashes, arrays), and no file more
-    "inputs-139": 0.0,  # each input's pin with the committed lists of the 139.57 MeV definition
+    "inputs-139": 0.0,  # each input's pin with the committed 139.57 MeV lists, and the ratio files' mass with 0.13957
     "same-estimator": 0.0,  # B0 traced with B0 untraced, GiBUU, 991000: the unfolded and true arrays, bit for bit
     "same-truth": 0.0,  # each arm's true array, counts and starting sums with B0's at its truth and split, bit for bit
     "OD": MA.ARM_TOL,  # detected w_pull with r, per event and per cell; missed new_w with the regressor's, bit for bit
     "CA": MA.ARM_TOL,  # missed with detected mean w_pull in supported cells; elsewhere new_w with the regressor's
     "MO-OP": MA.ARM_TOL,  # w_pull with r, on missed events (MO) and on all events (OP)
-    "sums": MA.SUM_RTOL,  # the fine-cell sums with the events' totals, and, turned into the 16 cells, with Tier 3's own
+    "sums": MA.SUM_RTOL,  # the fine-cell sums with the events' totals and, in the 16 cells, with Tier 3's: all, missed
 }
 
 
@@ -582,9 +704,9 @@ def controls(run_dir: Path, job: str) -> dict:
     out = {c: {"pass": True, "checked": 0, "largest_deviation": 0.0, "failed": []} for c in CONTROLS}
 
     def note(control, what, dev, ok=True):
-        c = out[control]
+        c, dev = out[control], float(dev)
         c["checked"] += 1
-        c["largest_deviation"] = max(c["largest_deviation"], float(dev))
+        c["largest_deviation"] = max(c["largest_deviation"], dev if dev == dev else float("inf"))
         if not (ok and dev <= CONTROLS[control]):
             c["pass"] = False
             c["failed"].append(what)
@@ -598,14 +720,15 @@ def controls(run_dir: Path, job: str) -> dict:
     extra = found - {str(product_path(runs, *t).relative_to(runs)) for t in tasks}
     if extra:
         note("product", f"{len(extra)} files that no task writes", 0.0, ok=False)
-    truth_keys = ("xtrue_flat", "n_det", "n_miss", "wt_det", "wt_miss", "wtr_det", "wtr_miss")
+    starting = (f"{k}{off}_{s}" for k in ("n", "wt", "wtr") for off in ("", "_off") for s in MA.SIDES)
+    truth_keys = ("xtrue_flat", *starting)
     kept, b0 = 0, {}
     for t in sorted(tasks, key=lambda t: t[0] != "B0"):  # B0 first: the others are compared with it
         arm, truth, seed = t
         try:
             p, meta = load_product(product_path(runs, *t))
             why = product_problem(p, meta, *t)
-        except (OSError, KeyError, ValueError, TypeError):
+        except Exception:  # noqa: BLE001  whatever is wrong with a file (missing, cut short, a field gone) fails it
             why = "missing or unreadable"
         note("product", task_id(*t), 0.0, ok=why is None)
         if why is not None:
@@ -618,9 +741,9 @@ def controls(run_dir: Path, job: str) -> dict:
             name = "same-estimator" if arm == "B0u" else "same-truth"
             if ref is None:
                 note(name, task_id(*t), float("inf"))
-                continue
-            note(name, task_id(*t), max(_relative(p[k], ref[k]) for k in keys),
-                 ok=all(T.same(p[k], ref[k])["pass"] for k in keys))
+            else:
+                note(name, task_id(*t), max(_relative(p[k], ref[k]) for k in keys),
+                     ok=all(T.same(p[k], ref[k])["pass"] for k in keys))
         if arm == "B0u":
             continue
         ev = meta["met"]["evidence"]
@@ -628,11 +751,12 @@ def controls(run_dir: Path, job: str) -> dict:
             dev, whole = arm_deviation(p, ev, arm)
             note(arm if arm in MA.NEW_ARMS else "MO-OP", task_id(*t), dev, ok=whole)
             kept += ev["ca_missed_kept"] if arm == "CA" else 0
-        again = [_relative(MA.to_cells(p, p["wtpull_det"][i] + p["wtpull_miss"][i]), p["X16_pull"][i])
-                 for i in range(ITERS[arm])]
-        note("sums", task_id(*t), max([ev["max_rel_close"], *again]))
+        note("sums", task_id(*t), sums_deviation(p, ev, arm))
+    n = {a: sum(t[0] == a for t in tasks) for a in ARMS}
+    needed = {"product": len(tasks), "inputs-139": 1, "same-estimator": n["B0u"], "OD": n["OD"], "CA": n["CA"],
+              "MO-OP": n["MO"] + n["OP"], "sums": len(tasks) - n["B0u"], "same-truth": len(tasks) - n["B0u"] - n["B0"]}
     for c, v in out.items():
-        v["pass"] = v["pass"] and v["checked"] > 0
+        v["pass"] = v["pass"] and v["checked"] >= needed[c] > 0
     out["CA"]["missed_kept"] = kept  # a count; the weight they hold is in the product, for the one read
     return {"schema": SCHEMA, "declaration_sha256": DECLARATION_SHA256, "job": job, "tasks": len(tasks),
             "controls": out, "pass": all(v["pass"] for v in out.values())}
@@ -726,8 +850,9 @@ def _main(argv: list[str]) -> int:
         ap.add_argument("--arm", choices=ARMS, required=True)
         ap.add_argument("--truth", choices=tuple(ALTERNATIVE), required=True)
         ap.add_argument("--stage", type=Path, required=True)
+        ap.add_argument("--code", required=True)
         a = ap.parse_args(rest[:i])
-        return run(a.arm, a.truth, a.stage, rest[i + 1:])
+        return run(a.arm, a.truth, a.stage, a.code, rest[i + 1:])
     if cmd == "price":
         for j, v in price().items():
             say(job=j, **v)

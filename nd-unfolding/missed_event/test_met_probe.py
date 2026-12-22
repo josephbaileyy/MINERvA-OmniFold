@@ -9,12 +9,14 @@ import contextlib
 import importlib.util
 import io
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -36,7 +38,7 @@ import numpy as np
 
 class _Linear:
     def __init__(self, **params):
-        self.params, self.fits, self.predictions = dict(params), [], []
+        self.params, self.fits, self.given, self.predictions = dict(params), [], [], []
 
     def get_params(self, deep=True):
         return dict(self.params)
@@ -51,6 +53,7 @@ class _Linear:
     def fit(self, X, y, sample_weight=None):
         w = np.ones(len(X)) if sample_weight is None else np.sqrt(np.asarray(sample_weight, float))
         self.fits.append(np.array(y, float))
+        self.given.append((np.array(X, float), None if sample_weight is None else np.array(sample_weight, float)))
         self.coef = np.linalg.lstsq(self._x(X) * w[:, None], np.asarray(y, float) * w, rcond=None)[0]
         return self
 
@@ -109,6 +112,13 @@ def reported_cells(n, rng):
 
 
 # ============================================================================================ the arms
+def fine_cell(gen):
+    """The flat fine cell of each truth point, -1 off the grid: made here, not by the code under test."""
+    on = np.all([(x >= e[0]) & (x <= e[-1]) for x, e in zip(gen.T, EDGES)], axis=0)
+    idx = [np.clip(np.digitize(x, e) - 1, 0, len(e) - 2) for x, e in zip(gen.T, EDGES)]
+    return np.where(on, np.ravel_multi_index(idx, SHAPE), -1)
+
+
 class Arms(unittest.TestCase):
     """The arms on one made-up unfold with cells of 60, 20, 19 and 0 detected events and events off the grid."""
 
@@ -141,9 +151,7 @@ class Arms(unittest.TestCase):
                    "measured_weights": (wt * cls.r)[pr]}
         cls.fm, cls.M16 = T._fine_map(), T._cell_matrix()
         cls.pr, cls.wt, cls.rt = pr[pt], wt[pt], cls.r[pt]
-        cls.cell = np.where(np.all([(x >= e[0]) & (x <= e[-1]) for x, e in zip(cls.gen[pt].T, EDGES)], axis=0),
-                            np.ravel_multi_index([np.clip(np.digitize(x, e) - 1, 0, len(e) - 2)
-                                                  for x, e in zip(cls.gen[pt].T, EDGES)], SHAPE), -1)
+        cls.cell = fine_cell(cls.gen[pt])
 
     def traced(self, arm, iters=5, r=None, unf=None):
         """One traced unfold; keeps every iteration's w_pull, new_w, starting w_push and the regressor's stand-in."""
@@ -184,6 +192,91 @@ class Arms(unittest.TestCase):
         self.assertGreater(np.max(np.abs(seen[-1][0][~self.pr] / self.rt[~self.pr] - 1)), 0.01)  # missed: not r
         np.testing.assert_allclose(reg.fits[1], self.rt[self.pr] / seen[0][2][self.pr], rtol=1e-12)  # fitted to r/w_push
         self.assertEqual(tr.evidence["fill_is_regressors"], [True] * 5)
+
+    def test_the_regressor_is_fitted_as_the_loop_fits_it(self):
+        """D18: on the detected events' truth, without weights, in every arm that uses it."""
+        gen = self.unf["MCgen"][self.unf["pass_truth"]][self.pr]
+        for arm in ("B0", "OD", "CA"):
+            _, _, _, seen, reg = self.traced(arm)
+            self.assertEqual(len(reg.given), 5)
+            for (X, w), y, (_, new_w, _) in zip(reg.given, reg.fits, seen):
+                self.assertIsNone(w, arm)
+                np.testing.assert_array_equal(X, gen)
+                np.testing.assert_array_equal(y, new_w[self.pr])
+
+    def push_of(self, small):
+        """Step 2's stand-in gives detected event 0 a push weight of ``small`` from iteration 1 on, as the loop reads it."""
+        make, first = onc.make_estimators, int(np.flatnonzero(self.pr)[0])
+
+        def make_small(*a, **k):
+            ests = make(*a, **k)
+            proba = ests[1].predict_proba
+
+            def predict_proba(X):
+                p = proba(X)[:, 1]
+                p[first] = small / (1 + small)
+                return np.column_stack([1 - p, p])
+            ests[1].predict_proba = predict_proba
+            return ests
+        return make_small, first
+
+    def test_od_is_exact_for_a_small_push_weight(self):
+        """D3: r / w_push of 1e5, where p / (1 - p) is off by more than 1e-12, and past the loop's clip at 1e6."""
+        for small, clipped in ((1e-5, 0), (1e-7, 1)):
+            make, (onc.make_estimators, first) = onc.make_estimators, self.push_of(small)
+            r = self.r.copy()
+            r[np.flatnonzero(self.unf["pass_truth"])[first]] = 2.0
+            try:
+                _, p, tr, seen, _ = self.traced("OD", r=r)
+            finally:
+                onc.make_estimators = make
+            for w_pull, _, _ in seen:
+                self.assertLessEqual(abs(w_pull[first] / 2.0 - 1), 1e-12)
+            self.assertGreater(seen[1][1][first], 1e5)
+            self.assertLess(max(tr.evidence["max_rel_oracle"]), 1e-15)
+            self.assertEqual(p["clip_step1"][1:, 1].tolist(), [clipped] * 4)
+        self.assertEqual(onc._reweight.__module__, "omnifold_nn_core")
+
+    def test_an_unfolding_half_without_missed_events(self):
+        """D12: the loop doesn't ask the regressor then."""
+        pt = self.unf["pass_truth"]
+        unf = {**self.unf, "pass_reco": self.unf["pass_reco"] | pt}
+        r = self.r[pt]
+        for arm in ("OD", "CA"):
+            pr = self.pr
+            self.pr = np.ones(len(pr), bool)
+            try:
+                _, p, _, seen, reg = self.traced(arm, unf=unf)
+            finally:
+                self.pr = pr
+            self.assertEqual((len(reg.predictions), int(p["n_miss"].sum())), (0, 0))
+            if arm == "OD":
+                np.testing.assert_allclose(seen[-1][0], r, rtol=1e-12)
+
+    def test_a_million_missed_events_at_the_detected_mean_pass_the_control(self):
+        """D4: CA's saved product, through the recorder and the control, with equal weights and weights stored in 32 bits."""
+        n, tflat = 10 ** 6, np.zeros(10 ** 6 + 20, int)
+        det = np.arange(n + 20) < 20
+        for w in (0.9, float(np.float32(0.9)), 0.1):
+            wt = np.where(det, 1.0, w)
+            t = types.SimpleNamespace(tflat=tflat, pr=det, w_truth=wt, ncell=1, max_rel_close=0.0)
+            pull = np.full(n + 20, MA.MetTracer.detected_mean(t, np.full(20, 1.3))[0])
+            p = {"n_det": np.array([20])}
+            for s, side in (("det", det), ("miss", ~det)):
+                p[f"wt_{s}"], _ = MA.MetRecorder.split(t, wt, side)
+                p[f"wtpull_{s}"] = MA.MetRecorder.split(t, wt * pull, side)[0][None]
+            dev, _ = M.arm_deviation(p, {"max_abs_ca": [0.0], "fill_is_regressors": [True]}, "CA")
+            self.assertLessEqual(dev, 7e-16 * 1.3, w)  # met_arms.cell_sums: 6u; the declared limit is 1e-12
+
+    def test_the_cell_sums_are_the_exact_ones(self):
+        """D4: against math.fsum, with weights over many orders of magnitude and a few negative ones."""
+        rng = np.random.default_rng(5)
+        w, cell = rng.lognormal(0, 2, 40000) * rng.choice([1, 1, 1, -0.1], 40000), rng.integers(-1, 20, 40000)
+        got = MA.cell_sums(cell, w, 20)
+        for c in range(20):
+            exact = math.fsum(w[cell == c])
+            self.assertLessEqual(abs(got[c] / exact - 1), 4e-16)
+        np.testing.assert_array_equal(MA.cell_sums(cell, np.zeros(40000), 20), np.zeros(20))
 
     def test_ca_gives_the_detected_mean_from_20_events_on_and_nothing_else(self):
         _, p, tr, seen, reg = self.traced("CA")
@@ -242,8 +335,9 @@ class Arms(unittest.TestCase):
                     cells, off = (p[f"wtpull_{s}"][name], p[f"wtpull_off_{s}"][name]) if isinstance(name, int) else \
                         (p[f"{name}_{s}"], p[f"{name}_off_{s}"])
                     self.assertAlmostEqual(float(cells.sum() + off) / float(w[side].sum()), 1.0, delta=1e-12)
-                    c = self.at20[0]
-                    self.assertAlmostEqual(cells[c], float(w[side & (self.cell == c)].sum()), delta=1e-12)
+                    for c in np.unique(self.cell[self.cell >= 0]):  # D19: every cell, not one
+                        self.assertAlmostEqual(cells[c], math.fsum(w[side & (self.cell == c)]), delta=1e-12)
+                    self.assertEqual(np.count_nonzero(cells), len(np.unique(self.cell[side & (self.cell >= 0)])))
 
     def test_the_sums_convert_to_the_sixteen_cells(self):
         _, p, _, _, _ = self.traced("B0")
@@ -329,6 +423,38 @@ class Design(unittest.TestCase):
         self.assertEqual([M.pin_of(f"ratio_{t}")[:8] for t in ("gibuu", "nuwro", "genie_mec")],
                          ["99b3c379", "87c87d69", "ed06b388"])
 
+    def test_the_ratio_files_were_made_at_the_139_mev_mass(self):
+        """D8: read from the output of the job that made them; a wrong or missing mass, or another file, refuses."""
+        text = (REPO / M.MASS_LOG).read_text()
+        gibuu = next(x for x in text.splitlines() if x.startswith("[C-DEF] vertex gibuu"))
+        cases = {"as it is": text, "0.135": text.replace("vertex nuwro: m_pi 0.13957", "vertex nuwro: m_pi 0.135"),
+                 "0.1396": text.replace("reference: m_pi 0.13957 ", "reference: m_pi 0.1396 "),
+                 "no GiBUU line": text.replace(gibuu + "\n", ""),
+                 "twice": text + gibuu.replace("0.13957", "0.135") + "\n",
+                 "not passed": text.replace("[C-DEF] PASS", "[C-DEF] REFUSED"),
+                 "another file": text.replace(M.pin_of("ratio_gibuu"), "0" * 64),
+                 "another rung": text.replace("./ratios/L-5D-PV/nuwro.json", "./ratios/L-EW/nuwro.json"),
+                 "failed": text.replace("prep rc=0", "prep rc=1"), "missing": None}
+        repo = M.REPO
+        for name, content in cases.items():
+            self.assertTrue(name == "as it is" or content != text, name)
+            with tempfile.TemporaryDirectory() as d:
+                for rel in (M.INPUTS_139, M.RATIOS_139, M.MASS_LOG):
+                    (Path(d) / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(repo / rel, Path(d) / rel)
+                (Path(d) / M.MASS_LOG).unlink()
+                if content is not None:
+                    (Path(d) / M.MASS_LOG).write_text(content)
+                M.REPO = Path(d)
+                try:
+                    if name == "as it is":
+                        M.check_139()
+                    else:
+                        with self.assertRaises(M.Refused, msg=name):
+                            M.check_139()
+                finally:
+                    M.REPO = repo
+
     def test_no_135_mev_file_or_digest_is_named_in_the_new_files(self):
         old = [e[k] for e in P.SOURCES for k in ("src", "sha256")] + ["s5c-20260924", "bank_sweep_5d_bkgaware"]
         self.assertGreater(len(old), 8)
@@ -397,7 +523,7 @@ class MadeUp:
         for rel in (*M.CODE_PINS, *(f"nd-unfolding/missed_event/{n}" for n in ("met_arms.py", "met_probe.py", "sbatch_met.sh"))):
             (self.deploy / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / rel, self.deploy / rel)
-        for rel in (M.INPUTS_139, M.RATIOS_139):
+        for rel in (M.INPUTS_139, M.RATIOS_139, M.MASS_LOG):
             swap[M.CODE_PINS[rel]] = self.replace(rel, swap)
         self.replace("nd-unfolding/missed_event/met_probe.py", {**swap, f'"{M.SCRATCH}"': f'"{self.scratch}"'})
         (self.deploy / "setup_salloc_env.sh").write_text("true\n")
@@ -407,7 +533,6 @@ class MadeUp:
         path = list(sys.path)
         spec.loader.exec_module(self.M)
         sys.path[:] = path
-        self.refine = s5n_pseudo.refine_params, s5n_pseudo.code_digests, s5n_pseudo.truth_weight
 
     def replace(self, rel, swap):
         f = self.deploy / rel
@@ -437,7 +562,6 @@ class MadeUp:
                     rc = e.code
         finally:
             os.chdir(cwd)
-            s5n_pseudo.refine_params, s5n_pseudo.code_digests, s5n_pseudo.truth_weight = self.refine  # s5e_candidate's
         return rc, out.getvalue()
 
     def prepare(self, out: Path):
@@ -516,7 +640,9 @@ class FullRun(unittest.TestCase):
                              {"pass", "checked", "largest_deviation", "failed", "missed_kept"})
 
     def test_say_refuses_an_error(self):
-        for rec in ({"rms": 0.1}, {"job": "dry", "spread": 0.1}, {"weight": 3.0}):
+        for rec in ({"rms": 0.1}, {"job": "dry", "spread": 0.1}, {"weight": 3.0},
+                    {"missed_kept": 0.125}, {"checked": True}, {"job": "0.013"}, {"control": "error 0.013"},
+                    {"pass": 0.013}, {"queued": {"dry": 8, "main": 0.5}}, {"largest_deviation": "0.013"}):  # D17: the value too
             with contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaises(RuntimeError):
                 M.say(**rec)
             self.assertEqual(out.getvalue(), "")
@@ -582,12 +708,12 @@ class FullRun(unittest.TestCase):
                 if f and Path(f).resolve().is_relative_to(root.resolve()) and Path(f).name not in own:
                     seen.add(str(Path(f).resolve().relative_to(root.resolve())))
         self.assertIn("nd-unfolding/s5p_nullexp.py", seen)
-        data = {M.H2_DEFINITION, M.HYPOTHESIS, M.NO_RATIO, M.INPUTS_139, M.RATIOS_139}
+        data = {M.H2_DEFINITION, M.HYPOTHESIS, M.NO_RATIO, M.INPUTS_139, M.RATIOS_139, M.MASS_LOG}
         self.assertEqual(seen, set(M.CODE_PINS) - data)
 
     # -- the controls can fail ------------------------------------------------------------------------------------
-    def tampered(self, task, change=None, meta_change=None):
-        """The dry job's controls after one product was changed (None: removed)."""
+    def tampered(self, task, change=None, meta_change=None, content=None):
+        """The dry job's failed controls after one product was changed (None: removed, or replaced by ``content``)."""
         with tempfile.TemporaryDirectory() as t:
             for x in DRY:
                 f = M.product_path(Path(t) / "runs", *x)
@@ -601,6 +727,8 @@ class FullRun(unittest.TestCase):
                 if meta_change:
                     meta_change(meta)
                 np.savez(f, **p, meta=json.dumps(meta))
+            if content is not None:
+                f.write_bytes(content)
             res = self.d.M.controls(Path(t), "dry")
             self.assertEqual(res["pass"], all(c["pass"] for c in res["controls"].values()))
             return {k for k, c in res["controls"].items() if not c["pass"]}
@@ -619,12 +747,85 @@ class FullRun(unittest.TestCase):
         self.assertEqual(self.tampered(od, bump("wtpull_det", 3, 1 + 1e-9)), {"OD", "sums"})
         self.assertIn("CA", self.tampered(ca, lambda p: p.update(wtpull_miss=p["wtpull_miss"] * (1 + 1e-9))))
         self.assertEqual(self.tampered(("OP", "gibuu", 991000), bump("wtpull_miss", 0, 1 + 1e-9)), {"MO-OP", "sums"})
-        self.assertEqual(self.tampered(od, lambda p: p.pop("wtpull_miss")), {"product"})
-        self.assertEqual(self.tampered(od), {"product"})
-        self.assertEqual(self.tampered(od, lambda p: None, lambda m: m["met"].update(seed=994002)), {"product"})
-        self.assertEqual(self.tampered(od, lambda p: None, lambda m: m["met"]["input_sha256"].update(bkg_dump="0" * 64)), {"product"})
-        self.assertEqual(self.tampered(od, lambda p: None, lambda m: m["met"]["evidence"]["trace_checks"].update(step1_mc_weights=4)), {"product"})
-        self.assertEqual(self.tampered(od, lambda p: None, lambda m: m["met"]["evidence"].update(fill_is_regressors=[True] * 4)), {"OD"})
+
+    def test_a_pull_weight_moved_from_detected_to_missed_events_fails(self):
+        """D1: their sum per cell stays, so only the missed events' own part of Tier 3's cells can show it."""
+        def move(p):
+            i, c = 2, np.flatnonzero((p["cell_of_fine"] >= 0) & (p["wtpull_det"][2] > 0) & (p["completeness"] > 0))[0]
+            by = 1e-3 * p["wtpull_det"][i, c]
+            p["wtpull_det"][i, c] -= by
+            p["wtpull_miss"][i, c] += by
+        self.assertEqual(self.tampered(("B0", "gibuu", 994001), move), {"sums"})
+
+    def test_the_events_off_the_grid_are_controlled_too(self):
+        """D2: the arms' rule; D6: the same truth."""
+        def off(name, i=...):
+            def change(p):
+                p[name] = p[name].copy()
+                p[name][i] = p[name][i] + 1
+            return change
+        od, op = ("OD", "gibuu", 994001), ("OP", "gibuu", 991000)
+        self.assertEqual(self.tampered(od, off("wtpull_off_det", 0)), {"OD"})
+        self.assertEqual(self.tampered(op, off("wtpull_off_miss", 1)), {"MO-OP"})
+        for name in ("n_off_miss", "n_off_det", "wt_off_miss", "wtr_off_miss"):
+            self.assertEqual(self.tampered(od, off(name)), {"same-truth"}, name)
+
+    def test_a_record_that_is_incomplete_or_not_finite_fails(self):
+        """D5, D10, D11, D17: the product is refused with a verdict, and so is each control that needed it (D14)."""
+        od, ca, mo = ("OD", "gibuu", 994001), ("CA", "gibuu", 991000), {"product", "same-truth", "sums"}
+        nan = float("nan")
+
+        def ev(**kw):
+            return lambda m: m["met"]["evidence"].update(kw)
+
+        def drop(*path):
+            def change(m):
+                for k in path[:-1]:
+                    m = m[k]
+                del m[path[-1]]
+            return change
+        checks = ("met", "evidence", "trace_checks")
+
+        def put(value, *path):
+            def change(m):
+                for k in path[:-1]:
+                    m = m[k]
+                m[path[-1]] = value
+            return change
+        odd = {"D5 NaN": ev(max_rel_oracle=[0, nan, 0, 0, 0]), "four of five": ev(max_rel_oracle=[0.0] * 4),
+               "NaN closure": ev(max_rel_close=nan), "four fills": ev(fill_is_regressors=[True] * 4),
+               "four checks": put(4, *checks, "step1_mc_weights"), "seed": put(994002, "met", "seed"),
+               "input": put("0" * 64, "met", "input_sha256", "bkg_dump"), "D10 split": put(1, "split_key"),
+               "D10 amplitude": put(0.5, "alternative", "amplitude"), "D10 threads": put(1, "estimator_params", 2, "num_threads"),
+               "D10 hypothesis": put("0" * 64, "hypothesis", "sha256"), "D10 not refined": put(False, "refinement", "ran"),
+               "D10 noisy": put(False, "development", "expectation"),
+               **{f"no {x[-1]}": drop(*x) for x in (
+                   ("refinement",), ("met", "input_columns"), ("met", "evidence"), ("met",), ("split_key",),
+                   ("met", "evidence", "max_abs_ca"), ("estimator_params",), ("seconds_unfold",))}}
+        for name, change in odd.items():
+            with self.subTest(name):
+                self.assertEqual(self.tampered(od, lambda p: None, change), mo | {"OD"})
+        for name, change in {"D11 no max_abs_ca": drop("met", "evidence", "max_abs_ca"),
+                             **{f"D17 kept {x}": ev(ca_missed_kept=x) for x in (0.125, 1, None)}}.items():
+            with self.subTest(name):
+                self.assertEqual(self.tampered(ca, lambda p: None, change), mo | {"CA"})
+        self.assertEqual(self.tampered(od, lambda p: None, ev(fill_is_regressors=[True] * 4 + [False])), {"OD"})
+        self.assertEqual(self.tampered(od, lambda p: p.pop("wtpull_miss")), mo | {"OD"})
+
+    def test_a_missing_or_cut_file_fails_every_control_that_needs_it(self):
+        """D11, D14."""
+        od, b0 = ("OD", "gibuu", 994001), ("B0", "gibuu", 991000)
+        self.assertEqual(self.tampered(od), {"product", "OD", "same-truth", "sums"})
+        self.assertEqual(self.tampered(b0), {"product", "same-estimator", "same-truth", "sums"})
+        whole = M.product_path(self.out / "runs", *od).read_bytes()
+        for cut in (b"", whole[:200], whole[:-200], whole[:5000] + bytes(500) + whole[5500:]):
+            self.assertEqual(self.tampered(od, content=cut), {"product", "OD", "same-truth", "sums"}, len(cut))
+
+    def test_a_nan_is_not_a_small_deviation(self):
+        """D5, in the arm's own comparison."""
+        p, meta = self.load("OD", "gibuu", 994001)
+        ev = {**meta["met"]["evidence"], "max_rel_oracle": [0, float("nan"), 0, 0, 0]}
+        self.assertFalse(M.arm_deviation(p, ev, "OD")[0] <= 1e-12)
 
     def test_the_controls_fail_on_a_file_too_many(self):
         self.assertFalse(self.d.M.controls(self.out, "dry")["pass"])  # the main job's products are beside the dry ones
@@ -666,6 +867,9 @@ class Refusals(unittest.TestCase):
         self.refused(self.edited(truth="q3", tag="met_OD_q3", out=self.new / "runs/OD/q3"), why="q3_given_eavail_w at amplitude 0.3")
         self.refused(self.edited("met_OD_q3_s991000", alternative_amplitude=0.2), why="amplitude 0.3")
         self.refused(self.edited("met_CA_gibuu_s994007", pseudo_seeds="994008:994008"), why="not a declared task")
+        for other in (self.new.parent / "other", self.new / "x" / ".."):  # D15: another study's folder; an odd spelling
+            self.refused(self.edited(out=other / "runs/OD/gibuu"), why="the product of this task")
+            self.assertFalse(other.exists())
         self.refused(self.edited("met_MO_gibuu_s991000", pseudo_seeds="994001:994001"), why="not a declared task")
         self.refused(self.edited(pseudo_seeds="991000:991001"), why="one declared split")
         for n in (50, 2, 4):
@@ -722,6 +926,75 @@ class Refusals(unittest.TestCase):
         for opt, path in (("npz", "of_inputs_5d_v2.npz"), ("bkg", "bkg_dump.npz"), ("bank", "bank"), ("alternative", "ratios/gibuu.json")):
             self.refused(self.edited(**{opt: other / path}), why="not the staged")
         self.refused(self.edited(stage=self.new / "none.json"), why="can't be read")
+        with tempfile.TemporaryDirectory() as t:
+            shutil.copyfile(self.new / "stage.json", Path(t) / "stage.json")
+            self.refused(self.edited(stage=Path(t) / "stage.json"), why="not the stage record of its own run folder")
+
+    def test_changed_code_of_this_study(self):
+        """D7: met_arms.py and met_probe.py can't be among their own pins; the queue line carries their digest."""
+        for name in ("met_arms.py", "met_probe.py"):
+            f = self.d.deploy / "nd-unfolding/missed_event" / name
+            keep = f.read_bytes()
+            f.write_bytes(keep + b"\n")
+            try:
+                self.refused(self.edited(), why="is not the file this queue was written with")
+                self.refused(["preflight", "--run-dir", self.new, "--job", "main"], why="the main queue is not")
+            finally:
+                f.write_bytes(keep)
+
+    def test_a_wrong_source_is_refused_before_the_dry_job_writes(self):
+        """D16: the last of the six files; the retry with the right one passes."""
+        f = self.d.scratch / M.SOURCES[-1]["src"][len(M.SCRATCH) + 1:]
+        keep = f.read_bytes()
+        out = Path(TMP.name).resolve() / "wrong-source"
+        self.d.prepare(out)
+        f.write_bytes(keep + b" ")
+        try:
+            self.refused(["preflight", "--run-dir", out, "--job", "dry"], why="ratio_genie_mec")
+        finally:
+            f.write_bytes(keep)
+        self.assertEqual({p.name for p in out.iterdir()}, {"manifest.json", "queues"})
+        self.assertEqual(self.d.call("preflight", "--run-dir", out, "--job", "dry"), (0, ""))
+
+    def test_a_run_leaves_no_replaced_function_behind(self):
+        """REQUIRED (D9, D20): after a refusal by the runner, an error inside the unfold, and a good run."""
+        import argparse
+        import s5e_deform  # noqa: F401  (loaded before the first look, as the runner loads it)
+        import s5p_nullexp  # noqa: F401
+        import s5p_numerics
+
+        def now():
+            return [getattr(o, k) for o, ks in (
+                (s5n_pseudo, ("refine_params", "code_digests", "truth_weight", "TRUTHS", "build_pseudo", "write_product")),
+                (s5p_numerics, ("unfold_one",)), (argparse.ArgumentParser, ("parse_args",)),
+                (onc, ("make_estimators", "_reweight")), (A, ("ArmTracer",)), (s5c_unfold, ("config_params",))) for k in ks]
+        before = now()
+        self.assertEqual(s5n_pseudo.TRUTHS, ("nominal", "eavail_shape", "q3_given_eavail_w"))
+        f = self.new / "stage" / "bkg_dump.npz"
+        keep = f.read_bytes()
+        f.write_bytes(keep + b" ")
+        try:
+            self.refused(self.edited(), 4, "input digests differ")
+        finally:
+            f.write_bytes(keep)
+        self.assertEqual(now(), before)
+        tracer = self.d.M.MA.MetTracer
+        saved = tracer.arm_check
+
+        def broken(*a):
+            raise s5e_trace.TraceError("planted")
+        tracer.arm_check = broken
+        try:
+            with self.assertRaisesRegex(s5e_trace.TraceError, "planted"):
+                self.d.call(*self.edited())
+        finally:
+            tracer.arm_check = saved
+        self.assertEqual(now(), before)
+        self.assertEqual([p for p in (self.new / "runs").rglob("*") if p.is_file()], [])
+        rc, text = self.d.call(*self.edited())
+        self.assertEqual(rc, 0, text)
+        self.assertEqual(now(), before)
+        shutil.rmtree(self.new / "runs")
 
     def test_a_changed_pinned_file(self):
         for rel in M.CODE_PINS:
@@ -801,9 +1074,24 @@ class Gate(unittest.TestCase):
         (self.log / "STOP").unlink()
         self.dry_times(690)  # the declared 611 s and 13%; MO, which the dry job does not hold, stays at 900 s
         self.assertEqual(M.gate(tid, self.q["main"], self.log, 0.0, 3.0, "main", now=1.0), 0)
-        self.dry_times(900)  # 2.75 h fits the limit but not 0.9 of it
+        self.dry_times(950)  # 2.89 h
         self.assertEqual(M.gate("met_B0_q3_s994002", self.q["main"], self.log, 0.0, 3.0, "main", now=1.0), 3)
-        self.assertIn("exceeds 0.9", (self.log / "STOP").read_text())
+        self.assertIn("exceeds 0.95", (self.log / "STOP").read_text())
+
+    def test_the_declared_price_passes_the_gate_from_the_first_task_to_the_last(self):
+        """D13: 900 s per unfold on 8 lanes, with 10 s between two tasks of a lane."""
+        for job, limit in M.JOB_LIMIT_H.items():
+            if job == "partb":
+                continue
+            with tempfile.TemporaryDirectory() as t:
+                self.log = Path(t)
+                if job == "main":
+                    self.dry_times(900)
+                for i, task in enumerate(M.job_tasks(job)):
+                    now = (i // 8) * 910.0
+                    rc = M.gate(M.task_id(*task), self.q[job], self.log, 0.0, limit, job, now=now)
+                    self.assertEqual(rc, 0, (job, i))
+                    (self.log / f"{M.task_id(*task)}.end").write_text(f"{now + 900}\n")
 
 
 # ============================================================================================ the job script

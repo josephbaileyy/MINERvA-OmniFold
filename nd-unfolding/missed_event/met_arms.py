@@ -8,8 +8,10 @@ THE LOOP IS NOT RE-IMPLEMENTED, and Tier 3's code is not copied. ``traced_unfold
 with its tracer class rebound to ``MetTracer``; the bitwise rebuild of w_pull and w_push at every iteration and Tier 3's
 own arm checks are inherited. B0, MO and OP run Tier 3's code and nothing else. The new arms:
 
-* ``OD``: step 1's output gives new_w = r / w_push on detected events, through the lines OP uses. The loop fits the
-  regressor to those values, and its prediction on missed events is not touched.
+* ``OD``: new_w = r / w_push on detected events, handed to the loop as it is. (OP hands it over as a probability
+  p / (1 - p), which the loop clips at 1e-6 and which loses about q x 1e-16 of a factor q: above q of order 1e4 that
+  breaks the 1e-12 of section 6.) The loop fits the regressor to those values, and its prediction on missed events is
+  not touched.
 * ``CA``: the regressor is fitted as usual. A missed event in a fine cell with at least ``MIN_DETECTED`` detected events
   gets m_D / w_push, with m_D the detected events' mean w_pull in that cell, weighted by w_truth and
   w_pull = w_push x new_w (new_w: the regressor's own fit target). In other cells, and off the grid, the regressor's
@@ -20,8 +22,8 @@ the truth), or any statement about data.
 """
 from __future__ import annotations
 
+import math
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -39,19 +41,50 @@ TRACED_ARMS = ("B0", "OD", "CA", "MO", "OP")
 ITERS = {"B0": 5, "OD": 5, "CA": 5, "MO": 5, "OP": 2, "B0u": 5}  # B0u: B0 without the tracer
 MIN_DETECTED = 20
 ARM_TOL = 1e-12  # OD: |w_pull / r - 1| per detected event; CA: |w_pull - m_D| per missed event of a supported cell
-SUM_RTOL = 1e-10  # the fine-cell sums against the event totals
+SUM_RTOL = 1e-10  # the fine-cell sums against the event totals and against Tier 3's sixteen cells
 SIDES = ("det", "miss")
 
 
-class MetWrapped(A.ArmWrapped):
-    """``ArmWrapped``, with OP's replacement of step 1's output also applied for OD."""
+def cell_sums(cell: np.ndarray, w: np.ndarray, n: int) -> np.ndarray:
+    """``s5e_trace.binned`` (cell -1 is left out) without its accumulated rounding.
 
-    def predict_proba(self, X):
+    Why: adding N terms one by one can lose N x u of the sum (u = 2^-53 = 1.1e-16). Equal weights do lose a good part
+    of it: 1e-11 at a million events, above the 1e-12 the arms must meet.
+    How: each weight is split into a multiple of ``unit`` and a rest of at most unit / 2. With |w| <= 2^e, fewer than
+    2^b weights and unit = 2^(e + b - 52), the multiples add up exactly. In a cell of N events with mean weight m, the
+    rests lose at most N x u x (N x unit / 2), which is N x u x 2^(b - 52) x (2^(e - 1) / m) of the cell's sum. For
+    b = 24 (16.4 million rows) that is 4e-19 x (largest weight / m) at a million events in the cell and 7e-18 x the same
+    with all of them in one cell: under 1e-13 up to a ratio of 1e4.
+    So a sum is good to about 2u, and a ratio of two sums of products to about 6u = 7e-16, plus that rest."""
+    w = np.asarray(w, float)
+    top = float(np.max(np.abs(w), initial=0.0))
+    if not 0 < top < math.inf:
+        return binned(cell, w, n)
+    unit = 2.0 ** (math.frexp(top)[1] + len(w).bit_length() - 52)
+    whole = np.round(w / unit) * unit
+    return binned(cell, whole, n) + binned(cell, w - whole, n)
+
+
+class MetWrapped(A.ArmWrapped):
+    """``ArmWrapped``, plus OD's factor for the detected events."""
+
+    def exact_new_w(self, X):
+        """OD: r / w_push on step 1's rows. The clip count is that of OP's form, which would have clipped them."""
         t = self._tracer
-        if self._role == "step1" and t.arm == "OD":
-            with t.acting_as("OP"):
-                return super().predict_proba(X)
-        return super().predict_proba(X)
+        q = t.oracle_new_w(pass_side=True)
+        if len(q) != len(X):
+            raise TraceError("OD: the oracle does not match step 1's rows")
+        p = q / (1.0 + q)
+        t.count_clip("step1", np.column_stack([1.0 - p, p]))
+        t.nw_pass = np.array(q, copy=True)  # replaced by the regressor's target, made from q by the loop, when it runs
+        return q
+
+
+def reweight_for_od(original):
+    """``omnifold_nn_core._reweight`` that takes OD's step-1 factor as it is; step 2 goes to the original."""
+    def _reweight(events, clf):
+        return clf.exact_new_w(events) if clf._role == "step1" else original(events, clf)
+    return _reweight
 
 
 class _Seen:
@@ -85,14 +118,6 @@ class MetTracer(A.ArmTracer):
         self.raw = None
         self.evidence.update(arm=arm, fill_is_regressors=[], max_abs_ca=[], ca_missed_kept=None)
 
-    @contextmanager
-    def acting_as(self, arm: str):
-        saved, self.arm = self.arm, arm
-        try:
-            yield
-        finally:
-            self.arm = saved
-
     def factory(self, original):
         make_t3 = super().factory(original)
 
@@ -104,8 +129,9 @@ class MetTracer(A.ArmTracer):
     def detected_mean(self, w_pull_det: np.ndarray) -> np.ndarray:
         """m_D per fine cell: the detected events' mean w_pull weighted by w_truth; NaN where they hold no weight."""
         cell, w = self.tflat[self.pr], self.w_truth[self.pr]
-        den = binned(cell, w, self.ncell)
-        return np.divide(binned(cell, w * w_pull_det, self.ncell), den, out=np.full(self.ncell, np.nan), where=den > 0)
+        den = cell_sums(cell, w, self.ncell)
+        num = cell_sums(cell, w * w_pull_det, self.ncell)
+        return np.divide(num, den, out=np.full(self.ncell, np.nan), where=den > 0)
 
     def on_predict(self, role, X, inner):
         seen = _Seen(inner)
@@ -130,7 +156,7 @@ class MetTracer(A.ArmTracer):
             return
         ev, fail = self.evidence, ~self.pr
         if self.arm == "OD":
-            dev = float(np.max(np.abs(w_pull[self.pr] / self.r[self.pr] - 1.0)))
+            dev = float(np.max(np.abs(w_pull[self.pr] / self.r[self.pr] - 1.0), initial=0.0))
             ev["max_rel_oracle"].append(dev)
             kept = fail
         else:
@@ -142,7 +168,8 @@ class MetTracer(A.ArmTracer):
             ev["ca_missed_kept"] = int(kept.sum())
         if not dev <= ARM_TOL:
             raise TraceError(f"{self.arm}: iteration {k}: the arm's rule is off by {dev:.3e}")
-        same = self.raw is not None and new_w[kept].tobytes() == self.raw[kept[fail]].tobytes()
+        # without a missed event the loop does not ask the regressor, and there is nothing to compare
+        same = not fail.any() or (self.raw is not None and new_w[kept].tobytes() == self.raw[kept[fail]].tobytes())
         ev["fill_is_regressors"].append(bool(same))
         if not same:
             raise TraceError(f"{self.arm}: iteration {k}: a missed event that keeps the regressor's value has another")
@@ -169,7 +196,7 @@ class MetRecorder(A.ArmRecorder):
 
     def split(self, w: np.ndarray, sel: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """One side's sum per fine cell and off the grid; refuses if the two don't add up to the events' total."""
-        cells = binned(self.tflat[sel], w[sel], self.ncell)
+        cells = cell_sums(self.tflat[sel], w[sel], self.ncell)
         off = np.array(float(np.sum(w[sel & (self.tflat < 0)])))
         total = float(np.sum(w[sel]))
         dev = abs(float(cells.sum() + off) / total - 1.0) if total else abs(float(cells.sum() + off))
@@ -202,10 +229,13 @@ def to_cells(p, s: np.ndarray) -> np.ndarray:
 
 def traced_unfold(unf_in: dict, recorder: MetRecorder, seed: int, threads: int, iters: int, arm: str,
                   r_rows: np.ndarray) -> tuple[np.ndarray, list, MetTracer]:
-    """``t3p_arms.traced_unfold_arm``, unchanged, building ``MetTracer`` where it names ``ArmTracer``."""
-    saved = A.ArmTracer
+    """``t3p_arms.traced_unfold_arm``, unchanged, building ``MetTracer`` where it names ``ArmTracer``. For OD alone the
+    loop's ``_reweight`` takes the factor as it is."""
+    saved = A.ArmTracer, A.onc._reweight
     A.ArmTracer = lambda ctx, callback, arm_, r: MetTracer(ctx, callback, arm_, r, recorder.tflat, recorder.ncell)
+    if arm == "OD":
+        A.onc._reweight = reweight_for_od(A.onc._reweight)
     try:
         return A.traced_unfold_arm(unf_in, recorder, seed, threads, iters, arm, r_rows)
     finally:
-        A.ArmTracer = saved
+        A.ArmTracer, A.onc._reweight = saved
