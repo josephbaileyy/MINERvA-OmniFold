@@ -23,7 +23,7 @@ committed yet: its inputs and the run-period block's label don't exist.
 - **V_F's label** is `vf_label.json` here (director-note's words, tier3-design's corrections; the program holds its sha256). It says that all
   three band factors are applied, so the program stops if `blocks5d.json` says otherwise. The driver wants as many `not_citable_for` entries
   as version 1 has, two. The first two of its three are therefore joined with "; ", exactly as the deposit prints them.
-- **The run-period block's label** stays `$todo` until `v2_period_labels.py` (#2694) fills it from version 2's audit. Until then the driver
+- **The run-period block's label** stays `$todo` until `v2_period_labels.py` fills it from version 2's audit. Until then the driver
   refuses the profile.
 - **New: V_F's data product and deposit also carry the run-period block's label**, as `run_period_block`. Their covariance contains that block.
   In version 1 only the C_PL files say that it was added after the data were seen. The tools stay unchanged: the driver adds the label
@@ -71,12 +71,17 @@ them either, because they have no digest. Without them `cpl-chain` or `vf-chain`
 
 Next, in a PR of its own: a program that puts each step's output in its place, and a rehearsal in this order that uses it.
 
-## Two texts of the tools that the profile can't change
+## Two texts of the tools, and the dated notes beside them
 
-- `fd_data_product.py`'s `limitation` says that F0b's grades "travel with this product". It doesn't say that they were made at 135 MeV.
-- The data products' `cells` text counts how many of the 32 boxes Stage 1 supports. The count comes from version 1's Stage 1 record, which is carried.
+The tools write two texts that say too little for version 2. The director's ruling of 2026-12-22: the texts stay, and each product also carries a
+dated note, from `product_notes.json` here (the profile holds its sha256, `PROFILE.json` records it).
 
-Whether they stay, or get a note as above, is the director's to decide.
+| text | what it doesn't say | note | words by | in |
+|---|---|---|---|---|
+| `labels.limitation` | the F0, F0b and F1 grades were made at 135 MeV | `limitation_note` | tier3-design (7413d50b) | the first data product, the only file with that text |
+| `labels.cells` | its count of supported boxes comes from version 1's Stage 1 record | `cells_note` | director-note (ed1f5af4) | all three data products |
+
+The deposits carry neither text. Version 2 doesn't make F0, F0b or F1, so no other file of its chains prints or copies one of their grades.
 
 ## What was checked
 
@@ -90,5 +95,5 @@ Whether they stay, or get a note as above, is the director's to decide.
   were there from the start, so a file that no step writes wouldn't be noticed. The places outside the repository were version 1's. The steps
   that need files of NERSC were handed version 1's output. And version 2's inputs may still fail the controls.
 - **A fresh reader** went through the first version (83d2a6732): nine findings, answered on #2702.
-- `nd-unfolding/tests/test_v2_profile.py`: 15 tests. 53 broken copies, all caught (`mutants-v2-profile.txt`). The driver's new setting: 2 tests and 7
+- `nd-unfolding/tests/test_v2_profile.py`: 16 tests. 54 broken copies, all caught (`mutants-v2-profile.txt`). The driver's new setting: 2 tests and 7
   broken copies, all caught; one only after its test was repaired (`mutants-driver-146-152.txt`).

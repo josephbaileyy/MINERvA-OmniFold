@@ -66,6 +66,9 @@ NEEDED = ("s1/s1_assembly.npz", "cresp/cresp.npz", "predictions/fig10/SHA256SUMS
           "run-e/pred/predictions.json", "run-e/inputs/s1/s1_assembly.npz", "run-e/inputs/cresp/cresp.npz")
 # V_F's label: director-note's words, checked by tier3-design
 VF_LABEL = ("docs/orchestration/state/v2-profile-20261222/vf_label.json", "3d57639021575e1cab7f3532741be18622b789f86d59d60924d62ad63bed4cfe")
+# dated notes beside two texts of the code (director, 2026-12-22): cells_note by director-note, limitation_note by tier3-design
+NOTES = {"path": "docs/orchestration/state/v2-profile-20261222/product_notes.json",
+         "sha256": "fa2437c2bb7a2312bf2a9ddb9987a551360e6721b2f58e9b6fc4f6bc6f3600a9"}
 VF_READOUT = ("fd/with-vf/readout/S/vf-with/fd_g_readout.json", "fd/with-vf/readout/vf-with-S/fd_g_readout.json")   # version 1's label names no real file
 # folders the chains read as a whole: commit every file the step before wrote there (``check --files`` looks for the folder, not in it)
 WHOLE = ("data-product", "deposit-candidate", "figures", "figures-a2", "s1_assembly")
@@ -199,6 +202,7 @@ def derive(base: dict, scratch: Path, machine: dict) -> dict:
         return new
     return {"schema": P.SCHEMA, "name": "v2", "base_sha256": P.BASE_SHA256, "machine": machine, "omit": OMIT, "split": {},
             "period_labels_in_vf": True,                    # else V_F's product and deposit don't say that C_PL came after the data
+            "product_notes": NOTES,
             **{k: short(out[k], parts[k]) for k in P.PARTS}}
 
 

@@ -44,6 +44,7 @@ M = [
     ("two bands pass", "len(bands) != 3 or ", ""),
     ("another record of the bands passes", 'hashlib.sha256(raw).hexdigest() != vf["PINS"]["blocks5d_json"] or ', ""),
     ("V_F's files don't name the run-period block", '            "period_labels_in_vf": True, ', '            "period_labels_in_vf": False, '),
+    ("the data products carry no notes", '            "product_notes": NOTES,\n', ""),
     ("the deposit names a readout that doesn't exist", "    names[VF_READOUT[0]] = VF_READOUT[1]\n", ""),
     ("a missing input isn't named", '"run-e/inputs/s1/s1_assembly.npz", ', ""),
     ("every input is called missing", "if not (a.scratch / x).is_file())", ")"),
@@ -61,7 +62,7 @@ M = [
     ("another processor's code passes", 'if here["core"] != "Zen":', "if False:"),
     ("a step isn't left out", '    "vatlas": "it reads F0b\'s readout, which version 2 doesn\'t make",\n', ""),
     ("the figures are left out", '    "eav": "not', '    "figures": "no", "eav": "not'),
-    ("the machine only where the step runs", '({} if c in P.FIRST else {"upstream_made_on": here})', "{}"),
+    ("the machine only where the step runs", '({} if c in P.FRESH else {"upstream_made_on": here})', "{}"),
 ]
 RUN = """import sys, types, unittest
 sys.path[:0] = [{nd!r}, {nd!r} + '/tests']

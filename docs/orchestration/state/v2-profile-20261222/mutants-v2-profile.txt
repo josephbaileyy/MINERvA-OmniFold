@@ -1,4 +1,4 @@
-unbroken: 0 ['Ran 15 tests in 0.571s']
+unbroken: 0 ['Ran 16 tests in 0.785s']
 CAUGHT   version 1's C_model stays | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
 CAUGHT   the C_model digest is left for later | FAIL: test_the_cmodel_record_is_the_139_one_everywhere (test_v2_profile.V2Profile.test_the_cmodel_record_is_the_139_one_
 CAUGHT   a replaced file keeps its digest | FAIL: test_a_replaced_file_never_keeps_its_digest (test_v2_profile.V2Profile.test_a_replaced_file_never_keeps_its_digest
@@ -34,6 +34,7 @@ CAUGHT   a truthy factor passes | FAIL: test_a_band_factor_that_is_not_applied_s
 CAUGHT   two bands pass | FAIL: test_a_band_factor_that_is_not_applied_stops (test_v2_profile.V2Profile.test_a_band_factor_that_is_not_applied_sto
 CAUGHT   another record of the bands passes | FAIL: test_a_band_factor_that_is_not_applied_stops (test_v2_profile.V2Profile.test_a_band_factor_that_is_not_applied_sto
 CAUGHT   V_F's files don't name the run-period block | FAIL: test_the_v_f_product_and_deposit_name_the_period_block (test_v2_profile.V2Profile.test_the_v_f_product_and_deposit
+CAUGHT   the data products carry no notes | ERROR: test_the_data_products_carry_the_two_authors_notes (test_v2_profile.V2Profile.test_the_data_products_carry_the_tw
 CAUGHT   the deposit names a readout that doesn't exist | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
 CAUGHT   a missing input isn't named | FAIL: test_the_program_records_the_machine_and_only_zen (test_v2_profile.V2Profile.test_the_program_records_the_machine_
 CAUGHT   every input is called missing | FAIL: test_the_program_records_the_machine_and_only_zen (test_v2_profile.V2Profile.test_the_program_records_the_machine_
@@ -52,4 +53,4 @@ CAUGHT   another processor's code passes | FAIL: test_the_program_records_the_ma
 CAUGHT   a step isn't left out | ERROR: test_a_replaced_file_never_keeps_its_digest (test_v2_profile.V2Profile.test_a_replaced_file_never_keeps_its_diges
 CAUGHT   the figures are left out | FAIL: test_loads_and_every_value_is_stated (test_v2_profile.V2Profile.test_loads_and_every_value_is_stated)
 CAUGHT   the machine only where the step runs | FAIL: test_the_program_records_the_machine_and_only_zen (test_v2_profile.V2Profile.test_the_program_records_the_machine_
-all caught (53 broken copies)
+all caught (54 broken copies)

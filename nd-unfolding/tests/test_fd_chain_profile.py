@@ -438,6 +438,39 @@ class Set(Tmp):
         with self.assertRaises(P.Stop):
             V.product_labels({})
 
+    def test_the_data_products_can_carry_dated_notes_beside_two_texts(self):
+        """The texts stay as they are, and each product gets the notes about the texts it has."""
+        code = ("import json, fd_data_product as F, fd_cpl_addition as A, fd_vf_addition as V\n"
+                "dp = {'labels': {'units': 'u'}}\n"
+                "print(); print(json.dumps([F.LABELS, A.product_labels(dp), V.product_labels(dp), V.deposit_variant({'data_product': 'a', "
+                "'g_readout': 'b'}).labels]))\n")
+        base = json.loads(self.inside(P.BASE, code).splitlines()[-1])
+        self.assertIn("grades travel with this product", base[0]["limitation"])
+        words = {"cells_note": "about the boxes (test)", "limitation_note": "about the grades (test)"}
+
+        def named(text: str) -> dict:
+            f = self.tmp / "notes.json"
+            f.write_text(text)
+            return {**carried(), "product_notes": {"path": str(f), "sha256": sha(text.encode())}}
+        q = named(json.dumps(words))
+        got = json.loads(self.inside(self.write(q), code).splitlines()[-1])
+        self.assertEqual(got, [{**base[0], **words}, *({**b, "cells_note": words["cells_note"]} for b in base[1:3]), base[3]])
+        self.refused({**q, "product_notes": {**q["product_notes"], "sha256": ZERO}}, "isn't the file named")
+        for bad in (None, "notes.json", {}, {"path": "no/such/file", "sha256": ZERO}, {**q["product_notes"], "why": "x"}):
+            self.refused({**q, "product_notes": bad}, "product_notes")
+        for text in ({"cells_note": "x"}, {**words, "units": "x"}, {**words, "cells_note": " "}, {**words, "cells_note": 1}, ["cells_note", "limitation_note"]):
+            self.refused(named(json.dumps(text)), "product_notes")
+        self.refused(named("not json"), "product_notes")
+
+    def test_a_tool_that_writes_a_note_itself_stops(self):
+        notes = dict.fromkeys(P.PRODUCT_NOTES, "x")
+        with self.assertRaises(P.Stop):
+            P.product_notes("fd_data_product", types.SimpleNamespace(LABELS={"limitation_note": "y"}), notes)
+        M = types.SimpleNamespace(product_labels=lambda dp: {"cells_note": "y"})
+        P.product_notes("fd_cpl_addition", M, notes)
+        with self.assertRaises(P.Stop):
+            M.product_labels({})
+
     def test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only(self):
         """fd_deposit_candidate's own build and check, on v1's committed data product and Stage G readout."""
         q, old = carried(), "reference predictions used for the paper's chi2; not part of the measurement"
@@ -1298,15 +1331,18 @@ class First(Tmp):
                          {c: ["runs_on"] for c in ("cpl-block", "first-without", "first-ch")})
 
     def test_the_run_period_block_alone(self):
-        """No audit is here: the tool's own first control stops, with the profile's pins in place and the record written."""
+        """No audit is here: the tool's own first control stops. test_v2_result.py has a run that passes."""
         audit, out = self.tmp / "audit.json", self.tmp / "block"
         audit.write_text("{}")
         argv = [x for k in ("audit-json", "periods-json", "s1-npz", "cresp-npz") for x in (f"--{k}", str(audit))]
         r = self.drive(self.write(carried()), "cpl-block", "--", *argv, "--out-dir", str(out))
         self.assertEqual(r.returncode, 1, r.stderr[-1500:])
         self.assertIn(BASE["modules"]["fd_cpl_addition"]["PINS"]["audit"][:8], r.stdout + r.stderr)
-        r = self.drive(self.write(carried()), "cpl-block", "--", *argv)
-        self.assertIn("give the output directory once", r.stderr)
+        for more in ([], ["--out-dir", str(out), "--out-dir", str(out)], ["--out-dir", str(out), "--out-d", str(self.tmp)], ["--out-dir", str(out), f"--o={self.tmp}"]):
+            r = self.drive(self.write(carried()), "cpl-block", "--", *argv, *more)
+            self.assertIn("give the output directory once", r.stderr)
+        self.assertEqual(P.out_dir("vf-chain", ["--run-e", "a", "--run-dir", "b"]), Path("b"))
+        self.assertIsNone(P.out_dir("vf-chain", ["--run-dir", "b", "--run-d", "c"]))
 
 
 # ------------------------------------------------------------------------------------------------ v1 through the driver

@@ -15,6 +15,12 @@ M = [
     ("other cells pass", ' and rec["cells"] == A.CELLS', ""),
     ("the readout of another block passes", '    need(rec["npz"]["sha256"] == block[1], "the readout is of another block")\n', ""),
     ("a block made with another C_resp passes", '    need(rec["inputs_sha256"]["cresp_npz"] == cresp[1], "the block was made with another C_resp")\n', ""),
+    ("a run that didn't end with 0 passes", ' r["rc"]) == ("v2", "cpl-block", 0)', ') == ("v2", "cpl-block")'),
+    ("another command's record passes", '(r["profile"], r["command"], r["rc"]) == ("v2", "cpl-block", 0)', '(r["profile"], r["rc"]) == ("v2", 0)'),
+    ("another profile's record passes", '(r["profile"], r["command"], r["rc"]) == ("v2", "cpl-block", 0)', '(r["command"], r["rc"]) == ("cpl-block", 0)'),
+    ("files from two places pass", "need(all(Path(x)", "need(True or all(Path(x)"),
+    ("a file of version 1 passes", '    need(not set(rec["inputs_sha256"].values()) & set(V1.values()), "the block was made with a file of version 1")\n', ""),
+    ("the run's record isn't looked at", "    one_run(record, block[0], block_json[0])\n", ""),
     ("C_resp's own array isn't compared", 'np.array_equal(b["C_resp"], c["C_resp"])', "True"),
     ("single precision passes", "all(v.dtype == np.float64 for v in R.values()) and ", ""),
     ("the two matrices are swapped", '"reported": b[A.REPORTED], "nopl": c["C_total_resp"]', '"reported": c["C_total_resp"], "nopl": b[A.REPORTED]'),
@@ -23,6 +29,7 @@ M = [
     ("the difference is checked loosely", "TOL = 1e-12", "TOL = 1e-6"),
     ("its reader's checks don't run", "        W.v2_result(p, h) ", "        pass "),
     ("it writes over a file", '    need(not os.path.lexists(a.out), f"{a.out} exists already")\n', ""),
+    ("it writes over a file made meanwhile", "        os.link(p, a.out)", "        os.replace(p, a.out)"),
     ("the printed sha256 is another", "wrote {a.out} {h}", "wrote {a.out} {h[::-1]}"),
 ]
 RUN = """import sys, types, unittest

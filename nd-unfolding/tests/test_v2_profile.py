@@ -126,6 +126,13 @@ class V2Profile(unittest.TestCase):
     def test_the_v_f_product_and_deposit_name_the_period_block(self):
         self.assertIs(self.load()["period_labels_in_vf"], True)
 
+    def test_the_data_products_carry_the_two_authors_notes(self):
+        """The sha256 of each author's own file, which is the text and a newline."""
+        notes = self.load()["_notes"]
+        self.assertEqual({k: M.hashlib.sha256((v + "\n").encode()).hexdigest() for k, v in notes.items()},
+                         {"cells_note": "ed1f5af412e9f8e2314b9dcc4d8e6854fe38d0d8ffaf003f8e0261b7f5d08e78",          # director-note
+                          "limitation_note": "7413d50bc32337f66cc6dbebd1da160852d59d349a575a692c03c5c0715f5d58"})    # tier3-design
+
     def test_a_band_factor_that_is_not_applied_stops(self):
         """V_F's label says that all three are applied. The record is version 1's, in a made-up repository."""
         base = json.loads(json.dumps(BASE["modules"]["fd_vf_addition"]))
