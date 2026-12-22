@@ -1,0 +1,1 @@
+6e89ec62a2ec363c30b2ab5503600f095b612e403b4be508bba9d5bd2d8636df  /home/agent/run-ptruth/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-union-20261222/fetch_ptruth.sh (sent as its verified snapshot)

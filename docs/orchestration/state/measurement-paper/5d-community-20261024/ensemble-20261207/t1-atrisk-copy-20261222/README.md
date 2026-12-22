@@ -1,6 +1,7 @@
 # T1's at-risk files, copied home from scratch (fs4-readout, 2026-12-22)
 
-**Not run yet.** One read-only connect, 0 node-hours. It needs the director's GO and a cov2d window, and has to start by 22:00Z on 22 December.
+**Done: all 121 files are home.** One read-only connect, 0 node-hours, 2026-12-22T09:44:48Z to 09:44:53Z, under GO-T1-ATRISK-1222. Every file
+matches its logged sha256, and the 21 stability files also match their committed ones. Receipt: `receipts/files-20261222/`.
 
 **Why.** NERSC may delete a scratch file 56 days after its last read. T1 needs these 121 files, and the purge check of 22 December turned
 up no second copy of them. <!-- absence-ok: scope of the purge check, reported to the director the same day; the copy made here is the remedy -->
