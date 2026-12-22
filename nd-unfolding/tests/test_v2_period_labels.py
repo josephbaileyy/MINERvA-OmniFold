@@ -53,6 +53,7 @@ class Labels(unittest.TestCase):
         a, p = json.dumps(self.au).encode(), self.d / "in.json"
         (self.d / "audit.json").write_bytes(a)
         p.write_text(json.dumps(self.prof))
+        self.given = p.read_bytes()
         self.said = io.StringIO()
         with contextlib.redirect_stdout(self.said):
             L.main(["--audit", str(self.d / "audit.json"), kw.get("sha", sha(a)), "--profile", str(p), "--out", str(self.d / "out.json")])
@@ -61,10 +62,12 @@ class Labels(unittest.TestCase):
     def refused(self, why, **kw):
         with self.assertRaisesRegex(SystemExit, why):
             self.go(**kw)
-        self.assertFalse((self.d / "out.json").exists())
+        self.assertEqual(sorted(p.name for p in self.d.iterdir()), ["audit.json", "in.json"])
 
     def test_the_whole_texts(self):
         got = self.go()
+        self.assertEqual((self.d / "in.json").read_bytes(), self.given)
+        self.assertEqual(sorted(p.name for p in self.d.iterdir()), ["audit.json", "in.json", "out.json"])
         labels = got["modules"]["fd_cpl_addition"].pop("LABELS")
         self.prof["modules"]["fd_cpl_addition"].pop("LABELS")
         self.assertEqual(got, self.prof)                      # nothing else of the profile changed
@@ -78,7 +81,7 @@ class Labels(unittest.TestCase):
             for name, v in want.items():
                 t = [x.replace("{%s}" % name, v) for x in t] if isinstance(t, list) else t.replace("{%s}" % name, v)
             self.assertEqual(labels[k], t, k)
-        self.assertNotRegex(" ".join(L.leaves(labels)), r"[{}$]")
+        self.assertNotRegex(json.dumps(list(labels.values())), r"[{}$]")
         self.assertEqual(set(labels), set(L.A.LABELS))
         self.assertRegex(self.said.getvalue(), r"\APASS v2_period_labels: wrote \S+ [0-9a-f]{64}\n\Z")
         self.assertIn(sha((self.d / "out.json").read_bytes()), self.said.getvalue())
@@ -93,6 +96,33 @@ class Labels(unittest.TestCase):
         self.assertEqual((au["definition"], au["schema"]), ("139", "fd-ct-5b-audit/1"))
         self.assertIn("rank", au["item4_rank_two"])
 
+    def test_each_blank_is_what_sources_says(self):
+        """The text file's own statement of field and format, followed step by step."""
+        def at(path):
+            x = self.au
+            for k in re.findall(r"[^.\[\]]+", path):
+                x = x[int(k)] if isinstance(x, list) else x[k]
+            return x
+        got, seen = L.values(self.au), 0
+        for name, (source, form) in json.loads(L.TEXT.read_text())["sources"].items():
+            if source.startswith("the name "):
+                want = source.removeprefix("the name ")
+            elif source == "fd_ct_readers.PINS['playlist_npz'][:8]":
+                want = L.ct.PINS["playlist_npz"][:8]
+            elif source.startswith("max |a| over "):
+                base = source.removeprefix("max |a| over ").removesuffix(".{PA,PB,PC}.a")
+                want = format(max(abs(a) for X in ("PA", "PB", "PC") for a in at(f"{base}.{X}.a")), form)
+            elif form.startswith("joined by"):
+                want = ", ".join(at(source)) or "none"
+            elif form == "as in the readout":
+                want = at(source)
+            else:
+                x = 100 * at(source.removeprefix("100 * ")) if source.startswith("100 * ") else at(source)
+                want = format(x, form.removesuffix(", then %")) + "%" * form.endswith("then %")
+                seen += 1
+            self.assertEqual(got[name], want, name)
+        self.assertEqual(seen, 14)
+
     def test_no_noisy_cell(self):
         self.au["item2_stability"]["noise_dominated_cells"] = []
         self.assertIn("less than twice its noise: none.", self.go()["modules"]["fd_cpl_addition"]["LABELS"]["block"])
@@ -105,9 +135,10 @@ class Labels(unittest.TestCase):
                             *(("thresholds", lambda a, k=k: a["stop_condition"]["thresholds"].update({k: 0.6})) for k in L.THRESHOLDS),
                             ("no best pair", lambda a: a["item1_overlap"]["identification"].update(best_pair_in_DR=None)),
                             *(("no best pair", lambda a, X=X: pair(a)[X].update(a=[0.1])) for X in L.PERIODS),
-                            ("no best pair", lambda a: pair(a).update(candidates=["band:x"])), ("run-period term", lambda a: a["inputs_sha256"].update(playlist_npz="0" * 64)),
+                            ("no best pair", lambda a: pair(a).update(candidates=["band:x"])), ("no best pair", lambda a: pair(a).update(candidates=["band:x"] * 2)), ("run-period term", lambda a: a["inputs_sha256"].update(playlist_npz="0" * 64)),
                             ("version 2's audit", lambda a: a.update(definition="135")), ("version 2's audit", lambda a: a.pop("definition")),
-                            ("version 2's audit", lambda a: a.update(schema="x")), ("version 2's audit", lambda a: a["code_sha256"].pop("v2_period_audit.py"))):
+                            ("version 2's audit", lambda a: a.update(schema="x")), ("version 2's audit", lambda a: a["code_sha256"].pop("v2_period_audit.py")),
+                            *(("version 2's audit", lambda a, v=v: a["code_sha256"].update({"v2_period_audit.py": v})) for v in (None, "0" * 64))):
             keep = self.au
             self.au = copy.deepcopy(keep)
             change(self.au)
@@ -119,6 +150,13 @@ class Labels(unittest.TestCase):
         for bad in (float("nan"), float("inf"), None, "1", 1):
             self.au["item2_stability"]["three_periods"]["sigma_ratio_68"] = [0.7, bad]
             self.refused("not a finite number")
+        self.au["item2_stability"]["three_periods"]["sigma_ratio_68"] = [0.7, 2.5]
+        for X in L.PERIODS:                                 # max() can pass over a NaN
+            a = self.au["item1_overlap"]["identification"]["best_pair_in_DR"][X]["a"]
+            for i in (0, 1):
+                keep, a[i] = a[i], float("nan")
+                self.refused("not a finite number")
+                a[i] = keep
 
     def test_other_bytes_refuse(self):
         self.refused("not the pinned file", sha="0" * 64)
@@ -148,7 +186,7 @@ class Labels(unittest.TestCase):
         self.assertEqual(L.A.LABELS, before)
 
     def test_a_filled_profile_and_an_old_output_stay(self):
-        for now in ({"block": "$todo", "decision": "words"}, "$carry", {}):
+        for now in ({"block": "$todo", "decision": "words"}, "$carry", {}, {"unrelated": "$todo"}, {"block": "$todo"}, ["$todo"]):
             self.prof["modules"]["fd_cpl_addition"]["LABELS"] = now
             self.refused("not all \\$todo")
         self.prof["modules"]["fd_cpl_addition"].pop("LABELS")
@@ -157,6 +195,27 @@ class Labels(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "exists already"):
             self.go()
         self.assertEqual((self.d / "out.json").read_text(), "old")
+
+    def test_the_form_the_driver_writes_and_the_long_form_are_filled(self):
+        for now in ("$todo", {k: "$todo" for k in L.A.LABELS}):
+            self.prof["modules"]["fd_cpl_addition"]["LABELS"] = now
+            self.assertEqual(set(self.go()["modules"]["fd_cpl_addition"]["LABELS"]), set(L.A.LABELS))
+            (self.d / "out.json").unlink()
+
+    def test_a_write_that_fails_or_comes_late_leaves_nothing(self):
+        real = L.P.dump
+
+        def late(p):
+            (self.d / "out.json").write_text("someone else's")
+            return real(p)
+        with mock.patch.object(L.P, "dump", late), self.assertRaises(FileExistsError):
+            self.go()
+        self.assertEqual((self.d / "out.json").read_text(), "someone else's")
+        self.assertFalse((self.d / "out.json.part").exists())
+        (self.d / "out.json").unlink()
+        with mock.patch.object(L.os, "link", side_effect=OSError("no space left")), self.assertRaisesRegex(OSError, "no space"):
+            self.go()
+        self.assertEqual(sorted(p.name for p in self.d.iterdir()), ["audit.json", "in.json"])
 
 
 if __name__ == "__main__":
