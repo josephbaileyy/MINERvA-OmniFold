@@ -97,6 +97,14 @@ class Pins(unittest.TestCase):
         self.assertEqual((len(uc), sum(int(r[2]) for r in uc), len({r[3].split("/")[1] for r in uc})), (272, 408081137, 24))
         rec = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209"
         self.assertEqual({f"{r[1]}  {r[2]}  ./out/{r[3].removeprefix('eav139-u1c/')}" for r in uc}, set((rec / "npz.manifest.txt").read_text().splitlines()[1:]))
+        o3 = {r[3]: (r[1], int(r[2])) for r in rows if r[0] == "order3"}
+        self.assertEqual((len(o3), sum(n for _, n in o3.values())), (15, 18425382 + 21414 + 23748 + 1548458731))
+        # second records: order 3's own receipt, and the pins that the 139 ensemble runs on
+        rec = (REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out/order3-receipt.json.txt").read_text()
+        own = {x["path"].removeprefix("/pscratch/sd/j/josephrb/"): (x["sha256"], x["bytes"]) for x in json.loads(rec)["products"]}
+        self.assertEqual({p: v for p, v in o3.items() if p.startswith("eav139-order3-20261215/") and not p.endswith("/phi_t.json")}, own)      # it lists no phi_t.json
+        v2in = {x["name"]: x["sha256"] for x in json.loads((PKG.parent / "inputs-139-20261211/inputs-139.json").read_text())["inputs"]}
+        self.assertEqual(o3["eav139-b1-run2/out/of_inputs_5d_v2.npz"][0], v2in["eav139-b1-run2/out/of_inputs_5d_v2.npz"])
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -150,7 +158,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c"):
+        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c", "order3"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -447,6 +455,7 @@ class Launcher(unittest.TestCase):
         self.refused(4, self.sha, TOKEN, "pool", T_CERT="4000")
         self.refused(4, self.sha, TOKEN, "native", T_CERT="4000")
         self.refused(4, self.sha, TOKEN, "covcmp", T_CERT="4000")
+        self.refused(4, self.sha, TOKEN, "order3", T_CERT="4000")
         h = "a" * 64
         for bad in ((), ("fetch",), ("ms139", "x"), ("closure", "--check-only", "x"), ("gencmp",), ("gencmp", PW), ("gencmp", PW, "zz"),
                     ("gencmp", "x; id", h), ("gencmp", PW, h, "x"), ("gencmpH", PW, h), ("gencmpH", PW.replace("139", "H139"), "zz"),
@@ -454,7 +463,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("covcmp",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("order3",), ("covcmp",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 
