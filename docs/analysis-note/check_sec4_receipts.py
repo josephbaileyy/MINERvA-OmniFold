@@ -4115,25 +4115,32 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # Was sec_intro d6efaf66..., main_note 3048539d...; sec2_datasets.tex unchanged.
 # Re-pinned 2026-12-10 again (Joseph's own edit, DECISION-20261210-joseph-abstract-release-sentence.md): the abstract's
 # release sentence replaced with his wording. Was main_note 4297fcc1...; sec_intro.tex and sec2_datasets.tex unchanged.
+# Re-pinned 2026-12-22: Ben moved his marker to the top of Sec. 3 (Overleaf 3f39f14, merged as 8ea0c33; sec2_datasets
+# blob b6c8ccff, sec3_strategy blob 1ad51084). The frozen span is now ALL of sec_intro.tex and ALL of sec2_datasets.tex
+# (neither may hold a marker) plus sec3_strategy.tex from its start through the marker line;
+# RECORD-20261222-ben-marker-moved-to-sec3. main_note.tex and sec_intro.tex are unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
-BEN_MARKER_FILE = "sec2_datasets.tex"
+BEN_MARKER_FILE = "sec3_strategy.tex"
+BEN_WHOLE_FILES = ("sec_intro.tex", "sec2_datasets.tex")  # frozen whole; no marker allowed
 BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-19 (Joseph's own edit, DECISION-20261219-joseph-intro17-wording.md): Sec. 1's closure-test
     # sentence (line 17) replaced with his wording. Was a33e99bd...; sec2_datasets.tex and main_note.tex unchanged.
     "sec_intro.tex": "dbc2fa7cb55f8bc4df76d87dc327480b43f724ffc1059ad5c60b79e2d0735e7c",
     # Re-pinned 2026-12-18 (Ben's review round: Ben 68f0720, Codex 2e52bc6/bcdd194/cbc965cf, Joseph's \\jrb replies;
     # Joseph approved integration 2026-12-15). Was f3bc2b9f (sec2) and 7da12fee (main_note).
-    "sec2_datasets.tex": "734442efe18946f0d5948ff72747458b31e0cec3008513524515657490e42442",
+    # Re-pinned 2026-12-22 (Ben's edits, Overleaf 3f39f14): was 734442ef..., the span through the old marker.
+    "sec2_datasets.tex": "1580adde2eafda00ccafa5f6d3d55dde4459b8ec39610d411c6d1fba118c0a3f",
+    "sec3_strategy.tex": "177f69bd60e76a6e31227baa040c6a1c63966313516bb2a87fcf819e06cee023",
     "main_note.tex": "ee9fdd62192ceabd3c8317eea11f418a9240b1b8a0f4e7b0f921b7596f465a0d",
 }
 
 
 def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
     """Each frozen span's text (None if its delimiters are not each found exactly once). The marker must occur
-    exactly once, in BEN_MARKER_FILE, and nowhere in sec_intro.tex."""
+    exactly once, in BEN_MARKER_FILE, and nowhere in BEN_WHOLE_FILES."""
     out: dict[str, str | None] = {}
-    si = sources["sec_intro.tex"]
-    out["sec_intro.tex"] = si if si.count("Left off here") == 0 else None
+    for f in BEN_WHOLE_FILES:
+        out[f] = sources[f] if sources[f].count("Left off here") == 0 else None
     lines = sources[BEN_MARKER_FILE].split("\n")
     at = [i for i, x in enumerate(lines) if x == BEN_MARKER]
     n = sum(x.count("Left off here") for x in lines)
@@ -4150,7 +4157,7 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     spans = ben_frozen_spans(sources)
     bad = [f for f, pin in BEN_FREEZE_PINS.items()
            if spans[f] is None or hashlib.sha256(spans[f].encode()).hexdigest() != pin]
-    return ("BEN-FREEZE: the title, the abstract, Sec. 1, and Sec. 2 through Ben's marker equal the pinned bytes (DECISION-20261205)",
+    return ("BEN-FREEZE: the title, the abstract, Secs. 1 and 2, and Sec. 3 through Ben's marker equal the pinned bytes (DECISION-20261205)",
             not bad, "all spans equal their pins" if not bad else f"changed or not delimited: {bad}")
 
 
@@ -6838,12 +6845,12 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
 
 def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
-    """An edit before Ben's marker (anywhere in Sec. 1, the title, the abstract, or Sec. 2 above the marker), a second
-    marker, a marker in Sec. 1, or a removed marker must fail BEN-FREEZE. An edit after the marker must pass every row.
-    Returns (caught, ok). Since the 2026-12-09 re-pin the marker is in BEN_MARKER_FILE (Sec. 2)."""
+    """An edit before Ben's marker (anywhere in Secs. 1 and 2, the title, the abstract, or Sec. 3 above the marker), a
+    second marker, a marker in Sec. 1 or 2, or a removed marker must fail BEN-FREEZE. An edit after the marker must pass
+    every row. Returns (caught, ok). Since the 2026-12-22 re-pin the marker is in BEN_MARKER_FILE (Sec. 3)."""
     caught, ok = 0, True
     lab = ben_freeze_row(base)[0]
-    si, mn, s2 = "sec_intro.tex", "main_note.tex", BEN_MARKER_FILE
+    si, mn, s2, s3 = "sec_intro.tex", "main_note.tex", "sec2_datasets.tex", BEN_MARKER_FILE
     for what, f, old, new, must_fail in (
             ("before the marker: Sec. 1", si, "Oscillation probabilities depend on neutrino energy",
              "Oscillation probabilities depend strongly on neutrino energy", True),
@@ -6855,9 +6862,14 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
             ("before the marker: Sec. 2's subsection heading", s2, "\\subsection{Particle-level simulations}",
              "\\subsection{Particle-Level Simulations}", True),
-            ("the marker removed", s2, BEN_MARKER + "\n", "\n", True),
-            ("a second marker appended after the marker", s2, None, "\n" + BEN_MARKER + "\n", True),
-            ("after the marker: a sentence inserted right after it", s2, BEN_MARKER + "\n",
+            ("before the marker: a sentence appended to Sec. 2", s2, None,
+             "\nThis sentence is planted at the end of Sec. 2.\n", True),
+            ("a marker put back into Sec. 2", s2, None, "\n" + BEN_MARKER + "\n", True),
+            ("before the marker: Sec. 3's heading", s3, "\\section{Measurement strategy}",
+             "\\section{Measurement Strategy}", True),
+            ("the marker removed", s3, BEN_MARKER + "\n", "\n", True),
+            ("a second marker appended after the marker", s3, None, "\n" + BEN_MARKER + "\n", True),
+            ("after the marker: a sentence inserted right after it", s3, BEN_MARKER + "\n",
              BEN_MARKER + "\n\nThis sentence is planted after the marker.\n", False)):
         if old is not None and base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
