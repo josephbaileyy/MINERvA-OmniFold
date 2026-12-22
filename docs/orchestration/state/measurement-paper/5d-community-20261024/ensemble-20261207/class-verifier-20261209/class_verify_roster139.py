@@ -46,6 +46,19 @@ without a saved reference needs:
 The rejected-attempt check, the one-run-one-member check, C-SAMECODE, the report and the exit codes are the release
 verifier's, repeated here because its verify() reads the release roster.
 
+THE PRODUCER BINDING ((A), SETA139-VERIFY-1222). ensemble_data checks at run time that a member's producer files are the
+ones its validation executed; this verifier reports what each record says, so class_join_roster139.py can check it.
+Each member's report row carries its validation's sha256, its producer commit and its producer code set's digest; the
+report lists each code set once (``producer_code``). A witness must carry its member's three.
+
+A PART OF A CLASS ((A), ``--part PART.json --expect-part-sha256 SHA``; SETA139-VERIFY-1222). A class whose members sit
+in two PWs, on two code sets, is verified in parts and joined by class_join_roster139.py. The part file
+(``ensemble-class-part/1``, exactly the keys PART_KEYS) names the class, the definition, the roster's sha256, the part,
+the PW's directory name, the members' file names, their validation, producer commit and producer code set. With it:
+C-COMPLETE is over exactly the part's members; a manifest row outside them is REFUSED, a roster member or not; --root's
+name is the part's PW; each member's validation, producer commit and code set are the part's. The report's schema is
+PART_SCHEMA_REPORT and the verdict line says PART, so a part is never read as the whole class.
+
 THE (B) PATH (DIR-GO-MS139-CLASSVERIFY-B-1218, on fs4-readout's D02 proposal of 2026-12-18;
 DIR-RULING-MS139-NO-RENAME-1218). A (B) class at 139, e.g. "model spread" (MS139), whose 6 stems are also 135
 release file names. Without ``--kind`` the CLI is the (A) mode above, unchanged, and still refuses a (B) class.
@@ -86,6 +99,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import zipfile
@@ -99,6 +113,12 @@ common = v.common
 Refused, Incomplete = v.Refused, v.Incomplete
 TRACKED_REPO = v.REPO                 # --roster-139 must be a tracked file of this checkout (C-PINS)
 DEFINITION = "139"
+PART_SCHEMA = "ensemble-class-part/1"
+PART_SCHEMA_REPORT = "ensemble-class-verify-part/1"
+PART_KEYS = {"schema", "class", "definition", "roster_sha256", "part", "pw", "members", "validation",
+             "producer_commit", "producer_code"}
+PRODUCER_PATH = re.compile(r"/\S+/producer-([0-9a-f]{40})/(\S+)")      # run_arrays_a's deploy layout
+COMMIT = re.compile(r"[0-9a-f]{40}")
 NO_REFERENCE = hashlib.sha256(b"class_verify_roster139: a 139 roster member has no saved reference").hexdigest()
 
 
@@ -267,6 +287,79 @@ def check_free(run, roster_row, a, what="the run record"):
     classes = run.get("data_classes")
     if not isinstance(classes, list) or roster_row["class"] not in classes:
         raise Incomplete(f"{what}'s data_classes {classes!r} do not hold {roster_row['class']!r}")
+
+
+def code_digest(code):
+    """One digest of a producer code set (repository path -> sha256)."""
+    return hashlib.sha256(json.dumps(code, sort_keys=True).encode()).hexdigest()
+
+
+def is_code_set(code):
+    return (isinstance(code, dict) and bool(code) and all(isinstance(k, str) and isinstance(x, str)
+                                                          and v.HEX64.fullmatch(x) for k, x in code.items()))
+
+
+def producer_binding(run, what="the run record"):
+    """(A): (its validation's sha256, its producer commit, its producer code set by repository path), from the
+    reference-free record's ``validation`` and ``code`` (ensemble_data.prepare_reference_free writes both)."""
+    val = run.get("validation")
+    vsha = val.get("sha256") if isinstance(val, dict) else None
+    if not isinstance(vsha, str) or not v.HEX64.fullmatch(vsha):
+        raise Incomplete(f"{what} names no validation sha256 (C-SAMECODE)")
+    code, commits, files = run.get("code"), set(), {}
+    if not is_code_set(code):
+        raise Incomplete(f"{what} records no producer code set (C-SAMECODE)")
+    for path, digest in code.items():
+        m = PRODUCER_PATH.fullmatch(path)
+        if not m or m.group(2) in files:
+            raise Incomplete(f"{what}'s code path {path} is not one file under producer-<commit>/ (C-SAMECODE)")
+        commits.add(m.group(1))
+        files[m.group(2)] = digest
+    if len(commits) != 1:
+        raise Incomplete(f"{what}'s code comes from {len(commits)} producer commits (C-SAMECODE)")
+    return vsha, commits.pop(), files
+
+
+def part_doc(raw):
+    """An ``ensemble-class-part/1`` file's object: exactly its keys, each of its form."""
+    doc = v.strict_json(raw, "the part file")
+    if not isinstance(doc, dict) or set(doc) != PART_KEYS or doc["schema"] != PART_SCHEMA:
+        raise Refused(f"the part file is not {PART_SCHEMA} with exactly the keys {sorted(PART_KEYS)}")
+    names, val = doc["members"], doc["validation"]
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) and n.endswith(".npz") for n in names) \
+            or names != sorted(set(names)):
+        raise Refused("the part file's members are not a sorted list of distinct .npz names")
+    if not (isinstance(val, dict) and set(val) == {"done", "sha256"} and isinstance(val["done"], str)
+            and isinstance(val["sha256"], str) and v.HEX64.fullmatch(val["sha256"])):
+        raise Refused("the part file's validation is not its done marker's path and sha256")
+    if not (isinstance(doc["producer_commit"], str) and COMMIT.fullmatch(doc["producer_commit"])
+            and is_code_set(doc["producer_code"])):
+        raise Refused("the part file names no 40-hex producer commit, or no producer code set")
+    if not all(isinstance(doc[k], str) and re.fullmatch(r"[A-Za-z0-9._-]+", doc[k]) for k in ("part", "pw")):
+        raise Refused("the part file's part or pw is not a plain name")
+    return doc
+
+
+def read_part(a, members):
+    """--part at its pin: the class's, the definition's, the roster's and this root's, naming roster members only.
+    Returns its object."""
+    doc = part_doc(v.pinned(a.part, a.expect_part_sha256, "the part file"))
+    for key, want in (("class", a.klass), ("definition", a.definition), ("roster_sha256", a.expect_roster_sha256),
+                      ("pw", Path(a.root).resolve().name)):
+        if doc[key] != want:
+            raise Refused(f"the part file's {key} is {doc[key]!r}, not {want!r}")
+    outside = sorted(set(doc["members"]) - set(members))
+    if outside:
+        raise Refused(f"{len(outside)} part member(s) are not 139 roster members of {a.klass}: {outside[:5]}")
+    return doc
+
+
+def check_part(binding, part):
+    """A part member's binding is the part's."""
+    want = (part["validation"]["sha256"], part["producer_commit"], part["producer_code"])
+    for what, got, exp in zip(("validation", "producer commit", "producer code set"), binding, want):
+        if got != exp:
+            raise Incomplete(f"the member's {what} is not the part's (C-SAMECODE)")
 
 
 def check_artifacts(root, row, a):
@@ -462,6 +555,8 @@ def c_repeat(root, a, kind, rows, report, cache, members):
                 run = record_of(root, rep["attempt"], done["products"]["run.json"], "the witness's run record")
                 check_free(run, members[w["member"]], a, "the witness's run record")
                 product = v.listed(done["products"], rep["product_sha256"], "product")
+                if producer_binding(run, "the witness's run record") != report["_bindings"][w["member"]]:
+                    raise Incomplete("the witness's validation, producer commit or code set is not its member's")
                 check_product_b(root, {"member": rep["member"], "product": f"{rep['attempt']}/{product}",
                                        "product_sha256": rep["product_sha256"]}, a, a._release_rows.get(w["member"]),
                                 a._released)
@@ -478,7 +573,7 @@ def with_b_defaults(a):
     """A shallow copy of the caller's namespace (its class and class-level attributes kept; the caller's object is
     never changed), with the (B) options absent from older callers set to None (delta read, BLOCKER 2)."""
     a = copy.copy(a)
-    for opt in ("kind", "input_manifest", "expect_validation_sha256"):
+    for opt in ("kind", "input_manifest", "expect_validation_sha256", "part", "expect_part_sha256"):
         if not hasattr(a, opt):
             setattr(a, opt, None)
     return a
@@ -498,6 +593,10 @@ def verify(a):
         raise Refused("--kind B needs --input-manifest, --expect-validation-sha256 and --expect-code-sha256")
     if kind == "A" and b_opts != (None, None):
         raise Refused("--input-manifest and --expect-validation-sha256 are (B) options: not with an (A) class")
+    if (a.part is None) != (a.expect_part_sha256 is None):
+        raise Refused("--part and --expect-part-sha256 go together")
+    if a.part is not None and kind != "A":
+        raise Refused("--part is an (A) option")
     if a.definition != DEFINITION:
         raise Refused(f"--roster-139 is for definition {DEFINITION}, not {a.definition!r}: a 135 member's roster is "
                       f"the release roster (ensemble_class_verify.py)")
@@ -517,11 +616,15 @@ def verify(a):
     release_rows = v.roster_members(release, a.klass)                # the release roster's form
     a._release_rows, a._released = release_rows, release_digests(release)
     members = roster_139(a, release)
+    n_roster, part = len(members), None
+    if a.part is not None:
+        part = read_part(a, members)
+        members = {name: members[name] for name in part["members"]}
     rows = manifest_rows(v.pinned(a.manifest, a.expect_manifest_sha256, "the manifest"), kind)
     outside = sorted(set(rows) - set(members))
     if outside:
-        raise Refused(f"{len(outside)} manifest member(s) are not 139 roster members of {a.klass} (C-COMPLETE refuses "
-                      f"them): {outside[:5]}")
+        raise Refused(f"{len(outside)} manifest member(s) are not 139 roster members of {a.klass}"
+                      f"{' in part ' + part['part'] if part else ''} (C-COMPLETE refuses them): {outside[:5]}")
     expect_code = None
     if a.expect_code_sha256 is not None:
         expect_code = json.loads(Path(a.expect_code_sha256).read_text())
@@ -531,15 +634,18 @@ def verify(a):
     if (a.repeats is None) != (a.expect_repeats_sha256 is None):
         raise Refused("--repeats and --expect-repeats-sha256 go together")
     root = v.Root(a.root)
-    report = {"schema": "ensemble-class-verify/1", "class": a.klass, "kind": kind, "mode": "roster-139",
-              "roster": {"path": str(a.roster_139), "sha256": a.expect_roster_sha256, "members": len(members),
+    report = {"schema": PART_SCHEMA_REPORT if part else "ensemble-class-verify/1", "class": a.klass, "kind": kind, "mode": "roster-139",
+              "roster": {"path": str(a.roster_139), "sha256": a.expect_roster_sha256, "members": n_roster,
                          "schema": common.SCHEMA_ROSTER, "definition": a.definition},
               "release_roster": {"path": str(v.ROSTER), "sha256": v.ROSTER_SHA},
               "input_manifest_sha256": a.expect_input_manifest_sha256,
               **({"input_manifest": str(a.input_manifest), "validation_sha256": a.expect_validation_sha256}
                  if kind == "B" else {}),
               "manifest": {"path": str(a.manifest), "sha256": a.expect_manifest_sha256, "rows": len(rows)},
-              "missing": sorted(set(members) - set(rows)), "failed": {}, "members": {}}
+              "missing": sorted(set(members) - set(rows)), "failed": {}, "members": {}, "_bindings": {}}
+    if part:
+        report["part"] = {"name": part["part"], "path": str(a.part), "sha256": a.expect_part_sha256, "pw": part["pw"],
+                          "members": len(members)}
     cache = {}
     try:
         for name in sorted(rows):
@@ -551,8 +657,14 @@ def verify(a):
                     check_artifacts_b(root, rows[name], a, release_rows.get(name), a._released)
                     result["definition"] = run["definition"]
                 else:
-                    check_free(record_of(root, result["attempt"], result["run_record_sha256"], "the run record"),
-                               members[name], a)
+                    run = record_of(root, result["attempt"], result["run_record_sha256"], "the run record")
+                    check_free(run, members[name], a)
+                    binding = producer_binding(run)
+                    if part:
+                        check_part(binding, part)
+                    report["_bindings"][name] = binding
+                    result["validation_sha256"], result["producer_commit"] = binding[:2]
+                    result["producer_code_sha256"] = code_digest(binding[2])
                     check_artifacts(root, rows[name], a)
                     check_product_b(root, rows[name], a, release_rows.get(name), a._released)
                 result["roster_row"] = members[name]
@@ -576,6 +688,9 @@ def verify(a):
         repeat = c_repeat(root, a, kind, rows, report, cache, members)
     finally:
         root.close()
+    bindings = report.pop("_bindings")
+    if kind == "A":
+        report["producer_code"] = {code_digest(b[2]): b[2] for n, b in sorted(bindings.items()) if n in report["members"]}
     codes = {json.dumps(m["code_sha256"], sort_keys=True) for m in report["members"].values()}
     report["code_sha256"] = json.loads(codes.pop()) if len(codes) == 1 else None
     report["code_uniform"] = len(codes) == 0 and report["code_sha256"] is not None
@@ -586,7 +701,7 @@ def verify(a):
     report["C-REPEAT"] = repeat
     report["repeats"] = repeat["witnesses"]
     report["C-COMPLETE"] = {"pass": not report["missing"] and not report["failed"] and "code_error" not in report,
-                            "n_roster": len(members), "n_verified": len(report["members"]),
+                            "n_roster": n_roster, "n_expected": len(members), "n_verified": len(report["members"]),
                             "n_missing": len(report["missing"]), "n_failed": len(report["failed"])}
     return report
 
@@ -609,6 +724,8 @@ def parse(argv):
     ap.add_argument("--kind", choices=("A", "B"), help="must be the declaration's kind of --class; B for a (B) class")
     ap.add_argument("--input-manifest", type=Path, help="(B) the pinned ensemble-inputs/1 JSON (C-INPUT)")
     ap.add_argument("--expect-validation-sha256", help="(B) the 135 validation done chain's sha256 (C-SAMECODE)")
+    ap.add_argument("--part", type=Path, help="(A) an ensemble-class-part/1 file: verify exactly its members")
+    ap.add_argument("--expect-part-sha256")
     return ap.parse_args(argv)
 
 
@@ -624,8 +741,9 @@ def main(argv=None):
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     c, r = report["C-COMPLETE"], report["C-REPEAT"]
-    print(f"C-COMPLETE {'PASS' if c['pass'] else 'INCOMPLETE'}: {a.klass} (139 roster) {c['n_verified']}/"
-          f"{c['n_roster']} verified, {c['n_missing']} missing, {c['n_failed']} failed")
+    scope = f"139 roster, PART {report['part']['name']} of {c['n_roster']}: not the class" if "part" in report else "139 roster"
+    print(f"C-COMPLETE {'PASS' if c['pass'] else 'INCOMPLETE'}: {a.klass} ({scope}) {c['n_verified']}/"
+          f"{c['n_expected']} verified, {c['n_missing']} missing, {c['n_failed']} failed")
     print(f"C-REPEAT {'PASS' if r['pass'] else 'FAIL'}: {len(r['witnesses'])} witness(es), {len(r['failed'])} failed, "
           f"nodes missing {r['missing_nodes']}, writers missing {r['missing_writers']}")
     return 0 if c["pass"] and r["pass"] else 3
