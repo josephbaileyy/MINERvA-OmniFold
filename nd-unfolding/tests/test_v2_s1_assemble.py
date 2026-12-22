@@ -6,6 +6,7 @@ import copy
 import hashlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -115,14 +116,18 @@ def manifest_text(rows: dict, root: Path) -> str:
     out = [va.MANIFEST_HEADER, "\t".join(va.MANIFEST_COLUMNS)]
     for stem, r in rows.items():
         c = {**{k: "-" for k in va.MANIFEST_COLUMNS}, "member": stem, "product": str(r["product"].relative_to(root)),
+             "reference_sha256": fake(stem), "attempt": "a1", "done": "a1/DONE.json", "done_sha256": fake("done"),
              "side": str(r["side"].relative_to(root)), "product_sha256": r["product_sha256"], "side_sha256": r["side_sha256"]}
         out.append("\t".join(c[k] for k in va.MANIFEST_COLUMNS))
     return "\n".join(out) + "\n"
 
 
+ROSTER_CLASS = {"stat": "C_stat set A", "seed": "C_seed", "universe": "universes", "lateral": "laterals"}   # the frozen words
+
+
 def roster_text(klass, stems, definition="135") -> str:
     return "\n".join([va.ROSTER_HEADER, "\t".join(va.ROSTER_COLUMNS)]
-                     + ["\t".join((definition, klass, "w", s, fake(s))) for s in stems]) + "\n"
+                     + ["\t".join((definition, ROSTER_CLASS[klass], "w", s, fake(s))) for s in stems]) + "\n"
 
 
 def report_text(manifest_sha, complete=True, repeat=True) -> str:
@@ -556,6 +561,23 @@ class EndToEnd(unittest.TestCase):
         del doc["classes"]["lateral"]
         self.refused("inputs: classes has keys", doc)
 
+    def test_a_wrong_band_is_refused_even_when_the_roster_has_it(self):
+        rows = {k.replace("S1_MaRES_", "S1_MaRESx_"): v for k, v in self.e.rows["universe"].items()}
+        self.assertEqual(len(rows), 175)
+        doc = self.doc()
+        doc["classes"]["universe"] = self.e.klass("universe", rows, "u4")
+        self.refused("class universe: 2 members outside the declared set or the roster, e.g. S1_MaRESx_0", doc)
+
+    def test_the_format_page_lists_the_bands(self):
+        text = (PACKAGE / "FORMAT.md").read_text()
+        table = text[text.index("| kind | n | bands |"):text.index("A name outside this list")]
+        got = {}
+        for row in table.splitlines()[2:]:
+            if row:
+                _, n, names = (c.strip() for c in row.strip("|").split("|"))
+                got.update({b: int(n.split()[0]) for b in re.findall(r"`(\w+)`", names)})
+        self.assertEqual(got, va.sa.EXPECT)
+
     def test_a_class_needs_its_verifiers_pass(self):
         for k, v in (("complete", False), ("repeat", False)):
             doc = self.doc()
@@ -594,6 +616,31 @@ class EndToEnd(unittest.TestCase):
         raises(self, "must be a new .npz", self.e.run, self.doc(), "out.npz")
         (self.tmp / "half.json").write_text("{}")
         raises(self, "must be a new .npz", self.e.run, self.doc(), "half.npz")
+        (self.tmp / "alone.npz").write_bytes(b"kept")
+        raises(self, "must be a new .npz", self.e.run, self.doc(), "alone.npz")
+        self.assertEqual((self.tmp / "alone.npz").read_bytes(), b"kept")
+
+    def test_two_members_are_never_one_product(self):
+        """If the pins give both endpoints of a band one dump, one product passes every check of its metadata for both."""
+        a, b = "lat_BeamAngleX_0", "lat_BeamAngleX_1"
+        pins = json.loads((self.tmp / "pins.json").read_text())
+        of = {Path(e["name"]).name: e["sha256"] for e in pins["inputs"]}
+        for e in pins["inputs"]:
+            name = Path(e["name"]).name
+            if name.startswith(b):
+                e["sha256"] = of[name.replace(b, a)]
+        (self.tmp / "one-dump.json").write_text(json.dumps(pins))
+        rows = dict(self.e.rows["lateral"])
+        rows[f"{b}_b-_j-"] = rows[f"{a}_b-_j-"]
+        doc = self.doc(input_manifests=[self.e.pin("one-dump.json")])
+        doc["classes"]["lateral"] = self.e.klass("lateral", rows, "one")
+        self.refused("are one product", doc)
+
+    def test_a_matrix_must_be_symmetric_and_positive(self):
+        va.require_psd(np.diag([1.0, -1e-13]), "C")
+        raises(self, "C is not positive semidefinite", va.require_psd, np.diag([1.0, -1e-11]), "C")
+        raises(self, "C is not finite and symmetric", va.require_psd, np.array([[1.0, 1e-11], [0.0, 1.0]]), "C")
+        raises(self, "C is not finite and symmetric", va.require_psd, np.diag([1.0, np.nan]), "C")
 
     def test_the_model_matrix_belongs_to_this_central(self):
         f = self.e.f * (1 + 1e-9)
@@ -661,7 +708,7 @@ class Plumbing(Tmp):
     def test_the_estimator_and_inputs(self):
         s = ("stat", "data_b1_j101")
         good = product_meta("stat", b=1, **self.common)
-        for change, text in (({"config": "B0"}, "config"), ({"capacity": "400,31"}, "capacity"), ({"iters": 10}, "iters"),
+        for change, text in (({"config": "B0"}, "config"), ({"capacity": "400,31"}, "capacity"), ({"iters": 10}, "iters"), ({"iters": 5.0}, "iters 5.0"),
                              ({"estimator_seed": 45}, "estimator_seed"), ({"bootstrap_seed": 2}, "bootstrap_seed"),
                              ({"jitter_seed": 1}, "jitter_seed"), ({"coords": "float32"}, "coords"),
                              ({"construction": "pseudo"}, "construction"), ({"schema": "s5p-universe/1"}, "schema"),

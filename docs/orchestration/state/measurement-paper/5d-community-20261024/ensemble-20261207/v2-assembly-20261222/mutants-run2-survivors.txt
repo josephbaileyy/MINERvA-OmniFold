@@ -1,0 +1,32 @@
+65160d971d0b5332488c857348b68cbc853120d6ccc505aabf7bab769c73e95b  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+e55d62062b6251cd0062d5b1cc7dc7b99bba40e70cb3e54c3bf590407705603d  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 40 tests in 53.987s | OK
+KILLED type of a value: FAIL: test_the_estimator_and_inputs (__main__.Plumbing.test_the_estimator_and_inputs) | Ran 37 tests in 43.012s | FAILED (failures=1)
+1 of 1 mutants run were killed
+exit 0
+
+65160d971d0b5332488c857348b68cbc853120d6ccc505aabf7bab769c73e95b  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+e55d62062b6251cd0062d5b1cc7dc7b99bba40e70cb3e54c3bf590407705603d  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 40 tests in 54.025s | OK
+KILLED overwrite: ERROR: test_nothing_is_overwritten (__main__.EndToEnd.test_nothing_is_overwritten) | Ran 11 tests in 26.825s | FAILED (errors=1)
+1 of 1 mutants run were killed
+exit 0
+
+65160d971d0b5332488c857348b68cbc853120d6ccc505aabf7bab769c73e95b  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+e55d62062b6251cd0062d5b1cc7dc7b99bba40e70cb3e54c3bf590407705603d  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 40 tests in 53.991s | OK
+KILLED one product twice: FAIL: test_two_members_are_never_one_product (__main__.EndToEnd.test_two_members_are_never_one_product) | Ran 20 tests in 43.111s | FAILED (failures=1)
+1 of 1 mutants run were killed
+exit 0
+
+65160d971d0b5332488c857348b68cbc853120d6ccc505aabf7bab769c73e95b  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+e55d62062b6251cd0062d5b1cc7dc7b99bba40e70cb3e54c3bf590407705603d  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 40 tests in 54.125s | OK
+KILLED not symmetric or not PSD: FAIL: test_a_matrix_must_be_symmetric_and_positive (__main__.EndToEnd.test_a_matrix_must_be_symmetric_and_positive) | Ran 6 tests in 16.133s | FAILED (failures=1)
+1 of 1 mutants run were killed
+exit 0
+

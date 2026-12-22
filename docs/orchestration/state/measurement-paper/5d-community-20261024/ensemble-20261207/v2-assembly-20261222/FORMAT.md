@@ -21,7 +21,7 @@ the inputs file. "Pinned file" means an object `{"path": …, "sha256": …}`, w
 | key | value |
 |---|---|
 | `schema` | `v2-s1-inputs/1` |
-| `definition` | `135` or `139`; every side file's meta must carry it |
+| `definition` | the JSON string `"135"` or `"139"`, not a number; every side file's meta and every `ensemble-inputs/1` manifest carries the same string |
 | `mode` | `assembly` or `plumbing` (§6) |
 | `binning` | pinned file, schema `v2-binning/1` (§2) |
 | `h2_definition` | pinned file, plus `fine_map_sha256`: the sha256 of the expanded fine map (§2) |
@@ -30,7 +30,7 @@ the inputs file. "Pinned file" means an object `{"path": …, "sha256": …}`, w
 | `seed_tag`, `universe_tag` | the name prefixes in §3. Version 2: `S1seed`, `S1` |
 | `input_npz_sha256`, `bkg_dump_sha256` | the two dumps that every central, replica, seed and universe product must record |
 | `normalization_fraction` | 0.014 |
-| `flux_constraint` | pinned file: the ν-e + IMD constraint weights |
+| `flux_constraint` | pinned file: the ν-e + IMD constraint weights, `Flux i w` lines. The real file has 1,000 of them, i = 0 … 999; only i < 100 is used (§4), and the rest are ignored |
 | `x01` | pinned npz: `phi_cv` (14 values, one per fine pT bin) and `scale` (2 × 14) |
 | `input_manifests` | list of pinned files, schema `ensemble-inputs/1`: the digests of the universe weight files and the lateral dumps |
 | `weight_dirs` | `{"bank": …, "detector": …}`: the directory names of the two weight sources inside those manifests |
@@ -39,7 +39,9 @@ the inputs file. "Pinned file" means an object `{"path": …, "sha256": …}`, w
 
 Each class is `{"rosters": [pinned file, …], "manifests": [{"path", "sha256", "root", "report"}, …]}`:
 - a **roster** is an `ensemble-roster/1` TSV: line 1 `# ensemble-roster/1`, line 2 the header `definition class writer stem
-  task_argv_sha256`, then one tab-separated row per member. `central` has an empty roster list;
+  task_argv_sha256`, then one tab-separated row per member. `definition` must be the inputs file's.
+  `class` and `writer` are the roster's own words and are not compared with the names in this file: the frozen rosters
+  say `C_stat set A`, `C_seed`, `universes` and `laterals`. `central` has an empty roster list;
 - a **manifest** is an `ensemble-class-manifest/2` TSV. Its `product` and `side` paths are relative to `root`;
 - a **report** is the class verifier's pinned `ensemble-class-verify/1` JSON for that manifest. `C-COMPLETE.pass` and
   `C-REPEAT.pass` must both be true, and `manifest.sha256` must be this manifest's. Null is allowed in plumbing mode only.
@@ -98,9 +100,24 @@ and refuses any other; today that list is empty, so every `grid` binning is refu
 | `universe` | `{universe_tag}_{band}_{i}` | 175: Flux 100, 2p2h 3, and 36 bands of 2 |
 | `lateral` | `lat_{band}_{i}_b-_j-`, i = 0, 1 | 10: BeamAngleX, BeamAngleY, MuonResolution, Muon_Energy_MINERvA, Muon_Energy_MINOS |
 
-The 36 two-universe bands are the ones `../../S1-DECLARATION.md` §0 counts: 32 interaction-model bands other than 2p2h,
-and the detector bands GEANT_Neutron, GEANT_Pion, GEANT_Proton and MinosEfficiency. The universe roster lists every one by
-name. `Rvp1pi` is not a band of this construction and is refused.
+**The universe bands are exactly these 38, with the numbers of universes given (175 in all; i = 0 … n − 1):**
+
+| kind | n | bands |
+|---|---|---|
+| flux | 100 | `Flux` |
+| interaction | 3 | `2p2h` |
+| interaction | 2 each (32 bands) | `AGKYxF1pi`, `AhtBY`, `BhtBY`, `CCQEPauliSupViaKF`, `CV1uBY`, `CV2uBY`, `EtaNCEL`, `FrAbs_N`, `FrAbs_pi`, `FrCEx_N`, `FrCEx_pi`, `FrElas_N`, `FrElas_pi`, `FrInel_N`, `FrPiProd_N`, `FrPiProd_pi`, `HighQ2`, `LowQ2`, `MFP_N`, `MFP_pi`, `MaCCQE`, `MaNCEL`, `MaRES`, `MvRES`, `NormDISCC`, `NormNCRES`, `RDecBR1gamma`, `Rvn1pi`, `Rvn2pi`, `Rvp2pi`, `Theta_Delta2Npi`, `VecFFCCQEshape` |
+| detector | 2 each (4 bands) | `GEANT_Neutron`, `GEANT_Pion`, `GEANT_Proton`, `MinosEfficiency` |
+
+A name outside this list, a missing one, or another number of universes is refused, **even when the roster and the manifest
+agree with each other**. `Rvp1pi` is not a band of this construction and is refused.
+
+Source of the list: `../../S1-DECLARATION.md` §0 declares the counts but not the names, so the names are those of the frozen
+definition 139 roster, `../arrays-a-20261210/tables/rosters/universes-139.tsv` (sha256
+`095dd81339edbb0572708c89bbae6fd0bddec87d0259e8d3fe348a69bdd19afe`). The 175 stems of the 135 release,
+`../../release-finegrid-20261207/RELEASE-MANIFEST.tsv` (sha256
+`c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b`), give the same bands and the same numbers, and so does
+`EXPECT` in `nd-unfolding/s1_assemble.py`.
 
 **The estimator-seed block needs b = 1 … `replicas` of the stat class.** Those are its members for `stat_seed`. If any one
 of them is missing the assembly is refused. Nothing replaces it.

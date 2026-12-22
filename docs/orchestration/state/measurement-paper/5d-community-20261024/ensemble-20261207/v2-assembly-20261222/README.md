@@ -11,6 +11,8 @@ Owner: ens-build, 2026-12-22, under DIR-RULING V2-ASSEMBLY-1222 and V2-N-1222.
 | `nd-unfolding/v2_s1_assemble.py` | the assembler |
 | `nd-unfolding/tests/test_v2_s1_assemble.py` | the tests, on synthetic members only |
 | `mutants_v2_assembly.py` | the mutation run; each mutant is one changed line in a temporary copy |
+| `mutants-run1.txt` | all 63 mutants: 59 killed, 4 survived |
+| `mutants-run2-survivors.txt` | those 4 again, after four tests were added: all killed. The two modules are the same bytes in both runs |
 
     python3 -I -B nd-unfolding/tests/test_v2_s1_assemble.py
     python3 nd-unfolding/v2_s1_assemble.py --inputs INPUTS.json --expect-inputs-sha256 SHA --out OUT.npz

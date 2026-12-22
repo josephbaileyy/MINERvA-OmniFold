@@ -2,7 +2,7 @@
 """Mutation run for the v2 assembly's tests. Each mutant changes one place in a TEMPORARY copy of the two modules, and the
 tests must then fail. The baseline must pass first. The worktree is never edited.
 
-    python3 -I -B mutants_v2_assembly.py > OUT.txt      exit 0: baseline green and every mutant killed
+    python3 -I -B mutants_v2_assembly.py [NAME ...] > OUT.txt      exit 0: baseline green and every mutant run was killed
 """
 import hashlib
 import os
@@ -18,7 +18,8 @@ ND = "nd-unfolding"
 A, U = f"{ND}/v2_s1_assemble.py", f"{ND}/v2_union_cells.py"
 TEST = f"{ND}/tests/test_v2_s1_assemble.py"
 FILES = (A, U, TEST, f"{ND}/s1_assemble.py", f"{ND}/s5p_stage1_inspect.py", f"{ND}/ensemble/ensemble_common.py",
-         f"{ND}/pv-ladder/readouts/h2_definition.json", (HERE / "binning-cells16.json").relative_to(REPO).as_posix())
+         f"{ND}/pv-ladder/readouts/h2_definition.json",
+         *((HERE / f).relative_to(REPO).as_posix() for f in ("binning-cells16.json", "FORMAT.md")))
 CRASH = 99              # neither a test summary nor a refusal: the mutant broke Python, so it shows nothing
 MUTANTS = [
     ("volume dropped", U, "weights=x[self._inside] * self._volume", "weights=x[self._inside]"),
@@ -117,8 +118,12 @@ def main() -> int:
     print(f"BASELINE rc {rc}: {said}", flush=True)
     if rc:
         return 1
+    wanted = sys.argv[1:]       # names to run; none means all
+    if set(wanted) - {x[0] for x in MUTANTS}:
+        raise SystemExit(f"no such mutant: {sorted(set(wanted) - {x[0] for x in MUTANTS})}")
+    chosen = [x for x in MUTANTS if not wanted or x[0] in wanted]
     alive = 0
-    for name, path, old, new in MUTANTS:
+    for name, path, old, new in chosen:
         text = (REPO / path).read_text()
         if text.count(old) != 1:
             print(f"BAD MUTANT {name}: the pattern occurs {text.count(old)} times", flush=True)
@@ -130,7 +135,7 @@ def main() -> int:
             rc, said = tests(root)
         alive += rc in (0, CRASH)
         print(f"{ {0: 'SURVIVED', CRASH: 'BAD MUTANT'}.get(rc, 'KILLED')} {name}: {said}", flush=True)
-    print(f"{len(MUTANTS) - alive} of {len(MUTANTS)} mutants killed")
+    print(f"{len(chosen) - alive} of {len(chosen)} mutants run were killed")
     return 1 if alive else 0
 
 
