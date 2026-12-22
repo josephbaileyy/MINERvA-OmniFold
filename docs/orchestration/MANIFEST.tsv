@@ -48064,6 +48064,10 @@ docs/orchestration/state/v2-profile-20261222/read-by-planned-steps.tsv	tracked	M
 docs/orchestration/state/v2-profile-20261222/rehearsal.txt	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-profile-20261222/trace_and_rehearse.py	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-profile-20261222/vf_label.json	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-result-20261222/README.md	tracked	MACHINE	state-artifact	v2-result-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-result-20261222/mutants-driver-153-156.txt	tracked	MACHINE	state-artifact	v2-result-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-result-20261222/mutants-v2-result.txt	tracked	MACHINE	state-artifact	v2-result-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-result-20261222/mutants_v2_result.py	tracked	MACHINE	state-artifact	v2-result-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/README.md	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run-audit.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes

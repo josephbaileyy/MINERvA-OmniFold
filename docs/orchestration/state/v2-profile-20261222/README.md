@@ -47,13 +47,13 @@ Everything a step writes is committed in version 2's folder before the next step
 1. **Given:** the assembly and C_resp with their readouts. `CRESP-TABLE.md` of `v2_cresp.py` goes to `cresp/CRESP-REPORT.md`, and the 100 files
    `S1_Flux_0..99.npz` to `s1/readout/s1_assembly/`. The converter doesn't copy those.
 2. **Given:** 5A, the run-period block and its audit, in `fd/readout/`.
-3. **The generator comparisons `defs` and `native`** (`fd_gencmp139.py`), then the two prediction sets. Both need the result file `R.npz`: `f` and the
-   covariance with and without the run-period block. **No program writes that file yet.** It has to exist before `first-without`, because
-   `first-without` runs Stage G on the predictions.
-4. **The profile:** `v2_profile.py`, then `v2_period_labels.py`, commit, `fill`.
+3. **The profile:** `v2_profile.py`, then `v2_period_labels.py`, commit, `fill`. The predictions are still `$later`.
 
        python3 -I -B nd-unfolding/v2_run_zen.py nd-unfolding/v2_profile.py --scratch DIR > v2-without-labels.json
 
+4. **The run-period block alone** (`cpl-block`) and **`v2_result.py`** (`../v2-result-20261222/README.md`) make the result file `R.npz`. From it
+   `fd_gencmp139.py` makes `defs` and `native`, and `fd_g_predictions139.py` the two prediction sets. **Then step 3 again**, because the digests of
+   files outside the repository come from `v2_profile.py`, not from `fill`. All this comes before `first-without`, which runs Stage G on the predictions.
 5. `first-without`, then `cpl-chain`.
 6. **`ch`** (`fd_gencmp139.py`): it needs Stage G's readouts with and without the block, so it can't come before `cpl-chain`. `p2` reads it.
 7. `v2_vf_inputs.py`, `vf-block`, `first-ch`, `vf-chain`, `p2`, and at the end `v2_cr.py`.
@@ -69,7 +69,7 @@ them either, because they have no digest. Without them `cpl-chain` or `vf-chain`
 | `first-ch`'s `with/figures.sha256` | `fd/gencmp-e/a2/run/receipts/figures-a2.sha256` |
 | `vf-chain`'s `E/vf-with/readout` | `fd/with-vf/readout/vf-with-E` |
 
-Next, in a PR of its own: the program for `R.npz`, one that puts each step's output in its place, and a rehearsal in this order that uses it.
+Next, in a PR of its own: a program that puts each step's output in its place, and a rehearsal in this order that uses it.
 
 ## Two texts of the tools that the profile can't change
 

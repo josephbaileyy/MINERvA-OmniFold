@@ -243,7 +243,7 @@ class V2Profile(unittest.TestCase):
         text, err = self.main("Zen")
         self.assertIsNone(err)
         self.assertEqual({c: sorted(v) for c, v in json.loads(text)["machine"].items()},
-                         {c: ["runs_on"] if c in P.FIRST else ["runs_on", "upstream_made_on"] for c in P.COMMANDS})
+                         {c: ["runs_on"] if c in P.FRESH else ["runs_on", "upstream_made_on"] for c in P.COMMANDS})
         self.assertEqual(json.loads(text)["modules"]["fd_cpl_addition"]["LABELS"], "$todo")
         want = ("s1/s1_assembly.npz", "cresp/cresp.npz", "predictions/fig10/SHA256SUMS", "predictions/fig10/predictions.json",
                 "run-e/pred/SHA256SUMS", "run-e/pred/predictions.json", "run-e/inputs/s1/s1_assembly.npz", "run-e/inputs/cresp/cresp.npz")

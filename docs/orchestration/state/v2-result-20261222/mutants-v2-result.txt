@@ -1,0 +1,17 @@
+unbroken: 0 ['Ran 6 tests in 0.031s']
+CAUGHT   a file isn't checked | FAIL: test_each_file_is_the_pinned_one (test_v2_result.Result.test_each_file_is_the_pinned_one)
+CAUGHT   another readout passes | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   a missing control passes | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   other cells pass | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   the readout of another block passes | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   a block made with another C_resp passes | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   C_resp's own array isn't compared | FAIL: test_another_matrix_is_refused (test_v2_result.Result.test_another_matrix_is_refused)
+CAUGHT   single precision passes | FAIL: test_another_matrix_is_refused (test_v2_result.Result.test_another_matrix_is_refused)
+CAUGHT   the two matrices are swapped | ERROR: test_it_holds_the_blocks_and_c_resps_own_arrays (test_v2_result.Result.test_it_holds_the_blocks_and_c_resps_own_a
+CAUGHT   nopl is C_resp | ERROR: test_it_holds_the_blocks_and_c_resps_own_arrays (test_v2_result.Result.test_it_holds_the_blocks_and_c_resps_own_a
+CAUGHT   the difference isn't checked | FAIL: test_another_matrix_is_refused (test_v2_result.Result.test_another_matrix_is_refused)
+CAUGHT   the difference is checked loosely | FAIL: test_another_matrix_is_refused (test_v2_result.Result.test_another_matrix_is_refused)
+CAUGHT   its reader's checks don't run | FAIL: test_what_its_reader_refuses_is_not_written (test_v2_result.Result.test_what_its_reader_refuses_is_not_written)
+CAUGHT   it writes over a file | ERROR: test_never_over_another_file (test_v2_result.Result.test_never_over_another_file)
+CAUGHT   the printed sha256 is another | FAIL: test_it_holds_the_blocks_and_c_resps_own_arrays (test_v2_result.Result.test_it_holds_the_blocks_and_c_resps_own_ar
+all caught (15 broken copies)

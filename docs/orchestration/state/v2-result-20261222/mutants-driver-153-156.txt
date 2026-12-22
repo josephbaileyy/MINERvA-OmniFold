@@ -1,0 +1,7 @@
+unmutated test_fd_chain_profile.py First.test_it_asks_only_for_the_machine_it_runs_on First.test_the_run_period_block_alone: rc 0, Ran 2 tests in 0.363s | OK, 0 s
+153 KILLED   the run-period block alone asks for the machine of readouts it doesn't reproduce: ERROR: test_it_asks_only_for_the_machine_it_runs_on (__main__.First.test_it_asks_only_for_the_machine_it_runs_on) | Ran 1 test in 0.067s, 0 s
+154 KILLED   the template asks for it too: FAIL: test_it_asks_only_for_the_machine_it_runs_on (__main__.First.test_it_asks_only_for_the_machine_it_runs_on) | Ran 1 test in 0.077s, 0 s
+155 KILLED   its output directory isn't found: FAIL: test_the_run_period_block_alone (__main__.First.test_the_run_period_block_alone) | Ran 2 tests in 0.202s, 0 s
+156 KILLED   the C_PL chain is started for it: FAIL: test_the_run_period_block_alone (__main__.First.test_the_run_period_block_alone) | Ran 2 tests in 0.238s, 0 s
+unmutated again test_fd_chain_profile.py First.test_it_asks_only_for_the_machine_it_runs_on First.test_the_run_period_block_alone: rc 0, Ran 2 tests in 0.354s | OK, 0 s
+4 of 4 killed: 153 154 155 156

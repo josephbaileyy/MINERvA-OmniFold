@@ -1288,13 +1288,25 @@ class First(Tmp):
 
     def test_it_asks_only_for_the_machine_it_runs_on(self):
         prof = carried()
-        del prof["machine"]["first-ch"]["upstream_made_on"]
-        P.check_machine(P.load(self.write(prof)), "first-ch")
+        for c in ("first-ch", "cpl-block"):
+            del prof["machine"][c]["upstream_made_on"]
+            P.check_machine(P.load(self.write(prof)), c)
         del prof["machine"]["cpl-chain"]["upstream_made_on"]
         with self.assertRaises(P.Stop):
             P.check_machine(P.load(self.write(prof)), "cpl-chain")
         self.assertEqual({c: sorted(v) for c, v in P.template("x")["machine"].items() if len(v) == 1},
-                         {"first-without": ["runs_on"], "first-ch": ["runs_on"]})
+                         {c: ["runs_on"] for c in ("cpl-block", "first-without", "first-ch")})
+
+    def test_the_run_period_block_alone(self):
+        """No audit is here: the tool's own first control stops, with the profile's pins in place and the record written."""
+        audit, out = self.tmp / "audit.json", self.tmp / "block"
+        audit.write_text("{}")
+        argv = [x for k in ("audit-json", "periods-json", "s1-npz", "cresp-npz") for x in (f"--{k}", str(audit))]
+        r = self.drive(self.write(carried()), "cpl-block", "--", *argv, "--out-dir", str(out))
+        self.assertEqual(r.returncode, 1, r.stderr[-1500:])
+        self.assertIn(BASE["modules"]["fd_cpl_addition"]["PINS"]["audit"][:8], r.stdout + r.stderr)
+        r = self.drive(self.write(carried()), "cpl-block", "--", *argv)
+        self.assertIn("give the output directory once", r.stderr)
 
 
 # ------------------------------------------------------------------------------------------------ v1 through the driver

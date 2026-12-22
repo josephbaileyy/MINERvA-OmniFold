@@ -208,6 +208,13 @@ MUTANTS += [
     ("a setting that isn't true or false passes", P, 'if type(prof.get("period_labels_in_vf", False)) is not bool:', "if False:", PERIOD),
     ("a label the tool wrote itself is written over", P, '        if "run_period_block" in labels:\n', "        if False:\n", PERIOD),
 ]
+ALONE = ("test_fd_chain_profile.py", "First.test_it_asks_only_for_the_machine_it_runs_on", "First.test_the_run_period_block_alone")
+MUTANTS += [
+    ("the run-period block alone asks for the machine of readouts it doesn't reproduce", P, "if command in FRESH else", "if command in FIRST else", ALONE),
+    ("the template asks for it too", P, "if c in FRESH else", "if c in FIRST else", ALONE),
+    ("its output directory isn't found", P, 'if command in ("cpl-block", "vf-block", "p2") else', 'if command in ("vf-block", "p2") else', ALONE),
+    ("the C_PL chain is started for it", P, '"cpl-block": ("fd_cpl_addition", ["block"])', '"cpl-block": ("fd_cpl_addition", ["chain"])', ALONE),
+]
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}
 
 

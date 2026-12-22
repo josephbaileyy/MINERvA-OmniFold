@@ -24,7 +24,7 @@ stops the run. A file in this repository that the profile pairs with a digest mu
     fd_chain_profile.py predictions --profile P --reference R --figure F
                                                         the deposit's predictions-reference.json and the note's generator figure
                                                         hold the profile's five prediction files, by sha256
-    fd_chain_profile.py run --profile P --profile-sha256 H {cpl-chain,vf-chain,vf-block,p2} -- ARGS...
+    fd_chain_profile.py run --profile P --profile-sha256 H {cpl-block,cpl-chain,vf-chain,vf-block,p2} -- ARGS...
 
 A profile other than the base must state every value: a new one, "$carry" for the base's, or "$later" for the digest of a file
 a later step makes. A "$later" digest is set to one no file has, so a run that needs it stops, and one that writes it fails. A missing, "$todo", unknown
@@ -66,8 +66,10 @@ P2_MODULES = ("fd_vf_p2", "valid_region", "prr_read", "prr_ibu", "rsn_regrade", 
 MODULES = CHAIN_MODULES + P2_MODULES
 COMMANDS = {"cpl-chain": ("fd_cpl_addition", ["chain"]), "vf-chain": ("fd_vf_addition", ["chain"]),
             "vf-block": ("fd_vf_addition", ["block"]), "p2": ("fd_vf_p2", ["p2"]),
+            "cpl-block": ("fd_cpl_addition", ["block"]),
             "first-without": ("fd_chain_first", ["without"]), "first-ch": ("fd_chain_first", ["ch"])}
 FIRST = ("first-without", "first-ch")                       # these make the readouts a chain reproduces, so they reproduce none
+FRESH = (*FIRST, "cpl-block")                               # nor does the run-period block alone: the generator comparisons need it before any Stage G
 # constants that hold a path or a digest and are not upstream inputs: where the code is, and names of formats and fields
 CODE_LOCATIONS = {"_ND", "ND", "_REPO", "REPO", "_ROOT", "ROOT", "_HERE", "HERE", "_p", "DEPLOY"}
 # values that are neither a path nor a digest: counts of the fetch list, the deposit's labels, whose wording a release may change, and
@@ -413,7 +415,7 @@ def check_machine(prof: dict, command: str) -> None:
         return
     m = (prof.get("machine") or {}).get(command) or {}
     here = this_machine()
-    for role in ("runs_on",) if command in FIRST else ("runs_on", "upstream_made_on"):
+    for role in ("runs_on",) if command in FRESH else ("runs_on", "upstream_made_on"):
         rec = m.get(role) or {}
         if sorted(rec) != sorted(MACHINE_KEYS):
             raise Stop(f"machine.{command}.{role} must give {MACHINE_KEYS}")
@@ -735,7 +737,7 @@ def dump(d: dict) -> str:
 def template(name: str) -> dict:
     base = json.loads(BASE.read_bytes())
     todo = {k: "$todo" for k in MACHINE_KEYS}
-    machine = {c: {"runs_on": dict(todo), **({} if c in FIRST else {"upstream_made_on": dict(todo)})} for c in COMMANDS}
+    machine = {c: {"runs_on": dict(todo), **({} if c in FRESH else {"upstream_made_on": dict(todo)})} for c in COMMANDS}
     return {"schema": SCHEMA, "name": name, "base_sha256": BASE_SHA256, "machine": machine, "split": {},
             "omit": {},
             "modules": {m: {k: "$todo" for k in d} for m, d in base["modules"].items()},
@@ -744,7 +746,7 @@ def template(name: str) -> dict:
 
 
 def out_dir(command: str, argv: list) -> Path | None:
-    f = "--out-dir" if command in ("vf-block", "p2") else "--run-dir"
+    f = "--out-dir" if command in ("cpl-block", "vf-block", "p2") else "--run-dir"
     vals = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == f] + [a.split("=", 1)[1] for a in argv if a.startswith(f + "=")]
     return Path(vals[0]) if len(vals) == 1 else None
 

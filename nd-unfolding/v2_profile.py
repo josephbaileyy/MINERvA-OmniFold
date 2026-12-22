@@ -209,7 +209,7 @@ def main(argv=None) -> int:
     here = P.this_machine()
     if here["core"] != "Zen":
         raise SystemExit("STOP not on Zen: start this with v2_run_zen.py")
-    machine = {c: {"runs_on": here} | ({} if c in P.FIRST else {"upstream_made_on": here}) for c in P.COMMANDS}
+    machine = {c: {"runs_on": here} | ({} if c in P.FRESH else {"upstream_made_on": here}) for c in P.COMMANDS}
     print(P.dump(derive(json.loads(P.BASE.read_bytes()), a.scratch, machine)), end="")
     print("".join(f"[v2_profile] not there yet: {a.scratch / x}\n" for x in NEEDED if not (a.scratch / x).is_file()), end="", file=sys.stderr)
     return 0
