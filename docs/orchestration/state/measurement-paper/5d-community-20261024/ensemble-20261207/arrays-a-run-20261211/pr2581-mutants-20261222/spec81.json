@@ -24,7 +24,7 @@
  ],
  "reasons": {
   "P139R-chk-tables-any": "test gap; periods139r only; accepted by the director 2026-12-22",
-  "P139R-ft-mrec-dropped": "test gap (D17); periods139r only; expected",
+  "P139R-ft-mrec-dropped": "test gap (D17); takes periodsfix off the fetch's member records; the table builder then refuses",
   "P139R-lg-producer-one-class": "caught by Pins, a suite the runner does not run for this file; periods139r only",
   "XR2521-D1-hex-any": "equivalent; EXPECTED_SURVIVORS since the setA receipt",
   "P139R-cm-ensemble-dropped": "test gap; periods139r only; the 135 verifier refuses the class",

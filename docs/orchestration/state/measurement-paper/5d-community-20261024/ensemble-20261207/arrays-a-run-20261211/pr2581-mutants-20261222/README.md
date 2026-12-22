@@ -25,14 +25,14 @@
 | mutant | why | reaches periodsfix? |
 |---|---|---|
 | `P139R-chk-tables-any` | A test gap. It drops the comparison of periods139r's table steps with periods139's. Eight edits were tried: a renamed step, reordered steps, or another replica of the same dump listed first get through, and all three make the same tables. A changed command, path or file, and a dropped or moved replica, are still refused. | no |
-| `P139R-ft-mrec-dropped` | A test gap (the review's D17): no Fetch test reads periods139r's list of records. | no |
+| `P139R-ft-mrec-dropped` | A test gap (the review's D17). Despite its name it takes **periodsfix** off the fetch script's line 54, which lists the classes whose member records (`run.json`, `SHA256SUMS`, `ensemble_data.done`) are fetched; no Fetch test asks for them. The committed line has periodsfix. With the mutant the fetch would only lack the records, and the periods139r table builder refuses such a fetch (`ft-mrec-direct.txt`: all three missing, or any one). | **yes, its fetch**; it cannot change a result |
 | `P139R-lg-producer-one-class` | Caught by an existing test that the runner does not run for this file: `Pins.test_the_login_names_the_seeds_tables_producer` passes as committed and fails with the mutant (`lg-producer-one-class-direct.txt`). In a run it would stop the login, because the table names another producer commit. | no, periodsfix keeps its line |
 | `P139R-cm-ensemble-dropped` | A test gap: no class-manifest test covers periods139r. The hook would print the DEF 135 verifier's command, and that verifier refuses `--class periods139r`. | no |
 | `P139R-ck-table-steps-dropped` | A test gap: no packing test covers periods139r. The checker would expect one table step in its debug job instead of three, and refuse a good debug (`a table step among the member steps`). It cannot make a bad one pass. | no, it has its own tag and one table step |
 | `XR2521-D1-hex-any` | Equivalent: in `EXPECTED_SURVIVORS`, with its reason in `../setA-mutants-20261222/README.md`. | no |
 
-The five periods139r ones get tests in the PR that adds periods139r's table. That class can't run before then: its table is
-PENDING, and the driver, the login and the pin filler refuse it.
+The first five get tests in the PR that adds periods139r's table, and each test must kill its mutant. periods139r can't run
+before then: its table is PENDING, and the driver, the login and the pin filler refuse it.
 
 ## The agreement the run is judged against
 
