@@ -1,0 +1,15 @@
+verify_hash_bindings.py receipt-binding inventory: 538 -> 539, digest 73c25907 -> 2268ff99 (2026-12-22, the base profile).
+
+Measured on this tree at main 16ec7b484, by arrays-a-20261210/binding_delta.py, unchanged, with and without nd-unfolding/profiles/:
+  without 538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
+  with    539 2268ff99cc6a5fe06af573906e42e6846150f3834f8ad23eeb5c5e04f7d85d73
+  constant 538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
+  added 1 removed 0 repointed 0
+    ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/a1-read/readout.json  4db170d3  OK
+  mismatches 0
+
+profiles/v1.json holds v1's constants as they stand in the tools, and one of them is a {file, sha256} pair, the shape this check
+collects. The driver checks every other committed pair in the profile itself (`fd_chain_profile.py check --files`).
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, on nd-unfolding/profiles/.
+  rc=1 pinned_tracked=1 mismatch_from_package=1 missed=0 extra=0 mismatch_from_elsewhere=0
