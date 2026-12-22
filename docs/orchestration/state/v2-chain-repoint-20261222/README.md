@@ -29,7 +29,11 @@ v2 step (STEPS67 section 4 item 1; director ruling V2-CHAIN-REPOINT-1222). Nothi
 3. Values that are one file or one digest in v1 must stay equal to each other. `split` names an exception and says why.
 4. `machine` gives, for each command, the machine it runs on and the machine that made the readouts it reproduces
    (`fd_chain_profile.py machine` prints this one). The run stops unless both are the machine it is on. Reason: phase 2's
-   `eav` control demands exact equality.
+   `eav` control demands exact equality. `core` is the OpenBLAS core that numpy's own copy reports. For v2 it is `Zen` (the director's
+   ruling BLAS-ZEN-1222). Start the driver through `v2_run_zen.py`, or it stops. It then starts every step of a chain through
+   `v2_run_zen.py` too, which checks the core before and after the step:
+
+       python3 -I -B nd-unfolding/v2_run_zen.py nd-unfolding/fd_chain_profile.py run --profile P --profile-sha256 SHA COMMAND -- ...
 5. The chains also read some files at fixed places under a module's `FD`, so a new `FD` must hold them. The driver lists
    them in `UNDER_FD`. `check --files` looks for them and checks every committed (path, sha256) pair.
 
@@ -162,7 +166,7 @@ No control or tolerance was changed. These are recorded as they are.
 
 ## Tests
 
-- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 77 tests. They pass on python 3.12 with numpy 1.26.4. The first 53
+- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 78 tests. They pass on python 3.12 with numpy 1.26.4. The first 53
   also passed on 3.11.18 (NERSC has python 3.11.14). `test_fd_g_figures.py`: 53 tests.
 - They include v1's own 214-file Phase 1 run rewritten as if it had run in another directory (equal), and the same with
   one chi2 changed by about 1e-13 (different, with every record that quotes the file).
@@ -180,6 +184,7 @@ No control or tolerance was changed. These are recorded as they are.
   Another test changes Stage G's readout and finds each later step pinned to the changed file. `fill` gives back every digest v1's profile
   has for a file under the chains' folder. 23 more broken copies, 104 to 126, all
   caught (`mutants-profile-104to126.txt`). 9 and 10 ran again, because the line they change is new: caught too.
+- **Steps on Zen:** three more, 127 to 129. 3, 4 and 14 ran again, because steps start in a new way (`mutants-profile-127to129.txt`).
 - `mutants-profile-changed-reasons.txt` gives the line that failed for each of the 41. 39 are failed assertions about what
   was broken. Two are errors at that same place: without the shape check (62) numpy can't add the 15-cell block, and with
   F0b still read (67) the tool opens a file that was not given.

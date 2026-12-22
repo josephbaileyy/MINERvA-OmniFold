@@ -3,6 +3,7 @@ two runs. Run: python3 -B nd-unfolding/tests/test_fd_chain_profile.py"""
 import ast
 import copy
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -223,6 +224,31 @@ class Machine(Tmp):
         del q["machine"]["vf-block"]["upstream_made_on"]
         r = self.drive(self.write(q), "vf-block", "--", "--repo", str(REPO), "--out-dir", str(self.tmp / "b"))
         self.assertIn("machine.vf-block.upstream_made_on must give", r.stderr)
+
+    @unittest.skipUnless(importlib.util.find_spec("threadpoolctl"), "needs threadpoolctl")
+    def test_a_profile_that_says_zen_runs_every_step_on_zen(self):
+        """The driver starts only through v2_run_zen.py then, and starts each step through it. No input is here, so the step stops
+        after it has said which core it is on."""
+        q = {**carried(), "omit": CLOSURE}
+        for m in q["machine"].values():
+            for role in m.values():
+                role["core"] = "Zen"
+        profs = {"Zen": self.write(q), "plain": self.write({**carried(), "omit": CLOSURE}, "plain.json")}
+        for name, through in (("Zen", True), ("Zen", False), ("plain", False)):
+            out, p = self.tmp / f"{name}-{through}", profs[name]
+            r = subprocess.run([*PY, *([str(ND / "v2_run_zen.py")] if through else []), str(ND / "fd_chain_profile.py"), "run", "--profile", str(p),
+                                "--profile-sha256", sha(p.read_bytes()), "first-without", "--", "--run-dir", str(out), "--scratch",
+                                str(self.tmp / "none")], capture_output=True, text=True, cwd=self.tmp,
+                               env={k: v for k, v in os.environ.items() if k != "OPENBLAS_CORETYPE"})
+            with self.subTest(name=name, through=through):
+                self.assertEqual(r.returncode, 1, r.stderr[-1500:])
+                if name == "Zen" and not through:
+                    self.assertIn("is not this machine (profile, here): {'core': ['Zen', ", r.stderr)
+                    self.assertFalse(out.exists())
+                    continue
+                said = (out / "logs/without-g.err").read_text()
+                self.assertEqual(said.count(" core Zen threads 1"), 2 * through, said)
+                self.assertEqual(json.loads((out / "PROFILE.json").read_text())["machine"]["core"] == "Zen", through)
 
 
 # ------------------------------------------------------------------------------------------------ setting the values

@@ -17,8 +17,8 @@ GRADE = "    import fd_f0_regrade as F\n    dp = json.loads("
 MUTANTS = [
     ("the values are never set", P, "            setattr(M, k, new[id(v)])\n", "            pass\n"),
     ("bound defaults keep the old value", P, "tuple(new.get(id(d), d) for d in fn.__defaults__)", "fn.__defaults__"),
-    ("a pinned step runs without the profile", P, "cmd = [*cmd[:4], head + cmd[4], *cmd[5:]]", "pass"),
-    ("a script step runs without the profile", P, 'cmd = [*cmd[:3], "-c", head + "_P.script(sys.argv[1:])\\n", *cmd[3:]]', "pass"),
+    ("a pinned step runs without the profile", P, "[*cmd[:3], *head, *cmd[3:]]", "[*cmd[:3], *(head if cmd[3] != '-c' else []), *cmd[3:]]"),
+    ("a script step runs without the profile", P, "    install(load(Path(path), sha))\n", "    if cmd[0] == '-c':\n        install(load(Path(path), sha))\n"),
     ("the inline inputs stay v1's", P, "            if out[i] in prof[\"flags\"]:", "            if False:"),
     ("the path inputs stay v1's", P, "            setattr(self, k, rooted(v, self))", "            pass"),
     ("half-changed copies pass", P, "if len(v) > 1 and k not in split]", "if False]"),
@@ -85,7 +85,7 @@ MUTANTS = [
 FIG, CHK, NEW = "fd_g_figures.py", "fd_g_figures_check.py", ("test_fd_g_figures.py", "WithoutF0b")
 OLD = ("test_fd_g_figures.py", "Controls", "EndToEnd", "Check", "Invocation")
 CHAINS, ALL = ("test_fd_chain_profile.py", "Omit"), ("test_fd_chain_profile.py",)
-NEW = ("test_fd_chain_profile.py", "Later", "First")
+NEW, ZEN = ("test_fd_chain_profile.py", "Later", "First"), ("test_fd_chain_profile.py", "Machine")
 MUTANTS += [
     ("control S doesn't run", FIG, 's_files = {} if without_f0b(a) is None else control_s(a, r["g_readout"])', "s_files = {}", NEW),
     ("control S reads any files", FIG, 'report("S", f"{k} is the file Stage G ran on", got == want[k],', 'report("S", f"{k} is the file Stage G ran on", True,', NEW),
@@ -175,6 +175,9 @@ MUTANTS += [
     ("figures are drawn though left out", F, '    if "figures" in omit:\n        return\n', "", NEW),
     ("the CH figures don't name their block and set", F, '(c.p, "figures", xb, xb, out, fig, "without"), *extra]', '(c.p, "figures", xb, xb, out, fig, "without")]', NEW),
     ("the CH figures' check is not told the set", F, 'if x in ("--prediction-set", "gencmp-chdefs")', "if False", NEW),
+    ("a step is not started on Zen", P, 'if prof.get("_zen") else []', "if False else []", ZEN),
+    ("every step is started on Zen", P, 'm["runs_on"]["core"] == "Zen"', "True", ZEN),
+    ("the core is not looked at", P, '"core": core()}', '"core": "Zen"}', ZEN),
 ]
 MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}

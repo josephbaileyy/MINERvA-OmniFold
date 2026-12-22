@@ -124,7 +124,7 @@ CODE = "$code"                                              # a function inside 
 LATER = "$later"                                            # a digest not known yet
 UNMADE = "deadbeef" * 8                                     # what it is set to
 PARTS = ("modules", "paths", "flags", "inline")
-MACHINE_KEYS = ("system", "machine", "cpu", "python", "numpy", "scipy", "blas")
+MACHINE_KEYS = ("system", "machine", "cpu", "python", "numpy", "scipy", "blas", "core")
 
 
 class Stop(SystemExit):
@@ -385,7 +385,17 @@ def this_machine() -> dict:
         cpu = " ".join(d.get(k, "?") for k in ("vendor_id", "cpu family", "model"))
     b = np.show_config(mode="dicts")["Build Dependencies"]["blas"]
     return {"system": platform.system(), "machine": platform.machine(), "cpu": cpu, "python": platform.python_version(),
-            "numpy": np.__version__, "scipy": scipy.__version__, "blas": f"{b.get('name')} {b.get('version')}"}
+            "numpy": np.__version__, "scipy": scipy.__version__, "blas": f"{b.get('name')} {b.get('version')}", "core": core()}
+
+
+def core() -> str:
+    """The OpenBLAS core numpy's own copy says it uses: OpenBLAS picks one by processor, or as OPENBLAS_CORETYPE asks."""
+    try:
+        from threadpoolctl import threadpool_info
+    except ImportError:
+        return "not known: no threadpoolctl"
+    return " ".join(sorted({d.get("architecture") or "?" for d in threadpool_info() if d.get("internal_api") == "openblas"
+                            and Path(d["filepath"]).parent.name != "scipy.libs"})) or "no OpenBLAS"
 
 
 def check_machine(prof: dict, command: str) -> None:
@@ -403,6 +413,7 @@ def check_machine(prof: dict, command: str) -> None:
         diff = {k: [rec[k], here[k]] for k in MACHINE_KEYS if rec[k] != here[k]}
         if diff:
             raise Stop(f"machine.{command}.{role} is not this machine (profile, here): {diff}")
+    prof["_zen"] = m["runs_on"]["core"] == "Zen"
 
 
 # ---------------------------------------------------------------- setting the values
@@ -540,19 +551,25 @@ def set_paths(A, prof: dict) -> None:
 
 
 def steps(prof: dict):
-    """The ``subprocess`` a chain module sees: the same calls, each step's python first installing this profile."""
-    head = (f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport fd_chain_profile as _P\n"
-            f"_P.install(_P.load({prof['_path']!r}, {prof['_sha256']!r}))\n")
+    """The ``subprocess`` a chain module sees: the same calls, each step's python first installing this profile. When the
+    profile's machine says Zen, each step starts through v2_run_zen.py, which sets that core and checks it before and after."""
+    head = [*([str(ND / "v2_run_zen.py")] if prof.get("_zen") else []), str(ND / "fd_chain_profile.py"), "step", prof["_path"],
+            prof["_sha256"]]
 
     def run(cmd, **kw):
         if cmd[:3] != [sys.executable, "-I", "-B"]:
             raise Stop(f"a step's command is not one this driver knows: {cmd[:4]}")
-        if cmd[3] == "-c":
-            cmd = [*cmd[:4], head + cmd[4], *cmd[5:]]
-        else:
-            cmd = [*cmd[:3], "-c", head + "_P.script(sys.argv[1:])\n", *cmd[3:]]
-        return subprocess.run(cmd, **kw)
+        return subprocess.run([*cmd[:3], *head, *cmd[3:]], **kw)
     return types.SimpleNamespace(run=run, TimeoutExpired=subprocess.TimeoutExpired)
+
+
+def one_step(path: str, sha: str, *cmd) -> None:
+    """One step of a chain in its own process: ``-c`` CODE and its arguments, or a tool's file and its arguments."""
+    install(load(Path(path), sha))
+    if cmd[0] != "-c":
+        script(list(cmd))
+    sys.argv = ["-c", *cmd[2:]]
+    exec(compile(cmd[1], "<step>", "exec"), {"__name__": "__main__"})
 
 
 def install(prof: dict) -> Setter:
@@ -681,6 +698,10 @@ def holds_unmade(out: Path) -> list:
 
 
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["step"]:                                # only steps() writes this command
+        one_step(*argv[1:])
+        return 0
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("extract")
