@@ -359,7 +359,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("u1c", "x"), ("covcmp", "x"), ("v2batches", "x")):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("u1c", "x"), ("covcmp", "x"), ("v2b2", "x"), ("v2b3", "x"), ("v2b4",), ("v2b",)):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -456,7 +456,7 @@ class Launcher(unittest.TestCase):
         self.refused(4, self.sha, TOKEN, "pool", T_CERT="4000")
         self.refused(4, self.sha, TOKEN, "native", T_CERT="4000")
         self.refused(4, self.sha, TOKEN, "covcmp", T_CERT="4000")
-        self.refused(4, self.sha, TOKEN, "v2batches", T_CERT="4000")
+        self.refused(2, self.sha, TOKEN, "v2b4")          # not a set yet
         h = "a" * 64
         for bad in ((), ("fetch",), ("ms139", "x"), ("closure", "--check-only", "x"), ("gencmp",), ("gencmp", PW), ("gencmp", PW, "zz"),
                     ("gencmp", "x; id", h), ("gencmp", PW, h, "x"), ("gencmpH", PW, h), ("gencmpH", PW.replace("139", "H139"), "zz"),
@@ -464,7 +464,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("order3",), ("covcmp",), ("v2batches",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("order3",), ("covcmp",), ("v2b2",), ("v2b3",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 
@@ -487,14 +487,15 @@ class Launcher(unittest.TestCase):
         self.assertRegex(out.name, r"^gencmp-\d{8}T\d{6}Z$")
         self.assertEqual((out / "s.out").read_text(), "remote\n")
 
-    def test_two_sets_send_their_own_pinned_scripts(self):
-        for w in ("covcmp", "v2batches"):
+    def test_the_large_sets_send_their_own_pinned_scripts(self):
+        for w, script, limit in (("covcmp", "fetch_covcmp.sh", 3300), ("v2b2", "fetch_v2batches.sh", 1500), ("v2b3", "fetch_v2batches.sh", 1500)):
+            shutil.copy(PKG / script, self.pkg)
             r = self.go(self.sha, TOKEN, w)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertTrue((self.d / "ssh.log").read_text().endswith(f"saul.nersc.gov exec timeout -k 10 3300 nice -n 19 bash -s {w}\n"))
-            self.assertEqual((self.d / "stdin").read_bytes(), (PKG / f"fetch_{w}.sh").read_bytes())
+            self.assertTrue((self.d / "ssh.log").read_text().endswith(f"saul.nersc.gov exec timeout -k 10 {limit} nice -n 19 bash -s {w}\n"))
+            self.assertEqual((self.d / "stdin").read_bytes(), (PKG / script).read_bytes())
             (self.d / "ssh.log").unlink()
-            with open(self.pkg / f"fetch_{w}.sh", "a") as fh:
+            with open(self.pkg / script, "a") as fh:
                 fh.write("# changed\n")
             self.refused(3, self.sha, TOKEN, w)
 
@@ -502,7 +503,7 @@ class Launcher(unittest.TestCase):
 class TapeLauncher(Launcher):
     """The tape launcher has the same gates; only its script and its one mode differ."""
     NAME, REMOTE = "connect_covcmptape.sh", "fetch_covcmptape.sh"
-    test_two_sets_send_their_own_pinned_scripts = None
+    test_the_large_sets_send_their_own_pinned_scripts = None
 
     def test_the_gates(self):
         self.refused(3, "0" * 64, TOKEN, "covcmptape")
@@ -536,13 +537,13 @@ class TapeLauncher(Launcher):
 
 class Covcmp(unittest.TestCase):
     """fetch_covcmp.sh on 60 of its 9,938 rows, the 18 without a size among them."""
-    WHICH = "covcmp"
+    WHICH, SCRIPT = "covcmp", "fetch_covcmp.sh"
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.d)
         self.root = self.d / "ps"
-        text = (PKG / f"fetch_{self.WHICH}.sh").read_text()
+        text = (PKG / self.SCRIPT).read_text()
         a, b = text.index("\ncat <<'@@END'\n") + len("\ncat <<'@@END'\n"), text.index("\n@@END\n")
         self.all = [ln.split("\t") for ln in text[a:b].splitlines()]
         few = [r for r in self.all if r[2] == "-"] + self.all[:21] + self.all[-21:]
@@ -554,13 +555,13 @@ class Covcmp(unittest.TestCase):
             self.rows.append((w, sha(body), "-" if n == "-" else str(len(body)), p))
         self.src = (text[:a] + "\n".join(map("\t".join, self.rows)) + text[b:]).replace("P=/pscratch/sd/j/josephrb\n", f"P={self.root}\n")
         (self.d / "pkg").mkdir()
-        (self.d / f"pkg/fetch_{self.WHICH}.sh").write_text(self.src)
+        (self.d / "pkg" / self.SCRIPT).write_text(self.src)
         p = mock.patch.object(U, "HERE", self.d / "pkg")
         p.start()
         self.addCleanup(p.stop)
 
-    def fetch(self):
-        r = subprocess.run(["bash", "-s", self.WHICH], input=self.src.encode(), capture_output=True, timeout=100)
+    def fetch(self, which=None):
+        r = subprocess.run(["bash", "-s", which or self.WHICH], input=self.src.encode(), capture_output=True, timeout=100)
         (self.d / "s.out").write_bytes(r.stdout)
         return r
 
@@ -597,18 +598,18 @@ class Covcmp(unittest.TestCase):
 
 
 class V2batches(Covcmp):
-    """fetch_v2batches.sh, on 42 of its rows; and its whole list against the records."""
-    WHICH = "v2batches"
-    BATCHES = (("setA139b2", "20261222T150600Z", 51, 690, 475485736, "setA139b2-fetch-20261222T190926Z"),
-               ("setA139b3", "20261222T165400Z", 691, 1330, 475493711, "setA139b3-fetch-20261222T192011Z"))
+    """fetch_v2batches.sh on 42 of its rows, 21 from each set; and its whole list against the records."""
+    WHICH, SCRIPT = "v2b2", "fetch_v2batches.sh"
+    BATCHES = (("v2b2", "setA139b2", "20261222T150600Z", 51, 690, 475485736, "setA139b2-fetch-20261222T190926Z"),
+               ("v2b3", "setA139b3", "20261222T165400Z", 691, 1330, 475493711, "setA139b3-fetch-20261222T192011Z"))
 
     def test_the_list(self):
-        self.assertEqual({r[0] for r in self.all}, {"v2batches"})
+        self.assertEqual({r[0] for r in self.all}, {b[0] for b in self.BATCHES})
         self.assertEqual(len({r[1] for r in self.all}), len(self.all), "two files with one digest")
         seen = 0
-        for cls, utc, first, last, size, fetch in self.BATCHES:
+        for which, cls, utc, first, last, size, fetch in self.BATCHES:
             pw = f"ensemble-arraysa-{cls}-{utc}/"
-            r = [x for x in self.all if x[3].startswith(pw)]
+            r = [x for x in self.all if x[0] == which]
             seen += len(r)
             self.assertEqual(sum(int(x[2]) for x in r), size)
             want = {(b, side) for b in range(first, last + 1) for side in ("", ".union")}
@@ -619,7 +620,31 @@ class V2batches(Covcmp):
             second = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  /pscratch/sd/j/josephrb/(\S+)$", log, re.M)}
             self.assertEqual({x[3]: x[1] for x in r}, {x[3]: second.get(x[3]) for x in r})
         self.assertEqual(seen, len(self.all))                  # so nothing comes from another folder, batch 3's stopped first try among them
-        self.assertNotIn("v2batches\t", (PKG / "files.tsv").read_text())
+        self.assertNotIn("\nv2b", (PKG / "files.tsv").read_text())
+
+    def test_it_round_trips(self):
+        for w in ("v2b2", "v2b3"):
+            with self.subTest(w):
+                r = self.fetch(w)
+                self.assertEqual(r.returncode, 0, r.stderr[-800:])
+                with redirect_stdout(io.StringIO()) as log:
+                    self.assertEqual(U.main([w, str(self.d / "s.out"), str(self.d / w)]), 0, log.getvalue())
+                    self.assertEqual(U.main(["v2b2" if w == "v2b3" else "v2b3", str(self.d / "s.out"), str(self.d / "other")]), 2)
+                got = {str(q.relative_to(self.d / w)): q.read_bytes() for q in (self.d / w).rglob("*") if q.is_file()}
+                self.assertEqual((len(got), got), (21, {p: (self.root / p).read_bytes() for x, _, _, p in self.rows if x == w}))
+
+    def test_one_bad_file_sends_nothing(self):
+        """And it leaves the other batch alone."""
+        for i, w, other in ((0, "v2b2", "v2b3"), (1, "v2b2", "v2b3"), (41, "v2b3", "v2b2")):
+            f = self.root / self.rows[i][3]
+            keep = f.read_bytes()
+            for change in (lambda: f.write_bytes(b"other"), f.unlink):
+                change()
+                r = self.fetch(w)
+                self.assertEqual((r.returncode, r.stdout), (3, b""))
+                self.assertIn(b"FETCH-ERROR " + self.rows[i][3].encode(), r.stderr)
+                self.assertEqual(self.fetch(other).returncode, 0)
+                f.write_bytes(keep)
 
 
 class Tape(unittest.TestCase):
