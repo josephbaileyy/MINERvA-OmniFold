@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher, fourteen sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher, fifteen sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -19,6 +19,7 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `period2d` | 36 | not recorded; 500 MB limit | the 2D unfolds by run period (three periods; seeds 42 and 43 and ten replicas each), for the audit of the run-period uncertainty |
 | `pool` | 6 | 1.60 GB | the neutrino-direction arrays `pool_b0..5.npy` that the Table IV job reads; last access on record 2026-10-22, so scratch may purge them |
 | `v2members` | 630 | 234 MB | the members of version 2's ensemble that exist so far: batch 1 of the statistical replicas (50), the universes (175), the seeds (80) and the laterals (10). Two files each, the product and the union histogram |
+| `v1replay` | 3 | 1.74 GB | version 1's `weights.npz`, `constants.npz` and `constants.json`: the projection code must reproduce version 1 from them (control 6) before it opens any version-2 file |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
 size would pass. The copy logs each one's sha256 as read on NERSC, and `unpack.py` requires the same bytes at home; that shows the
@@ -31,6 +32,10 @@ transfer was exact, not that the file is the right one. What would show it is th
 test compares the digests with the ones that the production jobs printed themselves. The copy doesn't replace the class verification: the assembler and its checker
 use a class only through its accepted manifest and report, and refuse a file that differs from them. The per-event weights (131 MB each) stay on NERSC. Batches 2 to 4 of the
 replicas (1,950 members, about 1.45 GB) come in a later set. The copied files stay out of git.
+
+**`v1replay` holds version 1 only.** Its three digests are the ones that the projection's declaration names. They and the sizes stand in two records, the
+input manifest of version 1's projection and the logs of the files' HPSS archive, and the generator stops if the two differ. If scratch has purged a file, nothing is
+sent; the same bytes are in `/home/j/josephrb/mnv-evw5d-20261125-r2/evw5d-20261125-r2.tar` on HPSS, which would need its own step and GO.
 
 **If a `pool` file is already gone**, nothing is sent and the log names it. It is not replaced: the remake is the MP-5 job's first step
 (`measurement-paper/phase1/mp5/mp5_tune.py`), and needs its own decision.
