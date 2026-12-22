@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -54,6 +55,21 @@ def savez(path, **a):
     return sha(b.getvalue()), len(b.getvalue())
 
 
+REAL_TASK = R._task
+
+
+class KillAt:
+    """A worker's task that ends its own process at one member, as the system does when memory runs out."""
+
+    def __init__(self, victim):
+        self.victim = victim
+
+    def __call__(self, name):
+        if name == self.victim:
+            os._exit(9)
+        return REAL_TASK(name)
+
+
 class World(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -62,6 +78,8 @@ class World(unittest.TestCase):
         for p in (mock.patch.dict(s1.EXPECT, BANDS, clear=True), mock.patch.object(R, "TOYS", TOYS), mock.patch.object(R, "N_STAT", N_STAT),
                   mock.patch.object(R, "N_STAT_LL5D", N_OLD), mock.patch.object(R, "N_VECTORS", 3000)):
             cls.enterClassContext(p)
+        cls.changed_files, real = [], R.git                      # these tests also run in a checkout that is being worked on
+        cls.enterClassContext(mock.patch.object(R, "git", lambda *a: list(cls.changed_files) if a[0] == "status" else real(*a)))
         cls.pins, cls.half = dict(R.PINS), {}
         cls.rows, cls.hist, cls.draws = {"union": [], "product": []}, {}, {}
         made = Made()
@@ -241,7 +259,7 @@ class Run(World):
         self.assertIn(f"files read at their sha256: {len(seen)}\n", log)
         self.assertEqual(c["commit"], subprocess.run(["git", "-C", str(v.REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
         for name in ("nd-unfolding/v2_covcmp_run.py", "nd-unfolding/v2_covcmp.py", "nd-unfolding/s5p_stage1_inspect.py", "nd-unfolding/fd_1b_inv.py",
-                     "nd-unfolding/ll5d.py", v.STATS):
+                     "nd-unfolding/ll5d.py", v.STATS, "2d-unfolding/uq/coverage_fixed_truth/score_coverage.py"):
             self.assertEqual(c["code_sha256"][name], sha((v.REPO / name).read_bytes()))
         r = json.loads(out["readout.json"])
         self.assertEqual((r["reading"]["joint_coverage"], r["joint"]["own"]["g18"]["conditioning"]["holds"]), ("not evaluated", False))      # 24 replicas
@@ -316,6 +334,29 @@ class Run(World):
             self.stops("no-folder is not a folder", out=self.d / "no-folder/out")
             for k in ("reruns", "originals", "s1-assembly", "half2d"):
                 self.stops("cannot be read", **{k: self.d / "nowhere"})
+
+    def test_the_checkout_is_checked_before_anything_is_read(self):
+        with mock.patch.object(R, "reported", side_effect=AssertionError("something was read")):
+            with mock.patch.object(type(self), "changed_files", [" M a.py", " M b.py"]):
+                self.stops("2 tracked files of this checkout are changed")
+            with mock.patch.object(R, "git", side_effect=subprocess.CalledProcessError(128, "git")):
+                self.stops("CalledProcessError at mock.py")
+
+    def test_a_failure_while_writing_leaves_no_output(self):
+        real = open
+
+        def full_disk(path, mode="r", *a, **k):
+            if str(path).endswith("readout.json") and mode == "x":
+                real(path, mode).close()
+                raise OSError(28, "No space left on device")
+            return real(path, mode, *a, **k)
+        with mock.patch.object(R, "open", full_disk, create=True):
+            self.stops("OSError at test_v2_covcmp_run.py")
+
+    def test_a_killed_worker_stops_the_run(self):
+        victim = f"ll5d_ar23_toy_all_{TOYS['ar23'][3]}"
+        with mock.patch.object(R, "_task", KillAt(victim)):
+            self.stops("BrokenProcessPool at ", jobs=2)
 
     def test_an_unexpected_error_is_one_stop_line_without_its_text(self):
         for e in (v.null.Refusal("secret 0.123"), SystemExit("secret 0.123"), ZeroDivisionError("secret 0.123")):
@@ -410,6 +451,8 @@ class Rules(World):
         plant = {w: rng.normal(size=205) * 0.07 * size for w in ("own", "published")}
         plant["published"] = np.where(same, plant["own"], plant["published"])
         width, got = np.linspace(0.05, 0.3, 205) * size, {}
+        if size == 1.0:
+            width[~v.judged(self.cells)] = 2.0                  # the seven bins that are not judged cover far too little, and must not be named
 
         def places(error, bias=False, wide=1.0):
             e = {"own": error[0], "published": np.where(same, error[0], error[1])}
@@ -427,8 +470,10 @@ class Rules(World):
     def test_every_word_bin_and_verdict(self):
         from scipy.stats import binom
         m, rows, r = self.made(7, 1.0)
-        self.assertEqual(sum(row["judged"] == "no" for row in rows), 7)
         x = lambda row, k: float(row[k])  # noqa: E731
+        seven = [row for row in rows if row["judged"] == "no"]
+        self.assertEqual(len(seven), 7)
+        self.assertTrue(all(binom.cdf(int(row["g18_covered"]), 300, x(row, "g18_target_used")) < 0.025 / 198 for row in seven))
         want = {"less accurate": [], "more accurate": [], "low": []}
         size = {"less accurate": [], "more accurate": []}
         differs, fractions = 0, []

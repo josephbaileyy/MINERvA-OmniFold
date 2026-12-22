@@ -28,6 +28,7 @@ import multiprocessing
 import subprocess
 import sys
 import traceback
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +36,7 @@ import numpy as np
 _ND = Path(__file__).resolve().parent
 if str(_ND) not in sys.path:
     sys.path.insert(0, str(_ND))
+import fd_1b_score  # noqa: E402
 import ll5d  # noqa: E402
 import v2_covcmp as v  # noqa: E402
 from v2_covcmp import Stop, common, need, s1  # noqa: E402
@@ -219,8 +221,9 @@ def read_all(ms: dict, place: Place, scale: dict, jobs: int) -> dict[str, dict]:
     if jobs == 1:
         out = dict(map(_task, ms))
     else:
-        with multiprocessing.get_context("fork").Pool(jobs) as pool:
-            out = dict(pool.imap(_task, ms, chunksize=16))
+        # an executor, not a Pool: if a worker process is killed, this raises, and a Pool would wait for ever
+        with ProcessPoolExecutor(jobs, mp_context=multiprocessing.get_context("fork")) as pool:
+            out = dict(pool.map(_task, ms, chunksize=16))
     for name in ms:
         need("stop" not in out[name], out[name].get("stop", ""))
     return out
@@ -398,12 +401,18 @@ def readout(m: dict, cells) -> dict:
                   "sixteen_cells_from_the_reruns_no_verdict": sixteen, "sample_shift": "not bounded (section 6)"})
 
 
+def git(*a) -> list[str]:
+    return subprocess.run(["git", "-C", str(v.REPO), *a], capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
+
+
 def code_record() -> dict:
-    """The sha256 of every file of the repository that this process runs, and the commit it runs from."""
-    loaded = {Path(m.__file__).resolve() for m in list(sys.modules.values()) if getattr(m, "__file__", None)} | {Path(__file__).resolve(), v.REPO / v.STATS}
+    """The sha256 of every file of the repository that this process runs, and the commit it runs from. A checkout with changed tracked files is refused."""
+    changed = git("status", "--porcelain", "--untracked-files=no")
+    need(not changed, f"{len(changed)} tracked files of this checkout are changed: run from a clean one")
+    loaded = {Path(m.__file__).resolve() for m in list(sys.modules.values()) if getattr(m, "__file__", None)}
+    loaded |= {Path(__file__).resolve(), v.REPO / v.STATS, Path(fd_1b_score._VL).resolve()}      # the last two are not loaded as modules
     code = {str(p.relative_to(v.REPO)): sha(p.read_bytes()) for p in sorted(loaded) if p.is_relative_to(v.REPO)}
-    git = lambda *a: subprocess.run(["git", "-C", str(v.REPO), *a], capture_output=True, text=True, check=True).stdout.split("\n")[:-1]  # noqa: E731
-    return {"code_sha256": code, "commit": git("rev-parse", "HEAD")[0], "changed_tracked_files": len(git("status", "--porcelain", "--untracked-files=no"))}
+    return {"code_sha256": code, "commit": git("rev-parse", "HEAD")[0]}
 
 
 def run(a) -> dict:
@@ -411,6 +420,7 @@ def run(a) -> dict:
     need(a.out.parent.is_dir(), f"{a.out.parent} is not a folder, so {a.out.name} could not be written")
     for p, there in [(a.reruns, Path.is_dir), (a.originals, Path.is_dir), (a.s1_assembly, Path.is_file)] + [(a.half2d / name, Path.is_file) for name, _ in HALF2D.values()]:
         need(there(p), f"{p.name} is not there, so it cannot be read")
+    code = code_record()                                       # before anything is read, so that a problem with git cannot end the run late
     files = Files()
     for k in ("declaration", "file_list"):
         files.repo(k)
@@ -440,12 +450,18 @@ def run(a) -> dict:
     for name in ms:
         need(not set(seen) & set(got[name]["seen"]), f"{name}: two files under one label")
         seen |= got[name]["seen"]
-    texts["controls.json"] = json.dumps(plain({"schema": "v2-covcmp-controls/1", "status": STATUS, "controls": controls, **code_record(), "numpy": np.__version__,
+    texts["controls.json"] = json.dumps(plain({"schema": "v2-covcmp-controls/1", "status": STATUS, "controls": controls, **code, "numpy": np.__version__,
                                                "lateral_signs": signs, "outputs_sha256": {k: sha(x.encode()) for k, x in texts.items()}, "inputs_sha256": seen}), indent=1, allow_nan=False) + "\n"
     a.out.mkdir(mode=0o700)
-    for name, text in texts.items():
-        with open(a.out / name, "x") as fh:
-            fh.write(text)
+    try:
+        for name, text in texts.items():
+            with open(a.out / name, "x") as fh:
+                fh.write(text)
+    except BaseException:                                      # half an output is none: this run made the folder and everything in it
+        for name in texts:
+            (a.out / name).unlink(missing_ok=True)
+        a.out.rmdir()
+        raise
     return {"controls": ["1", "2", "3", "4", "5"], "files_read": len(seen), "outputs": {k: sha(x.encode()) for k, x in texts.items()}}
 
 

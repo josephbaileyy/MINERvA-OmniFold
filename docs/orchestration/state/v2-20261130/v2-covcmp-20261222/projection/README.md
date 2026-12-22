@@ -25,7 +25,7 @@ python3 -B nd-unfolding/v2_covcmp_run.py --reruns <unpacked covcmp> --originals 
 
 It exits 0 when everything was written, or 3 with one `STOP` line and no output, whatever the failure. Standard output has only counts and hashes; a failed control 3
 or 4 gives the relative size of the mismatch. The run checks at the start, by name only, that the folder for `--out` and every input path exist, the 2D half's two tables included.
-Run it from a clean checkout of the approved commit: `controls.json` records the commit and the number of changed tracked files.
+Run it from a clean clone of the approved commit, and leave the clone alone until it ends. The run refuses a checkout with changed tracked files, and `controls.json` records the commit.
 
 ## Order, and what stops it
 
