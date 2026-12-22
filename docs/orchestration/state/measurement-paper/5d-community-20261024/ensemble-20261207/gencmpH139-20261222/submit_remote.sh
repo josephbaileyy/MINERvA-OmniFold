@@ -5,7 +5,7 @@
 # against its sha256, checks that every pinned input exists, and submits ONE debug job. A failure after sbatch cancels it.
 P=/pscratch/sd/j/josephrb
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
-J=gencmpH139
+J=gencmph139
 TL=00:30:00; NODE_H=0.5; NEED_KIB=5242880          # 5 GiB: 1.6 GB staged, 60 flat files, about 40 arrays
 umask 077
 [ "$#" -eq 1 ] && [ "$1" = submit ] || { echo "STOP usage: submit"; exit 2; }
@@ -15,7 +15,7 @@ stop() { trap '' PIPE TERM INT HUP
   echo "STOP $*"; echo "end=$(date -u +%FT%TZ) rc=2"; exit 2; }
 trap 'stop signal' TERM INT HUP PIPE
 for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) stop "Slurm input variable $v in the login environment" ;; esac; done
-PW=$P/$J-$(date -u +%Y%m%dT%H%M%SZ)
+PW=$P/gencmpH139-$(date -u +%Y%m%dT%H%M%SZ)
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 echo "squeue: [$(tr '\n' ';' <<< "$sq")]"

@@ -57,7 +57,7 @@ class Case(unittest.TestCase):
         for n, b in {"squeue": 'cat "$T/sq" 2>/dev/null; true', "sacct": 'cat "$T/sa" 2>/dev/null; true',
                      "iris": 'echo "m3246_g x y ${IRIS:-10.0 100.0}"', "lfs": 'echo "/pscratch 5 ${LFS:-900000000} 0"',
                      "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo ${SB:-777}', "scancel": 'echo "scancel $*" >> "$T/calls"',
-                     "scontrol": 'echo "JobId=777 JobName=gencmpH139 Account=${ACC:-m3246_g} TimeLimit=00:30:00 QOS=gpu_debug NumNodes=1 x"'}.items():
+                     "scontrol": 'echo "JobId=777 JobName=${JN:-gencmph139} Account=${ACC:-m3246_g} TimeLimit=00:30:00 QOS=gpu_debug NumNodes=1 x"'}.items():
             fake_bin(self.d, n, b)
         for ln in (PKG / "INPUTS-H139.sha256").read_text().splitlines():
             p = ln.split()[1]
@@ -114,7 +114,7 @@ class Submit(Case):
         self.assertIn("\n6 main/c001/a0/nuwro.root\n", r.stdout)               # the native files are listed
         self.assertRegex(r.stdout, r"b/out.*No such file")                     # and an absent folder is not fatal
         self.assertEqual(len(self.calls()), 1)
-        for w in ("-A m3246_g", "-q debug", "-N 1", "-t 00:30:00", f"{pw}/job.sh {pw}"):
+        for w in ("-A m3246_g", "-q debug", "-N 1", "-t 00:30:00", "-J gencmph139 ", f"{pw}/job.sh {pw}"):
             self.assertIn(w, self.calls()[0])
         rows = [ln.split("  ") for ln in (pw / "sent.sha256").read_text().splitlines()]
         self.assertEqual({p for _, p in rows}, {str(f.relative_to(pw)) for f in pw.rglob("*") if f.is_file()} - {"sent.sha256", "job.jobid"})
@@ -140,6 +140,13 @@ class Submit(Case):
     def test_a_job_that_is_not_the_declared_one_is_cancelled(self):
         self.assertEqual(self.submit(ACC="m3246").returncode, 2)
         self.assertEqual(self.calls()[-1], "scancel 777")
+        shutil.rmtree(self.pw())
+        self.assertEqual(self.submit(JN="gencmpH139").returncode, 2)           # the job name is the lowercase one
+        self.assertEqual(self.calls()[-1], "scancel 777")
+
+    def test_a_live_job_of_that_name_stops(self):
+        (self.d / "sq").write_text("5 gencmph139 RUNNING\n")
+        self.assertEqual((self.submit().returncode, self.calls()), (2, []))
 
 
 class Flats(unittest.TestCase):
@@ -458,6 +465,13 @@ class Generated(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         own = "".join((PKG / f).read_text() for f in ("job.sh", "submit_extra.sh", "fetch_remote.sh"))
         self.assertIsNone(re.search(r"(?m)^[^#]*\b(rm|rmdir|mv|chmod|git)\b", own))
+
+
+    def test_the_job_name_is_one_the_window_guard_accepts(self):
+        """The guard, the release step and the job registry take lowercase names only: a package based on this one keeps this test."""
+        names = re.findall(r"(?m)^J=(.*)$", (PKG / "submit_remote.sh").read_text())
+        self.assertEqual(len(names), 1)
+        self.assertRegex(names[0], r"^[a-z0-9_]+$")
 
 
 class Launcher(unittest.TestCase):
