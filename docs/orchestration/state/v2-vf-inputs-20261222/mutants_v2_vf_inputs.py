@@ -37,6 +37,8 @@ M = [
     ("the CSV's digest is another", "hashlib.sha256(csv).hexdigest()", "hashlib.sha256(csv[:-1]).hexdigest()"),
     ("the inputs' digests are swapped", '{"data_product_cpl": a.product[1], "s1_npz": a.s1[1]}', '{"s1_npz": a.product[1], "data_product_cpl": a.s1[1]}'),
     ("the band edges are off by one", "float(w[j - 1] / w[j])", "float(w[j] / w[j + 1])"),
+    ("a file made meanwhile is replaced", "os.link(part, p) ", "os.replace(part, p); open(part, 'x').close() "),
+    ("the record names another core", '("version", "core", "threads")', '("core", "version", "threads")'),
     ("the L that is written is scaled", '"L": L.tolist()', '"L": (L * 1.001).tolist()'),
 ]
 

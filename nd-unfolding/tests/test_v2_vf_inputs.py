@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -93,6 +94,8 @@ class Run(unittest.TestCase):
         self.assertEqual(doc["matrices_sha256"], {"V_F.csv": sha(raw["V_F.csv"])})
         self.assertEqual(doc["inputs_sha256"], dict(zip(("data_product_cpl", "s1_npz"), self.shas)))
         self.assertEqual(doc["fluctuation"]["trigger_from"], {V.SOURCES["blocks5d_json"]: V.PINS["blocks5d_json"]})
+        blas = [v for k, v in doc["openblas"].items() if k.startswith("numpy.libs/")]
+        self.assertEqual([(v["core"], v["threads"]) for v in blas], [v[1:] for p, v in P.Z.cores().items() if "numpy.libs" in p])
         old = json.loads((REPO / V.SOURCES["blocks5d_json"]).read_text())["fluctuation"]
         self.assertEqual((doc["fluctuation"]["trigger"], doc["fluctuation"]["bands"]), (old["trigger"], old["bands"]))
         self.assertEqual(doc["code_sha256"], {p.name: sha(p.read_bytes()) for p in (ND / "v2_vf_inputs.py", ND / "b5d/b5d_build.py", ND / "fd_vf_addition.py")})
@@ -163,6 +166,19 @@ class Run(unittest.TestCase):
                 self.go()
             self.assertEqual([p.name for p in (self.d / "o").iterdir()], [n])
             (self.d / "o" / other).write_bytes(keep[other])
+
+    def test_a_file_made_meanwhile_stays(self):
+        real = P.build
+        for n in P.NAMES:
+            def late(*a):
+                (self.d / "o").mkdir()
+                (self.d / "o" / n).write_text("someone else's")
+                return real(*a)
+            with mock.patch.object(P, "build", late), self.assertRaisesRegex(V.Stop, "made meanwhile"):
+                self.go()
+            self.assertEqual((self.d / "o" / n).read_text(), "someone else's")
+            self.assertEqual([p.name for p in (self.d / "o").iterdir() if p.suffix == ".part"], [])
+            shutil.rmtree(self.d / "o")
 
 
 if __name__ == "__main__":

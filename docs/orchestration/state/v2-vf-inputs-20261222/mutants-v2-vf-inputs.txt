@@ -1,4 +1,4 @@
-unbroken: 0 ['Ran 11 tests in 0.112s']
+unbroken: 0 ['Ran 12 tests in 0.146s']
 CAUGHT   version 1's V_F isn't compared | FAIL: test_a_changed_formula_refuses_before_the_inputs_are_opened (__main__.Run.test_a_changed_formula_refuses
 CAUGHT   version 1's L isn't compared | FAIL: test_a_changed_formula_refuses_before_the_inputs_are_opened (__main__.Run.test_a_changed_formula_refuses
 CAUGHT   control R is loose | FAIL: test_a_changed_formula_refuses_before_the_inputs_are_opened (__main__.Run.test_a_changed_formula_refuses
@@ -25,5 +25,7 @@ CAUGHT   the record isn't marked preliminary | FAIL: test_what_the_record_says (
 CAUGHT   the CSV's digest is another | ERROR: test_the_block_accepts_the_files_for_version_1s_c_e (__main__.Run.test_the_block_accepts_the_files_for_
 CAUGHT   the inputs' digests are swapped | FAIL: test_what_the_record_says (__main__.Run.test_what_the_record_says)
 CAUGHT   the band edges are off by one | FAIL: test_the_bands_follow_the_c_e_given (__main__.Run.test_the_bands_follow_the_c_e_given)
+CAUGHT   a file made meanwhile is replaced | FAIL: test_a_file_made_meanwhile_stays (__main__.Run.test_a_file_made_meanwhile_stays)
+CAUGHT   the record names another core | FAIL: test_what_the_record_says (__main__.Run.test_what_the_record_says)
 CAUGHT   the L that is written is scaled | ERROR: test_the_block_accepts_the_files_for_version_1s_c_e (__main__.Run.test_the_block_accepts_the_files_for_
-all caught (27 broken copies)
+all caught (29 broken copies)

@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -30,6 +31,7 @@ ND = Path(__file__).resolve().parent
 sys.path[:0] = [str(ND), str(ND / "b5d")]
 import b5d_build as B  # noqa: E402
 import fd_vf_addition as V  # noqa: E402
+import v2_run_zen as Z  # noqa: E402
 
 A, F, report = V.A, V.F, V.report
 DEFINITION = "139"
@@ -91,11 +93,20 @@ def main(argv: list[str]) -> int:
                            "eigenvalue_ratio_at_band_edges": {f"{j}/{j + 1}": float(w[j - 1] / w[j]) for _, j in B.BANDS[:-1]},
                            "V_F": V_F.tolist(), "L": L.tolist()},
            "matrices_sha256": {NAMES[0]: hashlib.sha256(csv).hexdigest()},
+           "openblas": {f"{Path(p).parent.name}/{Path(p).name}": dict(zip(("version", "core", "threads"), v)) for p, v in Z.cores().items()},
            "inputs_sha256": {"data_product_cpl": a.product[1], "s1_npz": a.s1[1]},
            "code_sha256": {p.name: A.sha256(p) for p in (Path(__file__).resolve(), Path(B.__file__).resolve(), Path(V.__file__).resolve())}}
     a.out.mkdir(parents=True, exist_ok=True)
     for p, data in zip(out, (csv, (json.dumps(doc, indent=1, allow_nan=False) + "\n").encode())):
-        A.write_atomic(p, data)
+        part = p.with_name(p.name + ".part")
+        with open(part, "xb") as fh:
+            fh.write(data)
+        try:
+            os.link(part, p)                                # unlike a rename, this never replaces a file made meanwhile
+        except FileExistsError:
+            report("W", "no output exists (no overwrite)", False, f"{p} was made meanwhile")
+        finally:
+            os.unlink(part)
         print(f"wrote {p} {A.sha256(p)}", flush=True)
     return 0
 
