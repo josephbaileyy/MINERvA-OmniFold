@@ -81,6 +81,9 @@ EXTRA_PACKAGES = {
     # 2026-12-22, note-exec: two 135 MeV studies rerun at 139.57 (DIR-RULING RERUN139-A-1222)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222":
         "Rounding repeats and closure runs at 139.57 (login route, one CPU job)",
+    # 2026-12-22, note-exec: the purity-subtracted fits of Fig. 2(a) and Sec. 3.2 at 139.57 (the director accepted the 14 fits 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222":
+        "Purity-subtracted fits at 139.57 (login route, one CPU job)",
     # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222":
         "Copy pinned files home, read-only (login route)",
