@@ -57,7 +57,7 @@
 -SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=c489dd68f2a73f6314ffe87e754a6690ddac13b1dc253eedf8acf96b1826f16f
++SL_SHA=3dce33ab2f88d5184976b08719127344fb2efb929b7f81cff10709ff4942a6dc
 +SF_SHA=5c1280a230992d2dd695ef267c8f47e33b0b9f5f02a6e4c7e40fd55d87999783
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -263,7 +263,7 @@
      left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
      [ -z "$left" ] || rc=1
    fi
-@@ -82,103 +103,162 @@
+@@ -82,103 +103,165 @@
  }
  stop() {   # after SUBMITTED (DONE) the submit is complete: the jobs stay queued, and the STOP says so
    trap '' PIPE; cancel_all
@@ -471,9 +471,9 @@
 +47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
 +74180b4f70cecc7a319ce184bb58b767ab41c5c52bf69d4f932aadb65777062e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +32cc8ef3e6cb76e2450aafed47fd784c5ad855f30e50dd785175569a296f8c7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+081981dfd0cb9029f8df48bf253959df4451590c3fc904af573af7b2536f25a2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++bdee3b22bc8fe26c29fc34ec85876585bd95d4b3f27f2003317eeee818c1e132  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +8ae823c1f0b8abb10ceb4ece7dc140924f03840b6a01378968f79a50c35ad149  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-+4c12d9987773d041fbcb24887ef137bc90637e503351307515f59c3dfcd1a31c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
++aaf52101f38fcfe0bc98073166ddccc6a1f0452ba52c0ddba2524534d80e9b18  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
 +55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json
 +d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-laterals139.json
@@ -483,13 +483,16 @@
 +7ef52e5a53d806cb56ed9b43dc743136463921b98a96494c2465c20d2f935c98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds139.json
 +4405971ebe869f9eab4019abaca5ea6ddfe34c840029e8b4843212d7f802cb7b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json
 +560eba115a7230d15d333d5441a6415f75d859c359cd5a314dd9b6c04d37fbb2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139.json
++32fb996a69739c89f1b4786d0ef57a372fb41027d084b3cadeaf5499b5bbe05c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139b2.json
++b93149fcdf0b48fddd8faf7304edc0cfcdae8e72f493e13891d096eae3259d41  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139b3.json
++f0a429cec2dc040f54b9d6ba36ad0a59f5685534a1f198b957b4c1eabb456d80  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139b4.json
 +0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 +dca59e51b8fb07acc4649d97d2a9cf1c2b72b8af27a451007309fd7c8e11f9df  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json
 +7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -188,142 +268,139 @@
+@@ -188,142 +271,139 @@
  c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
  6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
  cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
@@ -716,7 +719,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -333,61 +410,70 @@
+@@ -333,61 +413,70 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
