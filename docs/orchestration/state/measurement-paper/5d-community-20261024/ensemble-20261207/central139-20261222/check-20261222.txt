@@ -1,0 +1,42 @@
+ok   the fetch is the one the PASS verdict read: 04c918f96048f4eb2aa00206db295c96618ac0aa95a0eae01f5a79bd233dd5b8
+
+(1) inputs = the setA139 pins
+ok   main: r1 read exactly the two setA139 inputs, at their pins: 3fcf34c2 d1ea28f5
+ok   repeat: r1 read exactly the two setA139 inputs, at their pins: 3fcf34c2 d1ea28f5
+ok   the setA139 table generator reads both, at those pins
+
+(2) no w_truth_comp key in the npz
+ok   the npz's own write receipt: 3fcf34c2 from 07fccc1a
+ok   it was written by the committed patcher: 52a5eda1
+ok   which writes the source's keys, two replaced arrays and two marker keys, nothing else: DUMP_KEY=eavail_pion_mass_mev
+ok   the source npz's digest was committed before the key name existed: 2026-09-24T23:32:05-07:00 vs 2026-12-11T22:02:15-08:00
+ok   the code r1 ran does not contain the key name
+
+(3) the executed code = abdc88c5, file by file
+ok   2d-unfolding/unfold_2d_omnifold_unbinned.py: 8ebe0277
+ok   nd-unfolding/omnifold_nn_core.py: 24f87f11
+ok   nd-unfolding/s5c_pseudo.py: d81d4f46
+ok   nd-unfolding/s5c_unfold.py: 510d749a
+ok   nd-unfolding/s5e_candidate.py: bda8c48c
+ok   nd-unfolding/s5e_deform.py: 6726ff99
+ok   nd-unfolding/s5e_trace.py: c47e9dd3
+ok   nd-unfolding/s5n_pseudo.py: 8981f97b
+ok   nd-unfolding/s5p_numerics.py: 9d7c1232
+ok   nd-unfolding/s5p_stage1_inspect.py: 26569afc
+ok   nd-unfolding/xsec_nd.py: 454001f3
+ok   the repeat executed the same set: 11 files
+
+(4) the products
+ok   the done marker lists exactly these, PASS
+ok   SHA256SUMS is the marker's and lists the same
+ok   the fetch re-hashed each file on disk to the same digest
+     91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365  main/r1/product/data_b-_j-.npz
+     db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5  main/r1/product/ensemble-columns/data_b-_j-.w.npz
+     72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16  main/r1/product/ensemble-union/data_b-_j-.union.npz
+     30f564ee0c891ce68fb35cd3c82fd43b054f3154a2a7f86e65201516e1b0f8b9  main/r1/run.json
+ok   C-REPEAT: column and union bit for bit on two nodes: nid008209 nid008596
+ok   main: verdict PASS, every control true, definition 139, class central: 17 controls
+ok   repeat: verdict PASS, every control true, definition 139, class central: 17 controls
+ok   C-BIND's reference is U-A's central: 5beac1b5
+
+RESULT PASS (0 failed)
