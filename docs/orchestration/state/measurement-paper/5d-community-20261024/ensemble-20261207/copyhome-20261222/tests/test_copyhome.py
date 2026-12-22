@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Tests of copyhome-20261222 (local; no NERSC, stdlib only).   python3 -B tests/test_copyhome.py [-v]
+"""Tests of copyhome-20261222 (local; no NERSC; one test needs numpy and is skipped without it).   python3 -B tests/test_copyhome.py [-v]
 
 The remote script runs on synthetic files at the real relative paths, with only the /pscratch root and the pins rewritten."""
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -22,6 +23,7 @@ PKG = HERE.parent
 REPO = PKG.parents[6]
 sys.path[:0] = [str(PKG), str(REPO / "docs/orchestration/fleet-power")]
 import fleet_test_support as fts  # noqa: E402
+import mk_grid_edges as G  # noqa: E402
 import unpack as U  # noqa: E402
 import unpack_covcmptape as T  # noqa: E402
 
@@ -93,6 +95,16 @@ class Pins(unittest.TestCase):
         for name, (s, _) in v1.items():
             self.assertIn(f"`{name}` `{s}`", declared)
         self.assertTrue(all(r[3].startswith("evw5d-20261125-r2/evw5d/") for r in rows if r[0] == "v1replay"))
+        uc = [r for r in rows if r[0] == "u1c"]
+        self.assertEqual((len(uc), sum(int(r[2]) for r in uc), len({r[3].split("/")[1] for r in uc})), (272, 408081137, 24))
+        rec = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209"
+        self.assertEqual({f"{r[1]}  {r[2]}  ./out/{r[3].removeprefix('eav139-u1c/')}" for r in uc}, set((rec / "npz.manifest.txt").read_text().splitlines()[1:]))
+        o3 = {r[3]: (r[1], int(r[2])) for r in rows if r[0] == "order3"}
+        self.assertEqual((len(o3), sum(n for _, n in o3.values())), (14, 18425382 + 21414 + 23748))
+        # a second record: order 3's own receipt
+        rec = (REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out/order3-receipt.json.txt").read_text()
+        own = {x["path"].removeprefix("/pscratch/sd/j/josephrb/"): (x["sha256"], x["bytes"]) for x in json.loads(rec)["products"]}
+        self.assertEqual({p: v for p, v in o3.items() if not p.endswith("/phi_t.json")}, own)      # it lists no phi_t.json
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -146,7 +158,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added"):
+        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c", "order3"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -347,7 +359,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("covcmp", "x")):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("u1c", "x"), ("covcmp", "x")):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -450,7 +462,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("covcmp",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("order3",), ("covcmp",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 
@@ -698,6 +710,40 @@ case "$2" in "ls -l "*) cat {self.d}/listing; exit ${{T_LS:-0}} ;; "get - : "*) 
         code = "\n".join(ln for ln in (PKG / "fetch_covcmptape.sh").read_text().splitlines() if not ln.startswith("#"))
         self.assertIsNone(re.search(r"\b(sbatch|srun|salloc|scancel|scontrol|chmod|mv|cp|ln|touch|rm|rmdir|mkdir|git|tee|put)\b", code))
         self.assertEqual(re.findall(r">(?!&2)[^\n]*", code.replace("2>&1", "")), [])
+
+
+class GridEdges(unittest.TestCase):
+    def test_the_edges_equal_the_committed_records(self):
+        self.assertEqual([len(e) - 1 for e in G.edges()], [14, 16, 7, 7, 6])
+
+    def test_one_other_edge_in_any_source_stops(self):
+        def moved(d, a):
+            return {**d, a: d[a][:2] + [d[a][2] + 0.01] + d[a][3:]}
+        conv, rel, ev = G.converter(), G.release(), G.from_event_file()
+        for a in G.AXES:
+            for f, v in (("converter", moved(conv, a)), ("release", moved(rel, a))):
+                with self.subTest(source=f, axis=a), mock.patch.object(G, f, return_value=v), self.assertRaisesRegex(SystemExit, f"STOP .* {a} edges"):
+                    G.edges()
+        for i, (a, e) in enumerate(ev):
+            v = ev[:i] + [(a, e[:-1] + [e[-1] + 1])] + ev[i + 1:]
+            with self.subTest(source="ratio file", axis=a), mock.patch.object(G, "from_event_file", return_value=v), self.assertRaisesRegex(SystemExit, f"a 135 ratio file has other {a} edges"):
+                G.edges()
+        with mock.patch.object(G, "release", return_value={a: e for a, e in rel.items() if a != "q3"}), self.assertRaisesRegex(SystemExit, "q3"):
+            G.edges()
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "numpy is not installed")
+    def test_the_ratio_builder_reads_the_file(self):
+        code = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import f0_ratio139 as f\n"
+                "e, s = f.grid_edges(Path(sys.argv[2])); print(s, [x.tolist() for x in e], sep='\\n')")
+        builder = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios"
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "edges.npz"
+            for want in (0, 1):   # the second time the file is there, and it must not be overwritten
+                r = subprocess.run([sys.executable, "-B", str(PKG / "mk_grid_edges.py"), str(out)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, want, r.stdout + r.stderr)
+            r = subprocess.run([sys.executable, "-B", "-c", code, str(builder), str(out)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.splitlines(), [sha(out.read_bytes()), str(G.edges())])
 
 
 if __name__ == "__main__":

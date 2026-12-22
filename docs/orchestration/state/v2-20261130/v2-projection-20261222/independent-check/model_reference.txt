@@ -1,0 +1,7 @@
+fine grid: Tune v1 equals the central bit for bit
+union grid: largest relative difference 4.992e-08 (information, not a check)
+union grid: 10954 cells differ of 12683 filled; same filled cells: True
+  in the split pT bins: largest 4.992e-08
+  elsewhere: largest 2.923e-14
+control 1, tune_v1: 3.220e-14
+control 1, central: 2.165e-14

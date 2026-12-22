@@ -1,8 +1,30 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
+## Rev 9 (the deploy of set A batch 3's stopped submit; the director's order of 2026-12-22)
+
+First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. NERSC connects are on hold (the director, 2026-12-22), so
+nothing of this runs before that hold is lifted. Rev 8 goes first, from its own commit.
+
+- **Data only; no logic change.** One row:
+
+| PW | jobs | M | producer | inodes at the login |
+|---|---|---|---|---|
+| `ensemble-arraysa-setA139b3-20261222T164136Z` | 63695598, 63695600, 63695602 | `9a61ac61` | `1a087925` | 19,996 |
+
+- **Why it is finished:** the login cancelled all three jobs at 16:43:26Z, two to three seconds after submitting them, when its read-back stopped (`../arrays-a-20261210/README.md`,
+  "The read-back and Slurm's split"). cov2d's status read of 16:47:39Z (window 164730Z, committed at 30debfa8) shows all three CANCELLED, with no start time and 0 s
+  elapsed. No task ever ran, so the PW holds no product.
+- **Nothing reads this `deploy`:** the jobs that would have are cancelled, and batch 3's relaunch cloned its own.
+- **The live run is next to it:** `ensemble-arraysa-setA139b3-20261222T165400Z` (jobs 63696052, 63696054, 63696057). The two names differ only in the time. That PW is
+  no row, every test fixture holds it beside the row, and `test_the_live_run_beside_it_stays` checks that it is neither touched nor named.
+- **ops' keep-list** (sha256 c15b2f9a..., read 2026-12-22T17:05Z) names the live run and not this one, so cov2d's fence needs no exception for it.
+- **COUNTS is PENDING**, so this head's DELETE refuses before it reads anything on scratch.
+- **Written confirm:** `ibuchi-confirm-setA139b3-stopped-20261222.txt`. **KEEP is unchanged.** **Tests:** 47.
+
 ## Rev 8 (periodsfix's production deploy and two verify deploys of setA139 batch 1; the director's order of 2026-12-22)
 
-First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. periods139r's submit waits for the space.
+The LIST has run once (GO-CLEANUP8-LIST-1222, at 7fbe490f): `receipts/list-20261222T160250Z`, committed unread at f50b14bb, cov2d CLEAN, s.out sha256
+9bfc65fa... Four children, every HEAD as pinned, every DIRTY 0. The DELETE runs from this revision's own merge commit, 92b15320, on its own GO.
 
 - **Data only; no logic change.** Three rows:
 
@@ -12,8 +34,7 @@ First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on 
 | `ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T113648Z` | 63681831 | `39656d73` | none | 9,652 |
 | `ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T145133Z` | 63690554 | `7bbaf911` | none | 10,558 |
 
-- **Each row can go alone.** The LIST covers all three. The DELETE's head holds only the rows that are ready, with their COUNTS; one that is not is left out.
-- **COUNTS is PENDING**, so this head's DELETE refuses before it reads anything on scratch.
+- **COUNTS** holds that listing's four rows. The tests re-derive them from the committed file at its sha256. By that listing the DELETE frees 46,125 inodes.
 - **Nothing later reads these three `deploy` folders** (checked in the code at `0ddb037b`):
   - A periods139r member opens three files of the periodsfix run: `ensemble_data.done`, `SHA256SUMS` and `run.json` under `main/task-0/5b_PC_b3001_j-/`
     (`ensemble_common.done_chain`). All three stay. periodsfix has no class manifest (`NO_VERIFIER`), so nothing re-hashes its plan.
@@ -22,9 +43,8 @@ First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on 
   inside that deploy. Without it batch 1 cannot be verified again. The production deploys of all four set A batches stay until set A's join has passed (the director).
 - **Written confirms:** `eav139-confirm-a39-verify-deploys-20261222.txt` (eav139's own, unchanged) and `ibuchi-confirm-periodsfix-20261222.txt`.
 - **KEEP is unchanged**, and no row is inside a KEEP PW of this script.
-- **Blocked by ops' keep-list for now.** That list (`keep-list.txt`, sha256 7d07c58b..., which cov2d's fence reads) holds both run folders
-  whole: periodsfix's production PW and batch 1's, which contains the two verify folders. All three rows lie inside them, so the fence
-  should refuse this revision until the director has ruled on those two lines.
+- **ops' keep-list** (`keep-list.txt`, which cov2d's fence reads) holds both run folders whole, and it stays that way (the director, 2026-12-22): a list of the parts
+  to keep would leave any forgotten part open to deletion. cov2d's fence has an exception for exactly this revision's four targets. Batch 1's own `deploy` still refuses.
 - **Tests:** 48. New: a producer inside a verify deploy refuses, and batch 1's own deploy and a verify's `out/` stay.
 
 ## Rev 7 (three finished debug deploys: setA139 batch 1, setA139b2, periodsfix; the director's order of 2026-12-22)

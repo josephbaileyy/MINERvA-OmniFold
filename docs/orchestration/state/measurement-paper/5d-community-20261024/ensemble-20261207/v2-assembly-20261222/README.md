@@ -17,6 +17,7 @@ checker have read 316 real members (`../v2-plumbing-20261222/`).
 | `mutants-run2-survivors.txt` | those 4 again, after four tests were added: all killed. The two modules are the same bytes in both runs |
 | `mutants-run3-member-names.txt` | the class-manifest reader was then changed: a manifest names the product file, not the bare stem. The 8 mutants on the changed lines: all killed, one of them after its test was extended. With these the script has 67 mutants |
 | `mutants-run4-side-arrays.txt` | the reader now accepts extra arrays in a side file, as the closures' have: its 2 mutants, both killed, and the reader's checks on 7 real definition 139 side files |
+| `mutants-run5-100.txt` | the whole list, 100 mutants with those of the declared binnings, at 9362b7e5 in three parts: all killed |
 
     python3 -I -B nd-unfolding/tests/test_v2_s1_assemble.py
     python3 nd-unfolding/v2_s1_assemble.py --inputs INPUTS.json --expect-inputs-sha256 SHA --out OUT.npz
@@ -32,11 +33,20 @@ checker have read 316 real members (`../v2-plumbing-20261222/`).
 - **The statistical replicas are exactly the released roster's.** The roster, the manifests and b = 1 … N must be one set.
 - **C_seed** uses replicas 1-20 at seed 42 from the statistical class. If one is missing, the assembly is refused.
 
-## Projections are closed for now
+## Projections need a declaration
 
-The binning can be any grid of union edges, which includes MINERvA's published p_T edges, in one to five axes. The code
+The binning can be any grid of union edges, which includes MINERvA's published p_T edges, in up to five axes. A `keep` list
+names the bins that are reported, and `restrict` cuts on axes that aren't shown (FORMAT.md §2). The code
 refuses every such grid until the declaration for it is committed and its sha256 is added to
-`v2_union_cells.ACCEPTED_DECLARATIONS`. That list is empty (V2-PROJECTION-DECLARE, 2026-12-22).
+`v2_union_cells.ACCEPTED_DECLARATIONS`. The one entry is DECLARATION V2-PROJ (rev 2). A declaration also allows
+only the binnings it lists: `v2_union_cells.v2_proj_binnings()` holds V2-PROJ's, and a test
+checks its 205 bins against two committed records.
+
+No real projected number is computed before the director's line "V2-PROJ FIRST NUMBER GO". The assembler can't check that line;
+the projection readout does.
+
+This covers the binnings only. The declaration's central values from per-event weights, its inflation term, its model,
+response and run-period blocks on these binnings, and its controls are not in this code.
 
 ## Not here yet
 

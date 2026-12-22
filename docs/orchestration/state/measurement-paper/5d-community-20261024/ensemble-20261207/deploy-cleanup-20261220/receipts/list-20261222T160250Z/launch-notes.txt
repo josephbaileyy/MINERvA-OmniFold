@@ -1,0 +1,7 @@
+Rev 8 LIST (GO-CLEANUP8-LIST-1222). The form: cleanup8-list.md, signed at sha256
+09ee793f3fd6510b301f84a379103f8a64fb15b5c9a5a42a0acb75f743c10b94, run at sha256 b70cd9b74a6511d0b56ce850ba7c8e99b1730a457ba3b392655adead713a8c39.
+The one difference is in line 1:
+  signed: M = <blank until merged>;
+  run:    M = 7fbe490fe8ef627deff834d4c4d71aee15b71189;
+Checked: putting "<blank until merged>" back in line 1 gives the signed sha256 again.
+Line 1's words "DRAFT, BLOCKED until ..." are the signed text. The director's ruling of 2026-12-22 lifted that block.

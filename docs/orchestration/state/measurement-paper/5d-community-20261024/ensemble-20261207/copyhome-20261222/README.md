@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher and seventeen sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher and nineteen sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -21,6 +21,8 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `v2members` | 630 | 234 MB | the members of version 2's ensemble that exist so far: batch 1 of the statistical replicas (50), the universes (175), the seeds (80) and the laterals (10). Two files each, the product and the union histogram |
 | `v1replay` | 3 | 1.74 GB | version 1's `weights.npz`, `constants.npz` and `constants.json`: the projection code must reproduce version 1 from them (control 6) before it opens any version-2 file |
 | `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**copied, not accepted**). Two files each, the product and the union histogram |
+| `u1c` | 272 | 408 MB | eavail139's accepted 2b products at 139.57 (job 62880831): 168 universes, 80 seed products and 24 background dumps. A safety copy: their first home copy was on the laptop and is not on the fleet machine |
+| `order3` | 14 | 18.5 MB | the 12 generator grids at 139.57 MeV, `phi_t.npz` and `phi_t.json` of eavail139's order 3, for the ratio files of the 139.57 reruns |
 | `covcmp` | 9,938 | 4.5 GB | LL5D's completeness-fix reruns at 135, for the projection half of V2-COVCMP: the union histogram and the product of each of tier3-design's 4,969 members. All or none. It has its own remote script, `fetch_covcmp.sh`, and is not in `files.tsv`: its rows come from the two tables in `docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/`. 18 files have no recorded size and are checked by sha256 alone |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
@@ -41,6 +43,20 @@ replicas (1,950 members, about 1.45 GB) come in a later set. The copied files st
   class before then. The class's 30 old replicas stay on NERSC: they lack the fix of KNOWN_ISSUES 113 and are superseded.
 - **Who reads them:** `v2_cresp.py` and `v2_run_periods.py` read the products, and `v2_projection.py` reads the products and the union histograms. The 5A program
   (`v2_period_offsets.py`) reads none of these members. None of these four reads the members' per-event weights, so those stay on NERSC.
+
+**`u1c` is all or nothing,** and every file has a pinned sha256 and size, from the manifest of its committed fetch (`fetch-uc-20261209`). The job's own step
+records hold the same digests. The files were written on 2026-12-08, from 16:28Z, and last read on record by that fetch, on 2026-12-09 at 09:54Z. With the 56 days
+that this project counts for scratch's purge, the earliest date is 2027-02-02T16:28Z. If the laptop's copy turns up and matches the same digests, this copy is not needed.
+
+**`order3` is all or nothing,** and every file has a pinned sha256 and size. The two digest lists of its committed fetch (as hashed on NERSC and at
+home) must agree, or the generator stops; a test finds the same digests and sizes in the job's own receipt, which lists all of them but `phi_t.json`.
+(note-exec, 2026-12-22, the director's order.)
+- **The analysis grid:** the ratio builder (`f0_ratio139.py`) also reads the bin edges from the analysis event file. It gets them from a 2 kB file made here, so no
+  events are copied: `python3 -B mk_grid_edges.py <new file>`. The edges are those of order 3's own converter, and the program stops unless two committed records hold
+  the same ones: version 1's release README (all five axes), and the two 135 MeV ratio files whose edges were read from the event file itself (all axes but q3).
+  A ratio record will then name this file's sha256 as its grid, not the event file's.
+- **What it does not allow:** building a ratio. The 135 control comes first, with its limits declared before it runs; and the joint-test tools write no 139.57 file
+  until they check the grid's pion mass.
 
 **`v1replay` holds version 1 only.** Its three digests are the ones that the projection's declaration names. They and the sizes stand in two records, the
 input manifest of version 1's projection and the logs of the files' HPSS archive, and the generator stops if the two differ. If scratch has purged a file, nothing is
@@ -79,7 +95,7 @@ python3 -I -B unpack.py native|dnrepeat|run5a <OUT>/s.out <new directory> <OUT>/
 
 `unpack.py` checks the whole set again before it writes anything, and it refuses links, extra files and missing files.
 
-**Limits:** the remote command stops after 25 minutes (`central`, `pool` and `native`: 55), and the key must have 45 minutes left (`central`, `pool` and `native`: 75).
+**Limits:** the remote command stops after 25 minutes (`central`, `pool`, `native`, `v1replay` and `covcmp`: 55), and the key must have 45 minutes left (those five: 75).
 
 **Tests:** `python3 -B tests/test_copyhome.py`: the remote script on synthetic files, the unpacker, and the launcher's gates.
 

@@ -1,0 +1,9 @@
+
+Processing /pscratch/sd/j/josephrb/eav139-order3-20261214/code/135/nuwro_to_flat_5d.C("/pscratch/sd/j/josephrb/eav139-order3-20261214/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_p1.root","cnull_p1.root")...
+cling::DynamicLibraryManager::loadLibrary(): libssl.so.10: cannot open shared object file: No such file or directory
+Error in <TCling__LazyFunctionCreatorAutoloadForModule>: Failed to load library /cvmfs/larsoft.opensciencegrid.org/products/root/v6_22_08d/Linux64bit+3.10-2.17-e20-p392-debug/lib/libTree.so
+cling::DynamicLibraryManager::loadLibrary(): libssl.so.10: cannot open shared object file: No such file or directory
+Error in <TCling__LazyFunctionCreatorAutoloadForModule>: Failed to load library /cvmfs/larsoft.opensciencegrid.org/products/root/v6_22_08d/Linux64bit+3.10-2.17-e20-p392-debug/lib/libTree.so
+IncrementalExecutor::executeFunction: symbol '_ZN5TTreeC1EPKcS1_iP10TDirectory' unresolved while linking [cling interface function]!
+You are probably missing the definition of TTree::TTree(char const*, char const*, int, TDirectory*)
+Maybe you need to load the corresponding shared library?
