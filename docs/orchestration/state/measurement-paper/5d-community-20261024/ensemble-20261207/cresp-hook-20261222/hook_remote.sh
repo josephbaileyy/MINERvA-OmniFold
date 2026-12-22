@@ -43,13 +43,13 @@ listing() {   # every file and directory of the PW but the deploy: type, size, m
 T=$(mktemp -d "$TMPBASE/cresp-hook.XXXXXXXX") || stop "mktemp -d"
 trap 'rm -rf -- "$T"' EXIT
 trap 'exit 2' TERM INT HUP PIPE
-HOOK_SHA=0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817
+HOOK_SHA=66f9ffbc905bfa85327379b2d4648436c483fe2d108f6fe98cf2e82e2514a64f
 cat > "$T/class_manifest_arrays_a.py" <<'@@END-OF-CLASS-MANIFEST-HOOK@@'
 #!/usr/bin/env python3
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py
 (or, for the roster-keyed 139 classes, class_verify_roster139.py).
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|seeds139> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -115,7 +115,8 @@ VERIFIER = HERE.parent / "class-verifier-20261209" / "ensemble_class_verify.py"
 ROSTER_VERIFIER = HERE.parent / "class-verifier-20261209" / "class_verify_roster139.py"
 #: the reference-free, roster-keyed classes -> their --class: the roster's class column, an (A) key of
 #: ensemble_class_verify.KIND (fs4-readout, 2026-12-18). Verified by class_verify_roster139.py --kind A.
-ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "laterals139": "laterals",
+ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "setA139b2": "C_stat set A", "setA139b3": "C_stat set A",
+                  "setA139b4": "C_stat set A", "laterals139": "laterals",
                   "periods139": "C_PL,5D",
                   "seeds139": "C_seed"}
 ROSTER_REL = re.compile(r"docs/orchestration/state/[A-Za-z0-9_./-]+\.tsv")
@@ -542,7 +543,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True,
-                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139", "seeds139"))
+                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "setA139b2", "setA139b3", "setA139b4", "laterals139", "periods139", "seeds139"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:

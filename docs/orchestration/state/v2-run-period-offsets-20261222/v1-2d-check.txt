@@ -1,0 +1,12 @@
+files at their recorded digests: 36 of 36
+data/MC ratios against playlist_term.npz: 3 periods x 205 cells, largest relative difference 4.44e-16
+PASS control S U is S1's float32 functional matrix
+PASS control S f is positive on every cell
+PASS control S C_total = C_e + C_model_abs
+PASS control S C_resp is the sum of its four primary species
+PASS control S C_total_resp = S1's C_total + C_resp
+PASS control A3 2D's seed-42 r = x / t equals playlist_term.npz's r_X
+PASS control A3 2D's committed bootstrap noise share is reproduced
+PASS control A3 the central value's cell integrals are S1's f
+PASS control A3 5A's g, reprojected, equals the committed 5A readout's
+control A3 of version 1's audit: passed

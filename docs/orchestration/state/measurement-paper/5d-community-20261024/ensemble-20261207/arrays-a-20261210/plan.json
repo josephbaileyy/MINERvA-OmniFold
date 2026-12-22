@@ -120,6 +120,51 @@
    "scratch_need_kib": 20243734,
    "time_limit": "01:15:00"
   },
+  "setA139b2": {
+   "array_max_concurrent": 20,
+   "basis": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt",
+    "sha256": "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
+   },
+   "cap_node_h": 70.5,
+   "first_time_limit": "00:15:00",
+   "members_per_task": 16,
+   "repeat_time_limit": "00:30:00",
+   "reservation_node_h": 70.5,
+   "run_tag": "a39b2",
+   "scratch_need_kib": 116229673,
+   "time_limit": "01:15:00"
+  },
+  "setA139b3": {
+   "array_max_concurrent": 20,
+   "basis": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt",
+    "sha256": "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
+   },
+   "cap_node_h": 70.5,
+   "first_time_limit": "00:15:00",
+   "members_per_task": 16,
+   "repeat_time_limit": "00:30:00",
+   "reservation_node_h": 70.5,
+   "run_tag": "a39b3",
+   "scratch_need_kib": 116229673,
+   "time_limit": "01:15:00"
+  },
+  "setA139b4": {
+   "array_max_concurrent": 20,
+   "basis": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt",
+    "sha256": "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
+   },
+   "cap_node_h": 74.0,
+   "first_time_limit": "00:15:00",
+   "members_per_task": 16,
+   "repeat_time_limit": "00:30:00",
+   "reservation_node_h": 74.0,
+   "run_tag": "a39b4",
+   "scratch_need_kib": 121391942,
+   "time_limit": "01:15:00"
+  },
   "universes": {
    "array_max_concurrent": 11,
    "basis": {
