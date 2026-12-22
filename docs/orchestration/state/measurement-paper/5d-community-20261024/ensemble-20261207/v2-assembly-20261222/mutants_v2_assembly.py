@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Mutation run for the v2 assembly's tests. Each mutant changes one place in a TEMPORARY copy of the two modules, and the
+tests must then fail. The baseline must pass first. The worktree is never edited.
+
+    python3 -I -B mutants_v2_assembly.py > OUT.txt      exit 0: baseline green and every mutant killed
+"""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+ND = "nd-unfolding"
+A, U = f"{ND}/v2_s1_assemble.py", f"{ND}/v2_union_cells.py"
+TEST = f"{ND}/tests/test_v2_s1_assemble.py"
+FILES = (A, U, TEST, f"{ND}/s1_assemble.py", f"{ND}/s5p_stage1_inspect.py", f"{ND}/ensemble/ensemble_common.py",
+         f"{ND}/pv-ladder/readouts/h2_definition.json", (HERE / "binning-cells16.json").relative_to(REPO).as_posix())
+MUTANTS = [
+    ("volume dropped", U, "weights=x[self._inside] * self._volume", "weights=x[self._inside]"),
+    ("divisor dropped", U, "minlength=self.n) / self.divisor", "minlength=self.n)"),
+    ("parent pT by index", U, "idx[0] = parent_pt()[idx[0]]", "idx[0] = np.minimum(idx[0], 13)"),
+    ("X01 by union bin", U, "return parent_pt()[np.unravel_index(np.arange(N_UNION), UNION_SHAPE)[0]]",
+     "return np.minimum(np.unravel_index(np.arange(N_UNION), UNION_SHAPE)[0], 13)"),
+    ("fine map unpinned", U, 'if got != fine_map_sha256 or got != d["fine_map_sha256_int32le"]:', "if False:"),
+    ("any union edge", U, "or not np.all(np.isin(e, UNION_EDGES[k])):", "or False:"),
+    ("cells outside kept", U, "cell = np.where(inside, np.ravel_multi_index(cidx, shape), -1)",
+     "cell = np.ravel_multi_index(cidx, shape)"),
+    ("declaration not needed", U, 'if d["declaration"]["sha256"] not in ACCEPTED_DECLARATIONS:', "if False:"),
+    ("declaration bytes unread", U, 'pinned_bytes(d["declaration"], base, "the binning\'s declaration")\n    return grid',
+     "return grid"),
+    ("member digest", U, "if got != expect_sha256:", "if False:"),
+    ("side definition", U, ' or side_meta.get("definition") != definition:', ":"),
+    ("side edges", U, "or not np.array_equal(s[f\"union_edges_{i}\"], e):", "or False:"),
+    ("negative values", U, "if not np.all(np.isfinite(a)) or np.any(a < 0):", "if not np.all(np.isfinite(a)):"),
+    ("non-finite values", U, "if not np.all(np.isfinite(a)) or np.any(a < 0):", "if np.any(a < 0):"),
+    ("C-LINK", U, 'if side_meta.get("product_identity_sha256") != common.product_identity_sha256(p):', "if False:"),
+    ("C-UNION", U, 'if not c["pass"]:', "if False:"),
+    ("side arrays", U, "if set(s) != set(SIDE_ARRAYS):", "if not set(SIDE_ARRAYS) <= set(s):"),
+    ("pin unchecked", U, 'if got != pin["sha256"]:', "if False:"),
+    ("repeated JSON key", U, "if len(keys) != len(set(keys)):", "if False:"),
+    ("replicas beyond N", A, "if d[\"mode\"] == \"assembly\" and s[\"replicas\"] > d[\"n_stat\"]:", "if False:"),
+    ("report not needed", A, 'if m["report"] is None and d["mode"] == "assembly":', "if False:"),
+    ("C-REPEAT ignored", A, 'for k in ("C-COMPLETE", "C-REPEAT"))', 'for k in ("C-COMPLETE",))'),
+    ("C-COMPLETE ignored", A, 'for k in ("C-COMPLETE", "C-REPEAT"))', 'for k in ("C-REPEAT",))'),
+    ("another manifest's report", A, 'if not ok or (r.get("manifest") or {}).get("sha256") != m["sha256"]:', "if not ok:"),
+    ("a member in two batches", A, 'if row["member"] in members:', "if False:"),
+    ("missing members", A, 'if d["mode"] == "assembly" and want - got:', "if False:"),
+    ("roster short", A, "extra = sorted(got - want) + (sorted(got - stems) if stems is not None else [])", "extra = sorted(got - want)"),
+    ("roster long", A, 'if d["mode"] == "assembly" and stems is not None and stems != want:', "if False:"),
+    ("members beyond N", A, "extra = sorted(got - want) + (sorted(got - stems) if stems is not None else [])",
+     "extra = sorted(got - stems) if stems is not None else []"),
+    ("dropped band", A, "if any(sa.DROPPED in m for m in got | (stems or set())):", "if False:"),
+    ("missing key equals null", A, "if key not in m or m[key] != want", "if m.get(key) != want"),
+    ("type of a value", A, " or type(m[key]) is not type(want):", ":"),
+    ("estimator capacity", A, "if est != [(100, 8, s)] * 3:", "if est[:1] != [(100, 8, s)]:"),
+    ("refinement seed", A, "(400, 31, s + 3):", "(400, 31, s):"),
+    ("lateral inputs", A, """        need("input_npz_sha256", pin_for(pins, f"lat_{w['band']}_{w['i']}_v2.npz"))\n""", ""),
+    ("weight digests", A, "if got[k] != pin_for(pins,", "if False and got[k] != pin_for(pins,"),
+    ("alignment", A, 'if (m.get("alignment") or {}).get("sentinel_rows") != SENTINEL_ROWS:', "if False:"),
+    ("flux universe file", A, "if w[\"band\"] == sa.FLUX and not (", "if False and not ("),
+    ("replica seed", A, '        need("bootstrap_seed", w["b"])\n', ""),
+    ("phi_cv unchecked", A, "    if not ok:\n        refuse(f\"{stem}: X01's", "    if False:\n        refuse(f\"{stem}: X01's"),
+    ("lossy flux dtype", A, "ok = np.array_equal(phi.astype(np.float64), phi_cv) and list", "ok = list"),
+    ("central flux unchecked", A, 'if minos or klass == "central":', "if minos:"),
+    ("MINOS flux unchecked", A, 'if minos or klass == "central":', 'if klass == "central":'),
+    ("X01 dropped", A, "            if minos:\n", "            if False:\n"),
+    ("X01 endpoints swapped", A, 'u = u * scale[e["i"]][pti]', 'u = u * scale[1 - e["i"]][pti]'),
+    ("X01 on every lateral", A, 'minos = klass == "lateral" and e["band"] == sa.MINOS', 'minos = klass == "lateral"'),
+    ("ddof 0", A, "np.cov(X_stat, rowvar=False, ddof=1)", "np.cov(X_stat, rowvar=False, ddof=0)"),
+    ("flux unweighted", A, "w if band == sa.FLUX else None)", "None)"),
+    ("every band weighted", A, "w if band == sa.FLUX else None)", "w if len(rows) == w.size else np.arange(1.0, 1 + len(rows)))"),
+    ("seed 42 from all replicas", A, "means = [np.mean(X_stat[:n], axis=0)]", "means = [np.mean(X_stat, axis=0)]"),
+    ("seed 42 left out", A, "    means = np.array(means)\n", "    means = np.array(means[1:])\n"),
+    ("last seed replica lost", A, "for b in range(1, n + 1)], axis=0)", "for b in range(1, n)], axis=0)"),
+    ("normalization fraction", A, "np.outer(q * f, q * f)", "np.outer(q * f, f)"),
+    ("model on another central", A, "if not np.allclose(C_abs, ref, rtol=1e-12, atol=0.0):", "if False:"),
+    ("16 cells without a model", A, 'if d["cmodel"] is None and binning.kind == "h2-cells" and d["mode"] == "assembly":', "if False:"),
+    ("Flux weight order", A, "w = np.array([got[i] for i in sorted(got)])", "w = np.array(list(got.values()))"),
+    ("overwrite", A, "or any(os.path.lexists(p) for p in (out, js)):", "or os.path.lexists(js):"),
+    ("overwrite readout", A, "or any(os.path.lexists(p) for p in (out, js)):", "or os.path.lexists(out):"),
+    ("path outside the root", A, 'if p.is_absolute() or ".." in p.parts or not p.parts:', "if not p.parts:"),
+    ("not labelled preliminary", A, 'STATUS = "PRELIMINARY"', 'STATUS = "FINAL"'),
+    ("one product twice", A, 'if seen.setdefault(sha, e["stem"]) != e["stem"]:', "if False:"),
+    ("not symmetric or not PSD", A, "if np.linalg.eigvalsh((C + C.T) / 2).min() < -PSD_TOL * top:", "if False:"),
+]
+
+
+def tree(tmp: Path) -> Path:
+    for f in FILES:
+        (tmp / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / f, tmp / f)
+    return tmp
+
+
+def tests(root: Path) -> tuple[int, str]:
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "TMPDIR": str(root)}
+    r = subprocess.run([sys.executable, "-I", "-B", str(root / TEST), "-f"], capture_output=True, text=True, env=env)
+    lines = [x for x in r.stderr.splitlines() if x.startswith(("FAIL:", "ERROR:", "Ran ", "OK", "FAILED"))]
+    return r.returncode, " | ".join(lines)
+
+
+def main() -> int:
+    for f in FILES[:3]:
+        print(f"{hashlib.sha256((REPO / f).read_bytes()).hexdigest()}  {f}")
+    with tempfile.TemporaryDirectory(prefix="v2mut-") as t:
+        rc, said = tests(tree(Path(t)))
+    print(f"BASELINE rc {rc}: {said}", flush=True)
+    if rc:
+        return 1
+    alive = 0
+    for name, path, old, new in MUTANTS:
+        text = (REPO / path).read_text()
+        if text.count(old) != 1:
+            print(f"BAD MUTANT {name}: the pattern occurs {text.count(old)} times", flush=True)
+            alive += 1
+            continue
+        with tempfile.TemporaryDirectory(prefix="v2mut-") as t:
+            root = tree(Path(t))
+            (root / path).write_text(text.replace(old, new))
+            rc, said = tests(root)
+        alive += rc == 0
+        print(f"{'KILLED' if rc else 'SURVIVED'} {name}: {said}", flush=True)
+    print(f"{len(MUTANTS) - alive} of {len(MUTANTS)} mutants killed")
+    return 1 if alive else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

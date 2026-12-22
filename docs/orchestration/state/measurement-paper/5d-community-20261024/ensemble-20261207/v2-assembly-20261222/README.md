@@ -1,0 +1,40 @@
+# v2 assembly: the statistical and systematic covariance of the version-2 result
+
+Owner: ens-build, 2026-12-22, under DIR-RULING V2-ASSEMBLY-1222 and V2-N-1222.
+**Status: code and synthetic tests. It has run on no real product, and there is no version-2 number here.**
+
+| file | what |
+|---|---|
+| `FORMAT.md` | the specification: the inputs file, the binning, the member checks, every block's formula, the outputs. An independent checker is written from it, not from the code |
+| `binning-cells16.json` | the binning of the 16 reporting cells |
+| `nd-unfolding/v2_union_cells.py` | the reader: one member's product and union-grid side file, checked, then projected onto a binning |
+| `nd-unfolding/v2_s1_assemble.py` | the assembler |
+| `nd-unfolding/tests/test_v2_s1_assemble.py` | the tests, on synthetic members only |
+| `mutants_v2_assembly.py` | the mutation run; each mutant is one changed line in a temporary copy |
+
+    python3 -I -B nd-unfolding/tests/test_v2_s1_assemble.py
+    python3 nd-unfolding/v2_s1_assemble.py --inputs INPUTS.json --expect-inputs-sha256 SHA --out OUT.npz
+
+## What changed from version 1, and what did not
+
+- **The recipe is version 1's** (`../../S1-DECLARATION.md` §2). The block formulas are `s1_assemble.py`'s own functions, and
+  that file is unchanged. One test runs `s1_assemble.main` and the new assembler on the same synthetic products with N = 50.
+  All 49 blocks and totals agree within |ΔC_ij| ≤ 1e-13 |f_i f_j|.
+- **The members** come from class manifests that the class verifier passed, and each value comes from the union-grid side
+  file.
+- **N, the seeds, the binning and every digest are inputs.** The code holds none of them.
+- **The statistical replicas are exactly the released roster's.** The roster, the manifests and b = 1 … N must be one set.
+- **C_seed** uses replicas 1-20 at seed 42 from the statistical class. If one is missing, the assembly is refused.
+
+## Projections are closed for now
+
+The binning can be any grid of union edges, which includes MINERvA's published p_T edges, in one to five axes. The code
+refuses every such grid until the declaration for it is committed and its sha256 is added to
+`v2_union_cells.ACCEPTED_DECLARATIONS`. That list is empty (V2-PROJECTION-DECLARE, 2026-12-22).
+
+## Not here yet
+
+- C_resp, the run-period block, V_F and the data product at definition 139: the version-1 builders still carry version-1
+  pins.
+- The inputs file for the real assembly. It is written when set A 139's class manifests exist.
+- A model covariance on any binning but the 16 cells. A projection therefore writes `C_e` and no `C_total`.
