@@ -7,8 +7,12 @@ fix does not touch. Each playlist's replicas are fixed on ITS OWN input lat_<X>.
 
 Controls, before any fixed number:
   C-INPUT  each lat_<X>.npz equals its pin in the retention manifest SHA256SUMS.rpd_dumps;
-  C-REPRO  the UNFIXED products reproduce fd_rpd.json R1 t, sigma, tbar and sigma_tbar (rtol 1e-12). No sha pins
-           exist for the unfolds, so this exact reproduction IS their integrity check.
+  C-REPRO  the UNFIXED products reproduce fd_rpd.json R1 t, sigma, tbar and sigma_tbar (rtol 1e-9). No sha pins
+           exist for the unfolds, so this reproduction IS their integrity check. The bound was 1e-12, set in advance; it
+           stopped the 2026-12-21 run (1A sigma -1.22e-11; 1C t -1.381e-12, summation order) and was relaxed afterwards
+           to 1e-9, fd_rpd.five_b_block's precedent value, by director ruling KI113-ITEM2-REPRO-TOL-1221 (amendments 1
+           and 2). A 1e-6 perturbation of one replica is still refused (test_item2_repro.py). Every relative deviation
+           is recorded.
 Printed claims checked (check_sec4_receipts.py:1641-1645): "persists at similar magnitude after unfolding" = for PB and
 each middle playlist (1G 1L 1M) the unfolded step is within 25% of the reconstructed one; "largest in the middle run
 periods" = every middle playlist's step exceeds every early and late playlist's. Central t is unchanged by the fix
@@ -36,7 +40,7 @@ MP = "docs/orchestration/state/measurement-paper/5d-community-20261024"
 RJ = json.loads((repo / f"{MP}/fd/receipts-rpd/run/readout/fd_rpd.json").read_text())
 MAN = repo / f"{MP}/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps"
 pins = {Path(l.split()[1]).name: l.split()[0] for l in MAN.read_text().splitlines()}
-found = {p.name: p for p in rdir.rglob("*.npz")}
+found = L.index_unique(rdir, "*.npz")   # a duplicate basename is refused
 
 grid = R.Grid(repo / "nd-unfolding/pv-ladder/readouts/h2_definition.json")
 e = RJ["exposure_share"]
@@ -76,15 +80,19 @@ def reading(P):
             "boot_sd": {X: sd([q["t"][X] for q in reps]) for X in R.PL}, "tn": tn}
 
 
+REPRO_RTOL = 1e-9   # KI113-ITEM2-REPRO-TOL-1221 amendment 2 (post hoc; the bound set in advance was 1e-12)
 r0 = reading(prod)
 want = RJ["R1"]
-for X in R.PL:
-    if not (np.isclose(r0["t"][X], want["t"][X], rtol=1e-12, atol=0)
-            and np.isclose(r0["sigma"][X], want["sigma"][X], rtol=1e-12, atol=0)):
-        raise L.Refused(f"C-REPRO: {X} t/sigma {r0['t'][X]}/{r0['sigma'][X]} vs {want['t'][X]}/{want['sigma'][X]}")
-if not np.isclose(r0["tbar"], want["tbar"], rtol=1e-12, atol=0):
-    raise L.Refused("C-REPRO: tbar")
-rec = {"controls": {"C-INPUT": {"playlists": len(inputs)}, "C-REPRO": {"t_sigma_tbar": "match rtol 1e-12"}},
+dev = {k: {X: (r0[k][X] - want[k][X]) / want[k][X] for X in R.PL} for k in ("t", "sigma")}
+dev.update({k: (r0[k] - want[k]) / want[k] for k in ("tbar", "sigma_tbar")})
+bad = [f"{k} {X} {dev[k][X]:+.3e}" for k in ("t", "sigma") for X in R.PL if not abs(dev[k][X]) <= REPRO_RTOL]
+bad += [f"{k} {dev[k]:+.3e}" for k in ("tbar", "sigma_tbar") if not abs(dev[k]) <= REPRO_RTOL]
+if bad:
+    raise L.Refused(f"C-REPRO: relative deviation from fd_rpd.json R1 beyond {REPRO_RTOL:g}: {'; '.join(bad)}")
+rec = {"controls": {"C-INPUT": {"playlists": len(inputs)},
+                    "C-REPRO": {"rtol": REPRO_RTOL, "set_in_advance": 1e-12,
+                                "ruling": "KI113-ITEM2-REPRO-TOL-1221 amendments 1 and 2 (post hoc)",
+                                "rel_dev": dev}},
        "truth_code_sha256": truth_code}
 
 fixed = {}

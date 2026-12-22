@@ -772,6 +772,7 @@ install_current_fig fived16_combined.pdf                     d5054dba92ebb851a9f
 # summation-order float, 3.7e-11, against the committed fig5_values.json). Record: note-q11a-panels-20261212/README.md
 # (tools/run.sh, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/figs"
+# layered (2026-12-21): overridden later in this run by install_current_fig runperiod_steps.pdf (60f1f8edd6490b44...), the KI-113 item 2 redraw (note-ki113-fig3b-20261221)
 install_current_fig runperiod_steps.pdf                      000cdf024db83050ae3ccd7e353c276b1a36ce38071f21ea3e8e6ad8c6a20fcc
 install_current_fig q3_excess_projection.pdf                 f487bd52811b8cad60078da3c2fa63ba4e530a689cb1eeac8b9fe1b8e0379320
 
@@ -807,6 +808,14 @@ install_current_fig mode_decomp_mec_eavail_central.pdf       cfbbfd7543f45cad7d7
 # tools/checks_q14b.py, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q14b-fig1-20261218/figs"
 install_current_fig control_plots.pdf                        a49b70b83b577b8983efe60bc078d0c997d208b63c00671be722c28155ae0a79
+
+# 2026-12-21 (KI-113 item 2; the director's request after #2484): Fig. runperiod-steps panel (b)'s after-unfolding bars
+# are item2_rpd.json readings.sigma_fixed (the KI-113-fixed replicas) in place of fd_rpd.json R1 sigma; the points and
+# panel (a) are unchanged. make_fig3b_ki113.py = make_fig3_col.py with that one plotted change; its fig5_values.json equals
+# note-q11a-panels-20261212's at every leaf but the bars, code_sha256 and the added input pin. Record:
+# note-ki113-fig3b-20261221/README.md (tools/run.sh, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-ki113-fig3b-20261221/figs"
+install_current_fig runperiod_steps.pdf                      60f1f8edd6490b441deafe018a40fae30a14eb552bbe9044551f8d00cbe3d25c
 
 echo
 echo "== paper-only vector crops =="
