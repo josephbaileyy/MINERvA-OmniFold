@@ -327,11 +327,14 @@ required. Refused (exit 2):
 row that shared a release file name. The 139 members keep their 135 members' file names, so on the committed rosters
 it refused all of laterals139 (10 rows), seeds139 (80), universes139 (175) and periods139 (33), and it would have
 refused setA139's b1-b50. No verify of these classes had run. The earlier tests used names the release does not list,
-so they did not show it. R1, which the (B) path had from 2026-12-18, now holds for both kinds. What it gives up is
-made up for on each member's and each witness's product: its sha256 is not the release roster's `--class` digest of
-that file name, and its meta's `definition`, if it states one, is 139. `RealRosters` runs the roster check on the four
-committed rosters and on setA139's b1-b50 names (read from the generator's own source lines; the argv digests are
-placeholders until its table is built after the setA validation) against the real release roster.
+so they did not show it. R1, which the (B) path had from 2026-12-18, now holds for both kinds.
+What keeps a 135 product out of a 139 class is mostly each member's run record: definition 139, the roster and
+input-manifest pins, the roster row and the argv digest. Two checks on each member's and each witness's product add
+to it. Its sha256 must be no digest of the release roster, under its own name or any other; that catches the exact
+135 file only. Its meta's `definition`, if it states one, must be 139; the (A) writers (`s5p_numerics.py`,
+`s5p_universe.py`) state none, so for them this says nothing. `RealRosters` runs the roster check on the committed
+rosters of the five classes and of setA139's b51-b2000 against the real release roster. Reads: limitation-resolver
+(GO; its finding 1 is the any-digest rule) and fs4-readout (ACCEPT), both at 3baba5d9.
 
 **The roster.** The roster's rows of (`--definition`, `--class`) are the class's members, each named `<stem>.npz`.
 `ensemble_common.roster_row` reads each selected row. So the form is the wrapper's own: the `# ensemble-roster/1` line,

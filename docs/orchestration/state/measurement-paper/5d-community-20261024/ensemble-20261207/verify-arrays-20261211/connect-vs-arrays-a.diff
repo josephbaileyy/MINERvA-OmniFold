@@ -1,5 +1,5 @@
 --- ../arrays-a-20261210/connect_arrays_a.sh	2026-12-22 08:23:25.213856452 +0000
-+++ connect_verify.sh	2026-12-22 08:25:00.452824961 +0000
++++ connect_verify.sh	2026-12-22 08:28:13.238836338 +0000
 @@ -1,23 +1,31 @@
  #!/bin/bash
 -# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
@@ -70,7 +70,7 @@
 -SF_SHA=1c45f5fb01793a7262be72cdff1b1265e26587a4515f8d633431d9b713a9f0d0
 +SL=$HERE/login_verify.sh
 +SF=$HERE/fetch_verify.sh
-+SL_SHA=57b202ddee0bbae632f6e56f861f2085a5d91009d81189558c609fa88654510c
++SL_SHA=c03306dc0e52cc32ffb09e2ec93c6ad4bfddff42ee0d16294788430ea96de134
 +SF_SHA=e37ffa867ee66b2ef9e8d176547d6da16f6a72126351f9613c86450bd36c01e3
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb

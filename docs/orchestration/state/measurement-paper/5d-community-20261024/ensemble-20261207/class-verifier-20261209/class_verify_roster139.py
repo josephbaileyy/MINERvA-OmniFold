@@ -25,8 +25,9 @@ without a saved reference needs:
   the release roster lists that file name in --class itself. Any other overlap (another class's row, another
   definition's row, a release row of another class only) is refused. The release roster must name each file name at
   one digest (ens_capture.release_products' rule): one name at two digests is refused.
-- NOT A 135 PRODUCT, for every member and every witness: its product's sha256 is not the release roster's (--class)
-  digest of that file name, and its product meta's ``definition``, if present, is 139.
+- NOT A 135 PRODUCT, for every member and every witness: its product's sha256 is no digest of the release roster,
+  under its own file name or any other, and its product meta's ``definition``, if present, is 139. (The (A) writers
+  put no definition there. What ties an (A) member to 139 is its run record, below.)
 - THE MANIFEST is ``ensemble-class-manifest/2`` with every row's ``reference_sha256`` "-". After that is checked, the
   release verifier's manifest_rows reads the rows (each "-" stands in as NO_REFERENCE for its 64-hex form check), and
   every row then carries ``reference_sha256`` None. The verifier's (A) binding compares the run record's
@@ -140,6 +141,14 @@ def roster_stems(raw):
     """Every stem of the roster, of any definition or class (its form is roster_row's, checked first)."""
     col = common.ROSTER_COLUMNS.index("stem")
     return {line.split("\t")[col] for line in raw.decode("utf-8").split("\n")[2:-1]}
+
+
+def release_digests(raw):
+    """Every sha256 the release roster lists, of any class or content -> a file name it is listed under. Its form is
+    checked first, by roster_members."""
+    name, digest = v.ROSTER_COLUMNS.index("file_name"), v.ROSTER_COLUMNS.index("sha256")
+    rows = [line.split("\t") for line in raw.decode("utf-8")[:-1].split("\n")[1:]]
+    return {cells[digest]: cells[name] for cells in rows}
 
 
 def other_rows_named(raw, name, definition, klass):
@@ -398,14 +407,17 @@ def check_artifacts_b(root, row, a, release_digest):
             raise Incomplete(f"the side's meta {field} is {meta.get(field)!r}, not the run's {want!r}")
     if has_key(meta, "reference_sha256"):
         raise Incomplete("the side's meta names a saved reference (reference_sha256)")
-    check_product_b(root, row, a, release_digest)
+    check_product_b(root, row, a, release_digest, a._released)
 
 
-def check_product_b(root, row, a, release_digest):
+def check_product_b(root, row, a, release_digest, released=()):
     """NOT A 135 PRODUCT, on one product (a member's or a witness's, (A) or (B)): not the release roster's 135 product
-    of that name, and its meta's definition, if any, is 139."""
+    of that name (``release_digest``), nor any other product it lists (``released``: release_digests), and its meta's
+    definition, if any, is 139. class_verify_fixfree.py passes no ``released``."""
     if row["product_sha256"] == release_digest:
         raise Incomplete(f"the product is the release roster's 135 product {row['member']} ({release_digest})")
+    if row["product_sha256"] in released:
+        raise Incomplete(f"the product is a 135 product the release roster lists as {released[row['product_sha256']]}")
     pmeta = v.meta_of(v.npz(v.load_hashed(root, row["product"], row["product_sha256"], "the product"), "the product"),
                       "the product")
     if "definition" in pmeta and pmeta["definition"] != a.definition:
@@ -443,7 +455,7 @@ def c_repeat(root, a, kind, rows, report, cache, members):
             if kind == "B":
                 run = b_record(root, rep["done"], rep["done_sha256"], "the witness's run record")
                 check_free_b(run, members[w["member"]], a, a._entries, "the witness's run record")
-                check_product_b(root, witness_product(rep), a, a._release_rows.get(w["member"]))
+                check_product_b(root, witness_product(rep), a, a._release_rows.get(w["member"]), a._released)
             else:
                 done = v.strict_json(v.load_hashed(root, rep["done"], rep["done_sha256"], "the witness's done marker"),
                                      "the witness's done marker")
@@ -451,7 +463,8 @@ def c_repeat(root, a, kind, rows, report, cache, members):
                 check_free(run, members[w["member"]], a, "the witness's run record")
                 product = v.listed(done["products"], rep["product_sha256"], "product")
                 check_product_b(root, {"member": rep["member"], "product": f"{rep['attempt']}/{product}",
-                                       "product_sha256": rep["product_sha256"]}, a, a._release_rows.get(w["member"]))
+                                       "product_sha256": rep["product_sha256"]}, a, a._release_rows.get(w["member"]),
+                                a._released)
             kept.append(w)
         except v.MEMBER_ERRORS as exc:
             out["failed"][f"{w['member']}@{w['attempt']}"] = (
@@ -502,7 +515,7 @@ def verify(a):
         a._entries = entries
     release = v.pinned(v.ROSTER, v.ROSTER_SHA, "the release roster")
     release_rows = v.roster_members(release, a.klass)                # the release roster's form
-    a._release_rows = release_rows
+    a._release_rows, a._released = release_rows, release_digests(release)
     members = roster_139(a, release)
     rows = manifest_rows(v.pinned(a.manifest, a.expect_manifest_sha256, "the manifest"), kind)
     outside = sorted(set(rows) - set(members))
@@ -541,7 +554,7 @@ def verify(a):
                     check_free(record_of(root, result["attempt"], result["run_record_sha256"], "the run record"),
                                members[name], a)
                     check_artifacts(root, rows[name], a)
-                    check_product_b(root, rows[name], a, release_rows.get(name))
+                    check_product_b(root, rows[name], a, release_rows.get(name), a._released)
                 result["roster_row"] = members[name]
                 result["rejected"] = {rel: v.check_rejected(root, rel, kind) for rel in rows[name]["rejected"]}
                 report["members"][name] = result
