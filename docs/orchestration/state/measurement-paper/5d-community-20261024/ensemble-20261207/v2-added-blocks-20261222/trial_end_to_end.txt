@@ -1,0 +1,11 @@
+converter fb432e11e194c83088fcdb87ef63044ffe2b732b3714d841c37c054d23ac917a: assembly converted, 8 s
+C_total copied bit for bit: True
+C_total_resp = the assembly's C_total + C_resp: True
+the data product's table reader finds 16 cells
+the run-period block does not depend on the assembly: True
+its readout names this assembly and C_resp: True
+a C_resp built on another assembly is refused: FAIL control S: C_total_resp = S1's C_total + C_resp: differs
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  v2_s1_assemble.py
+aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61  v2_cresp.py
+518c3c2d047f61fcfca2480bb7520f4e8a728c3b40ff6c37ea611b7d59446d21  v2_run_periods.py
+9 s; U is 16 x 65856
