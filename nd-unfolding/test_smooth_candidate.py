@@ -444,6 +444,7 @@ class SmoothCandidateTest(unittest.TestCase):
                     blocked = AssertionError("observed-data guard allowed input access")
                     with (
                         self.subTest(candidate=candidate, route=route, failure=failure),
+                        mock.patch("builtins.open") as open_file,
                         mock.patch.object(builtins, "open", side_effect=blocked) as open_builtin,
                         mock.patch.object(Path, "open", side_effect=blocked) as open_path,
                         mock.patch.object(smooth, "_sha256_path", side_effect=blocked) as hash_path,
@@ -456,7 +457,7 @@ class SmoothCandidateTest(unittest.TestCase):
                     ):
                         self.assertEqual(smooth.main(argv), 2)
                         self.assertEqual(stderr.getvalue(), "refusing: observed data\n")
-                        for call in (open_builtin, open_path, hash_path, load_manifest, load_background,
+                        for call in (open_file, open_builtin, open_path, hash_path, load_manifest, load_background,
                                      load_inputs, template_rows, install):
                             call.assert_not_called()
                         self.assertNotIn("s5e_candidate", sys.modules)

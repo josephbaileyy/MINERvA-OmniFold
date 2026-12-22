@@ -24,6 +24,19 @@
    }
   },
   "fd_deposit_candidate": {
+   "REFERENCE_LABEL": "reference predictions used for the paper's chi2; not part of the measurement",
+   "STATUS": "candidate, not deposited: nothing is uploaded and no DOI is minted until Joseph releases it",
+   "LABELS": {
+    "what": "the 5D result on its sixteen reporting cells R00-R15: cell definitions, the measured vector f, the reported covariance C_total + C_resp and its correlation matrix",
+    "status": "candidate, not deposited: nothing is uploaded and no DOI is minted until Joseph releases it",
+    "order": "every vector and matrix is in the cell order R00, R01, ..., R15 (cells.csv's row order)",
+    "units": "f: each cell's integrated cross section, cm^2/nucleon (a cell integral, not a differential density); covariance: (cm^2/nucleon)^2; sigma = sqrt(diag(covariance)), cm^2/nucleon; box edges: p_T and p_parallel in GeV/c, E_avail, q3 and W in GeV",
+    "edges": "the upper edge 100 GeV on E_avail, q3 and W is the analysis grid's last edge: the last bin on those axes is a catch bin to 100 GeV; 4.5 GeV/c on p_T and 60 GeV/c on p_parallel are the grid's outer edges too. A cell's integral covers only its box inside the grid; no edge is infinity",
+    "covariance": "C_total + C_resp = C_e + C_model_abs + C_resp, the data's reported covariance (the data product's C_total_plus_C_resp). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement",
+    "gibuu": "GiBUU is compared on the eight cells with p_parallel < 4.5 GeV/c only (gibuu_subset = 1)",
+    "unreported": "the sixteen cells cover 28 of the 32 H2 boxes; the four unreported boxes are listed with their bounds and are in no cell",
+    "not_citable_for": "coverage; any reading, claim or release text"
+   },
    "PINS": {
     "data_product": "b79556f0538c81942c0ddd3770ae55e5c6fe9ad53df47e470d306f727d7e7072",
     "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee"
@@ -1600,11 +1613,13 @@
  "inline": {
   "fd_cpl_addition.deposit_variant": {
    "fd/with-cpl/data-product/": "fd/with-cpl/data-product/",
-   "fd/with-cpl/readout/fd_g_readout.json": "fd/with-cpl/readout/fd_g_readout.json"
+   "fd/with-cpl/readout/fd_g_readout.json": "fd/with-cpl/readout/fd_g_readout.json",
+   "C_total + C_resp + C_PL5D = C_e + C_model_abs + C_resp + C_PL5D, the revised reported covariance (the with-block data product's C_total_plus_C_resp_plus_C_PL5D). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement": "C_total + C_resp + C_PL5D = C_e + C_model_abs + C_resp + C_PL5D, the revised reported covariance (the with-block data product's C_total_plus_C_resp_plus_C_PL5D). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement"
   },
   "fd_vf_addition.deposit_variant": {
    "fd/with-vf/data-product/": "fd/with-vf/data-product/",
-   "fd/with-vf/readout/S/vf-with/fd_g_readout.json": "fd/with-vf/readout/S/vf-with/fd_g_readout.json"
+   "fd/with-vf/readout/S/vf-with/fd_g_readout.json": "fd/with-vf/readout/S/vf-with/fd_g_readout.json",
+   "). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement": "). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement"
   },
   "fd_vf_p2.fetch_rows": {
    "run/node/NODE-SHA256.txt": "run/node/NODE-SHA256.txt",

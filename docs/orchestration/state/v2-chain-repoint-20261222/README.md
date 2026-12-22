@@ -10,7 +10,8 @@ v2 step (STEPS67 section 4 item 1; director ruling V2-CHAIN-REPOINT-1222). Nothi
   `vf_block.json` byte for byte, so an edit to `fd_vf_addition.py` would change v1's records.
 - `nd-unfolding/profiles/v1.json` holds what the unchanged code holds: every module constant with a path or a digest in
   the 22 modules the chains and phase 2 import, the 14 input paths of `fd_cpl_addition.Paths`, and the 12 inputs its
-  argv builders write inline, and the inputs six functions write in their own bodies.
+  argv builders write inline, and the inputs six functions write in their own bodies. It also holds the deposit's labels
+  (2026-12-22, below).
 - **Inputs written inside a function** (for example C_model's file in `prr_read.grade_matrices`) are set in the function's
   code object. A test reads every function of the 22 modules: each path or digest must be set by the profile, sit under a
   profile `FD` (`UNDER_FD`), be in a function no command runs (`NOT_RUN`, which stops if called), or be on a declared
@@ -39,7 +40,27 @@ Order for v2. Each chain first reproduces committed files and compares them, so 
    C_PL5D on the CH analysis definitions (`OLD_E_FIG`), byte for byte, so they need the same python, numpy and matplotlib
    as the chain's run. Leaving `figures` out needs none of this, and gives no figures.
 
-Not in a profile: label texts, output file names, and step time limits. They are the tools' own.
+Not in a profile: other label texts, output file names, and step time limits. They are the tools' own.
+
+## The deposit's labels and the five predictions (2026-12-22)
+
+The director's rulings, for v2: the first Stage G takes the five predictions that the note's generator figure draws, and the
+deposit no longer says "the paper's chi2".
+
+- **Labels.** `fd_deposit_candidate.REFERENCE_LABEL`, `STATUS` and `LABELS`, and the chi2 sentence that `fd_cpl_addition.deposit_variant`
+  and `fd_vf_addition.deposit_variant` write, are values of the profile. The base holds v1's words, so v1's deposit stays as it is.
+  `STATUS` and `LABELS["status"]` must be the same text, because the code writes one constant to two files.
+  v2's words, from director-note:
+  - `REFERENCE_LABEL`: "generator predictions compared with the sixteen cells in the article's figure, with the observables defined
+    as in the measurement: GENIE, GENIE + MEC and MINERvA Tune v1 on hydrocarbon, NuWro and GiBUU on carbon (GiBUU in eight cells);
+    not part of the measurement"
+  - in the other three, "The paper's chi2" becomes "The chi2". The rest stays.
+- **Predictions.** A profile sets `fd_g_compare.PREDICTIONS`, `s5p_root` and `s5p_sums`. For v2 they are the `fig10` set of
+  `fd_g_predictions139.py`.
+- **The same five files.** `fd_chain_profile.py predictions --profile P --reference R --figure F` compares the profile's five with
+  those in the deposit's `predictions-reference.json` and in the figure's values file: names, paths, sha256 and order. The figure must
+  also have read the Stage G readout the deposit names. Any difference: exit 1. The figure's values file needs a `predictions` list
+  (`name`, `file`, `sha256`), which v1's doesn't have. The command is run once the figure is drawn; no chain runs it.
 
 ## Leaving steps out
 
@@ -54,6 +75,8 @@ rerun `xk`. A profile says so in `omit`, one reason per step:
 - `f0`, `f0b` and `f1` go together. `vatlas`, `prr` and `rsn` go with them, because they read F0b's or F1's readout.
 - `figures` can go or stay. If it stays, the chains draw the figures with `--without-f0b` and `f0b`'s reason (below).
 - `cr-verdict` makes `cr`, with its 2D outcomes and their rule null. Every number stays.
+- `cr` leaves the readout out here: `nd-unfolding/v2_cr.py` makes version 2's quadrant comparison straight from the final product
+  (`docs/orchestration/state/v2-cr-20261222/`). `xk` goes with it, and `cr-verdict` is then not allowed.
 - A v2 `p2` run stops unless it makes exactly the readouts that are not left out. `PROFILE.json` records `omit`,
   and the sha256 of the driver, of `fd_chain_omit.py` and of the base profile.
 - **Phase 2 changes only the matrix in a committed record**, not its data or generator values. So a v2 `p2` run also stops
@@ -123,8 +146,8 @@ No control or tolerance was changed. These are recorded as they are.
 
 ## Tests
 
-- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 53 tests. They pass on python 3.12 and on 3.11.18, both with
-  numpy 1.26.4 (NERSC has python 3.11.14). `test_fd_g_figures.py`: 53 tests.
+- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 60 tests. They pass on python 3.12 with numpy 1.26.4. The first 53
+  also passed on 3.11.18 (NERSC has python 3.11.14). `test_fd_g_figures.py`: 53 tests.
 - They include v1's own 214-file Phase 1 run rewritten as if it had run in another directory (equal), and the same with
   one chi2 changed by about 1e-13 (different, with every record that quotes the file).
 - They replay both chains on the bytes v1's runs wrote. The steps that need /pscratch or NERSC's python are handed v1's
@@ -134,6 +157,8 @@ No control or tolerance was changed. These are recorded as they are.
 - **Broken copies** (`mutants_profile.py`): 85, all caught. This change reran 41 of them with `--changed`: those of
   `fd_chain_omit.py`, and the 31 new ones, 55 to 85 (`mutants-profile-changed.txt`). The other 44 stand from the run before
   it (`mutants-profile-1to41.txt`, `mutants-profile-42to54.txt`).
+- **The labels and the predictions check:** 15 more broken copies, 86 to 100, all caught (`mutants-profile-86to100.txt`).
+- **`cr` left out:** three more, 101 to 103, all caught (`mutants-profile-101to103.txt`).
 - `mutants-profile-changed-reasons.txt` gives the line that failed for each of the 41. 39 are failed assertions about what
   was broken. Two are errors at that same place: without the shape check (62) numpy can't add the 15-cell block, and with
   F0b still read (67) the tool opens a file that was not given.

@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s 0cd78f529830eef1c187196006a269a946235f1f debug periods139r

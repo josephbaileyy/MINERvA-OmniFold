@@ -26,6 +26,16 @@ from pathlib import Path
 from unittest import mock
 
 sys.dont_write_bytecode = True
+
+#: the package is inactive and is never relaunched; the files it was built on have changed since
+RETIRED = ("retired 2026-12-22 (the director), KNOWN_ISSUES row 141: ll5d-launch-20261209 changed on 2026-12-12, "
+           "connect_part.sh knows only the macOS stat, and s5n_pseudo.py now imports writer_temp.py")
+
+
+def setUpModule():
+    raise unittest.SkipTest(RETIRED)
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import make_pilot_part as mpp  # noqa: E402

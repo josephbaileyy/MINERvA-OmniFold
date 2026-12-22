@@ -1,0 +1,27 @@
+periods139r, the DEBUG (job 63709713): PASS (ibu-chi, 2026-12-22), read by the rule on the signed form periods139r-debug-fix.md,
+sha256 56c4dc6d28d01e78c2473ca576b3b44cde57a1e8598c92ba66ff859e3a1801eb (GO-PERIODS139R-DEBUG-FIX-1222).
+
+Inputs, each committed unread before it was read (prot CLEAN on both):
+- the submit OUT periods139r-debug-20261222T210358Z/ (commit d7049dfe, s.out 9805536e)
+- the fetch      periods139r-fetch-20261222T213016Z/ (commit 0772e2ce, s.out 6d5a8e68); all 11 printed files re-hash to their
+  printed sha256 and byte count
+
+Checks:
+1. Job: COMPLETED 0:0, 506 s of the 0:30 limit, node nid001201. All six steps COMPLETED 0:0.
+2. deploy_commit == M: 0cd78f529830eef1c187196006a269a946235f1f. class periods139r; pass "debug"; pass_all true; producer_commit
+   a4fde1d9cae498d39161dd0478de95258db36c69.
+3. Members (3, one per run period, each once), verdict PASS, rc 0, all 10 checks True (column, digests, done, exact_product,
+   listing, pass, reads, run_json, sums, union): 5b_PA_b1001_j- 445.149 s; 5b_PB_b2001_j- 299.069 s; 5b_PC_b3001_j- 189.035 s.
+4. Tables: arrays-a-periods139r.json 73f5119a... == tables/ at M. The three table steps rc 0: b5_PA_v2 10.305 s (20fcc100...),
+   b5_PB_v2 7.824 s (bc4e5fd5...), b5_PC_v2 6.45 s (bb0d78b5...).
+5. check_packing_arrays_a.py at M on the fetch s.out: rc 0, "PACKING PASS" (periods139r-fetch-20261222T213016Z-check-packing.txt).
+6. committed_plan sha256 32cc8ef3... (= plan.json at M).
+7. Fit: first job, the three table steps, 25 s of 0:09. Main, 10 members on 4 GPUs = 3 waves of at most 445 s, about 22 min of
+   0:52. Repeat, 445 s of 0:19.
+8. Inodes: the deploy used 26,293 (cap 30,000), as the form said.
+9. Space, from the fetch's manifest: members 64.8, 39.7 and 23.0 MiB; the three tables 1,159 MiB. For production that is at most
+   33 x 64.8 MiB + 1,159 MiB = 3.2 GiB of products. The manifest leaves the deploy out, so its size is NOT measured here. The
+   plan's 16.17 GiB stays the reservation.
+
+VERDICT by the rule: PASS. The submit receipt argument is
+  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139r-20261222T210400Z/debug/debug-run.json:88c4fb39e5585522e9b030e55e349867289b27e1e2bd5d2eaeaddfdc1e67bb35

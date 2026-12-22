@@ -1,0 +1,5 @@
+Rev 8 DELETE (GO-CLEANUP8-DELETE-1222). The form: cleanup8-delete.md, sha256 3d8f14b20ceaf6eed04224d8f5eb7a20d619544e3106d048ea9041e62d091dfa,
+signed by the director at that hash on 2026-12-22, when the pause on NERSC connects was lifted. The director's earlier signature, on the version with M still
+blank (88cade3d50cfa5a6346db4a4bb6f8ccfec00d2a0bae445dc27f15830579c481a), is void.
+Line 1 names #2655's head as 64983526. The head that merged is 10f40c25c5fc92778d9d90b9c119a17840327096: the same, plus one merge of
+origin/main 7cf32968 at the director's request. Both scripts and the tests are unchanged between the two.
