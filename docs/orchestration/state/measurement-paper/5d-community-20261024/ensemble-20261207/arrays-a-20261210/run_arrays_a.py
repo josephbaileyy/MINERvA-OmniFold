@@ -176,7 +176,8 @@ PERIODFIX = CLASSES["periodsfix"]["fix_route"]
 #: stage 1's committed fetch (their rebound backgrounds' digests), periods139's also on P's committed p-only fetch;
 #: seeds139's on the committed read-only (re-)fetch of the seeds135 production PW (DIR-RULING-SEEDS135-FETCH-B-1218;
 #: LANDED 2026-12-19 from the re-fetch at main 744d1fd7, fetch-20261219T185937Z). setA139 LANDED 2026-12-22 (fetch-20261222T052153Z)
-PENDING_TABLES = ("periods139r",)
+#: and periods139r the same day (periodsfix-fetch-20261222T135445Z). None waits now
+PENDING_TABLES = ()
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -395,6 +396,8 @@ def code_digests(wrapper: Path) -> dict:
 
 def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
     """The class's frozen roster, re-read in W: the table's members are exactly the manifest's rows of the class."""
+    if "fix_route" not in CLASSES[cls] and Path(PERIODFIX).name in json.dumps(table):     # review of #2581, D18
+        raise Refused(f"the {cls} table names {PERIODFIX}, the run periods' own fix route")
     if reference_free(cls):
         return check_table_139(table, cls, wrapper)
     spec = CLASSES[cls]
@@ -1089,6 +1092,8 @@ P139R_VAL, P139R_MEMBER = "periodsfix", "5b_PC_b3001_j-"
 P139R_PRODUCER = "a4fde1d9cae498d39161dd0478de95258db36c69"
 P139R_VALIDATION = re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-[0-9]{8}T[0-9]{6}Z/main/task-0/"
                               r"5b_PC_b3001_j-/ensemble_data\.done")
+#: that PW's committed fetch: its own folder name, so neither setA's nor a debug-only class's fetch can stand in
+P139R_FETCH = re.compile(re.escape(PKG.rsplit("/", 1)[0]) + r"/arrays-a-run-[0-9]{8}/periodsfix-fetch-[0-9]{8}T[0-9]{6}Z/s\.out")
 
 
 def periods_rerun(src: dict, val: dict) -> tuple[list[dict], list[dict]]:
@@ -1131,7 +1136,7 @@ def check_periods139r(table: dict, wrapper: Path) -> None:
     [ref] = check_table(one, "periodsfix", wrapper)
     v = obj(table["validations"][P139R_VAL])
     fetch = str(v.get("fetch"))
-    if not P139R_VALIDATION.fullmatch(v["done"]) or not SA139_FETCH.fullmatch(fetch) or \
+    if not P139R_VALIDATION.fullmatch(v["done"]) or not P139R_FETCH.fullmatch(fetch) or \
             not HEX64.fullmatch(str(v.get("fetch_sha256"))):
         raise Refused("the periods139r validation is not a periodsfix production PW's task-0 marker from a committed fetch")
     try:
@@ -1144,8 +1149,8 @@ def check_periods139r(table: dict, wrapper: Path) -> None:
         raise Refused(f"the periods139r validation is not the done marker {fetch} dumps for its PW")
     if v["executed"] != {**ref["code_sha256"], SA139_STAGE1[0]: SA139_STAGE1[1]}:
         raise Refused(f"the periods139r validation's code set is not the periodsfix table's plus {SA139_STAGE1[0]}")
-    if any(table.get(k) != src[k] for k in ("roster", "input_manifest", "input_roots", "fence", "stage1", "manifest")):
-        raise Refused("the periods139r table's roster, inputs or fence are not the committed periods139 table's")
+    if any(table.get(k) != src[k] for k in ("dtype", "roster", "input_manifest", "input_roots", "fence", "stage1", "manifest")):
+        raise Refused("the periods139r table's dtype, roster, inputs or fence are not the committed periods139 table's")
     if (members_tables := periods_rerun(src, v)) != (table["members"], table.get("tables")):
         bad = [a["name"] for a, b in zip(members_tables[0], table["members"]) if a != b]
         raise Refused(f"the periods139r members or table steps are not the committed periods139 table's, rerun: {bad[:3]}")

@@ -36,10 +36,13 @@ before then: its table is PENDING, and the driver, the login and the pin filler 
 
 ## The agreement the run is judged against
 
-The rule is 1e-9 relative. Committed runs of the same comparison, with the maxima recomputed from the files:
+**Corrected 2026-12-22:** this section first said "1e-9" and gave the numbers of another check, C-F (1.7735e-10 and 8.5645e-11, whose
+limit is 1e-9). The comparison is C-BIND's, and its limit is 1e-12 relative (`nd-unfolding/ensemble/fixval/ens_identity.py`).
+Committed runs of that same comparison, with the maxima recomputed from the files:
 
 | file | result |
 |---|---|
-| `../fetch-20261219T185937Z/s.out` (seeds135) | 80 of 80 members within 1e-9; largest 1.7735e-10 over 32,849,103 rows |
-| `../fetch-20261222T052153Z/s.out` (set A's validation) | 1 of 1; largest 8.5645e-11 over 32,849,103 rows |
+| `../fetch-20261219T185937Z/s.out` (seeds135) | 80 of 80 members within 1e-12; largest 6.7766e-16 |
+| `../fetch-20261222T052153Z/s.out` (set A's validation) | 1 of 1; 5.9958e-16 |
+| `../periodsfix-fetch-20261222T135445Z/s.out` (periodsfix itself, run after this was written) | 1 of 1; 6.0762e-16 |
 | `../periods139-production-verdict.txt` | 33 of 33 members PASS |
