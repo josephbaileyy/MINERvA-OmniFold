@@ -1,0 +1,21 @@
+{
+ "binning": "cells16",
+ "classes": {
+  "central": {
+   "members": 1,
+   "union_max_rel": 2.1649348980190553e-14
+  }
+ },
+ "code_sha256": {
+  "ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "v2_s1_assemble.py": "dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4",
+  "v2_union_cells.py": "9b4a47e5b92053908ef03a4eedbac820645929b6f30822b872a77a6f7f0bbc32"
+ },
+ "definition": "139",
+ "inputs_file_sha256": "a59cf9e0df1740cc0857d316ad3d4c2bb1439368c398eafdc66160c2eb7073fd",
+ "note": "a reader test on part of the ensemble; no cross section and no uncertainty is written",
+ "schema": "v2-s1-plumbing/1",
+ "status": "PRELIMINARY"
+}
