@@ -1,6 +1,7 @@
 #!/bin/bash
 # The two tunes' truth ratios at DEF 139 (tunes139-20261222): the read-only fetch, sent on stdin as `bash -s fetch <PW name>`. It
-# prints sacct, the job's logs, the digests and the small records, and the size of every output. No array and no ratio is printed.
+# prints sacct, the job's logs, the digests and the small records, and the size of every output. No array is
+# printed. The job's log does show each ratio's minimum, maximum and median distance from 1; no measured value is in them.
 P=/pscratch/sd/j/josephrb
 [ "$#" -eq 2 ] && [ "$1" = fetch ] && [[ $2 =~ ^tunes139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP usage: fetch <PW name>"; exit 2; }
 PW=$P/$2; RC=0

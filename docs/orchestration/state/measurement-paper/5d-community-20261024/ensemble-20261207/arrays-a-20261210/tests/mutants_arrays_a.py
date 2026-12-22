@@ -605,6 +605,8 @@ SCRIPT_MUTANTS = {
 # equivalent mutants (VM run seeds-mut at fda47cdb, 2026-12-11): each survives because another check refuses the
 # same input; counted as expected, not killed
 EXPECTED_SURVIVORS = {
+    "XR2521-D1-hex-any": "equivalent: listed.get(r) == v[0] already needs 64 hex, since member_chain's SHA256SUMS lists "
+                         "both compared files (exactly the four a PASS writes) and parse_sums takes 64-hex digests only",
     "MT-seed-pairs-count": "equivalent: two --pairs= tokens are a repeated option, which roster_seeds refuses first",
     "SD-sums-empty-ok": "equivalent: an empty SHA256SUMS has no line for the class, so the one-line want check refuses it",
     "CK-plan-class-fixed": "equivalent at the committed plan: universes and seeds both pack 16 members per task, the "

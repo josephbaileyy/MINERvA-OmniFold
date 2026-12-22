@@ -162,7 +162,7 @@ class Remote(unittest.TestCase):
         self.ps.mkdir()
         for n, b in {"squeue": "true", "sacct": "true", "iris": 'echo "m3246_g x y 10.0 100.0"', "lfs": 'echo "/pscratch 5 900000000 0"',
                      "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo 777', "scancel": 'echo "scancel $*" >> "$T/calls"',
-                     "scontrol": 'echo "JobId=777 JobName=tunes139 Account=${ACC:-m3246_g} TimeLimit=00:30:00 QOS=gpu_debug NumNodes=1 x"'}.items():
+                     "scontrol": 'echo "JobId=777 JobName=tunes139 Account=${ACC:-m3246_g} TimeLimit=00:30:00 QOS=gpu_debug NumNodes=1 ${ST-JobState=PENDING} x"'}.items():
             fake_bin(self.d, n, b)
         self.pins = [ln.split("  ") for ln in (PKG / "INPUTS-T139.sha256").read_text().splitlines()]
         for _, p in self.pins:
@@ -208,6 +208,14 @@ class Remote(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(pw / "repo" / (PKG / "tunes139.py").relative_to(T.REPO)), str(pw / "repo")],
                            capture_output=True, text=True, cwd=self.d)
         self.assertEqual((r.stdout, r.returncode), ("OK\n", 0), r.stderr)
+
+    def test_one_line_holds_the_job_number_and_name(self):
+        """cov2d's register step needs both on one line, in sacct's form; a state scontrol doesn't show never fails a submitted job."""
+        for st, want in ((None, "PENDING"), ("", "UNKNOWN")):
+            r = self.submit(**({} if st is None else {"ST": st}))
+            self.assertEqual((r.returncode, r.stdout.splitlines().count(f"777|tunes139|{want}")), (0, 1), r.stdout[-500:])
+            self.assertIn(f"777|tunes139|{want}\nSUBMITTED job=777 ", r.stdout)
+            shutil.rmtree(self.pw())
 
     def test_a_missing_input_or_an_undeclared_job_stops(self):
         f = self.d / "root" / self.pins[0][1][1:]
