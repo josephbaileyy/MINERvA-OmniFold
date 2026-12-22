@@ -1,9 +1,30 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
+## Rev 9 (the deploy of set A batch 3's stopped submit; the director's order of 2026-12-22)
+
+First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. NERSC connects are on hold (the director, 2026-12-22), so
+nothing of this runs before that hold is lifted. Rev 8 goes first, from its own commit.
+
+- **Data only; no logic change.** One row:
+
+| PW | jobs | M | producer | inodes at the login |
+|---|---|---|---|---|
+| `ensemble-arraysa-setA139b3-20261222T164136Z` | 63695598, 63695600, 63695602 | `9a61ac61` | `1a087925` | 19,996 |
+
+- **Why it is finished:** the login cancelled all three jobs at 16:43:26Z, two to three seconds after submitting them, when its read-back stopped (`../arrays-a-20261210/README.md`,
+  "The read-back and Slurm's split"). cov2d's status read of 16:47:39Z (window 164730Z, committed at 30debfa8) shows all three CANCELLED, with no start time and 0 s
+  elapsed. No task ever ran, so the PW holds no product.
+- **Nothing reads this `deploy`:** the jobs that would have are cancelled, and batch 3's relaunch cloned its own.
+- **The live run is next to it:** `ensemble-arraysa-setA139b3-20261222T165400Z` (jobs 63696052, 63696054, 63696057). The two names differ only in the time. That PW is
+  no row, every test fixture holds it beside the row, and `test_the_live_run_beside_it_stays` checks that it is neither touched nor named.
+- **ops' keep-list** (sha256 c15b2f9a..., read 2026-12-22T17:05Z) names the live run and not this one, so cov2d's fence needs no exception for it.
+- **COUNTS is PENDING**, so this head's DELETE refuses before it reads anything on scratch.
+- **Written confirm:** `ibuchi-confirm-setA139b3-stopped-20261222.txt`. **KEEP is unchanged.** **Tests:** 47.
+
 ## Rev 8 (periodsfix's production deploy and two verify deploys of setA139 batch 1; the director's order of 2026-12-22)
 
 The LIST has run once (GO-CLEANUP8-LIST-1222, at 7fbe490f): `receipts/list-20261222T160250Z`, committed unread at f50b14bb, cov2d CLEAN, s.out sha256
-9bfc65fa... Four children, every HEAD as pinned, every DIRTY 0. The DELETE comes next, on its own GO. periods139r's submit waits for the space.
+9bfc65fa... Four children, every HEAD as pinned, every DIRTY 0. The DELETE runs from this revision's own merge commit, 92b15320, on its own GO.
 
 - **Data only; no logic change.** Three rows:
 
