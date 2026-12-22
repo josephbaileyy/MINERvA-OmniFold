@@ -47992,6 +47992,9 @@ docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-changed-reaso
 docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-changed.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/mutants_profile.py	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/proof-figures.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-period-labels-20261222/README.md	tracked	MACHINE	state-artifact	v2-period-labels-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-period-labels-20261222/mutants-v2-period-labels.txt	tracked	MACHINE	state-artifact	v2-period-labels-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-period-labels-20261222/mutants_v2_period_labels.py	tracked	MACHINE	state-artifact	v2-period-labels-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/README.md	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run-audit.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
