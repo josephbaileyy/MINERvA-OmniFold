@@ -1,6 +1,11 @@
 # C_model,5D at 139: fetch and build
 
-**Status, 2026-12-22: built and tested locally. Nothing fetched or built from real products yet.**
+**Status, 2026-12-22: fetched and built (`readout/`). PRELIMINARY (not released).**
+
+- Tune v1's 139 unfold equals the central bit for bit, and the 135 replay reproduces the committed 135 readout.
+- The positive control passes, but narrowly: 21 cells (at least 20 needed), correlation 0.79 (at least 0.7), slope 0.72 (0.67 to 1.5).
+- The size of the term per cell has median 3.17 % and maximum 10.86 %.
+- v2 reads `readout/cmodel_5d_139.npz`: `C_model` (fractional) and `C_abs`.
 
 **Any DEF 139 value committed here is preliminary and not released.**
 

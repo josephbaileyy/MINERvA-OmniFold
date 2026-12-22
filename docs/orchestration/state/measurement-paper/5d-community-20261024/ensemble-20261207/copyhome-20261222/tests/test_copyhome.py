@@ -38,10 +38,11 @@ class Pins(unittest.TestCase):
 
     def test_the_sets(self):
         rows = [ln.split("\t") for ln in (PKG / "files.tsv").read_text().splitlines()]
-        n = {w: (sum(r[0] == w for r in rows), sum(int(r[2]) for r in rows if r[0] == w)) for w in ("ms139", "closure", "central")}
-        self.assertEqual((n["ms139"], n["closure"][0], n["central"]), ((36, 5942216), 224, (2, 1548458731 + 131399136)))
+        n = {w: (sum(r[0] == w for r in rows), sum(int(r[2]) for r in rows if r[0] == w)) for w in ("ms139", "closure", "central", "pool")}
+        self.assertEqual((n["ms139"], n["closure"][0], n["central"]), ((36, 5942216), 224, (3, 131399136 + 1215420643 + 646600)))
+        self.assertEqual(n["pool"], (6, 1596996224))
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
-        self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.npz": "3fcf34c2"})
+        self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
 
 class Copy(unittest.TestCase):
@@ -92,7 +93,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central"):
+        for w in ("ms139", "closure", "central", "pool"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -144,6 +145,14 @@ class Copy(unittest.TestCase):
         self.put(f"{PW}/out.sha256", f"{sha(b'x')}  ../x\n".encode())
         r = self.fetch("gencmp", PW, sha((self.root / PW / "out.sha256").read_bytes()))
         self.assertEqual((r.returncode, r.stdout), (3, b""))
+
+    def test_the_copy_leaves_access_times_alone(self):
+        paths = [self.root / p for w, _, _, p in self.rows if w == "pool"]
+        for p in paths:
+            os.utime(p, (1_700_000_000, 1_750_000_000))     # older than the mtime: a plain read would update it (relatime)
+        r = self.fetch("pool")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual({p.stat().st_atime for p in paths}, {1_700_000_000})
 
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz")):
@@ -235,12 +244,13 @@ class Launcher(unittest.TestCase):
         self.refused(3, self.sha, "ACK-COV2D-T2", "ms139")
         self.refused(4, self.sha, TOKEN, "ms139", T_CERT="2000")
         self.refused(4, self.sha, TOKEN, "central", T_CERT="4000")
+        self.refused(4, self.sha, TOKEN, "pool", T_CERT="4000")
         h = "a" * 64
         for bad in ((), ("fetch",), ("ms139", "x"), ("closure", "--check-only", "x"), ("gencmp",), ("gencmp", PW), ("gencmp", PW, "zz"),
                     ("gencmp", "x; id", h), ("gencmp", PW, h, "x")):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
-        for good in (("ms139",), ("closure",), ("central",), ("gencmp", PW, h)):
+        for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 
