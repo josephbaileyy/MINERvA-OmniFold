@@ -155,13 +155,37 @@ class Projected(unittest.TestCase):
         with self.assertRaisesRegex(F.Stop, "blank in the readout"):
             self.patches(F.q3_figure, {**F.FEW, "J-Eav-q3": {21: 5}})
 
-    @unittest.skipUnless((RUN139 / "recount-empty.txt").exists(), "ens-build's count is not in this checkout")
+    @unittest.skipUnless((RUN139 / "bin-counts.json").exists(), "ens-build's counts are not in this checkout")
     def test_the_hatched_bins_are_the_counted_ones(self):
-        import re
-        got = {int(k): int(n) for k, n in re.findall(r"^bin (\d+): .*: (\d+) simulated events$", (RUN139 / "recount-empty.txt").read_text(), re.M)}
-        self.assertTrue(any(n >= 100 for n in got.values()))                         # the list reaches past the limit, so none is missing
-        self.assertEqual({k: n for k, n in got.items() if n < 100}, F.FEW["J-Eav-q3"])
-        self.assertEqual(json.loads((RUN139 / "empty/empty.json").read_text())["binnings"]["J-Eav-q3"]["empty"], BLANK)
+        views = json.loads((RUN139 / "bin-counts.json").read_text())["views"]
+        drawn = ("M205", "P-pT", "P-pz", "J-Eav-q3", "J-Eav-W", "P-q3", "P-Eav")
+        few = {v: {int(k): n for k, n in views[v]["events"].items() if 0 < n < 100} for v in drawn}
+        self.assertEqual({v: b for v, b in few.items() if b}, {v: b for v, b in F.FEW.items() if b})
+        self.assertEqual([int(k) for k, n in views["J-Eav-q3"]["events"].items() if n == 0], BLANK)
+        self.assertEqual((views["M205"]["edges"]["pt"], views["M205"]["edges"]["pz"]), (F.PT.tolist(), F.PZ.tolist()))
+
+    def difference(self, value, few):
+        """The difference map when bin 216's difference is ``value``: colour limits, pointed ends, hatched corners, the histogram's total."""
+        P, C = (json.loads((self.readout / n).read_text()) for n in ("projection/projection.json", "comparison/comparison.json"))
+        C["with_minerva_M205"]["difference_over_minerva_sigma"]["each"][P["views"]["M205"]["cells"].index(216)] = value
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(F, "FEW", {**F.FEW, "M205": few}), mock.patch.object(F.plt, "close"):
+            F.difference_map(P["views"], C, Path(t), "MADE-UP NUMBERS")
+            fig = F.plt.gcf()
+        try:
+            a, b, bar = fig.axes
+            return (a.collections[0].get_clim(), bar._colorbar.extend, [p.get_xy() for p in a.patches if p.get_hatch()],
+                    sum(p.get_height() for p in b.patches), a.collections[0].get_array().reshape(16, 14)[8, 13])
+        finally:
+            F.plt.close(fig)
+
+    def test_the_difference_map(self):
+        filled = len(json.loads((self.readout / "projection/projection.json").read_text())["views"]["M205"]["cells"])
+        corner = (F.PT.tolist().index(2.5), F.PZ.tolist().index(6))
+        for value, end in ((0.5, "neither"), (50.0, "max"), (-50.0, "min")):
+            clim, extend, corners, total, there = self.difference(value, F.FEW["M205"])
+            self.assertEqual((extend, corners, total, there), (end, [corner], filled, value))     # the histogram keeps every bin
+            self.assertLess(clim[1], 10)
+        self.assertEqual(self.difference(50.0, {})[:3], ((-50.0, 50.0), "neither", []))
 
     def test_2p2h_numbers(self):
         r = self.rec["two_p_two_h"]
