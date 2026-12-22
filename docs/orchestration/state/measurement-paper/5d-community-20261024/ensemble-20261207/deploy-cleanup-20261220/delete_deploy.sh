@@ -12,8 +12,8 @@
 #   wrapper is a dir with a .git DIR and HEAD == the pinned M; each producer-<c> is a dir whose .git is a FILE
 #   naming "gitdir: <PW>/deploy/wrapper/.git/worktrees/..." and whose HEAD == c; and each child's files, dirs
 #   (find -xdev) and DIRTY (git status --porcelain --ignored --untracked-files=all | wc -l) are EXACTLY the COUNTS
-#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 9: PENDING its own listing (five
-#   rows); rev 8's four rows came from receipts/list-20261222T160250Z (9bfc65fa...); rev 7's six rows came from receipts/list-20261222T151416Z (fe496261...); rev 4's four rows came from receipts/list-20261221T230754Z,
+#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 9: its five rows are
+#   from receipts/list-20261222T201128Z (575c9607...); rev 8's four rows came from receipts/list-20261222T160250Z (9bfc65fa...); rev 7's six rows came from receipts/list-20261222T151416Z (fe496261...); rev 4's four rows came from receipts/list-20261221T230754Z,
 #   rev 2's row came from receipts/list-20261221T122848Z (505e0aad...), rev 1's from receipts/list-20261220T113914Z.
 #   LOCKED (rev 9; rev 8's delete stopped half-way at a copy another run had write-locked): PW/deploy itself and every directory
 #   under each pinned child must be ours and u=rwx, because rm needs both in every directory it empties; any other
@@ -65,7 +65,11 @@ ROWS='/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z|9a61ac
 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261212T021001Z|f0fdc911aaf4b631ab58e8b3cacd925991b4a42e|4231b14de5ea693e92cb31b1358a816b5c2f6625
 /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211|077bb06057cf782498efcfa30556b1f1d4f90e5f|'
 # <PW>/deploy/<name> | files | dirs | dirty, one row per child, from the committed listing's COUNT and DIRTY lines
-COUNTS='PENDING'
+COUNTS='/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z/deploy/producer-1a08792570e688c0ff428a5d0c57848559b49531|1147|107|0
+/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z/deploy/wrapper|16700|2041|0
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261212T021001Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625|23980|2235|0
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261212T021001Z/deploy/wrapper|49529|5348|0
+/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/deploy/wrapper|48687|5150|0'
 measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
   local f d k
   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \
