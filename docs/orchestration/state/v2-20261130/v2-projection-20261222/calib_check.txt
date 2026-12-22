@@ -1,0 +1,4 @@
+stat share 0.0: plain/true 1.000  calibrated/true 1.000  halves/full mean 1.000 worst |dev| 0.000  fails 0/12
+stat share 0.2: plain/true 1.008  calibrated/true 0.998  halves/full mean 1.000 worst |dev| 0.026  fails 0/12
+stat share 0.5: plain/true 1.029  calibrated/true 0.998  halves/full mean 1.003 worst |dev| 0.052  fails 0/12
+stat share 1.0: plain/true 1.109  calibrated/true 0.992  halves/full mean 1.009 worst |dev| 0.110  fails 1/12

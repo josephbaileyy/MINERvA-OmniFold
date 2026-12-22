@@ -385,6 +385,7 @@ docs/orchestration/DECISION-20261220-director-vz139-route-and-fig8-cresp.md	trac
 docs/orchestration/DECISION-20261220b-director-fix-study-g3-not-yet.md	tracked	LIVE	document		20261220	open		route-only	no
 docs/orchestration/DECISION-20261220c-joseph-neut-ai-tools.md	tracked	LIVE	document		20261220	open		route-only	no
 docs/orchestration/DECISION-20261221-joseph-ki113-covariance-reissue.md	tracked	LIVE	document		20261221	open		route-only	no
+docs/orchestration/DECISION-20261222-joseph-5d-main-measurement.md	tracked	LIVE	document		20261222	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -46540,6 +46541,9 @@ docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/s5e-read1-di
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/s5e-read1-infra247.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/s5e_boot_copy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/test_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/calib_check.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/calib_check.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/phi_checks.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/phi_checks.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
