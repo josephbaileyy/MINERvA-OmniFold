@@ -1,15 +1,17 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central                    the files of that set in the list below
+#   ms139 | closure | central | pool             the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 # Each file must be a regular file, no link, with its pinned size and sha256. Only if ALL pass does it write one tar to stdout;
 # otherwise stdout stays empty. The log goes to stderr. It writes, submits, changes and deletes nothing on NERSC.
+# Every read of a listed file is O_NOATIME (dd, tar), so a copy leaves the access times as they were.
 # Exit 0: the whole tar was written; 3: a file failed, or tar did; 2: usage. GENERATED: fetch_remote.sh, by mk_copyhome.py.
+set -o pipefail
 P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   *) say "STOP usage"; exit 2 ;;
 esac
@@ -23,7 +25,7 @@ BAD=0; LIST=()
 check() {   # check <sha256> <bytes, or - when only the digest is pinned> <path below $P>
   local f=$P/$3 s n
   if [ ! -f "$f" ] || [ -L "$f" ]; then say "FETCH-ERROR $3: not a regular file"; BAD=1; return; fi
-  n=$(stat -c %s -- "$f") && s=$(sha256sum < "$f") || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
+  n=$(stat -c %s -- "$f") && s=$(dd if="$f" iflag=noatime bs=4M status=none | sha256sum) || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
   [ "${s%% *}" = "$1" ] || { say "FETCH-ERROR $3: sha256 ${s%% *}, not $1"; BAD=1; return; }
   [ "$2" = - ] || [ "$n" = "$2" ] || { say "FETCH-ERROR $3: $n bytes, not $2"; BAD=1; return; }
   say "OK ${s%% *} $n $3"; LIST+=("$3")
@@ -43,7 +45,7 @@ else
 fi
 RC=3
 if [ "$BAD" -eq 0 ] && [ "${#LIST[@]}" -gt 0 ]; then
-  tar --create --file=- --format=ustar --no-recursion -C "$P" -- "${LIST[@]}" && RC=0 || say "FETCH-ERROR tar"
+  tar --create --file=- --format=ustar --atime-preserve=system --no-recursion -C "$P" -- "${LIST[@]}" && RC=0 || say "FETCH-ERROR tar"
 else say "STOP nothing sent"; fi
 say "end=$(date -u +%FT%TZ) files=${#LIST[@]} rc=$RC"
 exit "$RC"

@@ -1,15 +1,17 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central                    the files of that set in the list below
+#   ms139 | closure | central | pool             the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 # Each file must be a regular file, no link, with its pinned size and sha256. Only if ALL pass does it write one tar to stdout;
 # otherwise stdout stays empty. The log goes to stderr. It writes, submits, changes and deletes nothing on NERSC.
+# Every read of a listed file is O_NOATIME (dd, tar), so a copy leaves the access times as they were.
 # Exit 0: the whole tar was written; 3: a file failed, or tar did; 2: usage. GENERATED: fetch_remote.sh, by mk_copyhome.py.
+set -o pipefail
 P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   *) say "STOP usage"; exit 2 ;;
 esac
@@ -278,13 +280,19 @@ closure	2b6ba5e8406a424435c121877fd0980708553feecd392489a4a5d1e91eaa5977	1287870
 closure	7496f8c36da05d40ae5d6f6df5ed5ba84ba24803445cc011e02599dad7070ff9	1287866	ensemble-ll5d-rerun-20261215T162854Z/main/task-412/ll5d_g18_central_T/ensemble-union/ll5d_g18_central_T.union.npz
 central	db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5	131399136	ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz
 central	3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f	1548458731	eav139-b1-run2/out/of_inputs_5d_v2.npz
+pool	587358a997860d61533dac0610c2098ad2e999b861858c8756714cdb440518d3	75162272	measurement-paper/phase1/mp5/run/pool/pool_b0.npy
+pool	71545c153416b7da9e89b47321a5d04e9e005f0ad43b8eed60f5eeea27916761	357617280	measurement-paper/phase1/mp5/run/pool/pool_b1.npy
+pool	98c57cecc1606fdf5246a833792cf9fbc381b9d1fdf808944f1f02a5c1d5b64b	824090624	measurement-paper/phase1/mp5/run/pool/pool_b2.npy
+pool	7ac7b6f8af5a65dc4ec46421c0d4c0debd5bd89af8a90f355f1155d7c0dab8fb	245415520	measurement-paper/phase1/mp5/run/pool/pool_b3.npy
+pool	f0e1db5e3e4a259c08953c5496c9f599e341fead3d5f2dbe31bf9f8a970e4936	66180736	measurement-paper/phase1/mp5/run/pool/pool_b4.npy
+pool	722dbcc61c1905b830588ece61a48169a26cc380d057387b4cade6a91d72783b	28529792	measurement-paper/phase1/mp5/run/pool/pool_b5.npy
 @@END
 }
 BAD=0; LIST=()
 check() {   # check <sha256> <bytes, or - when only the digest is pinned> <path below $P>
   local f=$P/$3 s n
   if [ ! -f "$f" ] || [ -L "$f" ]; then say "FETCH-ERROR $3: not a regular file"; BAD=1; return; fi
-  n=$(stat -c %s -- "$f") && s=$(sha256sum < "$f") || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
+  n=$(stat -c %s -- "$f") && s=$(dd if="$f" iflag=noatime bs=4M status=none | sha256sum) || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
   [ "${s%% *}" = "$1" ] || { say "FETCH-ERROR $3: sha256 ${s%% *}, not $1"; BAD=1; return; }
   [ "$2" = - ] || [ "$n" = "$2" ] || { say "FETCH-ERROR $3: $n bytes, not $2"; BAD=1; return; }
   say "OK ${s%% *} $n $3"; LIST+=("$3")
@@ -304,7 +312,7 @@ else
 fi
 RC=3
 if [ "$BAD" -eq 0 ] && [ "${#LIST[@]}" -gt 0 ]; then
-  tar --create --file=- --format=ustar --no-recursion -C "$P" -- "${LIST[@]}" && RC=0 || say "FETCH-ERROR tar"
+  tar --create --file=- --format=ustar --atime-preserve=system --no-recursion -C "$P" -- "${LIST[@]}" && RC=0 || say "FETCH-ERROR tar"
 else say "STOP nothing sent"; fi
 say "end=$(date -u +%FT%TZ) files=${#LIST[@]} rc=$RC"
 exit "$RC"
