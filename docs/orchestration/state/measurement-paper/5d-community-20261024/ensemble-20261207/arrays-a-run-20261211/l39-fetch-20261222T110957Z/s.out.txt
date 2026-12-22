@@ -1,0 +1,549 @@
+host=login20 start=2026-12-22T11:09:59Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z
+verify job 63680014
+== sacct 63680014
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+63680014|ensvrfy_l39|COMPLETED|0:0|2026-12-22T02:54:11|2026-12-22T02:55:24|73|nid002668||billing=128,cpu=128,energy=24798,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63680014.batch|batch|COMPLETED|0:0|2026-12-22T02:54:11|2026-12-22T02:55:24|73|nid002668|13622856K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63680014.extern|extern|COMPLETED|0:0|2026-12-22T02:54:11|2026-12-22T02:55:28|77|nid002668||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+== FILE job-63680014.out sha256=7b3b89965e2fff0a1fb34456637c43331cb38fc6bd599fe65b79fb1a08855656 bytes=2380
+host=nid002668 node=nid002668 job=63680014 class=laterals139 mode=verify start=2026-12-22T10:54:16Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset
+clone head=39656d737bbf91bafa0adf2a13f0b7f2a3b4f337 porcelain=[]
+python /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3: 3.11
+{"members": 10, "witnesses": 3, "manifest": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-manifest.tsv:58d09ed9c650d6483b7659245065e52e36c22510cb987b2770d766f748de4141", "repeats": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-repeats.tsv:87e3a8abe32c1521f66c68c01b6bdf3abff819bc321ad18516ae2a5a5c479060"}
+python3 -I -B /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py --kind A --class laterals --manifest /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-manifest.tsv --expect-manifest-sha256 58d09ed9c650d6483b7659245065e52e36c22510cb987b2770d766f748de4141 --root /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z --roster-139 /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/laterals-139.tsv --expect-roster-sha256 33ecb0d889c53dda22386722d4bb1ea5cb635441b7bcf5897716abf4264ee3ec --definition 139 --expect-input-manifest-sha256 13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca --repeats /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-repeats.tsv --expect-repeats-sha256 87e3a8abe32c1521f66c68c01b6bdf3abff819bc321ad18516ae2a5a5c479060 --report /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-verify.json
+C-COMPLETE PASS: laterals (139 roster) 10/10 verified, 0 missing, 0 failed
+C-REPEAT PASS: 3 witness(es), 0 failed, nodes missing [], writers missing []
+{"guard": "PASS", "exit": 0, "census_unchanged": true, "blocked": 0, "class_manifest_rc": 0, "verifier_rc": 0}
+guard rc=0 end=2026-12-22T10:55:24Z
+
+== FILE login.log sha256=403b0005a2f7540c79be04ee3e24a972d5d0079342e0d7e75128a9b7ff582613 bytes=3122
+VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z
+git: git version 2.51.3
+config.worktree=[core.sparsecheckout=true core.sparsecheckoutcone=true index.sparse=false ]
+clone porcelain=[] head=39656d737bbf91bafa0adf2a13f0b7f2a3b4f337
+clone cone=[docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 nd-unfolding/ensemble nd-unfolding/pv-ladder/readouts ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/pv-ladder/readouts/h2_definition.json: OK
+deploy_inodes=9652 cap=12000
+== iris
+m3246_g             2173.0            90000.0    169987.5     180000.0
+balance_node_h=180000.0 - 169987.5 this=0.5 rc=0
+== lfs quota
+      /pscratch 19281414888  21474836480 32212254720       - 9002411  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+63680014 records=1 JobName=ensvrfy_l39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63680014 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_l39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63680014 PENDING None N/A]
+end=2026-12-22T10:53:47Z
+SUBMITTED verify=63680014 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z
+
+== FILE bound.sha256 sha256=fa894e9bb1ea7e22b892b201e8d9ee06420cd458d0d1429ef978d123fa268ebc bytes=2529
+66f9ffbc905bfa85327379b2d4648436c483fe2d108f6fe98cf2e82e2514a64f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
+a3a8e0601d7f9908917ae26842d7acf6474cbb82b885bd9c64a82f079ba1546e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
+aea7e7c264575c722238f891ab960a269af68c79ddcec13c3f6bfc136686d2ba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
+b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
+e4b182f15028158314af6e3407f78fc1f227509e3ae6cd685c3f2404f35ba40f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py
+f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
+5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
+d788fcca3a72c315bbe1fca18733c105dbad88b0fb6db9acfe3f8b4ac971daab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
+b21944f503a08a8aa1c5fe3443ba73e4c02169570dc14aef32e847116fb07912  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt
+e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+a2704cd1f5616b154a4e60bc9c5f0e32e6fef58af0b328aebd473883bc0dea13  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
+6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
+
+== FILE out/guard.json sha256=f45999046388e016ef85632497220f41a92ffe4eae05413af3431476a798b106 bytes=3407
+{
+ "argv_mismatch": null,
+ "blocked": [],
+ "census_after": {
+  "n": 71496,
+  "sha256": "a08ab22bbbc6bed9c0da714b277afe3ead785362883bb169f05ecdcd37a8cfa9"
+ },
+ "census_before": {
+  "n": 71496,
+  "sha256": "a08ab22bbbc6bed9c0da714b277afe3ead785362883bb169f05ecdcd37a8cfa9"
+ },
+ "census_changed_rows": [],
+ "census_error": null,
+ "census_unchanged": true,
+ "class": "laterals139",
+ "class_manifest": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py",
+ "class_manifest_rc": 0,
+ "exit": 0,
+ "git_launch": {
+  "admitted": [
+   "subprocess.Popen ['git', '-C', '/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper', '--literal-pathspecs', 'ls-files', '-s', '-z', '--', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/laterals-139.tsv'] -> /usr/lib/git/git"
+  ],
+  "argv": [
+   "git",
+   "-C",
+   "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper",
+   "--literal-pathspecs",
+   "ls-files",
+   "-s",
+   "-z",
+   "--",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/laterals-139.tsv"
+  ],
+  "attempts": 1,
+  "clone_after": {
+   "config_sha256": "cd901bfe525cebf02f307707846026e0f27f4e9f2c9e054d583d020b3f4ccd82",
+   "git_names": [
+    "HEAD",
+    "config",
+    "description",
+    "hooks",
+    "index",
+    "info",
+    "logs",
+    "objects",
+    "packed-refs",
+    "refs"
+   ],
+   "head_sha256": "b201ea5f3547689baf0dd4dd413985c813344bbcfeb15c3e72f8771b0173eacb",
+   "index_mtime_ns": 1797936826000000000,
+   "index_sha256": "c541564b398ad173edbd0aca0fd0604a7363268430c7b8e9c91b4787f56cea07"
+  },
+  "clone_before": {
+   "config_sha256": "cd901bfe525cebf02f307707846026e0f27f4e9f2c9e054d583d020b3f4ccd82",
+   "git_names": [
+    "HEAD",
+    "config",
+    "description",
+    "hooks",
+    "index",
+    "info",
+    "logs",
+    "objects",
+    "packed-refs",
+    "refs"
+   ],
+   "head_sha256": "b201ea5f3547689baf0dd4dd413985c813344bbcfeb15c3e72f8771b0173eacb",
+   "index_mtime_ns": 1797936826000000000,
+   "index_sha256": "c541564b398ad173edbd0aca0fd0604a7363268430c7b8e9c91b4787f56cea07"
+  },
+  "clone_problem": null,
+  "clone_unchanged": true,
+  "confirmed": true,
+  "env": {
+   "GIT_CONFIG_GLOBAL": "/dev/null",
+   "GIT_CONFIG_NOSYSTEM": "1",
+   "GIT_OPTIONAL_LOCKS": "0"
+  },
+  "git": "/usr/lib/git/git",
+  "git_found": "/usr/bin/git",
+  "runs": [
+   {
+    "rc": 0,
+    "stderr_bytes": 0,
+    "stdout_bytes": 183
+   }
+  ]
+ },
+ "load_events_allowed": [
+  "ctypes.dlopen (None,)"
+ ],
+ "numpy": "1.26.4",
+ "pw": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z",
+ "python": "3.11.14",
+ "schema": "verify-arrays-guard/3",
+ "vdir": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z",
+ "verdict": "PASS",
+ "verifier": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py",
+ "verifier_rc": 0,
+ "write_lock_changed": 9568
+}
+
+== FILE out/class-verify.json sha256=4bd0c00ef8fbfe7838eebe44f3b462e6bdf82841b8e4833b5b573f564785fab0 bytes=12695
+{
+ "C-COMPLETE": {
+  "n_failed": 0,
+  "n_missing": 0,
+  "n_roster": 10,
+  "n_verified": 10,
+  "pass": true
+ },
+ "C-REPEAT": {
+  "failed": {},
+  "missing_nodes": [],
+  "missing_writers": [],
+  "n_reference_free": 10,
+  "pass": true,
+  "repeats": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-repeats.tsv",
+   "rows": 3,
+   "sha256": "87e3a8abe32c1521f66c68c01b6bdf3abff819bc321ad18516ae2a5a5c479060"
+  },
+  "witnesses": [
+   {
+    "attempt": "repeat/task-0/lat_BeamAngleX_0_b-_j-",
+    "member": "lat_BeamAngleX_0_b-_j-.npz",
+    "node": "nid001353",
+    "witness_node": "nid001477"
+   },
+   {
+    "attempt": "repeat/task-1/lat_MuonResolution_0_b-_j-",
+    "member": "lat_MuonResolution_0_b-_j-.npz",
+    "node": "nid001477",
+    "witness_node": "nid001353"
+   },
+   {
+    "attempt": "repeat/task-2/lat_Muon_Energy_MINOS_0_b-_j-",
+    "member": "lat_Muon_Energy_MINOS_0_b-_j-.npz",
+    "node": "nid001772",
+    "witness_node": "nid001293"
+   }
+  ]
+ },
+ "class": "laterals",
+ "code_sha256": {
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+ },
+ "code_uniform": true,
+ "failed": {},
+ "input_manifest_sha256": "13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca",
+ "kind": "A",
+ "manifest": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-manifest.tsv",
+  "rows": 10,
+  "sha256": "58d09ed9c650d6483b7659245065e52e36c22510cb987b2770d766f748de4141"
+ },
+ "members": {
+  "lat_BeamAngleX_0_b-_j-.npz": {
+   "attempt": "main/task-0/lat_BeamAngleX_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001353",
+   "product_identity_sha256": "2efb89a641d8b74158d574a18459b4af3b9a07793c4d71282ec217c24e275e15",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_BeamAngleX_0_b-_j-",
+    "task_argv_sha256": "3edb19ac4420abcdbf01d80c8042a13063085940104a28d48381328fcfbed3ff",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "12dceece5d2b921a94a7b884c940d12b1a54226e7f188c4aa3cd754268eb765b",
+   "slurm_job": "63425278",
+   "writer": "s5p_numerics"
+  },
+  "lat_BeamAngleX_1_b-_j-.npz": {
+   "attempt": "main/task-0/lat_BeamAngleX_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001353",
+   "product_identity_sha256": "5fda1323beeb693eb313a96ccc5598531bf919946534c89c7a4c3b3f73aac135",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_BeamAngleX_1_b-_j-",
+    "task_argv_sha256": "a4bc5c51f6c45bcad5dd5d503e26d722630ee1c8234645f97bfaab97d2545297",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "8b4ed2fe515fb275ca40becf1681205c07a90885964ffcda4e0f53be8683a219",
+   "slurm_job": "63425278",
+   "writer": "s5p_numerics"
+  },
+  "lat_BeamAngleY_0_b-_j-.npz": {
+   "attempt": "main/task-0/lat_BeamAngleY_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001353",
+   "product_identity_sha256": "f982c713a2b2676faaf5ac60095768d7a5c01d6369b5da4368b8b2d424e1f7d9",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_BeamAngleY_0_b-_j-",
+    "task_argv_sha256": "08845d7649949347781176fde2bf3d7ca75aab23949ba575572043d986e7e740",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "61b1ea709810ac6f6c7a51d5a76be573bed380977c729ddcc19c088e601967eb",
+   "slurm_job": "63425278",
+   "writer": "s5p_numerics"
+  },
+  "lat_BeamAngleY_1_b-_j-.npz": {
+   "attempt": "main/task-0/lat_BeamAngleY_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001353",
+   "product_identity_sha256": "e8a4169ca82b81cb5ae56749a870a4923ec1bc9c9fd27cc13afaafa278f0a295",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_BeamAngleY_1_b-_j-",
+    "task_argv_sha256": "ddbd0925bfd20a16b3b35dd97ccd75202c070ad0f535ca3b7587b2ab0a5ce9bd",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "9ac718f89ee308b3038e063b0c6a37919711f86e6d19c033e51eee7158bcd5e6",
+   "slurm_job": "63425278",
+   "writer": "s5p_numerics"
+  },
+  "lat_MuonResolution_0_b-_j-.npz": {
+   "attempt": "main/task-1/lat_MuonResolution_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001477",
+   "product_identity_sha256": "0213add7685645635c27736780b594d69269000359a8517261f5f9c69e40cbdc",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_MuonResolution_0_b-_j-",
+    "task_argv_sha256": "6b7404b14e88bd1403c1ae5ffc904303ff93128d8b24bf7795db6cd37dc7ff65",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "297344cb15d18e8d6a26b46aba28eff302b0d3e4040566a281975043a555ed45",
+   "slurm_job": "63425279",
+   "writer": "s5p_numerics"
+  },
+  "lat_MuonResolution_1_b-_j-.npz": {
+   "attempt": "main/task-1/lat_MuonResolution_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001477",
+   "product_identity_sha256": "bcf504b0e53e7db6185df9dbb7564eb6ca5134cbd25030143e207248aeba065f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_MuonResolution_1_b-_j-",
+    "task_argv_sha256": "f351548ceda70205bccbb23435bd8d099db201a49883fa9bf23d7246d40915a4",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "ae453fff70cdff7203ed67ce2acf76ddf9d208aa35fc2f474273d6bf3c291485",
+   "slurm_job": "63425279",
+   "writer": "s5p_numerics"
+  },
+  "lat_Muon_Energy_MINERvA_0_b-_j-.npz": {
+   "attempt": "main/task-1/lat_Muon_Energy_MINERvA_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001477",
+   "product_identity_sha256": "dce01f50aff8579ca2de8b1ad87e8db03bb7e8fe1ca20900e56b1d11313ef33a",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_Muon_Energy_MINERvA_0_b-_j-",
+    "task_argv_sha256": "ce95ddc52f3a42cdd1ba74d041cb3c34d9bd35fc333839302fdda89fe733bdc9",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "48785e836813214ad8f74979b433d5844e141b6b42930c8884df0ddc810f2aa2",
+   "slurm_job": "63425279",
+   "writer": "s5p_numerics"
+  },
+  "lat_Muon_Energy_MINERvA_1_b-_j-.npz": {
+   "attempt": "main/task-1/lat_Muon_Energy_MINERvA_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001477",
+   "product_identity_sha256": "e0ccc4132575d7837124a45a48890f7e3457c8ab789f228037b4e98147cd7e82",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_Muon_Energy_MINERvA_1_b-_j-",
+    "task_argv_sha256": "c216d4ca03f44e0cdfa2c85d5e425cf4ab547d5ecb6613a5150381f1f41bd3c1",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "95eb34e920e61d020860b1f3271569b827ec8accae9f1b6e7407170ed1a3716d",
+   "slurm_job": "63425279",
+   "writer": "s5p_numerics"
+  },
+  "lat_Muon_Energy_MINOS_0_b-_j-.npz": {
+   "attempt": "main/task-2/lat_Muon_Energy_MINOS_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001772",
+   "product_identity_sha256": "76ea8afce6a786ac855c4789e1e893c10a2beb20ab77bffa7f69aea9d23a6528",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_Muon_Energy_MINOS_0_b-_j-",
+    "task_argv_sha256": "03ff97c75966218a191e23085093529278c5186aa1cea6b7cdf8ed22582ec99a",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "e3d422dbde23471debb55b82d74572ccab4ee75232083a97a596f52dded7537c",
+   "slurm_job": "63424940",
+   "writer": "s5p_numerics"
+  },
+  "lat_Muon_Energy_MINOS_1_b-_j-.npz": {
+   "attempt": "main/task-2/lat_Muon_Energy_MINOS_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001772",
+   "product_identity_sha256": "25504a60ebb2341402e7eb0ba29ec743dae8ff34e52823b78df9b5050e20081f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_Muon_Energy_MINOS_1_b-_j-",
+    "task_argv_sha256": "636d5a89725d8791eb55b3cfa466558459aae0e6870c8cc49ac929acee901ce4",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "079ee3bd2c59aeac2e38cfab5345aa0eb611622a30309f4920fc9a3800a25c39",
+   "slurm_job": "63424940",
+   "writer": "s5p_numerics"
+  }
+ },
+ "missing": [],
+ "mode": "roster-139",
+ "release_roster": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+  "sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"
+ },
+ "repeats": [
+  {
+   "attempt": "repeat/task-0/lat_BeamAngleX_0_b-_j-",
+   "member": "lat_BeamAngleX_0_b-_j-.npz",
+   "node": "nid001353",
+   "witness_node": "nid001477"
+  },
+  {
+   "attempt": "repeat/task-1/lat_MuonResolution_0_b-_j-",
+   "member": "lat_MuonResolution_0_b-_j-.npz",
+   "node": "nid001477",
+   "witness_node": "nid001353"
+  },
+  {
+   "attempt": "repeat/task-2/lat_Muon_Energy_MINOS_0_b-_j-",
+   "member": "lat_Muon_Energy_MINOS_0_b-_j-.npz",
+   "node": "nid001772",
+   "witness_node": "nid001293"
+  }
+ ],
+ "roster": {
+  "definition": "139",
+  "members": 10,
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/laterals-139.tsv",
+  "schema": "ensemble-roster/1",
+  "sha256": "33ecb0d889c53dda22386722d4bb1ea5cb635441b7bcf5897716abf4264ee3ec"
+ },
+ "schema": "ensemble-class-verify/1"
+}
+
+== FILE out/class-manifest.tsv sha256=58d09ed9c650d6483b7659245065e52e36c22510cb987b2770d766f748de4141 bytes=6849
+# ensemble-class-manifest/2
+member	reference_sha256	done	done_sha256	product	product_sha256	side	side_sha256	column	column_sha256	attempt	rejected_attempts	rerun_sha256
+lat_BeamAngleX_0_b-_j-.npz	-	main/task-0/lat_BeamAngleX_0_b-_j-/ensemble_data.done	426334b8d56d9f8994441465c392cbced551e356acaaf2c8d24ae7315d145f4d	main/task-0/lat_BeamAngleX_0_b-_j-/product/lat_BeamAngleX_0_b-_j-.npz	4df08557e7d78dbc1f7d28508b90d9b48a4d93cb68a72e718dd045ba1b3c216f	main/task-0/lat_BeamAngleX_0_b-_j-/product/ensemble-union/lat_BeamAngleX_0_b-_j-.union.npz	e415657fd3b049c035f99fe648bf3611ea4ce50485d1819208d6ed385e5665d9	main/task-0/lat_BeamAngleX_0_b-_j-/product/ensemble-columns/lat_BeamAngleX_0_b-_j-.w.npz	d3ba6ca8a4c369a28b1574b80ce1e725b471a23437d1413de3212f4b3310a52d	main/task-0/lat_BeamAngleX_0_b-_j-	-	-
+lat_BeamAngleX_1_b-_j-.npz	-	main/task-0/lat_BeamAngleX_1_b-_j-/ensemble_data.done	6cd6704a54a597e6b0b2fbdf7ec792592b7ac374ab07acbfb1efe874cb30a565	main/task-0/lat_BeamAngleX_1_b-_j-/product/lat_BeamAngleX_1_b-_j-.npz	9ec9de905abdd4a3c1b04be7fa25d0921d93ac381bdc0dc6ea157186e20c9ddf	main/task-0/lat_BeamAngleX_1_b-_j-/product/ensemble-union/lat_BeamAngleX_1_b-_j-.union.npz	d77a6ae3411c51feac26142fba06aa77e7f22ad30de00cc626cc2ed71fbd7fbb	main/task-0/lat_BeamAngleX_1_b-_j-/product/ensemble-columns/lat_BeamAngleX_1_b-_j-.w.npz	e54bac1d42b7d5ef107b1d31143f14f5455dee0aff342de9e155dbef2c44e520	main/task-0/lat_BeamAngleX_1_b-_j-	-	-
+lat_BeamAngleY_0_b-_j-.npz	-	main/task-0/lat_BeamAngleY_0_b-_j-/ensemble_data.done	8cd7a506e0a83e0d47920188d5b6eccde170ddcf64318757f2cc11babceb2389	main/task-0/lat_BeamAngleY_0_b-_j-/product/lat_BeamAngleY_0_b-_j-.npz	6951545bd42e17540667976ebb514805182ee1f77a06740367caf70af8335c0a	main/task-0/lat_BeamAngleY_0_b-_j-/product/ensemble-union/lat_BeamAngleY_0_b-_j-.union.npz	f50ace2b1b3cca58fb4986d77eeb645f453024cccbf2223cc9257ee63ec72461	main/task-0/lat_BeamAngleY_0_b-_j-/product/ensemble-columns/lat_BeamAngleY_0_b-_j-.w.npz	d0030ac627614f6d9dcc24e4e8c96e57aae4bd35d6911d65e9615aab24d218c2	main/task-0/lat_BeamAngleY_0_b-_j-	-	-
+lat_BeamAngleY_1_b-_j-.npz	-	main/task-0/lat_BeamAngleY_1_b-_j-/ensemble_data.done	32c3fe895198e719083ca23026adde385e792cbb5276bf4c5f1b8efcbe2457f0	main/task-0/lat_BeamAngleY_1_b-_j-/product/lat_BeamAngleY_1_b-_j-.npz	aa1de9c7ab0fdcae1a30dfe7804613f27f849e98d6ccd751180f5c2c90680ed2	main/task-0/lat_BeamAngleY_1_b-_j-/product/ensemble-union/lat_BeamAngleY_1_b-_j-.union.npz	f41a07233650aa861dce90d519fa15eb010b6435b070ddff1a8422abb374ea35	main/task-0/lat_BeamAngleY_1_b-_j-/product/ensemble-columns/lat_BeamAngleY_1_b-_j-.w.npz	7a55484e56a62da168757ee5b622c34ff1fcce84dfaad46108793ae9d41191b4	main/task-0/lat_BeamAngleY_1_b-_j-	-	-
+lat_MuonResolution_0_b-_j-.npz	-	main/task-1/lat_MuonResolution_0_b-_j-/ensemble_data.done	a48430d47360a2322c0381ee82df62705653645af2181c25c1d8a988e0ae43af	main/task-1/lat_MuonResolution_0_b-_j-/product/lat_MuonResolution_0_b-_j-.npz	9e2b574224c7e2d069a79b1bb52944dbecce79f34369e9ca9c587cfb9eb58fbd	main/task-1/lat_MuonResolution_0_b-_j-/product/ensemble-union/lat_MuonResolution_0_b-_j-.union.npz	627c69f968a2e702289fad6e5883c86e90a53b06b6a959ad128bb292881588bd	main/task-1/lat_MuonResolution_0_b-_j-/product/ensemble-columns/lat_MuonResolution_0_b-_j-.w.npz	2db5db344fedc8e63399d0d557b71e8b5ff284a6c166744a9c22317f51bb2684	main/task-1/lat_MuonResolution_0_b-_j-	-	-
+lat_MuonResolution_1_b-_j-.npz	-	main/task-1/lat_MuonResolution_1_b-_j-/ensemble_data.done	ad2a8aac30e5e1644702d0491ad9b55714ad40243da51b6b236757717d9518fe	main/task-1/lat_MuonResolution_1_b-_j-/product/lat_MuonResolution_1_b-_j-.npz	e2f190abcf42aec01a7b0c8107eba745031a6bbc87a2b61eae19b2e05dcc2248	main/task-1/lat_MuonResolution_1_b-_j-/product/ensemble-union/lat_MuonResolution_1_b-_j-.union.npz	1dcd60f43f80b96e691e32db70570ca8987b63c588c1bfbc9518ca8c110e65c2	main/task-1/lat_MuonResolution_1_b-_j-/product/ensemble-columns/lat_MuonResolution_1_b-_j-.w.npz	3a59e2947d5c18d96cd3ee951efe83bb4eafbe77eb2ab3f49a609448e0767903	main/task-1/lat_MuonResolution_1_b-_j-	-	-
+lat_Muon_Energy_MINERvA_0_b-_j-.npz	-	main/task-1/lat_Muon_Energy_MINERvA_0_b-_j-/ensemble_data.done	a29318d851c3b13a092229eeb756820bf9c5efdc767f949fd820298c2f7764fc	main/task-1/lat_Muon_Energy_MINERvA_0_b-_j-/product/lat_Muon_Energy_MINERvA_0_b-_j-.npz	c33e4f8d25675a5aa15203fac4cbb5066cbe842014553bc5ebe67efa7bff375c	main/task-1/lat_Muon_Energy_MINERvA_0_b-_j-/product/ensemble-union/lat_Muon_Energy_MINERvA_0_b-_j-.union.npz	926b43fd61a4ecb70d6c8470b017efc96d96e70fa70f61fc260035a986a30102	main/task-1/lat_Muon_Energy_MINERvA_0_b-_j-/product/ensemble-columns/lat_Muon_Energy_MINERvA_0_b-_j-.w.npz	9b071f75736b6be555dd50839a10ab9ca1cbfeceaae62a81a04f32c0b67f7f72	main/task-1/lat_Muon_Energy_MINERvA_0_b-_j-	-	-
+lat_Muon_Energy_MINERvA_1_b-_j-.npz	-	main/task-1/lat_Muon_Energy_MINERvA_1_b-_j-/ensemble_data.done	74d641a45941d23edec5c0614e9965116ac5a067ccd079364f85e8208f246f87	main/task-1/lat_Muon_Energy_MINERvA_1_b-_j-/product/lat_Muon_Energy_MINERvA_1_b-_j-.npz	7a5e5ed0fb155f1c46d6079efd650b6e07ba9f1fc5c566e8d40ddc0ffc847b9e	main/task-1/lat_Muon_Energy_MINERvA_1_b-_j-/product/ensemble-union/lat_Muon_Energy_MINERvA_1_b-_j-.union.npz	b3787541e78e4876dcf5fcca2e3ccd35f2a0860c8b8200d89545cc1ee9e77ec5	main/task-1/lat_Muon_Energy_MINERvA_1_b-_j-/product/ensemble-columns/lat_Muon_Energy_MINERvA_1_b-_j-.w.npz	450d9f91debdb034ad807463e90c1f8dfd068221bbb23762ffe3eff1d4043e5d	main/task-1/lat_Muon_Energy_MINERvA_1_b-_j-	-	-
+lat_Muon_Energy_MINOS_0_b-_j-.npz	-	main/task-2/lat_Muon_Energy_MINOS_0_b-_j-/ensemble_data.done	761e0966dc22d60be4937abb924e29e05c5c9b8050d1f01279407e2bca712666	main/task-2/lat_Muon_Energy_MINOS_0_b-_j-/product/lat_Muon_Energy_MINOS_0_b-_j-.npz	d2ae1c15fec7a37afd401db4dafa8aefbbdcbd718850beab5c9404a4b7daa035	main/task-2/lat_Muon_Energy_MINOS_0_b-_j-/product/ensemble-union/lat_Muon_Energy_MINOS_0_b-_j-.union.npz	b440307f6ff2e0d74d1848ecb3d800ab7143cedb0618d6532c575021d0c9fc63	main/task-2/lat_Muon_Energy_MINOS_0_b-_j-/product/ensemble-columns/lat_Muon_Energy_MINOS_0_b-_j-.w.npz	ea901c181804f53e0d0e1f9c5b4d389380cd0bc0b84362f0e28e728231a50c5f	main/task-2/lat_Muon_Energy_MINOS_0_b-_j-	-	-
+lat_Muon_Energy_MINOS_1_b-_j-.npz	-	main/task-2/lat_Muon_Energy_MINOS_1_b-_j-/ensemble_data.done	ab30234fc01c31a887bd3449ecf5dcbd6c7e162666bbbb48356749e7f4eca785	main/task-2/lat_Muon_Energy_MINOS_1_b-_j-/product/lat_Muon_Energy_MINOS_1_b-_j-.npz	10a463bb63d5a70c86f90569ff32f453d0348840e8217af3ead21f9f8779cbf0	main/task-2/lat_Muon_Energy_MINOS_1_b-_j-/product/ensemble-union/lat_Muon_Energy_MINOS_1_b-_j-.union.npz	16c5b9d8c9f9dd83682c9b7839c5684bd5e099e4644f5b62f59f827b9840ada2	main/task-2/lat_Muon_Energy_MINOS_1_b-_j-/product/ensemble-columns/lat_Muon_Energy_MINOS_1_b-_j-.w.npz	5d904d00238df7cb908e19c3f6e47b6a2df5e27f0b3959490e042e0c06461a33	main/task-2/lat_Muon_Energy_MINOS_1_b-_j-	-	-
+
+== FILE out/class-repeats.tsv sha256=87e3a8abe32c1521f66c68c01b6bdf3abff819bc321ad18516ae2a5a5c479060 bytes=1273
+# ensemble-class-repeats/1
+member	attempt	done	done_sha256	product_sha256	side_sha256	column_sha256
+lat_BeamAngleX_0_b-_j-.npz	repeat/task-0/lat_BeamAngleX_0_b-_j-	repeat/task-0/lat_BeamAngleX_0_b-_j-/ensemble_data.done	d490e6b4b29fc8d0311a10953647ddd36b4c6f2ea4cdf44ecc3f9390e9eae700	d8d5cb1ab7554f94c24f8b8b5865a7e539bdb9a1968643c1b9023f67c5f95e78	e415657fd3b049c035f99fe648bf3611ea4ce50485d1819208d6ed385e5665d9	d3ba6ca8a4c369a28b1574b80ce1e725b471a23437d1413de3212f4b3310a52d
+lat_MuonResolution_0_b-_j-.npz	repeat/task-1/lat_MuonResolution_0_b-_j-	repeat/task-1/lat_MuonResolution_0_b-_j-/ensemble_data.done	37f2eac93936e8cc191cff273aa91f54833677a56b8888b9ab36a3e6fea52c96	fee17c6893db63d7f963acacd61f0b7607b16d9f7d8a18bdf9f49e7dbbad025c	627c69f968a2e702289fad6e5883c86e90a53b06b6a959ad128bb292881588bd	2db5db344fedc8e63399d0d557b71e8b5ff284a6c166744a9c22317f51bb2684
+lat_Muon_Energy_MINOS_0_b-_j-.npz	repeat/task-2/lat_Muon_Energy_MINOS_0_b-_j-	repeat/task-2/lat_Muon_Energy_MINOS_0_b-_j-/ensemble_data.done	0b3d4b1e894ce680a4dde9a205265040113b02cd4b6c74ddc39f7e0651d79785	6b2bc9c3e402b5469e7cff1293a781fa6f32bad515aac3c8ea5c3a64da6e76b9	b440307f6ff2e0d74d1848ecb3d800ab7143cedb0618d6532c575021d0c9fc63	ea901c181804f53e0d0e1f9c5b4d389380cd0bc0b84362f0e28e728231a50c5f
+
+== MANIFEST (every file under VDIR except deploy/; sha256 and size)
+fa894e9bb1ea7e22b892b201e8d9ee06420cd458d0d1429ef978d123fa268ebc	2529	bound.sha256
+b21944f503a08a8aa1c5fe3443ba73e4c02169570dc14aef32e847116fb07912	228	cone.txt
+7b3b89965e2fff0a1fb34456637c43331cb38fc6bd599fe65b79fb1a08855656	2380	job-63680014.out
+e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e	6463	job/sbatch_verify.sh
+403b0005a2f7540c79be04ee3e24a972d5d0079342e0d7e75128a9b7ff582613	3122	login.log
+58d09ed9c650d6483b7659245065e52e36c22510cb987b2770d766f748de4141	6849	out/class-manifest.tsv
+87e3a8abe32c1521f66c68c01b6bdf3abff819bc321ad18516ae2a5a5c479060	1273	out/class-repeats.tsv
+4bd0c00ef8fbfe7838eebe44f3b462e6bdf82841b8e4833b5b573f564785fab0	12695	out/class-verify.json
+f45999046388e016ef85632497220f41a92ffe4eae05413af3431476a798b106	3407	out/guard.json
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa	2	tee.rc
+1cd55b2c50fcff74afacc91882181990d028b35f2e6bdb863fcef31aa8e00103	9	verify.jobid
+end=2026-12-22T11:10:00Z rc=0
