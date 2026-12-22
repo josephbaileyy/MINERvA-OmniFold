@@ -1,7 +1,7 @@
 """Mutation run of v2_cresp.py and v2_run_periods.py: each mutant is one change in a temporary copy of the module, run
 against that module's own test file.
 
-    python3 mutants_v2_added_blocks.py [PART OF]      # e.g. 1 3: the first third
+    python3 mutants_v2_added_blocks.py [PART OF | NAME]      # 1 3: the first third; NAME: the mutants whose name holds it
 
 Exit 0: the baselines pass and every mutant of the part was killed."""
 import hashlib
@@ -40,10 +40,32 @@ MUTANTS = [
     ("overwrite", C, "if out.exists() or out.is_symlink():", "if False:"),
     ("temporary directory left", C, "        shutil.rmtree(tmp, ignore_errors=True)\n", ""),
     ("not labelled preliminary", C, 'STATUS = "PRELIMINARY"', 'STATUS = "FINAL"'),
-    ("periods: members unchecked", P, "if not set(members) == stems == set(pins) == set(want):", "if False:"),
-    ("periods: roster unchecked", P, "if not set(members) == stems == set(pins) == set(want):", "if not set(members) == set(pins) == set(want):"),
+    ("periods: parts, members unchecked", P, "if set(got) != names or stems", "if stems"),
+    ("periods: parts, roster unchecked", P, "or stems != set(want) or", "or"),
+    ("periods: parts, table unchecked", P, ' or set(table) != (set(want) if part == "centrals" else names):', ":"),
+    ("periods: parts, verdict ignored", P, "    check_verdict(d, base)\n", ""),
+    ("periods: parts, a failed verdict", P, 'v.get("pass"), v.get("n_members")) != (', 'True, v.get("n_members")) != ('),
+    ("periods: parts, a verdict of fewer members", P, 'v.get("pass"), v.get("n_members")) != (', 'v.get("pass"), len(PER) * (1 + cp.N_BOOT)) != ('),
+    ("periods: parts, another class's verdict", P, 'v.get("class"), v.get("definition"), v', '"C_PL,5D", v.get("definition"), v'),
+    ("periods: parts, a verdict at 135", P, 'v.get("class"), v.get("definition"), v', 'v.get("class"), d["definition"], v'),
+    ("periods: parts, the verdict's reports", P, 'said = sorted((p["report"]["sha256"], p["producer_commit"]) for p in v["parts"])',
+     'said = sorted((d["parts"]["centrals" if p["producer_commit"] == PARTS["centrals"][1] else "replicas"]["report"]["sha256"], p["producer_commit"]) for p in v["parts"])'),
+    ("periods: parts, the verdict's producers", P, 'said = sorted((p["report"]["sha256"], p["producer_commit"]) for p in v["parts"])',
+     'said = sorted((p["report"]["sha256"], next((c for k, (_, c) in PARTS.items() if d["parts"][k]["report"]["sha256"] == p["report"]["sha256"]), "")) for p in v["parts"])'),
+    ("periods: parts, C-REPEAT ignored", P, 'for c in ("C-COMPLETE", "C-REPEAT"))', 'for c in ("C-COMPLETE",))'),
+    ("periods: parts, C-COMPLETE ignored", P, 'for c in ("C-COMPLETE", "C-REPEAT"))', 'for c in ("C-REPEAT",))'),
+    ("periods: parts, report of another kind", P, 'if r.get("schema") != "ensemble-class-verify-part/1" \\\n                or not', "if not"),
+    ("periods: parts, report of another manifest", P, 'or (r.get("manifest") or {}).get("sha256") != d["parts"][k]["manifest"]["sha256"]:', "or False:"),
+    ("periods: parts, table of the old class", P, "vc.table_pins(raw, klass)", 'vc.table_pins(raw, strict_json(raw, "t")["class"])'),
+    ("periods: parts, table at another producer", P, 'if any(x.get("producer_commit") != producer for x in (t, *t["members"])):', "if False:"),
+    ("periods: parts, a member at another producer", P, 'for x in (t, *t["members"])):', "for x in (t,)):"),
+    ("periods: parts, table's own producer", P, 'for x in (t, *t["members"])):', 'for x in t["members"]):'),
+    ("periods: parts, old products accepted", P, '{"code_sha256": code[name], "construction"', '{"construction"'),
+    ("periods: parts, a producer file not named", P, " or not set(PRODUCT_CODE) <= set(named):", ":"),
+    ("periods: parts, a producer file named twice", P, 'if len(named) != len(m["code_sha256"]) or', "if"),
     ("periods: shared products allowed", P, 'if len({m["product_sha256"] for m in members.values()}) != len(want):', "if False:"),
-    ("periods: two inputs in one period", P, "if source.setdefault(P, pins[name][0]) != pins[name][0]:", "source.setdefault(P, pins[name][0])\n        if False:"),
+    ("periods: parts, two inputs in one period", P, "if source.setdefault(P, pins[name]) != pins[name]:", "source.setdefault(P, pins[name])\n        if False:"),
+    ("periods: parts, two backgrounds in one period", P, "if source.setdefault(P, pins[name]) != pins[name]:", "if source.setdefault(P, pins[name])[0] != pins[name][0]:"),
     ("periods: replica number unchecked", P, '"bootstrap_seed": b, ', ""),
     ("periods: input npz unchecked", P, '"input_npz_sha256": pins[name][0], ', ""),
     ("periods: background unchecked", P, ', "bkg_dump_sha256": pins[name][1]}', "}"),
@@ -99,7 +121,9 @@ def main() -> int:
         print(f"BASELINE {m} rc {rc}: {said}", flush=True)
         if rc:
             return 1
-    chosen = MUTANTS[part - 1::of]
+    chosen = [x for x in MUTANTS if len(sys.argv) != 2 or sys.argv[1] in x[0]][part - 1::of]
+    if not chosen:
+        raise SystemExit("no such mutant")
     for name, module, old, new in chosen:
         text = (ND / module).read_text()
         if text.count(old) != 1:

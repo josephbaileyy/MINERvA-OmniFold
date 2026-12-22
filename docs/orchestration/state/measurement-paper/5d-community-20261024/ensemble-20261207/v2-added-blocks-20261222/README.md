@@ -8,6 +8,7 @@ Owner: ens-build, 2026-12-22. **Status: code and synthetic tests. It holds no ve
 | `nd-unfolding/v2_run_periods.py` | the run-period block, written in version 1's 5B readout form (`fd-ct-5b-periods/1`) |
 | `nd-unfolding/tests/test_v2_cresp.py`, `test_v2_run_periods.py` | the tests |
 | `mutants_v2_added_blocks.py`, `mutants-run1.txt` | the mutation run: 48 mutants, all killed, one of them after its test was extended |
+| `mutants-run2-parts.txt` | the run periods' members were then split into two classes: the 23 mutants on those lines, all killed. With them the script has 68 |
 | `trial_end_to_end.py`, `trial_end_to_end.txt` | the chain on made-up files: assembler, converter to version 1's layout, C_resp, run periods |
 
     python3 v2_cresp.py       --inputs INPUTS.json --expect-inputs-sha256 SHA --out-dir NEW_DIRECTORY
@@ -26,9 +27,23 @@ Each program's docstring lists the keys of its inputs file.
 - An assembly that isn't the converter's output for this definition, from the named version-2 file.
 - For C_resp, a class manifest that its run record doesn't certify, 11 of 11.
 - For the run periods, a class that its verifier didn't pass, or that isn't exactly the 33 declared members.
+- **The 30 old run-period replicas.** `periods139` made them at producer `2c960659`, without the fix of KNOWN_ISSUES 113, and
+  `periods139r` reruns them at `a4fde1d9`. The 3 centrals stay `periods139`'s. An old replica is refused in three ways: its
+  table is another class's, that table names another producer, and the product's own code digests aren't the new table's
+  (`s5n_pseudo.py`, `s5c_pseudo.py` and `s5c_unfold.py` differ).
 - A member made from other input files than its table names.
 - A period's truth that is missing, that was made from another input than that period's members, or that another version of
   the truth tool wrote.
+
+## The two run-period classes
+
+The inputs file has one table, manifest and class report for the centrals and one of each for the replicas, plus the verdict
+that joins them. The reports are `ensemble-class-verify-part/1` and the verdict `ensemble-class-join-verdict/1`, both
+eav139's (`../class-verifier-20261209/`, branch `lane/eav139-class-join-20261222`). The verdict must be a pass of all 33
+members, made of exactly these two reports, each at its producer commit.
+
+One test reads the real `periods139` table. The `periods139r` table isn't committed yet, so that test uses the seeds' table,
+made at the same producer, in its place. When the real one lands, the test must read it.
 
 ## The order of the real runs
 

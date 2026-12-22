@@ -4,7 +4,7 @@
     python3 v2_run_periods.py --inputs INPUTS.json --expect-inputs-sha256 SHA --out NEW.json
 
 Version 1's reader (``fd_ct_periods.run_periods``) reads a cluster directory of its own deploy. This program reads the
-version-2 class instead: its verified manifest, its table, and the pinned MC truths. The arithmetic is the same:
+version-2 class instead: its verified manifests, its tables, and the pinned MC truths. The arithmetic is the same:
 
     r_X = x_X / T_X,   mbar = sum_X e_X r_X,   g_X = r_X / mbar - 1,   V2 = sum_X e_X^2,   k = V2 / (1 - V2)
     C_rel = k sum_X e_X g_X g_X^T
@@ -12,10 +12,18 @@ version-2 class instead: its verified manifest, its table, and the pinned MC tru
 with x_X and T_X the cell integrals of period X's data unfold and of its own MC truth, and e_X its share of the exposure.
 C_rel is relative to each cell; the block in absolute units is C_rel times f f^T.
 
+The 33 members come in two parts, each with its own table and manifest: the 3 centrals from ``periods139``, and the 30
+bootstrap replicas from ``periods139r``. ``periods139`` made 30 replicas too, without the fix of KNOWN_ISSUES 113. They are
+superseded and refused: a member's own code digests must be those its part's table names, at that part's producer commit.
+
 INPUTS.json (``v2-run-periods-inputs/1``): ``definition``; the pinned files ``h2_definition``, ``assembly`` (version 1's
-layout), ``cresp``, ``members_table``, ``manifest``, ``report`` and ``readout_5a`` ({path, sha256}; ``readout_5a`` may be null);
-``source_assembly_sha256``, the version-2 file that ``assembly`` was converted from; ``rosters``, a list of pinned rosters; ``root``, where the manifest's paths start; ``truths``, {PA, PB, PC: pinned file}; and ``exposure``, {path, sha256} of the
-committed 5B readout whose exposure shares are used. Pot times flux is the same data at either definition.
+layout), ``cresp``, ``verdict`` and ``readout_5a`` ({path, sha256}; ``readout_5a`` may be null); ``source_assembly_sha256``,
+the version-2 file that ``assembly`` was converted from; ``rosters``, a list of pinned rosters; ``parts``, {``centrals``,
+``replicas``}, each {``members_table``, ``manifest``, ``report``: pinned files, ``root``: where the manifest's paths start}; ``truths``,
+{PA, PB, PC: pinned file}; and ``exposure``, {path, sha256} of the committed 5B readout whose exposure shares are used. Pot
+times flux is the same data at either definition. ``report`` is the class verifier's for that part
+(``ensemble-class-verify-part/1``), and ``verdict`` is ``class_join_roster139.py``'s for the class
+(``ensemble-class-join-verdict/1``), which names both reports and each part's producer commit.
 
 A missing truth, or one made for other events than the period's members, is refused. No value is printed.
 
@@ -46,9 +54,15 @@ import fd_ct_5b_audit as au  # noqa: E402  (p_block, kfac: the block's formula, 
 
 ct, sa, PER = cp.ct, cp.sa, cp.PER
 SCHEMA = "v2-run-periods-inputs/1"
-KEYS = ("schema", "definition", "h2_definition", "assembly", "source_assembly_sha256", "cresp", "members_table", "rosters", "manifest",
-        "report", "root", "truths", "exposure", "readout_5a")
+KEYS = ("schema", "definition", "h2_definition", "assembly", "source_assembly_sha256", "cresp", "rosters", "parts",
+        "verdict", "truths", "exposure", "readout_5a")
 STATUS = "PRELIMINARY"
+# each part: its class, and the producer commit its table must name. The replicas' has the fix of KNOWN_ISSUES 113
+PARTS = {"centrals": ("periods139", "2c96065956d59b29a1ec0e7c611d52536f92a785"),
+         "replicas": ("periods139r", "a4fde1d9cae498d39161dd0478de95258db36c69")}
+# the producer files whose digests s5p_numerics writes into every product
+PRODUCT_CODE = ("s5p_numerics.py", "s5n_pseudo.py", "s5c_pseudo.py", "s5c_unfold.py", "s5e_trace.py", "omnifold_nn_core.py",
+                "xsec_nd.py", "unfold_2d_omnifold_unbinned.py")
 
 
 def stem(P: str, b: int | None) -> str:
@@ -67,26 +81,69 @@ def fine(a: dict, what: str) -> np.ndarray:
     return x
 
 
+def part_table(raw: bytes, part: str) -> tuple[dict, dict]:
+    """One part's table, at its producer commit: {member: (input npz, background)}, {member: its producer files' digests}."""
+    klass, producer = PARTS[part]
+    pins, t = vc.table_pins(raw, klass), strict_json(raw, f"the {part}' table")
+    if any(x.get("producer_commit") != producer for x in (t, *t["members"])):
+        refuse(f"the {part}' table is not all at producer {producer}")
+    code = {}
+    for m in t["members"]:
+        named = {Path(k).name: v for k, v in m["code_sha256"].items()}
+        if len(named) != len(m["code_sha256"]) or not set(PRODUCT_CODE) <= set(named):
+            refuse(f"the {part}' table: {m['name']} does not name each producer file once")
+        code[m["name"]] = {k: named[k] for k in PRODUCT_CODE}
+    return pins, code
+
+
+def check_verdict(d: dict, base: Path) -> None:
+    """The class is verified: the join's verdict passed all its members, from exactly these two parts, each at its producer
+    commit, and each part's own report passed exactly this manifest."""
+    v = strict_json(pinned_bytes(d["verdict"], base, "the class's verdict"), "the class's verdict")
+    if (v.get("schema"), v.get("class"), v.get("definition"), v.get("pass"), v.get("n_members")) != (
+            "ensemble-class-join-verdict/1", "C_PL,5D", d["definition"], True, len(PER) * (1 + cp.N_BOOT)):
+        refuse("the verdict is not a pass of the whole run-period class")
+    said = sorted((p["report"]["sha256"], p["producer_commit"]) for p in v["parts"])
+    if said != sorted((d["parts"][k]["report"]["sha256"], producer) for k, (_, producer) in PARTS.items()):
+        refuse("the verdict's parts are not these two reports, each at its producer commit")
+    for k in PARTS:
+        r = strict_json(pinned_bytes(d["parts"][k]["report"], base, f"the {k}' report"), f"the {k}' report")
+        if r.get("schema") != "ensemble-class-verify-part/1" \
+                or not all((r.get(c) or {}).get("pass") is True for c in ("C-COMPLETE", "C-REPEAT")) \
+                or (r.get("manifest") or {}).get("sha256") != d["parts"][k]["manifest"]["sha256"]:
+            refuse(f"the {k}' report did not pass this manifest")
+
+
 def load_members(d: dict, base: Path) -> tuple[dict, dict, dict]:
     """The 33 period unfolds, each checked: {P: {b: fine values}}, {P: {b: sha256}}, {P: its input npz}."""
-    pins = vc.table_pins(pinned_bytes(d["members_table"], base, "the members' table"), "periods139")
-    manifest = {**d["manifest"], "root": d["root"], "report": d["report"]}
-    members, stems = va.load_class("periods", {"manifests": [manifest], "rosters": d["rosters"]}, base, d["definition"])
     want = {stem(P, b): (P, b) for P in PER for b in (None, *cp.BOOT[P])}
-    if not set(members) == stems == set(pins) == set(want):
-        refuse(f"the manifest, the roster and the table are not the {len(want)} period members")
+    of_part = {"centrals": {n for n, (_, b) in want.items() if b is None},
+               "replicas": {n for n, (_, b) in want.items() if b is not None}}
+    check_verdict(d, base)
+    members, pins, code = {}, {}, {}
+    for part, names in of_part.items():
+        p = d["parts"][part]
+        table, digests = part_table(pinned_bytes(p["members_table"], base, f"the {part}' table"), part)
+        got, stems = va.load_class(f"periods, {part}", {"manifests": [{**p["manifest"], "root": p["root"], "report": None}],
+                                                        "rosters": d["rosters"]}, base, d["definition"])
+        if set(got) != names or stems != set(want) or set(table) != (set(want) if part == "centrals" else names):
+            refuse(f"the manifest, the roster and the table are not those of the {len(names)} {part}")
+        members.update(got)
+        pins.update({n: table[n] for n in names})
+        code.update({n: digests[n] for n in names})
     if len({m["product_sha256"] for m in members.values()}) != len(want):
         refuse("two period members have the same product")
     xs, used, source = {P: {} for P in PER}, {P: {} for P in PER}, {}
     for name, (P, b) in want.items():
         m = members[name]
         raw = pinned_bytes({"path": str(m["product"]), "sha256": m["product_sha256"]}, base, name)
-        if source.setdefault(P, pins[name][0]) != pins[name][0]:
-            refuse(f"{name}: {P}'s members were made from two input files")
+        if source.setdefault(P, pins[name]) != pins[name]:
+            refuse(f"{name}: {P}'s members were made from two input files or two backgrounds")
         sa.check_meta(m["product"], "s5p-numerics/1", 42, False,
-                      {"construction": "data", "truth": "nominal", "bootstrap_seed": b, "jitter_seed": None, "coords": "float32",
+                      {"code_sha256": code[name], "construction": "data", "truth": "nominal", "bootstrap_seed": b, "jitter_seed": None, "coords": "float32",
                        "input_npz_sha256": pins[name][0], "bkg_dump_sha256": pins[name][1]})
         xs[P][b], used[P][str(b)] = fine(npz(raw), name), m["product_sha256"]
+    source = {P: npz_sha256 for P, (npz_sha256, _) in source.items()}
     if len(set(source.values())) != len(PER):
         refuse("two periods were made from the same input file")
     return xs, used, source
@@ -161,8 +218,13 @@ def run(inputs: Path, expect_sha256: str, out: Path) -> dict:
     if out.exists() or out.is_symlink():
         refuse(f"{out} exists")
     base = inputs.resolve().parent
-    for k in ("h2_definition", "assembly", "cresp", "members_table", "manifest", "report", "exposure"):
-        exact_keys(d[k], ("path", "sha256"), f"inputs: {k}")
+    exact_keys(d["parts"], tuple(PARTS), "inputs: parts")
+    for k, p in d["parts"].items():
+        exact_keys(p, ("members_table", "manifest", "report", "root"), f"inputs: the {k}")
+    pinned = {**{k: d[k] for k in ("h2_definition", "assembly", "cresp", "verdict", "exposure")},
+              **{f"the {k}' {x}": p[x] for k, p in d["parts"].items() for x in ("members_table", "manifest", "report")}}
+    for k, p in pinned.items():
+        exact_keys(p, ("path", "sha256"), f"inputs: {k}")
     if not isinstance(d["rosters"], list) or not d["rosters"]:
         refuse("inputs: rosters is not a list of pinned files")
 
@@ -192,13 +254,14 @@ def run(inputs: Path, expect_sha256: str, out: Path) -> dict:
            "cells": ct.cells(), "cell_sets": {"pz_lo": ct.cells(cp.PZ_LO), "pz_hi": ct.cells(cp.PZ_HI)},
            "constants": {"periods": {"PA": "1A-1F", "PB": "1G 1L 1M", "PC": "1N-1P"}, "exposure_share": e, "k": b.pop("k"),
                          "n_boot": cp.N_BOOT, "bootstrap_seeds": {P: list(cp.BOOT[P]) for P in PER},
-                         "metric": "M = (C_total + C_resp) / (f f^T)"},
+                         "metric": "M = (C_total + C_resp) / (f f^T)",
+                         "classes": {k: {"class": c, "producer_commit": p} for k, (c, p) in PARTS.items()}},
            **b,
            "inputs_sha256": {"inputs_file": expect_sha256, "s1_npz": d["assembly"]["sha256"],
                              "source_assembly": d["source_assembly_sha256"], "cresp": d["cresp"]["sha256"],
                              "definition": sa.DEFINITION_SHA256, "unfolds": used, "input_npz": source, "truths": truth_sha,
-                             "manifest": d["manifest"]["sha256"], "report": d["report"]["sha256"],
-                             "rosters": [p["sha256"] for p in d["rosters"]], "members_table": d["members_table"]["sha256"],
+                             **{x: {k: p[x]["sha256"] for k, p in d["parts"].items()} for x in ("manifest", "members_table", "report")},
+                             "verdict": d["verdict"]["sha256"], "rosters": [p["sha256"] for p in d["rosters"]],
                              "exposure": d["exposure"]["sha256"],
                              "readout_5a": d["readout_5a"] and d["readout_5a"]["sha256"]},
            "code_sha256": {Path(m).name: sa.sha256(Path(m).resolve())
