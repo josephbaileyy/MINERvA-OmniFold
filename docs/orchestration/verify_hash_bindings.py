@@ -810,8 +810,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: reissue-prepared/REISSUE.json (item4_reissue.py's own output) binds the shipped release
 #: docs/analysis-note/release-package-20260922/covariance_eavailW.npz at 94679d6d, the file its PREPARED, NOT PUBLISHED
 #: candidate replaces. Meant: a change to the release file surfaces here. Power-tested (out-20261221/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 529
-RECEIPT_BINDING_SHA256 = "ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e"
+#: 529 -> 536, digest ac32edb8 -> 13527eee (2026-12-22, limitation-resolver: two label findings redone at DEF 139).
+#: Against main's 529, 7 ADDED, all OK, nothing removed or repointed, all bound by the new gencmpH139-20261222/readout/
+#: recheck139.json: the four committed 135 arrays and the two 135 records its controls reproduce, and s5c/contract.json
+#: (the cell list). The inventory without that file is exactly main's 529 (digest ac32edb8). Power-tested: MISMATCH on
+#: each of the 7 and on nothing else, rc 1 (gencmpH139-20261222/readout/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 536
+RECEIPT_BINDING_SHA256 = "13527eee51e64104fd436f579a22f660277c9b7e8d03c9e297666f090830605e"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

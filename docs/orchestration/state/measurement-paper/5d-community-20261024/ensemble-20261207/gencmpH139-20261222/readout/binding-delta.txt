@@ -1,0 +1,14 @@
+verify_hash_bindings.py receipt-binding inventory: 529 -> 536, digest ac32edb8 -> 13527eee (2026-12-22, two label findings redone
+at DEF 139). For the director's review with the PR that carries it.
+
+Measured by the checker itself on this lane's staged tree:
+  without recheck139.json  529 ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e  (main's constant)
+  with it                  536 13527eee51e64104fd436f579a22f660277c9b7e8d03c9e297666f090830605e  ALL BINDINGS INTACT, rc 0
+  added 7, removed 0, repointed 0
+
+The 7 are the committed inputs that recheck139.json names (paths and digests are in it): the four 135 arrays, the two 135 records
+its controls reproduce, and docs/orchestration/state/s5c/contract.json, which holds the cell list.
+
+Power test: one byte was appended to each of the 7 files in this lane's clone, the checker was run, and the files were restored.
+  rc 1, MISMATCH on each of the 7 and on nothing else. (The inventory then read 535: with its extra byte contract.json no longer
+  parses, so the one binding it holds itself was not collected.)

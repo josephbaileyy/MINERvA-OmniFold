@@ -164,7 +164,7 @@ class Refs(Base):
         for name in ("ch.json", "defs.json"):
             o = json.loads((self.d / name).read_text())
             self.assertEqual(o["refs_sha256"], W.sha(rj))
-            self.assertIn("NOT rechecked at 139", o["at_139"]["labels"])
+            self.assertIn("made at 135", o["at_139"]["labels"])
         self.assertEqual(json.loads((self.d / "ch.json").read_text())["generators"]["nuwro"]["CH"]["chi2"],
                          r["generators"]["nuwro"]["CH"]["generator_definitions"]["chi2"])
 
