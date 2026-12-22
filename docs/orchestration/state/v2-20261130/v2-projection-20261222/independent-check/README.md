@@ -71,6 +71,8 @@ arithmetic as above. **No version-2 projected value has been made with it.** The
 - **The published files** are at their pins, with 205 reported bins.
 - **The two comparison steps agree** on made-up projections near the published values (`made_up_comparison.py`, output in `made_up_comparison.txt`),
   against ens-build's code at 4eaff7921bf76d2ba24b4d54e2de29b506d70a97. The four cases include a singular matrix, where both print no chi2 of our own.
+- **At full size** (2,000 replicas and 32,849,103 events, all made up; `full_size.py`, output in `full_size.txt`) the arithmetic takes 213 s and
+  peaks at 5.6 GB, at nice 19 with 2 threads. The load average was 7 at the start and 17 at the end. Reading the real files comes on top and was not timed.
 
 **Limits of the comparison step.** Counts and lists are exact, numbers from the random draws 1e-10, and the rest 1e-12. Two kinds have a wider limit, because
 rounding alone exceeds 1e-12 when a matrix is nearly singular: 1e-14 absolute for an eigenvalue ratio, and 1e-14 divided by that ratio, relative, for a chi2.
