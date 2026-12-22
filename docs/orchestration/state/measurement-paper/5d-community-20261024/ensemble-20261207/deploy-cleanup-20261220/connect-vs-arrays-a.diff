@@ -52,12 +52,12 @@
  # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
--SL_SHA=d2549550f49c219a8f9257ca5a1ee39c0eaa25568a772c0f6fb4b3853512f7c0
+-SL_SHA=ce51e40bb148ea1a836337215aa4012a018bc65966652f9430f922270915c49f
 -SF_SHA=1c45f5fb01793a7262be72cdff1b1265e26587a4515f8d633431d9b713a9f0d0
 +SL=$HERE/list_deploy.sh
 +SF=$HERE/delete_deploy.sh
-+SL_SHA=e4f50c79e0058f750fb1a9f7ffde1df94249dc1a60c5b2ca16422833fd2d24a9
-+SF_SHA=a65b602a145810256bc4c118cbfdca41e6ae12c837bb1cca6b9b9461b9a05ffa
++SL_SHA=0403b1be54951cc2ca61a0dad7eb6f12b480171043f3f8d38b034b92808be6d6
++SF_SHA=daaca6656fed2381176c534a3b94d4f13b80b292a6a391fd0815b3e3544d1a78
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in

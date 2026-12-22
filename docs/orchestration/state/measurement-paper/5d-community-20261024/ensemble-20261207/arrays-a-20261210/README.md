@@ -266,12 +266,13 @@ inside a cov2d window.
 
 ## The class: setA139 (set A's DEF 139 production, 2026-12-15; ibu-chi; DIR-RULING-SETA139-SCOPE-20261215 (a))
 
-**Status: PENDING. The real table is NOT built.** It is built only from the COMMITTED fetch of the setA fix
-validation's PASS marker (the `setA` class above, run on NERSC after Joseph's renewal). Until that fetch is committed,
-no set A 139 table exists here, and **no set A 139 table may be cited.** This PR carries the class, its generator and
-its tests, checked against a SYNTHETIC validation fetch (`tests/test_setA139.py`). `run_arrays_a.PENDING_TABLES` and
-`fill_arrays_a_pins.PENDING` name the class: its table is not bound, the login stops at "copy the class table", and
-the pin filler refuses if a PENDING class's table exists (so it cannot stay unbound once it lands).
+**Status: LANDED (2026-12-22).** The director accepted the setA fix validation (SETA-ACCEPT-1222). The table is built at
+`75e26889ba1fa9c87da9b388320e7ea3b8112e73` (main `e1b19869` plus the fetch's bytes at `s.out`), with
+`--validation-fetch arrays-a-run-20261211/fetch-20261222T052153Z/s.out` (`b63e5b2b…`, the PW
+`ensemble-arraysa-setA-20261222T043847Z`, done marker `96cd725e…`):
+`560eba115a7230d15d333d5441a6415f75d859c359cd5a314dd9b6c04d37fbb2  arrays-a-setA139.json  members=50 files=51`, two runs
+byte-identical; `tests/test_setA139.py` Landed regenerates it. No class is PENDING any more. The driver takes a validation
+fetch at a path ending `s.out` only, so the fetch, first committed as `s.out.txt`, is there under both names, byte for byte.
 
 - **What it is:** the 50 C_stat bootstrap rows of the frozen roster, `data_b{b}_j{100+b}` for b = 1..50. The central
   `data_b-_j-` is NOT a member (see "The central" below). Each member comes from `s5p/s2-num-tasks.tsv` line
@@ -299,16 +300,18 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
     `== MANIFEST` line. Each block is exactly its header's byte count, sha256 and the dump's newline, and a path printed
     twice refuses. Any other line in that region (except `== SKIPPED` and `FETCH-ERROR`) refuses. After it, the fetch
     prints UNFRAMED log tails, and nothing there is ever read as a block or a PW. The fetch must end with its manifest
-    and a last line `end=… rc=0`. Every JSON refuses repeated keys and NaN/Infinity.
+    and a last line `end=… rc=0` (`check_packing_arrays_a.fetch_complete`: the header on its own line, then only its
+    rows, which list every dumped block at its sha256 and size; #2521 review D2). Every JSON refuses repeated keys and NaN/Infinity.
   - **The task records, bound to the attempt** (read 2 M1): exactly task 0's `main` and `repeat` `arrays-run.json`
     (one member, one task). Each must be a `pass_all` PASS of the committed `tables/arrays-a-setA.json` at its sha256
     (path `PW/tables/…`) at the setA producer. Both must name ONE 40-hex `deploy_commit` and the plan
     `PW/deploy/wrapper/<package>/plan.json` at the sha256 of `plan.json` at that commit, and share main's PASSing
     preflight and its kinematics table (`PW/first/<the setA table's table path>`), in a Slurm job (a decimal
     `slurm_job`). Each pass has exactly one attempt
-    row, `data_b1_j101`, at rc 0, verdict PASS, checks PASS, on a named node. The repeat's C-REPEAT passes for that
-    member on `[main node, repeat node]`, two DIFFERENT nodes, and compared at least one product bitwise. Every
-    compared digest must be listed in the member's `SHA256SUMS`.
+    row, `data_b1_j101`, at rc 0, verdict PASS, checks PASS, on a named node (a non-empty string; D3). The repeat's
+    C-REPEAT passes for that member on `[main node, repeat node]`, two DIFFERENT nodes. As the seeds' gate requires, it
+    compared bitwise exactly the member's column and union files, as 64-hex digests that the member's `SHA256SUMS` lists,
+    and its product comparison is a PASS of exactly `product/data_b1_j101.npz` (D1).
   - **The member, by the seeds' own reader** (KI 155, read-seeds139-1 finding 4):
     `check_packing_arrays_a.member_chain` at class `C_stat set A`. It checks the done chain as
     `ensemble_common.done_chain` does: the marker's schema `ensemble-data/1` and PASS, `SHA256SUMS` at the
@@ -332,13 +335,18 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
     its cwd a fresh temp dir. The child first checks that the materialized tree is exactly the commit's files and
     that each one re-hashes to its git blob id, and refuses otherwise. The guard's `_tracked_by_basename` is the
     producer's `git ls-tree`, so every declared file must be tracked once at its declared digest. The run's
-    `reference_code_sha256` (`*.py` keys) must be the guard's reference files. Its `code` must be exactly the code pins
+    `reference_code_sha256` (every key ending in `.py`, whatever its spelling; D5) must be the guard's reference files. Its `code` must be exactly the code pins
     under `PW/deploy/producer-<P''>/`. The setA table's code set plus the stage-1 pin must be those pins too. They
     are the 11 files above, and each of the 11 is re-hashed at `--producer` (KI 155, read-seeds139-1 finding 6:
     not only those the frozen guard covers).
 
   A fetch that the run's checks would refuse is refused here first. Each refusal is tested FOR ITS OWN REASON (the
   test names a fragment of the refusal) on a fixture made by running the REAL `fetch_arrays_a.sh` on a temporary PW.
+- **The outside review of #2521 (2026-12-22, `xreview-PR2521-setA-20261222T010526Z`):** D1-D3 and D5 are the reader
+  changes marked above; D4: `attempts` that are no object refuse instead of crashing; D6: the deploy-wrapper test has a
+  deploy commit that is not the build's; D7: each of the 11 executed files is altered in turn; D8: a missing Slurm job
+  is tested for main and repeat apart. The mutants are `XR2521-*`. D9 and D10 are about the review packet's stand-in
+  `CHECK.sh`, no file of this package. No finding touches what the setA job runs at b01d197d.
 - **D01, log text never selects evidence** (the director's sweep for read 2 M2, every parser in the package that reads
   fetch text):
   - `make_arrays_a_tables.setA_fetch` / `setA_validation`: the top-level reader above;
@@ -480,16 +488,16 @@ The class has no anchors. Its members are compared with U-A in the readout, and 
   no sacct). `test_arrays_a_scripts.py` Fetch has `test_only_a_setA_production_pw_dumps_its_member_records` (read 2
   MINOR: the SA139-ft-mrec mutants survived Fetch).
 
-  **At table landing** (read 1 MINOR, not this PR), on its own PR: commit the setA fix validation's fetch (an
+  **At table landing** (done 2026-12-22; read 1 MINOR), on its own PR: commit the setA fix validation's fetch (an
   `arrays-a-run-<date>/fetch-<stamp>/s.out`), run the generator with `--validation-fetch` on it, drop `setA139` from
   both PENDING lists, add the table and its `tables/SHA256SUMS` line, regenerate the pins (`fill_arrays_a_pins.py`),
   and run the landing tests in `test_run_arrays_a.py` and `test_arrays_a_scripts.py` with the bound class and its one
   debug member. Before the GO, the login's dry submit must show `--array=0-3%4` (read 2 MINOR: the throttle is asserted
   at landing, on the rendered submit).
 
-  The other test files have setA139 cases too: `test_run_arrays_a.py` (the class is frozen; PENDING has no table) and
+  The other test files have setA139 cases too: `test_run_arrays_a.py` (the class is frozen) and
   `test_class_manifest_arrays_a.py` (A139Hook, every universes139 hook test on a setA139 PW). `test_arrays_a_scripts.py`
-  has the producer line, a JobScript pass case, Login (stops at the PENDING table, then `ensarradbg_a39` given one),
+  has the producer line, a JobScript pass case, Login (the committed table as `ensarradbg_a39`, the rendered submit `--array=0-3%4`, a stop without its sums line),
   Launcher, Fetch and Pins (`test_a_pending_class_is_unbound_until_its_table_lands`).
 - **Mutants:** `tests/mutants_arrays_a.py` adds SA139 (Python and 9 script), SA139R1 (read 1's fetch binding, done
   chain, `check_setA139`, the fetch's member records and the plan's throttle) and SA139R2 (53, read 2: `fetch_sections`,
@@ -511,6 +519,27 @@ The class has no anchors. Its members are compared with U-A in the readout, and 
   a fetch with tails but no manifest, C-REPEAT's member row not PASS, the frozen guard's fresh empty cwd outside the
   repository, and the setA table's code against the guard's pins (`test_the_setA_tables_code_must_be_the_guards_pins`).
   They are re-run in `tests/fleet-mutants-setA139-surv7-*.txt`.
+
+## set A's added replicas, b51-b2000: the frozen rosters (2026-12-22; ibu-chi; DIR-RULING SETA139-BATCHES-1222)
+
+N = 2,000 is b1-b2000, contiguous. b1-b50 are the class setA139 above. The other 1,950 are three batches, each its own
+class, PW name and roster, so that each is verified as it lands (the class verifier needs every row of a roster present):
+
+| class | members | rows | roster (`tables/rosters/`) | sha256 |
+|---|---|---|---|---|
+| setA139b2 | b51-b690 | 640 | `setA-139-b2.tsv` | `f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b` |
+| setA139b3 | b691-b1330 | 640 | `setA-139-b3.tsv` | `2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9` |
+| setA139b4 | b1331-b2000 | 670 | `setA-139-b4.tsv` | `e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99` |
+
+- **The rule** (`make_setA139_rosters.py`): a row is `139`, `C_stat set A`, `s5p_numerics`, `data_b{b}_j{100+b}` and the
+  sha256 of the member's `argv.json`. That argv is setA139's one template (`run_arrays_a.SA139_ARGV_TEMPLATE`) with its own
+  `--pairs=b:100+b`. The same rule at b1-b50 gives setA139's own roster byte for byte (`tests/test_setA139_rosters.py`).
+- **Frozen before any run.** The rosters depend on nothing the setA fix validation decides. The batch tables, their
+  argv.json files and the classes' code are not here yet; a table whose members do not equal these rows must refuse.
+- **Shared bootstrap seeds.** A replica's data, MC and template draws are seeded by b alone
+  (`s5n_pseudo.bootstrap_replica`). b1001-b1010 are also the seeds of periods139's PA replicas `5b_PA_b1001_j-` to
+  `5b_PA_b1010_j-`. Each covariance is computed within its own class, so this changes neither. **The two classes must never
+  be cross-correlated**, and a joint covariance must not be formed from their replicas.
 
 ## The classes: laterals139 and periods139 (the rebind classes, 2026-12-16; ibu-chi; tables PENDING)
 
@@ -747,7 +776,7 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 
 seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135
 uses the tag `cre`. setA uses the tag `set` (main 0:30, one element). cresp139 uses `c39`, and its first job (0:18) builds
-the 11 per-dump tables. setA139 uses `a39` (4 elements; its table is PENDING). laterals139 uses `l39` (3 elements, one table per
+the 11 per-dump tables. setA139 uses `a39` (4 elements). laterals139 uses `l39` (3 elements, one table per
 member) and periods139 `p39` (3 elements, one table per period plus the anchor's); both tables are landed.
 seeds139 uses `s39` (5 elements, as the seeds; its table is landed).
 

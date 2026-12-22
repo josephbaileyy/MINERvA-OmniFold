@@ -810,8 +810,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: reissue-prepared/REISSUE.json (item4_reissue.py's own output) binds the shipped release
 #: docs/analysis-note/release-package-20260922/covariance_eavailW.npz at 94679d6d, the file its PREPARED, NOT PUBLISHED
 #: candidate replaces. Meant: a change to the release file surfaces here. Power-tested (out-20261221/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 529
-RECEIPT_BINDING_SHA256 = "ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e"
+#: 529 -> 531, digest ac32edb8 -> d30c3bfe (2026-12-22, ibu-chi: the setA139 landing, SETA-ACCEPT-1222). Against main's
+#: 529, 2 ADDED, OK, nothing removed or repointed, both bound by the new tables/arrays-a-setA139.json: its roster
+#: tables/rosters/setA-139.tsv (93f799d3) and its validation, the setA fix validation's production fetch
+#: arrays-a-run-20261211/fetch-20261222T052153Z/s.out (b63e5b2b). The inventory without the 52 files the landing adds is
+#: exactly main's 529 (digest ac32edb8). Power-tested: MISMATCH on each when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its setA139 section).
+RECEIPT_BINDING_COUNT = 531
+RECEIPT_BINDING_SHA256 = "d30c3bfe4a6460882d55b51093998a1d759f71f2e483e3055e3c377b20fab6ad"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
