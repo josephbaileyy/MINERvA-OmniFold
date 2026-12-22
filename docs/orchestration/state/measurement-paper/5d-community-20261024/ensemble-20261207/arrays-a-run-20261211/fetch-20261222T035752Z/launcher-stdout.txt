@@ -1,0 +1,3 @@
+gates passed: launcher 8c113e79b29ea2bd927c396b6d50c97330a074d894d0909af4a375dcd858c561, mode fetch, script 1c45f5fb01793a7262be72cdff1b1265e26587a4515f8d633431d9b713a9f0d0, token ACK-COV2D-SETADBGFETCH-20261222T035533Z, AC, cert 69471s
+OUT=/Users/josephbailey/ibu-chi-data/ensemble-arrays-a/fetch-20261222T035752Z
+step s ssh_rc=0 (output not shown: commit OUT first)

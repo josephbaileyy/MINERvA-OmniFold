@@ -1,14 +1,15 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher, five sets of files. Each run makes one connect, checks every file against its pinned sha256 and size, and sends one tar
-only if all of them pass. It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. **Nothing has been fetched yet.**
+One launcher, six sets of files. Each run makes one connect, checks every file against its pinned sha256 and size, and sends one tar
+only if all of them pass. It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
 |---|---|---|---|
 | `gencmp <PW name> <sha256 of its out.sha256>` | 33 arrays, `rebuild.json`, `out.sha256` | ~53 MB | Table IV and the generator comparisons at 139 |
+| `gencmpH <PW name> <sha256 of its out.sha256>` | up to 41 and `out.sha256` | ~60 MB (EST) | the hydrogen half of those comparisons (`../gencmpH139-20261222/`) |
 | `ms139` | 36 | 5.9 MB | the class verify of the 139 model-spread unfolds |
 | `closure` | 224 | ~290 MB | tier3-design's closure study (135 MeV); all 224 or none |
-| `central` | 2 | 1.68 GB | v2's central member by event: its weight column and its event table |
+| `central` | 3 | 1.35 GB | v2's central member: its weight per event, the kinematics table in the same row order, and its union histogram |
 | `pool` | 6 | 1.60 GB | the neutrino-direction arrays `pool_b0..5.npy` that the Table IV job reads; last access on record 2026-10-22, so scratch may purge them |
 
 `central` is inputs only. No projected value may be computed from it before the projection declaration is bound and its own GO exists.
@@ -18,7 +19,8 @@ only if all of them pass. It writes, submits and deletes nothing on NERSC, and i
 
 **Where the pins come from:** committed records, read by `mk_copyhome.py` (`--check` fails if a generated file differs). `gencmp` is the
 exception: the job still has to write its files. They are pinned by the job's own `out.sha256`, whose sha256 the job's fetch
-(`../gencmp139-20261222/`) prints; that number goes on the command line and in the GO.
+(`../gencmp139-20261222/`) prints; that number goes on the command line and in the GO. `gencmpH` works the same way, with one difference: its `out.sha256` is the
+whole list, with no fixed count, because the job may skip GENIE's 135 step or stop early. Read the fetch before asking for the copy.
 
 **To run** (each set needs its own GO and cov2d window):
 

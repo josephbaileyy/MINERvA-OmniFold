@@ -1,0 +1,14 @@
+CENSUS DELETE (rev 5, two u39 DEBUG PWs): VERDICT PASS by the script's own rule (ibu-chi, 2026-12-22).
+Read only after the OUT was committed unread and cov2d's PROT line (CLEAN).
+
+- Run: ONE delete, from a clone at ad123bfd (#2525's merge), 2026-12-22T03:25:21Z launch, 03:25:24Z-03:26:07Z on login36,
+  rc 0, no retry.
+- OUT: receipts/delete-20261222T032521Z/, commit 85e8d3c39f9c62f03a4f7d90ae552a9176c22de1; s.out.txt sha256
+  12b0be4709366f3d056f3a0bb84d66daff170afb18e68a91e71b5497b5e1befe; s.err.txt 0 B.
+- PRECHECK OK for both deploys: exactly [producer-4231b14d... wrapper], which includes the files/dirs/dirty counts pinned
+  from receipts/list-20261221T230754Z.
+- REMOVED: producer then wrapper in each of
+    ensemble-debug-arraysa-universes139-20261220T151220Z/deploy
+    ensemble-debug-arraysa-universes139-20261220T215451Z/deploy
+  and nothing else. REMAINING 0 for both. Last line "end=2026-12-22T03:26:07Z rc=0".
+- By the pinned counts this removed 46,819 files and directories. The account's inode total was not read here.
