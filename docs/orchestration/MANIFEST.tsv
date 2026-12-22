@@ -7389,6 +7389,10 @@ docs/orchestration/state/2d-closeout/stageF/methods/note-round1-20261108/rater/b
 docs/orchestration/state/2d-closeout/stageF/methods/note-round1-20261108/rater/check.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-round1-20261108/rater/note.blind.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-round1-20261108/referee-prompt-note.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-shortpara-20261221/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-shortpara-20261221/derive.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-shortpara-20261221/probe.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-shortpara-20261221/selftest-fba15a2a.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-stepedges-20261121/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-stepedges-20261121/runs/q3/CHECKS.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-stepedges-20261121/runs/q3/arm0/capture/q3/q3_excess_projection.pdf.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes

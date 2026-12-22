@@ -8,6 +8,7 @@ main_records.tex. This script proves that the move lost nothing and left nothing
 
 usage:
   check_note_records.py inventory <base-note-dir> <out.json> [--sha SHA] [--post-move]   # freeze the base inventory
+  check_note_records.py short-inventory <base-note-dir> <out.json> --sha SHA   # freeze the base short blocks (P5s)
   check_note_records.py probe <base-note-dir | inventory.json> <new-note-dir> [--ledger LEDGER.md]
   check_note_records.py --self-test <base-note-dir | inventory.json> <new-note-dir> [--ledger LEDGER.md]
   check_note_records.py pin [note-dir]          # the NoteRecords2026 pin (build_all.sh runs this)
@@ -245,6 +246,55 @@ def paragraphs(text: str) -> list[str]:
     return [p for p in paras if len(p.split()) >= 8]
 
 
+# DN-SHORTPARA (director DN-SHORTPARA-DESIGN-1221). paragraphs() drops blocks under 8 words, so P5 could not see an edit
+# to a record heading or a short record sentence. P5s checks those against a second frozen base, SHORT_INVENTORY, derived
+# once from the inventory's own _base_sha by `short-inventory` (no git at run time). Structural blocks (\input, \label,
+# \begingroup, preamble commands) are out of scope; a short block that is new since the base is counted, not failed
+# (the same boundary as a new full paragraph, which P5 does not check either).
+SHORT_INVENTORY = "records-short-base-20261122.json"
+
+
+def short_blocks(text: str) -> list[str]:
+    """Printed blocks of 1-7 words that print record words: a heading (HEADING_RE) or prose (a block that does not open
+    with a command). Normalized as paragraphs() normalizes."""
+    out = []
+    for p in (norm(x) for x in re.split(r"\n\s*\n", printed(text))):
+        if p and len(p.split()) < 8 and (HEADING_RE.match(p) or not p.startswith("\\")):
+            out.append(p)
+    return out
+
+
+def short_inventory(src: Path, sha: str) -> dict:
+    """The frozen base short blocks of the record files in `src`. Refuses unless `src` is a git checkout whose HEAD is
+    `sha` and whose record files match HEAD: _base_sha is measured, not taken on trust (DN-SHORTPARA-BUILD-1221)."""
+    head = git(src, "rev-parse", "HEAD")
+    if head.returncode != 0 or head.stdout.strip() != sha:
+        raise SystemExit(f"FAIL short-inventory: {src} is at {head.stdout.strip() or head.stderr.strip()!r}, not --sha "
+                         f"{sha}: derive the base from a checkout of that commit")
+    dirty = git(src, "status", "--porcelain", "--", *POST_MOVE_RECORD_FILES)
+    if dirty.returncode != 0 or dirty.stdout.strip():
+        raise SystemExit(f"FAIL short-inventory: record files in {src} differ from HEAD {sha}: {dirty.stdout.strip()!r}")
+    return {"_base_sha": sha,
+            "_derived_by": "docs/analysis-note/check_note_records.py short-inventory <base-note-dir> <out> --sha <base>",
+            "record_short": [p for n in POST_MOVE_RECORD_FILES
+                             for p in short_blocks((src / n).read_text(errors="replace"))]}
+
+
+def short_base(inv: dict) -> list[str]:
+    """The base short blocks P5s accounts for (empty for a base with no SHORT_INVENTORY)."""
+    return inv.get("record_short", [])
+
+
+def base_records(inv: dict) -> dict[str, str]:
+    """{digest: block} of every base record block a ledger row may name: the paragraphs and the short blocks."""
+    return {digest(p): p for p in inv["record_paragraphs"] + short_base(inv)}
+
+
+def now_records(rtext: dict[str, str]) -> dict[str, str]:
+    """{digest: block} of every printed records block a ledger row's new digest may name."""
+    return {digest(p): p for t in rtext.values() for p in paragraphs(t) + short_blocks(t)}
+
+
 def dead_bodies(text: str) -> list[str]:
     t, out = printed(text), []
     for m in re.finditer(r"\\dead\s*\{", t):
@@ -346,6 +396,15 @@ POST_MOVE_RECORD_FILES = ("app_provenance.tex", "app_history.tex", "app_release_
 def load_base(base: Path) -> dict:
     if base.is_file():
         inv = json.loads(base.read_text())
+        if base.name == INVENTORY:
+            short = base.parent / SHORT_INVENTORY
+            if not short.is_file():
+                raise SystemExit(f"FAIL {SHORT_INVENTORY} absent beside {base.name}: P5s has no base short blocks")
+            s = json.loads(short.read_text())
+            if s.get("_base_sha") != inv.get("_base_sha"):
+                raise SystemExit(f"FAIL {SHORT_INVENTORY} is frozen at {s.get('_base_sha')}, {base.name} at "
+                                 f"{inv.get('_base_sha')}: the two bases must be one tree")
+            inv["record_short"] = s["record_short"]
         return {k: v for k, v in inv.items() if not k.startswith("_")}
     return inventory(base)
 
@@ -401,8 +460,8 @@ def _first_difference(old: str, new: str) -> str:
 
 def redit_accepted(inv: dict, rtext: dict[str, str], rall: str, ledger: Path, fails: list[str]) -> set[str]:
     """The base RECORD paragraphs an R-EDIT row accounts for; each row that does not hold appends its failure."""
-    base = {digest(p): p for p in inv["record_paragraphs"]}
-    now = {digest(p): p for t in rtext.values() for p in paragraphs(t)}
+    base = base_records(inv)
+    now = now_records(rtext)
     accepted = set()
     for rid, cells in redit_rows(ledger):
         if (len(cells) != 5 or not all(re.fullmatch(r"[0-9a-f]{64}", c) for c in cells[1:3])
@@ -490,8 +549,8 @@ def rfix_row_failure(rid: str, cells: list[str], base: dict[str, str], now: dict
 def rfix_accepted(inv: dict, rtext: dict[str, str], rall: str, ledger: Path, fails: list[str]) -> set[str]:
     """The base RECORD paragraphs an R-FIX row accounts for (docstring, "R-FIX"); each row that does not hold appends
     its failure."""
-    base = {digest(p): p for p in inv["record_paragraphs"]}
-    now = {digest(p): p for t in rtext.values() for p in paragraphs(t)}
+    base = base_records(inv)
+    now = now_records(rtext)
     accepted = set()
     for rid, cells in rfix_rows(ledger):
         failure = rfix_row_failure(rid, cells, base, now, rall)
@@ -547,8 +606,8 @@ def superseding_rfixes(inv: dict, rtext: dict[str, str], rall: str, ledger: Path
     """{base digest: [printed paragraph of EVERY R-FIX row on it that holds]}, each row judged by its own cells
     (rfix_row_failure; the failures are reported by rfix_accepted). Clause (1) of a superseded R-RENAME (docstring,
     "R-RENAME"). Every row, not the last one: two rows on one base paragraph (a split) are both read by clause (2)."""
-    base = {digest(p): p for p in inv["record_paragraphs"]}
-    now = {digest(p): p for t in rtext.values() for p in paragraphs(t)}
+    base = base_records(inv)
+    now = now_records(rtext)
     out: dict[str, list[str]] = {}
     for rid, cells in rfix_rows(ledger):
         if rfix_row_failure(rid, cells, base, now, rall) is None:
@@ -583,8 +642,8 @@ def rrename_accepted(inv: dict, rtext: dict[str, str], rall: str, ledger: Path, 
                      maps_path: Path | None = None) -> set[str]:
     """The base RECORD paragraphs an R-RENAME row accounts for (docstring, "R-RENAME"); each row that does not hold,
     and each unused entry of a map a row uses, appends its failure."""
-    base = {digest(p): p for p in inv["record_paragraphs"]}
-    now = {digest(p): p for t in rtext.values() for p in paragraphs(t)}
+    base = base_records(inv)
+    now = now_records(rtext)
     rows = rrename_rows(ledger)
     if not rows:
         return set()
@@ -755,6 +814,12 @@ def probe_fails(inv: dict, new: Path, ledger: Path, thin: Counter | None = None,
             fails.append(f"P5 RECORD paragraph not verbatim in the records closure: {p[:90]!r}")
         if p in nall:
             fails.append(f"P5 RECORD paragraph still printed in the posted note: {p[:90]!r}")
+    for p in short_base(inv):                        # P5s (DN-SHORTPARA): a base short block, as a base paragraph
+        if p not in rall and p not in edited:
+            fails.append(f"P5 RECORD short block (under 8 words) not verbatim in the records closure: {p[:90]!r}")
+    base_short = set(short_base(inv))
+    info["short_new"] = sum(1 for n in POST_MOVE_RECORD_FILES for p in short_blocks(rtext.get(n, ""))
+                            if p not in base_short)
     rewritten = ledger.read_text() if ledger.exists() else ""
     for p in inv["reader_paragraphs"]:
         h = hashlib.sha256(p.encode()).hexdigest()[:12]
@@ -889,6 +954,7 @@ def report(inv: dict, fails: list[str], info: dict | None = None) -> str:
             f"record and {len(inv['reader_paragraphs'])} reader paragraphs, {sum(inv['g_pointers'].values())} App. G "
             f"pointers{thin}; P9: entries required for {info.get('cited_tags', 0)} cited tags and "
             f"{info.get('added_entries', 0)} added entries, {info.get('repeats', 0)} repeated records checked; "
+            f"P5s: {len(short_base(inv))} base short blocks, {info.get('short_new', 0)} new since the base (counted); "
             f"{len(fails)} failure(s))")
 
 
@@ -1612,7 +1678,7 @@ _REAL_SUPERSEDING_RFIXES = superseding_rfixes
 
 def _m_sup_any_rfix(inv, rtext, rall, ledger):
     """Mutant of clause (1): any R-FIX row whose new text prints supersedes, whether or not the row holds."""
-    now = {digest(p): p for t in rtext.values() for p in paragraphs(t)}
+    now = now_records(rtext)
     out: dict[str, list[str]] = {}
     for _, c in rfix_rows(ledger):
         if len(c) == 5 and c[2] in now:
@@ -1660,6 +1726,35 @@ SUPERSEDE_MUTANTS = {
     "map entry whose new string contains its old one, fix keeps it (control)": (
         "clause (2) on the base alone (old in new)", "rename_still_holds", _m_clause2_base_only),
 }
+# DN-SHORTPARA (P5s) mutants; the swap mechanism is the one above.
+SUPERSEDE_MUTANTS.update({
+    "short heading edited, no row": (
+        "P5s dropped: threshold back to 8 words", "short_base", lambda inv: []),
+    "short heading edited under an R-FIX (control)": (
+        "a printed short block cannot be a row's new text", "short_blocks", lambda text: []),
+    "short sentence edited under an R-FIX (control)": (
+        "a base short block cannot be a row's old text", "base_records",
+        lambda inv: {digest(p): p for p in inv["record_paragraphs"]}),
+})
+
+
+_SH_HEAD, _SH_HEAD_NEW = r"\subsection{Identities already fixed}", r"\subsection{Identities fixed before the release}"
+_SH_LINE, _SH_LINE_NEW = "These are the audit details behind", "These are the audit notes behind"
+for _plant, _src in ((_SH_HEAD_NEW, _SH_HEAD), (_SH_LINE_NEW, _SH_LINE)):
+    if _plant == _src:
+        raise SystemExit(f"self-test plant is a no-op: {_plant!r} equals its source text")
+    if not 1 <= len(_plant.split()) < 8:                 # a P5s plant must stay a short block
+        raise SystemExit(f"self-test plant is not a short block (1-7 words): {_plant!r}")
+
+
+def _short_rfix_row(anchor: str, new: str):
+    """A planted R-FIX row for the one base short block holding `anchor`, corrected to hold `new` instead."""
+    def row(inv):
+        hits = [p for p in short_base(inv) if anchor in p]
+        if len(hits) != 1:
+            raise SystemExit(f"self-test plant: {anchor!r} is in {len(hits)} base short blocks, not 1")
+        return f"| R-FIX-90 | {digest(hits[0])} | {digest(hits[0].replace(anchor, new, 1))} | planted | {_RF_AUTH} |"
+    return row
 
 
 PLANTS = [
@@ -1826,6 +1921,19 @@ PLANTS = [
      _rr_edit(_RRC_FIX, _RR_TWO), None, _rename_fix_rows(_RRC_NEW, _RRC_FIX)),
     ("map entry whose new string contains its old one, fix keeps it (control)", None, "app_history.tex",
      _rr_edit(_RRI_FIX, _RR_IN), None, _rename_fix_rows(_RRI_NEW, _RRI_FIX)),
+    # DN-SHORTPARA (P5s): a base short block edited with no row fires; under an R-FIX it is silent; a structural block
+    # and a new short line since the base are out of scope and silent (the new line is counted in the report).
+    ("short heading edited, no row", "P5 RECORD short block (under 8 words) not verbatim", "app_release_records.tex",
+     _SH_HEAD, _SH_HEAD_NEW),
+    ("short sentence edited, no row", "P5 RECORD short block (under 8 words) not verbatim", "app_release_records.tex",
+     _SH_LINE, _SH_LINE_NEW),
+    ("short heading edited under an R-FIX (control)", None, "app_release_records.tex", _SH_HEAD, _SH_HEAD_NEW,
+     _short_rfix_row(_SH_HEAD, _SH_HEAD_NEW)),
+    ("short sentence edited under an R-FIX (control)", None, "app_release_records.tex", _SH_LINE, _SH_LINE_NEW,
+     _short_rfix_row(_SH_LINE, _SH_LINE_NEW)),
+    ("structural short block added (control)", None, "app_release_records.tex", None, "\n\n\\clearpage\n"),
+    ("short record line new since the base (control)", None, "app_release_records.tex", None,
+     "\n\nA short planted record line.\n"),
 ]
 
 
@@ -1980,6 +2088,14 @@ def self_test(base: Path, new: Path, ledger: Path) -> int:
             else:
                 fired += 1
                 print(f"  fired  {name:36} -> {next(f for f in got if f.startswith(want))[:100]}")
+    try:                                             # DN-SHORTPARA-BUILD-1221: --sha is checked against HEAD
+        short_inventory(new, "0" * 40)
+        failures.append("short-inventory accepted a --sha that is not the checkout's HEAD")
+    except SystemExit as e:
+        if not str(e).startswith("FAIL short-inventory:"):
+            failures.append(f"short-inventory refused a wrong --sha with the wrong message: {e}")
+        else:
+            print("  refused short-inventory with a --sha that is not HEAD")
     if not _digest_message_check(inv, new, ledger, thin, head):
         failures.append("R-EDIT digest message: a new digest wrong only in its last digit did not print as two distinct "
                         "full digests")
@@ -2148,6 +2264,14 @@ def main(argv: list[str]) -> int:
                    "_derived_by": "docs/analysis-note/check_note_records.py inventory", **inv}
         Path(args[2]).write_text(json.dumps(inv, indent=1) + "\n")
         print({k: (len(v) if not isinstance(v, str) else v) for k, v in inv.items()})
+        return 0
+    if len(args) >= 3 and args[0] == "short-inventory":
+        if "--sha" not in args:
+            print(__doc__)
+            return 2
+        out = short_inventory(Path(args[1]), args[args.index("--sha") + 1])
+        Path(args[2]).write_text(json.dumps(out, indent=1) + "\n")
+        print(f"short-inventory: {len(out['record_short'])} base short blocks at {out['_base_sha']}")
         return 0
     if args and args[0] == "pin" and len(args) <= 2:
         return pin(Path(args[1]) if len(args) == 2 else Path(__file__).resolve().parent)
