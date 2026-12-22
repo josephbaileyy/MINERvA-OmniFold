@@ -190,8 +190,9 @@ job-name rule allowed a tag of at most three characters and would have stopped `
 now allows five. The batches have no production PW yet, so their preflight and sacct cases run on made records at their
 real sizes: 640, 640 and 670 members, in 40, 40 and 42 tasks of 16, as batch 1 ran. **Time:** the guard took
 68 s for laterals139 (10 members, 71,496 files in the PW), 60 s for set A's batch 1 (50, 19,604), 161 s for seeds139
-(80, 116,549) and 163 s for the 135 universes (175, 81,475; job 63000716). A fit on members and files gives 6 to 8
-minutes for a batch, and seeds139's time per member gives at most 23, inside the job's 30-minute limit. A batch's PW
+(80, 116,549), 161 s for universes139 (175, 26,308) and 163 s for the 135 universes (175, 81,475; job 63000716). Fits
+on members and files give 6 to 9 minutes for a batch, and universes139's time per member about 10, inside the job's
+30-minute limit. A batch's PW
 should hold under 30,000 files: a deploy of fixed size, about 19,100, and the runs. Before b2's GO, put its real file
 count in the form and check the login's lock step against it.
 
