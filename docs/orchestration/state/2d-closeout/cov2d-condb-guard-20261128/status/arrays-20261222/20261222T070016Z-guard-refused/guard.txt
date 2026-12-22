@@ -1,0 +1,47 @@
+local start 2026-12-22T07:00:16Z
+ssh attempt 1 rc 255; local end 2026-12-22T07:00:46Z; retrying once
+ssh-trace a1: debug1: Connecting to saul.nersc.gov [128.55.126.10] port 22.
+ssh-trace a1: debug1: Connection established.
+ssh attempt 2 local start 2026-12-22T07:00:46Z
+guard host=login21 utc=2026-12-22T07:01:33Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=none
+sacct -X -n -P -u josephrb -S 2026-12-07T23:01:33 -E now -o JobID,JobName,State 2>&1
+sacct unended: 63664442|gencmph139|RUNNING
+sacct matching rows: 3120
+sacct exempt rows: 0
+sacct rows from the -j query only: 0
+GUARD REFUSED: a job is queued or running and is not an exempt pair, or a row is unclassifiable or malformed
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024
+ssh-trace a2: debug1: Connecting to saul.nersc.gov [128.55.126.12] port 22.
+ssh-trace a2: debug1: Connection established.
+***************************************************************************
+                          NOTICE TO USERS
+
+Lawrence Berkeley National Laboratory operates this computer system under 
+contract to the U.S. Department of Energy.  This computer system is the 
+property of the United States Government and is for authorized use only.
+Users (authorized or unauthorized) have no explicit or implicit 
+expectation of privacy.
+
+Any or all uses of this system and all files on this system may be
+intercepted, monitored, recorded, copied, audited, inspected, and disclosed
+to authorized site, Department of Energy, and law enforcement personnel,
+as well as authorized officials of other agencies, both domestic and foreign.
+By using this system, the user consents to such interception, monitoring,
+recording, copying, auditing, inspection, and disclosure at the discretion
+of authorized site or Department of Energy personnel.
+
+Unauthorized or improper use of this system may result in administrative
+disciplinary action and civil and criminal penalties. By continuing to use
+this system you indicate your awareness of and consent to these terms and
+conditions of use. LOG OFF IMMEDIATELY if you do not agree to the conditions
+stated in this warning.
+
+*****************************************************************************
+
+Login connection to host x3115c0s3b0n0:
+
+ssh-trace a2: Authenticated to saul.nersc.gov ([128.55.126.12]:22)
+ssh-trace a2: Transferred: sent 23960, received 6900 bytes, in 2.3 seconds
+Bytes per second: sent 10376.5, received 2988.2
+ssh-trace a2: debug1: Exit status 3
+ssh rc 3; local end 2026-12-22T07:01:34Z
