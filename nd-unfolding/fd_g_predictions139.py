@@ -2,7 +2,7 @@
 """Stage G's prediction files at DEF 139 (version 2), in the two sets its chain reads. Every formula is fd_gencmp_e.py's, unchanged.
 
     fd_g_predictions139.py --refs DIR/refs.json --carbon <gencmp139 PW dir> --hydrogen <gencmpH139 PW dir> --defs defs.json SHA256
-                           --result R.npz SHA256 --tune truth_ALL.npz SHA256 --out DIR
+                           --result R.npz SHA256 --tune truth_ALL.npz --out DIR
 
 Two directories under DIR, each with the files, one SHA256SUMS and one predictions.json (name, path, sha256, meta, cells, label):
 
@@ -11,8 +11,9 @@ Two directories under DIR, each with the files, one SHA256SUMS and one predictio
             carbon, analysis definitions. It takes the place of Stage G's older set (fd_g_compare.PREDICTIONS) through the chain's profile.
 
 Both end with MINERvA Tune v1's 139 truth, copied unchanged. The arrays are the ones the generator comparison (``gdefs``) read: each is
-checked against the digest its own job recorded, and the directory against the one defs.json names. E0, for each file made here: it
-integrates to defs.json's g and gives defs.json's chi2 to 1e-12. Nothing is written unless every check passes.
+checked against the digest its own job recorded, and the arithmetic uses the checked bytes. defs.json must name the same references, rebuild
+record and result. E0, for each file made here: it integrates to defs.json's g and gives defs.json's chi2 to 1e-12 (on the cells
+defs.json reports: eight for GiBUU). Stage G's own check of each file comes last. DIR appears only when every check has passed.
 
 It compares version 2's sixteen cells with generators, so on the real files it runs only after the director's go-ahead for the first
 number. A run that passes prints no cross section and no chi2; a failed chi2 check names the two values that differ.
@@ -24,6 +25,7 @@ import argparse
 import hashlib
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 ND = Path(__file__).resolve().parent
@@ -37,6 +39,8 @@ import fd_gencmp_kin as K  # noqa: E402
 
 LABEL = "PRELIMINARY (not released): DEF 139 predictions, an input to version 2"
 ANA = "analysis definitions"
+# the ALL row of ensemble-20261207/period-truth-union-20261222/truths.tsv: the analysis simulation's truth at 139, all periods
+TUNE_SHA256 = "31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121"
 OLD = {p["name"]: p for p in fg.PREDICTIONS}
 CH = {p["name"]: p for p in E.CHDEFS}
 GIBUU_RANGE = OLD["gibuu"]["label"].split(f"{fg.C12_LABEL}; ", 1)[1]
@@ -64,12 +68,10 @@ def pinned(path, want) -> bytes:
     return b
 
 
-def rebuilt_dir(refs: dict, defs: dict, carbon: Path, hydrogen: Path) -> Path:
-    """The directory gdefs read, with every array this script opens equal to the one its job recorded."""
+def checked_copy(refs: dict, defs: dict, carbon: Path, hydrogen: Path, to: Path) -> None:
+    """The arrays gdefs read, each written to ``to`` from the very bytes whose digest is the one its job recorded."""
     d = Path(refs["rebuilt"])
-    raw = (d / "rebuild.json").read_bytes()
-    if hashlib.sha256(raw).hexdigest() != defs["rebuild_json_sha256"]:
-        W.stop("defs.json was made from another rebuild directory")
+    raw = pinned(d / "rebuild.json", defs["rebuild_json_sha256"])
     came = json.loads(raw)["from"]
     for key, pw, rel, samples in (("carbon", carbon, "rebuild.json", W.CARBON), ("hydrogen", hydrogen, "h139/rebuild.json", W.HYDROGEN)):
         if W.sha(pw / "out" / rel) != came[key]:
@@ -78,9 +80,7 @@ def rebuilt_dir(refs: dict, defs: dict, carbon: Path, hydrogen: Path) -> Path:
         for s in samples:
             for seed in K.SEEDS:
                 n = f"{s}_ana_s{seed}"
-                if n not in rb["outputs"] or W.sha(d / f"{n}.npz") != rb["outputs"][n]["sha256"]:
-                    W.stop(f"{n}.npz is not the file its job recorded")
-    return d
+                (to / f"{n}.npz").write_bytes(pinned(d / f"{n}.npz", rb["outputs"][n]["sha256"]))
 
 
 def make(which: str, d: Path, defs: dict, defs_sha: str, U, R: dict, tune: bytes) -> dict[str, bytes]:
@@ -115,7 +115,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     for k in ("refs", "carbon", "hydrogen", "out"):
         ap.add_argument(f"--{k}", type=Path, required=True)
-    for k in ("defs", "result", "tune"):
+    ap.add_argument("--tune", type=Path, required=True)
+    for k in ("defs", "result"):
         ap.add_argument(f"--{k}", nargs=2, required=True, metavar=("FILE", "SHA256"))
     a = ap.parse_args(argv)
     if a.out.exists():
@@ -126,18 +127,29 @@ def main(argv=None) -> int:
         W.stop("defs.json was not made with these references")
     if defs["result"]["sha256"] != a.result[1]:
         W.stop("defs.json was made with another version 2 result")
-    R, tune = W.v2_result(*a.result), pinned(*a.tune)
-    d, U = rebuilt_dir(refs, defs, a.carbon, a.hydrogen), G.cell_matrix()
-    sets = {w: make(w, d, defs, a.defs[1], U, R, tune) for w in SETS}
-    for w, files in sets.items():
-        for rel, data in files.items():
-            E.write_new(a.out / w / rel, data)
-        for s in json.loads(files["predictions.json"])["predictions"]:
-            bad = fg.prediction_problems(a.out / w / s["path"], s)
-            if bad:
-                W.stop(f"{w} {s['name']}: Stage G would refuse it: {bad}")
-        print(f"{w}: {len(files) - 2} predictions; SHA256SUMS {W.sha(a.out / w / 'SHA256SUMS')}, predictions.json "
-              f"{W.sha(a.out / w / 'predictions.json')}", flush=True)
+    R, tune, U = W.v2_result(*a.result), pinned(a.tune, TUNE_SHA256), G.cell_matrix()
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=f".{a.out.name}-", dir=a.out.parent) as t:
+        arrays, ready, lines = Path(t) / "arrays", Path(t) / "ready", []
+        arrays.mkdir()
+        checked_copy(refs, defs, a.carbon, a.hydrogen, arrays)
+        for w in SETS:
+            files = make(w, arrays, defs, a.defs[1], U, R, tune)
+            for rel, data in files.items():
+                E.write_new(ready / w / rel, data)
+            for s in json.loads(files["predictions.json"])["predictions"]:
+                bad = fg.prediction_problems(ready / w / s["path"], s)
+                if bad:
+                    W.stop(f"{w} {s['name']}: Stage G would refuse it: {bad}")
+            lines.append(f"{w}: {len(files) - 2} predictions; SHA256SUMS {W.sha(ready / w / 'SHA256SUMS')}, predictions.json "
+                         f"{W.sha(ready / w / 'predictions.json')}")
+        try:
+            a.out.mkdir()                    # fails if anything made it meanwhile
+        except FileExistsError:
+            W.stop(f"{a.out} exists already")
+        for w in SETS:
+            (ready / w).rename(a.out / w)
+    print("\n".join(lines), flush=True)
     return 0
 
 
