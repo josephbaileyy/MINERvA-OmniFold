@@ -1,0 +1,57 @@
+$ python3 mem.py <root of fetch-main-20261222T104714Z> mem.tsv
+225 records; 28 empty
+T0 t0/log-full B n 10 with a peak 10 min 10.99 median 11.34 max 11.52 GiB (fs4_T0B0_B_P3g) exits {'0': 10} signals 0
+T0 t0/log-full C3 n 40 with a peak 40 min 10.10 median 10.28 max 10.53 GiB (fs4_T0B0_C3_s800035) exits {'0': 40} signals 0
+T0 t0/log-full stability n 51 with a peak 51 min 10.57 median 15.69 max 15.81 GiB (fs4_T0B0_stability_j15) exits {'0': 51} signals 0
+T1 log-prep B n 18 with a peak 18 min 11.10 median 11.34 max 11.35 GiB (B_P2r) exits {'0': 18} signals 0
+T1 log-prep C3 n 40 with a peak 40 min 10.17 median 10.18 max 10.18 GiB (C3_s800010) exits {'0': 40} signals 0
+T1 log-prep E_sig n 1 with a peak 1 min 11.16 median 11.16 max 11.16 GiB (E_sig) exits {'0': 1} signals 0
+T1 log-prep other n 1 with a peak 1 min 10.00 median 10.00 max 10.00 GiB (S) exits {'0': 1} signals 0
+T1 log-run-0 B n 18 with a peak 18 min 28.82 median 29.06 max 29.20 GiB (fs4_T1R_B_P3r) exits {'0': 18} signals 0
+T1 log-run-0 C3 n 13 with a peak 13 min 26.99 median 27.14 max 27.27 GiB (fs4_T1R_C3_s800007) exits {'0': 13} signals 0
+T1 log-run-0 E_sig n 1 with a peak 1 min 27.44 median 27.44 max 27.44 GiB (fs4_T1R_E_sig) exits {'0': 1} signals 0
+T1 log-run-0 stability n 32 with a peak 4 min 30.17 median 30.34 max 33.67 GiB (fs4_T1R_stability_j22) exits {'-': 28, '0': 4} signals 4
+R-stability finished 0  | killed with a record 4 highest at the kill 33.67 GiB (a lower bound)
+R-other finished 32 max 29.20 GiB | killed with a record 0 
+B0-stability finished 51 max 15.81 GiB | killed with a record 0 
+B0-other finished 50 max 11.52 GiB | killed with a record 0 
+
+$ python3 pack4.py
+average load / 192: {33.7: 22.41, 36: 22.79, 38: 23.13, 40: 23.46, 42: 23.79, 44: 24.13, 46: 24.46}
+S 33.7 26 168.0 {(1, 1, 6, 0): 4, (1, 2, 4, 1): 6, (1, 3, 0, 4): 11, (2, 2, 1, 2): 2, (2, 3, 0, 1): 2, (3, 0, 2, 3): 1}
+S 36 26 192.0 None
+S 38 26 192.0 None
+S 40 26 192.0 None
+S 42 26 178.0 {(0, 4, 3, 1): 7, (1, 3, 3, 0): 6, (2, 1, 1, 4): 13}
+S 44 26 192.0 None
+S 46 26 192.0 None
+S 48 26 192.0 None
+fallback S 33.7 4
+fallback S 38.4 4
+fallback S 42 5
+fallback S 48 5
+
+$ solve() at other peaks (GiB): nodes
+R-stability 50 26
+R-stability 54 26
+R-stability 58 27
+R-stability 62 28
+R-stability 42, B0 rows x 1.1 26
+R-stability 42, B0 rows x 1.2 26
+R-stability 42, B0 rows x 1.3 27
+R-stability 42, R-other x 1.05 26
+R-stability 42, R-other x 1.1 26
+R-stability 42, R-other x 1.15 26
+
+$ python3 step3.py <fetch-62950872/root/logs/tasks>
+20 R jitters: peak 43.43 to 43.62 GiB; elapsed 739 to 962 s, median 874
+E1_- peak 27.63 GiB, elapsed 660 s
+A0R peak 12.26 GiB, elapsed 501 s
+
+$ solve() at R-stability 43.62 GiB: nodes, largest node load, layout (R-stab, R-other, B0-stab, B0-other)
+(26, 180.0, {(0, 4, 3, 1): 1, (1, 3, 0, 4): 12, (1, 3, 3, 0): 6, (2, 0, 5, 1): 6, (2, 1, 1, 4): 1})
+B0 rows x 1.1 26
+B0 rows x 1.2 26
+all rows x 1.05 26
+all rows x 1.1 27
+fallback (20 R jitters) 5

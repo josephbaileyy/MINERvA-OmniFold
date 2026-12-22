@@ -10,6 +10,10 @@ C_resp statement). Neither runs anything, asks for a GO or changes printed text.
 
 ## 1. V_Z at 139 for v2.1: route R
 
+**SUPERSEDED 2026-12-22 (this section only).** The director stopped V_Z and V_EW at 139 (DIR-RULING-V2-PROJ-BIND-1222,
+point 2): the (E_avail, W) result at 139 and its covariance come from the five-dimensional result, under the projection
+declaration. #2540, the draft under this section, was closed unmerged. The text below is the 2026-12-20 ruling as made.
+
 **Ruling: route R** (VZ §3). v2.1's V_Z at 139 takes its donors from v2's 139 ensemble classes, and it is declared as a
 **new estimator**, not as a 139 reproduction of the 135 V_Z.
 

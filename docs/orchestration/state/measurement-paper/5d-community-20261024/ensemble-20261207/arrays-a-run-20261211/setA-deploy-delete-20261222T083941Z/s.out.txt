@@ -1,0 +1,10 @@
+host=login16 start=2026-12-22T08:39:43Z
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA-20261222T033732Z/deploy [producer-1a08792570e688c0ff428a5d0c57848559b49531 wrapper ]
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/deploy [producer-1a08792570e688c0ff428a5d0c57848559b49531 wrapper ]
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA-20261222T033732Z/deploy/producer-1a08792570e688c0ff428a5d0c57848559b49531
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA-20261222T033732Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA-20261222T033732Z/deploy
+REMOVED /pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/deploy/producer-1a08792570e688c0ff428a5d0c57848559b49531
+REMOVED /pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/deploy
+end=2026-12-22T08:40:04Z rc=0
