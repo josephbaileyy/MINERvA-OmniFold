@@ -944,9 +944,18 @@ batches (SETA139-VERIFY-1222), and the run periods, whose 30 replicas are rerun 
   2 REFUSED.
 
 **Still to come.** The job guard and login must pass `--part` before the rerun periods can be verified. #2609 admits
-set A's batches b2 to b4 in the login. Batch 1 is verified (`../arrays-a-run-20261211/class-reports-139-20261222/`); a
-join spec follows when a class's last part is. Reports are committed as `.json.txt` (CLASS-REPORT-TXT-1222), and the
-spec names each by path and sha256.
+set A's batches b2 to b4 in the login. A join spec follows when a class's last part is verified. Reports are committed
+as `.json.txt` (CLASS-REPORT-TXT-1222), and the spec names each by path and sha256.
+
+**Set A's batch 1 must be verified once more before the join.** Its accepted report
+(`../arrays-a-run-20261211/class-reports-139-20261222/setA139-b1/`, sha256
+`f008b0776e6217157dea608040d6a9c677f90d3247d3a47fa339006798657573`) is from the verifier before
+this change. Its 50 members carry no `validation_sha256`, `producer_commit` or `producer_code_sha256`, and the report has no
+`producer_code`, so the join calls set A INCOMPLETE. The batch stays accepted and the join's rule stays as it is: the
+batch is verified again with this verifier, under its own GO (the director, 2026-12-22). With only those fields filled
+in memory, the join's report check passes, so nothing else in the report stands in the way. Batches 2 to 4 share what
+the join compares: #2611's tables name batch 1's producer commit, validations and input manifest, and the 7 wrapper
+files batch 1 recorded are the same bytes at #2611.
 
 **The mutant runner** scores any time limit NO RESULT, never killed (the director, 2026-12-22). An R mutant now runs
 its own suite only. P1 to P28 cover the binding and `--part`; J1 to J51 cover the join.
