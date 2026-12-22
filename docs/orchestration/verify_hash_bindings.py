@@ -822,12 +822,19 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: recheck139.json: the four committed 135 arrays and the two 135 records its controls reproduce, and s5c/contract.json
 #: (the cell list). The inventory without that folder is exactly main's 531 (digest d30c3bfe). Power-tested: MISMATCH on
 #: each of the 7 and on nothing else, rc 1 (gencmpH139-20261222/readout/binding-delta.txt).
-#: 538 -> 539, digest 73c25907 -> 2268ff99 (2026-12-22, infra-247: the v2 chain's base profile). 1 ADDED, OK, nothing
-#: removed or repointed, bound by the new nd-unfolding/profiles/v1.json, which holds v1's own pins:
-#: fd/receipts-ref-g1/a1-read/readout.json (4db170d3). The inventory without that folder is exactly main's 538 (digest
-#: 73c25907). Power-tested: MISMATCH when its pin is flipped, rc 1 (state/v2-chain-repoint-20261222/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 539
-RECEIPT_BINDING_SHA256 = "2268ff99cc6a5fe06af573906e42e6846150f3834f8ad23eeb5c5e04f7d85d73"
+#: 538 -> 539, digest 73c25907 -> 2315bb17 (2026-12-22, ibu-chi: class periodsfix, PERIODFIX-WRAPPER-1222; re-measured
+#: at the merge of main 732d6871, superseding this change's earlier 531 -> 532 / 2931ee0f). Against main's 538, 1 ADDED,
+#: OK, nothing removed or repointed: the new tables/arrays-a-periodsfix.json binds the staging receipt
+#: p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and inputs'
+#: staged digests. The inventory without the files the class adds is exactly main's 538 (digest 73c25907). Power-tested:
+#: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
+#: 539 -> 540, digest 2315bb17 -> c198f539 (2026-12-22, infra-247: the v2 chain's base profile; re-measured at the merge of
+#: main 594de24e, superseding this change's earlier 538 -> 539 / 2268ff99). 1 ADDED, OK, nothing removed or repointed, bound
+#: by the new nd-unfolding/profiles/v1.json, which holds v1's own pins: fd/receipts-ref-g1/a1-read/readout.json (4db170d3).
+#: The inventory without that folder is exactly main's 539 (digest 2315bb17). Power-tested: MISMATCH when its pin is
+#: flipped, rc 1 (state/v2-chain-repoint-20261222/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 540
+RECEIPT_BINDING_SHA256 = "c198f53921f27263a60f39531329a68abdb7ee324c1848aa4e2433bdb7eadd49"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

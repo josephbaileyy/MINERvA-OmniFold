@@ -4,6 +4,7 @@
 The remote script runs on synthetic files at the real relative paths, with only the /pscratch root and the pins rewritten."""
 import hashlib
 import io
+import json
 import os
 import re
 import shutil
@@ -51,6 +52,33 @@ class Pins(unittest.TestCase):
                          {"truth_ALL.npz": "31f7fb97", "truth_PA.npz": "6db8c577", "truth_PB.npz": "29db5375", "truth_PC.npz": "80a9412f"})
         self.assertEqual({(r[0], Path(r[3]).name) for r in rows if r[1] == "-"}, {("native", "nuwro.root")})      # no other file goes without a sha256
         self.assertEqual(sum(r[1] == "-" for r in rows), 138)
+        self.assertEqual({(r[0], Path(r[3]).name) for r in rows if r[2] == "-"}, {("run5a", "playlist_term.npz"), ("period2d", "xsec.root")})      # no other file goes without a size
+        new = {w: [(r[3], r[1][:8], r[2]) for r in rows if r[0] == w] for w in ("dnrepeat", "run5a")}
+        self.assertEqual(new["dnrepeat"], [("ibu1-20261022/run/products/D_N.npz", "a160dbea", "17305"),
+                                           ("ensemble-refree-leg-20261211/repeat/r1/product/data_b-_j-.npz", "a6ddba5b", "95584")])
+        self.assertEqual(new["run5a"], [("ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz", "91a5ae1c", "95589"),
+                                        ("tmp-playlist-term-20261016/out/playlist_term.npz", "c1723cb5", "-"), ("s1-20261024/s1_assembly.npz", "db000707", "119273"),
+                                        ("cresp-20261026/out/cresp.npz", "4d8b5797", "12952"), ("s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz", "bf7bd278", "224713")])
+        second = json.loads((REPO / "docs/orchestration/state/2d-closeout/playlist-term/recompute/runs_sha.json").read_text())      # a second record of the pins
+        p2 = {f"/pscratch/sd/j/josephrb/{r[3]}": r[1] for r in rows if r[0] == "period2d"}
+        self.assertEqual((len(p2), p2), (36, {p: second[p] for p in p2}))
+        v2 = [r for r in rows if r[0] == "v2members"]
+        self.assertEqual((len(v2), sum(int(r[2]) for r in v2)), (630, 234040188))
+        for cls, n, size, fetch in (("setA139", 50, 37146418, "setA139-fetch-20261222T104103Z/s.out"), ("universes139", 175, 130031560, "fetch-20261221T172333Z/s.out.txt"),
+                                    ("seeds139", 80, 59436930, "fetch-20261220T020920Z/s.out"), ("laterals139", 10, 7425280, "fetch-20261218T152426Z/s.out")):
+            r = [x for x in v2 if x[3].startswith(f"ensemble-arraysa-{cls}-")]
+            stems = {Path(x[3]).name.removesuffix(".npz").removesuffix(".union") for x in r}
+            self.assertEqual((len(r), len(stems), sum(int(x[2]) for x in r)), (2 * n, n, size))
+            self.assertTrue(all("/main/task-" in x[3] and "/ensemble-columns/" not in x[3] for x in r))
+            log = (PKG.parent / "arrays-a-run-20261211" / fetch).read_text().split("\n== MANIFEST ")[0]     # a second record: the jobs hashed their own files
+            second = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  /pscratch/sd/j/josephrb/(\S+)$", log, re.M)}
+            self.assertEqual({x[3]: x[1] for x in r}, {x[3]: second.get(x[3]) for x in r})
+        declared = (REPO / "docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md").read_text()      # the projection's own pins
+        v1 = {Path(r[3]).name: (r[1], int(r[2])) for r in rows if r[0] == "v1replay"}
+        self.assertEqual({k: n for k, (_, n) in v1.items()}, {"weights.npz": 1741008257, "constants.npz": 2971114, "constants.json": 2603})
+        for name, (s, _) in v1.items():
+            self.assertIn(f"`{name}` `{s}`", declared)
+        self.assertTrue(all(r[3].startswith("evw5d-20261125-r2/evw5d/") for r in rows if r[0] == "v1replay"))
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -66,7 +94,7 @@ class Copy(unittest.TestCase):
             w, s, n, p = ln.split("\t")
             body = b"file %d" % i
             self.put(p, body)
-            new = "\t".join((w, "-" if s == "-" else sha(body), str(len(body)), p))
+            new = "\t".join((w, "-" if s == "-" else sha(body), "-" if n == "-" else str(len(body)), p))
             assert self.src.count(ln + "\n") == 1
             self.src = self.src.replace(ln + "\n", new + "\n")
             out.append(new)
@@ -90,9 +118,9 @@ class Copy(unittest.TestCase):
         return sha(text.encode())
 
     def fetch(self, *argv):
-        before = {q: q.stat().st_mtime_ns for q in self.root.rglob("*")}
+        before = {q: q.lstat().st_mtime_ns for q in self.root.rglob("*")}
         r = subprocess.run(["bash", "-s", *argv], input=self.src.encode(), capture_output=True, timeout=300)
-        self.assertEqual({q: q.stat().st_mtime_ns for q in self.root.rglob("*")}, before, "the copy changed something")
+        self.assertEqual({q: q.lstat().st_mtime_ns for q in self.root.rglob("*")}, before, "the copy changed something")
         (self.d / "s.out").write_bytes(r.stdout)
         (self.d / "s.err").write_bytes(r.stderr)
         return r
@@ -104,7 +132,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135"):
+        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -113,6 +141,70 @@ class Copy(unittest.TestCase):
                 want = {p: (self.root / p).read_bytes() for x, _, _, p in self.rows if x == w}
                 got = {str(q.relative_to(self.d / w)): q.read_bytes() for q in (self.d / w).rglob("*") if q.is_file()}
                 self.assertEqual(got, want)
+
+    def test_the_partial_sets_round_trip_and_report_a_missing_file(self):
+        for w in ("dnrepeat", "run5a"):
+            paths = [p for x, _, _, p in self.rows if x == w]
+            keep = {p: (self.root / p).read_bytes() for p in paths}
+            err = str(self.d / "s.err")
+            for gone in ([], *[[p] for p in paths], paths):
+                with self.subTest(w, gone=gone):
+                    for p in gone:
+                        (self.root / p).unlink()
+                    r = self.fetch(w)
+                    self.assertEqual(re.findall(r"(?m)^MISSING (\S+)$", r.stderr.decode()), gone)
+                    name = f"{w}{paths.index(gone[0]) if gone else ''}{len(gone)}"
+                    if gone == paths:
+                        self.assertEqual((r.returncode, r.stdout), (3, b""))
+                        self.assertEqual(self.unpack(w, err, name=name)[0], 2)
+                    else:
+                        self.assertEqual(r.returncode, 4 if gone else 0, r.stderr)
+                        rc, log = self.unpack(w, err, name=name)
+                        self.assertEqual((rc, log.split(",")[0].split()[0]), (4, "PARTIAL") if gone else (0, "PASS"), log)
+                        got = {str(q.relative_to(self.d / name)): q.read_bytes() for q in (self.d / name).rglob("*") if q.is_file()}
+                        self.assertEqual(got, {p: b for p, b in keep.items() if p not in gone})
+                    if len(gone) == 1:      # a file that is absent from the tar without a MISSING line refuses
+                        (self.d / "s.err").write_text("")
+                        self.assertEqual(self.unpack(w, err, name=name + "x")[0], 2)
+                    for p in gone:
+                        self.put(p, keep[p])
+
+    def test_a_partial_set_still_stops_on_a_changed_file_or_a_link(self):
+        (self.d / "t").write_bytes(b"x")
+        for w in ("dnrepeat", "run5a"):
+            for p in [p for x, _, _, p in self.rows if x == w]:
+                q, keep = self.root / p, (self.root / p).read_bytes()
+                for f in (lambda: q.write_bytes(b"changed"), lambda: (q.unlink(), q.symlink_to(self.d / "t")), lambda: (q.unlink(), q.symlink_to(self.d / "nowhere"))):
+                    with self.subTest(p):
+                        f()
+                        r = self.fetch(w)
+                        self.assertEqual((r.returncode, r.stdout), (3, b""))
+                        q.unlink()
+                        q.write_bytes(keep)
+
+    def test_period2d_adds_up_the_sizes_first_and_is_all_or_nothing(self):
+        rows = [(p, len((self.root / p).read_bytes())) for x, _, _, p in self.rows if x == "period2d"]
+        total = sum(n for _, n in rows)
+        log = self.fetch("period2d").stderr.decode()
+        self.assertEqual([(p, int(n)) for n, p in re.findall(r"(?m)^SIZE (\d+) (\S+)$", log)], rows)
+        self.assertLess(log.index(f"\nSIZE-TOTAL {total}\n"), log.index("\nOK "))
+        keep = self.src
+        for limit, rc in ((total, 0), (total - 1, 3)):
+            self.assertEqual(keep.count("-le 500000000 ]"), 1)
+            self.src = keep.replace("-le 500000000 ]", f"-le {limit} ]")
+            r = self.fetch("period2d")
+            self.assertEqual((r.returncode, bool(r.stdout), b"\nOK " in r.stderr), (rc, rc == 0, rc == 0))
+        self.src = keep
+        gone = [rows[0][0], rows[35][0]]
+        for p in gone:
+            (self.root / p).unlink()
+        r = self.fetch("period2d")
+        self.assertEqual((r.returncode, r.stdout, b"\nOK " in r.stderr), (3, b"", False))
+        self.assertEqual(re.findall(r"(?m)^FETCH-ERROR (\S+): missing$", r.stderr.decode()), gone)
+        for p in gone:
+            self.put(p, b"other bytes")
+        r = self.fetch("period2d")
+        self.assertEqual((r.returncode, r.stdout, r.stderr.count(b"FETCH-ERROR")), (3, b"", 2))
 
     def test_native_round_trips_and_says_what_was_checked_by_size_only(self):
         r = self.fetch("native")
@@ -241,7 +333,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x")):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x")):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -339,7 +431,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 

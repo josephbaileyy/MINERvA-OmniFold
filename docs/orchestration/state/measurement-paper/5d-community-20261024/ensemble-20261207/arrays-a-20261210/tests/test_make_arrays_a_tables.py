@@ -29,6 +29,7 @@ from unittest import mock
 PKG_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PKG_DIR))
 import make_arrays_a_tables as mt  # noqa: E402
+import make_setA139_rosters  # noqa: E402
 import run_arrays_a as ra  # noqa: E402
 
 mpt = mt.mpt
@@ -106,7 +107,10 @@ class SeedsConstants(unittest.TestCase):
         self.assertIs(mt.BUILDERS["seeds"], mt.build_seeds)
         self.assertIs(mt.BUILDERS["setA"], mt.build_setA)
         self.assertIs(mt.BUILDERS["universes"], mt.build)
-        self.assertEqual(set(mt.BUILDERS), set(ra.CLASSES))
+        # set A's three batches and the run periods' fix have their own generators (make_setA139_batch_tables.py,
+        # make_periods_fix_table.py)
+        self.assertEqual(set(mt.BUILDERS) | set(make_setA139_rosters.BATCHES) | {"periodsfix", "periods139r"}, set(ra.CLASSES))
+        self.assertFalse(set(mt.BUILDERS) & set(make_setA139_rosters.BATCHES))
 
     def test_the_committed_seeds_table_is_what_the_driver_expects(self):
         t = table("seeds")

@@ -1,7 +1,7 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher, ten sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
-only if all of them pass. It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
+One launcher, fifteen sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
 |---|---|---|---|
@@ -14,17 +14,38 @@ only if all of them pass. It writes, submits and deletes nothing on NERSC, and i
 | `central` | 3 | 1.35 GB | v2's central member: its weight per event, the kinematics table in the same row order, and its union histogram |
 | `ptruth` | 4 | 0.86 MB | the DEF 139 truths for the whole run and its three periods, which the sixteen cells need for the run-period uncertainty |
 | `carbon135` | 5 | 7.9 MB | the 135 rebuild's NuWro-on-carbon seed variants (`nuwro_C12_ana_s202611011` to `015`), so that gnat's agreement test can reproduce its 135 answer in the analysis definitions |
+| `dnrepeat` | 2 | 0.11 MB | `D_N.npz` for the IBU replay, and the repeat run of v2's central product for its class report. That one has the same name as the main run's file in `run5a`, so keep the folders |
+| `run5a` | 5 | under 2 MB (EST) | the 139 run-period readout: the main run of v2's central product and `playlist_term.npz`, which it cannot run without; and version 1's `s1_assembly.npz`, `cresp.npz` and Tune v1 prediction, to check it on version 1's inputs |
+| `period2d` | 36 | not recorded; 500 MB limit | the 2D unfolds by run period (three periods; seeds 42 and 43 and ten replicas each), for the audit of the run-period uncertainty |
 | `pool` | 6 | 1.60 GB | the neutrino-direction arrays `pool_b0..5.npy` that the Table IV job reads; last access on record 2026-10-22, so scratch may purge them |
+| `v2members` | 630 | 234 MB | the members of version 2's ensemble that exist so far: batch 1 of the statistical replicas (50), the universes (175), the seeds (80) and the laterals (10). Two files each, the product and the union histogram |
+| `v1replay` | 3 | 1.74 GB | version 1's `weights.npz`, `constants.npz` and `constants.json`: the projection code must reproduce version 1 from them (control 6) before it opens any version-2 file |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
 size would pass. The copy logs each one's sha256 as read on NERSC, and `unpack.py` requires the same bytes at home; that shows the
 transfer was exact, not that the file is the right one. What would show it is the 135 macro reproducing the pinned flat file beside it
 (`../gencmpN139-20261222/`, rule 2). Until then, call them unverified. The 138 flat files beside them are checked by sha256.
 
-`central` and `ptruth` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
+`central`, `ptruth` and `v2members` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
+
+**`v2members` is all or nothing,** and every file has a pinned sha256 and size. Both come from the listing in each class's committed production fetch, and a
+test compares the digests with the ones that the production jobs printed themselves. The copy doesn't replace the class verification: the assembler and its checker
+use a class only through its accepted manifest and report, and refuse a file that differs from them. The per-event weights (131 MB each) stay on NERSC. Batches 2 to 4 of the
+replicas (1,950 members, about 1.45 GB) come in a later set. The copied files stay out of git.
+
+**`v1replay` holds version 1 only.** Its three digests are the ones that the projection's declaration names. They and the sizes stand in two records, the
+input manifest of version 1's projection and the logs of the files' HPSS archive, and the generator stops if the two differ. If scratch has purged a file, nothing is
+sent; the same bytes are in `/home/j/josephrb/mnv-evw5d-20261125-r2/evw5d-20261125-r2.tar` on HPSS, which would need its own step and GO.
 
 **If a `pool` file is already gone**, nothing is sent and the log names it. It is not replaced: the remake is the MP-5 job's first step
 (`measurement-paper/phase1/mp5/mp5_tune.py`), and needs its own decision.
+
+**`dnrepeat` and `run5a` may come home incomplete.** A file that is no longer on scratch is logged as `MISSING`, the others are still sent, and both the copy and
+`unpack.py` exit 4. A file that is there but differs from its pin still stops the whole set. `playlist_term.npz` and the 36 files of `period2d` are checked by sha256 only, because no
+record found holds their sizes.
+
+**`period2d` is all or nothing.** The script first logs every size (`SIZE`) and their total, and names every missing file. If any file is missing or the total
+is over 500 MB, it stops before reading any of them.
 
 **Where the pins come from:** committed records, read by `mk_copyhome.py` (`--check` fails if a generated file differs). `gencmp` is the
 exception: the job still has to write its files. They are pinned by the job's own `out.sha256`, whose sha256 the job's fetch
@@ -44,7 +65,7 @@ commit it with the tar's sha256 and the small receipts before reading it. Then u
 
 ```
 python3 -I -B unpack.py ms139 <OUT>/s.out <new directory>
-python3 -I -B unpack.py native <OUT>/s.out <new directory> <OUT>/s.err
+python3 -I -B unpack.py native|dnrepeat|run5a <OUT>/s.out <new directory> <OUT>/s.err
 ```
 
 `unpack.py` checks the whole set again before it writes anything, and it refuses links, extra files and missing files.

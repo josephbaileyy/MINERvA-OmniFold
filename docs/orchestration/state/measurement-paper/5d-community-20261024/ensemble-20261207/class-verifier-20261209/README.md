@@ -882,3 +882,40 @@ witness, (A) or (B), may be at any sha256 the release roster lists, under its ow
 - A test that passes its inner limit (60 to 300 s) shows as an ERROR. Each of the 35 kills has at least one assertion
   FAIL, which a time limit cannot produce.
 - Only B10 also has ERRORs: the same six entries, from two tests, in both runs; run 22 was on a much less loaded machine.
+
+## The 139 central result's class report (`class_verify_central139.py`, eav139, 2026-12-22)
+
+**Why.** The central result is the one member of its class. Its 139 run is the refree leg's r1, a reproduction run
+(`../central139-20261222/README.md`). `class_verify_roster139.py` takes reference-free runs only,
+`ensemble_class_verify.py` reads the frozen 135 roster, and no manifest hook reads that PW. This program writes the
+manifest and runs `ensemble_class_verify.py`'s own checks, unchanged, on the committed 139 roster. The director accepted
+the plan on 2026-12-22.
+
+```
+python3 -I -B class_verify_central139.py --root NEWDIR --out NEWDIR --src COLUMN --src SIDE --src REPEAT_PRODUCT
+```
+
+- **Run records and digests** come from two committed fetches and the roster, each pinned. The main run's product is in
+  one of those fetches. The other data files are given with `--src` and recognised by sha256.
+- **The repeat run is the witness.** Its side file and column have the main run's recorded sha256s, so the main run's
+  copies are used for them. The report says so, and says whether the two runs had different nodes.
+- **No empty comparison.** The verifier asks no witness of a reproduction run, so its C-REPEAT passes with 0 witnesses.
+  This program stops there. With `--allow-no-witness` it goes on, and the verdict line says "0 witnesses, nothing
+  compared".
+- **Output:** `class-manifest.tsv`, `class-repeats.tsv` and `class-verify.json` (`ensemble-class-verify/1` with one
+  more key, `central139`).
+
+**Outside read (Codex, 2026-12-22, on b5799199).** 11 findings; the director ruled on each. No finding lets a wrong
+central value in. The report is `~/director-tools/hub/school1-ro-tasks/central139-1/out/last-message.txt`, sha256
+`619ff1c215ede8ca8a3bcfc1be06dbc95140bb05eb972da8c86a0baae9422e56`.
+- **Changed.** D3: a witness that was compared and failed was printed as "0 witnesses, nothing compared". The verdict line
+  now says it did not pass, and the report has `witness_given` and `witnesses_passed` in place of `witnesses_compared`.
+  Tests added for D5 (only `run.json`'s verdict is FAIL), D6 (the recorded nodes and four file sha256s) and D8 (the
+  verifier itself refuses, and the frozen roster is put back).
+- **Not changed.** D1: the product fetch's headers have two fields, `== FILE 139 central139_r1.npz sha256=...`, as the
+  parser expects. The file is pinned, so its headers can't differ. D2: a repeat on the main run's node is a failed check,
+  exit 3, never a pass; the recorded nodes differ. D4: the early stop is stricter than the verifier, not weaker. D7, D9,
+  D10 and D11: no wrong result can follow in a new folder with one user, an unchanged verifier and a non-zero exit.
+
+**State.** The official report is made: PASS, `../central139-20261222/class-verify-20261222T111355Z/`. Tests: `test_class_verify_central139.py`. Mutants:
+`mutants-class-verify-central139-run2.txt` (run 1 is the version the outside reader saw).

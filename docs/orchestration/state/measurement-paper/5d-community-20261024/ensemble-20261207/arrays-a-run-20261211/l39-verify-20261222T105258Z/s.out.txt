@@ -1,0 +1,41 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+host=login31 start=2026-12-22T10:53:00Z M'=39656d737bbf91bafa0adf2a13f0b7f2a3b4f337 mode=verify class=laterals139 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z pid=2118302
+PW preflight: PASS, n_tasks=3
+PW jobs: [63424939|ensarra_first_l39|COMPLETED;63424940_0|ensarra_main_l39|COMPLETED;63424940_1|ensarra_main_l39|COMPLETED;63424940_2|ensarra_main_l39|COMPLETED;63424941_0|ensarra_rep_l39|COMPLETED;63424941_1|ensarra_rep_l39|COMPLETED;63424941_2|ensarra_rep_l39|COMPLETED]
+PW jobs ended: first 1, main 3 tasks, repeat 3 tasks
+squeue: []
+PW root relocked
+PW root was reopened for the mkdir and is relocked
+VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z
+git: git version 2.51.3
+config.worktree=[core.sparsecheckout=true core.sparsecheckoutcone=true index.sparse=false ]
+clone porcelain=[] head=39656d737bbf91bafa0adf2a13f0b7f2a3b4f337
+clone cone=[docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 nd-unfolding/ensemble nd-unfolding/pv-ladder/readouts ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/pv-ladder/readouts/h2_definition.json: OK
+deploy_inodes=9652 cap=12000
+== iris
+m3246_g             2173.0            90000.0    169987.5     180000.0
+balance_node_h=180000.0 - 169987.5 this=0.5 rc=0
+== lfs quota
+      /pscratch 19281414888  21474836480 32212254720       - 9002411  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+63680014 records=1 JobName=ensvrfy_l39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63680014 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_l39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63680014 PENDING None N/A]
+end=2026-12-22T10:53:47Z
+RELAYED tee_rc=0
+SUBMITTED verify=63680014 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z
