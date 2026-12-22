@@ -1,0 +1,16 @@
+v2_vf_inputs.py on version 1's committed product (d6752d2c64aad4426375c03a3171a7015f031e2027928cf89aea6cd3bbb84d50) and version 1's S1 file (db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4), which is not in the repository. Expected: a stop at D.
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+PASS control W no output exists (no overwrite)
+PASS control R v_f_csv sha256 is the pin
+PASS control R blocks5d_json sha256 is the pin
+PASS control R c_e_csv sha256 is the pin
+PASS control R version 1's C_e gives version 1's V_F and L, to 1e-12
+PASS control D the data product sha256 is the pin
+PASS control D the product is the one with C_PL5D, on the 16 cells
+PASS control D the S1 file sha256 is the pin
+PASS control D the S1 file holds C_e and meta
+FAIL control D the S1 file was made with the 139 definition
+STOP: D: the S1 file was made with the 139 definition: None
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+exit 1
+ls: cannot access 'vfreal': No such file or directory

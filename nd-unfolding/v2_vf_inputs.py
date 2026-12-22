@@ -10,7 +10,7 @@ b5d_build.fluctuation_block, called unchanged.
 * R, before the given files are opened: version 1's C_e gives version 1's committed V_F and L back, to 1e-12.
 * D: the S1 file says that it was made with the 139 definition, and its C_e is PRODUCT's, bit for bit.
 * M: C_e is positive definite with all 16 modes kept, so no band loses a mode without anyone noticing.
-* W: what is written passes the block's own checks of V_F and L (its V2).
+* W: what is written passes the block's own checks of V_F and L (its V2) and of the symmetry of V_F - C_e (in its V3).
 
 It writes V_F.csv and vf_inputs.json, which a profile names as ``v_f_csv`` and ``blocks5d_json``. Any failed check: exit 1, nothing written.
 MEASURES: nothing. CANNOT AUTHORIZE: a reading, a claim or paper text. NOT CITABLE FOR the size of the pion-mass effect on the factors.
@@ -59,6 +59,7 @@ def read_ce(product: Path, product_sha: str, s1: Path, s1_sha: str) -> np.ndarra
     report("D", "the product is the one with C_PL5D, on the 16 cells",
            dp["schema"] == "fd-data-product-cpl/1" and [c["cell"] for c in dp["cells"]] == V.CELLS)
     with np.load(io.BytesIO(A.pinned(s1, s1_sha, "the S1 file", "D")), allow_pickle=False) as z:
+        report("D", "the S1 file holds C_e and meta", {"C_e", "meta"} <= set(z.files), z.files)
         meta, Ce = json.loads(str(z["meta"])), np.array(z["C_e"])
     report("D", f"the S1 file was made with the {DEFINITION} definition", meta.get("definition") == DEFINITION, repr(meta.get("definition")))
     report("D", "the product's C_e is the S1 file's, bit for bit", V.same_bits(np.array(dp["matrices"]["C_e"], float), Ce))
@@ -72,6 +73,7 @@ def build(Ce: np.ndarray, trig: dict) -> tuple[np.ndarray, np.ndarray, np.ndarra
     V_F, L = B.fluctuation_block(Ce, trig)
     report("W", "V_F and L are finite, L is symmetric and commutes with C_e",
            bool(np.all(np.isfinite(V_F)) and np.all(np.isfinite(L))) and V.symmetric(L) and close(L @ Ce, Ce @ L))
+    report("W", "V_F is L C_e L^T, and V_F - C_e is symmetric", close(L @ Ce @ L.T, V_F) and V.symmetric(V_F - Ce))
     return V_F, L, w
 
 
@@ -97,16 +99,25 @@ def main(argv: list[str]) -> int:
            "inputs_sha256": {"data_product_cpl": a.product[1], "s1_npz": a.s1[1]},
            "code_sha256": {p.name: A.sha256(p) for p in (Path(__file__).resolve(), Path(B.__file__).resolve(), Path(V.__file__).resolve())}}
     a.out.mkdir(parents=True, exist_ok=True)
-    for p, data in zip(out, (csv, (json.dumps(doc, indent=1, allow_nan=False) + "\n").encode())):
-        part = p.with_name(p.name + ".part")
-        with open(part, "xb") as fh:
-            fh.write(data)
-        try:
+    parts, made = [], []
+    try:
+        for p, data in zip(out, (csv, (json.dumps(doc, indent=1, allow_nan=False) + "\n").encode())):
+            with open(p.with_name(p.name + ".part"), "xb") as fh:
+                parts.append(Path(fh.name))
+                fh.write(data)
+        for part, p in zip(parts, out):
             os.link(part, p)                                # unlike a rename, this never replaces a file made meanwhile
-        except FileExistsError:
-            report("W", "no output exists (no overwrite)", False, f"{p} was made meanwhile")
-        finally:
+            made.append(p)
+    except BaseException as e:
+        for p in made:                                      # both files or neither
+            os.unlink(p)
+        if isinstance(e, FileExistsError):
+            report("W", "no output exists (no overwrite)", False, f"{e.filename2 or e.filename} was made meanwhile")
+        raise
+    finally:
+        for part in parts:
             os.unlink(part)
+    for p in out:
         print(f"wrote {p} {A.sha256(p)}", flush=True)
     return 0
 

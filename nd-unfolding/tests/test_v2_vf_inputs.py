@@ -33,12 +33,13 @@ class Run(unittest.TestCase):
         self.Ce = np.array(self.dp["matrices"]["C_e"], float)
         self.meta = {"definition": "139"}
 
-    def go(self, *, product_sha=None, s1_sha=None, s1_ce=None):
+    def go(self, *, product_sha=None, s1_sha=None, s1_ce=None, s1_drop=None):
         """rc, what it printed; the inputs are written from self.dp, self.Ce and self.meta."""
         self.dp["matrices"]["C_e"] = self.Ce.tolist()
         p = json.dumps(self.dp).encode()
         b = io.BytesIO()
-        np.savez(b, C_e=self.Ce if s1_ce is None else s1_ce, meta=np.array(json.dumps(self.meta)))
+        members = {"C_e": self.Ce if s1_ce is None else s1_ce, "meta": np.array(json.dumps(self.meta))}
+        np.savez(b, **{k: v for k, v in members.items() if k != s1_drop})
         s = b.getvalue()
         (self.d / "p.json").write_bytes(p)
         (self.d / "s1.npz").write_bytes(s)
@@ -94,8 +95,9 @@ class Run(unittest.TestCase):
         self.assertEqual(doc["matrices_sha256"], {"V_F.csv": sha(raw["V_F.csv"])})
         self.assertEqual(doc["inputs_sha256"], dict(zip(("data_product_cpl", "s1_npz"), self.shas)))
         self.assertEqual(doc["fluctuation"]["trigger_from"], {V.SOURCES["blocks5d_json"]: V.PINS["blocks5d_json"]})
-        blas = [v for k, v in doc["openblas"].items() if k.startswith("numpy.libs/")]
-        self.assertEqual([(v["core"], v["threads"]) for v in blas], [v[1:] for p, v in P.Z.cores().items() if "numpy.libs" in p])
+        self.assertEqual(doc["openblas"], {f"{Path(p).parent.name}/{Path(p).name}": {"version": v, "core": c, "threads": n}
+                                           for p, (v, c, n) in P.Z.cores().items()})
+        self.assertTrue(any(k.startswith("numpy.libs/") for k in doc["openblas"]), doc["openblas"])
         old = json.loads((REPO / V.SOURCES["blocks5d_json"]).read_text())["fluctuation"]
         self.assertEqual((doc["fluctuation"]["trigger"], doc["fluctuation"]["bands"]), (old["trigger"], old["bands"]))
         self.assertEqual(doc["code_sha256"], {p.name: sha(p.read_bytes()) for p in (ND / "v2_vf_inputs.py", ND / "b5d/b5d_build.py", ND / "fd_vf_addition.py")})
@@ -108,6 +110,8 @@ class Run(unittest.TestCase):
         for m in ({"definition": "135"}, {}):
             self.meta = m
             self.refused("D", "139 definition")
+        for k in ("meta", "C_e"):
+            self.refused("D", "holds C_e and meta", s1_drop=k)
 
     def test_another_product_refuses(self):
         self.dp["schema"] = "fd-data-product/1"
@@ -119,6 +123,9 @@ class Run(unittest.TestCase):
     def test_a_c_e_from_another_assembly_refuses(self):
         other = self.Ce.copy()
         other[3, 5] = np.nextafter(other[3, 5], 1)
+        self.refused("D", "bit for bit", s1_ce=other)
+        self.Ce[3, 5] = 0.0                                 # equal as numbers, not as bits
+        other[3, 5] = -0.0
         self.refused("D", "bit for bit", s1_ce=other)
 
     def test_a_bad_c_e_refuses(self):
@@ -135,10 +142,40 @@ class Run(unittest.TestCase):
         self.refused("M", "symmetric")
         self.Ce = good[:15, :15]
         self.refused("M", "16 x 16")
+        for bad in (np.inf, np.nan):
+            self.Ce = good.copy()
+            self.Ce[2, 5] = self.Ce[5, 2] = bad
+            real, seen = B.eig_sorted, []
+            with mock.patch.object(B, "eig_sorted", lambda C: seen.append(bool(np.isfinite(C).all())) or real(C)):
+                self.refused("M", "finite")
+            self.assertEqual(seen, [True])                  # version 1's only
+
+    def test_an_asymmetry_only_the_difference_shows_refuses(self):
+        """Codex's example: C_e passes the symmetry check, V_F - C_e doesn't, and vf-block (V3) would refuse the files."""
+        self.Ce = np.diag(np.repeat([1e-78, 1e-79, 1e-80], [4, 4, 8]))
+        self.Ce[8, 9] = 9e-91
+        self.assertTrue(V.symmetric(self.Ce))
+        self.refused("W", "V_F - C_e is symmetric")
+
+    def test_a_v_f_that_is_not_l_c_e_l_refuses(self):
+        real, n = B.fluctuation_block, []
+
+        def second(C, t):                                   # version 1's stays right, so control R passes
+            n.append(1)
+            V_F, L = real(C, t)
+            return V_F * (1 + (len(n) > 1) * 3e-12), L
+        with mock.patch.object(B, "fluctuation_block", second):
+            self.refused("W", "V_F is L C_e L")
+        self.assertEqual(len(n), 2)
+
+    def test_version_1s_files_must_be_the_pinned_ones(self):
+        for k in ("v_f_csv", "blocks5d_json", "c_e_csv"):
+            with mock.patch.dict(V.PINS, {k: "0" * 64}), mock.patch.object(P, "read_ce", side_effect=AssertionError("opened")):
+                self.refused("R", f"{k} sha256")
 
     def test_a_changed_formula_refuses_before_the_inputs_are_opened(self):
         real = B.fluctuation_block
-        for f in (lambda C, t: (real(C, t)[0] * (1 + 1e-9), real(C, t)[1]), lambda C, t: (real(C, t)[0], real(C, t)[1] * (1 + 1e-9))):
+        for f in (lambda C, t: (real(C, t)[0] * (1 + 2e-12), real(C, t)[1]), lambda C, t: (real(C, t)[0], real(C, t)[1] * (1 + 2e-12))):
             with mock.patch.object(B, "fluctuation_block", f), mock.patch.object(P, "read_ce", side_effect=AssertionError("opened")):
                 self.refused("R", "version 1's V_F and L")
 
@@ -162,7 +199,7 @@ class Run(unittest.TestCase):
             keep = {m: (self.d / "o" / m).read_bytes() for m in P.NAMES}
             other = next(m for m in P.NAMES if m != n)
             (self.d / "o" / other).unlink()
-            with self.assertRaisesRegex(V.Stop, "no overwrite"):
+            with self.assertRaisesRegex(V.Stop, "no overwrite"), mock.patch.object(P, "version1", side_effect=AssertionError("too late")):
                 self.go()
             self.assertEqual([p.name for p in (self.d / "o").iterdir()], [n])
             (self.d / "o" / other).write_bytes(keep[other])
@@ -177,7 +214,7 @@ class Run(unittest.TestCase):
             with mock.patch.object(P, "build", late), self.assertRaisesRegex(V.Stop, "made meanwhile"):
                 self.go()
             self.assertEqual((self.d / "o" / n).read_text(), "someone else's")
-            self.assertEqual([p.name for p in (self.d / "o").iterdir() if p.suffix == ".part"], [])
+            self.assertEqual([p.name for p in (self.d / "o").iterdir()], [n])
             shutil.rmtree(self.d / "o")
 
 

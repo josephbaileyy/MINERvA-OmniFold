@@ -16,12 +16,14 @@ python3 -I -B nd-unfolding/v2_run_zen.py nd-unfolding/v2_vf_inputs.py --product 
 | | |
 |---|---|
 | R | version 1's C_e gives version 1's committed V_F and L, to 1e-12. This comes before the given files are opened |
-| D | both inputs by sha256; the S1 file says it was made with the 139 definition; the product's C_e is that file's, bit for bit |
+| D | both inputs by sha256; the S1 file holds C_e and its meta record, which says that it was made with the 139 definition; the product's C_e is that file's, bit for bit |
 | M | C_e is finite and symmetric, and all 16 modes are kept. With a lost mode the function would leave that mode's factor out without saying so |
-| W | L is symmetric and commutes with C_e; neither output exists, and one made meanwhile is never replaced; the CSV reads back bit for bit |
+| W | L is symmetric and commutes with C_e, V_F = L C_e L^T, and V_F - C_e is symmetric, all to 1e-12; the CSV reads back bit for bit; neither output exists |
+
+If one of the two files is made by someone else during the run, that file stays and neither of the program's is left. `vf-block` also checks that V_F - C_e has no negative mode and that the final covariances are positive definite. Those need the other covariance terms, so they are only checked there.
 
 The record names the OpenBLAS copy and core. It also gives the ratio of the eigenvalues on both sides of the two band edges (ranks 4 and 5, ranks 8 and 9). Near 1, small changes of C_e could move a mode into the next band. Version 1's are 1.11 and 1.56.
 
-**Tests:** `python3 nd-unfolding/tests/test_v2_vf_inputs.py`. With version 1's C_e, `vf-block`'s own reader and checks accept the two files, and its arrays are version 1's to 1e-12. With a made-up C_e of known modes, each mode gets its band's factor. `mutants_v2_vf_inputs.py`: 29 broken copies, all caught (`mutants-v2-vf-inputs.txt`).
+**Tests:** `python3 nd-unfolding/tests/test_v2_vf_inputs.py`. With version 1's C_e, `vf-block`'s own reader and checks accept the two files, and its arrays are version 1's to 1e-12. With a made-up C_e of known modes, each mode gets its band's factor. `mutants_v2_vf_inputs.py`: 39 broken copies, all caught (`mutants-v2-vf-inputs.txt`). Codex reviewed the program; its nine findings and the answers are on #2691.
 
-On version 1's real product and S1 file the program stops at D, because that S1 file names no definition.
+On version 1's real product and S1 file the program stops at D, because that S1 file names no definition (`on-version-1s-files.txt`).
