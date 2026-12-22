@@ -157,7 +157,7 @@ def same(value, expected, label):
     require(type(value) is type(expected) and value == expected, f"{label} mismatch")
 
 
-# FORMAT.md §1 and FORMAT-SUPPLEMENT.md, ensemble-inputs/1
+# FORMAT.md §§1, 6 and FORMAT-SUPPLEMENT.md, ensemble-inputs/1
 def read_inputs(raw):
     inp = json_object(raw)
     keys(inp, "schema definition mode binning h2_definition n_stat seeds seed_tag universe_tag "
@@ -165,11 +165,14 @@ def read_inputs(raw):
          "input_manifests weight_dirs cmodel classes")
     same(inp["schema"], "v2-s1-inputs/1", "schema")
     require(inp["definition"] in ("135", "139"), "definition must be the string 135 or 139")
-    same(inp["mode"], "assembly", "mode")
+    plumbing = inp["mode"] == "plumbing"
+    if not plumbing:
+        same(inp["mode"], "assembly", "mode")
     require(type(inp["n_stat"]) is int and inp["n_stat"] >= 2, "n_stat")
     seeds = inp["seeds"]
     keys(seeds, "stat_seed others replicas")
-    require(type(seeds["replicas"]) is int and 1 <= seeds["replicas"] <= inp["n_stat"], "replicas")
+    require(type(seeds["replicas"]) is int and seeds["replicas"] >= 1
+            and (plumbing or seeds["replicas"] <= inp["n_stat"]), "replicas")
     require(type(seeds["stat_seed"]) is int and isinstance(seeds["others"], list)
             and seeds["others"] and all(type(s) is int for s in seeds["others"]), "seeds")
     require(len(set([seeds["stat_seed"], *seeds["others"]])) == 1 + len(seeds["others"]),
@@ -179,13 +182,20 @@ def read_inputs(raw):
     for key in ("input_npz_sha256", "bkg_dump_sha256"):
         require(digest(inp[key]), key)
     same(inp["normalization_fraction"], 0.014, "normalization_fraction")
-    require(inp["cmodel"] is not None, "cmodel is null")
-    keys(inp["classes"], " ".join(CLASSES))
+    if plumbing:
+        classes = inp["classes"]
+        require(isinstance(classes, dict) and classes, "classes must be a non-empty object")
+        extra = classes.keys() - set(CLASSES)
+        require(not extra, "unknown class " + ", ".join(sorted(extra)))
+    else:
+        require(inp["cmodel"] is not None, "cmodel is null")
+        keys(inp["classes"], " ".join(CLASSES))
     keys(inp["weight_dirs"], "bank detector")
     for key in inp["weight_dirs"]:
         with reading(f"weight_dirs.{key}"):
             relative(inp["weight_dirs"][key])
-    require(isinstance(inp["input_manifests"], list) and inp["input_manifests"], "input_manifests")
+    require(isinstance(inp["input_manifests"], list) and (plumbing or inp["input_manifests"]),
+            "input_manifests")
     return inp
 
 
@@ -273,13 +283,16 @@ def member_path(root, name):
     return path
 
 
-def read_class(base, config, cls, definition):
+# FORMAT.md §§1, 3, 6
+def read_class(base, config, cls, definition, plumbing=False):
     keys(config, "rosters manifests")
     require(isinstance(config["rosters"], list), "rosters")
     require(isinstance(config["manifests"], list) and config["manifests"], "manifests")
     roster, members = set(), {}
     accepted, rejected = set(), {}
     require(cls != "central" or not config["rosters"], "central rosters must be empty")
+    if plumbing and cls != "central":
+        require(config["rosters"], "missing roster")
     for pin in config["rosters"]:
         with reading("roster"):
             for row in tsv(pinned(base, pin), "ensemble-roster/1", ROSTER_HEADER):
@@ -291,14 +304,15 @@ def read_class(base, config, cls, definition):
     for pin in config["manifests"]:
         with reading("manifest"):
             raw = pinned(base, pin, "root report")
-            with reading("report"):
-                require(pin["report"] is not None, "missing class report")
-                report = json_object(pinned(base, pin["report"]))
-                same(report.get("schema"), "ensemble-class-verify/1", "schema")
-                same(report["manifest"].get("sha256"), pin["sha256"], "manifest.sha256")
-                for control in ("C-COMPLETE", "C-REPEAT"):
-                    require(isinstance(report.get(control), dict)
-                            and report[control].get("pass") is True, f"{control}.pass")
+            if not plumbing or pin["report"] is not None:
+                with reading("report"):
+                    require(pin["report"] is not None, "missing class report")
+                    report = json_object(pinned(base, pin["report"]))
+                    same(report.get("schema"), "ensemble-class-verify/1", "schema")
+                    same(report["manifest"].get("sha256"), pin["sha256"], "manifest.sha256")
+                    for control in ("C-COMPLETE", "C-REPEAT"):
+                        require(isinstance(report.get(control), dict)
+                                and report[control].get("pass") is True, f"{control}.pass")
             require(text_value(pin["root"]), "root")
             root = base / pin["root"]
             for row in tsv(raw, "ensemble-class-manifest/2", MANIFEST_HEADER):
@@ -333,13 +347,13 @@ def read_class(base, config, cls, definition):
     conflict = sorted(accepted & rejected.keys())
     if conflict:
         raise Refusal(f"{rejected[conflict[0]]}: rejected_attempts conflicts with accepted attempt")
-    if cls != "central":
+    if cls != "central" and not plumbing:
         missing = sorted(roster - members.keys())
         require(not missing, f"member missing from manifest: {missing[:1]}")
     return members
 
 
-# FORMAT.md §3
+# FORMAT.md §§3, 6
 def member_order(inp, members):
     seeds = inp["seeds"]
     central = {"data_b-_j-": (None, None)}
@@ -348,7 +362,7 @@ def member_order(inp, members):
             for s in seeds["others"] for b in range(1, seeds["replicas"] + 1)}
     lateral = {f"lat_{band}_{i}_b-_j-": (band, i) for band in LATERALS for i in range(2)}
     pattern = re.escape(inp["universe_tag"]) + r"_([A-Za-z0-9_]+)_(0|[1-9][0-9]*)"
-    for stem in members["universe"]:
+    for stem in members.get("universe", {}):
         match = re.fullmatch(pattern, stem)
         require(match is not None, f"{stem} invalid universe stem")
         band = match[1]
@@ -358,6 +372,14 @@ def member_order(inp, members):
                 for band, count in sorted(UNIVERSE_COUNTS.items())
                 for i in range(count)}
     ordered = dict(zip(CLASSES, (central, stat, seed, universe, lateral)))
+    if inp["mode"] == "plumbing":
+        present = {}
+        for cls, spec in ordered.items():
+            if cls in members:
+                extra = sorted(members[cls].keys() - spec.keys())
+                require(not extra, f"{cls} member range mismatch; extra {extra[:1]}")
+                present[cls] = {stem: args for stem, args in spec.items() if stem in members[cls]}
+        return present
     for cls, spec in ordered.items():
         missing = sorted(spec.keys() - members[cls].keys())
         extra = sorted(members[cls].keys() - spec.keys())
@@ -385,13 +407,7 @@ def union_edges(side):
     return edges
 
 
-def fine_geometry(edges, definition, pin):
-    split_edges = (0.075, 0.325, 0.475)
-    require(all(value in edges[0] for value in split_edges), "missing union pT split edge")
-    fine = [edges[0][~np.isin(edges[0], split_edges)], *edges[1:]]
-    pt_parent = np.searchsorted(fine[0], edges[0][:-1], side="right") - 1
-    slab = math.prod(FINE[1:])
-    parent = (pt_parent[:, None] * slab + np.arange(slab)).ravel()
+def h2_box_map(definition):
     same(definition.get("schema"), "h2-definition/1", "h2_definition schema")
     size = 16
     same(definition.get("n_reporting_cells"), size, "h2_definition n_reporting_cells")
@@ -399,6 +415,17 @@ def fine_geometry(edges, definition, pin):
     require(isinstance(box_map, list) and len(box_map) == 32
             and all(type(i) is int and -1 <= i < size for i in box_map)
             and set(range(size)) <= set(box_map), "h2_definition h2_to_reporting_cell")
+    return box_map
+
+
+def fine_geometry(edges, definition, pin):
+    split_edges = (0.075, 0.325, 0.475)
+    require(all(value in edges[0] for value in split_edges), "missing union pT split edge")
+    fine = [edges[0][~np.isin(edges[0], split_edges)], *edges[1:]]
+    pt_parent = np.searchsorted(fine[0], edges[0][:-1], side="right") - 1
+    slab = math.prod(FINE[1:])
+    parent = (pt_parent[:, None] * slab + np.arange(slab)).ravel()
+    box_map = h2_box_map(definition)
     boxes = np.zeros((), dtype=np.int32)
     for edge, split in zip(fine, (0.7, 4.5, 0.8, 2.0, 1.8)):
         center = edge[:-1] + np.diff(edge) / 2
@@ -591,8 +618,9 @@ def check_psd(matrix, label):
     require((eigenvalues >= -CHECK_REL * np.max(matrix.diagonal())).all(), f"{label} not PSD")
 
 
-# FORMAT.md §§1–4
+# FORMAT.md §§1–4, 6
 def recompute(base, inp, record):
+    plumbing = inp["mode"] == "plumbing"
     sources = input_sources(base, inp)
     with reading("binning"):
         binning = read_binning(base, inp["binning"])
@@ -603,34 +631,40 @@ def recompute(base, inp, record):
         scale = numeric(x01["scale"], (2, FINE[0]), "scale", positive=True)
     with reading("flux_constraint"):
         weights = flux_weights(pinned(base, inp["flux_constraint"]))
-        total_weight = math.fsum(weights)
-        relative_weights = weights.astype(np.longdouble) / total_weight
-        n_eff = float(1 / np.sum(relative_weights**2))
+        if not plumbing:
+            total_weight = math.fsum(weights)
+            relative_weights = weights.astype(np.longdouble) / total_weight
+            n_eff = float(1 / np.sum(relative_weights**2))
     members = {}
     for cls in CLASSES:
+        if cls not in inp["classes"]:
+            continue
         with reading(cls):
-            members[cls] = read_class(base, inp["classes"][cls], cls, inp["definition"])
+            members[cls] = read_class(base, inp["classes"][cls], cls, inp["definition"], plumbing)
             record["members_per_class"][cls] = len(members[cls])
     order = member_order(inp, members)
     hashes, vectors, classes = {}, {}, {}
     seen = {"product": set(), "side": set(), "identity": set()}
-    for cls in CLASSES:
+    common_edges = None
+    for cls in order:
         largest = 0.0
         for stem, args in order[cls].items():
             with reading(stem):
                 edges, union, fine, side_meta, hashes[stem] = load_member(
                     inp, cls, args, members[cls][stem], sources, seen)
-                if cls == "central":
+                if common_edges is None:
                     common_edges = edges
                     parent, pt_parent, fine_volume, fine_map = fine_geometry(
                         edges, definition, inp["h2_definition"])
                     union_volume = volumes(edges)
-                    if binning["kind"] == "h2-cells":
-                        cell, divisor = fine_map[parent], np.ones(16)
-                    else:
-                        cell, divisor = grid_projection(edges, binning)
-                    order_by_cell = np.argsort(cell, kind="stable")
-                    edges_by_cell = np.searchsorted(cell[order_by_cell], np.arange(len(divisor) + 1))
+                    if not plumbing:
+                        if binning["kind"] == "h2-cells":
+                            cell, divisor = fine_map[parent], np.ones(16)
+                        else:
+                            cell, divisor = grid_projection(edges, binning)
+                        order_by_cell = np.argsort(cell, kind="stable")
+                        edges_by_cell = np.searchsorted(cell[order_by_cell],
+                                                        np.arange(len(divisor) + 1))
                 else:
                     require(all(np.array_equal(a, b) for a, b in zip(edges, common_edges)),
                             "union_edges differ")
@@ -645,6 +679,8 @@ def recompute(base, inp, record):
                 minos = cls == "lateral" and args[0] == MINOS
                 if cls == "central" or minos:
                     flux_binding(side_meta, phi)
+                if plumbing:
+                    continue
                 if minos:
                     mass *= np.repeat(scale[args[1], pt_parent], math.prod(UNION[1:]))
                 # Each parent has at most two terms. Use extended-precision reductions
@@ -656,6 +692,15 @@ def recompute(base, inp, record):
                 ], dtype=np.float64)
                 require(np.isfinite(vectors[stem]).all(), "non-finite projected vector")
         classes[cls] = {"members": len(order[cls]), "union_max_rel": largest}
+    # FORMAT.md §6. A run that read no member checked nothing.
+    if plumbing:
+        require(common_edges is not None, "no member in any class")
+        meta = dict(schema="v2-s1-plumbing/1", status="PRELIMINARY",
+                    inputs_file_sha256=record["inputs_sha256"], definition=inp["definition"],
+                    binning=binning["name"], code_sha256=None, classes=classes, note=None)
+        return None, meta, binning["kind"]
+
+    # FORMAT.md §4
     stat = np.array([vectors[stem] for stem in order["stat"]])
     seed_groups = {s: [] for s in inp["seeds"]["others"]}
     for stem, (_, s) in order["seed"].items():
@@ -704,7 +749,7 @@ def recompute(base, inp, record):
     return arrays, meta, binning["kind"]
 
 
-# FORMAT.md §5
+# FORMAT.md §§5–6
 def compare_meta(actual, expected, kind):
     keys(actual, " ".join(expected))
     for key, value in expected.items():
@@ -714,6 +759,8 @@ def compare_meta(actual, expected, kind):
         elif key == "code_sha256":
             require(isinstance(obj, dict) and all(text_value(name) and isinstance(h, str)
                     and re.fullmatch("[a-fA-F0-9]{64}", h) for name, h in obj.items()), key)
+        elif key == "note":
+            require(isinstance(obj, str), key)
         elif key == "flux_weights":
             with reading(key):
                 keys(obj, "sum n_eff")
@@ -722,8 +769,8 @@ def compare_meta(actual, expected, kind):
                             abs(obj[name] - number) <= COMPARE_REL * abs(number), name)
         elif key == "classes":
             with reading(key):
-                keys(obj, " ".join(CLASSES))
-                for cls in CLASSES:
+                keys(obj, " ".join(value))
+                for cls in value:
                     with reading(cls):
                         keys(obj[cls], "members union_max_rel")
                         same(obj[cls]["members"], value[cls]["members"], "members")
@@ -737,6 +784,22 @@ def compare_meta(actual, expected, kind):
     return actual["code_sha256"]
 
 
+# FORMAT.md §6
+def compare_plumbing(raw, meta, kind, record):
+    try:
+        with reading("assembly"), reading("meta"):
+            try:
+                actual = json_object(raw)
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise Refusal("expected plumbing JSON") from None
+            record["code_sha256"] = compare_meta(actual, meta, kind)
+    except Refusal as error:
+        return [str(error)]
+    record["arrays"]["meta"]["verdict"] = "PASS"
+    return []
+
+
+# FORMAT.md §5
 def compare(raw, arrays, meta, kind, record):
     failures = []
     with reading("assembly"), npz(raw) as archive:
@@ -819,11 +882,17 @@ def main(argv=None):
         with reading("inputs"):
             checked(raw, args.expect_inputs_sha256)
             inp = read_inputs(raw)
+        plumbing = inp["mode"] == "plumbing"
+        if plumbing:
+            record["arrays"]["meta"] = {"verdict": "FAIL", "max_bound_fraction": None}
         with reading("assembly"):
             checked(assembled, args.expect_assembly_sha256)
         with np.errstate(all="ignore"):
             arrays, meta, kind = recompute(args.inputs.parent, inp, record)
-            failures = compare(assembled, arrays, meta, kind, record)
+            if plumbing:
+                failures = compare_plumbing(assembled, meta, kind, record)
+            else:
+                failures = compare(assembled, arrays, meta, kind, record)
         if not failures:
             record["verdict"] = "PASS"
     except Refusal as error:

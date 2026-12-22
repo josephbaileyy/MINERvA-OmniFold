@@ -565,10 +565,6 @@ class CheckerTests(unittest.TestCase):
         raw = json.dumps(dict(self.inp, normalization_fraction=float("nan"))).encode()
         self.run_checker(1, "non-finite JSON number", input_pin=self.e.write("fault/nonfinite.json", raw))
 
-    def test_plumbing(self):
-        self.inp["mode"] = "plumbing"
-        self.run_checker(1, "mode")
-
     def test_replicas_exceed_stat(self):
         self.inp["seeds"]["replicas"] = N + 1
         self.run_checker(1, "replicas")
@@ -747,6 +743,7 @@ class CheckerTests(unittest.TestCase):
                 self.run_checker(1, f"{control}.pass")
 
     def test_missing_class_report(self):
+        self.accept_baseline()
         self.inp["classes"]["stat"]["manifests"][0]["report"] = None
         self.run_checker(1, "missing class report")
 
@@ -775,6 +772,7 @@ class CheckerTests(unittest.TestCase):
         self.run_checker(1, "member missing from manifest")
 
     def test_member_missing_from_replica_range(self):
+        self.accept_baseline()
         self.edit_roster("stat", lambda rows: rows.pop())
         self.edit_manifest("stat", lambda rows: rows.pop(0))
         self.run_checker(1, "stat member range mismatch")
@@ -943,6 +941,7 @@ class CheckerTests(unittest.TestCase):
         self.run_checker(1, "cmodel: fractional matrix asymmetric")
 
     def test_model_null(self):
+        self.accept_baseline()
         self.inp["cmodel"] = None
         self.run_checker(1, "cmodel is null")
 
@@ -1045,6 +1044,219 @@ class CheckerTests(unittest.TestCase):
         ratios = checker.ratio_array(actual, np.zeros(2))
         self.assertEqual(ratios[0], 0.)
         self.assertEqual(ratios[1], np.inf)
+
+    # FORMAT.md §6. Use only the first stat batch and keep the whole stat roster.
+    def plumbing_batch(self, with_report=False):
+        self.inp = copy.deepcopy(self.e.inp)
+        stat = self.inp["classes"]["stat"]
+        stat["manifests"] = stat["manifests"][:1]
+        if not with_report:
+            stat["manifests"][0]["report"] = None
+        self.inp.update(mode="plumbing", classes={"stat": stat}, cmodel=None, input_manifests=[])
+        self.inp["seeds"]["replicas"] = 7
+
+    def plumbing_files(self, counts, edit=None):
+        inp = self.e.write("test-inputs.json", self.inp)
+        summary = dict(schema="v2-s1-plumbing/1", status="PRELIMINARY",
+                       inputs_file_sha256=inp["sha256"], definition="139", binning="H2",
+                       code_sha256={"assembler.py": sha(b"plumbing reference").upper()},
+                       classes={cls: dict(members=count, union_max_rel=1e-12)
+                                for cls, count in counts.items()}, note="Synthetic batch")
+        raw = edit(summary) if edit else None
+        if raw is None:
+            raw = json.dumps(summary)
+        return inp, self.e.write("plumbing.json", raw.encode())
+
+    def run_plumbing(self, counts, code=0, reason=None, *, edit=None, cli=False):
+        inp, assembly = self.plumbing_files(counts, edit)
+        record, screen = self.run_checker(code, reason, input_pin=inp, assembly_pin=assembly, cli=cli)
+        if code == 0:
+            self.assertEqual(screen, "")
+            self.assertEqual(record["members_per_class"], {cls: counts.get(cls, 0) for cls in CLASSES})
+            self.assertEqual(record["arrays"], {"meta": {"verdict": "PASS", "max_bound_fraction": None}})
+            self.assertEqual(record["code_sha256"], {"assembler.py": sha(b"plumbing reference").upper()})
+        return record, screen
+
+    def accept_plumbing(self, counts):
+        self.run_plumbing(counts)
+        self.output.unlink()
+
+    def test_plumbing_stat_batch(self):
+        for report in (False, True):
+            with self.subTest(report=report):
+                self.plumbing_batch(with_report=report)
+                self.accept_plumbing({"stat": 3})
+
+    def test_plumbing_empty_batch(self):
+        self.plumbing_batch()
+        self.accept_plumbing({"stat": 3})
+        self.edit_manifest("stat", lambda rows: rows.clear())
+        self.inp["classes"]["stat"]["manifests"][0]["report"] = None
+        self.run_plumbing({"stat": 0}, 1, "no member in any class")
+
+    def test_plumbing_laterals_without_central(self):
+        self.inp.update(mode="plumbing", classes={"lateral": self.inp["classes"]["lateral"]},
+                        cmodel=dict(self.inp["cmodel"], path="absent-model.npz"))
+        self.run_plumbing({"lateral": 10})
+
+    def test_plumbing_complete(self):
+        self.inp["mode"] = "plumbing"
+        self.run_plumbing(dict(central=1, stat=6, seed=10, universe=175, lateral=10))
+
+    def test_plumbing_edges_without_central(self):
+        self.plumbing_batch()
+        self.accept_plumbing({"stat": 3})
+        stem = "data_b2_j102"
+        self.side_fault(lambda side, _: side["union_edges_1"].__setitem__(1, 1.6), "stat", stem)
+        self.run_plumbing({"stat": 3}, 1, f"{stem}: union_edges differ")
+
+    def test_plumbing_minos_flux_binding(self):
+        self.inp.update(mode="plumbing", classes={"lateral": self.inp["classes"]["lateral"]})
+        self.accept_plumbing({"lateral": 10})
+        stem = f"lat_{MINOS}_0_b-_j-"
+        self.side_fault(lambda _, meta: meta["normalization"].update(flux_cv_sha256=sha(b"bad")),
+                        "lateral", stem)
+        self.run_plumbing({"lateral": 10}, 1, f"{stem}: normalization: flux_cv_sha256 mismatch")
+
+    def test_plumbing_missing_input_source(self):
+        self.inp.update(mode="plumbing", classes={"universe": self.inp["classes"]["universe"]})
+        self.accept_plumbing({"universe": 175})
+        self.inp["input_manifests"] = []
+        self.run_plumbing({"universe": 175}, 1, "missing or ambiguous input digest for bank/2p2h_0_wt.npy")
+
+    def test_plumbing_record_and_screen_have_no_member_values(self):
+        self.plumbing_batch()
+        record, screen = self.run_plumbing({"stat": 3}, cli=True)
+        self.assertEqual(set(record), {"verdict", "inputs_sha256", "assembly_sha256", "checker_sha256",
+                                       "members_per_class", "arrays", "independence", "code_sha256"})
+        combined = self.output.read_text() + screen
+        for stem in (STAT, "data_b2_j102", "data_b3_j103"):
+            row = self.e.rows["stat"][stem]
+            product, side = (archive(self.root / row[key]) for key in ("product", "side"))
+            for value in (*self.e.vectors[stem], product["xsec_flat"][0], side["union_xsec"].flat[0]):
+                self.assertNotIn(format(value, ".5e").split("e")[0] + "e", combined)
+                self.assertNotIn(str(value), combined)
+
+    def test_plumbing_member_outside_declared_set(self):
+        self.plumbing_batch()
+        self.accept_plumbing({"stat": 3})
+        stem = "data_b9_j109"
+        row = self.e.rows["stat"][STAT]
+        pin = self.e.write(f"fault/{stem}.npz", (self.root / row["product"]).read_bytes())
+        self.edit_manifest("stat", lambda rows: rows[0].update(member=f"{stem}.npz", product=pin["path"]))
+        self.edit_roster("stat", lambda rows: rows[-1].update(stem=stem))
+        self.run_plumbing({"stat": 3}, 1, f"stat member range mismatch; extra ['{stem}']")
+
+    def test_plumbing_member_missing_from_roster(self):
+        self.plumbing_batch()
+        self.accept_plumbing({"stat": 3})
+        self.edit_roster("stat", lambda rows: rows.pop())
+        self.run_plumbing({"stat": 3}, 1, f"{STAT}: missing from roster")
+
+    def test_plumbing_changed_member_files(self):
+        for field in ("product", "side"):
+            with self.subTest(field=field):
+                self.plumbing_batch()
+                row = self.e.rows["stat"][STAT]
+                raw = (self.root / row[field]).read_bytes()
+                pin = self.e.write(f"fault/{Path(row[field]).name}", raw)
+                self.edit_manifest("stat", lambda rows: rows[0].update({field: pin["path"]}))
+                self.accept_plumbing({"stat": 3})
+                try:
+                    self.e.write(pin["path"], raw + b"changed")
+                    self.run_plumbing({"stat": 3}, 1, f"{STAT}: {field}: sha256 mismatch")
+                finally:
+                    self.output.unlink(missing_ok=True)
+
+    def test_plumbing_union_conservation(self):
+        self.plumbing_batch()
+        self.accept_plumbing({"stat": 3})
+        self.side_fault(lambda side, _: side["union_xsec"].flat.__setitem__(0, 4e-39), "stat", STAT)
+        record, screen = self.run_plumbing({"stat": 3}, 1, "C-UNION (a) mismatch")
+        self.assertNotIn("4e-39", screen + json.dumps(record))
+
+    def test_plumbing_shared_product(self):
+        self.plumbing_batch()
+        self.accept_plumbing({"stat": 3})
+        row = self.e.rows["stat"][STAT]
+        stem = "data_b2_j102"
+        pin = self.e.write(f"fault/{stem}.npz", (self.root / row["product"]).read_bytes())
+        self.edit_manifest("stat", lambda rows: rows[1].update(product=pin["path"],
+                                                              product_sha256=pin["sha256"]))
+        self.run_plumbing({"stat": 3}, 1, f"{stem}: product: shared product sha256")
+
+    def test_plumbing_report_failure(self):
+        self.plumbing_batch(with_report=True)
+        self.accept_plumbing({"stat": 3})
+        pin = self.inp["classes"]["stat"]["manifests"][0]
+        report = json.loads((self.root / pin["report"]["path"]).read_bytes())
+        report["C-REPEAT"]["pass"] = False
+        pin["report"] = self.e.write("fault/report.json", report)
+        self.run_plumbing({"stat": 3}, 1, "report: C-REPEAT.pass")
+
+    def test_plumbing_class_list(self):
+        for fault, reason in (("unknown", "unknown class other"),
+                              ("none", "classes must be a non-empty object"),
+                              ("no roster", "stat: missing roster"),
+                              ("no manifest", "stat: manifests")):
+            with self.subTest(fault=fault):
+                self.plumbing_batch()
+                self.accept_plumbing({"stat": 3})
+                classes = self.inp["classes"]
+                if fault == "unknown":
+                    classes["other"] = classes["stat"]
+                elif fault == "none":
+                    classes.clear()
+                else:
+                    classes["stat"][fault.split()[1] + "s"] = []
+                self.run_plumbing({"stat": 3}, 1, reason)
+                self.output.unlink()
+
+    def test_plumbing_metadata(self):
+        def remove_note(meta):
+            del meta["note"]
+
+        cases = [
+            ("count", lambda m: m["classes"]["stat"].update(members=2), "classes: stat: members mismatch"),
+            ("count type", lambda m: m["classes"]["stat"].update(members=3.0),
+             "classes: stat: members mismatch"),
+            ("bound", lambda m: m["classes"]["stat"].update(union_max_rel=2e-12),
+             "classes: stat: union_max_rel"),
+            ("NaN", lambda m: m["classes"]["stat"].update(union_max_rel=float("nan")),
+             "non-finite JSON number"),
+            ("missing key", remove_note, "missing key note"),
+            ("extra key", lambda m: m.update(extra=None), "unknown key extra"),
+            ("repeat key", lambda m: json.dumps(m)[:-1] + ', "note": "again"}', "repeated key note"),
+            ("digest", lambda m: m.update(inputs_file_sha256=sha(b"different inputs")),
+             "inputs_file_sha256 mismatch"),
+        ]
+        for label, edit, reason in cases:
+            with self.subTest(label=label):
+                self.plumbing_batch()
+                self.accept_plumbing({"stat": 3})
+                record, _ = self.run_plumbing({"stat": 3}, 1, f"assembly: meta: {reason}", edit=edit)
+                self.assertEqual(record["arrays"], {"meta": {"verdict": "FAIL", "max_bound_fraction": None}})
+                self.output.unlink()
+
+    def test_plumbing(self):
+        self.plumbing_batch()
+        self.accept_plumbing({"stat": 3})
+        self.run_checker(1, "expected plumbing JSON")
+
+    def test_unknown_mode(self):
+        self.accept_baseline()
+        self.inp["mode"] = "other"
+        self.run_checker(1, "mode mismatch")
+
+    def test_assembly_refuses_plumbing_json(self):
+        self.accept_baseline()
+        _, plumbing = self.plumbing_files(dict(central=1, stat=6, seed=10, universe=175, lateral=10))
+        self.run_checker(1, "assembly: unreadable or invalid data", assembly_pin=plumbing)
+
+    def test_assembly_missing_class(self):
+        self.accept_baseline()
+        del self.inp["classes"]["central"]
+        self.run_checker(1, "missing key central")
 
     # FORMAT.md §5. Only the claimed assembly changes in the per-array tests.
     comparison_result = None
