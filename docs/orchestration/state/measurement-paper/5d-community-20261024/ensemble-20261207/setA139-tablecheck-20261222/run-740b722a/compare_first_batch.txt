@@ -1,0 +1,229 @@
+comparing at 740b722af9a0ede65c2087b64e9f39400027ec62
+first batch: 50 rows, data_b1_j101 to data_b50_j150
+  FIRST BATCH ROW data_b2_j102 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b3_j103 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b4_j104 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b5_j105 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b6_j106 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b7_j107 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b8_j108 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b9_j109 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b10_j110 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b11_j111 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b12_j112 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b13_j113 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b14_j114 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b15_j115 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b16_j116 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b17_j117 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b18_j118 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b19_j119 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b20_j120 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b21_j121 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b22_j122 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b23_j123 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b24_j124 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b25_j125 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b26_j126 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b27_j127 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b28_j128 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b29_j129 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b30_j130 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b31_j131 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b32_j132 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b33_j133 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b34_j134 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b35_j135 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b36_j136 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b37_j137 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b38_j138 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b39_j139 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b40_j140 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b41_j141 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b42_j142 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b43_j143 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b44_j144 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b45_j145 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b46_j146 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b47_j147 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b48_j148 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b49_j149 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+  FIRST BATCH ROW data_b50_j150 differs from data_b1_j101 at /cmd[27:28] (after --validation): ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/<NAME>/ensemble_data.done"] -> ["/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/data_b1_j101/ensemble_data.done"]
+== setA139b2, row data_b1_j101 -> data_b51_j151: 13 differences
+  /cmd[10:11] (after --argv-json)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json"]
+    this batch:  ["{ARGV}/data_b51_j151.argv.json"]
+  /cmd[31:32] (after --roster)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv"]
+    this batch:  ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b2.tsv"]
+  /cmd[33:34] (after --expect-roster-sha256)
+    first batch: ["93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"]
+    this batch:  ["f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b"]
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json
+    first batch: "22d233d1f4a69cb70692014e2f0362a46727b1b63533e9b9984baf8340b209c8"
+    this batch:  (absent)
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b2.tsv
+    first batch: (absent)
+    this batch:  "f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b"
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv
+    first batch: "93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"
+    this batch:  (absent)
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json
+    first batch: (absent)
+    this batch:  "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6"
+  /name
+    first batch: "data_b1_j101"
+    this batch:  "data_b51_j151"
+  /pair
+    first batch: "1:101"
+    this batch:  "51:151"
+  /producer_argv
+    first batch: ["--npz", "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz", "--bkg", "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz", "--expect-npz-sha256", "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f", "--expect-bkg-sha256", "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a", "--config", "R", "--iters", "5", "--construction", "data", "--pairs=1:101", "--tag", "data", "--threads", "32", "--out", "$OUT/product"]
+    this batch:  (absent)
+  /stem
+    first batch: "data_b1_j101"
+    this batch:  "data_b51_j151"
+  /task_argv_sha256
+    first batch: "22d233d1f4a69cb70692014e2f0362a46727b1b63533e9b9984baf8340b209c8"
+    this batch:  "c8cc8854fec22081e0904cc4c183f45574edb2328e45d7a020760c2cb9054264"
+  /task_line
+    first batch: "docs/orchestration/state/s5p/s2-num-tasks.tsv:6"
+    this batch:  (absent)
+== setA139b2, table without members: 6 differences
+  /argv_template
+    first batch: (absent)
+    this batch:  {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json", "sha256": "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6"}
+  /class
+    first batch: "setA139"
+    this batch:  "setA139b2"
+  /commit
+    first batch: "75e26889ba1fa9c87da9b388320e7ea3b8112e73"
+    this batch:  "fc2064cabb31351ce988ed2dab1f92f6ece6f5cc"
+  /roster/path
+    first batch: "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv"
+    this batch:  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b2.tsv"
+  /roster/sha256
+    first batch: "93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"
+    this batch:  "f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b"
+  /table/cmd[4:5] (after --argv-json)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json"]
+    this batch:  ["{ARGV}/data_b51_j151.argv.json"]
+== setA139b3, row data_b1_j101 -> data_b691_j791: 13 differences
+  /cmd[10:11] (after --argv-json)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json"]
+    this batch:  ["{ARGV}/data_b691_j791.argv.json"]
+  /cmd[31:32] (after --roster)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv"]
+    this batch:  ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b3.tsv"]
+  /cmd[33:34] (after --expect-roster-sha256)
+    first batch: ["93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"]
+    this batch:  ["2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9"]
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json
+    first batch: "22d233d1f4a69cb70692014e2f0362a46727b1b63533e9b9984baf8340b209c8"
+    this batch:  (absent)
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b3.tsv
+    first batch: (absent)
+    this batch:  "2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9"
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv
+    first batch: "93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"
+    this batch:  (absent)
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json
+    first batch: (absent)
+    this batch:  "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6"
+  /name
+    first batch: "data_b1_j101"
+    this batch:  "data_b691_j791"
+  /pair
+    first batch: "1:101"
+    this batch:  "691:791"
+  /producer_argv
+    first batch: ["--npz", "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz", "--bkg", "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz", "--expect-npz-sha256", "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f", "--expect-bkg-sha256", "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a", "--config", "R", "--iters", "5", "--construction", "data", "--pairs=1:101", "--tag", "data", "--threads", "32", "--out", "$OUT/product"]
+    this batch:  (absent)
+  /stem
+    first batch: "data_b1_j101"
+    this batch:  "data_b691_j791"
+  /task_argv_sha256
+    first batch: "22d233d1f4a69cb70692014e2f0362a46727b1b63533e9b9984baf8340b209c8"
+    this batch:  "6137394fb0dd8ed7bc96130ac1d55bee931e1258c2d33d4531bc22d26c3d4011"
+  /task_line
+    first batch: "docs/orchestration/state/s5p/s2-num-tasks.tsv:6"
+    this batch:  (absent)
+== setA139b3, table without members: 6 differences
+  /argv_template
+    first batch: (absent)
+    this batch:  {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json", "sha256": "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6"}
+  /class
+    first batch: "setA139"
+    this batch:  "setA139b3"
+  /commit
+    first batch: "75e26889ba1fa9c87da9b388320e7ea3b8112e73"
+    this batch:  "fc2064cabb31351ce988ed2dab1f92f6ece6f5cc"
+  /roster/path
+    first batch: "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv"
+    this batch:  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b3.tsv"
+  /roster/sha256
+    first batch: "93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"
+    this batch:  "2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9"
+  /table/cmd[4:5] (after --argv-json)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json"]
+    this batch:  ["{ARGV}/data_b691_j791.argv.json"]
+== setA139b4, row data_b1_j101 -> data_b1331_j1431: 13 differences
+  /cmd[10:11] (after --argv-json)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json"]
+    this batch:  ["{ARGV}/data_b1331_j1431.argv.json"]
+  /cmd[31:32] (after --roster)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv"]
+    this batch:  ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b4.tsv"]
+  /cmd[33:34] (after --expect-roster-sha256)
+    first batch: ["93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"]
+    this batch:  ["e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99"]
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json
+    first batch: "22d233d1f4a69cb70692014e2f0362a46727b1b63533e9b9984baf8340b209c8"
+    this batch:  (absent)
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b4.tsv
+    first batch: (absent)
+    this batch:  "e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99"
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv
+    first batch: "93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"
+    this batch:  (absent)
+  /inputs_sha256/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json
+    first batch: (absent)
+    this batch:  "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6"
+  /name
+    first batch: "data_b1_j101"
+    this batch:  "data_b1331_j1431"
+  /pair
+    first batch: "1:101"
+    this batch:  "1331:1431"
+  /producer_argv
+    first batch: ["--npz", "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz", "--bkg", "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz", "--expect-npz-sha256", "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f", "--expect-bkg-sha256", "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a", "--config", "R", "--iters", "5", "--construction", "data", "--pairs=1:101", "--tag", "data", "--threads", "32", "--out", "$OUT/product"]
+    this batch:  (absent)
+  /stem
+    first batch: "data_b1_j101"
+    this batch:  "data_b1331_j1431"
+  /task_argv_sha256
+    first batch: "22d233d1f4a69cb70692014e2f0362a46727b1b63533e9b9984baf8340b209c8"
+    this batch:  "8a8b95df34b88553b0e9e65e6e9b4a2bc22ead01232608a1ca252845eed91a74"
+  /task_line
+    first batch: "docs/orchestration/state/s5p/s2-num-tasks.tsv:6"
+    this batch:  (absent)
+== setA139b4, table without members: 6 differences
+  /argv_template
+    first batch: (absent)
+    this batch:  {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json", "sha256": "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6"}
+  /class
+    first batch: "setA139"
+    this batch:  "setA139b4"
+  /commit
+    first batch: "75e26889ba1fa9c87da9b388320e7ea3b8112e73"
+    this batch:  "fc2064cabb31351ce988ed2dab1f92f6ece6f5cc"
+  /roster/path
+    first batch: "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv"
+    this batch:  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b4.tsv"
+  /roster/sha256
+    first batch: "93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"
+    this batch:  "e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99"
+  /table/cmd[4:5] (after --argv-json)
+    first batch: ["{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-setA139/data_b1_j101/argv.json"]
+    this batch:  ["{ARGV}/data_b1331_j1431.argv.json"]
+== END OF LIST
