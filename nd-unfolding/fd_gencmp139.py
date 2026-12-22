@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""The generator comparisons ``ch`` and ``defs`` of fd_gencmp.py at DEF 139 (v2). fd_gencmp.py itself runs unchanged.
+"""The generator comparisons ``ch``, ``defs`` and ``native`` of fd_gencmp.py at DEF 139 (v2). fd_gencmp.py itself runs unchanged.
 
     fd_gencmp139.py refs --carbon <gencmp139 PW dir> --hydrogen <gencmpH139 PW dir> --job-log <the hydrogen job's log> --out DIR
-    fd_gencmp139.py ch|defs --refs DIR/refs.json --result R.npz <sha256> [--g-reported J <sha256> --g-nopl J <sha256>] --out FILE
+                         [--native <gencmpN139 PW dir> --native-log <the native job's log>]
+    fd_gencmp139.py ch|defs|native --refs DIR/refs.json --result R.npz <sha256> [--g-reported J <sha256> --g-nopl J <sha256>] --out FILE
 
 ``refs`` only gathers arrays. It checks every array against the digest its own job recorded, writes the four files that
 fd_gencmp.py reads (the same keys as the 135 ones, on the fine grid) and one directory holding both jobs' variants, and
 records what the hydrogen job could NOT compare at 135. It integrates over no cell and reads no measured value.
 
-``ch`` and ``defs`` need v2's result, which only the assembly makes: R.npz with ``f`` (16), ``reported`` and ``nopl`` (16 x 16;
+``native`` (gnat) also needs refs made with --native: the native NuWro-on-CH variants join the others in the one directory.
+
+``ch``, ``defs`` and ``native`` need v2's result, which only the assembly makes: R.npz with ``f`` (16), ``reported`` and ``nopl`` (16 x 16;
 C_total + C_resp with and without C_PL,5D). ``ch`` also needs v2's Stage G readouts, for fd_gencmp.py's control A0. They
 compare v2's sixteen cells with generators, so they run only after the projection declaration is bound and the director has given
 the go-ahead for the first number.
 
-Not here: ``native`` (gnat) needs the native NuWro-on-CH sample at 139, and ``overlap`` (gover) is a projected value.
+Not here: ``overlap`` (gover) is a projected value.
 
 At 139 two of fd_gencmp.py's controls are weaker than at 135, and every readout says so (``at_139``): A1 rests on the carbon
 rebuild's own bit-for-bit B0 against order 3's products, and defs' B0 compares the hydrogen arrays with a file made from them.
@@ -37,6 +40,9 @@ import fd_gencmp as G  # noqa: E402
 
 LABEL = "PRELIMINARY (not released): a DEF 139 value, an input to version 2"
 CARBON, HYDROGEN = ("genie_cv", "genie_mec", "nuwro_C12", "gibuu_C12"), ("nuwro_H", "gibuu_H")
+NATIVE = ("nuwro_CHnative",)
+AT_139_NATIVE = ("no earlier native NuWro-on-CH product at 139 exists: the 139 arrays rest on the job's checks at 135 (every flat file and "
+                 "every variant bit for bit) and on the driver's own event-alignment test")
 FILES = ("NUWRO_NPZ", "GIBUU_NPZ", "GIBUU_ALT_NPZ", "GENIE_H_NPZ")
 AT_139 = {"A1": "not rerun: it is the carbon rebuild's B0, bit for bit against order 3's 139 products",
           "defs B0 on CH": "an identity at 139: the reference CH arrays are made from the same rebuilt arrays",
@@ -70,6 +76,15 @@ def caveats(log: str) -> list[str]:
     if genie[0] != "OK":
         out.append("135 check: GENIE hydrogen NOT DONE; its 139 array rests on reproducing order 3's 139 product alone")
     return out
+
+
+def native_checks(log: str) -> None:
+    """The native job stops at its first failure, so its log must show every step, 135 first."""
+    want = (r"FLATS 135 OK 138 files, 135 bit for bit", r"GEN 135 OK: all 8 variants equal the 135 rebuild's bit for bit", r"FLATS 139 OK 138 files; .*",
+            r"GEN 139 OK", r"GENCMPN139 rc=0 .*")
+    miss = [w for w in want if len(re.findall(rf"^{w}$", log, re.M)) != 1]
+    if miss:
+        stop(f"the native job's log does not show: {miss}")
 
 
 def rebuild(pw: Path, rel: str, samples) -> tuple[dict, dict, dict]:
@@ -113,15 +128,24 @@ def cmd_refs(a) -> int:
     c, h = a.carbon / "out", a.hydrogen / "out"
     rc, status, frozen = carbon_job(a.carbon)
     rh, listed, hyd = rebuild(a.hydrogen, "h139/rebuild.json", HYDROGEN)
-    status = {**status, **hyd}
+    status, jobs = {**status, **hyd}, [(rc, c, CARBON), (rh, h / "h139", HYDROGEN)]
+    merged, at = {"carbon": sha(c / "rebuild.json"), "hydrogen": sha(h / "h139/rebuild.json")}, dict(AT_139)
+    native = {}
+    if a.native:
+        nlog = a.native_log.read_bytes()
+        native_checks(nlog.decode())
+        rn, _, nat = rebuild(a.native, "n139/rebuild.json", NATIVE)
+        status.update(nat)
+        jobs.append((rn, a.native / "out/n139", NATIVE))
+        merged["native"], at["native"] = sha(a.native / "out/n139/rebuild.json"), AT_139_NATIVE
+        native = {"native_job_log": {"path": str(a.native_log.resolve()), "sha256": hashlib.sha256(nlog).hexdigest()}}
     a.out.mkdir(parents=True)
     d = a.out / "rebuilt"
     d.mkdir()
-    for rb, src, samples in ((rc, c, CARBON), (rh, h / "h139", HYDROGEN)):
+    for rb, src, samples in jobs:
         for name in outputs(rb, src, samples):
             shutil.copyfile(src / f"{name}.npz", d / f"{name}.npz")
-    (d / "rebuild.json").write_text(json.dumps({"schema": "fd-gencmp139-merged/1", "status": status, "from": {
-        "carbon": sha(c / "rebuild.json"), "hydrogen": sha(h / "h139/rebuild.json")}}, indent=1) + "\n")
+    (d / "rebuild.json").write_text(json.dumps({"schema": "fd-gencmp139-merged/1", "status": status, "from": merged}, indent=1) + "\n")
 
     def load(p, want=None):
         if want is not None and sha(p) != want:
@@ -148,8 +172,8 @@ def cmd_refs(a) -> int:
           "inputs": {r["path"]: {"sha256": r["sha256"]} for r in (refs["NUWRO_NPZ"], refs["GIBUU_NPZ"], *frozen.values())}}
     (a.out / "a1.json").write_text(json.dumps(a1, indent=1) + "\n")
     out = {"schema": "fd-gencmp139-refs/1", "def": "139", "label": LABEL, "files": refs, "frozen": frozen, "a1": str((a.out / "a1.json").resolve()),
-           "rebuilt": str(d.resolve()), "caveats": notes, "at_139": AT_139,
-           "job_log": {"path": str(a.job_log.resolve()), "sha256": hashlib.sha256(log).hexdigest()}}
+           "rebuilt": str(d.resolve()), "caveats": notes, "at_139": at,
+           "job_log": {"path": str(a.job_log.resolve()), "sha256": hashlib.sha256(log).hexdigest()}, **native}
     (a.out / "refs.json").write_text(json.dumps(out, indent=1) + "\n")
     print(f"REFS OK {len(list(d.glob('*.npz')))} variants, {len(refs)} files; caveats: {notes or 'none'}", flush=True)
     return 0
@@ -204,7 +228,9 @@ def main(argv=None) -> int:
     s = sub.add_parser("refs")
     for k in ("carbon", "hydrogen", "job-log", "out"):
         s.add_argument(f"--{k}", type=Path, required=True)
-    for c in ("ch", "defs"):
+    for k in ("native", "native-log"):
+        s.add_argument(f"--{k}", type=Path)
+    for c in ("ch", "defs", "native"):
         s = sub.add_parser(c)
         s.add_argument("--refs", type=Path, required=True)
         s.add_argument("--result", nargs=2, required=True, metavar=("NPZ", "SHA256"))
@@ -214,14 +240,18 @@ def main(argv=None) -> int:
             s.add_argument("--g-nopl", nargs=2, required=True, metavar=("JSON", "SHA256"))
     a = p.parse_args(argv)
     if a.cmd == "refs":
+        if (a.native is None) != (a.native_log is None):
+            p.error("--native and --native-log go together")
         return cmd_refs(a)
     raw = a.refs.read_bytes()
     refs, refs_sha = json.loads(raw), hashlib.sha256(raw).hexdigest()
     if a.cmd == "ch":
         bind(refs, refs_sha, a.result, {"READOUT_REPORTED": a.g_reported, "READOUT_NOPL": a.g_nopl})
         return G.main(["ch", "--a1-json", refs["a1"], "--out", str(a.out)])
+    if a.cmd == "native" and "native_job_log" not in refs:
+        stop("these refs were made without --native")
     bind(refs, refs_sha, a.result)
-    return G.main(["defs", "--rebuild-dir", refs["rebuilt"], "--out", str(a.out)])
+    return G.main([a.cmd, "--rebuild-dir", refs["rebuilt"], "--out", str(a.out)])
 
 
 if __name__ == "__main__":
