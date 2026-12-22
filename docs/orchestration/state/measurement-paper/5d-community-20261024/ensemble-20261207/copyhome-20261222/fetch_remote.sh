@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central | pool | native    the files of that set in the list below
+#   ms139 | closure | central | pool | native | ptruth | carbon135   the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 #   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
 #                                                they are the whole list (a job that skipped a step has fewer)
@@ -9,13 +9,16 @@
 # list): they are checked by size ONLY, logged as SIZE-ONLY with the sha256 read here, which unpack.py then requires. Only if ALL pass does it write one tar to stdout;
 # otherwise stdout stays empty. The log goes to stderr. It writes, submits, changes and deletes nothing on NERSC.
 # Every read of a listed file is O_NOATIME (dd, tar), so a copy leaves the access times as they were.
-# Exit 0: the whole tar was written; 3: a file failed, or tar did; 2: usage. GENERATED: fetch_remote.sh, by mk_copyhome.py.
+# `dnrepeat` and `run5a` only: a file that is not there is logged as MISSING and the others are still sent (exit 4). A file that is there but
+# differs from its pin still stops the whole set.
+# `period2d` has no recorded sizes: every size is logged and added up before any file is read, and over 500 MB (500,000,000 bytes) nothing is sent.
+# Exit 0: the whole tar was written; 4: it was, without the MISSING files; 3: a file failed, or tar did; 2: usage. GENERATED: fetch_remote.sh, by mk_copyhome.py.
 set -o pipefail
 P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central|pool|native) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
@@ -569,12 +572,65 @@ native	5d7c14f788cec7b1afbf6e13d7b6c69276d4d810bd0ce201c0a3b2014e062563	621052	g
 native	-	20472582	gencmp-20261101/d/gen/supp/c009/a0/nuwro.root
 native	2d18132b1c1bbf4ada20053cbfc34743001fc2be0f0b7d300c5fdedb84e090a1	621040	gencmp-20261101/d/gen/supp/c010/a0/flat5d.root
 native	-	20448876	gencmp-20261101/d/gen/supp/c010/a0/nuwro.root
+ptruth	31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121	224605	eav139-u1b/lane0/out/check_ALL/truth_ALL.npz
+ptruth	6db8c577535755b75cb5f8b0197d5f78874d9f1471a23a75f3ec9cff4d739322	217872	eav139-u1b/lane0/out/check_PA/truth_PA.npz
+ptruth	29db53754de4d998dc982696a7bef1a5ff3a68b7b21629cf72014cd83a7f083b	212053	eav139-u1b/lane0/out/check_PB/truth_PB.npz
+ptruth	80a9412f87757fa80287d17ee2640cfac95903865d5f3e7f070d6ee42a900820	205048	eav139-u1b/lane0/out/check_PC/truth_PC.npz
+carbon135	596bfecabcad9a2add10937e2af23bdef5bc4644f3ccda9051bc2129d8a40484	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611011.npz
+carbon135	a4ad0b0a5fa059f7ab831d22e57fd8fd3f9f0f26468edbb36adfcf1df86d62b4	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611012.npz
+carbon135	cc25772b00235ba209be8c41228a3dc667127b15a7fe4c6aee3d6956653ea2c9	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611013.npz
+carbon135	dd8cd9dfc7c7549be92a76b01c01db27a240faa7f33508540ae72c9985c817a1	1587280	gencmp-20261101/b/out/nuwro_C12_ana_s202611014.npz
+carbon135	8b065863e3c679185f177505a7b08571cb5fcaececd887853173ce011f32492e	1587284	gencmp-20261101/b/out/nuwro_C12_ana_s202611015.npz
+dnrepeat	a160dbea95006f552f3f724302d30c0da852bf7747907268e712a2251ccf593b	17305	ibu1-20261022/run/products/D_N.npz
+dnrepeat	a6ddba5baacf2ca1147b5f94c0d67c9b75558682de117bb2e56996b8256c6e4d	95584	ensemble-refree-leg-20261211/repeat/r1/product/data_b-_j-.npz
+run5a	91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365	95589	ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz
+run5a	c1723cb5e185ae7a6176fbbe523432ab87877c8cddcfe721eaed71f0a43b9476	-	tmp-playlist-term-20261016/out/playlist_term.npz
+run5a	db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4	119273	s1-20261024/s1_assembly.npz
+run5a	4d8b579732b79cbbb8e6c9a4f6335c4bda4eae6dd4194241a0d8cd6e7ea8a20a	12952	cresp-20261026/out/cresp.npz
+run5a	bf7bd27873427d4b1ff9864403b895529931f113440acec3daa28479f958466c	224713	s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz
+period2d	9e59f456ceb0f8eda7b6477829fb114da92c2570fb5cf5fff3f384d4bb48a5c0	-	2d-closeout-period-unfold-20261014/out/pu_PA_s42/xsec.root
+period2d	28907430e5b958a1bae4cc1779238bbc1e03784bb48e637baf2b1bf5f25dcd56	-	2d-closeout-period-unfold-20261014/out/pu_PA_s43/xsec.root
+period2d	e20e031a53a52f2d8d73ac151d18e640255bf9644e5bea056fd0c302b4772adc	-	2d-closeout-period-unfold-20261014/out/pu_PA_b01/xsec.root
+period2d	854e79a8f035ce9d4512475d790b357efca0c9e2278e8564583126e09722669a	-	2d-closeout-period-unfold-20261014/out/pu_PA_b02/xsec.root
+period2d	6886a0a5ea98b05e0c841dc052dc752a8d6642fc5c2374c53caa70cca1b8d7ed	-	2d-closeout-period-unfold-20261014/out/pu_PA_b03/xsec.root
+period2d	db26bb318beb0f84ac3a07a9299524ff6e7b66397c1cd666b900acc4a4009d52	-	2d-closeout-period-unfold-20261014/out/pu_PA_b04/xsec.root
+period2d	d802236eb835b1aed238b75196312fc76ee12fac4c18b0aadf80eaaacf9216c9	-	2d-closeout-period-unfold-20261014/out/pu_PA_b05/xsec.root
+period2d	3c4350572a806320a1ea5e1c113e214d2d32f97e1d55218f6ff7a072dc787029	-	2d-closeout-period-unfold-20261014/out/pu_PA_b06/xsec.root
+period2d	fdc9d8dc79dfd7d990fda8f93282be3312c84f468b69c402e85114185d70d814	-	2d-closeout-period-unfold-20261014/out/pu_PA_b07/xsec.root
+period2d	d8b990b6342e017eb187ef4810d1f530db02224791501581780973bf42b2aa19	-	2d-closeout-period-unfold-20261014/out/pu_PA_b08/xsec.root
+period2d	0ca233e22b6629aea4ac0e5893cdeb0c8807efb3ca4ae5e37fa2aaffd891f930	-	2d-closeout-period-unfold-20261014/out/pu_PA_b09/xsec.root
+period2d	d86752199f3d107e1eaec251804b58d27a3a1b3be561c6e473a6b46171738139	-	2d-closeout-period-unfold-20261014/out/pu_PA_b10/xsec.root
+period2d	194db1b92b4f5c6dde283a2c8f38101791acd86b64ef158ac49768e0569268a1	-	2d-closeout-period-unfold-20261014/out/pu_PB_s42/xsec.root
+period2d	99d6f61f5f3100876c5aa2ae2c316727816cc2e9c2676bb3e1a64616a3b5f6e1	-	2d-closeout-period-unfold-20261014/out/pu_PB_s43/xsec.root
+period2d	083a451509f93941194b06a70a4507ee75dec34faa0141750d6873d128fffb37	-	2d-closeout-period-unfold-20261014/out/pu_PB_b01/xsec.root
+period2d	f0ca57672f267071d5e119c13138b2030cbec2ac25e61a74127483ec074888c0	-	2d-closeout-period-unfold-20261014/out/pu_PB_b02/xsec.root
+period2d	a375965da72f3de6cbf5c7db129a876800947045a9d2c0a54de59424b2d141f7	-	2d-closeout-period-unfold-20261014/out/pu_PB_b03/xsec.root
+period2d	1efdaadbab67788e7c7c1d90112130366f99d16771fac1a4a827b622642f085c	-	2d-closeout-period-unfold-20261014/out/pu_PB_b04/xsec.root
+period2d	d093632e1cd8ccba9bd869844878fe9ae7ce85f7fc7916ae82f63c37a6353b8b	-	2d-closeout-period-unfold-20261014/out/pu_PB_b05/xsec.root
+period2d	8f4846a1e78de70188925593685ac4b27317a78ac3824e0795411879ebebd3bb	-	2d-closeout-period-unfold-20261014/out/pu_PB_b06/xsec.root
+period2d	e37587f8da256c3bedc1dc86ce17de477abdd0ddd23eaeb1714ce0aa3c67aa2d	-	2d-closeout-period-unfold-20261014/out/pu_PB_b07/xsec.root
+period2d	93484bd4e0453c1a3c357689bfd17ae9e1b5e633bff96e6ebc85d4982e731a52	-	2d-closeout-period-unfold-20261014/out/pu_PB_b08/xsec.root
+period2d	df477bd199ec7d5d04d87ec77317341cd1bd026607ab494f2639866db816d16a	-	2d-closeout-period-unfold-20261014/out/pu_PB_b09/xsec.root
+period2d	3e4cad35950b9167ee2e41bdedcf7678a8190f6b20f5ff3a750f5d4208c0fad3	-	2d-closeout-period-unfold-20261014/out/pu_PB_b10/xsec.root
+period2d	8216fccca49776d073d8ddbacf836d8872c6488e74a4ce6d09996e5a8b676dfc	-	2d-closeout-period-unfold-20261014/out/pu_PC_s42/xsec.root
+period2d	68db869a9662580e019a47d72853a142306c6c48a5cc0624d1e49cd94a216b45	-	2d-closeout-period-unfold-20261014/out/pu_PC_s43/xsec.root
+period2d	a142b241d80689586c5dfb2fe29c3193fa331a05966bb98291b921a6b9ddabfd	-	2d-closeout-period-unfold-20261014/out/pu_PC_b01/xsec.root
+period2d	607343c7a8b5cc0dc792148233ec2bab99642607c4e8b0b78e77b9d37f7abe9d	-	2d-closeout-period-unfold-20261014/out/pu_PC_b02/xsec.root
+period2d	5e9a6604db5d5c7aec80a6dbcab10a6cb35e801e9afa32691eb15292171032c0	-	2d-closeout-period-unfold-20261014/out/pu_PC_b03/xsec.root
+period2d	af852c75f0802b2fa28fd646341fee5dd64a198b877b3279462074b0805b65ab	-	2d-closeout-period-unfold-20261014/out/pu_PC_b04/xsec.root
+period2d	0d48c32481f50edbc6e176b38125f8235ccb2a92d29a1764d1a7119ab2e31c6a	-	2d-closeout-period-unfold-20261014/out/pu_PC_b05/xsec.root
+period2d	3d4b9db5549d74ad2ef52f9bfb5611ae679760458fb98438069dfdb906b75e3e	-	2d-closeout-period-unfold-20261014/out/pu_PC_b06/xsec.root
+period2d	c3cd7b4471a9bdb0fcafe824c0ea533b3d03783a77a49d6adb41b3d1af877d67	-	2d-closeout-period-unfold-20261014/out/pu_PC_b07/xsec.root
+period2d	1a00b1bd88d7a2939df3c1dbbd763f693091ec546624f08d270f255207f442bc	-	2d-closeout-period-unfold-20261014/out/pu_PC_b08/xsec.root
+period2d	e9207ec8dcde879802f947e822370faf5418e50c83b2b6d65bd20b8794580b15	-	2d-closeout-period-unfold-20261014/out/pu_PC_b09/xsec.root
+period2d	836f2da6ec65b818efe38384b819ac49549865717e5032ae098d6837a281b739	-	2d-closeout-period-unfold-20261014/out/pu_PC_b10/xsec.root
 @@END
 }
-BAD=0; LIST=()
+BAD=0; GONE=0; LIST=()
 check() {   # check <sha256, or - when only the size is> <bytes, or - when only the digest is pinned> <path below $P>
   local f=$P/$3 s n w=OK
   [ "$1$2" != -- ] || { say "FETCH-ERROR $3: no pin"; BAD=1; return; }
+  case "$MODE" in dnrepeat|run5a) if [ ! -e "$f" ] && [ ! -L "$f" ]; then say "MISSING $3"; GONE=$((GONE + 1)); return; fi ;; esac
   if [ ! -f "$f" ] || [ -L "$f" ]; then say "FETCH-ERROR $3: not a regular file"; BAD=1; return; fi
   n=$(stat -c %s -- "$f") && s=$(dd if="$f" iflag=noatime bs=4M status=none | sha256sum) || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
   if [ "$1" = - ]; then w=SIZE-ONLY; else [ "${s%% *}" = "$1" ]; fi || { say "FETCH-ERROR $3: sha256 ${s%% *}, not $1"; BAD=1; return; }
@@ -601,11 +657,23 @@ elif [ "$MODE" = gencmpH ] || [ "$MODE" = gencmpN ]; then
     [ "${#LIST[@]}" -gt 1 ] || { say "FETCH-ERROR out.sha256 lists nothing"; BAD=1; }
   fi
 else
-  while IFS=$'\t' read -r set s n path; do [ "$set" = "$MODE" ] && check "$s" "$n" "$path"; done < <(rows)
+  if [ "$MODE" = period2d ]; then
+    SUM=0
+    while IFS=$'\t' read -r set s n path; do
+      [ "$set" = "$MODE" ] || continue
+      if [ ! -e "$P/$path" ] && [ ! -L "$P/$path" ]; then say "FETCH-ERROR $path: missing"; BAD=1
+      elif n=$(stat -c %s -- "$P/$path"); then say "SIZE $n $path"; SUM=$((SUM + n))
+      else say "FETCH-ERROR $path: cannot stat"; BAD=1; fi
+    done < <(rows)
+    say "SIZE-TOTAL $SUM"
+    [ "$SUM" -le 500000000 ] || { say "FETCH-ERROR the total is over 500000000 bytes"; BAD=1; }
+  fi
+  [ "$BAD" -ne 0 ] || while IFS=$'\t' read -r set s n path; do [ "$set" = "$MODE" ] && check "$s" "$n" "$path"; done < <(rows)
 fi
 RC=3
 if [ "$BAD" -eq 0 ] && [ "${#LIST[@]}" -gt 0 ]; then
   tar --create --file=- --format=ustar --atime-preserve=system --no-recursion -C "$P" -- "${LIST[@]}" && RC=0 || say "FETCH-ERROR tar"
 else say "STOP nothing sent"; fi
-say "end=$(date -u +%FT%TZ) files=${#LIST[@]} rc=$RC"
+[ "$RC" -ne 0 ] || [ "$GONE" -eq 0 ] || RC=4
+say "end=$(date -u +%FT%TZ) files=${#LIST[@]} missing=$GONE rc=$RC"
 exit "$RC"
