@@ -1,0 +1,23 @@
+host=login40 start=2026-12-22T03:51:28Z class=cresp135 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-cresp135-20261216T122341Z
+== sacct 63339809,63339810,63339811
+63339809|ensarra_first_cre|COMPLETED|0:0
+63339810_0|ensarra_main_cre|COMPLETED|0:0
+63339811_0|ensarra_rep_cre|COMPLETED|0:0
+hook class_manifest_arrays_a.py sha256=0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817
+== HOOK STDOUT
+{"members": 1, "witnesses": 1, "manifest": "/tmp/cresp-hook.6VKUTj7c/out/class-manifest.tsv:eacad54bfded4c9971275b0516a1248c4fb6ef3aba3d4fefad0d5da0e70019eb", "repeats": "/tmp/cresp-hook.6VKUTj7c/out/class-repeats.tsv:cbc583f469276d49cbfa21f34766a2a8b3340c6f3ea67d08ecc21b3af9677379"}
+VALIDATION PASS: cresp135, 1 member(s) certified here (C-BIND in each main attempt, C-REPEAT witnesses on other nodes, every chain re-hashed); no class verifier (C-COMPLETE comes with the DEF 139 array); repeats cbc583f469276d49cbfa21f34766a2a8b3340c6f3ea67d08ecc21b3af9677379
+== HOOK STDERR
+== HOOK RC 0
+== FILE class-manifest.tsv sha256=eacad54bfded4c9971275b0516a1248c4fb6ef3aba3d4fefad0d5da0e70019eb bytes=810
+# ensemble-class-manifest/2
+member	reference_sha256	done	done_sha256	product	product_sha256	side	side_sha256	column	column_sha256	attempt	rejected_attempts	rerun_sha256
+mp1s1_zero_b-_j-.npz	f1d5178a86c1aa417d477d205669b642c66760b7e8e65f98b426e1d9d950d195	main/task-0/mp1s1_zero_b-_j-/ensemble_data.done	0edb1eff846d67a7d438eec48ccf8134a992cdd14d23f5886a9c5796d7998d73	main/task-0/mp1s1_zero_b-_j-/product/mp1s1_zero_b-_j-.npz	6c12bcd3b0e0f26dba5e9ae3778552927433e832f59d50895b908d78348e24d0	main/task-0/mp1s1_zero_b-_j-/product/ensemble-union/mp1s1_zero_b-_j-.union.npz	38d30604040b7511c1f579f091da76bcb1293f08556e049def86fc5df59c7e48	main/task-0/mp1s1_zero_b-_j-/product/ensemble-columns/mp1s1_zero_b-_j-.w.npz	ddeb219fa11d305d408c5a20a9dc23d2a96d7419a781d7b34fffd7086ef12a2f	main/task-0/mp1s1_zero_b-_j-	-	-
+== END class-manifest.tsv
+== FILE class-repeats.tsv sha256=cbc583f469276d49cbfa21f34766a2a8b3340c6f3ea67d08ecc21b3af9677379 bytes=462
+# ensemble-class-repeats/1
+member	attempt	done	done_sha256	product_sha256	side_sha256	column_sha256
+mp1s1_zero_b-_j-.npz	repeat/task-0/mp1s1_zero_b-_j-	repeat/task-0/mp1s1_zero_b-_j-/ensemble_data.done	f574af72eedd6f48b47dc730cca1776c7b4ec1f29fc601559f0d2e845723ff2e	31ec7901f5d08b030d7e2528d78eee7581f19a86fc648ed0c4188468d8548e20	38d30604040b7511c1f579f091da76bcb1293f08556e049def86fc5df59c7e48	ddeb219fa11d305d408c5a20a9dc23d2a96d7419a781d7b34fffd7086ef12a2f
+== END class-repeats.tsv
+PW unchanged: 59 entries, listing sha256 9629b7d9dbce40613ff880efb8350eb19cf78ff28c1832795f89de6d6426b95e
+end=2026-12-22T03:51:32Z rc=0
