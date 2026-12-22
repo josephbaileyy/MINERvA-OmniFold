@@ -52,6 +52,13 @@ laterals139 and periods139 (the rebind classes; DIR-RULING-INPUTS-139-REBIND-202
 roster-keyed exactly as setA139, and periods139's one C-ANCHOR (5b_ALL) is a gate in the first pass, never a row, as
 universes139's are. Each table step's kinematics table is in the identity (``per_member_tables``): laterals139 has
 one per member, periods139 one per period group (PA, PB, PC) and the anchor's, keyed by the step's ``member``.
+
+periods139 and periods139r (``PART_CLASSES``; PERIODS-PARTS-1222): the class C_PL,5D is verified in two parts, on two
+code sets, and joined by class_join_roster139.py. Each needs ``--part PART.json --expect-part-sha256 SHA`` (an
+``ensemble-class-part/1`` file, class_verify_roster139.py's), and no other class takes one. Every record is read and
+judged as without it; then only the part's members and their witnesses are written. A part member the run lacks refuses.
+The JSON line also names the part and its sha256 and counts the members and witnesses left out; the printed argv
+carries the part file.
 """
 from __future__ import annotations
 
@@ -79,6 +86,9 @@ MANIFEST_COLUMNS = ("member", "reference_sha256", "done", "done_sha256", "produc
 REPEATS_COLUMNS = ("member", "attempt", "done", "done_sha256", "product_sha256", "side_sha256", "column_sha256")
 MANIFEST_SCHEMA = "ensemble-class-manifest/2"       # ensemble_class_verify.py: line 1 is "# <schema>", line 2 the header
 REPEATS_SCHEMA = "ensemble-class-repeats/1"
+#: the classes verified as one part of their roster class (PERIODS-PARTS-1222), and the part file's schema
+PART_CLASSES = ("periods139", "periods139r")
+PART_SCHEMA = "ensemble-class-part/1"               # class_verify_roster139.PART_SCHEMA
 NAME = re.compile(r"[A-Za-z0-9_.+-]+")
 HEX = re.compile(r"[0-9a-f]{64}")
 
@@ -448,14 +458,36 @@ def roster_pins(pw: Path, cls: str) -> tuple[str, str, str]:
     return rel, rsha, isha
 
 
-def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report) -> list[str]:
+def part_rows(path: Path, want_sha: str, pw: Path, cls: str, rows: list, reps: list) -> tuple[list, list, dict]:
+    """(the part's rows, the part's witnesses, what to print) for the part file at ``want_sha``. The verifier checks the
+    part file in full; here its class and PW must be this run's, and every member it names must have a row."""
+    doc, sha = load_hashed(path)
+    if sha != want_sha:
+        raise Refused(f"the part file {path} is {sha}, not {want_sha}")
+    doc, names = obj(doc), obj(doc).get("members")
+    if doc.get("schema") != PART_SCHEMA or doc.get("class") != ROSTER_CLASSES[cls] or doc.get("pw") != pw.name:
+        raise Refused(f"{path} is not an {PART_SCHEMA} file of class {ROSTER_CLASSES[cls]} on {pw.name}")
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names) \
+            or names != sorted(set(names)):
+        raise Refused(f"{path}'s members are not a sorted list of distinct names")
+    missing = sorted(set(names) - {r["member"] for r in rows})
+    if missing:
+        raise Refused(f"{len(missing)} part member(s) have no row in this run: {missing[:5]}")
+    kept, wits = [r for r in rows if r["member"] in names], [r for r in reps if r["member"] in names]
+    return kept, wits, {"part": doc.get("part"), "part_sha256": sha, "left_out_members": len(rows) - len(kept),
+                        "left_out_witnesses": len(reps) - len(wits)}
+
+
+def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report, part=None) -> list[str]:
     """class_verify_roster139.py's (A) argv for a roster-keyed class (fs4-readout's answers, 2026-12-18): --kind A,
-    --class the roster's class, the roster as a path in this checkout, --repeats required for C-REPEAT."""
+    --class the roster's class, the roster as a path in this checkout, --repeats required for C-REPEAT; ``part``, a
+    (path, sha256), for PART_CLASSES."""
     return ["python3", "-I", "-B", str(ROSTER_VERIFIER), "--kind", "A", "--class", ROSTER_CLASSES[cls],
             "--manifest", str(man), "--expect-manifest-sha256", ms, "--root", str(pw),
             "--roster-139", str(repo_root() / rel), "--expect-roster-sha256", rsha, "--definition", "139",
             "--expect-input-manifest-sha256", isha, "--repeats", str(rep), "--expect-repeats-sha256", rs,
-            "--report", str(report)]
+            "--report", str(report),
+            *(["--part", str(part[0]), "--expect-part-sha256", part[1]] if part else [])]
 
 
 def tsv(schema, columns, rows) -> str:
@@ -500,6 +532,8 @@ def main(argv=None) -> int:
     ap.add_argument("--class", dest="cls", required=True,
                     choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "setA139b2", "setA139b3", "setA139b4", "laterals139", "periods139", "periods139r", "periodsfix", "seeds139"))
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--part", type=Path, help="the ensemble-class-part/1 file of a PART_CLASSES run")
+    ap.add_argument("--expect-part-sha256")
     a = ap.parse_args(argv)
     try:
         pw = a.pw.resolve()
@@ -508,21 +542,27 @@ def main(argv=None) -> int:
             raise Refused(f"{pw} is a debug PW: the class is verified from production only")
         if a.cls in NO_VERIFIER:
             raise Refused(f"{a.cls} has no class verifier and no class manifest: {NO_VERIFIER[a.cls]}")
+        if (a.part is None) != (a.expect_part_sha256 is None) or (a.part is not None) != (a.cls in PART_CLASSES):
+            raise Refused(f"--part and --expect-part-sha256 go together, and exactly {PART_CLASSES} take them")
         rows, reps = build(pw, a.cls)
+        said = {}
+        if a.part is not None:
+            rows, reps, said = part_rows(a.part, a.expect_part_sha256, pw, a.cls, rows, reps)
         pins = roster_pins(pw, a.cls) if a.cls in ROSTER_CLASSES else None    # before any write (read r139-1 M7)
         a.out.mkdir(parents=True, exist_ok=True)
         man, rep = a.out / "class-manifest.tsv", a.out / "class-repeats.tsv"
         write_pair(((man, tsv(MANIFEST_SCHEMA, MANIFEST_COLUMNS, rows)), (rep, tsv(REPEATS_SCHEMA, REPEATS_COLUMNS, reps))))
         ms, rs = sha256(man), sha256(rep)
         print(json.dumps({"members": len(rows), "witnesses": len(reps), "manifest": f"{man}:{ms}",
-                          "repeats": f"{rep}:{rs}"}))
+                          "repeats": f"{rep}:{rs}", **said}))
         if a.cls in ROSTER_CLASSES:                       # reference-free, roster-keyed: the (A) roster-139 verifier
             rel, rsha, isha = pins
             if not (repo_root() / rel).is_file():
                 print(f"VERIFIER: class_verify_roster139.py (fs4-readout) --kind A; waits on a tracked 139 roster for "
                       f"{a.cls} ({rel} is not in this checkout); C-PINS refuses an untracked roster")
                 return 0
-            print(shlex.join(roster_argv(a.cls, man, ms, pw, rel, rsha, isha, rep, rs, a.out / "class-verify.json")))
+            print(shlex.join(roster_argv(a.cls, man, ms, pw, rel, rsha, isha, rep, rs, a.out / "class-verify.json",
+                                         (a.part, a.expect_part_sha256) if a.part else None)))
             return 0
         if a.cls == "cresp139":
             print(f"CERTIFIED: cresp139, {len(rows)} of 11 C_resp rows certified here (DEF 139 C-BIND against each "
