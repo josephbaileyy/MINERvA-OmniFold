@@ -33,6 +33,9 @@ Order: the assembly, C_resp, **5A** (`v2_period_offsets.py`), the run-period blo
 - It reads the 36 2D per-period unfolds from copies on this machine, at their recorded digests, with uproot instead of ROOT.
   The audit's own control A3 requires their data/MC ratios to be the 2D run-period term's to 1e-12, and 2D's committed noise
   share to come out again, so a wrong reader stops it.
+- **That reader is checked on the real files.** With the 36 copies, at their recorded digests, the data/MC ratios equal the 2D
+  run-period term's in all 3 x 205 cells to 4.4e-16, and version 1's control A3 passes unchanged on version 1's own inputs
+  (`v1_2d_check.py`, `v1-2d-check.txt`).
 
 ## Tests
 
