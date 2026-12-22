@@ -309,6 +309,12 @@ class Whole(unittest.TestCase):
         with mock.patch.object(T, "N_STAT", 2000):
             self.stops("with 2000 replicas")
 
+    def test_the_normalization_is_exactly_version_1s(self):
+        for bad in (0.0140001, 0.0014, 1.4, "0.014"):
+            asm = json.loads((self.w.base / "asm.json").read_text()) | {"normalization_fraction": bad}
+            e, d = self.repin("asm.json", json.dumps(asm).encode(), [])
+            self.stops("the normalization uncertainty is .*, not 0.014", e, d)
+
     def test_a_member_under_another_name(self):
         good = {k: (self.w.base / next(r[i] for r in self.w.rows["universe"] if r[0] == "S1_MaRES_0.npz"), s)
                 for i, k, s in ((4, "product", self.w.done["S1_MaRES_0"]["product"]), (6, "side", self.w.done["S1_MaRES_0"]["side"]))}

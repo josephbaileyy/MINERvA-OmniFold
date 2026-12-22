@@ -45,6 +45,7 @@ GO_LINE = "V2-PROJ FIRST NUMBER GO"
 KEYS = {"schema", "definition", "first_number_go", "replay", "empty", "assembly", "central", "cresp", "run_periods", "truths", "models",
         "model_label", "inflation", "completeness_ruling"}
 N_STAT = 2000
+NORMALIZATION = 0.014                                                # as version 1: 1.4%, exactly
 OTHER_SEEDS, SEED_REPLICAS, STAT_SEED = (45, 48, 51, 54), 20, 42
 # the declaration's pin table
 CENTRAL_UNION = "72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16"
@@ -280,6 +281,7 @@ def load(inputs: Path, sha: str, files: Files) -> tuple[dict, dict]:
     need((a["schema"], a["definition"], a["mode"], a["input_npz_sha256"], a["n_stat"]) == ("v2-s1-inputs/1", "139", "assembly", INPUT_NPZ, N_STAT),
          f"the assembly's inputs file is not definition 139's with {N_STAT} replicas")
     need(a["seeds"] == {"stat_seed": STAT_SEED, "others": list(OTHER_SEEDS), "replicas": SEED_REPLICAS}, f"the seeds are {a['seeds']}")
+    need(a["normalization_fraction"] == NORMALIZATION, f"the normalization uncertainty is {a['normalization_fraction']}, not {NORMALIZATION}")
     asm = parse(str(files.npz(at / d["assembly"]["npz"]["path"], d["assembly"]["npz"]["sha256"])["meta"]), "the assembly")
     need(asm.get("inputs_file_sha256") == d["assembly"]["inputs"]["sha256"], "the assembly was made from another inputs file")
 
