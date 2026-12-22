@@ -1,0 +1,6 @@
+host=login26 start=2026-12-22T04:45:54Z PW=/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z
+squeue: [63657048_0 ensarra_rep_set PENDING;63657047_[0%1] ensarra_main_set PENDING;63657046 ensarra_first_set RUNNING;]
+m3246_g             2166.5            90000.0    169943.8     180000.0
+pinned inputs: 124 listed, 0 missing
+SUBMITTED job=63657278 PW=/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z
+end=2026-12-22T04:46:02Z rc=0

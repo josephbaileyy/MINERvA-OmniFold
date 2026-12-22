@@ -1,0 +1,495 @@
+"""Contract tests for the C2 manifest, fit, and command-line guard."""
+
+import builtins
+import copy
+import hashlib
+import importlib
+import io
+import json
+import os
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from unittest import mock
+
+for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[variable] = "1"
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import smooth_candidate as smooth
+import srff_refine as srff
+
+EXPECTED_ROWS = 3289238
+EXPECTED_SOURCE = "fs4-manifest-full.json sha256 7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26"
+SCALARS = dict(n_rows=EXPECTED_ROWS, D=64, c=1e-3, seed=7, tol=1e-10, max_iter=100, threads=1)
+DEFORM_SHA = "a" * 64
+BAD_SHA = "0" * 64
+BASE_CODE = {"s5n_pseudo.py": "b" * 64}
+
+
+def refinement_evidence(signed_w, w_ref, g, frac, params, seconds) -> dict:
+    """Contract control C1: what the refinement did to this product's measured side."""
+    pos, neg = signed_w > 0, signed_w < 0
+    factor = 2.0 * g - 1.0
+    clipped = factor < 0
+    s = float(w_ref.sum())
+    return {
+        "ran": True,
+        "n_positive": int(pos.sum()), "n_negative": int(neg.sum()),
+        "sum_positive": float(signed_w[pos].sum()), "sum_negative": float(signed_w[neg].sum()),
+        "signed_sum": float(signed_w.sum()), "refined_sum": s,
+        "refined_over_signed": s / float(signed_w.sum()),
+        "clipped_fraction": float(frac), "n_clipped": int(clipped.sum()),
+        "clipped_signed_mass": float((np.abs(signed_w) * factor)[clipped].sum()),
+        "refined_on_negative_rows": float(w_ref[neg].sum()),
+        "g_min": float(g.min()), "g_max": float(g.max()),
+        "n_eff_signed_abs": float(np.abs(signed_w).sum() ** 2 / np.square(signed_w).sum()),
+        "n_eff_refined": float(s ** 2 / np.square(w_ref).sum()) if s > 0 else 0.0,
+        "classifier_params": {k: params.get(k) for k in sorted(params) if k not in ("objective", "class_weight", "importance_type")},
+        "seconds": round(seconds, 3),
+    }
+
+
+def fid_mask(coords: np.ndarray, edges: list) -> np.ndarray:
+    """The driver's _fid_mask: inside [first, last) edge on every axis."""
+    m = np.ones(coords.shape[0], bool)
+    for k, e in enumerate(edges):
+        m &= (coords[:, k] >= e[0]) & (coords[:, k] < e[-1])
+    return m
+
+
+def file_sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def array_sha(values):
+    return hashlib.sha256(np.asarray(values, dtype=np.float64).tobytes()).hexdigest()
+
+
+def base_params(estimator_seed, threads):
+    return dict(random_state=estimator_seed + 3, n_jobs=threads, n_estimators=100, num_leaves=8)
+
+
+class SmoothCandidateTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.config = self.tmp / "config.json"
+        self.template = np.array([[1.0] * 5, [3.0] * 5])
+        self.doc = smooth.build_c2_manifest(self.template, **SCALARS)
+        self.pin = self.write_config(self.doc)
+        self.feat = np.array([[2] * 5, [np.nan] * 5, [2] * 5, [1] * 5, [3] * 5], dtype=np.float32)
+        self.weights = np.array([1_500_000_000, 0, -1_000_000_000, 1_000_000_000, -300_000_000],
+                                dtype=np.int32)
+
+        self.pseudo = ModuleType("s5n_pseudo")
+        self.pseudo.refine = mock.Mock(name="original refine")
+        self.pseudo.refine_params = base_params
+        self.pseudo.refinement_evidence = refinement_evidence
+        self.pseudo.code_digests = BASE_CODE.copy
+        self.pseudo.sha256_path = lambda path: DEFORM_SHA if path.name == "s5e_deform.py" else file_sha(path)
+        self.pseudo.main = mock.Mock(name="s5n_pseudo.main")
+        self.pseudo.fid_mask = fid_mask
+        self.pseudo.s5c_unfold = SimpleNamespace(load_inputs=mock.Mock(name="load_inputs"))
+        self.deform = ModuleType("s5e_deform")
+        self.deform.install_ratio_truth = mock.Mock(name="install_ratio_truth")
+        self.before_pseudo = vars(self.pseudo).copy()
+        self.before_deform = vars(self.deform).copy()
+        self.enterContext(mock.patch.dict(sys.modules, s5n_pseudo=self.pseudo, s5e_deform=self.deform))
+        sys.modules.pop("s5e_candidate", None)
+
+    def write_config(self, doc):
+        smooth.write_manifest(doc, self.config)
+        return file_sha(self.config)
+
+    def assert_untouched(self):
+        self.assertEqual(vars(self.pseudo), self.before_pseudo)
+        self.assertEqual(vars(self.deform), self.before_deform)
+        self.deform.install_ratio_truth.assert_not_called()
+        self.pseudo.main.assert_not_called()
+
+    def install_c2(self):
+        smooth.install("C2", self.config, self.pin, self.template, EXPECTED_ROWS)
+
+    def b0_digests(self, candidate="B0", override=None):
+        return {
+            **BASE_CODE, "s5e_candidate.py": file_sha(HERE / "s5e_candidate.py"),
+            "s5e_deform.py": DEFORM_SHA, "candidate": candidate,
+            "candidate_refine_override": {} if override is None else override,
+        }
+
+    def c2_digests(self):
+        return {
+            **self.b0_digests(), "candidate": "C2", "config_sha256": self.pin,
+            "smooth_candidate.py": file_sha(HERE / "smooth_candidate.py"),
+            "srff_refine.py": file_sha(HERE.parent / "2d-unfolding" / "srff_refine.py"),
+        }
+
+    def test_manifest_exact_bytes_and_rewrite(self):
+        rng = np.random.default_rng(SCALARS["seed"])
+        expected = dict(schema="smooth-config-c2/1", module="srff_refine.py",
+                        n_rows_source=EXPECTED_SOURCE, **SCALARS)
+        arrays = {
+            "mean": [2.0] * 5, "sd": [1.0] * 5,
+            "freq": rng.standard_normal((64, 5)).tolist(),
+            "phase": rng.uniform(0.0, 2.0 * np.pi, 64).tolist(),
+        }
+        for name, array in arrays.items():
+            expected[name] = array
+            expected[f"{name}_sha256"] = array_sha(array)
+        expected_bytes = (json.dumps(expected, sort_keys=True, indent=1) + "\n").encode("utf-8")
+        self.assertEqual(self.config.read_bytes(), expected_bytes)
+        self.assertEqual(smooth.CANDIDATES, ("C2",))
+        self.assertEqual(smooth.N_ROWS, EXPECTED_ROWS)
+        self.assertEqual(smooth.N_ROWS_SOURCE, EXPECTED_SOURCE)
+        self.assertNotIn("\n", smooth.N_ROWS_SOURCE)
+        loaded = smooth.load_manifest(self.config, self.pin)
+        self.assertEqual(loaded["schema"], "smooth-config-c2/1")
+        self.assertEqual(loaded["module"], "srff_refine.py")
+        self.assertEqual(self.write_config(loaded), self.pin)
+        self.assertEqual(self.config.read_bytes(), expected_bytes)
+
+    def test_build_refusals(self):
+        for template in ([], np.empty((0, 5)), np.ones((2, 4)), np.ones((2, 5)),
+                         [["invalid"] * 5], np.full((2, 5), np.nan),
+                         np.broadcast_to([[1e308], [-1e308]], (2, 5))):
+            with self.subTest(template=template), self.assertRaises(smooth.SmoothRefusal):
+                smooth.build_c2_manifest(template, **SCALARS)
+        for count in (EXPECTED_ROWS - 1, EXPECTED_ROWS + 1):
+            with self.subTest(count=count), self.assertRaises(smooth.SmoothRefusal):
+                smooth.build_c2_manifest(self.template, **dict(SCALARS, n_rows=count))
+        with self.assertRaises(smooth.SmoothRefusal):
+            smooth.build_c2_manifest(self.template, **dict(SCALARS, seed=-1))
+        with mock.patch.object(smooth, "draw_frequencies", side_effect=RuntimeError("draw failed")):
+            with self.assertRaises(smooth.SmoothRefusal):
+                smooth.build_c2_manifest(self.template, **SCALARS)
+            with self.assertRaises(smooth.SmoothRefusal):
+                smooth.load_manifest(self.config, self.pin)
+
+    def test_unreadable_or_invalid_manifest(self):
+        with self.assertRaises(smooth.SmoothRefusal):
+            smooth.load_manifest(self.tmp / "missing.json", self.pin)
+        with self.assertRaises(smooth.SmoothRefusal):
+            smooth.load_manifest(self.config, BAD_SHA)
+        for content in (b"{", b"\xff", b"[]"):
+            with self.subTest(content=content), self.assertRaises(smooth.SmoothRefusal):
+                self.config.write_bytes(content)
+                smooth.load_manifest(self.config, file_sha(self.config))
+
+    def test_load_rejects_missing_and_invalid_fields(self):
+        for field in self.doc:
+            doc = self.doc.copy()
+            del doc[field]
+            with self.subTest(missing=field), self.assertRaises(smooth.SmoothRefusal):
+                smooth.load_manifest(self.config, self.write_config(doc))
+        invalid = {
+            "schema": ("other",), "module": ("other.py",), "n_rows_source": (EXPECTED_SOURCE + "\n",),
+            "n_rows": (EXPECTED_ROWS - 1, EXPECTED_ROWS + 1, float(EXPECTED_ROWS)),
+            "D": (63, 64.0, True), "c": (0, 0.1, "0.001", float("nan")),
+            "tol": (False, 0, -1, "1e-10", float("inf"), float("nan"), 10**400),
+        }
+        for field in ("seed", "max_iter", "threads"):
+            invalid[field] = (True, 0, -1, 1.5, "1")
+        for field in ("mean", "sd", "freq", "phase"):
+            invalid[field] = ([], [["invalid"]], float("nan"))
+            invalid[f"{field}_sha256"] = (BAD_SHA,)
+        for field, values in invalid.items():
+            for value in values:
+                with self.subTest(field=field, value=value), self.assertRaises(smooth.SmoothRefusal):
+                    doc = dict(self.doc, **{field: value})
+                    smooth.load_manifest(self.config, self.write_config(doc))
+        for value in (0.0, -1.0):
+            doc = copy.deepcopy(self.doc)
+            doc["sd"][0] = value
+            doc["sd_sha256"] = array_sha(doc["sd"])
+            with self.subTest(sd=value), self.assertRaises(smooth.SmoothRefusal):
+                smooth.load_manifest(self.config, self.write_config(doc))
+
+    def test_one_ulp_manifest_changes(self):
+        for field in ("mean", "sd", "freq", "phase"):
+            doc = copy.deepcopy(self.doc)
+            entries = doc[field][0] if field == "freq" else doc[field]
+            entries[0] = float(np.nextafter(entries[0], np.inf))
+            with self.subTest(field=field, rehashed=False), self.assertRaises(smooth.SmoothRefusal):
+                smooth.load_manifest(self.config, self.write_config(doc))
+            doc[f"{field}_sha256"] = array_sha(doc[field])
+            pin = self.write_config(doc)
+            with self.subTest(field=field, rehashed=True):
+                if field in ("freq", "phase"):
+                    with self.assertRaisesRegex(smooth.SmoothRefusal, "seeded draw"):
+                        smooth.load_manifest(self.config, pin)
+                else:
+                    smooth.load_manifest(self.config, pin)
+                    with self.assertRaisesRegex(smooth.SmoothRefusal, "template statistics differ"):
+                        smooth.install("C2", self.config, pin, self.template, EXPECTED_ROWS)
+            self.assert_untouched()
+
+    def test_template_rows_selects_positive_template_weights(self):
+        class TemplateOnly(dict):
+            def __getitem__(self, key):
+                self_test.assertIn(key, ("tmpl", "tmpl_w"))
+                return super().__getitem__(key)
+
+        self_test = self
+        feat = np.arange(20, dtype=np.int32).reshape(4, 5)
+        exp = TemplateOnly(tmpl=feat, tmpl_w=np.array([2, 0, -1, 1]),
+                           obs=object(), obs_counts=object(), measured=object(), n_rows=4)
+        rows, count = smooth.template_rows(exp)
+        self.assertEqual(rows.dtype, np.float64)
+        np.testing.assert_array_equal(rows, feat[[0, 3]])
+        self.assertEqual(count, EXPECTED_ROWS)
+
+    def test_import_and_install_refusals_have_no_side_effects(self):
+        runpy.run_path(str(HERE / "smooth_candidate.py"), run_name="not_main")
+        self.assertNotIn("s5e_candidate", sys.modules)
+        self.assert_untouched()
+        changed = self.template.copy()
+        changed[-1, 0] = np.nextafter(changed[-1, 0], np.inf)
+        self.assertNotEqual(changed.std(axis=0).tobytes(), self.template.std(axis=0).tobytes())
+        bad = (
+            ("unknown", self.pin, self.template, EXPECTED_ROWS),
+            ("C2", BAD_SHA, self.template, EXPECTED_ROWS),
+            ("C2", self.pin, np.empty((0, 5)), EXPECTED_ROWS),
+            ("C2", self.pin, np.full((2, 5), np.nan), EXPECTED_ROWS),
+            ("C2", self.pin, changed, EXPECTED_ROWS),
+            ("C2", self.pin, self.template, EXPECTED_ROWS - 1),
+            ("C2", self.pin, self.template, EXPECTED_ROWS + 1),
+        )
+        original_import = builtins.__import__
+
+        def check_import(name, *args, **kwargs):
+            self.assertNotIn(name, ("s5e_candidate", "s5n_pseudo"))
+            return original_import(name, *args, **kwargs)
+
+        with mock.patch("builtins.__import__", side_effect=check_import):
+            for candidate, pin, feat, count in bad:
+                with self.subTest(candidate=candidate, pin=pin, feat=feat, count=count):
+                    with self.assertRaises(smooth.SmoothRefusal):
+                        smooth.install(candidate, self.config, pin, feat, count)
+                    self.assert_untouched()
+
+    def test_c2_changes_only_refine_and_digests_after_b0(self):
+        s5e = importlib.import_module("s5e_candidate")
+        self.assert_untouched()
+        original_install = s5e.install
+        after_b0 = {}
+
+        def record_b0(candidate):
+            result = original_install(candidate)
+            after_b0.update(vars(self.pseudo))
+            return result
+
+        with mock.patch.object(s5e, "install", side_effect=record_b0) as install:
+            self.install_c2()
+        install.assert_called_once_with("B0")
+        self.deform.install_ratio_truth.assert_called_once_with(self.pseudo)
+        self.assertEqual(after_b0["code_digests"](), self.b0_digests())
+        self.assertEqual(set(vars(self.pseudo)), set(after_b0))
+        for key, value in after_b0.items():
+            if key in ("refine", "code_digests"):
+                self.assertIsNot(getattr(self.pseudo, key), value)
+            else:
+                self.assertIs(getattr(self.pseudo, key), value)
+        self.assertEqual(self.pseudo.code_digests(), self.c2_digests())
+
+        for candidate, override in (("B0", {}), ("R", {"n_estimators": 400, "num_leaves": 31})):
+            with self.subTest(candidate=candidate):
+                vars(self.pseudo).update(self.before_pseudo)
+                self.assertEqual(s5e.install(candidate), override)
+                self.assertEqual(self.pseudo.refine_params(42, 3), {**base_params(42, 3), **override})
+                self.assertEqual(self.pseudo.code_digests(), self.b0_digests(candidate, override))
+                self.assertIs(self.pseudo.refine, self.before_pseudo["refine"])
+
+    def test_refine_matches_direct_fit_and_evidence(self):
+        self.install_c2()
+        keep = self.weights != 0
+        signed = self.weights[keep].astype(np.float64)
+        info = {}
+        options = {name: np.array(self.doc[name], dtype=np.float64) for name in ("mean", "sd", "freq", "phase")}
+        params = {name: SCALARS[name] for name in ("D", "c", "seed", "tol", "max_iter", "threads")}
+        params["lam"] = SCALARS["c"] * EXPECTED_ROWS
+        options.update({name: params[name] for name in ("lam", "threads", "tol", "max_iter")})
+        w, g, frac = srff.refine_stay_positive_srff(
+            self.feat[keep].astype(np.float64), signed, **options, overlap_info=info,
+        )
+        with (
+            mock.patch.object(smooth, "refine_stay_positive_srff", wraps=srff.refine_stay_positive_srff) as fit,
+            mock.patch.object(self.pseudo, "refinement_evidence", wraps=refinement_evidence) as evidence,
+            mock.patch.object(smooth.time, "perf_counter", side_effect=(10.0, 10.125)),
+        ):
+            weights, ev = self.pseudo.refine(self.feat, self.weights, estimator_seed=91, threads=1)
+        self.assertEqual(weights.shape, self.weights.shape)
+        self.assertEqual(weights.dtype, np.float64)
+        np.testing.assert_array_equal(weights[~keep], 0.0)
+        self.assertEqual(weights[keep].tobytes(), w.tobytes())
+        self.assertIs(fit.call_args.args[1], evidence.call_args.args[0])
+        self.assertEqual(fit.call_args.args[1].dtype, np.float64)
+        identity = ev.pop("identity")
+        self.assertEqual(ev, refinement_evidence(signed, w, g, frac, params, 0.125))
+        self.assertEqual(identity, {
+            "candidate": "C2", "module": "srff_refine.py", "module_sha256": self.c2_digests()["srff_refine.py"],
+            "config_sha256": self.pin, "seed": params["seed"], "threads": 1, "D": params["D"],
+            "lam": params["lam"], "n_rows_pinned": EXPECTED_ROWS, "n_rows_fit": len(signed),
+            "n_dropped": len(self.weights) - len(signed), "frac_clipped": float(frac), "seconds": 0.125,
+            "overlap_path": info["overlap_path"], "overlap_k": info["k"], "overlap_seed": info["seed"],
+            "overlap_n_rows": info["n_rows"],
+        })
+        self.assertEqual(identity["overlap_k"], srff.OVERLAP_K)
+        self.assertEqual(identity["overlap_seed"], srff.OVERLAP_SEED)
+        self.assertEqual(identity["overlap_n_rows"], len(signed))
+        self.assertEqual(self.pseudo.code_digests(), self.c2_digests())
+
+    def test_refine_refusals(self):
+        self.install_c2()
+        with mock.patch.object(smooth, "refine_stay_positive_srff") as fit:
+            with self.assertRaises(smooth.SmoothRefusal):
+                self.pseudo.refine(self.feat, self.weights, 42, 2)
+            with self.assertRaises(smooth.SmoothRefusal):
+                self.pseudo.refine(self.feat, self.weights, 42, 1, refine_fn=object())
+            with self.assertRaises(smooth.SmoothRefusal):
+                signed = np.array([2, 0, -1, -1, 0], dtype=np.int32)
+                self.pseudo.refine(self.feat, signed, 42, 1)
+            fit.assert_not_called()
+        with self.assertRaisesRegex(smooth.SmoothRefusal, "convex hulls"):
+            self.pseudo.refine(self.template, np.array([2, -1], dtype=np.int32), 42, 1)
+
+    def main_args(self, *route, failure=None):
+        npz = self.tmp / "inputs.npz"
+        bkg = self.tmp / "background.npz"
+        np.savez(npz, unused=np.array([0]))
+        background = np.concatenate((self.template, [[9.0] * 5, [0.5] * 5, [2.5] * 5]))
+        weights = np.array([1, 7, 2, 0, -1], dtype=np.int32)
+        if failure == "template mismatch":
+            background[0] += 0.25
+        contents = dict(bkg_reco=background, bkg_w=weights, bkg_nd=np.zeros(1))
+        if failure == "missing background field":
+            del contents["bkg_nd"]
+        np.savez(bkg, **contents)
+        self.pseudo.s5c_unfold.load_inputs.return_value = {
+            "edges": [[0, 4]] * 5, "measured": np.array([[1.75] * 5]),
+        }
+        npz_path = self.tmp / "missing-input.npz" if failure == "bad npz path" else npz
+        bkg_path = self.tmp / "missing-background.npz" if failure == "bad bkg path" else bkg
+        pin = BAD_SHA if failure == "tampered config sha" else self.pin
+        rest = [
+            "--bkg", str(bkg_path), "--expect-npz-sha256", BAD_SHA if failure == "bad npz sha" else file_sha(npz),
+            "--expect-bkg-sha256", BAD_SHA if failure == "bad bkg sha" else file_sha(bkg),
+            "--bkg-mode", "negweight-refined", "--threads", "1", "--out", str(self.tmp / "p.npz"),
+            *route,
+        ]
+        if failure != "missing npz":
+            rest[:0] = ["--npz", str(npz_path)]
+        return ["--candidate", "C2", "--config", f"{self.config}:{pin}", "--", *rest]
+
+    def test_main_usage(self):
+        argv = self.main_args("--pseudo-seed", "3")
+        for index, value in ((0, "--wrong"), (1, "R"), (2, "--wrong"), (3, str(self.config)), (4, "-")):
+            args = argv.copy()
+            args[index] = value
+            with self.subTest(index=index), redirect_stderr(io.StringIO()) as stderr:
+                self.assertEqual(smooth.main(args), 2)
+                self.assertIn("usage:", stderr.getvalue())
+        self.assert_untouched()
+
+    def test_main_refusals_do_not_install_or_forward(self):
+        for failure in (
+            "bad npz sha", "bad bkg sha", "tampered config sha", "template mismatch",
+            "missing npz", "bad npz path", "bad bkg path", "missing background field",
+            "tampered config file",
+        ):
+            argv = self.main_args("--pseudo-seed", "3", failure=failure)
+            if failure == "tampered config file":
+                self.config.write_bytes(self.config.read_bytes() + b" ")
+            with self.subTest(failure=failure), self.assertRaises(smooth.SmoothRefusal):
+                smooth.main(argv)
+            self.assert_untouched()
+
+    def test_main_data_guard_precedes_input_errors_and_file_access(self):
+        routes = (("--data",), ("--dat",), ("--d",), ("--data=1",),
+                  ("--data", "--bootstrap-seeds", "0:9"))
+        for route in routes:
+            for failure in (None, "bad npz sha", "bad bkg sha", "missing npz", "tampered config sha"):
+                argv = self.main_args(*route, failure=failure)
+                with (
+                    self.subTest(route=route, failure=failure),
+                    mock.patch.object(Path, "open") as open_path,
+                    mock.patch.object(smooth, "_sha256_path") as hash_path,
+                    mock.patch.object(smooth, "load_manifest") as load_manifest,
+                    mock.patch.object(np, "load") as load_background,
+                    mock.patch.object(smooth, "install") as install,
+                    redirect_stderr(io.StringIO()) as stderr,
+                ):
+                    self.assertEqual(smooth.main(argv), 2)
+                    self.assertEqual(stderr.getvalue(), "refusing: observed data\n")
+                    for call in (open_path, hash_path, load_manifest, load_background, install,
+                                 self.pseudo.s5c_unfold.load_inputs):
+                        call.assert_not_called()
+                    self.assert_untouched()
+
+    def test_main_forwards_pseudo_and_bootstrap_with_c2(self):
+        original_install = smooth.install
+        original_template_rows = smooth.template_rows
+        for extra in ((), ("--bootstrap-seeds", "0:9")):
+            vars(self.pseudo).update(self.before_pseudo)
+            self.pseudo.main.reset_mock()
+            bound = []
+            argv = self.main_args("--pseudo-seed", "3", *extra)
+
+            def check_install(*args):
+                original_install(*args)
+                bound.append(self.pseudo.refine)
+
+            def check_template(exp):
+                self.assertEqual(set(exp), {"tmpl", "tmpl_w"})
+                np.testing.assert_array_equal(exp["tmpl"], [[1] * 5, [3] * 5, [0.5] * 5, [2.5] * 5])
+                np.testing.assert_array_equal(exp["tmpl_w"], [1, 7, 0, -1])
+                self.assertEqual(exp["tmpl_w"].dtype, np.float64)
+                return original_template_rows(exp)
+
+            def run_pseudo(rest):
+                self.assertEqual(rest, argv[5:])
+                self.assertEqual(len(bound), 1)
+                self.assertIs(self.pseudo.refine, bound[0])
+                _, ev = self.pseudo.refine(self.feat, self.weights, 42, 1)
+                self.assertEqual(ev["identity"]["candidate"], "C2")
+                self.assertEqual(ev["identity"]["config_sha256"], self.pin)
+                self.assertEqual(self.pseudo.code_digests(), self.c2_digests())
+                return 19
+
+            self.pseudo.main.side_effect = run_pseudo
+            with (
+                self.subTest(bootstrap=extra),
+                mock.patch.object(smooth, "install", side_effect=check_install) as install,
+                mock.patch.object(smooth, "template_rows", side_effect=check_template) as template_rows,
+            ):
+                self.assertEqual(smooth.main(argv), 19)
+                install.assert_called_once()
+                template_rows.assert_called_once()
+                self.pseudo.main.assert_called_once_with(argv[5:])
+
+    def test_isolated_import_paths(self):
+        code = """
+import importlib.util
+import runpy
+import sys
+
+runpy.run_path(sys.argv[1], run_name="not_main")
+for name in ("s5n_pseudo", "s5e_candidate"):
+    assert importlib.util.find_spec(name) is not None, name
+    assert name not in sys.modules, name
+"""
+        subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE / "smooth_candidate.py")],
+                       check=True, cwd=self.tmp)
+
+
+if __name__ == "__main__":
+    unittest.main()

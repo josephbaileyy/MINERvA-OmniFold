@@ -181,7 +181,8 @@ VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
 ROSTER_VERIFIER = ENS / "class-verifier-20261209" / "class_verify_roster139.py"
 #: class_manifest_arrays_a.ROSTER_CLASSES (a test binds the two): the reference-free, roster-keyed classes, each run by
 #: class_verify_roster139.py --kind A with --class the roster's class column (fs4-readout, 2026-12-18)
-ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "laterals139": "laterals",
+ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "setA139b2": "C_stat set A",
+                  "setA139b3": "C_stat set A", "setA139b4": "C_stat set A", "laterals139": "laterals",
                   "periods139": "C_PL,5D",
                   "seeds139": "C_seed"}
 ROSTER_REL = re.compile(r"docs/orchestration/state/[A-Za-z0-9_./-]+\.tsv")

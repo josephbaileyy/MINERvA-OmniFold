@@ -384,6 +384,7 @@ docs/orchestration/DECISION-20261220-director-vz139-route-and-fig8-cresp.md	LIVE
 docs/orchestration/DECISION-20261220b-director-fix-study-g3-not-yet.md	LIVE	open	""
 docs/orchestration/DECISION-20261220c-joseph-neut-ai-tools.md	LIVE	open	""
 docs/orchestration/DECISION-20261221-joseph-ki113-covariance-reissue.md	LIVE	open	""
+docs/orchestration/DECISION-20261222-joseph-5d-main-measurement.md	LIVE	open	""
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	LIVE	open	
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	LIVE	open	
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	ARCHIVAL	terminal	""
@@ -1473,8 +1474,10 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/S1-PRESERVE-REP
 docs/orchestration/state/measurement-paper/5d-community-20261024/S1-REPORT.md	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/README.md	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/README.md	LIVE	open	""
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/README.md	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cresp-hook-20261222/README.md	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/FIX-STUDY-G7-DECLARATION.md	LIVE	open	""
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmp139-20261222/README.md	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/consult-1b-receipt-stop-20261106/AGY-ANSWER.txt	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/consult-1b-receipt-stop-20261106/AGY-PROMPT.txt	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/deposit-candidate/README.md	LIVE	open	""

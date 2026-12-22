@@ -1,0 +1,679 @@
+#!/bin/bash
+# Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
+#   ms139 | closure | central | pool | native | ptruth | carbon135   the files of that set in the list below
+#   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
+#   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
+#                                                they are the whole list (a job that skipped a step has fewer)
+#   gencmpN <PW name> <sha256 of its out.sha256> the same for its native NuWro-on-CH sample
+# Each file must be a regular file, no link, with its pinned size and sha256. 138 files of `native` have no recorded sha256 ("-" in the
+# list): they are checked by size ONLY, logged as SIZE-ONLY with the sha256 read here, which unpack.py then requires. Only if ALL pass does it write one tar to stdout;
+# otherwise stdout stays empty. The log goes to stderr. It writes, submits, changes and deletes nothing on NERSC.
+# Every read of a listed file is O_NOATIME (dd, tar), so a copy leaves the access times as they were.
+# `dnrepeat` and `run5a` only: a file that is not there is logged as MISSING and the others are still sent (exit 4). A file that is there but
+# differs from its pin still stops the whole set.
+# `period2d` has no recorded sizes: every size is logged and added up before any file is read, and over 500 MB (500,000,000 bytes) nothing is sent.
+# Exit 0: the whole tar was written; 4: it was, without the MISSING files; 3: a file failed, or tar did; 2: usage. GENERATED: fetch_remote.sh, by mk_copyhome.py.
+set -o pipefail
+P=/pscratch/sd/j/josephrb
+say() { echo "$@" >&2; }
+MODE=${1:-}
+case "$MODE" in
+  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
+  gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
+  gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
+  *) say "STOP usage"; exit 2 ;;
+esac
+say "host=$(hostname) start=$(date -u +%FT%TZ) set=$MODE"
+rows() {   # set, sha256, bytes, path below $P
+cat <<'@@END'
+ms139	f1e9b09cc092d4aeb6a72ac717ca7b6fcaed7bf03fc73275382d69e2b83d1419	648240	ensemble-ms139-20261218/main/ms139_tune_v1/ensemble-union/L-5D-PV_e_tune_v1.union.npz
+ms139	d18aa6e3917b69b17d4109b75c24c1ed7b437287296f9535387760f080ea2db2	685	ensemble-ms139-20261218/main/ms139_tune_v1/RUN-pvl_unfold-L-5D-PV_e_tune_v1-63525711-2280933.done
+ms139	ee41659ef7fe9a647d067b8490aa2d95af28d7cc7b0240eb00771f3f78f6df7f	333	ensemble-ms139-20261218/main/ms139_tune_v1/RUN-pvl_unfold-L-5D-PV_e_tune_v1-63525711-2280933.SHA256SUMS
+ms139	904b2e814929ba3590d968ff8be817987fc5488448c358fc3547ae0fc3802bf4	648248	ensemble-ms139-20261218/main/ms139_genie_mec/ensemble-union/L-5D-PV_e_genie_mec.union.npz
+ms139	49d301972633f7d5e13b95a67630d4b444ac71f9c0017275e818923035b1d95b	695	ensemble-ms139-20261218/main/ms139_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-63525711-2280932.done
+ms139	097d8aefb1e1a3880398845fef2819410e56753bd77051c85a9e4d991462e73f	339	ensemble-ms139-20261218/main/ms139_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-63525711-2280932.SHA256SUMS
+ms139	2c8c2ad0c4eeea4b8b626471b0dbb72562a0964a9665eaf5cdd65de53b993b5c	648232	ensemble-ms139-20261218/main/ms139_nuwro/ensemble-union/L-5D-PV_e_nuwro.union.npz
+ms139	b368bf5b549e200faba8935ebdefa62de73235911f0c38e47ead259f0e3b33d4	675	ensemble-ms139-20261218/main/ms139_nuwro/RUN-pvl_unfold-L-5D-PV_e_nuwro-63525711-2280926.done
+ms139	93f68bd4f8d9cc8cd5aa28e4e126c2b5b4766908d1cd95da8d172b9d74e62233	327	ensemble-ms139-20261218/main/ms139_nuwro/RUN-pvl_unfold-L-5D-PV_e_nuwro-63525711-2280926.SHA256SUMS
+ms139	2a0445f9b58edd6fcf3a5827e2c6c1e88af2951e7dd794d4b8c4e935fdd4d275	648232	ensemble-ms139-20261218/main/ms139_gibuu/ensemble-union/L-5D-PV_e_gibuu.union.npz
+ms139	bb0375bbf3ee7305dafbdbfdcc2193e99bf71db8d69dae1b2b749f30d22670f4	675	ensemble-ms139-20261218/main/ms139_gibuu/RUN-pvl_unfold-L-5D-PV_e_gibuu-63525711-2280931.done
+ms139	625b75c2b8ab4cb3bb4be6aba3365e9f229cdf7b6e2c369a141b003a7b3a52f5	327	ensemble-ms139-20261218/main/ms139_gibuu/RUN-pvl_unfold-L-5D-PV_e_gibuu-63525711-2280931.SHA256SUMS
+ms139	70635b2504d9b2201309e360e65a56e0ecc57380c223520dbd09de64a2854fd3	1288262	ensemble-ms139-20261218/main/ms139_closure_nuwro/ensemble-union/L-5D-PV_e_closure_nuwro.union.npz
+ms139	f396a3278b0f4b17c56547b4b3828f4b829a944084c9141d8e1068f96ab4eb62	715	ensemble-ms139-20261218/main/ms139_closure_nuwro/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63525711-2283098.done
+ms139	c71d95ba9399460a9b71b2f5c6828ec4bbbaf4f48bbbaf281a3275b983533dde	351	ensemble-ms139-20261218/main/ms139_closure_nuwro/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63525711-2283098.SHA256SUMS
+ms139	8d4c0404e944bc5d645574eb793b312898cbdffa9fa254522d5d18e196717090	1288270	ensemble-ms139-20261218/main/ms139_closure_tune_v1/ensemble-union/L-5D-PV_e_closure_tune_v1.union.npz
+ms139	f43ddc3a500261632262850c18cb739b9932ee28deb5691824956276f5c36f24	725	ensemble-ms139-20261218/main/ms139_closure_tune_v1/RUN-pvl_unfold-L-5D-PV_e_closure_tune_v1-63525711-2283097.done
+ms139	d826a6c42ed6aed7cccba4b5a19073f06ee7dcba0b8078ac0f66d19ce4add7f7	357	ensemble-ms139-20261218/main/ms139_closure_tune_v1/RUN-pvl_unfold-L-5D-PV_e_closure_tune_v1-63525711-2283097.SHA256SUMS
+ms139	abf18d8b71c11a9ab6fd64a575812692b908ef2049fd1d5fa5227b8a539651a0	95857	ensemble-ms139-20261218/repeat/ms139_tune_v1/L-5D-PV_e_tune_v1.npz
+ms139	b1ebce5ca826d9f78c3690d0d967e729109b244c86a2cbbabadf3addee415b79	685	ensemble-ms139-20261218/repeat/ms139_tune_v1/RUN-pvl_unfold-L-5D-PV_e_tune_v1-63525712-1824046.done
+ms139	d2498ff8a151e5308e0e961f2cd131fa430e47ccf1f0f48344ea341690e32ca8	333	ensemble-ms139-20261218/repeat/ms139_tune_v1/RUN-pvl_unfold-L-5D-PV_e_tune_v1-63525712-1824046.SHA256SUMS
+ms139	ee6b3cae23a64589ae7a89c036eafb6f24690e91a493f2e62ecd5bd6d4750533	95866	ensemble-ms139-20261218/repeat/ms139_genie_mec/L-5D-PV_e_genie_mec.npz
+ms139	9e73ad98823daa8717a4a35ed65c67a59f985385ced7d95ddfe674d0f6d61414	695	ensemble-ms139-20261218/repeat/ms139_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-63525712-1824045.done
+ms139	08d601a4d327ef6fdcc7dbfd4ed75669d04e65f55e519332bdd0bfa062f87d95	339	ensemble-ms139-20261218/repeat/ms139_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-63525712-1824045.SHA256SUMS
+ms139	823373697aade48099c2842a7dd3b690d805e733764e401072457d06d44cfc7b	95829	ensemble-ms139-20261218/repeat/ms139_nuwro/L-5D-PV_e_nuwro.npz
+ms139	c49b318005bb7090040076855a149f90210dcb2df6461376bd0e771c5d36e0a7	675	ensemble-ms139-20261218/repeat/ms139_nuwro/RUN-pvl_unfold-L-5D-PV_e_nuwro-63525712-1824047.done
+ms139	106176768fbae3c81111c541a03e066592bd4e2b9ba52100579ef53b04e4706c	327	ensemble-ms139-20261218/repeat/ms139_nuwro/RUN-pvl_unfold-L-5D-PV_e_nuwro-63525712-1824047.SHA256SUMS
+ms139	153301417c00c2860476c3f53dee7d59c9c2c6a69aa052b6189a12aa73584fc2	95846	ensemble-ms139-20261218/repeat/ms139_gibuu/L-5D-PV_e_gibuu.npz
+ms139	b8cf212dd829a23ac0dc246e5cfe4ccbd6626df54783293e89b23a1887186d29	675	ensemble-ms139-20261218/repeat/ms139_gibuu/RUN-pvl_unfold-L-5D-PV_e_gibuu-63525712-1824044.done
+ms139	ea29c620fc84b7d1da5051a5a087a37a31e8079c7e26f89f5ba5d0c277c35514	327	ensemble-ms139-20261218/repeat/ms139_gibuu/RUN-pvl_unfold-L-5D-PV_e_gibuu-63525712-1824044.SHA256SUMS
+ms139	f1553446d2f1768e6001e5578f34d17a4b406f67a8eb0622b61c0c5ce88ddefb	188435	ensemble-ms139-20261218/repeat/ms139_closure_nuwro/L-5D-PV_e_closure_nuwro.npz
+ms139	acf619314386cc0813dc1d0335427510ad13957aba3064281d83467a01b38760	715	ensemble-ms139-20261218/repeat/ms139_closure_nuwro/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63525712-1826756.done
+ms139	78f463aeb569a0368f544321910bc8d80a8355e988e8dea482f40b3551b6b034	351	ensemble-ms139-20261218/repeat/ms139_closure_nuwro/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63525712-1826756.SHA256SUMS
+ms139	9d41c39489b40204b2a7af62e74d7e35d6141df82caab91ca2f5eedc992925dc	188491	ensemble-ms139-20261218/repeat/ms139_closure_tune_v1/L-5D-PV_e_closure_tune_v1.npz
+ms139	400751ba5e8711cf430f573c31b0be928c7159223ef9d1bf772cbda0b5fc04ba	725	ensemble-ms139-20261218/repeat/ms139_closure_tune_v1/RUN-pvl_unfold-L-5D-PV_e_closure_tune_v1-63525712-1826755.done
+ms139	891012d1a720a66eaa03f6d23cb675c3c08104fba561eb6e2e0d2a7a8e6303b5	357	ensemble-ms139-20261218/repeat/ms139_closure_tune_v1/RUN-pvl_unfold-L-5D-PV_e_closure_tune_v1-63525712-1826755.SHA256SUMS
+closure	b7542f77a31ba1ee9ae3da507876dbec4270923cc263c96ce5cf5c08b33c72d2	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803000/ensemble-union/eavail_shape_a1_s803000.union.npz
+closure	1daa43de5360fb34e26de71bb5afff499e9ae34c96bf153fc63380502b628d33	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803001/ensemble-union/eavail_shape_a1_s803001.union.npz
+closure	60d97530fc516c434132e1fa3bb54d02e43ad32cca64dc7e6f3e4bea36564a94	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803002/ensemble-union/eavail_shape_a1_s803002.union.npz
+closure	fe6101c6733a4ffd6e560001f6d9cb26faff662209c898f178c3fe5e0af0d0de	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803003/ensemble-union/eavail_shape_a1_s803003.union.npz
+closure	670f1b2ed90a628505fad2eae83c04ff0aec9ffcf5f8fdb9e9ebcb3c038f3e01	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803004/ensemble-union/eavail_shape_a1_s803004.union.npz
+closure	31cccfe683cf3a5576288a0ef7d5e0cae4de29a93282f799fb01d4ad87096e44	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803005/ensemble-union/eavail_shape_a1_s803005.union.npz
+closure	b880784691845526a445c9be644d358e9da712796e9ba674d372cea3e88859ac	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803006/ensemble-union/eavail_shape_a1_s803006.union.npz
+closure	ed164ac133870788568f2fd01ba920aa90818581c0cd1daa528c4435639bb72d	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803007/ensemble-union/eavail_shape_a1_s803007.union.npz
+closure	fe3a6eb42b8f12db31b861bb7ee3a6c1633520698e8f834d7d98e595e42a2d49	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803008/ensemble-union/eavail_shape_a1_s803008.union.npz
+closure	ad78464aaf85d1349fd8ebab3dffcdd90287b43d29898bf42e008c149452c9a6	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803009/ensemble-union/eavail_shape_a1_s803009.union.npz
+closure	116a988b4775b5050aa30331978c6f72d05123141f7a72266ec7e168e901b03e	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803010/ensemble-union/eavail_shape_a1_s803010.union.npz
+closure	98b4885a937c616f0b928f7439335778806f4085b1589c47334225c380810007	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803011/ensemble-union/eavail_shape_a1_s803011.union.npz
+closure	2980638efcd280e5c5346d52a54c521cb7f2766130f0b4176542b7b6184202dd	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803012/ensemble-union/eavail_shape_a1_s803012.union.npz
+closure	670f0e991525f78d9c70d98f363773ee700a4f9e310a59e83c8645849f07cfd1	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803013/ensemble-union/eavail_shape_a1_s803013.union.npz
+closure	cca9166439b5b7cd1469cd4401c6f316560f1d8b625e959ffeef7d7861b62510	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803014/ensemble-union/eavail_shape_a1_s803014.union.npz
+closure	f237d8c941fa04ef767f6bfc2a5db73c36517309a3794941817b001522dd7b58	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803015/ensemble-union/eavail_shape_a1_s803015.union.npz
+closure	dbfb7a66ed22cea99bb38af0929d3c9ee00465af8222e14f0f6f021e97fabd95	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803016/ensemble-union/eavail_shape_a1_s803016.union.npz
+closure	7c654af8c6430e3c65429fee2da721d8c57d86ea46fa1dea118ff78f63d6c80c	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803017/ensemble-union/eavail_shape_a1_s803017.union.npz
+closure	da03582fd42f20af1e9a604852d9d7f3ed3b19e2e2eeba123eaa59e36f922d58	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803018/ensemble-union/eavail_shape_a1_s803018.union.npz
+closure	604802a278ac1c391d7d4866a95571756177dd79560ac3c078b4d90b97363367	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s803019/ensemble-union/eavail_shape_a1_s803019.union.npz
+closure	82c008831642adaac48bc3d609525ac8540c458f3b3956c2ff88a6ddd9e073f0	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804000/ensemble-union/ratio_nd_a1_s804000.union.npz
+closure	9dcf332ca62a866c6056f06e2dfbfaa3eedae3e5038a901c616930e56dd18a6b	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804001/ensemble-union/ratio_nd_a1_s804001.union.npz
+closure	8543523fad532ce927740bb9538b8f668de098780beeb8be85d0f299fe2d8d89	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804002/ensemble-union/ratio_nd_a1_s804002.union.npz
+closure	dbae38e4663bb9b6c51a4a4b005afb2a4b521c46db2e65fc17a4f55adc52c79e	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804003/ensemble-union/ratio_nd_a1_s804003.union.npz
+closure	9fb519c085126bc0c2f1902c1cec4ca26e494bee8ef6964cacfa4668152f4ab2	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804004/ensemble-union/ratio_nd_a1_s804004.union.npz
+closure	d3f403a02b3f176be0590ba8452cf4efaee771bffea0a87090e885e5637e014c	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804005/ensemble-union/ratio_nd_a1_s804005.union.npz
+closure	762c7d9a87653411e3a055b9d68f685017429e5d471ea2405d2c12ddaea54499	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804006/ensemble-union/ratio_nd_a1_s804006.union.npz
+closure	3e9739d90112003ec2bcd7f9be2a9e983ea7c83a4bddb73ba1378ae3220b53fd	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804007/ensemble-union/ratio_nd_a1_s804007.union.npz
+closure	eff0af9b3852ff49f0d538a76b965d1f214e695d7e191e746e3922a1e8a1539d	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804008/ensemble-union/ratio_nd_a1_s804008.union.npz
+closure	a810a56bd4b831202818b26d25e472d37fc86583a2508305f36c2077bd942c4d	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804009/ensemble-union/ratio_nd_a1_s804009.union.npz
+closure	d9ad86e9aa236ce319e120b7f137b21d704e1765bf4de3ca781e7304b478f3eb	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804010/ensemble-union/ratio_nd_a1_s804010.union.npz
+closure	41497af834e52d19f4c259c3aa71158dd4ffc08b5227d11dedb1ff19d87f42e8	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804011/ensemble-union/ratio_nd_a1_s804011.union.npz
+closure	906d5c869faccfc2e56ad405bee5abedd44aa6767df047f6b00e5b86bda23995	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804012/ensemble-union/ratio_nd_a1_s804012.union.npz
+closure	274b46c82f860472152d52949f75fefa848966404b85fe2c80786df562404fbe	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804013/ensemble-union/ratio_nd_a1_s804013.union.npz
+closure	7d6807bb9bf32981199f5f9887163650f21ae6e0e70dde72b036bb701b51431d	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804014/ensemble-union/ratio_nd_a1_s804014.union.npz
+closure	bf9c32b37add964e412879087666eb52af6844c5291e7483c6c1fc0cc6451eba	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804015/ensemble-union/ratio_nd_a1_s804015.union.npz
+closure	246e0455f7c832fd3b991fba6818764313d4e560d5a78f3852b7c283b6b6eb33	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804016/ensemble-union/ratio_nd_a1_s804016.union.npz
+closure	c7e41966d7badecce14efd6f2e850cdc8db29f3d246a27793a897107085198d6	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804017/ensemble-union/ratio_nd_a1_s804017.union.npz
+closure	72d5b64eb1e1c673490a2ee26b41856bcd9b6d123b83a726a502bd5cea5aac14	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804018/ensemble-union/ratio_nd_a1_s804018.union.npz
+closure	f50a8d4df52624d51d898eceebd87756daed541edc88e6bb540f1830bd6f01ff	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s804019/ensemble-union/ratio_nd_a1_s804019.union.npz
+closure	f6556e182ba279233a69081fa413fd1b7fa9f8bd3fd6ba607dc6b6a6e0aa9afd	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805000/ensemble-union/ratio_nd_a1_s805000.union.npz
+closure	7cfebea92bda599693230d321a68d49e7aadd328c8e43a48733ff33678b31533	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805001/ensemble-union/ratio_nd_a1_s805001.union.npz
+closure	d7465f1d30dcf79bfdbb8589cd175203bb513aaa127ed2143868dc01127f6f58	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805002/ensemble-union/ratio_nd_a1_s805002.union.npz
+closure	5f96d93c40576622e7bac65fa9a28c7091757a37204bfbd28e5d3811c369b243	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805003/ensemble-union/ratio_nd_a1_s805003.union.npz
+closure	249bb217008ef17bee6045e66986a8909e625af6e762a76249f7ed847983db2e	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805004/ensemble-union/ratio_nd_a1_s805004.union.npz
+closure	8b50816c4480abafb079a5a5a7fcd84c202c3b54a5794f373afba3684266b950	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805005/ensemble-union/ratio_nd_a1_s805005.union.npz
+closure	1dfd0ad222f5091ab575ad407e9f6f37f7908a6aadd703610b9a70bed117264c	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805006/ensemble-union/ratio_nd_a1_s805006.union.npz
+closure	69dcf6401263c61f1fdda03d62b5b103dead907b894271565bf708596b04b82b	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805007/ensemble-union/ratio_nd_a1_s805007.union.npz
+closure	61c6530c7a475f3d98151f13cf89735cbba7da76056456342203bfbc8f659788	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805008/ensemble-union/ratio_nd_a1_s805008.union.npz
+closure	f44e03161dc6e7b00cceab3a9b96f1b7b8eae7220f71928a8f15eba847189007	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805009/ensemble-union/ratio_nd_a1_s805009.union.npz
+closure	01dcefd1c00c53b2d078366facd3de05b255b3bb74819febc9c7a58182a9b090	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805010/ensemble-union/ratio_nd_a1_s805010.union.npz
+closure	d74d5d368e2e65a6e617130e4ad88c80210fd6f6945a153fa9f7999e93ff851d	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805011/ensemble-union/ratio_nd_a1_s805011.union.npz
+closure	5bbc0ff0199cfa9d22bd7bdbdcb2d96c845af1ab0648b07e5ba75c3d8c41ae68	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805012/ensemble-union/ratio_nd_a1_s805012.union.npz
+closure	4949e58a98e8095212658be62ed7cccf628819b1cd7db842ea0ad20c2a2c5c90	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805013/ensemble-union/ratio_nd_a1_s805013.union.npz
+closure	34f90b200bbee167a258bd5e8b47973be9f1c94db1f6346c151d8e6b8b4d26dd	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805014/ensemble-union/ratio_nd_a1_s805014.union.npz
+closure	487f91093f3d2d17c91291224c05300d3f5993099ff76f7eee3ef6e56a8dd6a8	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805015/ensemble-union/ratio_nd_a1_s805015.union.npz
+closure	fb3f85dd42a0cb6e015db3e2375b53842f00caad7775138d5886a14207dbe3ca	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805016/ensemble-union/ratio_nd_a1_s805016.union.npz
+closure	7876ee6ab46bc5f18c7192b9259020473b731190b664a5578923eb7b3ad103cc	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805017/ensemble-union/ratio_nd_a1_s805017.union.npz
+closure	db31d23ad0ed66f3c553dd7daff162d9a459b2a9f6ed264ceff9da57f323f847	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805018/ensemble-union/ratio_nd_a1_s805018.union.npz
+closure	4c908eadd5acf48f99c42bb34ac706ec5d954657db614529546e72974666e15c	1287874	eav139-f0-submit-20261218T203236Z/out-gpu-ratio_nd_a1_s805019/ensemble-union/ratio_nd_a1_s805019.union.npz
+closure	aa4ae4497609b635729466c4d12892024bb584976fa12ad674806238191e38cb	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800000/ensemble-union/nominal_a0_s800000.union.npz
+closure	dc8a2bdade8fa1686f99165c1685d8a5e60cc34529411b9a8ac7fee89933bf65	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800001/ensemble-union/nominal_a0_s800001.union.npz
+closure	a4e4f56588b8ecc36e1055dc9732f62bbda11ceef4b11a51aa5627b35d326d8c	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800002/ensemble-union/nominal_a0_s800002.union.npz
+closure	f10d5044097546007c4ed5acfa0893f3bcf2df995d3457eef78c078e2613fd7a	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800003/ensemble-union/nominal_a0_s800003.union.npz
+closure	c04289978aad6f7a6d97799dc579b9fa597e455914d032f6d927e487b6bdac79	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800004/ensemble-union/nominal_a0_s800004.union.npz
+closure	10451bd23e36f3c5ed138d419a33cbf1f4f9cdf2b0cc7e8e0bcd8e8fde1c9261	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800005/ensemble-union/nominal_a0_s800005.union.npz
+closure	672ded499d6a28805aa8785acfbcdb7890fe71f2200eb21f43e1ad01e1aa14be	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800006/ensemble-union/nominal_a0_s800006.union.npz
+closure	580384ad7d15bf20001e72f4c2f34f6fe07d9b1671b2a67f7ce65ba74383737f	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800007/ensemble-union/nominal_a0_s800007.union.npz
+closure	f49644e9027260a0650137a60231deb13d807da9d0d93e72237bf51585ab4d61	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800008/ensemble-union/nominal_a0_s800008.union.npz
+closure	d467f087170e35cac1815d4b2ef0c23aea2f78bdcedfa51881fbc6f1570408e3	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800009/ensemble-union/nominal_a0_s800009.union.npz
+closure	c8cc386bdb6c87d59bacfba706aa2d20f444c60b6cd5f30c450de411da7acd4b	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800010/ensemble-union/nominal_a0_s800010.union.npz
+closure	b0c2af3e7338685b32324840460daf0faae589d1af5be5b44d8c57532c593eae	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800011/ensemble-union/nominal_a0_s800011.union.npz
+closure	b6e74bc53e2ce6ea605c8aa76d8027098f8281c6870cbefc67f5d8dfd663eb80	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800012/ensemble-union/nominal_a0_s800012.union.npz
+closure	734adbaaea6ef84f44ea7142ebd83deb11d0f144660dc1f87d94f23bb499d9df	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800013/ensemble-union/nominal_a0_s800013.union.npz
+closure	5dd300d5ed24c0ee446dd679306036b4721af057ee5d6cb47b930770c2550710	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800014/ensemble-union/nominal_a0_s800014.union.npz
+closure	669a615c7368a1386b81ff93118eecacfe97d313d4b09daad746097abdc6dee4	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800015/ensemble-union/nominal_a0_s800015.union.npz
+closure	03aedcfcb90e048d456d55cb83de8a4a52d0be1cf9bac1d9ad02f9c93f760d8d	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800016/ensemble-union/nominal_a0_s800016.union.npz
+closure	b197007005f048ebd9228ef375af931623cad3164c9cec99f1fc6846232a1a0a	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800017/ensemble-union/nominal_a0_s800017.union.npz
+closure	b15feed2302302e2e4ae15ca5d32c14ba225d7cc01b279b024ba91a510a31120	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800018/ensemble-union/nominal_a0_s800018.union.npz
+closure	f06ccaa1094d8ab1dcff127ca8f16e294b8a30669034a19f3887064cd70e50ce	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800019/ensemble-union/nominal_a0_s800019.union.npz
+closure	047861175d4ca865809b58ec29c497d5676258e550a03138aa8dd20f32e29de8	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800020/ensemble-union/nominal_a0_s800020.union.npz
+closure	9008e23a6ec4954a860ade67f46f905bca9e95472aa1555377cf243d0c93e5cf	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800021/ensemble-union/nominal_a0_s800021.union.npz
+closure	c75da57649d0155827b25c196f4e6a8f965c6f9ef4388f4a3e4b3f15a2cdaff1	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800022/ensemble-union/nominal_a0_s800022.union.npz
+closure	cc9d62292704990eb08433ffaa6ae79d697571cc275148c090301efc7bd92aa6	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800023/ensemble-union/nominal_a0_s800023.union.npz
+closure	85eac7772e2f5c9484e0be9f2ea98f6a2c6142e38663ba0675a24c33ea35bc36	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800024/ensemble-union/nominal_a0_s800024.union.npz
+closure	45944d2073134a21ec64f5b68b656c911c07af85d839702fd93ffc26f50cce03	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800025/ensemble-union/nominal_a0_s800025.union.npz
+closure	5d100912094ef91e3b7ee7684626538a5b9e0a876478e6a63c8362af25720256	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800026/ensemble-union/nominal_a0_s800026.union.npz
+closure	09025d80c682c47a06c5e68533fba7967ed7d0c8a8954b8e801e5dcae92b3288	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800027/ensemble-union/nominal_a0_s800027.union.npz
+closure	fd12eff4c31df71ff4305650553946225ad21adc9caf95f450abb049f60ab773	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800028/ensemble-union/nominal_a0_s800028.union.npz
+closure	6c9ff7bd21dc2bb6f2bd19c5e22d36f6a733462771618057f2ae30e538800bbf	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800029/ensemble-union/nominal_a0_s800029.union.npz
+closure	96f8312fa254ff800f85a58ecd722eea15c61aba9e0be5e5c8d80f356640bfd2	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800030/ensemble-union/nominal_a0_s800030.union.npz
+closure	a78818a5d8adb00b3d83877012d98d9182908b6732341e51d12576d47a4fc34a	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800031/ensemble-union/nominal_a0_s800031.union.npz
+closure	4c78afdf2a519357c4089f3b9b2529fc926dcc3b9e900c7a17993cc176ca955f	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800032/ensemble-union/nominal_a0_s800032.union.npz
+closure	a4acee6a9efefa2814b9e33a1c670c0be1a12a86c5fabe6beb505f7bed36cbc5	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800033/ensemble-union/nominal_a0_s800033.union.npz
+closure	39f89ec21e1907b42760d1c9dd4ec3c82439f07f3d94b5251cccb600a05f991d	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800034/ensemble-union/nominal_a0_s800034.union.npz
+closure	3cab5e6e733604a1114143290cdf1bddd7db55b4fecd0513a01585ad8deb75cd	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800035/ensemble-union/nominal_a0_s800035.union.npz
+closure	70c2d91aa4c243ee5d40d558b9b0e5dfe679b73dbf5104251687bb98fe3e5544	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800036/ensemble-union/nominal_a0_s800036.union.npz
+closure	9e07116d121baa748789c533908195626c3bc9c74e4092df4a0bbd7dcd26dda0	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800037/ensemble-union/nominal_a0_s800037.union.npz
+closure	939fe4db4147b5346168aee874756610e49d5ac67deabc63e008504e9f770524	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800038/ensemble-union/nominal_a0_s800038.union.npz
+closure	2871afe6d24c2efadd24f6e3163e384e83234528ce865ebde7aaa77850c00087	1287870	eav139-f0-submit-20261218T203236Z/out-gpu-nominal_a0_s800039/ensemble-union/nominal_a0_s800039.union.npz
+closure	f5ee9bc8b4bdbac823c65d5c339c3401a16a82e1495944319c9c592b9e35b345	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802000/ensemble-union/q3_given_eavail_w_a0.3_s802000.union.npz
+closure	774a02aa34f7445806025426faa99dda611a88fa23f5aeb1721b205341bd316e	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802001/ensemble-union/q3_given_eavail_w_a0.3_s802001.union.npz
+closure	80d6abd7d58de2f933bf84f73ad0bee062a49026455bd0a33406850b98315439	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802002/ensemble-union/q3_given_eavail_w_a0.3_s802002.union.npz
+closure	ff6059ad1fae53a496ec836173a8e0831d6bc5842f84433a581bfc493d2e6dab	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802003/ensemble-union/q3_given_eavail_w_a0.3_s802003.union.npz
+closure	ac2bd3c625cabd97407a5d0a370466d90b457503673886586ee7b62953191267	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802004/ensemble-union/q3_given_eavail_w_a0.3_s802004.union.npz
+closure	cc0fadbce606d61a4caf2925da029299bc864e2c669f6d242b7fa921ada0132a	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802005/ensemble-union/q3_given_eavail_w_a0.3_s802005.union.npz
+closure	80f5ff59dbbcac39dfc8c77b00f7cc3dcef7a87b431888cbefa3780f2f05b4c2	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802006/ensemble-union/q3_given_eavail_w_a0.3_s802006.union.npz
+closure	4a752201ef904bb6b3eebe282832c2782265b5f96c078f7bffdd5240098e3f1c	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802007/ensemble-union/q3_given_eavail_w_a0.3_s802007.union.npz
+closure	26828735a47c37f9c8d27e0aa6ef3890855f01cede1df7060bb9ff3a5e8b2eba	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802008/ensemble-union/q3_given_eavail_w_a0.3_s802008.union.npz
+closure	0ac9b7511a38369f5eecfc779400b8daed78f1623f97c4905e1eef85abceb084	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802009/ensemble-union/q3_given_eavail_w_a0.3_s802009.union.npz
+closure	cb578d656f3f018706e6ba9f49d5aa80227dd2cd0af57d9f6e961c71c68548f6	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802010/ensemble-union/q3_given_eavail_w_a0.3_s802010.union.npz
+closure	29f238a79c780896e69ffc24d5f59789b423253979c54649a45096899acc5fd8	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802011/ensemble-union/q3_given_eavail_w_a0.3_s802011.union.npz
+closure	6351cbb97fd3db546074e89be0d1f9fe2c4444cdd41cfa6af687b2b819ec9223	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802012/ensemble-union/q3_given_eavail_w_a0.3_s802012.union.npz
+closure	4ddb29773334d55a6880c163fbf4a98a04a1f426b517612ffa9d9e9c63c6b94b	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802013/ensemble-union/q3_given_eavail_w_a0.3_s802013.union.npz
+closure	98dfe0c390f5762835687837914a31c3a8d6be3a531517a52a7411c55c418667	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802014/ensemble-union/q3_given_eavail_w_a0.3_s802014.union.npz
+closure	a0fb374bbf0029269a2554c15f231defefcf59692893f373f76d207c52ae53c5	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802015/ensemble-union/q3_given_eavail_w_a0.3_s802015.union.npz
+closure	950226fbf9b77681f2f0efc9e4974523abfcc4f1408d6fbc88fbf83f1f548f7e	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802016/ensemble-union/q3_given_eavail_w_a0.3_s802016.union.npz
+closure	a17112cf0761afe0305b1e686fba7a389bd9328ad05792293fa2eb1bd3c89703	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802017/ensemble-union/q3_given_eavail_w_a0.3_s802017.union.npz
+closure	d92ed5cffbd6a445ac3ef6f55849f49c3eedc056368ee784f3dfd2f438807925	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802018/ensemble-union/q3_given_eavail_w_a0.3_s802018.union.npz
+closure	902d51416921de166b4e27e4f724bdb0aafd61aaeb99e887c6bc3bc2af15b896	1287918	eav139-f0-submit-20261218T203236Z/out-gpu-q3_given_eavail_w_a0.3_s802019/ensemble-union/q3_given_eavail_w_a0.3_s802019.union.npz
+closure	78103623e4c4a58cddaddb5e4f2d4a7f5caf81621002b41a12575187fea585ad	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801000/ensemble-union/eavail_shape_a1_s801000.union.npz
+closure	9f4ee6cb1ac03513925088eb74ad5d0d5ff4b1a76d95eec736f9bc865d7ea838	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801001/ensemble-union/eavail_shape_a1_s801001.union.npz
+closure	fbe18d9d58d7d64e1ab2f56d46c673c0ce4674620b476c3bdafc9e9d938c1995	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801002/ensemble-union/eavail_shape_a1_s801002.union.npz
+closure	44e8b44d3f5502f9b2c41b896943d5b2bf25ef91cbeb88942d4187126b4920e0	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801003/ensemble-union/eavail_shape_a1_s801003.union.npz
+closure	f2a24bb49eb3e2431171de13025beafb389fa2b16312c55894c8a18cfa89ca72	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801004/ensemble-union/eavail_shape_a1_s801004.union.npz
+closure	0ddcd2cf9e56479e5f0a4d9feea9f0431afbc11bf248da8ee478a3483de15e06	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801005/ensemble-union/eavail_shape_a1_s801005.union.npz
+closure	e17a17ae7059e8b5ac663ec2ba741c14174526b5fc4c98934204ffc381825d3c	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801006/ensemble-union/eavail_shape_a1_s801006.union.npz
+closure	cd97e439a4ad2d3e154082dd998e71c3aefe500bcf197044f670bdb52f538802	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801007/ensemble-union/eavail_shape_a1_s801007.union.npz
+closure	363c135d566c38ad83c411fff55604a6c63a0f87da0fe1024d43a98c62fb4a66	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801008/ensemble-union/eavail_shape_a1_s801008.union.npz
+closure	733280d1dfb7a1effd16531b24cf84b07657f4bc4921ca9c48590f8372baa65a	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801009/ensemble-union/eavail_shape_a1_s801009.union.npz
+closure	af9e95429b8e4090d45b656df2650ef988e75dd8295202a677b352b39af8a13b	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801010/ensemble-union/eavail_shape_a1_s801010.union.npz
+closure	2475eb3dad84c1500150c23473608b84ff6255b2f6297bc2284bbc1f2cfc6fd8	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801011/ensemble-union/eavail_shape_a1_s801011.union.npz
+closure	23acab3b087862d352bb2bf8ddab2508e63a3e8ac599eff7f5b7d317c61cc477	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801012/ensemble-union/eavail_shape_a1_s801012.union.npz
+closure	4b7923d8bc2ed827afbeb52ed41d3e660d88aa40e1ce62765d261bba6dd13f5f	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801013/ensemble-union/eavail_shape_a1_s801013.union.npz
+closure	57450fea63a6836b944986c4d679c10d753f24d42e829ab4c0ef965c9486678a	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801014/ensemble-union/eavail_shape_a1_s801014.union.npz
+closure	cdce75c7459276ef7ecdefdd7d8a68586601952d9936d6709d5f9ceebbbf52f2	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801015/ensemble-union/eavail_shape_a1_s801015.union.npz
+closure	fea76e046548eafae95757d8676c5bbd009562c5ce07643357eca13dc9ad3fb2	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801016/ensemble-union/eavail_shape_a1_s801016.union.npz
+closure	d7f69adfbde8e2952da63c356c17ce479ad54a4c29f5c3ad315b1ed29b9151ee	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801017/ensemble-union/eavail_shape_a1_s801017.union.npz
+closure	26b846c4be8f82e4c3ef3def5c6d38ceabb2fea2e9acf580c1bf0cc892ea9498	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801018/ensemble-union/eavail_shape_a1_s801018.union.npz
+closure	a8dd0bf21059ab50c72e972c972a27c402b11a3c9e7acbfba10dbfa14a03c812	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-eavail_shape_a1_s801019/ensemble-union/eavail_shape_a1_s801019.union.npz
+closure	a3000cec1166d0caead52d9ba4b572a2c5cb7b9e0fbcd1a7c7f2508eed980156	1287890	eav139-f0-submit-20261218T203236Z/out-gpu-L-5D-PV_e_closure_nuwro/ensemble-union/L-5D-PV_e_closure_nuwro.union.npz
+closure	753cffd329e84fdaf17f2ae682f0af500b742f67242b64fcf232e3aec0cb6bd1	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-L-5D-PV_e_closure_tune_v1/ensemble-union/L-5D-PV_e_closure_tune_v1.union.npz
+closure	e18e360e08049879ef16128e86e06c4017a615cf05dad31ee5cc443915234be7	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970000/ensemble-union/f4_genie_cv_half_s970000.union.npz
+closure	c942faf635f17d997ace06423db3e47345402d36a676759023750058a2e188fe	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970001/ensemble-union/f4_genie_cv_half_s970001.union.npz
+closure	b6f1c3d6b13f5926b6dea788ea16391015597753b41b84a5adc24356f1d2e17e	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970002/ensemble-union/f4_genie_cv_half_s970002.union.npz
+closure	f02cbe8cf1ca837a0e204e594f24cdd4ec6b185173a1810ff7fe37a61a4a0d44	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970003/ensemble-union/f4_genie_cv_half_s970003.union.npz
+closure	6100f3b07e7457df44fe6c2e6d1530dab804e6cf9dba2cf532d1ff4781471f34	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970004/ensemble-union/f4_genie_cv_half_s970004.union.npz
+closure	c805e1c9ddcf4c56d845bbb34590ec30ceb3991216913140c55b8f38fd86e316	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970005/ensemble-union/f4_genie_cv_half_s970005.union.npz
+closure	e70635c847e5fc56b107e0cc842096d2d390402e5796fb9c10f1bd79e9df210e	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970006/ensemble-union/f4_genie_cv_half_s970006.union.npz
+closure	b9c649070c1d067e55e3bf7d695da02bb1733cff242e54a91660fbc70c6014c2	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970007/ensemble-union/f4_genie_cv_half_s970007.union.npz
+closure	47d603a25c38fa7b739f935249688130b10b8146fb7a7e7ed05fe0333e22ecf4	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970008/ensemble-union/f4_genie_cv_half_s970008.union.npz
+closure	aa1b11bcc0c1771df588c4ac9b26ab56184c9f88d337661506310e4aa729eef2	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970009/ensemble-union/f4_genie_cv_half_s970009.union.npz
+closure	abce96b36fb903fc90332a72791bf9f636a2ce841ae92f62b4d9b56223fcdc50	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970010/ensemble-union/f4_genie_cv_half_s970010.union.npz
+closure	4ea263336849c3b09b5c625d52fb676ad73e36b83edbc395c555f21aa78732c8	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970011/ensemble-union/f4_genie_cv_half_s970011.union.npz
+closure	60d6e678dc5107bc4b8c2f01ed6e0080922d6e330c632732c414ea59832af9f5	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970012/ensemble-union/f4_genie_cv_half_s970012.union.npz
+closure	1b57b965aac7f8eeff15b93925d9e7b630ceb03e8d1a5af9ba60a3e12958b7d8	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970013/ensemble-union/f4_genie_cv_half_s970013.union.npz
+closure	981b767f154c86f77bc04f4745f212fcd31c375cbeca1fd68f63f861aec11929	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970014/ensemble-union/f4_genie_cv_half_s970014.union.npz
+closure	ef908ac27eff6a8c2fcce7f997b7d0ae6e6eee494db96ee8deef58c47374b37b	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_cv_half_s970015/ensemble-union/f4_genie_cv_half_s970015.union.npz
+closure	7f57b95874e874d83502fea028bd1a1589a3a92d200d2412fa4fd0b604d09838	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970000/ensemble-union/f4_genie_mec_half_s970000.union.npz
+closure	1ead2e98d8e31f762597fbdf1cd58e3c0bd4cb4429500beba3f8537750d465ef	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970001/ensemble-union/f4_genie_mec_half_s970001.union.npz
+closure	0fa0999379d25ba25de0ac2a4048f6f72102085ece7a1fd141d813a57f1cd78e	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970002/ensemble-union/f4_genie_mec_half_s970002.union.npz
+closure	8cb13103d7f537881fc228c4dd813db502fd335f7f24a9954087ae73aadafd4c	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970003/ensemble-union/f4_genie_mec_half_s970003.union.npz
+closure	0aa0fba9c3cc938653f03c53128b9eeba0838720af863c2eb33cd6a99084c0dc	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970004/ensemble-union/f4_genie_mec_half_s970004.union.npz
+closure	206ffbec1eccbb965cb1eaae91edddc4f53290787659d01a79ba1bf7cb6a763b	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970005/ensemble-union/f4_genie_mec_half_s970005.union.npz
+closure	b664902f00b2caea06714d706a317f29f3710342113a5b6e86ad9493e590dfdc	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970006/ensemble-union/f4_genie_mec_half_s970006.union.npz
+closure	c846a1b901a5785e6c55aac426e4f6a384bce279962dbf8fcf295c25a9e798d7	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970007/ensemble-union/f4_genie_mec_half_s970007.union.npz
+closure	bd878ae1e6d6b8a85ab8087abb1c89c91100e82781257d5eb6b181d01eecf5ef	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970008/ensemble-union/f4_genie_mec_half_s970008.union.npz
+closure	eaa15640ede108b98382d43f5307c9d66234d312c6adb819d7b5abe22a98864a	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970009/ensemble-union/f4_genie_mec_half_s970009.union.npz
+closure	36507378f9f424fd3b768431903682f811efcc38ff9e211f3ce9c136d7f2b6bd	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970010/ensemble-union/f4_genie_mec_half_s970010.union.npz
+closure	f72e51094b14c091d3b91a8410e39912a1748f38d2d1ac25920a7b7d40a75205	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970011/ensemble-union/f4_genie_mec_half_s970011.union.npz
+closure	a9abf8b5984a75691d7477b339b723cc7332b54e849aa1c9311916821e499cee	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970012/ensemble-union/f4_genie_mec_half_s970012.union.npz
+closure	19d9bbfa52ea8c76df21fd85c33c2e69ae6d01ac13229d5e1261414fea278a6f	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970013/ensemble-union/f4_genie_mec_half_s970013.union.npz
+closure	6724a81d7f815d5e802a144c762e9e47ee4baadb3df1feeb256a6108ea50e356	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970014/ensemble-union/f4_genie_mec_half_s970014.union.npz
+closure	a3e376cfb6816f6537403813a4858e8389ba27e4baadd8aa286e1335f5cda255	1287906	eav139-f0-submit-20261218T203236Z/out-gpu-f4_genie_mec_half_s970015/ensemble-union/f4_genie_mec_half_s970015.union.npz
+closure	203d51fb8d90932e728885db10f81c1e58a915995c12929772538153c741271f	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970000/ensemble-union/f4_gibuu_cv_half_s970000.union.npz
+closure	09ccbbdc67fb61f522d841e18ba28864ed9aed29ba52e748353691ba3fcace0b	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970001/ensemble-union/f4_gibuu_cv_half_s970001.union.npz
+closure	e8a64ab0d151f5cbcd9f6b8a02ab547774028db52860e05367de76e9a9f81ef1	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970002/ensemble-union/f4_gibuu_cv_half_s970002.union.npz
+closure	5f96cdef8d4667b0f6b6fdf9d8932cdb7c0716f9ac4b39c394c793a906842bdb	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970003/ensemble-union/f4_gibuu_cv_half_s970003.union.npz
+closure	a89835ed96529678fb0eb7717e5eb38385b569e96d67ee8e844c6a4cf95e1e3b	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970004/ensemble-union/f4_gibuu_cv_half_s970004.union.npz
+closure	b4fda06e7b259122e98cf7e741e3634eaee1e4614be0f7afb61f0f3a35f6cdd6	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970005/ensemble-union/f4_gibuu_cv_half_s970005.union.npz
+closure	a937d8161a64edc5cd5bc5639c94c515dae547195b1f4b23d934f956ef96449d	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970006/ensemble-union/f4_gibuu_cv_half_s970006.union.npz
+closure	18d505d3f04f06b46452efd90544afb8999340a72500f4d0a5364921a7b756b3	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970007/ensemble-union/f4_gibuu_cv_half_s970007.union.npz
+closure	72536f03328d129fee90f9d92871609ab186bc4268af2c26f6c673a23ca0b1fd	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970008/ensemble-union/f4_gibuu_cv_half_s970008.union.npz
+closure	23857b71da77ab233e4843d3e093eef27e2ee7316f169d2e462fb07a8239635b	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970009/ensemble-union/f4_gibuu_cv_half_s970009.union.npz
+closure	661b1619d9e8839e363b0629056bf9a57c83f0c34ae10fbf82950adbacc49c83	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970010/ensemble-union/f4_gibuu_cv_half_s970010.union.npz
+closure	4332f2e8285f743d1e479bed10776c0ce9d486bdc67a53cb59f4507d260b43a4	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970011/ensemble-union/f4_gibuu_cv_half_s970011.union.npz
+closure	7a3499a7474d11ca0c477c626436a5f922ac337296d5f00fe0231bfbddf0065d	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970012/ensemble-union/f4_gibuu_cv_half_s970012.union.npz
+closure	060b4ae0ec6fe1266439c17a1aaee72c7179a58ede85980459262254000495a5	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970013/ensemble-union/f4_gibuu_cv_half_s970013.union.npz
+closure	98c3a8134f28bffce0c5c18949ba790e4e6c57db8ace63b0d04dcfa844f0ebdd	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970014/ensemble-union/f4_gibuu_cv_half_s970014.union.npz
+closure	4a1e06e4e88b0bd76c2d26159748329880a11cf49e85e1ed8ed8d3c76640472a	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_gibuu_cv_half_s970015/ensemble-union/f4_gibuu_cv_half_s970015.union.npz
+closure	80795b9e16dd83373bd8a50d2826dfff351b94facac56e0647289c1d83bae228	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970000/ensemble-union/f4_mnvtune_half_s970000.union.npz
+closure	fb8688ad8dfb92ca8f55d1f3b4942aabe59249337e76ad453884fe5bd4a741f1	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970001/ensemble-union/f4_mnvtune_half_s970001.union.npz
+closure	2f4c5352e7e571e3e1a2bfea758fdf8ef4a2f0ea1791ef62ea443ca78512101f	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970002/ensemble-union/f4_mnvtune_half_s970002.union.npz
+closure	dc288d3ec58f363e635ca72cfdee2fb211ee6706d0bdfeb65fde926ae54b1bab	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970003/ensemble-union/f4_mnvtune_half_s970003.union.npz
+closure	2a1466f82863b8dda0fccd7f710c1d755a105b0ec2c2cba3aab8a1038034cfb4	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970004/ensemble-union/f4_mnvtune_half_s970004.union.npz
+closure	14a4bb954a13b52b42deb6b4dbc773158a3f29e9399c5f2e47388da5a1b5ff03	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970005/ensemble-union/f4_mnvtune_half_s970005.union.npz
+closure	27ab065ee92ad2a12122bd483c938c0381f08164b5f9f092b1cb5fe2a06a8925	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970006/ensemble-union/f4_mnvtune_half_s970006.union.npz
+closure	7cde6c415a5edd3f94a5a67a20f1ef8d9b937d5525c2d7961a2901b6517c24a9	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970007/ensemble-union/f4_mnvtune_half_s970007.union.npz
+closure	12cb4d40ad061d502fa22638bea12e89b6fc01ff7c7391891d4df0712a0a1ff1	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970008/ensemble-union/f4_mnvtune_half_s970008.union.npz
+closure	f168e0adfdfbb8526d49d325c500008072b1fcc96085a720d6bb199e9ddf7c75	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970009/ensemble-union/f4_mnvtune_half_s970009.union.npz
+closure	9c84b368531db86d8cc228b00713def83c06a13e87377d952679c421aa186b55	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970010/ensemble-union/f4_mnvtune_half_s970010.union.npz
+closure	0c2242032a302fff0aacce5d294a55fec250306b2a1fe87e06834ea869de661d	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970011/ensemble-union/f4_mnvtune_half_s970011.union.npz
+closure	48bc533d2557031048a6a4c9f5b9ff12b8cdcd3235e947e496700df27cd8fef1	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970012/ensemble-union/f4_mnvtune_half_s970012.union.npz
+closure	941a379ebfccc3204b7a89223c9ee315a27eaa363cba76115f44d0861c767832	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970013/ensemble-union/f4_mnvtune_half_s970013.union.npz
+closure	68ba81a2d22ae678fa80b66aedeb1f425dd98a1f415ee9850f9055642313aa66	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970014/ensemble-union/f4_mnvtune_half_s970014.union.npz
+closure	321d382cef602ca2ed7368b18c2df1761f5334b17b8f41c3c7665f9c83b0468b	1287898	eav139-f0-submit-20261218T203236Z/out-gpu-f4_mnvtune_half_s970015/ensemble-union/f4_mnvtune_half_s970015.union.npz
+closure	250d0e27b20a5f41ce8624e488d84e54e27fe25fd55c3b0af3b9a1e90862fd1e	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970000/ensemble-union/f4_nuwro_cv_half_s970000.union.npz
+closure	f2778d33a62620ce9232002c3d7918b4f5ac0302fdb7021b1de6982c246d5f51	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970001/ensemble-union/f4_nuwro_cv_half_s970001.union.npz
+closure	92e7f299b9f7349e4e9b70c947875fe1a9f632e2d27f95b79742fe971891c5a1	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970002/ensemble-union/f4_nuwro_cv_half_s970002.union.npz
+closure	463d8a441ccb9d951128d6e758ef65faded5910cdb7e7fccc1b38e49c87ca767	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970003/ensemble-union/f4_nuwro_cv_half_s970003.union.npz
+closure	444513fb35db457ce2e5395a1edb967d9ffcd8d02a1f54b597bf24549b3d242d	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970004/ensemble-union/f4_nuwro_cv_half_s970004.union.npz
+closure	126974f621e52b2229cf85dee2416fbb8715dda60d6e5435c023477b2c244377	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970005/ensemble-union/f4_nuwro_cv_half_s970005.union.npz
+closure	527979be662d631624eac3b2496f7800e89d0a339099a789926b7bfb838cad0e	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970006/ensemble-union/f4_nuwro_cv_half_s970006.union.npz
+closure	d23d9c1c52e8cb0b4d4f6a3762b738c7eb69c213c6d9239fd7ba76ddc7298b32	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970007/ensemble-union/f4_nuwro_cv_half_s970007.union.npz
+closure	106902a151dd9f6b053f9b9007b4e1f1515910b0df2abe99a1c5353cbde0b968	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970008/ensemble-union/f4_nuwro_cv_half_s970008.union.npz
+closure	e728179ee564d540500cc10e1ead1187415d02c271c8234b3e6570e16d9e9970	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970009/ensemble-union/f4_nuwro_cv_half_s970009.union.npz
+closure	545a553a314b65bf6141307a8a7443c60af7cf295e20d5156f9b2f9c11f6351b	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970010/ensemble-union/f4_nuwro_cv_half_s970010.union.npz
+closure	c0af7701b1c6f32a3b29b2f0292aa85fdcfaf36101b16b792cbb25849f07efa2	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970011/ensemble-union/f4_nuwro_cv_half_s970011.union.npz
+closure	97d672758c6221545c0ab2f542ef5086ce8d75c16db60a237e975a3f72717fa8	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970012/ensemble-union/f4_nuwro_cv_half_s970012.union.npz
+closure	2b69dc5a1d3a6fd89ae49aa88fb9396ad0967808a25db0a2b700271b0998f1f6	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970013/ensemble-union/f4_nuwro_cv_half_s970013.union.npz
+closure	b240ab3d5c0da3ec8ec849c07a1414080ccc20537fd54748657ec5f14ba988c2	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970014/ensemble-union/f4_nuwro_cv_half_s970014.union.npz
+closure	5a1dc1e9019ac638fde2009a65482f357ee6ce1a239efa14221ffe439265f228	1287902	eav139-f0-submit-20261218T203236Z/out-gpu-f4_nuwro_cv_half_s970015/ensemble-union/f4_nuwro_cv_half_s970015.union.npz
+closure	2b6ba5e8406a424435c121877fd0980708553feecd392489a4a5d1e91eaa5977	1287870	ensemble-ll5d-validation-20261213T194300Z/main/task-3/ll5d_ar23_central_T/ensemble-union/ll5d_ar23_central_T.union.npz
+closure	7496f8c36da05d40ae5d6f6df5ed5ba84ba24803445cc011e02599dad7070ff9	1287866	ensemble-ll5d-rerun-20261215T162854Z/main/task-412/ll5d_g18_central_T/ensemble-union/ll5d_g18_central_T.union.npz
+central	db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5	131399136	ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz
+central	a207d63bdef5c4d5de79dbf8c890e88b7acedec081fa21f0c49b3562f30be78e	1215420643	ensemble-refree-leg-20261211/main/table/of_inputs_5d_v2.table.npz
+central	72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16	646600	ensemble-refree-leg-20261211/main/r1/product/ensemble-union/data_b-_j-.union.npz
+pool	587358a997860d61533dac0610c2098ad2e999b861858c8756714cdb440518d3	75162272	measurement-paper/phase1/mp5/run/pool/pool_b0.npy
+pool	71545c153416b7da9e89b47321a5d04e9e005f0ad43b8eed60f5eeea27916761	357617280	measurement-paper/phase1/mp5/run/pool/pool_b1.npy
+pool	98c57cecc1606fdf5246a833792cf9fbc381b9d1fdf808944f1f02a5c1d5b64b	824090624	measurement-paper/phase1/mp5/run/pool/pool_b2.npy
+pool	7ac7b6f8af5a65dc4ec46421c0d4c0debd5bd89af8a90f355f1155d7c0dab8fb	245415520	measurement-paper/phase1/mp5/run/pool/pool_b3.npy
+pool	f0e1db5e3e4a259c08953c5496c9f599e341fead3d5f2dbe31bf9f8a970e4936	66180736	measurement-paper/phase1/mp5/run/pool/pool_b4.npy
+pool	722dbcc61c1905b830588ece61a48169a26cc380d057387b4cade6a91d72783b	28529792	measurement-paper/phase1/mp5/run/pool/pool_b5.npy
+native	cff7230a9262c092b0f1b52aa229e5a3bedac99880327f94ff2a903078b61d30	980764	gencmp-20261101/d/gen/main/c001/a0/flat5d.root
+native	-	20074375	gencmp-20261101/d/gen/main/c001/a0/nuwro.root
+native	e8b90daae22c8acc283c42b8c8b8ee696dc72a03b6bb2ce414fd29aba1a5480d	980752	gencmp-20261101/d/gen/main/c002/a0/flat5d.root
+native	-	19994038	gencmp-20261101/d/gen/main/c002/a0/nuwro.root
+native	36405087d5310cb7bd37dba8a239ccea5a3f61e386905251db609bc59a534a43	980988	gencmp-20261101/d/gen/main/c003/a0/flat5d.root
+native	-	19997380	gencmp-20261101/d/gen/main/c003/a0/nuwro.root
+native	7b01e5dbbac3cdbcba66deb22b9eeed4a9a4d8fb5f4670ea83d0dc12d1838d5b	980842	gencmp-20261101/d/gen/main/c004/a0/flat5d.root
+native	-	19994649	gencmp-20261101/d/gen/main/c004/a0/nuwro.root
+native	0d9a22a05c14adb3dfa8dc3f9dbbd2bffbb010044c10ad7d5112359a7e360214	980803	gencmp-20261101/d/gen/main/c005/a0/flat5d.root
+native	-	20029449	gencmp-20261101/d/gen/main/c005/a0/nuwro.root
+native	720dbebc839d446c5518b5b30824bb091e438dc820eb74ca67be0c54196e4e33	980960	gencmp-20261101/d/gen/main/c006/a0/flat5d.root
+native	-	19958536	gencmp-20261101/d/gen/main/c006/a0/nuwro.root
+native	ff2115aafd05b5f762c4262d8b1cc4e3f1463826fb301907dfd755a3e9f0c8cc	980883	gencmp-20261101/d/gen/main/c007/a0/flat5d.root
+native	-	20062136	gencmp-20261101/d/gen/main/c007/a0/nuwro.root
+native	25c49c7ea36a2e00dafc38fb5159180c0b1804624ffef35e2dd30fc507e99dc8	980909	gencmp-20261101/d/gen/main/c008/a0/flat5d.root
+native	-	19995634	gencmp-20261101/d/gen/main/c008/a0/nuwro.root
+native	3be9a39b0a5824085c4be7b9205087bd8c52074f26df419d2a0ab0d074dea014	981110	gencmp-20261101/d/gen/main/c009/a0/flat5d.root
+native	-	19974659	gencmp-20261101/d/gen/main/c009/a0/nuwro.root
+native	20a271206bcc5ed2c2c3009ac1f29732e73b507b03b6017e67da58b92a392efc	980715	gencmp-20261101/d/gen/main/c010/a0/flat5d.root
+native	-	19947169	gencmp-20261101/d/gen/main/c010/a0/nuwro.root
+native	6a6d8cc916c06f144f9653d6237f78914e4e9ae2da7a85429d4e3b7afa564471	980926	gencmp-20261101/d/gen/main/c011/a0/flat5d.root
+native	-	20017253	gencmp-20261101/d/gen/main/c011/a0/nuwro.root
+native	14bc1033e7f3d2c94f647f7e7568747e70304b90ebcc10378261220957e3940e	980850	gencmp-20261101/d/gen/main/c012/a0/flat5d.root
+native	-	19993957	gencmp-20261101/d/gen/main/c012/a0/nuwro.root
+native	96dac9357d325ae83e428e8361602c00a64bd0e69d85e26201cc8294992ed7e5	980995	gencmp-20261101/d/gen/main/c013/a0/flat5d.root
+native	-	20047001	gencmp-20261101/d/gen/main/c013/a0/nuwro.root
+native	d8afd47eeeb8d2c423653b9f2116c7c95d5b694a91cdc372751c1261f13525db	980915	gencmp-20261101/d/gen/main/c014/a0/flat5d.root
+native	-	20003191	gencmp-20261101/d/gen/main/c014/a0/nuwro.root
+native	b2477443984c372ce2dbb145aa6d4418a58508ac1054f11eda989dbc0e8c23a4	981132	gencmp-20261101/d/gen/main/c015/a0/flat5d.root
+native	-	19991638	gencmp-20261101/d/gen/main/c015/a0/nuwro.root
+native	23c04940dbe383eb7a2b52f9096ddccb86cd6ff41bcdb47886233fd9fe8ef69d	980779	gencmp-20261101/d/gen/main/c016/a0/flat5d.root
+native	-	20103093	gencmp-20261101/d/gen/main/c016/a0/nuwro.root
+native	973673c63d585ab355917b81bdb046c4877fb21d294cdf44f1fbf651ea4af9af	980875	gencmp-20261101/d/gen/main/c017/a0/flat5d.root
+native	-	20009376	gencmp-20261101/d/gen/main/c017/a0/nuwro.root
+native	c00103036ad3ba9fed958128a3cab320795890a9f7182e1b24ab1fd0aa3c617f	980939	gencmp-20261101/d/gen/main/c018/a0/flat5d.root
+native	-	19983101	gencmp-20261101/d/gen/main/c018/a0/nuwro.root
+native	917e6098e203de6ecc28a752c4851457f99852e6a3a1532a967b82e993efe0d7	980890	gencmp-20261101/d/gen/main/c019/a0/flat5d.root
+native	-	20086243	gencmp-20261101/d/gen/main/c019/a0/nuwro.root
+native	c9eb487c7055c95995893053ec84222ec272acc15881589d0b736e5d1125d0e3	980690	gencmp-20261101/d/gen/main/c020/a0/flat5d.root
+native	-	20067906	gencmp-20261101/d/gen/main/c020/a0/nuwro.root
+native	9e1b423c1386a2e2b51b87348ae911a22671f54966f65cb07fa7869a83dc382f	980899	gencmp-20261101/d/gen/main/c021/a0/flat5d.root
+native	-	19932278	gencmp-20261101/d/gen/main/c021/a0/nuwro.root
+native	ad10a1770db536202b68ec961a9cd40e11fa6b2e1ad944f1f86256bb9d89e56a	980616	gencmp-20261101/d/gen/main/c022/a0/flat5d.root
+native	-	20016295	gencmp-20261101/d/gen/main/c022/a0/nuwro.root
+native	e90a6290f125b88483b1c0f14ec97c0151ee0e1548efb5fb9f349c958a599d20	980700	gencmp-20261101/d/gen/main/c023/a0/flat5d.root
+native	-	20014055	gencmp-20261101/d/gen/main/c023/a0/nuwro.root
+native	4d6dae0131a0246babf541f228ec126ae76f0c05e4815cf826aa0dde07fd5101	980654	gencmp-20261101/d/gen/main/c024/a0/flat5d.root
+native	-	19989650	gencmp-20261101/d/gen/main/c024/a0/nuwro.root
+native	6b1909efcdd598e46bd046789f23f9804ab686b3f0bf024f380b61f6dffd20f0	981056	gencmp-20261101/d/gen/main/c025/a0/flat5d.root
+native	-	19999532	gencmp-20261101/d/gen/main/c025/a0/nuwro.root
+native	dec096af77c9a51410740c0a362b2d5a32c83f4102ce44048ec7d28d009ce910	980899	gencmp-20261101/d/gen/main/c026/a0/flat5d.root
+native	-	20051706	gencmp-20261101/d/gen/main/c026/a0/nuwro.root
+native	a45178cb05de3b72b3117e8d53d5d46e5010693fdd5f092b9573302af1f7df57	980958	gencmp-20261101/d/gen/main/c027/a0/flat5d.root
+native	-	19982976	gencmp-20261101/d/gen/main/c027/a0/nuwro.root
+native	6e7784b3eabd24331b470e45f77ce7d430dd9e7d3da771bf51c30a17d6f69f76	980667	gencmp-20261101/d/gen/main/c028/a0/flat5d.root
+native	-	20055726	gencmp-20261101/d/gen/main/c028/a0/nuwro.root
+native	fd580749fd4ccd7c58ab1fc69495018b68b18211d79975b69c709263187cd3ef	980853	gencmp-20261101/d/gen/main/c029/a0/flat5d.root
+native	-	19983498	gencmp-20261101/d/gen/main/c029/a0/nuwro.root
+native	73aac8cf8ce0f2dc91df67a6de0c7da891d1dfe0291c4b16e83567a977e2aafd	980874	gencmp-20261101/d/gen/main/c030/a0/flat5d.root
+native	-	20008693	gencmp-20261101/d/gen/main/c030/a0/nuwro.root
+native	d49ce804ecbdd80131a2f9585d3d2b0d0444230de8936e135e1d30bba47b72f8	980823	gencmp-20261101/d/gen/main/c031/a0/flat5d.root
+native	-	20008039	gencmp-20261101/d/gen/main/c031/a0/nuwro.root
+native	24291ce191e63c43d2e7db66a2139156a2e358d848242baa45eefb6b5f005ec8	981057	gencmp-20261101/d/gen/main/c032/a0/flat5d.root
+native	-	19958471	gencmp-20261101/d/gen/main/c032/a0/nuwro.root
+native	e7e09f4b27ae760c9aff3ebe51c8e465f59f838c1573c95671b0ef68f8d95807	980904	gencmp-20261101/d/gen/main/c033/a0/flat5d.root
+native	-	19953736	gencmp-20261101/d/gen/main/c033/a0/nuwro.root
+native	a8db67e736fd7aa2453ef8ccff15c66f60f4c74fd9baf6574260ca9d8fe31960	980693	gencmp-20261101/d/gen/main/c034/a0/flat5d.root
+native	-	20005009	gencmp-20261101/d/gen/main/c034/a0/nuwro.root
+native	008adb6c23204493aef021d6939784d3c18bfa885929e4df0e13997ccc281dde	980719	gencmp-20261101/d/gen/main/c035/a0/flat5d.root
+native	-	20013897	gencmp-20261101/d/gen/main/c035/a0/nuwro.root
+native	726ad473aa7b820c90bfb75f0d454db5d95d958e002f4fb0029f7250cfe92682	980811	gencmp-20261101/d/gen/main/c036/a0/flat5d.root
+native	-	20050452	gencmp-20261101/d/gen/main/c036/a0/nuwro.root
+native	ad572f7595ccdcc332c54d62e99f0b9909c31b6738da84d050704a03ec43d8dc	980883	gencmp-20261101/d/gen/main/c037/a0/flat5d.root
+native	-	19953261	gencmp-20261101/d/gen/main/c037/a0/nuwro.root
+native	5500664d2c263a074f5f95677d89104c4cafd087e3493e6d4f5c7504b6384f9c	980862	gencmp-20261101/d/gen/main/c038/a0/flat5d.root
+native	-	20072330	gencmp-20261101/d/gen/main/c038/a0/nuwro.root
+native	392863212910f227173e316115cdf859bf880c65feef8b40521106bccd0510e3	980745	gencmp-20261101/d/gen/main/c039/a0/flat5d.root
+native	-	19962361	gencmp-20261101/d/gen/main/c039/a0/nuwro.root
+native	a57cc781127a47b32829f6e1282ee40ef82001ecd9ee0df29b72c9a9a83d7491	980711	gencmp-20261101/d/gen/main/c040/a0/flat5d.root
+native	-	20050108	gencmp-20261101/d/gen/main/c040/a0/nuwro.root
+native	cdcfcb38e0afe29854731dd722b1de01f4a28415219caacdac8636db654eee29	980772	gencmp-20261101/d/gen/main/c041/a0/flat5d.root
+native	-	20069909	gencmp-20261101/d/gen/main/c041/a0/nuwro.root
+native	61623ffbffc4953fef141a9ae256ffc328f118432d0dd54c82924a49226929c0	980801	gencmp-20261101/d/gen/main/c042/a0/flat5d.root
+native	-	19985442	gencmp-20261101/d/gen/main/c042/a0/nuwro.root
+native	37e171eb7c91145239eb0a3c07a8fc47edcb93b41d96bc84e41a9570fee2868a	980713	gencmp-20261101/d/gen/main/c043/a0/flat5d.root
+native	-	20016562	gencmp-20261101/d/gen/main/c043/a0/nuwro.root
+native	5c762a9f33c2c1b6cffb0599c174043cb445d33a2a9f40dd067af437b0001b21	980812	gencmp-20261101/d/gen/main/c044/a0/flat5d.root
+native	-	20015679	gencmp-20261101/d/gen/main/c044/a0/nuwro.root
+native	86bd2ea471ab5251639f2b1890079b8f59d37f7974c634f493a42f3b89031c62	980744	gencmp-20261101/d/gen/main/c045/a0/flat5d.root
+native	-	20079177	gencmp-20261101/d/gen/main/c045/a0/nuwro.root
+native	21413d2aa78ba622239439ff888564c11371121d81fec3d3f164a27bb77f4c38	980799	gencmp-20261101/d/gen/main/c046/a0/flat5d.root
+native	-	20042112	gencmp-20261101/d/gen/main/c046/a0/nuwro.root
+native	f56cc6e7ff9566df31a31d595fd7ac4e8753936d2e4e30566f753e87a2668006	980876	gencmp-20261101/d/gen/main/c047/a0/flat5d.root
+native	-	20024364	gencmp-20261101/d/gen/main/c047/a0/nuwro.root
+native	7485acde2ebfeae3203e086884788b8e6ada1dda418a4031889cc0975765128e	980786	gencmp-20261101/d/gen/main/c048/a0/flat5d.root
+native	-	19999501	gencmp-20261101/d/gen/main/c048/a0/nuwro.root
+native	088a04fa16684a06a3311affd73434780bd97c159173f387ff563e5801e299f9	980828	gencmp-20261101/d/gen/main/c049/a0/flat5d.root
+native	-	19972696	gencmp-20261101/d/gen/main/c049/a0/nuwro.root
+native	dbcb3061adb744d655279b261bb059e328b42c96d9967ba2db46cfd292f9f114	980806	gencmp-20261101/d/gen/main/c050/a0/flat5d.root
+native	-	20015637	gencmp-20261101/d/gen/main/c050/a0/nuwro.root
+native	eb8567fae38d23f1c0f96b02225e92c6f4278b5a45180d247afb7fc8a7b4310a	980928	gencmp-20261101/d/gen/main/c051/a0/flat5d.root
+native	-	20026340	gencmp-20261101/d/gen/main/c051/a0/nuwro.root
+native	5014ea3205c8e2b44666d39a71104c5d2248adf1b70cac1f1890ff7ec5536e56	980865	gencmp-20261101/d/gen/main/c052/a0/flat5d.root
+native	-	20002336	gencmp-20261101/d/gen/main/c052/a0/nuwro.root
+native	5e678d909de879754f288e0a6c39bbb08f75912ecce2a80829376bea8f4191d1	980907	gencmp-20261101/d/gen/main/c053/a0/flat5d.root
+native	-	19978735	gencmp-20261101/d/gen/main/c053/a0/nuwro.root
+native	1a9f060ebf522f0271407ec9b3ad3fbda565df8f9bc0e0c3d0b796491cd84ec2	980915	gencmp-20261101/d/gen/main/c054/a0/flat5d.root
+native	-	20035391	gencmp-20261101/d/gen/main/c054/a0/nuwro.root
+native	0fc299f3c69cd59661ce7a853bb396222bdc29b84d5902475cee8157909a1b13	980810	gencmp-20261101/d/gen/main/c055/a0/flat5d.root
+native	-	20003468	gencmp-20261101/d/gen/main/c055/a0/nuwro.root
+native	56dc00830d196c046a16da43a1b65b0643c967bed31c9678032d048289ad50ab	980886	gencmp-20261101/d/gen/main/c056/a0/flat5d.root
+native	-	19968947	gencmp-20261101/d/gen/main/c056/a0/nuwro.root
+native	ca0c7315b484751f630c77a6e987c0021809d973a1872c5cd2469ab8e5cb8fba	980590	gencmp-20261101/d/gen/main/c057/a0/flat5d.root
+native	-	20052564	gencmp-20261101/d/gen/main/c057/a0/nuwro.root
+native	7da5b7fdf2ce73fdfe208e128d29f59dd429e629e08208ac7e4b1bfcf32a4ffa	980946	gencmp-20261101/d/gen/main/c058/a0/flat5d.root
+native	-	19977228	gencmp-20261101/d/gen/main/c058/a0/nuwro.root
+native	143e29b6055c5c2e6ffd5b86a1b64a43aa1b8fdcdf7cdaa7b95706973e227896	980860	gencmp-20261101/d/gen/main/c059/a0/flat5d.root
+native	-	19958128	gencmp-20261101/d/gen/main/c059/a0/nuwro.root
+native	77fbfed80c368471a0545d76c0d87cac0ad8281a5bc529e8dc7eb9e8dc3222d5	980650	gencmp-20261101/d/gen/main/c060/a0/flat5d.root
+native	-	20021686	gencmp-20261101/d/gen/main/c060/a0/nuwro.root
+native	4a0c6c642cf48d5aab49975cd52576909e1b46547b22b591c91cf5546bf37b2a	981027	gencmp-20261101/d/gen/main/c061/a0/flat5d.root
+native	-	20011043	gencmp-20261101/d/gen/main/c061/a0/nuwro.root
+native	c34b2dbbb50cdeb3d1a2b5131b8985706f6bb6a826132798868779a4d21a3a52	980955	gencmp-20261101/d/gen/main/c062/a0/flat5d.root
+native	-	20066075	gencmp-20261101/d/gen/main/c062/a0/nuwro.root
+native	65eda3abdc5d2000ebf81bf8df984c067fc144248874641ef2b9fb8f92db588f	980861	gencmp-20261101/d/gen/main/c063/a0/flat5d.root
+native	-	20033496	gencmp-20261101/d/gen/main/c063/a0/nuwro.root
+native	386f30bf1ca416e7b7c20721a7cacf30caffea9eaf31eb1fb1d6b820d08d59fe	980772	gencmp-20261101/d/gen/main/c064/a0/flat5d.root
+native	-	19970028	gencmp-20261101/d/gen/main/c064/a0/nuwro.root
+native	2b77b2c442c8c4098fd14081d25872ae1750750d80abad74c310383af074d5de	980838	gencmp-20261101/d/gen/main/c065/a0/flat5d.root
+native	-	20126561	gencmp-20261101/d/gen/main/c065/a0/nuwro.root
+native	58df5b5ffa2150042781097398ec789ade720bb73f7f0112fd0c116d50161e3b	980902	gencmp-20261101/d/gen/main/c066/a0/flat5d.root
+native	-	20008009	gencmp-20261101/d/gen/main/c066/a0/nuwro.root
+native	77d2647d45096381bea757234d5737f4ed72b02e9dbceeec61b54f3f54a3638f	981014	gencmp-20261101/d/gen/main/c067/a0/flat5d.root
+native	-	19979532	gencmp-20261101/d/gen/main/c067/a0/nuwro.root
+native	427f3fc007418d1cd51c5a4e8d75cb2e4e0d2297a3c90e350266b25b82046091	980787	gencmp-20261101/d/gen/main/c068/a0/flat5d.root
+native	-	20049593	gencmp-20261101/d/gen/main/c068/a0/nuwro.root
+native	013e7228e54fef820b2db30840d54a67fb2afc5c9d97422e4d413a837ddc25c5	980914	gencmp-20261101/d/gen/main/c069/a0/flat5d.root
+native	-	20016623	gencmp-20261101/d/gen/main/c069/a0/nuwro.root
+native	eef59df91deef474854501b645d2ffbf8a117ba1cee6b1626fa9264c717d67ef	980954	gencmp-20261101/d/gen/main/c070/a0/flat5d.root
+native	-	20015402	gencmp-20261101/d/gen/main/c070/a0/nuwro.root
+native	70659205c07f15b89fb81fd35574eccf266099e45690373c5a68563979cf5099	980825	gencmp-20261101/d/gen/main/c071/a0/flat5d.root
+native	-	20016341	gencmp-20261101/d/gen/main/c071/a0/nuwro.root
+native	08ddedd95035d7c1e11f75f5b6b914dc3a4e97ab1ac8a6abe1d7c0a8f7279a7e	980993	gencmp-20261101/d/gen/main/c072/a0/flat5d.root
+native	-	20028178	gencmp-20261101/d/gen/main/c072/a0/nuwro.root
+native	fb0009a73a2f9e6e2fb4d92a96bf5e21b3798480c24e755e0d12f2736d2d78ba	980647	gencmp-20261101/d/gen/main/c073/a0/flat5d.root
+native	-	20000762	gencmp-20261101/d/gen/main/c073/a0/nuwro.root
+native	b7377aac02556296a1878089e5fedb096ad9d407196e5a13364d7b4f5330bde7	980752	gencmp-20261101/d/gen/main/c074/a0/flat5d.root
+native	-	20047116	gencmp-20261101/d/gen/main/c074/a0/nuwro.root
+native	3a4a29e78ebb370810285c576b39a7728065934f2a4d9156a3d21881a4c0cc00	980977	gencmp-20261101/d/gen/main/c075/a0/flat5d.root
+native	-	20029651	gencmp-20261101/d/gen/main/c075/a0/nuwro.root
+native	054096a5050087abcdf32bbb5b2f79f5542db3405c03a5412a44d66f5e460e39	980573	gencmp-20261101/d/gen/main/c076/a0/flat5d.root
+native	-	20016175	gencmp-20261101/d/gen/main/c076/a0/nuwro.root
+native	551bd4a2f298094119784c404e37d64afc838a9a5c105651149083d50e486c2a	980792	gencmp-20261101/d/gen/main/c077/a0/flat5d.root
+native	-	20051116	gencmp-20261101/d/gen/main/c077/a0/nuwro.root
+native	582e2b313b36761decdb6be8582b437f5e8ce20cc80e0ec26d06c69e861c3713	980934	gencmp-20261101/d/gen/main/c078/a0/flat5d.root
+native	-	19970348	gencmp-20261101/d/gen/main/c078/a0/nuwro.root
+native	1421a02faed372e54189ba16de48d0da3e1097b49c27aa8eea81e4800d01246a	980741	gencmp-20261101/d/gen/main/c079/a0/flat5d.root
+native	-	20037853	gencmp-20261101/d/gen/main/c079/a0/nuwro.root
+native	456e908b3fab4e312412597eeeab4afff26b42caf17030796c7cac6d8ff422f6	980814	gencmp-20261101/d/gen/main/c080/a0/flat5d.root
+native	-	20051253	gencmp-20261101/d/gen/main/c080/a0/nuwro.root
+native	63519d0c01184ed50e90500bafd76b5e9f66e6b026c0f83664e3c8f1d1c8a13e	980884	gencmp-20261101/d/gen/main/c081/a0/flat5d.root
+native	-	20008477	gencmp-20261101/d/gen/main/c081/a0/nuwro.root
+native	d42719d11f91de3fc348892cdec67406e972f811bda7b67ce33b44adf3c33d71	980856	gencmp-20261101/d/gen/main/c082/a0/flat5d.root
+native	-	20011362	gencmp-20261101/d/gen/main/c082/a0/nuwro.root
+native	c179354470829da95d1df4a4564cbf557f6bd62172817beba29aaccaefb8ac16	980843	gencmp-20261101/d/gen/main/c083/a0/flat5d.root
+native	-	20018666	gencmp-20261101/d/gen/main/c083/a0/nuwro.root
+native	055ecc903de9ed181eefd7e3c89468a184355f145cba7d03a3d686c6f4f0bd82	980971	gencmp-20261101/d/gen/main/c084/a0/flat5d.root
+native	-	19992264	gencmp-20261101/d/gen/main/c084/a0/nuwro.root
+native	01b10d13017c924c56c1cf92ead38c9a6565853f14d261015c7209f43a87fc08	980789	gencmp-20261101/d/gen/main/c085/a0/flat5d.root
+native	-	20042957	gencmp-20261101/d/gen/main/c085/a0/nuwro.root
+native	140bb75244702b13e54938d4ffe5e5f562ae4bddbef45e7e766d5550f720f1a5	980593	gencmp-20261101/d/gen/main/c086/a0/flat5d.root
+native	-	19960427	gencmp-20261101/d/gen/main/c086/a0/nuwro.root
+native	524ad30958f6d69cd279c27e61610fdcf8d417369a19146d737040234526a3cd	980751	gencmp-20261101/d/gen/main/c087/a0/flat5d.root
+native	-	20059855	gencmp-20261101/d/gen/main/c087/a0/nuwro.root
+native	4b3301ee5cc4e47e74cfad36f1db5fce3488b339843350fb772daf91e518c92a	981001	gencmp-20261101/d/gen/main/c088/a0/flat5d.root
+native	-	20086868	gencmp-20261101/d/gen/main/c088/a0/nuwro.root
+native	45460694e82bd06b8f638c1e376a1e4849f7484ca644c61bd3d27d76cca7290b	980928	gencmp-20261101/d/gen/main/c089/a0/flat5d.root
+native	-	20045666	gencmp-20261101/d/gen/main/c089/a0/nuwro.root
+native	ae4d152c84f0ffcff372706ffedaa39fcad04c9855bb3fc2216c9dba2f238f39	980701	gencmp-20261101/d/gen/main/c090/a0/flat5d.root
+native	-	20031938	gencmp-20261101/d/gen/main/c090/a0/nuwro.root
+native	101f536611080af952c87bc6287e8efcad01cff2440612cb92bfc8ca0f7418ca	980875	gencmp-20261101/d/gen/main/c091/a0/flat5d.root
+native	-	20030641	gencmp-20261101/d/gen/main/c091/a0/nuwro.root
+native	7bd70b7064298d305536abf80289fece3f18e2b77d9bcb60c9df6da3066c25b9	980876	gencmp-20261101/d/gen/main/c092/a0/flat5d.root
+native	-	20032516	gencmp-20261101/d/gen/main/c092/a0/nuwro.root
+native	5068a4420ac9fe3a5a88a2365fe1b88e5edf1e06e66b1ba556b249c39c049f55	980806	gencmp-20261101/d/gen/main/c093/a0/flat5d.root
+native	-	20025737	gencmp-20261101/d/gen/main/c093/a0/nuwro.root
+native	436d6365e027ff6044b9a176efe93c38bc0640b52db3dbdaac4292e73967d099	980923	gencmp-20261101/d/gen/main/c094/a0/flat5d.root
+native	-	19987887	gencmp-20261101/d/gen/main/c094/a0/nuwro.root
+native	8b81b53267e3b1c40001fb1c3025bfde81c699a84e81a5c4c2f7f6295d91c2c8	980948	gencmp-20261101/d/gen/main/c095/a0/flat5d.root
+native	-	20008662	gencmp-20261101/d/gen/main/c095/a0/nuwro.root
+native	bf6c9dc6b68d5b1410fc4a561f2a73fd85b7ec16bbf4ecb7a7fe046bb4f9b8ba	980844	gencmp-20261101/d/gen/main/c096/a0/flat5d.root
+native	-	20007183	gencmp-20261101/d/gen/main/c096/a0/nuwro.root
+native	0a2eb84ca065989cd3365e84d2cbd4c1d90d9cf9b199543a36974ddb8d69ef23	980998	gencmp-20261101/d/gen/main/c097/a0/flat5d.root
+native	-	20021690	gencmp-20261101/d/gen/main/c097/a0/nuwro.root
+native	4dd7d90a0a0efb090f6a53ece201f717c133ea1e2f1a64eed70cc317addf6bad	980697	gencmp-20261101/d/gen/main/c098/a0/flat5d.root
+native	-	20046044	gencmp-20261101/d/gen/main/c098/a0/nuwro.root
+native	0ada6971863f902c47737f96e512339ad359f341e571317dbefad7f41d2b4226	980799	gencmp-20261101/d/gen/main/c099/a0/flat5d.root
+native	-	19990957	gencmp-20261101/d/gen/main/c099/a0/nuwro.root
+native	12817212b8a5df2cf3ab9ce3b3a251e2743c0754081ad992d2f10aaccc319cb6	980971	gencmp-20261101/d/gen/main/c100/a0/flat5d.root
+native	-	20042823	gencmp-20261101/d/gen/main/c100/a0/nuwro.root
+native	f641748c82ccf4daf485ed45ab205ad48789451debee325cfc991e6eb629ede8	980948	gencmp-20261101/d/gen/main/c101/a0/flat5d.root
+native	-	19954278	gencmp-20261101/d/gen/main/c101/a0/nuwro.root
+native	90a5a66d2b8303176a912013147493437d37dcd213b07e0097d338f3e6665555	980855	gencmp-20261101/d/gen/main/c102/a0/flat5d.root
+native	-	20080298	gencmp-20261101/d/gen/main/c102/a0/nuwro.root
+native	a571a196411b5397313c8e10a221ed09f6b1c126db3014282d2e928fc75f1028	980973	gencmp-20261101/d/gen/main/c103/a0/flat5d.root
+native	-	19984610	gencmp-20261101/d/gen/main/c103/a0/nuwro.root
+native	fbb1ad0410a7e30ae9a41bd551ab390aa04467a779714a786b294ef456f80283	980853	gencmp-20261101/d/gen/main/c104/a0/flat5d.root
+native	-	19964914	gencmp-20261101/d/gen/main/c104/a0/nuwro.root
+native	e35edf2f2ff51265f6c4f6796b36e2e1acec35547da1c3df244869c1aa929a86	980905	gencmp-20261101/d/gen/main/c105/a0/flat5d.root
+native	-	20000665	gencmp-20261101/d/gen/main/c105/a0/nuwro.root
+native	95118613f3f04356272a98cbcb8cc7715db1af25c28a262e0bfa978ed4c21e18	980709	gencmp-20261101/d/gen/main/c106/a0/flat5d.root
+native	-	20013549	gencmp-20261101/d/gen/main/c106/a0/nuwro.root
+native	604fb79601b689f7b5414db710315ca395d7e28218c862243ad3bd6fa8b34cc5	980803	gencmp-20261101/d/gen/main/c107/a0/flat5d.root
+native	-	19991591	gencmp-20261101/d/gen/main/c107/a0/nuwro.root
+native	767be894ef109968a92c1bace545417dd51bc1a2df69afe265c7fa49af9f0d88	981054	gencmp-20261101/d/gen/main/c108/a0/flat5d.root
+native	-	19958030	gencmp-20261101/d/gen/main/c108/a0/nuwro.root
+native	12e8fe1453971077f6f5080da58d7f19c3a8a79c63e2869346619ecc8cfd3442	980927	gencmp-20261101/d/gen/main/c109/a0/flat5d.root
+native	-	20038196	gencmp-20261101/d/gen/main/c109/a0/nuwro.root
+native	b39bfed0905bae99cccd07d65d6f457f04b8589f915e412a48e78d32b52eb36a	981036	gencmp-20261101/d/gen/main/c110/a0/flat5d.root
+native	-	20050933	gencmp-20261101/d/gen/main/c110/a0/nuwro.root
+native	fc3b689fcd9b7e842b0260c10863f7d13f59ca4f44b8d54fab0b2e47fe3054fb	980691	gencmp-20261101/d/gen/main/c111/a0/flat5d.root
+native	-	20065025	gencmp-20261101/d/gen/main/c111/a0/nuwro.root
+native	5b3d2f95ea79c69a926db83e354eb08700e8e72501ea761d088b3e884145def9	980801	gencmp-20261101/d/gen/main/c112/a0/flat5d.root
+native	-	20039111	gencmp-20261101/d/gen/main/c112/a0/nuwro.root
+native	bf0f145b82c4f8062c0ba1c27cba2ad97c5a0edf5df254f8b6017225579788dd	980911	gencmp-20261101/d/gen/main/c113/a0/flat5d.root
+native	-	20102971	gencmp-20261101/d/gen/main/c113/a0/nuwro.root
+native	a6b5a5da78596bb691de35887818bfd69a180fde21f8fb63975cc1454a724e17	980886	gencmp-20261101/d/gen/main/c114/a0/flat5d.root
+native	-	20044223	gencmp-20261101/d/gen/main/c114/a0/nuwro.root
+native	e3c3e4b67f8c0ec4e658cac9f5e5a5d901c24f5b050f15baea12a6bf8391be5f	980774	gencmp-20261101/d/gen/main/c115/a0/flat5d.root
+native	-	20027574	gencmp-20261101/d/gen/main/c115/a0/nuwro.root
+native	0c5ef1bbc388bbed7b9b7b7ec43c5898c550812c646cec59bfa1c4e67cb78870	980656	gencmp-20261101/d/gen/main/c116/a0/flat5d.root
+native	-	19952856	gencmp-20261101/d/gen/main/c116/a0/nuwro.root
+native	40edadaab113e6908cb003cc49423ab8eb7d911477d2983a9f031d006c9263ab	980897	gencmp-20261101/d/gen/main/c117/a0/flat5d.root
+native	-	20039626	gencmp-20261101/d/gen/main/c117/a0/nuwro.root
+native	d319e352a6e37dde66ec5164b946086c5dba7ab6383bf717c0077da66cd6c02f	980993	gencmp-20261101/d/gen/main/c118/a0/flat5d.root
+native	-	20010675	gencmp-20261101/d/gen/main/c118/a0/nuwro.root
+native	41882e5af1fd011253f58c09c44ac34de991dfee2f119bc6bcb7ad788e583a22	980862	gencmp-20261101/d/gen/main/c119/a0/flat5d.root
+native	-	20065481	gencmp-20261101/d/gen/main/c119/a0/nuwro.root
+native	38cf03dc53613965de26da9fc6422c5377c2854cea6ecd63acfbab0f8c4715b0	980725	gencmp-20261101/d/gen/main/c120/a0/flat5d.root
+native	-	20000949	gencmp-20261101/d/gen/main/c120/a0/nuwro.root
+native	707a5a543c2202944273258a5f97e3746db01fdb2254c6970d98741677005127	981035	gencmp-20261101/d/gen/main/c121/a0/flat5d.root
+native	-	19987556	gencmp-20261101/d/gen/main/c121/a0/nuwro.root
+native	e806ca38dddd1844b71e0db37e0a17223f72857740cd80bbb2c2bcce7cead854	981028	gencmp-20261101/d/gen/main/c122/a0/flat5d.root
+native	-	20069178	gencmp-20261101/d/gen/main/c122/a0/nuwro.root
+native	07f0107b2dcdfb2c0a7c8f97be34550fa3d89c2f43d3261517234a4b73b51f2d	980596	gencmp-20261101/d/gen/main/c123/a0/flat5d.root
+native	-	19978044	gencmp-20261101/d/gen/main/c123/a0/nuwro.root
+native	d8637e6a193e52a1802760737689183d8ff832f8396e0b5adf337111898421df	980783	gencmp-20261101/d/gen/main/c124/a0/flat5d.root
+native	-	20028155	gencmp-20261101/d/gen/main/c124/a0/nuwro.root
+native	1fb022e272bfe2947ca2c74a66a5bea07b68f632eb194d71b1918a2070d4098c	980718	gencmp-20261101/d/gen/main/c125/a0/flat5d.root
+native	-	20042176	gencmp-20261101/d/gen/main/c125/a0/nuwro.root
+native	e3ca6cc7e8f12f3a9e70dbe9686e644f9f6bc09177bdb2d2d80ab1867f2bd149	981040	gencmp-20261101/d/gen/main/c126/a0/flat5d.root
+native	-	19987731	gencmp-20261101/d/gen/main/c126/a0/nuwro.root
+native	ec72967f7fb0de6bc5a49ef17ec3f5f795915288cdeece94eff2bf37c4f1abeb	980771	gencmp-20261101/d/gen/main/c127/a0/flat5d.root
+native	-	19953433	gencmp-20261101/d/gen/main/c127/a0/nuwro.root
+native	12ef7207dd0202a31256f0a28eb0fd2c1af2095cb06f49db3278e6aa0096aa6c	980757	gencmp-20261101/d/gen/main/c128/a0/flat5d.root
+native	-	19967559	gencmp-20261101/d/gen/main/c128/a0/nuwro.root
+native	adaf664a4920526736125d4e9c04691d0d32e23622f80f20514b9628873b8ebc	621161	gencmp-20261101/d/gen/supp/c001/a0/flat5d.root
+native	-	20401835	gencmp-20261101/d/gen/supp/c001/a0/nuwro.root
+native	65b619c4f71432d2f0ef609e72363d74e521676de802177e47ada027390435f1	620912	gencmp-20261101/d/gen/supp/c002/a0/flat5d.root
+native	-	20552194	gencmp-20261101/d/gen/supp/c002/a0/nuwro.root
+native	cdf72989b4ad8576aff3a4956896f21e7d2c8e54deefb3c921ca3e4427a1f2fc	621056	gencmp-20261101/d/gen/supp/c003/a0/flat5d.root
+native	-	20510920	gencmp-20261101/d/gen/supp/c003/a0/nuwro.root
+native	7310d00a0f3c126d6a068531266d20a4dd6b47941257afe770f019dcc0c30a60	621059	gencmp-20261101/d/gen/supp/c004/a0/flat5d.root
+native	-	20537793	gencmp-20261101/d/gen/supp/c004/a0/nuwro.root
+native	808dc3065c18d12aced7833d4a8384c63808d751ebf9f5c8611839a1829d4c7e	620976	gencmp-20261101/d/gen/supp/c005/a0/flat5d.root
+native	-	20508076	gencmp-20261101/d/gen/supp/c005/a0/nuwro.root
+native	6e5f8cf80e8363392b19730a7774572a7c28cf7b34b04cbbc68907afdb2ff901	621011	gencmp-20261101/d/gen/supp/c006/a0/flat5d.root
+native	-	20520819	gencmp-20261101/d/gen/supp/c006/a0/nuwro.root
+native	9fdf2c7c93100d57363a4176a27043224479c94789a8bd652ec39eeb38757ae9	621130	gencmp-20261101/d/gen/supp/c007/a0/flat5d.root
+native	-	20469534	gencmp-20261101/d/gen/supp/c007/a0/nuwro.root
+native	62567ead2dd5865413ff7ea596044c2d3fd47307c87f2e613ccf1de6ea5c4587	620996	gencmp-20261101/d/gen/supp/c008/a0/flat5d.root
+native	-	20501474	gencmp-20261101/d/gen/supp/c008/a0/nuwro.root
+native	5d7c14f788cec7b1afbf6e13d7b6c69276d4d810bd0ce201c0a3b2014e062563	621052	gencmp-20261101/d/gen/supp/c009/a0/flat5d.root
+native	-	20472582	gencmp-20261101/d/gen/supp/c009/a0/nuwro.root
+native	2d18132b1c1bbf4ada20053cbfc34743001fc2be0f0b7d300c5fdedb84e090a1	621040	gencmp-20261101/d/gen/supp/c010/a0/flat5d.root
+native	-	20448876	gencmp-20261101/d/gen/supp/c010/a0/nuwro.root
+ptruth	31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121	224605	eav139-u1b/lane0/out/check_ALL/truth_ALL.npz
+ptruth	6db8c577535755b75cb5f8b0197d5f78874d9f1471a23a75f3ec9cff4d739322	217872	eav139-u1b/lane0/out/check_PA/truth_PA.npz
+ptruth	29db53754de4d998dc982696a7bef1a5ff3a68b7b21629cf72014cd83a7f083b	212053	eav139-u1b/lane0/out/check_PB/truth_PB.npz
+ptruth	80a9412f87757fa80287d17ee2640cfac95903865d5f3e7f070d6ee42a900820	205048	eav139-u1b/lane0/out/check_PC/truth_PC.npz
+carbon135	596bfecabcad9a2add10937e2af23bdef5bc4644f3ccda9051bc2129d8a40484	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611011.npz
+carbon135	a4ad0b0a5fa059f7ab831d22e57fd8fd3f9f0f26468edbb36adfcf1df86d62b4	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611012.npz
+carbon135	cc25772b00235ba209be8c41228a3dc667127b15a7fe4c6aee3d6956653ea2c9	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611013.npz
+carbon135	dd8cd9dfc7c7549be92a76b01c01db27a240faa7f33508540ae72c9985c817a1	1587280	gencmp-20261101/b/out/nuwro_C12_ana_s202611014.npz
+carbon135	8b065863e3c679185f177505a7b08571cb5fcaececd887853173ce011f32492e	1587284	gencmp-20261101/b/out/nuwro_C12_ana_s202611015.npz
+dnrepeat	a160dbea95006f552f3f724302d30c0da852bf7747907268e712a2251ccf593b	17305	ibu1-20261022/run/products/D_N.npz
+dnrepeat	a6ddba5baacf2ca1147b5f94c0d67c9b75558682de117bb2e56996b8256c6e4d	95584	ensemble-refree-leg-20261211/repeat/r1/product/data_b-_j-.npz
+run5a	91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365	95589	ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz
+run5a	c1723cb5e185ae7a6176fbbe523432ab87877c8cddcfe721eaed71f0a43b9476	-	tmp-playlist-term-20261016/out/playlist_term.npz
+run5a	db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4	119273	s1-20261024/s1_assembly.npz
+run5a	4d8b579732b79cbbb8e6c9a4f6335c4bda4eae6dd4194241a0d8cd6e7ea8a20a	12952	cresp-20261026/out/cresp.npz
+run5a	bf7bd27873427d4b1ff9864403b895529931f113440acec3daa28479f958466c	224713	s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz
+period2d	9e59f456ceb0f8eda7b6477829fb114da92c2570fb5cf5fff3f384d4bb48a5c0	-	2d-closeout-period-unfold-20261014/out/pu_PA_s42/xsec.root
+period2d	28907430e5b958a1bae4cc1779238bbc1e03784bb48e637baf2b1bf5f25dcd56	-	2d-closeout-period-unfold-20261014/out/pu_PA_s43/xsec.root
+period2d	e20e031a53a52f2d8d73ac151d18e640255bf9644e5bea056fd0c302b4772adc	-	2d-closeout-period-unfold-20261014/out/pu_PA_b01/xsec.root
+period2d	854e79a8f035ce9d4512475d790b357efca0c9e2278e8564583126e09722669a	-	2d-closeout-period-unfold-20261014/out/pu_PA_b02/xsec.root
+period2d	6886a0a5ea98b05e0c841dc052dc752a8d6642fc5c2374c53caa70cca1b8d7ed	-	2d-closeout-period-unfold-20261014/out/pu_PA_b03/xsec.root
+period2d	db26bb318beb0f84ac3a07a9299524ff6e7b66397c1cd666b900acc4a4009d52	-	2d-closeout-period-unfold-20261014/out/pu_PA_b04/xsec.root
+period2d	d802236eb835b1aed238b75196312fc76ee12fac4c18b0aadf80eaaacf9216c9	-	2d-closeout-period-unfold-20261014/out/pu_PA_b05/xsec.root
+period2d	3c4350572a806320a1ea5e1c113e214d2d32f97e1d55218f6ff7a072dc787029	-	2d-closeout-period-unfold-20261014/out/pu_PA_b06/xsec.root
+period2d	fdc9d8dc79dfd7d990fda8f93282be3312c84f468b69c402e85114185d70d814	-	2d-closeout-period-unfold-20261014/out/pu_PA_b07/xsec.root
+period2d	d8b990b6342e017eb187ef4810d1f530db02224791501581780973bf42b2aa19	-	2d-closeout-period-unfold-20261014/out/pu_PA_b08/xsec.root
+period2d	0ca233e22b6629aea4ac0e5893cdeb0c8807efb3ca4ae5e37fa2aaffd891f930	-	2d-closeout-period-unfold-20261014/out/pu_PA_b09/xsec.root
+period2d	d86752199f3d107e1eaec251804b58d27a3a1b3be561c6e473a6b46171738139	-	2d-closeout-period-unfold-20261014/out/pu_PA_b10/xsec.root
+period2d	194db1b92b4f5c6dde283a2c8f38101791acd86b64ef158ac49768e0569268a1	-	2d-closeout-period-unfold-20261014/out/pu_PB_s42/xsec.root
+period2d	99d6f61f5f3100876c5aa2ae2c316727816cc2e9c2676bb3e1a64616a3b5f6e1	-	2d-closeout-period-unfold-20261014/out/pu_PB_s43/xsec.root
+period2d	083a451509f93941194b06a70a4507ee75dec34faa0141750d6873d128fffb37	-	2d-closeout-period-unfold-20261014/out/pu_PB_b01/xsec.root
+period2d	f0ca57672f267071d5e119c13138b2030cbec2ac25e61a74127483ec074888c0	-	2d-closeout-period-unfold-20261014/out/pu_PB_b02/xsec.root
+period2d	a375965da72f3de6cbf5c7db129a876800947045a9d2c0a54de59424b2d141f7	-	2d-closeout-period-unfold-20261014/out/pu_PB_b03/xsec.root
+period2d	1efdaadbab67788e7c7c1d90112130366f99d16771fac1a4a827b622642f085c	-	2d-closeout-period-unfold-20261014/out/pu_PB_b04/xsec.root
+period2d	d093632e1cd8ccba9bd869844878fe9ae7ce85f7fc7916ae82f63c37a6353b8b	-	2d-closeout-period-unfold-20261014/out/pu_PB_b05/xsec.root
+period2d	8f4846a1e78de70188925593685ac4b27317a78ac3824e0795411879ebebd3bb	-	2d-closeout-period-unfold-20261014/out/pu_PB_b06/xsec.root
+period2d	e37587f8da256c3bedc1dc86ce17de477abdd0ddd23eaeb1714ce0aa3c67aa2d	-	2d-closeout-period-unfold-20261014/out/pu_PB_b07/xsec.root
+period2d	93484bd4e0453c1a3c357689bfd17ae9e1b5e633bff96e6ebc85d4982e731a52	-	2d-closeout-period-unfold-20261014/out/pu_PB_b08/xsec.root
+period2d	df477bd199ec7d5d04d87ec77317341cd1bd026607ab494f2639866db816d16a	-	2d-closeout-period-unfold-20261014/out/pu_PB_b09/xsec.root
+period2d	3e4cad35950b9167ee2e41bdedcf7678a8190f6b20f5ff3a750f5d4208c0fad3	-	2d-closeout-period-unfold-20261014/out/pu_PB_b10/xsec.root
+period2d	8216fccca49776d073d8ddbacf836d8872c6488e74a4ce6d09996e5a8b676dfc	-	2d-closeout-period-unfold-20261014/out/pu_PC_s42/xsec.root
+period2d	68db869a9662580e019a47d72853a142306c6c48a5cc0624d1e49cd94a216b45	-	2d-closeout-period-unfold-20261014/out/pu_PC_s43/xsec.root
+period2d	a142b241d80689586c5dfb2fe29c3193fa331a05966bb98291b921a6b9ddabfd	-	2d-closeout-period-unfold-20261014/out/pu_PC_b01/xsec.root
+period2d	607343c7a8b5cc0dc792148233ec2bab99642607c4e8b0b78e77b9d37f7abe9d	-	2d-closeout-period-unfold-20261014/out/pu_PC_b02/xsec.root
+period2d	5e9a6604db5d5c7aec80a6dbcab10a6cb35e801e9afa32691eb15292171032c0	-	2d-closeout-period-unfold-20261014/out/pu_PC_b03/xsec.root
+period2d	af852c75f0802b2fa28fd646341fee5dd64a198b877b3279462074b0805b65ab	-	2d-closeout-period-unfold-20261014/out/pu_PC_b04/xsec.root
+period2d	0d48c32481f50edbc6e176b38125f8235ccb2a92d29a1764d1a7119ab2e31c6a	-	2d-closeout-period-unfold-20261014/out/pu_PC_b05/xsec.root
+period2d	3d4b9db5549d74ad2ef52f9bfb5611ae679760458fb98438069dfdb906b75e3e	-	2d-closeout-period-unfold-20261014/out/pu_PC_b06/xsec.root
+period2d	c3cd7b4471a9bdb0fcafe824c0ea533b3d03783a77a49d6adb41b3d1af877d67	-	2d-closeout-period-unfold-20261014/out/pu_PC_b07/xsec.root
+period2d	1a00b1bd88d7a2939df3c1dbbd763f693091ec546624f08d270f255207f442bc	-	2d-closeout-period-unfold-20261014/out/pu_PC_b08/xsec.root
+period2d	e9207ec8dcde879802f947e822370faf5418e50c83b2b6d65bd20b8794580b15	-	2d-closeout-period-unfold-20261014/out/pu_PC_b09/xsec.root
+period2d	836f2da6ec65b818efe38384b819ac49549865717e5032ae098d6837a281b739	-	2d-closeout-period-unfold-20261014/out/pu_PC_b10/xsec.root
+@@END
+}
+BAD=0; GONE=0; LIST=()
+check() {   # check <sha256, or - when only the size is> <bytes, or - when only the digest is pinned> <path below $P>
+  local f=$P/$3 s n w=OK
+  [ "$1$2" != -- ] || { say "FETCH-ERROR $3: no pin"; BAD=1; return; }
+  case "$MODE" in dnrepeat|run5a) if [ ! -e "$f" ] && [ ! -L "$f" ]; then say "MISSING $3"; GONE=$((GONE + 1)); return; fi ;; esac
+  if [ ! -f "$f" ] || [ -L "$f" ]; then say "FETCH-ERROR $3: not a regular file"; BAD=1; return; fi
+  n=$(stat -c %s -- "$f") && s=$(dd if="$f" iflag=noatime bs=4M status=none | sha256sum) || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
+  if [ "$1" = - ]; then w=SIZE-ONLY; else [ "${s%% *}" = "$1" ]; fi || { say "FETCH-ERROR $3: sha256 ${s%% *}, not $1"; BAD=1; return; }
+  [ "$2" = - ] || [ "$n" = "$2" ] || { say "FETCH-ERROR $3: $n bytes, not $2"; BAD=1; return; }
+  say "$w ${s%% *} $n $3"; LIST+=("$3")
+}
+if [ "$MODE" = gencmp ]; then
+  check "$3" - "$2/out.sha256"
+  if [ "$BAD" -eq 0 ]; then
+    n=0
+    while read -r s name; do
+      [[ $s =~ ^[0-9a-f]{64}$ && $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { say "FETCH-ERROR a bad row in out.sha256"; BAD=1; continue; }
+      check "$s" - "$2/out/$name"; n=$((n + 1))
+    done < "$P/$2/out.sha256"
+    [ "$n" -eq 34 ] || { say "FETCH-ERROR out.sha256 has $n rows, not 34 (33 arrays and rebuild.json)"; BAD=1; }
+  fi
+elif [ "$MODE" = gencmpH ] || [ "$MODE" = gencmpN ]; then
+  check "$3" - "$2/out.sha256"
+  if [ "$BAD" -eq 0 ]; then
+    while read -r s name; do
+      [[ $s =~ ^[0-9a-f]{64}$ && $name =~ ^out(/[A-Za-z0-9][A-Za-z0-9._-]*){1,2}$ ]] || { say "FETCH-ERROR a bad row in out.sha256"; BAD=1; continue; }
+      check "$s" - "$2/$name"
+    done < "$P/$2/out.sha256"
+    [ "${#LIST[@]}" -gt 1 ] || { say "FETCH-ERROR out.sha256 lists nothing"; BAD=1; }
+  fi
+else
+  if [ "$MODE" = period2d ]; then
+    SUM=0
+    while IFS=$'\t' read -r set s n path; do
+      [ "$set" = "$MODE" ] || continue
+      if [ ! -e "$P/$path" ] && [ ! -L "$P/$path" ]; then say "FETCH-ERROR $path: missing"; BAD=1
+      elif n=$(stat -c %s -- "$P/$path"); then say "SIZE $n $path"; SUM=$((SUM + n))
+      else say "FETCH-ERROR $path: cannot stat"; BAD=1; fi
+    done < <(rows)
+    say "SIZE-TOTAL $SUM"
+    [ "$SUM" -le 500000000 ] || { say "FETCH-ERROR the total is over 500000000 bytes"; BAD=1; }
+  fi
+  [ "$BAD" -ne 0 ] || while IFS=$'\t' read -r set s n path; do [ "$set" = "$MODE" ] && check "$s" "$n" "$path"; done < <(rows)
+fi
+RC=3
+if [ "$BAD" -eq 0 ] && [ "${#LIST[@]}" -gt 0 ]; then
+  tar --create --file=- --format=ustar --atime-preserve=system --no-recursion -C "$P" -- "${LIST[@]}" && RC=0 || say "FETCH-ERROR tar"
+else say "STOP nothing sent"; fi
+[ "$RC" -ne 0 ] || [ "$GONE" -eq 0 ] || RC=4
+say "end=$(date -u +%FT%TZ) files=${#LIST[@]} missing=$GONE rc=$RC"
+exit "$RC"

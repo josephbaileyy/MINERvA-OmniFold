@@ -11,7 +11,8 @@ The director ruled the vehicle on 2026-12-11 (option 1), with three conditions, 
   `--class` in the guard. A second §7 class needs only its own class-manifest hook, never a copy of these scripts.
   A new class first extends `class_manifest_arrays_a.py` (an arrays-a change, re-pinned here by `fill_verify_pins.py`)
   and then the login's `SUPPORTED` list. Until then the login refuses the class before any sbatch. `SUPPORTED` lists
-  universes, seeds, laterals139, periods139 and seeds139 (2026-12-20; the roster-keyed section below).
+  universes, seeds, laterals139, periods139 and seeds139 (2026-12-20), and universes139 and setA139 (2026-12-22; the
+  roster-keyed section below).
 - **(b) Account.** One GPU node, explained in the next section.
 - **(c) Write confinement.** All writes stay inside `<PW>/verify-<UTC>/`, and nothing in the PW outside it changes:
   see "Write confinement" below. eav139's tests plant a write attempt for each kind of write and check that the guard
@@ -169,8 +170,17 @@ from run_arrays_a.job_names' `job_tag` (l39, p39, s39). `${CLS:0:3}` would give 
 jobs, so the login's sacct check would STOP. Their verify jobs are `ensvrfy_l39`, `ensvrfy_p39` and `ensvrfy_s39`, a
 new job-name family for the fences. `tests/test_scripts_roster139.py` runs the login's argument, preflight and sacct
 blocks on each class's REAL fetched records (`../arrays-a-run-20261211/fetch-{20261218T152426Z,20261219T130251Z,
-20261220T020920Z}/s.out`). It also shows that the three-letter tag would have stopped every class. universes139 and
-setA139 still STOP here.
+20261220T020920Z}/s.out`). It also shows that the three-letter tag would have stopped every class.
+**universes139 and setA139 (the director's order of 2026-12-22, eav139)** are now listed too, with tags u39 and a39, so
+their verify jobs are `ensvrfy_u39` and `ensvrfy_a39`. universes139's cases run on its fetched production records
+(`fetch-20261221T172333Z/s.out.txt`). setA139 has no production PW yet, so its preflight and sacct cases run on
+records the test makes to its 50-member shape; they are re-run on its real fetch before its first verify GO. cresp139
+still STOPs: its own hook certifies it.
+**The verifier's R1 rule (ROSTER139-R1-A-1222, 2026-12-22, eav139).** The bound `class_verify_roster139.py` used to
+refuse every roster row that shares a release file name, which is every member of laterals139, periods139, seeds139
+and universes139, so a verify of any of them would have ended REFUSED. None had run. It now allows the overlap within
+the same class and checks that no product is the 135 file; see `../class-verifier-20261209/README.md`. Its new digest
+moves the login's and the launcher's pins, so a GO written against the earlier launcher does not start this one.
 Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
 The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
 

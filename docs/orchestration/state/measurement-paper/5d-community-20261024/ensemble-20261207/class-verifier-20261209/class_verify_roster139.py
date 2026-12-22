@@ -18,9 +18,16 @@ without a saved reference needs:
   line, the header, LF, five cells, no repeated line, a sha256 argv digest) and the one-row-per-(definition, writer,
   stem) rule are the wrapper's own. A stem listed twice in the class is refused.
 - REFUSED: a definition other than 139 (a 135 member's roster is the release roster), a (B) class without
-  ``--kind B`` (THE (B) PATH below), and any
-  roster row (of any definition or class) whose ``<stem>.npz`` the release roster (RELEASE-MANIFEST.tsv at its pin)
-  lists: that row has a saved reference.
+  ``--kind B`` (THE (B) PATH below), and a roster row whose ``<stem>.npz`` the release roster (RELEASE-MANIFEST.tsv
+  at its pin) lists, unless R1 below allows it: the 139 classes keep their 135 members' file names.
+- R1, THE SAVED-REFERENCE RULE, for (A) and (B) alike (DIR-RULING-MS139-NO-RENAME-1218 for (B); ROSTER139-R1-A-1222 for
+  (A)). A roster row whose ``<stem>.npz`` the release roster lists is allowed only if it is a (139, --class) row and
+  the release roster lists that file name in --class itself. Any other overlap (another class's row, another
+  definition's row, a release row of another class only) is refused. The release roster must name each file name at
+  one digest (ens_capture.release_products' rule): one name at two digests is refused.
+- NOT A 135 PRODUCT, for every member and every witness: its product's sha256 is no digest of the release roster,
+  under its own file name or any other, and its product meta's ``definition``, if present, is 139. (The (A) writers
+  put no definition there. What ties an (A) member to 139 is its run record, below.)
 - THE MANIFEST is ``ensemble-class-manifest/2`` with every row's ``reference_sha256`` "-". After that is checked, the
   release verifier's manifest_rows reads the rows (each "-" stands in as NO_REFERENCE for its 64-hex form check), and
   every row then carries ``reference_sha256`` None. The verifier's (A) binding compares the run record's
@@ -52,11 +59,7 @@ release file names. Without ``--kind`` the CLI is the (A) mode above, unchanged,
   ``--input-manifest``, ``--expect-validation-sha256`` and ``--expect-code-sha256`` (C-SAMECODE's wrapper code pin)
   are required with ``--kind B``; the first two are refused with an (A) class. verify() works on a copy of the
   caller's namespace, and the (A) mode never imports ens_capture.
-- R1. The saved-reference rule is NARROWED, not dropped: a 139 roster row whose ``<stem>.npz`` the release roster
-  lists is allowed only if it is a (139, --class) row and the release roster lists that file name in --class itself.
-  Any other overlap (another class's row, another definition's row, a release row of another class only) is refused
-  as before. The release roster must name each file name at one digest (ens_capture.release_products' rule): one
-  name at two digests is refused.
+- R1. The saved-reference rule above. It was (B)'s alone until ROSTER139-R1-A-1222.
 - R2. C-COMPLETE as in the (A) mode: every manifest row's reference_sha256 is "-"; column and column_sha256 are "-".
 - R3. Per member, after the release verifier's (B) check_member (finish_run's layout, SUMS, the product's one
   side_files entry, complete, C-LINK, code digests): its ens_capture run record (``<attempt>/<run_record>``, parsed
@@ -66,8 +69,7 @@ release file names. Without ``--kind`` the CLI is the (A) mode above, unchanged,
   exactly ``[the roster row]``; ens_capture.argv_sha256 of its own ``writer_argv`` RECOMPUTED equal to the row's
   task_argv_sha256; and, since that digest replaces ``--out``, the ONE ``--out`` value's basename is the member's.
   The side file's meta carries definition 139 and the input-manifest pin.
-- R4. Not a 135 product: the product's sha256 is not the release roster's (--class) digest of that file name; the
-  product meta's ``definition``, if present, is 139 (a witness's product too); the record's ``inputs`` (C-INPUT's
+- R4. Not a 135 product (above); the record's ``inputs`` (C-INPUT's
   matched path -> digest) is non-empty, each path is its ONE pinned manifest entry (ensemble_common.match_input, the
   wrapper's rule; input_manifest(raw, "139")) AT that entry's digest, and every absolute writer_argv value naming a
   manifest entry is a recorded input; its ``inputs_after`` passed.
@@ -141,8 +143,16 @@ def roster_stems(raw):
     return {line.split("\t")[col] for line in raw.decode("utf-8").split("\n")[2:-1]}
 
 
+def release_digests(raw):
+    """Every sha256 the release roster lists, of any class or content -> a file name it is listed under. Its form is
+    checked first, by roster_members."""
+    name, digest = v.ROSTER_COLUMNS.index("file_name"), v.ROSTER_COLUMNS.index("sha256")
+    rows = [line.split("\t") for line in raw.decode("utf-8")[:-1].split("\n")[1:]]
+    return {cells[digest]: cells[name] for cells in rows}
+
+
 def other_rows_named(raw, name, definition, klass):
-    """(B) R1: the roster rows naming ``name`` that are NOT (definition, klass) rows: each keeps the saved-reference
+    """R1: the roster rows naming ``name`` that are NOT (definition, klass) rows: each keeps the saved-reference
     refusal (another class's or another definition's row of a release file name)."""
     cols = common.ROSTER_COLUMNS
     rows = [dict(zip(cols, line.split("\t"))) for line in raw.decode("utf-8").split("\n")[2:-1]]
@@ -188,7 +198,7 @@ def read_tracked(path, digest):
 
 
 def release_classes(raw):
-    """(B) R1: the release roster's ``fine-grid unfold`` file names -> (the set of their classes, their ONE digest).
+    """R1: the release roster's ``fine-grid unfold`` file names -> (the set of their classes, their ONE digest).
     One name at two digests is refused (ens_capture.release_products' rule), so a release manifest cannot carry a 135
     and a 139 product under one name. Its form is checked first, by roster_members."""
     cols = v.ROSTER_COLUMNS
@@ -204,17 +214,16 @@ def release_classes(raw):
     return out
 
 
-def roster_139(a, release, kind="A"):
-    """--roster-139: read once, at its pin and its tracked blob; its (definition, class) rows; no row of it (of any
-    definition or class) with a saved reference. (B) R1: a (139, class) row may share a release file name that the
-    release roster lists in this class; nothing else may."""
+def roster_139(a, release):
+    """--roster-139: read once, at its pin and its tracked blob; its (definition, class) rows. R1: a (139, class) row
+    may share a release file name that the release roster lists in this class; no other row of it, of any definition
+    or class, may share one."""
     raw = read_tracked(Path(a.roster_139), a.expect_roster_sha256)
     members = roster_rows_139(raw, a.definition, a.klass)
-    saved = sorted({f"{stem}.npz" for stem in roster_stems(raw)} & release_names(release))
-    if kind == "B":
-        index = release_classes(release)                 # also refuses one release name at two digests
-        saved = sorted(n for n in saved if not (n in members and a.klass in index.get(n, (set(),))[0]
-                                                and not other_rows_named(raw, n, a.definition, a.klass)))
+    index = release_classes(release)                     # also refuses one release name at two digests
+    saved = sorted(n for n in {f"{stem}.npz" for stem in roster_stems(raw)} & release_names(release)
+                   if not (n in members and a.klass in index.get(n, (set(),))[0]
+                           and not other_rows_named(raw, n, a.definition, a.klass)))
     if saved:
         raise Refused(f"{len(saved)} row stem(s) of the 139 roster have a saved reference in the release roster: "
                       f"{saved[:5]}")
@@ -389,7 +398,7 @@ def check_free_b(run, roster_row, a, entries, what="the run record"):
         raise Incomplete(f"{what}'s inputs_after did not pass (C-INPUT)")
 
 
-def check_artifacts_b(root, row, a, release_digest):
+def check_artifacts_b(root, row, a, release_digest, released=()):
     """(B) R3's side meta and R4's product: the side file carries definition 139 and the input-manifest pin; the
     product is not the release roster's 135 product of that name, and its meta's definition, if any, is 139."""
     meta = v.meta_of(v.npz(v.load_hashed(root, row["side"], row["side_sha256"], "the side"), "the side"), "the side")
@@ -398,14 +407,17 @@ def check_artifacts_b(root, row, a, release_digest):
             raise Incomplete(f"the side's meta {field} is {meta.get(field)!r}, not the run's {want!r}")
     if has_key(meta, "reference_sha256"):
         raise Incomplete("the side's meta names a saved reference (reference_sha256)")
-    check_product_b(root, row, a, release_digest)
+    check_product_b(root, row, a, release_digest, released)
 
 
-def check_product_b(root, row, a, release_digest):
-    """(B) R4 on one product (a member's, or a witness's: its side file is the member's bit for bit, its product is
-    not): not the release roster's 135 product of that name, and its meta's definition, if any, is 139."""
+def check_product_b(root, row, a, release_digest, released=()):
+    """NOT A 135 PRODUCT, on one product (a member's or a witness's, (A) or (B)): not the release roster's 135 product
+    of that name (``release_digest``), nor any other product it lists (``released``: release_digests), and its meta's
+    definition, if any, is 139. class_verify_fixfree.py passes no ``released``."""
     if row["product_sha256"] == release_digest:
         raise Incomplete(f"the product is the release roster's 135 product {row['member']} ({release_digest})")
+    if row["product_sha256"] in released:
+        raise Incomplete(f"the product is a 135 product the release roster lists as {released[row['product_sha256']]}")
     pmeta = v.meta_of(v.npz(v.load_hashed(root, row["product"], row["product_sha256"], "the product"), "the product"),
                       "the product")
     if "definition" in pmeta and pmeta["definition"] != a.definition:
@@ -443,12 +455,16 @@ def c_repeat(root, a, kind, rows, report, cache, members):
             if kind == "B":
                 run = b_record(root, rep["done"], rep["done_sha256"], "the witness's run record")
                 check_free_b(run, members[w["member"]], a, a._entries, "the witness's run record")
-                check_product_b(root, witness_product(rep), a, a._release_rows.get(w["member"]))
+                check_product_b(root, witness_product(rep), a, a._release_rows.get(w["member"]), a._released)
             else:
                 done = v.strict_json(v.load_hashed(root, rep["done"], rep["done_sha256"], "the witness's done marker"),
                                      "the witness's done marker")
                 run = record_of(root, rep["attempt"], done["products"]["run.json"], "the witness's run record")
                 check_free(run, members[w["member"]], a, "the witness's run record")
+                product = v.listed(done["products"], rep["product_sha256"], "product")
+                check_product_b(root, {"member": rep["member"], "product": f"{rep['attempt']}/{product}",
+                                       "product_sha256": rep["product_sha256"]}, a, a._release_rows.get(w["member"]),
+                                a._released)
             kept.append(w)
         except v.MEMBER_ERRORS as exc:
             out["failed"][f"{w['member']}@{w['attempt']}"] = (
@@ -499,8 +515,8 @@ def verify(a):
         a._entries = entries
     release = v.pinned(v.ROSTER, v.ROSTER_SHA, "the release roster")
     release_rows = v.roster_members(release, a.klass)                # the release roster's form
-    a._release_rows = release_rows
-    members = roster_139(a, release, kind)
+    a._release_rows, a._released = release_rows, release_digests(release)
+    members = roster_139(a, release)
     rows = manifest_rows(v.pinned(a.manifest, a.expect_manifest_sha256, "the manifest"), kind)
     outside = sorted(set(rows) - set(members))
     if outside:
@@ -532,12 +548,13 @@ def verify(a):
                 if kind == "B":
                     run = b_record(root, rows[name]["done"], rows[name]["done_sha256"], "the run record")
                     check_free_b(run, members[name], a, a._entries)
-                    check_artifacts_b(root, rows[name], a, release_rows.get(name))
+                    check_artifacts_b(root, rows[name], a, release_rows.get(name), a._released)
                     result["definition"] = run["definition"]
                 else:
                     check_free(record_of(root, result["attempt"], result["run_record_sha256"], "the run record"),
                                members[name], a)
                     check_artifacts(root, rows[name], a)
+                    check_product_b(root, rows[name], a, release_rows.get(name), a._released)
                 result["roster_row"] = members[name]
                 result["rejected"] = {rel: v.check_rejected(root, rel, kind) for rel in rows[name]["rejected"]}
                 report["members"][name] = result
