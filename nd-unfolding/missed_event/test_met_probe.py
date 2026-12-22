@@ -19,6 +19,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -956,6 +957,62 @@ class Refusals(unittest.TestCase):
         self.assertEqual({p.name for p in out.iterdir()}, {"manifest.json", "queues"})
         self.assertEqual(self.d.call("preflight", "--run-dir", out, "--job", "dry"), (0, ""))
 
+    def test_the_checks_of_the_originals_move_no_access_time(self):
+        """The dry job's preflight reads the six originals and Part B's arguments two of them, never plainly; a failing
+        O_NOATIME open is refused and not retried; a file that changes meanwhile is refused."""
+        out = Path(TMP.name).resolve() / "no-plain-read"
+        self.d.prepare(out)
+        files = [self.d.scratch / e["src"][len(M.SCRATCH) + 1:] for e in M.SOURCES]
+        old, new = 1_600_000_000 * 10**9, 1_700_000_000 * 10**9  # read last before it was written: a read moves it
+        times = {f: f.stat() for f in files}
+        prog = self.d.deploy / "nd-unfolding/missed_event/met_partb.py"
+        prog.write_text("")
+
+        def moved():
+            return [f.name for f in files if f.stat().st_atime_ns != old]
+        real = os.open
+        jobs = {"preflight": (["preflight", "--run-dir", out, "--job", "dry"], files),
+                "partb-argv": (["partb-argv", "--run-dir", out], [files[0], files[2]])}
+        try:
+            for f in files:
+                os.utime(f, ns=(old, new))
+                f.read_bytes()
+                self.assertNotEqual(f.stat().st_atime_ns, old, "this disk doesn't record access times: set TMPDIR to one that does")
+                os.utime(f, ns=(old, new))
+            for name, (argv, read) in jobs.items():
+                opened = []
+
+                def record(path, flags, *a, **k):
+                    if str(path) in map(str, files):
+                        opened.append((Path(path), bool(flags & os.O_NOATIME)))
+                    return real(path, flags, *a, **k)
+                with mock.patch.object(os, "open", record):
+                    rc, text = self.d.call(*argv)
+                self.assertEqual((rc, moved()), (0, []), text)
+                self.assertEqual(opened, [(f, True) for f in read], name)
+
+                def refuse(path, flags, *a, **k):
+                    if str(path) == str(read[-1]) and flags & os.O_NOATIME:
+                        raise PermissionError(1, "Operation not permitted", str(path))
+                    return real(path, flags, *a, **k)
+                with mock.patch.object(os, "open", refuse):
+                    self.refused(argv, why="refusing: PermissionError")
+                with mock.patch.object(os, "O_NOATIME", None):
+                    self.refused(argv, why="refusing a plain read")
+                self.assertEqual(moved(), [], name)
+
+                def meanwhile(path, flags, *a, **k):
+                    if str(path) == str(read[-1]):
+                        read[-1].read_bytes()
+                    return real(path, flags, *a, **k)
+                with mock.patch.object(os, "open", meanwhile):
+                    self.refused(argv, why="['atime_ns'] moved while it was read")
+                os.utime(read[-1], ns=(old, new))
+        finally:
+            prog.unlink()
+            for f, st in times.items():
+                os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+
     def test_a_run_leaves_no_replaced_function_behind(self):
         """REQUIRED (D9, D20): after a refusal by the runner, an error inside the unfold, and a good run."""
         import argparse
@@ -1212,7 +1269,7 @@ class JobScript(unittest.TestCase):
         keep = ev.read_bytes()
         try:
             ev.write_bytes(keep + b" ")
-            self.refused("partb", "not the pinned 139.57 MeV file")
+            self.refused("partb", "is not its pinned file")
             ev.write_bytes(keep)
             p = self.sh("partb")
         finally:

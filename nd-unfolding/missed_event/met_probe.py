@@ -293,10 +293,11 @@ def check_mass() -> None:
 
 
 def check_sources(files: list[dict]) -> None:
-    """Every input's digest at its source, read through O_NOATIME as the staging does, before anything is written."""
+    """Every input's digest at its source, read through O_NOATIME as the staging does, before anything is written.
+    Refuses if the source's atime, mtime, size or inode moved."""
     R = P._ref_g1()
     for e in files:
-        h = hashlib.sha256()
+        h, before = hashlib.sha256(), P.stat_record(Path(e["src"]))
         try:
             with R.open_noatime(Path(e["src"])) as fh:
                 while block := fh.read(1 << 24):
@@ -305,6 +306,10 @@ def check_sources(files: list[dict]) -> None:
             raise Refused(str(exc)) from None
         if h.hexdigest() != e["sha256"]:
             raise Refused(f"{e['role']}: {e['src']} is not its pinned file ({e['sha256'][:12]}...)")
+        after = P.stat_record(Path(e["src"]))
+        moved = [k for k in before if before[k] != after[k]]
+        if moved:
+            raise Refused(f"{e['role']}: {e['src']} {moved} moved while it was read")
 
 
 def manifest() -> dict:
@@ -822,9 +827,7 @@ def partb_argv(run_dir: Path) -> list[str]:
     prog = HERE / "met_partb.py"
     if not prog.is_file():
         raise Refused("met_partb.py does not exist yet: the partb mode has nothing to run")
-    for path, role in ((EVENT_FILE, "of_inputs_5d"), (f"{BANK}/cv.npz", "bank_cv")):
-        if sha256_path(Path(path)) != pin_of(role):
-            raise Refused(f"{role}: {path} is not the pinned 139.57 MeV file")
+    check_sources([e for e in SOURCES if e["role"] in ("of_inputs_5d", "bank_cv")])
     return [str(prog), EVENT_FILE, BANK, str(REPO / INPUTS_139), str(REPO / H2_DEFINITION),
             str(run_dir / "partb" / "met_partb.npz")]
 

@@ -4,8 +4,12 @@ from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -136,6 +140,165 @@ class Bank:
                 status = met.main([str(p) for p in
                                    (self.event, self.bank, self.manifest, H2, self.output)])
         return status, stdout.getvalue() + stderr.getvalue()
+
+
+ATIME, MTIME = 1_600_000_000 * 10**9, 1_700_000_000 * 10**9  # read last before it was written: a read moves it
+
+
+def age(paths):
+    """Give each file these two times, and show that a plain read moves its access time on this disk."""
+    for path in paths:
+        os.utime(path, ns=(ATIME, MTIME))
+        path.read_bytes()
+        if path.stat().st_atime_ns == ATIME:
+            raise AssertionError(f"{path.parent} doesn't record access times: set TMPDIR to a disk that does")
+        os.utime(path, ns=(ATIME, MTIME))
+
+
+class OriginalsTests(unittest.TestCase):
+    """The 136 originals are never opened with a plain read, and none may change during a run."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.grid = met.study_grid(H2)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.bank = Bank(tmp.name, self.grid)
+        self.originals = [self.bank.event, *self.bank.bank.iterdir()]
+        self.assertEqual(len(self.originals), 136)
+        age(self.originals)
+
+    def moved(self):
+        return [p.name for p in self.originals if p.stat().st_atime_ns != ATIME]
+
+    def refused(self, message):
+        status, log = self.bank.run()
+        self.assertEqual(status, 1, log)
+        self.assertIn(message, log)
+        self.assertFalse(self.bank.output.exists())
+
+    def test_a_full_run_moves_no_access_time(self):
+        # Bank.run takes three digests with a plain read, so they are taken here first.
+        opened, watched, check = set(), [], met.check_unmoved
+        real = met.open_original
+        digests = {p: digest(p) for p in (self.bank.event, self.bank.cv, self.bank.manifest)}
+        age(self.originals)
+        with patch(f"{__name__}.digest", side_effect=digests.__getitem__), \
+                patch.object(met, "open_original", side_effect=lambda p: opened.add(p) or real(p)), \
+                patch.object(met, "check_unmoved", side_effect=lambda b: watched.append(set(b)) or check(b)):
+            status, log = self.bank.run()
+        self.assertEqual(status, 0, log)
+        self.assertEqual(self.moved(), [])
+        self.assertEqual(opened, set(self.originals))
+        self.assertEqual(watched, [set(self.originals)])
+
+    def test_a_failing_open_stops_and_is_not_retried(self):
+        real, digests = os.open, {p: digest(p) for p in (self.bank.event, self.bank.cv, self.bank.manifest)}
+        age(self.originals)
+        for path in (self.bank.event, self.bank.cv, self.bank.bank / f"{met.PROXY}_wt.npy",
+                     self.bank.bank / f"{NAMES[-1]}_tdw.npy"):
+            for allowed in (0, 1):  # the digest's open, then the one that loads or maps the file
+                left = [allowed]
+
+                def refuse(name, flags, *a, **k):
+                    if str(name) == str(path) and flags & os.O_NOATIME:
+                        if not left[0]:
+                            raise PermissionError(1, "Operation not permitted", str(name))
+                        left[0] -= 1
+                    return real(name, flags, *a, **k)
+
+                with self.subTest(path=path.name, allowed=allowed), patch.object(os, "open", refuse), \
+                        patch(f"{__name__}.digest", side_effect=digests.__getitem__):
+                    self.refused("Operation not permitted")
+                    self.assertEqual(self.moved(), [])
+
+    def test_a_platform_without_noatime_stops(self):
+        digests = {p: digest(p) for p in (self.bank.event, self.bank.cv, self.bank.manifest)}
+        age(self.originals)
+        with patch(f"{__name__}.digest", side_effect=digests.__getitem__), patch.object(os, "O_NOATIME", None):
+            self.refused("refusing a plain read")
+        self.assertEqual(self.moved(), [])
+
+    def test_a_change_during_the_run_stops(self):
+        # The first weight file changes while the last variation is read, long after its own use.
+        path, real = self.bank.bank / f"{NAMES[0]}_wt.npy", met.evaluate
+
+        def new_inode():
+            shutil.copy2(path, f"{path}.new")
+            os.replace(f"{path}.new", path)
+            os.utime(path, ns=(ATIME, MTIME))
+
+        def longer():
+            with path.open("ab") as f:
+                f.write(b"x")
+            os.utime(path, ns=(ATIME, MTIME))
+
+        keep = path.read_bytes()
+        for what, change in (("atime", path.read_bytes), ("mtime", lambda: os.utime(path, ns=(ATIME, MTIME + 1))),
+                             ("inode", new_inode), ("size", longer)):
+            path.write_bytes(keep)
+            age([path])
+
+            def evaluate(bank, pins, name, *a):
+                if name == NAMES[-1]:
+                    change()
+                return real(bank, pins, name, *a)
+
+            with self.subTest(what=what), patch.object(met, "evaluate", evaluate):
+                self.refused(f"{path.name} changed during the run: {what}\n")
+
+    def test_the_map_equals_numpys(self):
+        path = self.bank.directory / "array.npy"
+        table = np.arange(12, dtype=np.float32).reshape(3, 4)
+        for array in (table[0], table, np.asfortranarray(table), table.astype(">f8"), table.astype(np.int64)):
+            for version in ((1, 0), (2, 0)):
+                with path.open("wb") as f:
+                    np.lib.format.write_array(f, array, version=version)
+                age([path])
+                ours = met.map_original(path)
+                got = ours.tobytes("A")
+                self.assertEqual(path.stat().st_atime_ns, ATIME)  # not when its pages are read either
+                numpys = np.load(path, mmap_mode="r", allow_pickle=False)
+                self.assertIs(type(ours), type(numpys))
+                self.assertEqual((ours.dtype, ours.shape, ours.strides, ours.offset, ours.mode, ours.flags.writeable),
+                                 (numpys.dtype, numpys.shape, numpys.strides, numpys.offset, numpys.mode, False))
+                self.assertEqual(ours.flags.f_contiguous, numpys.flags.f_contiguous)
+                self.assertEqual(got, numpys.tobytes("A"))
+                np.testing.assert_array_equal(ours, array)
+
+    def test_the_map_refuses_what_numpy_refuses(self):
+        path = self.bank.directory / "array.npy"
+        np.save(path, np.array([{}, 1], dtype=object), allow_pickle=True)
+        objects = path.read_bytes()
+        np.save(path, np.ones(9))
+        for name, content in (("objects", objects), ("cut short", path.read_bytes()[:-8]), ("no header", b"x" * 200)):
+            path.write_bytes(content)
+            with self.subTest(name):
+                with self.assertRaises(ValueError):
+                    np.load(path, mmap_mode="r", allow_pickle=False)
+                with self.assertRaises(ValueError):
+                    met.map_original(path)
+
+    def test_a_new_process_checks_every_project_file_it_imports(self):
+        # The tests above share one process, where the modules are loaded already.
+        code = ("import sys, pathlib; sys.path.insert(0, sys.argv[1]); import met_partb as met\n"
+                "rc = met.main(sys.argv[2:])\n"
+                "nd = pathlib.Path(met.__file__).resolve().parents[1]\n"
+                "files = [pathlib.Path(m.__file__).resolve() for m in list(sys.modules.values()) if getattr(m, '__file__', None)]\n"
+                "print(rc, *sorted(str(f.relative_to(nd)) for f in files if nd in f.parents))")
+        manifest = ND.parent / ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+                                "inputs-139-20261211/inputs-139.json")
+        for name in met.bank_pins(manifest)[0]:  # the real names, which the made-up bank doesn't have
+            for suffix in ("wt", "tdw"):
+                (self.bank.bank / f"{name}_{suffix}.npy").touch()
+        p = subprocess.run([sys.executable, "-B", "-c", code, str(Path(met.__file__).parent), str(self.bank.event),
+                            str(self.bank.bank), str(manifest), str(H2), str(self.bank.output)],
+                           capture_output=True, text=True, timeout=60)
+        self.assertIn("SHA-256 mismatch for event.npz", p.stderr)
+        rc, *files = p.stdout.split()
+        self.assertEqual((rc, set(files) - {"missed_event/met_partb.py"}), ("1", set(met.CODE_SHA256)))
 
 
 class ReaderTests(unittest.TestCase):

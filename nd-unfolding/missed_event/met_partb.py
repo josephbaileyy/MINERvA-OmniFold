@@ -3,6 +3,7 @@
 
 NPZ schema met-partb/1. All fields below are NumPy arrays, including scalars
 (shape ()). Strings are NumPy Unicode. There are no objects or pickles.
+The 136 originals (event file, cv.npz, 134 weight files) are opened with O_NOATIME, never with a plain read.
 Rows of all (67, ...) arrays follow variations. The reporting cell axis is
 R00 through R15 in H2 definition ID order.
 
@@ -74,6 +75,8 @@ CODE_SHA256 = {
     "s5n_pseudo.py": "029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945",
     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
     "writer_temp.py": "6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc",
+    "ref_g1/ref_g1.py": "8e34c48552857f5eec55e1067f70f4d26b2a6de0eaae46c57983fd91fbc6e7b1",
+    "ibu1/ibu1.py": "f862a953425c006f6c73f2190bd65172eb9295f0f6c181d3d2247d4de881cf12",
 }
 N_ROWS, N_FINE, N_CELLS = 32_849_103, 65_856, 16
 SENTINEL_ROWS = 2801
@@ -85,9 +88,44 @@ PROXY = "EtaNCEL_0"
 TD_COORDS = ("td_pt", "td_pz", "td_ea", "td_q3", "td_w")
 
 
-def require_sha(path, expected):
+# Open an original without moving its access time. If that fails the job stops: no plain read instead.
+def open_original(path):
+    import ref_g1  # loaded by study_grid, after its pin
+    try:
+        return ref_g1.open_noatime(path)
+    except ref_g1.GateFailure as exc:
+        raise OSError(str(exc)) from None
+
+
+# np.load(path, mmap_mode="r", allow_pickle=False), which takes no open file. The map keeps O_NOATIME.
+def map_original(path):
+    header = {(1, 0): np.lib.format.read_array_header_1_0, (2, 0): np.lib.format.read_array_header_2_0}
+    with open_original(path) as f:
+        version = np.lib.format.read_magic(f)
+        if version not in header:
+            raise ValueError(f"{path.name}: unexpected .npy version {version}")
+        shape, fortran, dtype = header[version](f)
+        if dtype.hasobject:
+            raise ValueError(f"{path.name}: Python objects can't be memory-mapped")
+        return np.memmap(f, dtype=dtype, mode="r", offset=f.tell(), shape=shape, order="F" if fortran else "C")
+
+
+def file_state(path):
+    st = os.stat(path)
+    return dict(size=st.st_size, mtime=st.st_mtime_ns, atime=st.st_atime_ns, inode=st.st_ino)
+
+
+def check_unmoved(before):
+    for path, old in before.items():
+        now = file_state(path)
+        moved = [key for key in old if now[key] != old[key]]
+        if moved:
+            raise ValueError(f"{path.name} changed during the run: {', '.join(moved)}")
+
+
+def require_sha(path, expected, opener=lambda path: path.open("rb")):
     h = hashlib.sha256()
-    with path.open("rb") as f:
+    with opener(path) as f:
         for block in iter(lambda: f.read(1 << 24), b""):
             h.update(block)
     if h.hexdigest() != expected:
@@ -99,15 +137,17 @@ def study_grid(definition):
     for name, digest in CODE_SHA256.items():
         require_sha(nd / name, digest)
     require_sha(definition, H2_SHA256)
-    sys.path.insert(0, str(nd))
+    previous_path = list(sys.path)
+    sys.path[:0] = [str(nd), str(nd / "ref_g1")]
     previous = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
     try:
         from s1_assemble import fine_map, s1
         from s5e_trace import flat_index
+        import ref_g1  # noqa: F401  (for open_original)
     finally:
         sys.dont_write_bytecode = previous
-        sys.path.remove(str(nd))
+        sys.path[:] = previous_path
     return fine_map(definition), [np.asarray(s1.FINE[axis]) for axis in s1.AXES], flat_index
 
 
@@ -197,7 +237,8 @@ def control(label, deviation, tolerance):
 
 def read_central(event_path, cv_path, expected_edges, flat_index):
     shape = tuple(len(e) - 1 for e in expected_edges)
-    with np.load(event_path, allow_pickle=False) as event, np.load(cv_path, allow_pickle=False) as cv:
+    with open_original(event_path) as event_file, open_original(cv_path) as cv_file, \
+            np.load(event_file, allow_pickle=False) as event, np.load(cv_file, allow_pickle=False) as cv:
         edges = []
         for i, expected in enumerate(expected_edges):
             key = f"edges_{i}"
@@ -243,8 +284,8 @@ def read_central(event_path, cv_path, expected_edges, flat_index):
 def weight_map(bank, pins, name, suffix):
     filename = f"{name}_{suffix}.npy"
     path = bank / filename
-    require_sha(path, pins[filename])
-    return checked(np.load(path, mmap_mode="r", allow_pickle=False), filename, (N_ROWS,))
+    require_sha(path, pins[filename], open_original)
+    return checked(map_original(path), filename, (N_ROWS,))
 
 
 def central_truth(bank, pins, wt, tflat, denom):
@@ -403,12 +444,14 @@ def combine(parameters, bias, variance):
 
 
 def collect(event, bank, manifest, definition):
-    require_sha(event, EVENT_SHA256)
-    cv = bank / "cv.npz"
-    require_sha(cv, CV_SHA256)
     require_sha(manifest, MANIFEST_SHA256)
     cell_map, edges, flat_index = study_grid(definition)
     names, pins = bank_pins(manifest)
+    cv = bank / "cv.npz"
+    before = {path: file_state(path) for path in (
+        event, cv, *(bank / f"{name}_{suffix}.npy" for name in names for suffix in ("wt", "tdw")))}
+    require_sha(event, EVENT_SHA256, open_original)
+    require_sha(cv, CV_SHA256, open_original)
     eflat, wt, tflat, denom, k, controls = read_central(event, cv, edges, flat_index)
     truth_wt, proxy_controls = central_truth(bank, pins, wt, tflat, denom)
     # M_f needs both sums from 32-bit weights. w_truth is 64-bit, so a fully detected cell would not cancel.
@@ -436,6 +479,7 @@ def collect(event, bank, manifest, definition):
         results.append(dict(B_u=bias, var_B_u=var, shift=shift, error_over_shift=quotient, **diagnostics))
         print(f"{name}: {time.monotonic() - start:.2f}s, "
               + ", ".join(f"{key}={value}" for key, value in diagnostics.items()))
+    check_unmoved(before)
     control("zero variations", zero_max, np.nextafter(1e-4, 0.0))
 
     arrays = {key: np.asarray([row[key] for row in results]) for key in results[0]}
