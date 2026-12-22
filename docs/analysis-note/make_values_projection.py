@@ -135,7 +135,7 @@ def agreement_passage(agr: dict) -> str:
     return (head + "differs from the separate 2D unfolding by more than the limits we set in advance. " + nums
             + rf"and ${n2}$ by more than twice it (limit none). " + largest + r"The two unfoldings use the same data, flux and detector model, so the difference comes from "
             "how the unfolding is done, and the quoted uncertainty does not include it. We set these limits before computing this result, "
-            r"but after seeing that the \SI{135}{MeV} version did not agree this closely.")
+            r"but after seeing how the two compared in the \SI{135}{MeV} version.")
 
 
 def shape_passage(s: dict) -> str:
@@ -187,6 +187,11 @@ def hadronic(views: dict) -> dict:
         v[f"vp-eav-r-{key}-lo"], v[f"vp-eav-r-{key}-hi"] = f"{x[0]:.2f}", f"{x[1]:.2f}"
     assert r[0][0] - 1 > r[0][1] and all(r[b][0] - 1 > r[b][1] for b in (5, 6)), \
         "the note says the excess lies at both ends of the available-energy spectrum"
+    ends, inner = [r[b][0] for b in (0, 5, 6)], [r[b][0] for b in (1, 2, 3, 4)]
+    assert min(ends) > max(r[b][0] for b in (2, 3)), "a middle bin's ratio to the prior is as large as one at the ends"
+    assert max(ends) > max(inner), "the largest ratio to the prior is not at an end of the available-energy spectrum"
+    per_gev = [x / (EAV[c + 1] - EAV[c]) for c, x in zip(views["P-Eav"]["cells"], views["P-Eav"]["f_B"], strict=True)]
+    assert per_gev.index(max(per_gev)) in (0, 1, 2), "the note says the spectrum peaks at low recoil (below 0.4 GeV, per GeV)"
     r = ratios(views["J-Eav-q3"], (7, 7))
     filled = [j for j in range(7) if (3, j) in r]                     # 0.4 <= E_avail < 0.8 GeV
     row = [r[3, j] for j in filled]
@@ -368,6 +373,17 @@ def self_test() -> int:
     def views(p, name):
         return p[0]["views"][name]
 
+    def eav_ratio(p, k, x):
+        v = views(p, "P-Eav")
+        prior(p, "P-Eav", [v["f_B"][k] / x if c == k else q for c, q in enumerate(v["prior_tune_v1"])])
+
+    def peak(p):                                          # the same share below 0.8 GeV and the same ratios to the prior
+        v = views(p, "P-Eav")
+        r, t = v["ratio_to_prior"], sum(v["f_B"])
+        v["f_B"][:4] = [t * x for x in (0.01, 0.01, 0.02, 0.46)]
+        v["sigma"] = [0.05 * x for x in v["f_B"]]
+        prior(p, "P-Eav", [a / b for a, b in zip(v["f_B"], r)])
+
     def prior(p, name, x):
         v = views(p, name)
         v.update(prior_tune_v1=x, ratio_to_prior=[a / b for a, b in zip(v["f_B"], x)], ratio_to_prior_sigma=[a / b for a, b in zip(v["sigma"], x)])
@@ -392,6 +408,9 @@ def self_test() -> int:
         ("no excess at the low end", lambda p: prior(p, "P-Eav", [views(p, "P-Eav")["f_B"][0], *views(p, "P-Eav")["prior_tune_v1"][1:]])),
         ("a ratio without a trend in q3", lambda p: prior(p, "J-Eav-q3", [x * (9 if c == 23 else 1) for c, x in enumerate(views(p, "J-Eav-q3")["prior_tune_v1"])])),
         ("a low-recoil excess spread over W", lambda p: prior(p, "J-Eav-W", [x / 1.2 for x in views(p, "J-Eav-W")["f_B"]])),
+        ("a middle ratio above one end's", lambda p: eav_ratio(p, 3, 1.18)),
+        ("the largest ratio at 0.8 to 1.5 GeV", lambda p: eav_ratio(p, 4, 1.3)),
+        ("a spectrum that peaks at 0.4 to 0.8 GeV", peak),
         ("another median correlation in the readout", lambda p: views(p, "P-q3")["neighbours"].update(median=0.5)),
         ("a ratio that is not f_B over the prior", lambda p: views(p, "P-Eav")["ratio_to_prior"].__setitem__(3, 1.5)))
     for what, plant in plants:
