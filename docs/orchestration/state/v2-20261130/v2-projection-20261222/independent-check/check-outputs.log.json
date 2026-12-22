@@ -11,5 +11,5 @@
  "LR smallest/largest eigenvalue": 2.589014676606092e-06,
  "secondary_chi2 verdict": "evaluated",
  "refused/": "REFUSED by control 1: the union histogram does not re-sum to the fine one (1.000e-06)",
- "arrays": 186
+ "arrays": 206
 }

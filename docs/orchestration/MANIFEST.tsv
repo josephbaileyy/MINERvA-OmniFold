@@ -46548,6 +46548,7 @@ docs/orchestration/state/v2-20261130/v2-projection-20261222/calib_check.py	track
 docs/orchestration/state/v2-20261130/v2-projection-20261222/calib_check.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/check-outputs.log.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/check-outputs.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/phi_checks.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/phi_checks.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

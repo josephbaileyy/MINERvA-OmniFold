@@ -77,6 +77,13 @@ def control1(union_xsec, xsec_flat) -> float:
     return worst
 
 
+def neighbours(cells, shape) -> np.ndarray:
+    """Every two of the bins ``cells`` that share an edge: (n, 2) bin numbers, the smaller first, sorted."""
+    where = np.array(np.unravel_index(cells, shape)).T
+    return np.array(sorted((int(a), int(b)) for i, a in enumerate(cells) for j, b in enumerate(cells)
+                           if a < b and np.abs(where[i] - where[j]).sum() == 1)).reshape(-1, 2)
+
+
 def run(z) -> tuple[dict, dict]:
     out, log = {}, {}
     for i, e in enumerate(V.UNION):
@@ -110,6 +117,14 @@ def run(z) -> tuple[dict, dict]:
         if name in V.MASKED:
             out[f"{key}/added_share"] = V.f_events(name, reported, pt, pz, w, factor, keep=~has)[take] / f
             out[f"{key}/prior"] = V.f_events(name, reported, pt, pz, prior, factor)[take]
+        if name in V.HADRONIC:
+            b = V._looked_up(m, xyz)
+            out[f"{key}/prior"] = np.bincount(b[b >= 0], weights=(prior * factor)[b >= 0], minlength=g_all.size)[take]
+            pairs = neighbours(take, [V.SHAPE[a] for a in V.HADRONIC[name]])
+            at = np.searchsorted(take, pairs)
+            s = np.sqrt(np.diag(C))
+            rho = C[at[:, 0], at[:, 1]] / (s[at[:, 0]] * s[at[:, 1]])
+            out |= {f"{key}/neighbour_pairs": pairs, f"{key}/neighbour_correlation": rho, f"{key}/neighbour_median": np.median(rho)}
         kept[name] = (take, f, C)
 
     in_muon = V.s5e_trace.flat_index(np.column_stack([pt, pz]).astype(float), [V.PUB_PT, V.PUB_PZ]) >= 0
