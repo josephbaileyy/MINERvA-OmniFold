@@ -1,0 +1,11 @@
+Relaunch of batch 3 (GO-SETA139B3-SUBMIT-2-1222), after the first submit stopped at 2026-12-22T16:43:27Z with no job started
+(setA139b3-submit-20261222T164132Z, ae3b40c7: Slurm had split the repeat array into 11 records before the read-back).
+Free inodes before launch, cov2d's quota read of 2026-12-22T16:47Z (window 164730Z, committed at
+30debfa8688b330fab6001840c64fcc9ae0ab277):
+used 9.10M, counted as 9,105,000, the stopped run's 19,996 deploy files included. 9,105,000 + 9,090 (batch 2 may still write)
++ 29,086 (this run) + 30,000 (margin) = 9,173,176 <= 9,200,000: launch allowed.
+Space in the same read: 18.02 TiB used. cov2d: about 162 GiB left under the 92% line (18.4 TiB) after batches 2 and 3.
+Same read: 63695598, 63695600 and 63695602 CANCELLED, no batch 3 job queued. Batch 2: first job, 20 main tasks and 20 repeats
+COMPLETED, no FAILED, no TIMEOUT.
+The signed form: setA139b3-submit.md, sha256 a7d3e5c020921f9c5ecad6681d5b5c4cf61f58fbfded2e7536b9d65f3cf582ed.
+cov2d's fence: CLEAR, output sha256 6ef6bd2b9d087da1528973a6621f0061529086eee821c3cfe6cd430a4ecdd94e (run again at 16:51Z).
