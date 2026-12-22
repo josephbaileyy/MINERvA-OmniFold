@@ -1083,6 +1083,17 @@ exec {sys.executable} "$@"''')
         self.assertFalse(past)
         self.assertIn("STOP a job of this class (periods139r) is queued or running: ensarra_main_p39r\n", r.stdout)
 
+    def test_each_class_deploys_its_own_producer(self):
+        """The producer worktree is the class's: its table's producer_commit, or for a class whose table is not on main
+        yet (the login goes on to stop at "copy the class table") the one the driver holds its table to."""
+        for cls in (c for c in ra.CLASSES if c not in ra.SUPERSEDED):
+            f = PKG_DIR / "tables" / ra.table_name(cls)
+            want = json.loads(f.read_text())["producer_commit"] if f.exists() else {"periods139r": ra.P139R_PRODUCER}[cls]
+            with self.subTest(cls):
+                self.clear()
+                r = self.go(M, "debug", cls, T_TAG=want)
+                self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [want], r.stdout[-400:])
+
     def test_the_superseded_periods139_is_never_submitted(self):
         """Its 30 replicas ran without the KI-113 fix: debug and submit stop before a command runs or a folder is made."""
         for mode in ("debug", "submit"):
@@ -2173,6 +2184,9 @@ class Fetch(unittest.TestCase):
                                     ("ensemble-arraysa-seeds-20261210T120000Z", True, False),
                                     ("ensemble-arraysa-seeds-20261210T130000Z", False, True),
                                     ("ensemble-arraysa-seeds139-20261210T120000Z", False, False),
+                                    ("ensemble-arraysa-periodsfix-20261210T120000Z", True, False),    # periods139r's
+                                    ("ensemble-arraysa-periods139r-20261210T120000Z", False, False),
+                                    ("ensemble-debug-arraysa-periodsfix-20261210T120000Z", False, False),
                                     ("ensemble-debug-arraysa-seeds-20261210T120000Z", False, False),
                                     ("ensemble-debug-arraysa-setA-20261210T120000Z", False, False)):
             with self.subTest(name):

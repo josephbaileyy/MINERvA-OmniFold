@@ -373,7 +373,7 @@ for k in config.worktree commondir; do
 done
 # --- BOUND (written by fill_verify_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$VDIR/bound.sha256" <<'SUMS'
-d1525f9f0377055d9f5b461ed6144c85a2a636f747165928eceec1b6a0db1775  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
+2c722af57f90ed4081ae7086e165c27470985928bce8bee3c566314ff8e811cd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 a3a8e0601d7f9908917ae26842d7acf6474cbb82b885bd9c64a82f079ba1546e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
 ea53545c5de5fa07acb36000b9c2dea57a6a6da5710aa6a7dc0c87a9a13dec8e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
 b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
@@ -382,8 +382,9 @@ f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestra
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 d788fcca3a72c315bbe1fca18733c105dbad88b0fb6db9acfe3f8b4ac971daab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
 b21944f503a08a8aa1c5fe3443ba73e4c02169570dc14aef32e847116fb07912  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt
+fa82ebdcc0a16ee88c4739a20ca0040328e4abe47d35bee2046a4f34dd7878e0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139.json
 e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-0af42b321040978d34aaaf3290c1f337db53674948b40dba419a3b1d1c0f7e61  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+ed64a4b0e02cda2e7f2fc8d780c87967fd14cdcdb9bc0907092d1c227e0337bf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
@@ -391,6 +392,11 @@ SUMS
 # --- end BOUND
 [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run)"
 (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+case "$CLS" in periods139|periods139r)   # verified as ONE part of the class, never whole (PERIODS-PARTS-1222)
+  pf=$HERE/parts/$CLS.json
+  grep -qxE "[0-9a-f]{64}  $pf" "$VDIR/bound.sha256" || stop "$CLS is verified only with its bound part file $pf"
+  grep -qxF "  \"pw\": \"$PWN\"," "$W/$pf" || stop "$pf is not the part file of $PWN" ;;
+esac
 cmp -s "$VDIR/cone.txt" "$W/$HERE/deploy-cone.txt" || stop "the CONE block is not the clone's deploy-cone.txt"
 ni=$(set -o pipefail; find "$VDIR/deploy" -xdev | wc -l) || stop "count the deploy's inodes"
 echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"

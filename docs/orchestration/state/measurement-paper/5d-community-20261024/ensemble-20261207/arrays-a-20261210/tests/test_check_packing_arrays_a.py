@@ -795,7 +795,7 @@ class RebindSmokes(unittest.TestCase):
                 + file_block("debug/debug-run.json", record(list(members))))
 
     def test_the_rebind_smokes(self):
-        for cls, tag in (("laterals139", "l39"), ("periods139", "p39")):
+        for cls, tag in (("laterals139", "l39"), ("periods139", "p39"), ("periods139r", "p39r")):
             members = ra.DEBUG_MEMBERS[cls]
             dumps = {m.split("_b")[0] for m in members}           # lat_<E> / 5b_<P>: one dump each
             self.assertEqual(len(dumps), len(members))
@@ -811,7 +811,8 @@ class RebindSmokes(unittest.TestCase):
 
     def test_periods139s_first_job_builds_its_four_dump_tables(self):
         self.assertEqual(cp.TABLE_STEPS["p39"]["first"], len(("PA", "PB", "PC", "ALL")))
-        self.assertNotIn("first", cp.TABLE_STEPS["l39"])         # laterals139 has no anchors: its first is skipped
+        for tag in ("l39", "p39r"):                              # no anchors: their first job is skipped
+            self.assertNotIn("first", cp.TABLE_STEPS[tag])
 
 
 if __name__ == "__main__":
