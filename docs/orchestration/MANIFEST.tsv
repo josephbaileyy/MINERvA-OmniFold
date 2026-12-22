@@ -45871,6 +45871,8 @@ docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/repo
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/inputs-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/vz139-declaration-20261221/VZ139-DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/vz139-declaration-20261221/mutants-20261221.txt	tracked	MACHINE	state-artifact	v2-20261130	20261221	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/vz139-pricing-20261213/VZ139-PRICING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/fig8-band-20261211/FIG8-BAND-SCOPING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
