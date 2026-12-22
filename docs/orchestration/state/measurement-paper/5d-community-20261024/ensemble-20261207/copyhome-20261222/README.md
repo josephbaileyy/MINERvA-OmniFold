@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher and twenty-one sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher and twenty-two sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -20,11 +20,12 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `pool` | 6 | 1.60 GB | the neutrino-direction arrays `pool_b0..5.npy` that the Table IV job reads; last access on record 2026-10-22, so scratch may purge them |
 | `v2members` | 630 | 234 MB | the members of version 2's ensemble that exist so far: batch 1 of the statistical replicas (50), the universes (175), the seeds (80) and the laterals (10). Two files each, the product and the union histogram |
 | `v1replay` | 3 | 1.74 GB | version 1's `weights.npz`, `constants.npz` and `constants.json`: the projection code must reproduce version 1 from them (control 6) before it opens any version-2 file |
-| `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**copied, not accepted**). Two files each, the product and the union histogram |
+| `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**verified, inputs only**). Two files each, the product and the union histogram |
 | `u1c` | 272 | 408 MB | eavail139's accepted 2b products at 139.57 (job 62880831): 168 universes, 80 seed products and 24 background dumps. A safety copy: their first home copy was on the laptop and is not on the fleet machine |
 | `order3` | 14 | 18.5 MB | the 12 generator grids at 139.57 MeV, `phi_t.npz` and `phi_t.json` of eavail139's order 3, for the ratio files of the 139.57 reruns |
 | `v2b2` | 1,280 | 0.48 GB | batch 2 of version 2's statistical replicas (b51 to b690), for its assembly: two files per member, the product and the union histogram. All or none. This set and the next have their own remote script, `fetch_v2batches.sh`, and are not in `files.tsv` |
 | `v2b3` | 1,280 | 0.48 GB | the same for batch 3 (b691 to b1330). Batch 4 (b1331 to b2000) becomes the set `v2b4` once its end fetch is on main |
+| `periods139r` | 30 | 2.7 MB | the 30 run-period replicas (10 per period) with the fix of KNOWN_ISSUES 113, for version 2's run-period block: the products only. **Accepted, inputs only** |
 | `covcmp` | 9,938 | 4.5 GB | LL5D's completeness-fix reruns at 135, for the projection half of V2-COVCMP: the union histogram and the product of each of tier3-design's 4,969 members. All or none. It has its own remote script, `fetch_covcmp.sh`, and is not in `files.tsv`: its rows come from the two tables in `docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/`. 18 files have no recorded size and are checked by sha256 alone |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
@@ -32,7 +33,7 @@ size would pass. The copy logs each one's sha256 as read on NERSC, and `unpack.p
 transfer was exact, not that the file is the right one. What would show it is the 135 macro reproducing the pinned flat file beside it
 (`../gencmpN139-20261222/`, rule 2). Until then, call them unverified. The 138 flat files beside them are checked by sha256.
 
-`central`, `ptruth`, `v2members`, `v2b2`, `v2b3` and `v2added` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
+`central`, `ptruth`, `v2members`, `v2b2`, `v2b3`, `v2added` and `periods139r` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
 
 **`v2members` is all or nothing,** and every file has a pinned sha256 and size. Both come from the listing in each class's committed production fetch, and a
 test compares the digests with the ones that the production jobs printed themselves. The copy doesn't replace the class verification: the assembler and its checker
@@ -49,10 +50,18 @@ own with its own GO, so a problem in one doesn't hold up the others.
 
 **`v2added` holds two classes with different standing.** All or nothing, and every file has the sha256 and size of its class's committed production fetch.
 - **C_resp (`cresp139`, 11 members): accepted.** Its record is `../cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/`, and a test compares the pins with that record's manifest.
-- **Run periods (`periods139`, 3 centrals): copied, not accepted.** The class still waits for its 30 reruns and the join, so nothing may use these files as an accepted
-  class before then. The class's 30 old replicas stay on NERSC: they lack the fix of KNOWN_ISSUES 113 and are superseded.
+- **Run periods (`periods139`, 3 centrals): copied and verified.** Their class verification passed, and so did the join with the 30 reruns (33 of 33 members,
+  `class-join-139-20261222/`). Inputs only, like the replicas. The class's 30 old replicas stay on NERSC: they lack the fix of KNOWN_ISSUES 113 and are superseded by the set `periods139r`.
 - **Who reads them:** `v2_cresp.py` and `v2_run_periods.py` read the products, and `v2_projection.py` reads the products and the union histograms. The 5A program
   (`v2_period_offsets.py`) reads none of these members. None of these four reads the members' per-event weights, so those stay on NERSC.
+
+**`periods139r` is all or nothing.** The class is accepted (the director, 22 December), so its label is "accepted, inputs only": no version 2 value may be computed from the files
+before the GO for the first number.
+- **Pins:** paths and digests come from the accepted class manifest (`class-reports-139-20261222/periods139r-replicas/class-manifest.tsv`), sizes from the committed production
+  fetch. The generator stops if the two differ on any file, and a test finds the same digests in the jobs' own output.
+- **Products only:** `v2_run_periods.py` opens no other file of these members, and `v2_projection.py` opens only the three centrals, which are in `v2added`. The replicas' union
+  histograms stay on NERSC.
+- **To find the files,** `parts.replicas.root` in `v2_run_periods.py`'s inputs file is the folder `ensemble-arraysa-periods139r-20261222T215543Z` below `unpacked`.
 
 **`u1c` is all or nothing,** and every file has a pinned sha256 and size, from the manifest of its committed fetch (`fetch-uc-20261209`). The job's own step
 records hold the same digests. The files were written on 2026-12-08, from 16:28Z, and last read on record by that fetch, on 2026-12-09 at 09:54Z. With the 56 days

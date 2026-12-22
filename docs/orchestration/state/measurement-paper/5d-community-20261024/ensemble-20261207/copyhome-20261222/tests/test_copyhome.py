@@ -105,6 +105,12 @@ class Pins(unittest.TestCase):
         rec = (REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out/order3-receipt.json.txt").read_text()
         own = {x["path"].removeprefix("/pscratch/sd/j/josephrb/"): (x["sha256"], x["bytes"]) for x in json.loads(rec)["products"]}
         self.assertEqual({p: v for p, v in o3.items() if not p.endswith("/phi_t.json")}, own)      # it lists no phi_t.json
+        rep = {r[3]: r[1] for r in rows if r[0] == "periods139r"}
+        self.assertEqual({Path(p).name for p in rep}, {f"5b_{P}_b{b}_j-.npz" for P, first in (("PA", 1001), ("PB", 2001), ("PC", 3001)) for b in range(first, first + 10)})      # fd_ct_periods.BOOT
+        self.assertTrue(all(p.startswith("ensemble-arraysa-periods139r-20261222T215543Z/main/task-") and "/ensemble-" not in p.split("/", 1)[1] for p in rep))
+        log = (run / "periods139r-fetch-20261222T224350Z/s.out").read_text().split("\n== MANIFEST ")[0]             # the jobs hashed their own files
+        second = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  /pscratch/sd/j/josephrb/(\S+)$", log, re.M)}
+        self.assertEqual((len(rep), rep), (30, {p: second.get(p) for p in rep}))
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -158,7 +164,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c", "order3"):
+        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c", "order3", "periods139r"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -359,7 +365,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("u1c", "x"), ("covcmp", "x"), ("v2b2", "x"), ("v2b3", "x"), ("v2b4",), ("v2b",)):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("u1c", "x"), ("periods139r", "x"), ("covcmp", "x"), ("v2b2", "x"), ("v2b3", "x"), ("v2b4",), ("v2b",)):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -464,7 +470,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("order3",), ("covcmp",), ("v2b2",), ("v2b3",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("order3",), ("periods139r",), ("covcmp",), ("v2b2",), ("v2b3",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 
