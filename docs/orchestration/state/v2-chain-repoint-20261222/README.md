@@ -47,8 +47,9 @@ Not in a profile: other label texts, output file names, and step time limits. Th
 The director's rulings, for v2: the first Stage G takes the five predictions that the note's generator figure draws, and the
 deposit no longer says "the paper's chi2".
 
-- **Labels.** `fd_deposit_candidate.REFERENCE_LABEL` and `LABELS`, and the chi2 sentence that `fd_cpl_addition.deposit_variant`
+- **Labels.** `fd_deposit_candidate.REFERENCE_LABEL`, `STATUS` and `LABELS`, and the chi2 sentence that `fd_cpl_addition.deposit_variant`
   and `fd_vf_addition.deposit_variant` write, are values of the profile. The base holds v1's words, so v1's deposit stays as it is.
+  `STATUS` and `LABELS["status"]` must be the same text, because the code writes one constant to two files.
   v2's words, from director-note:
   - `REFERENCE_LABEL`: "generator predictions compared with the sixteen cells in the article's figure, with the observables defined
     as in the measurement: GENIE, GENIE + MEC and MINERvA Tune v1 on hydrocarbon, NuWro and GiBUU on carbon (GiBUU in eight cells);
@@ -143,7 +144,7 @@ No control or tolerance was changed. These are recorded as they are.
 
 ## Tests
 
-- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 57 tests. They pass on python 3.12 with numpy 1.26.4. The first 53
+- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 60 tests. They pass on python 3.12 with numpy 1.26.4. The first 53
   also passed on 3.11.18 (NERSC has python 3.11.14). `test_fd_g_figures.py`: 53 tests.
 - They include v1's own 214-file Phase 1 run rewritten as if it had run in another directory (equal), and the same with
   one chi2 changed by about 1e-13 (different, with every record that quotes the file).
@@ -154,7 +155,7 @@ No control or tolerance was changed. These are recorded as they are.
 - **Broken copies** (`mutants_profile.py`): 85, all caught. This change reran 41 of them with `--changed`: those of
   `fd_chain_omit.py`, and the 31 new ones, 55 to 85 (`mutants-profile-changed.txt`). The other 44 stand from the run before
   it (`mutants-profile-1to41.txt`, `mutants-profile-42to54.txt`).
-- **The labels and the predictions check:** seven more broken copies, 86 to 92 (`mutants-profile-86to92.txt`).
+- **The labels and the predictions check:** 15 more broken copies, 86 to 100, all caught (`mutants-profile-86to100.txt`).
 - `mutants-profile-changed-reasons.txt` gives the line that failed for each of the 41. 39 are failed assertions about what
   was broken. Two are errors at that same place: without the shape check (62) numpy can't add the 15-cell block, and with
   F0b still read (67) the tool opens a file that was not given.

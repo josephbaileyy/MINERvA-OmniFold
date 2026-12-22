@@ -145,6 +145,25 @@ class Load(Tmp):
             with self.subTest(drop):
                 self.refused(q, drop[-1])
 
+    def test_a_missing_label_is_refused(self):
+        for drop in (lambda q: q["modules"]["fd_deposit_candidate"].pop("REFERENCE_LABEL"),
+                     lambda q: q["modules"]["fd_deposit_candidate"].pop("STATUS"),
+                     lambda q: q["modules"]["fd_deposit_candidate"].pop("LABELS"),
+                     lambda q: q["modules"]["fd_deposit_candidate"]["LABELS"].pop("covariance"),
+                     *(lambda q, f=f: q["inline"][f].popitem() for f in ("fd_cpl_addition.deposit_variant",
+                                                                         "fd_vf_addition.deposit_variant"))):
+            q = carried()
+            q["modules"]["fd_deposit_candidate"]["LABELS"] = dict(BASE["modules"]["fd_deposit_candidate"]["LABELS"])
+            drop(q)
+            self.refused(q, "refused")
+
+    def test_the_status_is_one_value(self):
+        for k in ("STATUS", "LABELS"):
+            q = carried()
+            q["modules"]["fd_deposit_candidate"][k] = "x" if k == "STATUS" else {
+                **BASE["modules"]["fd_deposit_candidate"]["LABELS"], "status": "x"}
+            self.refused(q, "status is not STATUS")
+
     def test_an_unknown_value_is_refused(self):
         q = carried()
         q["modules"]["fd_vf_addition"]["NEW"] = "x/y"
@@ -309,9 +328,10 @@ class Set(Tmp):
         """fd_deposit_candidate's own build and check, on v1's committed data product and Stage G readout."""
         q, old = carried(), "reference predictions used for the paper's chi2; not part of the measurement"
         dc = q["modules"]["fd_deposit_candidate"]
-        dc["REFERENCE_LABEL"] = "other words (test)"
+        dc["REFERENCE_LABEL"], dc["STATUS"] = "other words (test)", "another status (test)"
         dc["LABELS"] = {k: v.replace("The paper's chi2", "The chi2")
-                        for k, v in BASE["modules"]["fd_deposit_candidate"]["LABELS"].items()}
+                        for k, v in BASE["modules"]["fd_deposit_candidate"]["LABELS"].items()} | {"status": dc["STATUS"]}
+        status = BASE["modules"]["fd_deposit_candidate"]["STATUS"]
         for name, prof in (("v1", P.BASE), ("new", self.write(q))):
             out, dp, g = self.tmp / name, FDV / "data-product/fd_data_product.json", FDV / "readout/fd_g_readout.json"
             code = ("import fd_deposit_candidate as DC\n"
@@ -321,10 +341,20 @@ class Set(Tmp):
             for f in sorted(p.name for p in out.iterdir()):
                 want, got = ((d / f).read_text() for d in (FDV / "deposit-candidate", out))
                 if name == "new":
-                    want = want.replace(old, "other words (test)").replace("The paper's chi2", "The chi2")
+                    self.assertEqual(want.count(status), int(f.endswith(".json")), f)
+                    want = want.replace(old, "other words (test)").replace("The paper's chi2", "The chi2").replace(status, dc["STATUS"])
                 if f.endswith(".json"):
                     want, got = ({k: v for k, v in json.loads(x).items() if k != "code_sha256"} for x in (want, got))
                 self.assertEqual(got, want, f)
+
+    def test_a_variants_stated_pin_is_kept(self):
+        """A pin the profile states for DEFAULT alone is DEFAULT's, although PINS is the same object in the code."""
+        q = carried()
+        d = q["modules"]["fd_deposit_candidate"]["DEFAULT"] = copy.deepcopy(BASE["modules"]["fd_deposit_candidate"]["DEFAULT"])
+        old = d["$fields"]["pins"]["data_product"]
+        d["$fields"]["pins"]["data_product"], q["split"] = ZERO, {old[:8]: "a test"}
+        code = "import fd_deposit_candidate as DC\nprint(DC.DEFAULT.pins['data_product'], DC.PINS['data_product'])\n"
+        self.assertEqual(self.inside(self.write(q), code).split(), [ZERO, old])
 
     def test_a_module_imported_before_the_profile_is_refused(self):
         r = subprocess.run([*PY, "-c", f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport s1_assemble, fd_chain_profile as P\n"
@@ -441,6 +471,9 @@ class Predictions(Tmp):
         rc, text = self.check(*self.files())
         self.assertEqual(rc, 0, text)
         self.assertEqual(text.count("g139/nuwro_carbon_ana.npz"), 1)
+        q, ref, fig = self.files()                      # an input without a digest beside the right one
+        del fig["inputs"]["dp"]["bytes_digest_sha256"]
+        self.assertEqual(self.check(q, ref, fig)[0], 0)
 
     def test_every_difference_is_refused(self):
         cases = {"the figure's file": lambda q, r, f: f["predictions"][3].update(sha256="2" * 64),
@@ -451,7 +484,22 @@ class Predictions(Tmp):
                  "another order": lambda q, r, f: f["predictions"].reverse(),
                  "four in the figure": lambda q, r, f: f["predictions"].pop(),
                  "four in the deposit": lambda q, r, f: r["predictions"].pop(),
+                 "the deposit's path": lambda q, r, f: r["predictions"][1].update(source="x.npz"),
+                 "the deposit's order": lambda q, r, f: r["predictions"].reverse(),
+                 "a name in the figure": lambda q, r, f: f["predictions"][2].update(name="x"),
+                 "a name in the deposit": lambda q, r, f: r["predictions"][2].update(name="x"),
+                 "six in the figure": lambda q, r, f: f["predictions"].append(dict(f["predictions"][0])),
+                 "six in the deposit": lambda q, r, f: r["predictions"].append(dict(r["predictions"][0])),
+                 "none in the figure": lambda q, r, f: f["predictions"].clear(),
+                 "none in the deposit": lambda q, r, f: r["predictions"].clear(),
+                 "none in both": lambda q, r, f: (f["predictions"].clear(), r["predictions"].clear()),
                  "a figure without the list": lambda q, r, f: f.pop("predictions"),
+                 "a deposit without the list": lambda q, r, f: r.pop("predictions"),
+                 "a null list": lambda q, r, f: f.update(predictions=None),
+                 "a deposit without its source": lambda q, r, f: r.pop("source"),
+                 "a figure without inputs": lambda q, r, f: f.pop("inputs"),
+                 "an entry without a digest": lambda q, r, f: f["predictions"][0].pop("sha256"),
+                 "no digest on either side": lambda q, r, f: (r["source"].update(sha256=None), f["inputs"]["g"].update(bytes_digest_sha256=None)),
                  "another readout": lambda q, r, f: f["inputs"]["g"].update(bytes_digest_sha256="3" * 64)}
         for name, change in cases.items():
             with self.subTest(name):
@@ -460,6 +508,7 @@ class Predictions(Tmp):
                 rc, text = self.check(*files)
                 self.assertEqual(rc, 1, text)
                 self.assertIn("DIFFERENT", text)
+                self.assertNotIn("Traceback", text)
 
 
 class Inline(Tmp):

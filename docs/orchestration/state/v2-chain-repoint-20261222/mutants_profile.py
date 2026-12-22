@@ -125,16 +125,23 @@ MUTANTS += [
 SET, FIVE = ("test_fd_chain_profile.py", "Base", "Set"), ("test_fd_chain_profile.py", "Predictions")
 MUTANTS += [
     ("the default deposit keeps v1's labels", P, "dataclasses.replace(new[id(v)], **same)", "new[id(v)]", SET),
-    ("the reference file's label isn't a setting", P, '("REFERENCE_LABEL", "LABELS")', '("LABELS",)', SET),
+    ("the reference file's label isn't a setting", P, '("REFERENCE_LABEL", "STATUS", "LABELS")', '("STATUS", "LABELS")', SET),
     ("the final deposit's chi2 sentence isn't a setting", P, """,
                                        f"). The paper's {CHI2_LABEL}"),""", "),", SET),
-    ("the deposit's files aren't compared", P, 'got = {"deposit": [(p["name"], p["source"], p["source_sha256"]) for p in ref["predictions"]],',
-     'got = {"deposit": want,', FIVE),
-    ("only the deposit and the figure are compared, not the profile", P, "    ref, fig = json.loads(Path(reference)",
-     '    want = [(p["name"], p["source"], p["source_sha256"]) for p in json.loads(Path(reference).read_bytes())["predictions"]]\n'
-     "    ref, fig = json.loads(Path(reference)", FIVE),
-    ("a shorter list passes", P, "for k, v in got.items() if len(v) != len(want)]", "for k, v in got.items() if False]", FIVE),
-    ("a figure from another readout passes", P, 'if ref["source"]["sha256"] not in [', "if False and None not in [", FIVE),
+    ("the deposit's files aren't compared", P, '        got[what] = read(what,', '        got[what] = want if what == "deposit" else read(what,', FIVE),
+    ("only the deposit and the figure are compared, not the profile", P, "    bad += [f\"the {k} has", '    want = got["deposit"]\n    bad += [f"the {k} has', FIVE),
+    ("a shorter list passes", P, "for k, v in got.items() if len(v) != len(want)]", "for k, v in got.items() if len(v) > len(want)]", FIVE),
+    ("a figure from another readout passes", P, "or source not in inputs:", "or False:", FIVE),
+    ("a longer list passes", P, "for k, v in got.items() if len(v) != len(want)]", "for k, v in got.items() if len(v) < len(want)]", FIVE),
+    ("names aren't compared", P, "for g, w in zip(v, want) if g != w]", "for g, w in zip(v, want) if g[1:] != w[1:]]", FIVE),
+    ("paths aren't compared", P, "for g, w in zip(v, want) if g != w]", "for g, w in zip(v, want) if g[::2] != w[::2]]", FIVE),
+    ("the order isn't compared", P, "for g, w in zip(v, want) if g != w]", "for g, w in zip(sorted(v), sorted(want)) if g != w]", FIVE),
+    ("a missing digest is a match", P, "not isinstance(source, str) or len(source) != 64 or ", "", FIVE),
+    ("a pin stated for the default deposit is overridden", P, 'if f.name not in want[k]["$fields"]\n                        and ', "if ", SET),
+    ("the two copies of the status may differ", P, 'if dc["LABELS"]["status"] != dc["STATUS"]:', "if False:", ("test_fd_chain_profile.py", "Load")),
+    ("a missing inline value is carried", P, "    if isinstance(base, dict) and isinstance(new, dict):\n",
+     '    if isinstance(base, dict) and isinstance(new, dict):\n        new = {k: new.get(k, "$carry") for k in base} if "inline" in at else new\n',
+     ("test_fd_chain_profile.py", "Load")),
 ]
 MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}

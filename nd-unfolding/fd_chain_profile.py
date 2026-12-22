@@ -51,7 +51,7 @@ import fd_chain_omit as omitted  # noqa: E402
 
 REPO = ND.parent
 BASE = ND / "profiles" / "v1.json"
-BASE_SHA256 = "79040b9e374940cce798ffdc1937cad07d1d81a64de578d37d45a7cc4b9ccd7d"
+BASE_SHA256 = "07b95ccdcd728966e5e402b36746d4e79677e0faf0233e3bec28efc6a085e29e"
 SCHEMA = "fd-chain-profile/1"
 P2_DIRS = (ND / "prior_retention", ND / "rsn", REPO / "docs/orchestration/state/2d-closeout/valid-region-20261107")
 CHAIN_MODULES = ("s1_assemble", "fd_data_product", "fd_deposit_candidate", "fd_cpl_addition", "fd_gencmp_e", "fd_g_compare",
@@ -65,7 +65,7 @@ COMMANDS = {"cpl-chain": ("fd_cpl_addition", ["chain"]), "vf-chain": ("fd_vf_add
 # constants that hold a path or a digest and are not upstream inputs: where the code is, and names of formats and fields
 CODE_LOCATIONS = {"_ND", "ND", "_REPO", "REPO", "_ROOT", "ROOT", "_HERE", "HERE", "_p", "DEPLOY"}
 # values that are neither a path nor a digest: counts of the fetch list, and the deposit's labels, whose wording a release may change
-EXTRA = {"fd_vf_p2": ("N_ROWS", "N_BYTES"), "fd_deposit_candidate": ("REFERENCE_LABEL", "LABELS")}
+EXTRA = {"fd_vf_p2": ("N_ROWS", "N_BYTES"), "fd_deposit_candidate": ("REFERENCE_LABEL", "STATUS", "LABELS")}
 FORMATS = {"SCHEMA", "SCHEMAS", "FINE_SCHEMA", "PRED_SCHEMA", "UNITS", "FIG_EXCLUDE", "DP_EXCLUDE", "R_EXCLUDE", "R0_EXCLUDE",
            "XK_ENV_FIELDS"}
 # fd_cpl_addition.Paths' inputs written inside f0() and f1(), by flag; every other input is an attribute
@@ -348,6 +348,9 @@ def load(path: Path, want_sha: str | None = None) -> dict:
         if bad or todo:
             raise Stop(f"{len(todo)} values still $todo {todo[:10]}; {len(bad)} refused {bad[:10]}")
         bad = together(part, bpart, split)
+        dc = part["modules"]["fd_deposit_candidate"]
+        if dc["LABELS"]["status"] != dc["STATUS"]:          # one constant in the code, written to two of the deposit's files
+            bad.append("fd_deposit_candidate: LABELS' status is not STATUS")
         if bad:
             raise Stop(f"{len(bad)} values that are one file in the base differ from each other: {bad[:10]}")
         prof.update(part)
@@ -419,9 +422,9 @@ class Setter(importlib.abc.MetaPathFinder):
         new = {}
         for k, v in have.items():
             new[id(v)] = decode(want[k], v)
-            if dataclasses.is_dataclass(v):                 # a field that is itself one of these constants (Variant.labels)
-                same = {f.name: new[id(getattr(v, f.name))] for f in dataclasses.fields(v)
-                        if isinstance(getattr(v, f.name), dict) and id(getattr(v, f.name)) in new}
+            if dataclasses.is_dataclass(v):                 # a field the profile leaves to one of these constants (Variant.labels)
+                same = {f.name: new[id(getattr(v, f.name))] for f in dataclasses.fields(v) if f.name not in want[k]["$fields"]
+                        and isinstance(getattr(v, f.name), dict) and id(getattr(v, f.name)) in new}
                 new[id(v)] = dataclasses.replace(new[id(v)], **same)
             setattr(M, k, new[id(v)])
         for fn in vars(M).values():                         # a function's default bound to one of these constants
@@ -583,13 +586,21 @@ def check_predictions(prof: dict, reference: Path, figure: Path) -> int:
     """The deposit's reference predictions and the figure's are the profile's Stage G files: the same names, paths and digests in
     the same order, and the figure read the Stage G readout the deposit names as its source."""
     want = [(p["name"], p["path"], p["sha256"]) for p in decode(prof["modules"]["fd_g_compare"]["PREDICTIONS"])]
-    ref, fig = json.loads(Path(reference).read_bytes()), json.loads(Path(figure).read_bytes())
-    got = {"deposit": [(p["name"], p["source"], p["source_sha256"]) for p in ref["predictions"]],
-           "figure": [(p["name"], p["file"], p["sha256"]) for p in fig.get("predictions", ())]}
-    bad = [f"the {k} has {len(v)} predictions, the profile {len(want)}" for k, v in got.items() if len(v) != len(want)]
+    got, bad = {}, []
+
+    def read(what: str, path: Path, get):
+        try:
+            return get(json.loads(Path(path).read_bytes()))
+        except (KeyError, TypeError, AttributeError, ValueError) as e:
+            bad.append(f"the {what} file {path} is not laid out as expected: {type(e).__name__} {e}")
+    for what, path, f, h in (("deposit", reference, "source", "source_sha256"), ("figure", figure, "file", "sha256")):
+        got[what] = read(what, path, lambda j: [(p["name"], p[f], p[h]) for p in j["predictions"]]) or []
+    source = read("deposit", reference, lambda j: j["source"]["sha256"])
+    inputs = read("figure", figure, lambda j: [x.get("bytes_digest_sha256") for x in j["inputs"].values()]) or []
+    bad += [f"the {k} has {len(v)} predictions, the profile {len(want)}" for k, v in got.items() if len(v) != len(want)]
     bad += [f"{k}, {w[0]}: {g} is not the profile's {w}" for k, v in got.items() for g, w in zip(v, want) if g != w]
-    if ref["source"]["sha256"] not in [x["bytes_digest_sha256"] for x in fig["inputs"].values()]:
-        bad.append(f"the figure did not read the deposit's Stage G readout {ref['source']['sha256']}")
+    if not isinstance(source, str) or len(source) != 64 or source not in inputs:
+        bad.append(f"the figure did not read the deposit's Stage G readout {source}")
     for x in bad:
         print(f"[predictions] DIFFERENT: {x}", flush=True)
     if not bad:

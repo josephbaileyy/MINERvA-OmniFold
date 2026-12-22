@@ -25,6 +25,7 @@
   },
   "fd_deposit_candidate": {
    "REFERENCE_LABEL": "reference predictions used for the paper's chi2; not part of the measurement",
+   "STATUS": "candidate, not deposited: nothing is uploaded and no DOI is minted until Joseph releases it",
    "LABELS": {
     "what": "the 5D result on its sixteen reporting cells R00-R15: cell definitions, the measured vector f, the reported covariance C_total + C_resp and its correlation matrix",
     "status": "candidate, not deposited: nothing is uploaded and no DOI is minted until Joseph releases it",
