@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,6 +52,17 @@ class Base(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
+        real = tempfile.mkdtemp
+
+        def mkdtemp(suffix=None, prefix=None, dir=None):
+            """The real one; the lookup's private copies (edf-ref-*) are removed after the test."""
+            d = real(suffix, prefix, dir)
+            if prefix == "edf-ref-":
+                self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+            return d
+        p = mock.patch.object(tempfile, "mkdtemp", mkdtemp)
+        p.start()
+        self.addCleanup(p.stop)
 
     def argv_file(self, **kw):
         p = self.root / "argv.json"

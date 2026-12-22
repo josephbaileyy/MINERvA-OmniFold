@@ -73,7 +73,12 @@ COPY_PATHS = [
     "fetch-20261219T185937Z/s.out",
     # setA139's validation: the setA fix validation's production fetch, and its .txt name (test_setA139 Landed)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/"
-    "fetch-20261222T052153Z"]
+    "fetch-20261222T052153Z",
+    # the run periods' rerun: its test driver table names l39rb's committed table and an F0 receipt (test_periods_fix);
+    # without them a copy's baseline had 7 FAIL/ERROR lines the live tree lacks, which hid its mutants' kills
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/"
+    "tables/rebind139.json",
+    "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts"]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py", "tests/test_rebind139_classes.py",
          "tests/test_seeds139.py", "tests/test_setA139_batches.py", "tests/test_periods_fix.py")          # (a list: a test file and the classes it runs)
@@ -824,7 +829,7 @@ U139_MUTANTS = {
     "LG-u39-tag-dropped": ('case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; setA139) TAG=a39 ;; setA139b[234]) TAG=a39${CLS#setA139} ;; laterals139) TAG=l39 ;; periods139) TAG=p39 ;; periods139r) TAG=p39r ;; periodsfix) TAG=pfx ;; seeds139) TAG=s39 ;; *) TAG=${CLS:0:3} ;; esac', 'case "$CLS" in cresp139) TAG=c39 ;; setA139) TAG=a39 ;; setA139b[234]) TAG=a39${CLS#setA139} ;; laterals139) TAG=l39 ;; periods139) TAG=p39 ;; periods139r) TAG=p39r ;; periodsfix) TAG=pfx ;; seeds139) TAG=s39 ;; *) TAG=${CLS:0:3} ;; esac', LG),
     "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139) ;; *) echo "STOP class must be', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139) ;; *) echo "STOP class must be', LG),
     "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139) ;; *) stop', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139) ;; *) stop', SB),
-    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 #: the KI-113 fix validation of the seeds (tier3-design 2026-12-12, the director's ruling (5))
 FV_MUTANTS = {
@@ -1698,6 +1703,9 @@ def main(argv: list[str]) -> int:
             sys.exit("--baseline-only takes no mutant names")
     only = set(argv)
     ALL = {**MUTANTS, **SCRIPT_MUTANTS}
+    same = sorted(k for k, (old, new, _) in ALL.items() if old == new)
+    if same:
+        sys.exit(f"mutants that change nothing: {same}")
     if only - set(ALL):
         sys.exit(f"unknown mutants: {sorted(only - set(ALL))}")
     repo = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=Path(__file__).resolve().parent,
