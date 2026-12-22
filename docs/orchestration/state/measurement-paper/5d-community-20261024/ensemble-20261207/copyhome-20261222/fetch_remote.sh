@@ -1,10 +1,12 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central | pool             the files of that set in the list below
+#   ms139 | closure | central | pool | native    the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 #   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
 #                                                they are the whole list (a job that skipped a step has fewer)
-# Each file must be a regular file, no link, with its pinned size and sha256. Only if ALL pass does it write one tar to stdout;
+#   gencmpN <PW name> <sha256 of its out.sha256> the same for its native NuWro-on-CH sample
+# Each file must be a regular file, no link, with its pinned size and sha256. 138 files of `native` have no recorded sha256 ("-" in the
+# list): they are checked by size ONLY, logged as SIZE-ONLY with the sha256 read here, which unpack.py then requires. Only if ALL pass does it write one tar to stdout;
 # otherwise stdout stays empty. The log goes to stderr. It writes, submits, changes and deletes nothing on NERSC.
 # Every read of a listed file is O_NOATIME (dd, tar), so a copy leaves the access times as they were.
 # Exit 0: the whole tar was written; 3: a file failed, or tar did; 2: usage. GENERATED: fetch_remote.sh, by mk_copyhome.py.
@@ -13,9 +15,10 @@ P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central|pool) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool|native) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
+  gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   *) say "STOP usage"; exit 2 ;;
 esac
 say "host=$(hostname) start=$(date -u +%FT%TZ) set=$MODE"
@@ -290,16 +293,293 @@ pool	98c57cecc1606fdf5246a833792cf9fbc381b9d1fdf808944f1f02a5c1d5b64b	824090624	
 pool	7ac7b6f8af5a65dc4ec46421c0d4c0debd5bd89af8a90f355f1155d7c0dab8fb	245415520	measurement-paper/phase1/mp5/run/pool/pool_b3.npy
 pool	f0e1db5e3e4a259c08953c5496c9f599e341fead3d5f2dbe31bf9f8a970e4936	66180736	measurement-paper/phase1/mp5/run/pool/pool_b4.npy
 pool	722dbcc61c1905b830588ece61a48169a26cc380d057387b4cade6a91d72783b	28529792	measurement-paper/phase1/mp5/run/pool/pool_b5.npy
+native	cff7230a9262c092b0f1b52aa229e5a3bedac99880327f94ff2a903078b61d30	980764	gencmp-20261101/d/gen/main/c001/a0/flat5d.root
+native	-	20074375	gencmp-20261101/d/gen/main/c001/a0/nuwro.root
+native	e8b90daae22c8acc283c42b8c8b8ee696dc72a03b6bb2ce414fd29aba1a5480d	980752	gencmp-20261101/d/gen/main/c002/a0/flat5d.root
+native	-	19994038	gencmp-20261101/d/gen/main/c002/a0/nuwro.root
+native	36405087d5310cb7bd37dba8a239ccea5a3f61e386905251db609bc59a534a43	980988	gencmp-20261101/d/gen/main/c003/a0/flat5d.root
+native	-	19997380	gencmp-20261101/d/gen/main/c003/a0/nuwro.root
+native	7b01e5dbbac3cdbcba66deb22b9eeed4a9a4d8fb5f4670ea83d0dc12d1838d5b	980842	gencmp-20261101/d/gen/main/c004/a0/flat5d.root
+native	-	19994649	gencmp-20261101/d/gen/main/c004/a0/nuwro.root
+native	0d9a22a05c14adb3dfa8dc3f9dbbd2bffbb010044c10ad7d5112359a7e360214	980803	gencmp-20261101/d/gen/main/c005/a0/flat5d.root
+native	-	20029449	gencmp-20261101/d/gen/main/c005/a0/nuwro.root
+native	720dbebc839d446c5518b5b30824bb091e438dc820eb74ca67be0c54196e4e33	980960	gencmp-20261101/d/gen/main/c006/a0/flat5d.root
+native	-	19958536	gencmp-20261101/d/gen/main/c006/a0/nuwro.root
+native	ff2115aafd05b5f762c4262d8b1cc4e3f1463826fb301907dfd755a3e9f0c8cc	980883	gencmp-20261101/d/gen/main/c007/a0/flat5d.root
+native	-	20062136	gencmp-20261101/d/gen/main/c007/a0/nuwro.root
+native	25c49c7ea36a2e00dafc38fb5159180c0b1804624ffef35e2dd30fc507e99dc8	980909	gencmp-20261101/d/gen/main/c008/a0/flat5d.root
+native	-	19995634	gencmp-20261101/d/gen/main/c008/a0/nuwro.root
+native	3be9a39b0a5824085c4be7b9205087bd8c52074f26df419d2a0ab0d074dea014	981110	gencmp-20261101/d/gen/main/c009/a0/flat5d.root
+native	-	19974659	gencmp-20261101/d/gen/main/c009/a0/nuwro.root
+native	20a271206bcc5ed2c2c3009ac1f29732e73b507b03b6017e67da58b92a392efc	980715	gencmp-20261101/d/gen/main/c010/a0/flat5d.root
+native	-	19947169	gencmp-20261101/d/gen/main/c010/a0/nuwro.root
+native	6a6d8cc916c06f144f9653d6237f78914e4e9ae2da7a85429d4e3b7afa564471	980926	gencmp-20261101/d/gen/main/c011/a0/flat5d.root
+native	-	20017253	gencmp-20261101/d/gen/main/c011/a0/nuwro.root
+native	14bc1033e7f3d2c94f647f7e7568747e70304b90ebcc10378261220957e3940e	980850	gencmp-20261101/d/gen/main/c012/a0/flat5d.root
+native	-	19993957	gencmp-20261101/d/gen/main/c012/a0/nuwro.root
+native	96dac9357d325ae83e428e8361602c00a64bd0e69d85e26201cc8294992ed7e5	980995	gencmp-20261101/d/gen/main/c013/a0/flat5d.root
+native	-	20047001	gencmp-20261101/d/gen/main/c013/a0/nuwro.root
+native	d8afd47eeeb8d2c423653b9f2116c7c95d5b694a91cdc372751c1261f13525db	980915	gencmp-20261101/d/gen/main/c014/a0/flat5d.root
+native	-	20003191	gencmp-20261101/d/gen/main/c014/a0/nuwro.root
+native	b2477443984c372ce2dbb145aa6d4418a58508ac1054f11eda989dbc0e8c23a4	981132	gencmp-20261101/d/gen/main/c015/a0/flat5d.root
+native	-	19991638	gencmp-20261101/d/gen/main/c015/a0/nuwro.root
+native	23c04940dbe383eb7a2b52f9096ddccb86cd6ff41bcdb47886233fd9fe8ef69d	980779	gencmp-20261101/d/gen/main/c016/a0/flat5d.root
+native	-	20103093	gencmp-20261101/d/gen/main/c016/a0/nuwro.root
+native	973673c63d585ab355917b81bdb046c4877fb21d294cdf44f1fbf651ea4af9af	980875	gencmp-20261101/d/gen/main/c017/a0/flat5d.root
+native	-	20009376	gencmp-20261101/d/gen/main/c017/a0/nuwro.root
+native	c00103036ad3ba9fed958128a3cab320795890a9f7182e1b24ab1fd0aa3c617f	980939	gencmp-20261101/d/gen/main/c018/a0/flat5d.root
+native	-	19983101	gencmp-20261101/d/gen/main/c018/a0/nuwro.root
+native	917e6098e203de6ecc28a752c4851457f99852e6a3a1532a967b82e993efe0d7	980890	gencmp-20261101/d/gen/main/c019/a0/flat5d.root
+native	-	20086243	gencmp-20261101/d/gen/main/c019/a0/nuwro.root
+native	c9eb487c7055c95995893053ec84222ec272acc15881589d0b736e5d1125d0e3	980690	gencmp-20261101/d/gen/main/c020/a0/flat5d.root
+native	-	20067906	gencmp-20261101/d/gen/main/c020/a0/nuwro.root
+native	9e1b423c1386a2e2b51b87348ae911a22671f54966f65cb07fa7869a83dc382f	980899	gencmp-20261101/d/gen/main/c021/a0/flat5d.root
+native	-	19932278	gencmp-20261101/d/gen/main/c021/a0/nuwro.root
+native	ad10a1770db536202b68ec961a9cd40e11fa6b2e1ad944f1f86256bb9d89e56a	980616	gencmp-20261101/d/gen/main/c022/a0/flat5d.root
+native	-	20016295	gencmp-20261101/d/gen/main/c022/a0/nuwro.root
+native	e90a6290f125b88483b1c0f14ec97c0151ee0e1548efb5fb9f349c958a599d20	980700	gencmp-20261101/d/gen/main/c023/a0/flat5d.root
+native	-	20014055	gencmp-20261101/d/gen/main/c023/a0/nuwro.root
+native	4d6dae0131a0246babf541f228ec126ae76f0c05e4815cf826aa0dde07fd5101	980654	gencmp-20261101/d/gen/main/c024/a0/flat5d.root
+native	-	19989650	gencmp-20261101/d/gen/main/c024/a0/nuwro.root
+native	6b1909efcdd598e46bd046789f23f9804ab686b3f0bf024f380b61f6dffd20f0	981056	gencmp-20261101/d/gen/main/c025/a0/flat5d.root
+native	-	19999532	gencmp-20261101/d/gen/main/c025/a0/nuwro.root
+native	dec096af77c9a51410740c0a362b2d5a32c83f4102ce44048ec7d28d009ce910	980899	gencmp-20261101/d/gen/main/c026/a0/flat5d.root
+native	-	20051706	gencmp-20261101/d/gen/main/c026/a0/nuwro.root
+native	a45178cb05de3b72b3117e8d53d5d46e5010693fdd5f092b9573302af1f7df57	980958	gencmp-20261101/d/gen/main/c027/a0/flat5d.root
+native	-	19982976	gencmp-20261101/d/gen/main/c027/a0/nuwro.root
+native	6e7784b3eabd24331b470e45f77ce7d430dd9e7d3da771bf51c30a17d6f69f76	980667	gencmp-20261101/d/gen/main/c028/a0/flat5d.root
+native	-	20055726	gencmp-20261101/d/gen/main/c028/a0/nuwro.root
+native	fd580749fd4ccd7c58ab1fc69495018b68b18211d79975b69c709263187cd3ef	980853	gencmp-20261101/d/gen/main/c029/a0/flat5d.root
+native	-	19983498	gencmp-20261101/d/gen/main/c029/a0/nuwro.root
+native	73aac8cf8ce0f2dc91df67a6de0c7da891d1dfe0291c4b16e83567a977e2aafd	980874	gencmp-20261101/d/gen/main/c030/a0/flat5d.root
+native	-	20008693	gencmp-20261101/d/gen/main/c030/a0/nuwro.root
+native	d49ce804ecbdd80131a2f9585d3d2b0d0444230de8936e135e1d30bba47b72f8	980823	gencmp-20261101/d/gen/main/c031/a0/flat5d.root
+native	-	20008039	gencmp-20261101/d/gen/main/c031/a0/nuwro.root
+native	24291ce191e63c43d2e7db66a2139156a2e358d848242baa45eefb6b5f005ec8	981057	gencmp-20261101/d/gen/main/c032/a0/flat5d.root
+native	-	19958471	gencmp-20261101/d/gen/main/c032/a0/nuwro.root
+native	e7e09f4b27ae760c9aff3ebe51c8e465f59f838c1573c95671b0ef68f8d95807	980904	gencmp-20261101/d/gen/main/c033/a0/flat5d.root
+native	-	19953736	gencmp-20261101/d/gen/main/c033/a0/nuwro.root
+native	a8db67e736fd7aa2453ef8ccff15c66f60f4c74fd9baf6574260ca9d8fe31960	980693	gencmp-20261101/d/gen/main/c034/a0/flat5d.root
+native	-	20005009	gencmp-20261101/d/gen/main/c034/a0/nuwro.root
+native	008adb6c23204493aef021d6939784d3c18bfa885929e4df0e13997ccc281dde	980719	gencmp-20261101/d/gen/main/c035/a0/flat5d.root
+native	-	20013897	gencmp-20261101/d/gen/main/c035/a0/nuwro.root
+native	726ad473aa7b820c90bfb75f0d454db5d95d958e002f4fb0029f7250cfe92682	980811	gencmp-20261101/d/gen/main/c036/a0/flat5d.root
+native	-	20050452	gencmp-20261101/d/gen/main/c036/a0/nuwro.root
+native	ad572f7595ccdcc332c54d62e99f0b9909c31b6738da84d050704a03ec43d8dc	980883	gencmp-20261101/d/gen/main/c037/a0/flat5d.root
+native	-	19953261	gencmp-20261101/d/gen/main/c037/a0/nuwro.root
+native	5500664d2c263a074f5f95677d89104c4cafd087e3493e6d4f5c7504b6384f9c	980862	gencmp-20261101/d/gen/main/c038/a0/flat5d.root
+native	-	20072330	gencmp-20261101/d/gen/main/c038/a0/nuwro.root
+native	392863212910f227173e316115cdf859bf880c65feef8b40521106bccd0510e3	980745	gencmp-20261101/d/gen/main/c039/a0/flat5d.root
+native	-	19962361	gencmp-20261101/d/gen/main/c039/a0/nuwro.root
+native	a57cc781127a47b32829f6e1282ee40ef82001ecd9ee0df29b72c9a9a83d7491	980711	gencmp-20261101/d/gen/main/c040/a0/flat5d.root
+native	-	20050108	gencmp-20261101/d/gen/main/c040/a0/nuwro.root
+native	cdcfcb38e0afe29854731dd722b1de01f4a28415219caacdac8636db654eee29	980772	gencmp-20261101/d/gen/main/c041/a0/flat5d.root
+native	-	20069909	gencmp-20261101/d/gen/main/c041/a0/nuwro.root
+native	61623ffbffc4953fef141a9ae256ffc328f118432d0dd54c82924a49226929c0	980801	gencmp-20261101/d/gen/main/c042/a0/flat5d.root
+native	-	19985442	gencmp-20261101/d/gen/main/c042/a0/nuwro.root
+native	37e171eb7c91145239eb0a3c07a8fc47edcb93b41d96bc84e41a9570fee2868a	980713	gencmp-20261101/d/gen/main/c043/a0/flat5d.root
+native	-	20016562	gencmp-20261101/d/gen/main/c043/a0/nuwro.root
+native	5c762a9f33c2c1b6cffb0599c174043cb445d33a2a9f40dd067af437b0001b21	980812	gencmp-20261101/d/gen/main/c044/a0/flat5d.root
+native	-	20015679	gencmp-20261101/d/gen/main/c044/a0/nuwro.root
+native	86bd2ea471ab5251639f2b1890079b8f59d37f7974c634f493a42f3b89031c62	980744	gencmp-20261101/d/gen/main/c045/a0/flat5d.root
+native	-	20079177	gencmp-20261101/d/gen/main/c045/a0/nuwro.root
+native	21413d2aa78ba622239439ff888564c11371121d81fec3d3f164a27bb77f4c38	980799	gencmp-20261101/d/gen/main/c046/a0/flat5d.root
+native	-	20042112	gencmp-20261101/d/gen/main/c046/a0/nuwro.root
+native	f56cc6e7ff9566df31a31d595fd7ac4e8753936d2e4e30566f753e87a2668006	980876	gencmp-20261101/d/gen/main/c047/a0/flat5d.root
+native	-	20024364	gencmp-20261101/d/gen/main/c047/a0/nuwro.root
+native	7485acde2ebfeae3203e086884788b8e6ada1dda418a4031889cc0975765128e	980786	gencmp-20261101/d/gen/main/c048/a0/flat5d.root
+native	-	19999501	gencmp-20261101/d/gen/main/c048/a0/nuwro.root
+native	088a04fa16684a06a3311affd73434780bd97c159173f387ff563e5801e299f9	980828	gencmp-20261101/d/gen/main/c049/a0/flat5d.root
+native	-	19972696	gencmp-20261101/d/gen/main/c049/a0/nuwro.root
+native	dbcb3061adb744d655279b261bb059e328b42c96d9967ba2db46cfd292f9f114	980806	gencmp-20261101/d/gen/main/c050/a0/flat5d.root
+native	-	20015637	gencmp-20261101/d/gen/main/c050/a0/nuwro.root
+native	eb8567fae38d23f1c0f96b02225e92c6f4278b5a45180d247afb7fc8a7b4310a	980928	gencmp-20261101/d/gen/main/c051/a0/flat5d.root
+native	-	20026340	gencmp-20261101/d/gen/main/c051/a0/nuwro.root
+native	5014ea3205c8e2b44666d39a71104c5d2248adf1b70cac1f1890ff7ec5536e56	980865	gencmp-20261101/d/gen/main/c052/a0/flat5d.root
+native	-	20002336	gencmp-20261101/d/gen/main/c052/a0/nuwro.root
+native	5e678d909de879754f288e0a6c39bbb08f75912ecce2a80829376bea8f4191d1	980907	gencmp-20261101/d/gen/main/c053/a0/flat5d.root
+native	-	19978735	gencmp-20261101/d/gen/main/c053/a0/nuwro.root
+native	1a9f060ebf522f0271407ec9b3ad3fbda565df8f9bc0e0c3d0b796491cd84ec2	980915	gencmp-20261101/d/gen/main/c054/a0/flat5d.root
+native	-	20035391	gencmp-20261101/d/gen/main/c054/a0/nuwro.root
+native	0fc299f3c69cd59661ce7a853bb396222bdc29b84d5902475cee8157909a1b13	980810	gencmp-20261101/d/gen/main/c055/a0/flat5d.root
+native	-	20003468	gencmp-20261101/d/gen/main/c055/a0/nuwro.root
+native	56dc00830d196c046a16da43a1b65b0643c967bed31c9678032d048289ad50ab	980886	gencmp-20261101/d/gen/main/c056/a0/flat5d.root
+native	-	19968947	gencmp-20261101/d/gen/main/c056/a0/nuwro.root
+native	ca0c7315b484751f630c77a6e987c0021809d973a1872c5cd2469ab8e5cb8fba	980590	gencmp-20261101/d/gen/main/c057/a0/flat5d.root
+native	-	20052564	gencmp-20261101/d/gen/main/c057/a0/nuwro.root
+native	7da5b7fdf2ce73fdfe208e128d29f59dd429e629e08208ac7e4b1bfcf32a4ffa	980946	gencmp-20261101/d/gen/main/c058/a0/flat5d.root
+native	-	19977228	gencmp-20261101/d/gen/main/c058/a0/nuwro.root
+native	143e29b6055c5c2e6ffd5b86a1b64a43aa1b8fdcdf7cdaa7b95706973e227896	980860	gencmp-20261101/d/gen/main/c059/a0/flat5d.root
+native	-	19958128	gencmp-20261101/d/gen/main/c059/a0/nuwro.root
+native	77fbfed80c368471a0545d76c0d87cac0ad8281a5bc529e8dc7eb9e8dc3222d5	980650	gencmp-20261101/d/gen/main/c060/a0/flat5d.root
+native	-	20021686	gencmp-20261101/d/gen/main/c060/a0/nuwro.root
+native	4a0c6c642cf48d5aab49975cd52576909e1b46547b22b591c91cf5546bf37b2a	981027	gencmp-20261101/d/gen/main/c061/a0/flat5d.root
+native	-	20011043	gencmp-20261101/d/gen/main/c061/a0/nuwro.root
+native	c34b2dbbb50cdeb3d1a2b5131b8985706f6bb6a826132798868779a4d21a3a52	980955	gencmp-20261101/d/gen/main/c062/a0/flat5d.root
+native	-	20066075	gencmp-20261101/d/gen/main/c062/a0/nuwro.root
+native	65eda3abdc5d2000ebf81bf8df984c067fc144248874641ef2b9fb8f92db588f	980861	gencmp-20261101/d/gen/main/c063/a0/flat5d.root
+native	-	20033496	gencmp-20261101/d/gen/main/c063/a0/nuwro.root
+native	386f30bf1ca416e7b7c20721a7cacf30caffea9eaf31eb1fb1d6b820d08d59fe	980772	gencmp-20261101/d/gen/main/c064/a0/flat5d.root
+native	-	19970028	gencmp-20261101/d/gen/main/c064/a0/nuwro.root
+native	2b77b2c442c8c4098fd14081d25872ae1750750d80abad74c310383af074d5de	980838	gencmp-20261101/d/gen/main/c065/a0/flat5d.root
+native	-	20126561	gencmp-20261101/d/gen/main/c065/a0/nuwro.root
+native	58df5b5ffa2150042781097398ec789ade720bb73f7f0112fd0c116d50161e3b	980902	gencmp-20261101/d/gen/main/c066/a0/flat5d.root
+native	-	20008009	gencmp-20261101/d/gen/main/c066/a0/nuwro.root
+native	77d2647d45096381bea757234d5737f4ed72b02e9dbceeec61b54f3f54a3638f	981014	gencmp-20261101/d/gen/main/c067/a0/flat5d.root
+native	-	19979532	gencmp-20261101/d/gen/main/c067/a0/nuwro.root
+native	427f3fc007418d1cd51c5a4e8d75cb2e4e0d2297a3c90e350266b25b82046091	980787	gencmp-20261101/d/gen/main/c068/a0/flat5d.root
+native	-	20049593	gencmp-20261101/d/gen/main/c068/a0/nuwro.root
+native	013e7228e54fef820b2db30840d54a67fb2afc5c9d97422e4d413a837ddc25c5	980914	gencmp-20261101/d/gen/main/c069/a0/flat5d.root
+native	-	20016623	gencmp-20261101/d/gen/main/c069/a0/nuwro.root
+native	eef59df91deef474854501b645d2ffbf8a117ba1cee6b1626fa9264c717d67ef	980954	gencmp-20261101/d/gen/main/c070/a0/flat5d.root
+native	-	20015402	gencmp-20261101/d/gen/main/c070/a0/nuwro.root
+native	70659205c07f15b89fb81fd35574eccf266099e45690373c5a68563979cf5099	980825	gencmp-20261101/d/gen/main/c071/a0/flat5d.root
+native	-	20016341	gencmp-20261101/d/gen/main/c071/a0/nuwro.root
+native	08ddedd95035d7c1e11f75f5b6b914dc3a4e97ab1ac8a6abe1d7c0a8f7279a7e	980993	gencmp-20261101/d/gen/main/c072/a0/flat5d.root
+native	-	20028178	gencmp-20261101/d/gen/main/c072/a0/nuwro.root
+native	fb0009a73a2f9e6e2fb4d92a96bf5e21b3798480c24e755e0d12f2736d2d78ba	980647	gencmp-20261101/d/gen/main/c073/a0/flat5d.root
+native	-	20000762	gencmp-20261101/d/gen/main/c073/a0/nuwro.root
+native	b7377aac02556296a1878089e5fedb096ad9d407196e5a13364d7b4f5330bde7	980752	gencmp-20261101/d/gen/main/c074/a0/flat5d.root
+native	-	20047116	gencmp-20261101/d/gen/main/c074/a0/nuwro.root
+native	3a4a29e78ebb370810285c576b39a7728065934f2a4d9156a3d21881a4c0cc00	980977	gencmp-20261101/d/gen/main/c075/a0/flat5d.root
+native	-	20029651	gencmp-20261101/d/gen/main/c075/a0/nuwro.root
+native	054096a5050087abcdf32bbb5b2f79f5542db3405c03a5412a44d66f5e460e39	980573	gencmp-20261101/d/gen/main/c076/a0/flat5d.root
+native	-	20016175	gencmp-20261101/d/gen/main/c076/a0/nuwro.root
+native	551bd4a2f298094119784c404e37d64afc838a9a5c105651149083d50e486c2a	980792	gencmp-20261101/d/gen/main/c077/a0/flat5d.root
+native	-	20051116	gencmp-20261101/d/gen/main/c077/a0/nuwro.root
+native	582e2b313b36761decdb6be8582b437f5e8ce20cc80e0ec26d06c69e861c3713	980934	gencmp-20261101/d/gen/main/c078/a0/flat5d.root
+native	-	19970348	gencmp-20261101/d/gen/main/c078/a0/nuwro.root
+native	1421a02faed372e54189ba16de48d0da3e1097b49c27aa8eea81e4800d01246a	980741	gencmp-20261101/d/gen/main/c079/a0/flat5d.root
+native	-	20037853	gencmp-20261101/d/gen/main/c079/a0/nuwro.root
+native	456e908b3fab4e312412597eeeab4afff26b42caf17030796c7cac6d8ff422f6	980814	gencmp-20261101/d/gen/main/c080/a0/flat5d.root
+native	-	20051253	gencmp-20261101/d/gen/main/c080/a0/nuwro.root
+native	63519d0c01184ed50e90500bafd76b5e9f66e6b026c0f83664e3c8f1d1c8a13e	980884	gencmp-20261101/d/gen/main/c081/a0/flat5d.root
+native	-	20008477	gencmp-20261101/d/gen/main/c081/a0/nuwro.root
+native	d42719d11f91de3fc348892cdec67406e972f811bda7b67ce33b44adf3c33d71	980856	gencmp-20261101/d/gen/main/c082/a0/flat5d.root
+native	-	20011362	gencmp-20261101/d/gen/main/c082/a0/nuwro.root
+native	c179354470829da95d1df4a4564cbf557f6bd62172817beba29aaccaefb8ac16	980843	gencmp-20261101/d/gen/main/c083/a0/flat5d.root
+native	-	20018666	gencmp-20261101/d/gen/main/c083/a0/nuwro.root
+native	055ecc903de9ed181eefd7e3c89468a184355f145cba7d03a3d686c6f4f0bd82	980971	gencmp-20261101/d/gen/main/c084/a0/flat5d.root
+native	-	19992264	gencmp-20261101/d/gen/main/c084/a0/nuwro.root
+native	01b10d13017c924c56c1cf92ead38c9a6565853f14d261015c7209f43a87fc08	980789	gencmp-20261101/d/gen/main/c085/a0/flat5d.root
+native	-	20042957	gencmp-20261101/d/gen/main/c085/a0/nuwro.root
+native	140bb75244702b13e54938d4ffe5e5f562ae4bddbef45e7e766d5550f720f1a5	980593	gencmp-20261101/d/gen/main/c086/a0/flat5d.root
+native	-	19960427	gencmp-20261101/d/gen/main/c086/a0/nuwro.root
+native	524ad30958f6d69cd279c27e61610fdcf8d417369a19146d737040234526a3cd	980751	gencmp-20261101/d/gen/main/c087/a0/flat5d.root
+native	-	20059855	gencmp-20261101/d/gen/main/c087/a0/nuwro.root
+native	4b3301ee5cc4e47e74cfad36f1db5fce3488b339843350fb772daf91e518c92a	981001	gencmp-20261101/d/gen/main/c088/a0/flat5d.root
+native	-	20086868	gencmp-20261101/d/gen/main/c088/a0/nuwro.root
+native	45460694e82bd06b8f638c1e376a1e4849f7484ca644c61bd3d27d76cca7290b	980928	gencmp-20261101/d/gen/main/c089/a0/flat5d.root
+native	-	20045666	gencmp-20261101/d/gen/main/c089/a0/nuwro.root
+native	ae4d152c84f0ffcff372706ffedaa39fcad04c9855bb3fc2216c9dba2f238f39	980701	gencmp-20261101/d/gen/main/c090/a0/flat5d.root
+native	-	20031938	gencmp-20261101/d/gen/main/c090/a0/nuwro.root
+native	101f536611080af952c87bc6287e8efcad01cff2440612cb92bfc8ca0f7418ca	980875	gencmp-20261101/d/gen/main/c091/a0/flat5d.root
+native	-	20030641	gencmp-20261101/d/gen/main/c091/a0/nuwro.root
+native	7bd70b7064298d305536abf80289fece3f18e2b77d9bcb60c9df6da3066c25b9	980876	gencmp-20261101/d/gen/main/c092/a0/flat5d.root
+native	-	20032516	gencmp-20261101/d/gen/main/c092/a0/nuwro.root
+native	5068a4420ac9fe3a5a88a2365fe1b88e5edf1e06e66b1ba556b249c39c049f55	980806	gencmp-20261101/d/gen/main/c093/a0/flat5d.root
+native	-	20025737	gencmp-20261101/d/gen/main/c093/a0/nuwro.root
+native	436d6365e027ff6044b9a176efe93c38bc0640b52db3dbdaac4292e73967d099	980923	gencmp-20261101/d/gen/main/c094/a0/flat5d.root
+native	-	19987887	gencmp-20261101/d/gen/main/c094/a0/nuwro.root
+native	8b81b53267e3b1c40001fb1c3025bfde81c699a84e81a5c4c2f7f6295d91c2c8	980948	gencmp-20261101/d/gen/main/c095/a0/flat5d.root
+native	-	20008662	gencmp-20261101/d/gen/main/c095/a0/nuwro.root
+native	bf6c9dc6b68d5b1410fc4a561f2a73fd85b7ec16bbf4ecb7a7fe046bb4f9b8ba	980844	gencmp-20261101/d/gen/main/c096/a0/flat5d.root
+native	-	20007183	gencmp-20261101/d/gen/main/c096/a0/nuwro.root
+native	0a2eb84ca065989cd3365e84d2cbd4c1d90d9cf9b199543a36974ddb8d69ef23	980998	gencmp-20261101/d/gen/main/c097/a0/flat5d.root
+native	-	20021690	gencmp-20261101/d/gen/main/c097/a0/nuwro.root
+native	4dd7d90a0a0efb090f6a53ece201f717c133ea1e2f1a64eed70cc317addf6bad	980697	gencmp-20261101/d/gen/main/c098/a0/flat5d.root
+native	-	20046044	gencmp-20261101/d/gen/main/c098/a0/nuwro.root
+native	0ada6971863f902c47737f96e512339ad359f341e571317dbefad7f41d2b4226	980799	gencmp-20261101/d/gen/main/c099/a0/flat5d.root
+native	-	19990957	gencmp-20261101/d/gen/main/c099/a0/nuwro.root
+native	12817212b8a5df2cf3ab9ce3b3a251e2743c0754081ad992d2f10aaccc319cb6	980971	gencmp-20261101/d/gen/main/c100/a0/flat5d.root
+native	-	20042823	gencmp-20261101/d/gen/main/c100/a0/nuwro.root
+native	f641748c82ccf4daf485ed45ab205ad48789451debee325cfc991e6eb629ede8	980948	gencmp-20261101/d/gen/main/c101/a0/flat5d.root
+native	-	19954278	gencmp-20261101/d/gen/main/c101/a0/nuwro.root
+native	90a5a66d2b8303176a912013147493437d37dcd213b07e0097d338f3e6665555	980855	gencmp-20261101/d/gen/main/c102/a0/flat5d.root
+native	-	20080298	gencmp-20261101/d/gen/main/c102/a0/nuwro.root
+native	a571a196411b5397313c8e10a221ed09f6b1c126db3014282d2e928fc75f1028	980973	gencmp-20261101/d/gen/main/c103/a0/flat5d.root
+native	-	19984610	gencmp-20261101/d/gen/main/c103/a0/nuwro.root
+native	fbb1ad0410a7e30ae9a41bd551ab390aa04467a779714a786b294ef456f80283	980853	gencmp-20261101/d/gen/main/c104/a0/flat5d.root
+native	-	19964914	gencmp-20261101/d/gen/main/c104/a0/nuwro.root
+native	e35edf2f2ff51265f6c4f6796b36e2e1acec35547da1c3df244869c1aa929a86	980905	gencmp-20261101/d/gen/main/c105/a0/flat5d.root
+native	-	20000665	gencmp-20261101/d/gen/main/c105/a0/nuwro.root
+native	95118613f3f04356272a98cbcb8cc7715db1af25c28a262e0bfa978ed4c21e18	980709	gencmp-20261101/d/gen/main/c106/a0/flat5d.root
+native	-	20013549	gencmp-20261101/d/gen/main/c106/a0/nuwro.root
+native	604fb79601b689f7b5414db710315ca395d7e28218c862243ad3bd6fa8b34cc5	980803	gencmp-20261101/d/gen/main/c107/a0/flat5d.root
+native	-	19991591	gencmp-20261101/d/gen/main/c107/a0/nuwro.root
+native	767be894ef109968a92c1bace545417dd51bc1a2df69afe265c7fa49af9f0d88	981054	gencmp-20261101/d/gen/main/c108/a0/flat5d.root
+native	-	19958030	gencmp-20261101/d/gen/main/c108/a0/nuwro.root
+native	12e8fe1453971077f6f5080da58d7f19c3a8a79c63e2869346619ecc8cfd3442	980927	gencmp-20261101/d/gen/main/c109/a0/flat5d.root
+native	-	20038196	gencmp-20261101/d/gen/main/c109/a0/nuwro.root
+native	b39bfed0905bae99cccd07d65d6f457f04b8589f915e412a48e78d32b52eb36a	981036	gencmp-20261101/d/gen/main/c110/a0/flat5d.root
+native	-	20050933	gencmp-20261101/d/gen/main/c110/a0/nuwro.root
+native	fc3b689fcd9b7e842b0260c10863f7d13f59ca4f44b8d54fab0b2e47fe3054fb	980691	gencmp-20261101/d/gen/main/c111/a0/flat5d.root
+native	-	20065025	gencmp-20261101/d/gen/main/c111/a0/nuwro.root
+native	5b3d2f95ea79c69a926db83e354eb08700e8e72501ea761d088b3e884145def9	980801	gencmp-20261101/d/gen/main/c112/a0/flat5d.root
+native	-	20039111	gencmp-20261101/d/gen/main/c112/a0/nuwro.root
+native	bf0f145b82c4f8062c0ba1c27cba2ad97c5a0edf5df254f8b6017225579788dd	980911	gencmp-20261101/d/gen/main/c113/a0/flat5d.root
+native	-	20102971	gencmp-20261101/d/gen/main/c113/a0/nuwro.root
+native	a6b5a5da78596bb691de35887818bfd69a180fde21f8fb63975cc1454a724e17	980886	gencmp-20261101/d/gen/main/c114/a0/flat5d.root
+native	-	20044223	gencmp-20261101/d/gen/main/c114/a0/nuwro.root
+native	e3c3e4b67f8c0ec4e658cac9f5e5a5d901c24f5b050f15baea12a6bf8391be5f	980774	gencmp-20261101/d/gen/main/c115/a0/flat5d.root
+native	-	20027574	gencmp-20261101/d/gen/main/c115/a0/nuwro.root
+native	0c5ef1bbc388bbed7b9b7b7ec43c5898c550812c646cec59bfa1c4e67cb78870	980656	gencmp-20261101/d/gen/main/c116/a0/flat5d.root
+native	-	19952856	gencmp-20261101/d/gen/main/c116/a0/nuwro.root
+native	40edadaab113e6908cb003cc49423ab8eb7d911477d2983a9f031d006c9263ab	980897	gencmp-20261101/d/gen/main/c117/a0/flat5d.root
+native	-	20039626	gencmp-20261101/d/gen/main/c117/a0/nuwro.root
+native	d319e352a6e37dde66ec5164b946086c5dba7ab6383bf717c0077da66cd6c02f	980993	gencmp-20261101/d/gen/main/c118/a0/flat5d.root
+native	-	20010675	gencmp-20261101/d/gen/main/c118/a0/nuwro.root
+native	41882e5af1fd011253f58c09c44ac34de991dfee2f119bc6bcb7ad788e583a22	980862	gencmp-20261101/d/gen/main/c119/a0/flat5d.root
+native	-	20065481	gencmp-20261101/d/gen/main/c119/a0/nuwro.root
+native	38cf03dc53613965de26da9fc6422c5377c2854cea6ecd63acfbab0f8c4715b0	980725	gencmp-20261101/d/gen/main/c120/a0/flat5d.root
+native	-	20000949	gencmp-20261101/d/gen/main/c120/a0/nuwro.root
+native	707a5a543c2202944273258a5f97e3746db01fdb2254c6970d98741677005127	981035	gencmp-20261101/d/gen/main/c121/a0/flat5d.root
+native	-	19987556	gencmp-20261101/d/gen/main/c121/a0/nuwro.root
+native	e806ca38dddd1844b71e0db37e0a17223f72857740cd80bbb2c2bcce7cead854	981028	gencmp-20261101/d/gen/main/c122/a0/flat5d.root
+native	-	20069178	gencmp-20261101/d/gen/main/c122/a0/nuwro.root
+native	07f0107b2dcdfb2c0a7c8f97be34550fa3d89c2f43d3261517234a4b73b51f2d	980596	gencmp-20261101/d/gen/main/c123/a0/flat5d.root
+native	-	19978044	gencmp-20261101/d/gen/main/c123/a0/nuwro.root
+native	d8637e6a193e52a1802760737689183d8ff832f8396e0b5adf337111898421df	980783	gencmp-20261101/d/gen/main/c124/a0/flat5d.root
+native	-	20028155	gencmp-20261101/d/gen/main/c124/a0/nuwro.root
+native	1fb022e272bfe2947ca2c74a66a5bea07b68f632eb194d71b1918a2070d4098c	980718	gencmp-20261101/d/gen/main/c125/a0/flat5d.root
+native	-	20042176	gencmp-20261101/d/gen/main/c125/a0/nuwro.root
+native	e3ca6cc7e8f12f3a9e70dbe9686e644f9f6bc09177bdb2d2d80ab1867f2bd149	981040	gencmp-20261101/d/gen/main/c126/a0/flat5d.root
+native	-	19987731	gencmp-20261101/d/gen/main/c126/a0/nuwro.root
+native	ec72967f7fb0de6bc5a49ef17ec3f5f795915288cdeece94eff2bf37c4f1abeb	980771	gencmp-20261101/d/gen/main/c127/a0/flat5d.root
+native	-	19953433	gencmp-20261101/d/gen/main/c127/a0/nuwro.root
+native	12ef7207dd0202a31256f0a28eb0fd2c1af2095cb06f49db3278e6aa0096aa6c	980757	gencmp-20261101/d/gen/main/c128/a0/flat5d.root
+native	-	19967559	gencmp-20261101/d/gen/main/c128/a0/nuwro.root
+native	adaf664a4920526736125d4e9c04691d0d32e23622f80f20514b9628873b8ebc	621161	gencmp-20261101/d/gen/supp/c001/a0/flat5d.root
+native	-	20401835	gencmp-20261101/d/gen/supp/c001/a0/nuwro.root
+native	65b619c4f71432d2f0ef609e72363d74e521676de802177e47ada027390435f1	620912	gencmp-20261101/d/gen/supp/c002/a0/flat5d.root
+native	-	20552194	gencmp-20261101/d/gen/supp/c002/a0/nuwro.root
+native	cdf72989b4ad8576aff3a4956896f21e7d2c8e54deefb3c921ca3e4427a1f2fc	621056	gencmp-20261101/d/gen/supp/c003/a0/flat5d.root
+native	-	20510920	gencmp-20261101/d/gen/supp/c003/a0/nuwro.root
+native	7310d00a0f3c126d6a068531266d20a4dd6b47941257afe770f019dcc0c30a60	621059	gencmp-20261101/d/gen/supp/c004/a0/flat5d.root
+native	-	20537793	gencmp-20261101/d/gen/supp/c004/a0/nuwro.root
+native	808dc3065c18d12aced7833d4a8384c63808d751ebf9f5c8611839a1829d4c7e	620976	gencmp-20261101/d/gen/supp/c005/a0/flat5d.root
+native	-	20508076	gencmp-20261101/d/gen/supp/c005/a0/nuwro.root
+native	6e5f8cf80e8363392b19730a7774572a7c28cf7b34b04cbbc68907afdb2ff901	621011	gencmp-20261101/d/gen/supp/c006/a0/flat5d.root
+native	-	20520819	gencmp-20261101/d/gen/supp/c006/a0/nuwro.root
+native	9fdf2c7c93100d57363a4176a27043224479c94789a8bd652ec39eeb38757ae9	621130	gencmp-20261101/d/gen/supp/c007/a0/flat5d.root
+native	-	20469534	gencmp-20261101/d/gen/supp/c007/a0/nuwro.root
+native	62567ead2dd5865413ff7ea596044c2d3fd47307c87f2e613ccf1de6ea5c4587	620996	gencmp-20261101/d/gen/supp/c008/a0/flat5d.root
+native	-	20501474	gencmp-20261101/d/gen/supp/c008/a0/nuwro.root
+native	5d7c14f788cec7b1afbf6e13d7b6c69276d4d810bd0ce201c0a3b2014e062563	621052	gencmp-20261101/d/gen/supp/c009/a0/flat5d.root
+native	-	20472582	gencmp-20261101/d/gen/supp/c009/a0/nuwro.root
+native	2d18132b1c1bbf4ada20053cbfc34743001fc2be0f0b7d300c5fdedb84e090a1	621040	gencmp-20261101/d/gen/supp/c010/a0/flat5d.root
+native	-	20448876	gencmp-20261101/d/gen/supp/c010/a0/nuwro.root
 @@END
 }
 BAD=0; LIST=()
-check() {   # check <sha256> <bytes, or - when only the digest is pinned> <path below $P>
-  local f=$P/$3 s n
+check() {   # check <sha256, or - when only the size is> <bytes, or - when only the digest is pinned> <path below $P>
+  local f=$P/$3 s n w=OK
+  [ "$1$2" != -- ] || { say "FETCH-ERROR $3: no pin"; BAD=1; return; }
   if [ ! -f "$f" ] || [ -L "$f" ]; then say "FETCH-ERROR $3: not a regular file"; BAD=1; return; fi
   n=$(stat -c %s -- "$f") && s=$(dd if="$f" iflag=noatime bs=4M status=none | sha256sum) || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
-  [ "${s%% *}" = "$1" ] || { say "FETCH-ERROR $3: sha256 ${s%% *}, not $1"; BAD=1; return; }
+  if [ "$1" = - ]; then w=SIZE-ONLY; else [ "${s%% *}" = "$1" ]; fi || { say "FETCH-ERROR $3: sha256 ${s%% *}, not $1"; BAD=1; return; }
   [ "$2" = - ] || [ "$n" = "$2" ] || { say "FETCH-ERROR $3: $n bytes, not $2"; BAD=1; return; }
-  say "OK ${s%% *} $n $3"; LIST+=("$3")
+  say "$w ${s%% *} $n $3"; LIST+=("$3")
 }
 if [ "$MODE" = gencmp ]; then
   check "$3" - "$2/out.sha256"
@@ -311,7 +591,7 @@ if [ "$MODE" = gencmp ]; then
     done < "$P/$2/out.sha256"
     [ "$n" -eq 34 ] || { say "FETCH-ERROR out.sha256 has $n rows, not 34 (33 arrays and rebuild.json)"; BAD=1; }
   fi
-elif [ "$MODE" = gencmpH ]; then
+elif [ "$MODE" = gencmpH ] || [ "$MODE" = gencmpN ]; then
   check "$3" - "$2/out.sha256"
   if [ "$BAD" -eq 0 ]; then
     while read -r s name; do
