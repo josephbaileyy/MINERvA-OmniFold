@@ -57,11 +57,14 @@ def subst(text, *edits):
 
 class Lines(unittest.TestCase):
     def test_only_the_allowed_arguments_change(self):
-        lines, _ = MK.tasks()
+        lines, diff = MK.tasks()
         new = [ln.split("\t") for ln in lines.splitlines()]
         num, clo = MK.rows(MK.NUM), MK.rows(MK.CLO)
         old = [num[1], num[2], num[3], num[0], *clo[0:8], *clo[12:16]]
         self.assertEqual(len(new), 16)
+        for o in old:                                    # the protected old input paths are not repeated here
+            for k in ("--npz", "--bkg"):
+                self.assertNotIn(o[o.index(k) + 1], diff + lines)
         for o, n in zip(old, new, strict=True):
             self.assertEqual((len(o), o[1]), (len(n), n[1]))
             ch = {o[i - 1] if not o[i].startswith("--") else o[i].split("=")[0] for i in range(2, len(o)) if o[i] != n[i]}

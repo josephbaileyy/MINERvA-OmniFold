@@ -19,7 +19,7 @@ read, the director's read of the three scripts, the declaration for the closure 
 The job checks each product's form, not its content, and prints no value. The fetch opens no product.
 
 ## The lines, against the 135 MeV lists
-`tasks-diff.txt` shows every changed argument, old and new. Lines 1-3 come from `state/s5p/s2-num-tasks.tsv` (lines 1-3 counted from 0),
+`tasks-diff.txt` shows every changed argument, old and new; the two old input paths are protected, so it gives their digests instead. Lines 1-3 come from `state/s5p/s2-num-tasks.tsv` (lines 1-3 counted from 0),
 lines 5-16 from `state/s5e/cand-assess-tasks.tsv` (0-7 and 12-15). They change the two input paths, the two digests and the output folder.
 Two changes go beyond the director's list, and need the director's yes:
 1. **New closure seeds** (tier3-design's request, 2026-12-22): nominal 816000-816039 instead of 800000-800039, hidden q3 817000-817019 instead

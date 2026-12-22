@@ -5,7 +5,7 @@
     python3 -B mk_small139.py --check    compares them; exit 1 on any difference
 
 tasks-139.tsv        the 16 lines this job runs, each made from a line of the two 135 MeV lists (LINES).
-tasks-diff.txt       for each line, every argument that differs from its old line, old and new. Only the arguments in MAY may differ.
+tasks-diff.txt       for each line, every argument that differs from its old line, old and new (the two old input paths by digest). Only the arguments in MAY may differ.
 INPUTS-S139.sha256   the two inputs (the ensemble's inputs-139.json) and v2's accepted central, for the control.
 cone.txt, code.sha256  the code copy's directories, and the digests of the files these runs execute, at the producer commit.
 submit_remote.sh     submit_head.sh, each sent file in a quoted heredoc with its sha256, submit_tail.sh.
@@ -35,6 +35,8 @@ CODE = ["2d-unfolding/unfold_2d_omnifold_unbinned.py", *(f"{ND}/{n}.py" for n in
 # tier3-design's request, 2026-12-22: new pseudo-experiment seeds for the closure runs; the old ones were 800000-800039 and 802000-802019
 SEEDS = {"nominal": (800000, 816000, 40), "q3_given_eavail_w": (802000, 817000, 20)}
 MAY = {"--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--out"}
+# the two old input paths are protected: tasks-diff.txt names them by digest, never by path
+HIDE = {"--npz": "(the 135 MeV inputs, sha256 07fccc1a...; path not printed)", "--bkg": "(the 135 MeV background dump, sha256 2addac8f...; path not printed)"}
 OUT = {"num": "@PW@/out/num", "ctrl": "@PW@/out/control", "nominal": "@PW@/out/closure/nominal", "q3_given_eavail_w": "@PW@/out/closure/q3"}
 
 
@@ -116,7 +118,7 @@ def tasks():
             raise SystemExit(f"{src.name} line {i} changes {ch}")
         lines.append("\t".join([name, old[1], *args]))
         diff.append(f"{name}: {src.relative_to(REPO)} line {i} ({old[0]})")
-        diff += [f"    {o}\n      - {x}\n      + {y}" for o, x, y in ch]
+        diff += [f"    {o}\n      - {HIDE.get(o, x)}\n      + {y}" for o, x, y in ch]
     names = [ln.split("\t")[0] for ln in lines]
     if len(set(names)) != 16:
         raise SystemExit("task names repeat")
