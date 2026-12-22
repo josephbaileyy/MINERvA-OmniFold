@@ -1,0 +1,65 @@
+the second node file of the shape	KILLED	FAIL	test_the_node_file_is_the_first_of_erratum_7s_shape	AssertionError: 'job-1-node-5.tsv' != 'job-1-node-6.tsv'
+the classes are read by configuration only	KILLED	FAIL	test_the_node_file_is_the_first_of_erratum_7s_shape	AssertionError: 'R stability' != 'R other'
+the queue's root moved without the pilot	KILLED	FAIL	test_the_root_and_the_peaks_are_the_queues	AssertionError: Tuples differ: ('/ps[30 chars]261222', {'R stability': 44.0, 'R other': 29.3[37 chars]1.6}) != ('/ps[30 chars]261223', {'R stability': 44.0, 'R other': 29.3[37 chars]1.6})
+a declared peak differs from the queue's	KILLED	FAIL	test_the_root_and_the_peaks_are_the_queues	AssertionError: Tuples differ: ('/ps[55 chars]44.0, 'R other': 29.2, 'B0 stability': 15.9, 'B0 other': 11.6}) != ('/ps[55 chars]44.0, 'R other': 29.3, 'B0 stability': 15.9, 'B0 other': 11.6})
+--root keeps the fresh root	KILLED	FAIL	test_only_root_and_out_differ_from_the_node_file	AssertionError: Lists differ: ['--out'] != ['--root', '--out']
+another argument is changed too	KILLED	FAIL	test_only_root_and_out_differ_from_the_node_file	AssertionError: Lists differ: ['--root', '--iters', '--out'] != ['--root', '--out']
+the products go under the stopped root	KILLED	FAIL	test_only_root_and_out_differ_from_the_node_file	AssertionError: '/pscratch/sd/j/josephrb/fs4-t1-20261210/runs/T1R/stability' != '/pscratch/sd/j/josephrb/fs4-t1-pilot-20261228/products/runs/T1R/stability'
+set S is looked for in another place	KILLED	FAIL	test_the_real_entry_takes_the_rows_and_their_sets_are_checked	AssertionError: False is not true : fs4_T1R_stability_j46
+a row loses an argument	KILLED	ERROR	test_the_real_entry_takes_the_rows_and_their_sets_are_checked	,R} [--signal-only] -- <entry> <args>  ---------------------------------------------------------------------- Ran 1 test in 0.025s  FAILED (errors=1) 
+the root elsewhere in a row passes	KILLED	FAIL	test_a_row_that_names_the_root_elsewhere_is_refused	AssertionError: Refusal not raised : runs/T1R/stability /pscratch/sd/j/josephrb/fs4-t1-20261222/x
+any --out passes	KILLED	FAIL	test_a_row_that_names_the_root_elsewhere_is_refused	AssertionError: Refusal not raised : /pscratch/sd/j/josephrb/fs4-t1-20261222-b/runs/T1R/stability
+the node file's sha256 is not checked	KILLED	FAIL	test_a_node_file_that_is_not_the_committed_one_is_refused	AssertionError: Refusal not raised
+the node file follows the committed list, not its pin	KILLED	FAIL	test_a_node_file_that_is_not_the_committed_one_is_refused	AssertionError: Refusal not raised : a queue and its sums that moved together
+the shape is not checked	KILLED	FAIL	test_a_node_file_that_is_not_the_committed_one_is_refused	AssertionError: Refusal not raised
+a pin that is not prep's	KILLED	FAIL	test_the_pins_are_the_committed_receipts	AssertionError: Tuples differ: ('1c865cfa660fdfe0e04375bac0c7304f03c66881c202[85 chars]e5c') != ('1c875cfa660fdfe0e04375bac0c7304f03c66881c202[85 chars]e5c')
+a pin that is not set S's	KILLED	FAIL	test_the_pins_are_the_committed_receipts	AssertionError: {'E1_[261 chars] '12ef3d99d923356178522299ec681f89d27d35d8a8da[99 chars]927'} != {'E1_[261 chars] '12ee3d99d923356178522299ec681f89d27d35d8a8da[99 chars]927'}
+the check stops at the first bad file	KILLED	FAIL	test_every_missing_or_different_file_is_named	AssertionError: '3 input files' not found in '2 input files are missing or different\nMISSING /tmp/tmpyrfvotqo/old/prep/a.json\nMISSING /tmp/tmpyrfvotqo/edges/E1_reg.json'
+a changed file passes	KILLED	FAIL	test_every_missing_or_different_file_is_named	AssertionError: '3 input files' not found in '2 input files are missing or different\nMISSING /tmp/tmpcb_lu7y3/old/prep/a.json\nMISSING /tmp/tmpcb_lu7y3/edges/E1_reg.json'
+set S is not checked	KILLED	FAIL	test_a_bad_file_in_either_place_is_enough	AssertionError: Refusal not raised
+prep's files are not checked	KILLED	FAIL	test_a_bad_file_in_either_place_is_enough	AssertionError: Refusal not raised
+a link is followed	KILLED	FAIL	test_a_link_counts_as_missing	AssertionError: Refusal not raised
+the list's length is not checked	KILLED	FAIL	test_the_list_itself_is_checked_first	AssertionError: Refusal not raised
+the list may name any path	KILLED	FAIL	test_the_list_itself_is_checked_first	AssertionError: 'under sets/ and prep/' not found in '1 input files are missing or different\nMISSING /tmp/tmp5t5ewnmc/old/sets/../../x'
+the 77 s left out	KILLED	FAIL	test_t_and_its_line_of_the_table	AssertionError: Tuples differ: (True, 2080.8, 'run jobs stay at 0:45') != (True, 2159.0, 'run jobs stay at 0:45')
+the spread left out	KILLED	FAIL	test_t_and_its_line_of_the_table	AssertionError: Tuples differ: (True, 2125.0, 'run jobs stay at 0:45') != (True, 2159.0, 'run jobs stay at 0:45')
+0:45 up to 2,400 s	KILLED	FAIL	test_t_and_its_line_of_the_table	AssertionError: Tuples differ: (True, 2160.2, 'run jobs stay at 0:45') != (True, 2160.2, 'run jobs of 1:00')
+1:00 up to 3,300 s	KILLED	FAIL	test_t_and_its_line_of_the_table	AssertionError: Tuples differ: (True, 2970.3, 'run jobs of 1:00') != (True, 2970.3, 'STOP to the director: too slow for 1:00')
+the exit status is not read	KILLED	FAIL	test_an_unfinished_task_is_a_stop	AssertionError: Tuples differ: (True, 179.8, []) != (False, None, ['fs4_T1R_stability_j46'])
+a class over its peak is not named	KILLED	FAIL	test_a_class_over_its_declared_peak_is_named	AssertionError: Lists differ: [] != ['R other']
+a task without a measurement passes	KILLED	ERROR	test_an_unfinished_task_is_a_stop	TypeError: '>' not supported between instances of 'float' and 'NoneType'
+GNU time's exit status is believed	KILLED	FAIL	test_gnu_times_record_is_read_and_the_lanes_status_counts	AssertionError: Tuples differ: (3723.0, 15.0, 0, 'B0 stability') != (3723.0, 15.0, 137, 'B0 stability')
+hours are read as minutes	KILLED	FAIL	test_gnu_times_record_is_read_and_the_lanes_status_counts	AssertionError: Tuples differ: (123.0, 15.0, 137, 'B0 stability') != (3723.0, 15.0, 137, 'B0 stability')
+a task with no status is taken as finished	KILLED	FAIL	test_the_products_and_the_finished_tasks_logs_are_deleted	AssertionError: "['b.log', 'c.log']" not found in "deleted unread: products/ (1 files) and the logs of finished tasks; logs kept unopened: ['b.log']"
+the products stay	KILLED	FAIL	test_the_products_and_the_finished_tasks_logs_are_deleted	AssertionError: Lists differ: ['logs', 'products', 'records'] != ['logs', 'records']
+a row is left out	KILLED	FAIL	test_a_whole_pilot	AssertionError: 1 != 0 : 2 prep files, members.json and set S's 5 files are at their sha256s
+srun's CPU count reaches the task	KILLED	FAIL	test_a_whole_pilot	AssertionError: Tuples differ: (['ru[878 chars]products/runs/T1R/stability'], '/tmp/tmpkcts05_n/deploy', '16') != (['ru[878 chars]products/runs/T1R/stability'], '/tmp/tmpkcts05_n/deploy', None)
+a task's log is printed	KILLED	FAIL	test_a_whole_pilot	AssertionError: 'a log line of' unexpectedly found in '2 prep files, members.json and set S\'s 5 files are at their sha256s\n7 rows of job-1-node-5.tsv\n[fs4pilot] job=77 host=omni-fleet pin=37373e72a
+no memory readings	KILLED	FAIL	test_a_whole_pilot	AssertionError: 0 not greater than 0
+something is written in the stopped root	KILLED	FAIL	test_a_whole_pilot	AssertionError: {'scr[375 chars]atch/fs4-t1-old/x': b'x', 'scratch/edges/E1_cl[201 chars]son'} != {'scr[375 chars]atch/edges/E1_clf1.json': b'E1_clf1.json', 'sc[171 chars]son'}
+a failed task is not a failed job	KILLED	FAIL	test_a_failed_tasks_log_stays_and_its_products_go	AssertionError: 0 != 1 : 2 prep files, members.json and set S's 5 files are at their sha256s
+the deadline is 4,500 s	KILLED	FAIL	test_a_task_past_the_deadline_is_ended_and_measured	AssertionError: 'DEADLINE_S="${FS4_PILOT_DEADLINE_S:-4200}"' not found in '#!/bin/bash\n#SBATCH --account=m3246_g\n#SBATCH --constraint=gpu\n#SBATCH --gpus-per-node=4\n#SBATCH --qos=regular\n#SBATCH -
+the KILL ends timeout before the task is collected	KILLED	FAIL	test_a_task_that_ignores_the_first_signal_is_killed_with_its_own_peak	AssertionError: 0.00191497802734375 not greater than 0.29 : the task's peak, not timeout's
+no deadline on a task	KILLED	FAIL	test_a_task_past_the_deadline_is_ended_and_measured	AssertionError: 0 != 1 : 2 prep files, members.json and set S's 5 files are at their sha256s
+an empty memory reading stops the report	KILLED	ERROR	test_an_empty_memory_reading_is_skipped_and_counted	ValueError: invalid literal for int() with base 10: ''
+skipped readings are not counted	KILLED	FAIL	test_an_empty_memory_reading_is_skipped_and_counted	AssertionError: Tuples differ: (2, 0, 1.0) != (2, 2, 1.0)
+a directory in the stopped root	KILLED	FAIL	test_the_pilots_directory_is_new_and_its_own	AssertionError: 'is inside /pscratch' not found in 'mkdir: cannot create directory ‘/pscratch’: Permission denied\nmkdir: cannot create directory ‘/pscratch’: Permission denied\nmkdir: cannot create d
+a directory in the fresh root	KILLED	FAIL	test_the_pilots_directory_is_new_and_its_own	AssertionError: 'is inside /pscratch' not found in 'mkdir: cannot create directory ‘/pscratch’: Permission denied\nmkdir: cannot create directory ‘/pscratch’: Permission denied\nmkdir: cannot create d
+a directory in set S's folder	KILLED	FAIL	test_the_pilots_directory_is_new_and_its_own	AssertionError: 'is inside /pscratch' not found in 'mkdir: cannot create directory ‘/pscratch’: Permission denied\nmkdir: cannot create directory ‘/pscratch’: Permission denied\nmkdir: cannot create d
+a link into a root	KILLED	FAIL	test_the_pilots_directory_is_new_and_its_own	AssertionError: 'is inside /pscratch' not found in 'mkdir: cannot create directory ‘/tmp/tmpv222y6l9/alias’: File exists\nmkdir: cannot create directory ‘/tmp/tmpv222y6l9/alias’: File exists\nmkdir: c
+a .. in the directory	KILLED	FAIL	test_the_pilots_directory_is_new_and_its_own	AssertionError: 0 != 2 : 2 prep files, members.json and set S's 5 files are at their sha256s
+a cancelled job leaves its products	KILLED	FAIL	test_a_cancelled_job_still_deletes_the_products	AssertionError: True is not false : 2 prep files, members.json and set S's 5 files are at their sha256s
+any QOS	KILLED	FAIL	test_another_shape_of_job_is_refused	AssertionError: 0 != 2 : 2 prep files, members.json and set S's 5 files are at their sha256s
+any time limit	KILLED	FAIL	test_another_shape_of_job_is_refused	AssertionError: 0 != 2 : 2 prep files, members.json and set S's 5 files are at their sha256s
+any node count	KILLED	FAIL	test_another_shape_of_job_is_refused	AssertionError: 0 != 2 : 2 prep files, members.json and set S's 5 files are at their sha256s
+any job name	KILLED	FAIL	test_another_shape_of_job_is_refused	AssertionError: 0 != 2 : 2 prep files, members.json and set S's 5 files are at their sha256s
+the nodes' own python checks the inputs	KILLED	FAIL	test_only_the_environments_python_is_used	AssertionError: ['/usr/bin/python3 -I -B "$H" check || fail "the inputs are not all there"'] is not false : no python by its path
+the environment is not checked	KILLED	FAIL	test_only_the_environments_python_is_used	AssertionError: 'lightgbm' not found in 'a python3 from outside the environment\n[fs4pilot] refusing: the inputs are not all there\n'
+the environment is loaded after the input check	KILLED	FAIL	test_a_whole_pilot	AssertionError: 2 != 0 : [fs4pilot] refusing: the environment lacks lightgbm/scipy
+any commit	KILLED	FAIL	test_a_deploy_off_its_pin_is_refused	AssertionError: 0 != 2 : 2 prep files, members.json and set S's 5 files are at their sha256s
+untracked files in the deploy	KILLED	FAIL	test_a_deploy_off_its_pin_is_refused	AssertionError: 0 != 2 : 2 prep files, members.json and set S's 5 files are at their sha256s
+the input check does not stop the job	KILLED	FAIL	test_a_missing_input_stops_the_job_before_any_task	AssertionError: 0 != 2 : 7 rows of job-1-node-5.tsv
+an existing directory is reused	KILLED	FAIL	test_the_pilots_directory_is_new_and_its_own	AssertionError: Tuples differ: (0, ['keep', 'records']) != (2, ['keep'])
+any directory	KILLED	FAIL	test_the_pilots_directory_is_new_and_its_own	AssertionError: 'not an absolute' not found in '[fs4pilot] refusing: /tmp/tmp0d7xxxlt/scratch/fs4-t1-old exists\n'
+the queue is not checked against the committed sums	SURVIVED	-	test_a_queue_that_is_not_the_committed_one_is_refused	. ---------------------------------------------------------------------- Ran 1 test in 0.465s  OK 
+no KILL after the first signal	KILLED	FAIL	test_a_task_that_ignores_the_first_signal_is_killed_with_its_own_peak	AssertionError: '124' != '137'
