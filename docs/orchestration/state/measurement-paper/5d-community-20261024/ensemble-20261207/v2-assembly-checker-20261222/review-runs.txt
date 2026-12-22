@@ -1,0 +1,114 @@
+Checker 529854d8a8acb251dbc4a8a2b0694235efbe00dd938117c8cf1367234df30bc7
+Tests   a143abde52f6082942dc77254f94870a2525bba74218d40f6bb9e884037eaffb
+
+== The checker's own tests
+----------------------------------------------------------------------
+Ran 158 tests in 119.651s
+
+OK
+
+== Faults planted in the plumbing code (the first run stopped at its 5-minute limit after 12; the last 4 ran next)
+caught | a given report is not read | FAIL: test_plumbing_report_failure (__main__.CheckerTests.test_plumbing_report_failure) | Ran 25 tests in 30.437s
+caught | assembly accepts a null report | FAIL: test_missing_class_report (__main__.CheckerTests.test_missing_class_report) | Ran 6 tests in 12.847s
+caught | no roster needed | FAIL: test_plumbing_class_list (__main__.CheckerTests.test_plumbing_class_list) (fault='no roster') | Ran 14 tests in 22.744s
+caught | extra member accepted | FAIL: test_plumbing_member_outside_declared_set (__main__.CheckerTests.test_plumbing_member_outside_declared_set) | Ran 20 tests in 25.985s
+caught | assembly accepts an incomplete class | FAIL: test_member_missing_from_replica_range (__main__.CheckerTests.test_member_missing_from_replica_range) | Ran 4 tests in 11.233s
+caught | empty run passes | FAIL: test_plumbing_empty_batch (__main__.CheckerTests.test_plumbing_empty_batch) | Ran 17 tests in 27.430s
+caught | stops before the flux binding | FAIL: test_plumbing_minos_flux_binding (__main__.CheckerTests.test_plumbing_minos_flux_binding) | Ran 22 tests in 33.084s
+caught | other members' edges unread | FAIL: test_plumbing_edges_without_central (__main__.CheckerTests.test_plumbing_edges_without_central) | Ran 16 tests in 25.475s
+caught | C-UNION skipped | FAIL: test_plumbing_union_conservation (__main__.CheckerTests.test_plumbing_union_conservation) | Ran 28 tests in 27.573s
+caught | count not compared | FAIL: test_plumbing_metadata (__main__.CheckerTests.test_plumbing_metadata) (label='count') | Ran 21 tests in 20.931s
+caught | another class accepted | FAIL: test_plumbing_class_list (__main__.CheckerTests.test_plumbing_class_list) (fault='unknown') | Ran 14 tests in 19.410s
+caught | no class accepted | FAIL: test_plumbing_class_list (__main__.CheckerTests.test_plumbing_class_list) (fault='none') | Ran 14 tests in 19.034s
+caught | any mode is assembly | FAIL: test_unknown_mode (__main__.CheckerTests.test_unknown_mode) | Ran 30 tests in 25.983s
+caught | replicas unbounded in assembly | FAIL: test_replicas_exceed_stat (__main__.CheckerTests.test_replicas_exceed_stat) | Ran 29 tests in 25.508s
+caught | assembly takes a null model | FAIL: test_model_null (__main__.CheckerTests.test_model_null) | Ran 10 tests in 19.961s
+caught | verdict PASS before the comparison | FAIL: test_plumbing_metadata (__main__.CheckerTests.test_plumbing_metadata) (label='count') | Ran 21 tests in 22.773s
+
+== The assembler and the checker together in plumbing mode, on part of the synthetic ensemble, definition 139
+as wanted | ten replicas, no report | assembler exit 0  | checker exit 0  | {'central': 0, 'lateral': 0, 'seed': 0, 'stat': 10, 'universe': 0}
+as wanted | ten replicas with a report | assembler exit 0  | checker exit 0  | {'central': 0, 'lateral': 0, 'seed': 0, 'stat': 10, 'universe': 0}
+as wanted | universes alone | assembler exit 0  | checker exit 0  | {'central': 0, 'lateral': 0, 'seed': 0, 'stat': 0, 'universe': 175}
+as wanted | laterals alone | assembler exit 0  | checker exit 0  | {'central': 0, 'lateral': 10, 'seed': 0, 'stat': 0, 'universe': 0}
+as wanted | central alone | assembler exit 0  | checker exit 0  | {'central': 1, 'lateral': 0, 'seed': 0, 'stat': 0, 'universe': 0}
+as wanted | all five classes | assembler exit 0  | checker exit 0  | {'central': 1, 'lateral': 10, 'seed': 80, 'stat': 50, 'universe': 175}
+as wanted | a replica not on the roster | assembler exit 1 refused: class stat: 1 members outside the declared set or the roster, e.g. data_b1_j101 | checker exit 1 FAIL: stat: manifest: data_b1_j101: missing from roster | {'central': 0, 'lateral': 0, 'seed': 0, 'stat': 0, 'universe': 0}
+as wanted | two replicas with one product | assembler exit 1 refused: data_b2_j102: bootstrap_seed 1, not 2; jitter_seed 101, not 102 | checker exit 1 FAIL: data_b2_j102: product: shared product sha256 | {'central': 0, 'lateral': 0, 'seed': 0, 'stat': 2, 'universe': 0}
+as wanted | universes, no input digests | assembler exit 1 refused: the input manifests give 0 digests for bank_v2/2p2h_0_bkgw.npy, not one | checker exit 1 FAIL: S1_2p2h_0: product: bank_weight_sha256: missing or ambiguous input digest for bank_v2/2p2h_0_wt.npy | {'central': 0, 'lateral': 0, 'seed': 0, 'stat': 0, 'universe': 17
+as wanted | assembler counts one too few | assembler exit 0  | checker exit 1 FAIL: assembly: meta: classes: stat: members mismatch | {'central': 0, 'lateral': 0, 'seed': 0, 'stat': 10, 'universe': 0}
+as wanted | assembler leaves a class out | assembler exit 0  | checker exit 1 FAIL: assembly: meta: classes: missing key seed | {'central': 1, 'lateral': 10, 'seed': 80, 'stat': 50, 'universe': 175}
+as wanted | assembler deviation too large | assembler exit 0  | checker exit 1 FAIL: assembly: meta: classes: stat: union_max_rel | {'central': 0, 'lateral': 0, 'seed': 0, 'stat': 10, 'universe': 0}
+checker 529854d8a8acb251dbc4a8a2b0694235efbe00dd938117c8cf1367234df30bc7, assembler dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4: 0 not as wanted
+
+== The checker on the assembler's synthetic ensemble in assembly mode, definition 139
+as wanted | good | good | exit 0 | 
+NOT TESTED | assembly | volume dropped | the assembler itself stopped: refused: cmodel: diag(f) C diag(f) is not the builder's absolute matrix (another central value, or swapped keys)
+NOT TESTED | assembly | parent pT by index | the assembler itself stopped: refused: cmodel: diag(f) C diag(f) is not the builder's absolute matrix (another central value, or swapped keys)
+as wanted | assembly | X01 by union bin | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+WRONG | assembly | cells outside kept | exit 0 | 
+as wanted | assembly | X01 dropped | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | X01 endpoints swapped | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | X01 on every lateral | exit 1 | FAIL: C_lat_BeamAngleX: comparison outside bound ; FAIL: C_lat_BeamAngleY: comparison outside bound ; FAIL: C_lat_MuonResolution: comparison outside bound ; FAIL: C_lat_Muon_E
+as wanted | assembly | ddof 0 | exit 1 | FAIL: C_stat: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | flux unweighted | exit 1 | FAIL: C_band_Flux: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | every band weighted | exit 1 | FAIL: C_band_2p2h: comparison outside bound ; FAIL: C_band_AGKYxF1pi: comparison outside bound ; FAIL: C_band_AhtBY: comparison outside bound ; FAIL: C_band_BhtBY: comparison o
+as wanted | assembly | seed 42 from all replicas | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: comparison outside bound
+as wanted | assembly | seed 42 left out | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: X_seed_means shape
+as wanted | assembly | last seed replica lost | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: comparison outside bound
+as wanted | assembly | normalization fraction | exit 1 | FAIL: C_normalization: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | Flux weight order | exit 1 | FAIL: C_band_Flux: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | not labelled preliminary | exit 1 | FAIL: meta: status mismatch
+as wanted | inputs | wrong band, in the roster too | exit 1 | FAIL: MaRESx unknown universe band
+as wanted | inputs | a universe missing | exit 1 | FAIL: universe member range mismatch; missing ['S1_Flux_57'], extra []
+as wanted | inputs | replica missing | exit 1 | FAIL: stat member range mismatch; missing ['data_b50_j150'], extra []
+as wanted | inputs | replica missing from the manifest only | exit 1 | FAIL: stat: member missing from manifest: ['data_b50_j150']
+as wanted | inputs | class report failed | exit 1 | FAIL: stat: manifest: report: C-COMPLETE.pass
+as wanted | inputs | two members one product | exit 1 | FAIL: S1_Flux_57: product: shared product sha256
+as wanted | inputs | another normalization fraction | exit 1 | FAIL: inputs: normalization_fraction mismatch
+as wanted | inputs | model null | exit 1 | FAIL: inputs: cmodel is null
+as wanted | inputs | Rvp1pi added | exit 1 | FAIL: S1_Rvp1pi_0 Rvp1pi refused
+checker 529854d8a8acb251dbc4a8a2b0694235efbe00dd938117c8cf1367234df30bc7: 23 of 24 as wanted
+
+== The same, definition 135
+as wanted | good | good | exit 0 | 
+NOT TESTED | assembly | volume dropped | the assembler itself stopped: refused: cmodel: diag(f) C diag(f) is not the builder's absolute matrix (another central value, or swapped keys)
+NOT TESTED | assembly | parent pT by index | the assembler itself stopped: refused: cmodel: diag(f) C diag(f) is not the builder's absolute matrix (another central value, or swapped keys)
+as wanted | assembly | X01 by union bin | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+WRONG | assembly | cells outside kept | exit 0 | 
+as wanted | assembly | X01 dropped | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | X01 endpoints swapped | exit 1 | FAIL: C_lat_Muon_Energy_MINOS: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | X01 on every lateral | exit 1 | FAIL: C_lat_BeamAngleX: comparison outside bound ; FAIL: C_lat_BeamAngleY: comparison outside bound ; FAIL: C_lat_MuonResolution: comparison outside bound ; FAIL: C_lat_Muon_E
+as wanted | assembly | ddof 0 | exit 1 | FAIL: C_stat: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | flux unweighted | exit 1 | FAIL: C_band_Flux: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | every band weighted | exit 1 | FAIL: C_band_2p2h: comparison outside bound ; FAIL: C_band_AGKYxF1pi: comparison outside bound ; FAIL: C_band_AhtBY: comparison outside bound ; FAIL: C_band_BhtBY: comparison o
+as wanted | assembly | seed 42 from all replicas | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: comparison outside bound
+as wanted | assembly | seed 42 left out | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: X_seed_means shape
+as wanted | assembly | last seed replica lost | exit 1 | FAIL: C_seed: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound ; FAIL: X_seed_means: comparison outside bound
+as wanted | assembly | normalization fraction | exit 1 | FAIL: C_normalization: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | Flux weight order | exit 1 | FAIL: C_band_Flux: comparison outside bound ; FAIL: C_e: comparison outside bound ; FAIL: C_total: comparison outside bound
+as wanted | assembly | not labelled preliminary | exit 1 | FAIL: meta: status mismatch
+as wanted | inputs | wrong band, in the roster too | exit 1 | FAIL: MaRESx unknown universe band
+as wanted | inputs | a universe missing | exit 1 | FAIL: universe member range mismatch; missing ['S1_Flux_57'], extra []
+as wanted | inputs | replica missing | exit 1 | FAIL: stat member range mismatch; missing ['data_b50_j150'], extra []
+as wanted | inputs | replica missing from the manifest only | exit 1 | FAIL: stat: member missing from manifest: ['data_b50_j150']
+as wanted | inputs | class report failed | exit 1 | FAIL: stat: manifest: report: C-COMPLETE.pass
+as wanted | inputs | two members one product | exit 1 | FAIL: S1_Flux_57: product: shared product sha256
+as wanted | inputs | another normalization fraction | exit 1 | FAIL: inputs: normalization_fraction mismatch
+as wanted | inputs | model null | exit 1 | FAIL: inputs: cmodel is null
+as wanted | inputs | Rvp1pi added | exit 1 | FAIL: S1_Rvp1pi_0 Rvp1pi refused
+checker 529854d8a8acb251dbc4a8a2b0694235efbe00dd938117c8cf1367234df30bc7: 23 of 24 as wanted
+
+== Faults planted in the recomputation and the comparison, in the round 4 checker (da4e08aa), before plumbing mode was added
+as wanted none 0 Ran 54 tests in 15.629s | OK
+as wanted recompute: ddof 0 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | FAIL: C_e: comparison outside bound | FAIL: C_total: comparison outside bound | Ran 1 test in 4.555s
+as wanted recompute: seed 42 left out 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | FAIL: C_e: comparison outside bound | FAIL: C_total: comparison outside bound | FAIL: X_seed_means: X_seed_means shape | Ra
+as wanted recompute: flux unweighted 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | FAIL: C_e: comparison outside bound | FAIL: C_total: comparison outside bound | Ran 1 test in 3.819s
+as wanted recompute: MINOS factor dropped 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | FAIL: C_e: comparison outside bound | FAIL: C_total: comparison outside bound | Ran 1 test in 3.957s
+as wanted recompute: total without the model 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=0.1) | Ran 1 test in 3.523s
+as wanted compare: bound 100 times wider 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=10) | Ran 1 test in 3.339s
+as wanted compare: difference not checked 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=10) | Ran 1 test in 3.221s
+as wanted compare: covariances against themselves 1 FAIL: test_compare_C_band_2p2h (__main__.CheckerTests.test_compare_C_band_2p2h) (multiple=10) | Ran 1 test in 4.008s
+WRONG compare: an unexpected array passes 0 Ran 54 tests in 10.848s | OK
+bad 1
+The last one is caught by test_extra_array, which that selection left out:
+caught FAIL: test_extra_array (__main__.CheckerTests.test_extra_array) | Ran 1 test in 2.508s | FAILED (failures=1)

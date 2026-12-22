@@ -1,0 +1,50 @@
+{
+ "schema": "fd-gencmp139-refs/1",
+ "def": "139",
+ "label": "PRELIMINARY (not released): a DEF 139 value, an input to version 2",
+ "files": {
+  "NUWRO_NPZ": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/refs/nuwro_139.npz",
+   "sha256": "d86bd6a75706803cb4e19d75451156e338a3731e0e03a56bf33968655cefe74a"
+  },
+  "GIBUU_NPZ": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/refs/gibuu_139.npz",
+   "sha256": "ee6023dfd655f1759e1b06cd199923b4e214596a7ee7010f637b1903079b1617"
+  },
+  "GIBUU_ALT_NPZ": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/refs/gibuu_alt_139.npz",
+   "sha256": "4dd8dd10c80c17f3906f613a3824e478bf720ea0f1fcd0f17fa7157d09e95f11"
+  },
+  "GENIE_H_NPZ": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/refs/genie_h_139.npz",
+   "sha256": "569b61aad009d06266822cd48cff3f593c7154b5a7258462d89542445b7b7db4"
+  }
+ },
+ "frozen": {
+  "FROZEN_NUWRO": {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+   "sha256": "68d0f560f8eebd5234d1832318dbc5d3da6c261001224df12e17f397a64ecda4"
+  },
+  "FROZEN_GIBUU": {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz",
+   "sha256": "2cd9a6baf0d972a6321f967d876d2265e7d8090b4f3f3e9d4f134b8850efaa8a"
+  }
+ },
+ "a1": "/home/agent/ibu-chi-data/gencmp139-refs/refs/a1.json",
+ "rebuilt": "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt",
+ "caveats": [],
+ "at_139": {
+  "A1": "not rerun: it is the carbon rebuild's B0, bit for bit against order 3's 139 products",
+  "defs B0 on CH": "an identity at 139: the reference CH arrays are made from the same rebuilt arrays",
+  "labels": "the findings quoted in the generators' labels were made at 135. Two never read E_avail and the 139 job read the same event files, so they hold at 139: GiBUU's failed sampling closure (it tests neutrino energies) and its 46% DIS share (706,827 of 1,529,523 events). Two were redone at 139 by fd_gencmp139_recheck.py, on the 135 analysis's cells: GENIE hydrogen has 21 cells above 1/3, worst 1.41; GiBUU's bias check gives at most 5.1e-4, a 139 shift over the 135 sigma_c. NuWro's four rerun hydrogen chunks and flagged supplement describe the event files, which are the same ones at 139",
+  "native": "no earlier native NuWro-on-CH product at 139 exists: the 139 arrays rest on the job's checks at 135 (every flat file and every variant bit for bit) and on the driver's own event-alignment test"
+ },
+ "job_log": {
+  "path": "/home/agent/ibu-chi-data/gencmp139-refs/job-63664442.out",
+  "sha256": "f7083ef791c99f535c15d6a55f7fded33693c948f2f2d6b4d5b6c4239fc9da62"
+ },
+ "native_job_log": {
+  "path": "/home/agent/ibu-chi-data/gencmp139-refs/job-63666823.out",
+  "sha256": "162ceae6e5a81227cbdcf0c5cad72da148f7980fa69afbcb6b008b545dd1a9c3"
+ }
+}

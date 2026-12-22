@@ -1,0 +1,1 @@
+618dff32c8b1b334d8c9b9db40dc987e877edfa049c5dfec3da8f91d0c14b110  /home/agent/run-eav139-u39/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh (sent as its verified snapshot)

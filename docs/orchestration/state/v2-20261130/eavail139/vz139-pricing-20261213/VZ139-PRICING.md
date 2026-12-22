@@ -1,5 +1,10 @@
 # V_Z at 139: scope and price for a v2.1 deposit
 
+**SUPERSEDED 2026-12-22.** V_Z and V_EW at 139 are stopped (the director, DIR-RULING-V2-PROJ-BIND-1222, point 2). The
+(E_avail, W) result at 139 and its covariance come from the five-dimensional result, under the projection declaration;
+a second covariance for the same spectrum would conflict with it. The draft written from this note, #2540, was closed
+unmerged and its branch kept. The prices below stay as a dated record. The 135 records are unchanged.
+
 Owner eav139. Written 2026-12-13 on the director's ruling of 2026-12-13T00:48Z (eav139 resume file):
 "V_Z 139 rebuild OUT of v2 first release; v2 deposit WITHHOLDS the five-axis V_EW (no LABEL-135 mixing);
 five-axis CVs, masks and P stay at 139. … a committed scope note pricing the V_Z 139 chain (block units,
