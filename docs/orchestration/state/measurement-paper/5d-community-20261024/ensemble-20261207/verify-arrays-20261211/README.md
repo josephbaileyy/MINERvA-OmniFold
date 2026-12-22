@@ -11,8 +11,8 @@ The director ruled the vehicle on 2026-12-11 (option 1), with three conditions, 
   `--class` in the guard. A second §7 class needs only its own class-manifest hook, never a copy of these scripts.
   A new class first extends `class_manifest_arrays_a.py` (an arrays-a change, re-pinned here by `fill_verify_pins.py`)
   and then the login's `SUPPORTED` list. Until then the login refuses the class before any sbatch. `SUPPORTED` lists
-  universes, seeds, laterals139, periods139 and seeds139 (2026-12-20), and universes139 and setA139 (2026-12-22; the
-  roster-keyed section below).
+  universes, seeds, laterals139, periods139 and seeds139 (2026-12-20), universes139 and setA139, and set A's batches
+  setA139b2, setA139b3 and setA139b4 (2026-12-22; the roster-keyed section below).
 - **(b) Account.** One GPU node, explained in the next section.
 - **(c) Write confinement.** All writes stay inside `<PW>/verify-<UTC>/`, and nothing in the PW outside it changes:
   see "Write confinement" below. eav139's tests plant a write attempt for each kind of write and check that the guard
@@ -183,6 +183,13 @@ the same class and checks that no product is the 135 file; see `../class-verifie
 moves the login's and the launcher's pins, so a GO written against the earlier launcher does not start this one.
 Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
 The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
+
+**setA139b2, setA139b3 and setA139b4 (set A's added replicas, eav139, 2026-12-22)** are listed too, with tags a39b2,
+a39b3 and a39b4 from `run_arrays_a.py`. The guard and the manifest hook already admit them (#2560). The login's own
+job-name rule allowed a tag of at most three characters and would have stopped `ensvrfy_a39b2` before its sbatch, so it
+now allows five. The batches have no production PW yet, so their preflight and sacct cases run on made records at their
+real sizes: 640, 640 and 670 members, in 160, 160 and 168 tasks. **Open, before b2's GO:** check the job's
+30-minute limit at these sizes, from the time per member in S39's verify (80 members).
 
 ## Gates before the one sbatch (`login_verify.sh`)
 
