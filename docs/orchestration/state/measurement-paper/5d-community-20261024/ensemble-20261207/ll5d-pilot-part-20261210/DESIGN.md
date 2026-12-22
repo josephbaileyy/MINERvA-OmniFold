@@ -616,6 +616,14 @@ dir stays untouched as its evidence. Test `UsedWorkDirs`. A constant rename gets
 `usedpw` restores the old name and is refused by `build()` itself (INVALID: the generator's guard catches it
 before any test); `usedpwbypass` restores it AND drops it from `USED_PW`, and both `UsedWorkDirs` tests KILL it.
 
+**2026-12-22: `ensemble-ll5d-pilot-part-smoke-20261210` no longer exists on scratch.** It was deleted whole on 2026-12-20 (105,395
+entries; `docs/orchestration/state/pscratch-listing-20261212/topup-real-run-20261220/real-stdout.tsv`), by mistake: the cleanup list
+was not checked against this note (cov2d). Its records are in `../ll5d-pilot-part-run-20261211/smoke-20261211T044307Z/` and
+`../ll5d-pilot-part-run-20261211/fetch-smoke-20261211T055152Z/`. The result arrays and the data central's two error files are gone.
+The fetch holds those two files' sha256s but not their text, so read 3's note 1 can't be settled from them. Re-smoke 4's data central
+ran and passed with fix (a). No step was found that reads the lost files.
+Search: ensemble-ll5d-pilot-part-smoke-20261210 in docs and nd-unfolding @ 909c6cfcb9d208b40903c804f8c944537b9fa4ba
+
 ## The re-smoke's login refusal and the ruled fix (the director, 2026-12-11)
 
 **What happened.** The re-smoke at M `077bb060` ran under GO DIR-GO-LL5DPART-RESMOKE-20261211. Its login refused
