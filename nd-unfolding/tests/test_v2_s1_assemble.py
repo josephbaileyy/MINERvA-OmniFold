@@ -483,24 +483,27 @@ class EndToEnd(unittest.TestCase):
                                                     "s5p_stage1_inspect.py", "ensemble/ensemble_common.py"})
 
     def test_a_declared_projection(self):
-        """The same members on MINERvA's published (pT, p-parallel) bins; no C_model there, so no C_total."""
+        """The same members on MINERvA's published (pT, p-parallel) bins, with a C_model on those bins."""
         e = self.e
         (self.tmp / "DECL.md").write_text("declared")
         (self.tmp / "b2.json").write_text(json.dumps({
             "schema": "v2-binning/1", "name": "pub2d", "kind": "grid", "edges": {"pt": PUB_PT, "pz": PZ}, "value": "density",
             "declaration": e.pin("DECL.md")}))
-        doc = self.doc(binning=e.pin("b2.json"), cmodel=None)
+        P = {k: uc.common.project_pt_pz(u, uc.UNION_EDGES, PUB_PT).ravel() for k, u in e.u.items()}
+        f2 = P[va.CENTRAL]
+        A = np.random.default_rng(6).normal(size=(3, f2.size)) * 0.05
+        np.savez(self.tmp / "cm2d.npz", C_model=A.T @ A, C_abs=(A.T @ A) * np.outer(f2, f2))
+        doc = self.doc(binning=e.pin("b2.json"), cmodel={**e.pin("cm2d.npz"), "key": "C_model", "abs_key": "C_abs"})
         self.refused("no accepted declaration", doc)
         with mock.patch.object(uc, "ACCEPTED_DECLARATIONS", frozenset({sha(self.tmp / "DECL.md")})):
             self.assertEqual(e.run(doc, "p2.npz"), 0)
         a = e.load("p2.npz")
-        P = {k: uc.common.project_pt_pz(u, uc.UNION_EDGES, PUB_PT).ravel() for k, u in e.u.items()}
-        np.testing.assert_allclose(a["f"], P[va.CENTRAL], rtol=1e-12)
+        np.testing.assert_allclose(a["f"], f2, rtol=1e-12)
         R = np.array([P[f"data_b{i}_j{100 + i}"] for i in range(1, 51)])
         ff = np.outer(a["f"], a["f"])
         self.assertLess(np.abs((a["C_stat"] - np.cov(R.T)) / ff).max(), 1e-13)
-        self.assertNotIn("C_total", a)
-        self.assertIn("C_model", json.loads(str(a["meta"]))["not_included"])
+        np.testing.assert_array_equal(a["C_model_frac"], A.T @ A)
+        np.testing.assert_allclose(a["C_total"], a["C_e"] + (A.T @ A) * ff, rtol=1e-12)
 
     def test_n_is_a_parameter(self):
         keep = {k: v for k, v in self.e.rows["stat"].items() if int(k.split("_b")[1].split("_")[0]) <= 30}
@@ -571,8 +574,14 @@ class EndToEnd(unittest.TestCase):
         self.refused("n_stat or seeds", self.doc(n_stat=True))
         self.refused("a seed is named twice", self.doc(seeds={"stat_seed": 42, "others": [45, 42], "replicas": 20}))
         self.refused("definition", self.doc(definition="140"))
-        self.refused("the 16 cells need C_model,5D", self.doc(cmodel=None))
-        self.refused("of definition 139", self.doc(definition="139"))
+        self.refused("cmodel is null", self.doc(cmodel=None))
+        self.refused("is for definition '135'", self.doc(definition="139"))
+        pins = json.loads((self.tmp / "pins.json").read_text())
+        entry = dict(pins["inputs"][0])
+        (self.tmp / "twice.json").write_text(json.dumps({**pins, "inputs": [entry, entry]}))
+        self.refused("repeated", self.doc(input_manifests=[self.e.pin("twice.json")]))
+        (self.tmp / "other.json").write_text(json.dumps({**pins, "inputs": [{**entry, "sha256": "0" * 64}]}))
+        self.refused("two digests", self.doc(input_manifests=[self.e.pin("pins.json"), self.e.pin("other.json")]))
         p = self.tmp / "INPUTS.json"
         p.write_text(json.dumps(self.e.doc))
         raises(self, "the inputs file", va.main, ["--inputs", str(p), "--expect-inputs-sha256", "0" * 64, "--out",
@@ -603,10 +612,10 @@ class Plumbing(Tmp):
         self.u, self.common = base_union(), {"npz": "a" * 64, "bkg": "b" * 64}
         np.savez(self.tmp / "x01.npz", phi_cv=FLUX_CV, scale=np.ones((2, 14)))
         self.put("c.txt", "".join(f"Flux {i} 1.0\n" for i in range(100)))
-        pins = [{"name": f"{BANK_DIR}/MaRES_0_{k}.npy", "sha256": weight_sha("MaRES_0", k)} for k in ("wt", "wr", "bkgw", "tdw")]
-        pins += [{"name": f"{DET_DIR}/GEANT_Pion_1_{k}.npy", "sha256": weight_sha("GEANT_Pion_1", k)}
+        pins = [{"name": f"{BANK_DIR}/MaRES_0_{k}.npy", "sha256": weight_sha("MaRES_0", k), "receipt": None} for k in ("wt", "wr", "bkgw", "tdw")]
+        pins += [{"name": f"{DET_DIR}/GEANT_Pion_1_{k}.npy", "sha256": weight_sha("GEANT_Pion_1", k), "receipt": None}
                  for k in ("wt", "wr", "bkgw", "denom_nd")]
-        pins += [{"name": f"x/lat_{sa.MINOS}_1_{v}.npz", "sha256": s * 64} for v, s in (("v2", "c"), ("bkg", "d"))]
+        pins += [{"name": f"x/lat_{sa.MINOS}_1_{v}.npz", "sha256": s * 64, "receipt": None} for v, s in (("v2", "c"), ("bkg", "d"))]
         self.put("pins.json", json.dumps({"schema": "ensemble-inputs/1", "definition": "135", "inputs": pins}))
         shutil.copy(PACKAGE / "binning-cells16.json", self.tmp / "binning.json")
         shutil.copy(DEFINITION, self.tmp / "h2.json")

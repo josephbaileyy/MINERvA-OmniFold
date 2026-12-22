@@ -88,7 +88,10 @@ def check_inputs(d: dict) -> dict:
     exact_keys(d["h2_definition"], ("path", "sha256", "fine_map_sha256"), "inputs: h2_definition")
     for k in ("binning", "flux_constraint", "x01"):
         exact_keys(d[k], ("path", "sha256"), f"inputs: {k}")
-    if d["cmodel"] is not None:
+    if d["cmodel"] is None:
+        if d["mode"] == "assembly":
+            refuse("inputs: an assembly needs C_model on its binning; cmodel is null")
+    else:
         exact_keys(d["cmodel"], ("path", "sha256", "key", "abs_key"), "inputs: cmodel")
     exact_keys(d["weight_dirs"], ("bank", "detector"), "inputs: weight_dirs")
     if not isinstance(d["input_manifests"], list):
@@ -173,10 +176,12 @@ def pins_of(manifests: list, base: Path, definition: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for pin in manifests:
         exact_keys(pin, ("path", "sha256"), "inputs: an input manifest")
-        d = strict_json(pinned_bytes(pin, base, "input manifest"), "input manifest")
-        if not isinstance(d, dict) or d.get("schema") != "ensemble-inputs/1" or d.get("definition") != definition:
-            refuse(f"{pin['path']} is not an ensemble-inputs/1 manifest of definition {definition}")
-        for e in d["inputs"]:
+        raw = pinned_bytes(pin, base, "input manifest")
+        try:
+            entries = uc.common.input_manifest(raw, definition)
+        except uc.common.Refused as exc:
+            refuse(f"{pin['path']}: {exc}")
+        for e in entries:
             if out.setdefault(e["name"], e["sha256"]) != e["sha256"]:
                 refuse(f"the input manifests give {e['name']} two digests")
     return out
@@ -433,8 +438,6 @@ def run(inputs: Path, expect_sha256: str, out: Path) -> dict:
     base = Path(inputs).resolve().parent
     definition_raw = pinned_bytes(d["h2_definition"], base, "the H2 definition")
     binning = uc.load_binning(d["binning"], base, definition_raw, d["h2_definition"]["fine_map_sha256"])
-    if d["cmodel"] is None and binning.kind == "h2-cells" and d["mode"] == "assembly":
-        refuse("the 16 cells need C_model,5D")
     pins = pins_of(d["input_manifests"], base, d["definition"])
     have = {k: load_class(k, d["classes"][k], base, d["definition"]) for k in CLASSES if k in d["classes"]}
     check_members(d, have)
@@ -451,18 +454,12 @@ def run(inputs: Path, expect_sha256: str, out: Path) -> dict:
     f = x[CENTRAL]
     blocks, X_stat, means = assemble(d, x, w)
     C_e = sum(blocks.values())
-    totals = {"C_e": C_e}
-    arrays = {"f": f, **blocks, "C_e": C_e}
+    frac, C_abs = model_block(pinned_bytes(d["cmodel"], base, "cmodel"), d["cmodel"], f)
+    totals = {"C_e": C_e, "C_model_abs": C_abs, "C_total": C_e + C_abs}
+    arrays = {"f": f, **blocks, "C_model_frac": frac, **totals}
     missing = ["C_resp", "C_PL,5D", "V_F", "inflation D", "C_ML", "envelope h", sa.DROPPED]
-    if d["cmodel"] is not None:
-        frac, C_abs = model_block(pinned_bytes(d["cmodel"], base, "cmodel"), d["cmodel"], f)
-        totals.update(C_model_abs=C_abs, C_total=C_e + C_abs)
-        arrays.update(C_model_frac=frac, C_model_abs=C_abs, C_total=totals["C_total"])
-    else:
-        missing.append("C_model")
     for name in ("C_e", "C_total"):
-        if name in totals:
-            require_psd(totals[name], name)
+        require_psd(totals[name], name)
     meta = {"schema": "v2-s1-assembly/1", **head, "n_stat": d["n_stat"], "seeds": d["seeds"], "blocks": sorted(blocks),
             "not_included": missing, "normalization_fraction": d["normalization_fraction"], "cells": binning.labels,
             "flux_weights": {"sum": float(w.sum()), "n_eff": float(w.sum() ** 2 / (w ** 2).sum())},

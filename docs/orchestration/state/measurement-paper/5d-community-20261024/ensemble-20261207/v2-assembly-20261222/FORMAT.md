@@ -34,7 +34,7 @@ the inputs file. "Pinned file" means an object `{"path": …, "sha256": …}`, w
 | `x01` | pinned npz: `phi_cv` (14 values, one per fine pT bin) and `scale` (2 × 14) |
 | `input_manifests` | list of pinned files, schema `ensemble-inputs/1`: the digests of the universe weight files and the lateral dumps |
 | `weight_dirs` | `{"bank": …, "detector": …}`: the directory names of the two weight sources inside those manifests |
-| `cmodel` | pinned npz, plus `key` and `abs_key`: the fractional and the absolute model covariance on this binning. Or null |
+| `cmodel` | pinned npz, plus `key` and `abs_key`: the fractional and the absolute model covariance on this binning. Null is allowed in plumbing mode only |
 | `classes` | object with `central`, `stat`, `seed`, `universe`, `lateral` |
 
 Each class is `{"rosters": [pinned file, …], "manifests": [{"path", "sha256", "root", "report"}, …]}`:
@@ -43,6 +43,10 @@ Each class is `{"rosters": [pinned file, …], "manifests": [{"path", "sha256", 
 - a **manifest** is an `ensemble-class-manifest/2` TSV. Its `product` and `side` paths are relative to `root`;
 - a **report** is the class verifier's pinned `ensemble-class-verify/1` JSON for that manifest. `C-COMPLETE.pass` and
   `C-REPEAT.pass` must both be true, and `manifest.sha256` must be this manifest's. Null is allowed in plumbing mode only.
+
+Also refused: `replicas` greater than `n_stat` in assembly mode; a seed named twice; an `ensemble-inputs/1` manifest of
+another definition, or two of them that give one name different digests; an X01 factor that is not finite and positive; a
+constraint file without exactly one finite, non-negative weight for each of Flux 0 … 99.
 
 A class may have several rosters and several manifests, one per batch. Together they are one class: a member named twice is
 refused.
@@ -122,7 +126,9 @@ Each member has two files, from its manifest row:
    `ensemble-inputs/1` entries whose file names are `lat_{band}_{i}_v2.npz` and `lat_{band}_{i}_bkg.npz`;
 9. for a universe: `universe` is `{band}:{i}`; `alignment.sentinel_rows` is 2,801; `bank_weight_sha256` has the keys `wt`,
    `wr`, `bkgw`, and `tdw` (`denom_nd` for a detector band), each equal to the `ensemble-inputs/1` entry named
-   `{dir}/{band}_{i}_{key}.npy`, with `dir` from `weight_dirs`; a Flux universe records its own `flux_universe_file`.
+   `{dir}/{band}_{i}_{key}.npy`, with `dir` from `weight_dirs`; a Flux universe records its own `flux_universe_file` and
+   `universe_info.flux_ratio_mean`;
+10. no two members share a product sha256, a side sha256 or a `product_identity_sha256`.
 
 ## 4. The blocks
 
@@ -145,8 +151,8 @@ Write x(m) for member m's vector on the binning (§2), and f = x(central). All s
 `normalization.flux_cv_dtype` names, must hash to `normalization.flux_cv_sha256` of the central and of both MINOS endpoints.
 A `phi_cv` that changes when converted to that dtype is refused.
 
-`C_model` must be symmetric with the binning's size. With `cmodel` null, `C_model_abs`, `C_model_frac` and `C_total` are not
-written, and the readout says so. For `h2-cells` in assembly mode, null is refused.
+`C_model` must be symmetric with the binning's size. In assembly mode a null `cmodel` is refused for every binning, so a
+projected result without its model term cannot look finished.
 
 `C_e` and `C_total` must be symmetric and positive semidefinite: no eigenvalue below −1e-12 times the largest diagonal entry.
 
@@ -163,12 +169,28 @@ An existing output is never overwritten. Two files with the same stem:
 |---|---|---|
 | `f` | float64, K | the central value |
 | `C_stat`, `C_band_*`, `C_lat_*`, `C_normalization`, `C_seed`, `C_e` | float64, K × K | §4 |
-| `C_model_frac`, `C_model_abs`, `C_total` | float64, K × K | §4, when `cmodel` is given |
+| `C_model_frac`, `C_model_abs`, `C_total` | float64, K × K | §4; `C_model_frac` is the file's matrix unchanged |
 | `cell_of_union` | int32, 79,968 | each union cell's output cell, or −1 |
-| `cell_divisor` | float64, K | D_c |
+| `cell_divisor` | float64, K | D_c; for `density`, the widths multiplied from left to right in the axis order of §2 |
 | `X_stat` | float64, N × K | x(b), row b − 1 |
 | `X_seed_means` | float64, (number of seeds) × K | the seed means, `stat_seed` first |
-| `meta` | JSON string | schema `v2-s1-assembly/1`, `status` `PRELIMINARY`, the inputs file's sha256, the definition, binning name, N, the seeds, the block names, and every member's product and side sha256 |
+| `meta` | JSON string | the keys below |
+
+The keys of `meta`:
+
+| key | value |
+|---|---|
+| `schema`, `status` | `v2-s1-assembly/1`, `PRELIMINARY` |
+| `inputs_file_sha256` | the inputs file's sha256 |
+| `definition`, `n_stat`, `seeds`, `normalization_fraction` | as in the inputs file |
+| `binning` | the binning's `name` |
+| `cells` | K labels; `R00` … `R15` for `h2-cells` |
+| `blocks` | the sorted names of the blocks summed in `C_e`: `C_stat`, every `C_band_*`, every `C_lat_*`, `C_normalization`, `C_seed` |
+| `not_included` | the names of the terms this step leaves out |
+| `flux_weights` | `sum` and `n_eff` = (Σw)² / Σw² of the 100 weights |
+| `members_sha256` | an object: stem → `{"product": sha256, "side": sha256}`, for every member of every class |
+| `classes` | an object: class → `{"members": count, "union_max_rel": the largest C-UNION (a) deviation}` |
+| `code_sha256` | an object: the assembler's own files → sha256 |
 
 Units: `f` and `X_*` are cm²/nucleon for `h2-cells` and `integral`; for `density`, divided by the named axes' units (GeV/c or
 GeV). Each covariance is in the square of that.
@@ -177,7 +199,8 @@ GeV). Each covariance is in the square of that.
 output cell the relative uncertainty √C_cc / f_c of each component group. A cell with f_c = 0 has null.
 
 **The checker's comparison.** Two independent assemblies agree when, for every block, every |ΔC_ij| ≤ 1e-13 · |f_i f_j|, and
-every |Δf_i| ≤ 1e-13 · |f_i|. A covariance is a small difference of large numbers, so its rounding error scales with f
+every |Δf_i| ≤ 1e-13 · |f_i|. `X_stat` and `X_seed_means` agree to 1e-13 of each value. `cell_of_union` and `C_model_frac` are
+equal exactly, and `cell_divisor` too. A covariance is a small difference of large numbers, so its rounding error scales with f
 and not with C.
 
 ## 6. Plumbing mode
