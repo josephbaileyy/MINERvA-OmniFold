@@ -861,6 +861,16 @@ class DebugPwIsolation(Base):
                 os.environ.pop(ra.DRY_ENV, None)
             ra.mode_guard(SimpleNamespace(which=which, pw=pw, cls=cls))
 
+    def test_a_superseded_class_never_runs_again(self):
+        """periods139's 30 replicas ran without the KI-113 fix (DIR-RULING-PERIODFIX-NOATIME-1222): no pass of it starts;
+        its table still passes check_table, which periods139r's own check needs."""
+        self.assertEqual(ra.SUPERSEDED, {"periods139": "periods139r"})
+        dbg, prod = (self.pw(f"ensemble-{k}arraysa-periods139-{self.STAMP}", marker=bool(k)) for k in ("debug-", ""))
+        for which in ("debug", "preflight", "first", "main", "repeat"):
+            with self.subTest(which), self.assertRaisesRegex(ra.Refused, "periods139 is superseded by periods139r"):
+                self.guard(which, dbg if which == "debug" else prod, cls="periods139")
+        self.guard("debug", self.pw(f"ensemble-debug-arraysa-periods139r-{self.STAMP}"), cls="periods139r")
+
     def test_the_committed_table_names_no_debug_pw(self):
         table, _ = real_table()
         bad = [s for s in json_strings(table) if ra.DEBUG_PW.search(s) or "ensemble-debug" in s]

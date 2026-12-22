@@ -44,6 +44,9 @@ STAGED = f"/pscratch/sd/j/josephrb/ensemble-periodsfix-stage-20261222/{REFERENCE
 #: periods139's bootstrap products: 10 replicas a period, the C_PL,5D rows of the frozen release with a bootstrap seed
 SEEDS = {"PA": 1001, "PB": 2001, "PC": 3001}
 MEMBERS = frozenset(f"5b_{p}_b{b}_j-" for p, lo in SEEDS.items() for b in range(lo, lo + 10))
+#: ensemble_data's read guard refuses a plain read under /pscratch outside a member's own roots, and the stage is not one
+#: of them; it lets an O_NOATIME read through (DIR-RULING-PERIODFIX-NOATIME-1222). None where the platform has no such flag
+NOATIME = getattr(os, "O_NOATIME", None)
 
 
 def refused(msg: str) -> Exception:
@@ -72,11 +75,13 @@ def release_row() -> str:
 
 
 def staged_bytes(path: str) -> bytes:
-    """The staged copy, read once: a regular file in a real directory, neither of them a symlink."""
+    """The staged copy, read once through O_NOATIME: a regular file in a real directory, neither of them a symlink."""
+    if NOATIME is None:
+        raise refused(f"no os.O_NOATIME here: {path} is never read plainly")
     try:
         if not stat.S_ISDIR(os.lstat(os.path.dirname(path)).st_mode):
             raise refused(f"{os.path.dirname(path)} is not a directory (a symlink refuses)")
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | NOATIME)
     except OSError as exc:
         raise refused(f"{path}: {exc}") from None
     if not stat.S_ISREG(os.fstat(fd).st_mode):

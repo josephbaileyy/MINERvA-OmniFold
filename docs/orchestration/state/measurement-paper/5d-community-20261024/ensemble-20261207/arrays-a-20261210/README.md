@@ -660,6 +660,14 @@ stored in git. It admits these 30 names alone, and its own digest is one more ke
 every run's `wrapper_code_sha256`. Readers of that record: `ensemble_data.validation_code` and the table builder compare
 the whole set, so a replica binds only to a validation that ran through this file; the packing check and the class
 verifier require one set across a class. No other class may name the route (a test).
+It opens the staged copy with `O_NOATIME` and refuses on a platform without that flag (DIR-RULING-PERIODFIX-NOATIME-1222):
+the stage is not one of a replica's read roots, and `ensemble_data`'s guard refuses a plain read there. A test runs the
+lookup under the real guard and fence with each of the 30 replicas' own roots. The preflight does not look at the staged
+copy, so a purged stage stops each replica at its own lookup.
+
+**periods139 never runs again:** the login refuses its debug and submit, and the driver every pass of it
+(`run_arrays_a.SUPERSEDED`). Its table stays committed, since periods139r's is derived from it, and its finished PWs can
+still be fetched and verified.
 
 **Tables** (`make_periods_fix_table.py`): `arrays-a-periodsfix.json` is committed, built at main `36a0d455`. periods139r's
 waits on the committed fetch of periodsfix's production PASS:

@@ -215,6 +215,84 @@ class Reference(Base):
             self.call(link / epf.REFERENCE, sha)
 
 
+@unittest.skipUnless(hasattr(os, "O_NOATIME"), "no os.O_NOATIME on this platform")
+class Guarded(Base):
+    """staged_reference as a periods139r member calls it: after ensemble_data.main has installed its REAL read guard and
+    cov2d fence, with the member's own roots. /pscratch is a folder here: every path of the member is moved under it."""
+
+    PW, VPW = "/pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-T", "/pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-T"
+
+    def here(self, path) -> Path:
+        return self.root / str(path).lstrip("/")
+
+    def roots(self, m):
+        """ensemble_data.main's own allowed_roots for this member: --out-root, the wrapper's and the producer's checkout,
+        each --input-root, the kinematics table's folder and the validation's (periods139r changes only the last)."""
+        opts = [b for a, b in zip(m["cmd"], m["cmd"][1:]) if a == "--input-root"]
+        self.assertTrue(opts)
+        out, prod, w = f"{self.PW}/main/task-0", f"{self.PW}/deploy/producer-{PRODUCER}", f"{self.PW}/deploy/wrapper"
+        rest = [*opts, f"{self.PW}/first/table", f"{self.VPW}/main/task-0/{epf.REFERENCE[:-4]}"]
+        for p in (out, prod, w, *rest):
+            self.here(p).mkdir(parents=True, exist_ok=True)
+        with mock.patch.object(ed, "REPO", self.here(w)), mock.patch.object(ed.evw.ess, "PROTECTED", (str(self.here("/pscratch")),)):
+            return ed.allowed_roots(self.here(out), self.here(prod), [self.here(p) for p in rest], self.fenced)
+
+    @contextlib.contextmanager
+    def guarded(self, m):
+        ess, saved = ed.evw.ess, ed.evw.ess._GUARD.copy()
+        self.fenced = tuple(self.here(p) for p in json.loads(Path(ed.FENCE).read_text())["cov2d_protected_paths"])
+        roots = self.roots(m)
+        try:
+            ess.install_guard((str(self.here("/pscratch")),), [str(real) for _, real in roots], os.O_NOATIME)
+            ed.install_fence(self.fenced)
+            yield
+        finally:
+            ess._GUARD.clear()
+            ess._GUARD.update(saved)
+            ed._FENCE.update(active=False, fenced=())
+
+    def setUp(self):
+        super().setUp()
+        table = json.loads((REPO / ENS / "arrays-a-20261210/tables/arrays-a-periods139.json").read_text())
+        self.members = [m for m in table["members"] if m["name"] in epf.MEMBERS]
+        self.assertEqual(len(self.members), 30)
+        self.staged = self.here(epf.STAGED)
+        self.staged.parent.mkdir(parents=True)
+        self.staged.write_bytes(b"the reference's bytes")
+        self.sha = H(b"the reference's bytes")
+        for name, value in (("STAGED", str(self.staged)), ("release_row", lambda: self.sha)):
+            p = mock.patch.object(epf, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def lookup(self):
+        return epf.staged_reference({"reference": str(self.staged), "reference_sha256": self.sha})
+
+    def test_every_replica_reads_the_reference_under_the_guard(self):
+        for m in self.members:
+            with self.subTest(m["name"]), self.guarded(m):
+                self.assertEqual(H(self.lookup().read_bytes()), self.sha)
+
+    def test_without_the_flag_the_guard_refuses(self):
+        real = os.open
+        with self.guarded(self.members[0]):
+            with self.assertRaisesRegex(PermissionError, "a plain read of"):
+                self.staged.read_bytes()                                  # the stage is not one of the member's roots
+            with mock.patch.object(epf.os, "open", lambda p, f, *a, **k: real(p, f & ~os.O_NOATIME, *a, **k)), \
+                    self.assertRaisesRegex(Refused, "a plain read of"):
+                self.lookup()
+
+    def test_the_fence_still_refuses_a_cov2d_path(self):
+        with self.guarded(self.members[0]):
+            ed.install_fence((self.staged.parent,))
+            with self.assertRaisesRegex(Refused, "cov2d protected path"):
+                self.lookup()
+
+    def test_a_platform_without_the_flag_refuses(self):
+        with mock.patch.object(epf, "NOATIME", None), self.assertRaisesRegex(Refused, "no os.O_NOATIME here"):
+            self.lookup()
+
+
 class RealRecord(Base):
     """Condition 5: the reference's real meta and the fixed producer's real files, through swaps 4 and 6."""
 

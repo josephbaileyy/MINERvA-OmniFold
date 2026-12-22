@@ -269,12 +269,14 @@ class Rerun(unittest.TestCase):
                          [(f"table/b5_{p}_v2.table.npz", 10, f"5b_{p}_b{b}_j-") for p, b in (("PA", 1001), ("PB", 2001), ("PC", 3001))])
         self.assertNotIn("anchors", t)
 
-    def check(self, t, raw=None):
+    def check(self, t, raw=None, fetches=(FETCH,), swap=None):
         raw = raw or good()[0]
         real = ra.plain_committed
 
         def plain(wrapper, rel, digest, what):
-            if rel != FETCH:
+            if rel in (swap or {}):
+                return swap[rel]
+            if rel not in fetches:
                 return real(wrapper, rel, digest, what)
             if sha(raw) != digest:
                 raise ra.Refused(f"{what}: {rel} is not {digest}")
@@ -327,6 +329,43 @@ class Rerun(unittest.TestCase):
             with self.subTest(why), self.assertRaisesRegex(ra.Refused, needle):
                 self.check(t)
 
+    def test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones(self):
+        """check_periods139r's own refusals, each reached by an otherwise coherent table (the read of #2581)"""
+        raw, t0 = good()
+
+        def another_fix(t):
+            old, new = t["fix"]["sha256"], "0" * 64
+            t["fix"]["sha256"] = new
+            for m in t["members"]:
+                m["cmd"] = [new if c == old else c for c in m["cmd"]]
+                m["inputs_sha256"][t["fix"]["path"]] = new
+
+        def fetch_at(path):
+            return lambda t: t["validations"]["periodsfix"].update(fetch=path)
+        cases = [("another fix record", another_fix, "producer or fix record is not"),
+                 ("a fetch at another path", fetch_at(FETCH.replace("/s.out", "/s.out.txt")), "from a committed fetch"),
+                 ("a fetch outside the run folders", fetch_at(f"{mt.HERE}/s.out"), "from a committed fetch")]
+        cases += [(f"another {k}", lambda t, k=k: t[k].update(x=1), "are not the committed periods139 table's")
+                  for k in ("fence", "stage1", "manifest")]
+        for why, fn, needle in cases:
+            t = copy.deepcopy(t0)
+            fn(t)
+            rel = t["validations"]["periodsfix"]["fetch"]
+            with self.subTest(why), self.assertRaisesRegex(ra.Refused, needle):
+                self.check(t, fetches={rel, FETCH})
+
+    def test_both_source_tables_pass_their_own_checks_again(self):
+        """a committed table whose own class check fails is no source, even at the digest SHA256SUMS gives"""
+        _, t0 = good()
+        for name, edit in (("arrays-a-periods139.json", lambda t: t["members"][0].update(producer_commit="0" * 40)),
+                           ("arrays-a-periodsfix.json", lambda t: t["members"][0].update(reference_sha256="0" * 64))):
+            bad = json.loads((PKG / "tables" / name).read_text())
+            self.assertIn(bad["members"][0]["name"], ("5b_PA_b-_j-", NAME))              # not one of the rerun's rows
+            edit(bad)
+            with self.subTest(name), self.assertRaises(ra.Refused):
+                self.check(copy.deepcopy(t0), swap={f"{ra.PKG}/tables/{name}": json.dumps(bad).encode()})
+        self.assertEqual(len(self.check(copy.deepcopy(t0), swap={})), 30)
+
     def test_a_validation_that_is_not_a_whole_pass_makes_no_table(self):
         def wrapper(run, main, rep):
             del run["wrapper_code_sha256"]["periodfix/ens_period_fix.py"]
@@ -343,6 +382,63 @@ class Rerun(unittest.TestCase):
             raw = ts.fetched(pw_files(fn), PW)
             with self.subTest(why), overlay_show(raw), self.assertRaisesRegex(mt.Refused, needle):
                 mp.build_rerun(HIST, TABLE["commit"], TABLE["producer_commit"], FETCH)
+
+    def test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs(self):
+        """build: the 135 task line names this member, and its inputs are the receipt's in the task's record and argv"""
+        real = mt.period_children(HIST, TABLE["commit"])
+        other = "0" * 64
+
+        def built(edit):
+            kids = copy.deepcopy(real)
+            child, rec, line, period = kids[mp.STEP]
+            kids[mp.STEP] = (child, rec, line, edit(child, rec) or period)
+            with unittest.mock.patch.object(mt, "period_children", lambda *a: kids):
+                return self.build()
+        self.assertEqual(built(lambda c, r: None)[0], TABLE)
+
+        def opt(name, value):
+            return lambda c, r: c.__setitem__(c.index(name) + 1, value)
+        for why, fn, needle in (
+                ("another period", lambda c, r: "PB", "is not 5b_PC_b3001_j-'s task line"),
+                ("another tag", opt("--tag", "5b_PB"), "is not 5b_PC_b3001_j-'s task line"),
+                ("the record's signal", lambda c, r: r["files"].update(lat_npz=[r["files"]["lat_npz"][0], other]), "staged inputs"),
+                ("the record's background", lambda c, r: r["files"].update(lat_bkg=[r["files"]["lat_bkg"][0], other]), "staged inputs"),
+                ("the argv's signal pin", opt("--expect-npz-sha256", other), "staged inputs"),
+                ("the argv's background pin", opt("--expect-bkg-sha256", other), "staged inputs")):
+            with self.subTest(why), self.assertRaisesRegex(mt.Refused, needle):
+                built(fn)
+
+    build = Generator.build
+
+    def test_another_pw_deploy_route_or_reference_digest_makes_no_table(self):
+        raw, _ = good()
+        with overlay_show(raw), unittest.mock.patch.dict(
+                mp.VALIDATION, reference=lambda *a: (*mp.staged_ref(*a)[:2], "0" * 64)), \
+                self.assertRaisesRegex(mt.Refused, "reference is not the release's"):
+            mp.build_rerun(HIST, TABLE["commit"], TABLE["producer_commit"], FETCH)
+        for name in (PW.replace("arraysa-periodsfix", "debug-arraysa-periodsfix"), PW.replace("periodsfix", "setA")):
+            self.assertIsNone(mp.VALIDATION["pw"].fullmatch(f"/pscratch/sd/j/josephrb/{name}"))
+        self.assertIsNotNone(mp.VALIDATION["pw"].fullmatch(PWABS))
+        # the deploy ran another ens_period_fix.py than this commit's
+        moved = "e" * 40
+        fetched = ts.fetched(pw_files(lambda run, main, rep: [r.update(deploy_commit=moved) for r in (main, rep)]), PW)
+        with overlay_show(fetched):
+            inner = mt.mpt.show
+
+            def show(repo, commit, path, binary=False):
+                data = inner(repo, TABLE["commit"] if commit == moved else commit, path, binary=True)
+                if commit == moved and path == ra.PERIODFIX:
+                    data += self.extra
+                return data if binary else data.decode()
+            digests = mt.fixval_digests
+            with unittest.mock.patch.object(mt.mpt, "show", show), unittest.mock.patch.object(
+                    mt, "fixval_digests", lambda repo, c: digests(repo, TABLE["commit"] if c == moved else c)):
+                self.extra = b""
+                table, _ = mp.build_rerun(HIST, TABLE["commit"], TABLE["producer_commit"], FETCH)
+                self.assertEqual(len(table["members"]), 30)
+                self.extra = b"\n"
+                with self.assertRaisesRegex(mt.Refused, "wrapper digests are not"):
+                    mp.build_rerun(HIST, TABLE["commit"], TABLE["producer_commit"], FETCH)
 
     def test_another_producer_reference_or_periods139_table_refuses(self):
         raw, _ = good()

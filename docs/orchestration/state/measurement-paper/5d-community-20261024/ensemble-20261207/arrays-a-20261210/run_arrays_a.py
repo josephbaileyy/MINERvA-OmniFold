@@ -757,7 +757,7 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         # starting with --writer as ensemble_data's argv does (no wrapper path left after the "--")
         if head and (full[:len(head)] != head or "--" in full[len(head):] or full[len(head):len(head) + 1] != ["--writer"]
                      or obj(m.get("inputs_sha256")).get(obj(table.get("fix")).get("path")) != obj(table.get("fix")).get("sha256")):
-            raise Refused(f"{m['name']}: its cmd is not ens_data_fix.py --reference-free on the table's fix record")
+            raise Refused(f"{m['name']}: its cmd is not {Path(head[0]).name} --reference-free on the table's fix record")
         cmd = full[len(head):]
         argv_rel = option_once(cmd, "--argv-json") or ""
         want = {"--input-manifest": f"{{W}}/{inputs_ref.get('path')}",
@@ -2100,9 +2100,16 @@ def debug_gate(spec, wrapper: Path, cls: str, members: list[dict], table: dict, 
     return out
 
 
+#: a class whose table stays committed (periods139r's is derived from it, and its finished PWs are still fetched and
+#: verified) but which never runs again (DIR-RULING-PERIODFIX-NOATIME-1222): the login refuses its debug and submit too
+SUPERSEDED = {"periods139": "periods139r"}
+
+
 def mode_guard(a) -> None:
     """Production never writes to a debug PW, and the debug pass runs only in one. No pass runs with ENS_DRY_RUN
     set: this class has no dry run, so an inherited one is refused rather than ignored."""
+    if a.cls in SUPERSEDED:
+        raise Refused(f"class {a.cls} is superseded by {SUPERSEDED[a.cls]}: it never runs again")
     if DRY_ENV in os.environ:
         raise Refused(f"{DRY_ENV}={os.environ[DRY_ENV]!r} is set: the data wrapper has no dry run, refused")
     if a.which == "debug":

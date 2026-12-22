@@ -55,7 +55,7 @@
  # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
--SL_SHA=7417e70d61da8d8bd00cde94c8330646c19d76966b19a984c8e015e1c4ac1819
+-SL_SHA=b8d3a001ba31e77f961d16005c57ad71b5dd7ad8c1d97ab64829e8a3bc55cbba
 -SF_SHA=5c1280a230992d2dd695ef267c8f47e33b0b9f5f02a6e4c7e40fd55d87999783
 +SL=$HERE/login_rebind.sh
 +SF=$HERE/fetch_rebind.sh

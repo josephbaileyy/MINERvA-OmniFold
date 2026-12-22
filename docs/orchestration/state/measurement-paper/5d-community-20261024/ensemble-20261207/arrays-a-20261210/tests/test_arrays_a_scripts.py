@@ -1033,6 +1033,8 @@ exec {sys.executable} "$@"''')
     #: DIR-RULING ENSARRA-OVERLAP-1222: the only classes that may be live beside each other, by exact job tag
     OVERLAP = {"cresp139": "c39", "periods139": "p39", "setA139": "a39", "setA139b2": "a39b2", "setA139b3": "a39b3",
                "setA139b4": "a39b4", "periodsfix": "pfx", "periods139r": "p39r"}
+    #: the listed classes a login still launches: periods139 is superseded (its tag stays on the list)
+    RUNS = {c: t for c, t in OVERLAP.items() if c != "periods139"}
 
     def live(self, cls, *lines, mode="debug", tail="RUNNING 1:00 1"):
         """One login of <cls> with these live jobs: (the login's result, True if it went past the live-job rule)."""
@@ -1058,7 +1060,7 @@ exec {sys.executable} "$@"''')
         self.assertLess(names, s.index("$(sbatch "))
 
     def test_listed_classes_may_be_live_beside_each_other(self):
-        for cls, tag in self.OVERLAP.items():
+        for cls, tag in self.RUNS.items():
             others = [f"ensarra_main_{t}" for t in self.OVERLAP.values() if t != tag] + \
                      [f"ensarradbg_{t}" for t in self.OVERLAP.values() if t != tag]
             for mode in ("debug", "submit"):
@@ -1073,13 +1075,26 @@ exec {sys.executable} "$@"''')
                 r, past = self.live("cresp139", f"ensarra_main_{name}")
                 self.assertEqual((r.returncode, past), (2, False), r.stdout)
                 self.assertIn(f"STOP a live ensarra job's name is not this package's: ensarra_main_{name}\n", r.stdout)
-        self.assertTrue(self.live("periods139", "ensarra_main_p39r")[1])               # another class
-        r, past = self.live("periods139", "ensarra_main_p39r", "ensarra_main_p39")
+        self.assertTrue(self.live("periods139r", "ensarra_main_p39")[1])               # another class
+        r, past = self.live("periods139r", "ensarra_main_p39", "ensarra_main_p39r")
         self.assertFalse(past)
-        self.assertIn("STOP a job of this class (periods139) is queued or running: ensarra_main_p39\n", r.stdout)
+        self.assertIn("STOP a job of this class (periods139r) is queued or running: ensarra_main_p39r\n", r.stdout)
+
+    def test_the_superseded_periods139_is_never_submitted(self):
+        """Its 30 replicas ran without the KI-113 fix: debug and submit stop before a command runs or a folder is made."""
+        for mode in ("debug", "submit"):
+            with self.subTest(mode):
+                self.clear()
+                args = (M, mode, "periods139") + ((self.receipt().replace(f"arraysa-{CLS}", "arraysa-periods139"),)
+                                                  if mode == "submit" else ())
+                r = self.go(*args)
+                self.assertEqual((r.returncode, self.sbatches()), (2, []), r.stdout)
+                self.assertIn("STOP periods139 is superseded by periods139r", r.stdout)
+                self.assertNotIn("squeue", self.calls())
+                self.assertEqual(self.pws("ensemble-arraysa-periods139-"), [])
 
     def test_a_live_job_of_the_same_class_stops_in_any_mode(self):
-        for cls, tag in self.OVERLAP.items():
+        for cls, tag in self.RUNS.items():
             for name in (f"ensarradbg_{tag}", f"ensarra_first_{tag}", f"ensarra_main_{tag}", f"ensarra_rep_{tag}"):
                 for mode in ("debug", "submit"):
                     with self.subTest(cls=cls, name=name, mode=mode):       # and behind an allowed job
