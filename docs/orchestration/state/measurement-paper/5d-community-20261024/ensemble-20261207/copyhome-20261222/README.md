@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher, sixteen sets of files. Each run makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher and seventeen sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -21,6 +21,7 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `v2members` | 630 | 234 MB | the members of version 2's ensemble that exist so far: batch 1 of the statistical replicas (50), the universes (175), the seeds (80) and the laterals (10). Two files each, the product and the union histogram |
 | `v1replay` | 3 | 1.74 GB | version 1's `weights.npz`, `constants.npz` and `constants.json`: the projection code must reproduce version 1 from them (control 6) before it opens any version-2 file |
 | `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**copied, not accepted**). Two files each, the product and the union histogram |
+| `covcmp` | 9,938 | 4.5 GB | LL5D's completeness-fix reruns at 135, for the projection half of V2-COVCMP: the union histogram and the product of each of tier3-design's 4,969 members. All or none. It has its own remote script, `fetch_covcmp.sh`, and is not in `files.tsv`: its rows come from the two tables in `docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/`. 18 files have no recorded size and are checked by sha256 alone |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
 size would pass. The copy logs each one's sha256 as read on NERSC, and `unpack.py` requires the same bytes at home; that shows the
@@ -81,3 +82,21 @@ python3 -I -B unpack.py native|dnrepeat|run5a <OUT>/s.out <new directory> <OUT>/
 **Limits:** the remote command stops after 25 minutes (`central`, `pool` and `native`: 55), and the key must have 45 minutes left (`central`, `pool` and `native`: 75).
 
 **Tests:** `python3 -B tests/test_copyhome.py`: the remote script on synthetic files, the unpacker, and the launcher's gates.
+
+## The tape archives: `connect_covcmptape.sh`
+
+LL5D's original files, for control 2 of V2-COVCMP. The director's ruling COVCMP-LL5D-ORIGINALS-1222 requires each one's sha256 to be checked
+after the tape read. This part needs its own GO.
+
+```
+connect_covcmptape.sh <sha256 of this file> <cov2d window token> covcmptape [--check-only]
+python3 -I -B unpack_covcmptape.py <OUT>/s.out <new directory>
+```
+
+- **On NERSC:** `fetch_covcmptape.sh` lists LL5D's HPSS folder with `hsi`. Only if `toys.tar` (423,021,056 bytes) and `null_roles.tar`
+  (76,614,656 bytes) are each listed once at that size does it stream both to stdout. It writes nothing on scratch, CFS or HPSS.
+- **At home:** `s.out` must be exactly those two archives, at the md5s that LL5D recorded with `hsi hashcreate`. Then the 1,054 files of
+  `COVCMP-ORIGINALS.tsv` are each checked by sha256 and written. The archives hold other files too: their names are read, their contents are not.
+- **Not tried yet on NERSC:** `hsi -q "get - : ..."` has streamed archives there before, but not from a login node into an ssh connection. If
+  `hsi` printed anything into the stream, the size or md5 check at home would refuse it.
+- **Local checks:** the tests use a made-up `hsi` and made-up archives.

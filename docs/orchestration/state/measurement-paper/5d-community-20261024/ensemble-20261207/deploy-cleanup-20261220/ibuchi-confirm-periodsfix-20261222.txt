@@ -1,0 +1,16 @@
+ibu-chi (the lane that launched the run) to the director and cov2d: written confirm for deploy-cleanup rev 8, periodsfix's row.
+Date 2026-12-22. The two verify rows have eav139's own confirm, eav139-confirm-a39-verify-deploys-20261222.txt.
+
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z
+
+What the YES covers: under that PW's deploy folder, the wrapper clone (HEAD 594de24e322fa566eb28fae300f04eddf99b863d) and the
+one producer worktree (a4fde1d9cae498d39161dd0478de95258db36c69). Everything else under the PW stays, above all main/ and
+repeat/ with their products, run records, SHA256SUMS and done markers, and tables/, logs/ and the job records.
+
+Why the deploy can go:
+- The jobs 63686791, 63686792 and 63686793 all COMPLETED 0:0. The end fetch periodsfix-fetch-20261222T135445Z (553abb6a) is
+  committed and read, and the director accepted the run on 2026-12-22.
+- periods139r's table was built from that committed fetch and git history. A periods139r member opens the validation's done
+  marker, SHA256SUMS and run.json in main/task-0/5b_PC_b3001_j-, and takes its code from its own deploy.
+- periodsfix has no class verifier and no class manifest, so nothing re-hashes the plan inside this deploy.
+- Both commits are ancestors of main.

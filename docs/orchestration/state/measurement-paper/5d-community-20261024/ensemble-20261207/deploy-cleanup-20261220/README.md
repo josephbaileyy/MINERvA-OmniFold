@@ -1,5 +1,59 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
+## Rev 8 (periodsfix's production deploy and two verify deploys of setA139 batch 1; the director's order of 2026-12-22)
+
+First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. periods139r's submit waits for the space.
+
+- **Data only; no logic change.** Three rows:
+
+| PW | jobs | M | producer | inodes at the login |
+|---|---|---|---|---|
+| `ensemble-arraysa-periodsfix-20261222T132828Z` | 63686791, 63686792, 63686793 | `594de24e` | `a4fde1d9` | 25,918 |
+| `ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T113648Z` | 63681831 | `39656d73` | none | 9,652 |
+| `ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T145133Z` | 63690554 | `7bbaf911` | none | 10,558 |
+
+- **Each row can go alone.** The LIST covers all three. The DELETE's head holds only the rows that are ready, with their COUNTS; one that is not is left out.
+- **COUNTS is PENDING**, so this head's DELETE refuses before it reads anything on scratch.
+- **Nothing later reads these three `deploy` folders** (checked in the code at `0ddb037b`):
+  - A periods139r member opens three files of the periodsfix run: `ensemble_data.done`, `SHA256SUMS` and `run.json` under `main/task-0/5b_PC_b3001_j-/`
+    (`ensemble_common.done_chain`). All three stay. periodsfix has no class manifest (`NO_VERIFIER`), so nothing re-hashes its plan.
+  - The two verify deploys are eav139's, and its own confirm covers them.
+- **Left out, on purpose: batch 1's own production deploy.** `class_manifest_arrays_a.py` re-hashes `plan.json` at the path the preflight recorded, which is
+  inside that deploy. Without it batch 1 cannot be verified again. The production deploys of all four set A batches stay until set A's join has passed (the director).
+- **Written confirms:** `eav139-confirm-a39-verify-deploys-20261222.txt` (eav139's own, unchanged) and `ibuchi-confirm-periodsfix-20261222.txt`.
+- **KEEP is unchanged**, and no row is inside a KEEP PW of this script.
+- **Blocked by ops' keep-list for now.** That list (`keep-list.txt`, sha256 7d07c58b..., which cov2d's fence reads) holds both run folders
+  whole: periodsfix's production PW and batch 1's, which contains the two verify folders. All three rows lie inside them, so the fence
+  should refuse this revision until the director has ruled on those two lines.
+- **Tests:** 48. New: a producer inside a verify deploy refuses, and batch 1's own deploy and a verify's `out/` stay.
+
+## Rev 7 (three finished debug deploys: setA139 batch 1, setA139b2, periodsfix; the director's order of 2026-12-22)
+
+The LIST has run once (GO-CLEANUP7-LIST-1222, at ca88e6b9): `receipts/list-20261222T151416Z`, committed unread at 3b239523, cov2d CLEAN, s.out
+sha256 fe496261... Three PWs, two children each, every HEAD as pinned, every DIRTY 0. The DELETE comes next, on its own GO. Batch 3 waits for it.
+
+- **Data only; no logic change.** `ROWS` and the list hold three debug PWs, each the wrapper clone at its own M and ONE producer worktree:
+
+| PW | job | M | producer | inodes at the login |
+|---|---|---|---|---|
+| `ensemble-debug-arraysa-setA139-20261222T082716Z` | 63669639 | `8f1d2a6b` | `1a087925` | 18,889 |
+| `ensemble-debug-arraysa-setA139b2-20261222T140450Z` | 63687913 | `9a61ac61` | `1a087925` | 19,996 |
+| `ensemble-debug-arraysa-periodsfix-20261222T125735Z` | 63685301 | `594de24e` | `a4fde1d9` | 25,918 |
+
+- **COUNTS** holds that listing's six rows. The tests re-derive them from the committed file at its sha256.
+- **Frees** 64,800 inodes: setA139 18,888, setA139b2 19,995, periodsfix 25,917. Each PW's `deploy` directory itself, and everything else under the PW, stays.
+- **Nothing later reads these three `deploy` folders** (checked in the code at `9a61ac61`):
+  - A submit reads three things of the debug PW it names: `debug/debug-run.json`, `debug.jobid` and `job/sbatch_arrays_a.sh`
+    (`run_arrays_a.debug_receipt_bytes`, `debug_job_gate`). None is under `deploy`, and all three stay. So batches 2, 3 and 4, which all
+    name setA139b2's debug, can still be submitted after the DELETE.
+  - Every job runs from its own PW's deploy; the driver refuses another PW's (`--wrapper ... is not this PW's own`).
+  - `fetch_arrays_a.sh` never reads or lists `deploy`.
+  - periods139r's validation is periodsfix's PRODUCTION PW, not its debug.
+- **Written confirm:** `ibuchi-confirm-debugs-20261222.txt`. setA139b2's debug fetch is read (PASS).
+- **Left out, on purpose:** the finished class verifies' deploys. laterals139's, seeds139's and universes139's are inside KEEP production PWs, and `keep_guard`
+  refuses every path there. They need a reviewed exception first. The production deploys wait for the class verifies.
+- **KEEP is unchanged.**
+
 ## Rev 6 (setA's debug and production deploys; the director's order of 2026-12-22)
 
 The LIST ran on 12-22 at 07:10Z (rc 0). The DELETE waits for its own GO. The census DELETE (rev 5) ran on 12-22 at 03:25Z, REMAINING 0 twice, so its rows leave.
