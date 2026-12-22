@@ -905,5 +905,6 @@ python3 -I -B class_verify_central139.py --root NEWDIR --out NEWDIR --src COLUMN
 - **Output:** `class-manifest.tsv`, `class-repeats.tsv` and `class-verify.json` (`ensemble-class-verify/1` with one
   more key, `central139`).
 
-**State.** The report itself is not made yet: the repeat's product is still to be copied from NERSC. Tests:
+**State.** The official report is not made yet. It follows this program's outside read. The repeat's product was copied
+home on 2026-12-22 (`dnrepeat-20261222T095825Z`), so nothing more is needed from NERSC. Tests:
 `test_class_verify_central139.py`. Mutants: `mutants-class-verify-central139-run1.txt`.
