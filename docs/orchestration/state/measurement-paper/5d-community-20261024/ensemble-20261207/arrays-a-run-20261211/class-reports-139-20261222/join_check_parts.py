@@ -19,6 +19,7 @@ ROS = ENS / "arrays-a-20261210" / "tables" / "rosters"
 PARTS = ENS / "verify-arrays-20261211" / "parts"
 #: folder -> (class, roster, part file)
 REPORTS = {"periods139-centrals": ("C_PL,5D", "periods-139.tsv", "periods139.json"),
+           "periods139r-replicas": ("C_PL,5D", "periods-139.tsv", "periods139r.json"),
            "setA139-b1-second": ("C_stat set A", "setA-139.tsv", None),
            "setA139-b2": ("C_stat set A", "setA-139-b2.tsv", None),
            "setA139-b3": ("C_stat set A", "setA-139-b3.tsv", None)}

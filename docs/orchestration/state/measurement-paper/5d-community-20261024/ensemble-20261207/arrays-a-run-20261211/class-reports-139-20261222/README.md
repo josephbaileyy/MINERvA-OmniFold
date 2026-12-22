@@ -1,8 +1,8 @@
-# Class reports at definition 139: laterals, seeds, universes, set A batches 1 to 3, the periods' centrals (eav139, 2026-12-22)
+# Class reports at definition 139: laterals, seeds, universes, set A batches 1 to 3, the run periods in two parts (eav139, 2026-12-22)
 
-The class verifier's own files from eight NERSC jobs. The first four ran at `39656d737bbf91bafa0adf2a13f0b7f2a3b4f337`,
-batch 1's second verify at `7bbaf911d8593371b9a1f4b1a0c47843f722b312`, and the last three at
-`7cf32968b4f2b1d76a51ebed11fb2db843981ea3`. In each job the guard returned 0 and found the run folder unchanged.
+The class verifier's own files from nine NERSC jobs. The first four ran at `39656d737bbf91bafa0adf2a13f0b7f2a3b4f337`,
+batch 1's second verify at `7bbaf911d8593371b9a1f4b1a0c47843f722b312`, the next three at
+`7cf32968b4f2b1d76a51ebed11fb2db843981ea3`, and the last at `40c151662733d3b0faab4bcc173e641729fbad3a`. In each job the guard returned 0 and found the run folder unchanged.
 
 | folder | class in the report | PW | verify job | C-COMPLETE | C-REPEAT | fetch it comes from |
 |---|---|---|---|---|---|---|
@@ -14,12 +14,13 @@ batch 1's second verify at `7bbaf911d8593371b9a1f4b1a0c47843f722b312`, and the l
 | `setA139-b2/` | C_stat set A, batch 2 only | `ensemble-arraysa-setA139b2-20261222T150600Z` | 63711736 | PASS 640/640 | PASS, 40 witnesses | `../A39B2-fetch-20261222T220209Z` |
 | `setA139-b3/` | C_stat set A, batch 3 only | `ensemble-arraysa-setA139b3-20261222T165400Z` | 63713668 | PASS 640/640 | PASS, 40 witnesses | `../A39B3-fetch-20261222T222216Z` |
 | `periods139-centrals/` | C_PL,5D, 3 of its 33 members | `ensemble-arraysa-periods139-20261219T061733Z` | 63710295 | PASS 3/3 | PASS, 3 witnesses | `../P39-fetch-20261222T213427Z` |
+| `periods139r-replicas/` | C_PL,5D, the other 30 members | `ensemble-arraysa-periods139r-20261222T215543Z` | 63717154 | PASS 30/30 | PASS, 3 witnesses | `../P39R-fetch-20261222T231246Z` |
 
 - **Batches 1 to 3 are not set A.** The class has 2,000 members and these are b1 to b1330. Its verdict needs batch 4 and
   the join.
-- **The centrals are not the run-period class.** Its other 30 members are rerun as `periods139r`, which has its own verify,
-  and the class gets its verdict from the join.
-- **The join's own check** accepts all four reports it will read here (batch 1's second, batches 2 and 3, the centrals) and
+- **Neither run-period report is the class.** The 3 centrals and the 30 rerun replicas are its two parts. The class's verdict
+  is the join, `../class-join-139-20261222/periods-join-verdict.json.txt`: PASS, 33 of 33.
+- **The join's own check** accepts all five reports it reads here (batch 1's second, batches 2 and 3, the run periods' two) and
   refuses every planted fault. The three batches have one producer code set, one wrapper code set, one input list and one
   release list, and no member or product in common: `join-check-parts.txt`, made by `join_check_parts.py`.
 - **Batch 1 was verified twice, for the join.** The accepted report, `setA139-b1/`, stands. It comes from the verifier
