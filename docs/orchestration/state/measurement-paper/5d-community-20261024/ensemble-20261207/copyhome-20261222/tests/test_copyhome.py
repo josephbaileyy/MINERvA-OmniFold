@@ -23,6 +23,7 @@ REPO = PKG.parents[6]
 sys.path[:0] = [str(PKG), str(REPO / "docs/orchestration/fleet-power")]
 import fleet_test_support as fts  # noqa: E402
 import unpack as U  # noqa: E402
+import unpack_covcmptape as T  # noqa: E402
 
 TOKEN = "ACK-COV2D-T1"
 PW = "gencmp139-20261222T060000Z"
@@ -346,7 +347,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x")):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("covcmp", "x")):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -393,6 +394,8 @@ def fake_bin(d, name, body):
 
 
 class Launcher(unittest.TestCase):
+    NAME = "connect_copyhome.sh"
+
     def setUp(self):
         self.d = Path(fts.mkdtemp("copyhome-")).resolve()
         self.addCleanup(shutil.rmtree, self.d)
@@ -400,7 +403,9 @@ class Launcher(unittest.TestCase):
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         shutil.copy(PKG / "fetch_remote.sh", self.pkg)
-        src = (PKG / "connect_copyhome.sh").read_text()
+        shutil.copy(PKG / "fetch_covcmp.sh", self.pkg)
+        shutil.copy(PKG / "fetch_covcmptape.sh", self.pkg)
+        src = (PKG / self.NAME).read_text()
         b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
         blk = src[b0:b1]
         for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock", CERT=f"{self.d}/cert.pub",
@@ -417,11 +422,11 @@ class Launcher(unittest.TestCase):
         fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; echo remote; exit ${{T_RC:-0}}')
 
     def install(self, tail=None):
-        (self.pkg / "connect_copyhome.sh").write_text(self.head + (tail or self.tail))
-        self.sha = sha((self.pkg / "connect_copyhome.sh").read_bytes())
+        (self.pkg / self.NAME).write_text(self.head + (tail or self.tail))
+        self.sha = sha((self.pkg / self.NAME).read_bytes())
 
     def go(self, *args, **env):
-        return subprocess.run(["bash", str(self.pkg / "connect_copyhome.sh"), *args], capture_output=True, text=True, timeout=60,
+        return subprocess.run(["bash", str(self.pkg / self.NAME), *args], capture_output=True, text=True, timeout=60,
                               stdin=subprocess.DEVNULL, env={**os.environ, "PATH": f"{self.d}/bin:{os.environ['PATH']}", **env})
 
     def refused(self, rc, *args, **env):
@@ -437,6 +442,7 @@ class Launcher(unittest.TestCase):
         self.refused(4, self.sha, TOKEN, "central", T_CERT="4000")
         self.refused(4, self.sha, TOKEN, "pool", T_CERT="4000")
         self.refused(4, self.sha, TOKEN, "native", T_CERT="4000")
+        self.refused(4, self.sha, TOKEN, "covcmp", T_CERT="4000")
         h = "a" * 64
         for bad in ((), ("fetch",), ("ms139", "x"), ("closure", "--check-only", "x"), ("gencmp",), ("gencmp", PW), ("gencmp", PW, "zz"),
                     ("gencmp", "x; id", h), ("gencmp", PW, h, "x"), ("gencmpH", PW, h), ("gencmpH", PW.replace("139", "H139"), "zz"),
@@ -444,7 +450,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("covcmp",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 
@@ -466,6 +472,232 @@ class Launcher(unittest.TestCase):
         out = next((self.d / "out").iterdir())
         self.assertRegex(out.name, r"^gencmp-\d{8}T\d{6}Z$")
         self.assertEqual((out / "s.out").read_text(), "remote\n")
+
+    def test_covcmp_sends_its_own_pinned_script(self):
+        r = self.go(self.sha, TOKEN, "covcmp")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((self.d / "ssh.log").read_text().endswith("saul.nersc.gov exec timeout -k 10 3300 nice -n 19 bash -s covcmp\n"))
+        self.assertEqual((self.d / "stdin").read_bytes(), (PKG / "fetch_covcmp.sh").read_bytes())
+        (self.d / "ssh.log").unlink()
+        with open(self.pkg / "fetch_covcmp.sh", "a") as fh:
+            fh.write("# changed\n")
+        self.refused(3, self.sha, TOKEN, "covcmp")
+
+
+class TapeLauncher(Launcher):
+    """The tape launcher has the same gates; only its script and its one mode differ."""
+    NAME, REMOTE = "connect_covcmptape.sh", "fetch_covcmptape.sh"
+    test_covcmp_sends_its_own_pinned_script = None
+
+    def test_the_gates(self):
+        self.refused(3, "0" * 64, TOKEN, "covcmptape")
+        self.refused(2, self.sha, "nope", "covcmptape")
+        self.refused(3, self.sha, "ACK-COV2D-T2", "covcmptape")
+        self.refused(4, self.sha, TOKEN, "covcmptape", T_CERT="4000")
+        for bad in ((), ("covcmp",), ("ms139",), ("covcmptape", "x"), ("covcmptape", "--check-only", "x")):
+            with self.subTest(bad):
+                self.refused(2, self.sha, TOKEN, *bad)
+        self.refused(0, self.sha, TOKEN, "covcmptape", "--check-only")
+
+    def test_a_changed_remote_script_or_a_tape_path_refuses(self):
+        p = self.pkg / self.REMOTE
+        old = sha(p.read_bytes())
+        p.write_text(p.read_text() + "# x/.tape/y\n")
+        self.refused(3, self.sha, TOKEN, "covcmptape")
+        self.install(self.tail.replace(old, sha(p.read_bytes())))
+        self.refused(6, self.sha, TOKEN, "covcmptape")
+
+    def test_one_connect_sends_the_pinned_script_and_keeps_the_out(self):
+        r = self.go(self.sha, TOKEN, "covcmptape", T_RC="3")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        log = (self.d / "ssh.log").read_text().splitlines()
+        self.assertEqual(len(log), 1)
+        self.assertTrue(log[0].endswith("saul.nersc.gov exec timeout -k 10 3300 nice -n 19 bash -s covcmptape"), log[0])
+        self.assertEqual((self.d / "stdin").read_bytes(), (PKG / self.REMOTE).read_bytes())
+        out = next((self.d / "out").iterdir())
+        self.assertRegex(out.name, r"^covcmptape-\d{8}T\d{6}Z$")
+        self.assertEqual((out / "s.out").read_text(), "remote\n")
+
+
+class Covcmp(unittest.TestCase):
+    """fetch_covcmp.sh on 60 of its 9,938 rows, the 18 without a size among them."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.d)
+        self.root = self.d / "ps"
+        text = (PKG / "fetch_covcmp.sh").read_text()
+        a, b = text.index("\ncat <<'@@END'\n") + len("\ncat <<'@@END'\n"), text.index("\n@@END\n")
+        self.all = [ln.split("\t") for ln in text[a:b].splitlines()]
+        few = [r for r in self.all if r[2] == "-"] + self.all[:21] + self.all[-21:]
+        self.rows = []
+        for i, (w, _, n, p) in enumerate(few):
+            body = b"file %d" % i
+            (self.root / p).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / p).write_bytes(body)
+            self.rows.append((w, sha(body), "-" if n == "-" else str(len(body)), p))
+        self.src = (text[:a] + "\n".join(map("\t".join, self.rows)) + text[b:]).replace("P=/pscratch/sd/j/josephrb\n", f"P={self.root}\n")
+        (self.d / "pkg").mkdir()
+        (self.d / "pkg/fetch_covcmp.sh").write_text(self.src)
+        p = mock.patch.object(U, "HERE", self.d / "pkg")
+        p.start()
+        self.addCleanup(p.stop)
+
+    def fetch(self):
+        r = subprocess.run(["bash", "-s", "covcmp"], input=self.src.encode(), capture_output=True, timeout=100)
+        (self.d / "s.out").write_bytes(r.stdout)
+        return r
+
+    def test_the_list(self):
+        self.assertEqual((len(self.all), {r[0] for r in self.all}, sum(r[2] == "-" for r in self.all)), (9938, {"covcmp"}, 18))
+        u = [r for r in self.all if "/ensemble-union/" in r[3]]
+        prod = {r[3] for r in self.all} - {r[3] for r in u}
+        self.assertEqual({r[3].replace("/ensemble-union/", "/").replace(".union.npz", ".npz") for r in u}, prod)
+        self.assertEqual((len(u), len(prod)), (4969, 4969))
+        self.assertEqual(sum(int(r[2]) for r in self.all if r[3] in prod), 656473828)
+        self.assertNotIn("covcmp\t", (PKG / "files.tsv").read_text())
+
+    def test_it_round_trips(self):
+        r = self.fetch()
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        log = io.StringIO()
+        with redirect_stdout(log):
+            rc = U.main(["covcmp", str(self.d / "s.out"), str(self.d / "new")])
+        self.assertEqual(rc, 0, log.getvalue())
+        self.assertIn("PASS covcmp: 60 files", log.getvalue())
+        got = {str(q.relative_to(self.d / "new")): q.read_bytes() for q in (self.d / "new").rglob("*") if q.is_file()}
+        self.assertEqual(got, {p: (self.root / p).read_bytes() for _, _, _, p in self.rows})
+
+    def test_one_bad_file_sends_nothing(self):
+        for i in (0, 30, 59):                                  # without a size, a union histogram, a product
+            f = self.root / self.rows[i][3]
+            keep = f.read_bytes()
+            for change in (lambda: f.write_bytes(b"other"), f.unlink):
+                change()
+                r = self.fetch()
+                self.assertEqual((r.returncode, r.stdout), (3, b""))
+                self.assertIn(b"FETCH-ERROR " + self.rows[i][3].encode(), r.stderr)
+                f.write_bytes(keep)
+
+
+class Tape(unittest.TestCase):
+    """fetch_covcmptape.sh with a made-up hsi, and unpack_covcmptape.py on made-up archives."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.d)
+        rows, archives, self.kept = ["sha256\tarchive\tname"], [], {}
+        for tar, n in (("toys.tar", 5), ("null_roles.tar", 3)):
+            with tarfile.open(self.d / tar, "w", format=tarfile.USTAR_FORMAT) as t:
+                for i in range(n + 2):                         # the last two are not on the list
+                    name, body = f"{tar[:4]}_{i}.npz", f"{tar} {i}".encode() * 99
+                    m = tarfile.TarInfo(T.BELOW + name if i <= n else "SHA256SUMS." + tar)
+                    m.size = len(body)
+                    t.addfile(m, io.BytesIO(body))
+                    if i < n:
+                        rows.append(f"{sha(body)}\t{tar}\t{name}")
+                        self.kept[name] = body
+            raw = (self.d / tar).read_bytes()
+            archives.append((tar, len(raw), hashlib.md5(raw).hexdigest(), n))
+        self.list = self.d / "list.tsv"
+        self.list.write_text("\n".join(rows) + "\n")
+        self.archives = archives
+        for k, v in dict(LIST=self.list, LIST_SHA=sha(self.list.read_bytes()), ARCHIVES=tuple(archives)).items():
+            p = mock.patch.object(T, k, v)
+            p.start()
+            self.addCleanup(p.stop)
+        self.src = (PKG / "fetch_covcmptape.sh").read_text()
+        for tar, size, _, _ in T.ARCHIVES:
+            real = {"toys.tar": "423021056", "null_roles.tar": "76614656"}[tar]
+            self.assertEqual(self.src.count(f'"{tar} {real}"'), 1)
+            self.src = self.src.replace(f"{tar} {real}", f"{tar} {size}")
+        self.listing = "/home/j/x:\n" + "".join(f"-rw-r-----    1 josephrb  josephrb  {s} Nov 16 05:51 {t}\n-rw-r-----    1 josephrb  josephrb  99 Nov 16 05:51 {t}.idx\n"
+                                                for t, s, _, _ in archives)
+        fake_bin(self.d, "hsi", f"""printf '%s\\n' "$*" >> {self.d}/hsi.log; [ -z "$(cat)" ] || echo "read the script" >&2
+[ "$1" = -q ] || exit 9
+case "$2" in "ls -l "*) cat {self.d}/listing; exit ${{T_LS:-0}} ;; "get - : "*) f=${{2##*/}}; cat "{self.d}/$f"; [ "$f" != "${{T_BAD:-}}" ] ;; *) exit 9 ;; esac""")
+
+    def fetch(self, *args, listing=None, **env):
+        (self.d / "listing").write_text(listing or self.listing)
+        r = subprocess.run(["bash", "-s", *(args or ("covcmptape",))], input=self.src.encode(), capture_output=True, timeout=60,
+                           env={**os.environ, "PATH": f"{self.d}/bin:{os.environ['PATH']}", **env})
+        (self.d / "s.out").write_bytes(r.stdout)
+        return r
+
+    def unpack(self, name="new"):
+        log = io.StringIO()
+        with redirect_stdout(log):
+            rc = T.main([str(self.d / "s.out"), str(self.d / name)])
+        return rc, log.getvalue()
+
+    def test_the_pins_are_the_committed_records(self):
+        L = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/hpss-u/run/cluster"
+        listing = (L / "logs/hsi-ls-after.txt").read_text()
+        src = (PKG / "unpack_covcmptape.py").read_text()
+        rows = [ln.split("\t") for ln in (REPO / "docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/COVCMP-ORIGINALS.tsv").read_text().splitlines()[1:]]
+        self.assertEqual(len(rows), 1054)
+        for tar, real, n in (("toys", 423021056, 600), ("null_roles", 76614656, 454)):
+            md5 = re.fullmatch(rf"([0-9a-f]{{32}}) \(md5\) /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/{tar}.tar\n", (L / f"logs/hashcreate-{tar}.log.txt").read_text())[1]
+            self.assertRegex(listing, rf"(?m) {real} .* {tar}\.tar$")
+            self.assertIn(f'("{tar}.tar", {real}, "{md5}", {n})', src)
+            sums = dict(ln.split("  ")[::-1] for ln in (L / f"manifests/SHA256SUMS.{tar}").read_text().splitlines())
+            mine = {f"/{T.BELOW}{r[2]}": r[0] for r in rows if r[1] == f"{tar}.tar"}
+            self.assertEqual(mine, {k: sums.get(k) for k in mine})
+            self.assertIn(T.BELOW + next(r[2] for r in rows if r[1] == f"{tar}.tar") + "\n", (L / f"logs/htar-{tar}.log.txt").read_text())      # the names inside
+
+    def test_it_round_trips(self):
+        r = self.fetch()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn(b"read the script", r.stderr)
+        self.assertEqual([ln.rsplit("/", 1)[1] for ln in (self.d / "hsi.log").read_text().splitlines()], ["mnv-ll5d-unfolds-r2-20261116", "toys.tar", "null_roles.tar"])
+        self.assertEqual(r.stdout, (self.d / "toys.tar").read_bytes() + (self.d / "null_roles.tar").read_bytes())
+        rc, log = self.unpack()
+        self.assertEqual(rc, 0, log)
+        self.assertEqual({q.name: q.read_bytes() for q in (self.d / "new").iterdir()}, self.kept)
+        self.assertEqual(self.unpack()[0], 2)                  # the directory exists
+
+    def test_it_sends_nothing_unless_both_archives_are_listed_at_their_sizes(self):
+        lines = self.listing.splitlines()
+        for i in (1, 3):
+            for new in (None, lines[i].replace(f" {self.archives[i // 2][1]} ", " 7 "), lines[i] + "\n" + lines[i]):
+                r = self.fetch(listing="\n".join(lines[:i] + ([new] if new else []) + lines[i + 1:]) + "\n")
+                self.assertEqual((r.returncode, r.stdout), (3, b""), new)
+        self.assertEqual((self.fetch(T_LS="1").returncode, self.fetch(T_LS="1").stdout), (3, b""))
+        for a in (("x",), ("covcmptape", "x")):
+            self.assertEqual((self.fetch(*a).returncode, self.fetch(*a).stdout), (2, b""))
+
+    def test_a_failed_get_stops(self):
+        for f in ("toys.tar", "null_roles.tar"):
+            self.assertEqual(self.fetch(T_BAD=f).returncode, 3)
+        self.fetch(T_BAD="toys.tar")
+        self.assertEqual(self.unpack()[0], 2)
+
+    def test_unpack_refuses_anything_else(self):
+        self.fetch()
+        good = (self.d / "s.out").read_bytes()
+        toys = self.archives[0][1]
+        for name, raw, word in (("short", good[:-1], "bytes, not"), ("long", good + b"x", "bytes, not"), ("a byte", good[:600] + b"X" + good[601:], "md5"),
+                                ("the second one", good[:toys + 600] + b"X" + good[toys + 601:], "md5"),
+                                ("swapped", good[toys:] + good[:toys], "md5")):
+            with self.subTest(name):
+                (self.d / "s.out").write_bytes(raw)
+                rc, log = self.unpack()
+                self.assertEqual(rc, 2)
+                self.assertIn(word, log)
+        (self.d / "s.out").write_bytes(good)
+        text = self.list.read_text()
+        first = text.splitlines()[1]
+        for new, word in (("0" * 64 + first[64:], "differs from its pin"), (first.replace("toys_0", "toys_9"), "1 listed files are not in it")):
+            self.list.write_text(text.replace(first, new))
+            self.assertIn("not at its pin", self.unpack()[1])
+            with mock.patch.object(T, "LIST_SHA", sha(self.list.read_bytes())):
+                self.assertIn(word, self.unpack()[1])
+        self.assertFalse((self.d / "new").exists())
+
+    def test_no_writing_command(self):
+        code = "\n".join(ln for ln in (PKG / "fetch_covcmptape.sh").read_text().splitlines() if not ln.startswith("#"))
+        self.assertIsNone(re.search(r"\b(sbatch|srun|salloc|scancel|scontrol|chmod|mv|cp|ln|touch|rm|rmdir|mkdir|git|tee|put)\b", code))
+        self.assertEqual(re.findall(r">(?!&2)[^\n]*", code.replace("2>&1", "")), [])
 
 
 if __name__ == "__main__":

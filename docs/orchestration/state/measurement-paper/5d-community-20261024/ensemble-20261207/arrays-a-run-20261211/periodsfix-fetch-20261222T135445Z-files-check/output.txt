@@ -1,0 +1,14 @@
+== the fetch itself: rc 0, wanted 0
+main/task-0/5b_PC_b3001_j- files 6 of 6; SHA256SUMS read
+repeat/task-0/5b_PC_b3001_j- files 6 of 6; SHA256SUMS not dumped by this fetch
+5b_PC_b3001_j- column 23324916 bytes in both runs
+FILES PASS 1 witness(es) []
+== BROKEN: the repeat's column gone: rc 1, wanted 1
+main/task-0/5b_PC_b3001_j- files 6 of 6; SHA256SUMS read
+repeat/task-0/5b_PC_b3001_j- files 5 of 6; SHA256SUMS not dumped by this fetch
+FILES FAIL 1 witness(es) [('repeat/task-0/5b_PC_b3001_j-', 'product/ensemble-columns/5b_PC_b3001_j-.w.npz', 'absent or empty'), ('5b_PC_b3001_j-', 'column sizes differ', {('main', 'product/ensemble-columns/5b_PC_b3001_j-.w.npz'): 23324916, ('main', 'product/ensemble-union/5b_PC_b3001_j-.union.npz'): 648880, ('main', 'product/5b_PC_b3001_j-.npz'): 86600, ('main', 'run.json'): 17094, ('main', 'SHA256SUMS'): 394, ('main', 'ensemble_data.done'): 583, ('repeat', 'product/ensemble-union/5b_PC_b3001_j-.union.npz'): 648880, ('repeat', 'product/5b_PC_b3001_j-.npz'): 86599, ('repeat', 'run.json'): 17097, ('repeat', 'SHA256SUMS'): 394, ('repeat', 'ensemble_data.done'): 583})]
+== BROKEN: the main run's column size changed: rc 1, wanted 1
+main/task-0/5b_PC_b3001_j- files 6 of 6; SHA256SUMS read
+repeat/task-0/5b_PC_b3001_j- files 6 of 6; SHA256SUMS not dumped by this fetch
+FILES FAIL 1 witness(es) [('5b_PC_b3001_j-', 'column sizes differ', {('main', 'product/ensemble-columns/5b_PC_b3001_j-.w.npz'): 9, ('main', 'product/ensemble-union/5b_PC_b3001_j-.union.npz'): 648880, ('main', 'product/5b_PC_b3001_j-.npz'): 86600, ('main', 'run.json'): 17094, ('main', 'SHA256SUMS'): 394, ('main', 'ensemble_data.done'): 583, ('repeat', 'product/ensemble-columns/5b_PC_b3001_j-.w.npz'): 23324916, ('repeat', 'product/ensemble-union/5b_PC_b3001_j-.union.npz'): 648880, ('repeat', 'product/5b_PC_b3001_j-.npz'): 86599, ('repeat', 'run.json'): 17097, ('repeat', 'SHA256SUMS'): 394, ('repeat', 'ensemble_data.done'): 583})]
+ALL AS EXPECTED
