@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Login gates for the roster-keyed 139 classes' verify rollout (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220; eav139,
-2026-12-20; universes139, setA139 and its batches b2-b4 added 2026-12-22).
+2026-12-20; universes139, setA139 and its batches b2-b4, and periods139r added 2026-12-22).
 
-`login_verify.sh`'s SUPPORTED list names laterals139, periods139, seeds139, universes139, setA139 and setA139b2-b4, and their job tag
-comes from run_arrays_a.job_names' `job_tag` (l39, p39, s39, u39, a39, a39b2-a39b4), not the first three letters, which would name no
+`login_verify.sh`'s SUPPORTED list names laterals139, periods139, periods139r, seeds139, universes139, setA139 and setA139b2-b4, and their job tag
+comes from run_arrays_a.job_names' `job_tag` (l39, p39, p39r, s39, u39, a39, a39b2-a39b4), not the first three letters, which would name no
 job of theirs. setA139 and its batches have no fetched production records
 yet: theirs are MADE here, to each class's member count. Each case runs the REAL text cut from the shipped login under bash (the harness of
 test_scripts_ll5d.py) on the REAL records of each class's production PW, taken from its committed arrays-a fetch:
@@ -37,12 +37,14 @@ REAL = {"laterals139": ("ensemble-arraysa-laterals139-20261218T142603Z", "fetch-
         "seeds139": ("ensemble-arraysa-seeds139-20261219T223544Z", "fetch-20261220T020920Z"),
         "universes139": ("ensemble-arraysa-universes139-20261221T031354Z", "fetch-20261221T172333Z"),
         "setA139": ("ensemble-arraysa-setA139-20261222T091021Z", "setA139-fetch-20261222T104103Z")}
-TAGS = {"laterals139": "l39", "periods139": "p39", "seeds139": "s39", "universes139": "u39", "setA139": "a39",
+TAGS = {"laterals139": "l39", "periods139": "p39", "periods139r": "p39r", "seeds139": "s39", "universes139": "u39", "setA139": "a39",
         "setA139b2": "a39b2", "setA139b3": "a39b3", "setA139b4": "a39b4"}
 #: set A's PW names, of the form its launcher gives, and each class's (members, tasks) at batch 1's real
 #: 16 members per task (its plan_summary, fetch dccdd2e1); the stamps are made up
 SIZES = {"setA139": (50, 4), "setA139b2": (640, 40), "setA139b3": (640, 40), "setA139b4": (670, 42)}
-MADE = {c: f"ensemble-arraysa-{c}-20261223T000000Z" for c in SIZES}
+#: the periods' rerun: 30 members in 3 tasks of 10 (its submit form), MADE as set A's batches are
+RERUN = {"periods139r": (30, 3)}
+MADE = {c: f"ensemble-arraysa-{c}-20261223T000000Z" for c in {**SIZES, **RERUN}}
 
 
 def classes() -> dict:
@@ -90,13 +92,14 @@ class Fetch:
 
 
 class Made:
-    """A set A class's records as its production PW will hold them (16 members per task), MADE, not fetched."""
+    """A class's records as its production PW will hold them (16 members per task, the periods' rerun 10), MADE, not
+    fetched."""
     ids = ["70000001", "70000002", "70000003"]
 
     def __init__(self, cls: str = "setA139", pre_cls: str = ""):
-        (n, k), tag = SIZES[cls], TAGS[cls]
+        (n, k), tag = {**SIZES, **RERUN}[cls], TAGS[cls]
         self.pre = json.dumps({"class": pre_cls or cls, "pass": "preflight", "pass_all": True, "schema": "ensemble-arrays-a-run/1",
-                               "plan_summary": {"n_tasks": k, "n_members": n, "members_per_task": 16}}).encode()
+                               "plan_summary": {"n_tasks": k, "n_members": n, "members_per_task": 10 if cls in RERUN else 16}}).encode()
         self.sacct = [f"{self.ids[0]}|ensarra_first_{tag}|COMPLETED"] + [
             f"{j}_{t}|ensarra_{p}_{tag}|COMPLETED" for j, p in ((self.ids[1], "main"), (self.ids[2], "rep"))
             for t in range(k)]
@@ -158,7 +161,8 @@ class LoginArgs139(Shell):
     def test_a_pw_of_another_class_stops(self):
         for cls, pw in (("seeds139", REAL["periods139"][0]), ("universes139", MADE["setA139"]),
                         ("setA139", REAL["universes139"][0]), ("setA139", MADE["setA139b2"]),
-                        ("setA139b2", MADE["setA139"]), ("setA139b3", MADE["setA139b4"]), ("universes", REAL["universes139"][0])):
+                        ("setA139b2", MADE["setA139"]), ("setA139b3", MADE["setA139b4"]), ("universes", REAL["universes139"][0]),
+                        ("periods139", MADE["periods139r"]), ("periods139r", REAL["periods139"][0])):
             with self.subTest(cls=cls):
                 rc, so, _ = self.run_args(M, "verify", cls, pw)
                 self.assertEqual(rc, 2, so)
@@ -232,6 +236,24 @@ class LoginOnRealRecords139(Shell):
                         rc, so, se = self.sacct(f, str(k), job_tags()[other])
                         self.assertEqual(rc, 2, so)
                         self.assertIn(f"the name is not ensarra_first_{job_tags()[other]}", se)
+
+    def test_the_periods_rerun_passes_on_its_made_records_and_not_on_the_first_runs(self):
+        [(n, k)], tag = RERUN.values(), job_tags()["periods139r"]
+        self.assertEqual(classes()["periods139r"]["n_members"], n)
+        rc, so, se = self.preflight(Made("periods139r"), "periods139r")
+        self.assertEqual((rc, so.strip()), (0, f"NT={k}"), so + se)
+        rc, so, se = self.sacct(Made("periods139r"), str(k), tag)
+        self.assertEqual(rc, 0, so + se)
+        self.assertIn(f"PW jobs ended: first 1, main {k} tasks, repeat {k} tasks", so)
+        first = Fetch(REAL["periods139"][1])
+        for f, cls, t in ((first, "periods139r", tag), (Made("periods139r"), "periods139", "p39")):
+            with self.subTest(cls=cls):
+                rc, so, _ = self.preflight(f, cls)
+                self.assertEqual(rc, 2, so)
+                self.assertIn(f"is not a PASS of {cls}", so)
+                rc, so, se = self.sacct(f, "3", t)
+                self.assertEqual(rc, 2, so)
+                self.assertIn(f"the name is not ensarra_first_{t}", se)
 
     def test_the_three_letter_tag_would_have_stopped_every_class(self):
         """The trap the rollout closes: ${CLS:0:3} names none of these PWs' jobs."""

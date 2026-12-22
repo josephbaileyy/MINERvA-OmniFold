@@ -844,8 +844,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: periodsfix's production fetch, arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out, at 2766306f. The inventory
 #: without the table is exactly main's 544 (digest 04b1f64e). Power-tested: that pin flipped gives MISMATCH on that path, rc 1
 #: (arrays-a-20261210/binding-delta.txt, last section).
-RECEIPT_BINDING_COUNT = 545
-RECEIPT_BINDING_SHA256 = "3aebe0d2cad170c7df450f0a29ecd41caee78426a5416d66cef38c8e9f60201f"
+#: 545 -> 549, digest 3aebe0d2 -> 44c5c915 (2026-12-22, eav139: the run periods' class join). 4 ADDED, all OK, nothing
+#: removed or repointed, bound by the new arrays-a-run-20261211/class-join-139-20261222/periods-join-spec.json: the two
+#: parts' reports (7f1c760e, 26b3ea57) and their part files parts/periods139.json (fa82ebdc) and periods139r.json (a7dc677c).
+#: The inventory without that folder is exactly main's 545 (digest 3aebe0d2). Power-tested: MISMATCH on each of the 4 when
+#: its pin is flipped, rc 1 (that folder's binding-delta.txt).
+RECEIPT_BINDING_COUNT = 549
+RECEIPT_BINDING_SHA256 = "44c5c915e96859ddc81917c55815b430d5910719d3ffa903114576c19cca1ed2"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
