@@ -42,3 +42,16 @@ R-stability 42, B0 rows x 1.3 27
 R-stability 42, R-other x 1.05 26
 R-stability 42, R-other x 1.1 26
 R-stability 42, R-other x 1.15 26
+
+$ python3 step3.py <fetch-62950872/root/logs/tasks>
+20 R jitters: peak 43.43 to 43.62 GiB; elapsed 739 to 962 s, median 874
+E1_- peak 27.63 GiB, elapsed 660 s
+A0R peak 12.26 GiB, elapsed 501 s
+
+$ solve() at R-stability 43.62 GiB: nodes, largest node load, layout (R-stab, R-other, B0-stab, B0-other)
+(26, 180.0, {(0, 4, 3, 1): 1, (1, 3, 0, 4): 12, (1, 3, 3, 0): 6, (2, 0, 5, 1): 6, (2, 1, 1, 4): 1})
+B0 rows x 1.1 26
+B0 rows x 1.2 26
+all rows x 1.05 26
+all rows x 1.1 27
+fallback (20 R jitters) 5
