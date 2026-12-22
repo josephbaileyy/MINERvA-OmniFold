@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """The two GENIE v3 tunes' (G18, AR23) truth ratios at DEF 139, from the committed 135 events (tunes139-20261222).
 
-    tunes139.py --events <the 2026-12-17 copy's directory> --out <new directory>      (a clean checkout, in root_6_28)
+    tunes139.py --events <the 2026-12-17 copy's directory> --out <new directory>      (in root_6_28)
 
-1. The seven inputs (events, sigma graphs, flux, the two 135 predictions) are checked against the copy package's pins.
-2. Two code trees are written under --out: the 135 converters (gencmpH139's, checked there against their 135 pins; its
-   gen_to_xsec5d.py must be the file the 135 record names) and this checkout's 139 ones.
+1. The nine copied files (events, sigma graphs, flux, the two 135 predictions and their records) are checked against the copy package's pins.
+2. Two code trees are written under --out: the 135 converters (gencmpH139's def135/ where today's file
+   differs, each checked against its 135 pin; gen_to_xsec5d.py must be the file the 135 record names) and this checkout's 139 ones.
 3. Per tune, gen5d_v3.py convert at 135 must give the committed 135 arrays bit for bit. Only then is it run at 139, where
    only the available energy may move, and only downwards (a heavier pion mass is subtracted).
 4. fd_f1_prep.py, unchanged, on step 2k's committed config-139.json gives each tune's ratio to GENIE CV at 139, as F1's was made.
@@ -16,7 +16,6 @@ MEASURES: two truths' reweights. CANNOT AUTHORIZE: an unfold, a coverage stateme
 """
 import argparse
 import hashlib
-import importlib.util
 import json
 import os
 import re
@@ -31,6 +30,7 @@ REPO = HERE.parents[6]
 ENS = HERE.parent
 G = "3d-unfolding/genie"
 EXTRA = (f"{G}/gen5d_v3.py", f"{G}/gen5d_flux_reweight.py")
+PINS135 = ENS.parent / "fd/gencmp/INPUTS.sha256"
 CONFIG = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-2k/config-139.json"
 CONFIG_SHA = "85e5d561e5442948786d4c9d8d68b8ee7b849c76d77253fe4d842fcf474f907f"
 TUNES = {"genie_v3_g18": "G18_10a_02_11b", "genie_v3_ar23": "AR23_20i_00_000"}
@@ -52,27 +52,26 @@ def sha(p):
     return h.hexdigest()
 
 
-def load(path, name):
-    spec = importlib.util.spec_from_file_location(name, path)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
-
-
 def pins():
     """{file name: (bytes, sha256)} from the committed copy package, whose test holds each row to F1's own records."""
     text = (ENS.parent / "fd/f1-copy-20261215/f1_copy.py").read_text()
     rows = re.findall(r"^    \('(f1a|f1b3/gst|f1b3/gen5d)', '([\w.]+)', (\d+), '([0-9a-f]{64})'\),$", text, re.M)
-    out = {n: (int(b), s) for _, n, b, s in rows if not n.endswith(".meta.json")}
-    if len(rows) != 9 or len(out) != 7:
-        raise Stop(f"{len(rows)} copied files and {len(out)} inputs in f1_copy.py, not 9 and 7")
+    out = {n: (int(b), s) for _, n, b, s in rows}
+    if len(rows) != 9 or len(out) != 9:
+        raise Stop(f"{len(rows)} copied files in f1_copy.py, not 9")
     return out
 
 
 def trees():
     """{'135'|'139': {path: bytes}}; the mass each tree subtracts is read from its own source."""
-    K = load(ENS / "gencmpH139-20261222/mk_gencmpH139.py", "mk_gencmpH139")
-    t135 = K.tree135()
+    t135 = {}
+    for h, rel in re.findall(r"^([0-9a-f]{64})  \S+/s5p-20260926/gen5d/code/tree/(\S+\.py)$", PINS135.read_text(), re.M):
+        p = ENS / "gencmpH139-20261222/def135" / f"{rel}.txt"
+        t135[rel] = (p if p.is_file() else REPO / rel).read_bytes()
+        if hashlib.sha256(t135[rel]).hexdigest() != h:
+            raise Stop(f"{rel} is not the pinned 135 converter")
+    if len(t135) != 12:
+        raise Stop(f"{len(t135)} converters, not 12")
     extra = {f: (REPO / f).read_bytes() for f in EXTRA}
     t = {"135": {**t135, **extra}, "139": {**{f: (REPO / f).read_bytes() for f in t135}, **extra}}
     for d, files in t.items():
@@ -82,8 +81,8 @@ def trees():
     return t
 
 
-def recorded_converter(tune):
-    meta = json.loads((ENS.parent / f"fd/receipts-f1/run/cluster/f1b3/gen5d/{tune}_xsec5d.meta.json").read_text())
+def recorded_converter(events, tune):
+    meta = json.loads((events / f"{tune}_xsec5d.meta.json").read_text())
     return {Path(f["path"]).name: f["sha256"] for f in meta["code"]["files"]}["gen_to_xsec5d.py"]
 
 
@@ -130,13 +129,13 @@ def main(argv=None):
     if sha(CONFIG) != CONFIG_SHA:
         raise Stop("config-139.json is not the pinned one")
     P, T = pins(), trees()
-    for t in TUNES:
-        if hashlib.sha256(T["135"][f"{G}/gen_to_xsec5d.py"]).hexdigest() != recorded_converter(t):
-            raise Stop(f"{t}: the 135 converter is not the one its record names")
     for n, (size, s) in P.items():
         f = a.events / n
         if not f.is_file() or f.stat().st_size != size or sha(f) != s:
             raise Stop(f"{f} is missing or not the pinned file")
+    for t in TUNES:
+        if hashlib.sha256(T["135"][f"{G}/gen_to_xsec5d.py"]).hexdigest() != recorded_converter(a.events, t):
+            raise Stop(f"{t}: the 135 converter is not the one its record names")
     print(f"INPUTS OK {len(P)} files", flush=True)
     a.out.mkdir(parents=True)
     out = a.out.resolve()
