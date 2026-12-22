@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""launch/login_rows56.sh and launch/fetch_rows56.sh under bash with a fake NERSC: python3 -I tests/test_login_rows56.py
+"""launch/login_rows56.sh and launch/fetch_rows56.sh under bash with a fake NERSC: python3 -I launch/tests/test_login_rows56.py
 
 git, Slurm, iris, lfs are fakes; the clone at M is a snapshot of the BOUND files with the producer filled into the tables. rows56_gates.py runs
 for real, except `postrefs` and `preflight`, which read the stage. The fetch reads the folder the login made."""
@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent / "launch")]
+sys.path[:0] = [str(HERE.parents[1] / "tests"), str(HERE.parent)]
 import fill_rows56_pins as fill  # noqa: E402
 import rows56_fixture as X  # noqa: E402
 

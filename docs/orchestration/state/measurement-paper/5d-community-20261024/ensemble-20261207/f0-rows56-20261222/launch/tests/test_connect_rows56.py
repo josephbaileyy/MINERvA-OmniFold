@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""launch/connect_rows56.sh and launch/fill_rows56_pins.py: python3 -I tests/test_connect_rows56.py
+"""launch/connect_rows56.sh and launch/fill_rows56_pins.py: python3 -I launch/tests/test_connect_rows56.py
 
 The launcher runs as committed, with only its environment-bound constants rewritten for a sandbox; ssh, pmset and ssh-keygen are fakes, so no
-connect is possible. Built from ../../f0-20261213/launch/tests/test_f0_connect.py."""
+connect is possible. Built from rows 1-4's f0-20261213/launch/tests/test_f0_connect.py."""
 import importlib.util
 import os
 import re
@@ -15,8 +15,8 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LAUNCH = HERE.parent / "launch"
-sys.path[:0] = [str(HERE), str(LAUNCH)]
+LAUNCH = HERE.parent
+sys.path[:0] = [str(LAUNCH.parent / "tests"), str(LAUNCH)]
 import fill_rows56_pins as fill  # noqa: E402
 from rows56_fixture import sha  # noqa: E402
 

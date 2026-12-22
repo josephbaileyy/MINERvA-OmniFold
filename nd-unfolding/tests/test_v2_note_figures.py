@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import v2_note_figures as F  # noqa: E402
 
 GRID = (14, 16, 7, 7, 6)
+BLANK = [21, 28, 29, 30, 35, 36, 37, 38, 39, 42, 43, 44, 45, 46, 47]                 # the real (E_avail, q3) bins without a simulated event
+RUN139 = F.REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-projection-20261222/run-139"
 
 
 def write_readout(root: Path, seed: int = 1, definition: str = "139") -> Path:
@@ -30,7 +32,8 @@ def write_readout(root: Path, seed: int = 1, definition: str = "139") -> Path:
         s = 0.06 * f
         return {"cells": [int(c) for c in cells], "f_B": f.tolist(), "sigma": s.tolist(), "prior_tune_v1": prior.tolist(),
                 "ratio_to_prior": (f / prior).tolist(), "ratio_to_prior_sigma": (s / prior).tolist()}
-    q3 = r.uniform(0.3, 1, (7, 7)) * (np.arange(7)[None, :] >= np.arange(7)[:, None] - 1)
+    q3 = r.uniform(0.3, 1, (7, 7))
+    q3.flat[BLANK] = 0
     q3 *= total / q3.sum()
     eav_true = np.array([0.075, 0.062, 0.115, 0.17, 0.18, 0.20, 0.198]) * total
     q3 *= (eav_true / q3.sum(1))[:, None]
@@ -105,6 +108,84 @@ class Projected(unittest.TestCase):
         self.assertEqual(int(np.isnan(z).sum()), self.rec["q3"]["blank_cells"])
         self.assertEqual(self.rec["q3"]["blank_cells"], 15)
         self.assertTrue(np.isnan(z[6, 0]) and np.isfinite(z[0, 6]))                  # rows are E_avail, columns q3
+
+    def patches(self, figure, few):
+        """The hatched rectangles that a figure draws, by panel: the lower left corners (column, row)."""
+        P = json.loads((self.readout / "projection/projection.json").read_text())["views"]
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(F, "FEW", few), mock.patch.object(F.plt, "close"):
+            figure(P, Path(t), "MADE-UP NUMBERS")
+            fig = F.plt.gcf()
+        try:
+            return [[p.get_xy() for p in ax.patches if p.get_hatch()] for ax in fig.axes if any(p.get_hatch() for p in ax.patches)]
+        finally:
+            F.plt.close(fig)
+
+    def test_bins_with_few_events_are_hatched(self):
+        # E_avail 0.2 to 0.4 with q3 0 to 0.2; 0.4 to 0.8 with 0.2 to 0.4; 0.8 to 1.5 with 0.6 to 0.8
+        want = [(F.Q3.tolist().index(q), F.EAV.tolist().index(e)) for e, q in ((0.2, 0), (0.4, 0.2), (0.8, 0.6))]
+        self.assertEqual(self.patches(F.q3_figure, F.FEW), [want])
+        self.assertEqual(self.rec["q3"]["hatched_bins_simulated_events"], {"14": 39, "22": 87, "31": 36})
+        self.assertEqual(self.patches(F.joint_figure, F.FEW), [])
+        self.assertEqual(self.patches(F.joint_figure, {**F.FEW, "J-Eav-W": {8: 12}}), [[(2, 1)], [(2, 1)]])  # both panels
+
+    def scales(self, figure, view, cell, ratio, few):
+        """Each colour bar's (limits, pointed ends) when the bin ``cell`` of ``view`` has this ratio to the prior."""
+        P = json.loads((self.readout / "projection/projection.json").read_text())["views"]
+        i, prior = P[view]["cells"].index(cell), P[view]["prior_tune_v1"]
+        P[view]["ratio_to_prior"][i], P[view]["f_B"][i] = ratio, ratio * prior[i]
+        got, real = [], F.plt.Figure.colorbar
+        def note(fig, im, **kw):
+            got.append((im.get_clim(), kw["extend"]))
+            return real(fig, im, **kw)
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(F, "FEW", {**F.FEW, view: few}), mock.patch.object(F.plt.Figure, "colorbar", note):
+            figure(P, Path(t), "MADE-UP NUMBERS")
+        return got
+
+    def test_hatched_bins_do_not_set_the_colour_scale(self):
+        for figure, view, cell in ((F.q3_figure, "J-Eav-q3", 22), (F.joint_figure, "J-Eav-W", 8)):
+            mild, high, low = (self.scales(figure, view, cell, x, {cell: 9}) for x in (1.0, 40.0, -40.0))
+            self.assertEqual([[lim for lim, _ in s] for s in (high, low)], [[lim for lim, _ in mild]] * 2)
+            self.assertEqual([{end for _, end in s} for s in (mild, high, low)], [{"neither"}, {"max"}, {"min"}])
+            plain = self.scales(figure, view, cell, 40.0, {})                        # the same bin, not hatched, does set it
+            self.assertTrue(all(a[1] > 2 * b[1] and end == "neither" for (a, end), (b, _) in zip(plain, mild)))
+        z = np.array([[-9.0, 1.1, 9.0]])
+        self.assertEqual(F.beyond(z, F.centred(z, 1.0, 0.1, {0: 1, 2: 1})), "both")
+
+    def test_a_blank_bin_cannot_be_hatched(self):
+        with self.assertRaisesRegex(F.Stop, "blank in the readout"):
+            self.patches(F.q3_figure, {**F.FEW, "J-Eav-q3": {21: 5}})
+
+    @unittest.skipUnless((RUN139 / "bin-counts.json").exists(), "ens-build's counts are not in this checkout")
+    def test_the_hatched_bins_are_the_counted_ones(self):
+        views = json.loads((RUN139 / "bin-counts.json").read_text())["views"]
+        drawn = ("M205", "P-pT", "P-pz", "J-Eav-q3", "J-Eav-W", "P-q3", "P-Eav")
+        few = {v: {int(k): n for k, n in views[v]["events"].items() if 0 < n < 100} for v in drawn}
+        self.assertEqual({v: b for v, b in few.items() if b}, {v: b for v, b in F.FEW.items() if b})
+        self.assertEqual([int(k) for k, n in views["J-Eav-q3"]["events"].items() if n == 0], BLANK)
+        self.assertEqual((views["M205"]["edges"]["pt"], views["M205"]["edges"]["pz"]), (F.PT.tolist(), F.PZ.tolist()))
+
+    def difference(self, value, few):
+        """The difference map when bin 216's difference is ``value``: colour limits, pointed ends, hatched corners, the histogram's total."""
+        P, C = (json.loads((self.readout / n).read_text()) for n in ("projection/projection.json", "comparison/comparison.json"))
+        C["with_minerva_M205"]["difference_over_minerva_sigma"]["each"][P["views"]["M205"]["cells"].index(216)] = value
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(F, "FEW", {**F.FEW, "M205": few}), mock.patch.object(F.plt, "close"):
+            F.difference_map(P["views"], C, Path(t), "MADE-UP NUMBERS")
+            fig = F.plt.gcf()
+        try:
+            a, b, bar = fig.axes
+            return (a.collections[0].get_clim(), bar._colorbar.extend, [p.get_xy() for p in a.patches if p.get_hatch()],
+                    sum(p.get_height() for p in b.patches), a.collections[0].get_array().reshape(16, 14)[8, 13])
+        finally:
+            F.plt.close(fig)
+
+    def test_the_difference_map(self):
+        filled = len(json.loads((self.readout / "projection/projection.json").read_text())["views"]["M205"]["cells"])
+        corner = (F.PT.tolist().index(2.5), F.PZ.tolist().index(6))
+        for value, end in ((0.5, "neither"), (50.0, "max"), (-50.0, "min")):
+            clim, extend, corners, total, there = self.difference(value, F.FEW["M205"])
+            self.assertEqual((extend, corners, total, there), (end, [corner], filled, value))     # the histogram keeps every bin
+            self.assertLess(clim[1], 10)
+        self.assertEqual(self.difference(50.0, {})[:3], ((-50.0, 50.0), "neither", []))
 
     def test_2p2h_numbers(self):
         r = self.rec["two_p_two_h"]
