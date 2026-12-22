@@ -1,0 +1,4 @@
+blinding: 20 bound package files and the login snapshot name no .tape path
+gates passed: launcher 97bd51e66954880504aa23b30254713604ced57fa3eed05b28aeb469d5389ef1, mode submit, script ce51e40bb148ea1a836337215aa4012a018bc65966652f9430f922270915c49f, token ACK-COV2D-SETA139SUBMIT-20261222T091000Z, AC, cert 50726s
+OUT=/Users/josephbailey/ibu-chi-data/ensemble-arrays-a/submit-20261222T091018Z
+step s ssh_rc=0 (output not shown: commit OUT first)
