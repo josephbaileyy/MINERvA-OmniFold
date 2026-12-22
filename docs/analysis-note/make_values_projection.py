@@ -40,7 +40,14 @@ GROUPS = {"flux": ("flux", "the flux"), "interaction": ("model", "the interactio
 # our flux integral over the one Ref. [7] quotes; bound by check_sec4_receipts.py's N2 record (1.2% below, READINGS.md:29)
 OURS_OVER_REF7_FLUX = None
 # passages a person picks: tier3-design's wording (NOTE-2D-WORDING.md 93d6ea56). None leaves the key unmade
-CHOICES = {"vp-PASSAGE-neighbor-correlation": None, "vp-PASSAGE-closer-to-truth": None, "vp-PASSAGE-summed-closure": None}
+CHOICES = {"vp-PASSAGE-closer-to-truth": None, "vp-PASSAGE-summed-closure": None}
+
+
+# "Neighboring bins are strongly correlated" (tier3-design's rule, 2026-12-22, fixed before any version-2 correlation existed):
+# a hadronic binning counts if the median correlation between filled bins that share an edge is at least 0.7
+STRONG = 0.7
+HADRONIC = {"P-Eav": ((7,), r"$E_{\mathrm{avail}}$"), "P-q3": ((7,), "$q_3$"), "P-W": ((6,), "$W$"),
+            "J-Eav-q3": ((7, 7), r"$(E_{\mathrm{avail}},q_3)$"), "J-Eav-W": ((7, 6), r"$(E_{\mathrm{avail}},W)$")}
 
 
 def up(x: float, n: int) -> str:
@@ -51,6 +58,28 @@ def up(x: float, n: int) -> str:
 def power(x: float) -> str:
     m, e = f"{x:.3e}".split("e")
     return rf"{m}\times10^{{{int(e)}}}"
+
+
+def neighbors(views: dict) -> dict:
+    """The sentence on correlations, and the five medians, which are recorded whatever they are."""
+    v, strong = {}, []
+    for name, (shape, words) in HADRONIC.items():
+        cells, C = views[name]["cells"], views[name]["correlation"]
+        assert len(C) == len(cells) and all(len(r) == len(cells) and abs(r[i] - 1) < 1e-9 for i, r in enumerate(C)), f"{name}: the correlation matrix"
+        at = [divmod(c, shape[1]) if len(shape) == 2 else (0, c) for c in cells]
+        x = [C[i][j] for i in range(len(at)) for j in range(i) if abs(at[i][0] - at[j][0]) + abs(at[i][1] - at[j][1]) == 1]
+        med = statistics.median(x)
+        v[f"vp-neighbor-median-{name}"] = f"{med:.3f}"
+        if med >= STRONG:
+            strong.append(words)
+    head = "Neighboring bins are strongly correlated"
+    if len(strong) == len(HADRONIC):
+        text = head + "."
+    elif strong:
+        text = f"{head} in " + (strong[0] if len(strong) == 1 else ", ".join(strong[:-1]) + " and " + strong[-1]) + "."
+    else:
+        text = ""
+    return {**v, "vp-PASSAGE-neighbor-correlation": text}
 
 
 def interval(name: str, lo: float, hi: float, unit: str) -> str:
@@ -94,14 +123,16 @@ def agreement_passage(agr: dict) -> str:
         return (head + "agrees with the separate 2D unfolding within limits we set in advance. " + nums + "and none by more than twice it. "
                 r"We set these limits before computing this result, but after seeing how the two compared in the \SI{135}{MeV} version.")
     d = agr["difference_over_sigma"]
-    top = sorted(range(len(d)), key=lambda k: -abs(d[k]))[:3]
+    top = sorted((k for k in range(len(d)) if abs(d[k]) > 1), key=lambda k: -abs(d[k]))[:3]      # tier3-design's rule, 2026-12-22
     where = []
     for k in sorted(top, key=lambda k: agr["cells"][k]):
         a, b = divmod(agr["cells"][k], 16)
         where.append(rf"${PT[a]:g}\leq p_T<{PT[a + 1]:g}$, ${PZ[b]:g}\leq p_\parallel<{PZ[b + 1]:g}~\mathrm{{GeV}}/c$")
+    places = where[0] if len(where) == 1 else "; ".join(where[:-1]) + "; and " + where[-1] if where else ""
+    verb = "difference, in units of the summed result's uncertainty, is" if len(where) == 1 else "differences, in units of the summed result's uncertainty, are"
+    largest = rf"The largest {verb} at {places} (Fig.~\ref{{fig:muon-four-way}}). " if where else ""
     return (head + "differs from the separate 2D unfolding by more than the limits we set in advance. " + nums
-            + rf"and ${n2}$ by more than twice it (limit none). The largest differences are at " + "; ".join(where[:-1]) + "; and " + where[-1]
-            + r" (Fig.~\ref{fig:muon-four-way}). The two unfoldings use the same data, flux and detector model, so the difference comes from "
+            + rf"and ${n2}$ by more than twice it (limit none). " + largest + r"The two unfoldings use the same data, flux and detector model, so the difference comes from "
             "how the unfolding is done, and the quoted uncertainty does not include it. We set these limits before computing this result, "
             r"but after seeing that the \SI{135}{MeV} version did not agree this closely.")
 
@@ -158,7 +189,9 @@ def hadronic(views: dict) -> dict:
             "the note says the excess lies at both ends of the available-energy spectrum"
     r = ratios(views["J-Eav-q3"], (7, 7))
     if r is not None:
-        row = [r[3, j] for j in range(7) if (3, j) in r]                  # 0.4 <= E_avail < 0.8 GeV
+        filled = [j for j in range(7) if (3, j) in r]                     # 0.4 <= E_avail < 0.8 GeV
+        row = [r[3, j] for j in filled]
+        v["vp-q3-bin-low"] = interval("q_3", Q3[filled[0]], Q3[filled[0] + 1], "GeV") + "/c"
         x = [a[0] for a in row]
         rises, falls = all(a < b for a, b in zip(x, x[1:])), all(a > b for a, b in zip(x, x[1:]))
         assert len(x) >= 3 and (rises or falls), "the ratio neither rises nor falls steadily with q3"
@@ -219,6 +252,7 @@ def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_rati
     label = re.fullmatch(r"positive control: (PASS|FAIL|NOT_POWERED)", proj["notes"]["C_model"])
     assert label, "the starting-shape term has no control label"
     v["vp-prior-control"] = {"PASS": "passed", "FAIL": "failed", "NOT_POWERED": "had too little power to decide"}[label[1]]
+    v.update(neighbors(views))
     v.update(hadronic(views))
     assert set(choices) == set(CHOICES)
     v.update({k: t for k, t in choices.items() if t is not None})
@@ -239,6 +273,8 @@ def made_up() -> tuple[dict, dict, dict]:
 
     def view(cells, f, rel=0.05, prior=None):
         d = {"cells": list(cells), "f_B": list(f), "sigma": [rel * x for x in f]}
+        n = len(d["cells"])
+        d["correlation"] = [[0.8 ** abs(i - j) for j in range(n)] for i in range(n)] if n < 50 else None
         return {**d, **({"prior_tune_v1": list(prior)} if prior is not None else {})}
     f = [3.0e-38 / 205 * (1 + (k % 7 - 3) / 10) for k in range(205)]
     t = sum(f)
@@ -283,7 +319,7 @@ def self_test() -> int:
             "vp-asc-hi": "5.0", "vp-asc-lo-unc": "6.0", "vp-asc-hi-unc": "5.0", "vp-WORD-asc-higher-lower": "higher", "vp-eav-below08": "50.0",
             "vp-eav-below08-unc": "1.2", "vp-quad-pub-max": "2.1", "vp-med-total": "5.00", "vp-med-flux": "3.00", "vp-med-lead": "3.00",
             "vp-WORD-med-lead": "the flux", "vp-eav-r-first": "1.20", "vp-eav-r-first-unc": "0.06", "vp-eav-r-mid-lo": "1.00", "vp-eav-r-mid-hi": "1.05",
-            "vp-eav-r-high-lo": "1.15", "vp-eav-r-high-hi": "1.25", "vp-q3-r-low": "0.70", "vp-WORD-q3-rises-falls": "rises",
+            "vp-eav-r-high-lo": "1.15", "vp-eav-r-high-hi": "1.25", "vp-q3-r-low": "0.70", "vp-q3-bin-low": r"q_3<0.2~\mathrm{GeV}/c", "vp-WORD-q3-rises-falls": "rises",
             "vp-w-range-low": r"W<1.1~\mathrm{GeV}", "vp-w-r-lo": "1.30", "vp-w-r-hi": "1.30", "vp-w-range-max": r"W<1.1~\mathrm{GeV}"}
     for k, x in want.items():
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
@@ -298,6 +334,26 @@ def self_test() -> int:
     for a, d1, d2 in ((0.006, 0, 0), (0.0, 11, 0), (0.0, 1, 1)):
         t = agreement_passage(differ(made_up(), a, d1, d2)[1])
         say("differs from the separate" in t and f"${d1}$ of the 205" in t and f"and ${d2}$ by more than twice" in t, f"one missed limit gives the differ passage {a, d1, d2}")
+    t = agreement_passage(differ(made_up(), 0.006, 0, 0)[1])
+    say("The largest" not in t, "no bin over one unit of uncertainty: no sentence on the largest differences")
+    t = agreement_passage(differ(made_up(), 0.0, 1, 1)[1])
+    say("The largest difference, in units of the summed result's uncertainty, is at $0" in t and ";" not in t, "one such bin: one is named")
+    w = made_up()[0]["views"]
+    say(neighbors(w)["vp-PASSAGE-neighbor-correlation"] == "Neighboring bins are strongly correlated in $E_{\\mathrm{avail}}$, $q_3$ and $W$.", "strong neighbors in three of five binnings")
+    for name in HADRONIC:
+        n = len(w[name]["cells"])
+        w[name]["correlation"] = [[1.0 if i == j else STRONG for j in range(n)] for i in range(n)]
+    say(neighbors(w)["vp-PASSAGE-neighbor-correlation"] == "Neighboring bins are strongly correlated.", "all five at the limit itself: the plain sentence")
+    for name in HADRONIC:
+        n = len(w[name]["cells"])
+        w[name]["correlation"] = [[1.0 if i == j else 0.69 for j in range(n)] for i in range(n)]
+    say(neighbors(w)["vp-PASSAGE-neighbor-correlation"] == "" and neighbors(w)["vp-neighbor-median-P-W"] == "0.690", "none: no sentence, and the medians are still recorded")
+    c = [[1.0 if i == j else 0.0 for j in range(42)] for i in range(42)]
+    for i in range(42):
+        for j in range(42):
+            c[i][j] = 0.9 if abs(i - j) == 6 or (abs(i - j) == 1 and i // 6 == j // 6) else c[i][j]
+    w["J-Eav-W"]["correlation"] = c
+    say(neighbors(w)["vp-neighbor-median-J-Eav-W"] == "0.900", "bins that share an edge: across each row and column, never around a row's end")
     say("$0\\leq p_T<0.075$, $1.5\\leq p_\\parallel<2" in agreement_passage(differ(made_up(), 0.0, 3, 1)[1]), "the largest differences are named by their bins")
     q = made_up()[2]["shape_only"]
     q["secondary"] = {"printed": True, "chi2_calibrated": 654.3}
