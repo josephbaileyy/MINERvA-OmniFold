@@ -1,0 +1,4 @@
+S=/tmp/claude-1000/s/721481938215/scratchpad/standin; R=/home/agent/wt-fs4-ptruth; T=/Users/josephbailey/fs4-data/ptruth/ptruth-20261222T092229Z/s.out; C=$(ls $R/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/receipts/*/s.out.txt)
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=$S/lib PYTHONDONTWRITEBYTECODE=1
+n=${1:?}; shift; for j in "$@"; do nice -n 19 /Users/josephbailey/miniconda3/bin/python3 $S/toy.py $T $C $R ${j%:*} ${j#*:} $n > $S/out-${j%:*}-${j#*:}-$n.txt 2>&1 & done; wait
+for j in "$@"; do tail -n 3 $S/out-${j%:*}-${j#*:}-$n.txt; done
