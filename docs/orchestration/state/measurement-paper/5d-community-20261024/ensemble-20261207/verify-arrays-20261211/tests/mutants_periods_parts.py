@@ -127,6 +127,9 @@ def main() -> int:
         arc = Path(td) / "a.tar"
         arc.write_bytes(git("-C", repo, "archive", rev, f"{ENS}/verify-arrays-20261211", f"{ENS}/arrays-a-20261210",
                             f"{ENS}/class-verifier-20261209", f"{ENS}/arrays-a-run-20261211/fetch-20261219T130251Z",
+                            f"{ENS}/pilot-20261208",       # the arrays-a package imports it
+                            f"{ENS}/second-reader-20261211", f"{ENS}/ll5d-class-verify-20261211",       # bound files
+                            f"{ENS}/f0-class-verify-20261219", "nd-unfolding/pv-ladder/readouts/h2_definition.json",
                             "nd-unfolding/ensemble", "docs/orchestration/fleet-power",
                             "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207"))
         with tarfile.open(arc) as tf:
