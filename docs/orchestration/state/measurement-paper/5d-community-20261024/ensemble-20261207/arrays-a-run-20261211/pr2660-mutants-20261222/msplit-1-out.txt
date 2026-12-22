@@ -1,0 +1,24 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 2aec60fb9d54d8e06db5712461d5e9fda396f7e1 :: mirror committed :: copy skips 0 :: live skips 0
+rev 2aec60fb9d54d8e06db5712461d5e9fda396f7e1
+BASELINE python ran; 1 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+  tests/test_periods_fix.py: ERROR: test_the_driver_passes_the_committed_table_on_the_committed_files (__main__.Landed.test_the_driver_passes_the_committed_table_on_the_committed_files)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED LG-records-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_each_job_is_read_back_whole (__main__.Login.test_each_job_is_read_back_whole) (what='a plain job in two records')
+KILLED LG-split-none-ok [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_each_job_is_read_back_whole (__main__.Login.test_each_job_is_read_back_whole) (what='a job with no record')
+KILLED LG-split-first-record-only [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_split_array_with_one_wrong_record_stops (__main__.Login.test_a_split_array_with_one_wrong_record_stops) (what="another array's record")
+KILLED LG-split-array-id-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_split_array_with_one_wrong_record_stops (__main__.Login.test_a_split_array_with_one_wrong_record_stops) (what="another array's record")
+KILLED LG-split-form-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_split_array_with_one_wrong_record_stops (__main__.Login.test_a_split_array_with_one_wrong_record_stops) (what='a shortened list')
+KILLED LG-split-twice-ok [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_split_array_with_one_wrong_record_stops (__main__.Login.test_a_split_array_with_one_wrong_record_stops) (what='a task twice and none missing')
+KILLED LG-split-dep-differs-ok [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_split_array_with_one_wrong_record_stops (__main__.Login.test_a_split_array_with_one_wrong_record_stops) (what='two readings of it')
+KILLED LG-tasks-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_split_array_with_one_wrong_record_stops (__main__.Login.test_a_split_array_with_one_wrong_record_stops) (what='a missing task')
+KILLED LG-throttle-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_split_array_with_one_wrong_record_stops (__main__.Login.test_a_split_array_with_one_wrong_record_stops) (what='another throttle')
+KILLED LG-depcheck-main-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_each_job_is_read_back_whole (__main__.Login.test_each_job_is_read_back_whole) (what='main afterany')
+KILLED LG-dep-failed-ok [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_each_job_is_read_back_whole (__main__.Login.test_each_job_is_read_back_whole) (what='main failed')
+KILLED LG-dep-element-ok [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_each_job_is_read_back_whole (__main__.Login.test_each_job_is_read_back_whole) (what='main of another array element')
+controls survived 3 of 3; killed 12 of 12; expected survivors 0
+mutfast: 15 of 15 mutant calls (an INVALID pattern makes none); UNDECIDED none
