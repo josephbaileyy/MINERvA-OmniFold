@@ -333,6 +333,7 @@ class SmoothEntryTest(unittest.TestCase):
             ("missing bkg_reco", lambda: np.savez(self.bkg, bkg_w=self.weights)),
             ("empty", lambda: self.bkg.write_bytes(b"")),
             ("truncated", lambda: self.bkg.write_bytes(truncated)),
+            ("plain text", lambda: self.bkg.write_text("not an npz file\n")),
         )
         for problem, write in backgrounds:
             with self.subTest(problem=problem):
@@ -377,6 +378,20 @@ class SmoothEntryTest(unittest.TestCase):
 
         self.meta_edit = try_refine
         self.invoke(self.argv("closure", signal_only=True), 4, "called refine")
+        self.assertEqual(self.builds, [True])
+        self.assert_no_output()
+        self.assert_restored()
+
+    def test_r3_signal_only_refuses_refine_attempt_after_hold(self):
+        def try_refine():
+            with self.assertRaisesRegex(sm.ProductRefusal, "called refine"):
+                self.pseudo.refine()
+            attempts.append("after hold")
+
+        attempts = []
+        self.after_hold = try_refine
+        self.invoke(self.argv("closure", signal_only=True), 4, "the entry violated the audit, install or signal-only checks")
+        self.assertEqual(attempts, ["after hold"])
         self.assertEqual(self.builds, [True])
         self.assert_no_output()
         self.assert_restored()
@@ -513,7 +528,7 @@ class SmoothEntryTest(unittest.TestCase):
         self.assert_no_output()
 
     def test_r7_pair_syntax(self):
-        for pairs in ("bogus", "1", "1:2:3", "a:1"):
+        for pairs in ("bogus", "1", "1:2:3", "a:1", "1:a"):
             with self.subTest(pairs=pairs):
                 self.invoke([*self.argv()[:-1], f"--pairs={pairs}"], 2, "--pairs")
                 self.assertEqual(self.smooth_calls, [])
