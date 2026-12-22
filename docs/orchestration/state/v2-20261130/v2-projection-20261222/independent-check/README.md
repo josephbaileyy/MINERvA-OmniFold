@@ -5,6 +5,11 @@ Every number here comes from made-up inputs, so none is a result.
 
 - **Input:** `shared-inputs.npz` from ens-build, sha256 `4cfad6f1706219fad5ed63771f772ba9f237582d2e12edbf8b1ec89a0ed157dd`.
 - **Outputs:** `check-outputs.npz`, sha256 `945c3ef3785b26301dc49d12cacc8b841d05ec522677220c5c8afe55cff790bf`: 206 arrays, named as ens-build's `SHARED-INPUTS.md` (sha256 `e502246d9cae86f0cd9ccfde67db0495dcf698e070c88b59650139b264e8a5d0`) asks.
+  - **The file is not in the repository.** The publish check wants a decision by Joseph for every data file, and there is none for made-up numbers.
+    It was committed here until 912600dc, so the branch's history still has it.
+  - **It is kept at** `~/director-tools/hub/v2-projection-20261222/independent-check-outputs/check-outputs.npz`, with the sha256 above.
+  - **To make it again,** from the repository's top folder: `python3 nd-unfolding/v2_projection_check_run.py <shared-inputs.npz> <new file.npz>`.
+    `shared-inputs.npz` is in `~/director-tools/hub/v2-projection-20261222/for-check/`. A rerun on 2026-12-22 gave the same sha256.
 - **Code:** `nd-unfolding/v2_projection_check.py` and `nd-unfolding/v2_projection_check_run.py` in this commit. The covariance blocks are written from `s1_assemble.py`'s recipe and the declaration, not from the version-2 assembler.
 - **The bad universe:** refused by control 1, because its union histogram differs from its fine one by 1e-6.
 - **Digest ens-build gave me for its own outputs beforehand:** `75f437c1de60be0d11715faf5483415dfe8a33a8f580310474044a9d9427b924`.
@@ -27,7 +32,7 @@ The limits were agreed before either side saw the other's numbers: relative 1e-1
 
 ## The comparison
 
-**The two programs agree.** `compare.py` compares `check-outputs.npz` with ens-build's `ours.npz` (sha256 `75f437c1de60be0d11715faf5483415dfe8a33a8f580310474044a9d9427b924`, the digest given before the comparison) at the limits above. Its output is `compare.txt`.
+**The two programs agree.** `compare.py <check-outputs.npz> <ours.npz>` compares my file with ens-build's `ours.npz` (sha256 `75f437c1de60be0d11715faf5483415dfe8a33a8f580310474044a9d9427b924`, the digest given before the comparison) at the limits above. Its output is `compare.txt`.
 
 - None of the 206 arrays is over its limit, and 98 are bit for bit equal. The closest is the shape test's eigenvalue ratios, at 15% of the limit.
 - The comparison can see a difference this small: a change of 3e-12 (3e-10 for the random-draw outputs), planted in one array at a time, was caught every time. All-zero and empty arrays were skipped.

@@ -47660,7 +47660,6 @@ docs/orchestration/state/v2-20261130/v2-projection-20261222/code-read-62a6e8e7/p
 docs/orchestration/state/v2-20261130/v2-projection-20261222/code-read-62a6e8e7/probe_table.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/check-outputs.log.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
-docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/check-outputs.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/compare.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/compare.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/full_size.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
