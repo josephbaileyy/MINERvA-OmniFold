@@ -58,8 +58,19 @@ inputs file, unless the table says otherwise.
 ## The comparison with a second program
 
 limitation-resolver wrote the declaration's arithmetic separately (#2588). Both programs run on one made-up set, `shared-inputs.npz`
-(sha256 `4cfad6f1…`, 176 MB, made by `shared_inputs.py make`). Neither side sees the other's code or outputs before its own outputs are
-recorded. ens-build's digest is `75f437c1…`. The result of the comparison goes here.
+(sha256 `4cfad6f1…`, 176 MB, made by `shared_inputs.py make`). Neither side saw the other's code or outputs before its own outputs were
+recorded, and the limits were fixed before that (SHARED-INPUTS.md).
+
+**The two agree on the made-up inputs: none of the 206 arrays differs by more than its limit.** Each side ran its own comparison, and each
+comparison caught planted differences of 3e-12. The files are limitation-resolver's `check-outputs.npz` (sha256 `945c3ef3…`, commit
+971bc236) and ens-build's `ours.npz` (`75f437c1…`), and limitation-resolver's comparison is in commit 47498c4b.
+
+What this doesn't show:
+
+- **It says nothing about real data.** No version-2 file was read.
+- **It doesn't cover how the real files are read and pinned,** the order of the controls, or what happens when one fails. The tests and the
+  review cover those.
+- **It is a weak test along E_avail and q3.** The made-up members barely vary there, so neighbouring bins are almost fully correlated.
 
 ## What the reader should know
 
