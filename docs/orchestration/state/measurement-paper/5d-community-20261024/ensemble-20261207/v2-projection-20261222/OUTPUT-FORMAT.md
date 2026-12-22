@@ -27,7 +27,7 @@ Every value is a bin integral in **cm^2 per nucleon**, not divided by bin widths
 ## `projection/` (from `v2_projection.py measure`)
 
 **`projection.json`**: `definition`, `n_stat` (the number of statistical replicas), `unit`, `added_events` (a count), `left_out_share_other_binnings` (the share of events with no true
-q3 or W, which the hadronic binnings leave out), `notes`, `members`, `inputs_file_sha256`, `code_sha256` and `views`. `views.<binning>` has:
+q3 or W, which the hadronic binnings leave out; both sums are over events, not from the union histogram), `notes`, `members`, `inputs_file_sha256`, `code_sha256` and `views`. `views.<binning>` has:
 
 | key | what |
 |---|---|

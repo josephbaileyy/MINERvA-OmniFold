@@ -707,7 +707,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     a205 = at_of["M205"]
     arrays["M205/V_stat"] = blocks["C_stat"][a205, a205] * np.outer(scale["M205"], scale["M205"])
     arrays["M205/X_stat"] = X_stat[:, a205] * scale["M205"]
-    left = 1 - float(content.sum() / ev["all"].sum())
+    left = 1 - float(ev["on_grid"].sum() / ev["all"].sum())
     doc = {"schema": "v2-projection/1", "status": STATUS, "definition": "139", "n_stat": d_asm["n_stat"], "unit": "cm^2 per nucleon, integrated over each bin",
            "views": views, "added_events": ev["added_events"], "left_out_share_other_binnings": left,
            "notes": {"added": "the events with no true q3 or W are given the fractional uncertainty of the others in their bin: an assumption",

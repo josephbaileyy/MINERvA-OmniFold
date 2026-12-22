@@ -55,7 +55,7 @@ def put_npz(path, **a):
 
 
 def commit(base, *names):
-    for a in (["init", "-q"], ["add", *names], ["-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-q", "-m", "x"]):
+    for a in (["init", "-q"], ["add", *names], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]):
         subprocess.run(["git", "-C", str(base), *a], check=True, capture_output=True)
 
 
@@ -693,6 +693,18 @@ class Measure(World):
         w[(cell == 100) & (self.m.fine >= 0)] *= 1.002
         doc, pins = self.other_weights(w=w)
         self.assertAlmostEqual(self.fails("3", doc, **pins)["max_rel"], 0.002, places=9)
+
+    def test_the_left_out_share_is_of_events(self):
+        """The events of one bin sum to 0.05 % more than the union histogram: control 3 allows it, and the share doesn't count it."""
+        w = self.m.w.copy()
+        w[(pj.muon_cell(self.m.xyz[:, 0], self.m.xyz[:, 1]) == 100) & (self.m.fine >= 0)] *= 1.0005
+        doc, pins = self.other_weights(w=w)
+        self.assertEqual(self.go(doc, "share", **pins)[0], 0)
+        value = w / ta.FLUX_CV[np.digitize(self.m.xyz[:, 0], uc.FINE_EDGES[0]) - 1]
+        share = value[-300:].sum() / value.sum()
+        mixed = 1 - (self.m.e.u[va.CENTRAL] * VOL).sum() / (value.sum() * 1e4 / (NUCLEONS * POT))
+        self.assertGreater(abs(mixed - share), 1e-7)           # what the union histogram over the events would give
+        self.assertAlmostEqual(json.loads((self.base / "share/projection.json").read_text())["left_out_share_other_binnings"], share, places=12)
 
     def test_events_the_declaration_does_not_cover(self):
         W = self.m.table["truth_W"].copy()

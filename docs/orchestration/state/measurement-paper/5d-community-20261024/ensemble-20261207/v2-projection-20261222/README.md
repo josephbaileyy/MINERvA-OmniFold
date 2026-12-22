@@ -11,6 +11,9 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `nd-unfolding/tests/test_v2_projection.py` | the tests, on made-up members. The real files they read are published or version-1 ones |
 | `mutants_v2_projection.py` | the mutation run |
 | `mutants-run1-ce63c7c8.txt` | all 137 mutants at ce63c7c8: 133 killed, 4 survived. The tests were then extended to catch those four; the programs didn't change |
+| `mutants-run2-4eaff792.txt` | all 137 again at 4eaff792, with the extended tests: all killed |
+| `mutants-run3-left-out-share.txt` | after the left-out share was corrected (below): the new mutant, two on committed files, and the five that the test reading the share had killed. All 8 killed. The other 130 are carried over from run 2: one statement of `v2_projection.py` changed, and none of the other program files |
+| `tune_v1_vs_central.py`, `tune-v1-vs-central.txt` | how far Tune v1's union histogram is from the central's: relative differences only |
 | `OUTPUT-FORMAT.md` | every output file: keys, units, binnings and their edges, and how blank bins are marked |
 | `SHARED-INPUTS.md`, `shared_inputs.py` | the made-up inputs for the comparison with limitation-resolver's program, the limits fixed beforehand, and the script that makes, records and compares |
 
@@ -79,15 +82,21 @@ What this doesn't show:
 - **It doesn't cover how the real files are read and pinned,** the order of the controls, or what happens when one fails. The tests and the
   review cover those.
 - **It is a weak test along E_avail and q3.** The made-up members barely vary there, so neighbouring bins are almost fully correlated.
-- **It can't tell the Tune v1 unfold from the central in C_model.** The two are the same in the shared set, so dividing by one or the other gives
-  the same block. The program's own tests use a set where they differ. In a real run, control 2 compares the block on the sixteen cells with
-  the one that the C_model readout made.
+- **It didn't show a fault in `left_out_share_other_binnings`.** The share was 1 minus the union histogram's sum over the event sum. On real files
+  that would also count the difference between the two routes, which control 3 allows up to 1e-3 per bin. It is now event sums over event
+  sums, and a test has the two routes differ. On the shared set only this number changed, by 3e-16; `ours.npz` is now `e441e3f7…`.
+- **It doesn't test C_model's reference.** limitation-resolver's program required the Tune v1 unfold to equal the central, and the two are the
+  same in the shared set. This program's own tests use a set where they differ.
 
 ## What the reader should know
 
 - **The added events** (no true q3 or W) count in f_B for the muon binnings only. They get the fractional uncertainty of the other
   events in their bin, as the declaration says.
 - **The seed block must be zero.** If any seed's mean differs, the run stops.
+- **C_model divides by Tune v1's own union histogram** (the director's ruling CMODEL-REF-1222), not by the central's. The rule that the two
+  are equal bit for bit covers the fine-grid products only, where it holds. On the union grid, 10,954 of the 12,683 filled cells differ,
+  by at most 5.0e-8 relative; re-summed to the fine grid, the two agree to 2.9e-14. The cause is not established
+  (`tune_v1_vs_central.py`, `tune-v1-vs-central.txt`).
 - **The correlation scan is only flagged.** `comparison.json` says whether its eigenvalue condition holds. The scan itself needs a
   statistical and systematic split of version 2's extra blocks, and that split must be declared first.
 - **An event outside the fine grid that has both a true q3 and a true W** is refused, because the declaration covers only events that
