@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-P, C, O = "fd_chain_profile.py", "fd_chain_compare.py", "fd_chain_omit.py"
+P, C, O, F = "fd_chain_profile.py", "fd_chain_compare.py", "fd_chain_omit.py", "fd_chain_first.py"
 GRADE = "    import fd_f0_regrade as F\n    dp = json.loads("
 MUTANTS = [
     ("the values are never set", P, "            setattr(M, k, new[id(v)])\n", "            pass\n"),
@@ -23,8 +23,8 @@ MUTANTS = [
     ("the path inputs stay v1's", P, "            setattr(self, k, rooted(v, self))", "            pass"),
     ("half-changed copies pass", P, "if len(v) > 1 and k not in split]", "if False]"),
     ("$todo passes", P, "        todo.append(at)\n", "        pass\n"),
-    ("the running machine is not checked", P, 'for role in ("runs_on", "upstream_made_on"):', 'for role in ("upstream_made_on",):'),
-    ("the upstream's machine is not checked", P, 'for role in ("runs_on", "upstream_made_on"):', 'for role in ("runs_on",):'),
+    ("the running machine is not checked", P, 'else ("runs_on", "upstream_made_on"):', 'else ("upstream_made_on",):'),
+    ("the upstream's machine is not checked", P, 'else ("runs_on", "upstream_made_on"):', 'else ("runs_on",):'),
     ("a short digest passes", P, "HEX.fullmatch(new) and len(new) == len(base)", "HEX.fullmatch(new)"),
     ("the profile's digest is not checked", P, "if want_sha is not None and h != want_sha:", "if False:"),
     ("an unnamed pin passes", P, "if set(have) != set(want):", "if set(want) - set(have):"),
@@ -85,6 +85,7 @@ MUTANTS = [
 FIG, CHK, NEW = "fd_g_figures.py", "fd_g_figures_check.py", ("test_fd_g_figures.py", "WithoutF0b")
 OLD = ("test_fd_g_figures.py", "Controls", "EndToEnd", "Check", "Invocation")
 CHAINS, ALL = ("test_fd_chain_profile.py", "Omit"), ("test_fd_chain_profile.py",)
+NEW = ("test_fd_chain_profile.py", "Later", "First")
 MUTANTS += [
     ("control S doesn't run", FIG, 's_files = {} if without_f0b(a) is None else control_s(a, r["g_readout"])', "s_files = {}", NEW),
     ("control S reads any files", FIG, 'report("S", f"{k} is the file Stage G ran on", got == want[k],', 'report("S", f"{k} is the file Stage G ran on", True,', NEW),
@@ -147,6 +148,33 @@ MUTANTS += [
     ("cr can't be left out", O, '"xk", "cr", "cr-verdict"', '"xk", "cr-verdict"', CHAINS),
     ("cr goes and xk still makes it", O, 'if "cr" in omit and ("xk" not in omit or', 'if "cr" in omit and (', CHAINS),
     ("cr goes and its verdict is left out too", O, ' or "cr-verdict" in omit):', "):", CHAINS),
+    ("a later digest is the base's", P, "return UNMADE[:len(base)]", "return base", NEW),
+    ("a path or a label can be later", P, "if new == LATER and isinstance(base, str) and HEX.fullmatch(base):", "if new == LATER:", NEW),
+    ("a run that writes the stand-in passes", P, "        rc = rc or int(bool(bad))\n", "", NEW),
+    ("PROFILE.json does not say what was later", P, '"later": prof["_later"]', '"later": []', NEW),
+    ("fill takes the base's own file", P, " and place(b) != place(n)}", "}", NEW),
+    ("fill picks one of two files", P, "            if len(found) > 1:\n", "            if False:\n", NEW),
+    ("fill forgets the files at fixed places", P, "for m, rels in UNDER_FD.items() for rel in rels]\n    pairs = {",
+     "for m, rels in () for rel in rels]\n    pairs = {", NEW),
+    ("a first run needs the machine of readouts it doesn't reproduce", P, 'if command in FIRST else ("runs_on", "upstream_made_on")',
+     'if False else ("runs_on", "upstream_made_on")', NEW),
+    ("a first run is not told what is left out", P, 'M.main(sys.argv[1:], prof["omit"])', "M.main(sys.argv[1:], {})", NEW),
+    ("a first readout is pinned to v1's upstream", F, "pins=E.step_pins(k, H, base))", "pins={**E.step_pins(k, H, base), **"
+     "({'g_readout': A.COMMITTED['g'][1]} if k == 'g_sens2' else {})})", NEW),
+    ("another block in a first readout passes", F, 'set(have["block"]) == {block}', "True", NEW),
+    ("another upstream in a first readout passes", F, 'and have["upstream"] == {f: H[u] for f, u in A.UPSTREAM.get(k, {}).items()}', "", NEW),
+    ("the first data product is pinned to v1's Stage G", F, '{**DP.PINS, "g_readout": H["g"]}', "DP.PINS", NEW),
+    ("control S is not run without C_PL5D", F, '    V.check_s(c, arm, out["g"], ', '    (lambda *x: None)(c, arm, out["g"], ', NEW),
+    ("control S is not run on the CH set", F, '        V.check_s(c, f"chdefs {side}", out["g"], None, blk, side)\n', "", NEW),
+    ("control S takes one arm's covariance for both", F, 'V.WITHOUT_F: np.array(d["matrices"][A.WITHOUT])}\n    for',
+     'V.WITHOUT_F: np.array(d["matrices"][A.REPORTED])}\n    for', NEW),
+    ("other CH predictions pass", F, "A.sha256(p.s5p_sums) == V.CHDEFS_SUMS, str", "True, str", NEW),
+    ("the CH readouts are pinned to the first set's manifest", F, '{"s5p_sums": V.CHDEFS_SUMS})', "{})", NEW),
+    ("a used directory passes", F, "not BA.exists() or not any(BA.iterdir())", "True", NEW),
+    ("figures that need F0b pass", F, '"figures" in omit or "f0b" in omit', "True", NEW),
+    ("figures are drawn though left out", F, '    if "figures" in omit:\n        return\n', "", NEW),
+    ("the CH figures don't name their block and set", F, '(c.p, "figures", xb, xb, out, fig, "without"), *extra]', '(c.p, "figures", xb, xb, out, fig, "without")]', NEW),
+    ("the CH figures' check is not told the set", F, 'if x in ("--prediction-set", "gencmp-chdefs")', "if False", NEW),
 ]
 MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}

@@ -18,12 +18,14 @@ stops the run. A file in this repository that the profile pairs with a digest mu
     fd_chain_profile.py template --name NAME             print a new profile with every value "$todo"
     fd_chain_profile.py check --profile P [--files]      load P; with --files, check each committed (path, sha256) pair
     fd_chain_profile.py machine                          print this machine's record, for a profile's "machine"
+    fd_chain_profile.py fill --profile P                 print P with each "$later" digest taken from the committed file
     fd_chain_profile.py predictions --profile P --reference R --figure F
                                                         the deposit's predictions-reference.json and the note's generator figure
                                                         hold the profile's five prediction files, by sha256
     fd_chain_profile.py run --profile P --profile-sha256 H {cpl-chain,vf-chain,vf-block,p2} -- ARGS...
 
-A profile other than the base must state every value: a new one, or "$carry" for the base's. A missing, "$todo", unknown
+A profile other than the base must state every value: a new one, "$carry" for the base's, or "$later" for the digest of a file
+a later step makes. A "$later" digest is set to one no file has, so a run that needs it stops, and one that writes it fails. A missing, "$todo", unknown
 or differently shaped value stops the run before any tool is imported. Two values that are the same file or digest in the
 base must stay the same as each other, unless the profile's "split" names the base value and says why. A profile other
 than the base must name the machine each command runs on and the machine that made the readouts it reproduces; the run
@@ -61,7 +63,9 @@ P2_MODULES = ("fd_vf_p2", "valid_region", "prr_read", "prr_ibu", "rsn_regrade", 
               "fd_xcov_steps")
 MODULES = CHAIN_MODULES + P2_MODULES
 COMMANDS = {"cpl-chain": ("fd_cpl_addition", ["chain"]), "vf-chain": ("fd_vf_addition", ["chain"]),
-            "vf-block": ("fd_vf_addition", ["block"]), "p2": ("fd_vf_p2", ["p2"])}
+            "vf-block": ("fd_vf_addition", ["block"]), "p2": ("fd_vf_p2", ["p2"]),
+            "first-without": ("fd_chain_first", ["without"]), "first-ch": ("fd_chain_first", ["ch"])}
+FIRST = ("first-without", "first-ch")                       # these make the readouts a chain reproduces, so they reproduce none
 # constants that hold a path or a digest and are not upstream inputs: where the code is, and names of formats and fields
 CODE_LOCATIONS = {"_ND", "ND", "_REPO", "REPO", "_ROOT", "ROOT", "_HERE", "HERE", "_p", "DEPLOY"}
 # values that are neither a path nor a digest: counts of the fetch list, and the deposit's labels, whose wording a release may change
@@ -117,6 +121,8 @@ NOT_RUN = {
 SCRATCH = "/pscratch/sd/j/josephrb/"                         # the root v1's "$P/" inputs were under
 HEX = re.compile(r"[0-9a-f]{8}|[0-9a-f]{16}|[0-9a-f]{64}")
 CODE = "$code"                                              # a function inside a constant: the code's own, always
+LATER = "$later"                                            # a digest not known yet
+UNMADE = "deadbeef" * 8                                     # what it is set to
 PARTS = ("modules", "paths", "flags", "inline")
 MACHINE_KEYS = ("system", "machine", "cpu", "python", "numpy", "scipy", "blas")
 
@@ -252,6 +258,8 @@ def fill(new, base, at: str, todo: list, bad: list):
     if new == "$todo":
         todo.append(at)
         return base
+    if new == LATER and isinstance(base, str) and HEX.fullmatch(base):
+        return UNMADE[:len(base)]
     if isinstance(base, dict) and isinstance(new, dict):
         if list(new) != list(base):
             bad.append(f"{at}: keys {sorted(set(new) ^ set(base)) or 'in another order'}")
@@ -270,6 +278,10 @@ def fill(new, base, at: str, todo: list, bad: list):
         elif HEX.fullmatch(base) and not (HEX.fullmatch(new) and len(new) == len(base)):
             bad.append(f"{at}: not a {len(base)}-digit digest")
     return new
+
+
+def unmade(x) -> bool:
+    return isinstance(x, str) and bool(HEX.fullmatch(x)) and x == UNMADE[:len(x)]
 
 
 def place(x: str) -> str:
@@ -355,6 +367,7 @@ def load(path: Path, want_sha: str | None = None) -> dict:
             raise Stop(f"{len(bad)} values that are one file in the base differ from each other: {bad[:10]}")
         prof.update(part)
     prof.setdefault("omit", {})
+    prof["_later"] = [at for at, x in leaves({k: prof[k] for k in PARTS}) if unmade(x)]
     prof["_replaced"] = named(base) - named(prof)
     prof["_base"], prof["_sha256"], prof["_path"] = raw == braw, h, str(Path(path).resolve())
     return prof
@@ -383,7 +396,7 @@ def check_machine(prof: dict, command: str) -> None:
         return
     m = (prof.get("machine") or {}).get(command) or {}
     here = this_machine()
-    for role in ("runs_on", "upstream_made_on"):
+    for role in ("runs_on",) if command in FIRST else ("runs_on", "upstream_made_on"):
         rec = m.get(role) or {}
         if sorted(rec) != sorted(MACHINE_KEYS):
             raise Stop(f"machine.{command}.{role} must give {MACHINE_KEYS}")
@@ -571,7 +584,9 @@ def check_files(prof: dict) -> int:
     """Each committed (path, sha256) pair of the profile, and what is read at fixed places under each FD."""
     vf = prof["modules"]["fd_vf_addition"]
     want = {**digests({k: prof[k] for k in PARTS}), **{vf["SOURCES"][k]: vf["PINS"][k] for k in vf["PINS"]}}
-    want = {a: b for a, b in want.items() if a.startswith(("docs/", "nd-unfolding/"))}
+    want = {a: b for a, b in want.items() if a.startswith(("docs/", "nd-unfolding/")) and not unmade(b)}
+    if prof["_later"]:
+        print(f"[profile] {len(prof['_later'])} digests are still {LATER}", flush=True)
     fixed = [f"{prof['modules'][m]['FD']}/{rel}" for m, rels in UNDER_FD.items() for rel in rels]
     bad = [a for a, b in want.items() if not (REPO / a).is_file() or not sha256(REPO / a).startswith(b)]
     bad += [f"under FD: {x}" for x in fixed if not (REPO / x).exists()]
@@ -580,6 +595,34 @@ def check_files(prof: dict) -> int:
     for x in bad:
         print(f"  {x}", flush=True)
     return 1 if bad else 0
+
+
+def fill_later(path: Path) -> tuple[dict, list]:
+    """The profile with each "$later" digest that has its file now, and the places still "$later". A digest the base gives one
+    of its committed files becomes the digest of the file the profile names in that one's place."""
+    prof, base, raw = load(path), json.loads(BASE.read_bytes()), json.loads(Path(path).read_bytes())
+    part, bpart = ({k: d[k] for k in PARTS} for d in (prof, base))
+    pairs = [(b, n) for (_, b), (_, n) in zip(leaves(bpart), leaves(part)) if isinstance(b, str) and "/" in b]
+    pairs += [(f"{base['modules'][m]['FD']}/{rel}", f"{prof['modules'][m]['FD']}/{rel}") for m, rels in UNDER_FD.items() for rel in rels]
+    pairs = {(on_disk(b), on_disk(n)) for b, n in pairs if on_disk(b) and on_disk(n) and place(b) != place(n)}
+    new: dict = {}
+    for b, n in sorted(pairs):
+        if b.startswith(f"{REPO}/") and Path(b).is_file() and Path(n).is_file():
+            new.setdefault(sha256(b), {}).setdefault(sha256(n), n)
+    left = []
+
+    def go(x, b, at):
+        if x == LATER:
+            found = {h[:len(b)]: n for old, hs in new.items() if old.startswith(b) for h, n in hs.items()}
+            if len(found) > 1:
+                raise Stop(f"{at}: the base's one file is several different ones now: {sorted(found.values())}")
+            if not found:
+                left.append(at)
+            return next(iter(found), LATER)
+        if isinstance(x, dict):
+            return {k: go(y, b[k], f"{at}/{k}") for k, y in x.items()}
+        return [go(y, c, f"{at}[{i}]") for i, (y, c) in enumerate(zip(x, b))] if isinstance(x, list) else x
+    return {k: go(v, base[k], k) if k in PARTS else v for k, v in raw.items()}, left
 
 
 def check_predictions(prof: dict, reference: Path, figure: Path) -> int:
@@ -617,8 +660,8 @@ def dump(d: dict) -> str:
 def template(name: str) -> dict:
     base = json.loads(BASE.read_bytes())
     todo = {k: "$todo" for k in MACHINE_KEYS}
-    return {"schema": SCHEMA, "name": name, "base_sha256": BASE_SHA256,
-            "machine": {c: {"runs_on": dict(todo), "upstream_made_on": dict(todo)} for c in COMMANDS}, "split": {},
+    machine = {c: {"runs_on": dict(todo), **({} if c in FIRST else {"upstream_made_on": dict(todo)})} for c in COMMANDS}
+    return {"schema": SCHEMA, "name": name, "base_sha256": BASE_SHA256, "machine": machine, "split": {},
             "omit": {},
             "modules": {m: {k: "$todo" for k in d} for m, d in base["modules"].items()},
             "paths": {k: "$todo" for k in base["paths"]}, "flags": {k: "$todo" for k in base["flags"]},
@@ -626,9 +669,15 @@ def template(name: str) -> dict:
 
 
 def out_dir(command: str, argv: list) -> Path | None:
-    f = {"cpl-chain": "--run-dir", "vf-chain": "--run-dir"}.get(command, "--out-dir")
+    f = "--out-dir" if command in ("vf-block", "p2") else "--run-dir"
     vals = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == f] + [a.split("=", 1)[1] for a in argv if a.startswith(f + "=")]
     return Path(vals[0]) if len(vals) == 1 else None
+
+
+def holds_unmade(out: Path) -> list:
+    """The run's text files that hold the stand-in for a "$later" digest."""
+    return sorted(str(q.relative_to(out)) for q in out.rglob("*") if q.is_file() and not q.is_symlink()
+                  and q.suffix in (".json", ".csv", ".md", ".txt", ".sha256") and UNMADE[:8].encode() in q.read_bytes())
 
 
 def main(argv=None) -> int:
@@ -640,6 +689,7 @@ def main(argv=None) -> int:
     c = sub.add_parser("check")
     c.add_argument("--profile", type=Path, required=True)
     c.add_argument("--files", action="store_true")
+    sub.add_parser("fill").add_argument("--profile", type=Path, required=True)
     q = sub.add_parser("predictions")
     for k in ("profile", "reference", "figure"):
         q.add_argument(f"--{k}", type=Path, required=True)
@@ -662,6 +712,11 @@ def main(argv=None) -> int:
         prof = load(a.profile)
         print(f"[profile] {prof['name']} {prof['_sha256']}: every value stated", flush=True)
         return check_files(prof) if a.files else 0
+    if a.cmd == "fill":
+        new, left = fill_later(a.profile)
+        print(dump(new), end="")
+        print("".join(f"still {LATER}: {x}\n" for x in left), end="", file=sys.stderr)
+        return 0
     if a.cmd == "predictions":
         return check_predictions(load(a.profile), a.reference, a.figure)
     prof = load(a.profile, a.profile_sha256)
@@ -683,12 +738,17 @@ def main(argv=None) -> int:
     for step, why in prof["omit"].items():
         print(f"[profile] left out: {step}: {why}", flush=True)
     sys.argv = [str(ND / f"{mod}.py"), *first, *args]
-    rc = M.main(sys.argv[1:])
+    rc = M.main(sys.argv[1:], prof["omit"]) if a.command in FIRST else M.main(sys.argv[1:])
     if out.is_dir():
+        bad = holds_unmade(out)
+        for x in bad:
+            print(f"[profile] {x} holds the stand-in for a digest that is still {LATER}", file=sys.stderr, flush=True)
+        rc = rc or int(bool(bad))
         with open(out / "PROFILE.json", "x") as fh:
             fh.write(dump({"profile": prof["name"], "profile_sha256": prof["_sha256"], "driver_sha256": sha256(__file__),
                            "omit_sha256": sha256(omitted.__file__), "base_sha256": BASE_SHA256,
-                           "command": a.command, "argv": args, "rc": rc, "omit": prof["omit"], "machine": this_machine()}))
+                           "command": a.command, "argv": args, "rc": rc, "omit": prof["omit"],
+                           "later": prof["_later"], "machine": this_machine()}))
     return rc
 
 

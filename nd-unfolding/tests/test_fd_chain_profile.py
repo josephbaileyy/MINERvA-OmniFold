@@ -840,6 +840,287 @@ class Omit(Tmp):
         self.assertEqual(FC.INPUTS, FG.INPUTS)
 
 
+# ------------------------------------------------------------------------------------------------ files not made yet
+
+G_OLD, G_NEW = FD5 / "fd/readout/fd_g_readout.json", FD5 / "fd/with-cpl/readout/fd_g_readout.json"
+UNMADE = "deadbeef" * 8
+
+
+def moved(x, old: str, new: str):
+    """``x`` with the path ``old`` written as ``new``, alone or after $D/."""
+    if isinstance(x, dict):
+        return {k: moved(v, old, new) for k, v in x.items()}
+    if isinstance(x, list):
+        return [moved(v, old, new) for v in x]
+    return new if x == old else "$D/" + new if x == "$D/" + old else x
+
+
+class Later(Tmp):
+    """A profile whose Stage G readout without C_PL5D is in another place and its digest is not known yet. The committed readout
+    with C_PL5D plays the new file."""
+
+    def parts(self) -> dict:
+        old, new = (q.relative_to(REPO).as_posix() for q in (G_OLD, G_NEW))
+        return moved({k: BASE[k] for k in P.PARTS}, old, new)
+
+    def later(self) -> dict:
+        h, out = sha(G_OLD.read_bytes()), self.parts()
+        self.n = sum(x == h for _, x in P.leaves(out))
+        self.assertGreater(self.n, 5)
+        return {**carried(), "split": {}, **json.loads(json.dumps(out).replace(f'"{h}"', '"$later"'))}
+
+    def test_it_is_a_digest_no_file_has_and_opening_the_file_stops(self):
+        q = self.write(self.later())
+        prof = P.load(q)
+        self.assertEqual(len(prof["_later"]), self.n)
+        out = self.inside(q, "import fd_data_product as F, fd_cpl_addition as A\nprint(F.PINS['g_readout'], A.COMMITTED['g'][1])\n"
+                             f"try:\n    open({str(G_NEW)!r})\nexcept SystemExit as e:\n    print('stopped', 'is opened' in str(e))\n")
+        self.assertEqual(out.split(), [UNMADE, UNMADE, "stopped", "True"])
+        self.assertFalse(any(UNMADE[:8] in json.dumps(x) for x in BASE.values()))
+
+    def test_only_a_digest_can_be_later(self):
+        for part, key in (("paths", "s1_npz"), ("flags", "--f1-root")):
+            prof = carried()
+            prof[part][key] = "$later"
+            self.refused(prof, "'$later'")
+
+    def test_fill_takes_it_from_the_file_in_the_new_place(self):
+        q = self.write(self.later())
+        r = subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "fill", "--profile", str(q)], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        got, want = json.loads(r.stdout), swap(self.parts(), sha(G_OLD.read_bytes()), sha(G_NEW.read_bytes()))
+        self.assertEqual({k: got[k] for k in P.PARTS}, want)
+        self.assertEqual({k: v for k, v in got.items() if k not in P.PARTS}, {k: v for k, v in json.loads(q.read_text()).items()
+                                                                          if k not in P.PARTS})
+        self.assertEqual(P.load(self.write(got, "filled.json"))["_later"], [])
+
+    def test_fill_reaches_every_file_under_the_chains_folder(self):
+        """Every digest of a file under v1's FD, taken back from the same files named by another spelling of the folder."""
+        part, fd = {k: BASE[k] for k in P.PARTS}, FD5.relative_to(REPO).as_posix()
+        made = {sha(Path(q).read_bytes()) for q in P.named(BASE) if q.startswith(f"{FD5}/") and Path(q).is_file()}
+        text, n = json.dumps(part).replace(fd, f"{fd}/../{FD5.name}"), 0
+        for h in sorted({x for _, x in P.leaves(part) if isinstance(x, str) and P.HEX.fullmatch(x) and any(m.startswith(x) for m in made)}):
+            n += text.count(f'"{h}"')
+            text = text.replace(f'"{h}"', '"$later"')
+        self.assertGreater(n, 100)
+        new, left = P.fill_later(self.write({**carried(), **json.loads(text)}))
+        self.assertEqual(left, [])
+        self.assertEqual(json.dumps({k: new[k] for k in P.PARTS}).replace(f"{fd}/../{FD5.name}", fd), json.dumps(part))
+
+    def test_fill_leaves_what_has_no_file_or_still_the_bases(self):
+        h = sha(G_OLD.read_bytes())
+        gone = moved(self.parts(), G_NEW.relative_to(REPO).as_posix(), "docs/not/made/yet.json")
+        for part in (gone, {k: BASE[k] for k in P.PARTS}):
+            prof = {**carried(), **json.loads(json.dumps(part).replace(f'"{h}"', '"$later"'))}
+            new, left = P.fill_later(self.write(prof))
+            self.assertEqual(new, prof)
+            self.assertEqual(len(left), sum(x == "$later" for _, x in P.leaves(prof)))
+
+    def test_fill_stops_when_one_file_became_two(self):
+        old, other = (q.relative_to(REPO).as_posix() for q in (G_OLD, FD5 / "fd/readout/fd_ct_5b_audit.json"))
+        prof = self.later()
+        vf = moved(BASE["modules"]["fd_vf_addition"], old, other)
+        prof["modules"]["fd_vf_addition"] = json.loads(json.dumps(vf).replace(f'"{sha(G_OLD.read_bytes())}"', '"$later"'))
+        prof["split"] = {old: "for this test"}
+        with self.assertRaises(P.Stop) as e:
+            P.fill_later(self.write(prof))
+        self.assertIn("several different ones", str(e.exception))
+
+    def test_a_run_that_writes_the_stand_in_fails(self):
+        for text, rc in (("x", 0), (UNMADE[:16], 1)):
+            out = self.tmp / f"o{rc}"
+            (self.tmp / "fakechain.py").write_text(f"import pathlib\ndef main(argv):\n    q = pathlib.Path({str(out)!r})\n    q.mkdir()\n"
+                                                   f"    (q / 'a.json').write_text({text!r})\n    return 0\n")
+            q = self.write(self.later())
+            code = (f"import sys\nsys.path[:0] = [{str(ND)!r}, {str(self.tmp)!r}]\nimport fd_chain_profile as P\n"
+                    f"P.COMMANDS['vf-block'] = ('fakechain', [])\nsys.exit(P.main(['run', '--profile', {str(q)!r}, '--profile-sha256', "
+                    f"{sha(q.read_bytes())!r}, 'vf-block', '--', '--out-dir', {str(out)!r}]))\n")
+            r = subprocess.run([*PY, "-c", code], capture_output=True, text=True, cwd=self.tmp)
+            self.assertEqual(r.returncode, rc, r.stderr[-1500:])
+            self.assertEqual("a.json holds the stand-in" in r.stderr, bool(rc))
+            rec = json.loads((out / "PROFILE.json").read_text())
+            self.assertEqual((rec["rc"], len(rec["later"])), (rc, self.n))
+
+
+# The first run on this machine: a step that needs /pscratch files or NERSC's python gets the bytes v1's run wrote for it, so
+# each step's pins must be v1's; the deposit's two steps and every control run.
+FIRST = """
+import json, os, pathlib, shutil, types
+import fd_vf_addition as V, fd_gencmp_e as E, fd_cpl_addition as A
+import fd_chain_first as M
+BA, FD, CMD = pathlib.Path({ba!r}), pathlib.Path({fd!r}), {cmd!r}
+step, real = {{}}, V.subprocess.run
+def source(q):
+    rel = q.relative_to(BA).parts
+    if CMD == "without":
+        return FD.joinpath("fd", *rel[1:])
+    return FD.joinpath("fd/gencmp-e/rerun1/chain/chdefs", rel[0], *("figures-a2" if x == "figures" else x for x in rel[1:]))
+def run(cmd, **kw):
+    if step["tool"] == "fd_deposit_candidate":
+        return real(cmd, **kw)
+    for q in step["outputs"]:
+        q.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source(q), q)
+    {edit}
+    return types.SimpleNamespace(returncode=0)
+V.subprocess = types.SimpleNamespace(run=run, TimeoutExpired=TimeoutError)
+orig = V.Chain.run
+def noted(self, name, arm, tool, argv, outputs, *a, **k):
+    step.update(name=name, tool=tool, outputs=outputs)
+    return orig(self, name, arm, tool, argv, outputs, *a, **k)
+V.Chain.run = noted
+E.load_chdefs = lambda pred: json.loads((V.DEPLOY / V.CHDEFS_SPEC).read_bytes())
+print("rc", M.main([CMD, "--run-dir", str(BA), *{extra!r}], prof["omit"]))
+"""
+
+
+def tail(argv: list) -> list:
+    """An argument list with each path as its last two parts, so that two runs' directories compare."""
+    return ["/".join(x.split("/")[-2:]) .removeprefix("old-") if "/" in x and " " not in x else x for x in argv]
+
+
+class First(Tmp):
+    KEEP = {k: v for k, v in CLOSURE.items() if k != "figures"}
+    READ = ["g", "g_diag", "g_followup", "g_sens2", "flux_boot"]
+
+    def first(self, cmd: str, omit=None, edit="pass", rc=0, used=False, run_e=None,
+              base=None) -> tuple[Path, list, str]:
+        ba = self.tmp / f"{cmd}-{len(list(self.tmp.iterdir()))}"
+        if used:
+            ba.mkdir()
+            (ba / "x").write_text("")
+        prof = self.write({**carried(), **(base or {}), "omit": self.KEEP if omit is None else omit}, f"{ba.name}.json")
+        extra = ["--scratch", "/pscratch/sd/j/josephrb"] if cmd == "without" else ["--run-e", str(run_e or FD5 / "fd/gencmp-e/rerun1")]
+        head = (f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport fd_chain_profile as P\n"
+                f"prof = P.load({str(prof)!r})\nP.install(prof)\n")
+        r = subprocess.run([*PY, "-c", head + FIRST.format(ba=str(ba), fd=str(FD5), cmd=cmd, extra=extra, edit=edit)],
+                           capture_output=True, text=True, cwd=self.tmp)
+        if rc is None:                                      # the driver itself stopped the run
+            self.assertNotEqual(r.returncode, 0)
+        else:
+            self.assertEqual(r.stdout.strip().splitlines()[-1:], [f"rc {rc}"], r.stdout[-1500:] + r.stderr[-1500:])
+        steps = json.loads((ba / "chain.json").read_text())["steps"] if (ba / "chain.json").exists() else []
+        return ba, steps, r.stderr
+
+    def same(self, mine: dict, v1: dict):
+        """The step's argument list is v1's, but for F0b's readout and the option in its place."""
+        a, b = tail(mine["argv"]), tail(v1["argv"])
+        for x, flags in ((b, ("--f0b-readout",)), (a, ("--without-f0b", "--s1-npz", "--extra-block-npz"))):
+            for f in flags if mine["step"].startswith("figures") else ():
+                i = x.index(f)
+                del x[i:i + 2]
+        self.assertEqual(a, b, mine["step"])
+
+    def test_without_is_v1s_steps_each_on_the_file_before(self):
+        ba, steps, _ = self.first("without")
+        runs = [s for s in steps if not s.get("check")]
+        self.assertEqual([s["step"] for s in runs], [*self.READ, "data_product", "deposit_build", "deposit_check", "figures",
+                                                     "figures_check"])
+        v1 = {s["step"]: s for s in json.loads(CTRUN.read_text())["steps"] if s.get("arm") == "without"}
+        pins = {k: BASE["modules"][m]["PINS"] for k, m in (("g", "fd_g_compare"), ("g_diag", "fd_g_diag"), ("g_followup", "fd_g_followup"),
+                ("flux_boot", "fd_flux_boot"), ("data_product", "fd_data_product"), ("deposit_build", "fd_deposit_candidate"),
+                ("deposit_check", "fd_deposit_candidate"), ("figures", "fd_g_figures"))}
+        pins["g_sens2"] = BASE["modules"]["fd_g_followup"]["SENS2_PINS"]
+        for s in runs:
+            if s["step"] in v1:
+                self.same(s, v1[s["step"]])
+            if s["step"] in pins:
+                self.assertEqual(s["pins"], {k: v for k, v in pins[s["step"]].items() if (s["step"], k) != ("figures", "f0b_readout")})
+        for n in ("cells.csv", "covariance.csv", "correlation.csv"):
+            self.assertEqual((ba / "without/deposit-candidate" / n).read_bytes(), (FD5 / "fd/deposit-candidate" / n).read_bytes())
+        self.assertEqual(len([s for s in steps if s.get("check")]), 7)
+        self.assertEqual((ba / "without/figures.sha256").read_text(), "".join(
+            f"{sha(q.read_bytes())}  {q.name}\n" for q in sorted((FD5 / "fd/figures").iterdir())))
+
+    def test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before(self):
+        _, steps, _ = self.first("ch")
+        runs = [s for s in steps if not s.get("check")]
+        self.assertEqual([(s["arm"], s["step"]) for s in runs], [*(("with", k) for k in (*self.READ, "figures", "figures_check")),
+                                                                 *(("nopl", k) for k in self.READ)])
+        v1 = {(s["arm"][6:], s["step"]): s for s in json.loads((V1RUN / "run/chain.json").read_text())["steps"]
+              if (s.get("arm") or "").startswith("E-old-")}
+        for s in runs:
+            old = v1[s["arm"], s["step"]]
+            self.same(s, old)
+            self.assertEqual(s["pins"], {k: v for k, v in old["pins"].items() if k != "f0b_readout"}, s["step"])
+            self.assertEqual(s["predictions"] is None, old["predictions"] is None)
+        self.assertEqual(len([s for s in steps if s.get("check")]), 15)
+
+    def test_the_figures_go_when_the_profile_leaves_them_out(self):
+        for cmd in ("without", "ch"):
+            ba, steps, _ = self.first(cmd, omit=CLOSURE)
+            self.assertFalse([s for s in steps if s["step"].startswith("figures")] or list(ba.rglob("*fig*")))
+
+    def test_figures_that_would_need_f0b_are_refused(self):
+        self.assertIn("without F0b", self.first("without", omit={}, rc=1)[2])
+
+    def test_a_used_directory_is_refused(self):
+        ba, _, err = self.first("without", rc=1, used=True)
+        self.assertIn("no overwrite", err)
+        self.assertEqual([q.name for q in ba.iterdir()], ["x"])
+
+    def test_a_readout_on_another_file_or_with_other_error_bars_stops(self):
+        """Each later readout first gets the digest of the file the run really wrote before it, so one change stops one control."""
+        change = ("if step['name'] in V.E_STEPS:\n        q = step['outputs'][0]; j = json.loads(q.read_text())\n"
+                  "        for f, u in A.UPSTREAM.get(step['name'], {{}}).items():\n"
+                  "            j['inputs_sha256'][f] = A.sha256(q.parent / pathlib.Path(A.COMMITTED[u][0]).name)\n"
+                  "        if step['name'] == {step!r}: {what}\n"
+                  "        q.write_text(json.dumps(j))")
+        for cmd in ("without", "ch"):
+            for step, what, text in (("g_sens2", "j['inputs_sha256']['g_followup_readout'] = '0' * 64", "each upstream readout's as written"),
+                                     ("g", "j['extra_block']['sha256'] = '0' * 64", "it names its block's sha256"),
+                                     ("g", "j['predictions'][1]['sigma_total_over_f'][3] *= 1 + 1e-9", "is sqrt(diag(C_rep))/f")):
+                with self.subTest(cmd=cmd, step=step, what=what):
+                    self.assertIn(text, self.first(cmd, edit=change.format(step=step, what=what), rc=1)[2])
+
+    def test_each_step_is_pinned_to_the_file_the_run_wrote(self):
+        """Stage G's readout differs from v1's in a field nothing reads, so v1's digests no longer fit."""
+        edit = ("if step['name'] in V.E_STEPS:\n        q = step['outputs'][0]; j = json.loads(q.read_text()); j['argv'] = [str(q)]\n"
+                "        for f, u in A.UPSTREAM.get(step['name'], {}).items():\n"
+                "            j['inputs_sha256'][f] = A.sha256(q.parent / pathlib.Path(A.COMMITTED[u][0]).name)\n"
+                "        q.write_text(json.dumps(j))")
+        for cmd in ("without", "ch"):
+            steps = [s for s in self.first(cmd, edit=edit)[1] if not s.get("check")]
+            for arm in {s["arm"] for s in steps}:
+                wrote = {s["step"]: list(s["outputs"].values())[0] for s in steps if s["arm"] == arm and s["outputs"]}
+                n = 0
+                for s in (s for s in steps if s["arm"] == arm):
+                    for k, v in s["pins"].items():
+                        if k == "data_product" or k.endswith("_readout"):
+                            n += 1
+                            self.assertEqual(v, wrote[k.removesuffix("_readout")], (cmd, arm, s["step"], k))
+                self.assertEqual(n, {"without": 15, "with": 10, "nopl": 6}[arm])
+
+    def test_ch_stops_on_other_predictions_or_another_product(self):
+        run_e = self.tmp / "run-e"
+        shutil.copytree(FD5 / "fd/gencmp-e/rerun1/pred", run_e / "pred")
+        with open(run_e / "pred/SHA256SUMS", "a") as fh:
+            fh.write("\n")
+        self.assertIn("the predictions' manifest is the profile's", self.first("ch", run_e=run_e, rc=1)[2])
+        product = (FD5 / "fd/with-cpl/data-product/fd_data_product_cpl.json").read_bytes()
+        err = self.first("ch", base=swap({k: BASE[k] for k in P.PARTS}, sha(product), "1" * 64), rc=None)[2]
+        self.assertIn("fd_data_product_cpl.json is opened: it is not the bytes the profile names", err)
+
+    def test_the_driver_starts_it_with_what_the_profile_leaves_out(self):
+        """No input is here, so the run stops at Stage G, past the check that reads ``omit``; its record is still written."""
+        prof, out = self.write({**carried(), "omit": self.KEEP}), self.tmp / "run"
+        r = self.drive(prof, "first-without", "--", "--run-dir", str(out), "--scratch", str(self.tmp / "none"))
+        self.assertEqual(r.returncode, 1, r.stderr[-1500:])
+        self.assertIn("without g exited 1", r.stderr)
+        rec = json.loads((out / "PROFILE.json").read_text())
+        self.assertEqual((rec["command"], rec["rc"], rec["later"], rec["omit"]), ("first-without", 1, [], self.KEEP))
+
+    def test_it_asks_only_for_the_machine_it_runs_on(self):
+        prof = carried()
+        del prof["machine"]["first-ch"]["upstream_made_on"]
+        P.check_machine(P.load(self.write(prof)), "first-ch")
+        del prof["machine"]["cpl-chain"]["upstream_made_on"]
+        with self.assertRaises(P.Stop):
+            P.check_machine(P.load(self.write(prof)), "cpl-chain")
+        self.assertEqual({c: sorted(v) for c, v in P.template("x")["machine"].items() if len(v) == 1},
+                         {"first-without": ["runs_on"], "first-ch": ["runs_on"]})
+
+
 # ------------------------------------------------------------------------------------------------ v1 through the driver
 
 class V1(Tmp):
