@@ -19679,6 +19679,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/ru
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/run1/vertices/V.ok	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/run1/vertices/config_carbon.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/run1/vertices/config_ch.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/figures/fd_g_fig_ratio.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/figures/fd_g_fig_ratio.pdf	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/logs/a1.err	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
