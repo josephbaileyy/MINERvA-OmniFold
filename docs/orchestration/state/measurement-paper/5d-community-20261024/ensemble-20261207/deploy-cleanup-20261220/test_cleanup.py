@@ -1,7 +1,7 @@
 """list_deploy.sh and delete_deploy.sh on a fake pscratch: real git clones and worktrees in a temp dir, each script's
 literals (the pscratch root, the deploy M) mapped onto it. Plus the launcher's usage gates and the committed diff.
-Rev 3 (CENSUS-1221): TWO finished u39 debug PWs, each deploy the wrapper clone at its M plus ONE producer worktree at
-the same commit 4231b14d; the fixture also holds each PW's other contents (debug/, logs/), which must stay.
+Rev 6: setA's debug and production PWs, each deploy the wrapper clone at b01d197d plus ONE producer worktree at
+the same commit 1a087925; the fixture also holds each PW's other contents (debug/, logs/), which must stay.
 Rev 4 (the rev-3 COUNTS pin): COUNTS equals the committed listing receipts/list-20261221T230754Z, and the KEEP guard
 (U139-WEIGHTS-KEEP-1221) refuses any row that is, lies inside, contains or resolves into one of the six KEEP PWs.
 Run: python3 -B test_cleanup.py"""
@@ -16,13 +16,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = "/pscratch/sd/j/josephrb"
-PWS = ["ensemble-debug-arraysa-universes139-20261220T151220Z", "ensemble-debug-arraysa-universes139-20261220T215451Z"]
-MS = ["84e664d7ce24fec6d3d911c1fbacb9d04baea828", "976bc4dcf240f4050921d8a87eb3a6651f03862c"]
-PRODUCER = "4231b14de5ea693e92cb31b1358a816b5c2f6625"
+PWS = ["ensemble-debug-arraysa-setA-20261222T033732Z", "ensemble-arraysa-setA-20261222T043847Z"]
+MS = ["b01d197d9b6fb9be3eaedec4fcf3843acd704602", "b01d197d9b6fb9be3eaedec4fcf3843acd704602"]
+PRODUCER = "1a08792570e688c0ff428a5d0c57848559b49531"
 PRODS = [[PRODUCER], [PRODUCER]]
-#: CENSUS-1221 (cov2d's GO-CENSUS-PWCOUNT-1221 ask): exactly these two rows. M and the producer from each SUBMITTED
-#: debug receipt: debug-20261220T151217Z (wrapper head 84e664d7, producer 4231b14d, deploy_inodes 22967) and
-#: debug-20261220T215447Z (wrapper head 976bc4dc, producer 4231b14d, deploy_inodes 23854)
+#: Rev 6: exactly these two rows. The PW, M and the producer from each committed login output (arrays-a-run-20261211 on
+#: receipts/setA-validation-20261222): debug-20261222T033728Z and submit-20261222T043844Z (each: wrapper head b01d197d,
+#: producer 1a087925, deploy_inodes 18431)
 ROWS_WANT = "\n".join(f"{ROOT}/{pw}|{m}|{' '.join(c)}" for pw, m, c in zip(PWS, MS, PRODS))
 #: U139-WEIGHTS-KEEP-1221 / CENSUS-KEEP-ROUTE: production and central PWs holding per-event columns, never a target.
 #: Each name from a committed record: refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out:389 and
@@ -34,9 +34,8 @@ KEEP_WANT = [f"{ROOT}/{n}" for n in (
     "ensemble-arraysa-seeds139-20261219T223544Z",
     "ensemble-arraysa-laterals139-20261218T142603Z",
     "ensemble-arraysa-periods139-20261219T061733Z")]
-#: the rev-3 LIST whose COUNT and DIRTY lines COUNTS pins (GO-CENSUS-LIST-1221; cov2d PROT CLEAN 9de02274, verify PASS)
-LISTING = HERE / "receipts/list-20261221T230754Z/s.out.txt"
-LISTING_SHA256 = "556ab16f39f6007f8b036b7b26472c8d33436202750d12a03c9a9476c6d03377"
+#: rev 6's own LIST, whose COUNT and DIRTY lines COUNTS will pin; None until it is committed
+LISTING, LISTING_SHA256 = None, None
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -64,14 +63,17 @@ def rows_from_listing(so: str) -> list[str]:
 
 
 class PinnedRows(unittest.TestCase):
-    """Rev 4: ROWS is exactly the two census rows; COUNTS is the committed rev-3 listing's rows; KEEP is the six PWs."""
+    """Rev 6: ROWS is exactly setA's two PWs; COUNTS is PENDING until their listing is committed; KEEP is the six PWs."""
 
-    def test_rows_are_the_two_census_rows(self):
+    def test_rows_are_the_two_setA_rows(self):
         s = (HERE / "delete_deploy.sh").read_text()
         [rows] = ROWS_LINE.findall(s)
         self.assertEqual(rows, ROWS_WANT)
 
     def test_counts_are_the_committed_listing(self):
+        if LISTING is None:                                    # not listed yet: a delete must refuse (COUNTS PENDING)
+            self.assertEqual(COUNTS_LINE.findall((HERE / "delete_deploy.sh").read_text()), ["\nCOUNTS='PENDING'\n"])
+            return
         so = LISTING.read_bytes()
         self.assertEqual(hashlib.sha256(so).hexdigest(), LISTING_SHA256)
         rows = rows_from_listing(so.decode())
