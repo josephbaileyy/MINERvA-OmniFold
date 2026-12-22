@@ -108,10 +108,10 @@ and a `kind`:
 
 **No `grid` binning runs until its declaration is committed.** The assembler keeps a table: each accepted declaration's
 sha256, and the binnings it lists. It refuses any other declaration, any name that is not listed, and a listed name whose
-`edges`, `value`, `restrict` or `keep` differ from the listed ones, apart from the `empty` cells. Today the table is empty,
-so every `grid` binning is refused.
+`edges`, `value`, `restrict` or `keep` differ from the listed ones, apart from the `empty` cells. Today the table holds one
+declaration, V2-PROJ (rev 2), sha256 `b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae`.
 
-The binnings of DECLARATION V2-PROJ (rev 2) are ready for that table, all with `value` `integral`. "The 205" are the reported
+The binnings of DECLARATION V2-PROJ (rev 2) in that table all have `value` `integral`. "The 205" are the reported
 (pT, p∥) bins: on the grid of MINERvA's 14 pT bins and 16 p∥ bins, the first reported p∥ bin is 0 in pT bins 0–8, then 1,
 2, 3, 5 and 8 in pT bins 9–13.
 
@@ -266,7 +266,7 @@ and not with C.
 
 It proves the readers on classes that exist, before the set is complete. It is not a result.
 - Any class may be absent, and a manifest's `report` may be null.
-- Every member check of §3 runs, but a class's member set may be incomplete.
+- Every member check of §3 runs, but a class's member set may be incomplete. A run with no member at all is refused.
 - It writes one JSON, schema `v2-s1-plumbing/1`: per class, the number of members checked and the largest C-UNION (a)
   deviation. **It writes no cross-section value and no uncertainty.**
 

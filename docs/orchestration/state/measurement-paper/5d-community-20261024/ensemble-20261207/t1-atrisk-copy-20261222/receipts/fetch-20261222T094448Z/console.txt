@@ -1,0 +1,4 @@
+blinding: the snapshot names no .tape path
+gates passed: launcher a42a264721b76076db1b2621f74757f5b7051ba19fc84d57bfd9cd1a57523781, mode fetch, script 69a5e9240365b976df08e488fc8f17ede15cedc941fc06863fca94c574d9c143, token ACK-COV2D-ATRISK-20261222T094121Z, AC, cert 48655s
+OUT=/Users/josephbailey/fs4-data/t1-atrisk/fetch-20261222T094448Z
+step s ssh_rc=0 (output not shown: commit OUT first)

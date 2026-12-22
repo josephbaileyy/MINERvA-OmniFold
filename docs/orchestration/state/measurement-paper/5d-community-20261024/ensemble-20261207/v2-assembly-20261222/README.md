@@ -31,14 +31,17 @@ synthetic members only, and there is no version-2 number here.**
 - **The statistical replicas are exactly the released roster's.** The roster, the manifests and b = 1 … N must be one set.
 - **C_seed** uses replicas 1-20 at seed 42 from the statistical class. If one is missing, the assembly is refused.
 
-## Projections are closed for now
+## Projections need a declaration
 
 The binning can be any grid of union edges, which includes MINERvA's published p_T edges, in up to five axes. A `keep` list
 names the bins that are reported, and `restrict` cuts on axes that aren't shown (FORMAT.md §2). The code
 refuses every such grid until the declaration for it is committed and its sha256 is added to
-`v2_union_cells.ACCEPTED_DECLARATIONS`. That table is empty (V2-PROJECTION-DECLARE, 2026-12-22). A declaration also allows
-only the binnings it lists: `v2_union_cells.v2_proj_binnings()` holds those of DECLARATION V2-PROJ (rev 2), and a test
+`v2_union_cells.ACCEPTED_DECLARATIONS`. The one entry is DECLARATION V2-PROJ (rev 2). A declaration also allows
+only the binnings it lists: `v2_union_cells.v2_proj_binnings()` holds V2-PROJ's, and a test
 checks its 205 bins against two committed records.
+
+No real projected number is computed before the director's line "V2-PROJ FIRST NUMBER GO". The assembler can't check that line;
+the projection readout does.
 
 This covers the binnings only. The declaration's central values from per-event weights, its inflation term, its model,
 response and run-period blocks on these binnings, and its controls are not in this code.
