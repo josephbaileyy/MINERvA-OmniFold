@@ -1,0 +1,46 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 74beabe1d6e8d3b932fe5611bbddffe8b3a55ae4 :: mirror committed :: copy skips 0 :: live skips 0
+rev 74beabe1d6e8d3b932fe5611bbddffe8b3a55ae4
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED CR139-bound-no-table [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_both_validation_classes_survive_the_union_and_are_bound (__main__.Pins.test_both_validation_classes_survive_the_union_and_are_bound)
+KILLED SA139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED P139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED CN-submit-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED L2-lg-setA-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='setA', name='ensarra_main_a39')
+KILLED L2-cn-debug-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED L2-cn-fetch-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SB-u39-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_universes139_class_runs_every_pass (__main__.JobScript.test_the_universes139_class_runs_every_pass)
+KILLED FT-u39-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_pass_verdict_with_a_nonzero_rc_is_tailed (__main__.Fetch.test_a_pass_verdict_with_a_nonzero_rc_is_tailed)
+KILLED CR-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cresp135_class_debug_then_submit (__main__.Login.test_the_cresp135_class_debug_then_submit)
+KILLED CR-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp135_class_runs_every_pass (__main__.JobScript.test_the_cresp135_class_runs_every_pass)
+KILLED CR-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_cresp139_pw_fetches_its_per_dump_table_logs (__main__.Fetch.test_a_cresp139_pw_fetches_its_per_dump_table_logs)
+KILLED CR139-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='setA139b2', name='ensarra_main_u39')
+KILLED SA139-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-ft-mrec-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds-20261210T120000Z]
+KILLED SA139-ft-mrec-every-pw [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds139-20261210T120000Z]
+KILLED SD139-ft-mrec-seeds-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds-20261210T120000Z]
+KILLED SD139-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='seeds139', name='ensarra_main_c39')
+KILLED SD139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds139_class_runs_every_pass (__main__.JobScript.test_the_seeds139_class_runs_every_pass)
+SURVIVED P139R-lg-producer-one-class [login_arrays_a.sh]: no new failure
+KILLED P139R-lg-tag-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_live_job_of_the_same_class_stops_in_any_mode (__main__.Login.test_a_live_job_of_the_same_class_stops_in_any_mode) (cls='periods139r', name='ensarra_first_p39r', mode='debug')
+SURVIVED P139R-ft-mrec-dropped [fetch_arrays_a.sh]: no new failure
+controls survived 3 of 3; killed 25 of 27; expected survivors 0
+mutfast: 30 of 30 mutant calls (an INVALID pattern makes none); UNDECIDED none

@@ -828,8 +828,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and inputs'
 #: staged digests. The inventory without the files the class adds is exactly main's 538 (digest 73c25907). Power-tested:
 #: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
-RECEIPT_BINDING_COUNT = 539
-RECEIPT_BINDING_SHA256 = "2315bb177c56f34faf1ffe452511b23f299887837f9577f99ac707fc0c0c1b93"
+#: 539 -> 543, digest 2315bb17 -> af381536 (2026-12-22, ibu-chi: the tables of setA139b2, b3 and b4; re-measured at the
+#: merge of #2581, superseding this change's earlier 538 -> 542 / dae87b4e). Against #2581's 539, 4 ADDED, all OK, nothing
+#: removed or repointed: the three frozen rosters tables/rosters/setA-139-b2.tsv (f08c1a38), -b3.tsv (2200ed5c),
+#: -b4.tsv (e4994f14) and tables/setA-139-argv-template.json (1ced96c4). The inventory without the 3 tables is exactly
+#: 539 (digest 2315bb17). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+RECEIPT_BINDING_COUNT = 543
+RECEIPT_BINDING_SHA256 = "af381536674a043583d3eefcc7194965115ac900ddb988fd50a0cca9867f51cc"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

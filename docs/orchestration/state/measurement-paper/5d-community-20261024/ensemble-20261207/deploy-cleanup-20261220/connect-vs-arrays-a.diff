@@ -52,7 +52,7 @@
  # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
--SL_SHA=c489dd68f2a73f6314ffe87e754a6690ddac13b1dc253eedf8acf96b1826f16f
+-SL_SHA=3dce33ab2f88d5184976b08719127344fb2efb929b7f81cff10709ff4942a6dc
 -SF_SHA=5c1280a230992d2dd695ef267c8f47e33b0b9f5f02a6e4c7e40fd55d87999783
 +SL=$HERE/list_deploy.sh
 +SF=$HERE/delete_deploy.sh

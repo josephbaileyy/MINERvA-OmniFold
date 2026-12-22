@@ -1,0 +1,17 @@
+Ran 1 test in 0.020s
+OK
+real Pins fail 0 err 0
+FAIL: test_the_login_names_the_seeds_tables_producer (test_arrays_a_scripts.Pins.test_the_login_names_the_seeds_tables_producer)
+the seeds run at the KI-113 fix's merge (their table's producer_commit), every other class at PRODUCER
+Traceback (most recent call last):
+  File "/home/agent/ibuchi-cdelfix-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_arrays_a_scripts.py", line 233, in test_the_login_names_the_seeds_tables_producer
+    self.assertEqual(re.findall(r'^if \[\[ "\$CLS" =~ \^periods\(fix\|139r\)\$ \]\]; then PRODUCER=([0-9a-f]{40}); fi$', text,
+AssertionError: Lists differ: [] != ['a4fde1d9cae498d39161dd0478de95258db36c69']
+Second list contains 1 additional elements.
+First extra element 0:
+'a4fde1d9cae498d39161dd0478de95258db36c69'
+- []
++ ['a4fde1d9cae498d39161dd0478de95258db36c69']
+Ran 1 test in 0.019s
+FAILED (failures=1)
+mut Pins fail 1 err 0
