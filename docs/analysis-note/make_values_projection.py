@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+r"""The version-2 projected-result values of the note: the \fvval{vp-...} keys, from the projection's three readouts.
+
+    python3 make_values_projection.py --self-test
+    python3 make_values_projection.py --keys FILE [FILE ...]     the vp- keys these sources print that no rule here makes
+
+Readouts (nd-unfolding/v2_projection.py and v2_projection_compare.py, DECLARATION V2-PROJ rev 2, sha256 b73eef13...):
+  projection.json   f_B, sigma, sigma_by_block, the correlation and, for the muon views, the prior, per binning
+  agreement.json    section 6: the summed result against the separate 2D result
+  comparison.json   section 5: MINERvA's result, the low-recoil result, the share below 0.8 GeV, the muon quadrants
+All three must carry status PRELIMINARY, their schema, and one controls.json between them.
+
+``values`` returns {key: text}. It refuses (AssertionError) when a sentence of the note would be false as worded: two numbers
+that no longer point the same way, or a trend that is not one. A key it cannot make is left out, and \fvval stops the build at
+an unknown key, so nothing is printed in its place. ``CHOICES`` holds the passages that a person picks, not a number.
+
+make_values_fived16.py does not call this file yet. No pin of a real readout is here: they are added, with their sha256, once
+the readouts are on main. CANNOT AUTHORIZE: a projected number, a statement of agreement, coverage.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import statistics
+import sys
+from pathlib import Path
+
+PT = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]            # MINERvA's edges
+PZ = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 15.0, 20.0, 40.0, 60.0]
+EAV = [0.0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100.0]
+Q3 = [0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 2.0, 100.0]
+W = [0.0, 1.1, 1.4, 1.8, 2.2, 3.0, 100.0]
+VIEWS = ("M205", "P-pT", "P-pz", "TOT", "P-Eav", "P-q3", "P-W", "J-Eav-q3", "J-Eav-W", "LR")
+# the budget table's rows: the note's key for each of the projection's uncertainty groups, with the words for the largest
+GROUPS = {"flux": ("flux", "the flux"), "interaction": ("model", "the interaction model"), "detector": ("detector", "the detector response"),
+          "lateral": ("muon", "the muon kinematics"), "normalization": ("norm", "the normalization"), "stat": ("stat", "the statistics"),
+          "C_model": ("prior", "the starting shape"), "C_resp": ("resp", "the energy response"), "C_PL5D": ("runs", "the run periods"),
+          "inflation": ("scale", "the scaling")}
+# our flux integral over the one Ref. [7] quotes; bound by check_sec4_receipts.py's N2 record (1.2% below, READINGS.md:29)
+OURS_OVER_REF7_FLUX = None
+# passages a person picks: tier3-design's wording (NOTE-2D-WORDING.md 93d6ea56). None leaves the key unmade
+CHOICES = {"vp-PASSAGE-neighbor-correlation": None, "vp-PASSAGE-closer-to-truth": None, "vp-PASSAGE-summed-closure": None}
+
+
+def up(x: float, n: int) -> str:
+    """x rounded up at n decimals, for "within" and "at most"."""
+    return f"{math.ceil(round(x * 10 ** n, 9)) / 10 ** n:.{n}f}"
+
+
+def power(x: float) -> str:
+    m, e = f"{x:.3e}".split("e")
+    return rf"{m}\times10^{{{int(e)}}}"
+
+
+def interval(name: str, lo: float, hi: float, unit: str) -> str:
+    """A bin as the note writes it: open below at a zero edge, open above at the last edge of 100."""
+    if lo == 0:
+        return rf"{name}<{hi:g}~\mathrm{{{unit}}}"
+    if hi == 100:
+        return rf"{name}\geq{lo:g}~\mathrm{{{unit}}}"
+    return rf"{lo:g}\leq {name}<{hi:g}~\mathrm{{{unit}}}"
+
+
+def check(proj: dict, agr: dict, comp: dict) -> None:
+    for d, schema in ((proj, "v2-projection/1"), (agr, "v2-projection-agreement/1"), (comp, "v2-projection-comparison/1")):
+        assert d.get("schema") == schema and d.get("status") == "PRELIMINARY", f"not a {schema} readout"
+    assert proj["definition"] == "139", "not the 139.57 MeV definition"
+    assert agr["controls_sha256"] == comp["controls_sha256"], "the two comparisons are not of one projection"
+    assert sorted(proj["views"]) == sorted(VIEWS), "the binnings are not the declared ones"
+    for name, v in proj["views"].items():
+        n = len(v["cells"])
+        assert n and all(len(v[k]) == n for k in ("f_B", "sigma")) and all(x > 0 for x in (*v["f_B"], *v["sigma"])), name
+    m = proj["views"]["M205"]
+    assert m["cells"] == agr["cells"] == comp["cells"] and len(m["cells"]) == 205, "the muon bins are not the 205"
+    for name, n in (("P-pT", 14), ("P-pz", 16), ("TOT", 1), ("LR", 2), ("P-Eav", 7)):
+        assert proj["views"][name]["cells"] == list(range(n)), f"{name}: a bin is blank"
+    # the two files describe the same projection: MINERvA's total comes out the same from both sides
+    assert abs(sum(m["f_B"]) / proj["views"]["TOT"]["f_B"][0] - 1) < 1e-9, "the 205 bins do not sum to the total"
+    d = [abs(x) for x in agr["difference_over_sigma"]]
+    assert (sum(x > 1 for x in d), sum(x > 2 for x in d)) == (agr["n_over_1_sigma"], agr["n_over_2_sigma"]), "the bin counts"
+    want = {"a": abs(agr["integral_difference"]) <= 0.005, "b": agr["n_over_1_sigma"] <= 10, "c": agr["n_over_2_sigma"] == 0}
+    assert agr["holds"] == want and agr["agree"] == all(want.values()), "the verdict does not follow from its three numbers"
+
+
+def agreement_passage(agr: dict) -> str:
+    """tier3-design's two passages. The declared limits decide which one, on the unrounded numbers."""
+    i = f"{100 * abs(agr['integral_difference']):.2f}"
+    assert (float(i) <= 0.5) == agr["holds"]["a"], "the rounded integral difference reads on the other side of its limit"
+    n1, n2 = agr["n_over_1_sigma"], agr["n_over_2_sigma"]
+    head = "Summed over the hadronic observables, the five-observable result "
+    nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins differ by more than the summed result's uncertainty (limit 10), "
+    if agr["agree"]:
+        return (head + "agrees with the separate 2D unfolding within limits we set in advance. " + nums + "and none by more than twice it. "
+                r"We set these limits before computing this result, but after seeing how the two compared in the \SI{135}{MeV} version.")
+    d = agr["difference_over_sigma"]
+    top = sorted(range(len(d)), key=lambda k: -abs(d[k]))[:3]
+    where = []
+    for k in sorted(top, key=lambda k: agr["cells"][k]):
+        a, b = divmod(agr["cells"][k], 16)
+        where.append(rf"${PT[a]:g}\leq p_T<{PT[a + 1]:g}$, ${PZ[b]:g}\leq p_\parallel<{PZ[b + 1]:g}~\mathrm{{GeV}}/c$")
+    return (head + "differs from the separate 2D unfolding by more than the limits we set in advance. " + nums
+            + rf"and ${n2}$ by more than twice it (limit none). The largest differences are at " + "; ".join(where[:-1]) + "; and " + where[-1]
+            + r" (Fig.~\ref{fig:muon-four-way}). The two unfoldings use the same data, flux and detector model, so the difference comes from "
+            "how the unfolding is done, and the quoted uncertainty does not include it. We set these limits before computing this result, "
+            r"but after seeing that the \SI{135}{MeV} version did not agree this closely.")
+
+
+def shape_passage(s: dict) -> str:
+    tail = "The two results share data and much of the flux model, and their correlation is not known, so "
+    if s["secondary"]["printed"] is True:
+        return (rf"With ours it is ${s['secondary']['chi2_calibrated']:.0f}$, corrected for the finite number of statistical replicas. "
+                + tail + "neither value is a probability.")
+    assert "chi2_calibrated" not in s["secondary"], "a value that failed its test is in the readout"
+    return ("We give no value with our own covariance, because the matrix is too close to singular for a stable one. " + tail
+            + "this value is not a probability.")
+
+
+def budget(m: dict) -> dict:
+    """The table's two columns for each group and the total: the median of the binwise fractional uncertainties (%), and the
+    square root of the trace in 1e-39 cm^2 per nucleon per (GeV/c)^2, so each integral is divided by its bin's area."""
+    by = dict(m["sigma_by_block"])
+    assert max(by.pop("seed")) == 0, "the training-seed term is not zero, and the table has no row for it"
+    assert sorted(by) == sorted(GROUPS), f"the uncertainty groups changed: {sorted(set(by) ^ set(GROUPS))}"
+    area = [(PT[c // 16 + 1] - PT[c // 16]) * (PZ[c % 16 + 1] - PZ[c % 16]) for c in m["cells"]]
+    for j, s in enumerate(m["sigma"]):
+        q = sum(by[g][j] ** 2 for g in by)
+        assert abs(q / s ** 2 - 1) < 1e-9, "the groups do not add up to the total"
+    v, med = {}, {}
+    for key, sig in [*((GROUPS[g][0], by[g]) for g in GROUPS), ("total", m["sigma"])]:
+        med[key] = 100 * statistics.median(a / b for a, b in zip(sig, m["f_B"]))
+        v[f"vp-med-{key}"] = f"{med[key]:.2f}"
+        v[f"vp-tr-{key}"] = f"{1e39 * math.sqrt(sum((a / w) ** 2 for a, w in zip(sig, area))):.3f}"
+    lead = max((k for k in med if k != "total"), key=med.get)
+    v["vp-med-lead"], v["vp-WORD-med-lead"] = v[f"vp-med-{lead}"], next(w for k, w in GROUPS.values() if k == lead)
+    return v
+
+
+def ratios(view: dict, shape: tuple) -> dict | None:
+    """{grid cell: (ratio to the prior, its data part's uncertainty)}, or None while the readout holds no prior for this view."""
+    if "prior_tune_v1" not in view:
+        return None
+    assert len(view["prior_tune_v1"]) == len(view["cells"]) and all(x > 0 for x in view["prior_tune_v1"])
+    return {divmod(c, shape[1]) if len(shape) == 2 else c: (f / p, s / p, f - p)
+            for c, f, s, p in zip(view["cells"], view["f_B"], view["sigma"], view["prior_tune_v1"])}
+
+
+def hadronic(views: dict) -> dict:
+    """Sec. 5.2's ratios to the prior. The rows and bins are fixed here, before any number exists."""
+    v = {}
+    r = ratios(views["P-Eav"], (7,))
+    if r is not None:
+        v["vp-eav-r-first"], v["vp-eav-r-first-unc"] = f"{r[0][0]:.2f}", f"{r[0][1]:.2f}"
+        for key, bins in (("mid", (2, 3)), ("high", (5, 6))):           # 0.2 to 0.8 GeV; above 1.5 GeV
+            x = sorted(r[b][0] for b in bins)
+            v[f"vp-eav-r-{key}-lo"], v[f"vp-eav-r-{key}-hi"] = f"{x[0]:.2f}", f"{x[1]:.2f}"
+        assert r[0][0] - 1 > r[0][1] and all(r[b][0] - 1 > r[b][1] for b in (5, 6)), \
+            "the note says the excess lies at both ends of the available-energy spectrum"
+    r = ratios(views["J-Eav-q3"], (7, 7))
+    if r is not None:
+        row = [r[3, j] for j in range(7) if (3, j) in r]                  # 0.4 <= E_avail < 0.8 GeV
+        x = [a[0] for a in row]
+        rises, falls = all(a < b for a, b in zip(x, x[1:])), all(a > b for a, b in zip(x, x[1:]))
+        assert len(x) >= 3 and (rises or falls), "the ratio neither rises nor falls steadily with q3"
+        v["vp-q3-r-low"], v["vp-q3-r-low-unc"], v["vp-WORD-q3-rises-falls"] = f"{x[0]:.2f}", f"{row[0][1]:.2f}", "rises" if rises else "falls"
+    r = ratios(views["J-Eav-W"], (7, 6))
+    if r is not None:
+        excess = [sum(r[i, j][2] for i in range(3) if (i, j) in r) for j in range(6)]
+        j = max(range(6), key=lambda k: excess[k])                        # the W bin that holds most of the excess below 0.4 GeV
+        assert excess[j] > 0.5 * sum(x for x in excess if x > 0), "no single W bin holds most of the low-recoil excess"
+        x = [r[i, j][0] for i in range(3) if (i, j) in r]
+        v["vp-w-range-low"], v["vp-w-r-lo"], v["vp-w-r-hi"] = interval("W", W[j], W[j + 1], "GeV"), f"{min(x):.2f}", f"{max(x):.2f}"
+        i, j = max((c for c in r if c[0] in (5, 6)), key=lambda c: r[c][0])
+        v["vp-w-range-max"], v["vp-w-r-max"], v["vp-w-r-max-unc"] = interval("W", W[j], W[j + 1], "GeV"), f"{r[i, j][0]:.2f}", f"{r[i, j][1]:.2f}"
+    return v
+
+
+def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_ratio: float | None = OURS_OVER_REF7_FLUX) -> dict:
+    check(proj, agr, comp)
+    views, v = proj["views"], {}
+    tot, m = views["TOT"], comp["with_minerva_M205"]
+    f, s, prior, ratio = tot["f_B"][0], tot["sigma"][0], tot["prior_tune_v1"][0], m["integral_ratio"]
+    v["vp-int"], v["vp-int-unc"] = power(f), f"{100 * s / f:.2f}"
+    v["vp-int-dpct"], v["vp-int-dpct-within"] = f"{100 * abs(ratio - 1):.1f}", up(100 * abs(ratio - 1), 1)
+    if flux_ratio is not None:
+        v["vp-int-ratio-fluxcorr"] = f"{ratio * flux_ratio:.3f}"
+    assert f > prior and f / ratio > prior, "the note says both results exceed the prior"
+    v["vp-over-prior-pct"], v["vp-pub-over-prior-pct"] = f"{100 * (f / prior - 1):.1f}", f"{100 * (f / ratio / prior - 1):.1f}"
+    # the projections: the edge bins are the lowest and highest pT and the two highest p-parallel, as in the 135 MeV version
+    one = comp["with_minerva_1D"]
+    pt, pz = ([abs(x - 1) for x in one[k]["ratio"]] for k in ("P-pT", "P-pz"))
+    inner, edge = max(pt[1:-1] + pz[:-2]), max(pt[0], pt[-1], *pz[-2:])
+    assert (len(pt), len(pz)) == (14, 16) and edge > inner, "an inner bin differs from Ref. [7] by more than the edge bins do"
+    v["vp-proj-peak-max"], v["vp-proj-edge-max"] = up(100 * inner, 1), up(100 * edge, 1)
+    assert one["closer_of_30"] == one["P-pT"]["closer_to_minerva_than_to_the_prior"] + one["P-pz"]["closer_to_minerva_than_to_the_prior"] <= 30
+    v["vp-slices-closer"] = str(one["closer_of_30"])
+    v["vp-bins10"] = f"{100 * m['share_within_10_percent']:.0f}"
+    p = m["difference_over_minerva_sigma"]
+    v["vp-pull-mean"], v["vp-pull-sd"] = f"{p['mean']:.2f}", f"{p['spread']:.2f}"
+    assert m["distance_per_bin"]["bins"] == 205
+    v["vp-dist-pub"] = f"{m['distance_per_bin']['value']:.2f}"
+    shape = comp["shape_only"]
+    assert (shape["bins"], shape["ndf"], shape["primary"]["covariance"]) == (len(views["M205"]["cells"]), shape["bins"] - 1, "MINERvA's"), "the degrees of freedom"
+    v["vp-shape-ndf"] = str(shape["ndf"])
+    v["vp-shape-chi2-pub"] = f"{shape['primary']['chi2']:.0f}"
+    v["vp-PASSAGE-shape-ours"], v["vp-PASSAGE-agreement"] = shape_passage(shape), agreement_passage(agr)
+    lr = comp["with_low_recoil"]
+    assert lr["cells"] == [0, 1] and len({x > 1 for x in lr["ratio"]}) == 1, "the two low-recoil bins lie on different sides"
+    for k, x, u, w in zip(("lo", "hi"), lr["ratio"], lr["sigma_ours"], lr["sigma_minerva"]):      # both are over MINERvA's value
+        v[f"vp-asc-{k}"], v[f"vp-asc-{k}-unc"], v[f"vp-asc-{k}-ref"] = f"{100 * abs(x - 1):.1f}", f"{100 * u:.1f}", f"{100 * w:.1f}"
+    v["vp-WORD-asc-higher-lower"] = "higher" if lr["ratio"][0] > 1 else "lower"
+    e, pe = comp["share_of_E_avail_below_0.8"], views["P-Eav"]["f_B"]
+    assert abs(sum(pe[:4]) / sum(pe) / e["share"] - 1) < 1e-9, "the share below 0.8 GeV is not the spectrum's"
+    v["vp-eav-below08"], v["vp-eav-below08-unc"] = f"{100 * e['share']:.1f}", f"{100 * e['sigma']:.1f}"
+    q = comp["muon_quadrants"]
+    assert len(q) == 4
+    v["vp-quad-pub-max"] = up(100 * max(abs(x["difference"]) for x in q.values()), 1)
+    v.update(budget(views["M205"]))
+    label = re.fullmatch(r"positive control: (PASS|FAIL|NOT_POWERED)", proj["notes"]["C_model"])
+    assert label, "the starting-shape term has no control label"
+    v["vp-prior-control"] = {"PASS": "passed", "FAIL": "failed", "NOT_POWERED": "had too little power to decide"}[label[1]]
+    v.update(hadronic(views))
+    assert set(choices) == set(CHOICES)
+    v.update({k: t for k, t in choices.items() if t is not None})
+    return v
+
+
+def missing(sources: list[str], v: dict) -> list[str]:
+    used = {k for s in sources for k in re.findall(r"\\fvval\{(vp-[A-Za-z0-9-]+)\}", s)}
+    return sorted(used - set(v))
+
+
+# ------------------------------------------------------------------------------------------------- made-up readouts
+
+def made_up() -> tuple[dict, dict, dict]:
+    """Three readouts in the programs' format, with invented numbers. None is a measurement."""
+    first = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 5, 8]
+    cells = [16 * i + j for i, a in enumerate(first) for j in range(a, 16)]
+
+    def view(cells, f, rel=0.05, prior=None):
+        d = {"cells": list(cells), "f_B": list(f), "sigma": [rel * x for x in f]}
+        return {**d, **({"prior_tune_v1": list(prior)} if prior is not None else {})}
+    f = [3.0e-38 / 205 * (1 + (k % 7 - 3) / 10) for k in range(205)]
+    t = sum(f)
+    m = view(cells, f, prior=[x / 1.1 for x in f])
+    share = [0.6, 0.4, 0.3, 0.3, 0.3, 0.3, 0.2, 0.2, 0.1]
+    share.append(math.sqrt(1 - sum(x * x for x in share)))
+    m["sigma_by_block"] = {**{g: [a * s for s in m["sigma"]] for g, a in zip(GROUPS, share)}, "seed": [0.0] * 205}
+    eav = [t * x for x in (0.15, 0.1, 0.1, 0.15, 0.15, 0.15, 0.2)]
+    q3 = view(range(49), [t / 49] * 49, prior=[t / 49 / (0.7 + 0.1 * (c % 7)) for c in range(49)])
+    w = view(range(42), [t / 42] * 42, prior=[t / 42 / (1.3 if c % 6 == 0 else 1.01) for c in range(42)])
+    views = {"M205": m, "P-pT": view(range(14), [t / 14] * 14), "P-pz": view(range(16), [t / 16] * 16), "TOT": view([0], [t], prior=[t / 1.1]),
+             "P-Eav": view(range(7), eav, prior=[x / r for x, r in zip(eav, (1.2, 1.1, 1.05, 1.0, 1.1, 1.15, 1.25))]),
+             "P-q3": view(range(7), [t / 7] * 7), "P-W": view(range(6), [t / 6] * 6), "J-Eav-q3": q3, "J-Eav-W": w, "LR": view([0, 1], [t / 9, t / 8])}
+    proj = {"schema": "v2-projection/1", "status": "PRELIMINARY", "definition": "139", "views": views, "notes": {"C_model": "positive control: PASS"}}
+    d = [0.4] * 205
+    agr = {"schema": "v2-projection-agreement/1", "status": "PRELIMINARY", "controls_sha256": "c", "cells": cells, "integral_difference": 0.003,
+           "difference_over_sigma": d, "n_over_1_sigma": 0, "n_over_2_sigma": 0, "holds": {"a": True, "b": True, "c": True}, "agree": True}
+    one = {k: {"ratio": [first] + [1.01] * (n - 2) + [1.04], "closer_to_minerva_than_to_the_prior": n - 1} for k, n, first in (("P-pT", 14, 1.07), ("P-pz", 16, 1.04))}     # P-pz's first bin is an inner one
+    comp = {"schema": "v2-projection-comparison/1", "status": "PRELIMINARY", "controls_sha256": "c", "cells": cells,
+            "with_minerva_M205": {"integral_ratio": 1.0101, "share_within_10_percent": 0.95, "distance_per_bin": {"value": 2.345, "bins": 205},
+                                  "difference_over_minerva_sigma": {"mean": 0.123, "spread": 0.456}},
+            "shape_only": {"bins": 205, "ndf": 204, "primary": {"covariance": "MINERvA's", "chi2": 432.1}, "secondary": {"printed": False}},
+            "with_minerva_1D": {**one, "closer_of_30": 28},
+            "with_low_recoil": {"cells": [0, 1], "ratio": [1.08, 1.05], "sigma_ours": [0.06, 0.05], "sigma_minerva": [0.07, 0.04]},
+            "share_of_E_avail_below_0.8": {"share": 0.5, "sigma": 0.012},
+            "muon_quadrants": {str(k): {"difference": x} for k, x in enumerate((0.021, -0.011, 0.004, 0.002))}}
+    return proj, agr, comp
+
+
+def self_test() -> int:
+    ok = True
+
+    def say(good, what):
+        nonlocal ok
+        ok = ok and bool(good)
+        print(f"  {'ok  ' if good else 'FAIL'} {what}")
+    text = {k: "x" for k in CHOICES}
+    v = values(*made_up(), choices=text, flux_ratio=0.988)
+    want = {"vp-int": r"2.993\times10^{-38}", "vp-int-unc": "5.00", "vp-int-dpct": "1.0", "vp-int-dpct-within": "1.1", "vp-int-ratio-fluxcorr": "0.998",
+            "vp-over-prior-pct": "10.0", "vp-pub-over-prior-pct": "8.9", "vp-proj-peak-max": "4.0", "vp-proj-edge-max": "7.0", "vp-slices-closer": "28",
+            "vp-bins10": "95", "vp-pull-mean": "0.12", "vp-pull-sd": "0.46", "vp-dist-pub": "2.35", "vp-shape-chi2-pub": "432", "vp-shape-ndf": "204", "vp-prior-control": "passed", "vp-asc-lo-ref": "7.0", "vp-asc-hi-ref": "4.0", "vp-asc-lo": "8.0",
+            "vp-asc-hi": "5.0", "vp-asc-lo-unc": "6.0", "vp-asc-hi-unc": "5.0", "vp-WORD-asc-higher-lower": "higher", "vp-eav-below08": "50.0",
+            "vp-eav-below08-unc": "1.2", "vp-quad-pub-max": "2.1", "vp-med-total": "5.00", "vp-med-flux": "3.00", "vp-med-lead": "3.00",
+            "vp-WORD-med-lead": "the flux", "vp-eav-r-first": "1.20", "vp-eav-r-first-unc": "0.06", "vp-eav-r-mid-lo": "1.00", "vp-eav-r-mid-hi": "1.05",
+            "vp-eav-r-high-lo": "1.15", "vp-eav-r-high-hi": "1.25", "vp-q3-r-low": "0.70", "vp-WORD-q3-rises-falls": "rises",
+            "vp-w-range-low": r"W<1.1~\mathrm{GeV}", "vp-w-r-lo": "1.30", "vp-w-r-hi": "1.30", "vp-w-range-max": r"W<1.1~\mathrm{GeV}"}
+    for k, x in want.items():
+        say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
+    say("agrees with the separate" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"], "the agree passage")
+    say("We give no value with our own" in v["vp-PASSAGE-shape-ours"], "no chi2 with our covariance when its test failed")
+
+    def differ(p, a, d1, d2):
+        d = [2.5] * d2 + [1.5] * (d1 - d2) + [0.4] * (205 - d1)
+        h = {"a": abs(a) <= 0.005, "b": d1 <= 10, "c": d2 == 0}
+        p[1].update(integral_difference=a, difference_over_sigma=d, n_over_1_sigma=d1, n_over_2_sigma=d2, holds=h, agree=all(h.values()))
+        return p
+    for a, d1, d2 in ((0.006, 0, 0), (0.0, 11, 0), (0.0, 1, 1)):
+        t = agreement_passage(differ(made_up(), a, d1, d2)[1])
+        say("differs from the separate" in t and f"${d1}$ of the 205" in t and f"and ${d2}$ by more than twice" in t, f"one missed limit gives the differ passage {a, d1, d2}")
+    say("$0\\leq p_T<0.075$, $1.5\\leq p_\\parallel<2" in agreement_passage(differ(made_up(), 0.0, 3, 1)[1]), "the largest differences are named by their bins")
+    q = made_up()[2]["shape_only"]
+    q["secondary"] = {"printed": True, "chi2_calibrated": 654.3}
+    say("With ours it is $654$" in shape_passage(q), "our chi2 is the calibrated one")
+    q = made_up()
+    del q[0]["views"]["P-Eav"]["prior_tune_v1"], q[0]["views"]["J-Eav-W"]["prior_tune_v1"], q[0]["views"]["J-Eav-q3"]["prior_tune_v1"]
+    x = values(*q)
+    say(not [k for k in x if k.startswith(("vp-eav-r-", "vp-q3-", "vp-w-", "vp-PASSAGE-closer", "vp-PASSAGE-summed", "vp-int-ratio"))], "no prior, no choice, no flux ratio: no key")
+    say(missing([r"\fvval{vp-int} \fvval{vp-w-r-lo} \fvval{other}"], x) == ["vp-w-r-lo"], "a printed key without a value is listed")
+
+    def views(p, name):
+        return p[0]["views"][name]
+    plants = (
+        ("another schema", lambda p: p[0].update(schema="x")), ("the 135 MeV definition", lambda p: p[0].update(definition="135")),
+        ("two different projections", lambda p: p[1].update(controls_sha256="d")), ("a missing binning", lambda p: p[0]["views"].pop("LR")),
+        ("204 muon bins", lambda p: [x.pop() for x in (views(p, "M205")["cells"], views(p, "M205")["f_B"], views(p, "M205")["sigma"], p[1]["cells"], p[2]["cells"])]),
+        ("a blank projection bin", lambda p: views(p, "P-pT").update(cells=[*range(13), 14])),
+        ("a total that is not the bins' sum", lambda p: views(p, "TOT").update(f_B=[4e-38])),
+        ("a verdict against its numbers", lambda p: p[1].update(agree=False)),
+        ("a bin count against its bins", lambda p: p[1].update(n_over_1_sigma=3)),
+        ("a rounded difference across its limit", lambda p: differ(p, 0.00503, 0, 0)),
+        ("a prior above the result", lambda p: views(p, "TOT").update(prior_tune_v1=[9e-38])),
+        ("an inner bin above the edges", lambda p: p[2]["with_minerva_1D"]["P-pT"]["ratio"].__setitem__(5, 1.3)),
+        ("203 degrees of freedom", lambda p: p[2]["shape_only"].update(ndf=203)),
+        ("a starting-shape term without its label", lambda p: p[0]["notes"].update(C_model="positive control: None")),
+        ("low-recoil bins on two sides", lambda p: p[2]["with_low_recoil"].update(ratio=[1.05, 0.95])),
+        ("a share that is not the spectrum's", lambda p: p[2]["share_of_E_avail_below_0.8"].update(share=0.4)),
+        ("a seed term", lambda p: views(p, "M205")["sigma_by_block"]["seed"].__setitem__(4, 1e-42)),
+        ("an unknown group", lambda p: views(p, "M205")["sigma_by_block"].update(new=[0.0] * 205)),
+        ("groups that miss part of the total", lambda p: views(p, "M205")["sigma_by_block"].update(stat=[0.0] * 205)),
+        ("no excess at the low end", lambda p: views(p, "P-Eav")["prior_tune_v1"].__setitem__(0, views(p, "P-Eav")["f_B"][0])),
+        ("a ratio without a trend in q3", lambda p: views(p, "J-Eav-q3")["prior_tune_v1"].__setitem__(23, 1.0)),
+        ("a low-recoil excess spread over W", lambda p: views(p, "J-Eav-W").update(prior_tune_v1=[x / 1.2 for x in views(p, "J-Eav-W")["f_B"]])))
+    for what, plant in plants:
+        p = made_up()
+        plant(p)
+        try:
+            values(*p)
+            say(False, f"{what} was accepted")
+        except AssertionError:
+            say(True, f"{what} is refused")
+        except Exception as exc:                                              # a crash is not a refusal
+            say(False, f"{what}: {type(exc).__name__}: {exc}")
+    print(f"VALUES-PROJECTION SELF-TEST :: {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
+def main(argv: list[str]) -> int:
+    if argv == ["--self-test"]:
+        return self_test()
+    if argv[:1] == ["--keys"] and argv[1:]:
+        made = values(*made_up(), choices={k: "x" for k in CHOICES}, flux_ratio=1.0)
+        for k in missing([Path(p).read_text(encoding="utf-8") for p in argv[1:]], made):
+            print(k)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
