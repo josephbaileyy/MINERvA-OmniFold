@@ -1,0 +1,24 @@
+verify_hash_bindings.py receipt-binding inventory: 531 -> 538, digest d30c3bfe -> 73c25907 (2026-12-22, two label findings redone
+at DEF 139). The director approved this change as 529 -> 536 with #2575, and asked for it to be measured again on main with setA139's
+two bindings (#2576). This is that measurement.
+
+Measured on this lane's merged tree (main 0801f47e merged in, staged), by arrays-a-20261210/binding_delta.py, unchanged, with and
+without this folder's JSON:
+  without 531 d30c3bfe4a6460882d55b51093998a1d759f71f2e483e3055e3c377b20fab6ad
+  with    538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
+  constant 531 d30c3bfe4a6460882d55b51093998a1d759f71f2e483e3055e3c377b20fab6ad
+  added 7 removed 0 repointed 0
+    ADDED  docs/orchestration/state/measurement-paper/phase1/mp3a/out/build/mp3a_fine_genie_cv.npz  f2599b71  OK
+    ADDED  docs/orchestration/state/measurement-paper/phase1/mp3b/runA/out/eval_mixed/mp3b_results.json  d4a8b115  OK
+    ADDED  docs/orchestration/state/measurement-paper/phase1/mp3b/runA/out_r2/build_k1/mp3b_fine_nuwro.npz  63dbfa40  OK
+    ADDED  docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/bcheck/mp3c_bcheck.json  7216d169  OK
+    ADDED  docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/bcheck/mp3c_fine_gibuu_alt.npz  e9742cbc  OK
+    ADDED  docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/bcheck/mp3c_fine_gibuu_frozen.npz  f9244ebc  OK
+    ADDED  docs/orchestration/state/s5c/contract.json  d54fd7c9  OK
+  mismatches 0
+
+The 7 are the committed inputs that recheck139.json names: the four 135 arrays, the two 135 records its controls reproduce, and
+s5c/contract.json, which holds the cell list.
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, on this folder.
+  rc=1 pinned_tracked=7 mismatch_from_package=7 missed=0 extra=0 mismatch_from_elsewhere=0

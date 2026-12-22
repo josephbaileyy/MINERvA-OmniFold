@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Login gates for the three roster-keyed 139 classes' verify rollout (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220;
-eav139, 2026-12-20).
+"""Login gates for the roster-keyed 139 classes' verify rollout (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220; eav139,
+2026-12-20; universes139 and setA139 added 2026-12-22).
 
-`login_verify.sh`'s SUPPORTED list now names laterals139, periods139 and seeds139, and their job tag comes from
-run_arrays_a.job_names' `job_tag` (l39, p39, s39), not the first three letters ("lat", "per", "see"), which would name
-no job of theirs. Each case runs the REAL text cut from the shipped login under bash (the harness of
+`login_verify.sh`'s SUPPORTED list names laterals139, periods139, seeds139, universes139 and setA139, and their job tag
+comes from run_arrays_a.job_names' `job_tag` (l39, p39, s39, u39, a39), not the first three letters, which would name no
+job of theirs. setA139 has no production PW yet: its preflight and sacct records are MADE here, to its 50-member shape. Each case runs the REAL text cut from the shipped login under bash (the harness of
 test_scripts_ll5d.py) on the REAL records of each class's production PW, taken from its committed arrays-a fetch:
 - the argument and PW-name block, through the job names it sets;
 - the preflight check, on the fetched preflight/preflight.json (its bytes checked against the fetch's sha256);
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import json
 import re
 import sys
 import unittest
@@ -32,7 +33,11 @@ M = "f" * 40
 #: each class's production PW and the committed arrays-a fetch that read it (the fetch's own host line names the PW)
 REAL = {"laterals139": ("ensemble-arraysa-laterals139-20261218T142603Z", "fetch-20261218T152426Z"),
         "periods139": ("ensemble-arraysa-periods139-20261219T061733Z", "fetch-20261219T130251Z"),
-        "seeds139": ("ensemble-arraysa-seeds139-20261219T223544Z", "fetch-20261220T020920Z")}
+        "seeds139": ("ensemble-arraysa-seeds139-20261219T223544Z", "fetch-20261220T020920Z"),
+        "universes139": ("ensemble-arraysa-universes139-20261221T031354Z", "fetch-20261221T172333Z")}
+TAGS = {"laterals139": "l39", "periods139": "p39", "seeds139": "s39", "universes139": "u39", "setA139": "a39"}
+#: setA139's PW name, of the form its launcher gives; no such PW exists yet
+MADE = {"setA139": "ensemble-arraysa-setA139-20261223T000000Z"}
 
 
 def job_tags() -> dict:
@@ -48,7 +53,8 @@ class Fetch:
     """One committed arrays-a fetch s.out: its PW, job ids, sacct rows and the preflight.json bytes."""
 
     def __init__(self, name: str):
-        self.text = (RUN / name / "s.out").read_text()
+        (src,) = [p for p in (RUN / name / "s.out", RUN / name / "s.out.txt") if p.is_file()]
+        self.text = src.read_text()
         self.lines = self.text.split("\n")
         m = re.match(r"host=\S+ start=\S+ PW=/pscratch/sd/j/josephrb/(\S+)$", self.lines[0])
         assert m, self.lines[0]
@@ -75,10 +81,26 @@ class Fetch:
         return body
 
 
+class Made:
+    """setA139's records as its production PW will hold them (50 members, 4 per task: 13 tasks), MADE, not fetched."""
+    ids = ["70000001", "70000002", "70000003"]
+
+    def __init__(self, cls: str = "setA139"):
+        self.pre = json.dumps({"class": cls, "pass": "preflight", "pass_all": True, "schema": "ensemble-arrays-a-run/1",
+                               "plan_summary": {"n_tasks": 13, "n_members": 50, "members_per_task": 4}}).encode()
+        self.sacct = [f"{self.ids[0]}|ensarra_first_a39|COMPLETED"] + [
+            f"{j}_{t}|ensarra_{k}_a39|COMPLETED" for j, k in ((self.ids[1], "main"), (self.ids[2], "rep"))
+            for t in range(13)]
+
+    def file_bytes(self, rel: str) -> bytes:
+        assert rel == "preflight/preflight.json", rel
+        return self.pre
+
+
 class TheTagsAreRunArraysAs(unittest.TestCase):
     def test_the_login_map_is_job_tag_for_each_class(self):
         tags = job_tags()
-        for cls, tag in (("laterals139", "l39"), ("periods139", "p39"), ("seeds139", "s39")):
+        for cls, tag in TAGS.items():
             with self.subTest(cls=cls):
                 self.assertEqual(tags[cls], tag)
                 self.assertIn(f"{cls}) TAG={tag} ;;", LOGIN)
@@ -100,7 +122,8 @@ class LoginArgs139(Shell):
         return self.bash(script)
 
     def test_each_139_class_is_supported_with_its_job_tag(self):
-        for cls, (pw, _) in REAL.items():
+        self.assertEqual({**REAL, **MADE}.keys(), TAGS.keys())
+        for cls, pw in {**{c: r[0] for c, r in REAL.items()}, **MADE}.items():
             tag = job_tags()[cls]
             with self.subTest(cls=cls):
                 rc, so, se = self.run_args(M, "verify", cls, pw)
@@ -116,17 +139,20 @@ class LoginArgs139(Shell):
                 self.assertIn(f"TAG={tag} ", so)
 
     def test_unlisted_139_classes_still_stop(self):
-        """universes139, setA139 (its table PENDING) and cresp139 are not in this rollout."""
-        for cls in ("universes139", "setA139", "cresp139", "laterals", "periods"):
+        """cresp139's own hook certifies it; the DEF 135 classes outside the hook stop too."""
+        for cls in ("cresp139", "cresp135", "setA", "laterals", "periods"):
             with self.subTest(cls=cls):
                 rc, so, _ = self.run_args(M, "verify", cls, f"ensemble-arraysa-{cls}-20261219T061733Z")
                 self.assertEqual(rc, 2, so)
                 self.assertIn(f"STOP class {cls} has no class-manifest hook yet", so)
 
     def test_a_pw_of_another_class_stops(self):
-        rc, so, _ = self.run_args(M, "verify", "seeds139", REAL["periods139"][0])
-        self.assertEqual(rc, 2, so)
-        self.assertIn("is not an ensemble-arraysa-seeds139-<UTC> PW", so)
+        for cls, pw in (("seeds139", REAL["periods139"][0]), ("universes139", MADE["setA139"]),
+                        ("setA139", REAL["universes139"][0]), ("universes", REAL["universes139"][0])):
+            with self.subTest(cls=cls):
+                rc, so, _ = self.run_args(M, "verify", cls, pw)
+                self.assertEqual(rc, 2, so)
+                self.assertIn(f"is not an ensemble-arraysa-{cls}-<UTC> PW", so)
 
 
 class LoginOnRealRecords139(Shell):
@@ -156,6 +182,20 @@ class LoginOnRealRecords139(Shell):
                 rc, so, se = self.sacct(f, nt, tag)
                 self.assertEqual(rc, 0, so + se)
                 self.assertIn(f"PW jobs ended: first 1, main {nt} tasks, repeat {nt} tasks", so)
+
+    def test_setA139_passes_on_its_made_records(self):
+        spec = job_tags()
+        rc, so, se = self.preflight(Made(), "setA139")
+        self.assertEqual((rc, so.strip()), (0, "NT=13"), so + se)
+        rc, so, se = self.sacct(Made(), "13", spec["setA139"])
+        self.assertEqual(rc, 0, so + se)
+        self.assertIn("PW jobs ended: first 1, main 13 tasks, repeat 13 tasks", so)
+        rc, so, se = self.sacct(Made(), "13", "set")
+        self.assertEqual(rc, 2, so)
+        self.assertIn("the name is not ensarra_first_set", se)
+        rc, so, _ = self.preflight(Made("setA"), "setA139")
+        self.assertEqual(rc, 2, so)
+        self.assertIn("is not a PASS of setA139", so)
 
     def test_the_three_letter_tag_would_have_stopped_every_class(self):
         """The trap the rollout closes: ${CLS:0:3} names none of these PWs' jobs."""
