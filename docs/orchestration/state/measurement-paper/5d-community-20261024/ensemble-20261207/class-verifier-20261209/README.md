@@ -917,6 +917,5 @@ central value in. The report is `~/director-tools/hub/school1-ro-tasks/central13
   exit 3, never a pass; the recorded nodes differ. D4: the early stop is stricter than the verifier, not weaker. D7, D9,
   D10 and D11: no wrong result can follow in a new folder with one user, an unchanged verifier and a non-zero exit.
 
-**State.** The official report is not made yet. The repeat's product was copied home on 2026-12-22
-(`dnrepeat-20261222T095825Z`), so nothing more is needed from NERSC. Tests: `test_class_verify_central139.py`. Mutants:
+**State.** The official report is made: PASS, `../central139-20261222/class-verify-20261222T111355Z/`. Tests: `test_class_verify_central139.py`. Mutants:
 `mutants-class-verify-central139-run2.txt` (run 1 is the version the outside reader saw).
