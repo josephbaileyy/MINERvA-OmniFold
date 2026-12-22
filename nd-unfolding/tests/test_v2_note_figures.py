@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Tests of v2_note_figures.py on a MADE-UP readout of realistic size, written in OUTPUT-FORMAT.md's layout."""
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import v2_note_figures as F  # noqa: E402
+
+GRID = (14, 16, 7, 7, 6)
+
+
+def write_readout(root: Path, seed: int = 1, definition: str = "139") -> Path:
+    """Our result is MINERvA's times about 1.02; the hadronic views are about 1.1 times a made-up prior."""
+    r, M = np.random.default_rng(seed), F.minerva({})
+    rep = np.flatnonzero(M["f"] > 0)[1:]                                            # one reported bin left blank
+    m205 = M["f"][rep] * r.normal(1.02, 0.03, rep.size)
+    grid, tune = np.zeros(224), np.zeros(224)
+    grid[rep], tune[rep] = m205, M["tune"][rep]
+    grid, tune = grid.reshape(14, 16), tune.reshape(14, 16)
+    total = grid.sum()
+
+    def view(f, prior, cells):
+        s = 0.06 * f
+        return {"cells": [int(c) for c in cells], "f_B": f.tolist(), "sigma": s.tolist(), "prior_tune_v1": prior.tolist(),
+                "ratio_to_prior": (f / prior).tolist(), "ratio_to_prior_sigma": (s / prior).tolist()}
+    q3 = r.uniform(0.3, 1, (7, 7)) * (np.arange(7)[None, :] >= np.arange(7)[:, None] - 1)
+    q3 *= total / q3.sum()
+    eav_true = np.array([0.075, 0.062, 0.115, 0.17, 0.18, 0.20, 0.198]) * total
+    q3 *= (eav_true / q3.sum(1))[:, None]
+    w = r.uniform(0.2, 1, (7, 6))
+    w *= (eav_true / w.sum(1))[:, None]
+    up3, upw = r.normal(1.1, 0.1, (7, 7)), r.normal(1.1, 0.1, (7, 6))
+    c3 = np.flatnonzero(q3 > 0)
+    views = {"M205": view(m205, M["tune"][rep], rep), "P-pT": view(grid.sum(1), tune.sum(1), range(14)), "P-pz": view(grid.sum(0), tune.sum(0), range(16)),
+             "J-Eav-q3": view(q3.ravel()[c3], (q3 / up3).ravel()[c3], c3), "J-Eav-W": view(w.ravel(), (w / upw).ravel(), range(42)),
+             "P-q3": view(q3.sum(0), (q3 / up3).sum(0), range(7)), "P-Eav": view(q3.sum(1), (q3 / up3).sum(1), range(7))}
+    each = (m205 - M["f"][rep]) / np.sqrt(np.diag(M["V"]))[rep]
+    status = "MADE-UP NUMBERS"
+    for d in ("projection", "comparison"):
+        (root / d).mkdir(parents=True)
+    raw = json.dumps({"status": status, "definition": definition, "views": views}).encode()
+    (root / "projection/projection.json").write_bytes(raw)
+    controls = json.dumps({"status": status, "pass": True, "failed": [], "outputs_sha256": {"projection.json": hashlib.sha256(raw).hexdigest()}}).encode()
+    (root / "projection/controls.json").write_bytes(controls)
+    (root / "comparison/comparison.json").write_text(json.dumps({"status": status, "controls_sha256": hashlib.sha256(controls).hexdigest(), "with_minerva_M205": {"difference_over_minerva_sigma": {
+        "mean": float(each.mean()), "spread": float(each.std(ddof=1)), "each": each.tolist()}}}))
+    return root
+
+
+def write_genie(root: Path) -> dict:
+    """Five files per sample; the sample without 2p2h is lower below 0.4 GeV."""
+    root.mkdir()
+    pins, r = {}, np.random.default_rng(2)
+    share = np.array([0.065, 0.045, 0.095, 0.165, 0.18, 0.2, 0.2]) * 2.9e-38
+    for s, more in (("genie_cv", 0.0), ("genie_mec", 1.0)):
+        pins[s] = {}
+        want = share + more * np.array([2e-40, 2.5e-40, 5e-40, 2e-40, 0, 0, 0])
+        for k in range(5):
+            x = want * (1 + 1e-4 * r.normal(size=7))
+            one = np.zeros(GRID)
+            vol = np.diff(F.OUR_PT)[3] * np.diff(F.PZ)[2] * np.diff(F.EAV) * np.diff(F.Q3)[1] * np.diff(F.W)[0]
+            one[3, 2, :, 1, 0] = x / vol
+            p = root / f"{s}_{k}.npz"
+            np.savez(p, xsec_flat=one.ravel())
+            pins[s][p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return pins
+
+
+class Projected(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.tmp.name)
+        cls.readout, cls.pins = write_readout(cls.root / "readout"), write_genie(cls.root / "genie")
+        with mock.patch.object(F, "GENIE", cls.pins):
+            cls.rc = F.main(["projected", "--readout", str(cls.readout), "--genie", str(cls.root / "genie"), "--out", str(cls.root / "out")])
+        cls.rec = json.loads((cls.root / "out/figures.json").read_text())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_every_file_the_note_uses(self):
+        self.assertEqual(self.rc, 0)
+        self.assertEqual({p.stem for p in (self.root / "out").glob("*.pdf")},
+                         {"MEFHC_5iter_xsec_proj_legend", "MEFHC_5iter_xsec_proj_pt", "MEFHC_5iter_xsec_proj_pz", "MEFHC_5iter_pull_full",
+                          "q3_excess_projection", "paper_fig2_joint", "mode_decomp_mec_eavail_central"})
+
+    def test_muon_spectra_are_densities(self):
+        P = json.loads((self.readout / "projection/projection.json").read_text())["views"]
+        for v, e in (("P-pT", F.PT), ("P-pz", F.PZ)):
+            got = self.rec["muon_projections"][v]
+            np.testing.assert_allclose(np.array(got["ours"]) * np.diff(e), P[v]["f_B"], rtol=1e-14)
+            np.testing.assert_allclose(np.sum(np.array(got["minerva"]) * np.diff(e)), F.minerva({})["f"].sum(), rtol=1e-12)
+
+    def test_blank_cells_stay_blank(self):
+        z = np.array(self.rec["q3"]["map_rows_are_E_avail"], float)
+        self.assertEqual(int(np.isnan(z).sum()), self.rec["q3"]["blank_cells"])
+        self.assertEqual(self.rec["q3"]["blank_cells"], 15)
+        self.assertTrue(np.isnan(z[6, 0]) and np.isfinite(z[0, 6]))                  # rows are E_avail, columns q3
+
+    def test_2p2h_numbers(self):
+        r = self.rec["two_p_two_h"]
+        f, cv, mec = (np.array(r[k]) for k in ("ours", "genie", "genie_mec"))
+        b = r["below_0.4_GeV"]
+        share = 100 * sum(mec[:3] - cv[:3]) / sum(f[:3] - cv[:3])
+        self.assertAlmostEqual(b["share_closed_percent"], share, places=9)
+        self.assertGreater(abs(share - b["share_closed_percent_NOT_FOR_THE_NOTE_sum_of_dsigma_dE"]), 0.1)
+        e = [100 * (f[i] / cv[i] - 1) for i in range(3)]
+        self.assertEqual((b["smallest_excess_percent"], b["largest_excess_percent"]), (min(e), max(e)))
+        left = [100 * (f[i] / mec[i] - 1) for i in range(3)]
+        k = left.index(max(left))
+        self.assertEqual(b["largest_remaining_gap"], {"bin_edges_GeV": F.EAV[k:k + 2].tolist(), "percent": left[k]})
+        self.assertAlmostEqual(r["share_of_ours_in_3_to_100_GeV_percent"], 100 * f[6] / sum(f), places=9)
+        self.assertEqual((b["sentences_hold"], b["why_not"]), (True, []))
+        np.testing.assert_allclose(cv[:3], np.array([0.065, 0.045, 0.095]) * 2.9e-38, rtol=1e-3)
+
+    def test_2p2h_sentences_that_do_not_hold(self):
+        P = json.loads((self.readout / "projection/projection.json").read_text())["views"]
+        def numbers(scale):
+            v = {**P["P-Eav"], "f_B": (np.array(P["P-Eav"]["f_B"]) * scale).tolist()}
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(F, "GENIE", self.pins):
+                return F.mec_figure({"P-Eav": v}, self.root / "genie", {}, Path(t), "MADE-UP NUMBERS")["below_0.4_GeV"]
+        one = numbers(np.array([1, 0.6, 1, 1, 1, 1, 1]))                                # the second bin falls below GENIE
+        self.assertFalse(one["sentences_hold"])
+        self.assertIn("not above GENIE", one["why_not"][0])
+        cv, mec = (np.array(self.rec["two_p_two_h"][k]) for k in ("genie", "genie_mec"))
+        close = numbers((cv + 0.5 * (mec - cv)) / np.array(P["P-Eav"]["f_B"]))       # ours above GENIE, but 2p2h overshoots
+        self.assertEqual(close["why_not"], ["the share closed is not between 0 and 100%"])
+        self.assertAlmostEqual(close["share_closed_percent"], 200, places=6)
+
+    def stop(self, change) -> str:
+        """The message of a run on a changed copy of the readout."""
+        with tempfile.TemporaryDirectory() as t:
+            root = write_readout(Path(t) / "r")
+            change(root)
+            with mock.patch.object(F, "GENIE", self.pins), self.assertRaises(F.Stop) as e:
+                F.projected(root, self.root / "genie", Path(t))
+            return str(e.exception)
+
+    def test_refusals(self):
+        def edit(name, **kw):
+            def f(root):
+                d = json.loads((root / name).read_text())
+                (root / name).write_text(json.dumps({**d, **kw}))
+            return f
+        self.assertIn("controls did not pass", self.stop(edit("projection/controls.json", **{"pass": False})))
+        self.assertIn("controls did not pass", self.stop(edit("projection/controls.json", failed=["control 3"])))
+        self.assertIn("not the one its controls", self.stop(edit("projection/projection.json", extra=1)))
+        self.assertIn("different statuses", self.stop(edit("comparison/comparison.json", status="PRELIMINARY")))
+
+    def test_a_comparison_from_another_projection_is_refused(self):
+        def swap(root):
+            other = write_readout(root / "other", seed=2)                            # valid by itself, and with the same status
+            (root / "comparison/comparison.json").write_bytes((other / "comparison/comparison.json").read_bytes())
+        self.assertIn("made from another projection", self.stop(swap))
+
+        def drop(root):
+            p = root / "comparison/comparison.json"
+            p.write_text(json.dumps({k: v for k, v in json.loads(p.read_text()).items() if k != "controls_sha256"}))
+        self.assertIn("made from another projection", self.stop(drop))
+
+    def test_another_definition_is_refused(self):
+        def swap(root):                                                              # consistent in every other way
+            other = write_readout(root / "other", definition="135")
+            for n in ("projection/projection.json", "projection/controls.json", "comparison/comparison.json"):
+                (root / n).write_bytes((other / n).read_bytes())
+        self.assertIn("definition is '135'", self.stop(swap))
+
+    def test_a_changed_genie_file_is_refused(self):
+        bad = {s: dict.fromkeys(v, "0" * 64) for s, v in self.pins.items()}
+        with mock.patch.object(F, "GENIE", bad), self.assertRaises(F.Stop):
+            F.genie_eavail(self.root / "genie", "genie_cv", {})
+
+
+class Separate2D(unittest.TestCase):
+    def test_numbers(self):
+        with tempfile.TemporaryDirectory() as t:
+            rec = F.main(["separate2d", "--out", t + "/o"]), json.loads(Path(t, "o/figures.json").read_text())
+        self.assertEqual(rec[0], 0)
+        with np.load(F.REPO / F.Q2D[0]) as z:
+            cells, x, Q = z["cells"], z["x"], z["Q"]
+        got = rec[1]["muon_separate_2d"]
+        for name, edges, other, pick in (("pT", F.OUR_PT, F.PZ, cells // 16), ("p_parallel", F.PZ, F.OUR_PT, cells % 16)):
+            wide = np.diff(other)[cells % 16 if name == "pT" else cells // 16]
+            for k in range(edges.size - 1):
+                on = np.flatnonzero(pick == k)
+                self.assertAlmostEqual(got[name]["value"][k] / sum(x[i] * wide[i] for i in on), 1, places=12)
+                var = sum(wide[i] * Q[i, j] * wide[j] for i in on for j in on)
+                self.assertAlmostEqual(got[name]["sigma"][k] ** 2 / var, 1, places=9)
+
+
+class Printing(unittest.TestCase):
+    def test_number(self):
+        self.assertEqual([F.number(v, ".1f") for v in (-0.04, -0.06, 0.0, 2.0)], ["0.0", "\u22120.1", "0.0", "2.0"])
+
+
+if __name__ == "__main__":
+    unittest.main()
