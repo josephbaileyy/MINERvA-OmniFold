@@ -63,6 +63,9 @@ EXTRA_PACKAGES = {
     # 2026-12-22, limitation-resolver: cresp135's hook line gates cresp139's submit (the director, CRESP139-GATE-1222)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cresp-hook-20261222":
         "C_resp class hook, read-only (login route)",
+    # 2026-12-22, limitation-resolver: C_model,5D at 139, a v2 input (the director ruled the build 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222":
+        "C_model,5D at 139 fetch, read-only (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
