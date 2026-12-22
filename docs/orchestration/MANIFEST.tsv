@@ -46624,6 +46624,14 @@ docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261204.j
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261203.txt	tracked	MACHINE	state-artifact	v2-20261130	20261203	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261204.txt	tracked	MACHINE	state-artifact	v2-20261130	20261204	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/w_redundancy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-run-period-offsets-20261222/README.md	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run-audit.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-run-period-offsets-20261222/mutants_v2_periods.py	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-run-period-offsets-20261222/v1-2d-check.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-run-period-offsets-20261222/v1-check.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-run-period-offsets-20261222/v1_2d_check.py	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-run-period-offsets-20261222/v1_check.py	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-to-s1-layout-20261222/README.md	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-to-s1-layout-20261222/trial_end_to_end.py	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-to-s1-layout-20261222/trial_end_to_end.txt	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
