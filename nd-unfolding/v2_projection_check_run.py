@@ -45,7 +45,7 @@ def blocks_at(z, cell_map, take, map16) -> dict:
     out = {k: np.atleast_2d(v) for k, v in out.items()}
     zero = np.zeros((g0.size, g0.size))
     out |= {"flux": zero, "interaction": zero, "detector": zero, "lateral": zero}
-    for k in (k for k in z.files if k.startswith("universe/")):
+    for k in (k for k in getattr(z, "files", z) if k.startswith("universe/")):
         b = k.split("/", 1)[1]
         kind = "flux" if b == "Flux" else "detector" if b in DETECTOR else "interaction"
         out[kind] = out[kind] + band([g(m) for m in z[k]], z["flux_weights"] if b == "Flux" else None)
@@ -84,7 +84,9 @@ def neighbours(cells, shape) -> np.ndarray:
                            if a < b and np.abs(where[i] - where[j]).sum() == 1)).reshape(-1, 2)
 
 
-def run(z) -> tuple[dict, dict]:
+def views(z) -> tuple[dict, dict, dict]:
+    """Every binning's arrays from the members and the events, the log, and what the statistics need. ``z`` holds the arrays by
+    name: the shared made-up ones, or the real files' (v2_projection_check_read.py)."""
     out, log = {}, {}
     for i, e in enumerate(V.UNION):
         V.need(np.array_equal(z[f"union_edges_{i}"], e), f"axis {i} is not the union grid's")
@@ -134,6 +136,12 @@ def run(z) -> tuple[dict, dict]:
     f16 = V.project(map16, z["central"])
     C16 = sum(blocks_at(z, map16, np.arange(16), map16).values())
     out |= {"f16": f16, "C16_total": C16}
+    return out, log, {"kept": kept, "f16": f16, "C16": C16, "reported": reported, "muon_no": muon_no, "map16": map16}
+
+
+def run(z) -> tuple[dict, dict]:
+    out, log, c = views(z)
+    kept, f16, C16, reported, muon_no, map16 = (c[k] for k in ("kept", "f16", "C16", "reported", "muon_no", "map16"))
 
     fi, usable = z["old/fine_index"], z["old/usable"].ravel()
     keep = np.zeros(fi.size, bool)
