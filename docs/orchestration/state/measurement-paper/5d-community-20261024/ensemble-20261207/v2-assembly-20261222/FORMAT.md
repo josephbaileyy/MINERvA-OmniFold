@@ -269,8 +269,8 @@ its sha256, are inside a committed job record.
 | binning, 16 cells | `binning-cells16.json` | `f91d54185bed8a4d8d91d9257d7dbd13d81cc6f0e8344f8c8c48f206a7cf833e` |
 
 **When this page was written, no committed definition 139 example was found for these.** Since then, both programs have read the real
-manifests, reports and products of the central, the seeds, the laterals and the first 50 replicas (`../v2-plumbing-20261222/`). The
-universes' manifest and report, and any grid binning, are still untested on a real file.
+manifests, reports and products of the central, the seeds, the laterals, the universes and the first 50 replicas
+(`../v2-plumbing-20261222/`). Any grid binning is still untested on a real file.
 Search: `# ensemble-class-manifest/2`; `"schema": "ensemble-class-verify/1"` in ensemble-20261207/ (the hits are programs, tests, and records of other classes or of definition 135) @ 2ed40309a0de
 
 | file type | compared with instead |

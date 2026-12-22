@@ -3,7 +3,7 @@
 Owner: ens-build, 2026-12-22, under DIR-RULING V2-ASSEMBLY-1222 and V2-N-1222.
 **Status: code and synthetic tests. The member reader has checked 7 real definition 139 side files; the assembler has
 computed covariances on synthetic members only, and there is no version-2 number here.** In plumbing mode, which computes none, it and the
-checker have read 141 real members (`../v2-plumbing-20261222/`).
+checker have read 316 real members (`../v2-plumbing-20261222/`).
 
 | file | what |
 |---|---|

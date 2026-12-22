@@ -1,6 +1,6 @@
 # An independent checker of the sixteen-cell assembly
 
-**Status: code and synthetic tests. In plumbing mode, which computes no covariance, it has also read 141 real version-2 members
+**Status: code and synthetic tests. In plumbing mode, which computes no covariance, it has also read 316 real version-2 members
 (`../v2-plumbing-20261222/`): PASS.** Codex wrote the checker and its tests from
 `../v2-assembly-20261222/FORMAT.md` and a short supplement on two file formats, without seeing the assembler (`nd-unfolding/v2_s1_assemble.py`). ens-build, who wrote the
 assembler, read all of it, ran it, and made two small changes (below).
@@ -38,7 +38,7 @@ Exit 0: every array and the metadata pass. Exit 1: a refusal or a difference, wi
   grid binnings use, so the sixteen cells stay right.
 - **Number types.** The checker requires float64 for `xsec_flat` and for the absolute model matrix. All 285 products of the definition 135
   release have it, and so does the definition 139 `cmodel_5d_139.npz`. The first 50 definition 139 replicas, the seeds,
-  the laterals and the central have it too (`../v2-plumbing-20261222/`).
+  the universes, the laterals and the central have it too (`../v2-plumbing-20261222/`).
 - **Codex's readings of FORMAT.md:** `shape` is covered by the product identity, and `not_included` is a list of strings. Both are right.
 
 ## Limits
