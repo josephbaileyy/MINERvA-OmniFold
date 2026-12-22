@@ -10,7 +10,7 @@ Run:  python3 -B tests/mutants_scripts_roster139.py --rev <commit> [--check] [--
 The harness is mutants_scripts_second_reader.py's (imported, not copied), with its fail-closed rules: ONE `git archive
 <rev>` copy, each mutation applied exactly as declared, the unmutated copy passing before and after, any survivor a gap
 (exit 1). The archive also holds the suite's inputs outside this package: arrays-a's run_arrays_a.py (the job_tag
-literal) and the four committed arrays-a fetches of the classes' production PWs.
+literal) and the five committed arrays-a fetches of the classes' production PWs.
 
 verify_guard.py is unchanged by the rollout (its roster139 path already admits the classes), so no guard mutant is
 declared here; its own runners stand.
@@ -33,7 +33,8 @@ base.ARCHIVE = (base.PKG_REL, ENS_REL + "/arrays-a-20261210/run_arrays_a.py",
                 ENS_REL + "/arrays-a-run-20261211/fetch-20261218T152426Z",
                 ENS_REL + "/arrays-a-run-20261211/fetch-20261219T130251Z",
                 ENS_REL + "/arrays-a-run-20261211/fetch-20261220T020920Z",
-                ENS_REL + "/arrays-a-run-20261211/fetch-20261221T172333Z")
+                ENS_REL + "/arrays-a-run-20261211/fetch-20261221T172333Z",
+                ENS_REL + "/arrays-a-run-20261211/setA139-fetch-20261222T104103Z")
 base.M.clear()
 mut = base.mut
 L = base.LOGIN
