@@ -27,6 +27,16 @@ as a ratio to GENIE CV per fine cell. Those ratios exist only at E_avail definit
 
 The job reads the central 139 unfold (`data_b-_j-.npz`), as step 2k's did, only to see which cells are positive.
 
+**What the fetch prints of the ratios:** the job's log shows each ratio's minimum, maximum and median distance from 1. They
+compare two GENIE truths, so no measured value is in them. The per-cell ratios are not printed.
+
+**Time basis for the 30-minute slot:** F1's production job (60436278, 2026-10-28) ran the same two conversions and the same ratio
+script at 135 on the same events. Merging the files, both conversions and the ratio step took 88 s together: its log says generation
+was done at 11:20:48Z and the job at 11:22:16Z (`../../fd/receipts-f1/run/cluster/logs/fd_f1b3_60436278.out`). This job does four
+conversions and one ratio step for both tunes. If each of the five took the full 88 s, that is 7 min 20 s. **Not covered by that:** F1
+read its events from scratch and this job reads them, 1.2 GB in all, from CFS, whose read speed was not recorded. The rest of the
+slot, over 22 minutes, is the margin for it.
+
 **Generated files:** `python3 -B mk_tunes139.py [--check]` writes `INPUTS-T139.sha256`, `submit_remote.sh` and
 `connect_tunes139.sh` from gencmp139's scripts. `submit_remote.sh` carries each file the driver reads, at its repository path.
 
