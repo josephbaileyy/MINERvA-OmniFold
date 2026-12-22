@@ -38,9 +38,12 @@ class Pins(unittest.TestCase):
 
     def test_the_sets(self):
         rows = [ln.split("\t") for ln in (PKG / "files.tsv").read_text().splitlines()]
-        n = {w: (sum(r[0] == w for r in rows), sum(int(r[2]) for r in rows if r[0] == w)) for w in ("ms139", "closure", "central", "pool")}
+        n = {w: (sum(r[0] == w for r in rows), sum(int(r[2]) for r in rows if r[0] == w)) for w in ("ms139", "closure", "central", "pool", "native")}
         self.assertEqual((n["ms139"], n["closure"][0], n["central"]), ((36, 5942216), 224, (3, 131399136 + 1215420643 + 646600)))
         self.assertEqual(n["pool"], (6, 1596996224))
+        self.assertEqual(n["native"], (276, 2898698925))
+        self.assertEqual({(r[0], Path(r[3]).name) for r in rows if r[1] == "-"}, {("native", "nuwro.root")})      # no other file goes without a sha256
+        self.assertEqual(sum(r[1] == "-" for r in rows), 138)
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -56,7 +59,7 @@ class Copy(unittest.TestCase):
             w, s, n, p = ln.split("\t")
             body = b"file %d" % i
             self.put(p, body)
-            new = "\t".join((w, sha(body), str(len(body)), p))
+            new = "\t".join((w, "-" if s == "-" else sha(body), str(len(body)), p))
             assert self.src.count(ln + "\n") == 1
             self.src = self.src.replace(ln + "\n", new + "\n")
             out.append(new)
@@ -84,6 +87,7 @@ class Copy(unittest.TestCase):
         r = subprocess.run(["bash", "-s", *argv], input=self.src.encode(), capture_output=True, timeout=300)
         self.assertEqual({q: q.stat().st_mtime_ns for q in self.root.rglob("*")}, before, "the copy changed something")
         (self.d / "s.out").write_bytes(r.stdout)
+        (self.d / "s.err").write_bytes(r.stderr)
         return r
 
     def unpack(self, which, *extra, name="new"):
@@ -102,6 +106,36 @@ class Copy(unittest.TestCase):
                 want = {p: (self.root / p).read_bytes() for x, _, _, p in self.rows if x == w}
                 got = {str(q.relative_to(self.d / w)): q.read_bytes() for q in (self.d / w).rglob("*") if q.is_file()}
                 self.assertEqual(got, want)
+
+    def test_native_round_trips_and_says_what_was_checked_by_size_only(self):
+        r = self.fetch("native")
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        log = r.stderr.decode()
+        self.assertEqual((len(re.findall(r"(?m)^SIZE-ONLY [0-9a-f]{64} \d+ \S+/nuwro\.root$", log)), len(re.findall(r"(?m)^OK [0-9a-f]{64} \d+ \S+/flat5d\.root$", log))), (138, 138))
+        err = str(self.d / "s.err")
+        rc, out = self.unpack("native", err)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("PASS native: 276 files", out)
+        self.assertIn("138 event files checked by SIZE ONLY", out)
+        want = {p: (self.root / p).read_bytes() for x, _, _, p in self.rows if x == "native"}
+        self.assertEqual({str(q.relative_to(self.d / "new")): q.read_bytes() for q in (self.d / "new").rglob("*") if q.is_file()}, want)
+        raw = next(p for p in want if p.endswith("nuwro.root"))
+        (self.d / "s.err").write_text(re.sub(rf"SIZE-ONLY [0-9a-f]{{64}} (\d+) {re.escape(raw)}\n", rf"SIZE-ONLY {'0' * 64} \1 {raw}\n", log))
+        self.assertIn(f"STOP {raw}: differs", self.unpack("native", err, name="b")[1])            # not the bytes read on NERSC
+        (self.d / "s.err").write_text(log.replace(raw, "x"))
+        self.assertIn("not in the copy's log", self.unpack("native", err, name="c")[1])
+        self.assertEqual(self.unpack("native", name="d")[0], 2)                                    # the log is required
+
+    def test_native_refuses_a_wrong_size_and_a_changed_flat_file(self):
+        rows = {Path(p).name: (self.root / p, p) for w, _, _, p in self.rows if w == "native"}
+        for name, body, word in (("nuwro.root", b"longer than before", b"bytes, not"), ("flat5d.root", None, b"sha256")):
+            f, p = rows[name]
+            keep = f.read_bytes()
+            f.write_bytes(body or b"X" * len(keep))
+            r = self.fetch("native")
+            self.assertEqual((r.returncode, r.stdout), (3, b""))
+            self.assertRegex(r.stderr, b"FETCH-ERROR " + re.escape(p).encode() + b": [^\n]*" + word)
+            f.write_bytes(keep)
 
     def test_the_job_arrays_round_trip(self):
         h = self.job()
@@ -141,6 +175,18 @@ class Copy(unittest.TestCase):
                     U.pins("gencmpH", text, [pw, sha(text)])
         self.put(f"{pw}/out.sha256", b"")
         self.assertEqual(self.fetch("gencmpH", pw, sha(b"")).stdout, b"")
+
+    def test_the_native_jobs_arrays_round_trip(self):
+        pw, names = "gencmpN139-20261222T060000Z", ["out/flats135.json", "out/n135/a_gen.npz", "out/n139/a_gen.npz", "out/n139/rebuild.json"]
+        for x in names:
+            self.put(f"{pw}/{x}", x.encode())
+        text = "".join(f"{sha(x.encode())}  {x}\n" for x in names).encode()
+        self.put(f"{pw}/out.sha256", text)
+        self.assertEqual(self.fetch("gencmpN", pw, sha(text)).returncode, 0)
+        self.assertEqual(self.unpack("gencmpN", pw, sha(text))[0], 0)
+        self.assertEqual({str(q.relative_to(self.d / "new" / pw)) for q in (self.d / "new").rglob("*") if q.is_file()}, {*names, "out.sha256"})
+        (self.root / pw / names[1]).write_bytes(b"changed")
+        self.assertEqual(self.fetch("gencmpN", pw, sha(text)).stdout, b"")
 
     def test_one_bad_file_sends_nothing(self):
         p = self.root / self.rows[0][3]
@@ -187,7 +233,8 @@ class Copy(unittest.TestCase):
 
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
-                  ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139"))):
+                  ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x")):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -277,12 +324,15 @@ class Launcher(unittest.TestCase):
         self.refused(4, self.sha, TOKEN, "ms139", T_CERT="2000")
         self.refused(4, self.sha, TOKEN, "central", T_CERT="4000")
         self.refused(4, self.sha, TOKEN, "pool", T_CERT="4000")
+        self.refused(4, self.sha, TOKEN, "native", T_CERT="4000")
         h = "a" * 64
         for bad in ((), ("fetch",), ("ms139", "x"), ("closure", "--check-only", "x"), ("gencmp",), ("gencmp", PW), ("gencmp", PW, "zz"),
-                    ("gencmp", "x; id", h), ("gencmp", PW, h, "x"), ("gencmpH", PW, h), ("gencmpH", PW.replace("139", "H139"), "zz")):
+                    ("gencmp", "x; id", h), ("gencmp", PW, h, "x"), ("gencmpH", PW, h), ("gencmpH", PW.replace("139", "H139"), "zz"),
+                    ("gencmpN", PW.replace("139", "H139"), h), ("native", "x")):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
-        for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h)):
+        for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 

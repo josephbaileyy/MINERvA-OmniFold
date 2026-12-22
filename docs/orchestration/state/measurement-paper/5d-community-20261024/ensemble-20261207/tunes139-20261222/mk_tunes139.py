@@ -57,6 +57,8 @@ def submit(pins):
             raise SystemExit(f"{name} cannot be carried in a heredoc")
         out.append(f"put {name} {sha(raw)} <<'{M.END}'\n".encode() + raw + f"{M.END}\n".encode())
     tail = once((old / "submit_tail.sh").read_bytes(), b"INPUTS-139.sha256", b"INPUTS-T139.sha256")
+    # one line in sacct's form, job|name|state, from the scontrol row checked just above: cov2d's register step reads it
+    tail = once(tail, b'echo "SUBMITTED job=', b'st=UNKNOWN; [[ $kv =~ \\ JobState=([A-Z_]+)\\  ]] && st=${BASH_REMATCH[1]}\necho "$JOB|$J|$st"\necho "SUBMITTED job=')
     return b"".join(out) + once(tail, b"@NPINS@", str(len(pins.splitlines())).encode())
 
 

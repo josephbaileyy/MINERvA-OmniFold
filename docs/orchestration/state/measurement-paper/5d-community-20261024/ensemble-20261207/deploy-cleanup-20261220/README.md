@@ -2,23 +2,26 @@
 
 ## Rev 6 (setA's debug and production deploys; the director's order of 2026-12-22)
 
-DRAFT. Nothing in rev 6 has run. The census DELETE (rev 5) ran on 12-22 at 03:25Z, REMAINING 0 twice, so its rows leave.
+The LIST ran on 12-22 at 07:10Z (rc 0). The DELETE waits for its own GO. The census DELETE (rev 5) ran on 12-22 at 03:25Z, REMAINING 0 twice, so its rows leave.
 
 - **Data only; no logic change.** `ROWS` and the list hold two PWs, each the wrapper clone at `b01d197d9b6fb9be3eaedec4fcf3843acd704602`
   and ONE producer worktree at `1a08792570e688c0ff428a5d0c57848559b49531` (18,431 inodes measured by each login):
   - `ensemble-debug-arraysa-setA-20261222T033732Z` (debug job 63653969)
   - `ensemble-arraysa-setA-20261222T043847Z` (jobs 63657046, 63657047, 63657048)
-- **When:** only after the director has ACCEPTED setA. Both rows then go in one LIST and one DELETE. No launch waits on it.
-- **COUNTS: PENDING.** LIST first; its committed COUNT and DIRTY lines are then pinned here, and only that head may DELETE.
-- **Frees** about 36,860 inodes. Each PW's `deploy` directory itself, and everything else under the PW, stays.
+- **When:** the director accepted setA on 12-22 (SETA-ACCEPT-1222). Both rows go in one DELETE, on its own GO. No launch waits on it.
+- **COUNTS pinned:** the four rows of `receipts/list-20261222T071035Z` (`79ebbc97…`, GO-SETA-DEPLOY-LIST-1222), all DIRTY 0. In each PW
+  the producer is 1147 files and 107 dirs, the wrapper 15356 and 1820. Only this head may DELETE.
+- **Written confirm:** `ibuchi-confirm-setA-20261222.txt` (ibu-chi, the lane that launched both runs).
+- **Frees** 36,860 inodes. Each PW's `deploy` directory itself, and everything else under the PW, stays.
 - **Nothing later reads these deploys.** A set A DEF 139 member opens its validation's done marker, `SHA256SUMS` and
   `run.json`, all in `main/task-0/data_b1_j101/`, and takes its code and the reference from its own deploy
   (`ensemble_data.prepare_reference_free`, `ens_data_fix.validation_code`). `setA_validation` reads the committed fetch
   and git history.
 - **KEEP is unchanged.** Neither PW is in it or in the fleet's local keep list (`hub/fleet-disk-keep.txt`, local paths only).
   The setA production PW's outputs are kept because the script removes only the two pinned children of `deploy`.
-- **Pins (DRAFT, until COUNTS is filled):** connect `ff9bfc9d5379a3def2f20f7f19aa4c7b40fe161bb6ecd362f924b567b3243f15`,
-  list `0403b1be54951cc2ca61a0dad7eb6f12b480171043f3f8d38b034b92808be6d6`, delete `7c26ac918705bf223ee5c873e57173b7e4edb798681d4f2f256077db2fcb9b9b`.
+- **Pins:** connect `ac6c3cd5fa175c27ce54dd6d047215bb83e54f6316ebabd64d58ace84fffe398`, delete
+  `daaca6656fed2381176c534a3b94d4f13b80b292a6a391fd0815b3e3544d1a78`, list `0403b1be54951cc2ca61a0dad7eb6f12b480171043f3f8d38b034b92808be6d6`
+  (unchanged; the LIST ran from connect `ff9bfc9d…`). Besides COUNTS and two comment lines, nothing in `delete_deploy.sh` changes.
 - **For the batches:** `keep_guard` refuses every path inside a KEEP PW, its `deploy` included. A production PW that joins
   KEEP must therefore have its deploy removed first, or the guard needs a reviewed exception for `<PW>/deploy`.
 
