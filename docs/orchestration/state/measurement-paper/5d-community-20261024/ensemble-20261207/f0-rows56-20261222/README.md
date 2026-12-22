@@ -90,6 +90,11 @@ One row 4 member leaves 1,488,943 bytes in 9 files and 2 folders. I assume the s
 tar back, checks every file against the list, and only then removes its own loose copies. If any check fails, the loose
 files stay and the task fails.
 
+**The code:** `task_tar.py`. A member leaves nine files and two folders, each named in its docstring; any other name in the member's folders refuses
+the whole task. The order is: read and check all members, write and sync, read back from the file system, compare every file, check that no loose
+file has changed, rename, remove. A refusal (exit 3) removes nothing. Exit 4 means that the tar is complete but some loose files could not be removed.
+`task_tar.py check <tar> <list>` is the same check for use at home.
+
 **What it changes:** the F0 class verifier reads loose files today, so it needs a reader for these tars.
 
 ## References and inputs (decision 3)
