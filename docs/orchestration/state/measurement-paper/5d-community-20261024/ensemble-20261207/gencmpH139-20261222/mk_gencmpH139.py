@@ -35,10 +35,10 @@ NOT_READ = re.compile(r"/FinalEvents\.dat$|/genie_mefhc_mec_ALL\.gst\.root$|/gen
 
 
 def tree135():
-    """The 135 converters: def135/ where today's file differs, else this repository's; every one checked against its 135 pin."""
+    """The 135 converters: def135/<path>.txt where today's file differs, else this repository's; every one checked against its 135 pin."""
     out = {}
     for h, rel in re.findall(r"^([0-9a-f]{64})  \S+/s5p-20260926/gen5d/code/tree/(\S+\.py)$", PINS135.read_text(), re.M):
-        p = HERE / "def135" / rel
+        p = HERE / "def135" / f"{rel}.txt"
         body = (p if p.is_file() else REPO / rel).read_bytes()
         if sha(body) != h:
             raise SystemExit(f"{rel} is not the pinned 135 converter")

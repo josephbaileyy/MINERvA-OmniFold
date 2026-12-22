@@ -57,7 +57,7 @@ driver's own event-alignment test.
 | job | one debug node, `m3246_g`, 30 minutes at most (0.5 node-h); uses no GPU |
 | expected time | about 10 minutes (EST: the 135 rebuild of all six samples took 4 minutes; the 60 flattenings are untimed) |
 | scratch | about 2 GB and 450 files, all in the new folder; 1.55 GB of it is the staged hydrogen copies |
-| source files | the hydrogen files and pinned inputs are read without changing their access times; order 3's staged GENIE files are also opened normally by ROOT |
+| source files | the hydrogen files and pinned inputs are read without changing their access times; some are also opened normally, which moves their access times: order 3's staged GENIE files (by ROOT), and four files of `s5p-20260926/gen5d_fluxfix/` in GENIE's 135 step (`genie_cv_xsec5d.npz`, `genie_cv_xsec5d_full.npz`, `phi_t.npz`, `phi_t.json`) |
 
 ## Not tested here
 
@@ -76,7 +76,8 @@ real test.
 
 `mk_gencmpH139.py` writes `INPUTS-H139.sha256`, `HYDROGEN.sha256`, `REF135.json`, `submit_remote.sh` and the launcher; `--check`
 compares them. `job.sh` and `hyd139.py` run on the node. `def135/` holds the 135 converters and macro that differ from today's,
-each checked against its recorded 135 digest. `NUWRO-RAW.sizes` comes from the 04:49Z listing. Tests:
+each checked against its recorded 135 digest. Its `.py` files are stored as `.py.txt`, because
+they are frozen data and not live code; they are sent under their real names. `NUWRO-RAW.sizes` comes from the 04:49Z listing. Tests:
 `python3 -B tests/test_gencmpH139.py` (needs numpy).
 
 **Cannot authorize:** a connect, a job, or any claim.
