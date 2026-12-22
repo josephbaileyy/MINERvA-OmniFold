@@ -1,0 +1,110 @@
+local start 2026-12-22T21:51:54Z token=ACK-COV2D-STATUS-20261222T215148Z ids=63706202,63706203,63711736 qos=5
+status host=login20 utc=2026-12-22T21:51:58Z ids=63706202,63706203,63711736 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63706202_0|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:06|00:53:32|01:15:00|Dependency
+63706202_1|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:18|00:53:44|01:15:00|Dependency
+63706202_2|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:31|00:53:57|01:15:00|Dependency
+63706202_3|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:03:49|00:53:15|01:15:00|Dependency
+63706202_4|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:23|00:53:49|01:15:00|Dependency
+63706202_5|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:15|00:53:41|01:15:00|Dependency
+63706202_6|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:03:49|00:53:15|01:15:00|Dependency
+63706202_7|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:03:28|00:52:54|01:15:00|Dependency
+63706202_8|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:03:59|00:53:25|01:15:00|Dependency
+63706202_9|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:20|00:53:46|01:15:00|Dependency
+63706202_10|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:20|00:53:46|01:15:00|Dependency
+63706202_11|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:20|00:53:46|01:15:00|Dependency
+63706202_12|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:18|00:53:44|01:15:00|Dependency
+63706202_13|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:12|00:53:38|01:15:00|Dependency
+63706202_14|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:31|00:53:57|01:15:00|Dependency
+63706202_15|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:02|00:53:28|01:15:00|Dependency
+63706202_16|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:53|00:54:19|01:15:00|Dependency
+63706202_17|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:04:23|00:53:49|01:15:00|Dependency
+63706202_18|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:03:26|00:52:52|01:15:00|Dependency
+63706202_19|ensarra_main_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T12:10:34|2026-12-22T13:03:33|00:52:59|01:15:00|Dependency
+63706202_20|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:04:19|Unknown|00:47:39|01:15:00|JobArrayTaskLimit
+63706202_21|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:04:19|Unknown|00:47:39|01:15:00|JobArrayTaskLimit
+63706202_22|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:04:37|Unknown|00:47:21|01:15:00|JobArrayTaskLimit
+63706202_23|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:04:37|Unknown|00:47:21|01:15:00|JobArrayTaskLimit
+63706202_24|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:04:37|Unknown|00:47:21|01:15:00|JobArrayTaskLimit
+63706202_25|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:04:37|Unknown|00:47:21|01:15:00|JobArrayTaskLimit
+63706202_26|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:04:37|Unknown|00:47:21|01:15:00|JobArrayTaskLimit
+63706202_27|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:04:37|Unknown|00:47:21|01:15:00|JobArrayTaskLimit
+63706202_28|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_29|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_30|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_31|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_32|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_33|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_34|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_35|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_36|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_37|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_38|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_39|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|Unknown|00:45:47|01:15:00|JobArrayTaskLimit
+63706202_41|ensarra_main_a39b4|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-22T12:06:37|Unknown|Unknown|00:00:00|01:15:00|JobArrayTaskLimit
+63706203_0|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:00|00:15:49|00:30:00|Dependency
+63706203_1|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:04|00:15:53|00:30:00|Dependency
+63706203_2|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:08|00:15:57|00:30:00|Dependency
+63706203_3|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:51|00:15:40|00:30:00|Dependency
+63706203_4|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:54|00:15:43|00:30:00|Dependency
+63706203_5|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:57|00:15:46|00:30:00|Dependency
+63706203_6|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:51|00:15:40|00:30:00|Dependency
+63706203_7|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:51|00:15:40|00:30:00|Dependency
+63706203_8|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:58|00:15:47|00:30:00|Dependency
+63706203_9|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:12|00:16:01|00:30:00|Dependency
+63706203_10|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:03|00:15:52|00:30:00|Dependency
+63706203_11|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:01|00:15:50|00:30:00|Dependency
+63706203_12|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:53|00:15:42|00:30:00|Dependency
+63706203_13|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:41|00:15:30|00:30:00|Dependency
+63706203_14|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:21:58|00:15:47|00:30:00|Dependency
+63706203_15|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:12|00:16:01|00:30:00|Dependency
+63706203_16|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:12|00:16:01|00:30:00|Dependency
+63706203_17|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:06:11|2026-12-22T13:22:00|00:15:49|00:30:00|Dependency
+63706203_18|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:08:06|2026-12-22T13:22:55|00:14:49|00:30:00|Dependency
+63706203_19|ensarra_rep_a39b4|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T12:06:37|2026-12-22T13:08:06|2026-12-22T13:22:47|00:14:41|00:30:00|Dependency
+63706203_[40-41%20]|ensarra_rep_a39b4|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-22T12:06:37|Unknown|Unknown|00:00:00|00:30:00|Dependency
+63711736|ensvrfy_a39b2|gpu_ss11|gpu_debug|COMPLETED|0:0|2026-12-22T13:38:01|2026-12-22T13:39:58|2026-12-22T13:47:45|00:07:47|00:30:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+63706202_41|ensarra_main_a39b4|gpu_ss11|gpu_regular|PENDING|JobArrayTaskLimit|N/A|0:00|1:15:00
+63706202_40|ensarra_main_a39b4|gpu_ss11|gpu_regular|PENDING|JobArrayTaskLimit|N/A|0:00|1:15:00
+63706203_[20-41]|ensarra_rep_a39b4|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|30:00
+63706202_20|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:04:19|47:39|1:15:00
+63706202_21|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:04:19|47:39|1:15:00
+63706202_28|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_29|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_30|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_31|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_32|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_33|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_34|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_35|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_36|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_37|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_38|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_39|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:06:11|45:47|1:15:00
+63706202_22|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:04:37|47:21|1:15:00
+63706202_23|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:04:37|47:21|1:15:00
+63706202_24|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:04:37|47:21|1:15:00
+63706202_25|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:04:37|47:21|1:15:00
+63706202_26|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:04:37|47:21|1:15:00
+63706202_27|ensarra_main_a39b4|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T13:04:37|47:21|1:15:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+63706202_40|ensarra_main_a39b4|PENDING|JobArrayTaskLimit|N/A
+63706203_[20-41]|ensarra_rep_a39b4|PENDING|Dependency|N/A
+63706202_41|ensarra_main_a39b4|PENDING|JobArrayTaskLimit|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.20TiB |    20.00TiB |          91.0% |      9.04M |      10.00M |          90.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-22T21:51:59Z
