@@ -3,11 +3,15 @@
 **PRELIMINARY, not released.** `refs.json` lists every array and its sha256. The arrays are on local disk only, under
 `/home/agent/ibu-chi-data/gencmp139-refs/refs/`, and are not in this repository.
 
-`nd-unfolding/fd_gencmp139.py refs` read the two verified copies from NERSC (carbon: `gencmp139-20261222T044554Z`; hydrogen:
-`gencmpH139-20261222T065712Z`). It checked all 49 variants (33 carbon, 16 hydrogen) against the digests their own jobs recorded, and it
-carried no caveat forward: the hydrogen job compared everything it had to compare at 135.
+`nd-unfolding/fd_gencmp139.py refs` read the three verified copies from NERSC (carbon: `gencmp139-20261222T044554Z`; hydrogen:
+`gencmpH139-20261222T065712Z`; native NuWro on CH: `gencmpN139-20261222T073539Z`). It checked all 57 variants (33 carbon, 16 hydrogen,
+8 native) against the digests their own jobs recorded, and it carried no caveat forward: the hydrogen job compared everything it had to
+compare at 135.
 
-This step only gathers arrays. The comparisons themselves (`ch`, `defs`) wait for version 2's result and the director's go-ahead for the first number.
+**No earlier native NuWro-on-CH product at 139 exists.** Those 8 arrays rest on their job's checks at 135 and on the driver's own
+event-alignment test. Say so wherever they are quoted.
+
+This step only gathers arrays. The comparisons themselves (`ch`, `defs`, `native`) wait for version 2's result and the director's go-ahead for the first number.
 
 ## The findings quoted in the generators' labels
 
