@@ -1,0 +1,11 @@
+unmutated test_fd_chain_profile.py Base Set: rc 0, Ran 16 tests in 5.305s | OK, 5 s
+87 KILLED   the reference file's label isn't a setting: FAIL: test_setting_the_base_changes_no_constant (__main__.Base.test_setting_the_base_changes_no_constant) | Ran 3 tests in 0.366s, 0 s
+unmutated again test_fd_chain_profile.py Base Set: rc 0, Ran 16 tests in 5.422s | OK, 6 s
+1 of 1 killed: 87
+rc 0
+unmutated test_fd_chain_profile.py Base Set: rc 0, Ran 16 tests in 6.565s | OK, 7 s
+130 KILLED   the run-period block's labels aren't a setting: FAIL: test_setting_the_base_changes_no_constant (__main__.Base.test_setting_the_base_changes_no_constant) | Ran 3 tests in 0.398s, 1 s
+131 KILLED   V_F's labels aren't a setting: FAIL: test_setting_the_base_changes_no_constant (__main__.Base.test_setting_the_base_changes_no_constant) | Ran 3 tests in 1.001s, 1 s
+unmutated again test_fd_chain_profile.py Base Set: rc 0, Ran 16 tests in 6.842s | OK, 7 s
+2 of 2 killed: 130 131
+rc 0

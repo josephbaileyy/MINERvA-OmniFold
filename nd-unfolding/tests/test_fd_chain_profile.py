@@ -147,7 +147,9 @@ class Load(Tmp):
                 self.refused(q, drop[-1])
 
     def test_a_missing_label_is_refused(self):
-        for drop in (lambda q: q["modules"]["fd_deposit_candidate"].pop("REFERENCE_LABEL"),
+        for drop in (lambda q: q["modules"]["fd_cpl_addition"].pop("LABELS"),
+                     lambda q: q["modules"]["fd_vf_addition"].pop("LABELS"),
+                     lambda q: q["modules"]["fd_deposit_candidate"].pop("REFERENCE_LABEL"),
                      lambda q: q["modules"]["fd_deposit_candidate"].pop("STATUS"),
                      lambda q: q["modules"]["fd_deposit_candidate"].pop("LABELS"),
                      lambda q: q["modules"]["fd_deposit_candidate"]["LABELS"].pop("covariance"),
@@ -349,6 +351,30 @@ class Set(Tmp):
         new = json.loads(self.inside(self.write(q), code))
         self.assertEqual(new, [said(old[0]), *({k: said(v) for k, v in d.items()} for d in old[1:4]), True])
         self.assertNotIn("aper's chi2", json.dumps(new))
+
+    def test_the_two_blocks_labels_are_settings(self):
+        """The run-period block's quote its audit's numbers, and its control L compares them: with another audit, v1's words stop."""
+        pair = {X: {"E": e, "a": [1.51, -0.2]} for X, e in (("PA", 0.853), ("PB", 0.56), ("PC", 0.617))}
+        old = {"item1_overlap": {"identification": {"best_pair_in_DR": {"candidates": ["g:GEANT_Pion#1", "r:C_resp:meson#1"], **pair}}},
+               "item3_5a_vs_5b": {"periods": {"PB": {"mean_offset": {"5A": -0.02699, "5B": -0.02724}, "difference_chi2_combined_diagonal": 81.6},
+                                              "PC": {"mean_offset": {"5A": 0.04806, "5B": 0.04671}, "difference_chi2_combined_diagonal": 192.8}}}}
+        new = json.loads(json.dumps(old))                   # the parts of an audit that the labels quote, with version 1's numbers
+        new["item3_5a_vs_5b"]["periods"]["PB"]["mean_offset"]["5B"] = -0.0123456
+        docs = [self.tmp / f"{n}.json" for n in ("old", "new")]
+        for p, x in zip(docs, (old, new)):
+            p.write_text(json.dumps(x))
+        code = ("import json, fd_cpl_addition as A, fd_vf_addition as V\n"
+                "def ok(p):\n    try:\n        A.check_labels(A.LABELS, json.load(open(p)))\n        return True\n    except A.Stop:\n        return False\n"
+                f"said = [ok(p) for p in {[str(p) for p in docs]!r}]\n"
+                "dp = {'labels': {'units': 'u'}}\n"
+                "print(); print(json.dumps([said, A.product_labels(dp)['context_5a_5b'], V.product_labels(dp)['block']]))\n")
+        a, v = (BASE["modules"][m]["LABELS"] for m in ("fd_cpl_addition", "fd_vf_addition"))
+        self.assertEqual(json.loads(self.inside(P.BASE, code).splitlines()[-1]), [[True, False], a["context_5a_5b"], v["block"]])
+        q = carried()
+        words = a["context_5a_5b"].replace("PB -2.724%", "PB -1.235%")
+        q["modules"]["fd_cpl_addition"]["LABELS"] = {**a, "context_5a_5b": words}
+        q["modules"]["fd_vf_addition"]["LABELS"] = {**v, "block": "another source of the factors (test)"}
+        self.assertEqual(json.loads(self.inside(self.write(q), code).splitlines()[-1]), [[False, True], words, "another source of the factors (test)"])
 
     def test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only(self):
         """fd_deposit_candidate's own build and check, on v1's committed data product and Stage G readout."""

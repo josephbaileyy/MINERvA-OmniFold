@@ -53,7 +53,7 @@ import fd_chain_omit as omitted  # noqa: E402
 
 REPO = ND.parent
 BASE = ND / "profiles" / "v1.json"
-BASE_SHA256 = "07b95ccdcd728966e5e402b36746d4e79677e0faf0233e3bec28efc6a085e29e"
+BASE_SHA256 = "67e04a69737c13bacc17db5f1b7d5b56ddd5157bf756acd8ced50f64760066fe"
 SCHEMA = "fd-chain-profile/1"
 P2_DIRS = (ND / "prior_retention", ND / "rsn", REPO / "docs/orchestration/state/2d-closeout/valid-region-20261107")
 CHAIN_MODULES = ("s1_assemble", "fd_data_product", "fd_deposit_candidate", "fd_cpl_addition", "fd_gencmp_e", "fd_g_compare",
@@ -68,8 +68,10 @@ COMMANDS = {"cpl-chain": ("fd_cpl_addition", ["chain"]), "vf-chain": ("fd_vf_add
 FIRST = ("first-without", "first-ch")                       # these make the readouts a chain reproduces, so they reproduce none
 # constants that hold a path or a digest and are not upstream inputs: where the code is, and names of formats and fields
 CODE_LOCATIONS = {"_ND", "ND", "_REPO", "REPO", "_ROOT", "ROOT", "_HERE", "HERE", "_p", "DEPLOY"}
-# values that are neither a path nor a digest: counts of the fetch list, and the deposit's labels, whose wording a release may change
-EXTRA = {"fd_vf_p2": ("N_ROWS", "N_BYTES"), "fd_deposit_candidate": ("REFERENCE_LABEL", "STATUS", "LABELS")}
+# values that are neither a path nor a digest: counts of the fetch list, the deposit's labels, whose wording a release may change, and
+# the two blocks' labels: the run-period block's quote its audit's numbers (its control L compares them), and V_F's say where its factors are from
+EXTRA = {"fd_vf_p2": ("N_ROWS", "N_BYTES"), "fd_deposit_candidate": ("REFERENCE_LABEL", "STATUS", "LABELS"),
+         "fd_cpl_addition": ("LABELS",), "fd_vf_addition": ("LABELS",)}
 FORMATS = {"SCHEMA", "SCHEMAS", "FINE_SCHEMA", "PRED_SCHEMA", "UNITS", "FIG_EXCLUDE", "DP_EXCLUDE", "R_EXCLUDE", "R0_EXCLUDE",
            "XK_ENV_FIELDS"}
 # fd_cpl_addition.Paths' inputs written inside f0() and f1(), by flag; every other input is an attribute

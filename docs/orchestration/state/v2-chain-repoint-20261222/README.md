@@ -62,6 +62,10 @@ Order for v2. After each step: commit its files where the profile names them, th
 
 Not in a profile: other label texts, output file names, and step time limits. They are the tools' own.
 
+**The two blocks' labels are settings too** (`fd_cpl_addition.LABELS`, `fd_vf_addition.LABELS`). The run-period block's quote its audit's
+numbers, and its control L compares them, so with version 2's audit version 1's words stop the C_PL chain. They can only be written once
+that audit exists. V_F's have to say that the band factors are from the 135 MeV version (`../v2-20261130/vf-carry-20261222/`).
+
 ## The deposit's labels and the five predictions (2026-12-22)
 
 The director's rulings, for v2: the first Stage G takes the five predictions that the note's generator figure draws, and the
@@ -166,7 +170,7 @@ No control or tolerance was changed. These are recorded as they are.
 
 ## Tests
 
-- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 78 tests. They pass on python 3.12 with numpy 1.26.4. The first 53
+- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 79 tests. They pass on python 3.12 with numpy 1.26.4. The first 53
   also passed on 3.11.18 (NERSC has python 3.11.14). `test_fd_g_figures.py`: 53 tests.
 - They include v1's own 214-file Phase 1 run rewritten as if it had run in another directory (equal), and the same with
   one chi2 changed by about 1e-13 (different, with every record that quotes the file).
@@ -185,6 +189,7 @@ No control or tolerance was changed. These are recorded as they are.
   has for a file under the chains' folder. 23 more broken copies, 104 to 126, all
   caught (`mutants-profile-104to126.txt`). 9 and 10 ran again, because the line they change is new: caught too.
 - **Steps on Zen:** three more, 127 to 129. 3, 4 and 14 ran again, because steps start in a new way (`mutants-profile-127to129.txt`).
+- **The two blocks' labels:** two more, 130 and 131, and 87 again, because its line changed (`mutants-profile-130to131.txt`).
 - `mutants-profile-changed-reasons.txt` gives the line that failed for each of the 41. 39 are failed assertions about what
   was broken. Two are errors at that same place: without the shape check (62) numpy can't add the 15-cell block, and with
   F0b still read (67) the tool opens a file that was not given.

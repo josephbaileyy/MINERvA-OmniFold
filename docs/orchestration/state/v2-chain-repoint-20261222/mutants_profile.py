@@ -178,6 +178,8 @@ MUTANTS += [
     ("a step is not started on Zen", P, 'if prof.get("_zen") else []', "if False else []", ZEN),
     ("every step is started on Zen", P, 'm["runs_on"]["core"] == "Zen"', "True", ZEN),
     ("the core is not looked at", P, '"core": core()}', '"core": "Zen"}', ZEN),
+    ("the run-period block's labels aren't a setting", P, '"fd_cpl_addition": ("LABELS",), ', "", SET),
+    ("V_F's labels aren't a setting", P, ', "fd_vf_addition": ("LABELS",)}', "}", SET),
 ]
 MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}
