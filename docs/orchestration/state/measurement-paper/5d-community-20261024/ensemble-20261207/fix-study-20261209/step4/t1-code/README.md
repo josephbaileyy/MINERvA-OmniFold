@@ -17,6 +17,8 @@ W-T1e, is fs4-readout's (#1987). This package authorizes no compute; the compute
 | `nd-unfolding/tests/test_fs4_t1_entry.py`, `fs4_t1_entry_mutation.py` | W-T1a/b/c's tests and mutants. |
 | `nd-unfolding/tests/test_fs4_t1_members.py`, `fs4_t1_members_mutation.py` | W-T1b's tests and mutants. |
 | `nd-unfolding/tests/test_fs4_t1_runner.py`, `fs4_t1_runner_mutation.py` | W-T1d's tests and mutants. |
+| `nd-unfolding/sbatch_fs4_t1_pilot.sh`, `fs4_t1_pilot.py` | T1 erratum 7's one-node pilot (its section below). |
+| `nd-unfolding/tests/test_fs4_t1_pilot.py`, `fs4_t1_pilot_mutation.py` | The pilot's tests and mutants. |
 
 ## The runner (W-T1d, erratum E2)
 
@@ -306,6 +308,30 @@ and a node has 251. The measurements are in `../../../fs4-t1-fleet-20261220/rece
   `fs4_t1_runner_mutation.py`.
 - **Price.** The run jobs' TimeLimit bound is 19.5 node-h at 0:45 and 26.0 at 1:00; erratum 7 section 5 has the ceilings.
   The table in the price section below is erratum 5's.
+
+## The one-node pilot (erratum 7, section 4)
+
+`sbatch_fs4_t1_pilot.sh <deploy> <pin> <pilot dir>` runs one node file of the rerun's queue, `job-1-node-5.tsv`: 1 R
+stability, 3 R other and 3 B0 stability rows. It measures how long the rows take and how much memory they need, before
+the 26-node submit. It needs its own GO, and it gives no result.
+
+- **The job:** 1 GPU node, QOS `gpu_regular`, 1:15, job name `fs4t1_pilot`. It refuses any other readback. Its sbatch line
+  carries the same options as a run job's (`-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue`), with
+  `-N 1 -q regular --time=01:15:00`.
+- **The rows** are the node file's, generated in the job and checked against `fs4_t1_queue.sha256`. Two values change:
+  `--root` becomes the stopped root, `fs4-t1-20261210`, where prep's sets and `members.json` are, and `--out` moves from the
+  fresh root to the pilot's own directory. A row that names the root anywhere else is refused.
+- **Inputs, checked by sha256 before anything is written:** prep's 354 files and `members.json` in the stopped root, and set S
+  in `pfbs-20261210/edges`. Every missing or different file is named, and any one stops the job.
+- **The lanes** are the run jobs' with two differences. There is no gate, which only projects the charge. Each row runs
+  under `timeout`, inside GNU time, so a row ended at 4,200 s into the job still leaves its time and peak.
+- **What it leaves**, in `<pilot dir>/records/`: each row's exit status, start, end and GNU time record; MemAvailable every
+  10 s; `tasks.tsv`; `REPORT`, with erratum 7's time t and the line of its table that t falls on; `DELETED`. REPORT
+  decides nothing.
+- **What it deletes, unread:** the products, and the logs of rows that finished. The log of a row that failed stays on
+  NERSC, unopened, until the director rules. A cancelled job deletes its products too.
+- **One deploy serves the pilot and the rerun.** The run jobs' time limit is an argument, so the pilot's outcome does not
+  change the code. A pilot that raises a declared peak does: the queue is then made again.
 
 ## The gate's per-unfold basis for T1 rows (LR's E2 term 3)
 
