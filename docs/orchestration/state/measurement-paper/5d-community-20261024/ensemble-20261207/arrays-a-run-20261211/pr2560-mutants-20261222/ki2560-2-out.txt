@@ -1,0 +1,65 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIPS make_setA139_rosters.py :: copy 0 :: live 0
+SKIPS make_setA139_batch_tables.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 82ebe502eff35c2e45db898815357b7faee8a324 :: mirror committed :: copy skips 0 :: live skips 0
+rev 82ebe502eff35c2e45db898815357b7faee8a324
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_setA139_rosters.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_setA139_batch_tables.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED SA139-hook-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: ERROR: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.A139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED SA139-chk-stems-any [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) [members out of order]
+KILLED L139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED B139-argv-pin-ok [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) [an argv file pinned beside it]
+KILLED B139-roster-any [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) [a roster refrozen coherently]
+KILLED B139-shapes-any [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) [a member's new field]
+KILLED B139-place-link-ok [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_place_argvs_needs_a_new_directory_new_files_and_no_link (__main__.Driver.test_place_argvs_needs_a_new_directory_new_files_and_no_link)
+KILLED B139-range-off-by-one [run_arrays_a.py]: tests/test_setA139_batches.py: ERROR: test_check_table_passes_each_batch (__main__.Driver.test_check_table_passes_each_batch)
+KILLED B139-table-step-setA139s [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) [the table step on another member]
+KILLED B139-place-main-off [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_every_pass_places_its_files_before_its_first_step (__main__.Driver.test_every_pass_places_its_files_before_its_first_step) [main]
+KILLED B139-place-every-class [run_arrays_a.py]: tests/test_universes139_refusals.py: ERROR: test_a_class_without_anchors_runs_none (__main__.FirstPassAnchors.test_a_class_without_anchors_runs_none)
+KILLED B139-twin-b4-dropped [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table (__main__.Driver.test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table)
+KILLED B139-twin-shape-any [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table (__main__.Driver.test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table) [a fix]
+KILLED B139-twin-class-any [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table (__main__.Driver.test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table)
+KILLED B139-twin-odd-member-ok [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table (__main__.Driver.test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table)
+KILLED B139-rost-lines-any [make_setA139_rosters.py]: tests/test_setA139_rosters.py: ERROR: test_another_template_refuses (__main__.Rosters.test_another_template_refuses) [templates, not one]
+KILLED B139-rost-j-off [make_setA139_rosters.py]: tests/test_setA139_rosters.py: FAIL: test_the_frozen_files_are_the_generated_ones (__main__.Rosters.test_the_frozen_files_are_the_generated_ones)
+KILLED B139-tab-template-any [make_setA139_batch_tables.py]: tests/test_setA139_batches.py Tables: FAIL: test_a_roster_or_template_that_is_not_the_generated_one_refuses (__main__.Tables.test_a_roster_or_template_that_is_not_the_generated_one_refuses) [template]
+KILLED B139-tab-swap-any [make_setA139_batch_tables.py]: tests/test_setA139_batches.py Tables: FAIL: test_a_setA139_table_without_its_argv_file_or_pins_once_refuses (__main__.Tables.test_a_setA139_table_without_its_argv_file_or_pins_once_refuses) [occurs 2 times]
+SURVIVED B139-tab-producer-argv-kept [make_setA139_batch_tables.py]: no new failure
+KILLED B139-tab-cli-any [make_setA139_batch_tables.py]: tests/test_setA139_batches.py Tables: ERROR: test_the_cli_needs_the_producer_and_fetch_with_a_class_only (__main__.Tables.test_the_cli_needs_the_producer_and_fetch_with_a_class_only) [['--template', '--validation-fetch', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261215/fetch-20261215T000000Z/s.out']]
+SURVIVED B139-cm-class-wrong [class_manifest_arrays_a.py]: no new failure
+KILLED LG-overlap-same-class-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_live_job_of_the_same_class_stops_in_any_mode (__main__.Login.test_a_live_job_of_the_same_class_stops_in_any_mode) (cls='cresp139', name='ensarra_first_c39', mode='debug')
+KILLED LG-overlap-name-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_live_name_that_is_not_the_packages_stops (__main__.Login.test_a_live_name_that_is_not_the_packages_stops) [ensarra2]
+KILLED LG-ahead-list-no-pfx [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class (__main__.Login.test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class) (cls='cresp139', tag='pfx', mode='debug')
+KILLED LG-overlap-others-uncounted [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_balance_counts_a_class_of_a_later_commit_at_its_fixed_price (__main__.Login.test_the_balance_counts_a_class_of_a_later_commit_at_its_fixed_price) (tags=['p39r', 'p39', 'pfx'], rc=2)
+KILLED LG-overlap-timefmt-kept [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_slurm_query_filters_in_the_environment_are_dropped (__main__.Login.test_slurm_query_filters_in_the_environment_are_dropped) [SLURM_TIME_FORMAT]
+KILLED SB-seeds-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds_class_runs_every_pass (__main__.JobScript.test_the_seeds_class_runs_every_pass)
+KILLED LG-name-re-uni-only [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [the OTHER class's digest wrong]
+KILLED CN-debug-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-receipt-any-class [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED FT-seeds-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_seeds_pw_is_fetched (__main__.Fetch.test_a_seeds_pw_is_fetched)
+KILLED L2-sb-setA-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA_class_runs_every_pass (__main__.JobScript.test_the_setA_class_runs_every_pass)
+KILLED L2-cn-debug-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED L2-cn-fetch-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED CR139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp139_class_runs_every_pass (__main__.JobScript.test_the_cresp139_class_runs_every_pass)
+KILLED CR139-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED B139-lg-producer-default [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_setA139_batches_stop_at_their_pending_tables_on_the_setA_producer (__main__.Login.test_the_setA139_batches_stop_at_their_pending_tables_on_the_setA_producer) [setA139b4]
+KILLED B139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA139_batches_run_every_pass (__main__.JobScript.test_the_setA139_batches_run_every_pass) (cls='setA139b4', which='debug')
+controls survived 3 of 3; killed 38 of 40; expected survivors 0
+mutfast: 43 of 43 mutant calls (an INVALID pattern makes none); UNDECIDED none
