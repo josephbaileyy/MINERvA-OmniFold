@@ -1,0 +1,9 @@
+host=login36 start=2026-12-22T19:02:42Z
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z/deploy [producer-a4fde1d9cae498d39161dd0478de95258db36c69 wrapper ]
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T113648Z/deploy [wrapper ]
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T145133Z/deploy [wrapper ]
+REMOVED /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69
+REMOVED /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z/deploy
+STOP rm /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T113648Z/deploy/wrapper failed
+end=2026-12-22T19:04:09Z rc=2

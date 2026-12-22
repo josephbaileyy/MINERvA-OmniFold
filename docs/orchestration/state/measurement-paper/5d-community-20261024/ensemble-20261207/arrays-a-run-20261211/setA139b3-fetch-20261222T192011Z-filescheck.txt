@@ -1,0 +1,121 @@
+main/task-0/data_b691_j791 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-0/data_b691_j791 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b691_j791 column 131399508 bytes in both runs
+main/task-1/data_b707_j807 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-1/data_b707_j807 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b707_j807 column 131399508 bytes in both runs
+main/task-10/data_b851_j951 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-10/data_b851_j951 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b851_j951 column 131399508 bytes in both runs
+main/task-11/data_b867_j967 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-11/data_b867_j967 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b867_j967 column 131399508 bytes in both runs
+main/task-12/data_b883_j983 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-12/data_b883_j983 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b883_j983 column 131399508 bytes in both runs
+main/task-13/data_b899_j999 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-13/data_b899_j999 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b899_j999 column 131399508 bytes in both runs
+main/task-14/data_b915_j1015 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-14/data_b915_j1015 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b915_j1015 column 131399508 bytes in both runs
+main/task-15/data_b931_j1031 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-15/data_b931_j1031 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b931_j1031 column 131399508 bytes in both runs
+main/task-16/data_b947_j1047 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-16/data_b947_j1047 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b947_j1047 column 131399508 bytes in both runs
+main/task-17/data_b963_j1063 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-17/data_b963_j1063 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b963_j1063 column 131399508 bytes in both runs
+main/task-18/data_b979_j1079 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-18/data_b979_j1079 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b979_j1079 column 131399508 bytes in both runs
+main/task-19/data_b995_j1095 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-19/data_b995_j1095 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b995_j1095 column 131399508 bytes in both runs
+main/task-2/data_b723_j823 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-2/data_b723_j823 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b723_j823 column 131399508 bytes in both runs
+main/task-20/data_b1011_j1111 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-20/data_b1011_j1111 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1011_j1111 column 131399508 bytes in both runs
+main/task-21/data_b1027_j1127 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-21/data_b1027_j1127 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1027_j1127 column 131399508 bytes in both runs
+main/task-22/data_b1043_j1143 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-22/data_b1043_j1143 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1043_j1143 column 131399508 bytes in both runs
+main/task-23/data_b1059_j1159 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-23/data_b1059_j1159 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1059_j1159 column 131399508 bytes in both runs
+main/task-24/data_b1075_j1175 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-24/data_b1075_j1175 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1075_j1175 column 131399508 bytes in both runs
+main/task-25/data_b1091_j1191 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-25/data_b1091_j1191 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1091_j1191 column 131399508 bytes in both runs
+main/task-26/data_b1107_j1207 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-26/data_b1107_j1207 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1107_j1207 column 131399508 bytes in both runs
+main/task-27/data_b1123_j1223 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-27/data_b1123_j1223 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1123_j1223 column 131399508 bytes in both runs
+main/task-28/data_b1139_j1239 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-28/data_b1139_j1239 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1139_j1239 column 131399508 bytes in both runs
+main/task-29/data_b1155_j1255 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-29/data_b1155_j1255 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1155_j1255 column 131399508 bytes in both runs
+main/task-3/data_b739_j839 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-3/data_b739_j839 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b739_j839 column 131399508 bytes in both runs
+main/task-30/data_b1171_j1271 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-30/data_b1171_j1271 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1171_j1271 column 131399508 bytes in both runs
+main/task-31/data_b1187_j1287 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-31/data_b1187_j1287 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1187_j1287 column 131399508 bytes in both runs
+main/task-32/data_b1203_j1303 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-32/data_b1203_j1303 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1203_j1303 column 131399508 bytes in both runs
+main/task-33/data_b1219_j1319 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-33/data_b1219_j1319 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1219_j1319 column 131399508 bytes in both runs
+main/task-34/data_b1235_j1335 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-34/data_b1235_j1335 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1235_j1335 column 131399508 bytes in both runs
+main/task-35/data_b1251_j1351 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-35/data_b1251_j1351 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1251_j1351 column 131399508 bytes in both runs
+main/task-36/data_b1267_j1367 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-36/data_b1267_j1367 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1267_j1367 column 131399508 bytes in both runs
+main/task-37/data_b1283_j1383 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-37/data_b1283_j1383 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1283_j1383 column 131399508 bytes in both runs
+main/task-38/data_b1299_j1399 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-38/data_b1299_j1399 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1299_j1399 column 131399508 bytes in both runs
+main/task-39/data_b1315_j1415 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-39/data_b1315_j1415 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b1315_j1415 column 131399508 bytes in both runs
+main/task-4/data_b755_j855 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-4/data_b755_j855 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b755_j855 column 131399508 bytes in both runs
+main/task-5/data_b771_j871 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-5/data_b771_j871 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b771_j871 column 131399508 bytes in both runs
+main/task-6/data_b787_j887 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-6/data_b787_j887 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b787_j887 column 131399508 bytes in both runs
+main/task-7/data_b803_j903 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-7/data_b803_j903 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b803_j903 column 131399508 bytes in both runs
+main/task-8/data_b819_j919 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-8/data_b819_j919 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b819_j919 column 131399508 bytes in both runs
+main/task-9/data_b835_j935 files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-9/data_b835_j935 files 6 of 6; SHA256SUMS not dumped by this fetch
+data_b835_j935 column 131399508 bytes in both runs
+FILES PASS 40 witness(es) []

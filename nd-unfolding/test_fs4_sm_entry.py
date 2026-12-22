@@ -73,6 +73,7 @@ class SmoothEntryTest(unittest.TestCase):
         self.inject_construction = False
         self.use_expectation_rng = True
         self.force_refine = False
+        self.catch_refusal = False
         self.background = None
         self.meta_edit = lambda meta: None
         self.after_hold = lambda: None
@@ -84,7 +85,7 @@ class SmoothEntryTest(unittest.TestCase):
             "s5n_pseudo", np=np, s5c_unfold=types.SimpleNamespace(load_inputs=self.load_inputs),
             fid_mask=self.fid_mask, build_pseudo=self.build_pseudo, build_data=self.build_data,
             refine=self.original_refine, refine_params=lambda: {}, code_digests=lambda: {},
-            truth_weight=lambda: 1, TRUTHS=["nominal"], recorded_classifier=self.recorded_classifier,
+            truth_weight=lambda: 1, TRUTHS=("nominal",), recorded_classifier=self.recorded_classifier,
             write_product=self.write_product,
         )
         self.s5e = self.module("s5e_candidate", install=self.base_install, main=self.s5e_main)
@@ -218,7 +219,11 @@ class SmoothEntryTest(unittest.TestCase):
         no_background = self.builds[-1]
         evidence = {"ran": False, "n_template_rows": 0}
         if not no_background or self.force_refine:
-            _, evidence = self.pseudo.refine()
+            try:
+                _, evidence = self.pseudo.refine()
+            except sm.ProductRefusal:
+                if not self.catch_refusal:
+                    raise
         meta = {"code_sha256": self.pseudo.code_digests(), "refinement": evidence, "experiment": experiment}
         self.meta_edit(meta)
         for i in range(self.write_count):
@@ -262,7 +267,7 @@ class SmoothEntryTest(unittest.TestCase):
     def assert_restored(self):
         for module, name, original in self.baseline:
             self.assertIs(getattr(module, name), original, name)
-        self.assertEqual(self.pseudo.TRUTHS, ["nominal"])
+        self.assertEqual(self.pseudo.TRUTHS, ("nominal",))
 
     def assert_no_output(self):
         self.assertEqual(self.writes, [])
@@ -330,6 +335,24 @@ class SmoothEntryTest(unittest.TestCase):
         for route in ("stability", "B0", "R"):
             with self.subTest(route=route):
                 self.invoke(self.argv(route, signal_only=True), 2, "--signal-only")
+        self.assert_no_output()
+        self.assert_restored()
+
+    def test_r3_signal_only_refine_attempt_is_remembered(self):
+        """A runner that catches the refusal of ``refine`` and then says ``ran: false`` is refused at the write, and one that
+        calls ``refine`` after its write is refused at the end."""
+        argv = self.argv("closure", signal_only=True)
+        self.force_refine = self.catch_refusal = True
+        self.invoke(argv, 4, "signal-only closure: called refine")
+        self.force_refine = False
+
+        def refine_after_the_write():
+            with self.assertRaises(sm.ProductRefusal):
+                self.pseudo.refine()
+
+        self.after_hold = refine_after_the_write
+        self.invoke(argv, 4, "the entry violated the audit, install or signal-only checks")
+        self.assertEqual(self.refine_calls, 0)
         self.assert_no_output()
         self.assert_restored()
 
@@ -490,6 +513,13 @@ class SmoothEntryTest(unittest.TestCase):
         self.assert_restored()
         self.assertEqual(len(self.writes), 1)
         self.assertEqual([t0.sha256_path(path) for path in files], before)
+
+    def test_r1_truths_list_is_restored_in_place(self):
+        """The real TRUTHS is a tuple, as in setUp. A list, which the B0 install extends in place, is restored too."""
+        truths = self.pseudo.TRUTHS = ["nominal"]
+        self.invoke(self.argv())
+        self.assertIs(self.pseudo.TRUTHS, truths)
+        self.assertEqual(truths, ["nominal"])
 
     def test_staged_audit_and_fine_ratio_relocation(self):
         original = Path(self.staged["forbid"][0]) / "ratio.npz"
