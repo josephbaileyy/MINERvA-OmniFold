@@ -37,4 +37,4 @@ refuses every such grid until the declaration for it is committed and its sha256
 - C_resp, the run-period block, V_F and the data product at definition 139: the version-1 builders still carry version-1
   pins.
 - The inputs file for the real assembly. It is written when set A 139's class manifests exist.
-- A model covariance on any binning but the 16 cells. A projection therefore writes `C_e` and no `C_total`.
+- A model covariance on any binning but the 16 cells. Until a projection has one, the assembler refuses it.

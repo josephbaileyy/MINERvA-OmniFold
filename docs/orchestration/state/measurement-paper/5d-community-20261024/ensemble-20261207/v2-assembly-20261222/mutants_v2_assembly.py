@@ -19,6 +19,7 @@ A, U = f"{ND}/v2_s1_assemble.py", f"{ND}/v2_union_cells.py"
 TEST = f"{ND}/tests/test_v2_s1_assemble.py"
 FILES = (A, U, TEST, f"{ND}/s1_assemble.py", f"{ND}/s5p_stage1_inspect.py", f"{ND}/ensemble/ensemble_common.py",
          f"{ND}/pv-ladder/readouts/h2_definition.json", (HERE / "binning-cells16.json").relative_to(REPO).as_posix())
+CRASH = 99              # neither a test summary nor a refusal: the mutant broke Python, so it shows nothing
 MUTANTS = [
     ("volume dropped", U, "weights=x[self._inside] * self._volume", "weights=x[self._inside]"),
     ("divisor dropped", U, "minlength=self.n) / self.divisor", "minlength=self.n)"),
@@ -101,6 +102,10 @@ def tests(root: Path) -> tuple[int, str]:
     env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "TMPDIR": str(root)}
     r = subprocess.run([sys.executable, "-I", "-B", str(root / TEST), "-f"], capture_output=True, text=True, env=env)
     lines = [x for x in r.stderr.splitlines() if x.startswith(("FAIL:", "ERROR:", "Ran ", "OK", "FAILED"))]
+    if not lines:       # the assembler refused inside setUpClass: SystemExit ends unittest without a summary
+        last = (r.stderr.strip().splitlines() or [""])[-1]
+        at = last.find("refused:")
+        return (r.returncode if at >= 0 else CRASH), last[max(at, 0):][:200]
     return r.returncode, " | ".join(lines)
 
 
@@ -123,8 +128,8 @@ def main() -> int:
             root = tree(Path(t))
             (root / path).write_text(text.replace(old, new))
             rc, said = tests(root)
-        alive += rc == 0
-        print(f"{'KILLED' if rc else 'SURVIVED'} {name}: {said}", flush=True)
+        alive += rc in (0, CRASH)
+        print(f"{ {0: 'SURVIVED', CRASH: 'BAD MUTANT'}.get(rc, 'KILLED')} {name}: {said}", flush=True)
     print(f"{len(MUTANTS) - alive} of {len(MUTANTS)} mutants killed")
     return 1 if alive else 0
 
