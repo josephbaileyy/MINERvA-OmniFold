@@ -153,13 +153,13 @@ class Copy(unittest.TestCase):
         for w in ("dnrepeat", "run5a"):
             for p in [p for x, _, _, p in self.rows if x == w]:
                 q, keep = self.root / p, (self.root / p).read_bytes()
-                for f in (lambda: q.write_bytes(b"changed"), lambda: (q.unlink(), q.symlink_to(self.d / "t")), lambda: q.symlink_to(self.d / "nowhere")):
+                for f in (lambda: q.write_bytes(b"changed"), lambda: (q.unlink(), q.symlink_to(self.d / "t")), lambda: (q.unlink(), q.symlink_to(self.d / "nowhere"))):
                     with self.subTest(p):
                         f()
                         r = self.fetch(w)
                         self.assertEqual((r.returncode, r.stdout), (3, b""))
                         q.unlink()
-                q.write_bytes(keep)
+                        q.write_bytes(keep)
 
     def test_native_round_trips_and_says_what_was_checked_by_size_only(self):
         r = self.fetch("native")
