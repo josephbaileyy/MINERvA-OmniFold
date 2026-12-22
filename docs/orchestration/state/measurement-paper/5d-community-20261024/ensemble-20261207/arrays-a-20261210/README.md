@@ -266,12 +266,13 @@ inside a cov2d window.
 
 ## The class: setA139 (set A's DEF 139 production, 2026-12-15; ibu-chi; DIR-RULING-SETA139-SCOPE-20261215 (a))
 
-**Status: PENDING. The real table is NOT built.** It is built only from the COMMITTED fetch of the setA fix
-validation's PASS marker (the `setA` class above, run on NERSC after Joseph's renewal). Until that fetch is committed,
-no set A 139 table exists here, and **no set A 139 table may be cited.** This PR carries the class, its generator and
-its tests, checked against a SYNTHETIC validation fetch (`tests/test_setA139.py`). `run_arrays_a.PENDING_TABLES` and
-`fill_arrays_a_pins.PENDING` name the class: its table is not bound, the login stops at "copy the class table", and
-the pin filler refuses if a PENDING class's table exists (so it cannot stay unbound once it lands).
+**Status: LANDED (2026-12-22).** The director accepted the setA fix validation (SETA-ACCEPT-1222). The table is built at
+`75e26889ba1fa9c87da9b388320e7ea3b8112e73` (main `e1b19869` plus the fetch's bytes at `s.out`), with
+`--validation-fetch arrays-a-run-20261211/fetch-20261222T052153Z/s.out` (`b63e5b2b…`, the PW
+`ensemble-arraysa-setA-20261222T043847Z`, done marker `96cd725e…`):
+`560eba115a7230d15d333d5441a6415f75d859c359cd5a314dd9b6c04d37fbb2  arrays-a-setA139.json  members=50 files=51`, two runs
+byte-identical; `tests/test_setA139.py` Landed regenerates it. No class is PENDING any more. The driver takes a validation
+fetch at a path ending `s.out` only, so the fetch, first committed as `s.out.txt`, is there under both names, byte for byte.
 
 - **What it is:** the 50 C_stat bootstrap rows of the frozen roster, `data_b{b}_j{100+b}` for b = 1..50. The central
   `data_b-_j-` is NOT a member (see "The central" below). Each member comes from `s5p/s2-num-tasks.tsv` line
@@ -487,16 +488,16 @@ The class has no anchors. Its members are compared with U-A in the readout, and 
   no sacct). `test_arrays_a_scripts.py` Fetch has `test_only_a_setA_production_pw_dumps_its_member_records` (read 2
   MINOR: the SA139-ft-mrec mutants survived Fetch).
 
-  **At table landing** (read 1 MINOR, not this PR), on its own PR: commit the setA fix validation's fetch (an
+  **At table landing** (done 2026-12-22; read 1 MINOR), on its own PR: commit the setA fix validation's fetch (an
   `arrays-a-run-<date>/fetch-<stamp>/s.out`), run the generator with `--validation-fetch` on it, drop `setA139` from
   both PENDING lists, add the table and its `tables/SHA256SUMS` line, regenerate the pins (`fill_arrays_a_pins.py`),
   and run the landing tests in `test_run_arrays_a.py` and `test_arrays_a_scripts.py` with the bound class and its one
   debug member. Before the GO, the login's dry submit must show `--array=0-3%4` (read 2 MINOR: the throttle is asserted
   at landing, on the rendered submit).
 
-  The other test files have setA139 cases too: `test_run_arrays_a.py` (the class is frozen; PENDING has no table) and
+  The other test files have setA139 cases too: `test_run_arrays_a.py` (the class is frozen) and
   `test_class_manifest_arrays_a.py` (A139Hook, every universes139 hook test on a setA139 PW). `test_arrays_a_scripts.py`
-  has the producer line, a JobScript pass case, Login (stops at the PENDING table, then `ensarradbg_a39` given one),
+  has the producer line, a JobScript pass case, Login (the committed table as `ensarradbg_a39`, the rendered submit `--array=0-3%4`, a stop without its sums line),
   Launcher, Fetch and Pins (`test_a_pending_class_is_unbound_until_its_table_lands`).
 - **Mutants:** `tests/mutants_arrays_a.py` adds SA139 (Python and 9 script), SA139R1 (read 1's fetch binding, done
   chain, `check_setA139`, the fetch's member records and the plan's throttle) and SA139R2 (53, read 2: `fetch_sections`,
@@ -838,7 +839,7 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 
 seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135
 uses the tag `cre`. setA uses the tag `set` (main 0:30, one element). cresp139 uses `c39`, and its first job (0:18) builds
-the 11 per-dump tables. setA139 uses `a39` (4 elements; its table is PENDING). laterals139 uses `l39` (3 elements, one table per
+the 11 per-dump tables. setA139 uses `a39` (4 elements). laterals139 uses `l39` (3 elements, one table per
 member) and periods139 `p39` (3 elements, one table per period plus the anchor's); both tables are landed.
 seeds139 uses `s39` (5 elements, as the seeds; its table is landed).
 

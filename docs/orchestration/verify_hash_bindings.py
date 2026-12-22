@@ -810,13 +810,19 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: reissue-prepared/REISSUE.json (item4_reissue.py's own output) binds the shipped release
 #: docs/analysis-note/release-package-20260922/covariance_eavailW.npz at 94679d6d, the file its PREPARED, NOT PUBLISHED
 #: candidate replaces. Meant: a change to the release file surfaces here. Power-tested (out-20261221/binding-delta.txt).
-#: 529 -> 530, digest ac32edb8 -> 701737cb (2026-12-22, ibu-chi: class periodsfix, PERIODFIX-WRAPPER-1222). Against
-#: main's 529, 1 ADDED, OK, nothing removed or repointed: the new tables/arrays-a-periodsfix.json binds the staging
+#: 529 -> 531, digest ac32edb8 -> d30c3bfe (2026-12-22, ibu-chi: the setA139 landing, SETA-ACCEPT-1222). Against main's
+#: 529, 2 ADDED, OK, nothing removed or repointed, both bound by the new tables/arrays-a-setA139.json: its roster
+#: tables/rosters/setA-139.tsv (93f799d3) and its validation, the setA fix validation's production fetch
+#: arrays-a-run-20261211/fetch-20261222T052153Z/s.out (b63e5b2b). The inventory without the 52 files the landing adds is
+#: exactly main's 529 (digest ac32edb8). Power-tested: MISMATCH on each when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its setA139 section).
+#: 531 -> 532, digest d30c3bfe -> 2931ee0f (2026-12-22, ibu-chi: class periodsfix, PERIODFIX-WRAPPER-1222). Against
+#: main's 531, 1 ADDED, OK, nothing removed or repointed: the new tables/arrays-a-periodsfix.json binds the staging
 #: receipt p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and
-#: inputs' staged digests. The inventory without the files the commit adds is exactly main's 529 (digest ac32edb8).
-#: Power-tested: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, its last section).
-RECEIPT_BINDING_COUNT = 530
-RECEIPT_BINDING_SHA256 = "701737cb7a37704af214629e2a41f4fd0eeadf75cd01e5945ecc08ea154ac1f9"
+#: inputs' staged digests. The inventory without the files the class adds is exactly main's 531 (digest d30c3bfe).
+#: Power-tested: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
+RECEIPT_BINDING_COUNT = 532
+RECEIPT_BINDING_SHA256 = "2931ee0f39673dc82e6bc4675b084fc2d041f2bfa3992893ea2386e7232a1240"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
