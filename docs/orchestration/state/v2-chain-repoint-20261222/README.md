@@ -97,9 +97,9 @@ No control or tolerance was changed. These are recorded as they are.
   output; every other step and every control of the chain runs, except the renderer's version check. With nothing left
   out, the steps are v1's. With the closure grades and the figures left out, the steps and the controls are v1's less the
   ones for those.
-- `mutants_profile.py`: 54 mutants. The run was stopped after 41 because the machine was needed; all 41 were killed, each
-  by a named test (`mutants-profile-1to41.txt`). A suite that reaches its time limit stops the run, so it can't count as a
-  kill. Mutants 42 to 54 wait for a free slot (`--first 42`); their output goes in `mutants-profile-42to54.txt`.
+- `mutants_profile.py`: all 54 mutants were killed, each by a named test. The run was stopped after 41 because the machine
+  was needed (`mutants-profile-1to41.txt`), and `--first 42` ran the rest (`mutants-profile-42to54.txt`). A suite that
+  reaches its time limit stops the run, so it can't count as a kill.
 - Both parts run on these bytes:
 
       087826a60440c1d411aa4d38a120e5c4182a6b75477c94cf0a39634cd26723fb  nd-unfolding/fd_chain_profile.py

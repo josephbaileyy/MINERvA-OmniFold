@@ -176,6 +176,11 @@ their verify jobs are `ensvrfy_u39` and `ensvrfy_a39`. universes139's cases run 
 (`fetch-20261221T172333Z/s.out.txt`). setA139 has no production PW yet, so its preflight and sacct cases run on
 records the test makes to its 50-member shape; they are re-run on its real fetch before its first verify GO. cresp139
 still STOPs: its own hook certifies it.
+**The verifier's R1 rule (ROSTER139-R1-A-1222, 2026-12-22, eav139).** The bound `class_verify_roster139.py` used to
+refuse every roster row that shares a release file name, which is every member of laterals139, periods139, seeds139
+and universes139, so a verify of any of them would have ended REFUSED. None had run. It now allows the overlap within
+the same class and checks that no product is the 135 file; see `../class-verifier-20261209/README.md`. Its new digest
+moves the login's and the launcher's pins, so a GO written against the earlier launcher does not start this one.
 Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
 The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
 
