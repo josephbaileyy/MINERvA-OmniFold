@@ -1,6 +1,8 @@
 # Period truths on MINERvA's published pT edges, at 139 MeV (fs4-readout, 2026-12-22)
 
-**Not run yet.** One read-only login step on NERSC, then a local build. It needs the director's GO and a cov2d window.
+**Run and built, 2026-12-22. PRELIMINARY (not released).** The login step ran once, 09:22:29Z to 09:25:29Z, under GO-PTRUTH-1222 (remote rc 0).
+The four truths hold: the fine ones are reproduced exactly. Two completeness values are over the limit, `period_PB` and `bank`, and both are with
+the director. Results, digests and the reasons: `receipts/build-20261222/README.md`.
 
 **Why.** The run-period term of every projected covariance divides each period's result by that period's own MC truth. The fine-grid
 truths for PA, PB, PC and ALL exist (made 2026-12-13, `../../../../v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/`).
