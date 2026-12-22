@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fs4_t1_runner_mutation as R  # noqa: E402
 
 PY, SH, QU = "fs4_t1_pilot.py", "sbatch_fs4_t1_pilot.sh", "fs4_t1_queue.py"
-R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 23, {}
+R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 24, {}
 WHOLE, SHAPE = "test_a_whole_pilot", "test_another_shape_of_job_is_refused"
 R.MUTATIONS = [
     # the rows
@@ -87,6 +87,11 @@ R.MUTATIONS = [
     ("any time limit", SH, '[ "$TL" = 01:15:00 ] || fail', "true || fail", SHAPE),
     ("any node count", SH, '[ "$SLURM_JOB_NUM_NODES" = 1 ] || fail', "true || fail", SHAPE),
     ("any job name", SH, '[ "$SLURM_JOB_NAME" = fs4t1_pilot ] || fail', "true || fail", SHAPE),
+    ("the nodes' own python checks the inputs", SH, 'python3 -I -B "$H" check ||', '/usr/bin/python3 -I -B "$H" check ||',
+     "test_only_the_environments_python_is_used"),
+    ("the environment is not checked", SH, '|| fail "the environment lacks lightgbm/scipy"', "|| true",
+     "test_only_the_environments_python_is_used"),
+    ("the environment is loaded after the input check", SH, 'source "$D/setup_salloc_env.sh" > "$ENVLOG" 2>&1\n', "", WHOLE),
     ("any commit", SH, '[ "$head_sha" = "$PIN" ] || fail', "true || fail", "test_a_deploy_off_its_pin_is_refused"),
     ("untracked files in the deploy", SH, "status --porcelain 2>", "status --porcelain -uno 2>", "test_a_deploy_off_its_pin_is_refused"),
     ("the input check does not stop the job", SH, '|| fail "the inputs are not all there"', "|| true",

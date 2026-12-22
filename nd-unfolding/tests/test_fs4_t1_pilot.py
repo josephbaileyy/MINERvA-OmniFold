@@ -252,10 +252,15 @@ class Job(unittest.TestCase):
             f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport fs4_t1_queue as q\nsys.exit(q.main(sys.argv[1:]))\n")
         (nd / Q.SUMS).write_text((ND / Q.SUMS).read_text())
         (nd / "fs4_t1_entry.py").write_text(STUB_ENTRY)
-        (self.D / "setup_salloc_env.sh").write_text(f'echo "$UNSET_VARIABLE"; export PYTHONPATH={str(r / "mods")!r}\n')
+        (self.D / "setup_salloc_env.sh").write_text(
+            f'echo "$UNSET_VARIABLE"; export PYTHONPATH={str(r / "mods")!r} PATH={str(r / "envbin")!r}:"$PATH"\n')
+        (r / "envbin").mkdir()  # the environment's python3; the one before it fails, as the nodes' own 3.6 would
+        (r / "envbin/python3").write_text(f'#!/bin/bash\nexec {sys.executable} "$@"\n')
+        (r / "envbin/python3").chmod(0o755)
         for m in ("lightgbm", "scipy"):
             (r / "mods" / f"{m}.py").write_text("")
         for name, text in {
+                "python3": 'echo "a python3 from outside the environment" >&2; exit 99\n',
                 "scontrol": 'echo "JobId=$3 QOS=${P_QOS:-gpu_regular} TimeLimit=${P_TL:-01:15:00}"\n',
                 "srun": 'printf "%s\\n" "$@" > "$PILOT_SIDE/srun"\nwhile [ "${1#--}" != "$1" ]; do shift; done\n'
                         'export SLURM_CPUS_PER_TASK=16\nexec "$@"\n'}.items():
@@ -265,7 +270,7 @@ class Job(unittest.TestCase):
         for a in (["git", "init", "-q", str(self.D)], g + ["add", "-A"], g + ["commit", "-q", "-m", "x"]):
             subprocess.run(a, check=True)
         self.pin = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-        self.env = {**os.environ, "PATH": f"{b}:{Path(sys.executable).parent}:/usr/bin:/bin", "PILOT_SIDE": str(self.side),
+        self.env = {**os.environ, "PATH": f"{b}:/usr/bin:/bin", "PILOT_SIDE": str(self.side),
                     "SLURM_JOB_ID": "77", "SLURM_JOB_NAME": "fs4t1_pilot", "SLURM_JOB_NUM_NODES": "1", "FS4_PILOT_SAMPLE_S": "1"}
 
     def cmd(self, out=None, pin=None):
@@ -381,6 +386,16 @@ class Job(unittest.TestCase):
         (self.OUT / "keep").write_text("x")
         p = self.job()
         self.assertEqual((p.returncode, [x.name for x in self.OUT.iterdir()]), (2, ["keep"]), p.stderr)
+
+    def test_only_the_environments_python_is_used(self):
+        """The nodes' /usr/bin/python3 is 3.6.15 (final-members-20261210/period-stage-20261210's receipt)."""
+        code = [ln for ln in (ND / "sbatch_fs4_t1_pilot.sh").read_text().splitlines() if not ln.lstrip().startswith("#")]
+        self.assertFalse([ln for ln in code if "/python" in ln], "no python by its path")
+        (self.D / "setup_salloc_env.sh").write_text("true\n")  # an environment that brings no python3
+        g = ["git", "-C", str(self.D), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(g + ["commit", "-qam", "y"], check=True)
+        pin = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        self.refused(self.job(pin=pin), "lightgbm")
 
     def test_a_queue_that_is_not_the_committed_one_is_refused(self):
         sums = self.D / "nd-unfolding" / Q.SUMS

@@ -21,12 +21,12 @@
 # The products and the finished tasks' logs are deleted unread; a failed task's log stays, unopened. Exit 0 only if all
 # rows finished and were measured.
 set -o pipefail   # NOT set -u: setup_salloc_env.sh reads unset variables, and the run jobs do not set it either
-fail() { echo "[fs4pilot] refusing: $*" >&2; exit 2; }
+ENVLOG=
+fail() { [ -z "$ENVLOG" ] || rm -f -- "$ENVLOG"; echo "[fs4pilot] refusing: $*" >&2; exit 2; }
 [ $# -eq 3 ] || fail "usage: sbatch_fs4_t1_pilot.sh <deploy> <pin> <pilot dir>"
 D="$1"; PIN="$2"; OUT="$3"
 DEADLINE_S="${FS4_PILOT_DEADLINE_S:-4200}"; SAMPLE_S="${FS4_PILOT_SAMPLE_S:-10}"   # the local test shortens both
 TIME_BIN="${STAB_TIME_BIN:-/usr/bin/time}"   # GNU time; the local test may substitute one
-H="$D/nd-unfolding/fs4_t1_pilot.py"
 [[ $OUT =~ ^/[A-Za-z0-9._/-]+/fs4-t1-pilot-[0-9]{8}$ ]] || fail "the pilot's directory [$OUT] is not an absolute .../fs4-t1-pilot-<date>"
 [[ $SLURM_JOB_ID =~ ^[0-9]+$ ]] || fail "outside a Slurm job"
 [ "$SLURM_JOB_NAME" = fs4t1_pilot ] || fail "the job name is ${SLURM_JOB_NAME:-none}, not fs4t1_pilot"
@@ -41,7 +41,12 @@ head_sha=$(git -C "$D" rev-parse HEAD 2>/dev/null) || fail "the deploy $D is not
 st=$(git --no-optional-locks -C "$D" status --porcelain 2>/dev/null) || st="(git status failed)"
 [ -z "$st" ] || fail "the deploy has modified or untracked files"
 [ ! -e "$OUT" ] && [ ! -L "$OUT" ] || fail "$OUT exists"
-/usr/bin/python3 -I -B "$H" check || fail "the inputs are not all there"
+# The run jobs' environment, before the first python3: the nodes' own /usr/bin/python3 is 3.6.15, too old for the helper.
+ENVLOG=$(mktemp /tmp/fs4pilot-env.XXXXXX) || fail "mktemp"
+source "$D/setup_salloc_env.sh" > "$ENVLOG" 2>&1
+python3 -c "import lightgbm, scipy, numpy" >> "$ENVLOG" 2>&1 || fail "the environment lacks lightgbm/scipy"
+H="$D/nd-unfolding/fs4_t1_pilot.py"
+python3 -I -B "$H" check || fail "the inputs are not all there"
 
 mkdir -p "$OUT/records" "$OUT/logs" "$OUT/products" || fail "cannot make $OUT"
 R="$OUT/records"
@@ -50,19 +55,19 @@ finish() {   # however the job ends: stop the lanes and the sampler, report, the
     rc=$?; trap '' TERM INT; trap - EXIT
     [ -z "$STEP_PID" ] || { kill "$STEP_PID" 2>/dev/null; wait "$STEP_PID" 2>/dev/null; }
     [ -z "$MEM_PID" ] || { kill "$MEM_PID" 2>/dev/null; wait "$MEM_PID" 2>/dev/null; }
-    /usr/bin/python3 -I -B "$H" report --out "$OUT"; rep=$?
-    /usr/bin/python3 -I -B "$H" clean --out "$OUT"; cl=$?
+    python3 -I -B "$H" report --out "$OUT"; rep=$?
+    python3 -I -B "$H" clean --out "$OUT"; cl=$?
     echo "[fs4pilot] lanes rc=$rc report rc=$rep clean rc=$cl end=$(date -u +%FT%TZ)"
     [ "$rc" -eq 0 ] && [ "$rep" -eq 0 ] && [ "$cl" -eq 0 ] || exit 1
     exit 0
 }
-source "$D/setup_salloc_env.sh" > "$R/env.log" 2>&1
+cat "$ENVLOG" > "$R/env.log"; rm -f -- "$ENVLOG"; ENVLOG=
+python3 -VV >> "$R/env.log" 2>&1
 grep MemTotal /proc/meminfo >> "$R/env.log" 2>&1
-python3 -c "import lightgbm, scipy, numpy" >> "$R/env.log" 2>&1 || { rm -rf -- "${OUT:?}/products" "${OUT:?}/logs"; fail "the environment lacks lightgbm/scipy"; }
 # the queue at the rerun's root, made here and checked against the committed fs4_t1_queue.sha256; then the pilot's rows
 ( cd "$D" && python3 -B nd-unfolding/fs4_t1_queue.py --root /pscratch/sd/j/josephrb/fs4-t1-20261222 --out "$R/queue" ) >> "$R/env.log" 2>&1 \
     && ( cd "$R/queue" && sha256sum -c "$D/nd-unfolding/fs4_t1_queue.sha256" ) >> "$R/env.log" 2>&1 \
-    && /usr/bin/python3 -I -B "$H" rows --queue "$R/queue" --sums "$D/nd-unfolding/fs4_t1_queue.sha256" --out "$OUT" \
+    && python3 -I -B "$H" rows --queue "$R/queue" --sums "$D/nd-unfolding/fs4_t1_queue.sha256" --out "$OUT" \
     || { rm -rf -- "${OUT:?}/products" "${OUT:?}/logs"; fail "the pilot's rows could not be made"; }
 trap finish EXIT; trap 'exit 143' TERM INT
 ( while :; do printf '%s\t%s\n' "$(date +%s)" "$(awk '$1 == "MemAvailable:" { print $2 }' /proc/meminfo)"; sleep "$SAMPLE_S"; done ) > "$R/memavailable.tsv" &
