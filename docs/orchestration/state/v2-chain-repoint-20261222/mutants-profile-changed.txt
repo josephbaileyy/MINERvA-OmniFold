@@ -1,0 +1,48 @@
+unmutated test_fd_chain_profile.py Omit: rc 0, Ran 8 tests in 15.627s | OK, 16 s
+unmutated test_fd_g_figures.py WithoutF0b: rc 0, Ran 6 tests in 11.038s | OK, 12 s
+unmutated test_fd_g_figures.py Controls EndToEnd Check Invocation: rc 0, Ran 46 tests in 37.766s | OK, 39 s
+41 KILLED   a step is left out without a reason: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data', 'f0b': '135 MeV pseudo-data', 'f1': ' ', 'figures': '135 MeV pseudo-da, 11 s
+42 KILLED   half the closure grades are left out: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data'}) | Ran 5 tests in 10.458s, 11 s
+43 KILLED   the readers of F0b and F1 stay without them: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data', 'f0b': '135 MeV pseudo-data', 'f1': '135 MeV pseudo-data', 'figures': , 12 s
+44 KILLED   vatlas stays without F0b: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data', 'f0b': '135 MeV pseudo-data', 'f1': '135 MeV pseudo-data', 'figures': , 11 s
+45 KILLED   eav can't be left out: FAIL: test_a_phase_2_run_makes_exactly_what_is_left_in (__main__.Omit.test_a_phase_2_run_makes_exactly_what_is_left_in) (o={'prr': '135 MeV pseudo-data', 'rsn': '135 MeV pseudo-data', 'xk': '135 MeV p, 10 s
+49 KILLED   a phase 2 record is not checked: FAIL: test_the_records_are_the_constants_each_readout_reads (__main__.Omit.test_the_records_are_the_constants_each_readout_reads) | Ran 8 tests in 17.315s, 17 s
+50 KILLED   an edit that finds no text passes: FAIL: test_a_changed_tool_is_refused (__main__.Omit.test_a_changed_tool_is_refused) | Ran 2 tests in 9.391s, 9 s
+51 KILLED   an edit takes control S with it: FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) [fd_vf_addition] | Ran 1 test in 6.041s, 6 s
+52 KILLED   an edit takes the chdefs readouts' control R with it: FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) [fd_vf_addition] | Ran 1 test in 5.828s, 6 s
+53 KILLED   cr keeps an outcome: FAIL: test_cr_without_its_verdict (__main__.Omit.test_cr_without_its_verdict) | Ran 4 tests in 12.680s, 13 s
+55 KILLED   control S doesn't run: FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) | Ran 2 tests in 3.421s, 4 s
+56 KILLED   control S reads any files: FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) | Ran 2 tests in 0.039s, 1 s
+57 KILLED   control S leaves out the block: FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [moved from the block to C_total] | Ran 2 tests in 0.085s, 1 s
+58 KILLED   control S leaves out C_total: FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [moved from the block to C_total] | Ran 2 tests in 0.084s, 1 s
+59 KILLED   control S is loose: FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [C_total] | Ran 2 tests in 3.427s, 4 s
+60 KILLED   control S reads one prediction: FAIL: test_s_reads_every_prediction (__main__.WithoutF0b.test_s_reads_every_prediction) [genie_mec] | Ran 3 tests in 0.203s, 1 s
+61 KILLED   control S doesn't read the block's own sigma: FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [moved from the block to C_total] | Ran 2 tests in 3.368s, 4 s
+62 KILLED   control S takes any shape: ERROR: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [15 cells] | Ran 2 tests in 0.076s, 1 s
+63 KILLED   control S takes another matrix of the file: FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [15 cells] | Ran 2 tests in 0.075s, 1 s
+64 KILLED   the sidecar doesn't say why: FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker) | Ran 4 tests in 3.571s, 5 s
+65 KILLED   the sidecar doesn't name control S: FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker) | Ran 4 tests in 3.521s, 5 s
+66 KILLED   the sidecar doesn't name the two files: FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker) | Ran 4 tests in 3.531s, 5 s
+67 KILLED   F0b is still read when left out: ERROR: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) | Ran 2 tests in 0.037s, 1 s
+68 KILLED   F0b can be missing without a reason: FAIL: test_argparse (__main__.WithoutF0b.test_argparse) [no F0b and no reason] | Ran 1 test in 0.014s, 1 s
+69 KILLED   F0b can be given and left out: FAIL: test_argparse (__main__.WithoutF0b.test_argparse) [both] | Ran 1 test in 0.014s, 1 s
+70 KILLED   a blank reason passes: FAIL: test_argparse (__main__.WithoutF0b.test_argparse) [a blank reason] | Ran 1 test in 0.013s, 1 s
+71 KILLED   with F0b, its block isn't checked: FAIL: test_k1_each_clause (__main__.Controls.test_k1_each_clause) (clause='same C_resp') | Ran 2 tests in 2.840s, 4 s
+72 KILLED   with F0b, its sigma isn't checked: FAIL: test_k2_f0b_and_the_data (__main__.Controls.test_k2_f0b_and_the_data) | Ran 3 tests in 1.043s, 2 s
+73 KILLED   with F0b, its definition isn't checked: FAIL: test_k1_each_clause (__main__.Controls.test_k1_each_clause) (clause='this definition') | Ran 2 tests in 3.319s, 4 s
+74 KILLED   the checker takes any reason: FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker) | Ran 4 tests in 3.559s, 4 s
+75 KILLED   the checker doesn't ask for control S: FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker) | Ran 4 tests in 4.395s, 5 s
+76 KILLED   the checker takes files Stage G didn't use: FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker) | Ran 4 tests in 4.310s, 5 s
+77 KILLED   the checker takes half the option: FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker) | Ran 4 tests in 4.435s, 6 s
+78 KILLED   a chain gives the figures another block: FAIL: test_the_figures_stay_without_f0b (__main__.Omit.test_the_figures_stay_without_f0b) [fd_vf_addition] | Ran 7 tests in 18.307s, 18 s
+79 KILLED   a chain gives the figures no reason of the profile's: FAIL: test_the_figures_stay_without_f0b (__main__.Omit.test_the_figures_stay_without_f0b) [fd_vf_addition] | Ran 7 tests in 14.666s, 15 s
+80 KILLED   the C_PL5D chain's figure pins still name an F0b: FAIL: test_the_figures_stay_without_f0b (__main__.Omit.test_the_figures_stay_without_f0b) [fd_cpl_addition] | Ran 7 tests in 15.335s, 15 s
+81 KILLED   the V_F chain's figure pins still name an F0b: FAIL: test_the_figures_stay_without_f0b (__main__.Omit.test_the_figures_stay_without_f0b) [fd_vf_addition] | Ran 7 tests in 13.741s, 14 s
+82 KILLED   the figures' edits are made when the figures go too: FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) | Ran 1 test in 3.168s, 3 s
+83 KILLED   e2 can't be left out: FAIL: test_a_phase_2_run_makes_exactly_what_is_left_in (__main__.Omit.test_a_phase_2_run_makes_exactly_what_is_left_in) | Ran 3 tests in 10.844s, 11 s
+84 KILLED   a left-out readout's record must still be new: FAIL: test_phase_2_does_not_run_on_v1s_records (__main__.Omit.test_phase_2_does_not_run_on_v1s_records) (readout='gover', constant='GOVER') | Ran 6 tests in 11.147s, 11 s
+85 KILLED   the driver doesn't pass what is left out: FAIL: test_phase_2_does_not_run_on_v1s_records (__main__.Omit.test_phase_2_does_not_run_on_v1s_records) | Ran 6 tests in 10.297s, 10 s
+unmutated again test_fd_chain_profile.py Omit: rc 0, Ran 8 tests in 16.671s | OK, 17 s
+unmutated again test_fd_g_figures.py WithoutF0b: rc 0, Ran 6 tests in 12.088s | OK, 13 s
+unmutated again test_fd_g_figures.py Controls EndToEnd Check Invocation: rc 0, Ran 46 tests in 40.539s | OK, 42 s
+41 of 41 killed: 41 42 43 44 45 49 50 51 52 53 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85
