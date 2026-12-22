@@ -198,6 +198,16 @@ MUTANTS += [
     ("the figures' folder is looked for though they are left out", P, 'if rel != "fd/figures" or "figures" not in prof["omit"]]', "]", CHAINS),
 ]
 MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
+PERIOD = ("test_fd_chain_profile.py", "Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels", "Set.test_a_tool_that_writes_the_period_blocks_labels_itself_stops")
+MUTANTS += [
+    ("the setting does nothing", P, "            period_labels(M)\n", "            pass\n", PERIOD),
+    ("every new profile gets the labels", P, 'if name == "fd_vf_addition" and self.prof.get("period_labels_in_vf"):', 'if name == "fd_vf_addition" and not self.prof["_base"]:', PERIOD),
+    ("the product doesn't get them", P, "lambda dp: added(product(dp)), deposit_variant\n", "product, deposit_variant\n", PERIOD),
+    ("the deposit doesn't get them", P, "lambda dp: added(product(dp)), deposit_variant\n", "lambda dp: added(product(dp)), variant\n", PERIOD),
+    ("one of the five labels is missing", P, '"context_5a_5b", "not_citable_for")', '"context_5a_5b")', PERIOD),
+    ("a setting that isn't true or false passes", P, 'if type(prof.get("period_labels_in_vf", False)) is not bool:', "if False:", PERIOD),
+    ("a label the tool wrote itself is written over", P, '        if "run_period_block" in labels:\n', "        if False:\n", PERIOD),
+]
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}
 
 

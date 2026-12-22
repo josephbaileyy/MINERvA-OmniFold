@@ -85,11 +85,11 @@ def trace(out: Path) -> int:
 
 def rehearse() -> int:
     b, new, bad = json.loads(P.BASE.read_bytes()), R / M.V2, 0
-    v = M.derive(b, Path("/nonexistent"), {m: b["modules"][m]["LABELS"] for m in M.WORDS}, X.carried()["machine"])
+    v = M.derive(b, Path("/nonexistent"), X.carried()["machine"])
 
     def back(n, o):
         """Version 2's committed places, with version 1's digests, words and outside files."""
-        if n == "$carry":
+        if n in ("$carry", "$todo"):
             return o
         if isinstance(o, dict):
             return {k: back(n[k], o[k]) for k in o}
@@ -121,6 +121,12 @@ def rehearse() -> int:
             for tag, end, seen in steps(tmp, prof, tmp / "v1", tmp / "v1" / (X.V1RUN / "run").relative_to(X.FD5), False, block):
                 bad += end != "rc 0"
                 print(tag, "|", end, "|", sum(x.startswith(str(new)) for x in seen), "files read in version 2's folder")
+            want = b["modules"]["fd_cpl_addition"]["LABELS"]
+            for name in ("data-product/fd_data_product_vf.json", "deposit-candidate/deposit.json"):
+                made = [json.loads(p.read_bytes())["labels"] for p in (tmp / "chains/vf-chain").rglob(f"vf/{name}")]
+                ok = len(made) == 1 and all(x.get("run_period_block") == {k: want[k] for k in P.PERIOD_LABELS} for x in made)
+                bad += not ok
+                print(f"the V_F chain's {name}: {len(made)} made,", "with" if ok else "WITHOUT", "the run-period block's labels")
     finally:
         shutil.rmtree(new, ignore_errors=True)
     print("REHEARSAL " + ("FAIL" if bad else "PASS"))

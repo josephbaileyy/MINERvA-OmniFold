@@ -11,6 +11,8 @@ A profile can leave steps out ("omit": {step: why}, fd_chain_omit.py). Each need
 a phase 2 run that would not make exactly the readouts left in stops. So does one of a new profile whose phase 2 records or
 matrices are still the base's: phase 2 changes only the matrix in a record, not its data or generator values.
 
+With "period_labels_in_vf": true the V_F data product and deposit also carry the run-period block's labels (period_labels).
+
 Two rules hold on every file a run opens for reading, whoever opens it. A file the base names and the profile replaces
 stops the run. A file in this repository that the profile pairs with a digest must be those bytes.
 
@@ -126,6 +128,7 @@ CODE = "$code"                                              # a function inside 
 LATER = "$later"                                            # a digest not known yet
 UNMADE = "deadbeef" * 8                                     # what it is set to
 PARTS = ("modules", "paths", "flags", "inline")
+PERIOD_LABELS = ("block", "decision", "context_dr_pair", "context_5a_5b", "not_citable_for")
 MACHINE_KEYS = ("system", "machine", "cpu", "python", "numpy", "scipy", "blas", "core")
 
 
@@ -348,7 +351,7 @@ def load(path: Path, want_sha: str | None = None) -> dict:
     if prof.get("schema") != SCHEMA:
         raise Stop(f"schema {prof.get('schema')!r}")
     if raw != braw:
-        extra = sorted(set(prof) - {"schema", "name", "base_sha256", "machine", "split", "omit", *PARTS})
+        extra = sorted(set(prof) - {"schema", "name", "base_sha256", "machine", "split", "omit", "period_labels_in_vf", *PARTS})
         if extra or prof.get("name") in (None, "v1") or prof.get("base_sha256") != BASE_SHA256:
             raise Stop(f"a new profile needs its own name and base_sha256 {BASE_SHA256}; unknown fields {extra}")
         todo, bad = [], []
@@ -359,6 +362,8 @@ def load(path: Path, want_sha: str | None = None) -> dict:
         if not all(isinstance(v, str) and v.strip() for v in split.values()):
             bad.append("split: each entry says why")
         bad += omitted.problems(prof.setdefault("omit", {}))
+        if type(prof.get("period_labels_in_vf", False)) is not bool:
+            bad.append("period_labels_in_vf is not true or false")
         if bad or todo:
             raise Stop(f"{len(todo)} values still $todo {todo[:10]}; {len(bad)} refused {bad[:10]}")
         bad = together(part, bpart, split)
@@ -477,7 +482,26 @@ class Setter(importlib.abc.MetaPathFinder):
         for f in NOT_RUN.get(name, ()):
             getattr(M, f)                                    # a renamed function is an error here, not a silent gap
             setattr(M, f, stopped(f"{name}.{f}"))
+        if name == "fd_vf_addition" and self.prof.get("period_labels_in_vf"):
+            period_labels(M)
         self.done.append(name)
+
+
+def period_labels(V) -> None:
+    """The V_F data product and deposit also carry the run-period block's labels, as "run_period_block". Their covariance holds that
+    block, but the code gives them V_F's labels only, so they don't say that it was added after the data were seen."""
+    block = {k: V.A.LABELS[k] for k in PERIOD_LABELS}
+    product, variant = V.product_labels, V.deposit_variant
+
+    def added(labels: dict) -> dict:
+        if "run_period_block" in labels:
+            raise Stop("fd_vf_addition writes run_period_block itself: take period_labels_in_vf out of the profile")
+        return {**labels, "run_period_block": block}
+
+    def deposit_variant(pins):
+        v = variant(pins)
+        return dataclasses.replace(v, labels=added(v.labels))
+    V.product_labels, V.deposit_variant = lambda dp: added(product(dp)), deposit_variant
 
 
 def recoded(code: types.CodeType, values: dict, what: str) -> types.CodeType:
@@ -810,6 +834,7 @@ def main(argv=None) -> int:
             fh.write(dump({"profile": prof["name"], "profile_sha256": prof["_sha256"], "driver_sha256": sha256(__file__),
                            "omit_sha256": sha256(omitted.__file__), "base_sha256": BASE_SHA256,
                            "command": a.command, "argv": args, "rc": rc, "omit": prof["omit"],
+                           "period_labels_in_vf": prof.get("period_labels_in_vf", False),
                            "later": prof["_later"], "machine": this_machine()}))
     return rc
 

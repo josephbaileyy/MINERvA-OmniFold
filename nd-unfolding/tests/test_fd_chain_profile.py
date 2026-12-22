@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -405,6 +406,37 @@ class Set(Tmp):
         q["modules"]["fd_cpl_addition"]["LABELS"] = {**a, "context_5a_5b": words}
         q["modules"]["fd_vf_addition"]["LABELS"] = {**v, "block": "another source of the factors (test)"}
         self.assertEqual(json.loads(self.inside(self.write(q), code).splitlines()[-1]), [[False, True], words, "another source of the factors (test)"])
+
+    def test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels(self):
+        """version 1's V_F files don't say that the run-period block came after the data. The setting adds its labels and nothing else."""
+        code = ("import json, fd_vf_addition as V\n"
+                "dp = {'labels': {'units': 'u'}}\n"
+                "pins = {'data_product': 'a', 'g_readout': 'b'}\n"
+                "v = V.deposit_variant(pins)\n"
+                "print(); print(json.dumps([V.product_labels(dp), v.labels, [v.key, v.name, v.pins, v.sources], V.LABELS]))\n")
+        base = json.loads(self.inside(P.BASE, code).splitlines()[-1])
+        q = carried()
+        words = {**BASE["modules"]["fd_cpl_addition"]["LABELS"], "decision": "another decision (test)"}
+        q["modules"]["fd_cpl_addition"]["LABELS"] = words
+        for on in (None, False, True):
+            q.pop("period_labels_in_vf", None)
+            q.update({} if on is None else {"period_labels_in_vf": on})
+            got = json.loads(self.inside(self.write(q), code).splitlines()[-1])
+            block = [x.pop("run_period_block", None) for x in got[:2]]
+            self.assertEqual(got, base)
+            self.assertEqual(block, [words] * 2 if on else [None] * 2)
+        self.assertIn("after the data were seen", block[1]["block"])
+        for bad in ("yes", 1, None, {}):
+            with self.assertRaises(P.Stop) as e:
+                P.load(self.write({**q, "period_labels_in_vf": bad}))
+            self.assertIn("period_labels_in_vf", str(e.exception))
+
+    def test_a_tool_that_writes_the_period_blocks_labels_itself_stops(self):
+        V = types.SimpleNamespace(A=types.SimpleNamespace(LABELS=dict.fromkeys(P.PERIOD_LABELS, "x")),
+                                  product_labels=lambda dp: {"run_period_block": 1}, deposit_variant=None)
+        P.period_labels(V)
+        with self.assertRaises(P.Stop):
+            V.product_labels({})
 
     def test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only(self):
         """fd_deposit_candidate's own build and check, on v1's committed data product and Stage G readout."""

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Version 2's chain profile, derived from the base profile (nd-unfolding/profiles/v1.json) and the table below. Nothing is typed twice.
 
-    v2_profile.py --scratch DIR [--texts FILE] > nd-unfolding/profiles/v2.json      (start it with v2_run_zen.py: it records this machine)
+    v2_profile.py --scratch DIR > nd-unfolding/profiles/v2.json      (start it with v2_run_zen.py: it records this machine)
 
 The table names each file of version 1 that version 2 replaces, and its new place. Everything else is carried. A digest follows its file:
 a carried file keeps its digest, and a replaced one gets "$later", which ``fd_chain_profile.py fill`` turns into the committed file's. The
 inputs that aren't committed (the assembly, C_resp, the predictions) are under DIR, which is also the chains' --scratch; if such a file is
-there, its digest is taken from it. The words of the two blocks' labels come from FILE; without it they are "$todo", and the driver refuses
-the profile. It reads no number, only names and bytes to hash. CANNOT AUTHORIZE: a run, a number or a claim.
+there, its digest is taken from it. A file of version 1 in a new place stops. V_F's label is director-note's committed text. The run-period block's is
+"$todo" until v2_period_labels.py fills it, and the driver refuses the profile until then. It reads no number, only names, bytes to hash and whether each band factor of V_F is applied. CANNOT AUTHORIZE: a run, a number or a claim.
 """
 import argparse
 import hashlib
@@ -60,12 +60,36 @@ OMIT = {
     "gover": "left out of version 2 (director's ruling GENREC-SCOPE-1222)",
     "cr": "v2_cr.py makes version 2's quadrant comparison from the final product",
 }
-WORDS = ("fd_cpl_addition", "fd_vf_addition")              # the two blocks' LABELS
+# what the chains read there, beside the predictions themselves: main says which of these are still missing. fd_gencmp_e takes the
+# assembly and C_resp from its own inputs/ folder, so they stand in two places
+NEEDED = ("s1/s1_assembly.npz", "cresp/cresp.npz", "predictions/fig10/SHA256SUMS", "predictions/fig10/predictions.json", "run-e/pred/SHA256SUMS",
+          "run-e/pred/predictions.json", "run-e/inputs/s1/s1_assembly.npz", "run-e/inputs/cresp/cresp.npz")
+# V_F's label: director-note's words, checked by tier3-design
+VF_LABEL = ("docs/orchestration/state/v2-profile-20261222/vf_label.json", "3d57639021575e1cab7f3532741be18622b789f86d59d60924d62ad63bed4cfe")
+VF_READOUT = ("fd/with-vf/readout/S/vf-with/fd_g_readout.json", "fd/with-vf/readout/vf-with-S/fd_g_readout.json")   # version 1's label names no real file
 # folders the chains read as a whole: commit every file the step before wrote there (``check --files`` looks for the folder, not in it)
 WHOLE = ("data-product", "deposit-candidate", "figures", "figures-a2", "s1_assembly")
 CHI2 = ("The paper's chi2", "The chi2")                    # director-note's words for the deposit (state/v2-chain-repoint-20261222/README.md)
 REFERENCE = ("generator predictions compared with the sixteen cells in the article's figure, with the observables defined as in the measurement: "
              "GENIE, GENIE + MEC and MINERvA Tune v1 on hydrocarbon, NuWro and GiBUU on carbon (GiBUU in eight cells); not part of the measurement")
+
+
+def factors_applied(vf: dict) -> None:
+    """V_F's label says that each band's factor is applied: the pinned record must say so too."""
+    raw = (REPO / vf["SOURCES"]["blocks5d_json"]).read_bytes()
+    bands = json.loads(raw)["fluctuation"]["trigger"]
+    if hashlib.sha256(raw).hexdigest() != vf["PINS"]["blocks5d_json"] or len(bands) != 3 or any(b["active"] is not True for b in bands.values()):
+        raise SystemExit("STOP V_F's label says that all three band factors are applied, and blocks5d.json doesn't, or isn't the pinned file")
+
+
+def vf_label(vf: dict) -> dict:
+    raw = (REPO / VF_LABEL[0]).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != VF_LABEL[1]:
+        raise SystemExit(f"STOP {VF_LABEL[0]} isn't the text director-note gave")
+    factors_applied(vf)
+    x = json.loads(raw)
+    *first, last = x["not_citable_for"]                     # the driver wants as many entries as version 1 has, two; the deposit joins them so
+    return {**x, "not_citable_for": ["; ".join(first), last]}
 
 
 def sha(p) -> str:
@@ -103,12 +127,32 @@ def predictions(old: dict) -> dict:
     return {"$tuple": out}
 
 
-def derive(base: dict, scratch: Path, texts: dict, machine: dict) -> dict:
+def new_file(f: Path, old: set) -> str:
+    """The digest of a file that isn't committed, or "$later" if it isn't there. One that the base names is version 1's: it stops."""
+    if not f.is_file():
+        return P.LATER
+    if sha(f)[:8] in old:
+        raise SystemExit(f"STOP {f} is version 1's file")
+    return sha(f)
+
+
+def prediction_set(d: Path, which: str) -> None:
+    """A set of predictions that is there must be fd_g_predictions139.py's at 139. Its names alone are version 1's too."""
+    if d.exists():
+        rec = json.loads((d / "predictions.json").read_bytes()) if (d / "predictions.json").is_file() else {}
+        if (rec.get("set"), rec.get("def")) != (which, "139"):
+            raise SystemExit(f"STOP {d} isn't fd_g_predictions139.py's set {which} at 139")
+
+
+def derive(base: dict, scratch: Path, machine: dict) -> dict:
     files, used = by_digest(base), set()
+    old = {x[:8] for _, x in P.leaves({k: base[k] for k in P.PARTS}) if isinstance(x, str) and P.HEX.fullmatch(x)}
+    prediction_set(scratch / "predictions/fig10", "fig10")
+    prediction_set(scratch / "run-e/pred", "ch")
 
     def outside(d8: str, n: int) -> str:
-        f = scratch / OUTSIDE[d8]
-        return sha(f)[:n] if f.is_file() else P.LATER
+        h = new_file(scratch / OUTSIDE[d8], old)
+        return h if h == P.LATER else h[:n]
 
     def walk(x):
         if isinstance(x, dict):
@@ -135,11 +179,12 @@ def derive(base: dict, scratch: Path, texts: dict, machine: dict) -> dict:
     mods["fd_g_compare"]["PREDICTIONS"] = predictions(base["modules"]["fd_g_compare"]["PREDICTIONS"])
     mods["fd_gencmp_e"]["TUNE"] = {**base["modules"]["fd_gencmp_e"]["TUNE"], **TUNE}
     for p in mods["fd_g_compare"]["PREDICTIONS"]["$tuple"][:-1]:
-        f = scratch / "predictions/fig10" / p["path"]
-        p["sha256"] = sha(f) if f.is_file() else P.LATER
+        p["sha256"] = new_file(scratch / "predictions/fig10" / p["path"], old)
     mods["fd_deposit_candidate"]["REFERENCE_LABEL"] = REFERENCE
-    for m in WORDS:
-        mods[m]["LABELS"] = texts.get(m, "$todo")
+    mods["fd_cpl_addition"]["LABELS"] = "$todo"
+    mods["fd_vf_addition"]["LABELS"] = vf_label(base["modules"]["fd_vf_addition"])
+    names = out["inline"]["fd_vf_addition.deposit_variant"]
+    names[VF_READOUT[0]] = VF_READOUT[1]
     if set(MOVED) | set(OUTSIDE) != used:
         raise SystemExit(f"STOP the base doesn't name {sorted((set(MOVED) | set(OUTSIDE)) - used)}")
 
@@ -153,19 +198,20 @@ def derive(base: dict, scratch: Path, texts: dict, machine: dict) -> dict:
             return [short(a, b) for a, b in zip(new, old)]
         return new
     return {"schema": P.SCHEMA, "name": "v2", "base_sha256": P.BASE_SHA256, "machine": machine, "omit": OMIT, "split": {},
+            "period_labels_in_vf": True,                    # else V_F's product and deposit don't say that C_PL came after the data
             **{k: short(out[k], parts[k]) for k in P.PARTS}}
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--scratch", type=Path, required=True)
-    ap.add_argument("--texts", type=Path, help='{"fd_cpl_addition": LABELS, "fd_vf_addition": LABELS}')
     a = ap.parse_args(argv)
     here = P.this_machine()
     if here["core"] != "Zen":
         raise SystemExit("STOP not on Zen: start this with v2_run_zen.py")
     machine = {c: {"runs_on": here} | ({} if c in P.FIRST else {"upstream_made_on": here}) for c in P.COMMANDS}
-    print(P.dump(derive(json.loads(P.BASE.read_bytes()), a.scratch, json.loads(a.texts.read_bytes()) if a.texts else {}, machine)), end="")
+    print(P.dump(derive(json.loads(P.BASE.read_bytes()), a.scratch, machine)), end="")
+    print("".join(f"[v2_profile] not there yet: {a.scratch / x}\n" for x in NEEDED if not (a.scratch / x).is_file()), end="", file=sys.stderr)
     return 0
 
 

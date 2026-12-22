@@ -2,43 +2,81 @@
 
 `nd-unfolding/v2_profile.py` writes `nd-unfolding/profiles/v2.json`, the file from which `fd_chain_profile.py` takes every upstream path and
 sha256 (`../v2-chain-repoint-20261222/README.md`). **Nothing here is a result, and no version 2 number was read.** The profile itself isn't
-committed yet: the words of the two blocks' labels are missing.
+committed yet: its inputs and the run-period block's label don't exist.
 
 ## How
 
 - A table names each file of version 1 that version 2 replaces, and its new place. Everything else is carried.
 - A digest follows its file. A carried file keeps its digest. A replaced one gets `$later`, which `fd_chain_profile.py fill` turns into the
   committed file's. Nobody types a sha256.
+- **A file of version 1 in a new place stops**, and so does a set of predictions that isn't `fd_g_predictions139.py`'s at 139. Version 1's CH
+  set has the same names, cells and labels, so the chains themselves wouldn't notice it.
 - Version 2's own folder is `docs/orchestration/state/v2-5d-20261222/`, laid out like version 1's.
 - **C_model:** version 2 takes the 139 record, `ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json`. It has version 1's schema,
   every field its readers use, and the same definition file. Stage G compares its `x` with the assembly's `f` to 1e-12.
 - **Left out:** the twelve steps in `OMIT`, each with its ruling. The figures stay, because the note's supplement prints `fd_g_fig_modes`.
   They are only compared with figures that `first-without`, `cpl-chain` and `first-ch` drew here, so all steps need the same python.
-- **Texts:** the deposit's are director-note's. `--texts` gives the two blocks' labels: the run-period block's come from
-  `v2_period_labels.py` after the audit, V_F's from director-note. Without them the driver refuses the profile.
+
+## Texts
+
+- The deposit's words are director-note's.
+- **V_F's label** is `vf_label.json` here (director-note's words, tier3-design's corrections; the program holds its sha256). It says that all
+  three band factors are applied, so the program stops if `blocks5d.json` says otherwise. The driver wants as many `not_citable_for` entries
+  as version 1 has, two. The first two of its three are therefore joined with "; ", exactly as the deposit prints them.
+- **The run-period block's label** stays `$todo` until `v2_period_labels.py` (#2694) fills it from version 2's audit. Until then the driver
+  refuses the profile.
+- **New: V_F's data product and deposit also carry the run-period block's label**, as `run_period_block`. Their covariance contains that block.
+  In version 1 only the C_PL files say that it was added after the data were seen. The tools stay unchanged: the driver adds the label
+  when the profile has `"period_labels_in_vf": true`, and `PROFILE.json` records it.
 
 ## Where the inputs that aren't committed go
 
-One folder, which is also the chains' `--scratch`. If a file is there, its digest goes into the profile.
+One folder, which is also the chains' `--scratch`. If a file is there, its digest goes into the profile. The program lists what is missing.
 
 | under the folder | what |
 |---|---|
-| `s1/s1_assembly.npz` | the assembly, after `v2_to_s1_layout.py` |
-| `cresp/cresp.npz` | C_resp |
+| `s1/s1_assembly.npz` and `run-e/inputs/s1/s1_assembly.npz` | the assembly, after `v2_to_s1_layout.py`. `first-ch` and `vf-chain` read the second |
+| `cresp/cresp.npz` and `run-e/inputs/cresp/cresp.npz` | C_resp, the same way |
 | `predictions/fig10/` | the `fig10` set of `fd_g_predictions139.py` |
 | `run-e/pred/` | its `ch` set (`--run-e` is `run-e`) |
 
-## Before the first run
+## The order
 
-1. Put the inputs there. Commit the assembly's and C_resp's readouts, the period and audit readouts and `fig10`'s `SHA256SUMS`
-   (as `predictions/fig10-SHA256SUMS`) in version 2's folder.
-2. Write the profile, commit it, then `fill`:
+Everything a step writes is committed in version 2's folder before the next step, then `fill` runs. "Given" means that another program makes it.
 
-       python3 -I -B nd-unfolding/v2_run_zen.py nd-unfolding/v2_profile.py --scratch DIR --texts FILE > nd-unfolding/profiles/v2.json
+1. **Given:** the assembly and C_resp with their readouts. `CRESP-TABLE.md` of `v2_cresp.py` goes to `cresp/CRESP-REPORT.md`, and the 100 files
+   `S1_Flux_0..99.npz` to `s1/readout/s1_assembly/`. The converter doesn't copy those.
+2. **Given:** 5A, the run-period block and its audit, in `fd/readout/`.
+3. **The generator comparisons `defs` and `native`** (`fd_gencmp139.py`), then the two prediction sets. Both need the result file `R.npz`: `f` and the
+   covariance with and without the run-period block. **No program writes that file yet.** It has to exist before `first-without`, because
+   `first-without` runs Stage G on the predictions.
+4. **The profile:** `v2_profile.py`, then `v2_period_labels.py`, commit, `fill`.
 
-3. **After each step commit every file it wrote, not only the ones the profile names.** The chains read some folders as a whole: the data
-   products with their CSV files, the deposits, the figures and `s1_assembly/`. `check --files` looks for most of these folders, but not for
-   the first data product's CSV files. If one is missing, `cpl-chain` stops at control R.
+       python3 -I -B nd-unfolding/v2_run_zen.py nd-unfolding/v2_profile.py --scratch DIR > v2-without-labels.json
+
+5. `first-without`, then `cpl-chain`.
+6. **`ch`** (`fd_gencmp139.py`): it needs Stage G's readouts with and without the block, so it can't come before `cpl-chain`. `p2` reads it.
+7. `v2_vf_inputs.py`, `vf-block`, `first-ch`, `vf-chain`, `p2`, and at the end `v2_cr.py`.
+
+**Commit every file a step wrote, not only those the profile names.** The chains read some folders as a whole. `check --files` doesn't look
+for the first data product's CSV files, `figures-a2/`, `figures-a2.sha256`, `predictions-chdefs.json` or the C_PL deposit, and `fill` can't miss
+them either, because they have no digest. Without them `cpl-chain` or `vf-chain` stops partway. Four outputs go to places one wouldn't guess:
+
+| output | place in version 2's folder |
+|---|---|
+| `cpl-chain`'s `chain.json` | `fd/receipts-ct/5b/addition/run/` |
+| `first-ch`'s `with/figures` | `fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2` |
+| `first-ch`'s `with/figures.sha256` | `fd/gencmp-e/a2/run/receipts/figures-a2.sha256` |
+| `vf-chain`'s `E/vf-with/readout` | `fd/with-vf/readout/vf-with-E` |
+
+Next, in a PR of its own: the program for `R.npz`, one that puts each step's output in its place, and a rehearsal in this order that uses it.
+
+## Two texts of the tools that the profile can't change
+
+- `fd_data_product.py`'s `limitation` says that F0b's grades "travel with this product". It doesn't say that they were made at 135 MeV.
+- The data products' `cells` text counts how many of the 32 boxes Stage 1 supports. The count comes from version 1's Stage 1 record, which is carried.
+
+Whether they stay, or get a note as above, is the director's to decide.
 
 ## What was checked
 
@@ -47,7 +85,10 @@ One folder, which is also the chains' `--scratch`. If a file is there, its diges
   profile's 154 paths, 70 are read. A test holds this list against the profile: each is replaced, except the definition, the stage-1 record and
   the F0, F0b and F1 readouts of version 1. Of those readouts the chains only check the sha256.
 - **`gch` stopped** in that replay, at the known 2.1e-11 difference between this machine and version 1's (control: 1e-12). Its inputs had been read by then.
-- **The layout** (`rehearsal.txt`, from `trace_and_rehearse.py rehearse`): version 1's bytes at version 2's places. `vf-block`, both chains and
-  both first runs go through to the end. The steps that need files of NERSC were handed version 1's output, and version 1's `C_model`,
-  predictions, words and digests were used. So this shows that the paths are complete. It doesn't show that version 2's inputs pass the controls.
-- `nd-unfolding/tests/test_v2_profile.py`: 10 tests. 25 broken copies, all caught (`mutants-v2-profile.txt`): three only after the tests were repaired.
+- **The layout** (`rehearsal.txt`, from `trace_and_rehearse.py rehearse`): version 1's bytes at version 2's places. `vf-block`, both chains and both
+  first runs go through to the end, and V_F's product and deposit carry the run-period block's label. **What this doesn't show:** all committed files
+  were there from the start, so a file that no step writes wouldn't be noticed. The places outside the repository were version 1's. The steps
+  that need files of NERSC were handed version 1's output. And version 2's inputs may still fail the controls.
+- **A fresh reader** went through the first version (83d2a6732): nine findings, answered on #2702.
+- `nd-unfolding/tests/test_v2_profile.py`: 15 tests. 53 broken copies, all caught (`mutants-v2-profile.txt`). The driver's new setting: 2 tests and 7
+  broken copies, all caught; one only after its test was repaired (`mutants-driver-146-152.txt`).
