@@ -1,0 +1,26 @@
+host=login06 start=2026-12-22T15:14:18Z
+DD /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z/deploy
+CHILD producer-1a08792570e688c0ff428a5d0c57848559b49531 dir file-.git
+COUNT producer-1a08792570e688c0ff428a5d0c57848559b49531 1147 107
+DIRTY producer-1a08792570e688c0ff428a5d0c57848559b49531 0
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 15714 1920
+DIRTY wrapper 0
+HEAD 8f1d2a6b48f0ab10083a4d5a9cfa97ca2d952d6c
+DD /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/deploy
+CHILD producer-1a08792570e688c0ff428a5d0c57848559b49531 dir file-.git
+COUNT producer-1a08792570e688c0ff428a5d0c57848559b49531 1147 107
+DIRTY producer-1a08792570e688c0ff428a5d0c57848559b49531 0
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 16700 2041
+DIRTY wrapper 0
+HEAD 9a61ac61e52052be80f1fa7af31ea56bcf5b5864
+DD /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/deploy
+CHILD producer-a4fde1d9cae498d39161dd0478de95258db36c69 dir file-.git
+COUNT producer-a4fde1d9cae498d39161dd0478de95258db36c69 6930 315
+DIRTY producer-a4fde1d9cae498d39161dd0478de95258db36c69 0
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 16638 2034
+DIRTY wrapper 0
+HEAD 594de24e322fa566eb28fae300f04eddf99b863d
+end=2026-12-22T15:14:34Z rc=0
