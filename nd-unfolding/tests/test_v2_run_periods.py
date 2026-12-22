@@ -10,7 +10,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 import numpy as np
 
@@ -21,7 +20,7 @@ import v2_run_periods as vp  # noqa: E402
 
 E = ND.parent / "docs/orchestration/state/measurement-paper/5d-community-20261024"
 TABLE = E / "ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json"
-SEEDS = TABLE.with_name("arrays-a-seeds139.json")               # another class at the replicas' producer
+TABLE_R = TABLE.with_name("arrays-a-periods139r.json")          # the 30 replicas again, with the fix of KNOWN_ISSUES 113
 ROSTER = E / "ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv"
 READOUT_135 = E / "fd/readout/fd_ct_5b_periods.json"
 
@@ -291,15 +290,22 @@ class World(unittest.TestCase):
 
     def test_the_real_table_roster_and_shares(self):
         """Definition 139's 33 members: names, one input per period, and the committed exposure shares. periods139's table is
-        the centrals'. The replicas' own table is not committed yet, so the seeds' table, at the same producer, shows here
-        that the two producers' products cannot be confused."""
+        the centrals', periods139r's the replicas'. The replicas have the same inputs in both, and other producer files."""
         pins, old = vp.part_table(TABLE.read_bytes(), "centrals")
-        with mock.patch.dict(vp.PARTS, replicas=("seeds139", vp.PARTS["replicas"][1])):
-            _, new = vp.part_table(SEEDS.read_bytes(), "replicas")
+        pins_r, new = vp.part_table(TABLE_R.read_bytes(), "replicas")
+        self.assertEqual(pins_r, {vp.stem(P, b): pins[vp.stem(P, b)] for P in vp.PER for b in vp.cp.BOOT[P]})
+        for table, part, said in ((TABLE, "replicas", "'ensemble-arrays-a/1' of class 'periods139', not periods139r's"),
+                                  (TABLE_R, "centrals", "'ensemble-arrays-a/1' of class 'periods139r', not periods139's")):
+            with self.assertRaises(SystemExit) as c:
+                vp.part_table(table.read_bytes(), part)
+            self.assertIn(said, str(c.exception))
         a, b = {json.dumps(x, sort_keys=True) for x in old.values()}, {json.dumps(x, sort_keys=True) for x in new.values()}
         self.assertEqual((len(a), len(b)), (1, 1))
         a, b = json.loads(a.pop()), json.loads(b.pop())
         self.assertEqual({k for k in a if a[k] != b[k]}, set(FIXED))
+        # and no other producer file that the tables name, whether the program compares it or not
+        a, b = ({(k, v) for m in json.loads(t.read_bytes())["members"] for k, v in m["code_sha256"].items()} for t in (TABLE, TABLE_R))
+        self.assertEqual({Path(k).name for k, _ in a ^ b}, set(FIXED))
         want = {vp.stem(P, b) for P in vp.PER for b in (None, *vp.cp.BOOT[P])}
         rows = vp.va.tsv(ROSTER.read_bytes(), vp.va.ROSTER_HEADER, vp.va.ROSTER_COLUMNS, "roster")
         self.assertEqual((set(pins), {r["stem"] for r in rows}, {r["definition"] for r in rows}), (want, want, {"139"}))
