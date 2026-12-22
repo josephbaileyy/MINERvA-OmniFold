@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central | pool | native | ptruth | carbon135 | v2members   the files of that set in the list below
+#   ms139 | closure | central | pool | native | ptruth | carbon135 | v2members | v1replay   the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 #   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
 #                                                they are the whole list (a job that skipped a step has fewer)
@@ -18,7 +18,7 @@ P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
@@ -1254,6 +1254,9 @@ v2members	d2ae1c15fec7a37afd401db4dafa8aefbbdcbd718850beab5c9404a4b7daa035	95517
 v2members	b440307f6ff2e0d74d1848ecb3d800ab7143cedb0618d6532c575021d0c9fc63	646972	ensemble-arraysa-laterals139-20261218T142603Z/main/task-2/lat_Muon_Energy_MINOS_0_b-_j-/product/ensemble-union/lat_Muon_Energy_MINOS_0_b-_j-.union.npz
 v2members	10a463bb63d5a70c86f90569ff32f453d0348840e8217af3ead21f9f8779cbf0	95545	ensemble-arraysa-laterals139-20261218T142603Z/main/task-2/lat_Muon_Energy_MINOS_1_b-_j-/product/lat_Muon_Energy_MINOS_1_b-_j-.npz
 v2members	16c5b9d8c9f9dd83682c9b7839c5684bd5e099e4644f5b62f59f827b9840ada2	646972	ensemble-arraysa-laterals139-20261218T142603Z/main/task-2/lat_Muon_Energy_MINOS_1_b-_j-/product/ensemble-union/lat_Muon_Energy_MINOS_1_b-_j-.union.npz
+v1replay	0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6	1741008257	evw5d-20261125-r2/evw5d/weights.npz
+v1replay	d2aac0664f8677b29414a0be9cfdf570af54f3df80a851297ccef21ebdf98e01	2971114	evw5d-20261125-r2/evw5d/constants.npz
+v1replay	8f009d828163161418e94997428c80a8c723fa3a015fcb63165861aa3312c3aa	2603	evw5d-20261125-r2/evw5d/constants.json
 @@END
 }
 BAD=0; GONE=0; LIST=()
