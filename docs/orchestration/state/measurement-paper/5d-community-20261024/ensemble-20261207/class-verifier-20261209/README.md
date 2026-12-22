@@ -861,3 +861,24 @@ own PR):
 **Tests and mutants.** test_class_verify_f0.py `SameCode` (12) and `RepeatNA` (5): 68 OK. Mutants G61-G73 killed
 13/13 (`mutants-class-verify-run20-samecode.txt`). G61, the collapse back to one set, breaks the three-writer PASS
 fixture.
+
+## Release names in the (A) mode (`class_verify_roster139.py`, eav139, 2026-12-22)
+
+**Why.** Every 139 member keeps its 135 file name, and the (A) mode refused any name the release roster lists. It would
+have refused every member of laterals139, seeds139, universes139, periods139 and setA139's b1-b50. Found before any
+verify of those classes had run.
+
+**The rule** (ROSTER139-R1-A-1222). R1, the (B) path's rule since 2026-12-18, now holds for (A) classes: a 139 row may
+share a release name only if the release lists that name in the same class. Added check: no product of a member or a
+witness, (A) or (B), may be at any sha256 the release roster lists, under its own name or another.
+
+**Mutants.**
+- Run 22 (`mutants-class-verify-run22-r1a.txt`, at 3baba5d9): baseline PASS, 14 of 14 killed.
+- Run 23 (`mutants-class-verify-run23-r1a.txt`, at 4d04e0ad, the final code): baseline PASS, 21 of 21 killed.
+
+**No kill rests on a time limit** (the director's question, 2026-12-22):
+- A suite over the runner's own limit (1800 s) stops the run with an exception, so it is never scored. The longest
+  suite in run 23 took 141.7 s.
+- A test that passes its inner limit (60 to 300 s) shows as an ERROR. Each of the 35 kills has at least one assertion
+  FAIL, which a time limit cannot produce.
+- Only B10 also has ERRORs: the same six entries, from two tests, in both runs; run 22 was on a much less loaded machine.
