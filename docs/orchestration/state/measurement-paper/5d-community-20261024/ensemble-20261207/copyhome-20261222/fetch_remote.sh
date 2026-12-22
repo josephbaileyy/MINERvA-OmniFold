@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central | pool | native    the files of that set in the list below
+#   ms139 | closure | central | pool | native | ptruth | carbon135   the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 #   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
 #                                                they are the whole list (a job that skipped a step has fewer)
@@ -15,7 +15,7 @@ P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central|pool|native) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool|native|ptruth|carbon135) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
@@ -569,6 +569,15 @@ native	5d7c14f788cec7b1afbf6e13d7b6c69276d4d810bd0ce201c0a3b2014e062563	621052	g
 native	-	20472582	gencmp-20261101/d/gen/supp/c009/a0/nuwro.root
 native	2d18132b1c1bbf4ada20053cbfc34743001fc2be0f0b7d300c5fdedb84e090a1	621040	gencmp-20261101/d/gen/supp/c010/a0/flat5d.root
 native	-	20448876	gencmp-20261101/d/gen/supp/c010/a0/nuwro.root
+ptruth	31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121	224605	eav139-u1b/lane0/out/check_ALL/truth_ALL.npz
+ptruth	6db8c577535755b75cb5f8b0197d5f78874d9f1471a23a75f3ec9cff4d739322	217872	eav139-u1b/lane0/out/check_PA/truth_PA.npz
+ptruth	29db53754de4d998dc982696a7bef1a5ff3a68b7b21629cf72014cd83a7f083b	212053	eav139-u1b/lane0/out/check_PB/truth_PB.npz
+ptruth	80a9412f87757fa80287d17ee2640cfac95903865d5f3e7f070d6ee42a900820	205048	eav139-u1b/lane0/out/check_PC/truth_PC.npz
+carbon135	596bfecabcad9a2add10937e2af23bdef5bc4644f3ccda9051bc2129d8a40484	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611011.npz
+carbon135	a4ad0b0a5fa059f7ab831d22e57fd8fd3f9f0f26468edbb36adfcf1df86d62b4	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611012.npz
+carbon135	cc25772b00235ba209be8c41228a3dc667127b15a7fe4c6aee3d6956653ea2c9	1587288	gencmp-20261101/b/out/nuwro_C12_ana_s202611013.npz
+carbon135	dd8cd9dfc7c7549be92a76b01c01db27a240faa7f33508540ae72c9985c817a1	1587280	gencmp-20261101/b/out/nuwro_C12_ana_s202611014.npz
+carbon135	8b065863e3c679185f177505a7b08571cb5fcaececd887853173ce011f32492e	1587284	gencmp-20261101/b/out/nuwro_C12_ana_s202611015.npz
 @@END
 }
 BAD=0; LIST=()

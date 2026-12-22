@@ -319,8 +319,22 @@ required. Refused (exit 2):
   it must be a regular file (`ensemble_class_verify.read_inside`). Those bytes are compared with the pin and with the
   ONE stage-0 index entry of exactly that path (`git ls-files -s`). That is `ensemble_common.check_tracked`'s rule,
   which re-opens the file (read 1, BLOCKER 1; read 2);
-- any row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
-  pin, its form checked) lists. That row has a saved reference.
+- a row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
+  pin, its form checked) lists, unless rule R1 allows it: it is a (139, `--class`) row, and the release roster lists
+  that name in `--class` itself. One release name at two digests is refused.
+
+**R1 and the 135 file names (ROSTER139-R1-A-1222, 2026-12-22, eav139).** Until this date the (A) mode refused every
+row that shared a release file name. The 139 members keep their 135 members' file names, so on the committed rosters
+it refused all of laterals139 (10 rows), seeds139 (80), universes139 (175) and periods139 (33), and it would have
+refused setA139's b1-b50. No verify of these classes had run. The earlier tests used names the release does not list,
+so they did not show it. R1, which the (B) path had from 2026-12-18, now holds for both kinds.
+What keeps a 135 product out of a 139 class is mostly each member's run record: definition 139, the roster and
+input-manifest pins, the roster row and the argv digest. Two checks on each member's and each witness's product add
+to it. Its sha256 must be no digest of the release roster, under its own name or any other; that catches the exact
+135 file only. Its meta's `definition`, if it states one, must be 139; the (A) writers (`s5p_numerics.py`,
+`s5p_universe.py`) state none, so for them this says nothing. `RealRosters` runs the roster check on the committed
+rosters of the five classes and of setA139's b51-b2000 against the real release roster. Reads: limitation-resolver
+(GO; its finding 1 is the any-digest rule) and fs4-readout (ACCEPT), both at 3baba5d9.
 
 **The roster.** The roster's rows of (`--definition`, `--class`) are the class's members, each named `<stem>.npz`.
 `ensemble_common.roster_row` reads each selected row. So the form is the wrapper's own: the `# ensemble-roster/1` line,
@@ -426,11 +440,11 @@ MS rows fails there too.
         --expect-validation-sha256 <the 135 validation done sha> --expect-code-sha256 CODE.json \
         [--repeats R.tsv --expect-repeats-sha256 <sha>] --report OUT.json
 
-Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and still refuses a (B) class. The rules:
+Without `--kind`, the CLI is the (A) mode, and still refuses a (B) class. The rules:
 - **R0.** `--kind` must equal the declaration's kind of `--class`. `--input-manifest`, `--expect-validation-sha256`
   and `--expect-code-sha256` are required with `--kind B`; the first two are refused with an (A) class. verify()
   works on a copy of the caller's namespace, and the (A) mode never imports `ens_capture`.
-- **R1, the saved-reference rule narrowed.** A 139 roster row whose `<stem>.npz` the release roster lists is allowed
+- **R1, the saved-reference rule narrowed** (for (A) classes too since 2026-12-22, above). A 139 roster row whose `<stem>.npz` the release roster lists is allowed
   only if it is a (139, `--class`) row and the release roster lists that name in `--class` itself. Another class's row,
   another definition's row, or a release row of another class only is refused as before. One release name at two
   digests is refused, here and in `ens_capture.release_products` (the ruling's case: a 135 and a 139 MS row under one
@@ -847,3 +861,24 @@ own PR):
 **Tests and mutants.** test_class_verify_f0.py `SameCode` (12) and `RepeatNA` (5): 68 OK. Mutants G61-G73 killed
 13/13 (`mutants-class-verify-run20-samecode.txt`). G61, the collapse back to one set, breaks the three-writer PASS
 fixture.
+
+## Release names in the (A) mode (`class_verify_roster139.py`, eav139, 2026-12-22)
+
+**Why.** Every 139 member keeps its 135 file name, and the (A) mode refused any name the release roster lists. It would
+have refused every member of laterals139, seeds139, universes139, periods139 and setA139's b1-b50. Found before any
+verify of those classes had run.
+
+**The rule** (ROSTER139-R1-A-1222). R1, the (B) path's rule since 2026-12-18, now holds for (A) classes: a 139 row may
+share a release name only if the release lists that name in the same class. Added check: no product of a member or a
+witness, (A) or (B), may be at any sha256 the release roster lists, under its own name or another.
+
+**Mutants.**
+- Run 22 (`mutants-class-verify-run22-r1a.txt`, at 3baba5d9): baseline PASS, 14 of 14 killed.
+- Run 23 (`mutants-class-verify-run23-r1a.txt`, at 4d04e0ad, the final code): baseline PASS, 21 of 21 killed.
+
+**No kill rests on a time limit** (the director's question, 2026-12-22):
+- A suite over the runner's own limit (1800 s) stops the run with an exception, so it is never scored. The longest
+  suite in run 23 took 141.7 s.
+- A test that passes its inner limit (60 to 300 s) shows as an ERROR. Each of the 35 kills has at least one assertion
+  FAIL, which a time limit cannot produce.
+- Only B10 also has ERRORs: the same six entries, from two tests, in both runs; run 22 was on a much less loaded machine.

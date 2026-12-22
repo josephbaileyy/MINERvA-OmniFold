@@ -917,6 +917,186 @@ class Refusals139(Base139):
         self.refused("is listed twice")
 
 
+ARRAYS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210"
+
+
+class RealRosters(unittest.TestCase):
+    """ROSTER139-R1-A-1222: the roster check on the COMMITTED 139 rosters against the REAL release roster. Every one of
+    these members keeps its 135 file name, and the (A) mode used to refuse all of them."""
+    CASES = (("laterals-139", "laterals", 10), ("seeds-139", "C_seed", 80), ("universes-139", "universes", 175),
+             ("periods-139", "C_PL,5D", 33), ("setA-139", KLASS, 50))
+    NEW = (("setA-139-b2", KLASS, 640), ("setA-139-b3", KLASS, 640), ("setA-139-b4", KLASS, 670))     # b51-b2000
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="classver139-real-"))
+        git(self.d, "init", "-q")
+        self.release = committed(v.ROSTER.relative_to(base.REPO).as_posix())
+        self.assertEqual(sha(self.release), v.ROSTER_SHA)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def check(self, raw, klass):
+        p = self.d / "roster.tsv"
+        p.write_bytes(raw)
+        git(self.d, "add", "roster.tsv")
+        a = argparse.Namespace(roster_139=p, expect_roster_sha256=sha(raw), definition="139", klass=klass)
+        with base.mock.patch.object(r, "TRACKED_REPO", self.d):
+            return r.roster_139(a, self.release)
+
+    def rosters(self):
+        for name, klass, n in self.CASES:
+            yield name, klass, n, committed(f"{ARRAYS}/tables/rosters/{name}.tsv")
+
+    def test_every_committed_139_roster_is_accepted(self):
+        for name, klass, n, raw in self.rosters():
+            with self.subTest(name):
+                members = self.check(raw, klass)
+                self.assertEqual(len(members), n)
+                self.assertEqual(set(members) & r.release_names(self.release), set(members))   # all share a 135 name
+
+    def test_setA139s_new_replicas_share_no_release_name(self):
+        for name, klass, n in self.NEW:
+            with self.subTest(name):
+                members = self.check(committed(f"{ARRAYS}/tables/rosters/{name}.tsv"), klass)
+                self.assertEqual((len(members), set(members) & r.release_names(self.release)), (n, set()))
+
+    def test_no_release_digest_is_listed_under_two_names(self):
+        """The premise of release_digests: refusing any release digest cannot refuse a product for sharing one."""
+        names = {}
+        for line in self.release.decode()[:-1].split("\n")[1:]:
+            row = dict(zip(v.ROSTER_COLUMNS, line.split("\t")))
+            names.setdefault(row["sha256"], set()).add(row["file_name"])
+        self.assertEqual({d: n for d, n in names.items() if len(n) > 1}, {})
+        self.assertEqual({d: {n} for d, n in r.release_digests(self.release).items()}, names)
+
+    def test_one_row_under_another_class_refuses_the_real_roster(self):
+        for name, klass, n, raw in self.rosters():
+            with self.subTest(name):
+                other = "C_seed" if klass != "C_seed" else "laterals"
+                lines = raw.decode().split("\n")
+                stem = lines[2].split("\t")[3]
+                lines[2] = lines[2].replace(f"\t{klass}\t", f"\t{other}\t")
+                with self.assertRaisesRegex(v.Refused, re.escape(f"1 row stem(s) of the 139 roster have a saved reference "
+                                                                 f"in the release roster: ['{stem}.npz']")):
+                    self.check("\n".join(lines).encode(), klass)
+
+
+class ReleaseStemsFixture(Fixture139):
+    """The 139 class as it really is: every member's file name is a 135 release row of the same class. ``says``: a
+    stem whose product meta states a ``definition``."""
+
+    def __init__(self, d, says=None):
+        self.says = says or {}
+        stems = ("data_b1_j101", "data_b2_j102", "data_b3_j103")
+        rows = [f"139\t{KLASS}\ts5p_numerics\t{s}\t{argv_sha(task_argv(s))}" for s in stems]
+        super().__init__(d, stems=stems, roster=self.text(rows))
+        self.roster_rows = [dict(self.roster_rows[0], replica_id=str(k), file_name=f"{s}.npz",
+                                 sha256=sha(f"135 {s}".encode())) for k, s in enumerate(stems)]
+        self.write()
+
+    @staticmethod
+    def text(rows):
+        return ("\n".join([f"# {common.SCHEMA_ROSTER}", "\t".join(common.ROSTER_COLUMNS), *rows]) + "\n").encode()
+
+    def add_member(self, name, i, **kw):
+        real, says = data.meta_array, self.says.get(name[:-4])
+
+        def meta_array(meta):
+            return real(dict(meta, definition=says) if says and "tag" in meta else meta)
+        with base.mock.patch.object(data, "meta_array", meta_array):
+            return super().add_member(name, i, **kw)
+
+
+class ReleaseStemsA(Base139):
+    """ROSTER139-R1-A-1222 end to end: R1 and NOT A 135 PRODUCT on an (A) class."""
+
+    def make(self, **kw):
+        shutil.rmtree(self.d, ignore_errors=True)
+        self.d.mkdir()
+        self.f = ReleaseStemsFixture(self.d, **kw)
+        self.w = self.f.witness("data_b2_j102")
+        self.reps = self.f.write_repeats([self.w])
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="classver139-"))
+        self.make()
+
+    def test_a_class_on_release_stems_passes(self):
+        rep = self.ok()
+        self.assertEqual((rep["kind"], rep["C-COMPLETE"]["n_verified"], rep["C-REPEAT"]["pass"]), ("A", 3, True))
+        self.assertTrue({f"{s}.npz" for s in self.f.stems} <= r.release_names(self.f.roster.read_bytes()))
+
+    def test_a_name_the_release_lists_only_in_another_class_is_refused(self):
+        self.f.roster_rows[1]["ensemble"] = "C_seed"
+        self.f.write()
+        self.refused("1 row stem(s) of the 139 roster have a saved reference in the release roster: ['data_b2_j102.npz']")
+
+    def test_a_name_the_release_also_lists_in_another_class_passes(self):
+        self.f.roster_rows.append(dict(self.f.roster_rows[1], ensemble="C_seed"))
+        self.f.write()
+        self.ok()
+
+    def test_another_class_or_definition_row_of_a_member_stem_is_refused(self):
+        for row in (f"139\tC_seed\ts5p_universe\tdata_b2_j102\t{'d' * 64}",
+                    f"135\t{KLASS}\ts5p_numerics\tdata_b2_j102\t{'d' * 64}"):
+            with self.subTest(row):
+                self.make()
+                self.f.set_roster(self.f.roster_raw + row.encode() + b"\n")
+                self.refused("1 row stem(s) of the 139 roster have a saved reference in the release roster: "
+                             "['data_b2_j102.npz']")
+
+    def test_one_release_name_at_two_digests_is_refused(self):
+        self.f.roster_rows.append(dict(self.f.roster_rows[1], ensemble="C_seed", sha256="e" * 64))
+        self.f.write()
+        self.refused("names data_b2_j102.npz at two digests")
+
+    def test_a_member_that_is_the_135_product_fails(self):
+        self.f.roster_rows[0]["sha256"] = self.f.rows[0]["product_sha256"]
+        self.f.write()
+        self.failed("is the release roster's 135 product data_b1_j101.npz", member="data_b1_j101.npz")
+
+    def test_a_witness_that_is_the_135_product_fails(self):
+        self.assertNotEqual(self.w["product_sha256"], self.f.rows[1]["product_sha256"])
+        self.f.roster_rows[1]["sha256"] = self.w["product_sha256"]
+        self.f.write()
+        p, rep = self.f.run(repeats=self.reps)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertFalse(rep["C-REPEAT"]["pass"])
+        self.assertIn("is the release roster's 135 product",
+                      rep["C-REPEAT"]["failed"]["data_b2_j102.npz@repeat/task-1/data_b2_j102"])
+
+    def test_a_member_that_is_another_members_135_product_fails(self):
+        """limitation-resolver's case (ROSTER139-A-READ.md, finding 1): b1 carries what the release lists for b2."""
+        self.f.roster_rows[1]["sha256"] = self.f.rows[0]["product_sha256"]
+        self.f.write()
+        self.failed("the product is a 135 product the release roster lists as data_b2_j102.npz", member="data_b1_j101.npz")
+
+    def test_a_member_with_no_release_row_that_is_a_135_product_fails(self):
+        """b51-b2000 have no release row of their own; the digest is another class's, of another content."""
+        self.f.roster_rows[0].update(ensemble="C_seed", content="rows sidecar", file_name="seed_y.npz",
+                                     sha256=self.f.rows[0]["product_sha256"])
+        self.f.write()
+        self.assertNotIn("data_b1_j101.npz", r.release_names(self.f.roster.read_bytes()))
+        self.failed("the product is a 135 product the release roster lists as seed_y.npz", member="data_b1_j101.npz")
+
+    def test_a_witness_that_is_another_135_product_fails(self):
+        self.f.roster_rows[0]["sha256"] = self.w["product_sha256"]
+        self.f.write()
+        p, rep = self.f.run(repeats=self.reps)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertIn("the product is a 135 product the release roster lists as data_b1_j101.npz",
+                      rep["C-REPEAT"]["failed"]["data_b2_j102.npz@repeat/task-1/data_b2_j102"])
+
+    def test_a_product_whose_meta_states_another_definition_fails(self):
+        self.make(says={"data_b1_j101": "135"})
+        self.failed("the product's meta definition is '135', not '139'", member="data_b1_j101.npz")
+        self.make(says={"data_b1_j101": "139"})
+        self.ok()
+
+
 class Cli139(unittest.TestCase):
     def test_every_roster_option_is_required(self):
         argv = {"--class": KLASS, "--manifest": "m", "--expect-manifest-sha256": "a", "--root": "r", "--report": "o",
@@ -1574,6 +1754,23 @@ class T5NotA135ProductB(BaseB):
         self.f.write()
         self.failed("is the release roster's 135 product")
 
+    def test_another_members_135_product_fails(self):
+        k, m = self.f.stems.index("L-5D-PV_e_nuwro"), self.f.stems.index("L-5D-PV_e_gibuu")
+        self.f.roster_rows[m]["sha256"] = self.f.rows[k]["product_sha256"]
+        self.f.write()
+        self.failed("the product is a 135 product the release roster lists as L-5D-PV_e_gibuu.npz")
+
+    def test_a_witness_that_is_another_members_135_product_fails(self):
+        stem = "L-5D-PV_e_gibuu"
+        k, m = self.f.stems.index(stem), self.f.stems.index("L-5D-PV_e_tune_v1")
+        wit = self.f.witness(stem, node="nid00300")
+        self.f.roster_rows[m]["sha256"] = wit["product_sha256"]
+        self.f.write()
+        p, rep = self.f.run(repeats=self.f.write_repeats([wit]))
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertIn("the product is a 135 product the release roster lists as L-5D-PV_e_tune_v1.npz",
+                      rep["C-REPEAT"]["failed"][f"{stem}.npz@repeat/ms139_{k}"])
+
     def test_a_product_whose_meta_says_135_fails(self):
         self.f.redo("L-5D-PV_e_nuwro", product_meta={"definition": "135"})
         self.failed("the product's meta definition is '135'")
@@ -1647,13 +1844,10 @@ class T6ScopedR1(BaseB):
                 mock.patch.object(cap, "RELEASE_SHA", sha(self.f.roster.read_bytes())):
             self.assertIn("L-5D-PV_e_nuwro.npz", cap.release_products())
 
-    def test_the_a_path_keeps_the_unscoped_rule(self):
-        """r.roster_139 with kind A refuses the same roster (the (A) mode is unchanged)."""
+    def test_the_b_roster_is_accepted_on_release_stems(self):
         a = self.f.a(roster_139=str(self.f.roster139))
         with mock.patch.object(r, "TRACKED_REPO", self.f.repo):
-            with self.assertRaisesRegex(v.Refused, "6 row stem"):
-                r.roster_139(a, self.f.roster.read_bytes(), "A")
-            self.assertEqual(len(r.roster_139(a, self.f.roster.read_bytes(), "B")), 6)
+            self.assertEqual(len(r.roster_139(a, self.f.roster.read_bytes())), 6)
 
 
 class T7CompleteB(BaseB):
