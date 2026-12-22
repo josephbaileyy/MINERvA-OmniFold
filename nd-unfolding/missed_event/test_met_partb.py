@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic tests for the declared Part B reader."""
 from contextlib import redirect_stderr, redirect_stdout
+import errno
 import hashlib
 import io
 import json
@@ -566,6 +567,53 @@ class ReaderTests(unittest.TestCase):
             met.write_product(bank.output, self.product)
         self.assertEqual(bank.output.read_bytes(), b"existing product")
         self.assertEqual(list(bank.directory.glob(".partb.npz.*")), [])
+
+    def test_the_output_is_linked_when_it_is_complete_and_on_disk(self):
+        bank, real_link, real_sync, synced, linked = self.new_bank(), os.link, os.fsync, {}, []
+
+        def sync(fd):
+            real_sync(fd)
+            synced[os.fstat(fd).st_ino] = os.fstat(fd).st_size
+
+        def link(temp, target):
+            self.assertEqual((temp.parent, target), (bank.output.parent, bank.output))
+            self.assertEqual(synced, {temp.stat().st_ino: temp.stat().st_size})
+            with np.load(temp, allow_pickle=False) as z:
+                self.assertEqual(set(z.files), set(self.product))
+            linked.append(temp)
+            real_link(temp, target)
+        renamed = AssertionError("published with a rename")
+        with patch.object(os, "fsync", sync), patch.object(os, "link", link), \
+                patch.object(os, "rename", side_effect=renamed), patch.object(os, "replace", side_effect=renamed):
+            status, log = bank.run()
+        self.assertEqual((status, len(linked)), (0, 1), log)
+        self.assertEqual((linked[0].exists(), bank.output.stat().st_nlink), (False, 1))
+        source = Path(met.__file__).read_text()
+        for word in ("renameat", "renamex", "ctypes", "os.rename", "os.replace", ".rename(", "shutil"):
+            self.assertNotIn(word, source)
+
+    def test_an_existing_output_stops_the_job_and_keeps_its_bytes(self):
+        bank, real = self.new_bank(), os.link
+
+        def link(temp, target):  # something else writes the output just before the link
+            target.write_bytes(b"another product")
+            real(temp, target)
+        for late in (False, True):
+            if not late:
+                bank.output.write_bytes(b"another product")
+            with self.subTest(late=late), patch.object(os, "link", link if late else real):
+                status, log = bank.run()
+                self.assertEqual(status, 1, log)
+                self.assertIn("File exists" if late else "output already exists", log)
+                self.assertEqual(bank.output.read_bytes(), b"another product")
+                self.assertEqual(list(bank.directory.glob(".partb.npz.*")), [])
+            bank.output.unlink()
+
+    def test_a_failing_link_ends_with_an_error_and_no_output(self):
+        bank = self.new_bank()
+        for code in (errno.EPERM, errno.EINVAL):
+            with self.subTest(code=code), patch.object(os, "link", side_effect=OSError(code, os.strerror(code))):
+                self.refused(bank, os.strerror(code))
 
     def test_variation_counts(self):
         # Count from the pinned list, never by scanning the directory.

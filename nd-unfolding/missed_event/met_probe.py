@@ -99,6 +99,7 @@ import t3p_arms as A  # noqa: E402
 import t3p_probe as T  # noqa: E402  (Tier 3's probe: the bitwise comparison and the cell definition)
 import estimator_stability_probe as esp  # noqa: E402  (the ratio files' truth weight)
 import met_arms as MA  # noqa: E402
+import met_partb as B  # noqa: E402  (how Part B publishes its output)
 
 SCHEMA = "missed-event-transfer/1"
 DECLARATION_SHA256 = MA.DECLARATION_SHA256
@@ -138,6 +139,7 @@ CODE_PINS = {  # every project file a task, the staging or a control imports or 
     "nd-unfolding/pv-ladder/pvl_lib.py": "f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481",
     "nd-unfolding/ref_g1/ref_g1.py": "8e34c48552857f5eec55e1067f70f4d26b2a6de0eaae46c57983fd91fbc6e7b1",  # the copy
     "nd-unfolding/ibu1/ibu1.py": "f862a953425c006f6c73f2190bd65172eb9295f0f6c181d3d2247d4de881cf12",  # imported by it
+    "nd-unfolding/missed_event/met_partb.py": "5cc1353dd128dab1de984864a08df288a8f4697aa346ceb42e8ed9ffd55c8bb1",
     "2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
     H2_DEFINITION: "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
     HYPOTHESIS: "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76",
@@ -336,6 +338,39 @@ def check_openable(files: list[str]) -> None:
         raise Refused("\n".join([f"{len(bad)} of Part B's {len(files)} files can't be opened with O_NOATIME:", *bad]))
 
 
+def check_publish(run_dir: Path) -> None:
+    """Part B's way to publish (met_partb.write_product) works on this disk: writes one tiny file that way in the run
+    folder, checks that a second write is refused and leaves the first one's bytes, and removes it."""
+    f = run_dir / "publish-test.npz"
+
+    def refuse(part, why):
+        raise Refused(f"Part B could not publish its output in {run_dir}: {part}: {why}") from None
+    try:
+        B.write_product(f, {"x": np.arange(3)})
+    except OSError as exc:
+        refuse("the first write failed", exc)
+    try:
+        keep = f.read_bytes()
+        try:
+            B.write_product(f, {"x": np.arange(4)})
+        except FileExistsError:
+            pass
+        except OSError as exc:
+            refuse("the second write failed, but not because the file exists", exc)
+        else:
+            refuse("the second write", "it was not refused")
+        if f.read_bytes() != keep:
+            refuse("the second write", "it changed the first file")
+    finally:
+        try:
+            f.unlink()
+        except OSError as exc:
+            refuse("the removal failed", exc)
+    left = sorted(p.name for p in run_dir.glob(f"*{f.name}*"))
+    if left:
+        refuse("the removal", f"{left} stayed behind")
+
+
 def manifest() -> dict:
     return {"schema": SCHEMA, "declaration_sha256": DECLARATION_SHA256, "files": SOURCES}
 
@@ -397,7 +432,7 @@ def queue_lines(run_dir: Path, job: str) -> list[str]:
 
 def preflight(run_dir: Path, job: str) -> None:
     """Before a job writes anything: the pins, the inputs' lists, the queue, line for line, and for the dry job the
-    manifest, the inputs themselves, and that Part B will be able to open its own."""
+    manifest, the inputs themselves, and that Part B will be able to open its own and to publish its output."""
     P.check_pins(CODE_PINS, REPO)
     check_139()
     if job == "dry":
@@ -408,6 +443,7 @@ def preflight(run_dir: Path, job: str) -> None:
         raise Refused(f"the {job} queue is not the declared {N_TASKS[job]} tasks")
     if job == "dry":
         check_openable(partb_files())
+        check_publish(run_dir)
         check_sources(SOURCES)
 
 
@@ -845,15 +881,12 @@ def gate(task: str, queue_path: Path, log: Path, t0: float, limit_h: float, job:
 
 # ------------------------------------------------------------------------------------------- Part B's arguments
 def partb_argv(run_dir: Path) -> list[str]:
-    """met_partb.py and its five arguments. Refuses while the program does not exist, and unless the event file and the
-    bank's cv.npz are their pins (the 134 weight files are met_partb.py's to check, against inputs-139.json)."""
+    """met_partb.py and its five arguments. Refuses unless the program is its pin, and the event file and the bank's
+    cv.npz theirs (the 134 weight files are met_partb.py's to check, against inputs-139.json)."""
     P.check_pins(CODE_PINS, REPO)
     check_139()
-    prog = HERE / "met_partb.py"
-    if not prog.is_file():
-        raise Refused("met_partb.py does not exist yet: the partb mode has nothing to run")
     check_sources([e for e in SOURCES if e["role"] in ("of_inputs_5d", "bank_cv")])
-    return [str(prog), EVENT_FILE, BANK, str(REPO / INPUTS_139), str(REPO / H2_DEFINITION),
+    return [str(HERE / "met_partb.py"), EVENT_FILE, BANK, str(REPO / INPUTS_139), str(REPO / H2_DEFINITION),
             str(run_dir / "partb" / "met_partb.npz")]
 
 

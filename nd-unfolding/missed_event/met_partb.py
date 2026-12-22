@@ -50,7 +50,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-import ctypes
 import hashlib
 import json
 import os
@@ -509,28 +508,17 @@ def collect(event, bank, manifest, definition):
                 **combine(parameters, arrays["B_u"], arrays["var_B_u"]))
 
 
-def rename_new(source, target):
-    # Atomically publish a complete file and refuse a concurrently created target.
-    libc = ctypes.CDLL(None, use_errno=True)
-    src, dst = os.fsencode(source), os.fsencode(target)
-    if sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
-        status = libc.renameat2(-100, src, -100, dst, 1)  # AT_FDCWD, RENAME_NOREPLACE
-    elif sys.platform == "darwin":
-        status = libc.renamex_np(src, dst, 4)  # RENAME_EXCL
-    else:
-        raise OSError("atomic no-replace rename unavailable")
-    if status:
-        error = ctypes.get_errno()
-        raise OSError(error, os.strerror(error), target)
-
-
+# Write a complete file beside the target and publish it with a hard link: one step, which fails if the target exists.
+# There is no other way if the link fails. Lustre refuses every rename that carries a no-overwrite flag.
 def write_product(path, arrays):
     temp = None
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", delete=False) as out:
             temp = Path(out.name)
             np.savez(out, **arrays)
-        rename_new(temp, path)
+            out.flush()
+            os.fsync(out.fileno())
+        os.link(temp, path)
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)

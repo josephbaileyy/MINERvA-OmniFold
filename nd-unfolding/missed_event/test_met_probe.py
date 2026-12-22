@@ -967,8 +967,6 @@ class Refusals(unittest.TestCase):
         files = [self.d.scratch / e["src"][len(M.SCRATCH) + 1:] for e in M.SOURCES]
         old, new = 1_600_000_000 * 10**9, 1_700_000_000 * 10**9  # read last before it was written: a read moves it
         times = {f: f.stat() for f in files}
-        prog = self.d.deploy / "nd-unfolding/missed_event/met_partb.py"
-        prog.write_text("")
 
         def moved():
             return [f.name for f in files if f.stat().st_atime_ns != old]
@@ -1011,7 +1009,6 @@ class Refusals(unittest.TestCase):
                     self.refused(argv, why="['atime_ns'] moved while it was read")
                 os.utime(read[-1], ns=(old, new))
         finally:
-            prog.unlink()
             for f, st in times.items():
                 os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
 
@@ -1049,6 +1046,69 @@ class Refusals(unittest.TestCase):
         self.assertEqual([h.close.call_count for h in handles], [1] * 136)
         self.assertEqual({p.name for p in out.iterdir()}, {"manifest.json", "queues"})
         self.assertEqual(self.d.call("preflight", "--run-dir", out, "--job", "dry"), (0, ""))
+
+    def test_the_dry_job_tries_part_bs_way_to_publish(self):
+        """One tiny file, written, refused the second time and removed, before the inputs are read. Each part that fails
+        is named, and nothing stays behind."""
+        out = Path(TMP.name).resolve() / "publish"
+        self.d.prepare(out)
+        m, argv, name = self.d.M, ["preflight", "--run-dir", out, "--job", "dry"], "publish-test.npz"
+        B, real, calls, read = m.B, os.link, [], []
+        write = B.write_product
+
+        def link(temp, target):
+            calls.append((Path(target), Path(target).exists()))
+            return real(temp, target)
+        with mock.patch.object(os, "link", link), mock.patch.object(m, "check_sources", lambda files: read.append(len(calls))):
+            self.assertEqual(self.d.call(*argv), (0, ""))
+        self.assertEqual((calls, read), ([(out / name, False), (out / name, True)], [2]))
+
+        def second(then):
+            seen = []
+
+            def do(path, arrays):
+                seen.append(path)
+                return write(path, arrays) if len(seen) == 1 else then(path, arrays)
+            return do
+
+        def overwrite(path, arrays):
+            path.write_bytes(b"")
+
+        def overwrite_and_refuse(path, arrays):
+            path.write_bytes(b"")
+            raise FileExistsError(17, "File exists")
+
+        def another_error(path, arrays):
+            raise OSError(5, "Input/output error")
+
+        def refuse_and_litter(path, arrays):
+            (path.parent / f".{name}.x").touch()
+            raise FileExistsError(17, "File exists")
+        unlink = Path.unlink
+
+        def stuck(path, **k):
+            if path.name == name:
+                raise PermissionError(13, "Permission denied")
+            unlink(path, **k)
+        cases = [(Path, "unlink", stuck, "the removal failed: [Errno 13] Permission denied"),
+                 (os, "link", mock.Mock(side_effect=OSError(22, "Invalid argument")), "the first write failed: [Errno 22] Invalid argument"),
+                 (B, "write_product", second(overwrite), "the second write: it was not refused"),
+                 (B, "write_product", second(overwrite_and_refuse), "the second write: it changed the first file"),
+                 (B, "write_product", second(another_error), "not because the file exists: [Errno 5]"),
+                 (B, "write_product", second(refuse_and_litter), f"the removal: ['.{name}.x'] stayed behind")]
+        for where, attr, new, why in cases:
+            with self.subTest(why), mock.patch.object(where, attr, new), mock.patch.object(m, "check_sources", read.append):
+                rc, text = self.d.call(*argv)
+                self.assertEqual(rc, 2, text)
+                self.assertTrue(text.startswith(f"refusing: Part B could not publish its output in {out}: "), text)
+                self.assertIn(why, text)
+            if "removal" in why:
+                (out / (name if "failed" in why else f".{name}.x")).unlink()
+            self.assertEqual({p.name for p in out.iterdir()}, {"manifest.json", "queues"})
+        self.assertEqual(read, [2])  # no input was read after a failure
+        (out / name).write_bytes(b"not ours")
+        self.refused(argv, why="the first write failed: [Errno 17] File exists")
+        self.assertEqual((out / name).read_bytes(), b"not ours")
 
     def test_a_run_leaves_no_replaced_function_behind(self):
         """REQUIRED (D9, D20): after a refusal by the runner, an error inside the unfold, and a good run."""
@@ -1297,11 +1357,19 @@ class JobScript(unittest.TestCase):
                 self.assertTrue(any(a.fullmatch(line) for a in ALLOWED), line)
         self.refused("dry", "exists")
 
-    def test_part_b_refuses_without_its_program_and_passes_it_the_five_arguments(self):
+    def test_the_dry_job_stops_on_a_disk_that_refuses_the_link(self):
+        """In the job script itself, before its log or anything else is written."""
+        self.d.prepare(self.out)
         (self.out / "fence.txt").write_text("other_\n")
-        self.refused("partb", "met_partb.py does not exist")
-        prog = self.d.deploy / "nd-unfolding/missed_event/met_partb.py"
-        prog.write_text("import json, sys\nopen(sys.argv[5], 'w').write(json.dumps(sys.argv[1:]))\n")
+        (self.bin / "sitecustomize.py").write_text(
+            "import os\ndef link(*a, **k):\n    raise OSError(22, 'Invalid argument')\nos.link = link\n")
+        self.refused("dry", "the first write failed: [Errno 22] Invalid argument", PYTHONPATH=f"{self.bin}:{STUBS}")
+
+    def test_part_b_gets_the_five_arguments(self):
+        (self.out / "fence.txt").write_text("other_\n")
+        stand_in = self.bin / "stand_in.py"  # met_partb.py is pinned, so only the call of it is replaced
+        stand_in.write_text("import json, sys\nopen(sys.argv[5], 'w').write(json.dumps(sys.argv[1:]))\n")
+        self.tool("python3", f'[[ "$1" == */met_partb.py ]] && {{ shift; set -- {stand_in} "$@"; }}\nexec {sys.executable} -B "$@"')
         ev = self.d.scratch / M.EVENT_FILE[len(M.SCRATCH) + 1:]
         keep = ev.read_bytes()
         try:
@@ -1311,7 +1379,6 @@ class JobScript(unittest.TestCase):
             p = self.sh("partb")
         finally:
             ev.write_bytes(keep)
-            prog.unlink()
         self.assertEqual((p.returncode, p.stderr), (0, ""))
         for line in p.stdout.splitlines():
             self.assertTrue(any(a.fullmatch(line) for a in ALLOWED), line)
