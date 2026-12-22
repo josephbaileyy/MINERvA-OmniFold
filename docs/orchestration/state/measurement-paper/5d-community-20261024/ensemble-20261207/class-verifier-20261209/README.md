@@ -882,3 +882,32 @@ witness, (A) or (B), may be at any sha256 the release roster lists, under its ow
 - A test that passes its inner limit (60 to 300 s) shows as an ERROR. Each of the 35 kills has at least one assertion
   FAIL, which a time limit cannot produce.
 - Only B10 also has ERRORs: the same six entries, from two tests, in both runs; run 22 was on a much less loaded machine.
+
+## Classes verified in parts (`--part` and `class_join_roster139.py`, eav139, 2026-12-22)
+
+**Why.** Two 139 (A) classes are produced in several PWs, and one verify reads one PW: set A's 2,000 replicas in four
+batches (SETA139-VERIFY-1222), and the run periods, whose 30 replicas are rerun at the KNOWN_ISSUES 113 fix while the
+3 centrals keep their run. No single report is then the class's verdict. The join gives it, from committed files only.
+
+**The verifier** (`class_verify_roster139.py`):
+- Each (A) member's report row now has its validation's sha256, its producer commit and the digest of its producer code
+  set, and the report lists each code set once. A witness must carry its member's three.
+- `--part PART.json --expect-part-sha256 SHA` verifies exactly the members an `ensemble-class-part/1` file names, on
+  the PW, validation, producer commit and code set it names. The report's schema is `ensemble-class-verify-part/1` and
+  the verdict line says PART, so it cannot be read as the class's report.
+- A set A batch has its own roster file and needs no part file. The run periods share one 33-row roster and do.
+
+**The join** (`class_join_roster139.py --spec JOIN.json --expect-spec-sha256 SHA --out VERDICT.json`):
+- The spec, reports, rosters and part files are each read at their sha256 and must be tracked at those bytes.
+- What the class must hold is in the code (`RULES`), not in the spec: set A is exactly `data_b<b>_j<b+100>` for b1 to
+  b2000 on one producer and one wrapper code set; the run periods are the 33 rows of the committed roster, and their
+  parts may differ in code.
+- It needs passing parts, no member and no product in two parts, one input manifest and one release roster.
+- The verdict names each part's validation sha256, producer commit and code digests. Exit 0 PASS, 3 INCOMPLETE,
+  2 REFUSED.
+
+**Not here yet.** The job guard passes no `--part`, and the login does not admit the batches b2 to b4. Both follow
+ibu-chi's class-list change (#2581). No join spec is committed, because no part has been verified.
+
+**The mutant runner** scores any time limit NO RESULT, never killed (the director, 2026-12-22). An R mutant now runs
+its own suite only. P1 to P28 cover the binding and `--part`; J1 to J51 cover the join.

@@ -729,6 +729,140 @@ class Repeat139(Base139):
                 r.verify(a)
 
 
+class Binding139(Base139):
+    """The producer binding the report carries for class_join_roster139.py."""
+
+    def test_the_report_names_each_members_producer(self):
+        rep = self.ok()
+        code, files = REAL_RUN["code"], {}
+        for path, digest in code.items():
+            files[path.split("/producer-", 1)[1].split("/", 1)[1]] = digest
+        commit = next(iter(code)).split("/producer-", 1)[1].split("/", 1)[0]
+        self.assertEqual(rep["producer_code"], {r.code_digest(files): files})
+        for m in rep["members"].values():
+            self.assertEqual((m["validation_sha256"], m["producer_commit"], m["producer_code_sha256"]),
+                             (REAL_RUN["validation"]["sha256"], commit, r.code_digest(files)))
+        self.assertNotIn("_bindings", rep)
+
+    def test_a_record_without_a_binding_fails(self):
+        path, digest = next(iter(REAL_RUN["code"].items()))
+        head, rel = path.split("/producer-", 1)
+        for fields, needle in (({"validation": None}, "names no validation sha256"),
+                               ({"validation": {"sha256": "x"}}, "names no validation sha256"),
+                               ({"code": {}}, "records no producer code set"),
+                               ({"code": {path: "x"}}, "records no producer code set"),
+                               ({"code": {"/w/ens.py": digest}}, "is not one file under producer-<commit>/"),
+                               ({"code": {path: digest, f"/other/producer-{rel}": digest}}, "is not one file under"),
+                               ({"code": {path: digest, f"{head}/producer-{'e' * 40}/z.py": digest}},
+                                "code comes from 2 producer commits")):
+            with self.subTest(needle):
+                self.f.publish("main/task-1/data_b52_j152", **fields)
+                self.failed(needle)
+
+    def test_a_witness_on_another_validation_or_code_fails(self):
+        path = next(iter(REAL_RUN["code"]))
+        for fields in ({"validation": dict(REAL_RUN["validation"], sha256="e" * 64)},
+                       {"code": dict(REAL_RUN["code"], **{path: "e" * 64})}):
+            with self.subTest(sorted(fields)):
+                self.w["done_sha256"] = self.f.publish("repeat/task-1/data_b52_j152", **fields)
+                p, rep = self.f.run(repeats=self.f.write_repeats([self.w]))
+                self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+                self.assertTrue(rep["C-COMPLETE"]["pass"])
+                self.assertFalse(rep["C-REPEAT"]["pass"])
+                self.assertIn("validation, producer commit or code set is not its member's", json.dumps(rep["C-REPEAT"]))
+
+
+class Part139(Base139):
+    """--part: exactly the part's members, on the part's PW, validation, producer commit and code set."""
+
+    def setUp(self):
+        super().setUp()
+        stems = ("data_b52_j152", "data_b53_j153")
+        rep = self.ok()
+        m = rep["members"]["data_b52_j152.npz"]
+        self.part = {"schema": r.PART_SCHEMA, "class": KLASS, "definition": "139", "roster_sha256": sha(self.f.roster_raw),
+                     "part": "late", "pw": "root", "members": [f"{s}.npz" for s in stems],
+                     "validation": {"done": "v/ensemble_data.done", "sha256": m["validation_sha256"]},
+                     "producer_commit": m["producer_commit"], "producer_code": rep["producer_code"][m["producer_code_sha256"]]}
+        self.f.rows = [row for row in self.f.rows if row["attempt"].split("/")[-1] in stems]
+        self.f.write()
+
+    def opts(self, **over):
+        path = self.d / "part.json"
+        raw = json.dumps(dict(self.part, **over)).encode()
+        path.write_bytes(raw)
+        return {"part": str(path), "expect_part_sha256": sha(raw)}
+
+    def test_a_part_passes_and_says_it_is_a_part(self):
+        o = self.opts()
+        p, rep = self.f.run(repeats=self.reps, **o)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(rep["schema"], "ensemble-class-verify-part/1")
+        self.assertEqual(rep["part"], {"name": "late", "path": o["part"], "sha256": o["expect_part_sha256"], "pw": "root",
+                                       "members": 2})
+        c = rep["C-COMPLETE"]
+        self.assertEqual((c["n_roster"], c["n_expected"], c["n_verified"]), (3, 2, 2))
+        self.assertIn("PART late of 3: not the class) 2/2 verified", p.stdout)
+
+    def test_without_the_part_file_the_same_pw_is_incomplete(self):
+        p, rep = self.f.run(repeats=self.reps)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertEqual((rep["missing"], rep["schema"]), (["data_b51_j151.npz"], "ensemble-class-verify/1"))
+
+    def test_a_missing_part_member_is_incomplete(self):
+        self.f.rows = self.f.rows[:1]
+        self.f.write()
+        p, rep = self.f.run(repeats=self.reps, **self.opts())
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertEqual(rep["missing"], ["data_b53_j153.npz"])
+
+    def test_a_manifest_row_outside_the_part_is_refused(self):
+        self.refused("1 manifest member(s) are not 139 roster members of C_stat set A in part late",
+                     **self.opts(members=["data_b52_j152.npz"]))
+
+    def test_a_part_member_off_the_roster_is_refused(self):
+        self.refused("1 part member(s) are not 139 roster members",
+                     **self.opts(members=[*self.part["members"], "data_b99_j199.npz"]))
+
+    def test_a_part_file_that_is_not_this_runs(self):
+        for key, bad in (("class", "C_seed"), ("definition", "135"), ("roster_sha256", "e" * 64), ("pw", "other")):
+            with self.subTest(key):
+                self.refused(f"the part file's {key} is {bad!r}", **self.opts(**{key: bad}))
+
+    def test_the_part_files_form(self):
+        val = self.part["validation"]
+        for over, needle in (({"schema": "x"}, "exactly the keys"), ({"note": "x"}, "exactly the keys"),
+                             ({"members": []}, "sorted list"), ({"members": self.part["members"][::-1]}, "sorted list"),
+                             ({"members": ["data_b52_j152.npz"] * 2}, "sorted list"), ({"members": ["data_b52_j152"]}, "sorted list"),
+                             ({"validation": dict(val, sha256="x")}, "the part file's validation"),
+                             ({"validation": {"sha256": val["sha256"]}}, "the part file's validation"),
+                             ({"producer_commit": "main"}, "no 40-hex producer commit"),
+                             ({"producer_code": {}}, "no producer code set"), ({"part": "a b"}, "not a plain name"),
+                             ({"pw": "a/b"}, "not a plain name")):
+            with self.subTest(over):
+                self.refused(needle, **self.opts(**over))
+
+    def test_a_member_on_another_binding_than_the_parts(self):
+        code = dict(self.part["producer_code"])
+        code[sorted(code)[0]] = "e" * 64
+        for over, what in (({"validation": dict(self.part["validation"], sha256="e" * 64)}, "validation"),
+                           ({"producer_commit": "e" * 40}, "producer commit"), ({"producer_code": code}, "producer code set")):
+            with self.subTest(what):
+                self.failed(f"the member's {what} is not the part's", n_failed=2, **self.opts(**over))
+
+    def test_the_part_file_is_read_at_its_pin(self):
+        self.refused("the part file", **dict(self.opts(), expect_part_sha256="e" * 64))
+
+    def test_part_and_its_pin_go_together(self):
+        o = self.opts()
+        self.refused("--part and --expect-part-sha256 go together", part=o["part"])
+        self.refused("--part and --expect-part-sha256 go together", expect_part_sha256=o["expect_part_sha256"])
+
+    def test_a_b_class_takes_no_part(self):
+        self.refused("--part is an (A) option", **self.opts(), **{"kind": "B", "class": "model spread",
+                     "input_manifest": "x", "expect_validation_sha256": "e" * 64}, expect_code={"x.py": "e" * 64})
+
+
 class Refusals139(Base139):
     def test_definition_135_or_any_other_is_refused(self):
         for definition in ("135", "138", ""):
