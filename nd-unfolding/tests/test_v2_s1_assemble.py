@@ -185,7 +185,7 @@ class Grid(unittest.TestCase):
         whole = uc.grid("i", {"pt": PUB_PT, "pz": PZ}, "integral").project(u)
         self.assertAlmostEqual(whole.sum() / (u * vol).sum(), 1.0, places=12)
 
-    def test_a_grid_of_three_axes_and_a_partial_range(self):
+    def test_a_grid_of_two_axes_and_a_partial_range(self):
         u = base_union()
         b = uc.grid("w", {"W": [1.1, 1.8, 3.0], "eavail": [0.0, 0.8]}, "integral")
         H = u * uc.union_volume().reshape(uc.UNION_SHAPE)

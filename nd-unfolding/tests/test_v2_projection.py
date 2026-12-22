@@ -29,7 +29,7 @@ uc, va, vc, vp = pj.uc, pj.va, pj.vc, pj.vp
 sha, SHAPE = ta.sha, uc.UNION_SHAPE
 VOL = uc.common.volume(uc.UNION_EDGES)
 POT, NUCLEONS = 3.0e20, 1.5e30
-REAL = copy.deepcopy((pj.PINS, pj.MODELS))                     # the program's own constants; the made-up version 2 patches them
+REAL = copy.deepcopy((pj.PINS, pj.MODELS, pj.DECLARATION))     # the program's own constants; the made-up version 2 patches them
 IDX = np.array(np.unravel_index(np.arange(uc.N_UNION), SHAPE))
 PUB = np.searchsorted(uc.PUBLISHED_PT, uc.UNION_EDGES[0][:-1], side="right") - 1     # union pT bin -> MINERvA's
 CORNER = np.array([IDX[1] < np.array(uc.FIRST_REPORTED_PZ)[PUB[IDX[0]]]]).reshape(SHAPE)
@@ -55,8 +55,14 @@ def put_npz(path, **a):
 
 
 def commit(base, *names):
-    for a in (["init", "-q"], ["add", *names], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]):
+    for a in (["init", "-q"], ["add", *names], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"]):
         subprocess.run(["git", "-C", str(base), *a], check=True, capture_output=True)
+
+
+def replay_record() -> dict:
+    """What a passed replay writes, with this code and the pinned version-1 files."""
+    return {"schema": "v2-projection-replay/1", "pass": True, "code_sha256": pj.code_digests(), "bins": 205, "values_max_rel": 1e-13,
+            "dropped_share_max_abs": 0.0, "inputs_sha256": {**pj.V1, **{p: s for p, s in pj.V1_RECORDS.values()}}}
 
 
 class Pinned:
@@ -281,16 +287,18 @@ class World(unittest.TestCase):
     def first_run(cls):
         cls.lists = pj.empty(cls.base / "table.npz", cls.base / "DECL.md", cls.base / "empty")
         cls.m.doc["empty"] = cls.m.pin(cls.base / "empty/empty.json")
-        cls.m.doc["replay"] = cls.m.put("replay.json", {"schema": "v2-projection-replay/1", "pass": True, "code_sha256": pj.code_digests()})
+        cls.m.doc["replay"] = cls.m.put("replay.json", replay_record())
         commit(cls.base, "GO.md")
         cls.rc, cls.said = cls.go(cls.m.doc, "out")
         cls.controls = json.loads((cls.base / "out/controls.json").read_text())
 
     @classmethod
-    def go(cls, doc, out, **pins):
-        i = cls.m.put("in.json", doc)
+    def go(cls, doc, out, name="in.json", uncommitted=(), **pins):
+        """One run, with both inputs files committed first, except those named."""
+        i = cls.m.put(name, doc)
+        commit(cls.base, *(p for p in (name, doc["assembly"]["inputs"]["path"]) if p not in uncommitted))
         with mock.patch.dict(pj.PINS, pins):
-            return pj.measure(cls.base / "in.json", i["sha256"], cls.base / out)
+            return pj.measure(cls.base / name, i["sha256"], cls.base / out)
 
     def refused(self, text, doc, **pins):
         with self.assertRaises(SystemExit) as c:
@@ -492,6 +500,32 @@ class Measure(World):
         self.refused("has no line", self.doc(first_number_go=no_line))
         self.refused("go3.md differs from the committed one", self.doc(first_number_go=self.m.put("go3.md", good)))
 
+    def test_both_inputs_files_are_committed(self):
+        self.refused("in-new.json is not committed", self.doc(), name="in-new.json", uncommitted=["in-new.json"])
+        new = self.m.put("INPUTS-new.json", (self.base / "INPUTS.json").read_bytes())
+        doc = self.doc(assembly={**self.m.doc["assembly"], "inputs": new})
+        self.refused("INPUTS-new.json is not committed", doc, uncommitted=["INPUTS-new.json"])
+        self.assertEqual(self.go(doc, "committed")[0], 0)      # the same file, committed
+
+    def test_the_normalization_is_the_declared_one(self):
+        for q in (0.02, 0.0140001):
+            self.refused(f"normalization uncertainty is {q}; the declaration says 0.014",
+                         self.doc(assembly=self.other_assembly(normalization_fraction=q)))
+
+    def test_the_replay_record(self):
+        """More than its "pass": the bins, the files and both differences."""
+        def no(text, **change):
+            self.refused(text, self.doc(replay=self.m.put("x", {k: v for k, v in {**replay_record(), **change}.items() if v is not None})))
+        files = replay_record()["inputs_sha256"]
+        for change in ({"bins": 204}, {"bins": None}, {"inputs_sha256": None}, {"inputs_sha256": {**files, "weights.npz": "0" * 64}},
+                       {"inputs_sha256": {k: v for k, v in files.items() if k in pj.V1}}):
+            no("not of the 205 bins and version 1's pinned files", **change)
+        for k in ("values_max_rel", "dropped_share_max_abs"):
+            for v in (2e-9, -1e-12, None, True, "0"):
+                no(f"the replay's {k} is", **{k: v})
+        with self.assertRaises(SystemExit):
+            pj.check_replay({**replay_record(), "values_max_rel": float("nan")})
+
     def test_the_number_of_replicas(self):
         r = json.loads((self.base / "out/projection.json").read_text())
         self.assertEqual((r["n_stat"], r["status"], self.controls["status"], pj.N_STAT), (24, "MADE-UP NUMBERS", "MADE-UP NUMBERS", 2000))
@@ -529,6 +563,29 @@ class Measure(World):
         b["M205"], b["P-W"] = e["binnings"]["M205"], {**e["binnings"]["P-q3"]}
         self.refused("its file and empty.json's list differ", self.doc(empty=self.m.put("empty/x.json", {**e, "binnings": b})))
 
+    def test_a_bin_that_only_the_lists_call_empty(self):
+        """Bin (1, 15) has events of zero weight: listed as empty in both files, it is still refused."""
+        shutil.copytree(self.base / "empty", self.base / "empty3")
+        self.addCleanup(shutil.rmtree, self.base / "empty3")
+        e = json.loads((self.base / "empty3/empty.json").read_text())
+        b = json.loads((self.base / "empty3/binning-M205.json").read_text())
+        b["empty"], b["keep"] = [EMPTY, BLANK], [c for c in b["keep"] if c != BLANK]
+        e["binnings"]["M205"] = {**self.m.put("empty3/binning-M205.json", b), "path": "binning-M205.json", "empty": b["empty"],
+                                 "empty_sha256": pj.sha(json.dumps(b["empty"]).encode())}
+        self.refused("not the bins in which the table has no event", self.doc(empty=self.m.put("empty3/empty.json", e)))
+
+    def test_the_tables_columns(self):
+        t = self.m.table
+        for k, bad, text in (("w_prior", np.float64(1.0), "another length"), ("fine_index", t["fine_index"][:-1], "another length"),
+                             ("truth_q3", t["truth_q3"][:, None], "another length"), ("truth_pt", None, "not finite"),
+                             ("truth_pz", None, "not finite"), ("w_prior", None, "not finite")):
+            if bad is None:
+                bad = t[k].copy()
+                bad[7] = np.nan
+            doc, pins = self.other_weights(**{k: bad})
+            self.refused(f"the kinematics table's {k} ", doc, **pins)
+            self.refused(text, doc, **pins)
+
     def test_a_restricted_list(self):
         """An event outside LR's region (p-parallel above 20 GeV/c) does not fill its bin."""
         def lr(pz):
@@ -549,18 +606,28 @@ class Measure(World):
         with mock.patch.dict(pj.PINS, table=sha(p)):
             pj.empty(p, self.base / "DECL.md", self.base / "empty2")
             self.addCleanup(shutil.rmtree, self.base / "empty2")
-            self.refused("a bin with no event in the table holds a value", self.doc(empty=self.m.pin(self.base / "empty2/empty.json")))
+            self.refused("a bin with no event in the table holds a value", self.doc(
+                empty=self.m.pin(self.base / "empty2/empty.json"), central={"weights": "w.npz", "table": "t2.npz"}))
 
     # ---------------------------------------------------------------- the inputs
 
-    def other_assembly(self, klass, rows) -> dict:
-        """The assembly's inputs file with one class's files changed, and an assembly that names it."""
-        d = copy.deepcopy(self.m.e.doc)
-        d["classes"][klass] = self.m.e.klass(klass, rows, tag="x")
+    def other_assembly(self, klass=None, rows=None, **over) -> dict:
+        """The assembly's inputs file with one class's files or another value changed, and an assembly that names it."""
+        d = {**copy.deepcopy(self.m.e.doc), **over}
+        if klass:
+            d["classes"][klass] = self.m.e.klass(klass, rows, tag="x")
         i = self.m.put("INPUTS2.json", d)
         meta = {**json.loads(str(self.m.asm["meta"])), "inputs_file_sha256": i["sha256"]}
         p = put_npz(self.base / "out2.npz", **{**self.m.asm, "meta": np.array(json.dumps(meta))})
         return {"inputs": i, "npz": self.m.pin(p)}
+
+    def named(self, a) -> dict:
+        """The projection's inputs with the assembly ``a``, which C_resp and the run periods name too."""
+        run = self.m.put("run2.json", {**self.m.run_doc, "source_assembly_sha256": a["npz"]["sha256"]})
+        per = copy.deepcopy(self.m.per_doc)
+        per["inputs_sha256"]["source_assembly"] = a["npz"]["sha256"]
+        return self.doc(assembly=a, cresp={**self.m.doc["cresp"], "run": run},
+                        run_periods={**self.m.doc["run_periods"], "readout": self.m.put("per2.json", per)})
 
     def test_a_weight_only_universe_summed_with_completeness_1(self):
         """RULING-COMPLETENESS-1222: only the union histogram may be used. A side file made from the per-event weights with
@@ -599,11 +666,7 @@ class Measure(World):
         meta = json.loads(str(arr["meta"]))
         meta["members_sha256"][stem] = {"product": rows[stem]["product_sha256"], "side": rows[stem]["side_sha256"]}
         a["npz"] = self.m.pin(put_npz(self.base / "out2.npz", **{**arr, "meta": np.array(json.dumps(meta))}))
-        run = self.m.put("run2.json", {**self.m.run_doc, "source_assembly_sha256": a["npz"]["sha256"]})
-        per = copy.deepcopy(self.m.per_doc)
-        per["inputs_sha256"]["source_assembly"] = a["npz"]["sha256"]
-        self.assertFalse(self.fails("seed", self.doc(assembly=a, cresp={**self.m.doc["cresp"], "run": run},
-                                                     run_periods={**self.m.doc["run_periods"], "readout": self.m.put("per2.json", per)}))["same"])
+        self.assertFalse(self.fails("seed", self.named(a))["same"])
 
     def test_the_added_classes_name_this_assembly(self):
         for change in ({"source_assembly_sha256": "0" * 64}, {"inputs_file_sha256": "0" * 64}, {"outputs_sha256": {"cresp.npz": "0" * 64}}, {"definition": "135"}):
@@ -655,6 +718,23 @@ class Measure(World):
         self.refused("zero in a filled bin", {**d, "run_periods": {"inputs": i, "readout": self.m.put("per3.json", r)}})
 
     # ---------------------------------------------------------------- the controls
+
+    def test_control_2_the_values(self):
+        f = self.m.asm["f"].copy()
+        f[3] *= 1 + 1e-9
+        got = self.fails("2", self.named({**self.m.doc["assembly"], "npz": self.m.pin(put_npz(self.base / "out3.npz", **{**self.m.asm, "f": f}))}))
+        self.assertAlmostEqual(got["f_max_rel"], 1e-9, places=13)
+        self.assertLess(max(got["blocks_max_over_sigma"].values()), 1e-10)
+
+    def test_the_models_label_changes_no_block(self):
+        base = json.loads((self.base / "out/projection.json").read_text())
+        for verdict in ("FAIL", "NOT_POWERED"):
+            label = {**self.m.label, "positive_control": {"verdict": verdict}}
+            self.assertEqual(self.go(self.doc(model_label=self.m.put("label2.json", label)), verdict)[0], 0)
+            r = json.loads((self.base / verdict / "projection.json").read_text())
+            self.assertEqual((base["notes"]["C_model"], r["notes"]["C_model"]), ("positive control: PASS", f"positive control: {verdict}"))
+            self.assertEqual(r["views"], base["views"])
+            self.assertGreater(min(r["views"]["P-W"]["sigma_of_each_block"]["C_model"]), 0)
 
     def test_control_2(self):
         with np.load(self.base / "infl.npz") as z:
@@ -763,6 +843,30 @@ class Measure(World):
         with mock.patch.object(pj, "muon_views", lambda full, cells: {**real(full, cells), "P-pT": real(full, cells)["P-pT"] * (1 + 1e-11)}):
             self.assertGreater(self.fails("5", self.doc())["from_M205_max_rel"]["P-pT"], 1e-12)
 
+    def test_control_5_the_unreported_bins_and_the_hadronic_sums(self):
+        grid = uc.grid
+
+        def leak(name, *a, **k):                               # 2e-9 of the total in the muon bin (13, 0), which is not reported
+            b = grid(name, *a, **k)
+            if name != "M224":
+                return b
+            return mock.Mock(project=lambda u: (lambda v: v + 2e-9 * v.sum() * (np.arange(224) == 208))(b.project(u)))
+        with mock.patch.object(uc, "grid", leak):
+            got = self.fails("5", self.doc())
+        self.assertAlmostEqual(got["outside_205_share"], 2e-9, places=14)
+        self.assertLess(max(got["against_TOT"].values()), 1e-10)
+        project = pj.Stack.project
+        for k in pj.HADRON:                                    # one hadronic view 2e-9 above TOT
+            def more(stack, u):
+                n = [b.name for b in stack.binnings].index(k)
+                v = project(stack, u).copy()
+                v[stack.start[n]:stack.start[n + 1]] *= 1 + 2e-9
+                return v
+            with mock.patch.object(pj.Stack, "project", more):
+                got = self.fails("5", self.doc())
+            self.assertEqual([x for x, v in got["against_TOT"].items() if v > 1e-9], [k])
+            self.assertLess(abs(got["outside_205_share"]), 1e-10)
+
     def test_a_muon_bin_edge(self):
         """The bins are np.histogram's: closed below, and the last one closed above too."""
         pt = np.array([0, 0.075, 4.5, 4.6, -1, 1.0, 0.07])
@@ -804,22 +908,27 @@ class Replay(unittest.TestCase):
             rec[k] = (str(p), sha(p))
         with mock.patch.dict(pj.V1, {k: sha(self.d / k) for k in pj.V1}), mock.patch.dict(pj.V1_RECORDS, rec):
             r = pj.replay(self.d, self.d / out)
+            try:
+                pj.check_replay(json.loads((self.d / out / "replay.json").read_text()))
+                self.accepted = True
+            except SystemExit:
+                self.accepted = False
         self.assertEqual(json.loads((self.d / out / "replay.json").read_text()), json.loads(json.dumps(r)))
         return r
 
     def test_it_reproduces_version_1(self):
         r = self.go()
-        self.assertTrue(r["pass"], r)
+        self.assertTrue(r["pass"] and self.accepted, r)
         self.assertLess(r["values_max_rel"], 1e-12)
         self.assertEqual((r["bins"], r["left_out_events"], r["code_sha256"]), (205, 900, pj.code_digests()))
 
     def test_a_difference_fails(self):
         v = copy.deepcopy(self.values)
         v[50]["ours"] *= 1 + 2e-9
-        self.assertFalse(self.go(values=v)["pass"])
+        self.assertFalse(self.go(values=v)["pass"] or self.accepted)
         s = copy.deepcopy(self.shares)
         s[50]["dropped_share"] += 2e-9
-        self.assertFalse(self.go(shares=s, out="b")["pass"])
+        self.assertFalse(self.go(shares=s, out="b")["pass"] or self.accepted)
         with self.assertRaises(SystemExit) as c:
             self.go(values=self.values[1:], out="c")
         self.assertIn("205 reported bins", str(c.exception))
@@ -928,6 +1037,7 @@ class Statistics(unittest.TestCase):
         np.testing.assert_allclose([first["sigma_ours"], first["sigma_minerva"]], [2 / 48, 2 * np.sqrt(48) / 48])
         w = pc.with_minerva(np.array([1.0, 2.3]), np.array([1.0, 2.0]), np.array([0.5, 0.1]))
         self.assertEqual((w["share_within_10_percent"], round(w["integral_ratio"], 12), w["difference_over_minerva_sigma"]["mean"]), (0.5, 1.1, w["difference_over_minerva_sigma"]["each"][1] / 2))
+        self.assertAlmostEqual(w["difference_over_minerva_sigma"]["spread"], 3 / np.sqrt(2))       # differences of 0 and 3 sigma
 
 
 rho = pc.rho
@@ -965,6 +1075,11 @@ class PublishedFiles(unittest.TestCase):
             self.assertEqual([r[1] for r in copies if r[3].endswith(f"main/ms139_{v}/ensemble-union/L-5D-PV_e_{v}.union.npz")], [s])
         for name, k in (("data_b-_j-.w.npz", "weights"), ("data_b-_j-.union.npz", "central_union"), ("of_inputs_5d_v2.table.npz", "table")):
             self.assertEqual([r[1] for r in copies if r[0] == "central" and r[3].endswith("/" + name)], [REAL[0][k]], name)
+        raw = (ND.parent / "docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md").read_bytes()
+        self.assertEqual(pj.sha(raw), REAL[2])
+        row, = [ln for ln in raw.decode().splitlines() if ln.startswith("| the central member's kinematics table")]
+        self.assertIn(f"`{REAL[0]['table']}`", row)
+        self.assertIn(f"whose `input_npz_sha256` must be `{REAL[0]['input_npz']}`", row)
         v1 = dict(ln.split("\t")[2::-2] for ln in (ND.parent / pj._R2 / "INPUTS-MANIFEST.tsv").read_text().splitlines()[1:])
         self.assertEqual({k: v1[k] for k in pj.V1}, pj.V1)
         for path, digest in (*pj.V1_RECORDS.values(), *pc.PINS.values()):
@@ -995,6 +1110,12 @@ class Compare(World):
         full = np.zeros(224)
         full[uc.v2_proj_binnings()["M205"]["reported"]] = m[uc.v2_proj_binnings()["M205"]["reported"]]
         np.testing.assert_allclose(s["with_minerva_1D"]["P-pT"]["ratio"], a["P-pT/f"] / full.reshape(14, 16).sum(1))
+        x, V = pc.read_low_recoil()
+        low = s["with_low_recoil"]
+        self.assertEqual((sorted(low), low["note"]), (["cells", "note", "ratio", "sigma_minerva", "sigma_ours"], "no combined chi2"))
+        np.testing.assert_allclose(low["ratio"], a["LR/f"] / x, rtol=1e-12)
+        np.testing.assert_allclose(low["sigma_ours"], np.sqrt(np.diag(a["LR/V"])) / x, rtol=1e-12)
+        np.testing.assert_allclose(low["sigma_minerva"], np.sqrt(np.diag(V)) / x, rtol=1e-12)
         self.assertFalse(any(w in json.dumps(r).lower() for w in ("p_value", "\"p\"", "sigma_equivalent")))
         with self.assertRaises(SystemExit) as x:
             pc.run(self.base / "out", digest, out)
@@ -1017,7 +1138,24 @@ class Compare(World):
             no("differs from the committed one", self.base / "out", sha(f))
         finally:
             f.write_bytes(keep)
-        for change, text in (({"status": "PRELIMINARY"}, "status is 'PRELIMINARY'"), ({"pass": False}, "did not all pass"), ({"failed": ["3"]}, "did not all pass"), ({"code_sha256": {}}, "made by other code"),
+        good = json.loads(keep)
+        few = {k: v for k, v in good["controls"].items() if k != "seed"}
+
+        def with_projection(raw):                              # the same folder with another projection.json, at the digest in controls.json
+            (self.base / "new/projection.json").write_bytes(raw)
+            c = json.dumps({**good, "outputs_sha256": {**good["outputs_sha256"], "projection.json": pj.sha(raw)}}).encode()
+            with mock.patch.object(pc, "committed", lambda p: c):
+                no("another schema, status or inputs file", self.base / "new", sha(c))
+        doc = json.loads((self.base / "out/projection.json").read_text())
+        for change in ({"status": "PRELIMINARY"}, {"schema": "x"}, {"inputs_file_sha256": "0" * 64}):
+            with_projection(json.dumps({**doc, **change}).encode())
+        with mock.patch.object(pc, "committed", lambda p: keep):
+            no("projection.json", self.base / "new", digest)   # not at its digest
+            (self.base / "new/projection.json").unlink()
+            no("cannot read", self.base / "new", digest)
+        for change, text in (({"controls": {}}, "controls.json has the controls"), ({"controls": few}, "controls.json has the controls"),
+                             ({"controls": {**good["controls"], "8": {"pass": True}}}, "controls.json has the controls"),
+                             ({"controls": {**good["controls"], "4": {"pass": False}}}, "did not all pass"), ({"status": "PRELIMINARY"}, "status is 'PRELIMINARY'"), ({"pass": False}, "did not all pass"), ({"failed": ["3"]}, "did not all pass"), ({"code_sha256": {}}, "made by other code"),
                              ({"controls": {"1": {"pass": False}}}, "did not all pass"), ({"outputs_sha256": {"projection.npz": "0" * 64}}, "sha256")):
             raw = json.dumps({**json.loads(keep), **change}).encode()
             with mock.patch.object(pc, "committed", lambda p: raw):

@@ -154,9 +154,9 @@ def record(work: Path, out: Path) -> None:
             s.enter_context(p)
         pj.empty(base / "table.npz", base / "DECL.md", base / "empty")
         m.doc["empty"] = m.pin(base / "empty/empty.json")
-        m.doc["replay"] = m.put("replay.json", {"schema": "v2-projection-replay/1", "pass": True, "code_sha256": pj.code_digests()})
-        t.commit(base, "GO.md")
+        m.doc["replay"] = m.put("replay.json", t.replay_record())
         i = m.put("in.json", m.doc)
+        t.commit(base, "GO.md", "in.json", m.doc["assembly"]["inputs"]["path"])
         rc, said = pj.measure(base / "in.json", i["sha256"], run / "projection")
         if rc:
             raise SystemExit(f"a control failed: {said}")
@@ -218,9 +218,9 @@ def example(out: Path, full: Path | None = None) -> None:
                 s.enter_context(p)
             pj.empty(tmp / "table.npz", tmp / "DECL.md", tmp / "empty")
             m.doc["empty"] = m.pin(tmp / "empty/empty.json")
-            m.doc["replay"] = m.put("replay.json", {"schema": "v2-projection-replay/1", "pass": True, "code_sha256": pj.code_digests()})
-            t.commit(tmp, "GO.md")
+            m.doc["replay"] = m.put("replay.json", t.replay_record())
             i = m.put("in.json", m.doc)
+            t.commit(tmp, "GO.md", "in.json", m.doc["assembly"]["inputs"]["path"])
             rc, said = pj.measure(tmp / "in.json", i["sha256"], out / "projection")
             if rc:
                 raise SystemExit(f"a control failed: {said}")

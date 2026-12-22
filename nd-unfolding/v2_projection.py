@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The 2D, 3D, 4D and (E_avail, W) views of the version-2 five-observable result: DECLARATION V2-PROJ (rev 2), sections 1-4.
 
-Three steps, in the declaration's order. Each writes a new directory, and each later one names the earlier one's file:
+Three steps, in the declaration's order. Each writes a new directory. ``measure`` names and checks both earlier files; ``empty``
+does not name the replay's:
 
     python3 v2_projection.py replay  --files DIR --out NEW_DIR       control 6, on version 1's per-event weights only
     python3 v2_projection.py empty   --table FILE --declaration FILE --out NEW_DIR
@@ -10,7 +11,8 @@ Three steps, in the declaration's order. Each writes a new directory, and each l
     python3 v2_projection.py measure --inputs INPUTS.json --expect-inputs-sha256 SHA --out NEW_DIR
                                                                     f_B, g_B, V_B and controls 1-5 and 7
 
-``measure`` refuses to start without the director's committed line "V2-PROJ FIRST NUMBER GO". Every member is read, checked and
+``measure`` refuses to start without the director's committed line "V2-PROJ FIRST NUMBER GO", and unless its own inputs file
+and the assembly's are committed too. Every member is read, checked and
 projected by the sixteen-cell assembler's own functions (``v2_s1_assemble.read_all`` and ``assemble``), from the same inputs
 file at the same sha256, onto the sixteen cells and the ten binnings at once. If control 2 (f, a block or the total), 3, 4, 5
 or 7 fails, or the seed block is not zero, it writes ``controls.json`` alone, with no projected value, and exits 3. Control 1,
@@ -64,6 +66,7 @@ MADE_UP = "MADE-UP NUMBERS"                                     # the status tha
 DECLARATION = "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae"
 GO_LINE = "V2-PROJ FIRST NUMBER GO"
 N_STAT = 2000                                                   # the statistical replicas that the declaration names
+NORMALIZATION = 0.014                                           # the declared 1.4 %
 # the declaration's pin table (section 3)
 PINS = {
     "weights": "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5",
@@ -212,6 +215,17 @@ def rel_max(a, b) -> float:
     return float(np.max(np.abs(a[nz] / b[nz] - 1))) if nz.any() else 0.0
 
 
+def check_replay(r: dict) -> None:
+    """Control 6's record: made by this code from the pinned files, on the 205 bins, with both differences within the limit."""
+    if (r.get("schema"), r.get("pass"), r.get("code_sha256")) != ("v2-projection-replay/1", True, code_digests()):
+        refuse("control 6 has not passed with this code")
+    if (r.get("bins"), r.get("inputs_sha256")) != (205, {**V1, **{p: s for p, s in V1_RECORDS.values()}}):
+        refuse("the replay is not of the 205 bins and version 1's pinned files")
+    for k in ("values_max_rel", "dropped_share_max_abs"):
+        if type(r.get(k)) is not float or not 0 <= r[k] <= 1e-9:
+            refuse(f"the replay's {k} is {r.get(k)!r}, not a number within 1e-9")
+
+
 def replay(files: Path, out: Path) -> dict:
     """Version 1's 205 values and its shares of left-out events, by version 1's own definitions (control 6)."""
     c = arrays_of(files / "constants.npz", V1["constants.npz"], "constants.npz")
@@ -254,6 +268,12 @@ def read_table(path) -> dict:
     if m.get("definition") != "139" or m.get("input_npz_sha256") != PINS["input_npz"]:
         refuse("the kinematics table is not definition 139's central one")
     common.check_entry(m, t["entry"])
+    for k in (*COLUMN.values(), "fine_index", "w_prior"):
+        if k not in t or t[k].shape != t["entry"].shape:
+            refuse(f"the kinematics table's {k} is missing or has another length")
+    for k in ("truth_pt", "truth_pz", "w_prior"):
+        if not np.all(np.isfinite(t[k])):
+            refuse(f"the kinematics table's {k} has a value that is not finite")
     return t
 
 
@@ -542,11 +562,13 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     """The controls, the arrays and the readout."""
     # --- the assembly, its inputs file and the binnings
     exact_keys(d["assembly"], ("inputs", "npz"), "inputs: assembly")
-    d_asm = va.check_inputs(strict_json(pinned_bytes(d["assembly"]["inputs"], base, "the assembly's inputs"), "the assembly's inputs"))
+    d_asm = va.check_inputs(strict_json(committed_pin(d["assembly"]["inputs"], base, "the assembly's inputs"), "the assembly's inputs"))
     if (d_asm["mode"], d_asm["definition"], d_asm["input_npz_sha256"]) != ("assembly", "139", PINS["input_npz"]):
         refuse("the assembly's inputs file is not definition 139's assembly of the declared central")
     if d_asm["n_stat"] != N_STAT and STATUS != MADE_UP:
         refuse(f"the assembly has {d_asm['n_stat']} statistical replicas; the declaration says {N_STAT}")
+    if d_asm["normalization_fraction"] != NORMALIZATION:        # control 2 would pass: the assembly has the same value
+        refuse(f"the assembly's normalization uncertainty is {d_asm['normalization_fraction']}; the declaration says {NORMALIZATION}")
     at = (base / d["assembly"]["inputs"]["path"]).parent
     asm_sha = d["assembly"]["npz"]["sha256"]
     asm = arrays_of(base / d["assembly"]["npz"]["path"], asm_sha, "the sixteen-cell assembly")
@@ -556,6 +578,8 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     definition_raw = pinned_bytes(d_asm["h2_definition"], at, "the H2 definition")
     cells16 = uc.cells16("cells16", definition_raw, d_asm["h2_definition"]["fine_map_sha256"])
     ten, lists = binning_files(d["empty"], base, d_asm, definition_raw)
+    if empty_bins(read_table(base / d["central"]["table"])) != lists["empty"]:
+        refuse("empty.json's lists are not the bins in which the table has no event")
     stack = Stack([cells16, *ten])
 
     # --- every member, by the assembler's reader
@@ -731,11 +755,17 @@ def committed(path: Path) -> bytes:
     return raw
 
 
+def committed_pin(pin: dict, base: Path, what: str) -> bytes:
+    """The bytes of a pinned file that is also committed."""
+    raw = pinned_bytes(pin, base, what)
+    if committed(base / pin["path"]) != raw:
+        refuse(f"{what} changed while it was read")
+    return raw
+
+
 def check_go(pin: dict, base: Path) -> None:
     """The director's line, in a committed file at its pinned sha256."""
-    raw = pinned_bytes(pin, base, "the first-number GO")
-    if committed(base / pin["path"]) != raw:
-        refuse("the GO file changed while it was read")
+    raw = committed_pin(pin, base, "the first-number GO")
     if GO_LINE not in [ln.strip() for ln in raw.decode("utf-8", "replace").splitlines()]:
         refuse(f'the GO file has no line "{GO_LINE}"')
 
@@ -744,7 +774,7 @@ def measure(inputs: Path, expect_sha256: str, out: Path) -> tuple[int, dict]:
     inputs = Path(inputs).resolve()
     if os.path.lexists(out):
         refuse(f"{out} exists")
-    d = strict_json(pinned_bytes({"path": str(inputs), "sha256": expect_sha256}, Path("/"), "the inputs file"), "the inputs file")
+    d = strict_json(committed_pin({"path": str(inputs), "sha256": expect_sha256}, Path("/"), "the inputs file"), "the inputs file")
     exact_keys(d, KEYS, "the inputs file")
     if (d["schema"], d["definition"]) != ("v2-projection-inputs/1", "139"):
         refuse(f"inputs: schema {d['schema']!r}, definition {d['definition']!r}")
@@ -754,9 +784,7 @@ def measure(inputs: Path, expect_sha256: str, out: Path) -> tuple[int, dict]:
     if d["completeness_ruling"]["sha256"] != RULING:
         refuse("the completeness ruling is not the director's")
     pinned_bytes(d["completeness_ruling"], base, "the completeness ruling")
-    r = strict_json(pinned_bytes(d["replay"], base, "the replay"), "the replay")
-    if (r.get("schema"), r.get("pass"), r.get("code_sha256")) != ("v2-projection-replay/1", True, code_digests()):
-        refuse("control 6 has not passed with this code")
+    check_replay(strict_json(pinned_bytes(d["replay"], base, "the replay"), "the replay"))
     controls, arrays, doc = build(d, base)
     failed = [k for k, v in controls.items() if not v["pass"]]
     head = {"inputs_file_sha256": expect_sha256, "code_sha256": code_digests()}

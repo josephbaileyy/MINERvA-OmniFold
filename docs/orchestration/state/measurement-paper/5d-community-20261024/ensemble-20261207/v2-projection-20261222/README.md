@@ -13,6 +13,7 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `mutants-run1-ce63c7c8.txt` | all 137 mutants at ce63c7c8: 133 killed, 4 survived. The tests were then extended to catch those four; the programs didn't change |
 | `mutants-run2-4eaff792.txt` | all 137 again at 4eaff792, with the extended tests: all killed |
 | `mutants-run3-left-out-share.txt` | after the left-out share was corrected (below): the new mutant, two on committed files, and the five that the test reading the share had killed. All 8 killed. The other 130 are carried over from run 2: one statement of `v2_projection.py` changed, and none of the other program files |
+| `mutants-run4-review-fixes.txt` | after the outside review's fixes: the whole list, 166 mutants with 28 new ones (these ran first): all killed |
 | `tune_v1_vs_central.py`, `tune-v1-vs-central.txt` | how far Tune v1's union histogram is from the central's: relative differences only |
 | `OUTPUT-FORMAT.md` | every output file: keys, units, binnings and their edges, and how blank bins are marked |
 | `SHARED-INPUTS.md`, `shared_inputs.py` | the made-up inputs for the comparison with limitation-resolver's program, the limits fixed beforehand, and the script that makes, records and compares |
@@ -21,22 +22,29 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 
     python3 v2_projection.py replay  --files DIR --out NEW_DIR                                   # version 1's files, control 6
     python3 v2_projection.py empty   --table TABLE.npz --declaration DECLARATION.md --out NEW_DIR # the bins with no event
-    # the director's line "V2-PROJ FIRST NUMBER GO"
+    # the director's line "V2-PROJ FIRST NUMBER GO"; commit INPUTS.json and the assembly's inputs file
     python3 v2_projection.py measure --inputs INPUTS.json --expect-inputs-sha256 SHA --out NEW_DIR
     # commit controls.json
     python3 v2_projection_compare.py --projection DIR --expect-controls-sha256 SHA --out NEW_DIR
     python3 v2_projection_figure.py  --four-results four-results.json --expect-sha256 SHA --out NEW_DIR
 
+- **`empty` doesn't name the replay.** `measure` names both files and checks them.
 - **`measure` exits 3 and writes `controls.json` only,** with no projected value, when one of these fails: control 2 (f, a block or the
   total), 3, 4, 5, 7 or the zero seed block. A failed control 7 gives the ratio of the smallest to the largest eigenvalue, not the eigenvalues.
-- **Three controls stop with a message and write nothing** (exit 1): control 1 (a member whose union histogram doesn't re-sum), the part
-  of control 2 on the period truths, and control 6 (the replay). The same goes for any input that is refused.
-- **The GO must be committed:** the program refuses a file that isn't at HEAD of its checkout, or that differs from it.
+- **Two controls stop with a message and write nothing** (exit 1): control 1 (a member whose union histogram doesn't re-sum) and the part
+  of control 2 on the period truths. The same goes for any input that is refused.
+- **Control 6 is the replay's own step.** A replay over its limits writes `replay.json` with `pass: false` and exits 3, and `measure` then
+  refuses it (exit 1). `measure` doesn't rely on `pass` alone: it checks the code, version 1's files, the 205 bins and both differences.
+- **Three files must be committed:** the GO, the inputs file of `measure` and the assembly's inputs file. The program refuses a file that
+  isn't at HEAD of its checkout, or that differs from it. The members they name can be anywhere on the machine: a path may be absolute.
+- **The normalization uncertainty must be exactly 0.014,** the declared 1.4%. No control would notice another value, because the assembly
+  would have it too.
+- **The empty bins are found again from the table** and must be the ones in `empty.json`.
 - **It needs exactly 2,000 replicas,** and writes the number as `n_stat`. Only a run whose status is `MADE-UP NUMBERS` may have another
   number. The program itself always writes `PRELIMINARY`, and no option changes that: the tests and `shared_inputs.py` set the other one
   in the code. The compare program refuses a projection whose status isn't its own.
-- **`v2_projection_compare.py` runs only on a committed `controls.json`** in which every control passed. It refuses to run twice into
-  one directory.
+- **`v2_projection_compare.py` runs only on a committed `controls.json`** that holds exactly the controls 1, 2, 3, 4, 5, 7 and `seed`, all
+  passed, and on the `projection.json` and `projection.npz` whose digests it gives. It refuses to run twice into one directory.
 
 ## The inputs file of `measure`
 
@@ -99,5 +107,5 @@ What this doesn't show:
   (`tune_v1_vs_central.py`, `tune-v1-vs-central.txt`).
 - **The correlation scan is only flagged.** `comparison.json` says whether its eigenvalue condition holds. The scan itself needs a
   statistical and systematic split of version 2's extra blocks, and that split must be declared first.
-- **An event outside the fine grid that has both a true q3 and a true W** is refused, because the declaration covers only events that
-  lack one of them.
+- **An event in the 224 muon bins but outside the fine grid that has both a true q3 and a true W** is refused, because the declaration
+  covers only events that lack one of them. An event outside the 224 muon bins is in no binning.

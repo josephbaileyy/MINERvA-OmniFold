@@ -39,6 +39,7 @@ PINS = {"separate_2d": (T1 + "units/e/er.root", "5171c7b8ecacda6090e242349dd6222
                        "748afa9235f7e06b6415f213109106011ea6afa70ba8738d30e90c78a2fbde5a")}
 SEED, DRAWS, MIN_EIGEN, MAX_CHANGE = 20261222, 1000, 1e-10, 0.10
 IBU_ITERATIONS = 10
+CONTROLS = ["1", "2", "3", "4", "5", "7", "seed"]               # every control that ``measure`` writes; 6 is the replay
 # section 1's `cr` comparison: the muon quadrants, (pT range, p-parallel range), and their reporting cells
 QUADRANTS = {"pT<0.7, p||<4.5": ((0.0, 0.7), (1.5, 4.5), range(0, 4)), "pT<0.7, p||>4.5": ((0.0, 0.7), (4.5, 60.0), range(4, 8)),
              "pT>0.7, p||<4.5": ((0.7, 4.5), (1.5, 4.5), range(8, 12)), "pT>0.7, p||>4.5": ((0.7, 4.5), (4.5, 60.0), range(12, 16))}
@@ -54,11 +55,17 @@ def load_projection(folder: Path, expect_sha256: str) -> tuple[dict, dict]:
     if (c.get("schema"), c.get("pass"), c.get("failed")) != ("v2-projection-controls/1", True, []) \
             or not all(v.get("pass") is True for v in c["controls"].values()):
         refuse("the controls did not all pass")
+    if sorted(c["controls"]) != CONTROLS:
+        refuse(f"controls.json has the controls {sorted(c['controls'])}, not {CONTROLS}")
     if c.get("status") != pj.STATUS:
         refuse(f"the projection's status is {c.get('status')!r}, not {pj.STATUS!r}")
     if c["code_sha256"] != pj.code_digests():
         refuse("the projection was made by other code")
     a = pj.arrays_of(folder / "projection.npz", c["outputs_sha256"]["projection.npz"], "projection.npz")
+    p = strict_json(pinned_bytes({"path": "projection.json", "sha256": c["outputs_sha256"].get("projection.json")}, folder,
+                                 "projection.json"), "projection.json")
+    if (p.get("schema"), p.get("status"), p.get("inputs_file_sha256")) != ("v2-projection/1", pj.STATUS, c["inputs_file_sha256"]):
+        refuse("projection.json is not this projection's: another schema, status or inputs file")
     return c, a
 
 

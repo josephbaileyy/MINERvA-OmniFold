@@ -1,7 +1,8 @@
 # The output files of the projection readout
 
 Every value is a bin integral in **cm^2 per nucleon**, not divided by bin widths, unless a line says otherwise. Every JSON file has a
-`schema` and a `status`. The status is `PRELIMINARY` in a real run, and `MADE-UP NUMBERS` in the example.
+`schema`. Those with version-2 results also have a `status`: `PRELIMINARY` in a real run, and `MADE-UP NUMBERS` in the example. `replay.json`,
+`empty.json` and the binning files have none, because they hold no version-2 result.
 
 ## The binnings
 
@@ -47,8 +48,8 @@ q3 or W, which the hadronic binnings leave out; both sums are over events, not f
 every binning but `LR`. Also `M205/V_stat`, `M205/X_stat` (one row per replica), and `f16` and `C16_total` for the sixteen reporting cells.
 
 **`controls.json`**: `pass`, `failed` (a list), `controls` (one entry per control, each with `pass`), `replay_sha256`, and `outputs_sha256` of the
-two files above. When control 2 to 5, 7 or the seed check fails, this is the only file. Control 1, control 6 and control 2's check of the period
-truths stop the program before it writes anything. A difference that isn't finite is written as `"infinite"` or `"not a number"`, and fails its control.
+two files above. When control 2 to 5, 7 or the seed check fails, this is the only file. Control 1 and control 2's check of the period
+truths stop the program before it writes anything. Control 6 is the replay's own step: `replay.json`, with `pass` false when it fails. A difference that isn't finite is written as `"infinite"` or `"not a number"`, and fails its control.
 
 ## `comparison/` (from `v2_projection_compare.py`)
 
