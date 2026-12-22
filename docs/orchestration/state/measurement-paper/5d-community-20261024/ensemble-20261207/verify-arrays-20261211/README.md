@@ -188,7 +188,7 @@ The verify deploy must be a commit holding these files (never M 68273e62, whose 
 a39b3 and a39b4 from `run_arrays_a.py`. The guard and the manifest hook already admit them (#2560). The login's own
 job-name rule allowed a tag of at most three characters and would have stopped `ensvrfy_a39b2` before its sbatch, so it
 now allows five. The batches have no production PW yet, so their preflight and sacct cases run on made records at their
-real sizes: 640, 640 and 670 members, in 160, 160 and 168 tasks. **Time:** the 175-member
+real sizes: 640, 640 and 670 members, in 40, 40 and 42 tasks of 16, as batch 1 ran. **Time:** the 175-member
 universes verify (job 63000716, 2026-12-11) ran the guard in 163 s. At the same time per member, 670 members take about
 624 s, inside the job's 30-minute limit. That was the release verifier, so check it against S39's roster-keyed verify
 (80 members) before b2's GO, and check the login's lock step against b2's file count then too.

@@ -38,8 +38,9 @@ REAL = {"laterals139": ("ensemble-arraysa-laterals139-20261218T142603Z", "fetch-
         "universes139": ("ensemble-arraysa-universes139-20261221T031354Z", "fetch-20261221T172333Z")}
 TAGS = {"laterals139": "l39", "periods139": "p39", "seeds139": "s39", "universes139": "u39", "setA139": "a39",
         "setA139b2": "a39b2", "setA139b3": "a39b3", "setA139b4": "a39b4"}
-#: set A's PW names, of the form its launcher gives, and each class's (members, tasks of 4); the stamps are made up
-SIZES = {"setA139": (50, 13), "setA139b2": (640, 160), "setA139b3": (640, 160), "setA139b4": (670, 168)}
+#: set A's PW names, of the form its launcher gives, and each class's (members, tasks) at batch 1's real
+#: 16 members per task (its plan_summary, fetch dccdd2e1); the stamps are made up
+SIZES = {"setA139": (50, 4), "setA139b2": (640, 40), "setA139b3": (640, 40), "setA139b4": (670, 42)}
 MADE = {c: f"ensemble-arraysa-{c}-20261223T000000Z" for c in SIZES}
 
 
@@ -88,13 +89,13 @@ class Fetch:
 
 
 class Made:
-    """A set A class's records as its production PW will hold them (4 members per task), MADE, not fetched."""
+    """A set A class's records as its production PW will hold them (16 members per task), MADE, not fetched."""
     ids = ["70000001", "70000002", "70000003"]
 
     def __init__(self, cls: str = "setA139", pre_cls: str = ""):
         (n, k), tag = SIZES[cls], TAGS[cls]
         self.pre = json.dumps({"class": pre_cls or cls, "pass": "preflight", "pass_all": True, "schema": "ensemble-arrays-a-run/1",
-                               "plan_summary": {"n_tasks": k, "n_members": n, "members_per_task": 4}}).encode()
+                               "plan_summary": {"n_tasks": k, "n_members": n, "members_per_task": 16}}).encode()
         self.sacct = [f"{self.ids[0]}|ensarra_first_{tag}|COMPLETED"] + [
             f"{j}_{t}|ensarra_{p}_{tag}|COMPLETED" for j, p in ((self.ids[1], "main"), (self.ids[2], "rep"))
             for t in range(k)]
@@ -194,11 +195,11 @@ class LoginOnRealRecords139(Shell):
     def test_setA139_passes_on_its_made_records(self):
         spec = job_tags()
         rc, so, se = self.preflight(Made(), "setA139")
-        self.assertEqual((rc, so.strip()), (0, "NT=13"), so + se)
-        rc, so, se = self.sacct(Made(), "13", spec["setA139"])
+        self.assertEqual((rc, so.strip()), (0, "NT=4"), so + se)
+        rc, so, se = self.sacct(Made(), "4", spec["setA139"])
         self.assertEqual(rc, 0, so + se)
-        self.assertIn("PW jobs ended: first 1, main 13 tasks, repeat 13 tasks", so)
-        rc, so, se = self.sacct(Made(), "13", "set")
+        self.assertIn("PW jobs ended: first 1, main 4 tasks, repeat 4 tasks", so)
+        rc, so, se = self.sacct(Made(), "4", "set")
         self.assertEqual(rc, 2, so)
         self.assertIn("the name is not ensarra_first_set", se)
         rc, so, _ = self.preflight(Made(pre_cls="setA"), "setA139")
