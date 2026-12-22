@@ -142,6 +142,18 @@ class Layout(Base):
                                       "setA139": {"n_members": 50, "writer": "s5p_numerics",
                                                   "roster_class": "C_stat set A", "definition": "139",
                                                   "job_tag": "a39", "validations": ("setA",), "fixval_free": True},
+                                      "setA139b2": {"n_members": 640, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b2", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
+                                      "setA139b3": {"n_members": 640, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b3", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
+                                      "setA139b4": {"n_members": 670, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b4", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
                                       # DIR-RULING-INPUTS-139-REBIND-20261216 / DIR-RULING-PERIODS-P-VALIDATION-20261216
                                       "laterals139": {"n_members": 10, "writer": "s5p_numerics",
                                                       "roster_class": "laterals", "definition": "139",
@@ -154,7 +166,7 @@ class Layout(Base):
                                       "seeds139": {"n_members": 80, "writer": "s5p_numerics", "roster_class": "C_seed",
                                                    "definition": "139", "job_tag": "s39", "validations": ("seeds",),
                                                    "fixval_free": True}})
-        self.assertEqual(ra.PENDING_TABLES, ("setA139",))        # seeds139 LANDED 2026-12-19
+        self.assertEqual(ra.PENDING_TABLES, ("setA139", "setA139b2", "setA139b3", "setA139b4"))        # seeds139 LANDED 2026-12-19
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -166,7 +178,8 @@ class Layout(Base):
                 if cls in ra.PENDING_TABLES:           # no table until its validation's fetch is committed
                     self.assertFalse((PKG_DIR / "tables" / ra.table_name(cls)).exists())
                     self.assertEqual(ra.DEBUG_MEMBERS[cls], {     # each a member of its class (the builders' tests)
-                        "setA139": ("data_b1_j101",),
+                        "setA139": ("data_b1_j101",), "setA139b2": ("data_b51_j151",),
+                        "setA139b3": ("data_b691_j791",), "setA139b4": ("data_b1331_j1431",),
                         "seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
                         "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
                         "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-")}[cls])

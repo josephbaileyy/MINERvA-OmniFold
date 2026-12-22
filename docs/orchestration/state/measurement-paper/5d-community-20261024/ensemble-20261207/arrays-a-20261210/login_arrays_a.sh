@@ -10,7 +10,9 @@
 # In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
 #   1. the arguments; ENS_DRY_RUN is not in this shell's environment (sbatch would export it to the job; this class has
 #      no dry run), nor any Slurm input variable (SBATCH_*, SALLOC_*, SRUN_*), nor SLURM_JOB_ID;
-#   2. no ensarra job is queued (any class, any mode); no cov2d job is unended (squeue, sacct);
+#   2. the live-job rule (DIR-RULING ENSARRA-OVERLAP-1222): every live ensarra job must have exactly one of this package's
+#      names, be of ANOTHER class (exact tag, any mode), and both classes must be on OVERLAP below. Anything else, or a
+#      squeue line that cannot be read, STOPs. No cov2d job is unended (squeue, sacct);
 #   3. the PW, new and named by the UTC second: ensemble-debug-arraysa-<class>-<UTC> (debug; it gets ENS-DEBUG-PW.json)
 #      or ensemble-arraysa-<class>-<UTC> (submit), reserved by an exclusive mkdir;
 #   4. the deploy: a fresh clone at M, clean, the bound blobs; one detached worktree at the table's producer commit,
@@ -50,6 +52,8 @@ if [ "$CLS" = setA ]; then PRODUCER=1a08792570e688c0ff428a5d0c57848559b49531; PT
 # set A's DEF 139 production: the SAME P'' and tag (C-SAMECODE binds the setA fix validation's code set;
 # DIR-RULING-SETA139-SCOPE-20261215 (a))
 if [ "$CLS" = setA139 ]; then PRODUCER=1a08792570e688c0ff428a5d0c57848559b49531; PTAG=producer-abdc88c5-ki113; fi
+# set A's added replicas b51-b2000 (DIR-RULING SETA139-BATCHES-1222): setA139's producer and tag
+if [[ "$CLS" =~ ^setA139b[234]$ ]]; then PRODUCER=1a08792570e688c0ff428a5d0c57848559b49531; PTAG=producer-abdc88c5-ki113; fi
 # C_resp's 135 validation: the commit whose files hash to its references' recorded code set (the laterals' set)
 if [ "$CLS" = cresp135 ]; then PRODUCER=c1cba7bfb214a82abde5580c72c9ef3c4704e73f; fi
 # C_resp's DEF 139 array: the same producer (the director, 2026-12-14); U-B's executed code differs only in s5p_truths
@@ -64,8 +68,11 @@ DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # the director, 2026-12-10: the smok
 DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the table step and four members' products
 DEPLOY_INODE_CAP=30000                      # the sparse deploy (wrapper + producer worktree) at most: 15834 + 7001 at
                                             # 7ceea281/4231b14d (DIR-OK-SPARSE-DEPLOY-DESIGN-1220), +30%; more: STOP
+# the classes (by exact job tag) that may be live beside each other: cresp139, periods139, setA139 and its batches b2-b4
+# (DIR-RULING ENSARRA-OVERLAP-1222; another class needs the director's OK)
+OVERLAP='c39 p39 a39 a39b2 a39b3 a39b4'
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
-NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39|l39|p39|s39)$'   # this package's job names (run_arrays_a.job_names), and only those
+NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39|a39b2|a39b3|a39b4|l39|p39|s39)$'   # this package's job names (run_arrays_a.job_names), and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
@@ -106,13 +113,14 @@ trap '[ -n "$DONE" ] || cancel_all' EXIT
 case "$MODE" in
   debug)  [ "$#" -eq 3 ] || { echo "STOP usage: <M> debug <class>"; exit 2; } ;;
   submit) [ "$#" -eq 4 ] || { echo "STOP usage: <M> submit <class> <receipt PATH:SHA>"; exit 2; }
-          [[ $RECEIPT =~ ^$P/ensemble-debug-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run\.json:[0-9a-f]{64}$ ]] \
-            || { echo "STOP the receipt is not <a debug PW of class $CLS>/debug/debug-run.json:<sha256>"; exit 2; } ;;
+          DCLS=$CLS; case "$CLS" in setA139b[34]) DCLS=setA139b2 ;; esac     # one smoke for the batches (run_arrays_a.DEBUG_OF)
+          [[ $RECEIPT =~ ^$P/ensemble-debug-arraysa-$DCLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run\.json:[0-9a-f]{64}$ ]] \
+            || { echo "STOP the receipt is not <a debug PW of class $DCLS>/debug/debug-run.json:<sha256>"; exit 2; } ;;
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139) ;; *) echo "STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, periods139 or seeds139"; exit 2 ;; esac
-case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; setA139) TAG=a39 ;; laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; *) TAG=${CLS:0:3} ;; esac     # run_arrays_a.job_names' tag
+case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|seeds139) ;; *) echo "STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, periods139 or seeds139"; exit 2 ;; esac
+case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; setA139) TAG=a39 ;; setA139b[234]) TAG=a39${CLS#setA139} ;; laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; *) TAG=${CLS:0:3} ;; esac     # run_arrays_a.job_names' tag
 [[ $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the producer commit is not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
 bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
@@ -129,8 +137,16 @@ DD=$PW/deploy; W=$DD/wrapper
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE class=$CLS PW=$PW"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
-[ "$nq" = 0 ] || stop "an $J job is queued or running"
+live=$(awk -v j=" $J" 'index(" " $0, j) {print (NF == 5 ? $2 : "(unreadable)")}' <<< "$sq") || stop "could not read the queued jobs"
+while IFS= read -r n; do
+  [ -n "$n" ] || continue
+  [[ $n =~ $NAME_RE ]] || stop "a live $J job's name is not this package's: $n"
+  t=${BASH_REMATCH[3]}
+  [ "$t" != "$TAG" ] || stop "a job of this class ($CLS) is queued or running: $n"
+  for x in "$t" "$TAG"; do
+    case " $OVERLAP " in *" $x "*) ;; *) stop "the live job $n and this class ($CLS) may not overlap: tag $x is not on the list" ;; esac
+  done
+done <<< "$live"
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
   || stop "could not read sacct's rows"
@@ -205,14 +221,14 @@ echo "wrapper cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
 # --- BOUND (written by fill_arrays_a_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-8c7b3abcdb698d1a4dba7d2a4feaf3cad99e6d318bcdc3ce8200c9ef3c73c0f5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
+bcf4284e9226ce21dbcda8ff5f2e6e805369c0c27ce879f5c009cb9ddd385c7c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
 b9cec5bf03c42e075b165dd8eee9c9374fc506279609014258de0c8cc0f1365c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-producer.txt
 be326cdcc74e4c4a9d6b5df90a937ed4dda8b62faff7d26ca18d66d5a64d8ce9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-wrapper.txt
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
 4049325d3173c3dcf139d5290300c1979b19dfca54e9558b64881da62d4f3bd1  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
-4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-4a44b03c87c523a28f9fd525b1e5cd4713340d7def23fbd364d411ac0d472235  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
+e0f2a48db8d4a7fc9299e316b5f02408e3fdaace4b014eaa829d67aaed08ff5b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
+617e6f8b7cde3fac86b1f7dfae508929a460f94a98a7dc03640f2f3038053589  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+31cf53ce9868abbbab1389b216f35943992b2b67177f4c74dd200a2703c6e39b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 2f1d9fd270b6463f26e64282789e0db830d028bf83444da3d82e179a39c71ab2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
 55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json

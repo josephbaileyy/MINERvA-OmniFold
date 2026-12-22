@@ -229,8 +229,11 @@ class Pins(unittest.TestCase):
         # seeds139 at the seeds' producer (C-SAMECODE binds seeds135's executed set; DIR-RULING-SEEDS135-RUN-1218)
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = seeds139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [seeds])
-        # default, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139, seeds139
-        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 9)
+        # set A's batches at setA139's producer, through its tag
+        self.assertEqual(re.findall(r'^if \[\[ "\$CLS" =~ \^setA139b\[234\]\$ \]\]; then PRODUCER=([0-9a-f]{40}); PTAG=([a-z0-9-]+); fi$',
+                                    text, flags=re.M), [(SETA_PRODUCER, "producer-abdc88c5-ki113")])
+        # default, seeds, cresp135, setA, cresp139, setA139, its batches, laterals139, periods139, seeds139
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 10)
 
     def test_the_login_names_the_setA_tables_producer_and_its_tag(self):
         """setA (LANE 2) runs at P'', its table's producer_commit, which only the protected tag reaches: the login names
@@ -472,6 +475,21 @@ exit ${{T_DRV:-0}}''')
                 [drv] = self.driver_calls()
                 self.assertIn(f"--pass {which} --class setA139 --pw {prod} ", drv)
 
+    def test_the_setA139_batches_run_every_pass(self):
+        for cls in ("setA139b2", "setA139b3", "setA139b4"):
+            dbg = self.make_pw(f"ensemble-debug-arraysa-{cls}-20261210T120000Z", marker=True)
+            prod = self.make_pw(f"ensemble-arraysa-{cls}-20261210T120000Z")
+            rest = ("P:" + "2" * 64, "R:" + "3" * 64)
+            for which in ("debug", "first", "main", "repeat"):
+                with self.subTest(cls=cls, which=which):
+                    self.log.unlink(missing_ok=True)
+                    pw = dbg if which == "debug" else prod
+                    r = self.go(pw, M, cls, which, "T:" + "1" * 64, *(() if which == "debug" else rest),
+                                **({} if which == "debug" else {"SLURM_ARRAY_TASK_ID": "0"}))
+                    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                    [drv] = self.driver_calls()
+                    self.assertIn(f"--pass {which} --class {cls} --pw {pw} ", drv)
+
     def test_the_seeds139_class_runs_every_pass(self):
         """seeds139 (DIR-RULING-SEEDS135-RUN-1218): the job script takes seeds139 in every pass (read 1 of the seeds139
         package, MINOR 8: SD139-sb-class-dropped had no JobScript case)"""
@@ -696,7 +714,7 @@ esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensarra_main_uni ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-11T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
-[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
+[ -n "${{T_LIVE:-}}" ] && echo "$T_LIVE"; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", '[ -n "${T_IRIS+x}" ] && { printf "%b\\n" "$T_IRIS"; exit 0; }\n'
                                 'echo "user x y z"; echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
@@ -726,7 +744,7 @@ if [ "$1" = show ]; then
 fi
 exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SCANCEL_RC:-0}}')
-        fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index($2, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
+        fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index(\" \" $0, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
                                 "exit 2 ;; 'quota:'*gsub*|'iris:'*m3246_g*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
                                 'exec /usr/bin/awk "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
@@ -1006,6 +1024,93 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertEqual(self.sbatches(), [])
 
+    #: DIR-RULING ENSARRA-OVERLAP-1222: the only classes that may be live beside each other, by exact job tag
+    OVERLAP = {"cresp139": "c39", "periods139": "p39", "setA139": "a39", "setA139b2": "a39b2", "setA139b3": "a39b3",
+               "setA139b4": "a39b4"}
+
+    def live(self, cls, *lines, mode="debug", tail="RUNNING 1:00 1"):
+        """One login of <cls> with these live jobs: (the login's result, True if it went past the live-job rule)."""
+        self.clear()
+        args = (M, mode, cls) if mode == "debug" else (M, mode, cls, self.receipt().replace(
+            f"arraysa-{CLS}", f"arraysa-{'setA139b2' if cls in ('setA139b3', 'setA139b4') else cls}"))
+        r = self.go(*args, T_USED="999.5", T_LIVE="\n".join(f"{i} {n} {tail}" for i, n in enumerate(lines, 7)))
+        self.assertEqual((r.returncode, self.sbatches()), (2, []))            # the balance stops the ones that go on
+        past = "sacct" in self.calls()                     # sacct is the very next command after the rule
+        self.assertEqual(past, bool(self.pws(f"ensemble-{'debug-' if mode == 'debug' else ''}arraysa-{cls}-")), r.stdout)
+        return r, past
+
+    def test_the_overlap_list_is_the_directors(self):
+        s = (PKG_DIR / "login_arrays_a.sh").read_text()
+        self.assertEqual(re.findall(r"^OVERLAP='([^']*)'$", s, re.M), ["c39 p39 a39 a39b2 a39b3 a39b4"])
+        self.assertEqual({c: ra.job_names(c)["main"].removeprefix("ensarra_main_") for c in self.OVERLAP}, self.OVERLAP)
+        self.assertLess(s.index("done <<< \"$live\""), s.index('mkdir "$PW"'))
+
+    def test_listed_classes_may_be_live_beside_each_other(self):
+        for cls, tag in self.OVERLAP.items():
+            others = [f"ensarra_main_{t}" for t in self.OVERLAP.values() if t != tag] + \
+                     [f"ensarradbg_{t}" for t in self.OVERLAP.values() if t != tag]
+            for mode in ("debug", "submit"):
+                with self.subTest(cls=cls, mode=mode):
+                    r, past = self.live(cls, *others, mode=mode)
+                    self.assertTrue(past, r.stdout)
+
+    def test_a_live_job_of_the_same_class_stops_in_any_mode(self):
+        for cls, tag in self.OVERLAP.items():
+            for name in (f"ensarradbg_{tag}", f"ensarra_first_{tag}", f"ensarra_main_{tag}", f"ensarra_rep_{tag}"):
+                for mode in ("debug", "submit"):
+                    with self.subTest(cls=cls, name=name, mode=mode):       # and behind an allowed job
+                        allowed = "ensarra_main_" + next(t for t in self.OVERLAP.values() if t != tag)
+                        r, past = self.live(cls, allowed, name, mode=mode)
+                        self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                        self.assertIn(f"STOP a job of this class ({cls}) is queued or running: {name}\n", r.stdout)
+
+    def test_tags_are_compared_whole_never_as_prefixes(self):
+        """a39 begins a39b2: each may run beside the other, and each still stops on itself."""
+        for cls, name, past in (("setA139", "ensarra_main_a39b2", True), ("setA139b2", "ensarra_main_a39", True),
+                                ("setA139", "ensarra_main_a39", False), ("setA139b2", "ensarra_main_a39b2", False)):
+            with self.subTest(cls=cls, name=name):
+                self.assertEqual(self.live(cls, name)[1], past)
+
+    def test_a_live_name_that_is_not_the_packages_stops(self):
+        for name in ("ensarra_main_a3", "ensarra_main_a39b5", "ensarra_main_a39b", "ensarra_main_a39x", "ensarra", "ensarra2",
+                     "ensarra_other_a39", "ensarradbg_a39_2", "ensarraXdbg_a39"):
+            with self.subTest(name):
+                r, past = self.live("cresp139", name)
+                self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                self.assertIn(f"STOP a live ensarra job's name is not this package's: {name}\n", r.stdout)
+
+    def test_a_squeue_line_that_cannot_be_read_stops(self):
+        for name, tail in (("ensarra_main_a39 x", "RUNNING 1:00 1"), ("x ensarra_main_a39", "RUNNING 1:00 1"),
+                           ("ensarra_main_a39", "RUNNING 1:00")):
+            with self.subTest(name + "|" + tail):
+                r, past = self.live("cresp139", name, tail=tail)
+                self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                self.assertIn("STOP a live ensarra job's name is not this package's: (unreadable)\n", r.stdout)
+
+    def test_a_class_off_the_list_overlaps_nothing(self):
+        for cls, name, tag in (("cresp139", "ensarra_rep_set", "set"), ("setA139b2", "ensarra_main_u39", "u39"),
+                               ("setA", "ensarra_main_a39", "set"), ("seeds139", "ensarra_main_c39", "s39"),
+                               ("universes", "ensarra_main_l39", "l39")):
+            with self.subTest(cls=cls, name=name):
+                r, past = self.live(cls, name)
+                self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                self.assertIn(f"may not overlap: tag {tag} is not on the list\n", r.stdout)
+
+    def test_another_lanes_job_is_no_ensarra_job(self):
+        self.assertTrue(self.live("universes", "cov2d_x", "ensvrfy_a39")[1])
+
+    def test_a_failure_beside_another_class_cancels_only_this_runs_jobs(self):
+        """cresp139 fails at its repeat sbatch while set A's batches are live: only its own ids and exact names."""
+        cls = "cresp139"
+        self.clear()
+        r = self.go(M, "submit", cls, self.receipt().replace(f"arraysa-{CLS}", f"arraysa-{cls}"), T_REPFAIL="1",
+                    T_LIVE="7 ensarra_main_a39 RUNNING 1:00 1\n8 ensarra_rep_a39b2 PENDING 1:00 1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP sbatch repeat", r.stdout)
+        got = [l for l in self.calls().splitlines() if l.startswith("scancel")]
+        self.assertEqual(got, ["scancel 101 102"] + [f"scancel -u josephrb -n ensarra_{k}_c39" for k in ("first", "main", "rep")])
+        self.assertIn("-n ensarra_first_c39,ensarra_main_c39,ensarra_rep_c39", self.calls())
+
     def test_the_cresp139_class_debug_then_submit(self):
         """read-cresp139-1 MAJOR 3: cresp139 (C_resp's DEF 139 array, job tag c39) at cresp135's producer, its
         committed plan through the login's debug_plan, 3 tasks of 4/4/3 members"""
@@ -1081,6 +1186,34 @@ exec {sys.executable} "$@"''')
         self.assertIn("-q debug -t 00:30:00 -J ensarradbg_a39", sb)
         self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [SETA_PRODUCER])
         self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+
+    def test_the_setA139_batches_stop_at_their_pending_tables_on_the_setA_producer(self):
+        """setA139b2-b4 (DIR-RULING SETA139-BATCHES-1222): each stops at "copy the class table" before any sbatch, on
+        P'' through its protected tag; no other suffix is a class"""
+        for cls in ("setA139b2", "setA139b3", "setA139b4"):
+            with self.subTest(cls):
+                self.clear()
+                r = self.go(M, "debug", cls)
+                self.assertEqual(r.returncode, 2, r.stdout[-600:])
+                self.assertIn("copy the class table", r.stdout)
+                calls = self.calls().splitlines()
+                self.assertTrue(any("refs/tags/producer-abdc88c5-ki113^{commit}" in l for l in calls))
+                self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [SETA_PRODUCER])
+                self.assertEqual(self.sbatches(), [])
+        like = lambda c: (f"/pscratch/sd/j/josephrb/ensemble-debug-arraysa-{c}-20261210T120000Z/debug/debug-run.json:"    # noqa: E731
+                          + "4" * 64).replace("/pscratch/sd/j/josephrb", str(self.d / "ps"))
+        rec = like("setA139b2")
+        for cls, r1, ok in (("setA139b2", rec, True), ("setA139b3", rec, True), ("setA139b4", rec, True),
+                            ("setA139", rec, False), ("setA139b3", like("setA139b3"), False)):
+            with self.subTest(cls, rec=r1):
+                r = self.go(M, "submit", cls, r1)               # past the receipt's name, a submit stops at its table
+                self.assertEqual((r.returncode, "the receipt is not <a debug PW" in r.stdout), (2, not ok), r.stdout[-400:])
+                self.assertEqual("copy the class table" in r.stdout, ok, r.stdout[-400:])
+        for cls in ("setA139b1", "setA139b5", "setA139b", "setA139b22"):
+            with self.subTest(cls):
+                r = self.go(M, "debug", cls)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn("STOP class must", r.stdout)
 
     def test_the_seeds139_class_debug_runs_its_committed_table_as_s39(self):
         """seeds139 (DIR-RULING-SEEDS135-RUN-1218; LANDED 2026-12-19 from the seeds135 re-fetch at main 744d1fd7): the
@@ -1182,7 +1315,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, "
+            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, "
                       "periods139 or seeds139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
@@ -1191,8 +1324,10 @@ exec {sys.executable} "$@"''')
             "a receipt not debug-run.json": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("debug-run.json", "x.json")), {}),
             "a receipt with a short sha": ("STOP the receipt is not", (M, "submit", CLS, rec[:-1]), {}),
             "ENS_DRY_RUN in the login": ("STOP ENS_DRY_RUN is set in the login environment", (M, "debug", CLS), {"ENS_DRY_RUN": "1"}),
-            "a queued ensarra job": ("job is queued or running", (M, "debug", CLS), {"T_QUEUED": "ensarra_main_uni"}),
-            "a queued smoke": ("job is queued or running", (M, "submit", CLS, rec), {"T_QUEUED": "ensarradbg_uni"}),
+            "a queued job of the class": ("a job of this class (universes) is queued or running", (M, "debug", CLS),
+                                          {"T_QUEUED": "ensarra_main_uni"}),
+            "a queued smoke": ("a job of this class (universes) is queued or running", (M, "submit", CLS, rec),
+                               {"T_QUEUED": "ensarradbg_uni"}),
             "squeue failed": ("STOP squeue failed", (M, "debug", CLS), {"T_SQ_RC": "1"}),
             "an unended cov2d job": ("a cov2d job is unended", (M, "debug", CLS), {"T_COV": "1"}),
             "other table bytes": ("the class table is not tables/SHA256SUMS", (M, "debug", CLS), {"T_TABLETAMPER": "1"}),
@@ -1227,7 +1362,7 @@ exec {sys.executable} "$@"''')
             "an SRUN_ input variable": ("STOP Slurm input variables", (M, "debug", CLS), {"SRUN_CPUS_PER_TASK": "1"}),
             "inside a job": ("STOP Slurm input variables in the login environment: SLURM_JOB_ID", (M, "debug", CLS),
                              {"SLURM_JOB_ID": "5"}),
-            "a failed queue count": ("STOP could not count the queued jobs", (M, "debug", CLS), {"T_AWKFAIL": "queue"}),
+            "a failed queue count": ("STOP could not read the queued jobs", (M, "debug", CLS), {"T_AWKFAIL": "queue"}),
             "a failed sacct read": ("STOP could not read sacct's rows", (M, "debug", CLS), {"T_AWKFAIL": "sacct"}),
             "a failed quota parser": ("STOP could not read the pscratch quota", (M, "debug", CLS), {"T_AWKFAIL": "quota"}),
             "a failed iris parser": ("STOP could not read iris's rows", (M, "debug", CLS), {"T_AWKFAIL": "iris"}),
@@ -1397,12 +1532,14 @@ exec {sys.executable} "$@"''')
                                 "ensarra_rep_a39", "ensarradbg_l39", "ensarra_first_l39", "ensarra_main_l39",
                                 "ensarra_rep_l39", "ensarradbg_p39", "ensarra_first_p39", "ensarra_main_p39",
                                 "ensarra_rep_p39", "ensarradbg_s39", "ensarra_first_s39", "ensarra_main_s39",
-                                "ensarra_rep_s39"})
+                                "ensarra_rep_s39", *(f"ensarra{k}_a39b{i}" for i in (2, 3, 4)
+                                                     for k in ("dbg", "_first", "_main", "_rep"))})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
                    "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_spe", "ensarra_main_see2", "ensarra_rep_se",
-                   "ensarra_first_seeds", "fs4_t0_full", "ensarra_main_seta", "ensarra_main_set2"}
+                   "ensarra_first_seeds", "fs4_t0_full", "ensarra_main_seta", "ensarra_main_set2", "ensarra_main_a39b", "ensarra_main_a39b1",
+                   "ensarra_main_a39b5", "ensarradbg_a39b22"}
         # FULL-TREE BY DESIGN (D02 listing scope, 2026-12-20): the claim is that no OTHER lane's job name, in any
         # tracked script anywhere, matches this package's cancel pattern, so the listing cannot be narrowed to a
         # path set without narrowing the claim. Names stay in memory: nothing below prints a path, and a failure
@@ -1607,6 +1744,17 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, t, "submit", M, "setA139", arec, "--check-only").returncode, 2)
         for pwn in ("ensemble-arraysa-setA139-20261210T120000Z", "ensemble-debug-arraysa-setA139-20261210T120000Z"):
             self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        # the batches (DIR-RULING SETA139-BATCHES-1222): each takes batch 2's debug receipt, and no other class's
+        recs = {c: self.rec.replace(f"arraysa-{CLS}", f"arraysa-{c}") for c in ("setA139b2", "setA139b3", "setA139b4")}
+        for c in recs:
+            self.assertEqual(self.go(self.sha, t, "debug", M, c, "--check-only").returncode, 0)
+            for d, rec in {**recs, "setA139": a9rec}.items():
+                self.assertEqual(self.go(self.sha, t, "submit", M, c, rec, "--check-only").returncode,
+                                 0 if d == "setA139b2" else 2, (c, d))
+            for pwn in (f"ensemble-arraysa-{c}-20261210T120000Z", f"ensemble-debug-arraysa-{c}-20261210T120000Z"):
+                self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "setA139", recs["setA139b2"], "--check-only").returncode, 2)
+        self.assertEqual(self.go(self.sha, t, "debug", M, "setA139b5", "--check-only").returncode, 2)
         u9rec = self.rec.replace(f"arraysa-{CLS}", "arraysa-universes139")  # DIR-GO-U39-DEBUG-20261220 SUSPENDED
         self.assertEqual(self.go(self.sha, t, "debug", M, "universes139", "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "submit", M, "universes139", u9rec, "--check-only").returncode, 0)

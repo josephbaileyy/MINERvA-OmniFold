@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, periods139,
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139, setA139,
+setA139b2, setA139b3, setA139b4, laterals139, periods139,
 seeds139): the array job driver. One class table, run as Slurm arrays of members
 under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
 receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
@@ -121,6 +122,16 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
             # C-SAMECODE against the ONE setA fix validation; no anchors (the U-A comparison is DECLARED, not a gate)
             "setA139": {"n_members": 50, "writer": "s5p_numerics", "roster_class": "C_stat set A", "definition": "139",
                         "job_tag": "a39", "validations": ("setA",), "fixval_free": True},
+            # set A's added replicas b51-b2000 (DIR-RULING SETA139-BATCHES-1222; make_setA139_batch_tables.py): setA139's
+            # class over a later range, each batch on its own frozen roster (SA139_BATCHES). ``argv_rule``: no argv.json
+            # is committed; the driver derives each member's from the ONE committed template, refuses unless its sha256
+            # is the roster row's, and writes it under the pass's own root (place_argvs)
+            "setA139b2": {"n_members": 640, "writer": "s5p_numerics", "roster_class": "C_stat set A", "definition": "139",
+                          "job_tag": "a39b2", "validations": ("setA",), "fixval_free": True, "argv_rule": True},
+            "setA139b3": {"n_members": 640, "writer": "s5p_numerics", "roster_class": "C_stat set A", "definition": "139",
+                          "job_tag": "a39b3", "validations": ("setA",), "fixval_free": True, "argv_rule": True},
+            "setA139b4": {"n_members": 670, "writer": "s5p_numerics", "roster_class": "C_stat set A", "definition": "139",
+                          "job_tag": "a39b4", "validations": ("setA",), "fixval_free": True, "argv_rule": True},
             # the laterals' DEF 139 production (make_arrays_a_tables.py build_laterals139; laterals139 stage 2): the 10
             # frozen-roster lateral rows, reference-free on binding 2's patched dumps and stage 1's rebound backgrounds
             # (inputs-139-rebind.json, DIR-RULING-INPUTS-139-REBIND-20261216), C-SAMECODE against §8 run 3 (the
@@ -147,7 +158,7 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
 #: stage 1's committed fetch (their rebound backgrounds' digests), periods139's also on P's committed p-only fetch;
 #: seeds139's on the committed read-only (re-)fetch of the seeds135 production PW (DIR-RULING-SEEDS135-FETCH-B-1218;
 #: LANDED 2026-12-19 from the re-fetch at main 744d1fd7, fetch-20261219T185937Z)
-PENDING_TABLES = ("setA139",)
+PENDING_TABLES = ("setA139", "setA139b2", "setA139b3", "setA139b4")
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -163,6 +174,8 @@ DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEffic
                  "cresp139": ("mp1s1_other_p1_b-_j-",),
                  # the fix validation's own member, now at DEF 139 through the reference-free route
                  "setA139": ("data_b1_j101",),
+                 # each batch's first member: one argv shape, and the member whose argv makes the kinematics table
+                 "setA139b2": ("data_b51_j151",), "setA139b3": ("data_b691_j791",), "setA139b4": ("data_b1331_j1431",),
                  # a MINOS band (released by ERRATUM §10.11) and a pilot-2 dump: two of the three admission routes
                  "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
                  # one member on each period's dump, central and bootstrap rows: each of the three tables is made
@@ -569,6 +582,55 @@ SA139_FETCH = re.compile(r"docs/orchestration/state/measurement-paper/5d-communi
                          r"arrays-a-run-[0-9]{8}[a-z0-9-]*/fetch-[0-9]{8}T[0-9]{6}Z/s\.out")
 
 
+#: setA139 and its batches: class -> (first b, last b, roster, the roster's frozen sha256; setA139's own roster is
+#: generated with its table, so its digest is the table's, checked by check_table_139)
+SA139_BATCHES = {"setA139": (1, 50, SA139_ROSTER, None),
+                 "setA139b2": (51, 690, f"{PKG}/tables/rosters/setA-139-b2.tsv",
+                               "f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b"),
+                 "setA139b3": (691, 1330, f"{PKG}/tables/rosters/setA-139-b3.tsv",
+                               "2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9"),
+                 "setA139b4": (1331, 2000, f"{PKG}/tables/rosters/setA-139-b4.tsv",
+                               "e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99")}
+#: the batches' ONE committed argv template: its bytes are the compact json that SA139_ARGV_TEMPLATE digests
+SA139_TEMPLATE = f"{PKG}/tables/setA-139-argv-template.json"
+
+
+#: the classes whose submit takes another class's debug receipt (debug_twin)
+DEBUG_OF = {"setA139b3": "setA139b2", "setA139b4": "setA139b2"}
+
+
+def argv_token(name: str) -> str:
+    """An argv_rule member's --argv-json in the table: the file place_argvs writes under the pass's root."""
+    return f"{{ARGV}}/{name}.argv.json"
+
+
+def rule_argvs(cls: str, wrapper: Path) -> dict:
+    """{member name: the bytes of its argv.json} of an argv_rule class: the committed template, read at the digest the
+    class binds, with the member's own pair, in the generator's json layout (make_arrays_a_tables.dump)."""
+    lo, hi, _, _ = SA139_BATCHES[cls]
+    tmpl = json.loads(plain_committed(wrapper, SA139_TEMPLATE, SA139_ARGV_TEMPLATE, "set A 139's argv template"))
+    if not isinstance(tmpl, list) or tmpl.count("--pairs={PAIR}") != 1:
+        raise Refused("set A 139's argv template does not hold its pair once")
+    return {f"data_b{b}_j{100 + b}":
+            (json.dumps([f"--pairs={b}:{100 + b}" if t == "--pairs={PAIR}" else t for t in tmpl], indent=1,
+                        sort_keys=True) + "\n").encode() for b in range(lo, hi + 1)}
+
+
+def member_argv(m: dict, argvs: dict | None, wrapper: Path) -> list:
+    """The member's producer argv, from bytes at its task_argv_sha256 (the roster's): the committed argv.json, or for an
+    argv_rule class the derived one, whose cmd must name exactly place_argvs' file and pin no argv.json."""
+    rel, want = option_once(m["cmd"], "--argv-json") or "", str(m.get("task_argv_sha256"))
+    if argvs is None:
+        return json.loads(plain_committed(wrapper, rel[4:], want, f"{m['name']}'s argv.json"))
+    raw = argvs.get(m["name"])
+    pinned = any(str(k).endswith("argv.json") for k in obj(m.get("inputs_sha256")))
+    if raw is None or rel != argv_token(m["name"]) or pinned:
+        raise Refused(f"{m['name']}: its --argv-json is not the derived {argv_token(m['name'])}")
+    if hashlib.sha256(raw).hexdigest() != want:
+        raise Refused(f"{m['name']}: its derived argv.json is not the roster's task argv {want}")
+    return json.loads(raw)
+
+
 FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
 
 
@@ -650,6 +712,7 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
             and all(HEX64.fullmatch(str(d)) for d in obj(v)["executed"].values()) for v in vals.values()):
         raise Refused(f"the table's validations are not exactly {want_vals}, each a done marker, sha256 and code set")
     head = fixval_free_head(table) if spec.get("fixval_free") else []
+    argvs = rule_argvs(cls, wrapper) if spec.get("argv_rule") else None
     roots = table.get("input_roots")
     if not (isinstance(roots, list) and roots and all(isinstance(r, str) and r.startswith("/pscratch/")
                                                        and not r.endswith("/") for r in roots)):
@@ -679,7 +742,8 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         if got != want or cmd.count("--reference-free") != 1 or \
                 any(option_once(cmd, k) is not None for k in ("--reference", "--relocation", "--read-pins")):
             raise Refused(f"{m['name']}: its cmd is not reference-free on the table's manifest, roster and validation")
-        if not argv_rel.startswith("{W}/") or obj(m.get("inputs_sha256")).get(argv_rel[4:]) != m["task_argv_sha256"]:
+        if argvs is None and (not argv_rel.startswith("{W}/")
+                              or obj(m.get("inputs_sha256")).get(argv_rel[4:]) != m["task_argv_sha256"]):
             raise Refused(f"{m['name']}: its argv.json is not the roster's task argv")
         if m.get("code_sha256") != v.get("executed") or not v:
             raise Refused(f"{m['name']}: its code set is not its validation's executed set")
@@ -687,8 +751,7 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: a reference-free member carries a reference")
         # the shape, and so the validation, from the COMMITTED argv bytes the roster pins (read 1 of universes139, #4)
         try:
-            argv = json.loads(plain_committed(wrapper, argv_rel[4:], str(m["task_argv_sha256"]),
-                                              f"{m['name']}'s argv.json"))
+            argv = member_argv(m, argvs, wrapper)
         except OSError as e:
             raise Refused(f"{m['name']}: its argv.json is unreadable: {e}") from None
         shape = shape_139(argv) if "validations" not in spec else spec["validations"][0]
@@ -709,7 +772,7 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: its --input-root values are not the table's input_roots")
     if n_anchors:
         check_anchors_139(table, spec, anchors, wrapper)
-    if cls == "setA139":
+    if cls in SA139_BATCHES:
         check_setA139(table, members, wrapper)
     if cls == "seeds139":
         check_seeds139(table, members, wrapper)
@@ -794,24 +857,30 @@ def fixval_free_head(table: dict) -> list[str]:
 
 def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
     """setA139's class-defining values, beyond check_table_139's agreement checks: the committed fix record and roster,
-    the DEF 139 manifest; the 50 stems data_b{b}_j{100+b}, each argv ONE pair b:100+b; exactly the two reads under
+    the DEF 139 manifest; the stems data_b{b}_j{100+b} of the class's range (SA139_BATCHES), each argv ONE pair
+    b:100+b, for a batch derived from the committed template (member_argv); exactly the two reads under
     exactly the two roots; the writer and the table step's --make-table; the validation a setA production PW's task-0
     data_b1_j101; and the code set the committed setA table's plus the stage-1 inspect pin."""
+    cls = table["class"]                         # check_table_139: the table's class is --class
+    lo, hi, roster, roster_sha = SA139_BATCHES[cls]
+    argvs = rule_argvs(cls, wrapper) if CLASSES[cls].get("argv_rule") else None
     fix = obj(table.get("fix"))
     if (fix.get("path"), fix.get("sha256")) != SA139_FIX:
-        raise Refused(f"the setA139 table's fix record is not {SA139_FIX[0]} at {SA139_FIX[1]}")
-    if obj(table.get("roster")).get("path") != SA139_ROSTER or obj(table.get("input_manifest")).get("path") != SA139_INPUTS:
-        raise Refused("the setA139 table's roster or input manifest is not the class's")
+        raise Refused(f"the {cls} table's fix record is not {SA139_FIX[0]} at {SA139_FIX[1]}")
+    if obj(table.get("roster")).get("path") != roster or obj(table.get("input_manifest")).get("path") != SA139_INPUTS:
+        raise Refused(f"the {cls} table's roster or input manifest is not the class's")
+    if roster_sha is not None and table["roster"].get("sha256") != roster_sha:
+        raise Refused(f"the {cls} table's roster is not the frozen one, {roster_sha}")
     if table.get("input_roots") != SA139_ROOTS:
-        raise Refused(f"the setA139 table's input_roots are not {SA139_ROOTS}")
+        raise Refused(f"the {cls} table's input_roots are not {SA139_ROOTS}")
     [v] = obj(table.get("validations")).values()
     if not SA139_VALIDATION.fullmatch(str(obj(v).get("done"))):
-        raise Refused("the setA139 validation is not a setA production PW's task-0 data_b1_j101 done marker")
+        raise Refused(f"the {cls} validation is not a setA production PW's task-0 data_b1_j101 done marker")
     # M4: the validation's done marker and digest are the COMMITTED fetch's, read at its pinned bytes: its first line's
     # PW, and the evidence block (before any log tail) of that member's marker
     fetch = str(obj(v).get("fetch"))
     if not SA139_FETCH.fullmatch(fetch) or not HEX64.fullmatch(str(obj(v).get("fetch_sha256"))):
-        raise Refused("the setA139 validation names no committed arrays-a production fetch at a sha256")
+        raise Refused(f"the {cls} validation names no committed arrays-a production fetch at a sha256")
     try:
         pre, blocks, _ = cp.fetch_sections(plain_committed(wrapper, fetch, v["fetch_sha256"], "the setA validation's fetch"))
     except cp.Unreadable as exc:
@@ -820,18 +889,17 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
     marker = blocks.get("main/task-0/data_b1_j101/ensemble_data.done")
     if not m or v["done"] != f"{m[1]}/main/task-0/data_b1_j101/ensemble_data.done" or marker is None \
             or hashlib.sha256(marker).hexdigest() != v.get("sha256"):
-        raise Refused(f"the setA139 validation is not the done marker {fetch} dumps for its PW")
+        raise Refused(f"the {cls} validation is not the done marker {fetch} dumps for its PW")
     seta = json.loads(plain_committed(wrapper, f"{PKG}/tables/arrays-a-setA.json", sums_digest(wrapper, "arrays-a-setA.json"),
                                       "the committed setA table"))
     want_code = {**obj(obj((seta.get("members") or [{}])[0]).get("code_sha256")), SA139_STAGE1[0]: SA139_STAGE1[1]}
-    if [m.get("name") for m in members] != [f"data_b{b}_j{100 + b}" for b in range(1, 51)]:
-        raise Refused("the setA139 members are not data_b{b}_j{100+b}, b = 1..50, in order")
-    for b, m in enumerate(members, start=1):
+    if [m.get("name") for m in members] != [f"data_b{b}_j{100 + b}" for b in range(lo, hi + 1)]:
+        raise Refused(f"the {cls} members are not data_b{{b}}_j{{100+b}}, b = {lo}..{hi}, in order")
+    for b, m in enumerate(members, start=lo):
         cmd = m["cmd"]
         if option_once(cmd, "--writer") != "s5p_numerics":
             raise Refused(f"{m['name']}: its cmd's --writer is not s5p_numerics")
-        argv = json.loads(plain_committed(wrapper, option_once(cmd, "--argv-json")[4:], m["task_argv_sha256"],
-                                          f"{m['name']}'s argv.json"))
+        argv = member_argv(m, argvs, wrapper)
         if [t for t in argv if str(t).startswith("--pairs")] != [f"--pairs={b}:{100 + b}"]:
             raise Refused(f"{m['name']}: its argv is not the one pair {b}:{100 + b}")
         template = ["--pairs={PAIR}" if str(t).startswith("--pairs=") else t for t in argv]
@@ -846,9 +914,11 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
     tcmd = obj(table.get("table")).get("cmd")
     if not isinstance(tcmd, list) or tcmd.count("--make-table") != 1 or option_once(tcmd, "--writer") != "s5p_numerics" \
             or option_once(tcmd, "--definition") != "139":
-        raise Refused("the setA139 table step is not a DEF 139 s5p_numerics --make-table")
-    if table.get("table") != SA139_TABLE_STEP:
-        raise Refused("the setA139 table step is not the class's exact command (the first member's argv)")
+        raise Refused(f"the {cls} table step is not a DEF 139 s5p_numerics --make-table")
+    step = SA139_TABLE_STEP if argvs is None else {**SA139_TABLE_STEP, "cmd": [
+        argv_token(members[0]["name"]) if t.endswith("/argv.json") else t for t in SA139_TABLE_STEP["cmd"]]}
+    if table.get("table") != step:
+        raise Refused(f"the {cls} table step is not the class's exact command (the first member's argv)")
 
 
 # seeds139's class-defining values (as setA139's): the fix record, roster, manifest, roots and reads are setA139's
@@ -1399,12 +1469,13 @@ def fence_hit(tok, roots: list[str]) -> bool:
     return False
 
 
-def json_named(cmd: list[str], wrapper: Path) -> list[str]:
+def json_named(cmd: list[str], wrapper: Path, derived: dict | None = None) -> list[str]:
     """Every string of every committed JSON file a cmd token (or its --option=value value) names in the wrapper
     checkout (argv, relocation, read-pins): the producer's real arguments live there, not in the cmd. A relocation
     map's KEYS are excepted: they are the reference's recorded original paths, compared against its metadata and never
     opened (``{field: {original: staged}}``); its values, the paths read, are tested. A relocation file of any other
-    shape is refused."""
+    shape is refused. ``derived``: {path: bytes} of an argv_rule class's argv files, which exist only once a pass writes
+    them; their strings are tested from those bytes."""
     out, cmd = [], [str(x) for x in cmd]
     named = []                                   # every value of a JSON-file option, whatever its form (read 3, #1)
     taken = set()                                # indices already named as an option's value
@@ -1419,6 +1490,9 @@ def json_named(cmd: list[str], wrapper: Path) -> list[str]:
         elif i not in taken and tok.split("=", 1)[-1].endswith(".json"):
             named.append(tok.split("=", 1)[-1])
     for v in named:
+        if v in (derived or {}):
+            out.extend(rp.json_strings(json.loads(derived[v], object_pairs_hook=unique_keys)))
+            continue
         p = Path(v)
         # a JSON argument is a COMMITTED file of the deploy, never another tree's (reads 2 and 3, #1): an absolute
         # path, checked by path before it is opened, a regular file with no symlink below the wrapper
@@ -1437,11 +1511,13 @@ def json_named(cmd: list[str], wrapper: Path) -> list[str]:
 
 def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path, cls: str) -> int:
     roots = rp.fence_roots(wrapper, table["fence"])
-    values = {**rp.BLIND_DUMMIES, "W": wrapper, "PROD": producer}
+    values = {**rp.BLIND_DUMMIES, "ARGV": "/ARGV", "W": wrapper, "PROD": producer}
+    argvs = rule_argvs(cls, wrapper) if CLASSES[cls].get("argv_rule") else {}
+    derived = {argv_token(name).replace("{ARGV}", "/ARGV"): raw for name, raw in argvs.items()}
     n = 0
     for spec in table_specs(table, cls):                                   # each table step is a read too
         tcmd = rp.fill(spec["cmd"], values)
-        tjson = json_named(tcmd, wrapper)        # paths checked BEFORE the frozen blinding check opens a byte (read 3)
+        tjson = json_named(tcmd, wrapper, derived)        # paths checked BEFORE the frozen blinding check opens a byte (read 3)
         rp.check_blinding("table", tcmd, [], wrapper)
         for p in [*tcmd, *tjson]:                                 # the table step is a read too (read 2, #1)
             if rp.names_tape(p):                 # every decoded string, whatever file it came from (read 4, #1)
@@ -1452,7 +1528,7 @@ def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path,
         reads = m.get("reads_receipted") or {}
         plain = m.get("reads") or {}                     # DEF 139: {path: sha256}, re-hashed by the census
         cmd = rp.fill(m["cmd"], values)
-        mjson = json_named(cmd, wrapper)
+        mjson = json_named(cmd, wrapper, derived)
         rp.check_blinding(m["name"], cmd, [*reads, *plain], wrapper)
         pins = m.get("read_pins") or {}
         if not isinstance(pins, dict):                   # never read as absent: that would drop pins from the scan
@@ -1837,8 +1913,46 @@ def debug_job_gate(receipt: Path, d: dict, cls: str, wrapper: Path) -> dict:
     return {"pass": True, "job": jid, "sacct": row}
 
 
+def batch_shape(table: dict) -> tuple[dict, list]:
+    """A set A batch's table with its range taken out: the class, the roster's path and digest, and each member's name,
+    stem, pair, task digest and argv file. Two batches of one class are equal here in everything else, member by member
+    (the distinct members, which are one)."""
+    ref = table["roster"]
+
+    def blank(x, m):
+        names = {ref["path"]: "R", f"{{W}}/{ref['path']}": "R", ref["sha256"]: "S", argv_token(m["name"]): "A"}
+        if isinstance(x, dict):
+            return {blank(k, m): blank(v, m) for k, v in x.items()}
+        if isinstance(x, list):
+            return [blank(v, m) for v in x]
+        return names.get(x, x) if isinstance(x, str) else x
+    shapes = []
+    for m in table["members"]:
+        s = blank({k: v for k, v in m.items() if k not in ("name", "stem", "pair", "task_argv_sha256")}, m)
+        if s not in shapes:
+            shapes.append(s)
+    return blank({k: v for k, v in table.items() if k not in ("class", "roster", "members")}, table["members"][0]), shapes
+
+
+def debug_twin(table: dict, table_ref: dict, cls: str, wrapper: Path) -> tuple[str, dict, dict]:
+    """(class, table, table ref) whose debug smoke this class's submit needs: its own, or for a class of DEBUG_OF the
+    named batch's committed table, which must equal this one in everything but the member range and roster (the
+    director, 2026-12-22: ONE debug job for the three batches). The receipt's own checks require the same deploy
+    commit, code and plan."""
+    twin = DEBUG_OF.get(cls)
+    if twin is None:
+        return cls, table, table_ref
+    digest = sums_digest(wrapper, table_name(twin))
+    other = json.loads(plain_committed(wrapper, f"{PKG}/tables/{table_name(twin)}", digest, f"the {twin} table"))
+    if other.get("class") != twin or batch_shape(other) != batch_shape(table) or len(batch_shape(table)[1]) != 1:
+        raise Refused(f"the {cls} table differs from the {twin} table, whose debug smoke it would use, in more than its "
+                      "member range and roster")
+    return twin, other, {"sha256": digest}
+
+
 def debug_gate(spec, wrapper: Path, cls: str, members: list[dict], table: dict, table_ref: dict, *,
                scratch: Path | None = None, slurm: bool = False, plan_sha256: str | None = None) -> dict:
+    cls, table, table_ref = debug_twin(table, table_ref, cls, wrapper)
     raw, ref = debug_receipt_bytes(spec, cls if scratch is not None else None, scratch)
     d = json.loads(raw)
     rows = d.get("attempts") if isinstance(d.get("attempts"), dict) else {}
@@ -1901,7 +2015,24 @@ def step_cmd(member: dict, wrapper: Path, producer: Path, table_path, out: Path,
     """The member's cmd filled; ``table_path`` is the shared table's path, or {member: path} for a per-dump class."""
     if isinstance(table_path, dict):
         table_path = table_path[member["name"]]
-    return rp.fill(member["cmd"], {"W": wrapper, "PROD": producer, "TABLE": table_path, "OUT": out, "ROOT": root})
+    return rp.fill(member["cmd"], {"W": wrapper, "PROD": producer, "TABLE": table_path, "OUT": out, "ROOT": root,
+                                 "ARGV": root / "argv"})
+
+
+def place_argvs(g: dict, cls: str, root: Path, names: list[str], table: bool = False) -> None:
+    """An argv_rule class: write each named member's derived argv.json under this pass's own root (an allowed read root
+    of ensemble_data), a new file read back at the sha256 its roster row gives, before any step starts; ``table``: the
+    first member's too, which the table step reads. A class with committed argv files writes nothing."""
+    if not CLASSES[cls].get("argv_rule"):
+        return
+    argvs, want = rule_argvs(cls, g["wrapper"]), {m["name"]: m["task_argv_sha256"] for m in g["members"]}
+    (root / "argv").mkdir()
+    for name in dict.fromkeys([*([g["members"][0]["name"]] if table else []), *names]):
+        path = root / "argv" / f"{name}.argv.json"
+        with open(path, "xb") as fh:
+            fh.write(argvs[name])
+        if regular(root, f"argv/{path.name}") is None or rp.sha256_file(path) != want[name]:
+            raise Refused(f"{path} is not the roster's task argv {want[name]}")
 
 
 def attempt(member: dict) -> dict:
@@ -2031,7 +2162,8 @@ def run_members(g: dict, a, root: Path, members: list[dict], table_path, record:
 def make_one_table(g: dict, a, root: Path, t: dict, log: str) -> dict:
     """One kinematics-table step under ``root`` by ``t["cmd"]``, its record."""
     path = root / t["path"]
-    cmd = rp.fill(t["cmd"], {"W": g["wrapper"], "PROD": a.producer, "TABLE": path, "ROOT": root})
+    cmd = rp.fill(t["cmd"], {"W": g["wrapper"], "PROD": a.producer, "TABLE": path, "ROOT": root,
+                             "ARGV": root / "argv"})
     started = time.monotonic()
     proc, argv, files = launch(cmd, root / "logs-table" / log, a.srun, a.python, "make-table")   # the step name
     rc = proc.wait()
@@ -2230,6 +2362,7 @@ def main(argv=None) -> int:
             record["members"] = [m["name"] for m in mine]
             if g.get("census") is not None:
                 record["input_census"] = g["census"]
+            place_argvs(g, a.cls, root, record["members"], table=True)
             table_path = table_step(g, a, root, record, mine)
             record["pass_all"] = bool(table_path) and run_members(g, a, root, mine, table_path, record)
             record["end_utc"] = now()
@@ -2251,6 +2384,7 @@ def main(argv=None) -> int:
             return 0
         table_path = first_table(a, g, record)
         if a.which == "first":
+            place_argvs(g, a.cls, root, [], table=True)
             made = table_step(g, a, root, record)
             ok = made is not None
             if ok and g.get("anchors"):
@@ -2266,6 +2400,7 @@ def main(argv=None) -> int:
         mine = task_members(g["members"], p["members_per_task"], a.task)
         if a.which == "main":
             record["members"] = [m["name"] for m in mine]
+            place_argvs(g, a.cls, root, record["members"])
             ok = run_members(g, a, root, mine, table_path, record)
         else:
             main_root = a.pw / "main" / f"task-{a.task}"
@@ -2278,6 +2413,7 @@ def main(argv=None) -> int:
             witness_gate(main_rec, record, a.task)
             witness = [mine[0]]
             record["members"] = [witness[0]["name"]]
+            place_argvs(g, a.cls, root, record["members"])
             ok = run_members(g, a, root, witness, table_path, record)
             sys.path.insert(0, str(g["wrapper"] / "nd-unfolding/ensemble"))
             import ensemble_common as common
