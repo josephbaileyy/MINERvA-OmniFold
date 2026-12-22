@@ -35,7 +35,8 @@ M = "f" * 40
 REAL = {"laterals139": ("ensemble-arraysa-laterals139-20261218T142603Z", "fetch-20261218T152426Z"),
         "periods139": ("ensemble-arraysa-periods139-20261219T061733Z", "fetch-20261219T130251Z"),
         "seeds139": ("ensemble-arraysa-seeds139-20261219T223544Z", "fetch-20261220T020920Z"),
-        "universes139": ("ensemble-arraysa-universes139-20261221T031354Z", "fetch-20261221T172333Z")}
+        "universes139": ("ensemble-arraysa-universes139-20261221T031354Z", "fetch-20261221T172333Z"),
+        "setA139": ("ensemble-arraysa-setA139-20261222T091021Z", "setA139-fetch-20261222T104103Z")}
 TAGS = {"laterals139": "l39", "periods139": "p39", "seeds139": "s39", "universes139": "u39", "setA139": "a39",
         "setA139b2": "a39b2", "setA139b3": "a39b3", "setA139b4": "a39b4"}
 #: set A's PW names, of the form its launcher gives, and each class's (members, tasks) at batch 1's real
@@ -60,8 +61,8 @@ class Fetch:
     """One committed arrays-a fetch s.out: its PW, job ids, sacct rows and the preflight.json bytes."""
 
     def __init__(self, name: str):
-        (src,) = [p for p in (RUN / name / "s.out", RUN / name / "s.out.txt") if p.is_file()]
-        self.text = src.read_text()
+        (raw,) = {p.read_bytes() for p in (RUN / name / "s.out", RUN / name / "s.out.txt") if p.is_file()}   # both: equal
+        self.text = raw.decode()
         self.lines = self.text.split("\n")
         m = re.match(r"host=\S+ start=\S+ PW=/pscratch/sd/j/josephrb/(\S+)$", self.lines[0])
         assert m, self.lines[0]
@@ -205,6 +206,16 @@ class LoginOnRealRecords139(Shell):
         rc, so, _ = self.preflight(Made(pre_cls="setA"), "setA139")
         self.assertEqual(rc, 2, so)
         self.assertIn("is not a PASS of setA139", so)
+
+    def test_the_made_batches_have_batch_1s_real_layout(self):
+        """Batch 1's own fetched plan: 50 members, 16 per task, 4 tasks. The made records copy its members per task."""
+        real = json.loads(Fetch(REAL["setA139"][1]).file_bytes("preflight/preflight.json"))["plan_summary"]
+        self.assertEqual((real["n_members"], real["members_per_task"], real["n_tasks"]), (50, 16, 4))
+        for cls, (n, k) in SIZES.items():
+            with self.subTest(cls=cls):
+                made = json.loads(Made(cls).file_bytes("preflight/preflight.json"))["plan_summary"]
+                self.assertEqual(made["members_per_task"], real["members_per_task"])
+                self.assertEqual((n, k), (made["n_members"], -(-n // real["members_per_task"])))
 
     def test_each_set_A_batch_passes_on_its_made_records(self):
         for cls, (n, k) in SIZES.items():
