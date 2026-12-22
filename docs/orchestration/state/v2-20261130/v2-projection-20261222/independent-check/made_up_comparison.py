@@ -51,6 +51,8 @@ for name, seed, noise, off, singular in (("near", 1, 0.02, 0.02, ""), ("far", 2,
     with mock.patch.object(Path, "read_bytes", lambda self: T.json.dumps(here[self.name]).encode()):
         got = T.their_comparisons(Path("."), "x")
     mine = T.comparisons(a, p, cell16, draws)
-    worst = T.over_limit_2(mine, got)
+    worst, near = T.over_limit_2(mine, got, T.full_ratio(a, p))
     print(f"{name}: {len(worst)} numbers or lists, our own chi2 printed: {bool(mine['shape/secondary_printed'])}; over a limit: {({k: float(f'{v:.2g}') for k, v in worst.items() if not v <= 1})}")
     print("   closest:", sorted(((float(f"{v:.2g}"), k) for k, v in worst.items() if v <= 1), reverse=True)[:4])
+    for k, v in near.items():
+        print(f"   {k}: ratio {v['eigenvalue_ratio']:.2g}, usual limit {v['usual_limit']:.1g}, limit {v['limit']:.1g}, difference {v['difference']:.1g}, wider limit needed: {v['wider_limit_needed']}")

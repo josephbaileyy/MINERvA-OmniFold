@@ -398,24 +398,43 @@ class Published(unittest.TestCase):
                 T.published(T.Files())
 
     def test_the_limits_see_a_small_change(self):
-        same = {k: np.array(v, copy=True) for k, v in self.got.items()}
-        self.assertEqual(set(T.over_limit_2(self.got, same).values()), {0.0})
+        same, full = {k: np.array(v, copy=True) for k, v in self.got.items()}, T.full_ratio(self.a, self.p)
+        worst, near = T.over_limit_2(self.got, same, full)
+        self.assertEqual(set(worst.values()), {0.0})
+        self.assertFalse(any(v["wider_limit_needed"] for v in near.values()))
         for k, v in self.got.items():
-            b, v = dict(same), np.asarray(v)
-            if v.size == 0:
+            v = np.asarray(v)
+            if v.size == 0 or k in T.NEAR:
                 continue
             y = np.array(v, copy=True)
             i = np.unravel_index(np.argmax(np.abs(y)), y.shape)
-            if v.dtype.kind in "iu":
-                y[i] += 1
-            else:                                                         # three times the limit's own rule at this value
-                ratio = float(self.got["eigen/secondary" if "secondary" in k else "eigen/primary"])
-                y[i] += 3 * max(1e-12 * max(abs(y[i]), 1), 1e-10 * max(abs(y[i]), 1) if k.startswith("drawn/") else 0, 1e-14 if k.startswith("eigen/") else 0,
-                                1e-14 / ratio * abs(y[i]) if k.startswith("solve/") else 0)
-            b[k] = y
-            self.assertGreater(T.over_limit_2(self.got, b)[k], 1, k)
+            y[i] += 1 if v.dtype.kind in "iu" else 3e-12 * max(abs(y[i]), 1)
+            self.assertGreater(T.over_limit_2(self.got, {**same, k: y}, full)[0][k], 1, k)
         with self.assertRaisesRegex(V.Stop, "same numbers"):
-            T.over_limit_2(self.got, {k: v for k, v in same.items() if k != "quadrants"})
+            T.over_limit_2(self.got, {k: v for k, v in same.items() if k != "quadrants"}, full)
+
+    def test_the_wider_limits_of_a_nearly_singular_matrix(self):
+        """Each number's limit written out again, at three sizes of ratio; the three matrices have different ratios."""
+        self.assertAlmostEqual(T.full_ratio(self.a, self.p) / V.eig_ratio(self.p["V"][self.a["M205/cells"]][:, self.a["M205/cells"]]), 1, places=9)
+        base = {k: np.array(v, copy=True) for k, v in self.got.items()}
+        base |= {"drawn/chi2_calibrated": np.array(210.0), "solve/secondary_chi2": np.array(230.0), "drawn/half_changes": np.array([0.03, -0.02]), "shape/secondary_printed": 1}
+        for first, second, full in ((1e-3, 2e-3, 5e-3), (1e-6, 1e-7, 1e-8), (1e-12, 1e-10, 1e-13)):
+            a = {**base, "eigen/primary": np.array(first), "eigen/secondary": np.array(second)}
+            lim = {"eigen/primary": 1e-14, "eigen/secondary": 1e-14}
+            for k, ratio, usual in (("solve/primary_chi2", first, 1e-12), ("solve/distance_per_bin", full, 1e-12), ("solve/secondary_chi2", second, 1e-12),
+                                    ("drawn/chi2_calibrated", second, 1e-10), ("drawn/half_changes", second, 1e-10)):
+                lim[k] = min(max(usual, 1e-14 / ratio), 1e-4) * (1 if k == "drawn/half_changes" else abs(float(a[k])))
+            self.assertEqual(set(lim), set(T.NEAR))
+            for k, x in lim.items():
+                for times, over in ((3, True), (0.5, False)):
+                    y = np.array(a[k], float, copy=True)
+                    y[(0,) * y.ndim] += times * x
+                    worst, near = T.over_limit_2(a, {**a, k: y}, full)
+                    self.assertEqual({q for q, v in worst.items() if v > 1}, {k} if over else set(), (k, times, first))
+                    self.assertAlmostEqual(near[k]["limit"] / x, 1, places=3)
+                    self.assertAlmostEqual(near[k]["difference"] / (times * x), 1, places=1)
+                    self.assertEqual(near[k]["eigenvalue_ratio"], full if k == "solve/distance_per_bin" else second if k.startswith("drawn/") or "secondary" in k else first)
+                    self.assertEqual(near[k]["wider_limit_needed"], times * x > near[k]["usual_limit"])
 
     def test_compare_needs_the_agreed_projection(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
@@ -432,7 +451,7 @@ class Published(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d, mock.patch.object(pc.rho, "__defaults__", (3,)):
             for k, v in pc.compare(self.a).items():
                 (Path(d) / k).write_text(json.dumps({**v, "controls_sha256": "x"}))
-            worst = T.over_limit_2(self.got, T.their_comparisons(Path(d), "x"))
+            worst, _ = T.over_limit_2(self.got, T.their_comparisons(Path(d), "x"), T.full_ratio(self.a, self.p))
         self.assertEqual({k: v for k, v in worst.items() if not v <= 1}, {})
 
 

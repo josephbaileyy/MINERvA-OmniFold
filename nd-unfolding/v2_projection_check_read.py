@@ -520,6 +520,11 @@ def comparisons(a: dict, p: dict, cell16: np.ndarray, draws: int = V.DRAWS) -> d
     return out | {"four/minerva_sigma": sm / m, "four/projection_sigma": s / m, "four/separate_2d": p["er"][cells] / m, "four/ibu_2d": p["ibu"][cells] / m}
 
 
+def full_ratio(a: dict, p: dict) -> float:
+    """The eigenvalue ratio of MINERvA's whole matrix in the 205 bins, which distance_per_bin solves."""
+    return V.eig_ratio(p["V"][np.ix_(a["M205/cells"], a["M205/cells"])])
+
+
 def their_comparisons(folder: Path, controls_sha: str) -> dict:
     """v2_projection_compare.py's three files under the names of ``comparisons``."""
     a, c, four = (parse((folder / f"{k}.json").read_bytes(), k) for k in ("agreement", "comparison", "four-results"))
@@ -546,29 +551,43 @@ def their_comparisons(folder: Path, controls_sha: str) -> dict:
     return {k: np.array(v) for k, v in out.items()}
 
 
-def over_limit_2(a: dict, b: dict) -> dict[str, float]:
-    """The comparisons' worst differences over their limits: counts and lists exact, drawn numbers 1e-10, the rest 1e-12; a change is a
-    difference from 1, and so are the quadrants' and the agreement's, so their limits are absolute. Rounding in an eigenvalue ratio is
-    absolute, and in a chi2 it grows as 1/ratio, so those two get 1e-14 absolute and 1e-14/ratio relative where that is more."""
+EXACT = ("agreement/over_1", "agreement/over_2", "agreement/agree", "shape/dropped_bin", "shape/ndf", "shape/secondary_printed", "closer_of_30",
+         "P-pT/closer", "P-pz/closer")
+NEAR = {"eigen/primary": "eigen/primary", "eigen/secondary": "eigen/secondary", "solve/primary_chi2": "eigen/primary", "solve/distance_per_bin": "full",
+        "solve/secondary_chi2": "eigen/secondary", "drawn/chi2_calibrated": "eigen/secondary", "drawn/half_changes": "eigen/secondary"}
+
+
+def over_limit_2(a: dict, b: dict, full: float) -> tuple[dict[str, float], dict[str, dict]]:
+    """(each number's worst difference over its limit, the near-singular numbers' ratios, limits and differences).
+
+    Counts and lists are exact, drawn numbers 1e-10, the rest 1e-12; a change is a difference from 1, and so are the quadrants' and the
+    agreement's, so their limits are absolute. Rounding in an eigenvalue ratio is absolute, and in a chi2 it grows as 1/ratio. So a ratio gets
+    1e-14 absolute, and a number from a matrix solve 1e-14/ratio, where that is more; ``NEAR`` names the matrix, and ``full`` is the ratio of
+    MINERvA's whole matrix. A ratio under 1e-10 counts as 1e-10, so no solve gets more than 1e-4. FROZEN by the director on 2026-12-22."""
     need(set(a) == set(b), f"not the same numbers: {sorted(set(a) ^ set(b))[:6]}")
-    out = {}
+    out, near = {}, {}
     for k in sorted(a):
         x, y = np.asarray(a[k]), np.asarray(b[k])
         if x.shape != y.shape or not (np.isfinite(x).all() and np.isfinite(y).all()):
             out[k] = np.inf
-        elif x.size == 0 or k in ("agreement/over_1", "agreement/over_2", "agreement/agree", "shape/dropped_bin", "shape/ndf", "shape/secondary_printed",
-                                  "closer_of_30", "P-pT/closer", "P-pz/closer"):
+        elif x.size == 0 or k in EXACT:
             out[k] = 0.0 if np.array_equal(x, y) else np.inf
         else:
             size = np.maximum(np.abs(x), np.abs(y))
-            lim = 1e-10 * np.maximum(size, 1) if k == "drawn/half_changes" else 1e-10 * size if k.startswith("drawn/") else 1e-12 * np.maximum(
-                size, 1 if k in ("quadrants", "agreement/integral", "agreement/difference_over_sigma", "M205/pull", "M205/pull_mean") else np.abs(x).max() / 100)
-            if k.startswith("eigen/"):
-                lim = np.maximum(lim, 1e-14)
-            elif k.startswith("solve/"):
-                lim = np.maximum(lim, 1e-14 * size / max(a["eigen/secondary" if "secondary" in k else "eigen/primary"], V.EIG_RATIO))
-            out[k] = float(np.max(np.abs(x - y) / lim))
-    return out
+            if k in ("quadrants", "agreement/integral", "agreement/difference_over_sigma", "M205/pull", "M205/pull_mean", "drawn/half_changes"):
+                size = np.maximum(size, 1)
+            elif not k.startswith("drawn/"):
+                size = np.maximum(size, np.abs(x).max() / 100)
+            usual = (1e-10 if k.startswith("drawn/") else 1e-12) * size
+            lim, diff = usual, np.abs(x - y)
+            if k in NEAR:
+                ratio = float(full if NEAR[k] == "full" else a[NEAR[k]])
+                lim = np.maximum(usual, 1e-14 if k.startswith("eigen/") else 1e-14 / max(ratio, V.EIG_RATIO) * size)
+                w = np.unravel_index(np.argmax(diff / lim), diff.shape)
+                near[k] = {"eigenvalue_ratio": ratio, "usual_limit": float(usual[w]), "limit": float(lim[w]), "difference": float(diff[w]),
+                           "wider_limit_needed": bool((diff > usual).any())}
+            out[k] = float(np.max(diff / lim))
+    return out, near
 
 
 # ------------------------------------------------------------------------------------------------------- the steps
@@ -630,13 +649,14 @@ def compare_step(files: Files, a) -> int:
     need(not a.out.exists(), f"{a.out} exists")
     c = parse(files.raw(a.check / "check.json", a.expect_check_sha256), "check.json")
     need(c.get("schema") == "v2-projection-check/1" and c.get("agree") is True, "the projection's arrays were not compared, or did not agree")
-    mine = comparisons(files.npz(a.check / "check.npz", c["check_npz_sha256"]), published(files), np.array(c["cell16_of_union"]))
-    worst = over_limit_2(mine, their_comparisons(a.theirs, c["their_controls_sha256"]))
+    arrays, p = files.npz(a.check / "check.npz", c["check_npz_sha256"]), published(files)
+    mine = comparisons(arrays, p, np.array(c["cell16_of_union"]))
+    worst, near = over_limit_2(mine, their_comparisons(a.theirs, c["their_controls_sha256"]), full_ratio(arrays, p))
     over = {k: v if np.isfinite(v) else "infinite" for k, v in worst.items() if not v <= 1}
     with open(a.out, "x") as fh:
         json.dump({"schema": "v2-projection-check-comparisons/1", "status": "PRELIMINARY", "check_sha256": a.expect_check_sha256, "numbers": len(worst),
-                   "over_a_limit": over, "agree": not over, "ours": {k: np.asarray(v).tolist() for k, v in mine.items()}}, fh, indent=1, allow_nan=False)
-    print(f"{len(worst)} numbers or lists compared, {len(over)} over a limit")
+                   "over_a_limit": over, "near_singular": near, "agree": not over, "ours": {k: np.asarray(v).tolist() for k, v in mine.items()}}, fh, indent=1, allow_nan=False)
+    print(f"{len(worst)} numbers or lists compared, {len(over)} over a limit; the wider limit was needed for {sum(v['wider_limit_needed'] for v in near.values())}")
     return 3 if over else 0
 
 

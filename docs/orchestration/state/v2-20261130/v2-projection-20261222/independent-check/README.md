@@ -74,9 +74,15 @@ arithmetic as above. **No version-2 projected value has been made with it.** The
 - **At full size** (2,000 replicas and 32,849,103 events, all made up; `full_size.py`, output in `full_size.txt`) the arithmetic takes 213 s and
   peaks at 5.6 GB, at nice 19 with 2 threads. The load average was 7 at the start and 17 at the end. Reading the real files comes on top and was not timed.
 
-**Limits of the comparison step.** Counts and lists are exact, numbers from the random draws 1e-10, and the rest 1e-12. Two kinds have a wider limit, because
-rounding alone exceeds 1e-12 when a matrix is nearly singular: 1e-14 absolute for an eigenvalue ratio, and 1e-14 divided by that ratio, relative, for a chi2.
-They were set on made-up projections, before any real one existed.
+**Limits of the comparison step (accepted by the director on 2026-12-22, and frozen).** They were set on made-up projections, before any real one existed, and
+do not change once either program has read a real matrix. A real comparison that goes over goes to the director as a disagreement.
+- **Exact:** counts, bin lists and pass-or-fail decisions.
+- **Relative 1e-12, or 1e-10 for numbers from the random draws,** for the rest. A number that is a difference from 1 has the same limit, but absolute.
+- **Wider where a matrix is nearly singular,** because rounding alone then exceeds those. An eigenvalue ratio gets 1e-14 absolute. A number from a matrix solve gets
+  1e-14 divided by the ratio, if that is more, and never more than 1e-4. That covers the two plain chi2, the calibrated chi2, its change with half the replicas, and
+  the distance per bin.
+- **Which ratio:** the matrix that the number solves. For the distance per bin that is MINERvA's whole matrix, not the shape-only one.
+- **The output lists** the ratio, both limits and the difference for each of these seven numbers, and whether the wider limit was needed.
 
 **What it does not check**
 - It was written after I had reviewed ens-build's program, so it is separate code but not a blind check. The arithmetic of the arrays was written blind.
