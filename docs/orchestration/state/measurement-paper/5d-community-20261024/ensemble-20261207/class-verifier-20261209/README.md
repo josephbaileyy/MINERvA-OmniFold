@@ -919,3 +919,44 @@ central value in. The report is `~/director-tools/hub/school1-ro-tasks/central13
 
 **State.** The official report is made: PASS, `../central139-20261222/class-verify-20261222T111355Z/`. Tests: `test_class_verify_central139.py`. Mutants:
 `mutants-class-verify-central139-run2.txt` (run 1 is the version the outside reader saw).
+
+## Classes verified in parts (`--part` and `class_join_roster139.py`, eav139, 2026-12-22)
+
+**Why.** Two 139 (A) classes are produced in several PWs, and one verify reads one PW: set A's 2,000 replicas in four
+batches (SETA139-VERIFY-1222), and the run periods, whose 30 replicas are rerun at the KNOWN_ISSUES 113 fix while the
+3 centrals keep their run. No single report is then the class's verdict. The join gives it, from committed files only.
+
+**The verifier** (`class_verify_roster139.py`):
+- Each (A) member's report row now has its validation's sha256, its producer commit and the digest of its producer code
+  set, and the report lists each code set once. A witness must carry its member's three.
+- `--part PART.json --expect-part-sha256 SHA` verifies exactly the members an `ensemble-class-part/1` file names, on
+  the PW, validation, producer commit and code set it names. The report's schema is `ensemble-class-verify-part/1` and
+  the verdict line says PART, so it cannot be read as the class's report.
+- A set A batch has its own roster file and needs no part file. The run periods share one 33-row roster and do.
+
+**The join** (`class_join_roster139.py --spec JOIN.json --expect-spec-sha256 SHA --out VERDICT.json`):
+- The spec, reports, rosters and part files are each read at their sha256 and must be tracked at those bytes.
+- What the class must hold is in the code (`RULES`), not in the spec: set A is exactly `data_b<b>_j<b+100>` for b1 to
+  b2000 on one producer and one wrapper code set; the run periods are the 33 rows of the committed roster, and their
+  parts may differ in code.
+- It needs passing parts, no member and no product in two parts, one input manifest and one release roster.
+- The verdict names each part's validation sha256, producer commit and code digests. Exit 0 PASS, 3 INCOMPLETE,
+  2 REFUSED.
+
+**Still to come.** The job guard and login must pass `--part` before the rerun periods can be verified. #2609 admits
+set A's batches b2 to b4 in the login. A join spec follows when a class's last part is verified. Reports are committed
+as `.json.txt` (CLASS-REPORT-TXT-1222), and the spec names each by path and sha256.
+
+**Set A's batch 1 must be verified once more before the join.** Its accepted report
+(`../arrays-a-run-20261211/class-reports-139-20261222/setA139-b1/`, sha256
+`f008b0776e6217157dea608040d6a9c677f90d3247d3a47fa339006798657573`) is from the verifier before
+this change. Its 50 members carry no `validation_sha256`, `producer_commit` or `producer_code_sha256`, and the report has no
+`producer_code`, so the join calls set A INCOMPLETE. The batch stays accepted and the join's rule stays as it is: the
+batch is verified again with this verifier, under its own GO (the director, 2026-12-22). With only those fields filled
+in memory, the join's report check passes, so nothing else in the report stands in the way. Batches 2 to 4 share what
+the join compares: #2611's tables name batch 1's producer commit, validations and input manifest, and the 7 wrapper
+files batch 1 recorded are the same bytes at #2611.
+
+**The mutant runner** scores any time limit NO RESULT, never killed (the director, 2026-12-22). An R mutant now runs
+its own suite only. P1 to P28 cover the binding and `--part`; J1 to J51 cover the join.
+`mutants-class-verify-run24-join.txt`: R23 and all of P and J, 80 of 80 killed at `6217181c`.

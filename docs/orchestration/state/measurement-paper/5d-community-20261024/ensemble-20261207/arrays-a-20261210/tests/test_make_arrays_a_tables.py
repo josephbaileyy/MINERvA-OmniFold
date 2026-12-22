@@ -107,8 +107,9 @@ class SeedsConstants(unittest.TestCase):
         self.assertIs(mt.BUILDERS["seeds"], mt.build_seeds)
         self.assertIs(mt.BUILDERS["setA"], mt.build_setA)
         self.assertIs(mt.BUILDERS["universes"], mt.build)
-        # set A's three batches have their own generator (make_setA139_batch_tables.py)
-        self.assertEqual(set(mt.BUILDERS) | set(make_setA139_rosters.BATCHES), set(ra.CLASSES))
+        # set A's three batches and the run periods' fix have their own generators (make_setA139_batch_tables.py,
+        # make_periods_fix_table.py)
+        self.assertEqual(set(mt.BUILDERS) | set(make_setA139_rosters.BATCHES) | {"periodsfix", "periods139r"}, set(ra.CLASSES))
         self.assertFalse(set(mt.BUILDERS) & set(make_setA139_rosters.BATCHES))
 
     def test_the_committed_seeds_table_is_what_the_driver_expects(self):

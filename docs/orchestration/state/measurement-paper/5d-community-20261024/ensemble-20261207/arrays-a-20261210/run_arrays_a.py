@@ -146,19 +146,37 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
             "periods139": {"n_members": 33, "writer": "s5p_numerics", "roster_class": "C_PL,5D", "definition": "139",
                            "job_tag": "p39", "n_anchors": 1, "anchor_read_pins": False, "validations": ("periodP",),
                            "per_member_tables": True},
+            # the run periods' KI-113 fix validation (make_periods_fix_table.py; DIR-RULING PERIODS139-RERUN-1222): ONE
+            # C_PL,5D bootstrap product remade on the seeds' M', on cov2d's staged copies. Its reference is on tape, so it
+            # is the staged copy (``staged_reference``), and its members run ens_period_fix.py (``fix_route``)
+            "periodsfix": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_PL,5D", "fixval": True,
+                           "roster_members": ("5b_PC_b3001_j-.npz",), "attempts": "attempts-periodsfix",
+                           "job_tag": "pfx", "fix_route": "nd-unfolding/ensemble/periodfix/ens_period_fix.py",
+                           "staged_reference": "/pscratch/sd/j/josephrb/ensemble-periodsfix-stage-20261222/"
+                                               "5b_PC_b3001_j-.npz"},
+            # periods139's 30 bootstrap replicas rerun with the KI-113 fix (make_periods_fix_table.py build_rerun; the same
+            # ruling): the committed periods139 table's members but its 3 centrals and its anchor, on periodsfix's
+            # validation, producer and route (check_periods139r); rows of the same frozen 33-row roster (``roster_only``)
+            "periods139r": {"n_members": 30, "writer": "s5p_numerics", "roster_class": "C_PL,5D", "definition": "139",
+                            "job_tag": "p39r", "validations": ("periodsfix",), "per_member_tables": True,
+                            "fixval_free": True, "fix_route": "nd-unfolding/ensemble/periodfix/ens_period_fix.py",
+                            "roster_only": r"5b_P[ABC]_b[0-9]+_j-"},
            # the seeds' DEF 139 production (make_arrays_a_tables.py build_seeds139; DIR-RULING-SEEDS135-RUN-1218,
            # DIR-RULING-SEEDS135-FETCH-B-1218): the 80 C_seed rows, reference-free through ens_data_fix.py
            # --reference-free on the seeds' fixed producer (fixval_free), C-SAMECODE against seeds135's main element 0
            # witness (S1seed45_b1_j101), on setA139's two reads; no anchors (no DEF 139 seed unfold exists)
            "seeds139": {"writer": "s5p_numerics", "n_members": 80, "roster_class": "C_seed", "definition": "139",
                         "job_tag": "s39", "validations": ("seeds",), "fixval_free": True}}
+#: the run periods' KI-113 fix route: ens_data_fix.py with one lookup replaced (DIR-RULING PERIODFIX-WRAPPER-1222); no
+#: other class may name it
+PERIODFIX = CLASSES["periodsfix"]["fix_route"]
 #: classes with no committed table yet (fill_arrays_a_pins.PENDING binds the same set; the login stops at "copy the
 #: class table"): setA139's table waits on the COMMITTED fetch of the setA fix validation's PASS (the director,
 #: 2026-12-15: no set A 139 table exists or is cited before then); laterals139's and periods139's on laterals139
 #: stage 1's committed fetch (their rebound backgrounds' digests), periods139's also on P's committed p-only fetch;
 #: seeds139's on the committed read-only (re-)fetch of the seeds135 production PW (DIR-RULING-SEEDS135-FETCH-B-1218;
 #: LANDED 2026-12-19 from the re-fetch at main 744d1fd7, fetch-20261219T185937Z). setA139 LANDED 2026-12-22 (fetch-20261222T052153Z)
-PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4")
+PENDING_TABLES = ("periods139r",)
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -180,6 +198,9 @@ DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEffic
                  "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
                  # one member on each period's dump, central and bootstrap rows: each of the three tables is made
                  "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"),
+                 "periodsfix": ("5b_PC_b3001_j-",),
+                 # each period's first replica: each of the three tables is made
+                 "periods139r": ("5b_PA_b1001_j-", "5b_PB_b2001_j-", "5b_PC_b3001_j-"),
                  # the seeds' four: one member per estimator seed, now at DEF 139 through the reference-free route
                  "seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120")}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
@@ -358,11 +379,11 @@ def deploy_head(wrapper: Path) -> str:
 
 def code_files(wrapper: Path) -> list[str]:
     """The code this driver and its members run from W: the data wrapper's package (with the fix validation's,
-    ``fixval/``) and this package's drivers."""
+    ``fixval/``, and the run periods' ``periodfix/``) and this package's drivers."""
     ens = sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble").glob("*.py"))
     ens += sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble" / "fixval").glob("*.py")
                   if not p.name.startswith("test_"))
-    own = [f"{PKG}/run_arrays_a.py", f"{PKG}/cap_arrays_a.py", f"{PKG}/make_arrays_a_tables.py", PILOT_REL]
+    own = [f"{PKG}/run_arrays_a.py", f"{PKG}/cap_arrays_a.py", f"{PKG}/make_arrays_a_tables.py", PILOT_REL, PERIODFIX]
     return [*ens, *own]
 
 
@@ -422,7 +443,10 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
         # spelling its parser accepts, counted together (read-cresp-2: --argv-json=<path> is one option)
         # (a DEF 139 class's reference is its roster row's absolute pscratch location, checked by cbind_roster_139)
         cmd = m["cmd"]
-        ref_want = m["reference"] if spec.get("roster139") else f"{{W}}/{m['reference']}"
+        staged = spec.get("staged_reference")
+        if staged is not None and (m["reference"] != staged or staged not in obj(m.get("reads_receipted"))):
+            raise Refused(f"{m['name']}: its reference is not the staged copy {staged}, receipted among its reads")
+        ref_want = m["reference"] if spec.get("roster139") or staged else f"{{W}}/{m['reference']}"
         want = {"--writer": spec["writer"], "--reference": ref_want,
                 "--expect-reference-sha256": m["reference_sha256"], "--producer-repo": "{PROD}"}
         if {k: producer_option(cmd, k) for k in want} != want or "--reference-free" in cmd:
@@ -442,7 +466,7 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
     if spec.get("census") is True:
         census_reads_are_the_argv(table, members, wrapper, per_member=spec.get("per_member_tables") is True)
     if spec.get("fixval"):
-        fixval_route(table, members)
+        fixval_route(table, members, spec.get("fix_route", FIXVAL))
     if spec.get("per_member_tables"):
         per_member_tables(table, members)
     elif not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
@@ -634,21 +658,21 @@ def member_argv(m: dict, argvs: dict | None, wrapper: Path) -> list:
 FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
 
 
-def fixval_route(table: dict, members: list[dict]) -> None:
-    """A fix-validated class (the KI-113 fix, the director's ruling (5)): every member runs ens_data_fix.py
-    --fix-validation on the table's committed fix record, which the member's inputs_sha256 pins (check_inputs re-hashes
+def fixval_route(table: dict, members: list[dict], route: str = FIXVAL) -> None:
+    """A fix-validated class (the KI-113 fix, the director's ruling (5)): every member runs its class's ``route``
+    (ens_data_fix.py; ens_period_fix.py for the run periods) --fix-validation on the table's committed fix record, which the member's inputs_sha256 pins (check_inputs re-hashes
     it in W), then ensemble_data's own arguments; a member run by plain ensemble_data refuses here."""
     fix = obj(table.get("fix"))
     path, sha = fix.get("path"), fix.get("sha256")
     if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):
         raise Refused("a fix-validated class table names no fix record (path, sha256)")
-    head = [f"{{W}}/{FIXVAL}", "--fix-validation", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha,
+    head = [f"{{W}}/{route}", "--fix-validation", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha,
             "--"]
     for m in members:
         cmd = m["cmd"]
         if cmd[:len(head)] != head or "--" in cmd[len(head):] or "--reference-free" in cmd \
                 or obj(m.get("inputs_sha256")).get(path) != sha:
-            raise Refused(f"{m['name']}: its cmd is not ens_data_fix.py --fix-validation on the table's fix record "
+            raise Refused(f"{m['name']}: its cmd is not {Path(route).name} --fix-validation on the table's fix record "
                           f"{path} ({sha})")
 
 
@@ -700,6 +724,8 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
     roster_ref, inputs_ref = obj(table.get("roster")), obj(table.get("input_manifest"))
     rows = roster_139(committed(wrapper, roster_ref, "the frozen ensemble-roster/1"), spec["writer"],
                       spec["roster_class"])
+    if "roster_only" in spec:                    # periods139r: the replicas' rows only
+        rows = {k: v for k, v in rows.items() if re.fullmatch(spec["roster_only"], k)}
     committed(wrapper, inputs_ref, "the DEF 139 input manifest")
     if {m["name"]: m.get("task_argv_sha256") for m in members} != rows:
         raise Refused(f"the table's {len(members)} members are not the frozen roster's {len(rows)} rows")
@@ -711,7 +737,7 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
             and isinstance(obj(v).get("executed"), dict) and obj(v)["executed"]
             and all(HEX64.fullmatch(str(d)) for d in obj(v)["executed"].values()) for v in vals.values()):
         raise Refused(f"the table's validations are not exactly {want_vals}, each a done marker, sha256 and code set")
-    head = fixval_free_head(table) if spec.get("fixval_free") else []
+    head = fixval_free_head(table, spec.get("fix_route", FIXVAL)) if spec.get("fixval_free") else []
     argvs = rule_argvs(cls, wrapper) if spec.get("argv_rule") else None
     roots = table.get("input_roots")
     if not (isinstance(roots, list) and roots and all(isinstance(r, str) and r.startswith("/pscratch/")
@@ -731,7 +757,7 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         # starting with --writer as ensemble_data's argv does (no wrapper path left after the "--")
         if head and (full[:len(head)] != head or "--" in full[len(head):] or full[len(head):len(head) + 1] != ["--writer"]
                      or obj(m.get("inputs_sha256")).get(obj(table.get("fix")).get("path")) != obj(table.get("fix")).get("sha256")):
-            raise Refused(f"{m['name']}: its cmd is not ens_data_fix.py --reference-free on the table's fix record")
+            raise Refused(f"{m['name']}: its cmd is not {Path(head[0]).name} --reference-free on the table's fix record")
         cmd = full[len(head):]
         argv_rel = option_once(cmd, "--argv-json") or ""
         want = {"--input-manifest": f"{{W}}/{inputs_ref.get('path')}",
@@ -778,6 +804,8 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         check_seeds139(table, members, wrapper)
     if cls in REBIND139:
         check_rebind139(table, cls, wrapper)
+    if cls == "periods139r":
+        check_periods139r(table, wrapper)
     if spec.get("per_member_tables"):
         dump_tables_139(table, spec, members, anchors, wrapper)
         return members
@@ -845,14 +873,14 @@ def dump_tables_139(table: dict, spec: dict, members: list[dict], anchors: list[
         seen.add(dump)
 
 
-def fixval_free_head(table: dict) -> list[str]:
+def fixval_free_head(table: dict, route: str = FIXVAL) -> list[str]:
     """The ens_data_fix.py --reference-free head every member of a fixval_free class runs (swap 6 binds it to a fix
     validation of THIS fix): the table's committed fix record, by path and sha256."""
     fix = obj(table.get("fix"))
     path, sha = fix.get("path"), fix.get("sha256")
     if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):
         raise Refused("a fixval_free class table names no fix record (path, sha256)")
-    return [f"{{W}}/{FIXVAL}", "--reference-free", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha, "--"]
+    return [f"{{W}}/{route}", "--reference-free", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha, "--"]
 
 
 def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
@@ -1054,6 +1082,73 @@ def check_seeds139(table: dict, members: list[dict], wrapper: Path) -> None:
         raise Refused("the seeds139 table step is not a DEF 139 s5p_numerics --make-table")
     if table.get("table") != SD139_TABLE_STEP:
         raise Refused("the seeds139 table step is not the class's exact command (the first member's argv)")
+
+
+#: periods139r: the only fields of a periods139 member and table that differ (periods_rerun), and its validation
+P139R_VAL, P139R_MEMBER = "periodsfix", "5b_PC_b3001_j-"
+P139R_PRODUCER = "a4fde1d9cae498d39161dd0478de95258db36c69"
+P139R_VALIDATION = re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-[0-9]{8}T[0-9]{6}Z/main/task-0/"
+                              r"5b_PC_b3001_j-/ensemble_data\.done")
+
+
+def periods_rerun(src: dict, val: dict) -> tuple[list[dict], list[dict]]:
+    """(members, tables) of periods139r, from the committed periods139 table ``src``: its members with a bootstrap seed,
+    each unchanged but for the producer, the code set, the validation it cites, the fix record among its inputs, and its
+    cmd: ens_period_fix.py's --reference-free head, then ensemble_data's own arguments with the new validation's marker
+    and digest. Each table step lists the members left and is made from the first one's argv file."""
+    keep = re.compile(CLASSES["periods139r"]["roster_only"])
+    fix = {"path": SA139_FIX[0], "sha256": SA139_FIX[1]}
+    head, members = fixval_free_head({"fix": fix}, PERIODFIX), []
+    for m in src["members"]:
+        if not keep.fullmatch(m["name"]):
+            continue
+        args = list(m["cmd"][1:])
+        for opt, new in (("--validation", val["done"]), ("--expect-validation-sha256", val["sha256"])):
+            args[args.index(opt) + 1] = new
+        members.append({**m, "producer_commit": P139R_PRODUCER, "code_sha256": val["executed"], "validation": P139R_VAL,
+                        "inputs_sha256": {**m["inputs_sha256"], fix["path"]: fix["sha256"]}, "cmd": [*head, *args]})
+    tables = []
+    for t in src["tables"]:
+        left = [n for n in t["members"] if keep.fullmatch(n)]
+        if left:
+            cmd = [c.replace(f"/{t['members'][0]}/argv.json", f"/{left[0]}/argv.json") for c in t["cmd"]]
+            tables.append({**t, "members": left, "cmd": cmd})
+    return members, tables
+
+
+def check_periods139r(table: dict, wrapper: Path) -> None:
+    """periods139r's class-defining values, beyond check_table_139's: the producer and fix record; the committed
+    periods139 table (its own checks run again here) as the source of every member and table step, by periods_rerun; the
+    validation a periodsfix production PW's task-0 marker, as the COMMITTED fetch dumps it; and the code set the
+    committed periodsfix table's plus the stage-1 inspect pin."""
+    if table.get("producer_commit") != P139R_PRODUCER or \
+            (obj(table.get("fix")).get("path"), obj(table.get("fix")).get("sha256")) != SA139_FIX:
+        raise Refused(f"the periods139r table's producer or fix record is not {P139R_PRODUCER} and {SA139_FIX[1]}")
+    read = lambda name: json.loads(plain_committed(wrapper, f"{PKG}/tables/{name}", sums_digest(wrapper, name),   # noqa: E731
+                                                   f"the committed {name}"))
+    src, one = read(table_name("periods139")), read(table_name("periodsfix"))
+    check_table(src, "periods139", wrapper)
+    [ref] = check_table(one, "periodsfix", wrapper)
+    v = obj(table["validations"][P139R_VAL])
+    fetch = str(v.get("fetch"))
+    if not P139R_VALIDATION.fullmatch(v["done"]) or not SA139_FETCH.fullmatch(fetch) or \
+            not HEX64.fullmatch(str(v.get("fetch_sha256"))):
+        raise Refused("the periods139r validation is not a periodsfix production PW's task-0 marker from a committed fetch")
+    try:
+        pre, blocks, _ = cp.fetch_sections(plain_committed(wrapper, fetch, v["fetch_sha256"], "the periodsfix fetch"))
+    except cp.Unreadable as exc:
+        raise Refused(f"{fetch}: {exc}") from None
+    m = re.fullmatch(r"host=\S+ start=\S+ PW=(\S+)", pre[0].decode() if pre else "")
+    rel = f"main/task-0/{P139R_MEMBER}/ensemble_data.done"
+    if not m or v["done"] != f"{m[1]}/{rel}" or rel not in blocks or hashlib.sha256(blocks[rel]).hexdigest() != v["sha256"]:
+        raise Refused(f"the periods139r validation is not the done marker {fetch} dumps for its PW")
+    if v["executed"] != {**ref["code_sha256"], SA139_STAGE1[0]: SA139_STAGE1[1]}:
+        raise Refused(f"the periods139r validation's code set is not the periodsfix table's plus {SA139_STAGE1[0]}")
+    if any(table.get(k) != src[k] for k in ("roster", "input_manifest", "input_roots", "fence", "stage1", "manifest")):
+        raise Refused("the periods139r table's roster, inputs or fence are not the committed periods139 table's")
+    if (members_tables := periods_rerun(src, v)) != (table["members"], table.get("tables")):
+        bad = [a["name"] for a, b in zip(members_tables[0], table["members"]) if a != b]
+        raise Refused(f"the periods139r members or table steps are not the committed periods139 table's, rerun: {bad[:3]}")
 
 
 #: the rebind classes' class-defining values (DIR-RULING-INPUTS-139-REBIND-20261216; make_arrays_a_tables.py's
@@ -2005,9 +2100,16 @@ def debug_gate(spec, wrapper: Path, cls: str, members: list[dict], table: dict, 
     return out
 
 
+#: a class whose table stays committed (periods139r's is derived from it, and its finished PWs are still fetched and
+#: verified) but which never runs again (DIR-RULING-PERIODFIX-NOATIME-1222): the login refuses its debug and submit too
+SUPERSEDED = {"periods139": "periods139r"}
+
+
 def mode_guard(a) -> None:
     """Production never writes to a debug PW, and the debug pass runs only in one. No pass runs with ENS_DRY_RUN
     set: this class has no dry run, so an inherited one is refused rather than ignored."""
+    if a.cls in SUPERSEDED:
+        raise Refused(f"class {a.cls} is superseded by {SUPERSEDED[a.cls]}: it never runs again")
     if DRY_ENV in os.environ:
         raise Refused(f"{DRY_ENV}={os.environ[DRY_ENV]!r} is set: the data wrapper has no dry run, refused")
     if a.which == "debug":

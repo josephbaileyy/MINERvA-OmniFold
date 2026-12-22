@@ -73,6 +73,25 @@ class Pins(unittest.TestCase):
             log = (PKG.parent / "arrays-a-run-20261211" / fetch).read_text().split("\n== MANIFEST ")[0]     # a second record: the jobs hashed their own files
             second = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  /pscratch/sd/j/josephrb/(\S+)$", log, re.M)}
             self.assertEqual({x[3]: x[1] for x in r}, {x[3]: second.get(x[3]) for x in r})
+        v2a = [r for r in rows if r[0] == "v2added"]
+        self.assertEqual(len(v2a), 28)
+        run = PKG.parent / "arrays-a-run-20261211"
+        for cls, n, fetch in (("cresp139", 11, "fetch-20261222T065228Z/s.out.txt"), ("periods139", 3, "fetch-20261219T130251Z/s.out")):
+            r = {x[3]: x[1] for x in v2a if x[3].startswith(f"ensemble-arraysa-{cls}-")}
+            log = (run / fetch).read_text().split("\n== MANIFEST ")[0]             # the jobs hashed their own files
+            second = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  /pscratch/sd/j/josephrb/(\S+)$", log, re.M)}
+            self.assertEqual((len(r), r), (2 * n, {p: second.get(p) for p in r}))
+            self.assertTrue(all("/main/task-" in p and "_b-_j-/product/" in p and "/ensemble-columns/" not in p for p in r))
+        record = (PKG.parent / "cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/s.out.txt").read_text()
+        head, *body = [ln.split("\t") for ln in record[record.index("# ensemble-class-manifest/2\n"):].splitlines()[1:13]]
+        third = {m[head.index(k)]: m[head.index(k + "_sha256")] for m in body for k in ("product", "side")}      # the accepted class's manifest
+        self.assertEqual({x[3].split("/", 1)[1]: x[1] for x in v2a if "-cresp139-" in x[3]}, third)
+        declared = (REPO / "docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md").read_text()      # the projection's own pins
+        v1 = {Path(r[3]).name: (r[1], int(r[2])) for r in rows if r[0] == "v1replay"}
+        self.assertEqual({k: n for k, (_, n) in v1.items()}, {"weights.npz": 1741008257, "constants.npz": 2971114, "constants.json": 2603})
+        for name, (s, _) in v1.items():
+            self.assertIn(f"`{name}` `{s}`", declared)
+        self.assertTrue(all(r[3].startswith("evw5d-20261125-r2/evw5d/") for r in rows if r[0] == "v1replay"))
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -126,7 +145,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members"):
+        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -327,7 +346,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x")):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x")):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -425,7 +444,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 

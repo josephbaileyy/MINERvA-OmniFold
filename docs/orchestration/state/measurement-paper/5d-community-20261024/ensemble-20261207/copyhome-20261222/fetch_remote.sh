@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central | pool | native | ptruth | carbon135 | v2members   the files of that set in the list below
+#   ms139 | closure | central | pool | native | ptruth | carbon135 | v2members | v1replay | v2added   the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 #   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
 #                                                they are the whole list (a job that skipped a step has fewer)
@@ -18,7 +18,7 @@ P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
@@ -1254,6 +1254,37 @@ v2members	d2ae1c15fec7a37afd401db4dafa8aefbbdcbd718850beab5c9404a4b7daa035	95517
 v2members	b440307f6ff2e0d74d1848ecb3d800ab7143cedb0618d6532c575021d0c9fc63	646972	ensemble-arraysa-laterals139-20261218T142603Z/main/task-2/lat_Muon_Energy_MINOS_0_b-_j-/product/ensemble-union/lat_Muon_Energy_MINOS_0_b-_j-.union.npz
 v2members	10a463bb63d5a70c86f90569ff32f453d0348840e8217af3ead21f9f8779cbf0	95545	ensemble-arraysa-laterals139-20261218T142603Z/main/task-2/lat_Muon_Energy_MINOS_1_b-_j-/product/lat_Muon_Energy_MINOS_1_b-_j-.npz
 v2members	16c5b9d8c9f9dd83682c9b7839c5684bd5e099e4644f5b62f59f827b9840ada2	646972	ensemble-arraysa-laterals139-20261218T142603Z/main/task-2/lat_Muon_Energy_MINOS_1_b-_j-/product/ensemble-union/lat_Muon_Energy_MINOS_1_b-_j-.union.npz
+v1replay	0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6	1741008257	evw5d-20261125-r2/evw5d/weights.npz
+v1replay	d2aac0664f8677b29414a0be9cfdf570af54f3df80a851297ccef21ebdf98e01	2971114	evw5d-20261125-r2/evw5d/constants.npz
+v1replay	8f009d828163161418e94997428c80a8c723fa3a015fcb63165861aa3312c3aa	2603	evw5d-20261125-r2/evw5d/constants.json
+v2added	72a9a5a3bd637a07d0ef8310a8cd9c5c3572883b7874d0c2a736ff9f68f9ec9c	95577	ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/product/mp1s1_em_m1_b-_j-.npz
+v2added	5dc1ff8c2f4ec6cd2ed03879f498fc210e530e4ee385c31d516b3ef27fad757a	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/product/ensemble-union/mp1s1_em_m1_b-_j-.union.npz
+v2added	f2bd7f78d003042c13863a095abad13d89896e3c269387a476665112fbc518d8	95623	ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/product/mp1s1_em_p1_b-_j-.npz
+v2added	59050e6858bb8709d8b92d9e7d8b114f753743619d7d253c63f51b4e59350b07	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/product/ensemble-union/mp1s1_em_p1_b-_j-.union.npz
+v2added	65ae4c591736eae88d26605f284d7eddb05e60e85c9bce75192edf62021b0398	95562	ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/product/mp1s1_meson_m1_b-_j-.npz
+v2added	1ca99dd4bab87a8380bcd791036f947501ae5b03debda09515a78a98475756c6	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/product/ensemble-union/mp1s1_meson_m1_b-_j-.union.npz
+v2added	8c46bab0d528f3186d133fdd67dbe653854c94c0f6c6346c8aac3fcadcdd29d5	95579	ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/product/mp1s1_meson_p1_b-_j-.npz
+v2added	a281cdafade42a587fbae06d92286dab91a688d2bfc57cbd74b99bcc5570b21d	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/product/ensemble-union/mp1s1_meson_p1_b-_j-.union.npz
+v2added	49f1ef84fa50a427be6f1bdfd419ef7b3e8bfc1cb91791c54d3528eba856c6db	95587	ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/product/mp1s1_other_m1_b-_j-.npz
+v2added	15ecad0394e2be73c39f80d61ebd7ab732973e4fcc44370dbb5d04dec23df078	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/product/ensemble-union/mp1s1_other_m1_b-_j-.union.npz
+v2added	51c75991639083d976694618fead038c014e69de0fc993558e7695b4cb8258b7	95587	ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/product/mp1s1_other_p1_b-_j-.npz
+v2added	346c94e7e0209bd84c31f1003675d1b73e5b68b9fe5c9fe392b3e85c160cd388	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/product/ensemble-union/mp1s1_other_p1_b-_j-.union.npz
+v2added	bb0815488ae29d172eff7e50fc69e027952dfb54b9b691bb23b0d78dd0cf69bf	95551	ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/product/mp1s1_proton_m1_b-_j-.npz
+v2added	72704e5b4c42905fb548cada140c81a904976ef2225f554f8dff2db72ace946b	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/product/ensemble-union/mp1s1_proton_m1_b-_j-.union.npz
+v2added	cf6cb670bb026cbffb943eed2332a453baaf9f7a889fc8a1fe8baedbe1824cec	95540	ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/product/mp1s1_proton_p1_b-_j-.npz
+v2added	b88bd9a053b4062f9516c3ed09daf048dc3567d7a83af85c22cd36e04ac4de91	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/product/ensemble-union/mp1s1_proton_p1_b-_j-.union.npz
+v2added	2e017b851a1d487deb544a2cac1528dbe699b940077d268b98f0f087fc1d11a0	95578	ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/product/mp1s1_xtalk_m1_b-_j-.npz
+v2added	afb1c6885c551d3adedba9796ae62d8d931d581eaccbcd8226dd86ab6c415f81	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-union/mp1s1_xtalk_m1_b-_j-.union.npz
+v2added	1828653b6cabcaaa06612ac5e0cf649ba3c1592b18e5baef2e7896a0c955befe	95568	ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/product/mp1s1_xtalk_p1_b-_j-.npz
+v2added	f23ffef991f8c4d4b025268ebc746ab77d63ce6f4320f1af0bfc75dad2689943	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/product/ensemble-union/mp1s1_xtalk_p1_b-_j-.union.npz
+v2added	aecb37931c0e06549ab35084d4987cc39a84c6d5f10699cdd6bee01cbcdcc776	95570	ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/product/mp1s1_zero_b-_j-.npz
+v2added	b2902dabb3fc238ec1749b9b5f3249473a6c205c1e0e23be2509e044ebc929cc	646600	ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/product/ensemble-union/mp1s1_zero_b-_j-.union.npz
+v2added	7714938828b91478f1e926a1f62e923e3ee6b4ae2861a0c60950be87d956ad3f	93273	ensemble-arraysa-periods139-20261219T061733Z/main/task-0/5b_PA_b-_j-/product/5b_PA_b-_j-.npz
+v2added	a9d3afc7a516ff1d18a10f35a7100377f63502ac05fdaa9fef11ea45a9158469	646976	ensemble-arraysa-periods139-20261219T061733Z/main/task-0/5b_PA_b-_j-/product/ensemble-union/5b_PA_b-_j-.union.npz
+v2added	afaf24a09ec7448283debc29a757a93ecad360afc71b7807acb716a3736145f1	91279	ensemble-arraysa-periods139-20261219T061733Z/main/task-1/5b_PB_b-_j-/product/5b_PB_b-_j-.npz
+v2added	aad1cd55a9783d8dac4933dfd4bb2639d206a5567b470c523872413b44f8004a	646972	ensemble-arraysa-periods139-20261219T061733Z/main/task-1/5b_PB_b-_j-/product/ensemble-union/5b_PB_b-_j-.union.npz
+v2added	bb7a1cbec04f3d3f2657b39f5423e076f506f8e601cd55e7486564ac65ba2694	88795	ensemble-arraysa-periods139-20261219T061733Z/main/task-2/5b_PC_b-_j-/product/5b_PC_b-_j-.npz
+v2added	fc97cc60a1bd4987fd2aa7d8a09f4e8c13e1c272c64dec3c3efbcc68e9c54fc9	646972	ensemble-arraysa-periods139-20261219T061733Z/main/task-2/5b_PC_b-_j-/product/ensemble-union/5b_PC_b-_j-.union.npz
 @@END
 }
 BAD=0; GONE=0; LIST=()
