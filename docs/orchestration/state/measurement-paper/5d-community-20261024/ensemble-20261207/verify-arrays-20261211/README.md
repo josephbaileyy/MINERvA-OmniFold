@@ -1166,3 +1166,23 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
 ## Sparse deploy (DIR-OK-SPARSE-DEPLOY-DESIGN-1220, 2026-12-20)
 
 The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.
+
+## One config file in the clone (L39's failed verify, eav139, 2026-12-22)
+
+**What failed.** The L39 verify (job 63674962) ended FAILED 2:0 after 55 s, before any member was checked:
+`STOP: Refused: the clone's .git/config sets 'worktree': refused before the one git launch`
+(`../arrays-a-run-20261211/l39-fetch-20261222T094858Z/` on run/eav139-ls39-20261222, commit db7d8566). The guard refuses a
+second git config, which it does not read. The login's own `git sparse-checkout set` turns on
+`extensions.worktreeConfig` and writes `.git/config.worktree`. So every verify of `laterals139`, `seeds139`, `setA139`,
+`periods139` or `universes139` through the sparse login would have stopped there. The other modes skip that check.
+
+**The change is in `login_verify.sh` only** (the director's ruling, 2026-12-22; the guard is unchanged):
+- right after the checkout it logs `config.worktree`, copies its three settings to `.git/config`, unsets
+  `extensions.worktreeConfig` and removes the file;
+- the existing checks (clean at M', the cone, `index.sparse`) now run on the rewritten clone;
+- before any sbatch it stops if `.git/config` names a worktree, or if `.git` has `config.worktree` or `commondir`. This
+  runs under NERSC's own git, which a local test can't stand in for.
+
+**Tests.** `tests/test_login_sparse_config.py` runs the login's own lines with real git and gives the clone to the guard's
+real `git_setup`: admitted as shipped, and refused with L39's exact message on the old lines. Mutants:
+`tests/mutants_login_sparse_config.py`, one or more per new line.
