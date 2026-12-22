@@ -8,7 +8,7 @@ only if all of them pass. It writes, submits and deletes nothing on NERSC, and i
 | `gencmp <PW name> <sha256 of its out.sha256>` | 33 arrays, `rebuild.json`, `out.sha256` | ~53 MB | Table IV and the generator comparisons at 139 |
 | `ms139` | 36 | 5.9 MB | the class verify of the 139 model-spread unfolds |
 | `closure` | 224 | ~290 MB | tier3-design's closure study (135 MeV); all 224 or none |
-| `central` | 2 | 1.68 GB | v2's central member by event: its weight column and its event table |
+| `central` | 3 | 1.35 GB | v2's central member: its weight per event, the kinematics table in the same row order, and its union histogram |
 | `pool` | 6 | 1.60 GB | the neutrino-direction arrays `pool_b0..5.npy` that the Table IV job reads; last access on record 2026-10-22, so scratch may purge them |
 
 `central` is inputs only. No projected value may be computed from it before the projection declaration is bound and its own GO exists.

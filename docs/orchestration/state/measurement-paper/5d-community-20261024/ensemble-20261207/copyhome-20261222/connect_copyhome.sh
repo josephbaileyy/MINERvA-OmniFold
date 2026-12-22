@@ -95,7 +95,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SR=$HERE/fetch_remote.sh
-SR_SHA=0fe9e768237579196f063c352197aadd828967ff22064f3712909609b3c13158
+SR_SHA=80a230d9517ef13891c59e3cbf3bc1c41786361027b0d0959171a4741f99eafd
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -109,7 +109,7 @@ case "$MODE" in
   *) echo "REFUSED: usage: <sha> <token> ms139|closure|central|pool|gencmp ... [--check-only]"; exit 2 ;;
 esac
 SCRIPT=$SR; PIN=$SR_SHA; WALL=1800
-case "$MODE" in central|pool) WALL=3600 ;; esac   # 1.7 and 1.6 GB
+case "$MODE" in central|pool) WALL=3600 ;; esac   # 1.3 and 1.6 GB
 RCMD="exec timeout -k 10 $((WALL - 300)) nice -n 19 bash -s $ARGS"
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
