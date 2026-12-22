@@ -48056,6 +48056,12 @@ docs/orchestration/state/v2-chain-repoint-20261222/proof-figures.txt	tracked	MAC
 docs/orchestration/state/v2-cr-20261222/README.md	tracked	MACHINE	state-artifact	v2-cr-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-cr-20261222/mutants-v2-cr.txt	tracked	MACHINE	state-artifact	v2-cr-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-cr-20261222/mutants_v2_cr.py	tracked	MACHINE	state-artifact	v2-cr-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-profile-20261222/README.md	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-profile-20261222/mutants-v2-profile.txt	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-profile-20261222/mutants_v2_profile.py	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-profile-20261222/read-by-planned-steps.tsv	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-profile-20261222/rehearsal.txt	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-profile-20261222/trace_and_rehearse.py	tracked	MACHINE	state-artifact	v2-profile-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/README.md	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run-audit.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes

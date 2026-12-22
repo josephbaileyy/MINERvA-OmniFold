@@ -1,0 +1,7 @@
+52 files and folders put into docs/orchestration/state/v2-5d-20261222
+vf-block | rc 0 | 5 files read in version 2's folder
+cpl-chain | rc 0 | 30 files read in version 2's folder
+vf-chain | rc 0 | 44 files read in version 2's folder
+first-without | rc 0 | 5 files read in version 2's folder
+first-ch | rc 0 | 5 files read in version 2's folder
+REHEARSAL PASS
