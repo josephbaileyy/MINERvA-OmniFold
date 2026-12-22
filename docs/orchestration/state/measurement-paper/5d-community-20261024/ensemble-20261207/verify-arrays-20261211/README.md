@@ -1205,6 +1205,8 @@ director.
 **periods139r** came in one change, once its production run had a folder: its part file, its `PART_FILES` entry, its bound
 row, its exemptions, and its class and job tag (`p39r`) in the login. A run-period class without a part file still
 refuses. The rerun is verified only after its production has ended and been accepted.
+Mutants at b0c2f8934e6dc5f0e7d4110c01158b87b967f054: 50 of 50 here and 41 of 41 of the login's class list killed
+(`tests/mutants-periods_parts-results-20261222b.txt`, `tests/mutants-scripts_roster139-results-20261222b.txt`).
 
 **Tests and mutants:** `PeriodsHook` in `../arrays-a-20261210/tests/test_class_manifest_arrays_a.py`, `PartSandbox`,
 `PartSandboxRerun`, `PartlessSandbox` and `WholeClassTakesNoPart` in `tests/test_verify_guard.py`, `tests/test_periods_parts.py`, and the

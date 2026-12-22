@@ -1,55 +1,43 @@
-# mutants_scripts_roster139.py at 21fac43725ecdf0555a4af58560e248111f0d656, in four parts run together (nice 19), 2026-12-22
-# part 1 of 4
-# rev 21fac43725ecdf0555a4af58560e248111f0d656; 9 mutants; killed 9; gaps 0 []
+# rev b0c2f8934e6dc5f0e7d4110c01158b87b967f054; 41 mutants; killed 41; gaps 0 []
 name	verdict	rc	seconds	first failure
-login139-universes139-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='universes139')
-login139-membership-substring	KILLED	1	0.5	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='setA')
-login139-case-before-three-letter	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
-login139-seeds139-three-letter	KILLED	1	0.3	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='seeds139')
-login139-universes139-three-letter	KILLED	1	0.3	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='universes139')
-login139-setA139b2-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='setA139b2')
-login139-setA139b4-unsupported	KILLED	1	0.6	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b4')
-login139-setA139-catches-batches	KILLED	1	0.6	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b2')
-login139-name-not-anchored	KILLED	1	4.3	FAIL: test_any_other_name_is_refused (__main__.TheVerifyJobsNames.test_any_other_name_is_refused) (name='xensvrfy_a39')
-# rev 21fac43725ecdf0555a4af58560e248111f0d656; 9 mutants; killed 9; gaps 0 []
-# part 2 of 4
-# rev 21fac43725ecdf0555a4af58560e248111f0d656; 10 mutants; killed 10; gaps 0 []
-name	verdict	rc	seconds	first failure
-login139-laterals-unsupported	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
-login139-setA139-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='setA139')
-login139-membership-unchecked	KILLED	1	0.6	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='cresp139')
-login139-case-on-pw	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
-login139-tags-l-p-swapped	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
-login139-setA139-three-letter	KILLED	1	0.4	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139')
-login139-setA139b2-tag-of-b1	KILLED	1	0.6	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b2')
-login139-setA139b4-tag-of-b1	KILLED	1	0.6	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b4')
-login139-name-three-letters-only	KILLED	1	4.3	FAIL: test_every_supported_class_has_an_admitted_job_name (__main__.TheVerifyJobsNames.test_every_supported_class_has_an_admitted_job_name) (tag='a39b2')
-login139-rep-as-repeat	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
-# rev 21fac43725ecdf0555a4af58560e248111f0d656; 10 mutants; killed 10; gaps 0 []
-# part 3 of 4
-# rev 21fac43725ecdf0555a4af58560e248111f0d656; 10 mutants; killed 10; gaps 0 []
-name	verdict	rc	seconds	first failure
-login139-periods-unsupported	KILLED	1	0.3	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139')
-login139-cresp139-admitted	KILLED	1	0.5	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='cresp139')
-login139-pw-any-class	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='seeds139')
-login139-laterals-three-letter	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
-login139-tags-p-s-swapped	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139')
-login139-tags-u-a-swapped	KILLED	1	0.3	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='universes139')
-login139-setA139b3-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='setA139b3')
-login139-tags-b2-b3-swapped	KILLED	1	0.4	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b2')
-login139-name-any-length	KILLED	1	4.4	FAIL: test_any_other_name_is_refused (__main__.TheVerifyJobsNames.test_any_other_name_is_refused) (name='ensvrfy_a39b22')
-login139-main-rep-swapped	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
-# rev 21fac43725ecdf0555a4af58560e248111f0d656; 10 mutants; killed 10; gaps 0 []
-# part 4 of 4
-# rev 21fac43725ecdf0555a4af58560e248111f0d656; 9 mutants; killed 9; gaps 0 []
-name	verdict	rc	seconds	first failure
+login139-laterals-unsupported	KILLED	1	0.3	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-periods-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='periods139')
 login139-seeds139-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='seeds139')
-login139-setA-admitted	KILLED	1	0.6	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='setA')
+login139-universes139-unsupported	KILLED	1	0.2	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='universes139')
+login139-setA139-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='setA139')
+login139-cresp139-admitted	KILLED	1	0.7	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='cresp139')
+login139-setA-admitted	KILLED	1	0.5	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='setA')
+login139-membership-substring	KILLED	1	0.7	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='setA')
+login139-membership-unchecked	KILLED	1	0.5	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='cresp139')
+login139-pw-any-class	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='seeds139')
 login139-case-dropped	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
-login139-periods-three-letter	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139')
-login139-case-catches-seeds	KILLED	1	0.5	FAIL: test_the_old_classes_keep_their_three_letter_tags (__main__.LoginArgs139.test_the_old_classes_keep_their_three_letter_tags) (cls='seeds')
-login139-case-catches-universes	KILLED	1	0.6	FAIL: test_the_old_classes_keep_their_three_letter_tags (__main__.LoginArgs139.test_the_old_classes_keep_their_three_letter_tags) (cls='universes')
-login139-setA139b3-tag-of-b1	KILLED	1	0.6	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b3')
-login139-setA139b5-admitted	KILLED	1	0.7	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='setA139b5')
-login139-name-empty-tag	KILLED	1	4.3	FAIL: test_any_other_name_is_refused (__main__.TheVerifyJobsNames.test_any_other_name_is_refused) (name='ensvrfy_')
-# rev 21fac43725ecdf0555a4af58560e248111f0d656; 9 mutants; killed 9; gaps 0 []
+login139-case-before-three-letter	KILLED	1	0.4	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-case-on-pw	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-laterals-three-letter	KILLED	1	0.3	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-periods-three-letter	KILLED	1	0.4	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139')
+login139-seeds139-three-letter	KILLED	1	0.4	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='seeds139')
+login139-tags-l-p-swapped	KILLED	1	0.4	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-tags-p-s-swapped	KILLED	1	0.7	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139')
+login139-periods139r-unsupported	KILLED	1	0.6	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='periods139r')
+login139-periods139r-tag-of-the-first-run	KILLED	1	0.7	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139r')
+login139-periods139-catches-the-rerun	KILLED	1	0.7	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139r')
+login139-case-catches-seeds	KILLED	1	0.7	FAIL: test_the_old_classes_keep_their_three_letter_tags (__main__.LoginArgs139.test_the_old_classes_keep_their_three_letter_tags) (cls='seeds')
+login139-universes139-three-letter	KILLED	1	0.5	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='universes139')
+login139-setA139-three-letter	KILLED	1	0.7	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139')
+login139-tags-u-a-swapped	KILLED	1	0.6	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='universes139')
+login139-case-catches-universes	KILLED	1	0.8	FAIL: test_the_old_classes_keep_their_three_letter_tags (__main__.LoginArgs139.test_the_old_classes_keep_their_three_letter_tags) (cls='universes')
+login139-setA139b2-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='setA139b2')
+login139-setA139b2-tag-of-b1	KILLED	1	0.7	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b2')
+login139-setA139b3-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops) (cls='setA139b3')
+login139-setA139b3-tag-of-b1	KILLED	1	0.8	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b3')
+login139-setA139b4-unsupported	KILLED	1	0.8	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b4')
+login139-setA139b4-tag-of-b1	KILLED	1	1.0	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b4')
+login139-tags-b2-b3-swapped	KILLED	1	0.9	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b2')
+login139-setA139b5-admitted	KILLED	1	1.0	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='setA139b5')
+login139-setA139-catches-batches	KILLED	1	0.6	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='setA139b2')
+login139-name-three-letters-only	KILLED	1	6.3	FAIL: test_every_supported_class_has_an_admitted_job_name (__main__.TheVerifyJobsNames.test_every_supported_class_has_an_admitted_job_name) (tag='p39r')
+login139-name-any-length	KILLED	1	8.0	FAIL: test_any_other_name_is_refused (__main__.TheVerifyJobsNames.test_any_other_name_is_refused) (name='ensvrfy_a39b22')
+login139-name-empty-tag	KILLED	1	5.1	FAIL: test_any_other_name_is_refused (__main__.TheVerifyJobsNames.test_any_other_name_is_refused) (name='ensvrfy_')
+login139-name-not-anchored	KILLED	1	5.0	FAIL: test_any_other_name_is_refused (__main__.TheVerifyJobsNames.test_any_other_name_is_refused) (name='xensvrfy_a39')
+login139-rep-as-repeat	KILLED	1	0.2	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-main-rep-swapped	KILLED	1	0.3	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
