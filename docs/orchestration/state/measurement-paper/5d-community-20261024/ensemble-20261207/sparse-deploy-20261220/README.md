@@ -44,6 +44,12 @@ is empty when clean, and the bound files are all in the cone. The guard's clone_
 after, not against a pin; the sparse settings live in `.git/config.worktree` and `.git/info/sparse-checkout`, which
 nothing changes during a run.
 
+**Corrected 2026-12-22 (verify login only).** For the roster-keyed 139 classes the guard also refuses a clone with a
+worktree setting or a `.git/config.worktree` file, and the sparse checkout writes both. L39's verify (job 63674962)
+stopped on that. The verify login now moves the three settings to `.git/config` and removes the second file; see
+`verify-arrays-20261211/README.md`, "One config file in the clone". The arrays-a and final-members logins don't use that
+guard and are unchanged.
+
 ## Measured (`python3 -B sparse_deploy.py measure --rev <C>`; a receipt per rev in this dir)
 
 Each deploy is counted as the login counts it. See `measure-<rev>.txt`.
