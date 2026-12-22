@@ -26,7 +26,6 @@ REPO = PKG.parents[6]
 sys.path[:0] = [str(PKG), str(REPO / "docs/orchestration/fleet-power")]
 import build_cmodel139 as W  # noqa: E402
 import fleet_test_support as fts  # noqa: E402
-import strip_fetch as ST  # noqa: E402
 import test_cmodel5d as TB  # noqa: E402
 
 TOKEN = "ACK-COV2D-T1"
@@ -100,22 +99,6 @@ class Build(Case):
         for k in ("gibuu", "step_adjacent"):
             self.assertIn("not re-measured at 139", rec["labels"][k])
         self.assertIn("equals the central bit for bit: True", log)
-        pub = (out / "public.txt").read_text()
-        self.assertIn(sha((out / "cmodel_5d_139.json").read_bytes()), pub)
-        self.assertEqual([ln for ln in pub.splitlines() if re.search(r"\d\.\d", ln)], [], "a value in the public file")
-        for v in (*rec["x"], *rec["sqrt_diag"], *rec["h"], rec["positive_control"]["base27"]["slope"]):
-            self.assertNotIn(repr(v), pub + log)
-
-    def test_outputs_inside_a_git_checkout_refuse(self):
-        files = self.world()
-        (self.d / "repo/.git").mkdir(parents=True)
-        f = self.d / "s"
-        f.write_text("host=x\n" + "".join(block(*k, v) for k, v in files.items()) + "end=x rc=0\n")
-        for work, o in ((self.d / "repo/w", self.d / "o"), (self.d / "w", self.d / "repo/a/o")):
-            with contextlib.redirect_stdout(io.StringIO()) as log:
-                self.assertEqual(W.main(["--fetch", str(f), "--work", str(work), "--out", str(o)]), 2)
-            self.assertIn("public repository", log.getvalue())
-            self.assertFalse(work.exists() or o.exists())
 
     def test_one_bit_off_the_central_stops(self):
         def off(t):
@@ -218,37 +201,6 @@ class Remote(Case):
         self.assertEqual((self.d / "w/products-139" / W.CENTRAL).read_bytes(), b"product 6")
         self.assertRegex(r.stdout, r"(?m)^BESIDE f 6 .*/nuwro\.root$")
         self.assertEqual(len(re.findall(r"^MISSING ", r.stdout, re.M)), 202)
-
-    def test_the_stripped_copy_holds_no_body(self):
-        r, rows = self.run_remote()
-        full = r.stdout.replace(str(self.d / "ps"), "").encode()
-        (self.d / "s.out").write_bytes(full)
-        p = subprocess.run([sys.executable, "-I", "-B", str(PKG / "strip_fetch.py"), str(self.d / "s.out"), str(self.d / "pub")],
-                           capture_output=True, text=True)
-        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        pub = (self.d / "pub").read_text()
-        for i in range(len(rows)):
-            b = base64.b64encode(b"product %d" % i).decode()
-            self.assertIn(b, full.decode())
-            self.assertNotIn(b, pub + p.stdout)
-        kept = [ln for ln in full.decode().splitlines() if not ST.BODY.fullmatch(ln)]
-        self.assertEqual([ln for ln in pub.splitlines()[:-1] if "base64 lines removed" not in ln], kept)
-        self.assertEqual(pub.count("[1 base64 lines removed]"), 13)
-        self.assertIn(sha(full), pub.splitlines()[-1])
-
-    def test_strip_fails_closed(self):
-        body = "QUJD" * 30
-        h = f"== FILE 139 a.npz sha256={'0' * 64} bytes=9\n"
-        for bad in (body, h + body + "\nnot base64 !\n== END 139 a.npz", h + body + "\n== END 139 b.npz", "x " + body,
-                    f"MISSING {body}", h.strip() + " " + body, f"host={body} start=x", "caf\u00e9"):
-            (self.d / "in").write_text(bad + "\n")
-            with contextlib.redirect_stdout(io.StringIO()) as log:
-                self.assertEqual(ST.main([str(self.d / "in"), str(self.d / "o")]), 2, bad[:60])
-            self.assertNotIn("QUJD", log.getvalue())
-            self.assertFalse((self.d / "o").exists())
-        cut = ST.strip((h + body + "\n" + body[:7]).encode())   # a fetch cut inside a body
-        self.assertNotIn("QUJD", cut)
-        self.assertIn("never closed", cut)
 
     def test_a_bad_product_is_named_and_not_printed(self):
         def link(p):

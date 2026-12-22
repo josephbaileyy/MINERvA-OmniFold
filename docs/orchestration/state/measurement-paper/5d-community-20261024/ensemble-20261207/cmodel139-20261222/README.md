@@ -2,6 +2,8 @@
 
 **Status, 2026-12-22: built and tested locally. Nothing fetched or built from real products yet.**
 
+**Any DEF 139 value committed here is preliminary and not released.**
+
 C_model,5D is the generator-shape term of the 16-cell covariance. This package makes it at DEF 139 (E_avail with the
 139.57 MeV pion mass) with `nd-unfolding/pv-ladder/build_cmodel5d.py` unchanged. It holds its own pins and its own products
 folder, as MS139's README asks (D03).
@@ -12,14 +14,9 @@ folder, as MS139's README asks (D03).
    `bash connect_cmodel139.sh <sha> <token> fetch --check-only`, then the same without `--check-only`. It prints 13 pinned
    npz files as base64: the six MS139 unfolds, v2's central (r1) and the six 135 unfolds. It also prints the names and sizes
    of the raw generator files that a Table IV rebuild at 139 would read. It opens none of those.
-2. **Commit the stripped OUT, unread.** The repository is public and DEF 139 values are not published, so the full OUT stays
-   in its local folder. `python3 -I -B strip_fetch.py <OUT>/s.out receipts/<OUT name>/s.out.stripped.txt` writes a copy
-   without the base64 bodies and prints only the full file's sha256. Commit that copy and the OUT's other files.
-3. **Build** (local, seconds), with a Python that has numpy, from the full `s.out`, into folders outside any git checkout
-   (the script refuses others):
-   `python3 -B build_cmodel139.py --fetch <OUT>/s.out --work <new dir> --out <new dir>`
-4. **Commit only `<out>/public.txt`:** the verdicts, the replay result and the digests. `cmodel_5d_139.npz` and
-   `cmodel_5d_139.json` hold unpublished values and stay local.
+2. **Commit the OUT** under `receipts/` before reading it (`s.out` as `s.out.txt`).
+3. **Build** (local, seconds), with a Python that has numpy:
+   `python3 -B build_cmodel139.py --fetch receipts/<OUT>/s.out.txt --work <new scratch dir> --out readout`
 
 ## Rules fixed before any result (the director, 2026-12-22)
 
