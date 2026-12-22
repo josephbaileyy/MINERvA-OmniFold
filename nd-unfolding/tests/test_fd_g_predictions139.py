@@ -15,6 +15,7 @@ ND = Path(__file__).resolve().parents[1]
 for p in (str(ND), str(ND / "tests")):
     if p not in sys.path:
         sys.path.insert(1, p)
+import fd_chain_profile as C  # noqa: E402
 import fd_g_compare as fg  # noqa: E402
 import fd_g_figures as FG  # noqa: E402
 import fd_g_predictions139 as P  # noqa: E402
@@ -115,6 +116,14 @@ class Files(Made):
             label = next(s["label"] for s in specs if s["name"] == name)
             for q in words:
                 self.assertIn(q, label)
+
+    def test_the_chain_profile_takes_the_fig10_set(self):
+        made = json.loads((self.run_it() / "fig10/predictions.json").read_text())["predictions"]
+        specs = tuple({**s, "meta": tuple(s["meta"])} for s in made)
+        todo, bad = [], []
+        out = C.fill(json.loads(json.dumps(C.encode(specs))), C.encode(fg.PREDICTIONS), "PREDICTIONS", todo, bad)
+        self.assertEqual((todo, bad), ([], []))
+        self.assertEqual(C.decode(out, fg.PREDICTIONS), specs)
 
     def test_the_two_sets_name_no_file_alike_unless_it_is_the_same(self):
         self.assertFalse({p["path"] for p in P.SETS["ch"]} & {p["path"] for p in P.SETS["fig10"]})
