@@ -1218,7 +1218,6 @@ SETA_RUN_SCHEMA = "ensemble-arrays-a-run/1"            # run_arrays_a.RUN_SCHEMA
 #: the pin ensemble_data.code_pins adds to every member's code set beside the reference's (ensemble_data.py:545-546)
 SA139_STAGE1 = "nd-unfolding/s5p_stage1_inspect.py"
 _PW_LINE = re.compile(rb"host=\S+ start=\S+ PW=(\S+)")
-_FOOTER = re.compile(rb"end=\S+ rc=0")
 #: the wrapper files the frozen guard runs from (ensemble_data imports ensemble_common and evw5d; evw5d loads
 #: ess_capture at its pin; fixval_core imports ens_capture and ens_identity), materialized from --commit's blobs
 FROZEN_PATHS = ("nd-unfolding/ensemble", "nd-unfolding/evw5d/evw5d.py", "nd-unfolding/ess_e/ess_capture.py")
@@ -1334,7 +1333,8 @@ def setA_fetch(raw: bytes, fetch: str) -> tuple[str, dict]:
     """(the PW, {path: bytes}) of a committed fetch_arrays_a.sh output read at the TOP level (read 2 of setA139, M2):
     the PW is the first line's (never a line inside a dumped log), a production setA PW; the evidence is the blocks
     before the first top-level TAIL or MANIFEST line (check_packing_arrays_a.fetch_sections), never a block-shaped
-    line in an unframed log tail; and the fetch ended (its last line ``end=... rc=0``) after its manifest."""
+    line in an unframed log tail; and the fetch ended (its last line ``end=... rc=0``) after its manifest, whose rows
+    list every block (check_packing_arrays_a.fetch_complete)."""
     try:
         pre, blocks, end = cp.fetch_sections(raw)
     except cp.Unreadable as exc:
@@ -1342,10 +1342,13 @@ def setA_fetch(raw: bytes, fetch: str) -> tuple[str, dict]:
     m = _PW_LINE.fullmatch(pre[0]) if pre else None
     if not m or not SETA_PW_RE.fullmatch(m[1].decode()):
         raise Refused(f"{fetch}: its first line is not the PW line of a setA production PW")
-    lines = raw[end:].split(b"\n")
-    if not (raw.endswith(b"\n") and raw[end:].startswith((b"== TAIL ", b"== MANIFEST")) and b"== MANIFEST" in raw[end:]
-            and _FOOTER.fullmatch(lines[-2])):
-        raise Refused(f"{fetch}: not a whole fetch (its manifest, then a last line end=... rc=0)")
+    # the manifest is the LAST line that begins with its header, then only its rows (which list every dumped block at its
+    # sha256 and size), then the footer: the word in a log tail is no manifest (the outside review of #2521, D2)
+    man = raw.rfind(b"\n" + cp.MANIFEST_HEAD, max(end - 1, 0)) + 1
+    try:
+        cp.fetch_complete(raw, man or len(raw), blocks)
+    except cp.GateRefused as exc:
+        raise Refused(f"{fetch}: not a whole fetch (its manifest, then a last line end=... rc=0): {exc}") from None
     return m[1].decode(), blocks
 
 
@@ -1416,9 +1419,10 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
     rows = {}
     for k, rec in recs.items():
         att = rec.get("attempts")
-        row = att.get(SA139_VAL_MEMBER) if isinstance(att, dict) else None
-        if list(att or {}) != [SA139_VAL_MEMBER] or not isinstance(row, dict) or row.get("rc") != 0 \
-                or row.get("verdict") != "PASS" or obj(row.get("checks")).get("pass") is not True or not row.get("node"):
+        row = att.get(SA139_VAL_MEMBER) if isinstance(att, dict) else None      # (review of #2521: D4 the dict, D3 the str)
+        if list(obj(att)) != [SA139_VAL_MEMBER] or not isinstance(row, dict) or row.get("rc") != 0 \
+                or row.get("verdict") != "PASS" or obj(row.get("checks")).get("pass") is not True \
+                or not (isinstance(row.get("node"), str) and row["node"]):
             raise Refused(f"{fetch}: task 0's {k} attempt is not {SA139_VAL_MEMBER} at rc 0, PASS, checks PASS, on a "
                           "named node")
         rows[k] = row
@@ -1442,10 +1446,18 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
                                       klass=SA139["ensemble"])
     except cp.GateRefused as exc:
         raise Refused(f"{fetch}: {exc}") from None
+    # the seeds' rule (check_packing_arrays_a.seeds_class_gate), at this one member (the outside review of #2521, D1): the
+    # repeat compared exactly the member's column and union files, as 64-hex digests its SHA256SUMS lists, and its product
     bitwise = obj(crep.get("bitwise"))
-    if not bitwise or not all(isinstance(v, list) and len(v) == 2 and v[0] == v[1] and listed.get(r) == v[0]
-                              for r, v in bitwise.items()):
-        raise Refused(f"{base}/SHA256SUMS does not list the bitwise digests C-REPEAT compared for this attempt")
+    want_bw = {f"product/ensemble-columns/{SA139_VAL_MEMBER}.w.npz", f"product/ensemble-union/{SA139_VAL_MEMBER}.union.npz"}
+    if set(bitwise) != want_bw or not all(
+            isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) and HEX64_RE.fullmatch(v[0]) and v[0] == v[1]
+            and listed.get(r) == v[0] for r, v in bitwise.items()):
+        raise Refused(f"{base}/SHA256SUMS does not list the bitwise digests C-REPEAT compared for this attempt (its column "
+                      "and union files)")
+    prods, want_prod = obj(crep.get("products")), f"product/{SA139_VAL_MEMBER}.npz"
+    if list(prods) != [want_prod] or obj(prods[want_prod]).get("pass") is not True:
+        raise Refused(f"{fetch}: task 0's C-REPEAT is no PASS comparison of exactly the product {want_prod}")
     bind = obj(obj(run.get("controls")).get("C-BIND"))
     fixrec = obj(bind.get("fix"))
     # KI 155 (read-seeds139-1 finding 4): the wrapper the setA member ran is the DEPLOY's, and it is this commit's,
@@ -1476,7 +1488,8 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
         raise Refused(f"the setA fix validation {pw}/{base}: {failed}")
     # the code, as swap 6 derives it (M3): the frozen guard on the committed reference, the record and the producer
     g = frozen_guard(repo, commit, producer, fix, fix_sha, f"{SA139_VAL_MEMBER}.npz", nraw)
-    py = lambda d: {k: v for k, v in d.items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)} if isinstance(d, dict) else {}  # noqa: E731
+    # every *.py key, whatever its spelling (the outside review of #2521, D5)
+    py = lambda d: {k: v for k, v in d.items() if k.endswith(".py")} if isinstance(d, dict) else {}  # noqa: E731
     if py(run.get("reference_code_sha256")) != py(g["reference_files"]) or not py(g["reference_files"]):
         raise Refused("the setA fix validation's reference_code_sha256 is not its committed reference's (swap 6)")
     code = obj(run.get("code"))
