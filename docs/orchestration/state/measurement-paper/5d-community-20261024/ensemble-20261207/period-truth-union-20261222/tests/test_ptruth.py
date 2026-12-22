@@ -144,10 +144,9 @@ class World(unittest.TestCase):
         self.addCleanup(shutil.rmtree, o.parent, True)
         buf = io.StringIO()
         with mock.patch.object(B, "HERE", d / "pkg"), mock.patch.object(B, "ROOT", f"{self.root}/"), redirect_stdout(buf):
-            try:
-                rc = B.main([str(tar or d / "s.out"), str(truth or d / "truth"), str(o)])
-            except (B.Stop, B.common.Refused) as e:
-                return 3, str(e), o
+            rc = B.main([str(tar or d / "s.out"), str(truth or d / "truth"), str(o)])
+        self.assertEqual([p.name for p in o.parent.glob("*.partial-*")], [])
+        self.assertEqual(o.exists(), rc in (0, 1), buf.getvalue())
         return rc, buf.getvalue(), o
 
     def retar(self, edit):
@@ -332,6 +331,33 @@ class RoundTrip(World):
         rc, text, _ = self.build(d=d, tar=self.base / "s.out", truth=t)
         self.assertEqual(rc, 3)
         self.assertIn("not this npz's", text)
+
+    def test_any_other_failure_is_a_stop_that_leaves_nothing(self):
+        t = Path(fts.mkdtemp("ptruth-x-")) / "truth"
+        self.addCleanup(shutil.rmtree, t.parent)
+        shutil.copytree(self.base / "truth", t)
+        (t / "truth_PC.npz").unlink()
+        self.assertEqual(self.build(truth=t)[0], 3)                                # a missing fine truth
+        self.assertEqual(self.build(tar=self.base / "none.out")[0], 3)              # no tar
+        self.assertEqual(self.build(tar=self.edit("period_PC", lambda a: a.pop("flux")))[0], 3)      # a missing key
+        self.assertEqual(self.build(tar=self.retar(lambda g: g.update({"truths.json": b"{"})))[0], 3)
+
+    def test_a_control_that_fails_after_writing_leaves_nothing(self):
+        for name, bad in (("check_union", lambda *a: {"pass": False, "max_rel": 1.0}), ("write_json_atomic", mock.Mock(side_effect=OSError("full")))):
+            with mock.patch.object(B.common, name, bad):
+                self.assertEqual(self.build()[0], 3, name)
+
+    def test_an_existing_output_is_not_touched(self):
+        o = Path(fts.mkdtemp("ptruth-e-")).resolve() / "out"
+        self.addCleanup(shutil.rmtree, o.parent)
+        o.mkdir()
+        (o / "keep").write_text("x")
+        with redirect_stdout(io.StringIO()), mock.patch.object(B, "HERE", self.base / "pkg"), mock.patch.object(B, "ROOT", f"{self.root}/"):
+            with mock.patch.object(B, "build") as work:
+                self.assertEqual(B.main([str(self.base / "s.out"), str(self.base / "truth"), str(o)]), 3)
+            work.assert_not_called()                                                 # stopped before any work
+            self.assertEqual(B.main([]), 2)
+        self.assertEqual([p.name for p in o.parent.rglob("*")], ["out", "keep"])
 
     def test_the_limit_and_a_missing_denominator(self):
         n = np.array([1.0, 2.0, 0.0])

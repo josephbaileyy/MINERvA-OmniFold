@@ -7,13 +7,19 @@ For PA, PB, PC and ALL: control the fetched fine-grid histogram against the comm
 truth_<P>.union.npz in the ensemble side-file form. Each fine cell keeps its own value; only the split between the two
 halves of a cut cell is new. For every input it reports the largest |c - 1|, c = truth weight / truth denominator.
 Exit 0: all truths written and every class at or below 1e-3. 1: the truths are written, and the completeness is over the limit or
-not complete for some class (named in report.json). 3: a control failed: nothing is written but the message.
+not complete for some class (named in report.json). 3: a control failed, or anything else went wrong: no output directory.
+2: usage. The files are made in a temporary directory beside the output, which takes its name only after every control.
+
+What no control here can see: weight put in the wrong half of a cut cell, because the two halves still add up. The pinned remote
+script, and its tests against ensemble_common.union_histogram, cover that.
 
 It prints counts, digests and relative differences, never a cross-section value. CANNOT AUTHORIZE: any projected value.
 """
 import hashlib
 import io
 import json
+import os
+import shutil
 import sys
 import tarfile
 from pathlib import Path
@@ -137,11 +143,7 @@ def period(p, a, edges, ue, parent, source, truth_raw, tool_sha):
     return {**{f"union_edges_{i}": e for i, e in enumerate(ue)}, "union_xsec": H, "meta": np.array(json.dumps(meta, sort_keys=True))}, xs, r
 
 
-def main(argv):
-    if len(argv) != 3:
-        raise SystemExit(__doc__)
-    tar, truth_dir, out = map(Path, argv)
-    need(not out.exists(), f"{out} exists")
+def build(tar, truth_dir, final, out):
     got, want = read_tar(tar), pins()
     need("truths.json" in got, "the fetch ended before its four period members were complete")
     last = json.loads(got.get("result.json", got["truths.json"]))
@@ -169,7 +171,6 @@ def main(argv):
     for name in CLASSES[4:]:
         if name in last["members"]:
             rep["completeness"][name] = completeness(member(got, last["members"], name, want[name])[0])
-    out.mkdir()
     for p, (side, xs, edges, raw) in files.items():
         path = out / f"truth_{p}.union.npz"
         digest = common.write_npz_x(path, side)
@@ -183,6 +184,8 @@ def main(argv):
     over = [n for n, c in rep["completeness"].items() if not c["within_limit"]]
     rep.update(completeness_not_measured=missing, completeness_over_limit=over)
     common.write_json_atomic(out / "report.json", rep)
+    need(not final.exists(), f"{final} exists")
+    os.rename(out, final)
     for p in PERIODS:
         print(f"TRUTH {p} {rep['truths'][p]['union_sha256']} fine reproduced to {rep['truths'][p]['xsec_max_rel']:.2e}, "
               f"union re-sums to {rep['truths'][p]['c_union_a']['max_rel']:.2e}")
@@ -193,9 +196,25 @@ def main(argv):
     return 1 if over or missing else 0
 
 
-if __name__ == "__main__":
+def main(argv):
+    if len(argv) != 3:
+        print(__doc__)
+        return 2
+    tar, truth_dir, final = map(Path, argv)
+    tmp = final.with_name(f"{final.name}.partial-{os.getpid()}")
+    made = False
     try:
-        sys.exit(main(sys.argv[1:]))
-    except (Stop, common.Refused) as e:
-        print(f"STOP {e}")
-        sys.exit(3)
+        need(not final.exists(), f"{final} exists")
+        tmp.mkdir()
+        made = True
+        return build(tar, truth_dir, final, tmp)
+    except Exception as e:                       # a missing file or a damaged npz is a stop too: Python's own exit code is 1
+        print(f"STOP {type(e).__name__}: {e}")
+        return 3
+    finally:
+        if made and tmp.exists():
+            shutil.rmtree(tmp)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

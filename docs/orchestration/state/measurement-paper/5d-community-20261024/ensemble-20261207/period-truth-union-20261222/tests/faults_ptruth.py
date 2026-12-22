@@ -1,4 +1,4 @@
-"""Plants 19 faults, each in its own copy of this package, and expects the tests to fail.
+"""Plants 22 faults, each in its own copy of this package, and expects the tests to fail.
 
     python3 tests/faults_ptruth.py <this package, absolute> <a python with numpy>
 """
@@ -23,6 +23,9 @@ M=[("remote_ptruth.py",'if h.hexdigest() != digest:','if False:'),
 ("build_ptruth.py",'worst <= LIMIT and lost == 0','worst <= LIMIT'),
 ("build_ptruth.py",'worst <= LIMIT and lost == 0','lost == 0'),
 ("build_ptruth.py",'meta_field="meta_json")','meta_field="meta")'),
+("build_ptruth.py",'except Exception as e:','except (Stop, common.Refused) as e:'),
+("build_ptruth.py",'            shutil.rmtree(tmp)','            pass'),
+("build_ptruth.py",'        need(not final.exists(), f"{final} exists")\n        tmp.mkdir()','        tmp.mkdir()'),
 ("build_ptruth.py",'return 1 if over or missing else 0','return 0'),
 ]
 

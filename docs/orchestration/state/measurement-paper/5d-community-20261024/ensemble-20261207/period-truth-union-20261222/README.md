@@ -47,7 +47,7 @@ python3 -I -B build_ptruth.py <OUT>/s.out <directory of the fine truths> <new di
 
 - **Exit 0:** four `truth_<P>.union.npz` and `report.json`, and every class is within the limit.
 - **Exit 1:** the four truths are good, but a class is over the limit or its input failed on NERSC. The report names it.
-- **Exit 3:** a control failed and nothing is written.
+- **Exit 3:** a control failed, or anything else went wrong (a missing file, a damaged npz). No output directory is left behind.
 
 ## Controls in the build, each a stop
 
@@ -56,6 +56,12 @@ python3 -I -B build_ptruth.py <OUT>/s.out <directory of the fine truths> <new di
 3. The committed fine truth comes back from the fetched histogram: row counts exactly, values to 1e-12.
 4. The three periods' exposures sum to ALL's, to 1e-9.
 5. The written side file, read back, re-sums to the fine truth to 1e-12 and carries that truth's identity.
+
+**What these controls cannot see:** weight put in the wrong half of a cut cell, because the two halves still add up to the fine cell. The pinned
+remote script covers that, with its tests against the ensemble's own `union_histogram`.
+
+**Before use:** the reader must take `report.json` as a pinned input and stop if a period is over the completeness limit. The truth files
+themselves do not say so.
 
 **Side-file form:** `ensemble-union/1`, as the class members' side files: `union_edges_0` to `union_edges_4`, `union_xsec` (float64) and `meta` with
 `definition` "139", `period` and `product_identity_sha256` over the fine truth's arrays (`meta_field="meta_json"`).
