@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import v2_note_figures as F  # noqa: E402
 
 GRID = (14, 16, 7, 7, 6)
+BLANK = [21, 28, 29, 30, 35, 36, 37, 38, 39, 42, 43, 44, 45, 46, 47]                 # the real (E_avail, q3) bins without a simulated event
+RUN139 = F.REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-projection-20261222/run-139"
 
 
 def write_readout(root: Path, seed: int = 1, definition: str = "139") -> Path:
@@ -30,7 +32,8 @@ def write_readout(root: Path, seed: int = 1, definition: str = "139") -> Path:
         s = 0.06 * f
         return {"cells": [int(c) for c in cells], "f_B": f.tolist(), "sigma": s.tolist(), "prior_tune_v1": prior.tolist(),
                 "ratio_to_prior": (f / prior).tolist(), "ratio_to_prior_sigma": (s / prior).tolist()}
-    q3 = r.uniform(0.3, 1, (7, 7)) * (np.arange(7)[None, :] >= np.arange(7)[:, None] - 1)
+    q3 = r.uniform(0.3, 1, (7, 7))
+    q3.flat[BLANK] = 0
     q3 *= total / q3.sum()
     eav_true = np.array([0.075, 0.062, 0.115, 0.17, 0.18, 0.20, 0.198]) * total
     q3 *= (eav_true / q3.sum(1))[:, None]
@@ -105,6 +108,37 @@ class Projected(unittest.TestCase):
         self.assertEqual(int(np.isnan(z).sum()), self.rec["q3"]["blank_cells"])
         self.assertEqual(self.rec["q3"]["blank_cells"], 15)
         self.assertTrue(np.isnan(z[6, 0]) and np.isfinite(z[0, 6]))                  # rows are E_avail, columns q3
+
+    def patches(self, figure, few):
+        """The hatched rectangles that a figure draws, by panel: the lower left corners (column, row)."""
+        P = json.loads((self.readout / "projection/projection.json").read_text())["views"]
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(F, "FEW", few), mock.patch.object(F.plt, "close"):
+            figure(P, Path(t), "MADE-UP NUMBERS")
+            fig = F.plt.gcf()
+        try:
+            return [[p.get_xy() for p in ax.patches if p.get_hatch()] for ax in fig.axes if any(p.get_hatch() for p in ax.patches)]
+        finally:
+            F.plt.close(fig)
+
+    def test_bins_with_few_events_are_hatched(self):
+        # E_avail 0.2 to 0.4 with q3 0 to 0.2; 0.4 to 0.8 with 0.2 to 0.4; 0.8 to 1.5 with 0.6 to 0.8
+        want = [(F.Q3.tolist().index(q), F.EAV.tolist().index(e)) for e, q in ((0.2, 0), (0.4, 0.2), (0.8, 0.6))]
+        self.assertEqual(self.patches(F.q3_figure, F.FEW), [want])
+        self.assertEqual(self.rec["q3"]["hatched_bins_simulated_events"], {"14": 39, "22": 87, "31": 36})
+        self.assertEqual(self.patches(F.joint_figure, F.FEW), [])
+        self.assertEqual(self.patches(F.joint_figure, {**F.FEW, "J-Eav-W": {8: 12}}), [[(2, 1)], [(2, 1)]])  # both panels
+
+    def test_a_blank_bin_cannot_be_hatched(self):
+        with self.assertRaisesRegex(F.Stop, "blank in the readout"):
+            self.patches(F.q3_figure, {**F.FEW, "J-Eav-q3": {21: 5}})
+
+    @unittest.skipUnless((RUN139 / "recount-empty.txt").exists(), "ens-build's count is not in this checkout")
+    def test_the_hatched_bins_are_the_counted_ones(self):
+        import re
+        got = {int(k): int(n) for k, n in re.findall(r"^bin (\d+): .*: (\d+) simulated events$", (RUN139 / "recount-empty.txt").read_text(), re.M)}
+        self.assertTrue(any(n >= 100 for n in got.values()))                         # the list reaches past the limit, so none is missing
+        self.assertEqual({k: n for k, n in got.items() if n < 100}, F.FEW["J-Eav-q3"])
+        self.assertEqual(json.loads((RUN139 / "empty/empty.json").read_text())["binnings"]["J-Eav-q3"]["empty"], BLANK)
 
     def test_2p2h_numbers(self):
         r = self.rec["two_p_two_h"]

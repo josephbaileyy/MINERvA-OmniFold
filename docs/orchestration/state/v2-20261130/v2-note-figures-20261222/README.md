@@ -23,6 +23,11 @@ Drawn by `nd-unfolding/v2_note_figures.py` (limitation-resolver, 2026-12-22). Te
 | `mode_decomp_mec_eavail_central` | the readout, and GENIE 2.12.10 at 139.57 MeV with and without Valencia 2p2h |
 
 - **It computes no projection.** Our values and uncertainties are read from ens-build's readout, and a readout is refused if its controls did not pass, its projection file changed afterwards, its comparison was made from another projection, or its definition is not 139.
+- **Hatched bins:** a filled bin with fewer than 100 simulated events is hatched, because its value is poorly determined. In `q3_excess_projection` these are three
+  bins of panel (a): E_avail 0.2 to 0.4 GeV with q3 below 0.2 GeV/c (39 events), 0.4 to 0.8 with 0.2 to 0.4 (87), and 0.8 to 1.5 with 0.6 to 0.8 (36). The counts are
+  ens-build's, from the central's kinematics table (`v2-projection-20261222/run-139/recount-empty.txt`, #2659), and the list is `FEW` at the top of the script.
+  The script stops if a listed bin is blank in the readout. For `paper_fig2_joint` the list is empty until ens-build has counted that view.
+- **The colour scale still covers the hatched bins,** so an extreme value in one of them would pale the others.
 - **They have been drawn on made-up numbers only.** Such figures are stamped MADE-UP NUMBERS, and none is kept here.
 - **GENIE:** the mean of the five draws of the neutrino axis (analysis definition). The ten files are pinned in the script. They are in the copy home `gencmp-20261222T050823Z`.
 - **The 2p2h numbers for the text** are written to `figures.json`, by director-note's rules of 2026-12-22, fixed before any version-2 number existed:

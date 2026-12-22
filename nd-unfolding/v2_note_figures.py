@@ -59,6 +59,9 @@ PZ = np.array([1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 15, 20, 40, 60])
 EAV = np.array([0, 0.1, 0.2, 0.4, 0.8, 1.5, 3, 100])
 Q3 = np.array([0, 0.2, 0.4, 0.6, 0.8, 1.2, 2, 100])
 W = np.array([0, 1.1, 1.4, 1.8, 2.2, 3, 100])
+# Filled bins with fewer than 100 simulated events, {bin: events}: hatched, because their values are poorly determined. Counted by
+# ens-build on the central's kinematics table before any projected value existed (run-139/recount-empty.txt).
+FEW = {"J-Eav-q3": {14: 39, 22: 87, 31: 36}, "J-Eav-W": {}}
 OURS, PRIOR, MEC, GREY, INK = "#c0392b", "#1f5fbf", "#e8833a", "0.62", "0.15"
 MAP = "RdBu_r"
 DEFINITION = "139"                                                                  # the readout's pion-mass definition
@@ -110,13 +113,18 @@ def filled(view: dict, key: str, n: int) -> np.ndarray:
     return grid_of(view, key, (n,))
 
 
-def cell_map(ax, z, text, xe, ye, norm, size) -> object:
-    """Equal-sized cells: columns are the x bins, rows the y bins, blank where z is NaN."""
+def cell_map(ax, z, text, xe, ye, norm, size, few=()) -> object:
+    """Equal-sized cells: columns are the x bins, rows the y bins, blank where z is NaN, hatched where the bin number is in ``few``."""
+    need(all(np.isfinite(z.flat[k]) for k in few), f"a bin to hatch is blank in the readout: {sorted(few)}")
     im = ax.pcolormesh(np.arange(len(xe)), np.arange(len(ye)), np.ma.masked_invalid(z), cmap=MAP, norm=norm, edgecolors="white", linewidth=0.6)
     for (i, j), v in np.ndenumerate(z):
         if np.isfinite(v):
             dark = abs(norm(v) - 0.5) > 0.32
             ax.text(j + 0.5, i + 0.5, text[i][j], ha="center", va="center", fontsize=size, color="white" if dark else INK, linespacing=1.05)
+    for k in few:
+        i, j = divmod(k, z.shape[1])
+        ax.add_patch(matplotlib.patches.Rectangle((j, i), 1, 1, fill=False, hatch="////", ec="0.45", lw=0, gid=f"few-{k}"))
+        ax.texts[int(np.isfinite(z.flat[:k]).sum())].set_bbox({"boxstyle": "round,pad=0.15", "fc": im.cmap(norm(z.flat[k])), "ec": "none"})
     ax.set_xticks(np.arange(len(xe)), edge_names(xe))
     ax.set_yticks(np.arange(len(ye)), edge_names(ye))
     ax.tick_params(length=2)
@@ -283,7 +291,7 @@ def q3_figure(P: dict, out: Path, status: str) -> dict:
     fig = plt.figure(figsize=(6.5, 5.0))
     gs = fig.add_gridspec(2, 2, height_ratios=(1.55, 1))
     a = fig.add_subplot(gs[0, :])
-    im = cell_map(a, z, [[f"{v:.2f}" for v in row] for row in z], Q3, EAV, centred(z, 1.0, 0.1), 8.5)
+    im = cell_map(a, z, [[f"{v:.2f}" for v in row] for row in z], Q3, EAV, centred(z, 1.0, 0.1), 8.5, FEW["J-Eav-q3"])
     a.set_xlabel(r"$q_3$ (GeV/$c$), bin edges")
     a.set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges")
     fig.colorbar(im, ax=a, pad=0.015).set_label("This work / Tune v1 prior")
@@ -300,7 +308,8 @@ def q3_figure(P: dict, out: Path, status: str) -> dict:
         ax.set_title(f"({'bc'[k]})", loc="left", fontsize=9)
     fig.tight_layout(pad=0.4, h_pad=0.8, w_pad=1.4)
     save(fig, out, "q3_excess_projection", status)
-    return {"map_rows_are_E_avail": np.where(np.isfinite(z), z, None).tolist(), "blank_cells": int(np.isnan(z).sum())}
+    return {"map_rows_are_E_avail": np.where(np.isfinite(z), z, None).tolist(), "blank_cells": int(np.isnan(z).sum()),
+            "hatched_bins_simulated_events": FEW["J-Eav-q3"]}
 
 
 def joint_figure(P: dict, out: Path, status: str) -> dict:
@@ -317,12 +326,13 @@ def joint_figure(P: dict, out: Path, status: str) -> dict:
                                            (d, two(d, ds, ".1f"), centred(d, 0.0, 1.0), "This work − Tune v1 prior\n($10^{-40}$ cm$^2$/nucleon)"))):
         y0 = (1 - k) * 0.5
         ax = fig.add_axes((0.14, y0 + 0.075, 0.585, 0.405))
-        im = cell_map(ax, z, t, W, EAV, norm, 6.6)
+        im = cell_map(ax, z, t, W, EAV, norm, 6.6, FEW["J-Eav-W"])
         ax.set_xlabel(r"$W$ (GeV), bin edges")
         ax.set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges")
         fig.colorbar(im, cax=fig.add_axes((0.745, y0 + 0.075, 0.027, 0.405))).set_label(lab)
     save(fig, out, "paper_fig2_joint", status)
-    return {"ratio": np.where(np.isfinite(r), r, None).tolist(), "difference_1e-40": np.where(np.isfinite(d), d, None).tolist()}
+    return {"ratio": np.where(np.isfinite(r), r, None).tolist(), "difference_1e-40": np.where(np.isfinite(d), d, None).tolist(),
+            "hatched_bins_simulated_events": FEW["J-Eav-W"]}
 
 
 def genie_eavail(folder: Path, sample: str, used: dict) -> tuple[np.ndarray, np.ndarray]:
