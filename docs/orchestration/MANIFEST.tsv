@@ -43966,6 +43966,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-20261212T083439Z/sacct-steps.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-20261212T083439Z/start_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-20261212T083439Z/tar.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/OUT-TAR-NOT-HERE.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/SHA256SUMS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/STOP-LINES.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/awake.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -43978,7 +43979,6 @@ docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/job-out.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/job.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/job.out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
-docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/out.tar	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/out/STAGE-PASS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/out/cnull/cnull_p1.log.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-r6-20261213T004424Z/out/cnull/refs.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
