@@ -9,5 +9,15 @@ python3 -I -B check_batch_tables.py --repo <checkout> --rev <the tables' full co
 python3 -B tests/test_check_batch_tables.py          # about 40 s
 ```
 
-**Current state:** not yet run on the real tables, which don't exist until setA's production is accepted. The script's first lines say what it
+`check_batch_tables.py` compares the batches' rows with each other, so an option wrong in all of them at once would pass it.
+`compare_first_batch.py` covers that: it lists every difference, expected ones included, between b1's row in the first batch's table (setA139)
+and each batch's first row, and between the tables' other fields. It judges nothing; the director reads the list before signing batch 2.
+Run it after the check has passed, with the same commit:
+
+```bash
+python3 -B compare_first_batch.py --repo <checkout> --rev <the tables' full commit>
+python3 -B tests/test_compare_first_batch.py
+```
+
+**Current state:** neither script has run on the real tables, which don't exist until setA's production is accepted. The script's first lines say what it
 checks and what it doesn't. Any mismatch exits 1 and names the member.
