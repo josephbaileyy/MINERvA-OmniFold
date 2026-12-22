@@ -1,0 +1,98 @@
+# F0 rows 5 and 6: design of the package (eav139, 2026-12-22)
+
+**A design for the director's decision. It authorizes no run, and no launch code is written yet.** It covers the 8,323
+A7 calibration and power members, reproduced at DEF 135 (GPU-PLAN-1221 (B)). Whatever comes out is labelled the
+**unfixed comparison**. Rows 5 and 6 are not in version 2 (DIR-RULING-F0-ROWS56-NOT-IN-V2-1220).
+
+## Decisions needed
+
+| | question | proposal |
+|---|---|---|
+| 1 | How many members per node? | **4** (rows 1–4 ran 2). First a packed smoke at 4 with one row 5 and one row 6 member per wave, at most 0.5 node-h. |
+| 2 | How are the output files kept? | **One tar per job.** Loose files would add about 101,000 inodes. |
+| 3 | How are the 8,323 references staged? | As **loose files** under the stage's present credit rule (8,323 inodes), unless cov2d accepts reading them from the pinned `f0b.tar`. |
+| 4 | One producer for all members? | **Yes, `4f5a613f383d3776db0be64eccc05e2d89af4a86`,** confirmed from every reference's own record before any submit. |
+
+## The members
+
+`roster_check.py` (output: `roster-check.txt`) reads the two committed records and passes:
+
+- Each of the 7,176 + 1,147 references in `SHA256SUMS.f0b:143-8465` is made by exactly one task line of
+  `state/s5p/prod/tables/`. None is missing and none is made twice.
+- The lines differ only in seeds, tag, output folder, hypothesis and, for row 6, the alternative. The inputs, their
+  sha256s, 5 iterations and 32 threads are the same in all of them.
+- No line has `--no-nuisance` or `--mc-fraction`. Row 4's lines had both, so row 4's result does not carry over to the
+  nuisance draw.
+
+Each member is one seed in one run, as the declaration requires.
+
+## The producer (decision 4)
+
+- **Row 5:** all 7,176 products record `s5p_nullexp.py` at sha256 `789271bb`
+  (`state/2d-closeout/stageF/methods/m2-archive/m2_archive_results.json`: 1,365 + 1,366 + 1,343 + 1,351 + 1,751). That is
+  the file at `4f5a613f`.
+- **Row 6:** that record does not count the power products. The commits that prepared the later production steps
+  (`55a41765`, `5dc0fee2`, `ae85b7f2`, `b93445c4`, `5c0ec169`, `756e1d6c`) change no module the unfold imports, by
+  their file lists against `4f5a613f`. So the same producer is expected, not yet shown.
+- **One member has already run on it.** The first row 5 member (GENIE_2_12_10_CV, seed 1220000) passed in pilot-c's
+  re-smoke on two GPU nodes with this producer (`pilot-c-run-20261209/resmoke-verdict-20261210.txt`). The wrapper compares
+  the producer's code with the reference's record before it unfolds.
+- **The gate:** after staging, `resolve_producers.py` reads all 8,323 records. A second code record in either row stops
+  the package and comes back to the director, as it did for row 4.
+
+## Cost (decision 1)
+
+Every figure here is measured, unless it says estimate.
+
+- A GPU node gives a job 128 CPUs and 229,802 MB. A member's step takes 32 CPUs and 56 GB, so four fit. Rows 1–4 ran
+  two, which left half of each node's CPUs idle.
+- The row 5 pilot member took 485 s and 444 s, and used at most 25.7 GiB, with one other member on the node.
+- Row 4's steps took 605–719 s at two per node. Those jobs' own overhead was about 50 s.
+
+| members per node | time per member | node-hours for 521 jobs of 16 members (estimate) |
+|---|---|---|
+| 2 | 485 s | 568 |
+| **4** | 485 s: no slowdown | **288** |
+| 4 | 631 s: 30% slower | 372 |
+| 4 | 751 s: 55% slower | 442 |
+
+Nobody has measured four of these members on one node. The packed smoke does, and sets the time limit (1.5 times its
+largest member time, as for rows 1–4) and the cap that goes in the submit form.
+
+**Jobs:** one array of 521 tasks, 16 members each in 4 waves of 4. A task holds members of one row only. The throttle is
+the director's and cov2d's to set.
+
+## Files and space (decision 2)
+
+One row 4 member leaves 1,488,943 bytes in 9 files and 2 folders. I assume the same for rows 5 and 6: 12.4 GB.
+
+| | inodes at the end, references included (estimate) |
+|---|---|
+| loose, as for rows 1–4 | about 101,000 |
+| one tar per job | about 9,900, plus up to 7,040 while 40 tasks run |
+
+**The tar step, inside each task:** all 16 members must pass. The task then writes one tar and a sha256 list, reads the
+tar back, checks every file against the list, and only then removes its own loose copies. If any check fails, the loose
+files stay and the task fails.
+
+**What it changes:** the F0 class verifier reads loose files today, so it needs a reader for these tars.
+
+## References and inputs (decision 3)
+
+- The bank, the detector files and both inputs are the ones staged for rows 1–4. The four `rho` files are the same
+  in-place files as row 4's. The three `altR` files of row 6 are in the repo. Nothing else new is read.
+- The references are in HPSS `f0b.tar` (1,590,736,896 bytes), where rows 1–4's came from. Rows 1–4's stage took 222 of
+  them.
+- The stage root must still be whole. I have not checked it since rows 1–4 ran. The package's preflight re-hashes every
+  staged file before a submit.
+
+## Order of work
+
+1. The director's decisions on this page.
+2. The package PR: member table, stage of the references, gates, packed smoke, array job with the tar step, fetch. Tests
+   and mutants for each.
+3. Stage the references, then read all 8,323 code records. Then the packed smoke. Then the submit.
+4. The class verdict, through the F0 verifier with the tar reader.
+
+Each NERSC step has its own GO and cov2d window. This work ranks below T1's deploy and the production rerun, and the
+~1,500 node-h reserve (GPU-PLAN-1221 (A)) stays untouched.
