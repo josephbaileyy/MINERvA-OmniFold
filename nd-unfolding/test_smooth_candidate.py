@@ -421,6 +421,7 @@ class SmoothCandidateTest(unittest.TestCase):
                 argv = self.main_args(*route, failure=failure)
                 with (
                     self.subTest(route=route, failure=failure),
+                    mock.patch("builtins.open") as open_file,
                     mock.patch.object(Path, "open") as open_path,
                     mock.patch.object(smooth, "_sha256_path") as hash_path,
                     mock.patch.object(smooth, "load_manifest") as load_manifest,
@@ -430,7 +431,7 @@ class SmoothCandidateTest(unittest.TestCase):
                 ):
                     self.assertEqual(smooth.main(argv), 2)
                     self.assertEqual(stderr.getvalue(), "refusing: observed data\n")
-                    for call in (open_path, hash_path, load_manifest, load_background, install,
+                    for call in (open_file, open_path, hash_path, load_manifest, load_background, install,
                                  self.pseudo.s5c_unfold.load_inputs):
                         call.assert_not_called()
                     self.assert_untouched()
