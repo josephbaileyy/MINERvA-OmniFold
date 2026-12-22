@@ -13,6 +13,18 @@ ACCEPTED {"n_members": 3, "witnesses": 3, "validation_sha256": "2eae38257498b6c8
   control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
   control, another part file: refused (Incomplete: the report's part is not the spec's part file)
 
+periods139r-replicas
+26b3ea57c7a99c866d2645f9b9315e89430a7020ff78d1616ecf26e5d8942828  arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-verify.json.txt
+77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c  arrays-a-20261210/tables/rosters/periods-139.tsv
+a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e  verify-arrays-20261211/parts/periods139r.json
+ACCEPTED {"n_members": 30, "witnesses": 3, "validation_sha256": "3b8bdc49a7cf84b263fc12af090fd9119d8d3d752bc986c522923cb6d75e469c", "producer_commit": "a4fde1d9cae498d39161dd0478de95258db36c69", "producer_code_sha256": "fdb3dcc9d1feb460e7295e0327e154bccacfe3ecf837332eb2f95981300286ea", "wrapper_code_sha256": "47741c1661f3edbed5cc8d091149897a282d8059fe24e1f6157e12770e8d0c82", "input_manifest_sha256": "13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
+  control, a member dropped: refused (Incomplete: the report's members are not the part's: 1 name(s) differ)
+  control, the repeats not passed: refused (Incomplete: C-COMPLETE is True and C-REPEAT is False: both must pass)
+  control, a member failed: refused (Incomplete: the report lists missing members, failed members or a code error)
+  control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['5b_PA_b1001_j-.npz'])
+  control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
+  control, another part file: refused (Incomplete: the report's part is not the spec's part file)
+
 setA139-b1-second
 6deefcfa42b1eca222b1e4967cebc99ca7434a63a1f81613f9a84fde6199690b  arrays-a-run-20261211/class-reports-139-20261222/setA139-b1-second/class-verify.json.txt
 93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a  arrays-a-20261210/tables/rosters/setA-139.tsv
