@@ -34,6 +34,8 @@ IDX = np.array(np.unravel_index(np.arange(uc.N_UNION), SHAPE))
 PUB = np.searchsorted(uc.PUBLISHED_PT, uc.UNION_EDGES[0][:-1], side="right") - 1     # union pT bin -> MINERvA's
 CORNER = np.array([IDX[1] < np.array(uc.FIRST_REPORTED_PZ)[PUB[IDX[0]]]]).reshape(SHAPE)
 EMPTY, BLANK = 15, 31                                          # muon bins (0,15): no event; (1,15): events of zero weight
+MODEL_SHIFTS = ("genie_mec", "nuwro", "gibuu")                  # the declaration's three; the reference is Tune v1
+TUNE_V1 = 0.03                                                  # how far the made-up Tune v1 unfold is from the central
 NO_EVENT, ZERO = [EMPTY], [EMPTY, BLANK]                       # the bins that the made-up events and content leave out
 FACTOR = 1e4 / (ta.FLUX_CV[uc.parent_pt()] * NUCLEONS * POT)   # per union pT bin
 
@@ -88,8 +90,9 @@ class Made(Pinned):
             e.doc["classes"]["seed"] = e.klass("seed", e.rows["seed"])
             self.f16 = self.cells16(e.u[va.CENTRAL])
             C = e.C_model                                      # replaced below by the four model unfolds' own
-            self.model = {v: e.u[va.CENTRAL] * (1 if v == "tune_v1" else ta.multiplier(rng, 0.05)) for v in pj.MODELS}
-            S = np.array([self.cells16(self.model[v]) / self.cells16(self.model["tune_v1"]) - 1 for v in pj.VERTICES])
+            tune = ta.multiplier(np.random.default_rng(8), TUNE_V1) if TUNE_V1 else 1
+            self.model = {v: e.u[va.CENTRAL] * (tune if v == "tune_v1" else ta.multiplier(rng, 0.05)) for v in ("tune_v1", *MODEL_SHIFTS)}
+            S = np.array([self.cells16(self.model[v]) / self.cells16(self.model["tune_v1"]) - 1 for v in MODEL_SHIFTS])
             C = S.T @ S
             C = (C + C.T) / 2
             np.savez(base / "cmodel.npz", C_model=C, C_abs=C * np.outer(self.f16, self.f16))
@@ -400,7 +403,7 @@ class Measure(World):
             d = (p(ends[1]) - p(ends[0])) / 2
             out[band] = np.outer(d, d)
         out["resp"] = sum(np.outer(d, d) for d in ((p(m.resp[f"{s}_p1"]) - p(m.resp[f"{s}_m1"])) / 2 for s in vc.bc.PRIMARY))
-        out["model"] = sum(np.outer(d, d) for d in (g * (p(m.model[v]) / p(m.model["tune_v1"]) - 1) for v in pj.VERTICES))
+        out["model"] = sum(np.outer(d, d) for d in (g * (p(m.model[v]) / p(m.model["tune_v1"]) - 1) for v in MODEL_SHIFTS))
         r = {P: p(m.per[P]) / p(m.truth[P]) for P in vp.PER}
         mean, V2 = sum(m.share[P] * r[P] for P in vp.PER), sum(v * v for v in m.share.values())
         out["period"] = sum(V2 / (1 - V2) * m.share[P] * np.outer(d, d) for P in vp.PER for d in [g * (r[P] / mean - 1)])
@@ -861,6 +864,10 @@ class Statistics(unittest.TestCase):
         self.assertGreater(s["rho_half"], s["rho_all"])
         d = np.delete(self.x / self.x.sum() - (m := self.x * np.linspace(0.97, 1.03, 9)) / m.sum(), r["dropped_bin"])
         self.assertAlmostEqual(r["primary"]["chi2"], pc.chi2(d, pc.shape(m, self.V, r["dropped_bin"])[1]), places=9)
+        whole = pc.shape(self.x, self.V, r["dropped_bin"])[1]  # the block that is not sampled; each half has its own rho
+        by_hand = [pc.chi2(d, whole + pc.shape(self.x, np.cov(h, rowvar=False, ddof=1), r["dropped_bin"])[1]) / s["rho_half"] / s["chi2_calibrated"] - 1
+                   for h in (X[:1000], X[1000:])]
+        np.testing.assert_allclose(s["change_with_half_the_replicas"], by_hand, rtol=1e-6)
         half = X.copy()
         half[1000:] = self.x + 3 * (half[1000:] - self.x)      # the two halves disagree
         s = self.case(np.cov(half, rowvar=False, ddof=1) + self.V * 1e-3, half)["secondary"]
@@ -893,7 +900,8 @@ class Statistics(unittest.TestCase):
         self.assertTrue(pc.agreement(other * 1.0049, sigma, other)["agree"])
 
     def test_the_small_sums(self):
-        self.assertEqual(pc.closer(np.array([1, 2, 3.0]), np.array([1, 2.6, 3]), np.array([1.1, 2.5, 3])), 1)
+        # closer to m, closer to the prior, a tie, closer to m: 2 of the 4, where the reverse count would be 1
+        self.assertEqual(pc.closer(np.array([1, 2, 3.0, 4]), np.array([1, 2.6, 3, 4.1]), np.array([1.1, 2.5, 3, 4.2])), 2)
         f, V = np.arange(1.0, 8), np.diag(np.arange(1.0, 8)) * 0.01 + 0.002
         r = pc.low_eavail_share(f, V, np.arange(7))
         J = np.array([(1 if i < 4 else 0) / 28 - 10 / 28 ** 2 for i in range(7)])

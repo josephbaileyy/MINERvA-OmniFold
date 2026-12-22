@@ -10,6 +10,7 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `nd-unfolding/v2_projection_figure.py` | the four two-dimensional results in one figure, with its caption |
 | `nd-unfolding/tests/test_v2_projection.py` | the tests, on made-up members. The real files they read are published or version-1 ones |
 | `mutants_v2_projection.py` | the mutation run |
+| `mutants-run1-ce63c7c8.txt` | all 137 mutants at ce63c7c8: 133 killed, 4 survived. The tests were then extended to catch those four; the programs didn't change |
 | `OUTPUT-FORMAT.md` | every output file: keys, units, binnings and their edges, and how blank bins are marked |
 | `SHARED-INPUTS.md`, `shared_inputs.py` | the made-up inputs for the comparison with limitation-resolver's program, the limits fixed beforehand, and the script that makes, records and compares |
 
@@ -78,6 +79,9 @@ What this doesn't show:
 - **It doesn't cover how the real files are read and pinned,** the order of the controls, or what happens when one fails. The tests and the
   review cover those.
 - **It is a weak test along E_avail and q3.** The made-up members barely vary there, so neighbouring bins are almost fully correlated.
+- **It can't tell the Tune v1 unfold from the central in C_model.** The two are the same in the shared set, so dividing by one or the other gives
+  the same block. The program's own tests use a set where they differ. In a real run, control 2 compares the block on the sixteen cells with
+  the one that the C_model readout made.
 
 ## What the reader should know
 

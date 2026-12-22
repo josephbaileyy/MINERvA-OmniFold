@@ -73,7 +73,7 @@ def old_values(a: dict) -> dict:
 def make(work: Path) -> None:
     world = work / "world"
     world.mkdir(parents=True)
-    with contextlib.redirect_stdout(io.StringIO()):
+    with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(t, "TUNE_V1", 0):      # the set that was compared had Tune v1 = central
         m = t.Made(world)
     e, u = m.e, m.e.u
     a = {f"union_edges_{i}": x for i, x in enumerate(uc.UNION_EDGES)}
