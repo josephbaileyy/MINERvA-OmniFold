@@ -97,6 +97,20 @@ file has changed, rename, remove. A refusal (exit 3) removes nothing. Exit 4 mea
 
 **What it changes:** the F0 class verifier reads loose files today, so it needs a reader for these tars.
 
+## Checks and the job (`gates/`)
+
+- **`rows56_gates.py`** runs rows 1–4's own checks (`f0_gates.py`, unchanged) on this table: credit of each staged file, the census, the
+  protected paths, the submit line, and one member's run and comparison. Its docstring lists what it adds.
+- **`resolve_rows56.py`** is the gate of decision 4. It reads the 8,323 code records and passes only if each row has one record and
+  `4f5a613f` holds every file in it. Until its result is in the tables, nothing can be planned or started: the checks refuse
+  a table without a producer.
+- **`sbatch_rows56.sh`** runs one task: 4 waves of 4, then the tar. A wave with a failed member is the last one. The member names come from the table,
+  never from the command line.
+- **The packed smoke** runs 8 members with 8 different commands, two of each row in each wave, then the tar step. The time limit of the array job must be
+  at least 1.5 times (the smoke's time outside its waves + 4 times its slowest member). The checks read this from the smoke's fetch.
+  They refuse a smoke member over 751 s or over 56 GiB.
+- **Reruns:** a second submit must list the tasks to repeat and name every earlier run. A task whose tar exists is refused.
+
 ## References and inputs (decision 3)
 
 - The bank, the detector files and both inputs are the ones staged for rows 1–4. The four `rho` files are the same

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """F0 rows 5-6 member tables (eav139, 2026-12-22): 11 command templates and one row per retained reference.
 
-    python3 -I -B make_rows56_tables.py --repo <checkout> --commit <40-hex sha> [--out DIR] [--check]
+    python3 -I -B make_rows56_tables.py --repo <checkout> --commit <40-hex sha> [--producers REPO_PATH] [--out DIR] [--check]
 
 Members: SHA256SUMS.f0b lines 143-7318 (row 5, class f0r5, 7,176) and 7319-8465 (row 6, class f0r6, 1,147). Every value is read by
 `git show <commit>:<path>`. The task lines of state/s5p/prod/tables/ differ only in the options of VARY, so all lines
@@ -16,7 +16,8 @@ tables/rows56-groups.json   the 11 groups: argv, reads, class, counts; the sha25
 tables/rows56-members.tsv   name, group, seed, f0b line, sha256, bytes, task table, line
 tables/SHA256SUMS
 
-producer_commit stays null until every reference's own code record is read after the stage (resolve_producers.py).
+producer_commit stays null until every reference's own code record has been read after the stage. gates/resolve_rows56.py then
+writes a producers file, and --producers takes it from <commit>. It can give no other commit than PRODUCER.
 It authorizes nothing. Exit 0; 1 when --check finds a difference; 2 refused.
 """
 import argparse
@@ -34,6 +35,7 @@ import make_f0_tables as T  # noqa: E402
 need, Refused = T.need, T.Refused
 SEED = "{SEED}"
 REFROOT = "/pscratch/sd/j/josephrb/eav139-f0-refs56-20261222"      # the references' own stage root
+PRODUCER = "4f5a613f383d3776db0be64eccc05e2d89af4a86"               # the director's one producer (F0-ROWS56-1222)
 S5P = "docs/orchestration/state/s5p/prod/tables/"
 HTAR = ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/"
         "cluster/logs/htar-f0b.log.txt")
@@ -77,9 +79,19 @@ def read_members(text):
     return [dict(zip(HEAD, r)) for r in T.tsv(text.encode(), HEAD)]
 
 
-def build(repo, commit):
+def producers(raw):
+    d = json.loads(raw)
+    need(d.get("schema") == "f0-rows56-producers/1" and set(d.get("classes", {})) == set(CLASSES), "not an f0-rows56-producers/1 for both rows")
+    for c, x in d["classes"].items():
+        need(x["producer_commit"] == PRODUCER and x["n_members"] == CLASSES[c]["n"], f"{c}: not {CLASSES[c]['n']} members at {PRODUCER}")
+    return {c: PRODUCER for c in CLASSES}
+
+
+def build(repo, commit, producers_path=None):
     src = {k: T.SRC[k] for k in ("read_set", "inplace", "prot", "f0b_sums")} | {"f0b_htar": HTAR}
     src |= {t: S5P + t for c in CLASSES.values() for t in c["tables"]}
+    if producers_path:
+        src["producers"] = producers_path
     raw = {k: T.show(repo, commit, v) for k, v in src.items()}
     for k in ("read_set", "inplace", "prot"):
         need(hashlib.sha256(raw[k]).hexdigest() == T.PINS[k], f"{src[k]} is not {T.PINS[k][:8]} (re-scope)")
@@ -153,7 +165,7 @@ def build(repo, commit):
     need(len({r[4] for r in rows}) == len(rows) == 8323, "the members are not 8,323 distinct references")
     doc = {"schema": "f0-rows56-groups/1", "root": T.ROOT, "reference_root": REFROOT, "class_name": T.F0_CLASS, "groups": out,
            "classes": {c: {"row": s["row"], "n_members": s["n"], "f0b_lines": list(s["f0b"])} for c, s in CLASSES.items()},
-           "producer_commit": {c: None for c in CLASSES},
+           "producer_commit": producers(raw["producers"]) if producers_path else {c: None for c in CLASSES},
            "sources": {k: {"path": v, "sha256": hashlib.sha256(raw[k]).hexdigest()} for k, v in sorted(src.items())}}
     files = {"rows56-groups.json": json.dumps(doc, indent=1, sort_keys=True) + "\n",
              "rows56-members.tsv": "\t".join(HEAD) + "\n" + "".join("\t".join(r) + "\n" for r in rows)}
@@ -165,12 +177,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--repo", required=True)
     ap.add_argument("--commit", required=True)
+    ap.add_argument("--producers")
     ap.add_argument("--out", default=os.path.join(HERE, "tables"))
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
     try:
         need(re.fullmatch(r"[0-9a-f]{40}", a.commit) is not None, "--commit must be a full 40-hex sha")
-        files = build(a.repo, a.commit)
+        files = build(a.repo, a.commit, a.producers)
     except Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
