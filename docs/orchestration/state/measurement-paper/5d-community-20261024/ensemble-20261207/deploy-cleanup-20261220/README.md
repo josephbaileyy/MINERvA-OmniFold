@@ -21,10 +21,11 @@ First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on 
 - **Two near names are other PWs and no rows:** batch 3's live run `ensemble-arraysa-setA139b3-20261222T165400Z`, which every test fixture holds beside the rows, and
   `ensemble-debug-arraysa-seeds-20261219T130718Z`, which is on ops' keep-list.
 - **Left out by the director's order:** batch 1's two verify copies. The write-locked one keeps its permissions.
-- **`references-rev9.tsv`:** every file on main outside this package that names one of the three PWs, what it says, and OK or STOP. All 15 are OK.
-- **COUNTS is PENDING**, so this head's DELETE refuses before it reads anything on scratch.
+- **`references-rev9.tsv`:** every file on main outside this package that names one of the three PWs, what it says, and OK or STOP. All 17 are OK (two came with batch 3's receipts, #2675).
+- **The LIST ran on 2026-12-22** (GO-CLEANUP9R-LIST-1222, `receipts/list-20261222T201128Z/`, s.out.txt 575c9607): exactly the five children, each wrapper at its M, DIRTY 0 and
+  LOCKED 0 on every line. **COUNTS is pinned from it:** 154,924 files and folders (19,995 + 81,092 + 53,837); the three `deploy` folders themselves stay.
 - **Written confirms:** `ibuchi-confirm-setA139b3-stopped-20261222.txt`, `ibuchi-confirm-seeds-debug-20261222.txt` and `ensbuild-confirm-resmoke-20261222.txt`.
-  **KEEP is unchanged.** **Tests:** 55. **Mutants:** `mutants_rev5.py` now has 32; they run on the head that pins COUNTS.
+  **KEEP is unchanged.** **Tests:** 55. **Mutants:** `mutants_rev5.py` now has 32; they run on this head before the DELETE.
 
 ## Rev 8 (periodsfix's production deploy and two verify deploys of setA139 batch 1; the director's order of 2026-12-22)
 

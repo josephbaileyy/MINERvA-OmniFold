@@ -1,0 +1,22 @@
+unmutated test_fd_chain_profile.py Base Set: rc 0, Ran 15 tests in 4.479s | OK, 5 s
+unmutated test_fd_chain_profile.py Predictions: rc 0, Ran 2 tests in 1.801s | OK, 2 s
+unmutated test_fd_chain_profile.py Load: rc 0, Ran 12 tests in 0.160s | OK, 0 s
+86 KILLED   the default deposit keeps v1's labels: FAIL: test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only (__main__.Set.test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only) | Ran 6 tests in 1.939s, 2 s
+87 KILLED   the reference file's label isn't a setting: FAIL: test_setting_the_base_changes_no_constant (__main__.Base.test_setting_the_base_changes_no_constant) | Ran 3 tests in 0.338s, 0 s
+88 KILLED   the final deposit's chi2 sentence isn't a setting: FAIL: test_the_base_is_what_the_unchanged_code_holds (__main__.Base.test_the_base_is_what_the_unchanged_code_holds) | Ran 4 tests in 1.337s, 1 s
+89 KILLED   the deposit's files aren't compared: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [the deposit's file] | Ran 1 test in 0.177s, 0 s
+90 KILLED   only the deposit and the figure are compared, not the profile: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [both, but not the profile's] | Ran 1 test in 0.246s, 0 s
+91 KILLED   a shorter list passes: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [four in the figure] | Ran 1 test in 0.437s, 1 s
+92 KILLED   a figure from another readout passes: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [another readout] | Ran 1 test in 1.611s, 2 s
+93 KILLED   a longer list passes: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [six in the figure] | Ran 1 test in 0.811s, 1 s
+94 KILLED   names aren't compared: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [a name in the figure] | Ran 1 test in 0.688s, 1 s
+95 KILLED   paths aren't compared: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [another path] | Ran 1 test in 0.301s, 0 s
+96 KILLED   the order isn't compared: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [another order] | Ran 1 test in 0.376s, 0 s
+97 KILLED   a missing digest is a match: FAIL: test_every_difference_is_refused (__main__.Predictions.test_every_difference_is_refused) [no digest on either side] | Ran 1 test in 1.551s, 2 s
+98 KILLED   a pin stated for the default deposit is overridden: FAIL: test_a_variants_stated_pin_is_kept (__main__.Set.test_a_variants_stated_pin_is_kept) | Ran 11 tests in 2.838s, 3 s
+99 KILLED   the two copies of the status may differ: FAIL: test_the_status_is_one_value (__main__.Load.test_the_status_is_one_value) | Ran 11 tests in 0.148s, 0 s
+100 KILLED   a missing inline value is carried: FAIL: test_a_missing_label_is_refused (__main__.Load.test_a_missing_label_is_refused) | Ran 1 test in 0.057s, 0 s
+unmutated again test_fd_chain_profile.py Base Set: rc 0, Ran 15 tests in 4.242s | OK, 4 s
+unmutated again test_fd_chain_profile.py Predictions: rc 0, Ran 2 tests in 1.712s | OK, 2 s
+unmutated again test_fd_chain_profile.py Load: rc 0, Ran 12 tests in 0.164s | OK, 0 s
+15 of 15 killed: 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100
