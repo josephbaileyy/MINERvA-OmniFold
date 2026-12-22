@@ -131,10 +131,16 @@ def cell_map(ax, z, text, xe, ye, norm, size, few=()) -> object:
     return im
 
 
-def centred(z, middle: float, least: float) -> TwoSlopeNorm:
-    """A colour scale with its pale midpoint at ``middle`` and equal reach either way."""
-    d = max(least, float(np.nanmax(np.abs(z - middle))))
+def centred(z, middle: float, least: float, few=()) -> TwoSlopeNorm:
+    """A colour scale with its pale midpoint at ``middle`` and equal reach either way, set by the bins that are not in ``few``."""
+    d = max(least, float(np.nanmax(np.abs(np.delete(z.ravel(), list(few)) - middle))))
     return TwoSlopeNorm(middle, middle - d, middle + d)
+
+
+def beyond(z, norm) -> str:
+    """The colour bar's pointed ends: a side is pointed if a value lies beyond the scale there."""
+    return {(False, False): "neither", (True, False): "min", (False, True): "max", (True, True): "both"}[
+        bool(np.nanmin(z) < norm.vmin), bool(np.nanmax(z) > norm.vmax)]
 
 
 def number(v: float, fmt: str) -> str:
@@ -291,10 +297,12 @@ def q3_figure(P: dict, out: Path, status: str) -> dict:
     fig = plt.figure(figsize=(6.5, 5.0))
     gs = fig.add_gridspec(2, 2, height_ratios=(1.55, 1))
     a = fig.add_subplot(gs[0, :])
-    im = cell_map(a, z, [[f"{v:.2f}" for v in row] for row in z], Q3, EAV, centred(z, 1.0, 0.1), 8.5, FEW["J-Eav-q3"])
+    few = FEW["J-Eav-q3"]
+    norm = centred(z, 1.0, 0.1, few)
+    im = cell_map(a, z, [[f"{v:.2f}" for v in row] for row in z], Q3, EAV, norm, 8.5, few)
     a.set_xlabel(r"$q_3$ (GeV/$c$), bin edges")
     a.set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges")
-    fig.colorbar(im, ax=a, pad=0.015).set_label("This work / Tune v1 prior")
+    fig.colorbar(im, ax=a, pad=0.015, extend=beyond(z, norm)).set_label("This work / Tune v1 prior")
     a.set_title("(a)", loc="left", fontsize=9)
     for k, (view, edges, lab) in enumerate((("P-q3", Q3, r"$q_3$ (GeV/$c$), bin edges"), ("P-Eav", EAV, r"$E_{\rm avail}$ (GeV), bin edges"))):
         ax, x = fig.add_subplot(gs[1, k]), np.arange(7) + 0.5
@@ -309,7 +317,7 @@ def q3_figure(P: dict, out: Path, status: str) -> dict:
     fig.tight_layout(pad=0.4, h_pad=0.8, w_pad=1.4)
     save(fig, out, "q3_excess_projection", status)
     return {"map_rows_are_E_avail": np.where(np.isfinite(z), z, None).tolist(), "blank_cells": int(np.isnan(z).sum()),
-            "hatched_bins_simulated_events": FEW["J-Eav-q3"]}
+            "hatched_bins_simulated_events": few}
 
 
 def joint_figure(P: dict, out: Path, status: str) -> dict:
@@ -318,21 +326,22 @@ def joint_figure(P: dict, out: Path, status: str) -> dict:
     r, s = grid_of(J, "ratio_to_prior", (7, 6)), grid_of(J, "ratio_to_prior_sigma", (7, 6))
     d = (grid_of(J, "f_B", (7, 6)) - grid_of(J, "prior_tune_v1", (7, 6))) * 1e40
     ds = grid_of(J, "sigma", (7, 6)) * 1e40
+    few = FEW["J-Eav-W"]
     HW, HH = 3.75, 2.95
     fig = plt.figure(figsize=(HW, 2 * HH))
     def two(a, b, fmt):
         return [[f"{number(v, fmt)}\n±{e:{fmt}}" for v, e in zip(x, y)] for x, y in zip(a, b)]
-    for k, (z, t, norm, lab) in enumerate(((r, two(r, s, ".2f"), centred(r, 1.0, 0.1), "This work / Tune v1 prior"),
-                                           (d, two(d, ds, ".1f"), centred(d, 0.0, 1.0), "This work − Tune v1 prior\n($10^{-40}$ cm$^2$/nucleon)"))):
+    for k, (z, t, norm, lab) in enumerate(((r, two(r, s, ".2f"), centred(r, 1.0, 0.1, few), "This work / Tune v1 prior"),
+                                           (d, two(d, ds, ".1f"), centred(d, 0.0, 1.0, few), "This work − Tune v1 prior\n($10^{-40}$ cm$^2$/nucleon)"))):
         y0 = (1 - k) * 0.5
         ax = fig.add_axes((0.14, y0 + 0.075, 0.585, 0.405))
-        im = cell_map(ax, z, t, W, EAV, norm, 6.6, FEW["J-Eav-W"])
+        im = cell_map(ax, z, t, W, EAV, norm, 6.6, few)
         ax.set_xlabel(r"$W$ (GeV), bin edges")
         ax.set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges")
-        fig.colorbar(im, cax=fig.add_axes((0.745, y0 + 0.075, 0.027, 0.405))).set_label(lab)
+        fig.colorbar(im, cax=fig.add_axes((0.745, y0 + 0.075, 0.027, 0.405)), extend=beyond(z, norm)).set_label(lab)
     save(fig, out, "paper_fig2_joint", status)
     return {"ratio": np.where(np.isfinite(r), r, None).tolist(), "difference_1e-40": np.where(np.isfinite(d), d, None).tolist(),
-            "hatched_bins_simulated_events": FEW["J-Eav-W"]}
+            "hatched_bins_simulated_events": few}
 
 
 def genie_eavail(folder: Path, sample: str, used: dict) -> tuple[np.ndarray, np.ndarray]:

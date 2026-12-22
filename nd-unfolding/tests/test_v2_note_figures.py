@@ -128,6 +128,29 @@ class Projected(unittest.TestCase):
         self.assertEqual(self.patches(F.joint_figure, F.FEW), [])
         self.assertEqual(self.patches(F.joint_figure, {**F.FEW, "J-Eav-W": {8: 12}}), [[(2, 1)], [(2, 1)]])  # both panels
 
+    def scales(self, figure, view, cell, ratio, few):
+        """Each colour bar's (limits, pointed ends) when the bin ``cell`` of ``view`` has this ratio to the prior."""
+        P = json.loads((self.readout / "projection/projection.json").read_text())["views"]
+        i, prior = P[view]["cells"].index(cell), P[view]["prior_tune_v1"]
+        P[view]["ratio_to_prior"][i], P[view]["f_B"][i] = ratio, ratio * prior[i]
+        got, real = [], F.plt.Figure.colorbar
+        def note(fig, im, **kw):
+            got.append((im.get_clim(), kw["extend"]))
+            return real(fig, im, **kw)
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(F, "FEW", {**F.FEW, view: few}), mock.patch.object(F.plt.Figure, "colorbar", note):
+            figure(P, Path(t), "MADE-UP NUMBERS")
+        return got
+
+    def test_hatched_bins_do_not_set_the_colour_scale(self):
+        for figure, view, cell in ((F.q3_figure, "J-Eav-q3", 22), (F.joint_figure, "J-Eav-W", 8)):
+            mild, high, low = (self.scales(figure, view, cell, x, {cell: 9}) for x in (1.0, 40.0, -40.0))
+            self.assertEqual([[lim for lim, _ in s] for s in (high, low)], [[lim for lim, _ in mild]] * 2)
+            self.assertEqual([{end for _, end in s} for s in (mild, high, low)], [{"neither"}, {"max"}, {"min"}])
+            plain = self.scales(figure, view, cell, 40.0, {})                        # the same bin, not hatched, does set it
+            self.assertTrue(all(a[1] > 2 * b[1] and end == "neither" for (a, end), (b, _) in zip(plain, mild)))
+        z = np.array([[-9.0, 1.1, 9.0]])
+        self.assertEqual(F.beyond(z, F.centred(z, 1.0, 0.1, {0: 1, 2: 1})), "both")
+
     def test_a_blank_bin_cannot_be_hatched(self):
         with self.assertRaisesRegex(F.Stop, "blank in the readout"):
             self.patches(F.q3_figure, {**F.FEW, "J-Eav-q3": {21: 5}})
