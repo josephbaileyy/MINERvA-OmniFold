@@ -1,6 +1,8 @@
 # Stage of the periods139 fix validation's member (cov2d)
 
-**Status, 2026-12-22: built and tested here. Not run.**
+**Status, 2026-12-22: DONE, one run at 06:08Z, no error.** The three files are in
+`/pscratch/sd/j/josephrb/ensemble-periodsfix-stage-20261222`, each with the spec's sha256 and size, mode 0444. The receipt the
+validation's table needs is `receipts/stage-20261222T060818Z/s.out.txt` (SOURCE, RECEIPT and META lines, then the listing).
 
 cov2d's own step for `periods139-ki113-20261222/PERIOD-FIX-STAGE-SPEC.md` (sha256 85d1495d…): GO-P139FIX-STAGE-1222, single use.
 
@@ -11,4 +13,4 @@ cov2d's own step for `periods139-ki113-20261222/PERIOD-FIX-STAGE-SPEC.md` (sha25
 - Command: `bash connect_p139fix.sh <its sha256> <token> stage --check-only`, then once without `--check-only`.
 - Test: `python3 -B test_p139fix.py` (needs numpy).
 
-The output is committed here before it is read. The new folder is kept until the rerun's class verdict is committed.
+The output was committed (38fb4116) before it was read. The new folder is kept until the rerun's class verdict is committed.
