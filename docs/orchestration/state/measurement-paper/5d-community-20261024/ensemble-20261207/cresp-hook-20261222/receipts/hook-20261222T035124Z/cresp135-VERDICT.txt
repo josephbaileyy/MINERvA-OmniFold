@@ -1,0 +1,1 @@
+VALIDATION PASS: cresp135, 1 member(s) certified here (C-BIND in each main attempt, C-REPEAT witnesses on other nodes, every chain re-hashed); no class verifier (C-COMPLETE comes with the DEF 139 array); repeats cbc583f469276d49cbfa21f34766a2a8b3340c6f3ea67d08ecc21b3af9677379

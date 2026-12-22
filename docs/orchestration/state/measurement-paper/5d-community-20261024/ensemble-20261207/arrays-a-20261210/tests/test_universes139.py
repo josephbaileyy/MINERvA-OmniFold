@@ -39,6 +39,7 @@ from types import SimpleNamespace
 PKG_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PKG_DIR))
 import make_arrays_a_tables as mt  # noqa: E402
+import make_setA139_rosters as setA139_rosters  # noqa: E402
 import run_arrays_a as ra  # noqa: E402
 
 CLS = "universes139"
@@ -112,11 +113,16 @@ class Identity(unittest.TestCase):
                                 "--out", str(out)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             made = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
+            # set A's batch rosters are another generator's: named by its BATCHES, each checked by its own rule (--check)
+            batches = [name for _, _, name in setA139_rosters.BATCHES.values()]
+            r = subprocess.run([sys.executable, "-I", "-B", str(PKG_DIR / "make_setA139_rosters.py"), "--repo", str(REPO),
+                                "--commit", TABLE["commit"], "--check"], capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stdout.split("\n")), (0, [*(f"OK {n}" for n in batches), ""]), r.stderr)
             committed = sorted([f"arrays-a-{CLS}.json",
                                 *(p.relative_to(PKG_DIR / "tables").as_posix()
                                   for t in ("attempts-139", "rosters") for p in (PKG_DIR / "tables" / t).rglob("*")
                                   if p.is_file() and p.name not in ("cresp-139.tsv", "laterals-139.tsv", "periods-139.tsv", "periods-anchor-139.tsv",
-                                                                "seeds-139.tsv"))])     # other classes' rosters
+                                                                "seeds-139.tsv", "setA-139.tsv", *batches))])     # other classes' rosters
             self.assertEqual(made, committed)
             for rel in made:
                 self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes(), rel)

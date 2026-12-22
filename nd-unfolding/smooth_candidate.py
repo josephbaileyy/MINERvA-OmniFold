@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Run the pinned C2 refinement under SMOOTH-CONSTANTS-1221.
+
+Under SMOOTH-DATA-GUARD-1221, main is M1's only observed-data entry.
+It refuses observed-data flags before any file access and uses only the
+analysis edges and the background template to check the pinned constants.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import pickle
+import sys
+import time
+from pathlib import Path
+from zipfile import BadZipFile
+
+import numpy as np
+
+_ND = Path(__file__).resolve().parent
+_2D = _ND.parent / "2d-unfolding"
+for _path in (_2D, _ND):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+
+from srff_refine import SRFFRefusal, draw_frequencies, refine_stay_positive_srff
+
+CANDIDATES = ("C2",)
+N_ROWS = 3289238
+N_ROWS_SOURCE = "fs4-manifest-full.json sha256 7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26"
+_SCHEMA = "smooth-config-c2/1"
+_MODULE = "srff_refine.py"
+_USAGE = "usage: smooth_candidate.py --candidate C2 --config PATH:SHA256 -- <s5n_pseudo args>"
+
+
+class SmoothRefusal(ValueError):
+    """The run does not satisfy the pinned C2 configuration."""
+
+
+def _sha256_path(path):
+    try:
+        with Path(path).open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+    except (OSError, TypeError, ValueError) as exc:
+        raise SmoothRefusal("unable to hash file") from exc
+
+
+def _array_sha256(array):
+    return hashlib.sha256(array.tobytes()).hexdigest()
+
+
+def _check_n_rows(n_rows):
+    if type(n_rows) is not int or n_rows != N_ROWS:
+        raise SmoothRefusal("n_rows differs from the pinned row count")
+
+
+def _template_stats(template_feat):
+    try:
+        feat = np.asarray(template_feat, dtype=np.float64)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise SmoothRefusal("invalid template features") from exc
+    if feat.ndim != 2 or feat.shape[1] != 5 or not feat.size or not np.isfinite(feat).all():
+        raise SmoothRefusal("template features must be a nonempty, finite matrix with five columns")
+    with np.errstate(over="ignore", invalid="ignore"):
+        mean = feat.mean(axis=0)
+        sd = feat.std(axis=0, ddof=0)
+    if not np.isfinite(mean).all() or not np.isfinite(sd).all() or np.any(sd <= 0):
+        raise SmoothRefusal("template statistics must be finite with strictly positive sd")
+    return mean, sd
+
+
+def _draw(D, seed):
+    try:
+        return draw_frequencies(5, D, seed)
+    except (TypeError, ValueError, OverflowError, RuntimeError) as exc:
+        raise SmoothRefusal("unable to draw frequencies and phases") from exc
+
+
+def build_c2_manifest(template_feat, n_rows, D, c, seed, tol, max_iter, threads):
+    _check_n_rows(n_rows)
+    mean, sd = _template_stats(template_feat)
+    freq, phase = _draw(D, seed)
+    doc = dict(schema=_SCHEMA, module=_MODULE, n_rows_source=N_ROWS_SOURCE,
+               n_rows=n_rows, D=D, c=c, seed=seed, tol=tol, max_iter=max_iter, threads=threads)
+    for name, array in (("mean", mean), ("sd", sd), ("freq", freq), ("phase", phase)):
+        doc[name] = array.tolist()
+        doc[f"{name}_sha256"] = _array_sha256(array)
+    return doc
+
+
+def write_manifest(doc, path):
+    Path(path).write_bytes((json.dumps(doc, sort_keys=True, indent=1) + "\n").encode("utf-8"))
+
+
+def load_manifest(path, sha256):
+    try:
+        raw = Path(path).read_bytes()
+    except (OSError, TypeError, ValueError) as exc:
+        raise SmoothRefusal("unable to read manifest") from exc
+    if hashlib.sha256(raw).hexdigest() != sha256:
+        raise SmoothRefusal("manifest SHA-256 differs from the expected digest")
+    try:
+        doc = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise SmoothRefusal("invalid manifest JSON") from exc
+    if not isinstance(doc, dict):
+        raise SmoothRefusal("manifest must be a JSON object")
+    for name, expected in (("schema", _SCHEMA), ("module", _MODULE), ("n_rows_source", N_ROWS_SOURCE)):
+        if doc.get(name) != expected:
+            raise SmoothRefusal(f"invalid manifest {name}")
+    _check_n_rows(doc.get("n_rows"))
+    D = doc.get("D")
+    if type(D) is not int or D not in (64, 128, 256):
+        raise SmoothRefusal("invalid manifest D")
+    if doc.get("c") not in (1e-4, 1e-3, 1e-2):
+        raise SmoothRefusal("invalid manifest c")
+    for name in ("seed", "max_iter", "threads"):
+        value = doc.get(name)
+        if type(value) is not int or value <= 0:
+            raise SmoothRefusal(f"invalid manifest {name}")
+    tol = doc.get("tol")
+    if type(tol) not in (int, float) or not 0 < tol <= sys.float_info.max:
+        raise SmoothRefusal("invalid manifest tol")
+
+    arrays = {}
+    for name, shape in (("mean", (5,)), ("sd", (5,)), ("freq", (D, 5)), ("phase", (D,))):
+        try:
+            array = np.asarray(doc.get(name), dtype=np.float64)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise SmoothRefusal(f"invalid manifest {name} array") from exc
+        if array.shape != shape or not np.isfinite(array).all():
+            raise SmoothRefusal(f"invalid manifest {name} shape or values")
+        if _array_sha256(array) != doc.get(f"{name}_sha256"):
+            raise SmoothRefusal(f"invalid manifest {name} SHA-256")
+        arrays[name] = array
+    if np.any(arrays["sd"] <= 0):
+        raise SmoothRefusal("invalid manifest sd: every entry must be positive")
+    freq, phase = _draw(D, doc["seed"])
+    if freq.tobytes() != arrays["freq"].tobytes() or phase.tobytes() != arrays["phase"].tobytes():
+        raise SmoothRefusal("manifest frequencies or phases differ from the seeded draw")
+    return doc
+
+
+def template_rows(exp):
+    return np.asarray(exp["tmpl"][exp["tmpl_w"] > 0], dtype=np.float64), N_ROWS
+
+
+def install(candidate, config_path, config_sha256, template_feat, n_rows):
+    if candidate not in CANDIDATES:
+        raise SmoothRefusal("unknown smooth candidate")
+    doc = load_manifest(config_path, config_sha256)
+    _check_n_rows(n_rows)
+    mean, sd = _template_stats(template_feat)
+    if mean.tobytes() != np.asarray(doc["mean"], dtype=np.float64).tobytes() or (
+        sd.tobytes() != np.asarray(doc["sd"], dtype=np.float64).tobytes()
+    ):
+        raise SmoothRefusal("template statistics differ from the pinned manifest")
+
+    smooth_sha256 = _sha256_path(_ND / "smooth_candidate.py")
+    module_sha256 = _sha256_path(_2D / _MODULE)
+    import s5e_candidate
+    import s5n_pseudo
+
+    s5e_candidate.install("B0")
+    base_digests = s5n_pseudo.code_digests
+    freq = np.asarray(doc["freq"], dtype=np.float64)
+    phase = np.asarray(doc["phase"], dtype=np.float64)
+    lam = doc["c"] * n_rows
+    params = {name: doc[name] for name in ("D", "c", "seed", "tol", "max_iter", "threads")}
+    params["lam"] = lam
+
+    def refine(feat, signed_w, estimator_seed, threads, refine_fn=None):
+        if refine_fn is not None:
+            raise SmoothRefusal("C2 does not accept an injected refine function")
+        if threads != doc["threads"]:
+            raise SmoothRefusal("threads differs from the pinned manifest")
+        keep = signed_w != 0
+        s = signed_w[keep].astype(np.float64, copy=False)
+        if float(s.sum()) == 0.0:
+            raise SmoothRefusal("the signed weight sum is zero")
+        info = {}
+        started = time.perf_counter()
+        try:
+            w, g, frac = refine_stay_positive_srff(
+                np.asarray(feat[keep], dtype=np.float64), s,
+                mean=mean, sd=sd, freq=freq, phase=phase, lam=lam, threads=threads,
+                tol=float(doc["tol"]), max_iter=doc["max_iter"], overlap_info=info,
+            )
+        except SRFFRefusal as exc:
+            raise SmoothRefusal(str(exc)) from exc
+        seconds = time.perf_counter() - started
+        w_ref = np.zeros(len(signed_w), dtype=np.float64)
+        w_ref[keep] = w
+        ev = s5n_pseudo.refinement_evidence(s, w, g, frac, params, seconds)
+        ev["identity"] = dict(
+            candidate=candidate, module=_MODULE, module_sha256=module_sha256,
+            config_sha256=config_sha256, seed=doc["seed"], threads=threads, D=doc["D"], lam=lam,
+            n_rows_pinned=n_rows, n_rows_fit=len(s), n_dropped=len(signed_w) - len(s),
+            frac_clipped=float(frac), seconds=seconds, overlap_path=info["overlap_path"],
+            overlap_k=info["k"], overlap_seed=info["seed"], overlap_n_rows=info["n_rows"],
+        )
+        return w_ref, ev
+
+    def code_digests():
+        return {**base_digests(), "smooth_candidate.py": smooth_sha256, _MODULE: module_sha256,
+                "candidate": candidate, "config_sha256": config_sha256}
+
+    s5n_pseudo.refine = refine
+    s5n_pseudo.code_digests = code_digests
+
+
+class _InputParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise SmoothRefusal(f"invalid input arguments: {message}")
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if (len(argv) < 5 or argv[0] != "--candidate" or argv[1] not in CANDIDATES
+            or argv[2] != "--config" or argv[4] != "--"):
+        print(_USAGE, file=sys.stderr)
+        return 2
+
+    rest = argv[5:]
+    for token in rest:
+        option = token.split("=", 1)[0]
+        if len(option) >= 3 and "--data".startswith(option):
+            print("refusing: observed data", file=sys.stderr)
+            return 2
+
+    config_path, _, config_sha256 = argv[3].rpartition(":")
+    if not config_path or not config_sha256:
+        print(_USAGE, file=sys.stderr)
+        return 2
+    parser = _InputParser(add_help=False)
+    parser.add_argument("--npz", type=Path, required=True)
+    parser.add_argument("--bkg", type=Path, required=True)
+    parser.add_argument("--expect-npz-sha256", required=True)
+    parser.add_argument("--expect-bkg-sha256", required=True)
+    args, _ = parser.parse_known_args(rest)
+    for path, expected in ((args.npz, args.expect_npz_sha256), (args.bkg, args.expect_bkg_sha256)):
+        if _sha256_path(path) != expected:
+            raise SmoothRefusal("input SHA-256 differs from the expected digest")
+
+    import s5n_pseudo
+
+    inputs = None
+    try:
+        inputs = s5n_pseudo.s5c_unfold.load_inputs(args.npz)
+        with np.load(args.bkg, allow_pickle=True) as archive:
+            bkg = {name: archive[name] for name in ("bkg_reco", "bkg_w", "bkg_nd")}
+        mask = s5n_pseudo.fid_mask(bkg["bkg_reco"], inputs["edges"])
+        template_feat, n_rows = template_rows({
+            "tmpl": bkg["bkg_reco"][mask],
+            "tmpl_w": np.asarray(bkg["bkg_w"][mask], dtype=np.float64),
+        })
+    except (OSError, ValueError, KeyError, TypeError, IndexError, EOFError, BadZipFile,
+            pickle.UnpicklingError) as exc:
+        raise SmoothRefusal("unable to load the analysis edges and background template") from exc
+    finally:
+        del inputs
+    install(argv[1], config_path, config_sha256, template_feat, n_rows)
+    return s5n_pseudo.main(rest)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

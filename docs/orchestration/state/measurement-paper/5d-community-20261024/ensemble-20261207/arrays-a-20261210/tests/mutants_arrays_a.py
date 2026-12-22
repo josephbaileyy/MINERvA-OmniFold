@@ -71,7 +71,9 @@ COPY_PATHS = [
     # its pin through plain_committed; --validation-fetch)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/"
     "fetch-20261219T185937Z/s.out",
-]
+    # setA139's validation: the setA fix validation's production fetch, and its .txt name (test_setA139 Landed)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/"
+    "fetch-20261222T052153Z"]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py", "tests/test_rebind139_classes.py",
          "tests/test_seeds139.py")          # (a list: a test file and the classes it runs)
@@ -605,6 +607,8 @@ SCRIPT_MUTANTS = {
 # equivalent mutants (VM run seeds-mut at fda47cdb, 2026-12-11): each survives because another check refuses the
 # same input; counted as expected, not killed
 EXPECTED_SURVIVORS = {
+    "XR2521-D1-hex-any": "equivalent: listed.get(r) == v[0] already needs 64 hex, since member_chain's SHA256SUMS lists "
+                         "both compared files (exactly the four a PASS writes) and parse_sums takes 64-hex digests only",
     "MT-seed-pairs-count": "equivalent: two --pairs= tokens are a repeated option, which roster_seeds refuses first",
     "SD-sums-empty-ok": "equivalent: an empty SHA256SUMS has no line for the class, so the one-line want check refuses it",
     "CK-plan-class-fixed": "equivalent at the committed plan: universes and seeds both pack 16 members per task, the "
@@ -1081,7 +1085,7 @@ SA139_MUTANTS = {
     "SA139-table-anchors-any": ('if reference_free(cls) and CLASSES[cls].get("n_anchors") else []', 'if reference_free(cls) else []', D),
     "SA139-tag-shared": ('"job_tag": "a39", "validations": ("setA",)', '"job_tag": "c39", "validations": ("setA",)', D),
     "SA139-fixval-free-off": ('"validations": ("setA",), "fixval_free": True}', '"validations": ("setA",)}', D),
-    "SA139-pending-dropped": ('PENDING_TABLES = ("setA139",)', 'PENDING_TABLES = ()', D),
+    "SA139-pending-back": ('PENDING_TABLES = ()', 'PENDING_TABLES = ("setA139",)', D),
     "SA139-debug-member-changed": ('"setA139": ("data_b1_j101",),', '"setA139": ("data_b2_j102",),', D),
     "SA139-gen-fetch-optional": ('    if not validation_fetch:\n        raise Refused("setA139 needs', '    if False:\n        raise Refused("setA139 needs', MT),
     "SA139-gen-chk-fix": ('"fix": {k: fixrec.get(k) for k in want_fix} == want_fix,', '"fix": True,', MT),
@@ -1101,7 +1105,7 @@ SA139_MUTANTS = {
     "SA139-hook-verifier-print": ('"setA139": "C_stat set A", ', '', CM),
     "SA139-pack-tag-dropped": (', "setA139": "a39", "laterals139": "l39", "periods139": "p39", "seeds139": "s39"}', ', "laterals139": "l39", "periods139": "p39", "seeds139": "s39"}', CK),
     "SA139-pack-debug-name-changed": ('"a39": {"data_b1_j101"}', '"a39": {"data_b2_j102"}', CK),
-    "SA139-fill-pending-dropped": ('PENDING = ("setA139",)', 'PENDING = ()', FILL),
+    "SA139-fill-pending-back": ('PENDING = ()', 'PENDING = ("setA139",)', FILL),
     "SA139-fill-landed-ok": ('    if landed:\n', '    if False:\n', FILL),
 }
 SA139_SCRIPT_MUTANTS = {
@@ -1126,7 +1130,7 @@ SA139R1_MUTANTS = {
     "SA139-gen-rec-producer-any": (' and rec.get("producer_commit") == producer\n', '\n', MT),
     "SA139-gen-rec-class-any": (' and rec.get("class") == "setA"\n', '\n', MT),
     "SA139-gen-attempt-rc-any": ('row.get("rc") != 0 \\\n', 'False \\\n', MT),
-    "SA139-gen-attempt-only-any": ('    if list(att or {}) != [SA139_VAL_MEMBER] or not isinstance(row, dict)', '    if not isinstance(row, dict)', MT),
+    "SA139-gen-attempt-only-any": ('        if list(obj(att)) != [SA139_VAL_MEMBER] or not isinstance(row, dict)', '        if not isinstance(row, dict)', MT),
     "SA139-gen-digests-tests-in": (' and not Path(p).name.startswith("test_"))', ')', MT),
     "SA139-chk-off": ('    if cls == "setA139":\n        check_setA139(table, members, wrapper)', '    if False:\n        check_setA139(table, members, wrapper)', D),
     "SA139-chk-fix-any": ('    if (fix.get("path"), fix.get("sha256")) != SA139_FIX:', '    if False:', D),
@@ -1171,8 +1175,6 @@ SA139R2_MUTANTS = {
     "SA139-gen-pilotc-sha-any": (' or hashlib.sha256(body).hexdigest() != sha:\n            raise Refused(f"{PILOT_C_FETCH}', ':\n            raise Refused(f"{PILOT_C_FETCH}', MT),
     "SA139-gen-pw-prod-any": ('    if not m or not SETA_PW_RE.fullmatch(m[1].decode()):', '    if not m:', MT),
     "SA139-gen-pw-any-line": ('    m = _PW_LINE.fullmatch(pre[0]) if pre else None', '    m = next(filter(None, (_PW_LINE.fullmatch(l) for l in raw.split(b"\\n")[::-1])), None)', MT),
-    "SA139-gen-footer-any": ('\n            and _FOOTER.fullmatch(lines[-2])):', '):', MT),
-    "SA139-gen-manifest-any": (' and b"== MANIFEST" in raw[end:]\n', '\n', MT),
     "SA139-gen-reader-whole-text": ('        pre, blocks, end = cp.fetch_sections(raw)', '        pre, blocks, end = cp.fetch_sections(raw)\n        blocks = {**blocks, **{m[1].decode(): raw[m.end() + 1:m.end() + 1 + int(m[3])] for m in cp.FILE_HEAD.finditer(raw)}}', MT),
     # M1: the task records bound to the attempt
     "SA139-gen-rec-passall-any-r2": (' and rec.get("pass_all") is True and rec.get("deploy_commit") == deploy', ' and rec.get("deploy_commit") == deploy', MT),
@@ -1182,14 +1184,14 @@ SA139R2_MUTANTS = {
     "SA139-gen-pre-shared-any": (' and pre == obj(main.get("preflight"))\n', '\n', MT),
     "SA139-gen-kin-path-any": (' and kin.get("path") == want_kin["path"]\n', '\n', MT),
     "SA139-gen-kin-shared-any": (' and kin == obj(main.get("kinematics_table"))\n', '\n', MT),
-    "SA139-gen-attempt-checks-any-r2": (' or obj(row.get("checks")).get("pass") is not True or not row.get("node"):', ' or not row.get("node"):', MT),
-    "SA139-gen-attempt-node-any": (' is not True or not row.get("node"):', ' is not True:', MT),
+    "SA139-gen-attempt-checks-any-r2": (' or obj(row.get("checks")).get("pass") is not True \\\n                or not (isinstance(row.get("node"), str)', ' \\\n                or not (isinstance(row.get("node"), str)', MT),
+    "SA139-gen-attempt-node-any": (' is not True \\\n                or not (isinstance(row.get("node"), str) and row["node"]):', ' is not True:', MT),
     "SA139-gen-repeat-top-any": ('    if obj(rep.get("c_repeat")).get("pass") is not True or crep.get("pass") is not True', '    if crep.get("pass") is not True', MT),
     "SA139-gen-repeat-row-any": (' or crep.get("pass") is not True \\\n', ' \\\n', MT),
     "SA139-gen-repeat-nodes-any": ('            or crep.get("nodes") != [rows["main"]["node"], rows["repeat"]["node"]] \\\n', '', MT),
     "SA139-gen-repeat-same-node-ok": (' \\\n            or rows["main"]["node"] == rows["repeat"]["node"]:', ':', MT),
-    "SA139-gen-bitwise-empty-ok": ('    if not bitwise or not all(', '    if not all(', MT),
-    "SA139-gen-bitwise-listed-any": (' and listed.get(r) == v[0]\n', '\n', MT),
+    "SA139-gen-bitwise-empty-ok": ('    if set(bitwise) != want_bw or not all(', '    if not all(', MT),
+    "SA139-gen-bitwise-listed-any": ('\n            and listed.get(r) == v[0] for r, v in bitwise.items()):', ' for r, v in bitwise.items()):', MT),
     "SA139-gen-chk-task-argv": ('"task argv": task_argv is not None and run.get("task_argv") == task_argv,', '"task argv": True,', MT),
     "SA139-gen-chk-reference-path-any": ('"reference": run.get("reference") == f"{pw}/deploy/wrapper/{member[\'reference\']}"\n              and ', '"reference": ', MT),
     "SA139-gen-json-nan-ok": ('        raise Refused(f"{what}: the JSON constant {c}")', '        return float(c)', MT),
@@ -1305,8 +1307,8 @@ MUTANTS.update(RB139_MUTANTS)
 #: the laterals139 landing (2026-12-17): the class leaves PENDING once its table, built from stage 1's committed fetch,
 #: is in tables/; each mutant undoes one landing fact
 L139_MUTANTS = {
-    "L139-pending-back": ('PENDING_TABLES = ("setA139",)', 'PENDING_TABLES = ("setA139", "laterals139")', D),
-    "L139-fill-pending-back": ('PENDING = ("setA139",)', 'PENDING = ("setA139", "laterals139")', FILL),
+    "L139-pending-back": ('PENDING_TABLES = ()', 'PENDING_TABLES = ("laterals139",)', D),
+    "L139-fill-pending-back": ('PENDING = ()', 'PENDING = ("laterals139",)', FILL),
     "L139-sums-row-dropped": ("d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  arrays-a-laterals139.json\n", "", "tables/SHA256SUMS"),
     "L139-n-members-changed": ('"laterals139": {"n_members": 10,', '"laterals139": {"n_members": 11,', D),
     "L139-debug-member-dropped": ('"laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),', '"laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-",),', D),
@@ -1315,8 +1317,8 @@ MUTANTS.update(L139_MUTANTS)
 #: the periods139 landing (2026-12-18): the class leaves PENDING once its table, built with P's committed p-only fetch as
 #: its validation, is in tables/; each mutant undoes one landing fact
 P139_MUTANTS = {
-    "P139-pending-back": ('PENDING_TABLES = ("setA139",)', 'PENDING_TABLES = ("setA139", "periods139")', D),
-    "P139-fill-pending-back": ('PENDING = ("setA139",)', 'PENDING = ("setA139", "periods139")', FILL),
+    "P139-pending-back": ('PENDING_TABLES = ()', 'PENDING_TABLES = ("periods139",)', D),
+    "P139-fill-pending-back": ('PENDING = ()', 'PENDING = ("periods139",)', FILL),
     "P139-sums-row-dropped": ("d11ecd0035251c0322fefffd2bfc1847544fb8d000f28de43a3469101cc17a74  arrays-a-periods139.json\n", "", "tables/SHA256SUMS"),
     "P139-n-members-changed": ('"periods139": {"n_members": 33,', '"periods139": {"n_members": 34,', D),
     "P139-debug-member-dropped": ('"periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"),', '"periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-"),', D),
@@ -1331,12 +1333,20 @@ SD139L_MUTANTS = {
     "SD139L-debug-member-dropped": ('"seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120")}', '"seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110")}', D),
 }
 MUTANTS.update(SD139L_MUTANTS)
+#: the setA139 landing (2026-12-22): the class leaves PENDING once its table, built with the setA fix validation's
+#: committed production fetch (fetch-20261222T052153Z) as its validation, is in tables/; each mutant undoes one landing
+#: fact (with SA139-pending-back and SA139-fill-pending-back above)
+SA139L_MUTANTS = {
+    "SA139L-sums-row-dropped": ("560eba115a7230d15d333d5441a6415f75d859c359cd5a314dd9b6c04d37fbb2  arrays-a-setA139.json\n", "", "tables/SHA256SUMS"),
+    "SA139L-n-members-changed": ('"setA139": {"n_members": 50,', '"setA139": {"n_members": 51,', D),
+}
+MUTANTS.update(SA139L_MUTANTS)
 
 #: seeds139 (2026-12-18; DIR-RULING-SEEDS135-RUN-1218, DIR-RULING-SEEDS135-FETCH-B-1218): the class, its driver check
 #: (check_seeds139), the seeds validation analog (seeds_validation) and the fetch's seeds member-record dump
 SD139_MUTANTS = {
-    "SD139-pending-back": ('PENDING_TABLES = ("setA139",)', 'PENDING_TABLES = ("setA139", "seeds139")', D),
-    "SD139-fill-pending-back": ('PENDING = ("setA139",)', 'PENDING = ("setA139", "seeds139")', FILL),
+    "SD139-pending-back": ('PENDING_TABLES = ()', 'PENDING_TABLES = ("seeds139",)', D),
+    "SD139-fill-pending-back": ('PENDING = ()', 'PENDING = ("seeds139",)', FILL),
     "SD139-chk-dispatch-dropped": ('    if cls == "seeds139":\n        check_seeds139(table, members, wrapper)\n', '', D),
     "SD139-chk-fix-any": ('    if SA139_FIX != (fix.get("path"), fix.get("sha256")):', '    if False:', D),
     "SD139-chk-roster-any": ('    if obj(table.get("roster")).get("path") != SD139_ROSTER or', '    if False or', D),
@@ -1391,12 +1401,25 @@ SD139_MUTANTS = {
     # -chk-definition, -chk-writer, -chk-class, -chain-sums-sha-any, -chain-products-any, -chain-sums-name-any,
     # -argv-table-any, -chk-node, -chk-table, -chk-wrapper (now KI155-wrapper-run-commit)
     "KI155-chain-class-seeds": ('                                      klass=SA139["ensemble"])', '                                      klass="C_seed")', MT),
-    "KI155-chain-refusal-swallowed": ('    except cp.GateRefused as exc:\n        raise Refused(f"{fetch}: {exc}") from None\n    bitwise = obj(crep.get("bitwise"))', '    except cp.GateRefused as exc:\n        run, listed = {}, {}\n    bitwise = obj(crep.get("bitwise"))', MT),
+    "KI155-chain-refusal-swallowed": ('    except cp.GateRefused as exc:\n        raise Refused(f"{fetch}: {exc}") from None\n    # the seeds\' rule', '    except cp.GateRefused as exc:\n        run, listed = {}, {}\n    # the seeds\' rule', MT),
     "KI155-slurm-job-any": ('                and re.fullmatch(r"[0-9]+", str(rec.get("slurm_job")))):\n            raise Refused(f"{fetch}: {k}/task-0/arrays-run.json', '                and True):\n            raise Refused(f"{fetch}: {k}/task-0/arrays-run.json', MT),
     "KI155-wrapper-deploy-any": ('    if dep_w != fixval_digests(repo, commit) or "fixval/ens_data_fix.py" not in dep_w:', '    if "fixval/ens_data_fix.py" not in dep_w:', MT),
     "KI155-ensdatafix-any": ('    if dep_w != fixval_digests(repo, commit) or "fixval/ens_data_fix.py" not in dep_w:', '    if dep_w != fixval_digests(repo, commit):', MT),
     "KI155-wrapper-run-commit": ('"wrapper": run.get("wrapper_code_sha256") == dep_w}', '"wrapper": True}', MT),
     "KI155-rehash-any": ('    if rehash != g["pins"] or len(rehash) != 11:', '    if False:', MT),
+    # the outside review of #2521 (xreview-PR2521-setA-20261222T010526Z): one per finding, D1-D8
+    "XR2521-D1-files-any": ('    if set(bitwise) != want_bw or not all(', '    if not bitwise or not all(', MT),
+    "XR2521-D1-hex-any": (' and isinstance(v[0], str) and HEX64_RE.fullmatch(v[0]) and v[0] == v[1]\n            and listed', ' and v[0] == v[1]\n            and listed', MT),
+    "XR2521-D1-product-any": ('    if list(prods) != [want_prod] or obj(prods[want_prod]).get("pass") is not True:', '    if False:', MT),
+    "XR2521-D1-product-extra-ok": ('    if list(prods) != [want_prod] or obj(prods[want_prod])', '    if want_prod not in prods or obj(prods[want_prod])', MT),
+    "XR2521-D2-manifest-any": ('        cp.fetch_complete(raw, man or len(raw), blocks)\n', '        pass\n', MT),
+    "XR2521-D3-node-any": ('                or not (isinstance(row.get("node"), str) and row["node"]):', '                or not row.get("node"):', MT),
+    "XR2521-D4-attempts-crash": ('        if list(obj(att)) != [SA139_VAL_MEMBER]', '        if list(att or {}) != [SA139_VAL_MEMBER]', MT),
+    "XR2521-D5-py-spelling": ('if k.endswith(".py")} if isinstance(d, dict) else {}  # noqa: E731', 'if re.fullmatch(r"[a-zA-Z0-9_]+\\.py", k)} if isinstance(d, dict) else {}  # noqa: E731', MT),
+    "XR2521-D6-deploy-is-commit": ('    dep_w = fixval_digests(repo, deploy)\n    if dep_w !=', '    dep_w = fixval_digests(repo, commit)\n    if dep_w !=', MT),
+    "XR2521-D6-seeds139-deploy-is-commit": ('    dep_w = fixval_digests(repo, deploy)\n    if "fixval', '    dep_w = fixval_digests(repo, commit)\n    if "fixval', MT),
+    "XR2521-D7-rehash-stage1-only": ('    rehash = {rel: hashlib.sha256(mpt.show(repo, producer, rel, binary=True)).hexdigest() for rel in g["pins"]}', '    rehash = {**g["pins"], SA139_STAGE1: hashlib.sha256(mpt.show(repo, producer, SA139_STAGE1, binary=True)).hexdigest()}', MT),
+    "XR2521-D8-job-main-only": ('                and re.fullmatch(r"[0-9]+", str(rec.get("slurm_job")))):\n            raise Refused(f"{fetch}: {k}/task-0/arrays-run.json', '                and (k != "main" or re.fullmatch(r"[0-9]+", str(rec.get("slurm_job"))))):\n            raise Refused(f"{fetch}: {k}/task-0/arrays-run.json', MT),
     "SD139-gate-chk-stem": ('"stem": run.get("stem") == name,', '"stem": True,', CK),
     "SD139-gate-chk-controls": ('\n              and all(isinstance(c, dict) and c.get("pass") is True for c in controls.values()),', ',', CK),
     "SD139-gate-chk-cbind": ('"C-BIND": cbind.get("kind") == "fix-validation" and fix.get("sha256") == fix_sha,', '"C-BIND": True,', CK),

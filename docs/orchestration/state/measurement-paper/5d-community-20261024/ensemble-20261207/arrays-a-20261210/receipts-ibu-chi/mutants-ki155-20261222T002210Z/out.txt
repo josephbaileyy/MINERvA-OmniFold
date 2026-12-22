@@ -1,0 +1,35 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev baed9da6faa69bcdd6e45cbd863e60ec622f9e98 :: mirror committed :: copy skips 1 :: live skips 1
+rev baed9da6faa69bcdd6e45cbd863e60ec622f9e98
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED SA139-gen-kin-shared-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_chain_records_and_pw_refuse (__main__.Builder.test_the_chain_records_and_pw_refuse) (what='repeat another kinematics table')
+KILLED SD139-gate-chk-class [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='run.json another class')
+KILLED KI155-chain-class-seeds [make_arrays_a_tables.py]: tests/test_setA139.py Builder: ERROR: setUpClass (__main__.Builder)
+KILLED KI155-chain-refusal-swallowed [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_each_wrong_run_field_refuses (__main__.Builder.test_each_wrong_run_field_refuses) (what='C-BIND')
+KILLED KI155-slurm-job-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_chain_records_and_pw_refuse (__main__.Builder.test_the_chain_records_and_pw_refuse) (what='records naming no Slurm job')
+KILLED KI155-wrapper-deploy-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_deploys_wrapper_must_be_this_commits_with_the_fix (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_with_the_fix) (what="a deploy digest not the commit's")
+KILLED KI155-ensdatafix-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_deploys_wrapper_must_be_this_commits_with_the_fix (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_with_the_fix) (what='no fix wrapper at the deploy or the commit')
+KILLED KI155-wrapper-run-commit [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_each_wrong_run_field_refuses (__main__.Builder.test_each_wrong_run_field_refuses) (what='no fixval wrapper')
+KILLED KI155-rehash-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_every_executed_file_is_rehashed_at_the_producer (__main__.Builder.test_every_executed_file_is_rehashed_at_the_producer)
+controls survived 3 of 3; killed 9 of 9; expected survivors 0
