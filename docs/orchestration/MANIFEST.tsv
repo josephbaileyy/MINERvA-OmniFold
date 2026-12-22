@@ -47477,6 +47477,10 @@ docs/orchestration/state/v2-20261130/v2-note-figures-20261222/muon_separate_2d.p
 docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/calib_check.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/calib_check.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/code-read-62a6e8e7/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/code-read-62a6e8e7/plant_failures.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/code-read-62a6e8e7/probe_simulation.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/code-read-62a6e8e7/probe_table.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/phi_checks.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/phi_checks.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
