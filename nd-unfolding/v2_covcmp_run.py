@@ -32,6 +32,7 @@ import numpy as np
 _ND = Path(__file__).resolve().parent
 if str(_ND) not in sys.path:
     sys.path.insert(0, str(_ND))
+import ll5d  # noqa: E402
 import v2_covcmp as v  # noqa: E402
 from v2_covcmp import Stop, common, need, s1  # noqa: E402
 
@@ -43,7 +44,7 @@ _E, _L, _HERE = _5D + "ensemble-20261207/", _5D + "fd/receipts-ll5d/", _S + "v2-
 #: every file of the repository that the run reads
 PINS = {
     "declaration": (_HERE + "DECLARATION.md", v.DECLARATION_SHA256),
-    "file_list": (_HERE + "FILE-LIST.md", "c86d3c662c54f8ba11813fa1383c6500aa3f99942fd3c336a456dc7b66fe23fd"),
+    "file_list": (_HERE + "FILE-LIST.md", "d058aed4700f0bdb60eeba2f0afee6419b0d2ac2a4c56e57337043b3544d6b31"),
     "union": (_HERE + "projection/COVCMP-FILES.tsv", "575d892db3987e0c2803a279d3f56a9c1875c33c3b952ff1aa0d8fa2b2a47f47"),
     "product": (_HERE + "projection/COVCMP-PRODUCTS.tsv", "c5e04fd7d6337c4ab0178422d2624903ef916e47c47b9a075b648a0b46547aa0"),
     "originals": (_HERE + "projection/COVCMP-ORIGINALS.tsv", "c76ca94811081a2d35a6581fe6ca08424317c6e75db11719d910948541b6fcb5"),
@@ -72,8 +73,7 @@ VERDICTS = {
 SOURCES = {"rerun": "rerun", "rerun-supp": "rerun", "validation": "validation", "new": "new", "new-supp": "new", "datacentral135": "datacentral135",
            "laterals135": "laterals135", "cmodel135": "cmodel135"}
 N_STAT, N_STAT_LL5D = 2000, 50
-TOYS = {"g18": range(4_751_000, 4_751_300), "ar23": range(4_761_000, 4_761_300)}
-STAT_SEED, JITTER = {"g18": 4_770_100, "ar23": 4_770_200}, 100
+TOYS, STAT_SEED, JITTER = dict(ll5d.TOY_SEEDS), dict(ll5d.STAT_SEED), 100   # LL5D's own; a seed census allows the numbers in its files only
 N_VECTORS = 2_000_000                                          # section 4 (b)
 VERTICES = ("genie_mec", "gibuu", "nuwro")
 PLACES = (*v.EDGE_SETS, "cells")                               # our bins, MINERvA's bins, and LL5D's sixteen cells
@@ -425,7 +425,7 @@ def run(a) -> dict:
     for name in ms:
         need(not set(seen) & set(got[name]["seen"]), f"{name}: two files under one label")
         seen |= got[name]["seen"]
-    code = {p.name: sha(p.read_bytes()) for p in (Path(__file__), Path(v.__file__), Path(v.null.__file__), Path(s1.__file__), Path(common.__file__), v.REPO / v.STATS)}
+    code = {p.name: sha(p.read_bytes()) for p in (Path(__file__), Path(v.__file__), Path(v.null.__file__), Path(s1.__file__), Path(ll5d.__file__), Path(common.__file__), v.REPO / v.STATS)}
     texts["controls.json"] = json.dumps(plain({"schema": "v2-covcmp-controls/1", "status": STATUS, "controls": controls, "code_sha256": code, "numpy": np.__version__,
                                                "lateral_signs": signs, "outputs_sha256": {k: sha(x.encode()) for k, x in texts.items()}, "inputs_sha256": seen}), indent=1, allow_nan=False) + "\n"
     a.out.mkdir(mode=0o700)

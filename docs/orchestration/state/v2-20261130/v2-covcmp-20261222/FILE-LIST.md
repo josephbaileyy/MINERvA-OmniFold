@@ -37,7 +37,7 @@ The rows and verdicts below hold for the union histograms and for the products b
 |---|---|---|---|
 | `rerun` | 1,043 | `E/ll5d-launch-run-20261215/fetch-20261216T034144Z/s.out`, `eab1bbf0...` | `E/ll5d-launch-run-20261217/class-verdict.json`, PASS; `end-acceptance.txt` beside it |
 | `rerun-supp` | 8 | `E/ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out`, `a6a5d9a9...` | the same |
-| `validation` (AR23 central, replica 1, pseudo-experiment 4761060) | 3 | `E/ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out`, `74acedc3...` | `E/ll5d-launch-run-20261213/class-verdict.json`, PASS |
+| `validation` (AR23 central, replica 1, pseudo-experiment `ll5d_ar23_toy_all_4761060`) | 3 | `E/ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out`, `74acedc3...` | `E/ll5d-launch-run-20261213/class-verdict.json`, PASS |
 | `new` (replicas 51-2,000) | 3,888 | `E/ll5d-launch-run-20261218/fetch-20261219T012157Z/s.out`, `85288f91...` | `E/ll5d-launch-run-20261220/end-acceptance.txt`, PASS |
 | `new-supp` | 12 | `E/ll5d-launch-run-20261220/fetch-20261220T035122Z/s.out`, `2e166dbe...` | the same |
 | `datacentral135` | 1 | `E/ll5d-datacentral-mprime-run-20261215/fetch-20261215T162557Z/s.out`, `d86c70e4...` | `VERDICT.txt` beside it, rc 0 |

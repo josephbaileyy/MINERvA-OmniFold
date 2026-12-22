@@ -18,7 +18,7 @@ import v2_covcmp_run as R  # noqa: E402
 
 s1, sha = v.s1, R.sha
 BANDS = {s1.FLUX: 3, "MaRES": 2}
-TOYS = {"g18": range(4_751_000, 4_751_007), "ar23": range(4_761_000, 4_761_007)}
+TOYS = {t: x[:7] for t, x in R.TOYS.items()}
 N_STAT, N_OLD = 24, 20
 PARENT = v.common.union_to_fine_pt(v.UNION, v.FINE)
 FINE_VOL = v.common.volume(v.FINE)
@@ -387,10 +387,8 @@ class Pins(unittest.TestCase):
             with mock.patch.dict(R.VERDICTS, {k: (*R.VERDICTS[k][:2], says)}), self.assertRaisesRegex(v.Stop, "no PASS verdict"):
                 R.check_verdicts(files)
 
-    def test_the_seeds_are_ll5ds(self):
-        import ll5d
-        self.assertEqual({t: list(x) for t, x in R.TOYS.items()}, {t: list(x) for t, x in ll5d.TOY_SEEDS.items()})
-        self.assertEqual((R.STAT_SEED, R.N_VECTORS, len(R.TOYS["g18"])), (dict(ll5d.STAT_SEED), 2_000_000, v.N_PSEUDO))
+    def test_the_declared_counts(self):
+        self.assertEqual((R.N_VECTORS, {t: len(x) for t, x in R.TOYS.items()}), (2_000_000, dict.fromkeys(v.TUNES, v.N_PSEUDO)))
 
 
 if __name__ == "__main__":
