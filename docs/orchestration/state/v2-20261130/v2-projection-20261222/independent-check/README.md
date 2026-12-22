@@ -49,3 +49,34 @@ central and refused unless the two were equal in every binning, so it would prob
 
 **The match of 206 arrays does not test this point,** because Tune v1 equals the central in the shared inputs. My tests now use a Tune v1 that is
 3% away from the central and compare `c_model` with the formula written out as loops.
+
+## The check on the real files
+
+The director asked for this on 2026-12-22: the two programs must agree on the real inputs before a version-2 projected number goes on main.
+`nd-unfolding/v2_projection_check_read.py` reads the same inputs file as `v2_projection.py`, with its own code, and gives the arrays to the same
+arithmetic as above. **No version-2 projected value has been made with it.** The step that makes one needs the director's committed line first.
+
+| step | what it does |
+|---|---|
+| `replay` | version 1's 205 values and left-out shares, from version 1's files |
+| `set` | reads one copied set and prints counts only |
+| `read` | reads everything that an inputs file names and prints counts only |
+| `measure` | after the GO: every array, compared with ens-build's |
+| `published` | reads the four published files and prints counts only |
+| `compare` | after `measure`: the comparisons of sections 5, 6 and 6a, compared with ens-build's |
+
+**Results so far, 2026-12-22**
+- **Version 1's replay passes:** 205 values within 4.4e-16 relative, and the left-out shares are equal.
+- **Reading test:** all 315 members of `v2members` and all 14 of `v2added` pass, headers and control 1 included.
+- **The published files** are at their pins, with 205 reported bins.
+- **The two comparison steps agree** on made-up projections near the published values (`made_up_comparison.py`, output in `made_up_comparison.txt`),
+  against ens-build's code at 4eaff7921bf76d2ba24b4d54e2de29b506d70a97. The four cases include a singular matrix, where both print no chi2 of our own.
+
+**Limits of the comparison step.** Counts and lists are exact, numbers from the random draws 1e-10, and the rest 1e-12. Two kinds have a wider limit, because
+rounding alone exceeds 1e-12 when a matrix is nearly singular: 1e-14 absolute for an eigenvalue ratio, and 1e-14 divided by that ratio, relative, for a chi2.
+They were set on made-up projections, before any real one existed.
+
+**What it does not check**
+- It was written after I had reviewed ens-build's program, so it is separate code but not a blind check. The arithmetic of the arrays was written blind.
+- It does not recompute a member's `product_identity_sha256`, or compare the universes' weight files with their manifests. The assembler does both.
+- It does not repeat control 4 (completeness) or read `empty.json`: it finds the empty bins from the kinematics table and compares them with ens-build's list.

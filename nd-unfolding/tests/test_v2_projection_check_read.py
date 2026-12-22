@@ -343,5 +343,98 @@ class Whole(unittest.TestCase):
         self.assertTrue(all(type(v) is int for v in r.values()))
 
 
+class Published(unittest.TestCase):
+    """The published files and the comparisons; the projection here is made up."""
+    @classmethod
+    def setUpClass(cls):
+        cls.p = T.published(T.Files())
+        cls.cell16 = T.cells16(H2.read_bytes(), json.loads(H2.read_text())["fine_map_sha256_int32le"])
+        r = np.random.default_rng(3)
+        m205 = np.flatnonzero(cls.p["m"])
+        g = cls.p["m"].reshape(V.MUON)
+        total = cls.p["m"].sum()
+        a = {}
+        for k, cells, c in (("M205", m205, cls.p["m"][m205]), ("P-pT", np.arange(14), g.sum(1)), ("P-pz", np.arange(16), g.sum(0)), ("LR", np.arange(2), cls.p["lr"]),
+                            ("P-Eav", np.arange(7), np.full(7, total / 7)), ("16", np.arange(16), np.full(16, total / 16))):
+            f = c * (1 + 0.05 * r.normal(size=c.size))
+            X = f * (1 + 0.02 * r.normal(size=(600, c.size)))
+            S = np.cov(X, rowvar=False, ddof=1)
+            a |= {f"{k}/cells": cells, f"{k}/f": f, f"{k}/V": S + 0.014 ** 2 * np.outer(f, f), f"{k}/V_stat": S, f"{k}/X_stat": X, f"{k}/prior": c * 1.1}
+        cls.a = a | {"TOT/cells": np.arange(1), "f16": a["16/f"], "C16_total": a["16/V"]}
+        cls.got = T.comparisons(cls.a, cls.p, cls.cell16, 3)
+
+    def test_the_comparisons_by_direct_sums(self):
+        a, p, got = self.a, self.p, self.got
+        f, cells = a["M205/f"], a["M205/cells"]
+        C = p["V"][cells][:, cells]
+        self.assertAlmostEqual(got["M205/integral_ratio"], sum(f) / sum(p["m"][c] for c in cells), places=13)
+        self.assertEqual(got["agreement/over_1"].tolist(), [i for i, c in enumerate(cells) if abs(f[i] - p["er"][c]) > a["M205/V"][i, i] ** 0.5])
+        np.testing.assert_allclose(got["M205/pull"], [(f[i] - p["m"][c]) / p["V"][c, c] ** 0.5 for i, c in enumerate(cells)], rtol=1e-12)
+        self.assertAlmostEqual(got["solve/distance_per_bin"] / ((f - p["m"][cells]) @ np.linalg.inv(C) @ (f - p["m"][cells]) / 205), 1, places=8)
+        low = [c for c in range(224) if V.PUB_PT[c // 16 + 1] <= 0.7 and V.PUB_PZ[c % 16 + 1] > 4.5]                # low pT, high p-parallel: R04 to R07
+        pub = sum(p["m"][low])
+        np.testing.assert_allclose(got["quadrants"][1], [sum(a["f16"][4:8]) / pub - 1, a["C16_total"][4:8, 4:8].sum() ** 0.5 / pub, p["V"][np.ix_(low, low)].sum() ** 0.5 / pub], rtol=1e-11)
+        want = sum(abs(a[f"{k}/f"][i] - x) < abs(a[f"{k}/f"][i] - a[f"{k}/prior"][i]) for k, ax in (("P-pT", 1), ("P-pz", 0)) for i, x in enumerate(p["m"].reshape(V.MUON).sum(ax)))
+        self.assertEqual(got["closer_of_30"], want)
+
+    def test_the_low_recoil_table(self):
+        text = (T.REPO / T.PUBLISHED["low_recoil"][0]).read_text()
+        x, C = T.low_recoil(text)
+        rows = [ln for ln in text.splitlines() if "cross section:" in ln]
+        want = np.zeros(2)
+        for ln in rows:
+            e0, e1, q0, q1 = map(float, re.findall(r"[\[ ]([\d.]+)(?= -|\))", ln)[:4])
+            if e1 <= 0.4 and q0 >= 0.4 and q1 <= 1.2:
+                want[int(q0 >= 0.6)] += float(ln.split(":")[-1]) * (e1 - e0) * (q1 - q0)
+        np.testing.assert_allclose(x, want, rtol=1e-12)
+        self.assertTrue((np.diag(C) > 0).all())
+        for bad in (text.replace(rows[7], ""), text.replace("7.22208e-79 ", "", 1)):
+            with self.assertRaises(V.Stop):
+                T.low_recoil(bad)
+
+    def test_a_published_file_that_is_not_at_its_pin(self):
+        for k, (path, _) in T.PUBLISHED.items():
+            with mock.patch.dict(T.PUBLISHED, {k: (path, "0" * 64)}), self.assertRaisesRegex(V.Stop, "not at its pin"):
+                T.published(T.Files())
+
+    def test_the_limits_see_a_small_change(self):
+        same = {k: np.array(v, copy=True) for k, v in self.got.items()}
+        self.assertEqual(set(T.over_limit_2(self.got, same).values()), {0.0})
+        for k, v in self.got.items():
+            b, v = dict(same), np.asarray(v)
+            if v.size == 0:
+                continue
+            y = np.array(v, copy=True)
+            i = np.unravel_index(np.argmax(np.abs(y)), y.shape)
+            if v.dtype.kind in "iu":
+                y[i] += 1
+            else:                                                         # three times the limit's own rule at this value
+                ratio = float(self.got["eigen/secondary" if "secondary" in k else "eigen/primary"])
+                y[i] += 3 * max(1e-12 * max(abs(y[i]), 1), 1e-10 * max(abs(y[i]), 1) if k.startswith("drawn/") else 0, 1e-14 if k.startswith("eigen/") else 0,
+                                1e-14 / ratio * abs(y[i]) if k.startswith("solve/") else 0)
+            b[k] = y
+            self.assertGreater(T.over_limit_2(self.got, b)[k], 1, k)
+        with self.assertRaisesRegex(V.Stop, "same numbers"):
+            T.over_limit_2(self.got, {k: v for k, v in same.items() if k != "quadrants"})
+
+    def test_compare_needs_the_agreed_projection(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
+            raw = json.dumps({"schema": "v2-projection-check/1", "agree": False}).encode()
+            (Path(d) / "check.json").write_bytes(raw)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(T.main(["compare", "--check", d, "--expect-check-sha256", sha(raw), "--theirs", d, "--out", d + "/x.json"]), 1)
+            self.assertIn("did not agree", err.getvalue())
+
+    @unittest.skipUnless((ND / "v2_projection_compare.py").exists(), "ens-build's program is not in this checkout")
+    def test_the_two_programs_agree_on_made_up_numbers(self):
+        import v2_projection_compare as pc
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d, mock.patch.object(pc.rho, "__defaults__", (3,)):
+            for k, v in pc.compare(self.a).items():
+                (Path(d) / k).write_text(json.dumps({**v, "controls_sha256": "x"}))
+            worst = T.over_limit_2(self.got, T.their_comparisons(Path(d), "x"))
+        self.assertEqual({k: v for k, v in worst.items() if not v <= 1}, {})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -46551,6 +46551,9 @@ docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/ch
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/check-outputs.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/compare.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/compare.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/full_size.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/made_up_comparison.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/made_up_comparison.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/model_reference.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-projection-20261222/independent-check/model_reference.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

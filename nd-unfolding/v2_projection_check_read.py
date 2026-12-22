@@ -4,12 +4,16 @@
     python3 v2_projection_check_read.py replay  --files DIR
     python3 v2_projection_check_read.py set     --tsv files.tsv --name SET --root UNPACKED
     python3 v2_projection_check_read.py read    --inputs INPUTS.json --expect-inputs-sha256 SHA
+    python3 v2_projection_check_read.py published
+    python3 v2_projection_check_read.py compare --check DIR --expect-check-sha256 SHA --theirs DIR --out NEW.json
     python3 v2_projection_check_read.py measure --inputs INPUTS.json --expect-inputs-sha256 SHA --theirs DIR --out NEW_DIR
 
 ``replay``: version 1's 205 values and shares, from version 1's files only. ``set`` and ``read`` open version-2 files and print
 counts, shapes and digest checks: no value of a member and no projected value. ``measure`` refuses without the director's
 committed line "V2-PROJ FIRST NUMBER GO"; it compares every array with the ones in DIR, ens-build's output, at the limits of
-independent-check/README.md, and exits 3 if one is over.
+independent-check/README.md, and exits 3 if one is over. ``published`` reads MINERvA's result, its low-recoil table, the separate
+2D result and the 2D IBU, and prints counts only. ``compare`` takes ``measure``'s output (--check, with the sha256 of its check.json),
+computes the comparisons of declaration sections 5, 6 and 6a, and compares them with v2_projection_compare.py's three files.
 
 INPUTS.json is the one that v2_projection.py reads (``v2-projection-inputs/1``). The reading code here follows FORMAT.md, the
 declaration and the files themselves; nothing is imported from v2_projection.py or from the version-2 assembler. A missing
@@ -58,6 +62,14 @@ BANDS = {"Flux": 100, "2p2h": 3, **dict.fromkeys(R.DETECTOR, 2), **dict.fromkeys
     "AGKYxF1pi AhtBY BhtBY CCQEPauliSupViaKF CV1uBY CV2uBY EtaNCEL FrAbs_N FrAbs_pi FrCEx_N FrCEx_pi FrElas_N FrElas_pi FrInel_N FrPiProd_N "
     "FrPiProd_pi HighQ2 LowQ2 MaCCQE MaNCEL MaRES MFP_N MFP_pi MvRES NormDISCC NormNCRES RDecBR1gamma Rvn1pi Rvn2pi Rvp2pi "
     "Theta_Delta2Npi VecFFCCQEshape".split(), 2)}
+# the published files, at the declaration's pins
+T1 = "docs/orchestration/state/ibu-chi2-20261123/tier1/"
+PUBLISHED = {"minerva": ("docs/orchestration/state/precharge-20261125/inputs/replay/release.root", "6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3"),
+             "low_recoil": ("3d-unfolding/genie/ascencio_2110.13372_supplemental.txt", "748afa9235f7e06b6415f213109106011ea6afa70ba8738d30e90c78a2fbde5a"),
+             "separate_2d": (T1 + "units/e/er.root", "5171c7b8ecacda6090e242349dd622218c1c38885c60ef8b91027033a8c4b780"),
+             "ibu_2d": (T1 + "signed/signed_data.npz", "d2b7013ad2c3ca883cf639585ac3661ff52d291db32f770087599b82728a30c1")}
+IBU_ITERATIONS = 10
+AREA = np.outer(np.diff(V.PUB_PT), np.diff(V.PUB_PZ))
 SPLIT = (0.7, 4.5, 0.8, 2.0, 1.8)                                    # the H2 boxes: two bins per axis
 MODEL_TSV = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/{}/files.tsv"
 FINE_SHAPE = tuple(e.size - 1 for e in V.FINE)
@@ -422,6 +434,143 @@ def check_go(files: Files, d: dict, at: Path) -> None:
     need(GO_LINE in [ln.strip() for ln in raw.decode().splitlines()], f'no line "{GO_LINE}"')
 
 
+# ------------------------------------------------------------------------------------- the published files and section 5
+
+def low_recoil(text: str) -> tuple[np.ndarray, np.ndarray]:
+    """MINERvA's low-recoil result integrated over the two LR bins, cm^2/nucleon, and its covariance."""
+    ii, iii = text.index("Table II:"), text.index("Table III:")
+    num = r"([0-9.]+)"
+    rows = re.findall(rf"^(\d+)\s+Eavail: \[{num} - {num}\),\s+q3: \[{num} - {num}\),\s+cross section: ([0-9.e+-]+)\s*$", text[ii:iii], re.M)
+    need([int(r[0]) for r in rows] == list(range(44)), f"the low-recoil table has {len(rows)} readable rows, not 44")
+    cov = [ln.split() for ln in text[iii:].splitlines()[1:] if len(ln.split()) > 1]
+    C = np.array(cov, float) if all(len(c) == 44 for c in cov) else np.zeros(0)
+    need(C.shape == (44, 44) and np.abs(C - C.T).max() <= 1e-4 * np.abs(C).max() and (np.diag(C) > 0).all(), "the low-recoil covariance is not 44 x 44")
+    e0, e1, q0, q1, x = np.array([r[1:] for r in rows], float).T
+    A = np.array([np.where((e0 >= V.LR_EAV[0]) & (e1 <= V.LR_EAV[1]) & (q0 >= a) & (q1 <= b), (e1 - e0) * (q1 - q0), 0) for a, b in V.LR_Q3])
+    whole = [(b - a) * (V.LR_EAV[1] - V.LR_EAV[0]) for a, b in V.LR_Q3]
+    need(np.allclose(A.sum(1), whole, rtol=1e-12), "the low-recoil cells do not fill the two LR bins")
+    return A @ x, A @ C @ A.T
+
+
+def published(files: Files) -> dict:
+    """The published results as bin integrals on the 14 x 16 muon bins, C order over (pT, p-parallel)."""
+    import uproot
+
+    def root(k):
+        return uproot.open(io.BytesIO(files.raw(REPO / PUBLISHED[k][0], PUBLISHED[k][1])))
+    mask = np.arange(V.MUON[1]) >= first_reported(record(files, V1_VALUES))[:, None]
+    with root("minerva") as f:                                            # x: p-parallel, y: pT
+        h = f["pt_pl_cross_section"]
+        need(np.array_equal(h.axis("x").edges(), V.PUB_PZ) and np.array_equal(h.axis("y").edges(), V.PUB_PT), "MINERvA's result is on other edges")
+        m = h.values().T * AREA
+        C, stat = (np.reshape(f[k].member("fElements"), (224, 224)) * np.outer(AREA, AREA) for k in ("TotalCovariance", "StatOnlyCovariance"))
+    need(np.array_equal(np.diag(stat) > 0, mask.ravel()) and np.array_equal(m > 0, mask) and np.allclose(C, C.T, rtol=1e-9), "MINERvA's reported bins are not the 205")
+    with root("separate_2d") as f:                                        # x: pT, y: p-parallel
+        h = f["hXSec2D"]
+        need(np.array_equal(h.axis("x").edges(), V.PUB_PT) and np.array_equal(h.axis("y").edges(), V.PUB_PZ), "the separate 2D result is on other edges")
+        er = h.values()
+    z = files.npz(REPO / PUBLISHED["ibu_2d"][0], PUBLISHED["ibu_2d"][1])
+    need(np.array_equal(z["cells"], np.flatnonzero(mask)) and np.array_equal(z["er"], er.ravel()) and z["ks"].tolist().count(IBU_ITERATIONS) == 1,
+         "the 2D IBU is not on the separate 2D result's bins")
+    lr, Vlr = low_recoil(files.raw(REPO / PUBLISHED["low_recoil"][0], PUBLISHED["low_recoil"][1]).decode())
+    return {"m": m.ravel(), "V": C, "er": (er * AREA).ravel(), "ibu": z["refined_xsec"][z["ks"].tolist().index(IBU_ITERATIONS)] * AREA.ravel(),
+            "lr": lr, "lr_V": Vlr}
+
+
+def comparisons(a: dict, p: dict, cell16: np.ndarray, draws: int = V.DRAWS) -> dict:
+    """Sections 5, 6 and 6a from the projection's arrays ``a`` and the published ones."""
+    cells, f, C = a["M205/cells"], a["M205/f"], a["M205/V"]
+    s, m, Vm = np.sqrt(np.diag(C)), p["m"][cells], p["V"][np.ix_(cells, cells)]
+    sm = np.sqrt(np.diag(Vm))
+    pull, d = (f - m) / sm, f - p["er"][cells]
+    g = V.agreement(f, p["er"][cells], C)
+    out = {"agreement/integral": g["integral"], "agreement/over_1": np.flatnonzero(np.abs(d) > s), "agreement/over_2": np.flatnonzero(np.abs(d) > 2 * s),
+           "agreement/agree": int(g["agree"]), "agreement/difference_over_sigma": d / s, "M205/integral_ratio": f.sum() / m.sum(), "M205/ratio": f / m,
+           "M205/within_10_percent": np.mean(np.abs(f / m - 1) <= 0.1), "M205/pull": pull, "M205/pull_mean": pull.mean(), "M205/pull_spread": pull.std(ddof=1),
+           "solve/distance_per_bin": V.distance(f, m, Vm)}
+    q = V.primary_chi2(f, m, Vm)
+    out |= {"shape/dropped_bin": q["dropped_bin"], "shape/ndf": q["ndf"], "solve/primary_chi2": q["chi2"], "eigen/primary": q["eigenvalue_ratio"]}
+    q = V.secondary_chi2(f, m, C - a["M205/V_stat"], a["M205/X_stat"], draws)
+    out |= {"eigen/secondary": q["eigenvalue_ratio"], "shape/secondary_printed": int(q["verdict"] == "evaluated")}
+    if "half_changes" in q:
+        out["drawn/half_changes"] = np.array(q["half_changes"])
+    if q["verdict"] == "evaluated":
+        out |= {"drawn/chi2_calibrated": q["chi2_calibrated"], "solve/secondary_chi2": q["chi2_plain"]}
+    grid, near = p["m"].reshape(V.MUON), 0
+    for k, axis in (("P-pT", 1), ("P-pz", 0)):
+        ref = grid.sum(axis)[a[f"{k}/cells"]]
+        n = V.closer_than_prior(a[f"{k}/f"], ref, a[f"{k}/prior"])
+        near += n
+        out |= {f"{k}/ratio": a[f"{k}/f"] / ref, f"{k}/sigma": np.sqrt(np.diag(a[f"{k}/V"])) / ref, f"{k}/closer": n}
+    c = a["LR/cells"]
+    out |= {"closer_of_30": near, "LR/ratio": a["LR/f"] / p["lr"][c], "LR/sigma_ours": np.sqrt(np.diag(a["LR/V"])) / p["lr"][c],
+            "LR/sigma_minerva": np.sqrt(np.diag(p["lr_V"]))[c] / p["lr"][c]}
+    out["E_avail_below_0.8"] = np.array(V.low_eavail_share(a["P-Eav/f"], a["P-Eav/V"]))
+    # the muon quadrants: a union cell lies in one, and each reporting cell in one
+    pt, pz = np.unravel_index(np.arange(V.N_UNION), V.SHAPE)[:2]
+    where = 2 * (V.UNION[0][:-1][pt] >= 0.7) + (V.UNION[1][:-1][pz] >= 4.5)
+    pub_at = 2 * np.repeat(V.PUB_PT[:-1] >= 0.7, V.MUON[1]) + np.tile(V.PUB_PZ[:-1] >= 4.5, V.MUON[0])
+    rows = []
+    for k in range(4):
+        mine = np.unique(cell16[(where == k) & (cell16 >= 0)])
+        need(not np.isin(mine, cell16[where != k]).any(), "a reporting cell lies in two quadrants")
+        u, w = np.isin(np.arange(16), mine).astype(float), (pub_at == k).astype(float)
+        rows.append(np.array([u @ a["f16"], np.sqrt(u @ a["C16_total"] @ u), np.sqrt(w @ p["V"] @ w)]) / (w @ p["m"]) - [1, 0, 0])
+    out["quadrants"] = np.array(rows)
+    return out | {"four/minerva_sigma": sm / m, "four/projection_sigma": s / m, "four/separate_2d": p["er"][cells] / m, "four/ibu_2d": p["ibu"][cells] / m}
+
+
+def their_comparisons(folder: Path, controls_sha: str) -> dict:
+    """v2_projection_compare.py's three files under the names of ``comparisons``."""
+    a, c, four = (parse((folder / f"{k}.json").read_bytes(), k) for k in ("agreement", "comparison", "four-results"))
+    need({d.get("controls_sha256") for d in (a, c, four)} == {controls_sha}, "their comparisons are of another projection")
+    m, s, lr = c["with_minerva_M205"], c["shape_only"], c["with_low_recoil"]
+    p, q, pull = s["primary"], s["secondary"], m["difference_over_minerva_sigma"]
+    out = {"agreement/integral": a["integral_difference"], "agreement/over_1": a["bins_over_1_sigma"], "agreement/over_2": a["bins_over_2_sigma"],
+           "agreement/agree": int(a["agree"]), "agreement/difference_over_sigma": a["difference_over_sigma"], "M205/integral_ratio": m["integral_ratio"],
+           "M205/ratio": m["ratio"], "M205/within_10_percent": m["share_within_10_percent"], "M205/pull": pull["each"], "M205/pull_mean": pull["mean"],
+           "M205/pull_spread": pull["spread"], "solve/distance_per_bin": m["distance_per_bin"]["value"], "shape/dropped_bin": s["dropped_bin"], "shape/ndf": s["ndf"],
+           "solve/primary_chi2": p["chi2"], "eigen/primary": p["eigenvalue_ratio"], "eigen/secondary": q["eigenvalue_ratio"], "shape/secondary_printed": int(q["printed"]),
+           "closer_of_30": c["with_minerva_1D"]["closer_of_30"], "LR/ratio": lr["ratio"], "LR/sigma_ours": lr["sigma_ours"], "LR/sigma_minerva": lr["sigma_minerva"],
+           "E_avail_below_0.8": [c["share_of_E_avail_below_0.8"][k] for k in ("share", "sigma")],
+           "quadrants": [[c["muon_quadrants"][f"pT{x}0.7, p||{y}4.5"][k] for k in ("difference", "sigma_ours", "sigma_minerva")] for x in "<>" for y in "<>"],
+           "four/minerva_sigma": four["minerva_sigma"], "four/projection_sigma": four["projection_sigma"], "four/separate_2d": four["separate_2d"], "four/ibu_2d": four["ibu_2d"]}
+    need(four["projection"] == m["ratio"], "their two ratios to MINERvA differ")
+    for k in ("P-pT", "P-pz"):
+        v = c["with_minerva_1D"][k]
+        out |= {f"{k}/ratio": v["ratio"], f"{k}/sigma": v["sigma"], f"{k}/closer": v["closer_to_minerva_than_to_the_prior"]}
+    if "change_with_half_the_replicas" in q:
+        out["drawn/half_changes"] = q["change_with_half_the_replicas"]
+    if q["printed"]:
+        out |= {"drawn/chi2_calibrated": q["chi2_calibrated"], "solve/secondary_chi2": q["chi2_plain"]}
+    return {k: np.array(v) for k, v in out.items()}
+
+
+def over_limit_2(a: dict, b: dict) -> dict[str, float]:
+    """The comparisons' worst differences over their limits: counts and lists exact, drawn numbers 1e-10, the rest 1e-12; a change is a
+    difference from 1, and so are the quadrants' and the agreement's, so their limits are absolute. Rounding in an eigenvalue ratio is
+    absolute, and in a chi2 it grows as 1/ratio, so those two get 1e-14 absolute and 1e-14/ratio relative where that is more."""
+    need(set(a) == set(b), f"not the same numbers: {sorted(set(a) ^ set(b))[:6]}")
+    out = {}
+    for k in sorted(a):
+        x, y = np.asarray(a[k]), np.asarray(b[k])
+        if x.shape != y.shape or not (np.isfinite(x).all() and np.isfinite(y).all()):
+            out[k] = np.inf
+        elif x.size == 0 or k in ("agreement/over_1", "agreement/over_2", "agreement/agree", "shape/dropped_bin", "shape/ndf", "shape/secondary_printed",
+                                  "closer_of_30", "P-pT/closer", "P-pz/closer"):
+            out[k] = 0.0 if np.array_equal(x, y) else np.inf
+        else:
+            size = np.maximum(np.abs(x), np.abs(y))
+            lim = 1e-10 * np.maximum(size, 1) if k == "drawn/half_changes" else 1e-10 * size if k.startswith("drawn/") else 1e-12 * np.maximum(
+                size, 1 if k in ("quadrants", "agreement/integral", "agreement/difference_over_sigma", "M205/pull", "M205/pull_mean") else np.abs(x).max() / 100)
+            if k.startswith("eigen/"):
+                lim = np.maximum(lim, 1e-14)
+            elif k.startswith("solve/"):
+                lim = np.maximum(lim, 1e-14 * size / max(a["eigen/secondary" if "secondary" in k else "eigen/primary"], V.EIG_RATIO))
+            out[k] = float(np.max(np.abs(x - y) / lim))
+    return out
+
+
 # ------------------------------------------------------------------------------------------------------- the steps
 
 def replay(folder: Path) -> dict:
@@ -477,18 +626,35 @@ def read_set(tsv: Path, name: str, root: Path) -> dict:
     return out
 
 
+def compare_step(files: Files, a) -> int:
+    need(not a.out.exists(), f"{a.out} exists")
+    c = parse(files.raw(a.check / "check.json", a.expect_check_sha256), "check.json")
+    need(c.get("schema") == "v2-projection-check/1" and c.get("agree") is True, "the projection's arrays were not compared, or did not agree")
+    mine = comparisons(files.npz(a.check / "check.npz", c["check_npz_sha256"]), published(files), np.array(c["cell16_of_union"]))
+    worst = over_limit_2(mine, their_comparisons(a.theirs, c["their_controls_sha256"]))
+    over = {k: v if np.isfinite(v) else "infinite" for k, v in worst.items() if not v <= 1}
+    with open(a.out, "x") as fh:
+        json.dump({"schema": "v2-projection-check-comparisons/1", "status": "PRELIMINARY", "check_sha256": a.expect_check_sha256, "numbers": len(worst),
+                   "over_a_limit": over, "agree": not over, "ours": {k: np.asarray(v).tolist() for k, v in mine.items()}}, fh, indent=1, allow_nan=False)
+    print(f"{len(worst)} numbers or lists compared, {len(over)} over a limit")
+    return 3 if over else 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     sub = ap.add_subparsers(dest="step", required=True)
-    s = {k: sub.add_parser(k, allow_abbrev=False) for k in ("replay", "set", "read", "measure")}
+    s = {k: sub.add_parser(k, allow_abbrev=False) for k in ("replay", "set", "read", "measure", "published", "compare")}
     s["replay"].add_argument("--files", type=Path, required=True)
     for k, t in (("--tsv", Path), ("--name", str), ("--root", Path)):
         s["set"].add_argument(k, type=t, required=True)
     for k in ("read", "measure"):
         s[k].add_argument("--inputs", type=Path, required=True)
         s[k].add_argument("--expect-inputs-sha256", required=True)
-    s["measure"].add_argument("--theirs", type=Path, required=True)
-    s["measure"].add_argument("--out", type=Path, required=True)
+    s["compare"].add_argument("--check", type=Path, required=True)
+    s["compare"].add_argument("--expect-check-sha256", required=True)
+    for k in ("measure", "compare"):
+        s[k].add_argument("--theirs", type=Path, required=True)
+        s[k].add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
         if a.step == "replay":
@@ -498,6 +664,12 @@ def main(argv=None) -> int:
             print(json.dumps({a.name: read_set(a.tsv, a.name, a.root)}, indent=1))
             return 0
         files = Files()
+        if a.step == "published":
+            p = published(files)
+            print(json.dumps({"files at their pins": len(files.seen), "reported bins": int((p["m"] > 0).sum()), "shapes": {k: list(v.shape) for k, v in p.items()}}, indent=1))
+            return 0
+        if a.step == "compare":
+            return compare_step(files, a)
         if a.step == "measure":
             need(not a.out.exists(), f"{a.out} exists")
             check_go(files, parse(files.raw(a.inputs, a.expect_inputs_sha256), "the inputs file"), a.inputs.resolve().parent)
@@ -512,7 +684,8 @@ def main(argv=None) -> int:
         np.savez_compressed(a.out / "check.npz", **mine)
         (a.out / "check.json").write_text(json.dumps({
             "schema": "v2-projection-check/1", "status": "PRELIMINARY", "inputs_file_sha256": a.expect_inputs_sha256, "counts": counts,
-            "arrays": len(worst), "over_a_limit": over, "agree": not over, "check_npz_sha256": digest((a.out / "check.npz").read_bytes()),
+            "arrays": len(worst), "over_a_limit": over, "agree": not over, "their_controls_sha256": digest((a.theirs / "controls.json").read_bytes()),
+            "cell16_of_union": z["cell16_of_union"].tolist(), "check_npz_sha256": digest((a.out / "check.npz").read_bytes()),
             "code_sha256": {Path(m).name: digest(Path(m).read_bytes()) for m in (__file__, V.__file__, R.__file__)}}, indent=1, allow_nan=False) + "\n")
         print(f"{len(worst)} arrays compared, {len(over)} over a limit")
         return 3 if over else 0
