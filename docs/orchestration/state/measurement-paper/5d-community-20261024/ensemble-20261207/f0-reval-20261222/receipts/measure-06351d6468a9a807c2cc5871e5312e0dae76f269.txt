@@ -1,0 +1,8 @@
+rev=06351d6468a9a807c2cc5871e5312e0dae76f269
+final mode=submit-r deploy=22797 wrapper=9165 producers=4f5a613f:2049,66cf3129:2020,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=smoke-r deploy=22797 wrapper=9165 producers=4f5a613f:2049,66cf3129:2020,abdc88c5:1983,ee299e10:7579 cap=38000
+
+real	0m27.783s
+user	0m15.278s
+sys	0m11.062s
+rc=0
