@@ -1,7 +1,9 @@
 # Staging the periods139 KI-113 fix validation's member (copy spec, ibu-chi, 2026-12-22)
 
 **Ruling:** the director's ruling of 2026-12-22 on the periods139 KI-113 rerun plan (staging, item 1; director.md).
-**Who stages:** cov2d alone opens the protected directory `fd-ct-5b-20261030` and makes the copies, in its own window.
+**Who stages:** cov2d alone opens the source directory `fd-ct-5b-20261030` and makes the copies, in its own window. That
+directory is on ops' keep-list (`~/director-tools/hub/ops-nersc-cleanup-20261219/keep-list.txt`, line 71); it is not on
+cov2d's protected list.
 The director gives the stage its GO on this file's sha256. ibu-chi worked from committed records only and opened nothing.
 
 This spec says only what must exist afterwards, with which bytes. The copy method, the window and the choice between the
@@ -41,9 +43,12 @@ one of those reads, so all three files are staged side by side.
     also holds the digest and size). Retrieve it with `hsi get` of the tar to a scratch name, then Python `tarfile`,
     never `htar`, as `final-members-20261210/PERIOD-STAGE-SPEC.md` does.
 
-**No staged copy is on record.** The reference's digest appears only in inventories, manifests, readouts and
+**File 3 has no staged copy on record.** Its digest appears only in inventories, manifests, readouts and
 `stage0fetch-20261212`'s run-4 table and pins, and that package's README records run 4 as merged, with no run.
 Search: `git grep -l -F dc2e887f5dc2bf58162c93db26d7e9b92f6d53e596dde6eb365d64969eb23ba3 -- docs/orchestration` (8 files) @ 37e4e5a1c2196f651c4532573d4a1c843de1bb51
+
+For files 1 and 2 this was not checked: many records name their digests, and those records were not read for a copy
+elsewhere. `lat_PC_bkg.npz` under `ensemble-rebind139-20261217T082416Z` is a different, rebound file, not a copy of file 2.
 
 **For each file, in this order:**
 
