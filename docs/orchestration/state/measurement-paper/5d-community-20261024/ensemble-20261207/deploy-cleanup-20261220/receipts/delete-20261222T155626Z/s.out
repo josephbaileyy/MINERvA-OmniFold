@@ -1,0 +1,14 @@
+host=login12 start=2026-12-22T15:56:28Z
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z/deploy [producer-1a08792570e688c0ff428a5d0c57848559b49531 wrapper ]
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/deploy [producer-1a08792570e688c0ff428a5d0c57848559b49531 wrapper ]
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/deploy [producer-a4fde1d9cae498d39161dd0478de95258db36c69 wrapper ]
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z/deploy/producer-1a08792570e688c0ff428a5d0c57848559b49531
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139-20261222T082716Z/deploy
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/deploy/producer-1a08792570e688c0ff428a5d0c57848559b49531
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/deploy
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/deploy
+end=2026-12-22T15:57:20Z rc=0
