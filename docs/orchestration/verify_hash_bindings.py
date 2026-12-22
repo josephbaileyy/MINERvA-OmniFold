@@ -816,13 +816,20 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: arrays-a-run-20261211/fetch-20261222T052153Z/s.out (b63e5b2b). The inventory without the 52 files the landing adds is
 #: exactly main's 529 (digest ac32edb8). Power-tested: MISMATCH on each when its pin is flipped, rc 1
 #: (arrays-a-20261210/binding-delta.txt, its setA139 section).
-#: 531 -> 532, digest d30c3bfe -> 2931ee0f (2026-12-22, ibu-chi: class periodsfix, PERIODFIX-WRAPPER-1222). Against
-#: main's 531, 1 ADDED, OK, nothing removed or repointed: the new tables/arrays-a-periodsfix.json binds the staging
-#: receipt p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and
-#: inputs' staged digests. The inventory without the files the class adds is exactly main's 531 (digest d30c3bfe).
-#: Power-tested: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
-RECEIPT_BINDING_COUNT = 532
-RECEIPT_BINDING_SHA256 = "2931ee0f39673dc82e6bc4675b084fc2d041f2bfa3992893ea2386e7232a1240"
+#: 531 -> 538, digest d30c3bfe -> 73c25907 (2026-12-22, limitation-resolver: two label findings redone at DEF 139;
+#: re-measured at the merge of main 0801f47e, superseding this change's earlier measurement 529 -> 536 / 13527eee).
+#: Against main's 531, 7 ADDED, all OK, nothing removed or repointed, all bound by the new gencmpH139-20261222/readout/
+#: recheck139.json: the four committed 135 arrays and the two 135 records its controls reproduce, and s5c/contract.json
+#: (the cell list). The inventory without that folder is exactly main's 531 (digest d30c3bfe). Power-tested: MISMATCH on
+#: each of the 7 and on nothing else, rc 1 (gencmpH139-20261222/readout/binding-delta.txt).
+#: 538 -> 539, digest 73c25907 -> 2315bb17 (2026-12-22, ibu-chi: class periodsfix, PERIODFIX-WRAPPER-1222; re-measured
+#: at the merge of main 732d6871, superseding this change's earlier 531 -> 532 / 2931ee0f). Against main's 538, 1 ADDED,
+#: OK, nothing removed or repointed: the new tables/arrays-a-periodsfix.json binds the staging receipt
+#: p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and inputs'
+#: staged digests. The inventory without the files the class adds is exactly main's 538 (digest 73c25907). Power-tested:
+#: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
+RECEIPT_BINDING_COUNT = 539
+RECEIPT_BINDING_SHA256 = "2315bb177c56f34faf1ffe452511b23f299887837f9577f99ac707fc0c0c1b93"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

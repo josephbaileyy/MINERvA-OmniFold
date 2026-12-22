@@ -359,7 +359,7 @@ echo "clone cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
 cat > "$VDIR/bound.sha256" <<'SUMS'
 d1525f9f0377055d9f5b461ed6144c85a2a636f747165928eceec1b6a0db1775  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 a3a8e0601d7f9908917ae26842d7acf6474cbb82b885bd9c64a82f079ba1546e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
-078ab1671cf05a9be58314cab2a44ff05c450175555cef9ddb2781b99f508c62  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
+aea7e7c264575c722238f891ab960a269af68c79ddcec13c3f6bfc136686d2ba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
 b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 e4b182f15028158314af6e3407f78fc1f227509e3ae6cd685c3f2404f35ba40f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py
 f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py

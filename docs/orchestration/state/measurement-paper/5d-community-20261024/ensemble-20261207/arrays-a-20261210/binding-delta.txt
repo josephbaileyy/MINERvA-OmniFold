@@ -569,12 +569,12 @@ added 2 removed 0
   ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261222T052153Z/s.out  b63e5b2b  OK
 constant set to 531 d30c3bfe; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
 power test (both added pins flipped in the table, then restored): MISMATCH on each, rc 1
-== periodsfix (ibu-chi 2026-12-22, class periodsfix: its table with cov2d's staging receipt; at the merge of 82ebe502 = #2560 with main 8f1d2a6b)
-binding_delta.py variant excluding exactly the 8 files the class ADDS to 82ebe502 (git diff --cached --diff-filter=A 82ebe502), against its constant 531 d30c3bfe:
-without-new-files 531 d30c3bfe4a6460882d55b51093998a1d759f71f2e483e3055e3c377b20fab6ad
-with              532 2931ee0f39673dc82e6bc4675b084fc2d041f2bfa3992893ea2386e7232a1240
-constant          531 d30c3bfe4a6460882d55b51093998a1d759f71f2e483e3055e3c377b20fab6ad
+== periodsfix (ibu-chi 2026-12-22, class periodsfix: its table with cov2d's staging receipt; at the merge of 6978fd5e = #2560 with main 732d6871)
+binding_delta.py variant excluding exactly the 8 files the class ADDS to 6978fd5e (git diff --cached --diff-filter=A 6978fd5e), against its constant 538 73c25907:
+without-new-files 538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
+with              539 2315bb177c56f34faf1ffe452511b23f299887837f9577f99ac707fc0c0c1b93
+constant (before) 538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
 added 1 removed 0
   ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt 3591e889 OK
-constant set to 532 2931ee0f; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
+constant set to 539 2315bb17; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
 power test (the one added pin flipped in the table, then restored): MISMATCH on that path, rc 1
