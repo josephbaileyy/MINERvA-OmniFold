@@ -64,10 +64,29 @@ def power(x: float) -> str:
     return rf"{m}\times10^{{{int(e)}}}"
 
 
-# bins with fewer than 100 simulated events, {bin: events}, from ens-build's run-139/bin-counts.json (PR 2659). The note calls their
-# values poorly determined (tier3-design, 2026-12-22, before any version-2 projected value). So the q3 sentence neither quotes one nor
+# bins with fewer than 100 simulated events, {bin: events}, from ens-build's
+# docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-projection-20261222/run-139/bin-counts.json (PR 2659). The note calls their values
+# poorly determined (tier3-design, 2026-12-22, before any version-2 projected value). So the q3 sentence neither quotes one nor
 # rests on one, and a muon bin that is named says so. No other view has any; the smallest (E_avail, W) bin has 1,227
 THIN = {"J-Eav-q3": {14: 39, 22: 87, 31: 36}, "M205": {216: 29}}
+
+
+def hatched_bin(m: dict) -> str:
+    """The caption's words on the hatched bin of the map of differences from MINERvA. The map prints no numbers, so the caption gives
+    that bin's value if it lies beyond the color scale (the director's condition on the figures, 2026-12-22). The scale is
+    v2_note_figures.py's: it ends at 3 or at the largest difference in the other bins, whichever is larger."""
+    (cell,), d = THIN["M205"], m["difference_over_minerva_sigma"]
+    each = d["each"]
+    assert len(each) == len(m["cells"]) == 205 and abs(statistics.fmean(each) - d["mean"]) < 1e-9, "the 205 differences are not the ones summarized"
+    k = m["cells"].index(cell)
+    end = max(3.0, *(abs(x) for i, x in enumerate(each) if i != k))
+    t = "The hatched bin holds fewer than 100 simulated events, so our projected value there is poorly determined."
+    if abs(each[k]) <= end:
+        return t
+    # one decimal, or as many more as it takes to read as beyond the end of the scale
+    s = next((s for s in (f"{each[k]:.{n}f}" for n in range(1, 12)) if abs(float(s)) > end), None)
+    assert s, "the hatched bin's difference and the end of the color scale cannot be told apart"
+    return t + f" Its difference, ${s}$, lies beyond the color scale."
 
 
 def neighbors(views: dict) -> dict:
@@ -348,6 +367,7 @@ def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_rati
     v["vp-bins10"] = f"{100 * m['share_within_10_percent']:.0f}"
     p = m["difference_over_minerva_sigma"]
     v["vp-pull-mean"], v["vp-pull-sd"] = f"{p['mean']:.2f}", f"{p['spread']:.2f}"
+    v["vp-PASSAGE-pull-hatched"] = hatched_bin({**m, "cells": comp["cells"]})
     assert m["distance_per_bin"]["bins"] == 205
     v["vp-dist-pub"] = f"{m['distance_per_bin']['value']:.2f}"
     shape = comp["shape_only"]
@@ -419,7 +439,7 @@ def made_up() -> tuple[dict, dict, dict]:
     one = {k: {"ratio": [first] + [1.01] * (n - 2) + [1.04], "closer_to_minerva_than_to_the_prior": n - 1} for k, n, first in (("P-pT", 14, 1.07), ("P-pz", 16, 1.04))}     # P-pz's first bin is an inner one
     comp = {"schema": "v2-projection-comparison/1", "status": "PRELIMINARY", "controls_sha256": "c", "cells": cells,
             "with_minerva_M205": {"integral_ratio": 1.0101, "share_within_10_percent": 0.95, "distance_per_bin": {"value": 2.345, "bins": 205},
-                                  "difference_over_minerva_sigma": {"mean": 0.123, "spread": 0.456}},
+                                  "difference_over_minerva_sigma": {"mean": 0.123, "spread": 0.456, "each": [0.123] * 205}},
             "shape_only": {"bins": 205, "ndf": 204, "primary": {"covariance": "MINERvA's", "chi2": 432.1}, "secondary": {"printed": False}},
             "with_minerva_1D": {**one, "closer_of_30": 28},
             "with_low_recoil": {"cells": [0, 1], "ratio": [1.08, 1.05], "sigma_ours": [0.06, 0.05], "sigma_minerva": [0.07, 0.04]},
@@ -501,6 +521,15 @@ def self_test() -> int:
     q = made_up()[2]["shape_only"]
     q["secondary"] = {"printed": True, "chi2_calibrated": 654.3}
     say("With ours it is $654$" in shape_passage(q), "our chi2 is the calibrated one")
+    say(v["vp-PASSAGE-pull-hatched"].endswith("poorly determined."), "a hatched bin within the color scale: no value")
+    for x, other, shown in ((-4.23, 2.0, "-4.2"), (3.5, 5.0, None), (3.0, 2.0, None), (3.02, 2.0, "3.02"), (-5.04, -5.01, "-5.04"), (6.3, -5.0, "6.3")):
+        c = made_up()[2]
+        q, k = c["with_minerva_M205"]["difference_over_minerva_sigma"], c["cells"].index(216)
+        q["each"] = [other if i == 7 else x if i == k else 0.0 for i in range(205)]
+        q["mean"] = statistics.fmean(q["each"])
+        t = hatched_bin({**c["with_minerva_M205"], "cells": c["cells"]})
+        say(t.endswith(f"Its difference, ${shown}$, lies beyond the color scale.") if shown else t.endswith("poorly determined."),
+            f"hatched bin at {x}, largest other {other}: " + (f"prints {shown}" if shown else "no value"))
     p = differ(made_up(), 0.0, 1, 1)
     p[1]["difference_over_sigma"].insert(p[1]["cells"].index(216), p[1]["difference_over_sigma"].pop(0))
     t = agreement_passage(p[1])
@@ -651,6 +680,8 @@ def self_test() -> int:
         ("203 degrees of freedom", lambda p: p[2]["shape_only"].update(ndf=203)),
         ("a starting-shape term without its label", lambda p: p[0]["notes"].update(C_model="positive control: None")),
         ("a share that is not the spectrum's", lambda p: p[2]["share_of_E_avail_below_0.8"].update(share=0.4)),
+        ("a mean that is not the 205 differences'", lambda p: p[2]["with_minerva_M205"]["difference_over_minerva_sigma"].update(mean=0.2)),
+        ("204 differences from MINERvA", lambda p: p[2]["with_minerva_M205"]["difference_over_minerva_sigma"]["each"].pop()),
         ("a seed term", lambda p: views(p, "M205")["sigma_by_block"]["seed"].__setitem__(4, 1e-42)),
         ("an unknown group", lambda p: views(p, "M205")["sigma_by_block"].update(new=[0.0] * 205)),
         ("groups that miss part of the total", lambda p: views(p, "M205")["sigma_by_block"].update(stat=[0.0] * 205)),
