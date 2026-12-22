@@ -10,6 +10,8 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `nd-unfolding/v2_projection_figure.py` | the four two-dimensional results in one figure, with its caption |
 | `nd-unfolding/tests/test_v2_projection.py` | the tests, on made-up members. The real files they read are published or version-1 ones |
 | `mutants_v2_projection.py` | the mutation run |
+| `OUTPUT-FORMAT.md` | every output file: keys, units, binnings and their edges, and how blank bins are marked |
+| `SHARED-INPUTS.md`, `shared_inputs.py` | the made-up inputs for the comparison with limitation-resolver's program, the limits fixed beforehand, and the script that makes, records and compares |
 
 ## The steps, in the declaration's order
 
@@ -52,6 +54,12 @@ inputs file, unless the table says otherwise.
 - **`period_PB`:** the two named cells, at the named input and at no larger a value.
 - **Everything else** keeps the 1e-3 limit. c is recomputed from the fetched histograms, not taken from their report.
 - **The director's test** is `test_a_weight_only_universe_summed_with_completeness_1`, and its mutant is the first in the list.
+
+## The comparison with a second program
+
+limitation-resolver wrote the declaration's arithmetic separately (#2588). Both programs run on one made-up set, `shared-inputs.npz`
+(sha256 `4cfad6f1…`, 176 MB, made by `shared_inputs.py make`). Neither side sees the other's code or outputs before its own outputs are
+recorded. ens-build's digest is `75f437c1…`. The result of the comparison goes here.
 
 ## What the reader should know
 

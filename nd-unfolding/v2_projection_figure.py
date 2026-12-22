@@ -105,7 +105,7 @@ def run(path: Path, expect_sha256: str, out: Path) -> dict:
     for kind, meta in (("png", {"Software": None}), ("pdf", {"CreationDate": None})):
         b = io.BytesIO()
         fig.savefig(b, format=kind, dpi=200, bbox_inches="tight", metadata=meta)
-        files[f"four-results.{kind}"] = b.getvalue()
+        files[f"muon_four_way_ratio.{kind}"] = b.getvalue()
     plt.close(fig)
     return pj.write_dir(out, {**files, "caption.txt": CAPTION.encode()})
 

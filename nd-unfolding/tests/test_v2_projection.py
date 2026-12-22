@@ -34,6 +34,7 @@ IDX = np.array(np.unravel_index(np.arange(uc.N_UNION), SHAPE))
 PUB = np.searchsorted(uc.PUBLISHED_PT, uc.UNION_EDGES[0][:-1], side="right") - 1     # union pT bin -> MINERvA's
 CORNER = np.array([IDX[1] < np.array(uc.FIRST_REPORTED_PZ)[PUB[IDX[0]]]]).reshape(SHAPE)
 EMPTY, BLANK = 15, 31                                          # muon bins (0,15): no event; (1,15): events of zero weight
+NO_EVENT, ZERO = [EMPTY], [EMPTY, BLANK]                       # the bins that the made-up events and content leave out
 FACTOR = 1e4 / (ta.FLUX_CV[uc.parent_pt()] * NUCLEONS * POT)   # per union pT bin
 
 
@@ -41,8 +42,7 @@ def content() -> np.ndarray:
     """The central's cross section in each union cell."""
     c = (1 + (np.arange(uc.N_UNION) * 7919 % 101) / 101).reshape(SHAPE) * 1e-42
     c[CORNER] = 0
-    c[PUB == 0, 15] = 0
-    c[PUB == 1, 15] = 0
+    c[np.isin(16 * PUB[IDX[0]] + IDX[1], ZERO).reshape(SHAPE)] = 0
     return c
 
 
@@ -105,7 +105,7 @@ class Made(Pinned):
         self.asm = asm = e.load()
         # --- events: one at the centre of every union cell that may have one, and some with no true q3 or W
         n = uc.N_UNION
-        here = ~((PUB[IDX[0]] == 0) & (IDX[1] == 15)) & ~CORNER.ravel()
+        here = ~np.isin(16 * PUB[IDX[0]] + IDX[1], NO_EVENT) & ~CORNER.ravel()
         xyz = np.array([((ed[:-1] + ed[1:]) / 2)[i] for ed, i in zip(uc.UNION_EDGES, IDX)]).T[here]
         w = ((central * VOL).ravel() / FACTOR[IDX[0]])[here]
         add = xyz[rng.choice(xyz.shape[0], 300, replace=False)].copy()
@@ -264,7 +264,10 @@ class World(unittest.TestCase):
                       mock.patch.object(pj.Stack, "project", project_once)):
                 p.start()
                 unittest.addModuleCleanup(p.stop)
-            World.first_run()
+            try:                                               # a refusal here is a failure of the tests, not an exit
+                World.first_run()
+            except SystemExit as exc:
+                raise AssertionError(f"the good inputs were refused: {exc}") from exc
 
     @classmethod
     def first_run(cls):
@@ -357,7 +360,17 @@ class Measure(World):
             np.testing.assert_allclose(a[f"{k}/g"], g[g > 0], rtol=1e-12, err_msg=k)
             if k not in pj.MUON:
                 np.testing.assert_array_equal(a[f"{k}/f"], a[f"{k}/g"])
+        on = np.arange(m.w.size) < m.w.size - 300              # the hadronic priors: without the added events, over all 224 bins
+        cut = {"P-Eav": (2,), "P-q3": (3,), "P-W": (4,), "J-Eav-q3": (2, 3), "J-Eav-W": (2, 4)}
+        for k, axes in cut.items():
+            want = np.histogramdd(m.xyz[on][:, axes].astype(float), bins=[uc.UNION_EDGES[i] for i in axes], weights=(per * m.prior)[on])[0].ravel()
+            np.testing.assert_allclose(a[f"{k}/prior"], want, rtol=1e-12, err_msg=k)
         doc = json.loads((self.base / "out/projection.json").read_text())
+        for k, v in doc["views"].items():
+            self.assertEqual("ratio_to_prior" in v, k != "LR")
+            if k != "LR":
+                np.testing.assert_allclose(v["ratio_to_prior"], a[f"{k}/f"] / a[f"{k}/prior"])
+                np.testing.assert_allclose(v["ratio_to_prior_sigma"], np.sqrt(np.diag(a[f"{k}/V"])) / a[f"{k}/prior"])
         share = 1 - np.histogram2d(m.xyz[:-300, 0], m.xyz[:-300, 1], bins=[uc.PUBLISHED_PT, uc.UNION_EDGES[1]], weights=value[:-300])[0].sum(1) / full.sum(1)
         np.testing.assert_allclose(doc["views"]["P-pT"]["added_share"], share, atol=1e-12)
         self.assertAlmostEqual(doc["left_out_share_other_binnings"], value[-300:].sum() / value.sum(), places=12)
@@ -417,6 +430,33 @@ class Measure(World):
         for block, key in (("C_PL5D", "period"), ("inflation", "inflation"), ("C_model", "model"), ("flux", ta.sa.FLUX)):
             np.testing.assert_allclose(v["P-pT"]["sigma_by_block"][block], s * np.sqrt(np.diag(h[key])), rtol=1e-9)
 
+    def test_the_hadronic_prior_covers_all_224_muon_bins(self):
+        """One event moved to a muon bin that MINERvA does not report still counts there, and not in the 205."""
+        pt, pz = self.m.table["truth_pt"].copy(), self.m.table["truth_pz"].copy()
+        pt[7], pz[7] = 3.0, 1.6
+        _, pins = self.other_weights(truth_pt=pt, truth_pz=pz)
+        with np.load(self.m.e.rows["central"][va.CENTRAL]["side"]) as z:
+            side = json.loads(str(z["meta"]))
+        with mock.patch.dict(pj.PINS, pins):
+            ev = pj.central_sums({"weights": self.base / "w3.npz", "table": self.base / "t3.npz"}, side, ta.FLUX_CV)
+        per = 1e4 / (ta.FLUX_CV[np.digitize(pt, uc.FINE_EDGES[0]) - 1] * NUCLEONS * POT) * self.m.prior
+        for k, v in ev["hadron_prior"].items():
+            self.assertAlmostEqual(v.sum() / per[:-300].sum(), 1, places=12, msg=k)
+        self.assertGreater(ev["prior"][16 * 13], 0)            # bin (13, 0), which is not reported
+
+    def test_neighbouring_bins(self):
+        v = json.loads((self.base / "out/projection.json").read_text())["views"]
+        self.assertEqual({k for k in v if "neighbours" in v[k]}, set(pj.HADRON))
+        n = v["J-Eav-W"]["neighbours"]                         # 7 x 6 bins: 7 x 5 pairs along W and 6 x 6 along E_avail
+        self.assertEqual((len(n["pairs"]), n["pairs"][:3]), (71, [[0, 1], [0, 6], [1, 2]]))
+        self.assertNotIn([5, 6], n["pairs"])                   # the last W bin and the next row's first
+        R = np.array(v["J-Eav-W"]["correlation"])
+        np.testing.assert_allclose(n["correlation"], [R[a, b] for a, b in n["pairs"]], rtol=1e-12)
+        self.assertEqual(n["median"], float(np.median(n["correlation"])))
+        self.assertEqual(v["P-Eav"]["neighbours"]["pairs"], [[i, i + 1] for i in range(6)])
+        V = np.array([[4.0, 1, 0], [1, 1, 0.5], [0, 0.5, 1]])  # a blank bin has no pair: cells 0, 1, 3 of 2 x 2
+        self.assertEqual(pj.neighbours(np.array([0, 1, 3]), (2, 2), V), {"pairs": [[0, 1], [1, 3]], "correlation": [0.5, 0.5], "median": 0.5})
+
     # ---------------------------------------------------------------- the order and the gates
 
     def test_the_gates(self):
@@ -441,8 +481,24 @@ class Measure(World):
         b = copy.deepcopy(e["binnings"])
         b["M205"]["empty"] = []
         self.refused("its file and empty.json's list differ", self.doc(empty=self.m.put("empty/x.json", {**e, "binnings": b})))
+        b["M205"]["empty_sha256"] = pj.sha(b"[]")              # a consistent list, but not the file's
+        self.refused("its file and empty.json's list differ", self.doc(empty=self.m.put("empty/x.json", {**e, "binnings": b})))
         b["M205"], b["P-W"] = e["binnings"]["M205"], {**e["binnings"]["P-q3"]}
         self.refused("its file and empty.json's list differ", self.doc(empty=self.m.put("empty/x.json", {**e, "binnings": b})))
+
+    def test_a_restricted_list(self):
+        """An event outside LR's region (p-parallel above 20 GeV/c) does not fill its bin."""
+        def lr(pz):
+            t = {"entry": np.arange(1), **{c: np.array([x], "f4") for c, x in zip(pj.COLUMN.values(), (1.0, pz, 0.2, 0.5, 1.2))}}
+            return pj.empty_bins(t)["LR"]
+        self.assertEqual((lr(19.0), lr(21.0)), ([1], [0, 1]))
+
+    def test_unreported_muon_bins_stay_out(self):
+        full, k = np.ones(224), uc.v2_proj_binnings()
+        cells = {"M205": np.array(k["M205"]["reported"]), "P-pT": np.arange(14), "P-pz": np.arange(16), "TOT": np.arange(1)}
+        v = pj.muon_views(full, cells)
+        self.assertEqual((v["TOT"].tolist(), v["P-pT"].tolist()), ([205], [16 - f for f in uc.FIRST_REPORTED_PZ]))
+        self.assertEqual(v["P-pz"].sum(), 205)
 
     def test_an_empty_bin_that_holds_a_value(self):
         t = {**self.m.table, "truth_W": np.where(self.m.table["truth_W"] > 3, np.float32(2.5), self.m.table["truth_W"])}
@@ -933,7 +989,7 @@ class Figure(unittest.TestCase):
         p = self.d / "four.json"
         p.write_bytes(self.raw())
         wrote = pf.run(p, sha(p), self.d / "a")
-        self.assertEqual(sorted(wrote), ["caption.txt", "four-results.pdf", "four-results.png"])
+        self.assertEqual(sorted(wrote), ["caption.txt", "muon_four_way_ratio.pdf", "muon_four_way_ratio.png"])
         self.assertEqual(pf.run(p, sha(p), self.d / "b"), wrote)                     # the same bytes again
         for words in ("share data", "none of them is a significance", "0.07, 0.33 and 0.47 against 0.075, 0.325 and 0.475", "ten iterations",
                       "which is the main result", "central values only"):

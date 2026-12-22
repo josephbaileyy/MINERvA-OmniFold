@@ -317,6 +317,21 @@ def overlap(stack: Stack, cells16: uc.Binning, content: np.ndarray) -> np.ndarra
     return out / np.bincount(r[r >= 0], weights=content[r >= 0], minlength=cells16.n)
 
 
+def neighbours(cells: np.ndarray, shape: tuple, V: np.ndarray) -> dict:
+    """The correlation of every two filled bins that share an edge, and the median. ``cells``: the bins' numbers, C order."""
+    at, pairs = {int(c): i for i, c in enumerate(cells)}, []
+    for c in at:
+        k = np.unravel_index(c, shape)
+        for a in range(len(shape)):
+            if k[a] + 1 < shape[a]:
+                other = c + int(np.prod(shape[a + 1:], dtype=int))
+                if other in at:
+                    pairs.append((c, other))
+    s = np.sqrt(np.diag(V))
+    rho = [float(V[at[a], at[b]] / (s[at[a]] * s[at[b]])) for a, b in sorted(pairs)]
+    return {"pairs": [list(p) for p in sorted(pairs)], "correlation": rho, "median": float(np.median(rho)) if rho else None}
+
+
 def binning_files(pin: dict, base: Path, d_asm: dict, definition_raw: bytes) -> tuple[list, dict]:
     raw = pinned_bytes(pin, base, "empty.json")
     e, at = strict_json(raw, "empty.json"), (base / pin["path"]).parent
@@ -441,7 +456,13 @@ def central_sums(d: dict, side_meta: dict, phi: np.ndarray) -> dict:
     other = int(np.sum((cell >= 0) & ~on_grid & ~undefined))
     if other or np.any(on_grid & undefined):
         refuse(f"{other} events outside the fine grid have both a true q3 and a true W: the declaration does not cover them")
-    return {"all": event_sums(cell, w, factor), "on_grid": event_sums(cell, w, factor, on_grid),
+    use = (cell >= 0) & on_grid                                 # the hadronic binnings: all 224 muon bins, no added events
+    prior = (np.asarray(t["w_prior"], np.float64) * factor)[use]
+    hadron = {}
+    for k in HADRON:
+        edges = uc.v2_proj_binnings()[k]["edges"]
+        hadron[k] = np.bincount(grid_cell(t, edges)[use], weights=prior, minlength=int(np.prod([len(e) - 1 for e in edges.values()])))
+    return {"hadron_prior": hadron, "all": event_sums(cell, w, factor), "on_grid": event_sums(cell, w, factor, on_grid),
             "prior": event_sums(cell, t["w_prior"], factor), "added_events": int(np.sum((cell >= 0) & ~on_grid))}
 
 
@@ -583,6 +604,9 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     f = {k: g[at_of[k]] for k in cells}
     f.update(muon_views(ev["all"], cells))
     on_grid, prior = muon_views(ev["on_grid"], cells), muon_views(ev["prior"], cells)
+    prior.update({k: ev["hadron_prior"][k][cells[k]] for k in HADRON})
+    if not all(np.all(v > 0) for v in prior.values()):
+        refuse("the prior is zero in a filled bin")
 
     # --- controls
     tot16, s16 = total[:16, :16], slice(0, 16)
@@ -648,8 +672,13 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
                     "correlation": (V[k] / np.outer(sig, sig)).tolist(), "empty_bins": lists["empty"][k],
                     "blank_bins_g_zero": lists["cells"][k][~own[k]].tolist()}
         if k in MUON:
-            views[k].update(g_B=g[a].tolist(), added_share=(1 - on_grid[k] / f[k]).tolist(), prior_tune_v1=prior[k].tolist())
+            views[k].update(g_B=g[a].tolist(), added_share=(1 - on_grid[k] / f[k]).tolist())
+        if k in prior:
+            views[k].update(prior_tune_v1=prior[k].tolist(), ratio_to_prior=(f[k] / prior[k]).tolist(),
+                            ratio_to_prior_sigma=(sig / prior[k]).tolist())
             arrays[f"{k}/prior"] = prior[k]
+        if k in HADRON:
+            views[k]["neighbours"] = neighbours(cells[k], tuple(len(e) - 1 for e in declared[k]["edges"].values()), V[k])
     a205 = at_of["M205"]
     arrays["M205/V_stat"] = blocks["C_stat"][a205, a205] * np.outer(scale["M205"], scale["M205"])
     arrays["M205/X_stat"] = X_stat[:, a205] * scale["M205"]
@@ -657,6 +686,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     doc = {"schema": "v2-projection/1", "status": STATUS, "definition": "139", "unit": "cm^2 per nucleon, integrated over each bin",
            "views": views, "added_events": ev["added_events"], "left_out_share_other_binnings": left,
            "notes": {"added": "the events with no true q3 or W are given the fractional uncertainty of the others in their bin: an assumption",
+                     "ratio_to_prior": "ours over Tune v1, with our uncertainty alone; no chi2 and no significance",
                      "C_model": f"positive control: {verdict}", "coverage": "DECLARATION V2-PROJ rev 2: coverage has not been tested at these binnings",
                      "inflation": "the content of the four unreported boxes gets none"},
            "members": {"cresp": cresp_used["members"], "periods": per_used["members"], "models": model_used["members"]}}
