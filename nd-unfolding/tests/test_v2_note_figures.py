@@ -110,13 +110,31 @@ class Projected(unittest.TestCase):
         r = self.rec["two_p_two_h"]
         f, cv, mec = (np.array(r[k]) for k in ("ours", "genie", "genie_mec"))
         b = r["below_0.4_GeV"]
-        self.assertAlmostEqual(b["share_closed_integrated"], sum(mec[:3] - cv[:3]) / sum(f[:3] - cv[:3]), places=12)
-        w = np.array([0.1, 0.1, 0.2])
-        self.assertAlmostEqual(b["share_closed_unweighted_sum_of_dsigma_dE"], sum((mec - cv)[:3] / w) / sum((f - cv)[:3] / w), places=12)
-        self.assertGreater(abs(b["share_closed_integrated"] - b["share_closed_unweighted_sum_of_dsigma_dE"]), 1e-3)
-        k = int(np.argmax((f - mec)[:3]))
-        self.assertEqual(b["largest_remaining_gap"]["bin_edges"], F.EAV[k:k + 2].tolist())
+        share = 100 * sum(mec[:3] - cv[:3]) / sum(f[:3] - cv[:3])
+        self.assertAlmostEqual(b["share_closed_percent"], share, places=9)
+        self.assertGreater(abs(share - b["share_closed_percent_NOT_FOR_THE_NOTE_sum_of_dsigma_dE"]), 0.1)
+        e = [100 * (f[i] / cv[i] - 1) for i in range(3)]
+        self.assertEqual((b["smallest_excess_percent"], b["largest_excess_percent"]), (min(e), max(e)))
+        left = [100 * (f[i] / mec[i] - 1) for i in range(3)]
+        k = left.index(max(left))
+        self.assertEqual(b["largest_remaining_gap"], {"bin_edges_GeV": F.EAV[k:k + 2].tolist(), "percent": left[k]})
+        self.assertAlmostEqual(r["share_of_ours_in_3_to_100_GeV_percent"], 100 * f[6] / sum(f), places=9)
+        self.assertEqual((b["sentences_hold"], b["why_not"]), (True, []))
         np.testing.assert_allclose(cv[:3], np.array([0.065, 0.045, 0.095]) * 2.9e-38, rtol=1e-3)
+
+    def test_2p2h_sentences_that_do_not_hold(self):
+        P = json.loads((self.readout / "projection/projection.json").read_text())["views"]
+        def numbers(scale):
+            v = {**P["P-Eav"], "f_B": (np.array(P["P-Eav"]["f_B"]) * scale).tolist()}
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(F, "GENIE", self.pins):
+                return F.mec_figure({"P-Eav": v}, self.root / "genie", {}, Path(t), "MADE-UP NUMBERS")["below_0.4_GeV"]
+        one = numbers(np.array([1, 0.6, 1, 1, 1, 1, 1]))                                # the second bin falls below GENIE
+        self.assertFalse(one["sentences_hold"])
+        self.assertIn("not above GENIE", one["why_not"][0])
+        cv, mec = (np.array(self.rec["two_p_two_h"][k]) for k in ("genie", "genie_mec"))
+        close = numbers((cv + 0.5 * (mec - cv)) / np.array(P["P-Eav"]["f_B"]))       # ours above GENIE, but 2p2h overshoots
+        self.assertEqual(close["why_not"], ["the share closed is not between 0 and 100%"])
+        self.assertAlmostEqual(close["share_closed_percent"], 200, places=6)
 
     def stop(self, change) -> str:
         """The message of a run on a changed copy of the readout."""

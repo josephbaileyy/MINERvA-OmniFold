@@ -348,7 +348,12 @@ def mec_figure(P: dict, folder: Path, used: dict, out: Path, status: str) -> dic
     e = EAV[:7]
     top.stairs((cv / w * k)[show], e, fill=True, color="0.80")
     top.stairs((cv / w * k)[show], e, color="0.35", lw=1.0, label="GENIE 2.12.10")
-    top.stairs((tot / w * k)[show], e, color=MEC, lw=1.6, label="GENIE 2.12.10 + Valencia 2p2h")
+    top.stairs((tot / w * k)[show], e, baseline=(cv / w * k)[show], fill=True, color=MEC, label="+ Valencia 2p2h")
+    for i in range(6):                                                              # the gap before 2p2h, one box per bin
+        lo, hi = sorted(((cv / w * k)[i], (f / w * k)[i]))
+        inset = 0.012 * w[i]
+        top.add_patch(matplotlib.patches.Rectangle((e[i] + inset, lo), w[i] - 2 * inset, hi - lo, fill=False, ec=OURS, lw=0.9,
+                                                   label="This work − GENIE 2.12.10" if i == 0 else None))
     top.errorbar(c[show], (f / w * k)[show], (s / w * k)[show], fmt="o", ms=4, color=OURS, elinewidth=1.1, label="This work, five-observable result")
     top.set_ylim(0, 1.12 * float(max(((f + s) / w * k)[show].max(), (tot / w * k)[show].max())))
     top.set_ylabel("Cross section")
@@ -367,20 +372,21 @@ def mec_figure(P: dict, folder: Path, used: dict, out: Path, status: str) -> dic
     fig.align_ylabels()
     fig.tight_layout(pad=0.4, h_pad=0.4)
     save(fig, out, "mode_decomp_mec_eavail_central", status)
-    b = slice(0, 3)
-    excess, left = f / cv - 1, f - tot
-    gap = (f - cv)[b]
+    b = slice(0, 3)                                                                 # E_avail below 0.4 GeV
+    excess, remaining = 100 * (f / cv - 1)[b], 100 * (f / tot - 1)[b]
+    share = float((tot - cv)[b].sum() / (f - cv)[b].sum())
+    top_bin = int(np.argmax(remaining))
+    why_not = [why for ok, why in ((np.all(f[b] > cv[b]), "ours is not above GENIE 2.12.10 in all three bins"),
+                                   (0 <= share <= 1, "the share closed is not between 0 and 100%")) if not ok]
     return {"unit": "cm^2/nucleon per bin", "ours": f.tolist(), "sigma": s.tolist(), "genie": cv.tolist(), "genie_mec": tot.tolist(),
             "genie_axis_draw_spread": cv_mc.tolist(), "genie_mec_axis_draw_spread": tot_mc.tolist(),
             "below_0.4_GeV": {
-                "excess_over_genie_each": excess[b].tolist(), "smallest_excess": float(excess[b].min()), "largest_excess": float(excess[b].max()),
-                "share_closed_integrated": float((tot - cv)[b].sum() / gap.sum()),
-                "share_closed_unweighted_sum_of_dsigma_dE": float(((tot - cv) / w)[b].sum() / ((f - cv) / w)[b].sum()),
-                "every_gap_positive": bool(np.all(gap > 0)),
-                "largest_remaining_gap": {"bin_edges": EAV[int(np.argmax(left[b])):][:2].tolist(), "value": float(left[b].max()),
-                                          "measure": "ours - (GENIE + 2p2h), bin integral"},
-                "largest_remaining_gap_dsigma_dE": {"bin_edges": EAV[int(np.argmax((left / w)[b])):][:2].tolist(), "value": float((left / w)[b].max())}},
-            "share_of_ours_in_3_to_100_GeV": float(f[6] / f.sum())}
+                "sentences_hold": not why_not, "why_not": why_not,
+                "excess_percent_each": excess.tolist(), "smallest_excess_percent": float(excess.min()), "largest_excess_percent": float(excess.max()),
+                "share_closed_percent": 100 * share,
+                "share_closed_percent_NOT_FOR_THE_NOTE_sum_of_dsigma_dE": 100 * float(((tot - cv) / w)[b].sum() / ((f - cv) / w)[b].sum()),
+                "largest_remaining_gap": {"bin_edges_GeV": EAV[top_bin:top_bin + 2].tolist(), "percent": float(remaining[top_bin])}},
+            "share_of_ours_in_3_to_100_GeV_percent": 100 * float(f[6] / f.sum())}
 
 
 def projected(readout: Path, genie: Path, out: Path) -> dict:

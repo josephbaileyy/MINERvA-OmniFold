@@ -25,5 +25,10 @@ Drawn by `nd-unfolding/v2_note_figures.py` (limitation-resolver, 2026-12-22). Te
 - **It computes no projection.** Our values and uncertainties are read from ens-build's readout, and a readout whose controls did not pass is refused.
 - **They have been drawn on made-up numbers only.** Such figures are stamped MADE-UP NUMBERS, and none is kept here.
 - **GENIE:** the mean of the five draws of the neutrino axis (analysis definition). The ten files are pinned in the script. They are in the copy home `gencmp-20261222T050823Z`.
-- **The 2p2h numbers for the text** are written to `figures.json`. The share of the gap that 2p2h closes is given two ways: integrated over the bins, and as an unweighted sum of dσ/dE_avail.
+- **The 2p2h numbers for the text** are written to `figures.json`, by director-note's rules of 2026-12-22, fixed before any version-2 number existed:
+  - share closed: (GENIE with 2p2h − GENIE) / (ours − GENIE), each integrated over the three bins below 0.4 GeV;
+  - smallest and largest excess: 100 × (ours / GENIE − 1) over the same bins;
+  - largest remaining gap: the largest 100 × (ours / GENIE with 2p2h − 1) there, with its bin;
+  - the [3, 100] GeV bin's part of our total.
+  - `sentences_hold` is false, with the reason, unless ours is above GENIE in all three bins and the share is between 0 and 100%.
 - **The uncertainties are ours alone.** Predictions carry none, and no χ² or significance is drawn.
