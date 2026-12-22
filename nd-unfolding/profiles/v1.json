@@ -55,6 +55,17 @@
    }
   },
   "fd_cpl_addition": {
+   "LABELS": {
+    "block": "C_PL,5D: the 5B run-period block (FD-CT-5B-REPORT.md), audited (FD-CT-5B-AUDIT-REPORT.md); added after the data were seen; published with and without. Its sigma rests on three periods: the 68% interval on sigma_true/sigma_hat is [0.73, 2.56]. Noise-dominated cells: R00, R08. Rank 2; undebiased",
+    "decision": "added under DECISION-20261030 item 2 after the audit's stop condition did not fire (FD-CT-5B-AUDIT-REPORT.md); the decision followed the data; published with and without",
+    "context_dr_pair": "descriptive; not a reason for the addition: the best detector-response pair (GEANT_Pion#1 with C_resp:meson#1) explains 0.853, 0.560 and 0.617 of PA's, PB's and PC's noise-weighted offset patterns at |a| <= 1.51, reproducing PA's to within noise and not PB's or PC's; pairs have no stop role (FD-CT-5B-AUDIT-REPORT.md section 4)",
+    "context_5a_5b": "descriptive; not a reason for the addition: 5A's and 5B's mean period offsets agree, PB -2.724% against -2.699% and PC +4.671% against +4.806%, while their patterns about the mean differ beyond the combined noise, with sum (Delta/sigma)^2 of 81.6 and 192.8 over 16 cells (FD-CT-5B-AUDIT-REPORT.md section 6)",
+    "not_citable_for": [
+     "a validated size for C_PL,5D: a block built from the observed differences contains them by construction",
+     "the cause of a period difference, or which period is right",
+     "a coverage or calibration statement"
+    ]
+   },
    "FD": "docs/orchestration/state/measurement-paper/5d-community-20261024",
    "PINS": {
     "audit": "6d34d7f8034ea956cf22c092fb31d608f330daabdd721285302868806d50692c",
@@ -722,6 +733,13 @@
   },
   "fd_g_figures_check": {},
   "fd_vf_addition": {
+   "LABELS": {
+    "block": "DeltaC_e = C_e^infl - C_e, the covariance increment; C_e^infl = L C_e L^T is C_e with its eigenvalue ranks 1-4, 5-8 and 9-16 rescaled by the applied variance multipliers phi_j (B5D's fluctuation block, V_F in its build records: blocks5d-20261124/RECEIPT.md), adopted into the reported covariance C_rep = C_e^infl + C_model + C_resp + C_PL,5D by DECISION-20261125 section 3, with A1 section 4's caveat: the estimated band ratio r_hat_j, which sets phi_j, measures the toy spread relative to LL5D's rebuilt reference block",
+    "not_citable_for": [
+     "a validated size for C_e^infl",
+     "a coverage or calibration statement"
+    ]
+   },
    "FD": "docs/orchestration/state/measurement-paper/5d-community-20261024",
    "B5D": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124",
    "SCRATCH": {
