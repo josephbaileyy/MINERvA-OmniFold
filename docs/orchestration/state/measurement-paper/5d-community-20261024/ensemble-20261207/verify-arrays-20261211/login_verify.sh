@@ -348,6 +348,17 @@ CONE
 git -c core.hooksPath=/dev/null clone --quiet --no-checkout "$URL" "$W" \
   && git -C "$W" -c core.hooksPath=/dev/null sparse-checkout set --cone --no-sparse-index --stdin < "$VDIR/cone.txt" \
   && git -C "$W" -c core.hooksPath=/dev/null checkout --quiet --detach "$M" || stop clone
+# ONE CONFIG FILE (L39's job 63674962, 2026-12-22). `sparse-checkout set` turns on extensions.worktreeConfig and keeps
+# its three settings in .git/config.worktree; verify_guard.py refuses a clone with either. This clone has one worktree,
+# so the settings move to .git/config and the second file goes. Every check below runs on the clone as rewritten.
+CF=$W/.git/config; CW=$W/.git/config.worktree
+echo "config.worktree=[$(git config --file "$CW" --list | tr '\n' ' ')]"
+for k in core.sparseCheckout core.sparseCheckoutCone index.sparse; do
+  cv=$(git config --file "$CW" --get "$k") || stop "the sparse checkout set no $k"
+  git config --file "$CF" "$k" "$cv" || stop "could not write $k to the clone's config"
+done
+git config --file "$CF" --unset extensions.worktreeConfig || stop "could not unset extensions.worktreeConfig"
+rm -- "$CW" || stop "could not remove $CW"
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "clone porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
@@ -355,6 +366,11 @@ sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"
 xs=$(git -C "$W" config --get index.sparse) || stop "the clone has no index.sparse setting"
 echo "clone cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
 [ "$sl" = "$(cat "$VDIR/cone.txt")" ] && [ "$xs" = false ] || stop "the clone is not the bound cone, or its index is sparse"
+# what verify_guard.py's git_setup refuses, checked here before any sbatch (the director, 2026-12-22)
+nw=$(grep -ci worktree "$CF"); [ "$nw" = 0 ] || stop "the clone's .git/config names a worktree on [$nw] lines"
+for k in config.worktree commondir; do
+  [ ! -e "$W/.git/$k" ] && [ ! -L "$W/.git/$k" ] || stop "the clone's .git has $k"
+done
 # --- BOUND (written by fill_verify_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$VDIR/bound.sha256" <<'SUMS'
 d1525f9f0377055d9f5b461ed6144c85a2a636f747165928eceec1b6a0db1775  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
