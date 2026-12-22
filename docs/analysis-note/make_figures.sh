@@ -817,6 +817,13 @@ install_current_fig control_plots.pdf                        a49b70b83b577b8983e
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-ki113-fig3b-20261221/figs"
 install_current_fig runperiod_steps.pdf                      60f1f8edd6490b441deafe018a40fae30a14eb552bbe9044551f8d00cbe3d25c
 
+# 2026-12-22 (tier3-design's ruling 4, V2-GROUPD-1222): Fig. runperiod-steps panel (b) shows the before-unfolding points
+# only, because the after-unfolding ones are five-observable results of the 135 MeV version. Layered on the pin above;
+# every value that stays is equal to note-ki113-fig3b-20261221's. Record: note-fig3b-recoonly-20261222/README.md
+# (tools/run.sh, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig3b-recoonly-20261222/figs"
+install_current_fig runperiod_steps.pdf                      9e9c0a1fcdf9cf9ac7034641ef9c1870a82632b12d7a74d519cfb19ef3b770bb
+
 echo
 echo "== paper-only vector crops =="
 # These are lossless crops of validated source figures, not new measurements.
