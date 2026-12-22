@@ -86,3 +86,15 @@ outside the repository.
 - `scan.json`: per tool, account, model and analysis flag: sessions, records, first and last time, an example file.
 - `zst.txt`: the compressed `~/.codex` sessions.
 - `snapshot.txt`: the 2026-11-14 snapshot aggregated per model.
+
+## Addendum, 2026-12-22: Claude Opus 5.6 (director-note)
+
+The disclosure now lists Opus 5.6. The fleet's lanes began moving to it on 2026-12-21.
+
+| Name as printed | Evidence (path, field) | First seen | Last seen | On this analysis? |
+|---|---|---|---|---|
+| Claude **Opus 5.6** | `message.model = claude-opus-5-6` in `projects/*MINERvA-OmniFold*/**/*.jsonl`: `~/.claude-school` 7 sessions, `~/.claude-personal` 2, `~/.claude-bailey` 3 (2,225 assistant records). Trailers "Claude Opus 5.6" on main: 2 commits, `a62e9f9a8` and `a71f8ccf1`. | 2026-12-21T23:02Z | 2026-12-22T00:53Z (still in use) | **Yes** |
+
+- **Scope:** Claude Code transcripts on the fleet machine from 2026-11-21 on, read 2026-12-22. The other models they show
+  are Opus 5.5 and Fable 5.2, both listed, and Haiku 5.5, an auxiliary model covered by the disclosure's last clause.
+- **Not rescanned:** the Codex, Antigravity and Grok records.
