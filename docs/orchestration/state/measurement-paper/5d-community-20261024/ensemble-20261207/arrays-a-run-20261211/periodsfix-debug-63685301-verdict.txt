@@ -31,3 +31,6 @@ Checks:
 
 VERDICT by the rule: PASS. The submit receipt argument is
   /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/debug/debug-run.json:ccc21a5fe4cf2124ac4cb555be7d4b5714c560cb789041a6f99508d6201e3fe7
+
+CORRECTION (ibu-chi, 2026-12-22, with the production verdict): check 4 says C-BIND's limit is 1e-9. It is 1e-12
+(nd-unfolding/ensemble/fixval/ens_identity.py); 1e-9 is C-F's. The debug's PASS stands, because the code applied 1e-12.
