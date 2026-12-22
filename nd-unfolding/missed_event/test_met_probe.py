@@ -508,6 +508,8 @@ def made_up_inputs(scratch: Path):
     np.savez(files["bkg_dump"], bkg_reco=bkg, bkg_w=rng.uniform(0.1, 0.5, 600), bkg_nd=np.zeros(SHAPE))
     np.savez(files["bank_cv"], MCgen=np.where(sentinel[:, None], np.nan, gen), MCreco=reco, pass_reco=pr, pass_truth=pt,
              measured=measured, bkg_cols=bkg)
+    for f in M.partb_files()[2:]:  # Part B's weight files, which the dry job opens and never reads
+        (scratch / f[len(M.SCRATCH) + 1:]).touch()
     for t in ("gibuu", "nuwro", "genie_mec"):
         ratio = {"schema": "pvl-ratio/1", "axes": list(pvl_lib.RUNGS["L-5D-PV"][1]), "r": rng.uniform(0.6, 1.7, N_FINE).tolist()}
         files[f"ratio_{t}"].write_text(json.dumps(ratio))
@@ -971,7 +973,7 @@ class Refusals(unittest.TestCase):
         def moved():
             return [f.name for f in files if f.stat().st_atime_ns != old]
         real = os.open
-        jobs = {"preflight": (["preflight", "--run-dir", out, "--job", "dry"], files),
+        jobs = {"preflight": (["preflight", "--run-dir", out, "--job", "dry"], [files[0], files[2], *files]),  # opened, read
                 "partb-argv": (["partb-argv", "--run-dir", out], [files[0], files[2]])}
         try:
             for f in files:
@@ -1012,6 +1014,41 @@ class Refusals(unittest.TestCase):
             prog.unlink()
             for f, st in times.items():
                 os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+    def test_the_dry_job_names_every_file_that_part_b_could_not_open(self):
+        """All 136 are opened once with O_NOATIME before anything is read, and each failure is named with its reason."""
+        import met_partb
+        out = Path(TMP.name).resolve() / "not-openable"
+        self.d.prepare(out)
+        files = [Path(f) for f in self.d.M.partb_files()]
+        bank = files[0].parent / "bank_v2"
+        names, _ = met_partb.bank_pins(REPO / M.INPUTS_139)
+        self.assertEqual(sorted(files), sorted([files[0], bank / "cv.npz",
+                                                *(bank / f"{n}_{s}.npy" for n in names for s in ("wt", "tdw"))]))
+        denied, missing = files[40], files[-1]
+        real, opened, read = os.open, [], []
+
+        def refuse(path, flags, *a, **k):
+            if Path(path) in files:
+                opened.append((Path(path), bool(flags & os.O_NOATIME)))
+            if Path(path) == denied:
+                raise PermissionError(1, "Operation not permitted", str(path))
+            return real(path, flags, *a, **k)
+        missing.unlink()
+        try:
+            with mock.patch.object(os, "open", refuse), mock.patch.object(self.d.M, "check_sources", read.append):
+                rc, text = self.d.call("preflight", "--run-dir", out, "--job", "dry")
+        finally:
+            missing.touch()
+        self.assertEqual((rc, text), (2, "refusing: 2 of Part B's 136 files can't be opened with O_NOATIME:\n"
+                                         f"  {denied}: Operation not permitted\n  {missing}: No such file or directory\n"))
+        self.assertEqual((opened, read), ([(f, True) for f in files], []))
+        handles = [mock.Mock(spec=["close"]) for _ in files]  # nothing but close exists: a read would be an error
+        with mock.patch.object(self.d.M.P._ref_g1(), "open_noatime", side_effect=handles):
+            self.d.M.check_openable(self.d.M.partb_files())
+        self.assertEqual([h.close.call_count for h in handles], [1] * 136)
+        self.assertEqual({p.name for p in out.iterdir()}, {"manifest.json", "queues"})
+        self.assertEqual(self.d.call("preflight", "--run-dir", out, "--job", "dry"), (0, ""))
 
     def test_a_run_leaves_no_replaced_function_behind(self):
         """REQUIRED (D9, D20): after a refusal by the runner, an error inside the unfold, and a good run."""

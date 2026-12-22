@@ -26,6 +26,17 @@ NAMES = sorted([f"{p}_{i}" for p in (*met.ZERO_PARAMETERS, "FrAbs_N", "FrAbs_pi"
                + [f"2p2h_{i}" for i in range(3)])
 
 
+class AnyDigest(str):
+    """A pin that agrees with every digest, so what the output holds can't come from the pin."""
+    __hash__ = str.__hash__
+
+    def __eq__(self, other):
+        return True
+
+    def __ne__(self, other):
+        return False
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -40,7 +51,7 @@ class Bank:
         self.cv = self.bank / "cv.npz"
         self.manifest = self.directory / "inputs-139.json"
         self.output = self.directory / "partb.npz"
-        cell_map, edges, _ = grid
+        cell_map, edges, *_ = grid
         self.edges = edges
         shape = tuple(len(e) - 1 for e in edges)
         fine_ids = np.flatnonzero(cell_map == 0)
@@ -190,6 +201,9 @@ class OriginalsTests(unittest.TestCase):
                 patch.object(met, "check_unmoved", side_effect=lambda b: watched.append(set(b)) or check(b)):
             status, log = self.bank.run()
         self.assertEqual(status, 0, log)
+        self.assertNotIn("ATIME MOVED", log)
+        with np.load(self.bank.output, allow_pickle=False) as z:
+            self.assertEqual(z["atime_moved"].item(), "[]")
         self.assertEqual(self.moved(), [])
         self.assertEqual(opened, set(self.originals))
         self.assertEqual(watched, [set(self.originals)])
@@ -236,8 +250,8 @@ class OriginalsTests(unittest.TestCase):
             os.utime(path, ns=(ATIME, MTIME))
 
         keep = path.read_bytes()
-        for what, change in (("atime", path.read_bytes), ("mtime", lambda: os.utime(path, ns=(ATIME, MTIME + 1))),
-                             ("inode", new_inode), ("size", longer)):
+        for what, change in (("mtime", lambda: os.utime(path, ns=(ATIME, MTIME + 1))), ("inode", new_inode),
+                             ("size", longer), ("mtime, atime", lambda: os.utime(path, ns=(ATIME + 1, MTIME + 1)))):
             path.write_bytes(keep)
             age([path])
 
@@ -248,6 +262,42 @@ class OriginalsTests(unittest.TestCase):
 
             with self.subTest(what=what), patch.object(met, "evaluate", evaluate):
                 self.refused(f"{path.name} changed during the run: {what}\n")
+
+    def test_an_access_time_that_moved_alone_is_named_and_the_job_goes_on(self):
+        others = [self.bank.event, self.bank.bank / f"{NAMES[0]}_wt.npy"]  # what something else reads meanwhile
+        real, after = met.evaluate, {}
+
+        def evaluate(bank, pins, name, *a):
+            if name == NAMES[-1]:
+                for path in others:
+                    path.read_bytes()
+                    after[path] = path.stat().st_atime_ns
+            return real(bank, pins, name, *a)
+        digests = {p: digest(p) for p in (self.bank.event, self.bank.cv, self.bank.manifest)}
+        age(self.originals)
+        with patch(f"{__name__}.digest", side_effect=digests.__getitem__), patch.object(met, "evaluate", evaluate):
+            status, log = self.bank.run()
+        self.assertEqual(status, 0, log)
+        self.assertEqual(sorted(self.moved()), sorted(p.name for p in others))
+        with np.load(self.bank.output, allow_pickle=False) as z:
+            rows = json.loads(z["atime_moved"].item())
+        self.assertEqual(rows, [dict(path=str(p), before=ATIME, after=after[p]) for p in others])
+        self.assertEqual([line for line in log.splitlines() if line.startswith("ATIME MOVED")],
+                         [f"ATIME MOVED: {p}, before {ATIME}, after {after[p]} (ns since 1970)" for p in others])
+
+    def test_the_output_holds_the_digests_of_the_files_themselves(self):
+        # The pins agree with anything here, so only the bytes can give the right digests.
+        event, cv, manifest = (digest(p) for p in (self.bank.event, self.bank.cv, self.bank.manifest))
+        wrong = AnyDigest("0" * 64)
+        with patch(f"{__name__}.digest", return_value=wrong), patch.object(met, "H2_SHA256", wrong), \
+                patch.dict(met.CODE_SHA256, {name: wrong for name in met.CODE_SHA256}):
+            status, log = self.bank.run()
+        self.assertEqual(status, 0, log)
+        with np.load(self.bank.output, allow_pickle=False) as z:
+            code, inputs = (json.loads(z[key].item()) for key in ("code_sha256", "input_sha256"))
+        self.assertEqual(inputs, dict(event=event, cv=cv, manifest=manifest, h2_definition=digest(H2)))
+        files = ["missed_event/met_partb.py", *met.CODE_SHA256]
+        self.assertEqual(code, {f"nd-unfolding/{name}": digest(ND / name) for name in files})
 
     def test_the_map_equals_numpys(self):
         path = self.bank.directory / "array.npy"
@@ -346,6 +396,14 @@ class ReaderTests(unittest.TestCase):
         self.assertAlmostEqual(self.product["shift"][i, 0], shift)
         self.assertAlmostEqual(self.product["error_over_shift"][i, 0], expected[0] / shift)
         self.assertTrue(np.isnan(self.product["error_over_shift"][i, 1]))
+
+    def test_the_docstring_lists_the_fields_of_the_output(self):
+        rows = re.findall(r"^(\w+) +\(([\d, ]*)\) +(str|int64|float64) ", met.__doc__, re.M)
+        listed = {name: (tuple(int(n) for n in shape.replace(",", " ").split()), kind) for name, shape, kind in rows}
+        self.assertEqual(listed, {k: (v.shape, "str" if v.dtype.kind == "U" else str(v.dtype))
+                                  for k, v in self.product.items()})
+        self.assertEqual(self.product["schema"].item(), "met-partb/2")
+        self.assertLess({"code_sha256", "input_sha256", "atime_moved"}, set(listed))
 
     def test_support_threshold(self):
         np.testing.assert_array_equal(self.product["detected_fine"][self.bank.first], [20, 20, 19])
@@ -476,7 +534,7 @@ class ReaderTests(unittest.TestCase):
         status, log = bank.run()
         self.assertEqual(status, 0, log)
         with np.load(bank.output, allow_pickle=False) as z:
-            for field in self.product:
+            for field in set(self.product) - {"input_sha256"}:
                 np.testing.assert_array_equal(z[field], self.product[field], err_msg=field)
         self.assertAlmostEqual(self.product["B_u"][self.variation("FrAbs_N_0"), 0], 100 * 15 / 110)
 

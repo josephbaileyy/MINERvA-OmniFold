@@ -312,6 +312,30 @@ def check_sources(files: list[dict]) -> None:
             raise Refused(f"{e['role']}: {e['src']} {moved} moved while it was read")
 
 
+def partb_files() -> list[str]:
+    """Part B's 136 originals: the event file, cv.npz, and _wt and _tdw of every variation in inputs-139.json that has a
+    _tdw file, without the Flux and GEANT ones (met_partb.py's own rule)."""
+    names = [Path(e["name"]) for e in read_json(REPO / INPUTS_139)["inputs"]]
+    varied = [n.name[:-len("_tdw.npy")] for n in names if n.parent == Path("bank_v2") and n.name.endswith("_tdw.npy")
+              and not n.name.startswith(("Flux_", "GEANT_"))]
+    files = [EVENT_FILE, f"{BANK}/cv.npz", *(f"{BANK}/{v}_{s}.npy" for v in varied for s in ("wt", "tdw"))]
+    if len(set(files)) != 136 or len(files) != 136:
+        raise Refused(f"Part B has 136 files, not {len(files)}")
+    return files
+
+
+def check_openable(files: list[str]) -> None:
+    """Opens each file once with O_NOATIME, which only its owner may do, and reads nothing. Refuses with every failure."""
+    R, bad = P._ref_g1(), []
+    for f in files:
+        try:
+            R.open_noatime(Path(f)).close()
+        except (OSError, R.GateFailure) as exc:
+            bad.append(f"  {f}: {getattr(exc, 'strerror', None) or exc}")
+    if bad:
+        raise Refused("\n".join([f"{len(bad)} of Part B's {len(files)} files can't be opened with O_NOATIME:", *bad]))
+
+
 def manifest() -> dict:
     return {"schema": SCHEMA, "declaration_sha256": DECLARATION_SHA256, "files": SOURCES}
 
@@ -373,7 +397,7 @@ def queue_lines(run_dir: Path, job: str) -> list[str]:
 
 def preflight(run_dir: Path, job: str) -> None:
     """Before a job writes anything: the pins, the inputs' lists, the queue, line for line, and for the dry job the
-    manifest and the inputs themselves."""
+    manifest, the inputs themselves, and that Part B will be able to open its own."""
     P.check_pins(CODE_PINS, REPO)
     check_139()
     if job == "dry":
@@ -383,6 +407,7 @@ def preflight(run_dir: Path, job: str) -> None:
     if (run_dir / "queues" / f"{job}.tsv").read_text() != "\n".join(queue_lines(run_dir, job)) + "\n":
         raise Refused(f"the {job} queue is not the declared {N_TASKS[job]} tasks")
     if job == "dry":
+        check_openable(partb_files())
         check_sources(SOURCES)
 
 

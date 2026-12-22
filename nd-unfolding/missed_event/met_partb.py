@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Missed-event test, Part B. Read the declared simulation bank at 139.57 MeV.
 
-NPZ schema met-partb/1. All fields below are NumPy arrays, including scalars
+NPZ schema met-partb/2. All fields below are NumPy arrays, including scalars
 (shape ()). Strings are NumPy Unicode. There are no objects or pickles.
 The 136 originals (event file, cv.npz, 134 weight files) are opened with O_NOATIME, never with a plain read.
 Rows of all (67, ...) arrays follow variations. The reporting cell axis is
 R00 through R15 in H2 definition ID order.
 
-schema                 () str         "met-partb/1"
+schema                 () str         "met-partb/2"
 declaration_sha256     () str         SHA-256 of the bound declaration with section 11
+code_sha256            () str         JSON {path in the repository: SHA-256} of this file and each in CODE_SHA256
+input_sha256           () str         JSON {event, cv, manifest, h2_definition: SHA-256}, of the bytes the job checked
+atime_moved            () str         JSON list of {path, before, after}, in ns since 1970: the originals whose access
+                                         time moved during the run, and nothing else did. Empty if none
 variations           (67,) str        Variation names, lexicographically sorted
 parameters           (67,) str        Parameter of each variation, in the same order
 zero_parameters       (4,) str        Parameters with zero transfer error by construction
@@ -115,12 +119,20 @@ def file_state(path):
     return dict(size=st.st_size, mtime=st.st_mtime_ns, atime=st.st_atime_ns, inode=st.st_ino)
 
 
+# A changed size, modification time or inode stops the job. An access time that moved alone is reported: this job
+# can't move one, so something else read the file.
 def check_unmoved(before):
+    atime_moved = []
     for path, old in before.items():
         now = file_state(path)
         moved = [key for key in old if now[key] != old[key]]
-        if moved:
+        if moved == ["atime"]:
+            atime_moved.append(dict(path=str(path), before=old["atime"], after=now["atime"]))
+        elif moved:
             raise ValueError(f"{path.name} changed during the run: {', '.join(moved)}")
+    for row in atime_moved:
+        print(f"ATIME MOVED: {row['path']}, before {row['before']}, after {row['after']} (ns since 1970)")
+    return atime_moved
 
 
 def require_sha(path, expected, opener=lambda path: path.open("rb")):
@@ -130,13 +142,16 @@ def require_sha(path, expected, opener=lambda path: path.open("rb")):
             h.update(block)
     if h.hexdigest() != expected:
         raise ValueError(f"SHA-256 mismatch for {path.name}")
+    return h.hexdigest()
 
 
 def study_grid(definition):
     nd = Path(__file__).resolve().parents[1]
+    own = Path(__file__).resolve()
+    code = {str(own.relative_to(nd.parent)): hashlib.sha256(own.read_bytes()).hexdigest()}
     for name, digest in CODE_SHA256.items():
-        require_sha(nd / name, digest)
-    require_sha(definition, H2_SHA256)
+        code[str((nd / name).relative_to(nd.parent))] = require_sha(nd / name, digest)
+    h2 = require_sha(definition, H2_SHA256)
     previous_path = list(sys.path)
     sys.path[:0] = [str(nd), str(nd / "ref_g1")]
     previous = sys.dont_write_bytecode
@@ -148,7 +163,7 @@ def study_grid(definition):
     finally:
         sys.dont_write_bytecode = previous
         sys.path[:] = previous_path
-    return fine_map(definition), [np.asarray(s1.FINE[axis]) for axis in s1.AXES], flat_index
+    return fine_map(definition), [np.asarray(s1.FINE[axis]) for axis in s1.AXES], flat_index, code, h2
 
 
 def parameter(variation):
@@ -444,14 +459,14 @@ def combine(parameters, bias, variance):
 
 
 def collect(event, bank, manifest, definition):
-    require_sha(manifest, MANIFEST_SHA256)
-    cell_map, edges, flat_index = study_grid(definition)
+    inputs = dict(manifest=require_sha(manifest, MANIFEST_SHA256))
+    cell_map, edges, flat_index, code, inputs["h2_definition"] = study_grid(definition)
     names, pins = bank_pins(manifest)
     cv = bank / "cv.npz"
     before = {path: file_state(path) for path in (
         event, cv, *(bank / f"{name}_{suffix}.npy" for name in names for suffix in ("wt", "tdw")))}
-    require_sha(event, EVENT_SHA256, open_original)
-    require_sha(cv, CV_SHA256, open_original)
+    inputs["event"] = require_sha(event, EVENT_SHA256, open_original)
+    inputs["cv"] = require_sha(cv, CV_SHA256, open_original)
     eflat, wt, tflat, denom, k, controls = read_central(event, cv, edges, flat_index)
     truth_wt, proxy_controls = central_truth(bank, pins, wt, tflat, denom)
     # M_f needs both sums from 32-bit weights. w_truth is 64-bit, so a fully detected cell would not cancel.
@@ -479,12 +494,13 @@ def collect(event, bank, manifest, definition):
         results.append(dict(B_u=bias, var_B_u=var, shift=shift, error_over_shift=quotient, **diagnostics))
         print(f"{name}: {time.monotonic() - start:.2f}s, "
               + ", ".join(f"{key}={value}" for key, value in diagnostics.items()))
-    check_unmoved(before)
+    atime_moved = check_unmoved(before)
     control("zero variations", zero_max, np.nextafter(1e-4, 0.0))
 
     arrays = {key: np.asarray([row[key] for row in results]) for key in results[0]}
     parameters = np.asarray([parameter(name) for name in names])
-    return dict(schema="met-partb/1", declaration_sha256=DECLARATION_SHA256, variations=names,
+    return dict(schema="met-partb/2", declaration_sha256=DECLARATION_SHA256, variations=names,
+                code_sha256=json.dumps(code), input_sha256=json.dumps(inputs), atime_moved=json.dumps(atime_moved),
                 parameters=parameters, zero_parameters=ZERO_PARAMETERS, zero_variations=ZERO_VARIATIONS,
                 detected_fine=counts, zero_control_max=zero_max,
                 unsupported_missed_weight=report(unsupported, cell_map),
