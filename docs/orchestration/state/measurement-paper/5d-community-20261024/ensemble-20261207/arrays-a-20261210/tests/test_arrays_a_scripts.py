@@ -714,6 +714,8 @@ esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensarra_main_uni ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-11T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
+[ -n "${{SQUEUE_STATES+x}}${{SLURM_CLUSTERS+x}}" ] && echo "squeue saw a filter" >> {log}
+[ -n "${{T_LIVE2:-}}" ] && [ "$(grep -c "^squeue --me" {log})" -ge 2 ] && {{ echo "$T_LIVE2"; exit 0; }}
 [ -n "${{T_LIVE:-}}" ] && echo "$T_LIVE"; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", '[ -n "${T_IRIS+x}" ] && { printf "%b\\n" "$T_IRIS"; exit 0; }\n'
@@ -1073,7 +1075,8 @@ exec {sys.executable} "$@"''')
 
     def test_a_live_name_that_is_not_the_packages_stops(self):
         for name in ("ensarra_main_a3", "ensarra_main_a39b5", "ensarra_main_a39b", "ensarra_main_a39x", "ensarra", "ensarra2",
-                     "ensarra_other_a39", "ensarradbg_a39_2", "ensarraXdbg_a39"):
+                     "ensarra_other_a39", "ensarradbg_a39_2", "ensarraXdbg_a39",
+                     "ensarra_old_ensarra_main_a39"):                       # NAME_RE's own ^ (review of #2560, 4)
             with self.subTest(name):
                 r, past = self.live("cresp139", name)
                 self.assertEqual((r.returncode, past), (2, False), r.stdout)
@@ -1098,6 +1101,48 @@ exec {sys.executable} "$@"''')
 
     def test_another_lanes_job_is_no_ensarra_job(self):
         self.assertTrue(self.live("universes", "cov2d_x", "ensvrfy_a39")[1])
+
+    def test_the_queue_is_read_again_just_before_the_first_sbatch(self):
+        """Review of #2560, 1: a job that appears while the deploy is made. Nothing is submitted, and nothing cancelled."""
+        rec = self.receipt().replace(f"arraysa-{CLS}", "arraysa-cresp139")
+        for args in ((M, "debug", "cresp139"), (M, "submit", "cresp139", rec)):
+            for now, why in (("9 ensarra_first_c39 PENDING 1:00 1", "a job of this class (cresp139) is queued or running"),
+                             ("9 ensarra_main_set PENDING 1:00 1", "tag set is not on the list"),
+                             ("7 ensarra_main_a39 RUNNING 1:00 1\n9 ensarra_main_a39b2 PENDING 1:00 1",
+                              "class tag a39b2 went live after the balance check")):
+                with self.subTest(mode=args[1], now=now):
+                    self.clear()
+                    r = self.go(*args, T_LIVE="7 ensarra_main_a39 RUNNING 1:00 1", T_LIVE2=now)
+                    self.assertEqual(r.returncode, 2, r.stdout)
+                    self.assertIn(why, r.stdout)
+                    self.assertIn("rc=0", re.search(r"^balance_node_h=.*$", r.stdout, re.M)[0])     # it got that far
+                    self.assertEqual(self.sbatches(), [])
+                    self.assertNotIn("scancel", self.calls())
+        self.clear()                                       # a class that ended meanwhile is no reason to stop
+        self.assertEqual(self.go(M, "debug", "cresp139", T_LIVE="7 ensarra_main_a39 RUNNING 1:00 1", T_LIVE2="8 other R 1:00 1")
+                         .returncode, 0)
+
+    def test_the_balance_counts_the_other_live_classes(self):
+        """Review of #2560, 2: this launch plus every OTHER live class's plan reservation, each once, is at most half."""
+        two = "7 ensarra_main_a39b2 RUNNING 1:00 1\n8 ensarra_rep_a39b2 PENDING 1:00 1\n9 ensarra_main_a39 RUNNING 1:00 1"
+        others = sum(_PLAN["classes"][c]["reservation_node_h"] for c in ("setA139b2", "setA139"))
+        self.assertEqual(others, 78.0)
+        for alloc, rc in (("257.00", 0), ("256.99", 2)):                                   # used 100; (0.5 + 78.0) x 2 = 157
+            with self.subTest(alloc=alloc):
+                self.clear()
+                r = self.go(M, "debug", "cresp139", T_LIVE=two, T_ALLOC=alloc)
+                self.assertEqual(r.returncode, rc, r.stdout[-600:])
+                self.assertIn(f"this=0.5 live_others=78.00 [a39b2 a39] rc={0 if rc == 0 else 3}", r.stdout)
+        self.clear()
+        self.assertIn("live_others=0 [] rc=0", self.go(M, "debug", "cresp139").stdout)
+
+    def test_slurm_query_filters_in_the_environment_are_dropped(self):
+        """Review of #2560, 3: SQUEUE_STATES=RUNNING would hide a pending job from squeue."""
+        r = self.go(M, "debug", "cresp139", SQUEUE_STATES="RUNNING", SLURM_CLUSTERS="other", SACCT_FORMAT="x")
+        self.assertEqual(r.returncode, 0, r.stdout[-600:])
+        self.assertNotIn("squeue saw a filter", self.calls())
+        for v in ("SQUEUE_STATES", "SLURM_CLUSTERS", "SACCT_FORMAT"):
+            self.assertIn(f"login env: {v}=[", r.stdout)
 
     def test_a_failure_beside_another_class_cancels_only_this_runs_jobs(self):
         """cresp139 fails at its repeat sbatch while set A's batches are live: only its own ids and exact names."""

@@ -57,7 +57,7 @@
 -SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=9b01cc6d3cba75b2fc3f26aaa500e6f13332a4c004f449fe2ca0fd30b1979969
++SL_SHA=82771fae271a77e617023d222c7ed093f32786cc0786e462e84938b25a663a02
 +SF_SHA=c629ecf3e4b3ad208d6e4e631550fa079f5f22693555a0567aef4acdeff5a534
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -115,7 +115,7 @@
    while read -r want rel; do
 --- ll5d-launch-20261209/ll5d_login.sh
 +++ arrays-a-20261210/login_arrays_a.sh
-@@ -1,59 +1,78 @@
+@@ -1,59 +1,79 @@
  #!/bin/bash
 -# The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
 -#   bash -s <M> debug  <rerun|new|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
@@ -154,7 +154,8 @@
 +#      no dry run), nor any Slurm input variable (SBATCH_*, SALLOC_*, SRUN_*), nor SLURM_JOB_ID;
 +#   2. the live-job rule (DIR-RULING ENSARRA-OVERLAP-1222): every live ensarra job must have exactly one of this package's
 +#      names, be of ANOTHER class (exact tag, any mode), and both classes must be on OVERLAP below. Anything else, or a
-+#      squeue line that cannot be read, STOPs. No cov2d job is unended (squeue, sacct);
++#      squeue line that cannot be read, STOPs. No cov2d job is unended (squeue, sacct). The rule runs AGAIN just before
++#      the first sbatch, and the balance gate counts the other live classes' reserved node-h;
 +#   3. the PW, new and named by the UTC second: ensemble-debug-arraysa-<class>-<UTC> (debug; it gets ENS-DEBUG-PW.json)
 +#      or ensemble-arraysa-<class>-<UTC> (submit), reserved by an exclusive mkdir;
 +#   4. the deploy: a fresh clone at M, clean, the bound blobs; one detached worktree at the table's producer commit,
@@ -240,7 +241,7 @@
  cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
    [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
    CANCELLED=1
-@@ -61,16 +80,14 @@
+@@ -61,16 +81,14 @@
    [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
    local rc=0 n left msg
    local q=
@@ -259,7 +260,7 @@
      left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
      [ -z "$left" ] || rc=1
    fi
-@@ -82,7 +99,7 @@
+@@ -82,103 +100,158 @@
  }
  stop() {   # after SUBMITTED (DONE) the submit is complete: the jobs stay queued, and the STOP says so
    trap '' PIPE; cancel_all
@@ -268,7 +269,25 @@
      msg="AFTER SUBMITTED: ids=[${JOBS[*]}] stay queued (the submit completed); STOP $*"
      [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"; echo "$msg"
    fi
-@@ -90,95 +107,139 @@
+   echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
++LIVE_TAGS=                                      # the other classes live at the last overlap_gate, by tag
++overlap_gate() {   # the live-job rule (header, 2): read the queue now; STOP unless every live ensarra job may run beside this
++  local sq live n t x
++  sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
++  echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
++  live=$(awk -v j=" $J" 'index(" " $0, j) {print (NF == 5 ? $2 : "(unreadable)")}' <<< "$sq") || stop "could not read the queued jobs"
++  LIVE_TAGS=
++  while IFS= read -r n; do
++    [ -n "$n" ] || continue
++    [[ $n =~ $NAME_RE ]] || stop "a live $J job's name is not this package's: $n"
++    t=${BASH_REMATCH[3]}
++    [ "$t" != "$TAG" ] || stop "a job of this class ($CLS) is queued or running: $n"
++    for x in "$t" "$TAG"; do
++      case " $OVERLAP " in *" $x "*) ;; *) stop "the live job $n and this class ($CLS) may not overlap: tag $x is not on the list" ;; esac
++    done
++    case " $LIVE_TAGS " in *" $t "*) ;; *) LIVE_TAGS="${LIVE_TAGS:+$LIVE_TAGS }$t" ;; esac
++  done <<< "$live"
++}
  trap 'stop "signal TERM"' TERM
  trap 'stop "signal INT"' INT
  trap 'stop "signal HUP"' HUP
@@ -309,6 +328,10 @@
  [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
  bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
  [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
++# Slurm's query commands take default filters and formats from these; none may hide a live job (review of #2560, 3)
++for v in $(compgen -e); do case "$v" in
++  SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_CLUSTERS|SLURM_BITSTR_LEN|SLURM_TIME_FORMAT) echo "login env: $v=[${!v}] (unset here)"; unset "$v" ;;
++esac; done
 +# sbatch exports this environment to the job; the job clears these before its setup script (read 1, #9). Shown here.
 +for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
 +  [ -z "${!v+x}" ] || echo "login env: $v=[${!v}] (the job unsets it before its setup)"; done
@@ -322,21 +345,11 @@
 -echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE set=$SET PW=$PW"
 -# --all: without it squeue hides jobs in hidden partitions (the cron xfer partition; fs4 read 4, director D01 12-12)
 -sq=$(squeue --all --me -h -o '%i %j %T %l %D') || stop "squeue failed"
-+echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE class=$CLS PW=$PW"
-+sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
- echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
+-echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 -nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
 -[ "$nq" = 0 ] || stop "an $J job is queued or running"
-+live=$(awk -v j=" $J" 'index(" " $0, j) {print (NF == 5 ? $2 : "(unreadable)")}' <<< "$sq") || stop "could not read the queued jobs"
-+while IFS= read -r n; do
-+  [ -n "$n" ] || continue
-+  [[ $n =~ $NAME_RE ]] || stop "a live $J job's name is not this package's: $n"
-+  t=${BASH_REMATCH[3]}
-+  [ "$t" != "$TAG" ] || stop "a job of this class ($CLS) is queued or running: $n"
-+  for x in "$t" "$TAG"; do
-+    case " $OVERLAP " in *" $x "*) ;; *) stop "the live job $n and this class ($CLS) may not overlap: tag $x is not on the list" ;; esac
-+  done
-+done <<< "$live"
++echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE class=$CLS PW=$PW"
++overlap_gate
  sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
  cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
    || stop "could not read sacct's rows"
@@ -469,7 +482,7 @@
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -188,6 +249,7 @@
+@@ -188,6 +261,7 @@
  c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
  6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
  cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
@@ -477,7 +490,7 @@
  29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
  4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
  f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
-@@ -198,132 +260,109 @@
+@@ -198,132 +272,127 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -572,6 +585,24 @@
 +       "$W/$HERE" "$W" "$CLS") || { echo "$dp"; stop "the plan committed at M is not submittable (debug_plan)"; }
 +  echo "committed plan: $dp"
 +  TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB
++fi
++# the other live classes' node-hours, in full, as their plan rows reserve them: iris may not have charged them yet (review of
++# #2560, 2). A tag with no one plan row STOPs.
++OTHERS=0; COUNTED=$LIVE_TAGS
++if [ -n "$COUNTED" ]; then
++  OTHERS=$(cd "$PW" && "$PYL" -I -B -c 'import json, sys
++from fractions import Fraction
++sys.path.insert(0, sys.argv[1])
++import run_arrays_a as r
++rows = json.load(open(sys.argv[1] + "/plan.json"), parse_float=str, parse_int=str)["classes"]
++total = Fraction(0)
++for tag in sys.argv[2:]:
++    [cls] = [c for c in r.CLASSES if r.job_names(c)["main"] == "ensarra_main_" + tag]
++    held = Fraction(rows[cls]["reservation_node_h"])
++    assert held > 0 and held * 100 % 1 == 0, (cls, held)
++    total += held
++print(f"{int(total * 100) // 100}.{int(total * 100) % 100:02d}")' \
++    "$W/$HERE" $COUNTED) || stop "could not read the live classes' reserved node-h [$COUNTED]"
  fi
  ir=$(iris 2>&1) || stop "iris failed"
  row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
@@ -586,12 +617,12 @@
 +rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == ["m3246_g"]]
 +dec = re.compile(r"\d+(\.\d+)?")
 +assert len(rows) == 1 and len(rows[0]) >= 5 and dec.fullmatch(rows[0][3]) and dec.fullmatch(rows[0][4]), rows
-+assert dec.fullmatch(sys.argv[1]), sys.argv[1]
++assert dec.fullmatch(sys.argv[1]) and dec.fullmatch(sys.argv[2]), sys.argv
 +b = Fraction(rows[0][4]) - Fraction(rows[0][3])
 +print(f"{rows[0][4]} - {rows[0][3]}")   # the exact fields, never a rounded display
-+sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)' "$THIS" <<< "$ir"); brc=$?
-+echo "balance_node_h=$bal this=$THIS rc=$brc"
-+[ "$brc" = 0 ] || stop "iris: this submit's $THIS node-h is above half the m3246_g balance [$bal], or iris is unreadable (rc $brc)"
++sys.exit(0 if Fraction(sys.argv[1]) + Fraction(sys.argv[2]) <= b / 2 else 3)' "$THIS" "$OTHERS" <<< "$ir"); brc=$?
++echo "balance_node_h=$bal this=$THIS live_others=$OTHERS [$COUNTED] rc=$brc"
++[ "$brc" = 0 ] || stop "iris: this submit's $THIS node-h plus the live classes' $OTHERS is above half the m3246_g balance [$bal], or iris is unreadable (rc $brc)"
  q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
  echo "== lfs quota"; echo "$q"
  head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
@@ -674,7 +705,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -333,61 +372,66 @@
+@@ -333,61 +402,70 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
@@ -683,6 +714,10 @@
    for x in "${th[@]}"; do [ "$x" = "$6" ] || stop "array $1's throttle is [${th[*]}], not $6"; done
  }
 -if [ "$MODE" = debug ]; then NAMES=("${J}dbg_$SET"); else NAMES=("${J}_${SET}_first" "${J}_${SET}_main" "${J}_${SET}_repeat"); fi
++# the queue again, at the last moment (review of #2560, 1): the deploy took minutes. Before NAMES is set, so a STOP here
++# cancels nothing. A login that submits in the second after this is not seen: one GO and one window per launch cover that.
++overlap_gate
++for t in $LIVE_TAGS; do case " $COUNTED " in *" $t "*) ;; *) stop "class tag $t went live after the balance check" ;; esac; done
 +if [ "$MODE" = debug ]; then NAMES=("${J}dbg_$TAG"); else NAMES=("${J}_first_$TAG" "${J}_main_$TAG" "${J}_rep_$TAG"); fi
  for n in "${NAMES[@]}"; do [[ $n =~ $NAME_RE ]] || stop "job name $n is not this package's"; done
  if [ "$MODE" = debug ]; then

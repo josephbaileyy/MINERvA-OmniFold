@@ -825,6 +825,12 @@ before it creates anything. It goes on only if every live `ensarra` job passes a
 - its class and the class being launched are both on the login's `OVERLAP` list: `cresp139`, `periods139`, `setA139` and
   its batches `setA139b2`, `setA139b3`, `setA139b4`. Any other class needs the director's OK.
 
+The rule runs twice: at the start, and again just before the first `sbatch`, because the deploy takes minutes. The second
+read also STOPs on a class that was not live at the balance check. A STOP there cancels nothing. A second login that
+submits in the second after that read is not seen, so one GO and one cov2d window per launch stay necessary. Slurm's
+query variables (`SQUEUE_*`, `SACCT_*` and the like) are unset first, so none can hide a live job. The balance gate adds
+the `reservation_node_h` of every other live class to this launch's own hours (the review of #2560).
+
 Two live classes share no state: each has its own PW and deploy, polling (`fetch`, the smoke's `sacct` gate) goes by the
 job ids its own PW recorded, and a cancel goes by this run's ids and its exact, class-tagged job names. The login's quota
 gate counts only what is already on disk, so space for another live class's coming outputs is kept by cov2d's reserve.
