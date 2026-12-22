@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -464,16 +465,23 @@ class Job(unittest.TestCase):
         self.refused(self.job(pin=pin), "lightgbm")
 
     def test_a_queue_that_is_not_the_committed_one_is_refused(self):
+        """also when the committed sum that differs is another file's than the pilot's: the job checks the whole queue"""
         sums = self.D / "nd-unfolding" / Q.SUMS
-        sums.write_text(sums.read_text().replace("a", "b"))
+        good = sums.read_text().splitlines()
         g = ["git", "-C", str(self.D), "-c", "user.name=t", "-c", "user.email=t@t"]
-        subprocess.run(g + ["commit", "-qam", "y"], check=True)
-        pin = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-        p = self.job(pin=pin)
-        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
-        self.assertIn("rows could not be made", p.stderr)
-        self.assertEqual([x.name for x in self.OUT.iterdir()], ["records"])
-        self.assertEqual(list(self.side.iterdir()), [], "no task ran")
+        for name in (PI.NODE_FILE, "prep.tsv"):
+            with self.subTest(name=name):
+                lines = ["0" * 64 + ln[64:] if ln.split()[1] == name else ln for ln in good]
+                self.assertEqual(sum(a != b for a, b in zip(good, lines)), 1)
+                sums.write_text("\n".join(lines) + "\n")
+                subprocess.run(g + ["commit", "-qam", name], check=True)
+                pin = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+                p = self.job(pin=pin)
+                self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+                self.assertIn("rows could not be made", p.stderr)
+                self.assertEqual([x.name for x in self.OUT.iterdir()], ["records"])
+                self.assertEqual(list(self.side.iterdir()), [], "no task ran")
+                shutil.rmtree(self.OUT)
 
 
 if __name__ == "__main__":
