@@ -271,8 +271,8 @@ def read_member(name: str, product: Path, product_sha256: str, side: Path, side_
     p, s = _npz(product, product_sha256, f"{name}: product"), _npz(side, side_sha256, f"{name}: side file")
     if not set(PRODUCT_ARRAYS) <= set(p):
         refuse(f"{name}: the product lacks {sorted(set(PRODUCT_ARRAYS) - set(p))}")
-    if set(s) != set(SIDE_ARRAYS):
-        refuse(f"{name}: the side file holds {sorted(s)}, not {sorted(SIDE_ARRAYS)}")
+    if not set(SIDE_ARRAYS) <= set(s):                         # a closure's side file also has union_xtrue; it is not read
+        refuse(f"{name}: the side file lacks {sorted(set(SIDE_ARRAYS) - set(s))}")
     side_meta = strict_json(str(s["meta"]).encode(), f"{name}: the side meta")
     meta = strict_json(str(p["meta"]).encode(), f"{name}: the product meta")
     if side_meta.get("schema") != common.SCHEMA_UNION or side_meta.get("definition") != definition:

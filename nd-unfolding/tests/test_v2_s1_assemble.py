@@ -6,6 +6,7 @@ import copy
 import hashlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -25,6 +26,8 @@ REPO = Path(__file__).resolve().parents[2]
 DEFINITION = REPO / "nd-unfolding/pv-ladder/readouts/h2_definition.json"
 PACKAGE = REPO / ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
                   "v2-assembly-20261222")
+RECORD = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-run-20261211/"
+          "fetch-20261211T074107Z/s.out")
 FINE_MAP = "930326a3a7c0852d4047b5468d8ea3b63d046b896e4a4de1557e29f95102e18c"
 BANK_DIR, DET_DIR = "bank_v2", "bank_detector_v2"
 PUB_PT = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]
@@ -114,15 +117,24 @@ def write_member(d: Path, stem: str, u: np.ndarray, meta: dict, definition="135"
 def manifest_text(rows: dict, root: Path) -> str:
     out = [va.MANIFEST_HEADER, "\t".join(va.MANIFEST_COLUMNS)]
     for stem, r in rows.items():
-        c = {**{k: "-" for k in va.MANIFEST_COLUMNS}, "member": stem, "product": str(r["product"].relative_to(root)),
+        if r["product"].name != f"{stem}.npz":                # another member's file under this member's name
+            alias = root / "alias" / f"{stem}.npz"
+            alias.parent.mkdir(exist_ok=True)
+            shutil.copy(r["product"], alias)
+            r = {**r, "product": alias}
+        c = {**{k: "-" for k in va.MANIFEST_COLUMNS}, "member": f"{stem}.npz", "product": str(r["product"].relative_to(root)),
+             "reference_sha256": fake(stem), "attempt": "a1", "done": "a1/DONE.json", "done_sha256": fake("done"),
              "side": str(r["side"].relative_to(root)), "product_sha256": r["product_sha256"], "side_sha256": r["side_sha256"]}
         out.append("\t".join(c[k] for k in va.MANIFEST_COLUMNS))
     return "\n".join(out) + "\n"
 
 
+ROSTER_CLASS = {"stat": "C_stat set A", "seed": "C_seed", "universe": "universes", "lateral": "laterals"}   # the frozen words
+
+
 def roster_text(klass, stems, definition="135") -> str:
     return "\n".join([va.ROSTER_HEADER, "\t".join(va.ROSTER_COLUMNS)]
-                     + ["\t".join((definition, klass, "w", s, fake(s))) for s in stems]) + "\n"
+                     + ["\t".join((definition, ROSTER_CLASS[klass], "w", s, fake(s))) for s in stems]) + "\n"
 
 
 def report_text(manifest_sha, complete=True, repeat=True) -> str:
@@ -335,7 +347,10 @@ class Member(Tmp):
         r = self.member(stem="w")
         raises(self, "wrong form", self.read, self.resave(r, "side", union_xsec=u.astype("f4")))
         raises(self, "wrong form", self.read, self.resave(r, "side", union_xsec=u.ravel()))
-        raises(self, "the side file holds", self.read, self.resave(r, "side", union_xtrue=u))
+        raises(self, "the side file lacks ['union_edges_4']", self.read,
+               self.resave(self.member(stem="y"), "side", union_edges_4=None))
+        more = self.resave(self.member(stem="z"), "side", union_xtrue=2 * u)       # the closures' real side files have it
+        np.testing.assert_array_equal(self.read(more)["union_xsec"], u)
         e = uc.UNION_EDGES[0].copy()
         e[2] = 0.0751
         r = self.member(stem="x")
@@ -382,10 +397,11 @@ class Ensemble:
             for i in (0, 1):
                 add("lateral", f"lat_{band}_{i}_b-_j-", cv * multiplier(rng),
                     product_meta("lateral", npz=fake(f"{band}{i}npz"), bkg=fake(f"{band}{i}bkg")))
+        receipt = None if definition == "135" else "receipts/fake.json"      # every pin of definition 139 cites one
         pins = [{"name": f"p/{DET_DIR if b in sa.DETECTOR_BANDS else BANK_DIR}/{b}_{i}_{k}.npy", "sha256": weight_sha(f"{b}_{i}", k),
-                 "receipt": None} for b, n in sa.EXPECT.items() for i in range(n)
+                 "receipt": receipt} for b, n in sa.EXPECT.items() for i in range(n)
                 for k in ("wt", "wr", "bkgw", "denom_nd" if b in sa.DETECTOR_BANDS else "tdw")]
-        pins += [{"name": f"q/{b}_{i}/lat_{b}_{i}_{v}.npz", "sha256": fake(f"{b}{i}{k}"), "receipt": None}
+        pins += [{"name": f"q/{b}_{i}/lat_{b}_{i}_{v}.npz", "sha256": fake(f"{b}{i}{k}"), "receipt": receipt}
                  for b in sa.LATERAL_BANDS for i in (0, 1) for v, k in (("v2", "npz"), ("bkg", "bkg"))]
         (tmp / "pins.json").write_text(json.dumps({"schema": "ensemble-inputs/1", "definition": definition, "inputs": pins}))
         rngc = np.random.default_rng(5)
@@ -604,6 +620,50 @@ class EndToEnd(unittest.TestCase):
         del doc["classes"]["lateral"]
         self.refused("inputs: classes has keys", doc)
 
+    def test_a_wrong_band_is_refused_even_when_the_roster_has_it(self):
+        rows = {k.replace("S1_MaRES_", "S1_MaRESx_"): v for k, v in self.e.rows["universe"].items()}
+        self.assertEqual(len(rows), 175)
+        doc = self.doc()
+        doc["classes"]["universe"] = self.e.klass("universe", rows, "u4")
+        self.refused("class universe: 2 members outside the declared set or the roster, e.g. S1_MaRESx_0", doc)
+
+    def test_a_manifest_names_the_product_file(self):
+        c = self.e.klass("lateral", self.e.rows["lateral"], "n1")
+        text = (self.tmp / c["manifests"][0]["path"]).read_text()
+        name = "lat_BeamAngleX_0_b-_j-"
+        for old, new, bad in ((f"\n{name}.npz\t", f"\n{name}\t", name), (f"{name}.npz\t", f"{name}\t", name),
+                              (f"\n{name}.npz\t", "\nlat_BeamAngleX_1_b-_j-.npz\t", "lat_BeamAngleX_1_b-_j-.npz")):
+            m = self.tmp / "lateral-n2.manifest.tsv"
+            m.write_text(text.replace(old, new))
+            q = self.tmp / "lateral-n2.report.json"
+            q.write_text(report_text(sha(m)))
+            doc = self.doc()
+            doc["classes"]["lateral"] = {**c, "manifests": [{**pin(m, self.tmp), "root": "lateral", "report": pin(q, self.tmp)}]}
+            self.refused(f"class lateral: member {bad} is not the file name of its product", doc)
+
+    def test_a_real_class_manifest_and_report_are_read(self):
+        """The 135 universes' class manifest and report, from the committed job record that prints them."""
+        raw = (REPO / RECORD).read_bytes()
+        for name, digest in (("class-manifest.tsv", "f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c"),
+                             ("class-verify.json", "4a26867b8279926ac43c3fdf4a1a87c8f7abbf8c0230f7ae127058af8e203398")):
+            head = re.search(rb"^== FILE out/%s sha256=%s bytes=(\d+)\n" % (re.escape(name.encode()), digest.encode()), raw, re.M)
+            (self.tmp / name).write_bytes(raw[head.end():head.end() + int(head[1])])
+            self.assertEqual(sha(self.tmp / name), digest)
+        c = {"rosters": [], "manifests": [{**pin(self.tmp / "class-manifest.tsv", self.tmp), "root": "nowhere",
+                                           "report": pin(self.tmp / "class-verify.json", self.tmp)}]}
+        members, _ = va.load_class("universe", c, self.tmp, "135")
+        self.assertEqual(set(members), {f"S1_{b}_{i}" for b, n in va.sa.EXPECT.items() for i in range(n)})
+
+    def test_the_format_page_lists_the_bands(self):
+        text = (PACKAGE / "FORMAT.md").read_text()
+        table = text[text.index("| kind | n | bands |"):text.index("A name outside this list")]
+        got = {}
+        for row in table.splitlines()[2:]:
+            if row:
+                _, n, names = (c.strip() for c in row.strip("|").split("|"))
+                got.update({b: int(n.split()[0]) for b in re.findall(r"`(\w+)`", names)})
+        self.assertEqual(got, va.sa.EXPECT)
+
     def test_a_class_needs_its_verifiers_pass(self):
         for k, v in (("complete", False), ("repeat", False)):
             doc = self.doc()
@@ -642,6 +702,31 @@ class EndToEnd(unittest.TestCase):
         raises(self, "must be a new .npz", self.e.run, self.doc(), "out.npz")
         (self.tmp / "half.json").write_text("{}")
         raises(self, "must be a new .npz", self.e.run, self.doc(), "half.npz")
+        (self.tmp / "alone.npz").write_bytes(b"kept")
+        raises(self, "must be a new .npz", self.e.run, self.doc(), "alone.npz")
+        self.assertEqual((self.tmp / "alone.npz").read_bytes(), b"kept")
+
+    def test_two_members_are_never_one_product(self):
+        """If the pins give both endpoints of a band one dump, one product passes every check of its metadata for both."""
+        a, b = "lat_BeamAngleX_0", "lat_BeamAngleX_1"
+        pins = json.loads((self.tmp / "pins.json").read_text())
+        of = {Path(e["name"]).name: e["sha256"] for e in pins["inputs"]}
+        for e in pins["inputs"]:
+            name = Path(e["name"]).name
+            if name.startswith(b):
+                e["sha256"] = of[name.replace(b, a)]
+        (self.tmp / "one-dump.json").write_text(json.dumps(pins))
+        rows = dict(self.e.rows["lateral"])
+        rows[f"{b}_b-_j-"] = rows[f"{a}_b-_j-"]
+        doc = self.doc(input_manifests=[self.e.pin("one-dump.json")])
+        doc["classes"]["lateral"] = self.e.klass("lateral", rows, "one")
+        self.refused("are one product", doc)
+
+    def test_a_matrix_must_be_symmetric_and_positive(self):
+        va.require_psd(np.diag([1.0, -1e-13]), "C")
+        raises(self, "C is not positive semidefinite", va.require_psd, np.diag([1.0, -1e-11]), "C")
+        raises(self, "C is not finite and symmetric", va.require_psd, np.array([[1.0, 1e-11], [0.0, 1.0]]), "C")
+        raises(self, "C is not finite and symmetric", va.require_psd, np.diag([1.0, np.nan]), "C")
 
     def test_the_model_matrix_belongs_to_this_central(self):
         f = self.e.f * (1 + 1e-9)
@@ -709,7 +794,7 @@ class Plumbing(Tmp):
     def test_the_estimator_and_inputs(self):
         s = ("stat", "data_b1_j101")
         good = product_meta("stat", b=1, **self.common)
-        for change, text in (({"config": "B0"}, "config"), ({"capacity": "400,31"}, "capacity"), ({"iters": 10}, "iters"),
+        for change, text in (({"config": "B0"}, "config"), ({"capacity": "400,31"}, "capacity"), ({"iters": 10}, "iters"), ({"iters": 5.0}, "iters 5.0"),
                              ({"estimator_seed": 45}, "estimator_seed"), ({"bootstrap_seed": 2}, "bootstrap_seed"),
                              ({"jitter_seed": 1}, "jitter_seed"), ({"coords": "float32"}, "coords"),
                              ({"construction": "pseudo"}, "construction"), ({"schema": "s5p-universe/1"}, "schema"),
