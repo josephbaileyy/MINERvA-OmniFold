@@ -1,7 +1,7 @@
 #!/bin/bash
-# DIR-RULING-PSCRATCH-INODES-1220 (2); rev 8: the READ-ONLY, count-only listing of three finished deploy dirs: periodsfix's
-# production PW (the wrapper clone at its M and one producer worktree) and eav139's two class verifies of setA139 batch 1
-# (a wrapper clone each, no producer).
+# DIR-RULING-PSCRATCH-INODES-1220 (2); rev 9: the READ-ONLY, count-only listing of ONE finished deploy dir, that of set A batch 3's
+# STOPPED submit (jobs 63695598, 63695600, 63695602, all cancelled before they started): the wrapper clone at its M and one
+# producer worktree. Batch 3's live run is ensemble-arraysa-setA139b3-20261222T165400Z: another PW, not listed.
 # Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing and prints no
 # file's contents or names below DD's children: only counts, the wrapper's HEAD commit and, per git child, the number of
 # status lines (computing them reads the tree; GIT_OPTIONAL_LOCKS=0 keeps it from writing the index). It
@@ -19,9 +19,7 @@ set -u -o pipefail
 export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 rc=0
-for PW in /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z \
-          /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T113648Z \
-          /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T145133Z; do
+for PW in /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z; do
   DD=$PW/deploy
   echo "DD $DD"
   if [ -L "$PW" ] || [ ! -d "$PW" ] || [ -L "$DD" ] || [ ! -d "$DD" ]; then echo "MISSING-OR-LINK $DD"; rc=1; continue; fi
