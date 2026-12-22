@@ -1,10 +1,21 @@
 # F0 rows 5 and 6: design of the package (eav139, 2026-12-22)
 
-**A design for the director's decision. It authorizes no run, and no launch code is written yet.** It covers the 8,323
+**A design, approved by the director on 2026-12-22 (F0-ROWS56-1222). It authorizes no run.** It covers the 8,323
 A7 calibration and power members, reproduced at DEF 135 (GPU-PLAN-1221 (B)). Whatever comes out is labelled the
 **unfixed comparison**. Rows 5 and 6 are not in version 2 (DIR-RULING-F0-ROWS56-NOT-IN-V2-1220).
 
-## Decisions needed
+## The director's answers (F0-ROWS56-1222, 2026-12-22): yes to all four, with these conditions
+
+1. The packed smoke runs **two waves** of 4, and compares each of its members with its reference by the class's own rule. A member over 751 s or
+   over 56 GB goes back to the director.
+2. The tar is written under a temporary name, synced, read back, every file checked, and renamed. Only then does the task remove its own loose files,
+   **by their exact list, never by a pattern**. If any member fails, nothing is removed. The director reads that code in full.
+3. The loose references go after the verdict, in a cleanup with its own GO.
+4. One producer holds only if the gate over all 8,323 records passes. Until then row 6 is expected, not shown.
+
+**Rank:** after version 2 is on main, the T1 work and the reruns. No NERSC step while the hold of 2026-12-22 is in force.
+
+## The decisions, as asked
 
 | | question | proposal |
 |---|---|---|
@@ -25,6 +36,10 @@ A7 calibration and power members, reproduced at DEF 135 (GPU-PLAN-1221 (B)). Wha
   nuisance draw.
 
 Each member is one seed in one run, as the declaration requires.
+
+**The member table** (`make_rows56_tables.py`, `tables/`): the 8,323 members come from 11 commands that differ only in the seed, so the table holds the
+11 commands once and one row per member. `expand` gives a member's full record, in the form rows 1–4's table uses. Its tests compare 55
+members' commands with the ones that rows 1–4's own builder makes.
 
 ## The producer (decision 4)
 

@@ -844,8 +844,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: periodsfix's production fetch, arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out, at 2766306f. The inventory
 #: without the table is exactly main's 544 (digest 04b1f64e). Power-tested: that pin flipped gives MISMATCH on that path, rc 1
 #: (arrays-a-20261210/binding-delta.txt, last section).
-RECEIPT_BINDING_COUNT = 545
-RECEIPT_BINDING_SHA256 = "3aebe0d2cad170c7df450f0a29ecd41caee78426a5416d66cef38c8e9f60201f"
+#: 545 -> 605, digest 3aebe0d2 -> 4ac70666 (2026-12-22, eav139: F0 rows 5-6's member table). SIXTY ADDED, nothing removed or
+#: repointed: the 56 task tables of state/s5p/prod/tables/, htar-f0b.log.txt and the three altR ratio JSONs. Enumerated with
+#: binding_delta.py before the constant moved; binding_power.py flips each of the package's 69 tracked pins and every one
+#: fails here (f0-rows56-20261222/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 605
+RECEIPT_BINDING_SHA256 = "4ac7066611a958e43f158f6d853d51d8fd8ebbdb5458b755116fcb056e3c35fd"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
