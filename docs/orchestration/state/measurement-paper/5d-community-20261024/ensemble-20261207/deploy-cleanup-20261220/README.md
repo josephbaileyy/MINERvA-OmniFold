@@ -1,25 +1,30 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
-## Rev 9 (the deploy of set A batch 3's stopped submit; the director's order of 2026-12-22)
+## Rev 9 (three finished deploys and a write-permission check; the director's order CLEANUP9-REV-1222, 2026-12-22)
 
-First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. NERSC connects are on hold (the director, 2026-12-22), so
-nothing of this runs before that hold is lifted. Rev 8 goes first, from its own commit.
+First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. Its earlier one-row version (#2661) was merged but never ran.
 
-- **Data only; no logic change.** One row:
-
-| PW | jobs | M | producer | inodes at the login |
+| PW | jobs | M | producer | inodes |
 |---|---|---|---|---|
-| `ensemble-arraysa-setA139b3-20261222T164136Z` | 63695598, 63695600, 63695602 | `9a61ac61` | `1a087925` | 19,996 |
+| `ensemble-arraysa-setA139b3-20261222T164136Z` | 63695598, 63695600, 63695602 | `9a61ac61` | `1a087925` | 19,996 at its login |
+| `ensemble-debug-arraysa-seeds-20261212T021001Z` | 63049284 | `f0fdc911` | `4231b14d` | 81,093 on 12 December |
+| `ensemble-ll5d-pilot-part-resmoke-20261211` | none | `077bb060` | none expected | 53,838 on 12 December |
 
-- **Why it is finished:** the login cancelled all three jobs at 16:43:26Z, two to three seconds after submitting them, when its read-back stopped (`../arrays-a-20261210/README.md`,
-  "The read-back and Slurm's split"). cov2d's status read of 16:47:39Z (window 164730Z, committed at 30debfa8) shows all three CANCELLED, with no start time and 0 s
-  elapsed. No task ever ran, so the PW holds no product.
-- **Nothing reads this `deploy`:** the jobs that would have are cancelled, and batch 3's relaunch cloned its own.
-- **The live run is next to it:** `ensemble-arraysa-setA139b3-20261222T165400Z` (jobs 63696052, 63696054, 63696057). The two names differ only in the time. That PW is
-  no row, every test fixture holds it beside the row, and `test_the_live_run_beside_it_stays` checks that it is neither touched nor named.
-- **ops' keep-list** (sha256 c15b2f9a..., read 2026-12-22T17:05Z) names the live run and not this one, so cov2d's fence needs no exception for it.
+- **Only `deploy` goes, in each.** Everything beside it stays.
+- **Why they are finished.** Row 1: its login cancelled all three jobs before they started, when its read-back stopped (`../arrays-a-20261210/README.md`, "The
+  read-back and Slurm's split"; cov2d's status read committed at 30debfa8). Row 2: the job completed, and its fetch and PASS verdict are in
+  `../arrays-a-seeds-run-20261212/`; the seeds production used a later debug. Row 3: its login refused before any job
+  (`../ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/s.out`). The outputs of rows 2 and 3 were on lane branches only and come to main with this change.
+- **New: LOCKED.** Rev 8's DELETE removed its first row and then stopped at a copy that another run had write-locked. So the DELETE's precheck now counts, for `deploy` and for
+  each child, the directories that are not ours or not `u=rwx`; anything but 0, or a count that cannot be made, stops it with nothing removed. The LIST prints the same
+  counts. The rest of the logic is rev 5's.
+- **Two near names are other PWs and no rows:** batch 3's live run `ensemble-arraysa-setA139b3-20261222T165400Z`, which every test fixture holds beside the rows, and
+  `ensemble-debug-arraysa-seeds-20261219T130718Z`, which is on ops' keep-list.
+- **Left out by the director's order:** batch 1's two verify copies. The write-locked one keeps its permissions.
+- **`references-rev9.tsv`:** every file on main outside this package that names one of the three PWs, what it says, and OK or STOP. All 15 are OK.
 - **COUNTS is PENDING**, so this head's DELETE refuses before it reads anything on scratch.
-- **Written confirm:** `ibuchi-confirm-setA139b3-stopped-20261222.txt`. **KEEP is unchanged.** **Tests:** 47.
+- **Written confirms:** `ibuchi-confirm-setA139b3-stopped-20261222.txt`, `ibuchi-confirm-seeds-debug-20261222.txt` and `ensbuild-confirm-resmoke-20261222.txt`.
+  **KEEP is unchanged.** **Tests:** 55. **Mutants:** `mutants_rev5.py` now has 32; they run on the head that pins COUNTS.
 
 ## Rev 8 (periodsfix's production deploy and two verify deploys of setA139 batch 1; the director's order of 2026-12-22)
 
