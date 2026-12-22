@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fs4_t1_runner_mutation as R  # noqa: E402
 
 PY, SH, QU = "fs4_t1_pilot.py", "sbatch_fs4_t1_pilot.sh", "fs4_t1_queue.py"
-R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 25, {}
+R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 26, {}
 WHOLE, SHAPE = "test_a_whole_pilot", "test_another_shape_of_job_is_refused"
 R.MUTATIONS = [
     # the rows
@@ -28,6 +28,10 @@ R.MUTATIONS = [
      "test_only_root_and_out_differ_from_the_node_file"),
     ("the products go under the stopped root", PY, "c[outs[0] + 1] = out + ", "c[outs[0] + 1] = old + ",
      "test_only_root_and_out_differ_from_the_node_file"),
+    ("set S is looked for in another place", PY, 'SET_S = "/pscratch/sd/j/josephrb/pfbs-20261210/edges"',
+     'SET_S = "/pscratch/sd/j/josephrb/pfbs-20261209/edges"', "test_the_real_entry_takes_the_rows_and_their_sets_are_checked"),
+    ("a row loses an argument", PY, "        rows.append(c)\n", '        i = c.index("--install")\n        rows.append(c[:i] + c[i + 2:])\n',
+     "test_the_real_entry_takes_the_rows_and_their_sets_are_checked"),
     ("the root elsewhere in a row passes", PY, "        if sum(new in x for x in c) != 2:", "        if False:",
      "test_a_row_that_names_the_root_elsewhere_is_refused"),
     ("any --out passes", PY, 'if len(outs) != 1 or not c[outs[0] + 1].startswith(new + "/runs/"):', "if len(outs) != 1:",

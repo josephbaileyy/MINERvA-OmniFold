@@ -19,7 +19,8 @@ from pathlib import Path
 ND = Path(__file__).resolve().parents[1]
 REPO = ND.parent
 sys.path.insert(0, str(ND))
-import fs4_t0_queue as Q0  # noqa: E402
+import fs4_t0_entry as T0  # noqa: E402
+import fs4_t1_entry as E1  # noqa: E402
 import fs4_t1_pilot as PI  # noqa: E402
 import fs4_t1_queue as Q  # noqa: E402
 
@@ -67,6 +68,22 @@ class Rows(unittest.TestCase):
             self.assertEqual(new[diff[0]], "/pscratch/sd/j/josephrb/fs4-t1-20261210")
             self.assertEqual(new[diff[1]], old[diff[1]].replace(PI.NEW_ROOT, f"{PILOT}/products", 1))
             self.assertTrue(new[diff[1]].startswith(f"{PILOT}/products/runs/"))
+
+    def test_the_real_entry_takes_the_rows_and_their_sets_are_checked(self):
+        """What can be seen here of the real entry with the two paths changed: it reads each row, its audit hook does not
+        refuse the pilot's paths, and the set members.json names for the row is among the files the pilot checks. The
+        sets themselves are at NERSC only."""
+        forbid = T0.roots(REPO)["forbid"]
+        self.assertTrue(forbid)
+        doc = json.loads((FETCH / "members.json").read_text())
+        listed = {ln.split("  ", 1)[1] for ln in (FETCH / "log-prep/SHA256SUMS").read_text().splitlines()}
+        for r in PI.pilot_rows(self.text, PI.NEW_ROOT, PI.OLD_ROOT, f"{PILOT}/products"):
+            a = r[3:]
+            self.assertEqual(E1.row(a[a.index("--") + 1:])["cell"].replace("T1,", ""), PI.row_class(r[0]).split()[0])
+            for p in (r[5], r[r.index("--out") + 1], PI.SET_S):
+                self.assertEqual(T0.touches(p, forbid), False, r[0])
+            edges = doc["members"][doc["rows"][r[0]]]["edges"]
+            self.assertTrue(edges == PI.SET_S or f"{edges}/INDEX.json" in listed, r[0])
 
     def test_a_row_that_names_the_root_elsewhere_is_refused(self):
         r, n = self.text.splitlines()[0], PI.NEW_ROOT
