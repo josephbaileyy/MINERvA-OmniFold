@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of v2_projection.py on made-up numbers, against direct sums and the existing builders' formulas."""
+"""Tests of v2_projection_check.py on made-up numbers, against direct sums and the existing builders' formulas."""
 import hashlib
 import re
 import sys
@@ -13,7 +13,7 @@ for p in (ND, ND / "pv-ladder"):
     sys.path.insert(0, str(p))
 import build_cmodel5d as B5  # noqa: E402
 import build_cresp as CR  # noqa: E402
-import v2_projection as V  # noqa: E402
+import v2_projection_check as V  # noqa: E402
 
 MASK = np.ones(V.MUON, bool)
 MASK.ravel()[np.r_[15, 30:32, 46:48, 63, 79, 95, 111, 127, 143, 159, 175, 191, 207, 219:224][:19]] = False
