@@ -289,13 +289,78 @@ class Fetch(Case):
             self.assertEqual(go(*bad).returncode, 2)
 
 
-class Launcher(unittest.TestCase):
+class Job(Case):
+    """job.sh itself, with its fixed paths moved to this fake root and stubs for conda and python3."""
+
+    def job(self, name="gencmp139-20261222T010203Z", make=True, **env):
+        pw = self.ps / name
+        if make:
+            (pw / "out").mkdir(parents=True)
+            (pw / "code.py").write_text("sent\n")
+            (pw / "sent.sha256").write_text(f"{sha(b'sent' + bytes([10]))}  code.py\n")
+        fake_bin(self.d, "conda", "[ -z \"$NOCONDA\" ] || exit 1; echo 'conda() { :; }'")
+        fake_bin(self.d, "python3", """case "$*" in *sys.prefix*) echo "${PREFIX:-$T/env}"; exit 0 ;; esac
+echo ran >> "$T/calls"
+[ -n "$NONE" ] || { echo a > out/a.npz; echo r > out/rebuild.json; }
+[ -z "$TOUCH" ] || echo changed > code.py
+exit ${RB:-0}""")
+        src = (PKG / "job.sh").read_text()
+        for old, new, n in (("/pscratch/sd/j/josephrb", str(self.ps), 1), ("ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28", f"ENVP={self.d}/env", 1),
+                            ("CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda", f"CONDA={self.d}/bin/conda", 1)):
+            self.assertEqual(src.count(old), n, old)
+            src = src.replace(old, new)
+        (self.d / "job.sh").write_text(src)
+        self.log.unlink(missing_ok=True)
+        r = subprocess.run(["bash", str(self.d / "job.sh"), str(pw)], capture_output=True, text=True, timeout=60, cwd=self.d,
+                           env={**os.environ, "PATH": f"{self.d}/bin:{os.environ['PATH']}", "T": str(self.d), **env})
+        return r, pw
+
+    def test_a_good_run_hashes_its_outputs(self):
+        r, pw = self.job()
+        self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
+        self.assertEqual((pw / "out.sha256").read_text(), f"{sha(b'a' + bytes([10]))}  a.npz\n{sha(b'r' + bytes([10]))}  rebuild.json\n")
+        self.assertRegex(r.stdout, r"(?m)^REBUILD139 rc=0 end=")
+
+    def test_a_guard_stops_before_the_rebuild(self):
+        for i, (text, kw) in enumerate({"STOP conda": dict(NOCONDA="1"), "STOP python3 is not": dict(PREFIX="/usr")}.items()):
+            with self.subTest(text):
+                r, _ = self.job(f"gencmp139-20261222T01020{i}Z", **kw)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn(text, r.stdout)
+                self.assertEqual(self.calls(), [])
+        r, pw = self.job("gencmp139-20261222T010205Z")
+        r, _ = self.job(pw.name, make=False)                       # its tmp exists: a second run refuses
+        self.assertEqual((r.returncode, self.calls()), (2, []))
+        self.assertIn(f"STOP {pw}/tmp", r.stdout)
+        shutil.rmtree(pw / "tmp")
+        (pw / "code.py").write_text("other\n")
+        r, _ = self.job(pw.name, make=False)
+        self.assertEqual((r.returncode, self.calls()), (2, []))
+        self.assertIn("STOP a sent file changed", r.stdout)
+        for bad in ("gencmp139-x", "other"):
+            r, _ = self.job(bad)
+            self.assertEqual((r.returncode, self.calls()), (2, []))
+            self.assertIn("STOP bad PW", r.stdout)
+
+    def test_a_failure_in_the_rebuild_is_the_jobs_exit_code(self):
+        for i, (kw, want) in enumerate(((dict(RB="3"), 3), (dict(TOUCH="1"), 9), (dict(NONE="1"), 9), (dict(NONE="1", RB="2"), 2))):
+            with self.subTest(kw):
+                r, _ = self.job(f"gencmp139-20261222T01021{i}Z", **kw)
+                self.assertEqual(r.returncode, want, r.stdout)
+                self.assertIn(f"REBUILD139 rc={want} ", r.stdout)
+
+
+class Generated(unittest.TestCase):
+    """Apart from Launcher, whose setUp skips on hosted CI: this check must run there."""
+
     def test_generated_files_match_and_the_job_writes_only_in_its_pw(self):
         r = subprocess.run([sys.executable, "-I", "-B", str(PKG / "mk_gencmp139.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         own = "".join((PKG / f).read_text() for f in ("job.sh", "submit_head.sh", "submit_tail.sh", "fetch_remote.sh"))
         self.assertIsNone(re.search(r"(?m)^[^#]*\b(rm|rmdir|mv|chmod|git)\b", own))
 
+
+class Launcher(unittest.TestCase):
     def setUp(self):
         self.d = Path(fts.mkdtemp("gencmp139-")).resolve()
         self.addCleanup(shutil.rmtree, self.d)
