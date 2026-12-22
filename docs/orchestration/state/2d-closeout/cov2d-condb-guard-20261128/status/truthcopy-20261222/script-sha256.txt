@@ -1,0 +1,1 @@
+e4ce179a630b8c8bfbc8364fc65de3e82b8432512450bb402ac92bd2b28ce6bc  /home/agent/cov2d-ops/truthcopy-20261222/fetch_truth.sh (sent as its verified snapshot)

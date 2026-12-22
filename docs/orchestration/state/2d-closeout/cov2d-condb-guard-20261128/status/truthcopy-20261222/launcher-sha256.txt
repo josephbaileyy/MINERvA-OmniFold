@@ -1,0 +1,1 @@
+58dd7adb77c8b44561a0228bb363dde41c5f3c8adec501b11bb8597d2fbc0417  /home/agent/cov2d-ops/truthcopy-20261222/connect_truth.sh
