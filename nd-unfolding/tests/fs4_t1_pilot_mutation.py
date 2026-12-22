@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fs4_t1_runner_mutation as R  # noqa: E402
 
 PY, SH, QU = "fs4_t1_pilot.py", "sbatch_fs4_t1_pilot.sh", "fs4_t1_queue.py"
-R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 26, {}
+R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 28, {}
 WHOLE, SHAPE = "test_a_whole_pilot", "test_another_shape_of_job_is_refused"
 R.MUTATIONS = [
     # the rows
@@ -84,8 +84,22 @@ R.MUTATIONS = [
     ("something is written in the stopped root", PY, '    text = f"deleted unread', '    (Path(OLD_ROOT) / "x").write_text("x")\n    text = f"deleted unread', WHOLE),
     ("a failed task is not a failed job", SH, '[ "$rc" -eq 0 ] && [ "$rep" -eq 0 ] && [ "$cl" -eq 0 ] || exit 1', '[ "$cl" -eq 0 ] || exit 1',
      "test_a_failed_tasks_log_stays_and_its_products_go"),
-    ("no deadline on a task", SH, 'timeout -k 10 "$LEFT_S" python3', "python3", "test_a_task_past_the_deadline_is_ended_and_measured"),
+    ("no deadline on a task", SH, 'timeout --foreground -k 10 "$LEFT_S" python3', "python3", "test_a_task_past_the_deadline_is_ended_and_measured"),
     ("the deadline is 4,500 s", SH, "FS4_PILOT_DEADLINE_S:-4200", "FS4_PILOT_DEADLINE_S:-4500", "test_a_task_past_the_deadline_is_ended_and_measured"),
+    ("the KILL ends timeout before the task is collected", SH, "timeout --foreground -k", "timeout -k",
+     "test_a_task_that_ignores_the_first_signal_is_killed_with_its_own_peak"),
+    ("no KILL after the first signal", SH, "timeout --foreground -k 10 ", "timeout --foreground ",
+     "test_a_task_that_ignores_the_first_signal_is_killed_with_its_own_peak"),
+    ("an empty memory reading stops the report", PY, 're.fullmatch(r"\\d+\\t(\\d+)", ln)', 're.fullmatch(r"\\d+\\t(\\d*)", ln)',
+     "test_an_empty_memory_reading_is_skipped_and_counted"),
+    ("skipped readings are not counted", PY, "len(lines) - len(mem)", "0", "test_an_empty_memory_reading_is_skipped_and_counted"),
+    ("a directory in the stopped root", SH, "for p in fs4-t1-20261210 fs4-t1-20261222", "for p in fs4-t1-20261222",
+     "test_the_pilots_directory_is_new_and_its_own"),
+    ("a directory in the fresh root", SH, "for p in fs4-t1-20261210 fs4-t1-20261222", "for p in fs4-t1-20261210",
+     "test_the_pilots_directory_is_new_and_its_own"),
+    ("a directory in set S's folder", SH, "fs4-t1-20261222 pfbs-20261210;", "fs4-t1-20261222;", "test_the_pilots_directory_is_new_and_its_own"),
+    ("a link into a root", SH, 'REAL=$(readlink -m -- "$OUT")', 'REAL=$(echo "$OUT")', "test_the_pilots_directory_is_new_and_its_own"),
+    ("a .. in the directory", SH, "in */../*|*/./*|*//*)", "in */./*|*//*)", "test_the_pilots_directory_is_new_and_its_own"),
     ("a cancelled job leaves its products", SH, "trap finish EXIT; trap 'exit 143' TERM INT\n", "trap finish EXIT; trap 'trap - EXIT; exit 1' TERM INT\n",
      "test_a_cancelled_job_still_deletes_the_products"),
     ("any QOS", SH, '[ "$QOS" = gpu_regular ] || fail', "true || fail", SHAPE),

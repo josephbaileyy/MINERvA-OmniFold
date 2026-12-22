@@ -6,6 +6,8 @@ receipts. Report: erratum 7's time t and table, and the deletion. Job: the batch
 (stand-ins for scontrol, srun and the entry; the real GNU time, queue generator and helper).
 Run: python3 -B nd-unfolding/tests/test_fs4_t1_pilot.py
 """
+import contextlib
+import io
 import json
 import os
 import signal
@@ -192,6 +194,21 @@ def tasks(longest, peak=29.0, **kw):
 
 
 class Report(unittest.TestCase):
+    def test_an_empty_memory_reading_is_skipped_and_counted(self):
+        with tempfile.TemporaryDirectory() as t:
+            rec = Path(t) / "records"
+            rec.mkdir()
+            (rec / "rows.tsv").write_text("fs4_T1R_stability_j46\tx\n")
+            for text, want in (("1\t2097152\n2\t\n3\t1048576\n4", (2, 2, 1.0)), ("", (0, 0, None)), (None, (0, 0, None))):
+                if text is None:
+                    (rec / "memavailable.tsv").unlink()
+                else:
+                    (rec / "memavailable.tsv").write_text(text)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(PI.report(Path(t)), 1)
+                doc = json.loads((rec / "REPORT").read_text())
+                self.assertEqual((doc["memavailable_readings"], doc["memavailable_lines_skipped"], doc["memavailable_min_gib"]), want)
+
     def test_t_and_its_line_of_the_table(self):
         for longest, t, line in ((2048.0, 2159.0, "run jobs stay at 0:45"), (2048.9, 2159.9, "run jobs stay at 0:45"),
                                  (2049.2, 2160.2, "run jobs of 1:00"), (2846.0, 2969.8, "run jobs of 1:00"),
@@ -238,12 +255,14 @@ class Report(unittest.TestCase):
 
 
 # A stand-in entry: records its argv, writes a product and a log line, and fails or hangs for the ids the test names.
-STUB_ENTRY = '''import json, os, sys, time
+STUB_ENTRY = '''import json, os, signal, sys, time
 from pathlib import Path
 a = sys.argv[1:]; tid = a[a.index("--task-id") + 1]; side = Path(os.environ["PILOT_SIDE"])
 (side / f"{tid}.json").write_text(json.dumps({"argv": a, "cwd": os.getcwd(), "cpus": os.environ.get("SLURM_CPUS_PER_TASK")}))
 print("a log line of", tid)
 out = Path(a[a.index("--out") + 1]); out.mkdir(parents=True, exist_ok=True); (out / f"{tid}.npz").write_text("p")
+if tid in os.environ.get("PILOT_DEAF", "").split():
+    signal.signal(signal.SIGTERM, signal.SIG_IGN); big = b"x" * (300 << 20)
 if tid in os.environ.get("PILOT_HANG", "").split(): time.sleep(60)
 sys.exit(1 if tid in os.environ.get("PILOT_FAIL", "").split() else 0)
 '''
@@ -354,6 +373,18 @@ class Job(unittest.TestCase):
         self.assertEqual(json.loads((self.OUT / "records/REPORT").read_text())["not_finished"], [slow])
         self.assertIn('DEADLINE_S="${FS4_PILOT_DEADLINE_S:-4200}"', (ND / "sbatch_fs4_t1_pilot.sh").read_text())
 
+    def test_a_task_that_ignores_the_first_signal_is_killed_with_its_own_peak(self):
+        slow = "fs4_T1R_stability_j46"
+        p = self.job(PILOT_HANG=slow, PILOT_DEAF=slow, FS4_PILOT_DEADLINE_S="15")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertEqual((self.OUT / f"records/{slow}.rc").read_text().strip(), "137")
+        t = PI.task(self.OUT / "records", slow)
+        self.assertGreater(t["peak_gib"], 0.29, "the task's peak, not timeout's")
+        self.assertLess(t["elapsed_s"], 35)
+        self.assertEqual(json.loads((self.OUT / "records/REPORT").read_text())["not_finished"], [slow])
+        self.assertEqual([x.name for x in (self.OUT / "logs").iterdir()], [f"{slow}.log"])
+        self.assertFalse((self.OUT / "products").exists())
+
     def test_a_cancelled_job_still_deletes_the_products(self):
         ids = " ".join(ln.split("\t")[0] for ln in (Path(self.enterContext(self.queue())) / PI.NODE_FILE).read_text().splitlines())
         p = subprocess.Popen(self.cmd(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
@@ -409,6 +440,14 @@ class Job(unittest.TestCase):
             p = self.job(out=out)
             self.assertEqual(p.returncode, 2)
             self.assertIn("not an absolute", p.stderr)
+        s, n = "/pscratch/sd/j/josephrb", "fs4-t1-pilot-20261229"
+        (self.r / "alias").symlink_to(f"{s}/fs4-t1-20261222")
+        for out in (f"{s}/fs4-t1-20261210/{n}", f"{s}/fs4-t1-20261222/a/{n}", f"{s}/pfbs-20261210/edges/{n}", self.r / "alias" / n):
+            with self.subTest(out=out):
+                self.refused(self.job(out=out), "is inside /pscratch")
+        for out in (f"{self.r}/scratch/x/../{n}", f"{self.r}/./{n}", f"{self.r}//{n}"):
+            with self.subTest(out=out):
+                self.refused(self.job(out=out), "a . or .. part")
         self.OUT.mkdir()
         (self.OUT / "keep").write_text("x")
         p = self.job()

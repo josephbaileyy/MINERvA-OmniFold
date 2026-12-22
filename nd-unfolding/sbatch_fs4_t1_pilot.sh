@@ -15,10 +15,12 @@
 # stopped root, read only, for prep's sets and members.json; --out goes under this pilot's own directory.
 #   sbatch ... sbatch_fs4_t1_pilot.sh <deploy> <pin> <pilot dir>
 # Refuses (exit 2, before anything is written) unless: Slurm's readback shows QOS gpu_regular, TimeLimit 01:15:00 and one
-# node; the deploy is at <pin> with no modified or untracked file; <pilot dir> does not exist; and every input file (prep's 354, members.json, set
-# S's five) is at its committed sha256. Any task still running 4,200 s into the job is ended.
+# node; the deploy is at <pin> with no modified or untracked file; <pilot dir> does not exist and is not inside the
+# stopped root, the fresh root or set S's folder; and every input file (prep's 354, members.json, set S's five) is at its
+# committed sha256. Any task still running 4,200 s into the job is ended.
 # Leaves <pilot dir>/records only: times, exit statuses, peaks, the node's MemAvailable every 10 s, REPORT and DELETED.
-# The products and the finished tasks' logs are deleted unread; a failed task's log stays, unopened. Exit 0 only if all
+# The products and the finished tasks' logs are deleted unread; a failed task's log stays, unopened. A job ended by KILL
+# or a node failure never gets that far: without records/DELETED, or with products/ still there, nobody opens anything. Exit 0 only if all
 # rows finished and were measured.
 set -o pipefail   # NOT set -u: setup_salloc_env.sh reads unset variables, and the run jobs do not set it either
 ENVLOG=
@@ -28,6 +30,12 @@ D="$1"; PIN="$2"; OUT="$3"
 DEADLINE_S="${FS4_PILOT_DEADLINE_S:-4200}"; SAMPLE_S="${FS4_PILOT_SAMPLE_S:-10}"   # the local test shortens both
 TIME_BIN="${STAB_TIME_BIN:-/usr/bin/time}"   # GNU time; the local test may substitute one
 [[ $OUT =~ ^/[A-Za-z0-9._/-]+/fs4-t1-pilot-[0-9]{8}$ ]] || fail "the pilot's directory [$OUT] is not an absolute .../fs4-t1-pilot-<date>"
+case "$OUT/" in */../*|*/./*|*//*) fail "the pilot's directory [$OUT] has a . or .. part or an empty one" ;; esac
+REAL=$(readlink -m -- "$OUT") || fail "readlink $OUT"
+for p in fs4-t1-20261210 fs4-t1-20261222 pfbs-20261210; do   # the stopped root, the fresh root, set S's folder
+    p=/pscratch/sd/j/josephrb/$p; rp=$(readlink -m -- "$p") || fail "readlink $p"
+    case "$OUT/|$REAL/" in "$p"/*|*"|$p"/*|*"|$rp"/*) fail "the pilot's directory [$OUT] is inside $p" ;; esac
+done
 [[ $SLURM_JOB_ID =~ ^[0-9]+$ ]] || fail "outside a Slurm job"
 [ "$SLURM_JOB_NAME" = fs4t1_pilot ] || fail "the job name is ${SLURM_JOB_NAME:-none}, not fs4t1_pilot"
 [ "$SLURM_JOB_NUM_NODES" = 1 ] || fail "the pilot runs on 1 node, the job has ${SLURM_JOB_NUM_NODES:-none}"
@@ -77,6 +85,8 @@ export D OUT R TIME_BIN LEFT_S
 echo "[fs4pilot] job=$SLURM_JOB_ID host=$(hostname) pin=$PIN start=$(date -u +%FT%TZ) after ${SECONDS} s; tasks may run ${LEFT_S} s"
 # The run jobs' lanes on one node: 8 at once, one row each, the row's own command, GNU time around it. Without the gate
 # (it only projects the charge) and with timeout inside GNU time, so that an ended task still leaves its measurement.
+# --foreground: the KILL after TERM goes to the task alone. Without it timeout kills itself too, before it has collected the
+# task, and GNU time then records timeout's own peak.
 IFS= read -r -d '' LANES <<'EOF'
 unset SLURM_CPUS_PER_TASK
 cut -f1 "$R/rows.tsv" | xargs -P 8 -I{} bash -c '
@@ -85,7 +95,7 @@ cut -f1 "$R/rows.tsv" | xargs -P 8 -I{} bash -c '
         '"'"'$1 == id { for (i = 1; i <= NF; i++) print $i }'"'"' "$R/rows.tsv")
     [ "${#cols[@]}" -gt 3 ] || exit 1
     date +%s.%N > "$R/$id.start"
-    ( cd "$D" && exec "$TIME_BIN" -v -o "$R/$id.time" timeout -k 10 "$LEFT_S" python3 "nd-unfolding/${cols[2]}" "${cols[@]:3}" ) \
+    ( cd "$D" && exec "$TIME_BIN" -v -o "$R/$id.time" timeout --foreground -k 10 "$LEFT_S" python3 "nd-unfolding/${cols[2]}" "${cols[@]:3}" ) \
         > "$OUT/logs/$id.log" 2>&1
     rc=$?
     date +%s.%N > "$R/$id.end"; echo "$rc" > "$R/$id.rc"

@@ -325,12 +325,21 @@ the 26-node submit. It needs its own GO, and it gives no result.
 - **Inputs, checked by sha256 before anything is written:** prep's 354 files and `members.json` in the stopped root, and set S
   in `pfbs-20261210/edges`. Every missing or different file is named, and any one stops the job.
 - **The lanes** are the run jobs' with two differences. There is no gate, which only projects the charge. Each row runs
-  under `timeout`, inside GNU time, so a row ended at 4,200 s into the job still leaves its time and peak.
+  under `timeout`, inside GNU time, so a row ended at 4,200 s into the job still leaves its time and peak, also when it
+  ignores the first signal and is killed 10 s later.
 - **What it leaves**, in `<pilot dir>/records/`: each row's exit status, start, end and GNU time record; MemAvailable every
   10 s; `tasks.tsv`; `REPORT`, with erratum 7's time t and the line of its table that t falls on; `DELETED`. REPORT
   decides nothing.
 - **What it deletes, unread:** the products, and the logs of rows that finished. The log of a row that failed stays on
-  NERSC, unopened, until the director rules. A cancelled job deletes its products too.
+  NERSC, unopened, until the director rules. A cancelled job deletes its products too, but only if the script gets a
+  signal and has time to finish. After a KILL or a node failure the products stay.
+- **If `records/DELETED` is missing or `products/` still exists,** nobody opens anything, and the products are deleted
+  unread under a GO line of the director's.
+- **The pilot's directory** must be new, and outside the stopped root, the fresh root and set S's folder.
+- **Submit it with `env -i`,** as the run jobs are: the script reads `FS4_PILOT_DEADLINE_S`, `FS4_PILOT_SAMPLE_S` and
+  `STAB_TIME_BIN` from its environment, for the tests only.
+- **Known risk, up to 1.25 node-h:** nobody has run the real entry with the two changed paths, because prep's sets are at
+  NERSC only. The pilot is that test; if a row fails, it stops with no reading of the products.
 - **One deploy serves the pilot and the rerun.** The run jobs' time limit is an argument, so the pilot's outcome does not
   change the code. A pilot that raises a declared peak does: the queue is then made again.
 

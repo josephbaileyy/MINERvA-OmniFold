@@ -176,7 +176,9 @@ def report(out: Path) -> int:
         "\t".join(f"{t[k]:.3f}" if isinstance(t[k], float) else str(t[k]) for k in keys) + "\n" for t in tasks)
     (rec / "tasks.tsv").write_text(text)
     ok, doc = verdict(tasks)
-    mem = [int(ln.split("\t")[1]) for ln in (rec / "memavailable.tsv").read_text().splitlines() if ln.count("\t") == 1]
+    lines = (rec / "memavailable.tsv").read_text().splitlines() if (rec / "memavailable.tsv").is_file() else []
+    mem = [int(m[1]) for m in (re.fullmatch(r"\d+\t(\d+)", ln) for ln in lines) if m]
+    doc["memavailable_lines_skipped"] = len(lines) - len(mem)  # a reading can come back empty on a node short of memory
     doc["memavailable_readings"], doc["memavailable_min_gib"] = len(mem), round(min(mem) / 2**20, 2) if mem else None
     (rec / "REPORT").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
     print(text + json.dumps(doc, sort_keys=True))
