@@ -39812,6 +39812,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-wr
 docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/mutants_a2_real_writer.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/reads/lr-delta-read-2-20261217.txt	tracked	MACHINE	state-artifact	measurement-paper	20261217	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/reads/lr-owner-read-1-20261217.txt	tracked	MACHINE	state-artifact	measurement-paper	20261217	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/ADDENDUM-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/GAP-CLOSED.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

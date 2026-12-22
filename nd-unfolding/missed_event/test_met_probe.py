@@ -19,6 +19,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -507,6 +508,8 @@ def made_up_inputs(scratch: Path):
     np.savez(files["bkg_dump"], bkg_reco=bkg, bkg_w=rng.uniform(0.1, 0.5, 600), bkg_nd=np.zeros(SHAPE))
     np.savez(files["bank_cv"], MCgen=np.where(sentinel[:, None], np.nan, gen), MCreco=reco, pass_reco=pr, pass_truth=pt,
              measured=measured, bkg_cols=bkg)
+    for f in M.partb_files()[2:]:  # Part B's weight files, which the dry job opens and never reads
+        (scratch / f[len(M.SCRATCH) + 1:]).touch()
     for t in ("gibuu", "nuwro", "genie_mec"):
         ratio = {"schema": "pvl-ratio/1", "axes": list(pvl_lib.RUNGS["L-5D-PV"][1]), "r": rng.uniform(0.6, 1.7, N_FINE).tolist()}
         files[f"ratio_{t}"].write_text(json.dumps(ratio))
@@ -956,6 +959,157 @@ class Refusals(unittest.TestCase):
         self.assertEqual({p.name for p in out.iterdir()}, {"manifest.json", "queues"})
         self.assertEqual(self.d.call("preflight", "--run-dir", out, "--job", "dry"), (0, ""))
 
+    def test_the_checks_of_the_originals_move_no_access_time(self):
+        """The dry job's preflight reads the six originals and Part B's arguments two of them, never plainly; a failing
+        O_NOATIME open is refused and not retried; a file that changes meanwhile is refused."""
+        out = Path(TMP.name).resolve() / "no-plain-read"
+        self.d.prepare(out)
+        files = [self.d.scratch / e["src"][len(M.SCRATCH) + 1:] for e in M.SOURCES]
+        old, new = 1_600_000_000 * 10**9, 1_700_000_000 * 10**9  # read last before it was written: a read moves it
+        times = {f: f.stat() for f in files}
+
+        def moved():
+            return [f.name for f in files if f.stat().st_atime_ns != old]
+        real = os.open
+        jobs = {"preflight": (["preflight", "--run-dir", out, "--job", "dry"], [files[0], files[2], *files]),  # opened, read
+                "partb-argv": (["partb-argv", "--run-dir", out], [files[0], files[2]])}
+        try:
+            for f in files:
+                os.utime(f, ns=(old, new))
+                f.read_bytes()
+                self.assertNotEqual(f.stat().st_atime_ns, old, "this disk doesn't record access times: set TMPDIR to one that does")
+                os.utime(f, ns=(old, new))
+            for name, (argv, read) in jobs.items():
+                opened = []
+
+                def record(path, flags, *a, **k):
+                    if str(path) in map(str, files):
+                        opened.append((Path(path), bool(flags & os.O_NOATIME)))
+                    return real(path, flags, *a, **k)
+                with mock.patch.object(os, "open", record):
+                    rc, text = self.d.call(*argv)
+                self.assertEqual((rc, moved()), (0, []), text)
+                self.assertEqual(opened, [(f, True) for f in read], name)
+
+                def refuse(path, flags, *a, **k):
+                    if str(path) == str(read[-1]) and flags & os.O_NOATIME:
+                        raise PermissionError(1, "Operation not permitted", str(path))
+                    return real(path, flags, *a, **k)
+                with mock.patch.object(os, "open", refuse):
+                    self.refused(argv, why="refusing: PermissionError")
+                with mock.patch.object(os, "O_NOATIME", None):
+                    self.refused(argv, why="refusing a plain read")
+                self.assertEqual(moved(), [], name)
+
+                def meanwhile(path, flags, *a, **k):
+                    if str(path) == str(read[-1]):
+                        read[-1].read_bytes()
+                    return real(path, flags, *a, **k)
+                with mock.patch.object(os, "open", meanwhile):
+                    self.refused(argv, why="['atime_ns'] moved while it was read")
+                os.utime(read[-1], ns=(old, new))
+        finally:
+            for f, st in times.items():
+                os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+    def test_the_dry_job_names_every_file_that_part_b_could_not_open(self):
+        """All 136 are opened once with O_NOATIME before anything is read, and each failure is named with its reason."""
+        import met_partb
+        out = Path(TMP.name).resolve() / "not-openable"
+        self.d.prepare(out)
+        files = [Path(f) for f in self.d.M.partb_files()]
+        bank = files[0].parent / "bank_v2"
+        names, _ = met_partb.bank_pins(REPO / M.INPUTS_139)
+        self.assertEqual(sorted(files), sorted([files[0], bank / "cv.npz",
+                                                *(bank / f"{n}_{s}.npy" for n in names for s in ("wt", "tdw"))]))
+        denied, missing = files[40], files[-1]
+        real, opened, read = os.open, [], []
+
+        def refuse(path, flags, *a, **k):
+            if Path(path) in files:
+                opened.append((Path(path), bool(flags & os.O_NOATIME)))
+            if Path(path) == denied:
+                raise PermissionError(1, "Operation not permitted", str(path))
+            return real(path, flags, *a, **k)
+        missing.unlink()
+        try:
+            with mock.patch.object(os, "open", refuse), mock.patch.object(self.d.M, "check_sources", read.append):
+                rc, text = self.d.call("preflight", "--run-dir", out, "--job", "dry")
+        finally:
+            missing.touch()
+        self.assertEqual((rc, text), (2, "refusing: 2 of Part B's 136 files can't be opened with O_NOATIME:\n"
+                                         f"  {denied}: Operation not permitted\n  {missing}: No such file or directory\n"))
+        self.assertEqual((opened, read), ([(f, True) for f in files], []))
+        handles = [mock.Mock(spec=["close"]) for _ in files]  # nothing but close exists: a read would be an error
+        with mock.patch.object(self.d.M.P._ref_g1(), "open_noatime", side_effect=handles):
+            self.d.M.check_openable(self.d.M.partb_files())
+        self.assertEqual([h.close.call_count for h in handles], [1] * 136)
+        self.assertEqual({p.name for p in out.iterdir()}, {"manifest.json", "queues"})
+        self.assertEqual(self.d.call("preflight", "--run-dir", out, "--job", "dry"), (0, ""))
+
+    def test_the_dry_job_tries_part_bs_way_to_publish(self):
+        """One tiny file, written, refused the second time and removed, before the inputs are read. Each part that fails
+        is named, and nothing stays behind."""
+        out = Path(TMP.name).resolve() / "publish"
+        self.d.prepare(out)
+        m, argv, name = self.d.M, ["preflight", "--run-dir", out, "--job", "dry"], "publish-test.npz"
+        B, real, calls, read = m.B, os.link, [], []
+        write = B.write_product
+
+        def link(temp, target):
+            calls.append((Path(target), Path(target).exists()))
+            return real(temp, target)
+        with mock.patch.object(os, "link", link), mock.patch.object(m, "check_sources", lambda files: read.append(len(calls))):
+            self.assertEqual(self.d.call(*argv), (0, ""))
+        self.assertEqual((calls, read), ([(out / name, False), (out / name, True)], [2]))
+
+        def second(then):
+            seen = []
+
+            def do(path, arrays):
+                seen.append(path)
+                return write(path, arrays) if len(seen) == 1 else then(path, arrays)
+            return do
+
+        def overwrite(path, arrays):
+            path.write_bytes(b"")
+
+        def overwrite_and_refuse(path, arrays):
+            path.write_bytes(b"")
+            raise FileExistsError(17, "File exists")
+
+        def another_error(path, arrays):
+            raise OSError(5, "Input/output error")
+
+        def refuse_and_litter(path, arrays):
+            (path.parent / f".{name}.x").touch()
+            raise FileExistsError(17, "File exists")
+        unlink = Path.unlink
+
+        def stuck(path, **k):
+            if path.name == name:
+                raise PermissionError(13, "Permission denied")
+            unlink(path, **k)
+        cases = [(Path, "unlink", stuck, "the removal failed: [Errno 13] Permission denied"),
+                 (os, "link", mock.Mock(side_effect=OSError(22, "Invalid argument")), "the first write failed: [Errno 22] Invalid argument"),
+                 (B, "write_product", second(overwrite), "the second write: it was not refused"),
+                 (B, "write_product", second(overwrite_and_refuse), "the second write: it changed the first file"),
+                 (B, "write_product", second(another_error), "not because the file exists: [Errno 5]"),
+                 (B, "write_product", second(refuse_and_litter), f"the removal: ['.{name}.x'] stayed behind")]
+        for where, attr, new, why in cases:
+            with self.subTest(why), mock.patch.object(where, attr, new), mock.patch.object(m, "check_sources", read.append):
+                rc, text = self.d.call(*argv)
+                self.assertEqual(rc, 2, text)
+                self.assertTrue(text.startswith(f"refusing: Part B could not publish its output in {out}: "), text)
+                self.assertIn(why, text)
+            if "removal" in why:
+                (out / (name if "failed" in why else f".{name}.x")).unlink()
+            self.assertEqual({p.name for p in out.iterdir()}, {"manifest.json", "queues"})
+        self.assertEqual(read, [2])  # no input was read after a failure
+        (out / name).write_bytes(b"not ours")
+        self.refused(argv, why="the first write failed: [Errno 17] File exists")
+        self.assertEqual((out / name).read_bytes(), b"not ours")
+
     def test_a_run_leaves_no_replaced_function_behind(self):
         """REQUIRED (D9, D20): after a refusal by the runner, an error inside the unfold, and a good run."""
         import argparse
@@ -1203,21 +1357,28 @@ class JobScript(unittest.TestCase):
                 self.assertTrue(any(a.fullmatch(line) for a in ALLOWED), line)
         self.refused("dry", "exists")
 
-    def test_part_b_refuses_without_its_program_and_passes_it_the_five_arguments(self):
+    def test_the_dry_job_stops_on_a_disk_that_refuses_the_link(self):
+        """In the job script itself, before its log or anything else is written."""
+        self.d.prepare(self.out)
         (self.out / "fence.txt").write_text("other_\n")
-        self.refused("partb", "met_partb.py does not exist")
-        prog = self.d.deploy / "nd-unfolding/missed_event/met_partb.py"
-        prog.write_text("import json, sys\nopen(sys.argv[5], 'w').write(json.dumps(sys.argv[1:]))\n")
+        (self.bin / "sitecustomize.py").write_text(
+            "import os\ndef link(*a, **k):\n    raise OSError(22, 'Invalid argument')\nos.link = link\n")
+        self.refused("dry", "the first write failed: [Errno 22] Invalid argument", PYTHONPATH=f"{self.bin}:{STUBS}")
+
+    def test_part_b_gets_the_five_arguments(self):
+        (self.out / "fence.txt").write_text("other_\n")
+        stand_in = self.bin / "stand_in.py"  # met_partb.py is pinned, so only the call of it is replaced
+        stand_in.write_text("import json, sys\nopen(sys.argv[5], 'w').write(json.dumps(sys.argv[1:]))\n")
+        self.tool("python3", f'[[ "$1" == */met_partb.py ]] && {{ shift; set -- {stand_in} "$@"; }}\nexec {sys.executable} -B "$@"')
         ev = self.d.scratch / M.EVENT_FILE[len(M.SCRATCH) + 1:]
         keep = ev.read_bytes()
         try:
             ev.write_bytes(keep + b" ")
-            self.refused("partb", "not the pinned 139.57 MeV file")
+            self.refused("partb", "is not its pinned file")
             ev.write_bytes(keep)
             p = self.sh("partb")
         finally:
             ev.write_bytes(keep)
-            prog.unlink()
         self.assertEqual((p.returncode, p.stderr), (0, ""))
         for line in p.stdout.splitlines():
             self.assertTrue(any(a.fullmatch(line) for a in ALLOWED), line)
