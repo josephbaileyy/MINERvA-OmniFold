@@ -39,7 +39,11 @@ LABEL = "PRELIMINARY (not released): a DEF 139 value, an input to version 2"
 CARBON, HYDROGEN = ("genie_cv", "genie_mec", "nuwro_C12", "gibuu_C12"), ("nuwro_H", "gibuu_H")
 FILES = ("NUWRO_NPZ", "GIBUU_NPZ", "GIBUU_ALT_NPZ", "GENIE_H_NPZ")
 AT_139 = {"A1": "not rerun: it is the carbon rebuild's B0, bit for bit against order 3's 139 products",
-          "defs B0 on CH": "an identity at 139: the reference CH arrays are made from the same rebuilt arrays"}
+          "defs B0 on CH": "an identity at 139: the reference CH arrays are made from the same rebuilt arrays",
+          "labels": "the findings quoted in the generators' labels were made at 135 and NOT rechecked at 139, by the hydrogen job or "
+                    "here: GiBUU's failed sampling closure, its bias check at <= 0.1 sigma_c and its 46% DIS share; GENIE hydrogen's "
+                    "21 cells above 1/3, worst 1.41. NuWro's four rerun hydrogen chunks and flagged supplement describe the event "
+                    "files, which are the same ones at 139"}
 
 
 def sha(p) -> str:
@@ -66,30 +70,54 @@ def caveats(log: str) -> list[str]:
     return out
 
 
-def cmd_refs(a) -> int:
-    notes = caveats(a.job_log.read_text())
-    c, h = a.carbon / "out", a.hydrogen / "out"
-    rc, rh = (json.loads((d / "rebuild.json").read_text()) for d in (c, h / "h139"))
-    listed, carbon_listed = ({p.removeprefix("out/"): s for s, p in (ln.split("  ", 1) for ln in (d / "out.sha256").read_text().splitlines())}
-                             for d in (a.hydrogen, a.carbon))
-    if listed.get("h139/rebuild.json") != sha(h / "h139/rebuild.json") or carbon_listed.get("rebuild.json") != sha(c / "rebuild.json"):
-        stop("a rebuild.json is not the one its job hashed")
-    status = {**{s: rc["status"].get(s) for s in CARBON}, **{s: rh["status"].get(s) for s in HYDROGEN}}
+def rebuild(pw: Path, rel: str, samples) -> tuple[dict, dict, dict]:
+    """One job's rebuild.json, the digests its out.sha256 lists, and its samples' status, each checked."""
+    listed = {p.removeprefix("out/"): s for s, p in (ln.split("  ", 1) for ln in (pw / "out.sha256").read_text().splitlines())}
+    if listed.get(rel) != sha(pw / "out" / rel):
+        stop(f"{pw}: {rel} is not the one its job hashed")
+    rb = json.loads((pw / "out" / rel).read_text())
+    status = {s: rb["status"].get(s) for s in samples}
     bad = [s for s, v in status.items() if not v or v.get("B0") is not True or v.get("complete") is not True]
     if bad:
         stop(f"not complete in their rebuild: {bad}")
-    for s in ("nuwro_C12", "gibuu_C12"):
-        if not (rc["B0"][s].get("xsec_bitwise") is True and rc["B0"][s].get("sumw2_bitwise") is True):
+    return rb, listed, status
+
+
+def carbon_job(pw: Path) -> tuple[dict, dict, dict]:
+    """The carbon job's record and status, and order 3's two products at the digests that job read (what its B0 compared with)."""
+    rb, _, status = rebuild(pw, "rebuild.json", CARBON)
+    read = {r["path"]: r["sha256"] for r in rb["inputs_read"]}
+    frozen = {}
+    for k, s in (("FROZEN_NUWRO", "nuwro_C12"), ("FROZEN_GIBUU", "gibuu_C12")):
+        b = rb["B0"][s]
+        if not (b.get("xsec_bitwise") is True and b.get("sumw2_bitwise") is True):
             stop(f"{s}: its B0 is not bit for bit against order 3's product")
+        frozen[k] = {"path": b["target"]["path"], "sha256": read[b["target"]["path"]]}
+    return rb, status, frozen
+
+
+def outputs(rb: dict, src: Path, samples) -> list[str]:
+    """The samples' variant names, each file checked against the digest its job recorded."""
+    names = [n for n in rb["outputs"] if n.startswith(tuple(f"{s}_" for s in samples))]
+    for n in names:
+        if sha(src / f"{n}.npz") != rb["outputs"][n]["sha256"]:
+            stop(f"{n}.npz is not the file its job recorded")
+    return names
+
+
+def cmd_refs(a) -> int:
+    log = a.job_log.read_bytes()
+    notes = caveats(log.decode())
+    c, h = a.carbon / "out", a.hydrogen / "out"
+    rc, status, frozen = carbon_job(a.carbon)
+    rh, listed, hyd = rebuild(a.hydrogen, "h139/rebuild.json", HYDROGEN)
+    status = {**status, **hyd}
     a.out.mkdir(parents=True)
     d = a.out / "rebuilt"
     d.mkdir()
     for rb, src, samples in ((rc, c, CARBON), (rh, h / "h139", HYDROGEN)):
-        for name, r in rb["outputs"].items():
-            if name.startswith(tuple(f"{s}_" for s in samples)):
-                if sha(src / f"{name}.npz") != r["sha256"]:
-                    stop(f"{name}.npz is not the file its job recorded")
-                shutil.copyfile(src / f"{name}.npz", d / f"{name}.npz")
+        for name in outputs(rb, src, samples):
+            shutil.copyfile(src / f"{name}.npz", d / f"{name}.npz")
     (d / "rebuild.json").write_text(json.dumps({"schema": "fd-gencmp139-merged/1", "status": status, "from": {
         "carbon": sha(c / "rebuild.json"), "hydrogen": sha(h / "h139/rebuild.json")}}, indent=1) + "\n")
 
@@ -114,15 +142,12 @@ def cmd_refs(a) -> int:
         p = a.out / f"{k[:-4].lower()}_139.npz"
         np.savez_compressed(p, **z)
         refs[k] = {"path": str(p.resolve()), "sha256": sha(p)}
-    # order 3's two products: what B0 compared with, at the digests the carbon job read
-    read = {r["path"]: r["sha256"] for r in rc["inputs_read"]}
-    frozen = {k: {"path": rc["B0"][s]["target"]["path"], "sha256": read[rc["B0"][s]["target"]["path"]]}
-              for k, s in (("FROZEN_NUWRO", "nuwro_C12"), ("FROZEN_GIBUU", "gibuu_C12"))}
     a1 = {"schema": "fd-gencmp-a1/1", "pass": True, "basis": AT_139["A1"],
           "inputs": {r["path"]: {"sha256": r["sha256"]} for r in (refs["NUWRO_NPZ"], refs["GIBUU_NPZ"], *frozen.values())}}
     (a.out / "a1.json").write_text(json.dumps(a1, indent=1) + "\n")
     out = {"schema": "fd-gencmp139-refs/1", "def": "139", "label": LABEL, "files": refs, "frozen": frozen, "a1": str((a.out / "a1.json").resolve()),
-           "rebuilt": str(d.resolve()), "caveats": notes, "at_139": AT_139}
+           "rebuilt": str(d.resolve()), "caveats": notes, "at_139": AT_139,
+           "job_log": {"path": str(a.job_log.resolve()), "sha256": hashlib.sha256(log).hexdigest()}}
     (a.out / "refs.json").write_text(json.dumps(out, indent=1) + "\n")
     print(f"REFS OK {len(list(d.glob('*.npz')))} variants, {len(refs)} files; caveats: {notes or 'none'}", flush=True)
     return 0
@@ -148,7 +173,7 @@ def v2_result(path, want) -> dict:
     return R
 
 
-def bind(refs: dict, result, g=None) -> None:
+def bind(refs: dict, refs_sha: str, result, g=None) -> None:
     """Point fd_gencmp's constants, pins, result and writer at these references. For one process, one command."""
     pins = {}
     for k in FILES:
@@ -166,7 +191,7 @@ def bind(refs: dict, result, g=None) -> None:
     write = G.write
 
     def labelled(out, readout):
-        write(out, {**readout, "def": refs["def"], "label": refs["label"], "caveats": refs["caveats"], "at_139": refs["at_139"],
+        write(out, {**readout, "def": refs["def"], "label": refs["label"], "caveats": refs["caveats"], "at_139": refs["at_139"], "refs_sha256": refs_sha,
                     "result": {"path": str(result[0]), "sha256": result[1]}, "wrapper_sha256": sha(__file__)})
     G.write = labelled
 
@@ -188,11 +213,12 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     if a.cmd == "refs":
         return cmd_refs(a)
-    refs = json.loads(a.refs.read_text())
+    raw = a.refs.read_bytes()
+    refs, refs_sha = json.loads(raw), hashlib.sha256(raw).hexdigest()
     if a.cmd == "ch":
-        bind(refs, a.result, {"READOUT_REPORTED": a.g_reported, "READOUT_NOPL": a.g_nopl})
+        bind(refs, refs_sha, a.result, {"READOUT_REPORTED": a.g_reported, "READOUT_NOPL": a.g_nopl})
         return G.main(["ch", "--a1-json", refs["a1"], "--out", str(a.out)])
-    bind(refs, a.result)
+    bind(refs, refs_sha, a.result)
     return G.main(["defs", "--rebuild-dir", refs["rebuilt"], "--out", str(a.out)])
 
 

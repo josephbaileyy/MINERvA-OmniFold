@@ -1,5 +1,5 @@
 """fd_gencmp139.py: the 135 record reproduced through the wrapper, and refs on a synthetic pair of rebuild jobs. No DEF 139 value
-and no v2 value is read."""
+and no v2 value is printed; RealCarbon checks digests and flags of the carbon job's files where they are at home."""
 import hashlib
 import json
 import sys
@@ -18,6 +18,7 @@ import fd_gencmp139 as W  # noqa: E402
 import fd_gencmp_kin as K  # noqa: E402
 
 N = G.N_FINE
+REAL = Path("/Users/josephbailey/ibu-chi-data/copyhome/gencmp-20261222T050823Z/unpacked/gencmp139-20261222T044554Z")
 KEEP = W.FILES + ("FROZEN_NUWRO", "FROZEN_GIBUU", "READOUT_REPORTED", "READOUT_NOPL", "load_pins", "result", "write")
 RNG = np.random.default_rng(20261222)
 LOG = """GEN 135 OK; variants equal to the 135 rebuild's: 16 of 16; NOT COMPARED (gone): []
@@ -133,6 +134,7 @@ class Refs(Base):
         rj = self.refs(*self.jobs())
         refs = json.loads(rj.read_text())
         self.assertEqual((refs["caveats"], refs["def"]), ([], "139"))
+        self.assertEqual(refs["job_log"]["sha256"], W.sha(self.d / "job.log"))
         U = G.cell_matrix()
         f = U @ RNG.uniform(1e-42, 2e-42, N)
         base = spd(0.05 * f)
@@ -159,6 +161,10 @@ class Refs(Base):
             args += [flag, str(p), W.sha(p)]
         with mock.patch.object(G, "write", G.write):
             W.main(["ch", "--refs", str(rj), "--result", *res, *args, "--out", str(self.d / "ch.json")])
+        for name in ("ch.json", "defs.json"):
+            o = json.loads((self.d / name).read_text())
+            self.assertEqual(o["refs_sha256"], W.sha(rj))
+            self.assertIn("NOT rechecked at 139", o["at_139"]["labels"])
         self.assertEqual(json.loads((self.d / "ch.json").read_text())["generators"]["nuwro"]["CH"]["chi2"],
                          r["generators"]["nuwro"]["CH"]["generator_definitions"]["chi2"])
 
@@ -187,6 +193,18 @@ class Refs(Base):
                 self.relist(jobs[pw])
                 with self.assertRaises(fg.Stop):
                     self.refs(*jobs)
+
+
+@unittest.skipUnless(REAL.is_dir(), "the carbon job's files are not on this machine")
+class RealCarbon(unittest.TestCase):
+    def test_the_real_carbon_job_passes_the_checks(self):
+        rb, status, frozen = W.carbon_job(REAL)
+        self.assertEqual(set(status), set(W.CARBON))
+        self.assertEqual(len(W.outputs(rb, REAL / "out", W.CARBON)), 33)
+        products = ND.parent / "docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/products.sha256"
+        order3 = {p: s for s, p in (ln.split() for ln in products.read_text().splitlines() if ln.strip())}
+        for f in frozen.values():            # what B0 compared with is order 3's committed product
+            self.assertEqual(order3[f["path"]], f["sha256"])
 
 
 class Log(unittest.TestCase):
