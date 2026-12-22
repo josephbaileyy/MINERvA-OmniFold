@@ -1029,6 +1029,8 @@ exec {sys.executable} "$@"''')
     #: DIR-RULING ENSARRA-OVERLAP-1222: the only classes that may be live beside each other, by exact job tag
     OVERLAP = {"cresp139": "c39", "periods139": "p39", "setA139": "a39", "setA139b2": "a39b2", "setA139b3": "a39b3",
                "setA139b4": "a39b4"}
+    #: two classes of a later commit of this package, tag -> the most each may reserve (the director, 2026-12-22)
+    AHEAD = {"pfx": 1.5, "p39r": 4.0}
 
     def live(self, cls, *lines, mode="debug", tail="RUNNING 1:00 1"):
         """One login of <cls> with these live jobs: (the login's result, True if it went past the live-job rule)."""
@@ -1043,7 +1045,7 @@ exec {sys.executable} "$@"''')
 
     def test_the_overlap_list_is_the_directors(self):
         s = (PKG_DIR / "login_arrays_a.sh").read_text()
-        self.assertEqual(re.findall(r"^OVERLAP='([^']*)'$", s, re.M), ["c39 p39 a39 a39b2 a39b3 a39b4"])
+        self.assertEqual(re.findall(r"^OVERLAP='([^']*)'$", s, re.M), ["c39 p39 a39 a39b2 a39b3 a39b4 pfx p39r"])
         self.assertEqual({c: ra.job_names(c)["main"].removeprefix("ensarra_main_") for c in self.OVERLAP}, self.OVERLAP)
         # the gate is CALLED twice: before anything is made, and again just before the job names and the first sbatch
         first, second = (m.start() for m in re.finditer(r"^overlap_gate$", s, re.M))
@@ -1061,6 +1063,27 @@ exec {sys.executable} "$@"''')
                 with self.subTest(cls=cls, mode=mode):
                     r, past = self.live(cls, *others, mode=mode)
                     self.assertTrue(past, r.stdout)
+
+    def test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class(self):
+        for cls in self.OVERLAP:
+            for tag in self.AHEAD:
+                for mode in ("debug", "submit"):
+                    with self.subTest(cls=cls, tag=tag, mode=mode):
+                        names = [f"ensarra{k}_{tag}" for k in ("dbg", "_first", "_main", "_rep")]
+                        r, past = self.live(cls, *names, mode=mode)
+                        self.assertTrue(past, r.stdout)
+
+    def test_a_near_miss_of_a_later_classs_tag_stops(self):
+        """Exact tags only: neither p39 nor p39r matches the other, and nothing else that begins or ends like them."""
+        for name in ("pfx2", "pf", "xpfx", "p39r2", "p39rr", "p3", "p39x"):
+            with self.subTest(name):
+                r, past = self.live("cresp139", f"ensarra_main_{name}")
+                self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                self.assertIn(f"STOP a live ensarra job's name is not this package's: ensarra_main_{name}\n", r.stdout)
+        self.assertTrue(self.live("periods139", "ensarra_main_p39r")[1])               # another class
+        r, past = self.live("periods139", "ensarra_main_p39r", "ensarra_main_p39")
+        self.assertFalse(past)
+        self.assertIn("STOP a job of this class (periods139) is queued or running: ensarra_main_p39\n", r.stdout)
 
     def test_a_live_job_of_the_same_class_stops_in_any_mode(self):
         for cls, tag in self.OVERLAP.items():
@@ -1141,6 +1164,23 @@ exec {sys.executable} "$@"''')
                 self.assertIn(f"this=0.5 live_others=78.00 [a39b2 a39] rc={0 if rc == 0 else 3}", r.stdout)
         self.clear()
         self.assertIn("live_others=0 [] rc=0", self.go(M, "debug", "cresp139").stdout)
+
+    def test_the_balance_counts_a_class_of_a_later_commit_at_its_fixed_price(self):
+        for tags, held in ((["pfx"], 1.5), (["p39r"], 4.0), (["p39r", "p39", "pfx"],
+                           5.5 + _PLAN["classes"]["periods139"]["reservation_node_h"])):
+            live = "\n".join(f"{i} ensarra_{k}_{t} RUNNING 1:00 1" for i, (t, k) in enumerate(
+                ((t, k) for t in tags for k in ("main", "rep")), 7))                   # two jobs a class, counted once
+            for short, rc in ((0, 0), (0.01, 2)):                                      # used 100
+                with self.subTest(tags=tags, rc=rc):
+                    self.clear()
+                    r = self.go(M, "debug", "cresp139", T_LIVE=live, T_ALLOC=f"{100 + 2 * (0.5 + held) - short:.2f}")
+                    self.assertEqual(r.returncode, rc, r.stdout[-600:])
+                    self.assertIn(f"this=0.5 live_others={held:.2f} [{' '.join(tags)}] rc={3 if rc else 0}", r.stdout)
+        # a tag is priced here only while its class is not in this commit's driver; afterwards its plan row is used
+        src = (PKG_DIR / "login_arrays_a.sh").read_text()
+        [ahead] = re.findall(r"^AHEAD = (\{[^}]*\})", src, re.M)
+        self.assertEqual({t: float(v) for t, v in json.loads(ahead).items()}, self.AHEAD)
+        self.assertEqual({ra.job_names(c)["main"].removeprefix("ensarra_main_") for c in ra.CLASSES} & set(self.AHEAD), set())
 
     def test_slurm_query_filters_in_the_environment_are_dropped(self):
         """Review of #2560, 3: SQUEUE_STATES=RUNNING would hide a pending job from squeue."""
@@ -1593,7 +1633,7 @@ exec {sys.executable} "$@"''')
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
                    "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_spe", "ensarra_main_see2", "ensarra_rep_se",
                    "ensarra_first_seeds", "fs4_t0_full", "ensarra_main_seta", "ensarra_main_set2", "ensarra_main_a39b", "ensarra_main_a39b1",
-                   "ensarra_main_a39b5", "ensarradbg_a39b22"}
+                   "ensarra_main_a39b5", "ensarradbg_a39b22", "ensarra_main_pfx2", "ensarra_main_p39r2"}
         # FULL-TREE BY DESIGN (D02 listing scope, 2026-12-20): the claim is that no OTHER lane's job name, in any
         # tracked script anywhere, matches this package's cancel pattern, so the listing cannot be narrowed to a
         # path set without narrowing the claim. Names stay in memory: nothing below prints a path, and a failure

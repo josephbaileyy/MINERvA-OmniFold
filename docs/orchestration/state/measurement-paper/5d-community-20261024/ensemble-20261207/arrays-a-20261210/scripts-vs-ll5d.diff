@@ -57,7 +57,7 @@
 -SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=e735afdfe05001411dafd628d75d6b006d2cd3f6ab648bffdbfd6412d92f4692
++SL_SHA=3ee415094a39214fb74381e9a2c185cc1b54c56edb64abaf51cfd107677510a7
 +SF_SHA=c629ecf3e4b3ad208d6e4e631550fa079f5f22693555a0567aef4acdeff5a534
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -115,7 +115,7 @@
    while read -r want rel; do
 --- ll5d-launch-20261209/ll5d_login.sh
 +++ arrays-a-20261210/login_arrays_a.sh
-@@ -1,59 +1,79 @@
+@@ -1,59 +1,81 @@
  #!/bin/bash
 -# The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
 -#   bash -s <M> debug  <rerun|new|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
@@ -233,15 +233,17 @@
 +DEPLOY_INODE_CAP=30000                      # the sparse deploy (wrapper + producer worktree) at most: 15834 + 7001 at
 +                                            # 7ceea281/4231b14d (DIR-OK-SPARSE-DEPLOY-DESIGN-1220), +30%; more: STOP
 +# the classes (by exact job tag) that may be live beside each other: cresp139, periods139, setA139 and its batches b2-b4
-+# (DIR-RULING ENSARRA-OVERLAP-1222; another class needs the director's OK)
-+OVERLAP='c39 p39 a39 a39b2 a39b3 a39b4'
++# (DIR-RULING ENSARRA-OVERLAP-1222; another class needs the director's OK), and two classes of a later commit of
++# this package (the director, 2026-12-22): pfx, the run periods' KI-113 fix validation, and p39r, their 30 bootstrap
++# replicas rerun. Their names are known here, and AHEAD below prices each until it is in run_arrays_a.CLASSES
++OVERLAP='c39 p39 a39 a39b2 a39b3 a39b4 pfx p39r'
  JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
 -NAME_RE='^ensll5d(dbg_(rerun|new|validation)|_(rerun|new|validation)_(first|main|repeat))$'   # this package's job names, and only those
-+NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39|a39b2|a39b3|a39b4|l39|p39|s39)$'   # this package's job names (run_arrays_a.job_names), and only those
++NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39|a39b2|a39b3|a39b4|l39|p39|pfx|p39r|s39)$'   # this package's job names (run_arrays_a.job_names), and only those
  cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
    [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
    CANCELLED=1
-@@ -61,16 +81,14 @@
+@@ -61,16 +83,14 @@
    [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
    local rc=0 n left msg
    local q=
@@ -260,7 +262,7 @@
      left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
      [ -z "$left" ] || rc=1
    fi
-@@ -82,103 +100,158 @@
+@@ -82,103 +102,158 @@
  }
  stop() {   # after SUBMITTED (DONE) the submit is complete: the jobs stay queued, and the STOP says so
    trap '' PIPE; cancel_all
@@ -482,7 +484,7 @@
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -188,6 +261,7 @@
+@@ -188,6 +263,7 @@
  c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
  6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
  cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
@@ -490,7 +492,7 @@
  29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
  4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
  f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
-@@ -198,132 +272,127 @@
+@@ -198,132 +274,128 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -595,11 +597,12 @@
 +sys.path.insert(0, sys.argv[1])
 +import run_arrays_a as r
 +rows = json.load(open(sys.argv[1] + "/plan.json"), parse_float=str, parse_int=str)["classes"]
++AHEAD = {"pfx": "1.5", "p39r": "4.0"}    # classes of a later commit: the most each may reserve
 +total = Fraction(0)
 +for tag in sys.argv[2:]:
-+    [cls] = [c for c in r.CLASSES if r.job_names(c)["main"] == "ensarra_main_" + tag]
-+    held = Fraction(rows[cls]["reservation_node_h"])
-+    assert held > 0 and held * 100 % 1 == 0, (cls, held)
++    mine = [c for c in r.CLASSES if r.job_names(c)["main"] == "ensarra_main_" + tag]
++    held = Fraction(rows[mine[0]]["reservation_node_h"] if len(mine) == 1 else AHEAD[tag])
++    assert len(mine) < 2 and held > 0 and held * 100 % 1 == 0, (tag, mine, held)
 +    total += held
 +print(f"{int(total * 100) // 100}.{int(total * 100) % 100:02d}")' \
 +    "$W/$HERE" $COUNTED) || stop "could not read the live classes' reserved node-h [$COUNTED]"
@@ -705,7 +708,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -333,61 +402,70 @@
+@@ -333,61 +405,70 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"

@@ -823,13 +823,17 @@ before it creates anything. It goes on only if every live `ensarra` job passes a
 - its name is exactly one of this package's job names, on a squeue line of the expected five fields;
 - it is not of the class being launched, in any mode (tags are compared whole: `a39` is not `a39b2`);
 - its class and the class being launched are both on the login's `OVERLAP` list: `cresp139`, `periods139`, `setA139` and
-  its batches `setA139b2`, `setA139b3`, `setA139b4`. Any other class needs the director's OK.
+  its batches `setA139b2`, `setA139b3`, `setA139b4`. Any other class needs the director's OK. Two tags of classes that a
+  later commit adds are listed too (the director, 2026-12-22): `pfx`, the run periods' KI-113 fix validation, and `p39r`,
+  their 30 bootstrap replicas rerun. Without them, a live job of either would stop a batch launched from this commit.
 
 The rule runs twice: at the start, and again just before the first `sbatch`, because the deploy takes minutes. The second
 read also STOPs on a class that was not live at the balance check. A STOP there cancels nothing. A second login that
 submits in the second after that read is not seen, so one GO and one cov2d window per launch stay necessary. Slurm's
 query variables (`SQUEUE_*`, `SACCT_*` and the like) are unset first, so none can hide a live job. The balance gate adds
-the `reservation_node_h` of every other live class to this launch's own hours (the review of #2560).
+the `reservation_node_h` of every other live class to this launch's own hours (the review of #2560). `pfx` and `p39r` have
+no plan row here, so they count at fixed prices, 1.5 and 4.0 node-h; the commit that adds them tests that their plans
+reserve no more.
 
 Two live classes share no state: each has its own PW and deploy, polling (`fetch`, the smoke's `sacct` gate) goes by the
 job ids its own PW recorded, and a cancel goes by this run's ids and its exact, class-tagged job names. The login's quota

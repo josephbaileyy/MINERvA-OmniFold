@@ -70,10 +70,12 @@ DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the table step
 DEPLOY_INODE_CAP=30000                      # the sparse deploy (wrapper + producer worktree) at most: 15834 + 7001 at
                                             # 7ceea281/4231b14d (DIR-OK-SPARSE-DEPLOY-DESIGN-1220), +30%; more: STOP
 # the classes (by exact job tag) that may be live beside each other: cresp139, periods139, setA139 and its batches b2-b4
-# (DIR-RULING ENSARRA-OVERLAP-1222; another class needs the director's OK)
-OVERLAP='c39 p39 a39 a39b2 a39b3 a39b4'
+# (DIR-RULING ENSARRA-OVERLAP-1222; another class needs the director's OK), and two classes of a later commit of
+# this package (the director, 2026-12-22): pfx, the run periods' KI-113 fix validation, and p39r, their 30 bootstrap
+# replicas rerun. Their names are known here, and AHEAD below prices each until it is in run_arrays_a.CLASSES
+OVERLAP='c39 p39 a39 a39b2 a39b3 a39b4 pfx p39r'
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
-NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39|a39b2|a39b3|a39b4|l39|p39|s39)$'   # this package's job names (run_arrays_a.job_names), and only those
+NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39|a39b2|a39b3|a39b4|l39|p39|pfx|p39r|s39)$'   # this package's job names (run_arrays_a.job_names), and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
@@ -347,11 +349,12 @@ from fractions import Fraction
 sys.path.insert(0, sys.argv[1])
 import run_arrays_a as r
 rows = json.load(open(sys.argv[1] + "/plan.json"), parse_float=str, parse_int=str)["classes"]
+AHEAD = {"pfx": "1.5", "p39r": "4.0"}    # classes of a later commit: the most each may reserve
 total = Fraction(0)
 for tag in sys.argv[2:]:
-    [cls] = [c for c in r.CLASSES if r.job_names(c)["main"] == "ensarra_main_" + tag]
-    held = Fraction(rows[cls]["reservation_node_h"])
-    assert held > 0 and held * 100 % 1 == 0, (cls, held)
+    mine = [c for c in r.CLASSES if r.job_names(c)["main"] == "ensarra_main_" + tag]
+    held = Fraction(rows[mine[0]]["reservation_node_h"] if len(mine) == 1 else AHEAD[tag])
+    assert len(mine) < 2 and held > 0 and held * 100 % 1 == 0, (tag, mine, held)
     total += held
 print(f"{int(total * 100) // 100}.{int(total * 100) % 100:02d}")' \
     "$W/$HERE" $COUNTED) || stop "could not read the live classes' reserved node-h [$COUNTED]"
