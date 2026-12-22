@@ -1,0 +1,176 @@
+bkg_s73001: docs/orchestration/state/s5c/d1-tasks.tsv line 0 (d1_split_s4)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 1004
+      - --pseudo-seed 4
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d1/d1_split_s4.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73001
+      + --pseudo-seed 73001
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73001.npz
+bkg_s73002: docs/orchestration/state/s5c/d1-tasks.tsv line 1 (d1_split_s5)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 1005
+      - --pseudo-seed 5
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d1/d1_split_s5.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73002
+      + --pseudo-seed 73002
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73002.npz
+bkg_s73003: docs/orchestration/state/s5c/d1-tasks.tsv line 2 (d1_split_s6)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 1006
+      - --pseudo-seed 6
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d1/d1_split_s6.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73003
+      + --pseudo-seed 73003
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73003.npz
+bkg_s73004: docs/orchestration/state/s5c/d1-tasks.tsv line 3 (d1_split_s7)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 1007
+      - --pseudo-seed 7
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d1/d1_split_s7.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73004
+      + --pseudo-seed 73004
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73004.npz
+bkg_s73005: docs/orchestration/state/s5c/d1-tasks.tsv line 4 (d1_split_s8)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 1008
+      - --pseudo-seed 8
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d1/d1_split_s8.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73005
+      + --pseudo-seed 73005
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73005.npz
+bkg_s73006: docs/orchestration/state/s5c/d1-tasks.tsv line 5 (d1_split_s9)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 1009
+      - --pseudo-seed 9
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d1/d1_split_s9.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73006
+      + --pseudo-seed 73006
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73006.npz
+bkg_s73007: docs/orchestration/state/s5c/d1-tasks.tsv line 6 (d1_split_s10)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 1010
+      - --pseudo-seed 10
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d1/d1_split_s10.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73007
+      + --pseudo-seed 73007
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73007.npz
+bkg_s73008: docs/orchestration/state/s5c/d1-tasks.tsv line 7 (d1_split_s11)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 1011
+      - --pseudo-seed 11
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d1/d1_split_s11.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73008
+      + --pseudo-seed 73008
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73008.npz
+bkg_s73009: docs/orchestration/state/s5c/p3-tasks.tsv line 0 (p3_nominal_s1)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --split-key 20260924
+      - --pseudo-seed 1
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out {OUT}
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73009
+      + --pseudo-seed 73009
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/bkg/bkg_s73009.npz
+nobkg_s73001: docs/orchestration/state/s5c/d2-tasks.tsv line 0 (d2_nosplit_nobkg_s41)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --no-split
+      - --pseudo-seed 41
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d2/d2_nosplit_nobkg_s41.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73001
+      + --pseudo-seed 73001
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/nobkg/nobkg_s73001.npz
+nobkg_s73002: docs/orchestration/state/s5c/d2-tasks.tsv line 1 (d2_nosplit_nobkg_s42)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --no-split
+      - --pseudo-seed 42
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d2/d2_nosplit_nobkg_s42.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73002
+      + --pseudo-seed 73002
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/nobkg/nobkg_s73002.npz
+nobkg_s73003: docs/orchestration/state/s5c/d2-tasks.tsv line 2 (d2_nosplit_nobkg_s43)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --no-split
+      - --pseudo-seed 43
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d2/d2_nosplit_nobkg_s43.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73003
+      + --pseudo-seed 73003
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/nobkg/nobkg_s73003.npz
+nobkg_s73004: docs/orchestration/state/s5c/d2-tasks.tsv line 3 (d2_nosplit_nobkg_s44)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --bkg (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      - --no-split
+      - --pseudo-seed 44
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out /pscratch/sd/j/josephrb/s5c-20260924/runs/d2/d2_nosplit_nobkg_s44.npz
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --bkg /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+      + --split-key 73004
+      + --pseudo-seed 73004
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/nobkg/nobkg_s73004.npz
+data: docs/orchestration/state/s5c/p1-tasks.tsv line 13 (f2_s42)
+      - --npz (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      - --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      - --out {OUT}
+      + --npz /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+      + --expect-npz-sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+      + --out @PW@/out/data/data.npz
