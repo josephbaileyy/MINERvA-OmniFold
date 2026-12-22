@@ -1166,6 +1166,9 @@ class Figure(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="v2fig-")).resolve()
         self.addCleanup(shutil.rmtree, self.d)
+        real = mock.patch.dict(pj.PINS, table=REAL[0]["table"])     # the counts are of the real table, not the made-up one
+        real.start()
+        self.addCleanup(real.stop)
         self.cells = [c for c in pf.CELLS if c != EMPTY]
         k = np.arange(1.0, len(self.cells) + 1)
         self.four = {"schema": "v2-projection-four-results/1", "section": "6a", "ratios_to": "MINERvA's result", "ibu_iterations": 10,
@@ -1177,7 +1180,7 @@ class Figure(unittest.TestCase):
 
     def test_every_number_is_drawn_in_its_own_bin(self):
         self.assertEqual(pf.CELLS, uc.v2_proj_binnings()["M205"]["reported"])
-        fig = pf.draw(pf.load(self.raw()))
+        fig = pf.draw(pf.load(self.raw()), [3, 216])
         self.addCleanup(pf.plt.close, fig)
         seen = []
         for i, ax in enumerate(fig.axes[:14]):
@@ -1192,7 +1195,13 @@ class Figure(unittest.TestCase):
             ends = np.array([s[:, 1] for s in ax.collections[0].get_segments()])
             f, sig = np.array(self.four["projection"])[at], np.array(self.four["projection_sigma"])[at]
             np.testing.assert_allclose(ends, np.array([f - sig, f + sig]).T)
-            band = np.array([[b.get_x(), b.get_y(), b.get_height()] for b in ax.patches])
+            band = np.array([[b.get_x(), b.get_y(), b.get_height()] for b in ax.patches if not b.get_hatch()])
+            hatched = [b for b in ax.patches if b.get_hatch()]
+            self.assertEqual([(b.get_x(), b.get_width()) for b in hatched], {0: [(3, 1)], 13: [(8, 1)]}.get(i, []))
+            for b in hatched:                                  # from the panel's bottom to its top, behind every result
+                box = b.get_window_extent()
+                np.testing.assert_allclose([box.y0, box.y1], [ax.bbox.y0, ax.bbox.y1])
+                self.assertLess(b.get_zorder(), min(ln.get_zorder() for ln in lines.values()))
             sm = np.array(self.four["minerva_sigma"])[at]
             np.testing.assert_allclose(band, np.array([j, 1 - sm, 2 * sm]).T)
             lo, hi = ax.get_ylim()
@@ -1201,7 +1210,9 @@ class Figure(unittest.TestCase):
             seen += at
         self.assertEqual(seen, list(range(204)))
         legend = fig.axes[14].get_legend()
-        self.assertEqual((legend.get_title().get_text(), len(legend.get_texts())), ("PRELIMINARY", 4))
+        self.assertEqual((legend.get_title().get_text(), len(legend.get_texts())), ("PRELIMINARY", 5))
+        self.assertEqual(legend.get_texts()[-1].get_text(), "Fewer than 100 simulated events")
+        self.assertTrue(legend.get_patches()[-1].get_hatch())
 
     def test_the_file(self):
         p = self.d / "four.json"
@@ -1210,10 +1221,35 @@ class Figure(unittest.TestCase):
         self.assertEqual(sorted(wrote), ["caption.txt", "muon_four_way_ratio.pdf", "muon_four_way_ratio.png"])
         self.assertEqual(pf.run(p, sha(p), self.d / "b"), wrote)                     # the same bytes again
         for words in ("share data", "none of them is a significance", "0.07, 0.33 and 0.47 against 0.075, 0.325 and 0.475", "ten iterations",
-                      "which is the main result", "central values only"):
+                      "which is the main result", "central values only",
+                      "The hatched bin holds fewer than 100 simulated events, so our three results there are poorly determined."):
             self.assertIn(words, " ".join(pf.CAPTION.split()))
         with self.assertRaises(SystemExit):
             pf.run(p, "0" * 64, self.d / "c")
+
+    def test_the_hatched_bins_come_from_the_committed_counts(self):
+        self.assertEqual(pf.thin_bins(), [216])
+        self.assertEqual([uc.PUBLISHED_PT[216 // 16], uc.PUBLISHED_PT[216 // 16 + 1], *pf.PZ[216 % 16:216 % 16 + 2]], [2.5, 4.5, 6.0, 7.0])
+        real, p = json.loads((ND.parent / pf.COUNTS["path"]).read_bytes()), self.d / "counts.json"
+        events = real["views"]["M205"]["events"]
+
+        def thin(events=events, **over):
+            p.write_text(json.dumps({**real, "views": {"M205": {"events": events}}, **over}))
+            with mock.patch.object(pf, "COUNTS", {"path": str(p), "sha256": sha(p)}):
+                return pf.thin_bins()
+
+        self.assertEqual(thin({**events, "3": 99, "4": 100, "5": 1, "6": 0}), [3, 5, 216])       # 0 is empty, not thin
+        for over in ({"table_sha256": "0" * 64}, {"schema": "x"}, {"events": {k: v for k, v in events.items() if k != "216"}}):
+            with self.assertRaises(SystemExit) as c:
+                thin(**over)
+            self.assertIn("not the declared table's", str(c.exception))
+        with mock.patch.object(pf, "COUNTS", {**pf.COUNTS, "sha256": "0" * 64}), self.assertRaises(SystemExit):
+            pf.thin_bins()
+        q = self.d / "four.json"
+        q.write_bytes(self.raw())
+        with mock.patch.object(pf, "draw", side_effect=RuntimeError) as d, self.assertRaises(RuntimeError):
+            pf.run(q, sha(q), self.d / "x")
+        self.assertEqual(d.call_args.args[1], [216])
 
     def test_what_is_refused(self):
         bad = [({"ibu_iterations": 5}, "not section 6a"), ({"schema": "x"}, "not section 6a"), ({"cells": self.cells[::-1]}, "in order"),

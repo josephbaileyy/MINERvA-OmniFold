@@ -52,7 +52,10 @@ Any limit from 88 to 137 marks the same four. The next smallest have 137 events 
 
 tier3-design's caption sentence for the (E_avail, q3) figure: "Blank bins hold no simulated events. Hatched bins hold fewer than 100, so their
 values are poorly determined." The figure of the four two-dimensional results (declaration, section 6a) shows the `M205` bin, so
-the rule reaches it too. `v2_projection_figure.py` doesn't draw the hatching yet; that change comes in its own pull request.
+the rule reaches it too. `v2_projection_figure.py` takes the bin from `bin-counts.json`. Its caption says "our three results there",
+because the separate two-dimensional result and the two-dimensional IBU rest on the same 29 events: their simulation file has the
+same rows as version 1's five-observable one (`release-zenodo-20261127/same-events`). Only one of the 29 also passes the
+reconstructed selection there.
 
 ## Files
 

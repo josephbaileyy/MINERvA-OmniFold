@@ -199,6 +199,16 @@ MUTANTS = [
     ("figure: bins out of order", F, "cells != sorted(set(cells)) or", "False or"),
     ("figure: points outside the panel", F, "ax.set_ylim(centres.min() - pad, centres.max() + 3 * pad)", "ax.set_ylim(0.95, 1.05)"),
     ("figure: not labelled preliminary", F, 'title=r["status"]', 'title=""'),
+    ("figure: no bin hatched", F, "fig, files = draw(r, thin_bins()), {}", "fig, files = draw(r, []), {}"),
+    ("figure: hatched one bin to the right", F, "ax.axvspan(c % 16, c % 16 + 1,", "ax.axvspan(c % 16 + 1, c % 16 + 2,"),
+    ("figure: hatched in every panel", F, "for c in (c for c in thin if c // 16 == i):", "for c in thin:"),
+    ("figure: hatching over the results", F, "lw=0, zorder=1.5)", "lw=0, zorder=9)"),
+    ("figure: limit includes 100", F, "if 0 < k < 100]", "if 0 < k <= 100]"),
+    ("figure: an empty bin hatched", F, "if 0 < k < 100]", "if k < 100]"),
+    ("figure: counts of another table", F, '("v2-projection-bin-counts/1", pj.PINS["table"])', '("v2-projection-bin-counts/1", d.get("table_sha256"))'),
+    ("figure: counts on other bins", F, " or [int(c) for c in n] != CELLS:", ":"),
+    ("figure: counts at any digest", F, 'pinned_bytes(COUNTS, _ND.parent, "the count of simulated events")', '(_ND.parent / COUNTS["path"]).read_bytes()'),
+    ("figure: caption without the hatched bin", F, "so our three results there are poorly\ndetermined.", "so our projected value there is poorly\ndetermined."),
 ]
 
 

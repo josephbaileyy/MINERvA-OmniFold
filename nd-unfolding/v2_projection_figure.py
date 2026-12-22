@@ -5,7 +5,8 @@
 
 FILE is ``v2_projection_compare.py``'s ``four-results.json``. NEW_DIR gets the figure (PNG and PDF) and ``caption.txt``, which
 holds what section 6a says the caption must say. Nothing is computed here: the figure draws the file's numbers, as ratios to
-MINERvA's result, one panel per pT bin. CANNOT AUTHORIZE: publishing the figure, or a statement of agreement.
+MINERvA's result, one panel per pT bin. A bin with fewer than 100 simulated events is hatched; ``COUNTS``, the committed count of
+events, says which, and no result does. CANNOT AUTHORIZE: publishing the figure, or a statement of agreement.
 """
 from __future__ import annotations
 
@@ -30,7 +31,9 @@ PZ = [float(e) for e in UNION_EDGES[1]]                      # drawn with equal 
 TICKS = [PZ.index(e) for e in (2, 4, 6, 10, 20)]
 CELLS = [16 * i + j for i, f in enumerate(FIRST_REPORTED_PZ) for j in range(f, 16)]
 VALUES = ("minerva_sigma", "projection", "projection_sigma", "separate_2d", "ibu_2d")
-INK, MUTED, BAND = "#1a1a1a", "#595959", "#d9d9d9"
+INK, MUTED, BAND, HATCH = "#1a1a1a", "#595959", "#d9d9d9", "#8c8c8c"
+COUNTS = {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-projection-20261222/run-139/bin-counts.json",
+          "sha256": "f0d2be217bf62ba93fd2c9cf43a8880f11c45d384a8b3d9b6ca7cf3a8fd4deae"}
 # key: (legend name, colour, marker, size, place across the bin, as a fraction of its width)
 SERIES = {"projection": ("Five-observable result, projected", INK, "o", 4.6, 0.5),
           "separate_2d": ("Separate two-dimensional result", "#D55E00", "s", 3.8, 0.24),
@@ -43,8 +46,18 @@ two-dimensional iterative Bayesian unfolding (IBU, ten iterations) are drawn as 
 bars here because its covariance exists only on our own transverse-momentum edges, which differ from MINERvA's at three places
 (0.07, 0.33 and 0.47 against 0.075, 0.325 and 0.475 GeV/c); the figure of that result on our own edges shows it with its
 uncertainty. The four results share data, and three of them also share simulation, so their differences are not independent and
-none of them is a significance. A bar that reaches the edge of a panel continues beyond it.
+none of them is a significance. The hatched bin holds fewer than 100 simulated events, so our three results there are poorly
+determined. A bar that reaches the edge of a panel continues beyond it.
 """
+
+
+def thin_bins() -> list[int]:
+    """The M205 bins to hatch, from the committed count of simulated events in the central's kinematics table."""
+    d = strict_json(pinned_bytes(COUNTS, _ND.parent, "the count of simulated events"), "the count of simulated events")
+    n = d["views"]["M205"]["events"]
+    if (d.get("schema"), d.get("table_sha256")) != ("v2-projection-bin-counts/1", pj.PINS["table"]) or [int(c) for c in n] != CELLS:
+        refuse("the count of simulated events is not the declared table's, on MINERvA's reported bins")
+    return [int(c) for c, k in n.items() if 0 < k < 100]
 
 
 def load(raw: bytes) -> dict:
@@ -60,7 +73,7 @@ def load(raw: bytes) -> dict:
     return {"cells": np.asarray(cells), "status": d["status"], **v}
 
 
-def draw(r: dict):
+def draw(r: dict, thin: list[int]):
     pt, pz = np.divmod(r["cells"], 16)
     centres = np.concatenate([r[k] for k in SERIES] + [1 - r["minerva_sigma"], 1 + r["minerva_sigma"]])
     pad = 0.06 * np.ptp(centres)
@@ -71,6 +84,8 @@ def draw(r: dict):
         ax.set_axisbelow(True)
         ax.grid(axis="y", color="#ececec", lw=0.6)
         ax.bar(j, 2 * r["minerva_sigma"][at], 1, bottom=1 - r["minerva_sigma"][at], align="edge", color=BAND, lw=0)
+        for c in (c for c in thin if c // 16 == i):              # the panel's whole height, behind the results
+            ax.axvspan(c % 16, c % 16 + 1, fc="none", ec=HATCH, hatch="////", lw=0, zorder=1.5)
         ax.axhline(1, color=MUTED, lw=0.9)
         for k, (name, colour, marker, size, place) in SERIES.items():
             x = j + place
@@ -91,8 +106,8 @@ def draw(r: dict):
         a.set_axis_off()
     keys = [plt.Line2D([], [], color=c, marker=m, ms=s + 1.5, mec="white", mew=0.5, ls="-" if k == "projection" else "none", lw=1.1)
             for k, (_, c, m, s, _) in SERIES.items()]
-    keys.append(plt.Rectangle((0, 0), 1, 1, color=BAND, lw=0))
-    axes[3, 2].legend(keys, [s[0] for s in SERIES.values()] + ["MINERvA, with its uncertainty"], loc="center left", bbox_to_anchor=(0.12, 0.5),
+    keys += [plt.Rectangle((0, 0), 1, 1, color=BAND, lw=0), plt.Rectangle((0, 0), 1, 1, fc="none", ec=HATCH, hatch="////", lw=0)]
+    axes[3, 2].legend(keys, [s[0] for s in SERIES.values()] + ["MINERvA, with its uncertainty", "Fewer than 100 simulated events"], loc="center left", bbox_to_anchor=(0.12, 0.5),
                       frameon=False, fontsize=10, labelcolor=INK, title=r["status"], title_fontsize=9, alignment="left")
     fig.supxlabel(r"Muon longitudinal momentum $p_\parallel$ (GeV/$c$); $p_T$ in GeV/$c$", y=0.045, fontsize=11, color=INK)
     fig.supylabel("Ratio to MINERvA's result", x=0.075, fontsize=11, color=INK)
@@ -101,7 +116,7 @@ def draw(r: dict):
 
 def run(path: Path, expect_sha256: str, out: Path) -> dict:
     r = load(pinned_bytes({"path": str(path), "sha256": expect_sha256}, Path.cwd(), "the four results"))
-    fig, files = draw(r), {}
+    fig, files = draw(r, thin_bins()), {}
     for kind, meta in (("png", {"Software": None}), ("pdf", {"CreationDate": None})):
         b = io.BytesIO()
         fig.savefig(b, format=kind, dpi=200, bbox_inches="tight", metadata=meta)

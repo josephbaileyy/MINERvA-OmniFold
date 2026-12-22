@@ -1,0 +1,24 @@
+783381f743c33b0667d6eacd743c7440471b7e8681ab05ce3a8b059d8a5b3df6  nd-unfolding/v2_projection.py
+6ca67a5f2a27e5287a04a66a61031bfd74e4f8b5ace1e331677974adc8293e2a  nd-unfolding/v2_projection_compare.py
+85e4287fa1b6fc458294d88f7eb114c5412ebbbaa69556ec31aa978730fbe351  nd-unfolding/v2_projection_figure.py
+bfe91e6a2b6890bca2183b999bb5c6e698d7ca03f0b2cfdf6eaa471e606324c5  nd-unfolding/v2_union_cells.py
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+371c9581d71bce4b3b3cef6e261f768adb9be218fb187a6fb100efc6f85623cc  nd-unfolding/tests/test_v2_projection.py
+BASELINE rc 0: Ran 51 tests in 38.912s | OK
+KILLED figure: bars on the separate result: FAIL: test_every_number_is_drawn_in_its_own_bin (__main__.Figure.test_every_number_is_drawn_in_its_own_bin) | Ran 3 tests in 11.617s | FAILED (failures=1)
+KILLED figure: bars are MINERvA's: FAIL: test_every_number_is_drawn_in_its_own_bin (__main__.Figure.test_every_number_is_drawn_in_its_own_bin) | Ran 3 tests in 13.290s | FAILED (failures=1)
+KILLED figure: another number of iterations: FAIL: test_what_is_refused (__main__.Figure.test_what_is_refused) | Ran 6 tests in 15.367s | FAILED (failures=1)
+KILLED figure: bins out of order: FAIL: test_what_is_refused (__main__.Figure.test_what_is_refused) | Ran 6 tests in 12.817s | FAILED (failures=1)
+KILLED figure: points outside the panel: FAIL: test_every_number_is_drawn_in_its_own_bin (__main__.Figure.test_every_number_is_drawn_in_its_own_bin) | Ran 3 tests in 10.143s | FAILED (failures=1)
+KILLED figure: not labelled preliminary: FAIL: test_every_number_is_drawn_in_its_own_bin (__main__.Figure.test_every_number_is_drawn_in_its_own_bin) | Ran 3 tests in 9.284s | FAILED (failures=1)
+KILLED figure: no bin hatched: FAIL: test_the_hatched_bins_come_from_the_committed_counts (__main__.Figure.test_the_hatched_bins_come_from_the_committed_counts) | Ran 5 tests in 12.969s | FAILED (failures=1)
+KILLED figure: hatched one bin to the right: FAIL: test_every_number_is_drawn_in_its_own_bin (__main__.Figure.test_every_number_is_drawn_in_its_own_bin) | Ran 3 tests in 9.373s | FAILED (failures=1)
+KILLED figure: hatched in every panel: FAIL: test_every_number_is_drawn_in_its_own_bin (__main__.Figure.test_every_number_is_drawn_in_its_own_bin) | Ran 3 tests in 9.783s | FAILED (failures=1)
+KILLED figure: hatching over the results: FAIL: test_every_number_is_drawn_in_its_own_bin (__main__.Figure.test_every_number_is_drawn_in_its_own_bin) | Ran 3 tests in 9.239s | FAILED (failures=1)
+KILLED figure: limit includes 100: FAIL: test_the_hatched_bins_come_from_the_committed_counts (__main__.Figure.test_the_hatched_bins_come_from_the_committed_counts) | Ran 5 tests in 12.653s | FAILED (failures=1)
+KILLED figure: an empty bin hatched: FAIL: test_the_hatched_bins_come_from_the_committed_counts (__main__.Figure.test_the_hatched_bins_come_from_the_committed_counts) | Ran 5 tests in 13.342s | FAILED (failures=1)
+KILLED figure: counts of another table: FAIL: test_the_hatched_bins_come_from_the_committed_counts (__main__.Figure.test_the_hatched_bins_come_from_the_committed_counts) | Ran 5 tests in 12.328s | FAILED (failures=1)
+KILLED figure: counts on other bins: FAIL: test_the_hatched_bins_come_from_the_committed_counts (__main__.Figure.test_the_hatched_bins_come_from_the_committed_counts) | Ran 5 tests in 14.393s | FAILED (failures=1)
+KILLED figure: counts at any digest: FAIL: test_the_hatched_bins_come_from_the_committed_counts (__main__.Figure.test_the_hatched_bins_come_from_the_committed_counts) | Ran 5 tests in 18.835s | FAILED (failures=1)
+KILLED figure: caption without the hatched bin: FAIL: test_the_file (__main__.Figure.test_the_file) | Ran 4 tests in 16.154s | FAILED (failures=1)
+part 1 of 1: 16 of 16 mutants killed

@@ -14,6 +14,7 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `mutants-run2-4eaff792.txt` | all 137 again at 4eaff792, with the extended tests: all killed |
 | `mutants-run3-left-out-share.txt` | after the left-out share was corrected (below): the new mutant, two on committed files, and the five that the test reading the share had killed. All 8 killed. The other 130 are carried over from run 2: one statement of `v2_projection.py` changed, and none of the other program files |
 | `mutants-run4-review-fixes.txt` | after the outside review's fixes: the whole list, 166 mutants with 28 new ones (these ran first): all killed |
+| `mutants-run5-figure.txt` | after the figure learned to hatch bins with fewer than 100 simulated events: the figure's 16 mutants, 10 of them new: all killed. The other 150 are carried over from run 4: only `v2_projection_figure.py` and the figure's own tests changed |
 | `tune_v1_vs_central.py`, `tune-v1-vs-central.txt` | how far Tune v1's union histogram is from the central's: relative differences only |
 | `OUTPUT-FORMAT.md` | every output file: keys, units, binnings and their edges, and how blank bins are marked |
 | `SHARED-INPUTS.md`, `shared_inputs.py` | the made-up inputs for the comparison with limitation-resolver's program, the limits fixed beforehand, and the script that makes, records and compares |

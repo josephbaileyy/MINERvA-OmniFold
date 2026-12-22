@@ -75,6 +75,7 @@ truths stop the program before it writes anything. Control 6 is the replay's own
 ## The figure (from `v2_projection_figure.py`)
 
 `muon_four_way_ratio.pdf`, the same as a PNG, and `caption.txt`. In the note it is `figures/muon_four_way_ratio.pdf`.
+A bin with fewer than 100 simulated events is hatched. `run-139/bin-counts.json` says which: one, pT 2.5 to 4.5 and p∥ 6 to 7 GeV/c.
 
 ## The example
 
