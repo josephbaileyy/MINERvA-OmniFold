@@ -1,0 +1,8 @@
+empty here [21, 28, 29, 30, 35, 36, 37, 38, 39, 42, 43, 44, 45, 46, 47]
+the same as empty.json: True
+in every one of them E_avail is above q3 throughout: True
+bin 31: E_avail 0.8 to 1.5, q3 0.6 to 0.8: 36 simulated events
+bin 14: E_avail 0.2 to 0.4, q3 0 to 0.2: 39 simulated events
+bin 22: E_avail 0.4 to 0.8, q3 0.2 to 0.4: 87 simulated events
+bin 7: E_avail 0.1 to 0.2, q3 0 to 0.2: 2815 simulated events
+bin 15: E_avail 0.2 to 0.4, q3 0.2 to 0.4: 74337 simulated events
