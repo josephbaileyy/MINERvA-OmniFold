@@ -1,0 +1,19 @@
+limit: mean [0.56  0.906 2.342] p95 [0.622 1.001 2.738]
+noise: rho 0.0, smallest eigenvalue of C_e - C_stat (scaled) 0.000288
+   n 50: mean [1.     1.0001 1.0029] max [1.001 1.007 1.043]
+   n 2000: mean [1.     1.     1.0001] max [1.    1.001 1.008]
+noise: rho -0.2, smallest eigenvalue of C_e - C_stat (scaled) 0.000278
+   n 50: mean [1.     1.0001 1.0049] max [1.001 1.006 1.052]
+   n 2000: mean [1.     1.     1.0001] max [1.    1.001 1.006]
+noise: rho 0.3, smallest eigenvalue of C_e - C_stat (scaled) 0.00036
+   n 50: mean [1.     1.0002 1.0017] max [1.001 1.004 1.023]
+   n 2000: mean [1. 1. 1.] max [1.    1.001 1.005]
+noise16: rho 0.0, smallest eigenvalue of C_e - C_stat (scaled) 0.000137
+   n 50: mean [1.     1.0001 1.0079] max [1.002 1.011 1.081]
+   n 2000: mean [1.     1.     1.0003] max [1.    1.002 1.014]
+noise16: rho -0.2, smallest eigenvalue of C_e - C_stat (scaled) 0.000119
+   n 50: mean [0.9999 1.0002 1.0119] max [1.002 1.01  1.109]
+   n 2000: mean [1.     1.     1.0002] max [1.    1.002 1.01 ]
+noise16: rho 0.3, smallest eigenvalue of C_e - C_stat (scaled) 0.000259
+   n 50: mean [0.9999 1.0002 1.0043] max [1.002 1.007 1.042]
+   n 2000: mean [1. 1. 1.] max [1.    1.001 1.009]
