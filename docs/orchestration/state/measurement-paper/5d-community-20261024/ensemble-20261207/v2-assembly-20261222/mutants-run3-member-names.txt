@@ -1,0 +1,47 @@
+The class-manifest lines of v2_s1_assemble.load_class changed (member = product file name). The mutants on those lines, in five calls:
+
+== call 1, exit 0
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+50169ac8ae52c256051b38168a74815ac947d924ab5e2c7e26110297316397aa  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 42 tests in 74.688s | OK
+KILLED report not needed: FAIL: test_a_class_needs_its_verifiers_pass (__main__.EndToEnd.test_a_class_needs_its_verifiers_pass) | Ran 4 tests in 13.569s | FAILED (failures=1)
+KILLED member name unchecked: FAIL: test_a_manifest_names_the_product_file (__main__.EndToEnd.test_a_manifest_names_the_product_file) | Ran 6 tests in 24.698s | FAILED (failures=1)
+2 of 2 mutants run were killed
+
+== call 2, exit 1
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+50169ac8ae52c256051b38168a74815ac947d924ab5e2c7e26110297316397aa  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 42 tests in 68.788s | OK
+KILLED C-REPEAT ignored: FAIL: test_a_class_needs_its_verifiers_pass (__main__.EndToEnd.test_a_class_needs_its_verifiers_pass) | Ran 4 tests in 12.178s | FAILED (failures=1)
+SURVIVED bare member name allowed: Ran 42 tests in 60.783s | OK
+1 of 2 mutants run were killed
+
+== call 3, exit 0
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+50169ac8ae52c256051b38168a74815ac947d924ab5e2c7e26110297316397aa  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 42 tests in 67.973s | OK
+KILLED C-COMPLETE ignored: FAIL: test_a_class_needs_its_verifiers_pass (__main__.EndToEnd.test_a_class_needs_its_verifiers_pass) | Ran 4 tests in 13.196s | FAILED (failures=1)
+KILLED member under another file name: FAIL: test_a_manifest_names_the_product_file (__main__.EndToEnd.test_a_manifest_names_the_product_file) | Ran 6 tests in 15.775s | FAILED (failures=1)
+2 of 2 mutants run were killed
+
+== call 4, exit 0
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+50169ac8ae52c256051b38168a74815ac947d924ab5e2c7e26110297316397aa  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 42 tests in 71.365s | OK
+KILLED another manifest's report: FAIL: test_a_class_needs_its_verifiers_pass (__main__.EndToEnd.test_a_class_needs_its_verifiers_pass) | Ran 4 tests in 15.338s | FAILED (failures=1)
+KILLED a member named twice: FAIL: test_two_batches_are_one_class (__main__.EndToEnd.test_two_batches_are_one_class) | Ran 21 tests in 51.087s | FAILED (failures=1)
+2 of 2 mutants run were killed
+
+== call 5, exit 0
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+7abdfc01eabb7d72c01adbcaaba80cc06d5e6e9bd543ec1078adfbce19c51254  nd-unfolding/v2_union_cells.py
+33515c6ba49ee9925887f47f9cc77229ea1623bc93644dc446e5b73b4264cc43  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 42 tests in 38.594s | OK
+KILLED bare member name allowed: FAIL: test_a_manifest_names_the_product_file (__main__.EndToEnd.test_a_manifest_names_the_product_file) | Ran 6 tests in 15.695s | FAILED (failures=1)
+1 of 1 mutants run were killed
+
+'bare member name allowed' survived call 2; the test was extended (new test sha256 in call 5) and it is killed in call 5.
