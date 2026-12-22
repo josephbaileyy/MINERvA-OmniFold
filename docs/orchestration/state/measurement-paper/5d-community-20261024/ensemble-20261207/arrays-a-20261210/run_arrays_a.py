@@ -895,10 +895,23 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
     want_code = {**obj(obj((seta.get("members") or [{}])[0]).get("code_sha256")), SA139_STAGE1[0]: SA139_STAGE1[1]}
     if [m.get("name") for m in members] != [f"data_b{b}_j{100 + b}" for b in range(lo, hi + 1)]:
         raise Refused(f"the {cls} members are not data_b{{b}}_j{{100+b}}, b = {lo}..{hi}, in order")
+    # every member's cmd is EXACTLY the class's (as seeds139's): its own argv file is the only token that differs, so an
+    # option added, dropped, repeated or changed on one member, or on all of them, refuses (review of #2560, driver 1)
+    head = fixval_free_head(table)
     for b, m in enumerate(members, start=lo):
-        cmd = m["cmd"]
-        if option_once(cmd, "--writer") != "s5p_numerics":
-            raise Refused(f"{m['name']}: its cmd's --writer is not s5p_numerics")
+        cmd, name = m["cmd"], m["name"]
+        want_cmd = [*head, "--writer", "s5p_numerics", "--argv-json",
+                    f"{{W}}/{SA139_ATT}/{name}/argv.json" if argvs is None else argv_token(name),
+                    "--table", "{TABLE}", "--dtype", "float32", "--out", "{OUT}", "--out-root", "{ROOT}",
+                    "--definition", "139", "--reference-free", "--input-manifest", f"{{W}}/{SA139_INPUTS}",
+                    "--expect-input-manifest-sha256", table["input_manifest"].get("sha256"), "--validation", v["done"],
+                    "--expect-validation-sha256", v["sha256"], "--roster", f"{{W}}/{roster}",
+                    "--expect-roster-sha256", table["roster"].get("sha256"),
+                    *[x for r in SA139_ROOTS for x in ("--input-root", r)], "--producer-repo", "{PROD}"]
+        if cmd != want_cmd:
+            raise Refused(f"{name}: its cmd is not the class's exact command")
+        if (m.get("stem"), m.get("pair")) != (name, f"{b}:{100 + b}"):
+            raise Refused(f"{name}: its stem {m.get('stem')!r} and pair {m.get('pair')!r} are not its name's")
         argv = member_argv(m, argvs, wrapper)
         if [t for t in argv if str(t).startswith("--pairs")] != [f"--pairs={b}:{100 + b}"]:
             raise Refused(f"{m['name']}: its argv is not the one pair {b}:{100 + b}")
@@ -911,6 +924,8 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
             raise Refused(f"{m['name']}: its reads are not exactly the v2 npz and the designated lane4 dump")
         if m.get("code_sha256") != want_code:
             raise Refused(f"{m['name']}: its code set is not the setA table's plus {SA139_STAGE1[0]}")
+    if argvs is not None and len(batch_shape(table)[1]) != 1:       # and so in every other field (the debug member's too)
+        raise Refused(f"the {cls} members differ in more than their name, pair, task digest and argv file")
     tcmd = obj(table.get("table")).get("cmd")
     if not isinstance(tcmd, list) or tcmd.count("--make-table") != 1 or option_once(tcmd, "--writer") != "s5p_numerics" \
             or option_once(tcmd, "--definition") != "139":
@@ -1774,6 +1789,8 @@ def plan_fields(plan: dict, cls: str, n_members: int, wrapper: Path) -> tuple[di
             and isinstance(plan.get("note"), str) and plan.get("schema") == PLAN_SCHEMA
             and all(isinstance(s[k], str) for k in ("time_limit", "repeat_time_limit", "first_time_limit"))):
         raise Refused(f"plan class {cls!r}: a field has the wrong type or form")
+    if s["run_tag"] != CLASSES[cls].get("job_tag", cls[:3]):
+        raise Refused(f"plan class {cls!r}: its run_tag {s['run_tag']!r} is not the class's own tag")
     committed(wrapper, s["basis"], f"plan class {cls!r} basis")
     pilot = pilot_gate(plan["gates"].get("pilot_pass"), wrapper)
     n_tasks = math.ceil(n_members / s["members_per_task"])

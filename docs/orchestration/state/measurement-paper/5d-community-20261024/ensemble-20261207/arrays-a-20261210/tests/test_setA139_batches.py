@@ -118,6 +118,20 @@ class Tables(Base):
                     self.assertRaisesRegex(mt.Refused, why):
                 mb.build_batch("setA139b2", str(ts.REPO), ts.BASE, ts.P2, FETCH)
 
+    def test_the_generator_refuses_another_template_a_broken_split_or_a_short_commit(self):
+        with unittest.mock.patch.object(mr, "template", lambda *a: ["--pairs={PAIR}"]), \
+                self.assertRaisesRegex(mt.Refused, "not at the digest the driver binds"):
+            mb.template_text(str(ts.REPO), ts.BASE)
+        gap = {**mr.BATCHES, "setA139b3": (692, *mr.BATCHES["setA139b3"][1:])}
+        with shown(self.raw), unittest.mock.patch.object(mr, "BATCHES", gap), \
+                unittest.mock.patch.object(mt, "build_setA139", lambda *a, **k: (copy.deepcopy(self.one), {})), \
+                self.assertRaises(mt.Refused):
+            mb.build_batch("setA139b2", str(ts.REPO), ts.BASE, ts.P2, FETCH)
+        for argv in (["--commit", "abc", "--template"],
+                     ["--commit", ts.BASE, "--class", "setA139b2", "--producer", "abc", "--validation-fetch", FETCH]):
+            with self.subTest(argv), self.assertRaisesRegex(SystemExit, "abc is not a 40-hex commit"):
+                mb.main(["--repo", str(ts.REPO), "--out", self.tmp.name, *argv])
+
     def test_the_cli_needs_the_producer_and_fetch_with_a_class_only(self):
         base = ["--repo", str(ts.REPO), "--commit", ts.BASE, "--out", self.tmp.name]
         for argv in (["--class", "setA139b2"], ["--class", "setA139b2", "--producer", ts.P2],
@@ -179,6 +193,14 @@ class Driver(Base):
         def template_other(t):                 # another template under the committed name
             (self.w / TEMPLATE).write_bytes(MINE[TEMPLATE].replace(b'"--iters","5"', b'"--iters","1"'))
 
+        def roster_path(t):                    # the same roster bytes at another path, in every place that names it
+            new = ROSTER[c].replace(".tsv", "-copy.tsv")
+            (self.w / new).write_bytes(MINE[ROSTER[c]])
+            t["roster"]["path"] = new
+            for m in t["members"]:
+                m["cmd"][m["cmd"].index(f"{{W}}/{ROSTER[c]}")] = f"{{W}}/{new}"
+        far, EXACT = lambda t: t["members"][5], "data_b56_j156: its cmd is not the class's exact command"   # noqa: E731
+
         def digest(t):                         # a roster row's digest that is not its argv's, frozen pin set aside
             text = MINE[ROSTER[c]].decode()
             new = text.replace(m0(t)["task_argv_sha256"], "0" * 64)
@@ -205,6 +227,19 @@ class Driver(Base):
             "members out of order": (lambda t: t["members"].reverse(), "b = 51..690, in order"),
             "a member short": (lambda t: t["members"].pop(), "has 639 members"),
             "another code set": (lambda t: m0(t).update(code_sha256={}), "code set is not its validation's"),
+            "the roster at another path": (roster_path, "roster or input manifest is not the class's"),
+            # review of #2560, driver 1: one member's cmd, and every member's, against the class's exact command
+            "a repeated --dtype": (lambda t: far(t)["cmd"].extend(["--dtype", "float32"]), EXACT),
+            "a second --out": (lambda t: far(t)["cmd"].extend(["--out", "{OUT}"]), EXACT),
+            "an extra option": (lambda t: far(t)["cmd"].append("--no-union"), EXACT),
+            "an option missing": (lambda t: [far(t)["cmd"].pop(far(t)["cmd"].index("--dtype")) for _ in range(1)], EXACT),
+            "another --dtype": (lambda t: far(t)["cmd"].__setitem__(far(t)["cmd"].index("--dtype") + 1, "float64"), EXACT),
+            "every member's --dtype": (lambda t: [m["cmd"].__setitem__(m["cmd"].index("--dtype") + 1, "float64")
+                                                  for m in t["members"]], EXACT.replace("data_b56_j156", "data_b51_j151")),
+            "a member's stem": (lambda t: far(t).update(stem="data_b51_j151"), "are not its name's"),
+            "a member's pair": (lambda t: far(t).update(pair="51:151"), "are not its name's"),
+            "a member's other field": (lambda t: far(t).update(dtype="float64"), "members differ in more than"),
+            "a member's new field": (lambda t: far(t).update(x=1), "members differ in more than"),
         }
         for what, (fn, why) in cases.items():
             with self.subTest(what):
@@ -342,6 +377,30 @@ class Driver(Base):
         with unittest.mock.patch.object(ra, "rule_argvs", lambda *a: bad), \
                 self.assertRaisesRegex(ra.Refused, "is not the roster's task argv"):
             ra.place_argvs(self.g("setA139b2"), "setA139b2", root, ["data_b51_j151"])
+
+    def test_place_argvs_needs_a_new_directory_new_files_and_no_link(self):
+        c, name = "setA139b2", "data_b51_j151"
+        root = Path(self.tmp.name) / "n"
+        (root / "argv").mkdir(parents=True)
+        with self.assertRaises(FileExistsError):                        # an EMPTY argv/ that this pass did not make
+            ra.place_argvs(self.g(c), c, root, [name])
+        (root / "argv" / f"{name}.argv.json").write_bytes(ra.rule_argvs(c, self.w)[name])
+        with unittest.mock.patch.object(Path, "mkdir"), self.assertRaises(FileExistsError):
+            ra.place_argvs(self.g(c), c, root, [name])
+        (root / "argv" / f"{name}.argv.json").unlink()
+        (root / "argv").rmdir()
+        with unittest.mock.patch.object(ra, "regular", lambda *a: None), \
+                self.assertRaisesRegex(ra.Refused, "is not the roster's task argv"):
+            ra.place_argvs(self.g(c), c, root, [name])
+
+    def test_a_plan_class_carries_its_own_tag(self):
+        """Review of #2560, driver 2: b3 on b4's plan entry."""
+        plan = json.loads((ra.HERE / "plan.json").read_text())
+        for c in (*SPAN, "setA139", "seeds", "cresp139"):
+            self.assertEqual(plan["classes"][c]["run_tag"], ra.job_names(c)["main"].removeprefix("ensarra_main_"))
+        plan["classes"]["setA139b3"]["run_tag"] = "a39b4"
+        with self.assertRaisesRegex(ra.Refused, "run_tag 'a39b4' is not the class's own tag"):
+            ra.plan_fields(plan, "setA139b3", 640, ts.REPO)
 
     def test_place_argvs_writes_nothing_for_setA139(self):
         root = Path(self.tmp.name) / "s"

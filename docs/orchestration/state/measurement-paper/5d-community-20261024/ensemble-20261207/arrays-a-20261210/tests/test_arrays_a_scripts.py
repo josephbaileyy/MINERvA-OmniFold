@@ -714,7 +714,7 @@ esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensarra_main_uni ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-11T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
-[ -n "${{SQUEUE_STATES+x}}${{SLURM_CLUSTERS+x}}" ] && echo "squeue saw a filter" >> {log}
+env | grep -qE '^(SQUEUE|SACCT|SCANCEL|SCONTROL)_|^SLURM_(CLUSTERS|BITSTR_LEN|TIME_FORMAT)=' && echo "squeue saw a filter" >> {log}
 [ -n "${{T_LIVE2:-}}" ] && [ "$(grep -c "^squeue --me" {log})" -ge 2 ] && {{ echo "$T_LIVE2"; exit 0; }}
 [ -n "${{T_LIVE:-}}" ] && echo "$T_LIVE"; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
@@ -1045,7 +1045,13 @@ exec {sys.executable} "$@"''')
         s = (PKG_DIR / "login_arrays_a.sh").read_text()
         self.assertEqual(re.findall(r"^OVERLAP='([^']*)'$", s, re.M), ["c39 p39 a39 a39b2 a39b3 a39b4"])
         self.assertEqual({c: ra.job_names(c)["main"].removeprefix("ensarra_main_") for c in self.OVERLAP}, self.OVERLAP)
-        self.assertLess(s.index("done <<< \"$live\""), s.index('mkdir "$PW"'))
+        # the gate is CALLED twice: before anything is made, and again just before the job names and the first sbatch
+        first, second = (m.start() for m in re.finditer(r"^overlap_gate$", s, re.M))
+        names = s.index('NAMES=("${J}dbg_$TAG")')
+        self.assertLess(first, s.index('\nmkdir "$PW"'))
+        self.assertLess(s.index('\nmkdir "$PW"'), second)
+        self.assertLess(second, names)
+        self.assertLess(names, s.index("$(sbatch "))
 
     def test_listed_classes_may_be_live_beside_each_other(self):
         for cls, tag in self.OVERLAP.items():
@@ -1138,11 +1144,14 @@ exec {sys.executable} "$@"''')
 
     def test_slurm_query_filters_in_the_environment_are_dropped(self):
         """Review of #2560, 3: SQUEUE_STATES=RUNNING would hide a pending job from squeue."""
-        r = self.go(M, "debug", "cresp139", SQUEUE_STATES="RUNNING", SLURM_CLUSTERS="other", SACCT_FORMAT="x")
-        self.assertEqual(r.returncode, 0, r.stdout[-600:])
-        self.assertNotIn("squeue saw a filter", self.calls())
-        for v in ("SQUEUE_STATES", "SLURM_CLUSTERS", "SACCT_FORMAT"):
-            self.assertIn(f"login env: {v}=[", r.stdout)
+        for v in ("SQUEUE_STATES", "SACCT_FORMAT", "SCANCEL_STATE", "SCONTROL_ALL", "SLURM_CLUSTERS",
+                  "SLURM_BITSTR_LEN", "SLURM_TIME_FORMAT"):
+            with self.subTest(v):
+                self.clear()
+                r = self.go(M, "debug", "cresp139", **{v: "RUNNING"})
+                self.assertEqual(r.returncode, 0, r.stdout[-600:])
+                self.assertNotIn("squeue saw a filter", self.calls())
+                self.assertIn(f"login env: {v}=[RUNNING] (unset here)", r.stdout)
 
     def test_a_failure_beside_another_class_cancels_only_this_runs_jobs(self):
         """cresp139 fails at its repeat sbatch while set A's batches are live: only its own ids and exact names."""
