@@ -70,6 +70,9 @@ EXTRA_PACKAGES = {
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmp139-20261222":
         "Table IV generator rebuild at 139 (login route, one debug job)",
     # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222":
+        "Table IV generator rebuild at 139 (login route, one debug job)",
+    # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222":
         "Copy pinned files home, read-only (login route)",
 }
