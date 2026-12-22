@@ -39,10 +39,10 @@ class Pins(unittest.TestCase):
     def test_the_sets(self):
         rows = [ln.split("\t") for ln in (PKG / "files.tsv").read_text().splitlines()]
         n = {w: (sum(r[0] == w for r in rows), sum(int(r[2]) for r in rows if r[0] == w)) for w in ("ms139", "closure", "central", "pool")}
-        self.assertEqual((n["ms139"], n["closure"][0], n["central"]), ((36, 5942216), 224, (2, 1548458731 + 131399136)))
+        self.assertEqual((n["ms139"], n["closure"][0], n["central"]), ((36, 5942216), 224, (3, 131399136 + 1215420643 + 646600)))
         self.assertEqual(n["pool"], (6, 1596996224))
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
-        self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.npz": "3fcf34c2"})
+        self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
 
 class Copy(unittest.TestCase):
