@@ -1,5 +1,35 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
+## Rev 4 (the rev-3 COUNTS pin + KEEP guard; CENSUS-KEEP-ROUTE, U139-WEIGHTS-KEEP-1221; 2026-12-21)
+
+The DELETE stage of rev 3. Nothing in rev 4 has run. The rev-3 LIST ran under GO-CENSUS-LIST-1221 (launch clone at
+ccfb5ea3; check-only rc 0; ONE list 23:07:54Z-23:08:07Z rc 0): `receipts/list-20261221T230754Z` (OUT committed unread
+6464f113; s.out sha256 556ab16f...; cov2d PROT CLEAN 9de02274, released 23:12:39Z; cov2d verify PASS). VERDICT PASS:
+`census-list-20261221-verdict.txt` (on #2518's branch, which this rev builds on).
+
+- **COUNTS pinned:** the four rows of that listing, all DIRTY 0: 151220Z producer 6688/313, wrapper 14297/1668 (22,966);
+  215451Z producer 6688/313, wrapper 15063/1789 (23,853). The DELETE frees 46,819 inodes (it removes the children; the
+  two deploy dirs stay). `PinnedRows.test_counts_are_the_committed_listing` re-derives the rows from the committed
+  s.out.txt and checks its sha256.
+- **KEEP guard (new logic):** `KEEP` lists the six production/central PWs that hold per-event columns (each name from a
+  committed record; `test_cleanup.KEEP_WANT` cites them): refree-leg-20261211, universes139-20261221T031354Z,
+  seeds-20261219T135543Z, seeds139-20261219T223544Z, laterals139-20261218T142603Z, periods139-20261219T061733Z.
+  `keep_guard` STOPs if a path is not absolute and canonical, is or lies inside a KEEP path, contains one, or resolves
+  (realpath -e) to one or into one, including when a KEEP literal is itself a link. It runs for every ROWS PW and its
+  deploy BEFORE the COUNTS check and the precheck, and again for each removal target just before its rm. ROWS (the two
+  debug PWs) is unchanged and clear of KEEP. cov2d adds a fence-side KEEP STOP in cleanup r1.6, on top of this guard.
+- `test_cleanup.py` (37 tests, all OK). The new KEEP cases move PW 1's real, deletable deploy onto a KEEP-shaped path
+  (worktree links repaired), so without the guard the delete would pass
+  (`test_the_moved_fixture_would_delete_without_the_guard` shows it does): each KEEP PW as a row; a row inside a KEEP
+  PW; a row containing them; non-canonical spellings; a symlink alias; the real target of a linked KEEP literal; and
+  the per-target guard alone. All refuse with nothing removed.
+- **Mutants:** `mutants-keep-rev4.txt`, 14 of 14 KILLED (8 logic mutants, plus dropping each of the six KEEP rows; each
+  row drop is killed by the behavioural per-path test as well as the literal check). Runner `mutants_keep_rev4.py`.
+- `connect_cleanup.sh` changes only `SF_SHA` (fill_cleanup_pins.py); `connect-vs-arrays-a.diff` follows. The DELETE GO
+  names the new connect sha after merge.
+- Order: merge, then cov2d re-pins cleanup r1.6 (with the KEEP STOP), then the DELETE GO, then `delete --check-only`
+  and ONE `delete`, then commit the OUT, then a fresh STATUS.
+
 ## Rev 3 (CENSUS-1221, 2026-12-21): TWO finished u39 debug PWs
 
 DRAFT. Nothing in rev 3 has run. The director ruled CENSUS-1221 (candidates 3 and 4); cov2d measured both PWs (GO-CENSUS-PWCOUNT-1221,

@@ -1,0 +1,16 @@
+# Rev 4 KEEP-guard hand mutants (ibu-chi, 2026-12-21T23:22:07Z); runner: mutants_keep_rev4.py (a copy of the package, re-pinned and the diff regenerated per mutant, so only behaviour or the literal checks can kill)
+M1 no ROWS guard: KILLED by ['test_a_noncanonical_row_refuses', 'test_a_row_at_the_real_target_of_a_linked_keep_path_refuses', 'test_a_row_containing_a_keep_refuses', 'test_a_symlink_alias_of_a_keep_refuses', 'test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_keep_is_exactly_the_six']
+M2 no per-target guard: KILLED by ['test_keep_is_exactly_the_six', 'test_the_per_target_guard_alone_refuses_before_any_rm']
+M3 no inside case: KILLED by ['test_a_row_inside_a_keep_refuses', 'test_a_symlink_alias_of_a_keep_refuses', 'test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_the_per_target_guard_alone_refuses_before_any_rm']
+M4 no contains case: KILLED by ['test_a_row_containing_a_keep_refuses']
+M5 no canonical case: KILLED by ['test_a_noncanonical_row_refuses']
+M6 no realpath of p: KILLED by ['test_a_symlink_alias_of_a_keep_refuses']
+M7 no linked-KEEP check: KILLED by ['test_a_row_at_the_real_target_of_a_linked_keep_path_refuses']
+M8 ROWS guard after precheck: KILLED by ['test_a_noncanonical_row_refuses', 'test_a_row_containing_a_keep_refuses', 'test_a_symlink_alias_of_a_keep_refuses', 'test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_keep_is_exactly_the_six']
+K1 drop KEEP row ensemble-refree-leg-20261211: KILLED by ['test_a_row_at_the_real_target_of_a_linked_keep_path_refuses', 'test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_keep_is_exactly_the_six']
+K2 drop KEEP row ensemble-arraysa-universes139-20261221T031354Z: KILLED by ['test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_keep_is_exactly_the_six']
+K3 drop KEEP row ensemble-arraysa-seeds-20261219T135543Z: KILLED by ['test_a_row_inside_a_keep_refuses', 'test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_keep_is_exactly_the_six']
+K4 drop KEEP row ensemble-arraysa-seeds139-20261219T223544Z: KILLED by ['test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_keep_is_exactly_the_six']
+K5 drop KEEP row ensemble-arraysa-laterals139-20261218T142603Z: KILLED by ['test_a_symlink_alias_of_a_keep_refuses', 'test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_keep_is_exactly_the_six']
+K6 drop KEEP row ensemble-arraysa-periods139-20261219T061733Z: KILLED by ['test_every_keep_pw_refuses_as_a_row_before_the_precheck', 'test_keep_is_exactly_the_six', 'test_the_per_target_guard_alone_refuses_before_any_rm']
+killed 14 of 14
