@@ -519,6 +519,27 @@ The class has no anchors. Its members are compared with U-A in the readout, and 
   repository, and the setA table's code against the guard's pins (`test_the_setA_tables_code_must_be_the_guards_pins`).
   They are re-run in `tests/fleet-mutants-setA139-surv7-*.txt`.
 
+## set A's added replicas, b51-b2000: the frozen rosters (2026-12-22; ibu-chi; DIR-RULING SETA139-BATCHES-1222)
+
+N = 2,000 is b1-b2000, contiguous. b1-b50 are the class setA139 above. The other 1,950 are three batches, each its own
+class, PW name and roster, so that each is verified as it lands (the class verifier needs every row of a roster present):
+
+| class | members | rows | roster (`tables/rosters/`) | sha256 |
+|---|---|---|---|---|
+| setA139b2 | b51-b690 | 640 | `setA-139-b2.tsv` | `f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b` |
+| setA139b3 | b691-b1330 | 640 | `setA-139-b3.tsv` | `2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9` |
+| setA139b4 | b1331-b2000 | 670 | `setA-139-b4.tsv` | `e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99` |
+
+- **The rule** (`make_setA139_rosters.py`): a row is `139`, `C_stat set A`, `s5p_numerics`, `data_b{b}_j{100+b}` and the
+  sha256 of the member's `argv.json`. That argv is setA139's one template (`run_arrays_a.SA139_ARGV_TEMPLATE`) with its own
+  `--pairs=b:100+b`. The same rule at b1-b50 gives setA139's own roster byte for byte (`tests/test_setA139_rosters.py`).
+- **Frozen before any run.** The rosters depend on nothing the setA fix validation decides. The batch tables, their
+  argv.json files and the classes' code are not here yet; a table whose members do not equal these rows must refuse.
+- **Shared bootstrap seeds.** A replica's data, MC and template draws are seeded by b alone
+  (`s5n_pseudo.bootstrap_replica`). b1001-b1010 are also the seeds of periods139's PA replicas `5b_PA_b1001_j-` to
+  `5b_PA_b1010_j-`. Each covariance is computed within its own class, so this changes neither. **The two classes must never
+  be cross-correlated**, and a joint covariance must not be formed from their replicas.
+
 ## The classes: laterals139 and periods139 (the rebind classes, 2026-12-16; ibu-chi; tables PENDING)
 
 Rulings: DIR-RULING-INPUTS-139-REBIND-20261216 (the manifest) and DIR-RULING-PERIODS-P-VALIDATION-20261216 (periods'
