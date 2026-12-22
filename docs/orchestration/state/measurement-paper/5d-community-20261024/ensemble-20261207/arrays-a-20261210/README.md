@@ -902,7 +902,8 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    member: a passing main record, the main attempt's PASS done marker with SHA256SUMS, run.json and every published
    file re-hashed, every control passing with C-BIND among them, and the C-REPEAT witness the same way on another node.
    Anything else exits 2. That line, committed with the hook's TSVs, is the DEF 135 result C_resp's DEF 139 array
-   waits on; no class verifier runs on the class (it would count 1 of 11 rows).
+   waits on; no class verifier runs on the class (it would count 1 of 11 rows). Its launcher, for cresp135 and
+   cresp139, is `../cresp-hook-20261222/`, whose README also records the deviation for cresp139's debug smoke.
    **cresp139: the hook CERTIFIES the 11** the same way, against the committed DEF 139 roster's digests, and prints
    `CERTIFIED: cresp139, …`. That line, committed with the TSVs, is the class result; the hook prints no verifier
    command (the class section says why).
