@@ -920,8 +920,9 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    by `job_names`' `job_tag` (l39, p39, s39), not by the first three letters. The hook prints
    `class_verify_roster139.py --kind A`'s argv, which the guard runs with its one admitted git launch. Each class's
    verify is one job, `ensvrfy_l39`, `ensvrfy_p39` or `ensvrfy_s39` (m3246_g, debug, 0:30). Each needs its own GO and
-   a cov2d window, and the verify deploy must be a commit holding the bound files. universes139 (after its run and
-   its 7 anchor C-BINDs) and setA139 (table PENDING) are not in this step.
+   a cov2d window, and the verify deploy must be a commit holding the bound files. universes139 and
+   setA139 joined the list on 2026-12-22 (tags u39 and a39). universes139's production has passed; setA139's verify
+   waits for its table, its run and its fetch.
 
 ## Regenerating
 
