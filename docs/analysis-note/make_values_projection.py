@@ -206,8 +206,14 @@ def hadronic(views: dict) -> dict:
     v["vp-q3-bin-low"] = interval("q_3", Q3[filled[0]], Q3[filled[0] + 1], "GeV") + "/c"
     x = [a[0] for a in row]
     rises, falls = all(a < b for a, b in zip(x, x[1:])), all(a > b for a, b in zip(x, x[1:]))
-    assert len(x) >= 3 and (rises or falls), "the ratio neither rises nor falls steadily with q3"
-    v["vp-q3-r-low"], v["vp-q3-r-low-unc"], v["vp-WORD-q3-rises-falls"] = f"{x[0]:.2f}", f"{row[0][1]:.2f}", "rises" if rises else "falls"
+    assert len(x) >= 3, "fewer than three q3 bins to speak of a trend"
+    # tier3-design's rule (2026-12-22, before any version-2 projected value): a trend is claimed only if every step goes the same way and the
+    # last bin differs from the first by more than twice the uncertainty of that difference, correlation included. The factor is never printed
+    at = [views["J-Eav-q3"]["cells"].index(21 + j) for j in (filled[0], filled[-1])]
+    rho, a, b = views["J-Eav-q3"]["correlation"][at[0]][at[1]], row[0][1], row[-1][1]
+    clear = abs(x[-1] - x[0]) > 2 * math.sqrt(max(0.0, a * a + b * b - 2 * rho * a * b))
+    v["vp-q3-r-low"], v["vp-q3-r-low-unc"] = f"{x[0]:.2f}", f"{row[0][1]:.2f}"
+    v["vp-WORD-q3-trend"] = "and rises from there" if rises and clear else "and falls from there" if falls and clear else "with no clear trend"
     r = ratios(views["J-Eav-W"], (7, 6))
     excess = [sum(r[i, j][2] for i in range(3) if (i, j) in r) for j in range(6)]
     j = max(range(6), key=lambda k: excess[k])                        # the W bin that holds most of the excess below 0.4 GeV
@@ -374,7 +380,7 @@ def self_test() -> int:
             "vp-asc-hi": "5.0", "vp-asc-lo-unc": "6.0", "vp-asc-hi-unc": "5.0", "vp-WORD-asc-higher-lower": "higher", "vp-eav-below08": "50.0",
             "vp-eav-below08-unc": "1.2", "vp-quad-pub-max": "2.1", "vp-med-total": "5.00", "vp-med-flux": "3.00", "vp-med-lead": "3.00",
             "vp-WORD-med-lead": "the flux", "vp-eav-r-first": "1.20", "vp-eav-r-first-unc": "0.06", "vp-eav-r-mid-lo": "1.00", "vp-eav-r-mid-hi": "1.05",
-            "vp-eav-r-high-lo": "1.15", "vp-eav-r-high-hi": "1.25", "vp-q3-r-low": "0.70", "vp-q3-bin-low": r"q_3<0.2~\mathrm{GeV}/c", "vp-WORD-q3-rises-falls": "rises",
+            "vp-eav-r-high-lo": "1.15", "vp-eav-r-high-hi": "1.25", "vp-q3-r-low": "0.70", "vp-q3-bin-low": r"q_3<0.2~\mathrm{GeV}/c", "vp-WORD-q3-trend": "and rises from there",
             "vp-w-range-low": r"W<1.1~\mathrm{GeV}", "vp-w-r-lo": "1.30", "vp-w-r-hi": "1.30", "vp-w-range-max": r"W<1.1~\mathrm{GeV}"}
     for k, x in want.items():
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
@@ -425,8 +431,9 @@ def self_test() -> int:
     q["ratio_to_prior"][22], q["ratio_to_prior_sigma"][22] = 9 * q["ratio_to_prior"][22], 9 * q["ratio_to_prior_sigma"][22]
     for k in ("cells", "f_B", "sigma", "prior_tune_v1", "ratio_to_prior", "ratio_to_prior_sigma"):
         del q[k][21]
+    q["correlation"] = [[c for j, c in enumerate(row) if j != 21] for i, row in enumerate(q["correlation"]) if i != 21]
     h = hadronic(w)
-    say((h["vp-q3-r-low"], h["vp-q3-bin-low"], h["vp-WORD-q3-rises-falls"]) == ("0.90", r"0.4\leq q_3<0.6~\mathrm{GeV}/c", "rises"), "a bin with few simulated events is neither quoted nor part of the trend")
+    say((h["vp-q3-r-low"], h["vp-q3-bin-low"], h["vp-WORD-q3-trend"]) == ("0.90", r"0.4\leq q_3<0.6~\mathrm{GeV}/c", "and rises from there"), "a bin with few simulated events is neither quoted nor part of the trend")
     x = values(*made_up())
     say(not [k for k in x if k.startswith(("vp-PASSAGE-closer", "vp-PASSAGE-summed", "vp-int-ratio"))], "no choice, no flux ratio: no key")
     y = made_up()
@@ -474,6 +481,23 @@ def self_test() -> int:
     def prior(p, name, x):
         v = views(p, name)
         v.update(prior_tune_v1=x, ratio_to_prior=[a / b for a, b in zip(v["f_B"], x)], ratio_to_prior_sigma=[a / b for a, b in zip(v["sigma"], x)])
+
+    def trend(ratios_of_row, rho=None):                   # the words for these seven ratios at 0.4 <= E_avail < 0.8 GeV
+        p = made_up()
+        v = views(p, "J-Eav-q3")
+        prior(p, "J-Eav-q3", [f / ratios_of_row[c - 21] if 21 <= c < 28 else q for c, f, q in zip(v["cells"], v["f_B"], v["prior_tune_v1"])])
+        if rho is not None:
+            v["correlation"] = [[1.0 if i == j else rho for j in range(49)] for i in range(49)]
+        return hadronic(p[0]["views"])["vp-WORD-q3-trend"]
+    up_a_little = [1.0, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06]
+    for row, rho, words, what in (
+            ([0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3], None, "and rises from there", "every step up, by enough"),
+            ([1.3, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7], None, "and falls from there", "every step down, by enough"),
+            ([0.7, 0.8, 0.9, 1.0, 0.95, 1.2, 1.3], None, "with no clear trend", "one step the other way"),
+            (up_a_little, None, "with no clear trend", "every step up, but too little in all"),
+            (up_a_little, 0.99, "and rises from there", "the same small rise between strongly correlated bins"),
+            (up_a_little[::-1], None, "with no clear trend", "every step down, but too little in all")):
+        say(trend(row, rho) == words, f"q3 trend, {what}: '{words}'")
     plants = (
         ("another schema", lambda p: p[0].update(schema="x")), ("the 135 MeV definition", lambda p: p[0].update(definition="135")),
         ("two different projections", lambda p: p[1].update(controls_sha256="d")), ("a missing binning", lambda p: p[0]["views"].pop("LR")),
@@ -493,7 +517,6 @@ def self_test() -> int:
         ("an unknown group", lambda p: views(p, "M205")["sigma_by_block"].update(new=[0.0] * 205)),
         ("groups that miss part of the total", lambda p: views(p, "M205")["sigma_by_block"].update(stat=[0.0] * 205)),
         ("no excess at the low end", lambda p: prior(p, "P-Eav", [views(p, "P-Eav")["f_B"][0], *views(p, "P-Eav")["prior_tune_v1"][1:]])),
-        ("a ratio without a trend in q3", lambda p: prior(p, "J-Eav-q3", [x * (9 if c == 23 else 1) for c, x in enumerate(views(p, "J-Eav-q3")["prior_tune_v1"])])),
         ("a low-recoil excess spread over W", lambda p: prior(p, "J-Eav-W", [x / 1.2 for x in views(p, "J-Eav-W")["f_B"]])),
         ("a middle ratio above one end's", lambda p: eav_ratio(p, 3, 1.18)),
         ("the largest ratio at 0.8 to 1.5 GeV", lambda p: eav_ratio(p, 4, 1.3)),
