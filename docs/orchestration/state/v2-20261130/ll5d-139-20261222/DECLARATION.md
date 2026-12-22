@@ -18,7 +18,7 @@
 | readings | `minus2` and `all` | **`all` only.** Version 2's covariance contains the two GEANT bands, and dropping `minus2` saves 600 unfolds. LL5D's check that compares the two readings is dropped with it. The calibration, gate, grading, item list and pilot need code changes for one reading, and the calibration and gates run on the new code |
 | completeness in resampled members | from the resampled truth weights | from the un-resampled ones, as in set A and in the December 2026 reruns (KNOWN_ISSUES 113) |
 | pseudo-experiments | 300 per tune and reading | 300 per tune |
-| random seeds | 4,751,000 to 4,770,999 | **new:** section 2 |
+| random seeds | the range in LL5D's section 3.6 | **new:** section 2 |
 | covariance graded | without the fluctuation term | without it as the test; with it, counts printed under no rule (section 4) |
 | fluctuation factors | not measured by LL5D | measured again on the new pseudo-experiments, at no extra unfolds (section 4) |
 | histograms kept | sixteen cells, fine grid in the rerun | every member writes its fine-grid and union-grid file |
