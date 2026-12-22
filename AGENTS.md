@@ -102,8 +102,8 @@ There is no standing authorization here for a new scientific analysis. Read `doc
 
 ## Decisions reserved for Joseph
 
-- Only two acts ([DECISION-20261130c](docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md)): publishing (arXiv, the Zenodo publish, journal submission) and contact with
-  anyone outside the agent lanes (coauthors, MINERvA, NERSC or NCSA staff, any email, ticket or message to a person).
+- Four acts come to Joseph at least once before they happen ([DECISION-20261130c](docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md) and Joseph's grant of 2026-12-12): publishing or posting under Joseph's name (arXiv, the Zenodo publish, journal submission, public pages);
+  contact with anyone outside the agent lanes (coauthors, MINERvA, NERSC or NCSA staff, any email, ticket or message to a person); spending money; and NERSC requests (quota, allocation, tickets).
 - Everything else, including the `OI-126` pairing, publication adoptions, `C_ML`, Gate-6 compute and resource
   commitments, is decided by the directors and lanes, each with a DECISION record; Joseph can veto or revert any.
 - Compute, NERSC and launch decisions are the compute-director's ([DECISION-20261209e](docs/orchestration/DECISION-20261209e-two-director-conflict-rule.md)); a disagreement between

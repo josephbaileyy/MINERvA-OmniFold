@@ -1,0 +1,10 @@
+#!/bin/bash
+# 12 runs, 2 at a time, on CPU threads 6 and 7 only, idle class, nice 19, hard stop 40 min; START/END rows in mutant-slots.txt
+S=/tmp/claude-1000/s/721481938215/scratchpad/standin; L=/home/agent/director-tools/hub/mutant-slots.txt; O=/home/agent/director-tools/hub/v2-completeness-20261222/standin-fs4/out; N=100000
+[ "$(df -B1 --output=avail / | tail -1)" -ge 28000000000 ] || { echo "disk under 28e9"; exit 3; }
+mkdir -p $O; export S O N; printf 'START\tfs4-readout\tops GO 09:43:18Z: synthetic unfolding, 12 runs, 2 at a time, CPU threads 6,7 only, idle class, hard stop 40 min, pid %s. START %s\n' $$ "$(date -u +%FT%TZ)" >> $L
+export R=/home/agent/wt-fs4-ptruth T=/Users/josephbailey/fs4-data/ptruth/ptruth-20261222T092229Z/s.out
+export C=$(ls $R/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/receipts/*/s.out.txt)
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=$S/lib PYTHONDONTWRITEBYTECODE=1
+printf '%s\n' flux:1 flux3:1 process:1 flux:2 flux3:2 process:2 flux:3 flux3:3 process:3 flux:4 flux3:4 process:4 | timeout -k 10 2400 taskset -c 6,7 chrt -i 0 nice -n 19 xargs -P2 -I{} bash -c 'j={}; /Users/josephbailey/miniconda3/bin/python3 $S/toy.py $T $C $R ${j%:*} ${j#*:} $N > $O/${j%:*}-${j#*:}.txt 2> $O/${j%:*}-${j#*:}.err.txt'
+rc=$?; printf 'END\tfs4-readout\tsynthetic unfolding, 12 runs, rc %s. END %s\n' $rc "$(date -u +%FT%TZ)" >> $L; echo "rc=$rc"; grep -l leftover16 $O/*.txt | wc -l

@@ -115,6 +115,42 @@ VALIDATION = {"class": CLS, "table": f"{mt.HERE}/tables/arrays-a-{CLS}.json", "m
               "ensemble": mt.PER139["ensemble"], "n_release": mt.PER139["n"],
               "pw": re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-[0-9]{8}T[0-9]{6}Z"),
               "route": {"periodfix/ens_period_fix.py": ROUTE}, "attempts": "attempts-periodsfix", "reference": staged_ref}
+
+#: fetch_arrays_a.sh hashes a file under 64 MiB and lists a bigger one size-only
+SIZE_ONLY = 67108864
+
+
+def whole_files(raw: bytes, fetch: str) -> None:
+    """The validation's own files, by the fetch's MANIFEST (review of #2581, D2): the records alone do not show that the
+    products are still there. main's six files (setA_validation holds SHA256SUMS to exactly a PASS's four) are present
+    and not empty, at the sha256 SHA256SUMS and the dumped records give; the repeat's six are present and not empty, its column and union at the digests C-REPEAT compared. A
+    column too big for the fetch to hash (64 MiB) is listed size-only: then it has the same size in both runs."""
+    cp = mt.cp
+    _, blocks = mt.setA_fetch(raw, fetch, VALIDATION["pw"], CLS)
+    rows = {}
+    for line in raw[raw.rfind(b"\n" + cp.MANIFEST_HEAD) + 1:].split(b"\n")[1:-2]:       # setA_fetch checked each row
+        m = cp.MANIFEST_ROW.fullmatch(line)
+        rows[m[3].decode("utf-8", "replace")] = (m[1].decode(), int(m[2]))
+    base = {k: f"{k}/task-0/{NAME}" for k in ("main", "repeat")}
+    digest = lambda f: hashlib.sha256(blocks[f"{base['main']}/{f}"]).hexdigest()               # noqa: E731
+    records = {f: digest(f) for f in ("SHA256SUMS", "ensemble_data.done")}
+    rep = mt.strict_json(blocks["repeat/task-0/arrays-run.json"], "repeat/task-0/arrays-run.json")
+    bitwise = {f: v[0] for f, v in rep["c_repeat"]["attempts"][NAME]["bitwise"].items()}
+    main = {**cp.parse_sums(blocks[f"{base['main']}/SHA256SUMS"]), **records}
+    column, size = f"product/ensemble-columns/{NAME}.w.npz", {}
+    for k, want in (("main", main), ("repeat", {**dict.fromkeys(main), **bitwise})):
+        for f, sha in want.items():
+            got, size[k, f] = rows.get(f"{base[k]}/{f}", ("absent", 0))
+            if size[k, f] <= 0:
+                raise Refused(f"{fetch}: {base[k]}/{f} is absent or empty in the fetch's manifest")
+            if got == "size-only" and f == column and size[k, f] >= SIZE_ONLY:
+                continue
+            if not re.fullmatch(r"[0-9a-f]{64}", got) or sha not in (None, got):
+                raise Refused(f"{fetch}: {base[k]}/{f} is {got}, not its recorded {sha}")
+    if size["main", column] != size["repeat", column]:
+        raise Refused(f"{fetch}: the column's size differs between the main run and its repeat")
+
+
 RERUN = "periods139r"
 RERUN_DEFINITION = {
     "def": "139",
@@ -128,8 +164,11 @@ RERUN_DEFINITION = {
 def build_rerun(repo, commit, producer, validation_fetch) -> tuple[dict, dict]:
     if producer != ra.P139R_PRODUCER:
         raise Refused(f"{RERUN}'s producer is {ra.P139R_PRODUCER}, not {producer}")
+    if not ra.P139R_FETCH.fullmatch(str(validation_fetch)):          # the driver's own rule, so it takes what is built
+        raise Refused(f"{validation_fetch} is not the path of a periodsfix production fetch")
     fix, fix_sha = mt.fix_record(repo, commit)
     val = mt.setA_validation(repo, commit, validation_fetch, producer, fix, fix_sha, VALIDATION)
+    whole_files(mpt.show(repo, commit, validation_fetch, binary=True), validation_fetch)
     rel = f"{mt.HERE}/tables/arrays-a-periods139.json"
     raw = mpt.show(repo, commit, rel, binary=True)
     sums = mpt.show(repo, commit, f"{mt.HERE}/tables/SHA256SUMS").splitlines()

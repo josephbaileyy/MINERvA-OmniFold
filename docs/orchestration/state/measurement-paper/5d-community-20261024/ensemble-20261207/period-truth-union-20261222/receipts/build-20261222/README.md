@@ -18,6 +18,7 @@ is reproduced exactly and the split bins add back to it within 8.2e-15.
 | bank (Flux universe 0) | 0.202 | **yes** |
 
 **Ruling:** the director accepted both, each with conditions, in `RULING-COMPLETENESS-1222.md` beside this file. Read it before using either.
+`RULING-COMPLETENESS-1222-AMENDMENT-1.md` corrects its section 3 and closes the question it left open.
 
 **PB** is over in two cells, neighbours in p-parallel, with opposite signs: -1.39e-3 of 720 events and +1.29e-3 of 785. Each is the size of one
 event, so one event sits on the other side of their shared edge in the denominator.

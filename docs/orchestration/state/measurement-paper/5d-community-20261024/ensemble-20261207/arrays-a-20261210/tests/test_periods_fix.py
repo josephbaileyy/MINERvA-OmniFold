@@ -124,11 +124,12 @@ class Driver(unittest.TestCase):
     def test_no_other_class_takes_the_period_route(self):
         self.assertEqual([c for c, s in ra.CLASSES.items() if "staged_reference" in s], [C])
         self.assertEqual([c for c, s in ra.CLASSES.items() if "fix_route" in s], [C, "periods139r"])
-        for cls in ("setA", "seeds"):
+        others = [c for c, s in ra.CLASSES.items() if "fix_route" not in s]
+        self.assertEqual(len(others), len(ra.CLASSES) - 2)
+        for cls in others:                                                      # every one of them (review, D18)
             t = json.loads((PKG / "tables" / ra.table_name(cls)).read_text())
-            for m in t["members"]:
-                m["cmd"][0] = f"{{W}}/{ra.PERIODFIX}"
-            with self.subTest(cls), self.assertRaisesRegex(ra.Refused, "is not ens_data_fix.py --fix-validation"):
+            t["members"][-1]["cmd"][0] = f"{{W}}/{ra.PERIODFIX}"
+            with self.subTest(cls), self.assertRaisesRegex(ra.Refused, "the run periods' own fix route"):
                 ra.check_table(t, cls, REPO)
         self.assertEqual(ra.fixval_free_head({"fix": {"path": "x.json", "sha256": "0" * 64}})[0], f"{{W}}/{ra.FIXVAL}")
 
@@ -159,7 +160,7 @@ class Driver(unittest.TestCase):
 
 PW = "ensemble-arraysa-periodsfix-20261222T000000Z"
 PWABS = f"/pscratch/sd/j/josephrb/{PW}"
-FETCH = f"{mt.ENS}/arrays-a-run-20261222/fetch-20261222T000000Z/s.out"           # SYNTHETIC, at a production fetch's path
+FETCH = f"{mt.ENS}/arrays-a-run-20261222/periodsfix-fetch-20261222T000000Z/s.out"           # SYNTHETIC, at a production fetch's path
 KIN = {"path": f"{PWABS}/first/{TABLE['table']['path']}", "sha256": "d" * 64}
 P139 = json.loads((PKG / "tables" / "arrays-a-periods139.json").read_text())
 OVERLAY = {f"{mt.HERE}/tables/arrays-a-periodsfix.json", ra.PERIODFIX, *TABLE["members"][0]["inputs_sha256"]}
@@ -182,9 +183,13 @@ def overlay_show(raw=None, **over):
     return unittest.mock.patch.object(mt.mpt, "show", show)
 
 
+COLUMN, UNION, PRODUCT = (f"product/ensemble-columns/{NAME}.w.npz", f"product/ensemble-union/{NAME}.union.npz",
+                          f"product/{NAME}.npz")
+
+
 def pw_files(edit=None):
     """The files of a periodsfix production PW whose one member PASSed, as the driver and ens_period_fix.py write them;
-    ``edit(run, main, repeat)`` changes the three records first."""
+    ``edit(run, main, repeat)`` changes the three records first. The products are stand-ins with their true digests."""
     m, com = TABLE["members"][0], TABLE["commit"]
     with overlay_show():
         read = lambda path: mt.mpt.show(HIST, com, path, binary=True)       # noqa: E731
@@ -194,8 +199,8 @@ def pw_files(edit=None):
         plan = sha(read(f"{mt.HERE}/plan.json"))
         stage1 = sha(mt.mpt.show(HIST, TABLE["producer_commit"], mt.SA139_STAGE1, binary=True))
     argv_sha = next(v for k, v in m["inputs_sha256"].items() if k.endswith("/argv.json"))
-    listed = {f"product/ensemble-columns/{NAME}.w.npz": "c" * 64, f"product/{NAME}.npz": "a" * 64,
-              f"product/ensemble-union/{NAME}.union.npz": "b" * 64}
+    products = {COLUMN: b"the column\n", PRODUCT: b"the product\n", UNION: b"the union\n"}
+    listed = {k: sha(v) for k, v in products.items()}
     run = {"verdict": "PASS", "mode": "reproduction", "definition": "135", "writer": "s5p_numerics",
            "reference": m["reference"], "reference_sha256": m["reference_sha256"],
            "reference_code_sha256": meta["code_sha256"], "node": "nid1", "table": KIN["path"], "table_sha256": KIN["sha256"],
@@ -222,11 +227,15 @@ def pw_files(edit=None):
     dump = lambda d: json.dumps(d, indent=1, sort_keys=True).encode() + b"\n"       # noqa: E731
     listed["run.json"] = sha(dump(run))
     sums = "".join(f"{v}  {k}\n" for k, v in sorted(listed.items())).encode()
-    base = f"main/task-0/{NAME}"
+    base, again = f"main/task-0/{NAME}", f"repeat/task-0/{NAME}"
     return {f"tables/arrays-a-{C}.json": RAW, "main/task-0/arrays-run.json": dump(main),
             "repeat/task-0/arrays-run.json": dump(rep), f"{base}/run.json": dump(run), f"{base}/SHA256SUMS": sums,
             f"{base}/ensemble_data.done": dump({"schema": "ensemble-data/1", "verdict": "PASS", "products": listed,
-                                                "sha256sums": "SHA256SUMS", "sha256sums_sha256": sha(sums)})}
+                                                "sha256sums": "SHA256SUMS", "sha256sums_sha256": sha(sums)}),
+            **{f"{base}/{k}": v for k, v in products.items()},
+            # the repeat's column and union are bitwise main's; its product and records are its own (node, job, times)
+            **{f"{again}/{k}": v if k != PRODUCT else b"the repeat's product\n" for k, v in products.items()},
+            **{f"{again}/{k}": f"the repeat's {k}\n".encode() for k in ("run.json", "SHA256SUMS", "ensemble_data.done")}}
 
 
 _GOOD = {}
@@ -299,6 +308,12 @@ class Rerun(unittest.TestCase):
         def central(t):
             t["members"][0] = copy.deepcopy(old["5b_PA_b-_j-"])
 
+        def another_first(t):                        # the step made from another replica's argv file: the same dump
+            s = t["tables"][0]
+            was = s["members"][0]
+            s["members"].reverse()
+            s["cmd"] = [c.replace(f"/{was}/argv.json", f"/{s['members'][0]}/argv.json") for c in s["cmd"]]
+
         def old_code(t):
             for x in [*t["members"], t["validations"]["periodsfix"]]:
                 x["code_sha256" if "name" in x else "executed"] = old[NAME]["code_sha256"]
@@ -323,6 +338,9 @@ class Rerun(unittest.TestCase):
                 ("the repeat flag", lambda t: m0(t).update(repeat={}), "table's, rerun"),
                 ("two members in another order", lambda t: t["members"].reverse(), "table's, rerun"),
                 ("another roster file", lambda t: t["roster"].update(path=ra.REBIND139["laterals139"]["roster"]), "is not"),
+                ("a renamed table step", lambda t: t["tables"][0].update(member="renamed"), "table's, rerun"),
+                ("the table steps in another order", lambda t: t["tables"].reverse(), "table's, rerun"),
+                ("another replica of the dump first", another_first, "table's, rerun"),
                 ("an anchor", lambda t: t.update(anchors=P139["anchors"]), "names anchors")):
             t = copy.deepcopy(t0)
             fn(t)
@@ -344,9 +362,11 @@ class Rerun(unittest.TestCase):
             return lambda t: t["validations"]["periodsfix"].update(fetch=path)
         cases = [("another fix record", another_fix, "producer or fix record is not"),
                  ("a fetch at another path", fetch_at(FETCH.replace("/s.out", "/s.out.txt")), "from a committed fetch"),
+                 ("another class's fetch folder", fetch_at(FETCH.replace("periodsfix-fetch-", "fetch-")), "from a committed fetch"),
                  ("a fetch outside the run folders", fetch_at(f"{mt.HERE}/s.out"), "from a committed fetch")]
         cases += [(f"another {k}", lambda t, k=k: t[k].update(x=1), "are not the committed periods139 table's")
                   for k in ("fence", "stage1", "manifest")]
+        cases += [("another shared dtype", lambda t: t.update(dtype="float64"), "table's dtype, roster, inputs or fence")]
         for why, fn, needle in cases:
             t = copy.deepcopy(t0)
             fn(t)
@@ -382,6 +402,43 @@ class Rerun(unittest.TestCase):
             raw = ts.fetched(pw_files(fn), PW)
             with self.subTest(why), overlay_show(raw), self.assertRaisesRegex(mt.Refused, needle):
                 mp.build_rerun(HIST, TABLE["commit"], TABLE["producer_commit"], FETCH)
+
+    def test_a_validation_whose_files_are_gone_or_changed_makes_no_table(self):
+        """the fetch's MANIFEST must still list both runs' files (review of #2581, D2): every record here is a PASS"""
+        main, rep = f"main/task-0/{NAME}", f"repeat/task-0/{NAME}"
+        files = pw_files()
+
+        def build(files, sub=()):
+            raw = ts.fetched(files, PW)
+            for path, row in sub:                    # a bigger file's row, as fetch_arrays_a.sh prints it: size only
+                was = f"{sha(files[path])}\t{len(files[path])}\t{path}\n".encode()
+                self.assertEqual(raw.count(was), 1)
+                raw = raw.replace(was, f"{row}\t{path}\n".encode())
+            with overlay_show(raw):
+                return mp.build_rerun(HIST, TABLE["commit"], TABLE["producer_commit"], FETCH)[0]
+        without = lambda gone: {k: v for k, v in files.items() if not k.startswith(gone)}       # noqa: E731
+        for why, new, needle in (
+                ("no main product", without(f"{main}/{PRODUCT}"), "is absent or empty"),
+                ("no main column", without(f"{main}/{COLUMN}"), "is absent or empty"),
+                ("an empty repeat product", {**files, f"{rep}/{PRODUCT}": b""}, "is absent or empty"),
+                ("no repeat marker", without(f"{rep}/ensemble_data.done"), "is absent or empty"),
+                ("no repeat at all", without(f"{rep}/"), "is absent or empty"),
+                ("another main union", {**files, f"{main}/{UNION}": b"another\n"}, "not its recorded"),
+                ("another main product", {**files, f"{main}/{PRODUCT}": b"another\n"}, "not its recorded"),
+                ("another repeat union", {**files, f"{rep}/{UNION}": b"another\n"}, "not its recorded"),
+                ("another repeat column", {**files, f"{rep}/{COLUMN}": b"another\n"}, "not its recorded")):
+            with self.subTest(why), self.assertRaisesRegex(mt.Refused, needle):
+                build(new)
+        big, small = f"size-only\t{mp.SIZE_ONLY}", f"size-only\t{mp.SIZE_ONLY - 1}"
+        cols = (f"{main}/{COLUMN}", f"{rep}/{COLUMN}")
+        self.assertEqual(len(build(files, [(p, big) for p in cols])["members"]), 30)
+        for why, sub, needle in (
+                ("columns of two sizes", [(cols[0], big), (cols[1], f"size-only\t{mp.SIZE_ONLY + 1}")], "size differs"),
+                ("a column the fetch would have hashed", [(p, small) for p in cols], "not its recorded"),
+                ("a union size-only", [(f"{main}/{UNION}", big)], "not its recorded"),
+                ("a hard-linked repeat product", [(f"{rep}/{PRODUCT}", "hard-linked-not-read\t21")], "not its recorded")):
+            with self.subTest(why), self.assertRaisesRegex(mt.Refused, needle):
+                build(files, sub)
 
     def test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs(self):
         """build: the 135 task line names this member, and its inputs are the receipt's in the task's record and argv"""
@@ -460,6 +517,41 @@ class Rerun(unittest.TestCase):
             self.assertEqual((s["run_tag"], n_tasks), (tag, 1 if cls == C else 3))
             self.assertLessEqual(held, s["reservation_node_h"])
             self.assertLessEqual(s["reservation_node_h"], most)
+
+
+class Landed(unittest.TestCase):
+    """The COMMITTED periods139r table (2026-12-22): built from periodsfix's production fetch, which the director accepted;
+    the generator at the table's own commit gives its bytes again, and the driver passes it on this checkout's files."""
+
+    def setUp(self):
+        self.raw = (PKG / "tables" / "arrays-a-periods139r.json").read_bytes()
+        self.table = json.loads(self.raw)
+        self.fetch = f"{mt.ENS}/arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out"
+        if not ts.has_commit(self.table["commit"]):
+            self.skipTest(f"{HIST} lacks the table's commit {self.table['commit']}")
+
+    def test_the_validation_is_the_accepted_periodsfix_production(self):
+        [v] = self.table["validations"].values()
+        self.assertEqual((v["fetch"], v["fetch_sha256"]),
+                         (self.fetch, "2766306f6d1102edccc9593932b50cc63f4affd402dcfbe527d1210be46c8aaf"))
+        self.assertEqual((v["done"], v["sha256"]),
+                         (f"/pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z/main/task-0/{NAME}/ensemble_data.done",
+                          "3b8bdc49a7cf84b263fc12af090fd9119d8d3d752bc986c522923cb6d75e469c"))
+
+    def test_the_driver_passes_the_committed_table_on_the_committed_files(self):
+        members = ra.check_table(copy.deepcopy(self.table), "periods139r", REPO)
+        self.assertEqual([m["name"] for m in members],
+                         [f"5b_P{p}_b{b}_j-" for p, lo in (("A", 1001), ("B", 2001), ("C", 3001)) for b in range(lo, lo + 10)])
+
+    def test_the_table_regenerates_byte_for_byte(self):
+        table, files = mp.build_rerun(HIST, self.table["commit"], self.table["producer_commit"], self.fetch)
+        self.assertEqual(files, {})
+        self.assertEqual((json.dumps(table, indent=1, sort_keys=True) + "\n").encode(), self.raw)
+
+    def test_a_fetch_at_another_classs_path_is_not_read(self):
+        with self.assertRaisesRegex(mt.Refused, "is not the path of a periodsfix production fetch"):
+            mp.build_rerun(HIST, self.table["commit"], self.table["producer_commit"],
+                           self.fetch.replace("periodsfix-fetch-20261222T135445Z", "fetch-20261222T052153Z"))
 
 
 if __name__ == "__main__":

@@ -1119,6 +1119,156 @@ class Check(Base):
                 self.assertIn(f"FAIL {clause}", res.stdout)
 
 
+WHY = "no F0b readout was made with this matrix"
+
+
+class WithoutF0b(Base):
+    """--without-f0b: the same figures without F0b's readout, and only when Stage G's error bar is that of the S1 product
+    and the block it names."""
+
+    def setUp(self):
+        super().setUp()
+        self.make()
+
+    def make(self, C=lambda C: C, X=lambda X: X):
+        """An S1 product and a block that give the readouts' sigmas (or are changed), and the readouts that name them."""
+        g = self.tree.g
+        f, cr = np.array(g["predictions"][0]["f"]), np.array(g["extra_block"]["relative_sigma"])
+        ct = np.array(g["predictions"][0]["variant"]["sigma_total_over_f"])
+        corr = 0.3 + 0.7 * np.eye(16)
+        self.files = {"--s1-npz": self.tmp / "s1.npz", "--extra-block-npz": self.tmp / "block.npz"}
+        np.savez(self.files["--s1-npz"], f=f, C_total=C(corr * np.outer(ct * f, ct * f)))
+        np.savez(self.files["--extra-block-npz"], X=X(corr * np.outer(cr * f, cr * f)), C_resp=np.zeros((16, 16)))
+        s1, xb = (digest(p) for p in self.files.values())
+        me = mock.patch.multiple(sys.modules[__name__], S1_SHA=s1, XB_SHA=xb)
+        me.start()
+        self.addCleanup(me.stop)
+        g["inputs_sha256"]["s1_npz"] = s1
+        g["extra_block"].update(sha256=xb, key="X")
+        self.tree.write_all()
+
+    def flags(self, tool=(), why=WHY, **files):
+        """argv without F0b's readout, with the option."""
+        argv = self.tree.argv(self.out) if not tool else list(tool)
+        i = argv.index("--f0b-readout")
+        del argv[i:i + 2]
+        return argv + ["--without-f0b", why] + [str(x) for kv in {**self.files, **files}.items() for x in kv]
+
+    def test_the_same_figures_and_a_record_that_says_why(self):
+        self.assertEqual(self.run_tool(), 0)
+        old = {p.name: p.read_bytes() for p in self.out.iterdir()}
+        shutil.rmtree(self.out)
+        (self.tmp / "in/f0b_readout.json").unlink()                     # nothing reads it
+        pins = {k: v for k, v in self.tree.pins.items() if k != "f0b_readout"}
+        self.assertEqual(F.run(F.build_args(self.flags()), pins=pins), 0)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), sorted(old))
+        for n in F.NAMES.values():
+            self.assertEqual((self.out / f"{n}.pdf").read_bytes(), old[f"{n}.pdf"])
+            was, now = json.loads(old[f"{n}.json"]), json.loads((self.out / f"{n}.json").read_text())
+            self.assertNotIn("without_f0b", was["options"])
+            opt = now["options"].pop("without_f0b")
+            self.assertEqual(opt["reason"], WHY)
+            self.assertIn("control S", opt["in_its_place"])
+            self.assertEqual(now["inputs_sha256"].pop("s1_npz"), digest(self.files["--s1-npz"]))
+            self.assertEqual(now["inputs_sha256"].pop("extra_block_npz"), digest(self.files["--extra-block-npz"]))
+            was["inputs_sha256"].pop("f0b_readout")
+            self.assertEqual(now["controls_passed"], ["K0", "K1", "S", "K2", "K3", "K4", "K5", "K6", "K7", "K8"])
+            now["controls_passed"].remove("S")
+            self.assertEqual(was, now)
+
+    def refused(self, clause, control="S", **files):
+        shutil.rmtree(self.out, ignore_errors=True)
+        with self.assertRaises(SystemExit) as cm:
+            F.run(F.build_args(self.flags(**files)), pins=self.tree.pins)
+        self.assertIn(f"FAIL control {control}", str(cm.exception))
+        self.assertIn(clause, str(cm.exception))
+        self.assertFalse(self.out.exists())
+
+    def test_s_each_clause(self):
+        other = self.tmp / "other.npz"
+        np.savez(other, f=np.ones(16), C_total=np.eye(16), X=np.eye(16))
+        self.refused("s1_npz is the file Stage G ran on", **{"--s1-npz": other})
+        self.refused("extra_block_npz is the file Stage G ran on", **{"--extra-block-npz": other})
+        up = np.eye(16)
+        up[15, 15] += 1e-9                                              # the last cell, in the ninth digit
+        for name, change, clause in (
+                ("C_total", {"C": lambda m: m * up}, "genie_cv: sigma_total_over_f"),
+                ("the block", {"X": lambda m: m * up}, "genie_cv: sigma_total_over_f"),
+                ("nan", {"X": lambda m: m * np.nan}, "genie_cv: sigma_total_over_f"),
+                ("15 cells", {"X": lambda m: m[:15, :15]}, "one entry per cell"),
+                ("moved from the block to C_total", {"C": lambda m: m * (1 + 1e-9 * np.eye(16)), "X": lambda m: m - 1e-9 * np.diag(
+                    np.diag(np.load(self.tmp / "s1.npz")["C_total"])) / (1 + 1e-9)}, "the relative sigma of C_resp")):
+            with self.subTest(name):
+                self.make(**change)
+                self.refused(clause)
+        self.make()
+
+    def test_s_reads_every_prediction(self):
+        for i, n in enumerate(F.ORDER):
+            with self.subTest(n):
+                self.tree = FigTree(self.tmp / "in")
+                self.make()
+                s = self.tree.g["predictions"][i]["sigma_total_over_f"]
+                s[-1] *= 1 + 1e-9
+                self.tree.write_all()
+                self.refused(f"{n}: sigma_total_over_f")
+
+    def test_the_other_controls_still_run(self):
+        self.tree.dg["inputs_sha256"]["definition"] = "0" * 64
+        self.tree.write("g_diag_readout", self.tree.dg)
+        self.refused("this", control="K1")
+        self.make()
+        self.tree.g["extra_block"]["role"] = "sensitivity"
+        self.tree.write_all()
+        self.refused("C_resp is adopted", control="K1")
+
+    def test_argparse(self):
+        full = self.tree.argv(self.out)
+        s1, xb = (["--s1-npz", "a"], ["--extra-block-npz", "b"])
+        on = self.flags()
+        cut = on[:on.index("--without-f0b")]
+        for name, argv in (("no F0b and no reason", cut), ("a blank reason", self.flags(why=" ")),
+                           ("both", [*on, "--f0b-readout", "x"]), ("files without the option", [*full, *s1, *xb]),
+                           ("one file without the option", [*full, *s1]), ("no block", [*cut, "--without-f0b", WHY, *s1]),
+                           ("no S1 product", [*cut, "--without-f0b", WHY, *xb])):
+            with self.subTest(name), self.assertRaises(SystemExit) as e, mock.patch("sys.stderr"):
+                F.build_args(argv)
+            self.assertEqual(e.exception.code, 2)
+
+    def check(self, *argv):
+        r = run_isolated([str(ND / "fd_g_figures_check.py"), *argv])
+        return r.returncode, r.stdout + r.stderr
+
+    def test_the_checker(self):
+        paths = [x for k, p in self.tree.paths().items() for x in ("--" + k.replace("_", "-"), str(p))]
+        end = ["--figures-dir", str(self.out)]
+        other = self.tmp / "other.npz"
+        np.savez(other, f=np.ones(16))
+        self.assertEqual(F.run(F.build_args(self.flags()), pins=self.tree.pins), 0)
+        rc, out = self.check(*self.flags(paths), *end)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("0 failed, 3 sidecars", out)
+        for argv, want in ((paths, "ratio: the sidecar says F0b was left out, and why, only when it was"),
+                           (self.flags(paths, why="another"), "ratio: the sidecar says F0b was left out, and why, only when it was"),
+                           (self.flags(paths, **{"--s1-npz": other}), "the S1 product and the block are the files Stage G ran on"),
+                           (self.flags(paths, **{"--extra-block-npz": other}), "ratio: the inputs' sha256 are the sidecar's")):
+            rc, out = self.check(*argv, *end)
+            self.assertEqual(rc, 1, out)
+            self.assertIn(f"FAIL {want}", out)
+        for argv in ([*paths, "--without-f0b", WHY], self.flags(paths)[:-2], [*self.flags(paths), *paths]):
+            self.assertEqual(self.check(*argv, *end)[0], 2)
+        side = self.out / "fd_g_fig_sens.json"
+        s = json.loads(side.read_text())
+        s["controls_passed"].remove("S")
+        side.write_text(json.dumps(s))
+        rc, out = self.check(*self.flags(paths), *end)
+        self.assertEqual((rc, out.count("FAIL ")), (1, 1), out)
+        shutil.rmtree(self.out)
+        self.assertEqual(self.run_tool(), 0)
+        rc, out = self.check(*self.flags(paths), *end)                  # drawn with F0b, checked as if without
+        self.assertEqual(rc, 1, out)
+
+
 class Invocation(Base):
     def test_real_pins_refuse_synthetic_readouts(self):
         res = run_isolated([str(ND / "fd_g_figures.py"), *self.tree.argv(self.out)])

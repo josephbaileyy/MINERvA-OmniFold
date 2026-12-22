@@ -1,0 +1,21 @@
+{
+ "declaration": {
+  "path": "../../../../../../v2-20261130/v2-projection-20261222/DECLARATION.md",
+  "sha256": "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae"
+ },
+ "edges": {
+  "W": [
+   0.0,
+   1.1,
+   1.4,
+   1.8,
+   2.2,
+   3.0,
+   100.0
+  ]
+ },
+ "kind": "grid",
+ "name": "P-W",
+ "schema": "v2-binning/1",
+ "value": "integral"
+}

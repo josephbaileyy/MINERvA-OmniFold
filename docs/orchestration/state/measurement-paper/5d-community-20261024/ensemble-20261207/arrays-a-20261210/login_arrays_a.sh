@@ -28,7 +28,7 @@
 #      lfs quota: the pscratch headroom holds the need (debug: DEBUG_NEED_KIB; submit: the plan's scratch_need_kib);
 #   8. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one. debug: ONE job, QOS debug, TL at
 #      most 30 min, pass debug. submit: the first job HELD, the main array after it (afterok), the repeat array after
-#      the main array element by element (aftercorr), every id written at once, every job read back (ONE record each:
+#      the main array element by element (aftercorr), every id written at once, every job read back (a plain job ONE record, an array all its records:
 #      its name, account, QOS, TimeLimit; the arrays' ArrayTaskId is exactly 0-(tasks-1) at the plan's throttle; the
 #      smoke and the first job are no array), then the first job released. Then squeue --start into the OUT (a failure
 #      is reported, not a STOP: the jobs exist), then the read-backs for the record.
@@ -244,13 +244,14 @@ be326cdcc74e4c4a9d6b5df90a937ed4dda8b62faff7d26ca18d66d5a64d8ce9  docs/orchestra
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
 74180b4f70cecc7a319ce184bb58b767ab41c5c52bf69d4f932aadb65777062e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 32cc8ef3e6cb76e2450aafed47fd784c5ad855f30e50dd785175569a296f8c7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-bdee3b22bc8fe26c29fc34ec85876585bd95d4b3f27f2003317eeee818c1e132  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+d5bb3b5ffd074e8e5aa90b82d617ff739a81e01d1a4ea3c3ea9014c2f1abf51b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 8ae823c1f0b8abb10ceb4ece7dc140924f03840b6a01378968f79a50c35ad149  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-aaf52101f38fcfe0bc98073166ddccc6a1f0452ba52c0ddba2524534d80e9b18  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
+8500925caf07954978794e90b65f8b3b7029ed14ec9d9628452b8c4e1e425d97  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
 55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json
 d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-laterals139.json
 d11ecd0035251c0322fefffd2bfc1847544fb8d000f28de43a3469101cc17a74  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json
+73f5119af093ef8766f3731e3c05e7c0e40dd38484f10d69ed645ea76e8b1a93  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139r.json
 c12ac173a12a79d48efedd4b5a329974e5ab9612f275e0bf57a36e9c64be3426  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periodsfix.json
 601723daf962d7fe64f38cf0870d64df4b9a4d845b47da81e571071c0907401b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
 7ef52e5a53d806cb56ed9b43dc743136463921b98a96494c2465c20d2f935c98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds139.json
@@ -393,28 +394,50 @@ cp "$W/$HERE/sbatch_arrays_a.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the j
 want=$(awk -v f="$HERE/sbatch_arrays_a.sh" '$2 == f {print $1}' "$PW/bound.sha256")
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
 SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
-jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-  local sj n kv t
+RECS=()
+records() {   # records <job id>: every record scontrol shows of it, one line each, into RECS; none is a STOP
+  local sj r kv
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
-  n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
-  kv=" $(tr '\n' ' ' <<< "$sj") "
-  echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId|ArrayTaskThrottle)=[^ ]*' <<< "$kv" | tr -d '\n')"
-  [ "$n" = 1 ] || stop "job $1 has $n records, not one (every element must still be pending)"
-  [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
-  [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
-  [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
-  [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
-  if [ "$#" -eq 4 ]; then
-    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
-    return 0
-  fi
-  [[ $kv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "array $1 shows no ArrayTaskId"
-  t=${BASH_REMATCH[1]}; local th=()
-  if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
-  [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
-  [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
-  [ "${#th[@]}" -gt 0 ] || stop "array $1 shows no throttle"
-  for x in "${th[@]}"; do [ "$x" = "$6" ] || stop "array $1's throttle is [${th[*]}], not $6"; done
+  r=$(awk '/^JobId=/ {if (n++) print ""} n {printf " %s ", $0}' <<< "$sj") || stop "could not split job $1's records"
+  RECS=()
+  while IFS= read -r kv; do [ -z "$kv" ] || RECS+=("$kv"); done <<< "$r"
+  [ "${#RECS[@]}" -gt 0 ] || stop "job $1 shows no record"
+}
+# jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back. A plain job is ONE record. An
+# array may be several, because Slurm splits tasks off a waiting aftercorr array (README, "The read-back and Slurm's
+# split"): every record must be PENDING, of this array and alike in all that is checked, and together their task
+# numbers must be exactly the range, each once
+jobcheck() {
+  local kv t x a b i got want th=() ps=() ids=()
+  records "$1"
+  echo "$1 records=${#RECS[@]}$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId|ArrayTaskThrottle)=[^ ]*' <<< "${RECS[*]}" | tr -d '\n')"
+  [ "$#" -eq 6 ] || [ "${#RECS[@]}" = 1 ] || stop "job $1 has ${#RECS[@]} records, not one"
+  for kv in "${RECS[@]}"; do
+    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+    [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+    if [ "$#" -eq 4 ]; then
+      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+      return 0
+    fi
+    [[ $kv == *" JobState=PENDING "* ]] || stop "array $1 has a record that is not PENDING"
+    [[ $kv == *" ArrayJobId=$1 "* ]] || stop "array $1 has a record of another array"
+    [[ $kv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "array $1 shows no ArrayTaskId"
+    t=${BASH_REMATCH[1]}; th=()
+    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
+    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
+    [ "${#th[@]}" -gt 0 ] || stop "array $1 shows no throttle"
+    for x in "${th[@]}"; do [ "$x" = "$6" ] || stop "array $1's throttle is [${th[*]}], not $6"; done
+    IFS=, read -ra ps <<< "$t"
+    for x in "${ps[@]}"; do
+      [[ $x =~ ^(0|[1-9][0-9]{0,4})(-([1-9][0-9]{0,4}))?$ ]] || stop "array $1's ArrayTaskId [$t] is not a list of tasks"
+      a=${BASH_REMATCH[1]}; b=${BASH_REMATCH[3]:-$a}
+      for ((i = a; i <= b; i++)); do ids+=("$i"); done
+    done
+  done
+  got=$(printf '%s\n' "${ids[@]}" | sort -n | tr '\n' ' '); want=$(seq "${5%-*}" "${5#*-}" | tr '\n' ' ')
+  [ "$got" = "$want" ] || stop "array $1's ArrayTaskIds are [$got], not exactly $5 once each"
 }
 # the queue again, at the last moment (review of #2560, 1): the deploy took minutes. Before NAMES is set, so a STOP here
 # cancels nothing. A login that submits in the second after this is not seen: one GO and one window per launch cover that.
@@ -455,14 +478,17 @@ if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 jobcheck "$first" regular "$FTL" "${J}_first_$TAG"
 jobcheck "$main" regular "$TL" "${J}_main_$TAG" "$RANGE" "$CONC"
 jobcheck "$rep" regular "$RTL" "${J}_rep_$TAG" "$RANGE" "$CONC"
-depcheck() {   # depcheck <job id> <type> <on job id>: the WHOLE Dependency field is that one dependency (reads 1, 2)
-  local sj kv dep
-  sj=$(scontrol show job "$1") || stop "scontrol show $1"
-  kv=" ${sj//$'\n'/ } "
-  [ "$(grep -o ' Dependency=' <<< "$kv" | wc -l)" -eq 1 ] || stop "job $1 shows not exactly one Dependency field (read 3)"
-  [[ $kv =~ \ Dependency=([^ ]*)\  ]] || stop "job $1 shows no Dependency field"
-  dep=${BASH_REMATCH[1]}
-  [[ $dep =~ ^$2:$3(_\*)?(\((unfulfilled|fulfilled)\))?$ ]] || stop "job $1's dependency is [$dep], not exactly $2:$3"
+depcheck() {   # depcheck <job id> <type> <on job id>: the WHOLE Dependency field is that one dependency (reads 1, 2), the same in every record
+  local kv dep one=
+  records "$1"
+  for kv in "${RECS[@]}"; do
+    [ "$(grep -o ' Dependency=' <<< "$kv" | wc -l)" -eq 1 ] || stop "job $1 shows not exactly one Dependency field (read 3)"
+    [[ $kv =~ \ Dependency=([^ ]*)\  ]] || stop "job $1 shows no Dependency field"
+    dep=${BASH_REMATCH[1]}
+    [[ $dep =~ ^$2:$3(_\*)?(\((unfulfilled|fulfilled)\))?$ ]] || stop "job $1's dependency is [$dep], not exactly $2:$3"
+    [ -z "$one" ] || [ "$dep" = "$one" ] || stop "job $1's records show two dependencies: [$one] and [$dep]"
+    one=$dep
+  done
 }
 depcheck "$main" afterok "$first"
 depcheck "$rep" aftercorr "$main"

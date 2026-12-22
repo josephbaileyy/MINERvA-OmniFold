@@ -1,7 +1,7 @@
 #!/bin/bash
 # The fs4 T1 cells' fetch (fs4-t1-fleet-20261220; derived from fs4-t0-fleet-20261214/fetch_t0.sh): connect_fs4_t1.sh
-# sends it as its verified snapshot on stdin, `bash -s main|fallback <id>,<id>,... <since>` on a NERSC login node: the
-# set's submitted job ids in chain order (main 6, fallback 2), from its submit receipt's SUBMITTED lines, and <since>,
+# sends it as its verified snapshot on stdin, `bash -s main|fallback|pilot <id>,<id>,... <since>` on a NERSC login node: the
+# set's submitted job ids in chain order (main 6, fallback 2, pilot 1), from its submit receipt's SUBMITTED lines, and <since>,
 # that receipt's utc.txt start (YYYY-MM-DDTHH:MM:SSZ). It reads only:
 # sacct, a listing, and a tar of a fixed list of regular files on stdout; no compute, no write on the cluster.
 # Checked first: each given id is ONE ended record whose name is the set's family at that place (the readout last),
@@ -21,6 +21,9 @@
 # the member prefix t0/ (a missing T0OUT/log-full gives none; the count is printed). Task logs (*.log) stay unfetched.
 # KI-117 detection (as T0's fetch): every `*.partial-*` under OUT is counted before the tar; any one STOPs (exit 4)
 # with its paths, and nothing is tarred. A find that fails also STOPs.
+# pilot (T1 erratum 7, section 4): its one job, no ledger and no partial check; the tar is the plain files of records/ and
+# the job's console. This fetch deletes nothing. If records/DELETED is missing (a job killed outright never reaches its
+# clean-up), products/ and logs/ are still there: it says so, and deleting them unread has its own GO.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
 # reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
 {
@@ -28,7 +31,8 @@ set -u
 KIND=${1:-}; IDS=${2:-}; SINCE=${3:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
-OUT=/pscratch/sd/j/josephrb/fs4-t1-20261210
+OUT=/pscratch/sd/j/josephrb/fs4-t1-20261222
+PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261222
 T0OUT=/pscratch/sd/j/josephrb/fs4-20261210b
 # --- end of the block
 MAIN_FAMS="fs4t1_prep fs4t1_run_0 fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main"
@@ -38,9 +42,10 @@ echo "fs4-t1 fetch: kind=$KIND ids=$IDS since=$SINCE host=$(hostname) start=$(da
 case "$KIND" in
   main) FAMS=$MAIN_FAMS; CHAIN=$MAIN_FAMS; LOGS="log-prep log-run-0 log-run-1 log-run-2 log-run-3 log-readout-main" ;;
   fallback) FAMS="$MAIN_FAMS $FB_FAMS"; CHAIN=$FB_FAMS; LOGS="log-run-fallback log-readout-fallback" ;;
-  *) stop 2 "the kind must be main or fallback" ;;
+  pilot) FAMS=fs4t1_pilot; CHAIN=fs4t1_pilot; LOGS=; OUT=$PILOT ;;
+  *) stop 2 "the kind must be main, fallback or pilot" ;;
 esac
-[ "$#" = 3 ] || stop 2 "usage: main|fallback <id>,<id>,... <since>"
+[ "$#" = 3 ] || stop 2 "usage: main|fallback|pilot <id>,<id>,... <since>"
 [[ $SINCE =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || stop 2 "since is not YYYY-MM-DDTHH:MM:SSZ"
 s0=$(date -u -d "${SINCE%Z}" +%s) && [[ $s0 =~ ^[0-9]+$ ]] || stop 2 "since $SINCE is not a time"
 WALL_SUBMIT=1800
@@ -72,8 +77,9 @@ for (( k=0; k<${#chain_ids[@]}; k++ )); do
     || stop 3 "job $id ($jn) was submitted at ${jsub}Z, outside the submit receipt's window [$SINCE, +${WALL_SUBMIT} s]: not this set's chain"
   rows+="$id|$jn|$state|$jexit"$'\n'
 done
-echo "== charge ledger" >&2
 ids=()
+if [ "$KIND" != pilot ]; then
+echo "== charge ledger" >&2
 for c in charge/*; do
   [ -f "$c" ] && [ ! -L "$c" ] || stop 3 "the charge ledger has no plain entry ($c)"
   [[ ${c#charge/} =~ ^[1-9][0-9]{0,11}$ ]] || stop 3 "$c is not a job id"
@@ -89,6 +95,7 @@ for id in "${ids[@]}"; do
   [[ $rstate =~ $ENDED ]] || stop 3 "ledger job $id ($rn) has not ended ($rstate)"
   case " $CHAIN " in *" $rn "*) case ",$IDS," in *",$id,"*) ;; *) stop 3 "ledger job $id ($rn) is not one of the $KIND set's ids" ;; esac ;; esac
 done
+fi
 # The set's chain verdict (LR's ruling 1b, 2026-12-20): the set's given jobs in submission (id) order. All COMPLETED 0:0
 # is "completed". Otherwise the first job that is not is the set's verdict: a job that failed (any other ended state)
 # with every later job CANCELLED (--kill-on-invalid-dep=yes, DependencyNeverSatisfied) is "stopped behind" it; a
@@ -105,6 +112,22 @@ v=$(printf '%s' "$rows" | sort -t'|' -k1,1n | awk -F'|' '
     print what id[i] " " nm[i] " " st[i] " " ex[i] ": " (n - i) " successor(s) cancelled"
   }') || stop 3 "the chain verdict"
 echo "chain-verdict: $v" >&2
+if [ "$KIND" = pilot ]; then
+  echo "== listing" >&2
+  ls -la . records >&2
+  if [ -f records/DELETED ] && [ ! -L records/DELETED ]; then echo "pilot clean-up: done" >&2
+  else echo "pilot clean-up: records/DELETED is missing; products/ and logs/ left alone" >&2; fi
+  f=()
+  for p in records/*; do [ -f "$p" ] && [ ! -L "$p" ] && f+=("$p"); done
+  [ "${#f[@]}" -gt 0 ] || stop 3 "records/ has no file"
+  con=${PILOT##*/}_$JOB.out
+  [ -f "$PILOT/../$con" ] && [ ! -L "$PILOT/../$con" ] || stop 3 "no console $con"
+  echo "== fetch $(( ${#f[@]} + 1 )) files" >&2
+  printf '%s\n' "${f[@]}" "$con" >&2
+  tar -cf - "${f[@]}" -C "$PILOT/.." "$con"
+  echo "tar_rc=$?" >&2
+  exit
+fi
 echo "== listing" >&2
 for l in $LOGS; do [ -e "$l" ] && ls -laR "$l" >&2; done
 ls -la read charge >&2

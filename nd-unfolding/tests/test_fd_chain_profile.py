@@ -521,6 +521,9 @@ rc = M.main(["chain", "--run-dir", str(BA), "--scratch", "/pscratch/sd/j/josephr
 """
 
 
+RULED = ("e2", "e2sens", "gover")
+
+
 class Omit(Tmp):
     def profile(self, omit: dict, name="o.json") -> Path:
         return self.write({**carried(), "omit": omit}, name)
@@ -528,7 +531,7 @@ class Omit(Tmp):
     def test_only_known_steps_with_a_reason(self):
         for omit, text in (({"f9": WHY}, "'f9' is not one of"), ({**CLOSURE, "f1": " "}, "f1 needs a reason"),
                            ({"f0": WHY}, "left out together"), *(({k: v for k, v in CLOSURE.items() if k != x}, f"['{x}'] read F0b or F1")
-                             for x in ("figures", "vatlas", "prr", "rsn")),
+                             for x in ("vatlas", "prr", "rsn")),
                            (["f0"], "omit is not {step: reason}")):
             with self.subTest(omit=omit):
                 self.refused({**carried(), "omit": omit}, text)
@@ -566,6 +569,10 @@ class Omit(Tmp):
         omit.update(eav=WHY, vatlas=WHY)
         code = f"import fd_vf_p2 as M\nP.omitted.check_p2(M, ['--only', *{seven!r}, '--out-dir', 'x'], {omit!r})\nprint('ok')\n"
         self.assertEqual(self.inside(self.profile(omit), code).strip(), "ok")
+        four = [k for k in seven if k not in RULED]                 # v2's own phase 2, by the director's rulings
+        omit.update({k: WHY for k in RULED})
+        code = f"import fd_vf_p2 as M\nP.omitted.check_p2(M, ['--only', *{four!r}, '--out-dir', 'x'], {omit!r})\nprint('ok')\n"
+        self.assertEqual(self.inside(self.profile(omit), code).strip(), "ok")
 
     def test_phase_2_does_not_run_on_v1s_records(self):
         """The director's fourth addition (2026-12-22): "$carry" must not put a 139 matrix into a 135 record."""
@@ -591,6 +598,18 @@ class Omit(Tmp):
             for c in names:
                 with self.subTest(readout=k, constant=c):
                     self.assertIn(f"{k}: {c}", O.old_records({**fresh, c: base[c]}, base, P.digests))
+                    self.assertNotIn(f"{k}: {c}", O.old_records({**fresh, c: base[c]}, base, P.digests, {k: WHY}))
+        # the records of the three left-out readouts may stay v1's; one of another readout may not
+        fresh = {c: new(v) for c, v in base.items()} | {c: base[c] for c in ("E2", "E2SENS", "GOVER")}
+        self.assertEqual(O.old_records(fresh, base, P.digests, {k: WHY for k in RULED}), [])
+        self.assertEqual(O.old_records({**fresh, "CR": base["CR"]}, base, P.digests, {k: WHY for k in RULED}), ["cr: CR"])
+        self.assertEqual(O.old_records(fresh, base, P.digests, {"e2": WHY, "gover": WHY}), ["e2sens: E2SENS", "e2sens: E2"])
+        left = {**omit, **{k: WHY for k in RULED}}
+        r = self.drive(self.profile(left), "p2", "--", "--only", "cr", "gch", "gdefs", "gnat", "--out-dir", str(self.tmp / "p2"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("the base's own records: ['cr: CR'", r.stderr)
+        for k in RULED:
+            self.assertNotIn(f"'{k}: ", r.stderr)
 
     def test_the_records_are_the_constants_each_readout_reads(self):
         tree = {n.name: n for n in ast.parse(source("fd_vf_p2").read_text()).body if isinstance(n, ast.FunctionDef)}
@@ -626,7 +645,8 @@ class Omit(Tmp):
         out = self.inside(self.profile(omit), REPLAY.format(mod=mod, ba=str(ba), v1run=str(V1RUN / "run"), fd=str(FD5), extra=extra)
                           + "print('rc', rc)\n")
         self.assertEqual(out.strip().splitlines()[-1], "rc 0", out[-3000:])
-        self.assertEqual([p for p in ba.rglob("*") if omit and re.search("fd_f0|fd_f1|fd_g_fig", p.name)], [])
+        made = "fd_f0|fd_f1" + "|fd_g_fig" * ("figures" in omit)
+        self.assertEqual([p for p in ba.rglob("*") if omit and re.search(made, p.name)], [])
         return json.loads((ba / "chain.json").read_text())["steps"]
 
     def test_a_chain_without_the_closure_grades_is_v1s_less_those_steps(self):
@@ -645,6 +665,36 @@ class Omit(Tmp):
                 want = [x for x in whole if x[0] not in ("f0", "f0b", "f1", "figures", "figures_check")
                         and (x[1] or files.match(x[0]) or not gone.match(x[0]))]
                 self.assertEqual(less, want)
+
+    def test_the_figures_stay_without_f0b(self):
+        """With f0b left out and the figures not: v1's steps and controls less F0's, F0b's and F1's, and each figure step is
+        given f0b's reason, S1's product and its own arm's block in F0b's place."""
+        import fd_g_figures as FG
+        import fd_g_figures_check as FC
+        omit = {k: v for k, v in CLOSURE.items() if k != "figures"}
+        for mod, receipt in (("fd_vf_addition", V1RUN / "run/chain.json"), ("fd_cpl_addition", CTRUN)):
+            v1, steps = json.loads(receipt.read_text())["steps"], self.replay(mod, omit)
+            gone = re.compile(r"(R|C|S) .*\b(f0|f0b|f1|F0)\b(?! readout)")
+            files = re.compile(r"R (docs/\S+: the committed file|[a-z0-9_]+: the committed readout) is the pinned bytes")
+            want = [(s["step"].split(": python")[0], s.get("arm")) for s in v1 if s["step"] not in ("f0", "f0b", "f1")
+                    and (s.get("arm") or files.match(s["step"]) or not gone.match(s["step"]))]
+            with self.subTest(mod):
+                self.assertEqual([(s["step"].split(": python")[0], s.get("arm")) for s in steps], want)
+                figs = [s for s in steps if s["step"] in ("figures", "figures_check")]
+                self.assertEqual(len(figs), len([s for s in v1 if s["step"] in ("figures", "figures_check")]))
+                blocks = {s["arm"]: s["argv"][s["argv"].index("--extra-block") + 1] for s in steps if s["step"] == "g_diag"}
+                for s in figs:
+                    if s["step"] == "figures":
+                        a = FG.build_args(s["argv"])
+                        self.assertNotIn("f0b_readout", s["pins"] or {})
+                        if s["pins"]:
+                            self.assertEqual(set(s["pins"]), set(FG.INPUTS) - {"f0b_readout"})
+                    self.assertNotIn("--f0b-readout", s["argv"])
+                    at = {k: s["argv"][s["argv"].index(k) + 1] for k in ("--without-f0b", "--s1-npz", "--extra-block-npz")}
+                    self.assertEqual(at["--without-f0b"], WHY)
+                    self.assertTrue(at["--s1-npz"].endswith("/s1_assembly.npz"), at)
+                    self.assertEqual(at["--extra-block-npz"], blocks[s["arm"]])
+        self.assertEqual(FC.INPUTS, FG.INPUTS)
 
 
 # ------------------------------------------------------------------------------------------------ v1 through the driver

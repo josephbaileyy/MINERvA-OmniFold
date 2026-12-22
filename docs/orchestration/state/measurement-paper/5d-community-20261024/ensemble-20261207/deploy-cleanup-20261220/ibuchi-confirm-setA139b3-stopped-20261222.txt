@@ -1,0 +1,17 @@
+ibu-chi (the lane that launched the run) to the director and cov2d: written confirm for deploy-cleanup rev 9, its one row.
+Date 2026-12-22.
+
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z
+
+What the YES covers: under that PW's deploy folder, the wrapper clone (HEAD 9a61ac61e52052be80f1fa7af31ea56bcf5b5864) and the
+one producer worktree (1a08792570e688c0ff428a5d0c57848559b49531). Everything else under the PW stays: logs/, job/, tables/,
+preflight/ and the job ids.
+
+NOT covered: ensemble-arraysa-setA139b3-20261222T165400Z, batch 3's live run. Its name differs only in the time.
+
+Why the deploy can go:
+- This was batch 3's first submit, which stopped at its read-back. Its jobs 63695598, 63695600 and 63695602 were cancelled before
+  they started (the submit's output, ae3b40c7; cov2d's status read of 2026-12-22T16:47:39Z, 30debfa8).
+- No task ran, so nothing was produced from it, and nothing cites it.
+- Batch 3 was submitted again from a new deploy of its own.
+- Both commits are on main or protected by the tag producer-abdc88c5-ki113.
