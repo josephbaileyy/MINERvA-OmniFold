@@ -1,0 +1,7 @@
+host nid004211 start 2026-12-13T00:32:07Z job 63095589 root /pscratch/sd/j/josephrb/eav139-order3-20261214
+deploy head 2e6cc2ae8fcd00af3f982717f2277c75676c2c65; inputs.json da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00
+macros 135 01e89fb215f1641554b750377e33ba01c1f4bc9462ccd45ae969a4499dbd9b81 139 f4d79daca331cbb702a4deea889e00513e774b270a92fc3836f85e22ae690a8e
+python /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+VERIFY before OK n=123
+[STOP] root rc=1 on /pscratch/sd/j/josephrb/eav139-order3-20261214/code/135/nuwro_to_flat_5d.C -> cnull_p1.root
+[STOP] the UPS step (rc=4: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)
