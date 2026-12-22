@@ -11,9 +11,10 @@ Readouts (nd-unfolding/v2_projection.py and v2_projection_compare.py, DECLARATIO
   figures.json      nd-unfolding/v2_note_figures.py: the 2p2h numbers. Without this file they are not made
 All must carry status PRELIMINARY, their schema, and one controls.json between them.
 
-``values`` returns {key: text}. It refuses (AssertionError) when a sentence of the note would be false as worded: two numbers
-that no longer point the same way, or a trend that is not one. A key it cannot make is left out, and \fvval stops the build at
-an unknown key, so nothing is printed in its place. ``CHOICES`` holds the passages that a person picks, not a number.
+``values`` returns {key: text}. Where a sentence depends on how the numbers come out, its words for every outcome are here, fixed
+before any version-2 projected value existed (OTHER-OUTCOMES.md and tier3-design's answer to it, ad1f8990..., 2026-12-22). It refuses (AssertionError)
+only a wrong or inconsistent file. A key it cannot make is left out, and \fvval stops the build at
+an unknown key, so nothing is printed in its place. ``CHOICES`` holds two passages that depend on tests, not on these numbers.
 
 make_values_fived16.py does not call this file yet. No pin of a real readout is here: they are added, with their sha256, once
 the readouts are on main. CANNOT AUTHORIZE: a projected number, a statement of agreement, coverage.
@@ -40,13 +41,15 @@ GROUPS = {"flux": ("flux", "the flux"), "interaction": ("model", "the interactio
           "inflation": ("scale", "the scaling")}
 # our flux integral over the one Ref. [7] quotes; bound by check_sec4_receipts.py's N2 record (1.2% below, READINGS.md:29)
 OURS_OVER_REF7_FLUX = None
-# passages a person picks: tier3-design's wording (NOTE-2D-WORDING.md 117183a0). None leaves the key unmade
-CHOICES = {"vp-PASSAGE-closer-to-truth": None, "vp-PASSAGE-summed-closure": None}
+# passages that depend on work outside the readouts: tier3-design's wording, set on 2026-12-22. None would leave the key unmade
+CHOICES = {"vp-PASSAGE-closer-to-truth": "We have not tested which of the two is closer to the truth.",
+           "vp-PASSAGE-summed-closure": "We have not tested closure or coverage of the spectra summed from the five-observable result."}
 
 
 # "Neighboring bins are strongly correlated" (tier3-design's rule, 2026-12-22, fixed before any version-2 correlation existed):
 # a hadronic binning counts if the median correlation between filled bins that share an edge is at least 0.7
 STRONG = 0.7
+EAVAIL = r"E_{\mathrm{avail}}"
 HADRONIC = {"P-Eav": ((7,), r"$E_{\mathrm{avail}}$"), "P-q3": ((7,), "$q_3$"), "P-W": ((6,), "$W$"),
             "J-Eav-q3": ((7, 7), r"$(E_{\mathrm{avail}},q_3)$"), "J-Eav-W": ((7, 6), r"$(E_{\mathrm{avail}},W)$")}
 
@@ -122,11 +125,12 @@ def check(proj: dict, agr: dict, comp: dict) -> None:
 
 def agreement_passage(agr: dict) -> str:
     """tier3-design's two passages. The declared limits decide which one, on the unrounded numbers."""
-    i = f"{100 * abs(agr['integral_difference']):.2f}"
-    assert (float(i) <= 0.5) == agr["holds"]["a"], "the rounded integral difference reads on the other side of its limit"
+    # two decimals, or as many more as it takes to read on the right side of the limit
+    i = next((t for t in (f"{100 * abs(agr['integral_difference']):.{n}f}" for n in range(2, 12)) if (float(t) <= 0.5) == agr["holds"]["a"]), None)
+    assert i, "the integral difference and its verdict disagree"
     n1, n2 = agr["n_over_1_sigma"], agr["n_over_2_sigma"]
     head = "Summed over the hadronic observables, the five-observable result "
-    nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins differ by more than the summed result's uncertainty (limit 10), "
+    nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins {'differs' if n1 == 1 else 'differ'} by more than the summed result's uncertainty (limit 10), "
     if agr["agree"]:
         return (head + "agrees with the separate 2D unfolding within limits we set in advance. " + nums + "and none by more than twice it. "
                 r"We set these limits before computing this result, but after seeing how the two compared in the \SI{135}{MeV} version.")
@@ -176,6 +180,17 @@ def budget(m: dict) -> dict:
     return v
 
 
+def sum_sigma(view: dict, cells) -> float:
+    """Our uncertainty of the sum of these bins, correlations included."""
+    k = [view["cells"].index(c) for c in cells]
+    return math.sqrt(max(0.0, sum(view["sigma"][i] * view["sigma"][j] * view["correlation"][i][j] for i in k for j in k)))
+
+
+def percent(x: float) -> str:
+    """One decimal, or as many more as it takes not to print a zero."""
+    return next((t for t in (f"{100 * x:.{n}f}" for n in range(1, 9)) if float(t) != 0), "0.0")
+
+
 def ratios(view: dict, shape: tuple) -> dict:
     """{grid cell: (ratio to the prior, our uncertainty of it, the excess)}; the readout's own ratios must be the same."""
     assert len(view["prior_tune_v1"]) == len(view["cells"]) and all(x > 0 for x in view["prior_tune_v1"])
@@ -193,13 +208,17 @@ def hadronic(views: dict) -> dict:
     for key, bins in (("mid", (2, 3)), ("high", (5, 6))):           # 0.2 to 0.8 GeV; above 1.5 GeV
         x = sorted(r[b][0] for b in bins)
         v[f"vp-eav-r-{key}-lo"], v[f"vp-eav-r-{key}-hi"] = f"{x[0]:.2f}", f"{x[1]:.2f}"
-    assert r[0][0] - 1 > r[0][1] and all(r[b][0] - 1 > r[b][1] for b in (5, 6)), \
-        "the note says the excess lies at both ends of the available-energy spectrum"
     ends, inner = [r[b][0] for b in (0, 5, 6)], [r[b][0] for b in (1, 2, 3, 4)]
-    assert min(ends) > max(r[b][0] for b in (2, 3)), "a middle bin's ratio to the prior is as large as one at the ends"
-    assert max(ends) > max(inner), "the largest ratio to the prior is not at an end of the available-energy spectrum"
+    both_ends = all(r[b][0] - 1 > r[b][1] for b in (0, 5, 6)) and min(ends) > max(r[b][0] for b in (2, 3)) and max(ends) > max(inner)
     per_gev = [x / (EAV[c + 1] - EAV[c]) for c, x in zip(views["P-Eav"]["cells"], views["P-Eav"]["f_B"], strict=True)]
-    assert per_gev.index(max(per_gev)) in (0, 1, 2), "the note says the spectrum peaks at low recoil (below 0.4 GeV, per GeV)"
+    low_peak = per_gev.index(max(per_gev)) in (0, 1, 2)               # below 0.4 GeV
+    b = max(r, key=lambda k: r[k][0])
+    largest = rf"${r[b][0]:.2f}\pm{r[b][1]:.2f}$, at ${interval(EAVAIL, EAV[b], EAV[b + 1], 'GeV')}$."
+    v["vp-PASSAGE-eav-shape"] = {
+        (True, True): "The available-energy spectrum peaks at low recoil, but in central value its ratio to the prior is highest toward both ends.",
+        (True, False): "The available-energy spectrum peaks at low recoil. Its largest ratio to the prior is " + largest,
+        (False, True): "In central value, the ratio of the available-energy spectrum to the prior is highest toward both ends.",
+        (False, False): "The largest ratio to the prior in the available-energy spectrum is " + largest}[low_peak, both_ends]
     r = ratios(views["J-Eav-q3"], (7, 7))
     filled = [j for j in range(7) if (3, j) in r and 21 + j not in THIN["J-Eav-q3"]]     # 0.4 <= E_avail < 0.8 GeV
     row = [r[3, j] for j in filled]
@@ -217,9 +236,21 @@ def hadronic(views: dict) -> dict:
     r = ratios(views["J-Eav-W"], (7, 6))
     excess = [sum(r[i, j][2] for i in range(3) if (i, j) in r) for j in range(6)]
     j = max(range(6), key=lambda k: excess[k])                        # the W bin that holds most of the excess below 0.4 GeV
-    assert excess[j] > 0.5 * sum(x for x in excess if x > 0), "no single W bin holds most of the low-recoil excess"
     x = [r[i, j][0] for i in range(3) if (i, j) in r]
-    v["vp-w-range-low"], v["vp-w-r-lo"], v["vp-w-r-hi"] = interval("W", W[j], W[j + 1], "GeV"), f"{min(x):.2f}", f"{max(x):.2f}"
+    at = rf"\mbox{{${interval('W', W[j], W[j + 1], 'GeV')}$}}"
+    where = rf"where the ratio is ${min(x):.2f}$ to ${max(x):.2f}$ below ${EAVAIL}=0.4~\mathrm{{GeV}}$."
+    ours = "the five-observable result, summed over the other observables,"
+    if sum(excess) <= sum_sigma(views["J-Eav-W"], [6 * i + j for i, j in r if i < 3]):         # not larger than its own uncertainty
+        text, cap = "", rf"{ours[0].upper()}{ours[1:]} compared with the MINERvA Tune v1 prior under the simulated response."
+    elif excess[j] > 0.5 * sum(x for x in excess if x > 0):
+        text = f"Under the simulated response, the low-recoil excess lies mainly at {at} in hadronic mass, {where}"
+        cap = f"Under the simulated response, {ours} places the low-recoil excess over the MINERvA Tune v1 prior mainly at {at}."
+    else:
+        text = ("Under the simulated response, no single interval in hadronic mass holds most of the low-recoil excess. "
+                f"The largest part lies at {at}, {where}")
+        cap = ("Under the simulated response, no single interval in hadronic mass holds most of the low-recoil excess of "
+               f"{ours} over the MINERvA Tune v1 prior.")
+    v["vp-PASSAGE-w-low-recoil"], v["vp-PASSAGE-w-caption"] = text, cap
     i, j = max((c for c in r if c[0] in (5, 6)), key=lambda c: r[c][0])
     v["vp-w-range-max"], v["vp-w-r-max"], v["vp-w-r-max-unc"] = interval("W", W[j], W[j + 1], "GeV"), f"{r[i, j][0]:.2f}", f"{r[i, j][1]:.2f}"
     return v
@@ -227,25 +258,67 @@ def hadronic(views: dict) -> dict:
 
 def two_p_two_h(figs: dict, proj: dict, agr: dict) -> dict:
     """The 2p2h sentences of Sec. 5.2 and the caption of fig:modedecomp, from the figures.json of nd-unfolding/v2_note_figures.py.
-    Every number is worked out again from its three spectra. If the sentences do not hold, nothing is made and the build stops."""
+    Every number is worked out again from its three spectra. If the sentences on the gap do not hold, the note gives the ratios alone."""
     assert (figs.get("schema"), figs.get("what"), figs.get("status")) == ("v2-note-figures/1", "projected", "PRELIMINARY"), "not a real figures.json"
     assert figs["inputs_sha256"]["projection/controls.json"] == agr["controls_sha256"], "the figures were drawn from another projection"
     d = figs["two_p_two_h"]
     low, ours, cv, tot = d["below_0.4_GeV"], d["ours"], d["genie"], d["genie_mec"]
     assert ours == proj["views"]["P-Eav"]["f_B"] and len(cv) == len(tot) == 7, "the 2p2h figure's result is not the readout's E_avail spectrum"
-    assert low["sentences_hold"] is True and low["why_not"] == [], "the 2p2h sentences do not hold: " + "; ".join(low["why_not"] or ["no reason given"])
     gap = [100 * (a / b - 1) for a, b in zip(ours[:3], cv)]
     left = [100 * (a / b - 1) for a, b in zip(ours[:3], tot)]
     share, k = 100 * (sum(tot[:3]) - sum(cv[:3])) / (sum(ours[:3]) - sum(cv[:3])), left.index(max(left))
-    assert min(gap) > 0 and 0 < share < 100 and left[k] > 0, "the 2p2h sentences do not hold on the spectra themselves"
+    hold = min(gap) > 0 and 0 <= share <= 100
+    assert low["sentences_hold"] is hold and bool(low["why_not"]) is not hold, "the figure's flag on the 2p2h sentences is not what its spectra give"
     rest = 100 * ours[6] / sum(ours)
     top = low["largest_remaining_gap"]
     assert top["bin_edges_GeV"] == EAV[k:k + 2] and all(abs(a - b) < 1e-7 for a, b in (
         (low["smallest_excess_percent"], min(gap)), (low["largest_excess_percent"], max(gap)), (low["share_closed_percent"], share),
         (top["percent"], left[k]), (d["share_of_ours_in_3_to_100_GeV_percent"], rest))), "a 2p2h number is not what its spectra give"
-    return {"vp-mec-gap-lo": f"{min(gap):.1f}", "vp-mec-gap-hi": f"{max(gap):.1f}", "vp-mec-share": f"{share:.0f}",
-            "vp-WORD-mec-share": "about half" if 45 <= share <= 55 else rf"about ${share:.0f}\%$",
-            "vp-mec-gap-bin": interval(r"E_{\mathrm{avail}}", EAV[k], EAV[k + 1], "GeV"), "vp-mec-overflow": f"{rest:.1f}"}
+    below, ours_is = rf"below ${EAVAIL}=0.4~\mathrm{{GeV}}$", "the five-observable result, summed over the other observables,"
+    clear = sum(ours[:3]) - sum(cv[:3]) > sum_sigma(proj["views"]["P-Eav"], (0, 1, 2))        # tier3-design: larger than its own uncertainty
+    if hold and clear and 1 <= float(f"{share:.0f}") <= 99:
+        part = "about half" if 45 <= share <= 55 else rf"about ${share:.0f}\%$"
+        text = (rf"Adding 2p2h to the model closes {part} of the low-recoil gap. B{below[1:]}, the data exceed GENIE 2.12.10 by "
+                rf"${min(gap):.1f}\%$ to ${max(gap):.1f}\%$, and adding the Valencia 2p2h contribution closes ${share:.0f}\%$ of the gap in the cross section "
+                r"integrated over this range (Fig.~\ref{fig:modedecomp}). These are central values. In this range, the largest remaining gap, relative to "
+                rf"the prediction, is at ${interval(EAVAIL, EAV[k], EAV[k + 1], 'GeV')}$. In the \SI{{135}}{{MeV}} version of this analysis, we varied two GENIE pion "
+                r"final-state-interaction parameters, for inelastic scattering and for absorption, one at a time by one standard deviation. Each moved the "
+                r"prediction there by less than $1\%$, so the origin of the rest is undetermined.")
+        cap = f"Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes {part} of the gap between {ours_is} and the central prediction, integrated {below}."
+    else:
+        x, y = ([a / b for a, b in zip(ours[:3], q)] for q in (cv, tot))
+        text = (rf"B{below[1:]}, the ratio of our result to GENIE 2.12.10 is ${min(x):.2f}$ to ${max(x):.2f}$, and with the Valencia 2p2h contribution "
+                rf"added it is ${min(y):.2f}$ to ${max(y):.2f}$ (Fig.~\ref{{fig:modedecomp}}). These are central values.")
+        cap = f"{ours_is[0].upper()}{ours_is[1:]} compared with GENIE 2.12.10 without and with the Valencia 2p2h contribution."
+    return {"vp-PASSAGE-2p2h": text, "vp-PASSAGE-2p2h-caption": cap, "vp-mec-overflow": f"{rest:.1f}"}
+
+
+def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, printed: list) -> dict:
+    """The sentences on the sixteen cells (R00 to R15) for any outcome, from their integrals, our uncertainties and the three hydrocarbon predictions:
+    GENIE, GENIE with MEC, the prior. ``printed`` holds the integrals as the table prints them. R00-R03 are the cells at low pT and low
+    p-parallel, R04-R07 low and high, R08-R15 high pT; the first of each four is the low-recoil cell and the second the high-q3, high-W one."""
+    assert all(len(x) == 16 for x in (f, sigma, gcv, gmec, tune, printed)) and all(x > 0 for x in (*f, *sigma, *gcv, *gmec, *tune)), "not sixteen filled cells"
+    name, lo, hi = [f"R{k:02d}" for k in range(16)], f.index(min(f)), f.index(max(f))
+    v = {"vp-PASSAGE-r16-span": f"The integrals span a factor of about ${f[hi] / f[lo]:.0f}$, from ${printed[lo]}$ in {name[lo]} to ${printed[hi]}$ in {name[hi]}"}
+    even = min(f[0], f[1]) > max(f[2], f[3]) and min(f[0], f[1]) >= 0.8 * max(f[0], f[1])
+    n = f[4] / max(f[5:8])
+    times = f"{n:.1f}" if n < 3 else f"{n:.0f}"
+    v["vp-PASSAGE-r16-split"] = " ".join(t for ok, t in (
+        (even and n >= 1.5, "How the cross section divides among the hadronic cells depends on the muon kinematics."),
+        (even, r"At low $p_T$ and low $p_\parallel$, the low-recoil cell R00 and the high-$q_3$, high-$W$ cell R01 are the largest, and about equal."),
+        (n >= 1.5, rf"At low $p_T$ and high $p_\parallel$, the low-recoil cell R04 holds about ${times}$ times as much as the next.")) if ok)
+    below = sum(g[k] < f[k] for g in (gcv, gmec, tune) for k in range(8, 16))
+    some = rf"the three hydrocarbon predictions fall below the data in ${below}$ of $24$ comparisons in the eight high-$p_T$ cells"
+    v["vp-PASSAGE-r16-below"] = "In central value, " + (r"every hydrocarbon prediction falls below the data in every high-$p_T$ cell" if below == 24 else some)
+    v["vp-PASSAGE-r16-below-caption"] = r"All three hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell" if below == 24 else "In central value, " + some
+    v["vp-PASSAGE-r16-below-conclusions"] = (
+        r"All three hydrocarbon generator predictions lie below the unfolded central values in every high-$p_T$ cell" if below == 24 else "In central value, " + some)
+    far = [name[k] for k in range(16) if all(abs(g[k] - f[k]) > 2 * sigma[k] for g in (gcv, gmec, tune))]
+    v["vp-PASSAGE-r16-far"] = ("All three miss " + (far[0] if len(far) == 1 else ", ".join(far[:-1]) + " and " + far[-1])
+                               + " by more than twice the per-cell uncertainty, used here as a scale rather than a test.") if far else ""
+    closer = sum(abs(b - x) < abs(a - x) for a, b, x in zip(gcv, gmec, f))
+    v["vp-PASSAGE-r16-mec"] = f"In central value, adding Valencia MEC moves the prediction closer to the data in ${closer}$ of the sixteen cells."
+    return v
 
 
 def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_ratio: float | None = OURS_OVER_REF7_FLUX,
@@ -258,13 +331,17 @@ def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_rati
     v["vp-int-dpct"], v["vp-int-dpct-within"] = f"{100 * abs(ratio - 1):.1f}", up(100 * abs(ratio - 1), 1)
     if flux_ratio is not None:
         v["vp-int-ratio-fluxcorr"] = f"{ratio * flux_ratio:.3f}"
-    assert f > prior and f / ratio > prior, "the note says both results exceed the prior"
-    v["vp-over-prior-pct"], v["vp-pub-over-prior-pct"] = f"{100 * (f / prior - 1):.1f}", f"{100 * (f / ratio / prior - 1):.1f}"
+    assert f / ratio > prior, "Ref. [7]'s total is not above the prior, and both are published inputs"
+    above = f > prior
+    v["vp-PASSAGE-over-prior"] = rf"exceeds the prior by ${percent(f / prior - 1)}\%$" if above else rf"is ${percent(1 - f / prior)}\%$ below the prior"
+    v["vp-WORD-prior-gap"], v["vp-pub-over-prior-pct"] = "the excess" if above else "these differences", f"{100 * (f / ratio / prior - 1):.1f}"
     # the projections: the edge bins are the lowest and highest pT and the two highest p-parallel, as in the 135 MeV version
     one = comp["with_minerva_1D"]
     pt, pz = ([abs(x - 1) for x in one[k]["ratio"]] for k in ("P-pT", "P-pz"))
     inner, edge = max(pt[1:-1] + pz[:-2]), max(pt[0], pt[-1], *pz[-2:])
-    assert (len(pt), len(pz)) == (14, 16) and edge > inner, "an inner bin differs from Ref. [7] by more than the edge bins do"
+    assert (len(pt), len(pz)) == (14, 16)
+    at_edge = {("p_T", PT[0], PT[1]): pt[0], ("p_T", PT[-2], PT[-1]): pt[-1], (r"p_\parallel", PZ[-3], PZ[-2]): pz[-2], (r"p_\parallel", PZ[-2], PZ[-1]): pz[-1]}
+    v["vp-proj-edge-bin"] = interval(*max(at_edge, key=at_edge.get), "GeV") + "/c"
     v["vp-proj-peak-max"], v["vp-proj-edge-max"] = up(100 * inner, 1), up(100 * edge, 1)
     assert one["closer_of_30"] == one["P-pT"]["closer_to_minerva_than_to_the_prior"] + one["P-pz"]["closer_to_minerva_than_to_the_prior"] <= 30
     v["vp-slices-closer"] = str(one["closer_of_30"])
@@ -279,10 +356,11 @@ def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_rati
     v["vp-shape-chi2-pub"] = f"{shape['primary']['chi2']:.0f}"
     v["vp-PASSAGE-shape-ours"], v["vp-PASSAGE-agreement"] = shape_passage(shape), agreement_passage(agr)
     lr = comp["with_low_recoil"]
-    assert lr["cells"] == [0, 1] and len({x > 1 for x in lr["ratio"]}) == 1, "the two low-recoil bins lie on different sides"
-    for k, x, u, w in zip(("lo", "hi"), lr["ratio"], lr["sigma_ours"], lr["sigma_minerva"]):      # both are over MINERvA's value
-        v[f"vp-asc-{k}"], v[f"vp-asc-{k}-unc"], v[f"vp-asc-{k}-ref"] = f"{100 * abs(x - 1):.1f}", f"{100 * u:.1f}", f"{100 * w:.1f}"
-    v["vp-WORD-asc-higher-lower"] = "higher" if lr["ratio"][0] > 1 else "lower"
+    assert lr["cells"] == [0, 1]
+    side = ["higher" if x > 1 else "lower" for x in lr["ratio"]]                                  # both ratios are over MINERvA's value
+    off = [rf"${100 * abs(x - 1):.1f}\pm{100 * u:.1f}\%$" for x, u in zip(lr["ratio"], lr["sigma_ours"], strict=True)]
+    v["vp-PASSAGE-asc"] = f"{off[0]} and {off[1]} {side[0]}" if side[0] == side[1] else f"{off[0]} {side[0]} and {off[1]} {side[1]}"
+    v["vp-asc-lo-ref"], v["vp-asc-hi-ref"] = (f"{100 * w:.1f}" for w in lr["sigma_minerva"])
     e, pe = comp["share_of_E_avail_below_0.8"], views["P-Eav"]["f_B"]
     assert abs(sum(pe[:4]) / sum(pe) / e["share"] - 1) < 1e-9, "the share below 0.8 GeV is not the spectrum's"
     v["vp-eav-below08"], v["vp-eav-below08-unc"] = f"{100 * e['share']:.1f}", f"{100 * e['sigma']:.1f}"
@@ -375,13 +453,15 @@ def self_test() -> int:
     text = {k: "x" for k in CHOICES}
     v = values(*made_up(), choices=text, flux_ratio=0.988)
     want = {"vp-int": r"2.993\times10^{-38}", "vp-int-unc": "5.00", "vp-int-dpct": "1.0", "vp-int-dpct-within": "1.1", "vp-int-ratio-fluxcorr": "0.998",
-            "vp-over-prior-pct": "10.0", "vp-pub-over-prior-pct": "8.9", "vp-proj-peak-max": "4.0", "vp-proj-edge-max": "7.0", "vp-slices-closer": "28",
-            "vp-bins10": "95", "vp-pull-mean": "0.12", "vp-pull-sd": "0.46", "vp-dist-pub": "2.35", "vp-shape-chi2-pub": "432", "vp-shape-ndf": "204", "vp-prior-control": "passed", "vp-asc-lo-ref": "7.0", "vp-asc-hi-ref": "4.0", "vp-asc-lo": "8.0",
-            "vp-asc-hi": "5.0", "vp-asc-lo-unc": "6.0", "vp-asc-hi-unc": "5.0", "vp-WORD-asc-higher-lower": "higher", "vp-eav-below08": "50.0",
+            "vp-PASSAGE-over-prior": r"exceeds the prior by $10.0\%$", "vp-WORD-prior-gap": "the excess", "vp-pub-over-prior-pct": "8.9", "vp-proj-peak-max": "4.0", "vp-proj-edge-max": "7.0", "vp-proj-edge-bin": r"p_T<0.075~\mathrm{GeV}/c", "vp-slices-closer": "28",
+            "vp-bins10": "95", "vp-pull-mean": "0.12", "vp-pull-sd": "0.46", "vp-dist-pub": "2.35", "vp-shape-chi2-pub": "432", "vp-shape-ndf": "204", "vp-prior-control": "passed", "vp-asc-lo-ref": "7.0", "vp-asc-hi-ref": "4.0",
+            "vp-PASSAGE-asc": r"$8.0\pm6.0\%$ and $5.0\pm5.0\%$ higher", "vp-eav-below08": "50.0",
             "vp-eav-below08-unc": "1.2", "vp-quad-pub-max": "2.1", "vp-med-total": "5.00", "vp-med-flux": "3.00", "vp-med-lead": "3.00",
             "vp-WORD-med-lead": "the flux", "vp-eav-r-first": "1.20", "vp-eav-r-first-unc": "0.06", "vp-eav-r-mid-lo": "1.00", "vp-eav-r-mid-hi": "1.05",
             "vp-eav-r-high-lo": "1.15", "vp-eav-r-high-hi": "1.25", "vp-q3-r-low": "0.70", "vp-q3-bin-low": r"q_3<0.2~\mathrm{GeV}/c", "vp-WORD-q3-trend": "and rises from there",
-            "vp-w-range-low": r"W<1.1~\mathrm{GeV}", "vp-w-r-lo": "1.30", "vp-w-r-hi": "1.30", "vp-w-range-max": r"W<1.1~\mathrm{GeV}"}
+            "vp-PASSAGE-eav-shape": "The available-energy spectrum peaks at low recoil, but in central value its ratio to the prior is highest toward both ends.",
+            "vp-PASSAGE-w-low-recoil": r"Under the simulated response, the low-recoil excess lies mainly at \mbox{$W<1.1~\mathrm{GeV}$} in hadronic mass, where the ratio is "
+            r"$1.30$ to $1.30$ below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$.", "vp-w-range-max": r"W<1.1~\mathrm{GeV}"}
     for k, x in want.items():
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
     say("agrees with the separate" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"], "the agree passage")
@@ -435,18 +515,26 @@ def self_test() -> int:
     h = hadronic(w)
     say((h["vp-q3-r-low"], h["vp-q3-bin-low"], h["vp-WORD-q3-trend"]) == ("0.90", r"0.4\leq q_3<0.6~\mathrm{GeV}/c", "and rises from there"), "a bin with few simulated events is neither quoted nor part of the trend")
     x = values(*made_up())
-    say(not [k for k in x if k.startswith(("vp-PASSAGE-closer", "vp-PASSAGE-summed", "vp-int-ratio"))], "no choice, no flux ratio: no key")
+    say("vp-int-ratio-fluxcorr" not in x, "no flux ratio: no key")
+    say(x["vp-PASSAGE-closer-to-truth"].startswith("We have not tested which") and x["vp-PASSAGE-summed-closure"].startswith("We have not tested closure"), "the two set passages")
     y = made_up()
     z = values(*y, figs=made_up_figures(y[0]))
-    say({k: t for k, t in z.items() if "mec" in k} == {"vp-mec-gap-lo": "10.0", "vp-mec-gap-hi": "25.0", "vp-mec-share": "50", "vp-WORD-mec-share": "about half",
-        "vp-mec-gap-bin": r"E_{\mathrm{avail}}<0.1~\mathrm{GeV}", "vp-mec-overflow": "20.0"}, "the 2p2h numbers")
-    say(two_p_two_h(made_up_figures(y[0], closed=0.7), y[0], y[1])["vp-WORD-mec-share"] == r"about $70\%$", "a share of 70% is not called half")
-    say(not [k for k in x if "mec" in k], "no figures.json: no 2p2h number, so the build stops")
+    t = z["vp-PASSAGE-2p2h"]
+    say(t.startswith(r"Adding 2p2h to the model closes about half of the low-recoil gap. Below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$, the data exceed GENIE 2.12.10 by $10.0\%$ to $25.0\%$")
+        and r"closes $50\%$ of the gap" in t and r"is at $E_{\mathrm{avail}}<0.1~\mathrm{GeV}$" in t and "undetermined" in t and z["vp-mec-overflow"] == "20.0", "the 2p2h paragraph")
+    say(z["vp-PASSAGE-2p2h-caption"] == "Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap between the five-observable result, summed over "
+        r"the other observables, and the central prediction, integrated below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$.", "the 2p2h caption")
+    say(r"about $70\%$ of the low-recoil" in two_p_two_h(made_up_figures(y[0], closed=0.7), y[0], y[1])["vp-PASSAGE-2p2h"], "a share of 70% is not called half")
+    for what, kw in (("ours below GENIE in one bin", {"below": (1.25, 1.2, 0.95)}), ("2p2h closes more than the gap", {"closed": 1.2}), ("a share that rounds to 0%", {"closed": 0.004}),
+                     ("a gap within its uncertainty", {"below": (1.03, 1.03, 1.03)})):
+        u = two_p_two_h(made_up_figures(y[0], **kw), y[0], y[1])
+        say(u["vp-PASSAGE-2p2h"].startswith(r"Below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$, the ratio of our result to GENIE 2.12.10 is $") and "undetermined" not in u["vp-PASSAGE-2p2h"]
+            and "closes" not in u["vp-PASSAGE-2p2h-caption"], f"2p2h, {what}: the ratios alone")
+    say(not [k for k in x if "mec" in k or "2p2h" in k], "no figures.json: no 2p2h number, so the build stops")
 
     def low(g):
         return g["two_p_two_h"]["below_0.4_GeV"]
     for what, kw, spoil in (
-        ("a bin where ours is below GENIE", {"below": (1.25, 1.2, 0.95)}, None), ("2p2h that closes more than the gap", {"closed": 1.2}, None),
         ("a flag that says no", {}, lambda g: low(g).update(sentences_hold=False, why_not=["a reason"])),
         ("a flag that says yes against its spectra", {"below": (1.25, 1.2, 0.95)}, lambda g: low(g).update(sentences_hold=True, why_not=[])),
         ("a share that is not integrated", {}, lambda g: low(g).update(share_closed_percent=52.0)),
@@ -498,6 +586,59 @@ def self_test() -> int:
             (up_a_little, 0.99, "and rises from there", "the same small rise between strongly correlated bins"),
             (up_a_little[::-1], None, "with no clear trend", "every step down, but too little in all")):
         say(trend(row, rho) == words, f"q3 trend, {what}: '{words}'")
+    e_low = [views(made_up(), "P-Eav")["f_B"][0], *views(made_up(), "P-Eav")["prior_tune_v1"][1:]]
+    peaks = "The available-energy spectrum peaks at low recoil"
+    outcomes = (                                                                # {what: (a change, the key, how its text must start)}
+        ("ours below the prior", lambda p: (p[2]["with_minerva_M205"].update(integral_ratio=0.9), prior(p, "TOT", [1.05 * views(p, "TOT")["f_B"][0]])),
+         "vp-PASSAGE-over-prior", r"is $4.8\%$ below the prior"),
+        ("an inner bin above the edges", lambda p: p[2]["with_minerva_1D"]["P-pT"]["ratio"].__setitem__(5, 1.3), "vp-proj-edge-max", "7.0"),
+        ("the highest p-parallel bin the farthest off", lambda p: p[2]["with_minerva_1D"]["P-pz"]["ratio"].__setitem__(15, 0.8), "vp-proj-edge-bin", r"40\leq p_\parallel<60~\mathrm{GeV}/c"),
+        ("low-recoil bins on two sides", lambda p: p[2]["with_low_recoil"].update(ratio=[1.05, 0.95]), "vp-PASSAGE-asc", r"$5.0\pm6.0\%$ higher and $5.0\pm5.0\%$ lower"),
+        ("both low-recoil bins below", lambda p: p[2]["with_low_recoil"].update(ratio=[0.95, 0.95]), "vp-PASSAGE-asc", r"$5.0\pm6.0\%$ and $5.0\pm5.0\%$ lower"),
+        ("no excess at the low end", lambda p: prior(p, "P-Eav", e_low), "vp-PASSAGE-eav-shape", peaks + r". Its largest ratio to the prior is $1.25\pm0.06$, at $E_{\mathrm{avail}}\geq3"),
+        ("a middle ratio above one end's", lambda p: eav_ratio(p, 3, 1.18), "vp-PASSAGE-eav-shape", peaks + r". Its largest ratio to the prior is $1.25\pm0.06$, at $E_{\mathrm{avail}}\geq3"),
+        ("the largest ratio at 0.8 to 1.5 GeV", lambda p: eav_ratio(p, 4, 1.3), "vp-PASSAGE-eav-shape", peaks + r". Its largest ratio to the prior is $1.30\pm"),
+        ("a spectrum that peaks at 0.4 to 0.8 GeV", peak, "vp-PASSAGE-eav-shape", "In central value, the ratio of the available-energy spectrum to the prior is highest toward both ends."),
+        ("neither a low peak nor an excess at the ends", lambda p: (peak(p), eav_ratio(p, 4, 1.3)), "vp-PASSAGE-eav-shape", "The largest ratio to the prior in the available-energy"),
+        ("a low-recoil excess spread over W", lambda p: prior(p, "J-Eav-W", [x / 1.2 for x in views(p, "J-Eav-W")["f_B"]]), "vp-PASSAGE-w-low-recoil",
+         "Under the simulated response, no single interval"),
+        ("the same in the caption", lambda p: prior(p, "J-Eav-W", [x / 1.2 for x in views(p, "J-Eav-W")["f_B"]]), "vp-PASSAGE-w-caption", "Under the simulated response, no single interval"),
+        ("a low-recoil excess within its uncertainty: the caption", lambda p: prior(p, "J-Eav-W", [x / 1.02 for x in views(p, "J-Eav-W")["f_B"]]), "vp-PASSAGE-w-caption",
+         "The five-observable result, summed over the other observables, compared with"),
+        ("no low-recoil excess at all: the caption", lambda p: prior(p, "J-Eav-W", [x / 0.9 for x in views(p, "J-Eav-W")["f_B"]]), "vp-PASSAGE-w-caption",
+         "The five-observable result, summed over the other observables, compared with"),
+        ("a difference of 0.503%", lambda p: differ(p, 0.00503, 0, 0), "vp-PASSAGE-agreement",
+         r"Summed over the hadronic observables, the five-observable result differs from the separate 2D unfolding by more than the limits we set in advance. The integrals differ by $0.503\%$"))
+    for what, change, key, start in outcomes:
+        p = made_up()
+        change(p)
+        t = values(*p)[key]
+        say(t.startswith(start), f"{what}: '{t[:110]}'")
+    p = made_up()
+    prior(p, "J-Eav-W", [x / 0.9 for x in views(p, "J-Eav-W")["f_B"]])
+    say(values(*p)["vp-PASSAGE-w-low-recoil"] == "", "no low-recoil excess at all: no sentence on where it lies")
+    say("$1$ of the 205 bins differs by" in agreement_passage(differ(made_up(), 0.0, 1, 1)[1]), "one bin differs, two bins differ")
+    f = [2.0, 1.8, 0.3, 0.4, 5.0, 1.0, 0.5, 0.2, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0]
+    text16 = [f"{q:.2f}" for q in f]
+
+    def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05):
+        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], text16)
+    t = cells()
+    say(t["vp-PASSAGE-r16-span"] == "The integrals span a factor of about $40$, from $0.20$ in R07 to $8.00$ in R14", "sixteen cells: the span")
+    say(t["vp-PASSAGE-r16-split"].startswith("How the cross") and "about equal" in t["vp-PASSAGE-r16-split"] and "about $5$ times" in t["vp-PASSAGE-r16-split"], "both sentences on the split")
+    u = cells([2.0, 1.5, *f[2:]])["vp-PASSAGE-r16-split"]
+    say(u.startswith("At low $p_T$ and high") and "R00" not in u, "R01 below 80% of R00: that sentence goes, and the one on the muon kinematics")
+    say("R00" not in cells([2.0, 1.8, 1.9, 0.4, *f[4:]])["vp-PASSAGE-r16-split"], "a third cell between them: the same")
+    say("about $1.5$ times" in cells([*f[:4], 1.52, *f[5:]])["vp-PASSAGE-r16-split"], "a ratio below 3 keeps one decimal")
+    say(cells([2.0, 1.0, 0.3, 0.4, 1.2, *f[5:]])["vp-PASSAGE-r16-split"] == "", "neither: no sentence")
+    say(all("every high-$p_T$ cell" in t[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "all 24 below")
+    u = cells(b=1.05)
+    say(all("fall below the data in $16$ of $24$ comparisons" in u[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "16 of 24 below")
+    say(t["vp-PASSAGE-r16-far"] == "" and cells(sig=0.02)["vp-PASSAGE-r16-far"].startswith("All three miss R00, R01"), "cells that all three miss by more than twice our uncertainty")
+    one = sixteen(f, [0.02 * q if k == 8 else q for k, q in enumerate(f)], *([x * q for q in f] for x in (0.9, 0.95, 0.92)), text16)["vp-PASSAGE-r16-far"]
+    say(one.startswith("All three miss R08 by more"), "one such cell")
+    say("in $16$ of the sixteen" in t["vp-PASSAGE-r16-mec"] and "in $0$ of the sixteen" in cells(b=1.2)["vp-PASSAGE-r16-mec"], "MEC closer or farther")
+    say(percent(0.0004) == "0.04" and percent(0.1) == "10.0", "a percentage never prints as 0.0 when it isn't zero")
     plants = (
         ("another schema", lambda p: p[0].update(schema="x")), ("the 135 MeV definition", lambda p: p[0].update(definition="135")),
         ("two different projections", lambda p: p[1].update(controls_sha256="d")), ("a missing binning", lambda p: p[0]["views"].pop("LR")),
@@ -506,21 +647,13 @@ def self_test() -> int:
         ("a total that is not the bins' sum", lambda p: views(p, "TOT").update(f_B=[4e-38])),
         ("a verdict against its numbers", lambda p: p[1].update(agree=False)),
         ("a bin count against its bins", lambda p: p[1].update(n_over_1_sigma=3)),
-        ("a rounded difference across its limit", lambda p: differ(p, 0.00503, 0, 0)),
-        ("a prior above the result", lambda p: views(p, "TOT").update(prior_tune_v1=[9e-38])),
-        ("an inner bin above the edges", lambda p: p[2]["with_minerva_1D"]["P-pT"]["ratio"].__setitem__(5, 1.3)),
+        ("a prior above Ref. [7]'s total", lambda p: views(p, "TOT").update(prior_tune_v1=[9e-38])),
         ("203 degrees of freedom", lambda p: p[2]["shape_only"].update(ndf=203)),
         ("a starting-shape term without its label", lambda p: p[0]["notes"].update(C_model="positive control: None")),
-        ("low-recoil bins on two sides", lambda p: p[2]["with_low_recoil"].update(ratio=[1.05, 0.95])),
         ("a share that is not the spectrum's", lambda p: p[2]["share_of_E_avail_below_0.8"].update(share=0.4)),
         ("a seed term", lambda p: views(p, "M205")["sigma_by_block"]["seed"].__setitem__(4, 1e-42)),
         ("an unknown group", lambda p: views(p, "M205")["sigma_by_block"].update(new=[0.0] * 205)),
         ("groups that miss part of the total", lambda p: views(p, "M205")["sigma_by_block"].update(stat=[0.0] * 205)),
-        ("no excess at the low end", lambda p: prior(p, "P-Eav", [views(p, "P-Eav")["f_B"][0], *views(p, "P-Eav")["prior_tune_v1"][1:]])),
-        ("a low-recoil excess spread over W", lambda p: prior(p, "J-Eav-W", [x / 1.2 for x in views(p, "J-Eav-W")["f_B"]])),
-        ("a middle ratio above one end's", lambda p: eav_ratio(p, 3, 1.18)),
-        ("the largest ratio at 0.8 to 1.5 GeV", lambda p: eav_ratio(p, 4, 1.3)),
-        ("a spectrum that peaks at 0.4 to 0.8 GeV", peak),
         ("another median correlation in the readout", lambda p: views(p, "P-q3")["neighbours"].update(median=0.5)),
         ("a ratio that is not f_B over the prior", lambda p: views(p, "P-Eav")["ratio_to_prior"].__setitem__(3, 1.5)))
     for what, plant in plants:
@@ -542,7 +675,7 @@ def main(argv: list[str]) -> int:
         return self_test()
     if argv[:1] == ["--keys"] and argv[1:]:
         y = made_up()
-        made = values(*y, choices={k: "x" for k in CHOICES}, flux_ratio=1.0, figs=made_up_figures(y[0]))
+        made = {**values(*y, flux_ratio=1.0, figs=made_up_figures(y[0])), **sixteen(*([1.0] * 16 for _ in range(5)), ["1"] * 16)}
         for k in missing([Path(p).read_text(encoding="utf-8") for p in argv[1:]], made):
             print(k)
         return 0
