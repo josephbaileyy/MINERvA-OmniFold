@@ -13318,6 +13318,15 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2581-mutants-20261222/results.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2581-mutants-20261222/spec81.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2581-mutants-20261222/wrapper-out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/m2611-1-out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/m2611-1-progress.jsonl	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/m2611-2-out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/m2611-2-progress.jsonl	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/mutfast.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/mutreceipt.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/results.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pr2611-mutants-20261222/spec2611.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pre-debug-20261211/check-only.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pre-debug-20261211/connect-console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/pre-debug-20261211/connect-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -18621,6 +18630,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-scripts_roster139-console-20261222-d0932cb6.txt	tracked	MACHINE	state-artifact	measurement-paper	20261222	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-scripts_roster139-results-20261220-36db5a51.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261220	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-scripts_roster139-results-20261222-d0932cb6.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261222	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-scripts_roster139-results-20261222b.txt	tracked	MACHINE	state-artifact	measurement-paper	20261222	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-scripts_second_reader-results-20261211-fe3f0fa9.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-scripts_verify-results-20261211-fe3f0fa9.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-sr-guard-results-20261211-full.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
@@ -47456,6 +47466,15 @@ docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/s5e-read1-in
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/s5e_boot_copy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/test_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/FILE-LIST.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/check_estimator.out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/check_estimator.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/covcmp_2d.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/covcmp_stats.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/record.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/test_covcmp_2d.out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/test_covcmp_2d.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-note-figures-20261222/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-note-figures-20261222/muon_separate_2d.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-note-figures-20261222/muon_separate_2d.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -47471,6 +47490,11 @@ docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261204.j
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261203.txt	tracked	MACHINE	state-artifact	v2-20261130	20261203	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261204.txt	tracked	MACHINE	state-artifact	v2-20261130	20261204	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/w_redundancy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/README.md	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/binding-delta.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-1to41.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/mutants-profile-42to54.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-chain-repoint-20261222/mutants_profile.py	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/README.md	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run-audit.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/mutants-run.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes

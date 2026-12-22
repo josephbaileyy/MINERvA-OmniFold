@@ -63,7 +63,7 @@ NEED_KIB=4194304                            # 4 GiB: the clone and the reports
 DEPLOY_INODE_CAP=12000                      # the sparse deploy's inodes (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): 8540 at
                                             # 7ceea281, +40% for E's growth; more is a STOP before any sbatch
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; RELOCK=
-NAME_RE='^ensvrfy_[a-z0-9_]{1,3}$'          # this package's job names, and only those
+NAME_RE='^ensvrfy_[a-z0-9_]{1,5}$'          # this package's job names, and only those (5: a39b2)
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
@@ -145,12 +145,12 @@ elif [ "$MODE" = latredump ]; then
   TAG=lat; JFIRST=enslat_dump; JMAIN=enslat_main; JREP=enslat_repeat   # latredump_login.sh's names
 else
   # the classes class_manifest_arrays_a.py accepts, bar cresp's; each roster-keyed 139 class is its own rollout step
-  # (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220). setA139 is listed before it has a PW: until then the PW gate STOPs it
-  SUPPORTED=" universes seeds laterals139 periods139 seeds139 universes139 setA139 "
+  # (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220). setA139b2-b4 are listed before they have PWs: until then the PW gate STOPs them
+  SUPPORTED=" universes seeds laterals139 periods139 seeds139 universes139 setA139 setA139b2 setA139b3 setA139b4 "
   [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED)"; exit 2; }
   [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-<UTC> PW"; exit 2; }
   TAG=${CLS:0:3}; TAG=${TAG,,}   # the arrays-a jobs use the same three-letter tag
-  case "$CLS" in laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; universes139) TAG=u39 ;; setA139) TAG=a39 ;; esac   # except the 139 classes: run_arrays_a.job_names' job_tag
+  case "$CLS" in laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; universes139) TAG=u39 ;; setA139) TAG=a39 ;; setA139b2) TAG=a39b2 ;; setA139b3) TAG=a39b3 ;; setA139b4) TAG=a39b4 ;; esac   # except the 139 classes: run_arrays_a.job_names' job_tag
   JFIRST=ensarra_first_$TAG; JMAIN=ensarra_main_$TAG; JREP=ensarra_rep_$TAG
 fi
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
