@@ -815,6 +815,9 @@ class Part139(Base139):
         p, rep = self.f.run(repeats=self.reps, **self.opts())
         self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
         self.assertEqual(rep["missing"], ["data_b53_j153.npz"])
+        # the report is written all the same, still as a part's, and its verdict line says so
+        self.assertEqual((rep["schema"], rep["part"]["name"], rep["C-COMPLETE"]["pass"]), (r.PART_SCHEMA_REPORT, "late", False))
+        self.assertIn("PART late of 3: not the class) 1/2 verified", p.stdout)
 
     def test_a_manifest_row_outside_the_part_is_refused(self):
         self.refused("1 manifest member(s) are not 139 roster members of C_stat set A in part late",

@@ -318,6 +318,86 @@ class PartFiles(Base):
                 self.partfiles["b2"] = good
 
 
+class RunPeriods(Base):
+    """C_PL,5D as it will be joined, on the real roster and rule: the three centrals from periods139 and the thirty
+    replicas from its fixed rerun, periods139r, each PW verified with its own part file. The reports are set A's b1
+    report re-labelled, its member record copied under each name."""
+    CENTRALS = ["5b_PA_b-_j-.npz", "5b_PB_b-_j-.npz", "5b_PC_b-_j-.npz"]
+
+    def setUp(self):
+        super().setUp()
+        self.klass, self.rules = PERIODS, j.RULES
+        self.raw = (ROSTERS / "periods-139.tsv").read_bytes()
+        self.rows = r.roster_rows_139(self.raw, "139", PERIODS)
+        self.base = self.reports["b1"]
+        self.replicas = sorted(set(self.rows) - set(self.CENTRALS))
+        self.parts(centrals=self.CENTRALS, rerun=self.replicas)
+
+    def parts(self, **members):
+        self.reports, self.rosters, self.partfiles = {}, {}, {}
+        for name, names in members.items():
+            rep = copy.deepcopy(self.base)
+            m = next(iter(rep["members"].values()))
+            self.rosters[name] = self.raw
+            self.partfiles[name] = {"schema": r.PART_SCHEMA, "class": PERIODS, "definition": "139",
+                                    "roster_sha256": sha(self.raw), "part": name, "pw": f"PW-{name}", "members": sorted(names),
+                                    "validation": {"done": "v/d", "sha256": m["validation_sha256"]},
+                                    "producer_commit": m["producer_commit"],
+                                    "producer_code": next(iter(rep["producer_code"].values()))}
+            rep.update({"schema": r.PART_SCHEMA_REPORT, "class": PERIODS})
+            rep["roster"]["sha256"] = sha(self.raw)
+            rep["members"] = {n: dict(copy.deepcopy(m), roster_row=self.rows[n], product_identity_sha256=sha(f"{name} {n}".encode()))
+                              for n in sorted(names)}
+            rep["C-COMPLETE"].update(n_expected=len(names), n_verified=len(names))
+            rep["part"] = {"name": name, "pw": f"PW-{name}", "members": len(names),
+                           "sha256": sha(json.dumps(self.partfiles[name]).encode())}
+            self.reports[name] = rep
+
+    def test_the_three_centrals_and_the_thirty_replicas_are_the_class(self):
+        self.assertEqual((len(self.rows), len(self.replicas)), (33, 30))
+        rc, so, se, verdict = self.run_join()
+        self.assertEqual(rc, 0, so + se)
+        self.assertEqual((verdict["pass"], verdict["n_expected"], verdict["n_members"]), (True, 33, 33))
+
+    def test_the_rerun_alone_is_refused(self):
+        self.parts(rerun=self.replicas)
+        self.refused("the join spec's parts are not two or more")
+
+    def test_the_thirty_replicas_lack_exactly_the_three_centrals(self):
+        self.parts(rerun=self.replicas[:15], rerun2=self.replicas[15:])
+        self.incomplete(f"the union is not the class: 3 missing {self.CENTRALS}, 0 extra []", n=1)
+
+    def test_no_other_member_may_be_missing(self):
+        for gone in (self.replicas[0], self.replicas[-1]):
+            with self.subTest(gone):
+                self.parts(centrals=self.CENTRALS, rerun=[n for n in self.replicas if n != gone])
+                self.incomplete(f"the union is not the class: 1 missing ['{gone}'], 0 extra []", n=1)
+
+    def test_a_central_or_a_replica_in_both_parts(self):
+        for c, extra in (([*self.CENTRALS], [self.CENTRALS[0]]), ([*self.CENTRALS, self.replicas[0]], [])):
+            with self.subTest(centrals=len(c)):
+                self.parts(centrals=c, rerun=[*self.replicas, *extra])
+                self.incomplete("1 member(s) in more than one part")
+
+    def test_the_reruns_report_is_never_the_classs(self):
+        """Offered beside the centrals as a whole class's report, with no part file, under either schema."""
+        for schema, why in ((r.PART_SCHEMA_REPORT, "the report's schema is 'ensemble-class-verify-part/1'"),
+                            ("ensemble-class-verify/1", "the report is a part's, and the spec names no part file")):
+            with self.subTest(schema):
+                self.parts(centrals=self.CENTRALS, rerun=self.replicas)
+                self.reports["rerun"]["schema"] = schema
+                del self.partfiles["rerun"]
+                self.incomplete(why)
+
+    def test_a_rerun_that_ended_incomplete(self):
+        rep = self.reports["rerun"]
+        gone = self.replicas[0]
+        del rep["members"][gone]
+        rep["missing"] = [gone]
+        rep["C-COMPLETE"].update({"pass": False, "n_verified": 29, "n_missing": 1})
+        self.incomplete("C-COMPLETE is False and C-REPEAT is True: both must pass")
+
+
 class Refusals(Base):
     def test_a_spec_not_at_its_pin(self):
         self.refused("the join spec", digest="e" * 64)
