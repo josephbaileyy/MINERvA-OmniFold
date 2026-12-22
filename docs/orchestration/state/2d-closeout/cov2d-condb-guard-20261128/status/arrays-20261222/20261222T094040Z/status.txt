@@ -1,0 +1,37 @@
+local start 2026-12-22T09:41:05Z token=ACK-COV2D-STATUS-20261222T094040Z ids=63674962,63672839,63672840 qos=5
+status host=login08 utc=2026-12-22T09:41:08Z ids=63674962,63672839,63672840 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63672839_0|ensarra_main_a39|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T01:11:23|2026-12-22T01:16:58|Unknown|00:24:10|01:15:00|Dependency
+63672839_1|ensarra_main_a39|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T01:11:23|2026-12-22T01:16:58|Unknown|00:24:10|01:15:00|Dependency
+63672839_2|ensarra_main_a39|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T01:11:23|2026-12-22T01:16:58|Unknown|00:24:10|01:15:00|Dependency
+63672839_3|ensarra_main_a39|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-22T01:11:23|2026-12-22T01:19:19|2026-12-22T01:32:17|00:12:58|01:15:00|Dependency
+63672840_3|ensarra_rep_a39|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-22T01:11:23|2026-12-22T01:33:19|Unknown|00:07:49|00:30:00|Dependency
+63674962|ensvrfy_l39|gpu_ss11|gpu_debug|FAILED|2:0|2026-12-22T01:36:01|2026-12-22T01:36:48|2026-12-22T01:37:43|00:00:55|00:30:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+63672840_2|ensarra_rep_a39|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|30:00
+63672840_1|ensarra_rep_a39|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|30:00
+63672840_0|ensarra_rep_a39|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|30:00
+63672840_3|ensarra_rep_a39|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T01:33:19|7:49|30:00
+63672839_0|ensarra_main_a39|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T01:16:58|24:10|1:15:00
+63672839_1|ensarra_main_a39|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T01:16:58|24:10|1:15:00
+63672839_2|ensarra_main_a39|gpu_ss11|gpu_regular|RUNNING|None|2026-12-22T01:16:58|24:10|1:15:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+63672840_0|ensarra_rep_a39|PENDING|Dependency|N/A
+63672840_1|ensarra_rep_a39|PENDING|Dependency|N/A
+63672840_2|ensarra_rep_a39|PENDING|Dependency|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.95TiB |    20.00TiB |          89.8% |      8.99M |      10.00M |          89.9% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-22T09:41:09Z
