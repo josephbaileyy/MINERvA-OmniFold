@@ -155,6 +155,7 @@ def record(work: Path, out: Path) -> None:
         pj.empty(base / "table.npz", base / "DECL.md", base / "empty")
         m.doc["empty"] = m.pin(base / "empty/empty.json")
         m.doc["replay"] = m.put("replay.json", {"schema": "v2-projection-replay/1", "pass": True, "code_sha256": pj.code_digests()})
+        t.commit(base, "GO.md")
         i = m.put("in.json", m.doc)
         rc, said = pj.measure(base / "in.json", i["sha256"], run / "projection")
         if rc:
@@ -213,11 +214,12 @@ def example(out: Path, full: Path | None = None) -> None:
             s.enter_context(contextlib.redirect_stdout(io.StringIO()))
             m = t.Made(tmp)
         with contextlib.ExitStack() as s:
-            for p in (*m.patches(), mock.patch.object(pj, "STATUS", "MADE-UP NUMBERS")):
+            for p in m.patches():
                 s.enter_context(p)
             pj.empty(tmp / "table.npz", tmp / "DECL.md", tmp / "empty")
             m.doc["empty"] = m.pin(tmp / "empty/empty.json")
             m.doc["replay"] = m.put("replay.json", {"schema": "v2-projection-replay/1", "pass": True, "code_sha256": pj.code_digests()})
+            t.commit(tmp, "GO.md")
             i = m.put("in.json", m.doc)
             rc, said = pj.measure(tmp / "in.json", i["sha256"], out / "projection")
             if rc:

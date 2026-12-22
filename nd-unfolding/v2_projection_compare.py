@@ -17,7 +17,6 @@ import argparse
 import io
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +29,7 @@ import v2_projection as pj  # noqa: E402
 from v2_union_cells import pinned_bytes, refuse, strict_json, v2_proj_binnings  # noqa: E402
 
 REPO = _ND.parent
+committed = pj.committed
 T1 = "docs/orchestration/state/ibu-chi2-20261123/tier1/"
 PINS = {"separate_2d": (T1 + "units/e/er.root", "5171c7b8ecacda6090e242349dd622218c1c38885c60ef8b91027033a8c4b780"),
         "ibu_2d": (T1 + "signed/signed_data.npz", "d2b7013ad2c3ca883cf639585ac3661ff52d291db32f770087599b82728a30c1"),
@@ -46,19 +46,6 @@ QUADRANTS = {"pT<0.7, p||<4.5": ((0.0, 0.7), (1.5, 4.5), range(0, 4)), "pT<0.7, 
 
 # ------------------------------------------------------------------------------------------------------- inputs
 
-def committed(path: Path) -> bytes:
-    """The file's bytes, refused unless HEAD of its checkout holds the same ones."""
-    path = Path(path).resolve()
-    try:
-        head = subprocess.run(["git", "-C", str(path.parent), "show", f"HEAD:./{path.name}"], capture_output=True, check=True).stdout
-        raw = path.read_bytes()
-    except (OSError, subprocess.CalledProcessError):
-        refuse(f"{path.name} is not committed: section 5 and 6 are computed only after the controls are")
-    if head != raw:
-        refuse(f"{path.name} differs from the committed one")
-    return raw
-
-
 def load_projection(folder: Path, expect_sha256: str) -> tuple[dict, dict]:
     raw = committed(folder / "controls.json")
     if pj.sha(raw) != expect_sha256:
@@ -67,6 +54,8 @@ def load_projection(folder: Path, expect_sha256: str) -> tuple[dict, dict]:
     if (c.get("schema"), c.get("pass"), c.get("failed")) != ("v2-projection-controls/1", True, []) \
             or not all(v.get("pass") is True for v in c["controls"].values()):
         refuse("the controls did not all pass")
+    if c.get("status") != pj.STATUS:
+        refuse(f"the projection's status is {c.get('status')!r}, not {pj.STATUS!r}")
     if c["code_sha256"] != pj.code_digests():
         refuse("the projection was made by other code")
     a = pj.arrays_of(folder / "projection.npz", c["outputs_sha256"]["projection.npz"], "projection.npz")

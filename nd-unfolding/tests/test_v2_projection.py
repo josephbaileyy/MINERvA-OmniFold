@@ -52,6 +52,11 @@ def put_npz(path, **a):
     return path
 
 
+def commit(base, *names):
+    for a in (["init", "-q"], ["add", *names], ["-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-q", "-m", "x"]):
+        subprocess.run(["git", "-C", str(base), *a], check=True, capture_output=True)
+
+
 class Pinned:
     def __init__(self, base):
         self.base = base
@@ -213,7 +218,7 @@ class Made(Pinned):
                                 central_union=self.e.rows["central"][va.CENTRAL]["side_sha256"]),
                 mock.patch.dict(pj.MODELS, {v: (r["product_sha256"], r["side_sha256"]) for v, r in self.rows.items()}),
                 mock.patch.object(pj, "DECLARATION", self.decl["sha256"]), mock.patch.object(pj, "RULING", self.ruling["sha256"]),
-                mock.patch.object(pj, "PB_INPUT", npz_pb),
+                mock.patch.object(pj, "PB_INPUT", npz_pb), mock.patch.object(pj, "STATUS", pj.MADE_UP),
                 mock.patch.dict(uc.ACCEPTED_DECLARATIONS, {self.decl["sha256"]: uc.v2_proj_binnings()})]
 
 
@@ -274,6 +279,7 @@ class World(unittest.TestCase):
         cls.lists = pj.empty(cls.base / "table.npz", cls.base / "DECL.md", cls.base / "empty")
         cls.m.doc["empty"] = cls.m.pin(cls.base / "empty/empty.json")
         cls.m.doc["replay"] = cls.m.put("replay.json", {"schema": "v2-projection-replay/1", "pass": True, "code_sha256": pj.code_digests()})
+        commit(cls.base, "GO.md")
         cls.rc, cls.said = cls.go(cls.m.doc, "out")
         cls.controls = json.loads((cls.base / "out/controls.json").read_text())
 
@@ -425,6 +431,19 @@ class Measure(World):
             total = np.sqrt(sum(np.array(x) ** 2 for x in v[k]["sigma_by_block"].values()))
             np.testing.assert_allclose(total, v[k]["sigma"], rtol=1e-10)
             np.testing.assert_allclose(np.diag(v[k]["correlation"]), 1)
+        names = list(v["M205"]["sigma_of_each_block"])
+        self.assertTrue({"C_stat", "C_seed", "C_band_Flux", "C_model", "C_resp", "C_PL5D", "inflation"} <= set(names), names)
+        self.assertGreater(len(names), 40)                     # every band by itself, not a group of them
+        for k in v:
+            self.assertEqual(list(v[k]["sigma_of_each_block"]), names)
+            each = np.array([v[k]["sigma_of_each_block"][n] for n in names])
+            self.assertEqual(each.shape, (len(names), len(v[k]["cells"])))
+            for group, sigma in v[k]["sigma_by_block"].items():
+                rows = [i for i, n in enumerate(names) if pj.group_of(n) == group]
+                np.testing.assert_allclose(np.sqrt((each[rows] ** 2).sum(0)), sigma, rtol=1e-12, atol=0)
+        s205 = np.array(v["M205"]["f_B"]) / np.array(v["M205"]["g_B"])
+        self.assertGreater(np.abs(s205 - 1).max(), 1e-6)
+        np.testing.assert_allclose(v["M205"]["sigma_of_each_block"]["C_stat"], np.sqrt(np.diag(self.arrays()["M205/V_stat"])), rtol=1e-12)
         h = self.hand_blocks("P-pT")
         s = np.array(v["P-pT"]["f_B"]) / v["P-pT"]["g_B"]
         for block, key in (("C_PL5D", "period"), ("inflation", "inflation"), ("C_model", "model"), ("flux", ta.sa.FLUX)):
@@ -459,8 +478,29 @@ class Measure(World):
 
     # ---------------------------------------------------------------- the order and the gates
 
+    def test_the_go_is_a_committed_line(self):
+        good = (self.base / "GO.md").read_bytes()
+        self.refused("go2.md is not committed", self.doc(first_number_go=self.m.put("go2.md", good)))
+        with tempfile.TemporaryDirectory() as t:               # outside any repository
+            (Path(t) / "GO.md").write_bytes(good)
+            self.refused("GO.md is not committed", self.doc(first_number_go={"path": f"{t}/GO.md", "sha256": sha(Path(t) / "GO.md")}))
+        no_line = self.m.put("go3.md", b"V2-PROJ FIRST NUMBER GO is not given\n")
+        commit(self.base, "go3.md")
+        self.refused("has no line", self.doc(first_number_go=no_line))
+        self.refused("go3.md differs from the committed one", self.doc(first_number_go=self.m.put("go3.md", good)))
+
+    def test_the_number_of_replicas(self):
+        r = json.loads((self.base / "out/projection.json").read_text())
+        self.assertEqual((r["n_stat"], r["status"], self.controls["status"], pj.N_STAT), (24, "MADE-UP NUMBERS", "MADE-UP NUMBERS", 2000))
+        source = Path(pj.__file__).read_text()                 # the real program's status, which no option changes
+        self.assertEqual([x.split("#")[0].strip() for x in source.splitlines() if x.lstrip().startswith("STATUS =")], ['STATUS = "PRELIMINARY"'])
+        with mock.patch.object(pj, "STATUS", "PRELIMINARY"):
+            self.refused("the assembly has 24 statistical replicas; the declaration says 2000", self.doc())
+            with mock.patch.object(pj, "N_STAT", 24):          # the declared number passes
+                self.assertEqual(self.go(self.doc(), "declared")[0], 0)
+            self.assertEqual(json.loads((self.base / "declared/projection.json").read_text())["status"], "PRELIMINARY")
+
     def test_the_gates(self):
-        self.refused("has no line", self.doc(first_number_go=self.m.put("x", b"V2-PROJ FIRST NUMBER GO is not given\n")))
         for bad in ({"pass": False}, {"code_sha256": {}}, {"schema": "x"}):
             good = json.loads((self.base / "replay.json").read_text())
             self.refused("control 6 has not passed with this code", self.doc(replay=self.m.put("x", {**good, **bad})))
@@ -679,6 +719,9 @@ class Measure(World):
         self.assertIsNone(pj.matrix_problem(np.eye(3)))
         self.assertEqual(pj.matrix_problem(np.array([[1, 0.1], [0, 1.0]])), "not symmetric")
         self.assertEqual(pj.matrix_problem(np.array([[1, np.nan], [np.nan, 1]])), "not finite")
+        said = pj.matrix_problem(np.diag([3e-78, 2e-78, -6e-86]))
+        self.assertEqual(said, "smallest eigenvalue -2.0e-08 of the largest")      # the ratio, and no covariance value
+        self.assertEqual(pj.matrix_problem(-np.eye(2)), "no positive eigenvalue")
         self.assertIn("eigenvalue", pj.matrix_problem(np.diag([1, 1, -1e-11])))
         self.assertIsNone(pj.matrix_problem(np.diag([1, 1, -1e-13])))
         self.assertEqual((pj.rel_max([1, 0], [1, 0]), pj.rel_max([1, 1e-300], [1, 0]), pj.rel_max([1, np.nan], [1, 1])), (0, np.inf, np.inf))
@@ -894,8 +937,7 @@ class Compare(World):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        for a in (["init", "-q"], ["add", "out/controls.json"], ["-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-q", "-m", "x"]):
-            subprocess.run(["git", "-C", str(cls.base), *a], check=True, capture_output=True)
+        commit(cls.base, "out/controls.json")
 
     def test_it_runs_once_after_the_controls_are_committed(self):
         out, digest = self.base / "cmp", sha(self.base / "out/controls.json")
@@ -937,7 +979,7 @@ class Compare(World):
             no("differs from the committed one", self.base / "out", sha(f))
         finally:
             f.write_bytes(keep)
-        for change, text in (({"pass": False}, "did not all pass"), ({"failed": ["3"]}, "did not all pass"), ({"code_sha256": {}}, "made by other code"),
+        for change, text in (({"status": "PRELIMINARY"}, "status is 'PRELIMINARY'"), ({"pass": False}, "did not all pass"), ({"failed": ["3"]}, "did not all pass"), ({"code_sha256": {}}, "made by other code"),
                              ({"controls": {"1": {"pass": False}}}, "did not all pass"), ({"outputs_sha256": {"projection.npz": "0" * 64}}, "sha256")):
             raw = json.dumps({**json.loads(keep), **change}).encode()
             with mock.patch.object(pc, "committed", lambda p: raw):

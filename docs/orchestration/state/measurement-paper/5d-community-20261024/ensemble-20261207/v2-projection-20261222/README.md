@@ -23,7 +23,14 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
     python3 v2_projection_compare.py --projection DIR --expect-controls-sha256 SHA --out NEW_DIR
     python3 v2_projection_figure.py  --four-results four-results.json --expect-sha256 SHA --out NEW_DIR
 
-- **`measure` exits 3 when a control fails.** It then writes `controls.json` only, with no projected value.
+- **`measure` exits 3 and writes `controls.json` only,** with no projected value, when one of these fails: control 2 (f, a block or the
+  total), 3, 4, 5, 7 or the zero seed block. A failed control 7 gives the ratio of the smallest to the largest eigenvalue, not the eigenvalues.
+- **Three controls stop with a message and write nothing** (exit 1): control 1 (a member whose union histogram doesn't re-sum), the part
+  of control 2 on the period truths, and control 6 (the replay). The same goes for any input that is refused.
+- **The GO must be committed:** the program refuses a file that isn't at HEAD of its checkout, or that differs from it.
+- **It needs exactly 2,000 replicas,** and writes the number as `n_stat`. Only a run whose status is `MADE-UP NUMBERS` may have another
+  number. The program itself always writes `PRELIMINARY`, and no option changes that: the tests and `shared_inputs.py` set the other one
+  in the code. The compare program refuses a projection whose status isn't its own.
 - **`v2_projection_compare.py` runs only on a committed `controls.json`** in which every control passed. It refuses to run twice into
   one directory.
 
@@ -34,7 +41,7 @@ inputs file, unless the table says otherwise.
 
 | key | what |
 |---|---|
-| `first_number_go` | the file with the director's line |
+| `first_number_go` | the committed file with the director's line |
 | `replay`, `empty` | `replay.json` and `empty.json` from the first two steps |
 | `assembly` | `inputs` and `npz`: the sixteen-cell assembly and the inputs file it was made from. Every member is read again from there |
 | `central` | `weights` and `table`, as plain paths: their digests are the declaration's, in the program |

@@ -12,12 +12,13 @@ Three steps, in the declaration's order. Each writes a new directory, and each l
 
 ``measure`` refuses to start without the director's committed line "V2-PROJ FIRST NUMBER GO". Every member is read, checked and
 projected by the sixteen-cell assembler's own functions (``v2_s1_assemble.read_all`` and ``assemble``), from the same inputs
-file at the same sha256, onto the sixteen cells and the ten binnings at once. A failed control writes ``controls.json`` alone,
-with no projected value, and exits 3. The comparisons are ``v2_projection_compare.py``'s; they need ``controls.json``
-committed first.
+file at the same sha256, onto the sixteen cells and the ten binnings at once. If control 2 (f, a block or the total), 3, 4, 5
+or 7 fails, or the seed block is not zero, it writes ``controls.json`` alone, with no projected value, and exits 3. Control 1,
+the period truths' part of control 2 and control 6 refuse instead: exit 1 with a message, and nothing is written. The
+comparisons are ``v2_projection_compare.py``'s; they need ``controls.json`` committed first.
 
 INPUTS.json (``v2-projection-inputs/1``), paths from its own directory; a pin is {path, sha256}:
-  first_number_go, replay, empty   pins: the GO, ``replay.json`` and ``empty.json``
+  first_number_go, replay, empty   pins: the GO (committed at HEAD of its checkout), ``replay.json`` and ``empty.json``
   assembly      {inputs, npz}: the sixteen-cell assembly's inputs file and its output
   central       {weights, table}: paths; their digests are the declaration's
   cresp         {inputs, run, npz}: v2_cresp.py's inputs file, run.json and cresp.npz
@@ -39,6 +40,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -57,9 +59,11 @@ from v2_union_cells import exact_keys, pinned_bytes, refuse, strict_json  # noqa
 import fd_vf_addition as fv  # noqa: E402  (the inflation file's key names)
 
 sa, common, au = va.sa, uc.common, vp.au
-STATUS = "PRELIMINARY"
+STATUS = "PRELIMINARY"                                          # what the program writes; no option changes it
+MADE_UP = "MADE-UP NUMBERS"                                     # the status that tests and examples set: any number of replicas
 DECLARATION = "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae"
 GO_LINE = "V2-PROJ FIRST NUMBER GO"
+N_STAT = 2000                                                   # the statistical replicas that the declaration names
 # the declaration's pin table (section 3)
 PINS = {
     "weights": "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5",
@@ -502,7 +506,9 @@ def matrix_problem(C: np.ndarray) -> str | None:
     if np.abs(C - C.T).max() > 1e-12 * np.abs(C).max():
         return "not symmetric"
     e = np.linalg.eigvalsh((C + C.T) / 2)
-    return f"eigenvalue {e.min():.3e} against {e.max():.3e}" if e.min() < -1e-12 * e.max() else None
+    if e.min() < -1e-12 * e.max():                              # only their ratio: an eigenvalue is a covariance value
+        return f"smallest eigenvalue {e.min() / e.max():.1e} of the largest" if e.max() > 0 else "no positive eigenvalue"
+    return None
 
 
 def scaled_max(C, ref, total) -> float:
@@ -523,6 +529,8 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     d_asm = va.check_inputs(strict_json(pinned_bytes(d["assembly"]["inputs"], base, "the assembly's inputs"), "the assembly's inputs"))
     if (d_asm["mode"], d_asm["definition"], d_asm["input_npz_sha256"]) != ("assembly", "139", PINS["input_npz"]):
         refuse("the assembly's inputs file is not definition 139's assembly of the declared central")
+    if d_asm["n_stat"] != N_STAT and STATUS != MADE_UP:
+        refuse(f"the assembly has {d_asm['n_stat']} statistical replicas; the declaration says {N_STAT}")
     at = (base / d["assembly"]["inputs"]["path"]).parent
     asm_sha = d["assembly"]["npz"]["sha256"]
     asm = arrays_of(base / d["assembly"]["npz"]["path"], asm_sha, "the sixteen-cell assembly")
@@ -669,6 +677,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
         arrays.update({f"{k}/f": f[k], f"{k}/V": V[k], f"{k}/cells": cells[k], f"{k}/g": g[a]})
         views[k] = {"cells": cells[k].tolist(), "labels": labels[k], "f_B": f[k].tolist(), "sigma": sig.tolist(),
                     "sigma_by_block": {n: (s * np.sqrt(sum(np.diag(blocks[b])[a] for b in names))).tolist() for n, names in groups.items()},
+                    "sigma_of_each_block": {b: (s * np.sqrt(np.diag(m)[a])).tolist() for b, m in blocks.items()},
                     "correlation": (V[k] / np.outer(sig, sig)).tolist(), "empty_bins": lists["empty"][k],
                     "blank_bins_g_zero": lists["cells"][k][~own[k]].tolist()}
         if k in MUON:
@@ -683,7 +692,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     arrays["M205/V_stat"] = blocks["C_stat"][a205, a205] * np.outer(scale["M205"], scale["M205"])
     arrays["M205/X_stat"] = X_stat[:, a205] * scale["M205"]
     left = 1 - float(content.sum() / ev["all"].sum())
-    doc = {"schema": "v2-projection/1", "status": STATUS, "definition": "139", "unit": "cm^2 per nucleon, integrated over each bin",
+    doc = {"schema": "v2-projection/1", "status": STATUS, "definition": "139", "n_stat": d_asm["n_stat"], "unit": "cm^2 per nucleon, integrated over each bin",
            "views": views, "added_events": ev["added_events"], "left_out_share_other_binnings": left,
            "notes": {"added": "the events with no true q3 or W are given the fractional uncertainty of the others in their bin: an assumption",
                      "ratio_to_prior": "ours over Tune v1, with our uncertainty alone; no chi2 and no significance",
@@ -691,6 +700,28 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
                      "inflation": "the content of the four unreported boxes gets none"},
            "members": {"cresp": cresp_used["members"], "periods": per_used["members"], "models": model_used["members"]}}
     return controls, arrays, doc
+
+
+def committed(path: Path) -> bytes:
+    """The file's bytes, refused unless HEAD of its checkout holds the same ones."""
+    path = Path(path).resolve()
+    try:
+        head = subprocess.run(["git", "-C", str(path.parent), "show", f"HEAD:./{path.name}"], capture_output=True, check=True).stdout
+        raw = path.read_bytes()
+    except (OSError, subprocess.CalledProcessError):
+        refuse(f"{path.name} is not committed")
+    if head != raw:
+        refuse(f"{path.name} differs from the committed one")
+    return raw
+
+
+def check_go(pin: dict, base: Path) -> None:
+    """The director's line, in a committed file at its pinned sha256."""
+    raw = pinned_bytes(pin, base, "the first-number GO")
+    if committed(base / pin["path"]) != raw:
+        refuse("the GO file changed while it was read")
+    if GO_LINE not in [ln.strip() for ln in raw.decode("utf-8", "replace").splitlines()]:
+        refuse(f'the GO file has no line "{GO_LINE}"')
 
 
 def measure(inputs: Path, expect_sha256: str, out: Path) -> tuple[int, dict]:
@@ -703,9 +734,7 @@ def measure(inputs: Path, expect_sha256: str, out: Path) -> tuple[int, dict]:
         refuse(f"inputs: schema {d['schema']!r}, definition {d['definition']!r}")
     base = inputs.parent
     exact_keys(d["central"], ("weights", "table"), "inputs: central")
-    go = pinned_bytes(d["first_number_go"], base, "the first-number GO").decode("utf-8", "replace")
-    if GO_LINE not in [ln.strip() for ln in go.splitlines()]:
-        refuse(f'the GO file has no line "{GO_LINE}"')
+    check_go(d["first_number_go"], base)
     if d["completeness_ruling"]["sha256"] != RULING:
         refuse("the completeness ruling is not the director's")
     pinned_bytes(d["completeness_ruling"], base, "the completeness ruling")

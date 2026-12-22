@@ -26,7 +26,7 @@ Every value is a bin integral in **cm^2 per nucleon**, not divided by bin widths
 
 ## `projection/` (from `v2_projection.py measure`)
 
-**`projection.json`**: `definition`, `unit`, `added_events` (a count), `left_out_share_other_binnings` (the share of events with no true
+**`projection.json`**: `definition`, `n_stat` (the number of statistical replicas), `unit`, `added_events` (a count), `left_out_share_other_binnings` (the share of events with no true
 q3 or W, which the hadronic binnings leave out), `notes`, `members`, `inputs_file_sha256`, `code_sha256` and `views`. `views.<binning>` has:
 
 | key | what |
@@ -35,6 +35,7 @@ q3 or W, which the hadronic binnings leave out), `notes`, `members`, `inputs_fil
 | `f_B` | the values |
 | `sigma` | the total uncertainty of each bin |
 | `sigma_by_block` | one list per block: `stat`, `seed`, `flux`, `interaction`, `detector`, `lateral`, `normalization`, `C_model`, `C_resp`, `C_PL5D`, `inflation`. Their squares add up to `sigma` squared |
+| `sigma_of_each_block` | the same for every block by itself, under the assembler's own names, such as `C_stat` or `C_band_Flux`. The groups above are sums of these squares |
 | `correlation` | the total correlation matrix, n × n |
 | `empty_bins`, `blank_bins_g_zero` | the blank bins |
 | `g_B`, `added_share` | muon binnings only (`M205`, `P-pT`, `P-pz`, `TOT`): the value without the events that have no true q3 or W, and the share those events carry |
@@ -46,7 +47,8 @@ q3 or W, which the hadronic binnings leave out), `notes`, `members`, `inputs_fil
 every binning but `LR`. Also `M205/V_stat`, `M205/X_stat` (one row per replica), and `f16` and `C16_total` for the sixteen reporting cells.
 
 **`controls.json`**: `pass`, `failed` (a list), `controls` (one entry per control, each with `pass`), `replay_sha256`, and `outputs_sha256` of the
-two files above. When a control fails, this is the only file.
+two files above. When control 2 to 5, 7 or the seed check fails, this is the only file. Control 1, control 6 and control 2's check of the period
+truths stop the program before it writes anything.
 
 ## `comparison/` (from `v2_projection_compare.py`)
 
