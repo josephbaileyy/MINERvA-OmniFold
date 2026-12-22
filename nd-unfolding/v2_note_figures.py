@@ -59,6 +59,9 @@ PZ = np.array([1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 15, 20, 40, 60])
 EAV = np.array([0, 0.1, 0.2, 0.4, 0.8, 1.5, 3, 100])
 Q3 = np.array([0, 0.2, 0.4, 0.6, 0.8, 1.2, 2, 100])
 W = np.array([0, 1.1, 1.4, 1.8, 2.2, 3, 100])
+# Filled bins with fewer than 100 simulated events, {bin: events}: hatched, because their values are poorly determined. Counted by
+# ens-build on the central's kinematics table before any projected value existed (run-139/bin-counts.json).
+FEW = {"M205": {216: 29}, "J-Eav-q3": {14: 39, 22: 87, 31: 36}, "J-Eav-W": {}}
 OURS, PRIOR, MEC, GREY, INK = "#c0392b", "#1f5fbf", "#e8833a", "0.62", "0.15"
 MAP = "RdBu_r"
 DEFINITION = "139"                                                                  # the readout's pion-mass definition
@@ -110,23 +113,39 @@ def filled(view: dict, key: str, n: int) -> np.ndarray:
     return grid_of(view, key, (n,))
 
 
-def cell_map(ax, z, text, xe, ye, norm, size) -> object:
-    """Equal-sized cells: columns are the x bins, rows the y bins, blank where z is NaN."""
+def hatch(ax, z, places) -> None:
+    """Hatches the unit cells (row, column) of a map; a blank one is refused."""
+    for i, j in places:
+        need(np.isfinite(z[i, j]), f"a bin to hatch is blank in the readout: row {i}, column {j}")
+        ax.add_patch(matplotlib.patches.Rectangle((j, i), 1, 1, fill=False, hatch="////", ec="0.45", lw=0))
+
+
+def cell_map(ax, z, text, xe, ye, norm, size, few=()) -> object:
+    """Equal-sized cells: columns are the x bins, rows the y bins, blank where z is NaN, hatched where the bin number is in ``few``."""
     im = ax.pcolormesh(np.arange(len(xe)), np.arange(len(ye)), np.ma.masked_invalid(z), cmap=MAP, norm=norm, edgecolors="white", linewidth=0.6)
     for (i, j), v in np.ndenumerate(z):
         if np.isfinite(v):
             dark = abs(norm(v) - 0.5) > 0.32
             ax.text(j + 0.5, i + 0.5, text[i][j], ha="center", va="center", fontsize=size, color="white" if dark else INK, linespacing=1.05)
+    hatch(ax, z, [divmod(k, z.shape[1]) for k in few])
+    for k in few:
+        ax.texts[int(np.isfinite(z.flat[:k]).sum())].set_bbox({"boxstyle": "round,pad=0.15", "fc": im.cmap(norm(z.flat[k])), "ec": "none"})
     ax.set_xticks(np.arange(len(xe)), edge_names(xe))
     ax.set_yticks(np.arange(len(ye)), edge_names(ye))
     ax.tick_params(length=2)
     return im
 
 
-def centred(z, middle: float, least: float) -> TwoSlopeNorm:
-    """A colour scale with its pale midpoint at ``middle`` and equal reach either way."""
-    d = max(least, float(np.nanmax(np.abs(z - middle))))
+def centred(z, middle: float, least: float, few=()) -> TwoSlopeNorm:
+    """A colour scale with its pale midpoint at ``middle`` and equal reach either way, set by the bins that are not in ``few``."""
+    d = max(least, float(np.nanmax(np.abs(np.delete(z.ravel(), list(few)) - middle))))
     return TwoSlopeNorm(middle, middle - d, middle + d)
+
+
+def beyond(z, norm) -> str:
+    """The colour bar's pointed ends: a side is pointed if a value lies beyond the scale there."""
+    return {(False, False): "neither", (True, False): "min", (False, True): "max", (True, True): "both"}[
+        bool(np.nanmin(z) < norm.vmin), bool(np.nanmax(z) > norm.vmax)]
 
 
 def number(v: float, fmt: str) -> str:
@@ -258,15 +277,17 @@ def difference_map(P: dict, C: dict, out: Path, status: str) -> dict:
     need(each.size == len(P["M205"]["cells"]), "one difference per filled M205 bin")
     z = grid_of(P["M205"], each, (14, 16)).T
     fig, (a, b) = plt.subplots(1, 2, figsize=(6.5, 2.75), width_ratios=(1.35, 1))
-    norm = centred(z, 0.0, 3.0)
+    few = [divmod(k, 16)[::-1] for k in FEW["M205"]]                                # (row, column): p|| up, pT across
+    norm = centred(z, 0.0, 3.0, [i * z.shape[1] + j for i, j in few])
     im = a.pcolormesh(np.arange(15), np.arange(17), np.ma.masked_invalid(z), cmap=MAP, norm=norm)
+    hatch(a, z, few)
     pick = [0, 2, 5, 7, 9, 11, 14]
     a.set_xticks(pick, [f"{PT[i]:g}" for i in pick])
     a.set_yticks(np.arange(0, 17, 2), [f"{x:g}" for x in PZ[::2]])
     a.set_xlabel(r"$p_T$ (GeV/$c$), bin edges")
     a.set_ylabel(r"$p_\parallel$ (GeV/$c$), bin edges")
-    fig.colorbar(im, ax=a, pad=0.02).set_label("(This work − MINERvA) /\nMINERvA's uncertainty")
-    r = float(norm.vmax)
+    fig.colorbar(im, ax=a, pad=0.02, extend=beyond(z, norm)).set_label("(This work − MINERvA) /\nMINERvA's uncertainty")
+    r = max(3.0, float(np.abs(each).max()))                                         # every bin, the hatched one too
     b.hist(each, bins=np.linspace(-r, r, 41), color="#4a7fb5", edgecolor="white", linewidth=0.4)
     b.axvline(0, color=INK, lw=0.8, ls="--")
     b.set_xlim(-r, r)
@@ -274,7 +295,8 @@ def difference_map(P: dict, C: dict, out: Path, status: str) -> dict:
     b.set_ylabel("Bins")
     fig.tight_layout(pad=0.4, w_pad=1.2)
     save(fig, out, "MEFHC_5iter_pull_full", status)
-    return {"mean": d["mean"], "spread": d["spread"], "bins": int(each.size), "largest": float(np.abs(each).max())}
+    return {"mean": d["mean"], "spread": d["spread"], "bins": int(each.size), "largest": float(np.abs(each).max()),
+            "hatched_bins_simulated_events": FEW["M205"]}
 
 
 def q3_figure(P: dict, out: Path, status: str) -> dict:
@@ -283,10 +305,12 @@ def q3_figure(P: dict, out: Path, status: str) -> dict:
     fig = plt.figure(figsize=(6.5, 5.0))
     gs = fig.add_gridspec(2, 2, height_ratios=(1.55, 1))
     a = fig.add_subplot(gs[0, :])
-    im = cell_map(a, z, [[f"{v:.2f}" for v in row] for row in z], Q3, EAV, centred(z, 1.0, 0.1), 8.5)
+    few = FEW["J-Eav-q3"]
+    norm = centred(z, 1.0, 0.1, few)
+    im = cell_map(a, z, [[f"{v:.2f}" for v in row] for row in z], Q3, EAV, norm, 8.5, few)
     a.set_xlabel(r"$q_3$ (GeV/$c$), bin edges")
     a.set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges")
-    fig.colorbar(im, ax=a, pad=0.015).set_label("This work / Tune v1 prior")
+    fig.colorbar(im, ax=a, pad=0.015, extend=beyond(z, norm)).set_label("This work / Tune v1 prior")
     a.set_title("(a)", loc="left", fontsize=9)
     for k, (view, edges, lab) in enumerate((("P-q3", Q3, r"$q_3$ (GeV/$c$), bin edges"), ("P-Eav", EAV, r"$E_{\rm avail}$ (GeV), bin edges"))):
         ax, x = fig.add_subplot(gs[1, k]), np.arange(7) + 0.5
@@ -300,7 +324,8 @@ def q3_figure(P: dict, out: Path, status: str) -> dict:
         ax.set_title(f"({'bc'[k]})", loc="left", fontsize=9)
     fig.tight_layout(pad=0.4, h_pad=0.8, w_pad=1.4)
     save(fig, out, "q3_excess_projection", status)
-    return {"map_rows_are_E_avail": np.where(np.isfinite(z), z, None).tolist(), "blank_cells": int(np.isnan(z).sum())}
+    return {"map_rows_are_E_avail": np.where(np.isfinite(z), z, None).tolist(), "blank_cells": int(np.isnan(z).sum()),
+            "hatched_bins_simulated_events": few}
 
 
 def joint_figure(P: dict, out: Path, status: str) -> dict:
@@ -309,20 +334,22 @@ def joint_figure(P: dict, out: Path, status: str) -> dict:
     r, s = grid_of(J, "ratio_to_prior", (7, 6)), grid_of(J, "ratio_to_prior_sigma", (7, 6))
     d = (grid_of(J, "f_B", (7, 6)) - grid_of(J, "prior_tune_v1", (7, 6))) * 1e40
     ds = grid_of(J, "sigma", (7, 6)) * 1e40
+    few = FEW["J-Eav-W"]
     HW, HH = 3.75, 2.95
     fig = plt.figure(figsize=(HW, 2 * HH))
     def two(a, b, fmt):
         return [[f"{number(v, fmt)}\n±{e:{fmt}}" for v, e in zip(x, y)] for x, y in zip(a, b)]
-    for k, (z, t, norm, lab) in enumerate(((r, two(r, s, ".2f"), centred(r, 1.0, 0.1), "This work / Tune v1 prior"),
-                                           (d, two(d, ds, ".1f"), centred(d, 0.0, 1.0), "This work − Tune v1 prior\n($10^{-40}$ cm$^2$/nucleon)"))):
+    for k, (z, t, norm, lab) in enumerate(((r, two(r, s, ".2f"), centred(r, 1.0, 0.1, few), "This work / Tune v1 prior"),
+                                           (d, two(d, ds, ".1f"), centred(d, 0.0, 1.0, few), "This work − Tune v1 prior\n($10^{-40}$ cm$^2$/nucleon)"))):
         y0 = (1 - k) * 0.5
         ax = fig.add_axes((0.14, y0 + 0.075, 0.585, 0.405))
-        im = cell_map(ax, z, t, W, EAV, norm, 6.6)
+        im = cell_map(ax, z, t, W, EAV, norm, 6.6, few)
         ax.set_xlabel(r"$W$ (GeV), bin edges")
         ax.set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges")
-        fig.colorbar(im, cax=fig.add_axes((0.745, y0 + 0.075, 0.027, 0.405))).set_label(lab)
+        fig.colorbar(im, cax=fig.add_axes((0.745, y0 + 0.075, 0.027, 0.405)), extend=beyond(z, norm)).set_label(lab)
     save(fig, out, "paper_fig2_joint", status)
-    return {"ratio": np.where(np.isfinite(r), r, None).tolist(), "difference_1e-40": np.where(np.isfinite(d), d, None).tolist()}
+    return {"ratio": np.where(np.isfinite(r), r, None).tolist(), "difference_1e-40": np.where(np.isfinite(d), d, None).tolist(),
+            "hatched_bins_simulated_events": few}
 
 
 def genie_eavail(folder: Path, sample: str, used: dict) -> tuple[np.ndarray, np.ndarray]:
