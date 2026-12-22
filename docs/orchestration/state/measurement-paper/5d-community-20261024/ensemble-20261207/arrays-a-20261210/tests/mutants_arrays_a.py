@@ -1127,8 +1127,8 @@ SA139_MUTANTS = {
     "SA139-table-anchors-any": ('if reference_free(cls) and CLASSES[cls].get("n_anchors") else []', 'if reference_free(cls) else []', D),
     "SA139-tag-shared": ('"job_tag": "a39", "validations": ("setA",)', '"job_tag": "c39", "validations": ("setA",)', D),
     "SA139-fixval-free-off": ('"validations": ("setA",), "fixval_free": True}', '"validations": ("setA",)}', D),
-    "SA139-pending-dropped": ('PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING_TABLES = ()', D),
-    "SA139-pending-back": ('PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r", "setA139")', D),
+    "SA139-pending-dropped": ('PENDING_TABLES = ("periods139r",)', 'PENDING_TABLES = ()', D),
+    "SA139-pending-back": ('PENDING_TABLES = ("periods139r",)', 'PENDING_TABLES = ("periods139r", "setA139")', D),
     "SA139-debug-member-changed": ('"setA139": ("data_b1_j101",),', '"setA139": ("data_b2_j102",),', D),
     "SA139-gen-fetch-optional": ('    if not validation_fetch:\n        raise Refused("setA139 needs', '    if False:\n        raise Refused("setA139 needs', MT),
     "SA139-gen-chk-fix": ('"fix": {k: fixrec.get(k) for k in want_fix} == want_fix,', '"fix": True,', MT),
@@ -1148,8 +1148,8 @@ SA139_MUTANTS = {
     "SA139-hook-verifier-print": ('"setA139": "C_stat set A", "setA139b2": "C_stat set A", "setA139b3": "C_stat set A",\n                  "setA139b4": "C_stat set A", ', '', CM),
     "SA139-pack-tag-dropped": (', "setA139": "a39", "setA139b2": "a39b2", "setA139b3": "a39b3", "setA139b4": "a39b4", "laterals139": "l39", "periods139": "p39", "periods139r": "p39r", "periodsfix": "pfx", "seeds139": "s39"}', ', "laterals139": "l39", "periods139": "p39", "periods139r": "p39r", "periodsfix": "pfx", "seeds139": "s39"}', CK),
     "SA139-pack-debug-name-changed": ('"a39": {"data_b1_j101"}', '"a39": {"data_b2_j102"}', CK),
-    "SA139-fill-pending-dropped": ('PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING = ()', FILL),
-    "SA139-fill-pending-back": ('PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r", "setA139")', FILL),
+    "SA139-fill-pending-dropped": ('PENDING = ("periods139r",)', 'PENDING = ()', FILL),
+    "SA139-fill-pending-back": ('PENDING = ("periods139r",)', 'PENDING = ("periods139r", "setA139")', FILL),
     "SA139-fill-landed-ok": ('    if landed:\n', '    if False:\n', FILL),
 }
 SA139_SCRIPT_MUTANTS = {
@@ -1355,8 +1355,8 @@ MUTANTS.update(RB139_MUTANTS)
 #: the laterals139 landing (2026-12-17): the class leaves PENDING once its table, built from stage 1's committed fetch,
 #: is in tables/; each mutant undoes one landing fact
 L139_MUTANTS = {
-    "L139-pending-back": ('PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r", "laterals139")', D),
-    "L139-fill-pending-back": ('PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r", "laterals139")', FILL),
+    "L139-pending-back": ('PENDING_TABLES = ("periods139r",)', 'PENDING_TABLES = ("periods139r", "laterals139")', D),
+    "L139-fill-pending-back": ('PENDING = ("periods139r",)', 'PENDING = ("periods139r", "laterals139")', FILL),
     "L139-sums-row-dropped": ("d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  arrays-a-laterals139.json\n", "", "tables/SHA256SUMS"),
     "L139-n-members-changed": ('"laterals139": {"n_members": 10,', '"laterals139": {"n_members": 11,', D),
     "L139-debug-member-dropped": ('"laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),', '"laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-",),', D),
@@ -1365,8 +1365,8 @@ MUTANTS.update(L139_MUTANTS)
 #: the periods139 landing (2026-12-18): the class leaves PENDING once its table, built with P's committed p-only fetch as
 #: its validation, is in tables/; each mutant undoes one landing fact
 P139_MUTANTS = {
-    "P139-pending-back": ('PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r", "periods139")', D),
-    "P139-fill-pending-back": ('PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r", "periods139")', FILL),
+    "P139-pending-back": ('PENDING_TABLES = ("periods139r",)', 'PENDING_TABLES = ("periods139r", "periods139")', D),
+    "P139-fill-pending-back": ('PENDING = ("periods139r",)', 'PENDING = ("periods139r", "periods139")', FILL),
     "P139-sums-row-dropped": ("d11ecd0035251c0322fefffd2bfc1847544fb8d000f28de43a3469101cc17a74  arrays-a-periods139.json\n", "", "tables/SHA256SUMS"),
     "P139-n-members-changed": ('"periods139": {"n_members": 33,', '"periods139": {"n_members": 34,', D),
     "P139-debug-member-dropped": ('"periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"),', '"periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-"),', D),
@@ -1389,12 +1389,21 @@ SA139L_MUTANTS = {
     "SA139L-n-members-changed": ('"setA139": {"n_members": 50,', '"setA139": {"n_members": 51,', D),
 }
 MUTANTS.update(SA139L_MUTANTS)
+#: the three batches' landing (2026-12-22), built at main fc2064ca with setA139's own validation fetch
+B139L_MUTANTS = {
+    "B139L-pending-back": ('PENDING_TABLES = ("periods139r",)', 'PENDING_TABLES = ("periods139r", "setA139b2")', D),
+    "B139L-fill-pending-back": ('PENDING = ("periods139r",)', 'PENDING = ("periods139r", "setA139b2")', FILL),
+    "B139L-b2-sums-row-dropped": ("32fb996a69739c89f1b4786d0ef57a372fb41027d084b3cadeaf5499b5bbe05c  arrays-a-setA139b2.json\n", "", "tables/SHA256SUMS"),
+    "B139L-b3-sums-row-dropped": ("b93149fcdf0b48fddd8faf7304edc0cfcdae8e72f493e13891d096eae3259d41  arrays-a-setA139b3.json\n", "", "tables/SHA256SUMS"),
+    "B139L-b4-sums-row-dropped": ("f0a429cec2dc040f54b9d6ba36ad0a59f5685534a1f198b957b4c1eabb456d80  arrays-a-setA139b4.json\n", "", "tables/SHA256SUMS"),
+}
+MUTANTS.update(B139L_MUTANTS)
 
 #: seeds139 (2026-12-18; DIR-RULING-SEEDS135-RUN-1218, DIR-RULING-SEEDS135-FETCH-B-1218): the class, its driver check
 #: (check_seeds139), the seeds validation analog (seeds_validation) and the fetch's seeds member-record dump
 SD139_MUTANTS = {
-    "SD139-pending-back": ('PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING_TABLES = ("setA139b2", "setA139b3", "setA139b4", "periods139r", "seeds139")', D),
-    "SD139-fill-pending-back": ('PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r")', 'PENDING = ("setA139b2", "setA139b3", "setA139b4", "periods139r", "seeds139")', FILL),
+    "SD139-pending-back": ('PENDING_TABLES = ("periods139r",)', 'PENDING_TABLES = ("periods139r", "seeds139")', D),
+    "SD139-fill-pending-back": ('PENDING = ("periods139r",)', 'PENDING = ("periods139r", "seeds139")', FILL),
     "SD139-chk-dispatch-dropped": ('    if cls == "seeds139":\n        check_seeds139(table, members, wrapper)\n', '', D),
     "SD139-chk-fix-any": ('    if SA139_FIX != (fix.get("path"), fix.get("sha256")):', '    if False:', D),
     "SD139-chk-roster-any": ('    if obj(table.get("roster")).get("path") != SD139_ROSTER or', '    if False or', D),

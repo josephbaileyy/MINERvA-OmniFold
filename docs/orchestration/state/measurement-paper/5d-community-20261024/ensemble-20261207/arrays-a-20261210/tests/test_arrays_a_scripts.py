@@ -1302,28 +1302,52 @@ exec {sys.executable} "$@"''')
         self.assertIn(f"STOP tables/SHA256SUMS names {tn} not exactly once", r.stdout)
         self.assertEqual(self.sbatches(), [])
 
-    def test_the_setA139_batches_stop_at_their_pending_tables_on_the_setA_producer(self):
-        """setA139b2-b4 (DIR-RULING SETA139-BATCHES-1222): each stops at "copy the class table" before any sbatch, on
-        P'' through its protected tag; no other suffix is a class"""
-        for cls in ("setA139b2", "setA139b3", "setA139b4"):
-            with self.subTest(cls):
-                self.clear()
-                r = self.go(M, "debug", cls)
-                self.assertEqual(r.returncode, 2, r.stdout[-600:])
-                self.assertIn("copy the class table", r.stdout)
-                calls = self.calls().splitlines()
-                self.assertTrue(any("refs/tags/producer-abdc88c5-ki113^{commit}" in l for l in calls))
-                self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [SETA_PRODUCER])
-                self.assertEqual(self.sbatches(), [])
+    def test_the_setA139_batches_run_their_committed_tables_on_the_setA_producer(self):
+        """setA139b2-b4 (DIR-RULING SETA139-BATCHES-1222; LANDED 2026-12-22): on P'' through its protected tag, each
+        COMMITTED table runs the smoke under the batch's own tag, and all three submits, on b2's debug receipt alone, at
+        their plan's array; no other suffix is a class"""
         like = lambda c: (f"/pscratch/sd/j/josephrb/ensemble-debug-arraysa-{c}-20261210T120000Z/debug/debug-run.json:"    # noqa: E731
                           + "4" * 64).replace("/pscratch/sd/j/josephrb", str(self.d / "ps"))
         rec = like("setA139b2")
-        for cls, r1, ok in (("setA139b2", rec, True), ("setA139b3", rec, True), ("setA139b4", rec, True),
-                            ("setA139", rec, False), ("setA139b3", like("setA139b3"), False)):
+        for cls, array, held in (("setA139b2", "0-39%20", 70.25), ("setA139b3", "0-39%20", 70.25), ("setA139b4", "0-41%20", 73.75)):
+            tag, tn, plan = "a39" + cls[-2:], f"arrays-a-{cls}.json", _PLAN["classes"][cls]
+            raw = (PKG_DIR / "tables" / tn).read_bytes()
+            self.assertEqual(json.loads(raw)["producer_commit"], SETA_PRODUCER)
+            pf = {**self.PF, "n_tasks": -(-ra.CLASSES[cls]["n_members"] // plan["members_per_task"]), "held_node_h": held,
+                  "time_limit": plan["time_limit"], "repeat_time_limit": plan["repeat_time_limit"],
+                  "first_time_limit": plan["first_time_limit"], "array_max_concurrent": plan["array_max_concurrent"]}
+            with self.subTest(cls, mode="debug"):
+                self.clear()
+                r = self.go(M, "debug", cls)
+                self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+                calls = self.calls().splitlines()
+                self.assertTrue(any("refs/tags/producer-abdc88c5-ki113^{commit}" in l for l in calls))
+                self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [SETA_PRODUCER])
+                [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+                [sb] = self.sbatches()
+                self.assertIn(f"-q debug -t 00:30:00 -J ensarradbg_{tag} ", sb)
+                self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{sha(raw)}"), sb)
+            with self.subTest(cls, mode="submit"):
+                self.clear()
+                r = self.go(M, "submit", cls, rec, T_PF=json.dumps(pf))
+                self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+                [pw] = self.pws(f"ensemble-arraysa-{cls}-")
+                sb = self.sbatches()
+                self.assertEqual(len(sb), 3)
+                self.assertIn(f"-t 00:15:00 -J ensarra_first_{tag} ", sb[0])
+                self.assertIn(f"-t 01:15:00 --array={array} --dependency=afterok:101 --kill-on-invalid-dep=yes "
+                              f"-J ensarra_main_{tag} ", sb[1])
+                self.assertIn(f"-t 00:30:00 --array={array} --dependency=aftercorr:102 --kill-on-invalid-dep=yes "
+                              f"-J ensarra_rep_{tag} ", sb[2])
+                for s_ in sb:
+                    self.assertIn(f" {pw}/tables/{tn}:{sha(raw)} ", s_)
+        for cls, r1 in (("setA139", rec), ("setA139b3", like("setA139b3"))):
             with self.subTest(cls, rec=r1):
-                r = self.go(M, "submit", cls, r1)               # past the receipt's name, a submit stops at its table
-                self.assertEqual((r.returncode, "the receipt is not <a debug PW" in r.stdout), (2, not ok), r.stdout[-400:])
-                self.assertEqual("copy the class table" in r.stdout, ok, r.stdout[-400:])
+                self.clear()
+                r = self.go(M, "submit", cls, r1)
+                self.assertEqual(r.returncode, 2, r.stdout[-400:])
+                self.assertIn("the receipt is not <a debug PW", r.stdout)
+                self.assertEqual(self.sbatches(), [])
         for cls in ("setA139b1", "setA139b5", "setA139b", "setA139b22"):
             with self.subTest(cls):
                 r = self.go(M, "debug", cls)
@@ -2093,6 +2117,25 @@ class Fetch(unittest.TestCase):
         r = self.go("fetch", pw.name)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
+
+    def test_every_class_is_fetched(self):
+        """each driver class's production and debug PW passes the class gate, a name one letter longer does not (the
+        #2560 mutant run: no test fetched a setA139b2, b3 or b4 PW)"""
+        for cls in ra.CLASSES:
+            for debug in (False, True):
+                pw = self.d / f"ps/ensemble-{'debug-' * debug}arraysa-{cls}-20261210T120000Z"
+                root = pw / ("debug" if debug else "main/task-0")
+                root.mkdir(parents=True)
+                (pw / ("debug.jobid" if debug else "main.jobid")).write_text("201\n")
+                if debug:
+                    (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+                rec = root / ("debug-run.json" if debug else "arrays-run.json")
+                rec.write_text(json.dumps({"attempts": {"m": {"verdict": "PASS", "rc": 0}}}))
+                with self.subTest(pw.name):
+                    r = self.go("fetch", pw.name)
+                    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                    self.assertIn(f"== FILE {rec.relative_to(pw)} sha256=", r.stdout)
+                    self.assertEqual(self.go("fetch", pw.name.replace(f"-{cls}-", f"-{cls}x-")).returncode, 2)
 
     def test_a_setA_pw_is_fetched(self):
         """LANE 2's setA class: its debug and production PW names are fetched (fetch_arrays_a.sh's class gate)"""

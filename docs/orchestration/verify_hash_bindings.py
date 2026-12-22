@@ -828,13 +828,19 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and inputs'
 #: staged digests. The inventory without the files the class adds is exactly main's 538 (digest 73c25907). Power-tested:
 #: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
-#: 539 -> 540, digest 2315bb17 -> c198f539 (2026-12-22, infra-247: the v2 chain's base profile; re-measured at the merge of
-#: main 594de24e, superseding this change's earlier 538 -> 539 / 2268ff99). 1 ADDED, OK, nothing removed or repointed, bound
-#: by the new nd-unfolding/profiles/v1.json, which holds v1's own pins: fd/receipts-ref-g1/a1-read/readout.json (4db170d3).
-#: The inventory without that folder is exactly main's 539 (digest 2315bb17). Power-tested: MISMATCH when its pin is
+#: 539 -> 543, digest 2315bb17 -> af381536 (2026-12-22, ibu-chi: the tables of setA139b2, b3 and b4; re-measured at the
+#: merge of #2581, superseding this change's earlier 538 -> 542 / dae87b4e). Against #2581's 539, 4 ADDED, all OK, nothing
+#: removed or repointed: the three frozen rosters tables/rosters/setA-139-b2.tsv (f08c1a38), -b3.tsv (2200ed5c),
+#: -b4.tsv (e4994f14) and tables/setA-139-argv-template.json (1ced96c4). The inventory without the 3 tables is exactly
+#: 539 (digest 2315bb17). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+#: 543 -> 544, digest af381536 -> 04b1f64e (2026-12-22, infra-247: the v2 chain's base profile; re-measured at the merge of
+#: main 9a61ac61, after #2581 and #2611). 1 ADDED, OK, nothing removed or repointed, bound by the new
+#: nd-unfolding/profiles/v1.json, which holds v1's own pins: fd/receipts-ref-g1/a1-read/readout.json (4db170d3).
+#: The inventory without that folder is exactly main's 543 (digest af381536). Power-tested: MISMATCH when its pin is
 #: flipped, rc 1 (state/v2-chain-repoint-20261222/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 540
-RECEIPT_BINDING_SHA256 = "c198f53921f27263a60f39531329a68abdb7ee324c1848aa4e2433bdb7eadd49"
+RECEIPT_BINDING_COUNT = 544
+RECEIPT_BINDING_SHA256 = "04b1f64e28a8abc83deb36b1992930a7063cc924a93460b769b552ddae7dc80a"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

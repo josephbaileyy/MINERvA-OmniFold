@@ -178,7 +178,7 @@ class Layout(Base):
                                       "seeds139": {"n_members": 80, "writer": "s5p_numerics", "roster_class": "C_seed",
                                                    "definition": "139", "job_tag": "s39", "validations": ("seeds",),
                                                    "fixval_free": True}})
-        self.assertEqual(ra.PENDING_TABLES, ("setA139b2", "setA139b3", "setA139b4", "periods139r"))        # seeds139 LANDED 2026-12-19, setA139 2026-12-22
+        self.assertEqual(ra.PENDING_TABLES, ("periods139r",))        # seeds139 LANDED 2026-12-19, setA139 and its batches 2026-12-22
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -202,7 +202,7 @@ class Layout(Base):
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
                 # a validation class debugs its whole (one-member) table; cresp139 its slowest U-B member (the budget's basis)
-                want = 1 if cls in ("cresp135", "setA", "cresp139", "setA139", "periodsfix") else 2 if cls == "laterals139" else 3 if cls == "periods139" else 4
+                want = 1 if cls in ("cresp135", "setA", "cresp139", "setA139", "setA139b2", "setA139b3", "setA139b4", "periodsfix") else 2 if cls == "laterals139" else 3 if cls == "periods139" else 4
                 self.assertEqual(len(dbg), want)
                 self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
