@@ -18,7 +18,7 @@ M = [
     ("the cells' order isn't checked", '[c["cell"] for c in d["cells"]] != CELLS', "False"),
     ("a negative value passes", " and (f > 0).all()", ""),
     ("an asymmetric matrix passes", " or not np.allclose(m, m.T, rtol=0, atol=1e-12 * np.abs(np.diag(m)).max())", ""),
-    ("an indefinite matrix passes", "np.linalg.eigvalsh(m)[0] <= 0", "False"),
+    ("an indefinite matrix passes", "np.linalg.eigvalsh((m + m.T) / 2)[0] <= 0", "False"),
     ("a negative C_PL5D passes", "< -1e-9 * np.abs(np.diag(R[\"reported\"])).max()", "< -np.inf"),
     ("a short fine grid passes", "x.shape != (G.N_FINE,) or ", ""),
     ("a NaN in the fine grid passes", " or not np.isfinite(x).all()", ""),
@@ -40,6 +40,19 @@ M = [
     ("a number is printed", 'print("PASS v2_cr: four quadrants written,"', 'print(rows["QA"]["S16"], "PASS v2_cr: four quadrants written,"'),
     ("an outcome is written", '"d_pct": 100', '"outcome": "agree", "d_pct": 100'),
     ("the record isn't marked preliminary", 'LABEL = "PRELIMINARY (not released): ', 'LABEL = "'),
+    ("only half of a matrix is looked at", "np.linalg.eigvalsh((m + m.T) / 2)[0] <= 0", "np.linalg.eigvalsh(m)[0] <= 0"),
+    ("a matrix of another shape passes", "m.shape != (G.N_CELLS,) * 2 or ", ""),
+    ("an infinite entry in a matrix passes", "not np.isfinite(m).all() or ", ""),
+    ("a central without its array is an error, not a stop", 'if "xsec_flat" not in z.files:', "if False:"),
+    ("the definition isn't checked", "json.loads(pinned(G.DEFINITION, G.sa.DEFINITION_SHA256))", "json.loads(G.DEFINITION.read_bytes())"),
+    ("the definition's quadrants aren't compared", "if any(qc[q]", "if False and any(qc[q]"),
+    ("a share is formed where everything is reported", 'for b in qc[q]["boxes"]) if open_ else 0.0', 'for b in qc[q]["boxes"])'),
+    ("the simulation's share is another", "}, share, d2[q])", "}, share * 1.001, d2[q])"),
+    ("another field of the 2D record is needed", 'return {k: {"S": q[k]["2D"]["S"]', 'return {k: {"S": q[k]["2D"]["d"] * 0 + q[k]["2D"]["S"]'),
+    ("the record holds an outcome", '"status": LABEL, "quadrants": rows', '"status": LABEL, "outcome": "agree", "quadrants": rows'),
+    ("a number is printed to stderr", 'print("PASS v2_cr: four quadrants written,"', 'print(rows["QA"]["S16"], file=sys.stderr); print("PASS v2_cr: four quadrants written,"'),
+    ("a file made meanwhile is replaced", "os.link(part, a.out)", "os.link(part, str(part) + '2'); os.rename(str(part) + '2', a.out)"),
+    ("the record names another core", '("version", "core", "threads")', '("core", "version", "threads")'),
 ]
 
 
