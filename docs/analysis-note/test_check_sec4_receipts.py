@@ -92,28 +92,30 @@ def test_a_wrong_printed_value_fails(name, old, new, label):
         "only the perturbed value's check fails"
 
 
-NOTE = "sec3_strategy.tex"  # where the treatments-on-data value prints: App. B since sec_5d.tex left the build, and
-# sec3_strategy.tex since the restructure moved App. B there verbatim (DECISION-20261207, PR #2)
-PHRASE = r"and\s+at\s+most"  # the printed phrase before it, across any line wrap
+# The value these tests remove: Sec. 3.2's purity bias, "purity result is $3.5\%$ to $4.1\%$ low" (VL149). Until 2026-12-22
+# it was the treatments-on-data value (VL152), whose sentence and row left with the 139.57 MeV text.
+NOTE = "sec3_strategy.tex"
+LABEL = "purity bias, highest-W cells (VL149)"
+PHRASE = r"purity\s+result\s+is"  # the printed phrase before it, across any line wrap
 
 
 @needs_receipts
 def test_a_missing_value_fails():
     src = chk.load()
     # The phrase may wrap across a source line (it does since register round r12), so match any whitespace.
-    src[NOTE] = re.sub(PHRASE + r"\s+\$1\.4\\%\$", "and by a little", src[NOTE])
+    src[NOTE] = re.sub(PHRASE + r"\s+\$3\.5\\%\$", "purity result is a little", src[NOTE])
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
-    assert rows["treatments on data (VL152)"] is False
+    assert rows[LABEL] is False
 
 
 @needs_receipts
 def test_a_value_kept_only_in_a_latex_comment_is_not_found():
     src = chk.load()
-    anchored = PHRASE + r"(?=\s+\$1\.4\\%\$)"
+    anchored = PHRASE + r"(?=\s+\$3\.5\\%\$)"
     assert len(re.findall(anchored, src[NOTE])) == 1
-    src[NOTE] = re.sub(anchored, "\n% and at most", src[NOTE])
+    src[NOTE] = re.sub(anchored, "\n% purity result is", src[NOTE])
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
-    assert rows["treatments on data (VL152)"] is False
+    assert rows[LABEL] is False
 
 
 def test_an_escaped_percent_is_not_a_comment():
@@ -142,10 +144,10 @@ def test_a_standalone_layout_skips():
 def test_the_self_test_fails_cleanly_when_a_printed_value_is_missing(monkeypatch, capsys):
     """Review cycle 2: it crashed (AttributeError) on a missing value; it must report it and fail."""
     original = chk.load()
-    original[NOTE] = re.sub(PHRASE + r"(?=\s+\$1\.4\\%\$)", "and roughly", original[NOTE])
+    original[NOTE] = re.sub(PHRASE + r"(?=\s+\$3\.5\\%\$)", "purity result is roughly", original[NOTE])
     monkeypatch.setattr(chk, "load", lambda: dict(original))
     assert chk.self_test() == 1
-    assert "NOT FOUND   treatments on data (VL152)" in capsys.readouterr().out
+    assert f"NOT FOUND   {LABEL}" in capsys.readouterr().out
 
 
 def test_a_gzip_receipt_reads_by_suffix(tmp_path, monkeypatch):
