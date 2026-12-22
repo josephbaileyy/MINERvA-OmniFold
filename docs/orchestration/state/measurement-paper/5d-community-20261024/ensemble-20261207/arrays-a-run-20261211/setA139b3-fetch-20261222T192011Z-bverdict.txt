@@ -1,0 +1,14 @@
+ok   81 tasks, every one COMPLETED 0:0 {('63696052', 'ensarra_first_a39b3', 'COMPLETED', '0:0'): 1, ('63696054', 'ensarra_main_a39b3', 'COMPLETED', '0:0'): 40, ('63696057', 'ensarra_rep_a39b3', 'COMPLETED', '0:0'): 40}
+ok   every step COMPLETED 0:0 924
+     63696052 1 elapsed s 198 - 198
+     63696054 40 elapsed s 3278 - 3487
+     63696057 40 elapsed s 772 - 794
+ok   tasks 0-39 each once 
+     node-h 46.29
+ok   81 records of this class at M, pass_all 
+     producer, table {('1a08792570e688c0ff428a5d0c57848559b49531', 'b93149fcdf0b48fddd8faf7304edc0cfcdae8e72f493e13891d096eae3259d41')}
+ok   main members exactly each once 640
+ok   ten checks true, PASS, rc 0 
+     member s 746.188 807.212 932.359
+ok   40 witnesses, bitwise pairs, two nodes, products 
+VERDICT CHECKS PASS
