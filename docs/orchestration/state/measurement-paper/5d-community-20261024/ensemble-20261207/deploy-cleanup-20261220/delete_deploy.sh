@@ -14,9 +14,11 @@
 # KEEP (rev 4; U139-WEIGHTS-KEEP-1221, CENSUS-KEEP-ROUTE): the production and central PWs below hold per-event columns
 #   and are never a deletion target. keep_guard STOPs, for every ROWS PW and its deploy BEFORE the COUNTS check and the
 #   precheck, and again for each removal target just before its rm, if the path is not absolute and canonical, is or
-#   lies inside a KEEP path, contains one, or resolves (realpath -e) to one or into one.
+#   lies inside a KEEP path, contains one, or resolves (realpath -e) to one or into one. Rev 5 (the outside review of
+#   #2519): also if a KEEP path resolves to a place inside it (D2), and if any of these paths cannot be resolved for a
+#   reason other than being absent (D4: a dangling link, a link loop, a permission or I/O error).
 # Then, per pinned row, producers first and the wrapper last: rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}".
-# Then per PW: REMAINING <n> (ls -A PW/deploy | wc -l; 0 expected; PW/deploy itself stays). Nothing else under PW
+# Then per PW: REMAINING <n> (ls -A PW/deploy | wc -l; not 0 STOPs, rev 5 D11; PW/deploy itself stays). Nothing else under PW
 # is touched (rev 3: each PW's debug/, logs/, tables/ and the rest stay).
 set -u -o pipefail
 [ "$#" -eq 1 ] && [ "$1" = delete ] || { echo "STOP usage: delete"; exit 2; }
@@ -28,18 +30,26 @@ KEEP='/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211
 /pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-20261219T223544Z
 /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z
 /pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z'
+resolve() {   # resolve <path>: its real path; nothing, rc 0, if it is absent; rc 1 if it cannot be resolved
+  local r
+  if r=$(realpath -e -- "$1" 2>&1); then printf '%s\n' "$r"; return 0; fi
+  [[ $r == *": No such file or directory" ]] && [ ! -e "$1" ] && [ ! -L "$1" ]
+}
 keep_guard() {   # keep_guard <path>: STOP unless the path is clear of every KEEP path (see the header)
   local p=$1 k q rp rk
   case "$p" in /*) ;; *) stop "KEEP: $p is not an absolute path" ;; esac
   case "$p" in *//*|*/./*|*/../*|*/.|*/..|*/) stop "KEEP: $p is not a canonical path" ;; esac
-  rp=$(realpath -e -- "$p" 2>/dev/null) || rp=$p
+  rp=$(resolve "$p") || stop "KEEP: $p cannot be resolved"
+  rp=${rp:-$p}
   while IFS= read -r k; do
     for q in "$p" "$rp"; do
       case "$q" in "$k"|"$k"/*) stop "KEEP: $p is or lies inside KEEP $k" ;; esac
       case "$k" in "$q"/*) stop "KEEP: $p contains KEEP $k" ;; esac
     done
-    rk=$(realpath -e -- "$k" 2>/dev/null) || continue
+    rk=$(resolve "$k") || stop "KEEP: KEEP $k cannot be resolved"
+    [ -n "$rk" ] || continue
     case "$rp" in "$rk"|"$rk"/*) stop "KEEP: $p resolves into KEEP $k" ;; esac
+    case "$rk" in "$rp"/*) stop "KEEP: KEEP $k resolves inside $p" ;; esac
   done <<< "$KEEP"
 }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
@@ -54,13 +64,13 @@ COUNTS='/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T151
 measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
   local f d k
   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \
-    && k=$(git -c core.hooksPath=/dev/null -C "$1" status --porcelain --ignored --untracked-files=all | wc -l) || return 1
+    && k=$(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$1" status --porcelain --ignored --untracked-files=all | wc -l) || return 1
   echo "$f $d $k"
 }
 pinned() {    # pinned <child dir>: its ONE COUNTS row as "<files> <dirs> <dirty>" (rc 1 if none or several)
   awk -F'|' -v p="$1" '$1 == p {n++; r = $2 " " $3 " " $4} END {if (n == 1) print r; else exit 1}' <<< "$COUNTS"
 }
-head_of() { git -c core.hooksPath=/dev/null -C "$1" rev-parse HEAD 2>/dev/null; }
+head_of() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$1" rev-parse HEAD 2>/dev/null; }
 # --- KEEP, before anything else
 while IFS='|' read -r PW M PRODS; do keep_guard "$PW"; keep_guard "$PW/deploy"; done <<< "$ROWS"
 # --- precheck (all PWs; no removal yet)
@@ -99,5 +109,6 @@ while IFS='|' read -r PW M PRODS; do
   done
   n=$(ls -A "${PW:?}/deploy" | wc -l) || stop "cannot count ${PW}/deploy"
   echo "REMAINING $n ${PW}/deploy"
+  [ "$n" -eq 0 ] || stop "$n children remain under ${PW}/deploy"
 done <<< "$ROWS"
 echo "end=$(date -u +%FT%TZ) rc=0"
