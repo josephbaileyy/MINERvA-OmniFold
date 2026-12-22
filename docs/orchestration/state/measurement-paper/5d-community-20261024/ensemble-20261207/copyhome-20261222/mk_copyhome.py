@@ -27,7 +27,7 @@ files.tsv            set, sha256, bytes, path below /pscratch/sd/j/josephrb. ms1
                      u1c: every array of eavail139's 2b job U-C at 139.57 (168 universes, 80 seed products, 24 background dumps), at the
                      digests and sizes in its committed fetch's manifest, each one also in the job's own step record.
                      order3: eavail139's order 3, the 12 generator grids at 139.57, phi_t.npz and phi_t.json, at the digests and sizes in its
-                     committed fetch; and v2's of_inputs_5d_v2.npz, at the digest and size in its own. At home only its bin edges may be read.
+                     committed fetch. The ratio builder's other input, the analysis grid's bin edges, is made at home: mk_grid_edges.py.
 fetch_remote.sh      remote_head.sh with files.tsv filled in.
 fetch_covcmp.sh      the same for the set covcmp, which is not in files.tsv: LL5D's completeness-fix reruns at 135, the union histogram and
                      the product of each of tier3-design's 4,969 members, from its two pinned tables. The launcher sends this script
@@ -73,9 +73,8 @@ CRESP139 = "ensemble-arraysa-cresp139-20261222T060231Z", "fetch-20261222T065228Z
 PERIODS139 = "ensemble-arraysa-periods139-20261219T061733Z", "fetch-20261219T130251Z/s.out"
 # u1c: eavail139's 2b job U-C, its committed fetch (the arrays themselves are not in git)
 UC = ENS.parents[2] / "v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209"
-# order3: eavail139's order 3 (the generator grids at 139.57), its committed fetch; and the fetch that hashed v2's event file
+# order3: eavail139's order 3 (the generator grids at 139.57), its committed fetch
 ORDER3 = ENS.parents[2] / "v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z"
-B1RUN2 = ENS.parents[2] / "v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt"
 # covcmp: tier3-design's two tables for the projection half of V2-COVCMP
 COVCMP = ENS.parents[2] / "v2-20261130/v2-covcmp-20261222/projection"
 COVCMP_TABLES = (("COVCMP-FILES.tsv", "575d892db3987e0c2803a279d3f56a9c1875c33c3b952ff1aa0d8fa2b2a47f47"),
@@ -114,7 +113,7 @@ MODES = '''  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|p
   *) echo "REFUSED: usage: <sha> <token> ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|covcmp|gencmp|gencmpH|gencmpN ... [--check-only]"; exit 2 ;;
 esac
 SCRIPT=$SR; PIN=$SR_SHA; WALL=1800
-case "$MODE" in central|pool|native|v1replay|order3|covcmp) WALL=3600 ;; esac   # 1.3, 1.6, 2.9, 1.7, 1.6 and 4.5 GB
+case "$MODE" in central|pool|native|v1replay|covcmp) WALL=3600 ;; esac   # 1.3, 1.6, 2.9, 1.7 and 4.5 GB
 [ "$MODE" != covcmp ] || { SCRIPT=$HERE/fetch_covcmp.sh; PIN=@COVCMP@; }
 RCMD="exec timeout -k 10 $((WALL - 300)) nice -n 19 bash -s $ARGS"'''
 
@@ -346,7 +345,7 @@ def u1c_rows():
 
 
 def order3_rows():
-    """Order 3's 14 files, as its fetch hashed them at home and listed them on NERSC, then v2's event file."""
+    """Order 3's 14 files, as its fetch hashed them at home and listed them on NERSC."""
     digest = dict(reversed(ln.split("  ")) for ln in (ORDER3 / "products.sha256").read_text().splitlines())
     remote = dict(reversed(ln.split("  ")) for ln in (ORDER3 / "products-remote.sha256").read_text().splitlines())
     size = {}
@@ -357,10 +356,7 @@ def order3_rows():
     assert digest == remote and len(digest) == 14 and set(digest) == set(size), "order 3's own records differ"
     d = PS + "eav139-order3-20261215/"
     assert all(re.fullmatch(re.escape(d) + r"gen5d(_fluxfix)?/[a-z0-9_]+\.(npz|json)", p) for p in digest)
-    name = "fetch-run2-20261203/out/of_inputs_5d_v2.npz"
-    hit = [ln.split("\t") for ln in B1RUN2.read_text().splitlines() if ln.startswith(name + "\t")]
-    assert len(hit) == 1, hit
-    return [("order3", digest[p], size[p], p[len(PS):]) for p in sorted(digest)] + [("order3", hit[0][2], hit[0][1], "eav139-b1-run2/out/of_inputs_5d_v2.npz")]
+    return [("order3", digest[p], size[p], p[len(PS):]) for p in sorted(digest)]
 
 
 def covcmp_rows():
@@ -383,7 +379,7 @@ def covcmp_rows():
 
 def files_tsv():
     rows = ms139_rows() + closure_rows() + central_rows() + pool_rows() + native_rows() + ptruth_rows() + carbon135_rows() + dnrepeat_rows() + run5a_rows() + period2d_rows() + v2members_rows() + v1replay_rows() + v2added_rows() + u1c_rows() + order3_rows()
-    assert len({r[3] for r in rows}) == len(rows) == 597 + 630 + 3 + 28 + 272 + 15
+    assert len({r[3] for r in rows}) == len(rows) == 597 + 630 + 3 + 28 + 272 + 14
     for w, s, n, p in rows:
         assert (re.fullmatch(r"[0-9a-f]{64}", s) or (w, s) == ("native", "-") and p.endswith("/nuwro.root")), p
         assert re.fullmatch(r"\d+", n) or (w, n) == ("run5a", "-") and p.endswith("/playlist_term.npz") or (w, n) == ("period2d", "-"), p

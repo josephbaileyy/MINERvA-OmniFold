@@ -22,7 +22,7 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `v1replay` | 3 | 1.74 GB | version 1's `weights.npz`, `constants.npz` and `constants.json`: the projection code must reproduce version 1 from them (control 6) before it opens any version-2 file |
 | `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**copied, not accepted**). Two files each, the product and the union histogram |
 | `u1c` | 272 | 408 MB | eavail139's accepted 2b products at 139.57 (job 62880831): 168 universes, 80 seed products and 24 background dumps. A safety copy: their first home copy was on the laptop and is not on the fleet machine |
-| `order3` | 15 | 1.57 GB | the 12 generator grids at 139.57 MeV, `phi_t.npz` and `phi_t.json` of eavail139's order 3 (18.5 MB), for the ratio files of the 139.57 reruns; and `of_inputs_5d_v2.npz` (1.55 GB), for its bin edges |
+| `order3` | 14 | 18.5 MB | the 12 generator grids at 139.57 MeV, `phi_t.npz` and `phi_t.json` of eavail139's order 3, for the ratio files of the 139.57 reruns |
 | `covcmp` | 9,938 | 4.5 GB | LL5D's completeness-fix reruns at 135, for the projection half of V2-COVCMP: the union histogram and the product of each of tier3-design's 4,969 members. All or none. It has its own remote script, `fetch_covcmp.sh`, and is not in `files.tsv`: its rows come from the two tables in `docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/`. 18 files have no recorded size and are checked by sha256 alone |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
@@ -48,11 +48,13 @@ replicas (1,950 members, about 1.45 GB) come in a later set. The copied files st
 records hold the same digests. The files were written on 2026-12-08, from 16:28Z, and last read on record by that fetch, on 2026-12-09 at 09:54Z. With the 56 days
 that this project counts for scratch's purge, the earliest date is 2027-02-02T16:28Z. If the laptop's copy turns up and matches the same digests, this copy is not needed.
 
-**`order3` is all or nothing,** and every file has a pinned sha256 and size. For order 3's 14 files the two digest lists of its committed fetch
-(as hashed on NERSC and at home) must agree, or the generator stops; a test finds the same digests and sizes in the job's own receipt, which lists all of them but `phi_t.json`. (note-exec, 2026-12-22, the director's order.)
-- **At home, only the bin edges of `of_inputs_5d_v2.npz` may be read,** not its events. The ratio builder (`f0_ratio139.py`, `grid_edges`) reads nothing else from it.
-- **Disk:** the tar and the unpacked files take about 1.57 GB each, so 3.1 GB while both exist. The GO form gives the free space before and after both. If
-  it would fall below 32 GB, the director decides first.
+**`order3` is all or nothing,** and every file has a pinned sha256 and size. The two digest lists of its committed fetch (as hashed on NERSC and at
+home) must agree, or the generator stops; a test finds the same digests and sizes in the job's own receipt, which lists all of them but `phi_t.json`.
+(note-exec, 2026-12-22, the director's order.)
+- **The analysis grid:** the ratio builder (`f0_ratio139.py`) also reads the bin edges from the analysis event file. It gets them from a 2 kB file made here, so no
+  events are copied: `python3 -B mk_grid_edges.py <new file>`. The edges are those of order 3's own converter, and the program stops unless two committed records hold
+  the same ones: version 1's release README (all five axes), and the two 135 MeV ratio files whose edges were read from the event file itself (all axes but q3).
+  A ratio record will then name this file's sha256 as its grid, not the event file's.
 - **What it does not allow:** building a ratio. The 135 control comes first, with its limits declared before it runs; and the joint-test tools write no 139.57 file
   until they check the grid's pion mass.
 
@@ -93,7 +95,7 @@ python3 -I -B unpack.py native|dnrepeat|run5a <OUT>/s.out <new directory> <OUT>/
 
 `unpack.py` checks the whole set again before it writes anything, and it refuses links, extra files and missing files.
 
-**Limits:** the remote command stops after 25 minutes (`central`, `pool`, `native`, `v1replay`, `order3` and `covcmp`: 55), and the key must have 45 minutes left (those six: 75).
+**Limits:** the remote command stops after 25 minutes (`central`, `pool`, `native`, `v1replay` and `covcmp`: 55), and the key must have 45 minutes left (those five: 75).
 
 **Tests:** `python3 -B tests/test_copyhome.py`: the remote script on synthetic files, the unpacker, and the launcher's gates.
 

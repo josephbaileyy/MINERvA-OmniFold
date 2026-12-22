@@ -95,7 +95,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SR=$HERE/fetch_remote.sh
-SR_SHA=0d279f7e66850d4786f56ee2a25ae8391840ebe175d2effd7465b10b24de28fd
+SR_SHA=91365f2bd144f2e1705b04e21f9ae817eea4ead88074572d253d9e8353c9ebb0
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -117,7 +117,7 @@ case "$MODE" in
   *) echo "REFUSED: usage: <sha> <token> ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|covcmp|gencmp|gencmpH|gencmpN ... [--check-only]"; exit 2 ;;
 esac
 SCRIPT=$SR; PIN=$SR_SHA; WALL=1800
-case "$MODE" in central|pool|native|v1replay|order3|covcmp) WALL=3600 ;; esac   # 1.3, 1.6, 2.9, 1.7, 1.6 and 4.5 GB
+case "$MODE" in central|pool|native|v1replay|covcmp) WALL=3600 ;; esac   # 1.3, 1.6, 2.9, 1.7 and 4.5 GB
 [ "$MODE" != covcmp ] || { SCRIPT=$HERE/fetch_covcmp.sh; PIN=21a2c129c7736c114cc6e8c48da36c32695299c2987df6cdda8c209e839a526b; }
 RCMD="exec timeout -k 10 $((WALL - 300)) nice -n 19 bash -s $ARGS"
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
