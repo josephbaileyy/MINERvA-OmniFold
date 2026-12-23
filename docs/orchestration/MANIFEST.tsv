@@ -48577,6 +48577,11 @@ docs/orchestration/state/v2-5d-20261222/projection/projection/projection.json	tr
 docs/orchestration/state/v2-5d-20261222/projection/projection/projection.npz	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/replay.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/run.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/ANSWER-RHO-2.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/ANSWER-RHO.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/DECLARATION.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/QUESTION-RHO-2.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/QUESTION-RHO.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/run-inputs/5a-inputs.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/run-inputs/5a.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/run-inputs/audit-inputs.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
