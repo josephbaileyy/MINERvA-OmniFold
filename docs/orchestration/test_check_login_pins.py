@@ -509,17 +509,19 @@ class RealRepository(unittest.TestCase):
             self.assertTrue(any(f.startswith("%s: STALE %s in FILES_SHA " % (connect, path)) for f in fails),
                             (connect, path, fails))
 
-    def test_the_eav139_order3_connects_are_active_files(self):
-        """The director's 2026-12-17 ask: the order 3 job and stage connects are pinned in FILES mode (their shas are
-        the list's, so a re-pin edits only the list)."""
+    def test_the_retired_eav139_connects_are_frozen(self):
+        """Pinned in FILES mode on the director's ask of 2026-12-17; retired and frozen on 2026-12-23 (STOP-FILE-1223)."""
         repo = clp.Repo(REPO, "HEAD")
         self.addCleanup(repo.close)
         fails = []
-        _a, _f, files = clp.read_list(repo, LIST, fails)
-        base = "docs/orchestration/state/v2-20261130/eavail139/binding-order3/"
-        listed = {c for c, _ in files}
-        for name in ("eav139_order3_connect.sh", "eav139_order3_stage_connect.sh"):
-            self.assertIn(base + name, listed)
+        active, frozen, files = clp.read_list(repo, LIST, fails)
+        self.assertEqual(fails, [])
+        base = "docs/orchestration/state/v2-20261130/eavail139/"
+        for name in ("binding-order3/eav139_order3_connect.sh", "binding-order3/eav139_order3_stage_connect.sh",
+                     "binding-2k/eav139_2k_prep_connect.sh"):
+            self.assertIn(base + name, [f[0] if isinstance(f, (tuple, list)) else f for f in frozen])
+            self.assertNotIn(base + name, {c for c, _ in files})
+            self.assertNotIn(base + name, [x[0] if isinstance(x, (tuple, list)) else x for x in active])
 
 
 if __name__ == "__main__":

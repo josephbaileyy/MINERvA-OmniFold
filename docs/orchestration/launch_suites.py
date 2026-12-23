@@ -122,8 +122,8 @@ EXTRA_PACKAGES = {
 _E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 EXCLUDED = {
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py": (
-        "macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, "
-        "pmset, ioreg)')", "limitation-resolver", "2026-12-21"),
+        "its two connects are retired (the director, STOP-FILE-1223, 2026-12-23), so every case is skipped; "
+        "test_retired.py beside it checks that they refuse", "limitation-resolver", "2027-01-31"),
     "docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_produce.py": (
         "needs uproot and awkward, which this runner does not install: it writes its AnaTuple fixtures with uproot "
         "and fails at import ('No module named awkward', record-checks run 50871253252 at cb0e697a). Its receipts "

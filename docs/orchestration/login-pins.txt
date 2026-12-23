@@ -33,14 +33,11 @@ ACTIVE docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-2026
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/connect_rebind.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t1-fleet-20261220/connect_fs4_t1.sh
 
-# eav139 order 3 (the director, 2026-12-17): the job connect (GO 2) and the stage connect, at main's bytes. #2250
-# (KI 122/123/129) moves both after order 3 r7 is TERMINAL and re-pins them here.
-ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh b39bf579b9ec073310fe66561e49f389806583e018a450941bff3142b6a33fc0
-ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage_connect.sh 995287c4d88a1249b9ed430635badf79e6ea62e691bec0b163a41393df1373f2
-# eav139 2k prep (BINDING-3 / binding-2k, #2250 refresh 2026-12-17): derived from the order 3 job connect at b39bf579 by
-# make_connect_2k.py after config-139.json was committed. The director binds its sha in the GO; it re-pins here.
-# 2026-12-18 (DIR-RULING-2K-CDEF-PROVENANCE-1218): re-derived for check_def139_inputs.py's provenance route (reads r1-r3 fixes); was 2882e204, then 46439bb0, ff56e906, de92decf.
-ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-2k/eav139_2k_prep_connect.sh 9a45b18a5dbe2ad429ac76a4fdb2505311a50ce414f1f79d71ad86e49b75a458
+# eav139 order 3 and 2k: RETIRED 2026-12-23 (the director, STOP-FILE-1223). Line 2 of each refuses; binding-order3/
+# test_retired.py checks it. They were ACTIVE-FILES rows until then.
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh order 3 closed (#2271); retired 2026-12-23, refuses on line 2 (STOP-FILE-1223)
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage_connect.sh order 3 closed (#2271); retired 2026-12-23, refuses on line 2 (STOP-FILE-1223)
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-2k/eav139_2k_prep_connect.sh 2k has run; retired 2026-12-23, refuses on line 2 (STOP-FILE-1223)
 
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/ the LL5D pilot part, re-smoke 4 PASS (main 63050572, repeat 63050573) at producer a08982da, the pre-KI-113-fix code set (the director 2026-12-12, ruling C); the LL5D re-pin re-activates it, or a successor, at the fix merge
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/ §8 lateral redump, run 3 PASS at M 153429a9 (62963094/62963095/62963096, the director 2026-12-10): history
