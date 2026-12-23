@@ -14,7 +14,8 @@ simulation's central one. Lists of 16 run from R00 to R15. An error is "given mi
   notes              fixed sentences about what the inputs are
   atime_moved        Part B's inputs whose access time moved during its job, as stored: path, before, after (ns since 1970)
   provenance         declaration_sha256, met_read_sha256, uncertainty_sha256, partb_sha256,
-                     product_sha256 {path under RUN: sha256} and jobs {dry, main, partb: job number}
+                     product_sha256 {path under RUN: sha256}, jobs {dry, main, partb: job number, from DONE} and
+                     product_jobs {dry, main: the job numbers that the products themselves record}
   part_a
     verdict          Part A's word
     label            "no reading: the nominal control failed", or null. If it is there, it holds for all of part_a
@@ -39,7 +40,8 @@ simulation's central one. Lists of 16 run from R00 to R15. An error is "given mi
   part_b
     verdict, declaration_row   as in part_a
     readings         cell, b (B_tot, after the noise subtraction), h (its half-width), b_raw (B_tot_raw, no rule), share
-                     (unsupported_missed_percent), verdict
+                     (unsupported_missed_percent), verdict. b, h, b_raw and so the verdict come from the totals that this
+                     program computes from B_u and var_B_u. The stored totals are only compared with them (to 1e-12)
     zero_parameters  the four parameters that are zero by construction
     variations       no rule: variation, parameter, error_over_shift (16; null where the shift is 0) and the counts
                      nonfinite_wt, nonfinite_tdw, negative_wt, negative_tdw, negative_missed, variance_fallback
@@ -50,6 +52,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -189,7 +192,8 @@ def quantities(p: dict, name: str) -> dict:
     sup, wt_d, wt_m = p["n_det"] >= MA.MIN_DETECTED, p["wt_det"], p["wt_miss"]
     need(np.all(wt_d[sup] > 0), f"a supported fine cell's detected events have no positive sum of w_truth: {name}")
     true = MA.to_cells(p, p["wtr_det"] + p["wtr_miss"])
-    need(np.all(true > 0), f"a cell's true cross section is not positive: {name}")
+    need(np.all(finite(true, f"a cell's true cross section in {name}") > 0),
+         f"a cell's true cross section is not positive: {name}")
     has = sup & (wt_m != 0)  # a supported cell without missed events adds 0
 
     def mean(s, w, on):
@@ -349,6 +353,7 @@ def check_partb(z: dict, probe, name: str) -> None:
     need(np.array_equal(np.isnan(ratio), no_shift) and not np.any(np.isinf(ratio)),
          f"not finite: error_over_shift, elsewhere than at a shift of 0, or not NaN there: {name}")
 
+    need(np.all(z["unsupported_missed_percent"] >= 0), f"unsupported_missed_percent is negative: {name}")
     for k, most in PARTB_LIMITS.items():
         need(z[k] <= most, f"the control {k} is over its limit: {name}")
     need(z["zero_control_max"] < ZERO_BELOW, f"the control zero_control_max is over its limit: {name}")
@@ -362,10 +367,15 @@ def check_partb(z: dict, probe, name: str) -> None:
         finite(again[k], f"{k} computed from {name}")
         need(np.all(np.abs(z[k] - again[k]) <= 1e-12 * np.maximum(1.0, np.abs(again[k]))),
              f"the stored {k} is not the one its variations give: {name}")
+    again = np.divide(z["B_u"], z["shift"], out=np.full((67, 16), np.nan), where=~no_shift)
+    need(np.allclose(ratio, again, rtol=1e-12, atol=1e-12, equal_nan=True),
+         f"the stored error_over_shift is not B_u / shift: {name}")
 
 
 def part_b(z: dict, declaration: str) -> dict:
-    b, h, raw, share = (z[k].tolist() for k in ("B_tot", "B_tot_half_width", "B_tot_raw", "unsupported_missed_percent"))
+    t = totals(z["B_u"], z["var_B_u"], z["parameters"])  # not the stored ones: one number, and no tolerance in a verdict
+    b, h, raw = (t[k].tolist() for k in ("B_tot", "B_tot_half_width", "B_tot_raw"))
+    share = z["unsupported_missed_percent"].tolist()
     readings = [{"cell": cell, "b": b[c], "h": h[c], "b_raw": raw[c], "share": share[c],
                  "verdict": word_b(b[c], h[c], share[c])} for c, cell in enumerate(CELLS)]
     verdict = verdict_of(r["verdict"] for r in readings)
@@ -377,19 +387,34 @@ def part_b(z: dict, declaration: str) -> dict:
 
 
 # ------------------------------------------------------------------------------------------- the inputs and their checks
+def read_bytes(path: Path) -> bytes:
+    try:
+        return path.read_bytes()
+    except OSError as e:
+        raise Refused(f"can't be read ({type(e).__name__}): {path}") from None
+
+
 def read_text(path: Path) -> str:
     try:
-        return path.read_text()
-    except (OSError, UnicodeDecodeError) as e:
+        return read_bytes(path).decode()
+    except UnicodeDecodeError as e:
+        raise Refused(f"can't be read ({type(e).__name__}): {path}") from None
+
+
+def read_npz(path: Path, sha: str) -> dict:
+    """The arrays, from the very bytes that carry the listed digest."""
+    raw = read_bytes(path)
+    need(hashlib.sha256(raw).hexdigest() == sha, f"the file is not the one its job listed: {path}")
+    try:
+        with np.load(io.BytesIO(raw), allow_pickle=False) as z:
+            return {k: z[k] for k in z.files}
+    except Exception as e:  # noqa: BLE001  whatever is wrong with the file
         raise Refused(f"can't be read ({type(e).__name__}): {path}") from None
 
 
 def read_uncertainty(path: Path) -> np.ndarray:
     """relative_sigma["C_total"], a fraction per cell, from the pinned 135 MeV file. Nothing else in it is used."""
-    try:
-        raw = path.read_bytes()
-    except OSError as e:
-        raise Refused(f"can't be read ({type(e).__name__}): {path}") from None
+    raw = read_bytes(path)
     need(hashlib.sha256(raw).hexdigest() == UNCERTAINTY_SHA256, f"the uncertainty file is not the pinned one: {path}")
     try:
         d = json.loads(raw)
@@ -413,7 +438,8 @@ def read_done(run: Path) -> dict[str, str]:
             need(not os.path.lexists(log / bad), f"the {job} job stopped or failed: {log / bad}")
         done = parse(log / "DONE")
         want = {"mode": job, "tasks": n, "ended": n, "rc": 0, "declaration_sha256": MA.DECLARATION_SHA256}
-        need({k: done.get(k) for k in want} == want, f"the {job} job's receipt is not a finished job's: {log / 'DONE'}")
+        same = json.dumps({k: done.get(k) for k in want}) == json.dumps(want)  # as text: in Python, 0 == False
+        need(same, f"the {job} job's receipt is not a finished job's: {log / 'DONE'}")
         numbers[job] = done.get("job")
         need(isinstance(numbers[job], str) and numbers[job].isdigit(), f"no job number: {log / 'DONE'}")
     return numbers
@@ -474,42 +500,36 @@ def check_controls(run: Path, probe) -> None:
                                         f"{f' and {len(files) - 3} more' if len(files) > 3 else ''}")
 
 
-def load_partb(path: Path) -> dict:
-    try:
-        with np.load(path, allow_pickle=False) as z:
-            return {k: z[k] for k in z.files}
-    except Exception as e:  # noqa: BLE001  whatever is wrong with the file
-        raise Refused(f"can't be read ({type(e).__name__}): {path}") from None
-
-
-def read_products(run: Path, probe) -> dict:
-    """``quantities`` of the 88 traced products, one file in memory at a time."""
-    fine_map, out = probe.T._fine_map(), {}
+def read_products(run: Path, digests: dict, probe) -> tuple[dict, dict]:
+    """``quantities`` of the 88 traced products, one file in memory at a time, and the job numbers all 89 record."""
+    fine_map, out, jobs = probe.T._fine_map(), {}, {"dry": set(), "main": set()}
     for t in probe.all_tasks():
+        name, path = f"{probe.task_id(*t)}.npz", probe.product_path(run / "runs", *t)
+        p = read_npz(path, digests[str(path.relative_to(run))])
+        jobs[probe.job_of(*t)].add(str(json.loads(str(p.pop("meta"))).get("slurm_job")))
         if t[0] not in MA.TRACED_ARMS:
             continue
-        name = f"{probe.task_id(*t)}.npz"
-        p, _ = probe.load_product(probe.product_path(run / "runs", *t))
         need(np.array_equal(p["cell_of_fine"], fine_map), f"cell_of_fine is not the study's cell map: {name}")
         out[t] = quantities(p, name)
-    return out
+    return out, {job: sorted(numbers) for job, numbers in jobs.items()}
 
 
 def read(run: Path, uncertainty: Path, probe) -> dict:
     """Every check, then both parts. Raises ``Refused`` before anything is written."""
     sigma = read_uncertainty(uncertainty)
-    declaration = read_text(DECLARATION)
-    need(hashlib.sha256(declaration.encode()).hexdigest() == MA.DECLARATION_SHA256 == probe.DECLARATION_SHA256,
+    declaration = read_bytes(DECLARATION)
+    need(hashlib.sha256(declaration).hexdigest() == MA.DECLARATION_SHA256 == probe.DECLARATION_SHA256,
          f"not the bound declaration: {DECLARATION}")
+    declaration = declaration.decode()
     probe.P.check_pins(probe.CODE_PINS, probe.REPO)  # controls() compares the products with these pins, not with the files
     jobs = read_done(run)
     digests = check_files(run, probe)
     check_record(run, "dry", len(probe.job_tasks("dry")), probe)
     check_record(run, "main", len(probe.all_tasks()), probe)
-    z = load_partb(run / PARTB)
+    z = read_npz(run / PARTB, digests[PARTB])
     check_partb(z, probe, PARTB)
     check_controls(run, probe)
-    q = read_products(run, probe)
+    q, product_jobs = read_products(run, digests, probe)
     partb_sha256 = digests.pop(PARTB)
     return {"schema": "met-read/1",
             "notes": [GIBUU_LINE, "Simulated data only. The uncertainties are the 135 MeV ones; the test is at 139.57 MeV."],
@@ -517,7 +537,7 @@ def read(run: Path, uncertainty: Path, probe) -> dict:
             "provenance": {"declaration_sha256": MA.DECLARATION_SHA256,
                            "met_read_sha256": probe.sha256_path(Path(__file__).resolve()),
                            "uncertainty_sha256": UNCERTAINTY_SHA256, "partb_sha256": partb_sha256,
-                           "product_sha256": digests, "jobs": jobs},
+                           "product_sha256": digests, "jobs": jobs, "product_jobs": product_jobs},
             "part_a": part_a(q, sigma, declaration, probe), "part_b": part_b(z, declaration)}
 
 
@@ -593,6 +613,7 @@ def as_text(r: dict) -> str:
     out += ["", "", "PROVENANCE", *(f"{k}: {pr[k]}" for k in ("declaration_sha256", "met_read_sha256", "uncertainty_sha256",
                                                              "partb_sha256")),
             *(f"job {k}: {n}" for k, n in pr["jobs"].items()),
+            *(f"job number in the {k} job's products: {', '.join(n)}" for k, n in pr["product_jobs"].items()),
             *(f"{sha}  {name}" for name, sha in pr["product_sha256"].items())]
     return "\n".join(out) + "\n"
 
@@ -629,6 +650,9 @@ def main(argv=None, probe=met_probe) -> int:
         print(f"refusing: {' '.join(str(e).split())}", file=sys.stderr)
         return 2
     except (Exception, SystemExit) as e:  # noqa: BLE001  its text could hold a result: only the type and place are said
+        if isinstance(e, OSError) and e.filename:
+            print(f"refusing: {type(e).__name__}: {e.filename}", file=sys.stderr)
+            return 2
         at = traceback.extract_tb(e.__traceback__)[-1]
         print(f"refusing: unexpected {type(e).__name__} at {Path(at.filename).name}, line {at.lineno}", file=sys.stderr)
         return 2

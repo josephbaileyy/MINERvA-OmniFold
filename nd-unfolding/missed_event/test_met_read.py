@@ -245,6 +245,10 @@ class Quantities(unittest.TestCase):
                 p[k][fine[12]] = value
             with self.assertRaisesRegex(R.Refused, "true cross section is not positive: name"):
                 R.quantities(p, "name")
+        p, fine = product()
+        p["wtr_det"][fine[12, 2]] = 1e305  # finite, but not as a cross section: every error there would read 0
+        with np.errstate(over="ignore"), self.assertRaisesRegex(R.Refused, "not finite: a cell's true cross section in name"):
+            R.quantities(p, "name")
         for k in ("wt_det", "wtr_miss", "wtpull_miss", "completeness", "flux", "X16_push"):
             for value in (np.nan, np.inf, -np.inf):
                 p, fine = product()
@@ -559,14 +563,29 @@ class PartB(unittest.TestCase):
             self.assertIn(f"\n{b['declaration_row']}\n", DECLARATION)
 
     def test_the_total_after_the_noise_subtraction_is_judged(self):
-        """[P6]: B_tot_raw is above 1 with its half-width, B_tot isn't."""
+        """[P6]: 1.5 before the subtraction and sqrt(2.25 - 2) = 0.5 after it. The noise is another parameter's, whose
+        error is 0, so the half-width stays 0."""
         z = partb()
-        z.update({k: z[k].copy() for k in R.TOTALS})
-        z["B_tot_raw"][5], z["B_tot"][5], z["B_tot_half_width"][5] = 1.5, 0.5, 0.2
-        z["B_tot_raw"][6], z["B_tot"][6], z["B_tot_half_width"][6] = 0.5, 1.5, 0.2  # can't be, but tells them apart
-        r = R.part_b(z, DECLARATION)["readings"]
-        self.assertEqual((r[5]["verdict"], r[6]["verdict"]), ("works", "doesn't"))
-        self.assertEqual((r[5]["b"], r[5]["b_raw"]), (0.5, 1.5))
+        z["B_u"][:], z["var_B_u"][:] = 0.0, 0.0
+        z["B_u"][[NAMES.index(f"LowQ2_{i}") for i in (0, 1)], 5] = 1.5
+        z["var_B_u"][[NAMES.index(f"HighQ2_{i}") for i in (0, 1)], 5] = 2.0
+        b = R.part_b(z, DECLARATION)
+        self.assertEqual([b["readings"][5][k] for k in ("b", "h", "b_raw", "verdict")], [0.5, 0.0, 1.5, "works"])
+        self.assertEqual(b["verdict"], "works")
+
+    def test_the_computed_totals_are_judged(self):
+        """A stored B_tot of 1 - 5e-13 passes the comparison. The computed one is exactly 1, which is not below the limit."""
+        z = partb()
+        z["B_u"][:], z["var_B_u"][:] = 0.0, 0.0
+        z["B_u"][[NAMES.index(f"LowQ2_{i}") for i in (0, 1)], 4] = 1.0
+        z["error_over_shift"] = np.where(z["shift"] == 0, np.nan, z["B_u"] / np.where(z["shift"] == 0, 1, z["shift"]))
+        z.update(totals_by_hand(z))
+        for k, by in (("B_tot", -5e-13), ("B_tot_raw", 5e-13), ("B_tot_half_width", 5e-13)):
+            z[k][4] += by
+        R.check_partb(z, M, "partb")
+        b = R.part_b(z, DECLARATION)
+        self.assertEqual([b["readings"][4][k] for k in ("b", "h", "b_raw", "verdict")], [1.0, 0.0, 1.0, "can't tell"])
+        self.assertEqual(b["verdict"], "can't tell")
 
     def test_the_totals_by_hand(self):
         """(k), (g): P has 3 and 1, Q has 2 and 2: 5 + 4 = 9."""
@@ -609,6 +628,9 @@ class Code(unittest.TestCase):
         text = (HERE / "met_read.py").read_text()
         numbers = {n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant) and isinstance(n.value, float)}
         self.assertEqual(numbers, {0.0, 0.5, 1.0, 2.24, 2.365, 2.95, 1e-8, 1e-3, 1.2e-7, 1e-6, 1e-4, 1e-12})
+        text_numbers = {float(x) for x in re.findall(r"(?<![\w.<>])\d*\.\d+(?![\w.])|(?<![\w.])\d[\d.]*e-?\d+(?!\w)", text)}
+        self.assertEqual(text_numbers - numbers, {139.57, 1e-10})  # in strings and comments too
+        self.assertNotIn("f0b", text.lower())  # no path to the file, not even its name
         self.assertEqual(re.findall(r"[0-9a-f]{40,}", text), ["b9db935a3187646ba2accaf3865cf4aa26ad72676063c58e7f5e6220224ef17b"])
         old = [e[k] for e in M.P.SOURCES for k in ("src", "sha256")]
         self.assertEqual([x for x in old if x in text], [])
@@ -629,8 +651,8 @@ def base():
             deploy, out, said = TP.full_run()
         assert not [s for s in said if s[0]]
         BASE.update(M=deploy.M, out=out, deploy=deploy.deploy, controls=deploy.M.controls(out, "main"))
-        q = R.read_products(out, deploy.M)
-        BASE["q"] = q
+        digests = {str(f.relative_to(out)): deploy.M.sha256_path(f) for f in (out / "runs").rglob("*.npz")}
+        BASE["q"], BASE["jobs"] = R.read_products(out, digests, deploy.M)
     return BASE
 
 
@@ -699,7 +721,7 @@ class Case:
             if quick:
                 st.enter_context(mock.patch.object(self.M, "controls", lambda *a: copy.deepcopy(BASE["controls"])))
             if quick is True:
-                st.enter_context(mock.patch.object(R, "read_products", lambda *a: BASE["q"]))
+                st.enter_context(mock.patch.object(R, "read_products", lambda *a: (BASE["q"], BASE["jobs"])))
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 rc = R.main(["--run-dir", str(self.run), "--uncertainty", str(self.unc), "--out", str(self.out)], self.M)
         return rc, out.getvalue(), err.getvalue()
@@ -779,6 +801,7 @@ class EndToEnd(unittest.TestCase):
         pr = got["provenance"]
         self.assertEqual(pr["met_read_sha256"], hashlib.sha256((HERE / "met_read.py").read_bytes()).hexdigest())
         self.assertEqual((pr["declaration_sha256"], pr["jobs"]), (M.DECLARATION_SHA256, {"dry": "101", "main": "102", "partb": "103"}))
+        self.assertEqual(pr["product_jobs"], {"dry": ["None"], "main": ["None"]})  # the made-up run was no Slurm job
         self.assertEqual(pr["partb_sha256"], M.sha256_path(self.c.run / "partb/met_partb.npz"))
         self.assertEqual(pr["uncertainty_sha256"], M.sha256_path(self.c.unc))
         self.assertEqual(pr["product_sha256"], {str(f.relative_to(self.c.run)): M.sha256_path(f)
@@ -800,8 +823,11 @@ class EndToEnd(unittest.TestCase):
             return change
         before, _ = self.c.result()
         self.c.product(("B0", "nuwro", 994003), fault(5))
-        self.c.product(("OD", "genie_mec", 994006), fault(10))
-        after, _ = self.c.result(quick=False)
+        self.c.product(("OD", "genie_mec", 994006), fault(10), lambda m: m.update(slurm_job="102"))
+        self.c.product(("B0u", "gibuu", 991000), None, lambda m: m.update(slurm_job="77"))
+        after, text = self.c.result(quick=False)
+        self.assertEqual(after["provenance"]["product_jobs"], {"dry": ["77", "None"], "main": ["102", "None"]})
+        self.assertIn("\njob number in the dry job's products: 77, None\njob number in the main job's products: 102, None\n", text)
         moved = {}
         for a, b in zip(after["part_a"]["readings"], before["part_a"]["readings"]):
             if abs(a["x"] - b["x"]) > 1e-9:
@@ -979,9 +1005,10 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.root.iterdir()), ["result", "run", "unc.json"])
         self.c.out.rmdir()  # still empty
         self.c.main()
-        first = (self.c.out / "readout.json").read_bytes()
+        first = {p.name: p.read_bytes() for p in self.c.out.iterdir()}
+        self.assertEqual(set(first), {"readout.json", "readout.txt"})
         self.refused("--out exists", str(self.c.out))
-        self.assertEqual((self.c.out / "readout.json").read_bytes(), first)
+        self.assertEqual({p.name: p.read_bytes() for p in self.c.out.iterdir()}, first)
         self.c.out = self.root / "no" / "result"
         self.refused("no parent folder", str(self.c.out))
 
@@ -992,7 +1019,9 @@ class EndToEnd(unittest.TestCase):
             keep = f.read_text()
             f.unlink()
             self.refused("can't be read", f"log-{job}/DONE")
-            for change in ({"mode": "x"}, {"rc": 1}, {"tasks": 3}, {"ended": 0}, {"declaration_sha256": "0" * 64}):
+            n = float(json.loads(keep)["tasks"])
+            for change in ({"mode": "x"}, {"rc": 1}, {"tasks": 3}, {"ended": 0}, {"declaration_sha256": "0" * 64},
+                           {"rc": False}, {"tasks": n}, {"ended": n}):  # equal in Python, but not what the job writes
                 f.write_text(json.dumps({**json.loads(keep), **change}))
                 self.refused("not a finished job's", f"log-{job}/DONE")
             f.write_text(json.dumps({**json.loads(keep), "job": ""}))
@@ -1040,6 +1069,39 @@ class EndToEnd(unittest.TestCase):
         f.write_bytes(text + b"x")
         self.refused("not the one its job listed", f.name)
 
+    def test_a_file_that_changes_after_the_lists_were_checked(self):
+        """4: the digest in the result is that of the bytes that were read. Both replacements pass every other check."""
+        def then(name, change):
+            real = getattr(R, name)
+
+            def do(*a):
+                out = real(*a)
+                change()
+                return out
+            return mock.patch.object(R, name, do)
+
+        def other_partb():
+            np.savez(self.c.run / "partb/met_partb.npz", **partb(big=(("R04", 3.0, 0.001),), code_root=BASE["deploy"]))
+        with then("check_files", other_partb):
+            self.refused("not the one its job listed", "met_partb.npz")
+        self.fresh()
+        task = ("B0", "gibuu", 991000)
+        f = self.c.M.product_path(self.c.run / "runs", *task)
+
+        def other_product():
+            p, meta = self.c.M.load_product(f)
+            f.unlink()
+            np.savez(f, **p, meta=json.dumps(meta))
+        with then("check_controls", other_product):
+            self.refused("not the one its job listed", f.name, quick="controls")
+
+    def test_a_product_that_cannot_be_opened(self):
+        """The refusal names the file, also where the system and not a check says no."""
+        f = self.c.M.product_path(self.c.run / "runs", "OD", "nuwro", 994002)
+        f.unlink()
+        f.symlink_to(f.name)  # a link to itself
+        self.refused("OSError", f.name)
+
     def test_the_jobs_own_controls(self):
         """5: a control that the job's record says failed, for each job and control."""
         for job in ("dry", "main"):
@@ -1083,6 +1145,8 @@ class EndToEnd(unittest.TestCase):
         other.write_text(DECLARATION + "\n")
         with mock.patch.object(R, "DECLARATION", other):
             self.refused("not the bound declaration", "DECLARATION.md")
+            other.write_bytes(DECLARATION.encode().replace(b"\n", b"\r\n"))  # the bytes count, not the text
+            self.refused("not the bound declaration", "DECLARATION.md")
 
     def test_a_product_with_two_cells_swapped(self):
         """6, (d): Tier 3's sixteen numbers are swapped with them, so that the controls still pass."""
@@ -1096,8 +1160,9 @@ class EndToEnd(unittest.TestCase):
         self.refused("not the study's cell map", "met_B0_gibuu_s991000", quick="controls")
 
     def test_a_products_numbers(self):
-        """11, 12 and 13, in the first product read; the controls' answer is the unchanged products'."""
-        task = ("B0", "gibuu", 991000)
+        """11, 12 and 13. The controls run on the changed files and pass: no other product shares a nominal one's truth. Only
+        for NaN and infinity, which they find first, their answer is replaced by the unchanged products'."""
+        task = ("B0", "nominal", 991000)
 
         def at(k, value, where):
             def change(p):
@@ -1112,14 +1177,14 @@ class EndToEnd(unittest.TestCase):
         def empty(p):
             for k in ("wtr_det", "wtr_miss"):
                 p[k][FM == 5] = 0
-        for change, why in ((at("wtpull_miss", np.nan, "last"), "not finite"), (at("wtpull_det", np.inf, "last"), "not finite"),
-                            (at("wt_det", 0.0, "fine"), "no positive sum of w_truth"), (empty, "true cross section is not positive"),
-                            (no_missed, "closure")):
+        for change, why, quick in (
+                (at("wtpull_miss", np.nan, "last"), "not finite", "controls"), (at("wtpull_det", np.inf, "last"), "not finite", "controls"),
+                (at("wtpull_miss", np.nan, "last"), "did not pass", False), (at("wt_det", 0.0, "fine"), "no positive sum of w_truth", False),
+                (at("wtr_det", 1e305, "fine"), "not finite: a cell's true cross section", False),
+                (empty, "true cross section is not positive", False), (no_missed, "closure", False)):
             self.c.product(task, change)
-            self.refused(why, "met_B0_gibuu_s991000", quick="controls")
+            self.refused(why, "met_B0_nominal_s991000", quick=quick)
             self.fresh()
-        self.c.product(task, at("wtpull_miss", np.nan, "last"))  # and the controls find it first
-        self.refused("did not pass", "met_B0_gibuu_s991000", quick=False)
 
     def bad_partb(self, why, **change):
         keep = self.c.z
@@ -1211,6 +1276,13 @@ class EndToEnd(unittest.TestCase):
         x = z["error_over_shift"].copy()
         x[ZERO[0], 2] = 0.5
         self.bad_partb("not finite", error_over_shift=x)
+        for by in (1 + 1e-9, -1):
+            x = z["error_over_shift"].copy()
+            x[NAMES.index("LowQ2_1"), 8] *= by
+            self.bad_partb("not B_u / shift", error_over_shift=x)
+        x = z["unsupported_missed_percent"].copy()
+        x[3] = -2.0  # below the limit of 1, but no share
+        self.bad_partb("is negative", unsupported_missed_percent=x)
 
     # -- what could still go wrong ---------------------------------------------------------------------------------
     def test_a_crash_shows_no_result_and_leaves_nothing(self):
@@ -1224,9 +1296,11 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in self.root.iterdir()), ["run", "unc.json"])
         q = results()
         q["B0", "q3", SEEDS[0]]["inherited"][1, 1] = np.inf
-        with mock.patch.dict(BASE, q=q):
-            self.assertEqual(self.c.main()[0], 2)  # JSON without NaN or infinity
-        self.assertFalse(self.c.out.exists())
+        with mock.patch.dict(BASE, q=q):  # JSON without NaN or infinity
+            rc, out, err = self.c.main()
+        self.assertEqual((rc, out), (2, ""))
+        self.assertRegex(err, r"\Arefusing: unexpected ValueError at encoder\.py, line \d+\n\Z")
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()), ["run", "unc.json"])
 
 
 if __name__ == "__main__":
