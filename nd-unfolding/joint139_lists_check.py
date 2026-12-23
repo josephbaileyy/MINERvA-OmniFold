@@ -23,7 +23,10 @@ STOP and goes to the director.
 
 ``changed`` checks the files that are made for r (amendment 2, part 2). pairs.json names each: {"F-genie_cv": "<its JSON file>", ...}.
 
-The program prints counts and cell numbers, never a ratio. Exit: 0, or 3 with STOP. CANNOT AUTHORIZE: a job, r, or any claim about a generator.
+It refuses more than the rules ask, and each such refusal goes to the director: a bin with simulated cross section but no simulated events (or the reverse), a test
+cell in which the generator has no cross section (the ratio program leaves 1 there), and bins whose own ratios are equal by chance.
+
+The program prints counts and cell numbers, never a ratio. Exit: 0, or 3 with STOP; 2 for a wrong command line. CANNOT AUTHORIZE: a job, r, or any claim about a generator.
 """
 from __future__ import annotations
 
@@ -54,6 +57,7 @@ GIBUU_PZ_MAX = 6.0
 MINE = "joint139-lists-check/2"
 LISTS = {"set_back": "set_back", "shared": "none_resolved", "set_back_one_bin": "set_back_one_bin"}  # this program's name: the ratio program's
 REL = 1e-9
+LEFT = 1e-13  # the ratio program gets what is left by subtracting; its rounding, as a part of the cell's cross section
 
 
 class Stop(Exception):
@@ -80,8 +84,8 @@ class Grid:
 
     def __init__(self, raw: bytes):
         with np.load(io.BytesIO(raw), allow_pickle=False) as z:
-            self.edges = [np.asarray(z[f"edges_{a}"], float) for a in AXES]
-            x, self.events = np.asarray(z["xsec_flat"], float).ravel(), np.asarray(z["nevt_flat"], float).ravel()
+            self.edges = [numbers(z, f"edges_{a}") for a in AXES]
+            x, self.events = numbers(z, "xsec_flat"), numbers(z, "nevt_flat")
         self.shape = tuple(len(e) - 1 for e in self.edges)
         vol = np.ones(self.shape)
         for k, e in enumerate(self.edges):
@@ -89,6 +93,11 @@ class Grid:
         need(x.size == self.events.size == vol.size, "a grid has the wrong size")
         self.x = x * vol.ravel()
         need(np.isfinite(self.x).all() and (self.x >= 0).all() and (self.events >= 0).all(), "a grid holds a negative or infinite number")
+
+
+def numbers(z, key: str) -> np.ndarray:
+    need(z[key].dtype.kind in "fiu", f"{key} doesn't hold real numbers")
+    return np.asarray(z[key], float).ravel()
 
 
 def grid(folder: Path, name: str) -> tuple[Grid, str]:
@@ -139,20 +148,22 @@ def one_cell(gen: Grid, sim: Grid, bins: np.ndarray, merged: np.ndarray) -> dict
     shared = left / carry if rest else None
     back = shared > SHARED_MAX if rest else left > 1e-12 * N
     value = {int(b): N / D if back else (r["N"] / r["D"] if id(r) in ids else shared) for r in filled for b in r["bins"]}
+    slack = {int(b): 0.0 if back or id(r) in ids else LEFT * N / carry for r in filled for b in r["bins"]}
     limits = [(r["N"] / r["D"], x) for r in filled if min(r["n"], r["d"]) >= N_MIN and r["N"] > 0 for x in OWN] + ([(shared, SHARED_MAX)] if rest else [])
-    return {"set_back": back, "one": len(filled) > 1 and (back or not own), "filled": len(filled), "value": value, "overall": N / D,
+    return {"set_back": back, "one": len(filled) > 1 and (back or not own), "filled": len(filled), "value": value, "slack": slack, "overall": N / D,
             "nothing_left": bool(rest) and left == 0, "near_a_limit": any(abs(v / x - 1) < REL for v, x in limits)}
 
 
-def ratio_file(path: Path) -> tuple[dict, np.ndarray]:
-    """A ratio file at 139.57 MeV and its array, which lies beside it."""
-    r = json.loads(Path(path).read_bytes())
-    need(r.get("schema") == "s5p-fine-ratio/2" and r.get("eavail_definition") == MASS, f"{Path(path).name} is not a fine ratio at 139.57 MeV")
+def ratio_file(path: Path) -> tuple[dict, np.ndarray, str]:
+    """A ratio file at 139.57 MeV, its array, which lies beside it, and the sha256 of the bytes that were read."""
+    text = Path(path).read_bytes()
+    r = json.loads(text)
+    need(isinstance(r, dict) and r.get("schema") == "s5p-fine-ratio/2" and r.get("eavail_definition") == MASS, f"{Path(path).name} is not a fine ratio at 139.57 MeV")
     a = r["rho_npz_def139"]
     raw = (Path(path).parent / Path(a["path"]).name).read_bytes()
     need(sha(raw) == a["sha256"], f"the array of {Path(path).name} is not at its sha256")
     with np.load(io.BytesIO(raw), allow_pickle=False) as z:
-        return r, np.asarray(z["rho"], float).ravel()
+        return r, numbers(z, "rho"), sha(text)
 
 
 def check_array(name: str, rho: np.ndarray, cells: dict, cell: np.ndarray, merged: np.ndarray) -> list:
@@ -163,7 +174,7 @@ def check_array(name: str, rho: np.ndarray, cells: dict, cell: np.ndarray, merge
     for c, d in cells.items():
         b = np.array(sorted(d["value"]))
         want, got = np.array([d["value"][i] for i in b]), rho[b]
-        if np.abs(got - want).max() > REL * max(1.0, want.max()):
+        if (np.abs(got - want) > REL * want + np.array([d["slack"][i] for i in b])).any():
             wrong.append(c)
         if len(np.unique(merged[b])) > 1 and got.max() - got.min() <= 1e-12 * max(1.0, got.max()):
             found.append(c)
@@ -202,9 +213,7 @@ def remake(grids: Path, cells_file: Path, folder: Path | None) -> dict:
             notes[name] = {"nothing_left_to_share": [c for c in cells if how[c]["nothing_left"]], "near_a_limit": [c for c in cells if how[c]["near_a_limit"]]}
             if folder is None:
                 continue
-            path = Path(folder) / f"{name}-139.json"
-            r, rho = ratio_file(path)
-            shas[name] = sha(path.read_bytes())
+            r, rho, shas[name] = ratio_file(Path(folder) / f"{name}-139.json")
             need((r["name"], r["numerator"]["sha256"], r["denominator"]["sha256"], r["cells"]["sha256"]) == (name, gen_sha, sim_sha, cells_sha),
                  f"{name}: made from other grids or another cell list")
             count = r["stats"]["coarse_cells_reverted_to_coarse"]
@@ -218,8 +227,9 @@ def remake(grids: Path, cells_file: Path, folder: Path | None) -> dict:
 
 def load_mine(path: Path) -> dict:
     d = json.loads(Path(path).read_text())
-    need(d.get("schema") == MINE and sorted(d["files"]) == sorted(FILES), "not this program's lists")
+    need(isinstance(d, dict) and d.get("schema") == MINE and sorted(d["files"]) == sorted(FILES), "not this program's lists")
     need(d["code_sha256"] == sha(Path(__file__).read_bytes()), "the lists were made by another version of this program")
+    need(d["generators"] == summary(d["files"], d["cells"], d["edges"]), "the affected cells don't follow from the lists")
     return d
 
 
@@ -231,6 +241,7 @@ def their_lists(mine: dict, folder: Path) -> dict:
         need(sha(raw) == mine["ratio_files"].get(n), f"{n}: not the ratio file that this program checked")
         d = json.loads(raw).get("one_value_cells")
         need(isinstance(d, dict) and set(d) == set(LISTS.values()), f"{n}: not the three lists")
+        need(all(isinstance(v, list) and all(type(c) is int and 0 <= c < 243 for c in v) for v in d.values()), f"{n}: a list holds something that is not a cell number")
         out[n] = {k: d[v] for k, v in LISTS.items()}
     return out
 
@@ -251,11 +262,13 @@ def changed(mine: dict, grids: Path, folder: Path, pairs: dict, base: Path) -> i
     want = sorted(n for n in FILES if hit[n.split("-", 1)[1]] and not mine["generators"][n.split("-", 1)[1]]["no_claim"])
     need(sorted(pairs) == want, f"changed files are needed for exactly {want}")
     sim, _ = grid(grids, SIMULATION)
-    cell, _ = layout(sim.edges, mine["edges"], 1)
     for n in want:
-        g = n.split("-", 1)[1]
+        m, g = n.split("-", 1)
+        cell, merged = layout(sim.edges, mine["edges"], MERGE[m])
+        filled = np.bincount(merged, weights=sim.x)[merged] > 0                 # in the file's own grid
         gen, _ = grid(grids, GENERATORS[g])
-        old, new = ratio_file(Path(folder) / f"{n}-139.json")[1], ratio_file(base / pairs[n])[1]
+        (_, old, old_sha), new = ratio_file(Path(folder) / f"{n}-139.json"), ratio_file(base / pairs[n])[1]
+        need(old_sha == mine["ratio_files"].get(n), f"{n}: not the ratio file that this program checked")
         need(new.size == old.size == cell.size, f"{n}: the arrays have other sizes")
         inside = np.isin(cell, hit[g])
         need(np.array_equal(new[~inside], old[~inside]), f"{n}: a value outside the affected cells was changed")
@@ -264,7 +277,7 @@ def changed(mine: dict, grids: Path, folder: Path, pairs: dict, base: Path) -> i
             N, D = math.fsum(gen.x[b]), math.fsum(sim.x[b])
             need(abs(math.fsum(new[b] * sim.x[b]) / N - 1) <= REL, f"{n}: cell {c} loses the generator's integral")
             if c in hit[g]:
-                need((np.abs(new[b][sim.x[b] > 0] / (N / D) - 1) <= REL).all(), f"{n}: cell {c} doesn't have its overall ratio everywhere")
+                need((np.abs(new[b][filled[b]] / (N / D) - 1) <= REL).all(), f"{n}: cell {c} doesn't have its overall ratio everywhere")
     return len(want)
 
 
@@ -289,7 +302,7 @@ def main(argv=None) -> int:
             print("OK the twelve pairs of lists are the same")
         else:
             print(f"OK {changed(load_mine(a.mine), a.grids, a.files, json.loads(a.pairs.read_text()), a.pairs.parent)} changed files")
-    except (Stop, OSError, ValueError, KeyError, TypeError) as e:
+    except Exception as e:  # whatever goes wrong is a refusal
         print(f"STOP {type(e).__name__}: {e}")
         return 3
     return 0

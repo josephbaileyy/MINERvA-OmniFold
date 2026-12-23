@@ -2,14 +2,17 @@
 """Tests of joint139_lists_check.py on made-up grids: 3 cells per axis, 24 fine bins in E_avail, 9 in W, 3 in each of the others."""
 from __future__ import annotations
 
+import ast
 import contextlib
 import hashlib
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import numpy as np
@@ -49,6 +52,12 @@ def one(c: int, merge: int, N: dict, D: dict) -> dict:
             x[bins[i]], n[bins[i]] = a, b
         g.append(made_grid(x, n))
     return lc.one_cell(g[0], g[1], bins, lc.layout(FINE, COARSE, merge)[1])
+
+
+def exact(N: list, D: list) -> dict:
+    """One cell with a bin per entry, (cross section, events), without the rounding of a bin volume."""
+    g = [SimpleNamespace(x=np.array([a for a, _ in d], float), events=np.array([b for _, b in d], float)) for d in (N, D)]
+    return lc.one_cell(*g, np.arange(len(N)), np.arange(len(N)))
 
 
 class Sorting(unittest.TestCase):
@@ -91,6 +100,31 @@ class Sorting(unittest.TestCase):
         self.assertEqual(sorted(set(r["value"].values())), [(0.08 * 8 + 4) / 16, 1.0])
         self.assertFalse(one(0, 1, {0: (8, 20), 3: (80, 5)}, {0: (8, 20), 3: (8, 5)})["set_back"])
         self.assertTrue(one(0, 1, {0: (8, 20), 3: (80, 5)}, {0: (8, 20), 3: (8, 5)})["near_a_limit"])
+
+    def test_a_ratio_at_the_limit_is_the_bins_own(self):
+        for x, d in ((1, 10), (10, 1)):                                         # the third bin's ratio is 0.5: sharing would change the first one's
+            r = exact([(x, 20), (8, 20), (4, 5)], [(d, 20), (8, 20), (8, 5)])
+            self.assertEqual((r["value"][0], r["value"][2]), (x / d, 0.5))
+
+    def test_how_much_may_be_left_without_a_bin_to_carry_it(self):
+        for part, back in ((0.5e-12, False), (2e-12, True)):
+            self.assertEqual(exact([(8, 100), (8, 100), (16 * part, 1)], [(8, 100), (4, 100), (0, 0)])["set_back"], back, part)
+
+    def test_the_array_is_compared_bin_by_bin(self):
+        """Relative to the bin's own value. Only a shared ratio may also be off by the rounding of what is left."""
+        d = exact([(4, 100), (0.8, 100), (0.4, 5)], [(1, 100), (8, 100), (4, 5)])
+        cell, merged = np.zeros(3, int), np.arange(3)
+        good = np.array([d["value"][i] for i in range(3)])
+        for at in range(3):
+            for off, ok in ((1e-10, True), (1e-8, False)):
+                r = good.copy()
+                r[at] *= 1 + off
+                with self.subTest(at=at, off=off), contextlib.nullcontext() if ok else self.assertRaisesRegex(lc.Stop, "differs from the values"):
+                    lc.check_array("x", r, {0: d}, cell, merged)
+        d = exact([(0.1, 100), (0.2, 100), (0.3, 100), (0, 0)], [(0.1, 100), (0.1, 100), (0.1, 100), (0.1, 100)])
+        for left, ok in ((1e-16, True), (1e-11, False)):
+            with self.subTest(left=left), contextlib.nullcontext() if ok else self.assertRaisesRegex(lc.Stop, "differs from the values"):
+                lc.check_array("x", np.array([d["value"][i] for i in range(3)] + [left]), {0: d}, np.zeros(4, int), np.arange(4))
 
     def test_nothing_left_is_exactly_nothing(self):
         """Bins that the generator leaves empty share the ratio 0. The old program subtracts, and rounding can make that -1e-17: it then sets the cell back."""
@@ -223,7 +257,12 @@ class Whole(unittest.TestCase):
         for n in lc.FILES:
             self.assertEqual(sum(len(m["files"][n][k]) for k in lc.LISTS), len(set().union(*m["files"][n].values())), n)
         self.assertEqual(m["ratio_files"], {n: sha(self.files / f"{n}-139.json") for n in lc.FILES})
-        self.assertNotIn("value", self.mine.read_text())
+
+        def floats(x):
+            return [x] if isinstance(x, float) else [f for v in (x.values() if isinstance(x, dict) else x if isinstance(x, list) else ()) for f in floats(v)]
+
+        self.assertEqual(floats({k: v for k, v in m.items() if k not in ("edges", "eavail_definition")}), [])      # no ratio, whatever its name
+        self.assertIsNone(re.search(r"\d\.\d|\de-", re.sub(r"\b[0-9a-f]{64}\b", "", self.said)), self.said)
 
     def test_the_count_per_generator(self):
         m = json.loads(self.mine.read_text())
@@ -251,9 +290,11 @@ class Whole(unittest.TestCase):
         for what, change, why in (("a cell missing", lambda d: d["none_resolved"].pop(), "only_here"), ("a cell too many", lambda d: d["set_back"].append(free), "only_there"),
                                   ("the other way", moved, "the lists differ"), ("twice", lambda d: d["none_resolved"].append(d["none_resolved"][-1]), "same_cells_other_form\": true"),
                                   ("a cell with one bin counted as affected", lambda d: d["set_back"].append(d["set_back_one_bin"].pop()), "set_back_one_bin"),
+                                  ("a true for a cell", lambda d: d["none_resolved"].insert(0, True), "not a cell number"), ("a ratio for a cell", lambda d: d["set_back"].append(0.12345), "not a cell number"),
                                   ("one list missing", lambda d: d.pop("set_back_one_bin"), "not the three lists")):
             rc, said = self.theirs(change, n)
             self.assertEqual((rc, said[:4], why in said), (3, "STOP", True), what)
+            self.assertNotIn("0.12345", said)
         self.assertIn("not the ratio file that this program checked", self.theirs(record=False)[1])
 
     def test_a_wrong_array_or_record_stops(self):
@@ -273,6 +314,31 @@ class Whole(unittest.TestCase):
         t = self.copy()
         (t / f"rho-{name}.npz").write_bytes((t / "rho-M4-genie_mec.npz").read_bytes())
         self.assertIn("not at its sha256", self.again(t)[1])
+        t = self.copy()
+        self.write(t, name, rho + 2j, n, rel)
+        self.assertIn("doesn't hold real numbers", self.again(t)[1])
+        for text, array in (("[]", b""), (None, b"PK\x03\x04 not a whole archive")):    # what a reader can't use is a STOP too, not a crash
+            t = self.copy()
+            j, z = t / f"{name}-139.json", t / f"rho-{name}.npz"
+            d = json.loads(j.read_text())
+            z.write_bytes(array)
+            d["rho_npz_def139"]["sha256"] = sha(z)
+            j.write_text(text or json.dumps(d))
+            rc, said = self.again(t)
+            self.assertEqual((rc, said[:4]), (3, "STOP"))
+
+    def test_the_recorded_sha_is_of_the_bytes_that_were_checked(self):
+        t, real = self.copy(), lc.check_array
+
+        def late(name, *a):                                                      # the file changes after its array was read
+            p = t / f"{name}-139.json"
+            p.write_text(p.read_text() + " ")
+            return real(name, *a)
+
+        out = self.d / "late.json"
+        with mock.patch.object(lc, "check_array", late):
+            self.assertEqual(self.again(t, out=out)[0], 0)
+        self.assertEqual(json.loads(out.read_text())["ratio_files"], json.loads(self.mine.read_text())["ratio_files"])
 
     def test_the_list_made_from_the_array_alone_must_agree(self):
         """Even if the two ways were sorted wrongly in one_cell, the array would show it."""
@@ -296,17 +362,23 @@ class Whole(unittest.TestCase):
             (g / name).write_bytes((self.d / "grids" / (lc.GENERATORS["genie_mec"] if name == lc.GENERATORS["genie_cv"] else name)).read_bytes())
         self.assertIn("is not order 3's file", self.again(self.files, grids=g)[1])
         with mock.patch.object(lc, "RECEIPT_SHA", "0" * 64):
-            self.assertIn("not the committed file", self.again(self.files)[1])
+            self.assertIn("receipt.json is not the committed file", self.again(self.files)[1])
+        with mock.patch.object(lc, "CONTRACT_SHA", "0" * 64):
+            self.assertIn("contract.json is not the committed file", self.again(self.files)[1])
 
     def test_the_changed_files(self):
         m = json.loads(self.mine.read_text())
         for x in m["generators"].values():
             x["no_claim"] = False                                               # the made-up grids are far above the limit
         m["generators"]["nuwro_cv"]["no_claim"] = True
+        m["generators"]["gibuu_cv"].update(affected=[], n_affected=0)
+        p = mock.patch.object(lc, "summary", lambda *a: m["generators"])
+        p.start()
+        self.addCleanup(p.stop)
         mine = Path(tempfile.mkdtemp(dir=self.d)) / "mine.json"
         mine.write_text(json.dumps(m))
         folder = Path(tempfile.mkdtemp(dir=self.d))
-        names = [n for n in lc.FILES if "nuwro" not in n]
+        names = [n for n in lc.FILES if "genie" in n]
         arrays = {}
         for n in names:
             merge, g = lc.MERGE[n.split("-", 1)[0]], n.split("-", 1)[1]
@@ -323,7 +395,7 @@ class Whole(unittest.TestCase):
             return self.run_it("changed", "--mine", mine, "--grids", self.d / "grids", "--files", self.files, "--pairs", pairs)
 
         good = {n: f"{n}-139.json" for n in names}
-        self.assertEqual(run(good), (0, "OK 9 changed files\n"))
+        self.assertEqual(run(good), (0, "OK 6 changed files\n"))
         self.assertIn("needed for exactly", run({n: p for n, p in good.items() if n != names[0]})[1])
         n = names[0]
         hit, xs = m["generators"]["genie_cv"]["affected"], self.raw[lc.SIMULATION][0] * VOL
@@ -340,6 +412,30 @@ class Whole(unittest.TestCase):
             rc, said = run(good)
             self.assertEqual(rc, 3)
             self.assertIn(why, said)
+        self.write(folder, n, arrays[n], 0, lc.GENERATORS["genie_cv"])
+        n, sim = "M2-genie_cv", self.raw[lc.SIMULATION][0]
+        merged = lc.layout(FINE, COARSE, 2)[1]
+        lone = np.flatnonzero(np.isin(CELL, hit) & (sim == 0) & (np.bincount(merged, weights=sim)[merged] > 0))[0]
+        r = arrays[n].copy()
+        r[lone] *= 2                                                            # a fine bin without simulated events, in a merged bin that has some
+        self.write(folder, n, r, 0, lc.GENERATORS["genie_cv"])
+        self.assertIn("overall ratio everywhere", run(good)[1])
+        self.write(folder, n, arrays[n], 0, lc.GENERATORS["genie_cv"])
+        self.assertEqual(run(good)[0], 0)
+        t = self.copy()
+        for f in (t, folder):                                                   # the same other value outside the used cells, in both files
+            r = np.load(f / f"rho-{n}.npz")["rho"].copy()
+            r[np.flatnonzero(CELL == 3)[0]] = 2
+            self.write(f, n, r, 0, lc.GENERATORS["genie_cv"])
+        said = self.run_it("changed", "--mine", mine, "--grids", self.d / "grids", "--files", t, "--pairs", pairs)[1]
+        self.assertIn("not the ratio file that this program checked", said)
+
+    def test_an_edited_summary_is_refused(self):
+        m = json.loads(self.mine.read_text())
+        m["generators"]["genie_cv"]["no_claim"] = not m["generators"]["genie_cv"]["no_claim"]
+        p = Path(tempfile.mkdtemp(dir=self.d)) / "mine.json"
+        p.write_text(json.dumps(m))
+        self.assertIn("don't follow from the lists", self.run_it("changed", "--mine", p, "--grids", self.d / "grids", "--files", self.files, "--pairs", p)[1])
 
     def test_lists_of_another_version_are_refused(self):
         p = Path(tempfile.mkdtemp(dir=self.d)) / "mine.json"
@@ -348,6 +444,12 @@ class Whole(unittest.TestCase):
 
 
 class Committed(unittest.TestCase):
+    def test_it_imports_nothing_of_this_repository(self):
+        names = set()
+        for n in ast.walk(ast.parse(Path(lc.__file__).read_text())):
+            names |= {a.name for a in n.names} if isinstance(n, ast.Import) else {n.module} if isinstance(n, ast.ImportFrom) else set()
+        self.assertEqual({x.split(".")[0] for x in names if x} - set(sys.stdlib_module_names), {"numpy"})
+
     def test_the_pinned_files_name_the_five_grids_and_three_cells_per_axis(self):
         r = json.loads(lc.pinned(lc.RECEIPT, lc.RECEIPT_SHA))
         have = ["/".join(Path(p["path"]).parts[-2:]) for p in r["products"]]
