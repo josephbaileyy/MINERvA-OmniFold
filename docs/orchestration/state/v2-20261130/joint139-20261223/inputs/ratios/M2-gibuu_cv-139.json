@@ -17,7 +17,7 @@
   "s5p_alt_ratios.py": "3cf1ea4d8847b08b468014bae8710460200878faa41a03a8cda2d673fe894a1c",
   "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
   "ratio_guard139.py": "e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4",
-  "joint139/ratios139.py": "c50b524e38e9da4c68881c1eeb75a30140448a9bbb708263d2c2e147f8a65ca8"
+  "joint139/ratios139.py": "52b10fa534c335c6030f610f989ccb54c9a0fd0a275484d9da61e24029a7f3e5"
  },
  "schema": "s5p-fine-ratio/2",
  "fine_edges": [
@@ -723,13 +723,13 @@
  ],
  "stats": {
   "coarse_cells_carrying": 109,
-  "coarse_cells_reverted_to_coarse": 7,
-  "fine_cells_resolved": 1115,
-  "fine_cells_fallback": 536,
-  "N_in_carrying_cells": 2.1715606735104118e-38,
-  "N_in_resolved_fine_cells": 1.9643700150182823e-38,
+  "coarse_cells_reverted_to_coarse": 5,
+  "fine_cells_resolved": 1139,
+  "fine_cells_fallback": 547,
+  "N_in_carrying_cells": 2.1715606735104126e-38,
+  "N_in_resolved_fine_cells": 1.983263766270148e-38,
   "max_abs_coarse_integral_error_rel": 3.3306690738754696e-16,
-  "fraction_of_N_in_resolved_fine_cells": 0.9045890538452247,
+  "fraction_of_N_in_resolved_fine_cells": 0.9132895941903961,
   "n_min": 20,
   "clip": [
    0.1,
@@ -741,6 +741,29 @@
   ],
   "rho_min": 0.0,
   "rho_max": 4.585979146599358,
+  "remainder_counted_as_0": [
+   0,
+   9,
+   10,
+   27,
+   36,
+   37,
+   135,
+   148,
+   161,
+   187,
+   198,
+   216,
+   225,
+   229,
+   231,
+   240,
+   242
+  ],
+  "changed_by_the_remainder_rule": [
+   36,
+   231
+  ],
   "resolution": "merged x2",
   "merged_shape": [
    9,
@@ -759,19 +782,17 @@
  "one_value_cells": {
   "set_back": [
    25,
-   36,
    52,
    106,
    133,
-   214,
-   231
+   214
   ],
   "none_resolved": [],
   "set_back_one_bin": []
  },
  "rho_npz_def139": {
   "path": "rho-M2-gibuu_cv-139.npz",
-  "sha256": "589c69048de0909e4024c308af14d671110e7f1bfc8c757b138e93806b22e0e0"
+  "sha256": "ae924eaf3dd8906fa164ae9679b5764e7df2e31f5c310173ba6e80aeca09c654"
  },
  "eavail_definition": {
   "name": "139",

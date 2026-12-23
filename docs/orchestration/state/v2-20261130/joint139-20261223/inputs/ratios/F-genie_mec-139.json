@@ -17,7 +17,7 @@
   "s5p_alt_ratios.py": "3cf1ea4d8847b08b468014bae8710460200878faa41a03a8cda2d673fe894a1c",
   "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
   "ratio_guard139.py": "e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4",
-  "joint139/ratios139.py": "c50b524e38e9da4c68881c1eeb75a30140448a9bbb708263d2c2e147f8a65ca8"
+  "joint139/ratios139.py": "52b10fa534c335c6030f610f989ccb54c9a0fd0a275484d9da61e24029a7f3e5"
  },
  "schema": "s5p-fine-ratio/2",
  "fine_edges": [
@@ -740,7 +740,9 @@
    10.0
   ],
   "rho_min": 0.10566415249593226,
-  "rho_max": 9.590022074898474
+  "rho_max": 9.590022074898474,
+  "remainder_counted_as_0": [],
+  "changed_by_the_remainder_rule": []
  },
  "test_cell_integral_error_max": 1.1102230246251565e-15,
  "cells": {

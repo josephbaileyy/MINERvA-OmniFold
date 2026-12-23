@@ -17,7 +17,7 @@
   "s5p_alt_ratios.py": "3cf1ea4d8847b08b468014bae8710460200878faa41a03a8cda2d673fe894a1c",
   "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
   "ratio_guard139.py": "e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4",
-  "joint139/ratios139.py": "c50b524e38e9da4c68881c1eeb75a30140448a9bbb708263d2c2e147f8a65ca8"
+  "joint139/ratios139.py": "52b10fa534c335c6030f610f989ccb54c9a0fd0a275484d9da61e24029a7f3e5"
  },
  "schema": "s5p-fine-ratio/2",
  "fine_edges": [
@@ -723,13 +723,13 @@
  ],
  "stats": {
   "coarse_cells_carrying": 109,
-  "coarse_cells_reverted_to_coarse": 2,
-  "fine_cells_resolved": 1142,
-  "fine_cells_fallback": 534,
-  "N_in_carrying_cells": 2.7097522153237096e-38,
-  "N_in_resolved_fine_cells": 2.6335715855566367e-38,
+  "coarse_cells_reverted_to_coarse": 0,
+  "fine_cells_resolved": 1176,
+  "fine_cells_fallback": 545,
+  "N_in_carrying_cells": 2.7097522153237085e-38,
+  "N_in_resolved_fine_cells": 2.685233363972131e-38,
   "max_abs_coarse_integral_error_rel": 3.3306690738754696e-16,
-  "fraction_of_N_in_resolved_fine_cells": 0.9718864959916742,
+  "fraction_of_N_in_resolved_fine_cells": 0.9909516260516651,
   "n_min": 20,
   "clip": [
    0.1,
@@ -741,6 +741,18 @@
   ],
   "rho_min": 0.0,
   "rho_max": 7.450384191924365,
+  "remainder_counted_as_0": [
+   10,
+   27,
+   36,
+   187,
+   192,
+   198
+  ],
+  "changed_by_the_remainder_rule": [
+   10,
+   36
+  ],
   "resolution": "merged x2",
   "merged_shape": [
    9,
@@ -757,16 +769,13 @@
   "cells": 109
  },
  "one_value_cells": {
-  "set_back": [
-   10,
-   36
-  ],
+  "set_back": [],
   "none_resolved": [],
   "set_back_one_bin": []
  },
  "rho_npz_def139": {
   "path": "rho-M2-genie_cv-139.npz",
-  "sha256": "714a8fe1a2e17e07bc772a78e5d6ded18d4dfda2fbeb2264199879edea5441ec"
+  "sha256": "3824cd4486f2e9a34f098102cc7495e2bdca6df45d39d8bfcbd49819a10bed2a"
  },
  "eavail_definition": {
   "name": "139",

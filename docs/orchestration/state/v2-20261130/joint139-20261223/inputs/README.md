@@ -16,14 +16,29 @@ Made by note-exec on the fleet VM on 2026-12-23, by the director's approval afte
 - **Program:** `nd-unfolding/joint139/ratios139.py`, on order 3's 139.57 MeV generator grids.
 - **`J-mnvtune_v1` and the three alternatives for power, `P1`, `P2` and `P3`:** built at the same commit as the test cells. `J-mnvtune_v1` is exactly 1 everywhere, because MnvTune is the
   simulation itself. It was built after the cell list had been committed (`06a4619bb64aa45bfd5f2181e0fef1abbd6dc962`).
-- **The fine (F), merged-by-2 (M2) and merged-by-4 (M4) files of the four other generators:** built once each at `8cd30739682df3c5679b534fad4824773a38dbbb`, after #2753 and #2754
-  (`ratios12-build.txt`). They were committed before the second program (`nd-unfolding/joint139_lists_check.py`) read them.
-- **Test cells with only one value** (amendment 2, part 1), as each file lists them in `one_value_cells`:
+- **The fine (F), merged-by-2 (M2) and merged-by-4 (M4) files of the four other generators:** built once each at `d31efc488c61622e74eb7b3be58efd87e84c1311` (`ratios12-build.txt`), after clarification 2 of
+  amendment 2 was on main and the director had approved `ratios139.py` (`52b10fa534c335c6030f610f989ccb54c9a0fd0a275484d9da61e24029a7f3e5`). They were committed before the second program
+  (`nd-unfolding/joint139_lists_check.py`) read them.
+- **Superseded:** the first twelve files, at `929eb72b17035ed5152bd3b72169388ea235cb7d`. In 10 entries they set a cell back only because of rounding. They must not be used, and the reader refuses them.
+- **Test cells with only one value** (amendment 2, part 1), as each file lists them in `one_value_cells`. The three numbers are: set back / none resolved / set back with one bin.
 
-  | generator | F: set back / none resolved / set back with one bin | M2 | M4 |
+  | generator | F | M2 | M4 |
   |---|---|---|---|
-  | GENIE (`genie_cv`) | 0 / 1 / 0 | 2 / 0 / 0 | 1 / 0 / 0 |
-  | GENIE with MEC (`genie_mec`) | 0 / 1 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
-  | NuWro (`nuwro_cv`) | 0 / 0 / 0 | 2 / 0 / 0 | 1 / 0 / 0 |
-  | GiBUU (`gibuu_cv`) | 1 / 3 / 0 | 7 / 0 / 0 | 0 / 0 / 0 |
+  | GENIE (`genie_cv`) | 0 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+  | GENIE with MEC (`genie_mec`) | 0 / 1 / 0 | 0 / 0 / 0 | 1 / 0 / 0 |
+  | NuWro (`nuwro_cv`) | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+  | GiBUU (`gibuu_cv`) | 0 / 3 / 0 | 5 / 0 / 0 | 0 / 0 / 0 |
+- **Test cells that clarification 2 changed,** 10 entries, as each file lists them in `stats.changed_by_the_remainder_rule`:
+
+  | generator | F | M2 | M4 |
+  |---|---|---|---|
+  | GENIE (`genie_cv`) | none | 10, 36 | 9 |
+  | GENIE with MEC (`genie_mec`) | none | 27 | none |
+  | NuWro (`nuwro_cv`) | none | 0, 27 | 10 |
+  | GiBUU (`gibuu_cv`) | 198 | 36, 231 | none |
+- **A smaller effect of the same rule:** where rounding left a remainder just above 0, the bins that share it had a ratio of at most 2.4e-11. It is now exactly 0. This concerns 11 more entries: F GENIE 106;
+  M2 GENIE 27; M2 GiBUU 0, 27, 37, 225, 229, 240; M4 GENIE 36; M4 GiBUU 36, 63. These cells were not set back before either. `stats.remainder_counted_as_0` lists every cell with such a remainder. Every other
+  ratio is the same as in the superseded files, bit for bit.
+- **A trial build came before the approval.** While testing the change, note-exec built all twelve files in a scratch folder, and the second program, unchanged, agreed with all of them. The rule had been fixed
+  before that. The trial's ratios equal the ones here bit for bit; only a field's name and the program's sha256 differ. The trial files were not used, and no r was computed.
 - `SHA256SUMS` lists every file here.
