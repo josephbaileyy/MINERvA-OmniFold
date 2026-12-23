@@ -1,4 +1,4 @@
-# Result: with both counting rules, our efficiency is the paper's Fig. 5
+# Result: with both counting rules, our efficiency agrees with the paper's Fig. 5
 
 ibu-chi, 2026-12-23. One run of `fig5_compare.py` at 66a2286e; output `run/fig5.json` (sha256 da281449…), committed at 6b6338d4 before it was read. All controls passed.
 
@@ -19,7 +19,7 @@ The mean is weighted with the bin areas, so a few wide bins decide it: the bin a
 | N: both against R alone | 20 | 20 | SUPPORTED |
 | R: both against N alone | 190 | 190 | SUPPORTED |
 
-N's 20 telling bins lie mostly in the two highest pT rows (15 of 20). Elsewhere outside the 40-60 column N changes our efficiency too little for the figure to test it.
+Each test takes the other rule as given: N is tested with R applied, and R with N applied. The limit of 0.0075 is the plan's; the error of reading Fig. 5's colours is 0.0025. N's 20 telling bins lie mostly in the two highest pT rows (15 of 20). Elsewhere outside the 40-60 column N changes our efficiency too little for the figure to test it.
 
 **The 40-60 column (seen before, no verdict):** with both, all 14 bins are within 0.0075; with any other counting, none is.
 
@@ -34,7 +34,7 @@ Bins of the 205 in which a rule changes our own efficiency by more than 0.05, in
 | N alone | 3 | pT 2.5-4.5 at p\|\| 20-60, and pT 1.5-2.5 at p\|\| 40-60 |
 | both | 40 | R's 23, and 17 more: 9 in the 40-60 column (13 of its 14 bins then change), and 8 at pT above 0.7 and p\|\| 4-40 |
 
-The largest changes are on the 20-degree edge: 0.84 at p|| 6-7, pT 2.5-4.5; 0.42 at p|| 3-3.5, pT 1.25-1.5; 0.26 at p|| 1.5-2, pT 0.7-0.85. An efficiency change is not a change of the cross section by the same amount, because R also changes what is subtracted.
+The largest changes are on the 20-degree edge, for R alone (with both in brackets): 0.84 (0.89) at p|| 6-7, pT 2.5-4.5; 0.42 (0.44) at p|| 3-3.5, pT 1.25-1.5; 0.26 (0.27) at p|| 1.5-2, pT 0.7-0.85. An efficiency change is not a change of the cross section by the same amount, because R also changes what is subtracted.
 
 ## What was known before the run
 - The 40-60 column, and, from `review`'s message after the rules were pushed, that "both" agrees to 0.006 in 204 of 205 bins, with the exception named. So the verdict on "both" was not blind.
