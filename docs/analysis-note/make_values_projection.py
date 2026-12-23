@@ -173,7 +173,7 @@ def check(proj: dict, agr: dict, comp: dict) -> None:
 
 
 # T1h (2026-12-23, muon-fold and fold-hadronic records): our result misses the measured counts in these cells by more than half of the reported uncertainty, in %.
-# The guard compares the five numbers with the record (FOLD-31).
+# The guard compares the five numbers with the record (FOLD-30).
 CELL_MISFIT = {"R02": 8.39, "R03": 12.18, "R07": 8.35, "R10": 11.42, "R11": 14.74}
 MEC_MISFIT = (r"In R07, one of these cells, both differences are smaller than our result's misfit to the measured counts (Sec.~\ref{sec:sixteen-cell-refold}), so this cell should not be read as evidence for or against the MEC contribution.")
 

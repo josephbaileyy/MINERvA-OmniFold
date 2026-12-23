@@ -7371,7 +7371,7 @@ FOLD_CLAIMS = (
      "\\phantomsection\\label{sec:sixteen-cell-refold}Passed back through the simulated detector, the five-observable result misses the measured "
      "counts in these cells by up to $14.7\\%$ (Appendix~\\ref{app:muon-comparison-details}). In R10 and R11, this is more than the reported "
      "uncertainty, and in R02, R03 and R07 more than half of it. In these cells, a difference from a prediction that is no larger than this misfit "
-     "should not be read as evidence for or against it.",
+     "should not be read as evidence for or against it. The check does not show how large the resulting error of the cross sections is.",
      lambda: _hf_cells() and _hf("sixteen")["top"][0] == "R11" and _hf_is("sixteen", "R11", "14.7")),
     ("FOLD-22 Sec. 5.2: the misfit in the spectra (read-1.json)", "sec5_xsec.tex",
      "\\phantomsection\\label{sec:hadronic-refold}Passed back through the simulated detector, the five-observable result does not reproduce the "
@@ -8842,7 +8842,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-19", SD, "$1.4\\le W<\\SI{1.8}{GeV}$, with a", "$1.8\\le W<\\SI{2.2}{GeV}$, with a"), ("FOLD-19", SD, "a reported one of $25.0\\%$", "a reported one of $15.0\\%$"),
             ("FOLD-20", SD, "and in 12 more it is larger than half of it. In one bin", "and in 2 more it is larger than half of it. In one bin"),
             ("FOLD-20", SD, "In every bin of $q_3$ and of $W$, it is less than half", "In every bin of $q_3$ and of $W$, it is more than half"),
-            ("FOLD-21", S5, "In R10 and R11, this is more than", "In R10, this is more than"), ("FOLD-21", S5, "counts in these cells by up to $14.7\\%$", "counts in these cells by up to $1.47\\%$"),
+            ("FOLD-21", S5, "In R10 and R11, this is more than", "In R10, this is more than"), ("FOLD-21", S5, "evidence for or against it. The check does not show how large the resulting error of the cross sections is.", "evidence for or against it."), ("FOLD-21", S5, "counts in these cells by up to $14.7\\%$", "counts in these cells by up to $1.47\\%$"),
             ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
             ("FOLD-23", S6, "In R10 and R11 of the sixteen cells, it misses", "In R10 of the sixteen cells, it misses"),
             ("FOLD-24", S6, "In R02, R03, R07, R10 and R11, a difference", "In R02, R03, R07 and R10, a difference"),
