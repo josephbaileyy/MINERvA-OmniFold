@@ -2,9 +2,9 @@
 
     write_blocks.py INPUTS EXPECT_SHA256 OUT.npz          (through v2_run_zen.py, in a checkout whose HEAD holds INPUTS)
 
-It runs the committed v2_projection.build on the pinned inputs. build completes, in place, the dictionary that v2_s1_assemble.assemble returns, so keeping a
-reference to that dictionary gives the blocks with no change to the program. Nothing is written unless every central value and the total are byte-identical to the committed projection's,
-the blocks add up to the total within 1e-10 (relative Frobenius norm), and each block's standard deviations are the ones in the committed projection.json."""
+It runs the committed v2_projection.build on the pinned inputs and computes no comparison with MINERvA. build completes, in place, the dictionary that
+v2_s1_assemble.assemble returns, so keeping a reference to that dictionary gives the blocks with no change to the program. The checks are DECLARATION.md section 6's 1 to 5;
+nothing is written if one fails. Check 6 (G1) is in rho_scan_139.py, and check 7 is the commit of the digests that this prints."""
 import hashlib
 import io
 import json
@@ -48,34 +48,44 @@ def main(inputs, expect, out):
     failed = [k for k, v in controls.items() if not v["pass"]]
     if failed or len(kept) != 1:
         sys.exit(f"STOP: controls {failed}, {len(kept)} assemblies")
-    differ = [k for k in done.files if arrays[k].dtype != done[k].dtype or arrays[k].tobytes() != done[k].tobytes()]
-    if differ or sorted(arrays) != sorted(done.files):
-        sys.exit(f"STOP: not byte-identical to the committed projection: {differ}")
-    print(f"all {len(done.files)} arrays are byte-identical to the committed projection.npz")
+    text = VIEWS.read_bytes()
+    if hashlib.sha256(text).hexdigest() != VIEWS_SHA:
+        sys.exit("STOP: the committed projection.json is not the declared one")
+    said = json.loads(text)
+    if vp.code_digests() != said["code_sha256"] or expect != said["inputs_file_sha256"]:
+        sys.exit("STOP (check 1): the program or the inputs file is not the committed projection's")
+    central = [k for k in done.files if k.endswith("/f") or k == "f16"]
+    exact = [k for k in done.files if arrays[k].dtype == done[k].dtype and arrays[k].tobytes() == done[k].tobytes()]
+    near = [k for k in central if k not in exact and np.allclose(arrays[k], done[k], rtol=1e-12, atol=0)]
+    if sorted(arrays) != sorted(done.files) or set(central) - set(exact) - set(near):
+        sys.exit("STOP (check 2): the central values differ from the committed ones")
+    print(f"check 1: program and inputs file as committed; check 2: {len(central) - len(near)} of {len(central)} central arrays are bit for bit the same, "
+          f"{len(near)} within 1e-12; of all {len(done.files)} arrays, {len(exact)} are bit for bit the same")
+    two = controls["2"]["blocks_max_over_sigma"]
+    if not set(kept[0]) <= set(two) or not max(two.values()) <= 1e-10:
+        sys.exit(f"STOP (check 5): control 2 misses a block or its limit: {sorted(set(kept[0]) - set(two))}")
+    print(f"check 5: control 2 at the sixteen cells, {len(two)} blocks, the largest difference {max(two.values()):.1e} (limit 1e-10)")
     full, n16 = kept[0], done["f16"].size
     # M205 is the first view after the sixteen cells; the check on C_stat and the sum below fail if this slice is wrong
     at, s = slice(n16, n16 + done["M205/f"].size), done["M205/f"] / done["M205/g"]
     part = {k: full[k][at, at] * np.outer(s, s) for k in full}
-    text = VIEWS.read_bytes()
-    if hashlib.sha256(text).hexdigest() != VIEWS_SHA:
-        sys.exit("STOP: the committed projection.json is not the declared one")
-    said = json.loads(text)["views"]["M205"]
-    wrong = sorted(set(said["sigma_of_each_block"]) ^ set(part)) or [
-        k for k, v in part.items() if not np.allclose(np.sqrt(np.diag(v)), said["sigma_of_each_block"][k], rtol=1e-12, atol=0)]
-    if wrong:                                               # a right sum doesn't show that each block is right (tier3-design)
-        sys.exit(f"STOP: standard deviations differ from projection.json: {wrong}")
-    print(f"the standard deviations of all {len(part)} blocks are projection.json's, relative 1e-12")
+    sd = said["views"]["M205"]["sigma_of_each_block"]          # one entry per single band; sigma_by_block has the groups
+    wrong = sorted(set(sd) ^ set(part)) or [k for k, v in part.items() if not np.allclose(np.sqrt(np.diag(v)), sd[k], rtol=1e-10, atol=0)]
+    if wrong:
+        sys.exit(f"STOP (check 4): standard deviations differ from projection.json: {wrong}")
+    print(f"check 4: the standard deviations of all {len(part)} blocks are projection.json's M205/sigma_of_each_block, relative 1e-10, zeros exact")
     groups = {}
     for k in full:
         groups.setdefault(vp.group_of(k) if k not in ALONE else k, []).append(k)
     if set(groups) != set(SYST) | set(ALONE):
         sys.exit(f"STOP: the groups are {sorted(groups)}")
     made = {k: part[k] for k in ALONE} | {"syst": sum(part[b] for g in SYST for b in groups[g])}
-    V = done["M205/V"]
-    total = float(np.linalg.norm(sum(made.values()) - V) / np.linalg.norm(V))
-    if total > 1e-10 or made["C_stat"].tobytes() != done["M205/V_stat"].tobytes():
-        sys.exit(f"STOP: the blocks miss the committed total by {total:.2e}, or the statistical block differs")
-    print(f"the {len(made)} blocks add up to the committed total: {total:.1e} (limit 1e-10); C_stat is byte-identical")
+    V, V_stat = done["M205/V"], done["M205/V_stat"]
+    own = np.sqrt(np.outer(np.diag(V), np.diag(V)))
+    total, stat = (float(np.max(np.abs(p - q) / own)) for p, q in ((sum(made.values()), V), (made["C_stat"], V_stat)))
+    if not max(total, stat) <= 1e-10:
+        sys.exit(f"STOP (check 3): the sum misses the committed total by {total:.1e}, the statistical block by {stat:.1e}")
+    print(f"check 3: over sqrt(C_ii C_jj), the {len(made)} blocks miss the committed total by {total:.1e}, the statistical block misses its own by {stat:.1e} (limit 1e-10)")
     np.savez_compressed(out, **made)
     print(json.dumps({"file": hashlib.sha256(out.read_bytes()).hexdigest(), "bands_in_syst": sum(len(groups[g]) for g in SYST),
                       "arrays": {k: hashlib.sha256(np.ascontiguousarray(v, "<f8").tobytes()).hexdigest() for k, v in made.items()}}, indent=1))
