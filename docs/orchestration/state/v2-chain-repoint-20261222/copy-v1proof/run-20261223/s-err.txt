@@ -1,0 +1,13 @@
+host=login07 start=2026-12-23T02:51:24Z set=v1proof
+/usr/bin/hsi
+OK cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2 1627680 genie_cv_xsec5d_full.npz
+OK c179855df6e42a5b8bab1f839aae675c53a5150f132649c855356ad75f26790f 1632624 genie_mec_xsec5d_full.npz
+OK 48917692ee1295902db3bec34d6c80e368f020ae7924dabbda7e996c461cca18 1720180 gibuu_cv_xsec5d_fluxfix.npz
+OK 475a2871304db23efedbd5ab42a32d91c7f1d295b6dd0c907c46aa6d81c48070 1637412 nuwro_cv_xsec5d_full.npz
+
+/home/j/josephrb/mnv-gencmp-e-20261101:
+-rw-r-----    1 josephrb  josephrb   137320448 Nov  1 18:52 gencmp-e-20261101.tar
+-rw-r-----    1 josephrb  josephrb      180512 Nov  1 18:52 gencmp-e-20261101.tar.idx
+get  '<stdout>' : '/home/j/josephrb/mnv-gencmp-e-20261101/gencmp-e-20261101.tar' (2026/11/01 18:52:42 137320448 bytes, 156635.3 KBS )
+get gencmp-e-20261101.tar rc=0 2026-12-23T02:51:26Z
+end=2026-12-23T02:51:27Z rc=0

@@ -1,10 +1,9 @@
 #!/bin/bash
 # DIR-RULING-PSCRATCH-INODES-1220 (2): delete ONLY <PW>/deploy/wrapper and the producer worktrees under <PW>/deploy, in
-# the pinned PWs. Rev 9 (CLEANUP9-REV-1222): THREE PWs: set A batch 3's STOPPED submit of 2026-12-22 (jobs 63695598,
-# 63695600, 63695602, all cancelled before they started; the wrapper clone plus ONE producer worktree), the first seeds debug of
-# 2026-12-12 (job 63049284; the wrapper clone plus ONE producer worktree) and ll5d-pilot-part's re-smoke of 2026-12-11, whose login
-# refused before any job (the wrapper clone only). Batch 3's live run, ensemble-arraysa-setA139b3-20261222T165400Z, and the seeds
-# debug on ops' keep-list, ensemble-debug-arraysa-seeds-20261219T130718Z, are other PWs and no rows.
+# the pinned PWs. Rev 10 (the director, 2026-12-23): SIX PWs: the debugs of set A's batch 4 (job 63704021) and of periods139r (job
+# 63709713), each the wrapper clone plus ONE producer worktree, and eav139's four verify dirs in the runs of periods139r and set A's
+# batches 2, 3 and 4 (jobs 63717154, 63711736, 63713668, 63719515; the wrapper clone only). A "PW" below may be such a verify dir. The
+# production deploy of each of those runs stays and is no row. The periods139 verify copy lies inside a KEEP PW and is no row.
 # Sent by connect_cleanup.sh as `bash --noprofile --norc -s delete` under `env -i`.
 # Everything is pinned below as literals: the PWs, each wrapper's deploy M, and each PW's exact deploy children.
 # PRECHECK, all pinned PWs, before ANY removal (one failure: STOP, nothing removed):
@@ -12,10 +11,10 @@
 #   wrapper is a dir with a .git DIR and HEAD == the pinned M; each producer-<c> is a dir whose .git is a FILE
 #   naming "gitdir: <PW>/deploy/wrapper/.git/worktrees/..." and whose HEAD == c; and each child's files, dirs
 #   (find -xdev) and DIRTY (git status --porcelain --ignored --untracked-files=all | wc -l) are EXACTLY the COUNTS
-#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 9: its five rows are
-#   from receipts/list-20261222T201128Z (575c9607...); rev 8's four rows came from receipts/list-20261222T160250Z (9bfc65fa...); rev 7's six rows came from receipts/list-20261222T151416Z (fe496261...); rev 4's four rows came from receipts/list-20261221T230754Z,
+#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 10: PENDING until its own LIST, which runs on the
+#   day of the DELETE; rev 9's five rows came from receipts/list-20261222T201128Z (575c9607...); rev 8's four rows came from receipts/list-20261222T160250Z (9bfc65fa...); rev 7's six rows came from receipts/list-20261222T151416Z (fe496261...); rev 4's four rows came from receipts/list-20261221T230754Z,
 #   rev 2's row came from receipts/list-20261221T122848Z (505e0aad...), rev 1's from receipts/list-20261220T113914Z.
-#   LOCKED (rev 9; rev 8's delete stopped half-way at a copy another run had write-locked): PW/deploy itself and every directory
+#   LOCKED (since rev 9; rev 8's delete stopped half-way at a copy another run had write-locked): PW/deploy itself and every directory
 #   under each pinned child must be ours and u=rwx, because rm needs both in every directory it empties; any other
 #   count, or a count that cannot be made, STOPs here, with nothing removed.
 # KEEP (rev 4; U139-WEIGHTS-KEEP-1221, CENSUS-KEEP-ROUTE): the production and central PWs below hold per-event columns
@@ -61,15 +60,14 @@ keep_guard() {   # keep_guard <path>: STOP unless the path is clear of every KEE
 }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 # PW | deploy M of its wrapper | the producer commits of its worktrees (space-separated)
-ROWS='/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z|9a61ac61e52052be80f1fa7af31ea56bcf5b5864|1a08792570e688c0ff428a5d0c57848559b49531
-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261212T021001Z|f0fdc911aaf4b631ab58e8b3cacd925991b4a42e|4231b14de5ea693e92cb31b1358a816b5c2f6625
-/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211|077bb06057cf782498efcfa30556b1f1d4f90e5f|'
+ROWS='/pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T192624Z|0cd78f529830eef1c187196006a269a946235f1f|1a08792570e688c0ff428a5d0c57848559b49531
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139r-20261222T210400Z|0cd78f529830eef1c187196006a269a946235f1f|a4fde1d9cae498d39161dd0478de95258db36c69
+/pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z|40c151662733d3b0faab4bcc173e641729fbad3a|
+/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b2-20261222T150600Z/verify-20261222T213659Z|7cf32968b4f2b1d76a51ebed11fb2db843981ea3|
+/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T165400Z/verify-20261222T220632Z|7cf32968b4f2b1d76a51ebed11fb2db843981ea3|
+/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b4-20261222T200502Z/verify-20261222T233958Z|7cf32968b4f2b1d76a51ebed11fb2db843981ea3|'
 # <PW>/deploy/<name> | files | dirs | dirty, one row per child, from the committed listing's COUNT and DIRTY lines
-COUNTS='/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z/deploy/producer-1a08792570e688c0ff428a5d0c57848559b49531|1147|107|0
-/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z/deploy/wrapper|16700|2041|0
-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261212T021001Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625|23980|2235|0
-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261212T021001Z/deploy/wrapper|49529|5348|0
-/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/deploy/wrapper|48687|5150|0'
+COUNTS='PENDING'
 measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
   local f d k
   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \

@@ -1,0 +1,14 @@
+main 767dc261a064ac1af6a2b4ee7e8fe0b54a28c956
+2026-12-23T01:57:08Z
+PASS v2_closed: /home/agent/ens-build-closed, a clone at 767dc261a064ac1af6a2b4ee7e8fe0b54a28c956, branch v2-closed-run
+001 convert: rc 0, 0 s, output in out/001-convert.txt, sha256 c822dcb12bacf8bf18182d12b261cd7d95300fe992ddd419e0a6a06227c474fa
+     2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609  /home/agent/ens-build-closed/runs/s1_assembly.npz
+     5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445  /home/agent/ens-build-closed/runs/s1_assembly.json
+002 cresp: rc 0, 0 s, output in out/002-cresp.txt, sha256 8a30ba6554c6b242139ff3d71eac08c97b9aa7a154bd4632a6fa8dcce6769115
+     91ca6829dc60c70b7ea5d7b0a6eade40b4713886ee5b43398062446d5e6aa827  /home/agent/ens-build-closed/runs/cresp-inputs.json.txt
+     bd0672da5be6629de03fae4673a8f4ed7433c07192546d8eee21e5635e68129c  /home/agent/ens-build-closed/runs/cresp/CRESP-TABLE.md
+     24fe375ce000ce2b8507b252424c575c5808fd81d2cc8419a1230f3b0bb830a2  /home/agent/ens-build-closed/runs/cresp/cresp.json
+     aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0  /home/agent/ens-build-closed/runs/cresp/cresp.npz
+     6c898616d391f4df15c46dc5b9a47804121f7ab468454f61b11a176108e6aa44  /home/agent/ens-build-closed/runs/cresp/run.json
+PART 1 DONE: next is 5A (infra-247), with this converted assembly and this C_resp
+rc 0 2026-12-23T01:57:10Z

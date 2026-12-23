@@ -73,8 +73,12 @@ The steps still need commits, because `fill` takes each sha256 from the last com
   is only the programs' own tests.
 - **What version 2 leaves out** is listed with its reason, numbers in `GONE` and files in `ABSENT`: the F0, F0b and F1 grades, the steps in the profile's omit list, and
   version 1's own studies.
-- **Six files have no version 2 step yet,** and a release needs them: the C_PL deposit's three supplement covariances with their .json and .md
-  (`fd_supplement_covariances.py` made version 1's), and `fd/deposit-candidate/README.md`.
+- **Six files aren't made by these steps,** and a release needs them:
+  - Version 1's three supplement covariances with their .json and .md, beside the C_PL deposit. **Version 2 makes its own five beside the final
+    deposit, `fd/with-vf/deposit-candidate`,** with `v2_supplement_covariances.py`, after the last step. Version 1's program (`fd_supplement_covariances.py`)
+    calls the total without the added fluctuation term the reported one; since DECISION-20261125 that isn't so. The new program was tried on version 1's
+    files and on the output of the second rehearsal, where it also refused the outdated total.
+  - `fd/deposit-candidate/README.md`: still to be written.
 - **The comparison itself was tested** on five files made wrong, each put back afterwards: it noticed all five.
 - **An open question is answered:** the flux bootstrap's control B1 holds when the universes are fine-grid files and the block is the assembly's.
   A block made on the union grid is a separate question, answered below.
