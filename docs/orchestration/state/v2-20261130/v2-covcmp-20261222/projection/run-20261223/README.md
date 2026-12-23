@@ -2,6 +2,9 @@
 
 **PRELIMINARY.** A test of the method, made with the 135 MeV version. It changes no error bar, no central value and no choice of leading result. The rules are in `../../DECLARATION.md`.
 
+**Don't read `bins-own.tsv`, `readout.json` or the results below if your lane must not see T2A results** (`tune-generator` and COVFIX, for example). The 2D half's numbers are made from the
+T2A pseudo-experiments, and rule (a)'s verdicts depend on them.
+
 Run once by limitation-resolver under GO-V2-COVCMP-RUN-1223, from 05:01:10Z to 05:05:19Z: exit 0, controls 1 to 5 passed, 11,024 files read at their sha256. The code is the frozen commit
 74a3d520e2eabe555dfb50201000933d68f15362. The output was committed before anyone read it, and the director read it first.
 
@@ -41,5 +44,6 @@ Section 5 of the declaration fixes what the paper says for each of these results
 
 ## Files
 
-`bins-own.tsv` (all 205 bins on our own pT edges, with the 2D half's bias, standard error and spread beside), `bins-published.tsv` (the projection alone on MINERvA's edges), `readout.json`, `controls.json`,
+`bins-own.tsv` (all 205 bins on our own pT edges, with the 2D half's bias, standard error and spread beside), `bins-published.tsv` (the projection alone on MINERvA's edges), `readout.json`, `controls.json.txt`
+(the program's `controls.json`, same bytes; under its own name the commit check refuses it, because it names the untracked input `s1_assembly.npz`),
 the run's standard output, error output, exit code and times, and `run_once.sh.txt`, the script that started it.

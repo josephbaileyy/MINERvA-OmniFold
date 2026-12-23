@@ -48366,7 +48366,7 @@ docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/bins-published.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/controls.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
-docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/readout.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/readout.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/run_once.sh.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/started.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/run-20261223/stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
