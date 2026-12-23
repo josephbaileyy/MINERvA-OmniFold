@@ -22,8 +22,9 @@ amounts in many directions at once.
 - **Not the added events.** With them the value is a little lower. The bins that moved most between the versions hardly count.
 - **By region.** Putting back any single pT row leaves at least 1036. Among the p∥ columns, 6 to 7 GeV/c counts most: without it 991 is left. p∥ above 10 GeV/c holds about a third of the total.
 - **By eigenvalue.** The ten smallest eigenvalues hold 53 of the 1135. The ten largest single contributions hold 29 %, and 91 of the 204 directions contribute more than 4.
-- **A scale.** Measured with MINERvA's covariance, our own whole uncertainty would add about 3600 on average if the two results were independent, and its statistical part 45. The results
-  aren't independent, so this doesn't show agreement. It shows that 1135 isn't large beside our own shape uncertainty.
+- **A scale.** Measured with MINERvA's covariance, our own whole uncertainty would add about 3600 on average if the two results were independent, and its statistical part 45. This
+  doesn't show agreement: the results aren't independent, and with our covariance alone the same difference gives 3033 for 204 (`../projection/README.md`). So our uncertainty is wide in some
+  directions, and the difference is large in others, where ours is narrow.
 
 **Not explained here:** why the unfolding in five observables gives a shape that differs from the separate two-dimensional one by this much. **Not computed:** a test with both covariances and an
 assumed correlation, as the note has for the two-dimensional result. That needs its own fixed rule first.
