@@ -34,7 +34,7 @@
   },
   "cmodel_json": {
    "sha256": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-   "path": "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
    "source": "docs/orchestration/state/v2-5d-20261222/run-inputs/audit-inputs.json"
   },
   "control_setA_b1": {

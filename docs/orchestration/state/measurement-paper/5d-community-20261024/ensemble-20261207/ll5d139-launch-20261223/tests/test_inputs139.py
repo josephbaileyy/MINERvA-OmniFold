@@ -122,7 +122,8 @@ class Inputs(unittest.TestCase):
         listed = json.loads((REPO / "docs/orchestration/state/v2-5d-20261222/run-inputs/audit-inputs.json").read_text())
         for pin in ("assembly", "cresp", "cmodel_json"):
             p, e = self.pins["pins"][pin], entry(listed, pin)
-            self.assertTrue((p["sha256"], p["path"]) == (e["sha256"], e["path"]), pin)
+            self.assertTrue(p["sha256"] == e["sha256"] and e["path"].endswith(p["path"]), pin)
+        self.assertEqual(ec.sha256_file(REPO / self.pins["pins"]["cmodel_json"]["path"]), self.pins["pins"]["cmodel_json"]["sha256"])      # the repository's own copy
 
     def test_records_that_disagree_or_miss_a_file_refuse(self):
         good = {k: mk.text(v) for k, v in mk.RECORDS.items()}

@@ -860,12 +860,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: (fa2437c2), which nd-unfolding/profiles/v2.json binds. The inventory without the run's 262 files is exactly main's 553
 #: (digest 50b92308). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
 #: (state/v2-5d-20261222/binding-delta.txt).
-#: 557 -> 560, digest d0f49c85 -> a23ee42c (2026-12-23, coverage-139: LL5D-139's input files). 3 ADDED, all OK, nothing removed or
-#: repointed: inputs139.json (db28d2ea), manifest139.txt (2004a72b) and weights139.json (bf6942bf) of ll5d139-launch-20261223/inputs/,
-#: which nd-unfolding/ensemble/ll5d139/world139.json binds. The inventory without the branch's four JSON files is exactly main's 557
-#: (digest d0f49c85). Power-tested: MISMATCH on each when its pin is flipped, rc 1 (that folder's binding-delta.txt).
-RECEIPT_BINDING_COUNT = 560
-RECEIPT_BINDING_SHA256 = "a23ee42c5788c193c99da7ef581beab7201d4beb5b6f148568699f9c15ccad91"
+#: 557 -> 561, digest d0f49c85 -> b8768274 (2026-12-23, coverage-139: LL5D-139's input files and pins). 4 ADDED, all OK, nothing
+#: removed or repointed: inputs139.json (db28d2ea), manifest139.txt (2004a72b) and weights139.json (bf6942bf) of
+#: ll5d139-launch-20261223/inputs/, which nd-unfolding/ensemble/ll5d139/world139.json binds, and cmodel139-20261222's shift vectors
+#: (473206c8), which pins139.json beside it binds. The inventory without the branch's four JSON files is exactly main's 557
+#: (digest d0f49c85). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's binding-delta.txt).
+RECEIPT_BINDING_COUNT = 561
+RECEIPT_BINDING_SHA256 = "b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
