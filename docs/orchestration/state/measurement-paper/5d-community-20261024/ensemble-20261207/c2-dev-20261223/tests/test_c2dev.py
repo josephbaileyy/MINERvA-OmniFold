@@ -34,8 +34,10 @@ STUBS = {
                 'a=($(cat /pscratch/sbatch.args)); g() { local i; for i in "${!a[@]}"; do [ "${a[$i]}" = "$1" ] && echo "${a[$((i + 1))]}"; done; }\n'
                 'echo "JobId=4242 JobName=$(g -J) Account=$(g -A) QOS=gpu_$(g -q) JobState=PENDING Reason=JobHeldUser TimeLimit=$(g -t) NumNodes=$(g -N) Features=gpu&a100 x"',
     "srun": 'while [[ $1 == --* ]]; do echo "$1" >> /pscratch/srun.args; shift; done\nexec "$@"',
-    # Two lanes take a row by mkdir. With GNU's only one can succeed. Ubuntu 26.04's (uutils 0.8 and before) can tell both that they made the folder.
-    "mkdir": 'p=/usr/bin/gnumkdir; [ -x "$p" ] || p=/usr/bin/mkdir; exec "$p" "$@"',
+    # Two lanes take a row by mkdir, so only one may succeed. On GitHub's Ubuntu 26.04 its mkdir (uutils 0.10.0) told both so in 69 of 1500 pairs,
+    # GNU's in none (README, "A row that ran twice on GitHub").
+    "mkdir": '[ "$1" = --version ] && [ -e /pscratch/uutils ] && { echo "mkdir (uutils coreutils) 0.8.0"; exit; }\n'
+             'p=/usr/bin/gnumkdir; [ -x "$p" ] || p=/usr/bin/mkdir; exec "$p" "$@"',
 }
 FAKE = '''import json, sys
 import numpy as np
@@ -196,7 +198,12 @@ class Launch(unittest.TestCase):
 
     def test_2_main_redo_products(self):
         self.smoke_done()
-        self.submit("main")
+        self.say(uutils="")                                    # a mkdir that isn't GNU's: nothing is submitted
+        said = self.submit("main", ok=False)
+        self.assertIn("mkdir on this login node: mkdir (uutils coreutils) 0.8.0\nSTOP mkdir is not GNU's", said)
+        self.assertFalse((self.here / "main.jobid").exists())
+        (self.root / "pscratch/uutils").unlink()
+        self.assertRegex(self.submit("main"), r"mkdir on this login node: mkdir \(GNU coreutils\) [0-9.]+\n")
         for a in ("10", "regular", "01:00:00", "8", "260"):
             self.assertIn(a, self.args)
         self.say(left=264)                                    # time for a few rows only: the others don't start
@@ -394,7 +401,7 @@ class Plan(unittest.TestCase):
                 self.assertEqual(sha(tg.REPO / name[5:] if name.startswith("repo/") else PKG / name), want, name)
         self.assertEqual({n[7:]: h for n, h in sent.items() if n.startswith("config/") and n != "config/prep.json"}, configs)
         self.assertIn(sent["config/prep.json"], (PKG / "README.md").read_text())
-        for stage in ("smoke",):
+        for stage in ("smoke", "main"):
             con = (PKG / f"connect_{stage}.sh").read_text()
             self.assertIn(f"SL_SHA={(PKG / f'SUBMIT-{stage}.sha256').read_text().split()[0]}\n", con)
             self.assertIn(f"SF_SHA={sha(PKG / f'fetch_{stage}.sh')}\n", con)

@@ -38,6 +38,12 @@ SIGMA, NAMES = f"{STATE}/s5n/stage1/dev_receipt.json", f"{STATE}/s5e/cand/assess
 N_ROWS = {"D64": 59, "D128": 59, "D256": 59, "B0": 19}      # the 200 rows without the smoke's four
 MAIN_NODES, MAIN_TL = 10, "01:00:00"                        # 10 node-hours at most; with the smoke's 0.5 under tier3-design's 11.4
 
+# a lane takes a row by mkdir: with uutils' mkdir (0.2.2 and 0.8.0, by its source) two lanes can take the same row
+MKDIR = """v=$(mkdir --version) || stop "mkdir --version"
+v=${v%%$'\\n'*}; echo "mkdir on this login node: $v"      # that the compute nodes have the same is an assumption
+[[ $v == *"GNU coreutils"* ]] || stop "mkdir is not GNU's: two lanes could take the same row"
+"""
+
 
 def inputs() -> dict:
     import fs4_t0_entry as t0
@@ -157,7 +163,7 @@ def generate(private: Path, stage: str, rec=None, nodes: int = MAIN_NODES, used=
             raise SystemExit(f"to the director: {used:g} node-hours used and {nodes} more at most, over {records.BUDGET}")
         text = head(stage, nodes, MAIN_TL, "regular", lanes or p["lanes"], p["reserve_s"])
         i = text.index('mkdir "$PW" "$PW/logs"')
-        root = (f'[ -d "$PW" ] && [ ! -L "$PW" ] && cd "$PW" || stop "no root $PW"\n'
+        root = (MKDIR + f'[ -d "$PW" ] && [ ! -L "$PW" ] && cd "$PW" || stop "no root $PW"\n'
                 + "".join(f"[ \"$(sha256sum < {n}/records.json)\" = '{sha(b)}  -' ] || stop \"the records of {n} are not the ones this job was planned from\"\n"
                           for n, b in (("smoke", rec), *((d["stage"], e) for d, e in zip(docs, earlier))))
                 + (f"# after a STOP; allowed by: {' '.join(cleared.split())}\n" if cleared else "") +

@@ -27,6 +27,8 @@ outside its TMPDIR (only the free-space columns show those), files deleted while
 and falls between two samples. The TMPDIRs live under the private runtime dir only when it has budget x jobs free;
 otherwise under ~/.lst (the hosted runner's runtime dir is a 1.56G tmpfs). A DISK-BASE line says which, and why.
 
+If two lanes take the same row in a test on GitHub, its mkdir is the likely cause: use GNU's there (c2-dev-20261223/tests/test_c2dev.py, STUBS).
+
     python3 docs/orchestration/launch_suites.py                # run all (what record-checks runs)
     python3 docs/orchestration/launch_suites.py --list         # the plan only
     python3 docs/orchestration/launch_suites.py --jobs 4       # suites in parallel (each suite stays serial)
