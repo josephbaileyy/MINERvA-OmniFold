@@ -169,6 +169,11 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         (self.root / "b.npy").unlink()
         r = self.submit()
         self.assertEqual((r.returncode, "1 missing" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
+        self.clear()
+        self.assertNotEqual(os.stat("/etc/passwd").st_uid, os.getuid())
+        (self.root / "b.npy").symlink_to("/etc/passwd")                                    # there, but somebody else's
+        r = self.submit()
+        self.assertEqual((r.returncode, f"0 missing 1 of another owner {self.root}/b.npy\n" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
 
     def test_a_broken_submission_is_cancelled(self):
         """No job is left, whether the submission wrote down its number or not."""
