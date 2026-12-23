@@ -3845,7 +3845,7 @@ def _met_readings() -> dict | None:
 
 def _r7_transfer(s: dict[str, str]) -> bool:
     """Sec. 3.1's three results of the missed-event test. With exact weights for the matched events (OD), 3 of the 64 readings are
-    beyond 1%, the largest 2.1%, and 3 can't tell; in the unfolding as used (B0), the transfer's part is within 1% in all 64."""
+    beyond 1%, the largest 2.1%, and 3 can't tell; in the unfolding as used (B0), what the transfer adds at the last iteration is within 1% in all 64."""
     r = _met_readings()
     if r is None or v2rec("missed")["part_a"]["verdict"] != "doesn't" or v2rec("missed")["part_a"]["nominal_control"]["failed"]:
         return False
@@ -3924,7 +3924,7 @@ R7_CLAIMS = (
     ("R7-S5: Sec. 3.1, the missed-event test in simulation: 3 of 64 beyond 1% with exact weights, all within it as used (bias-plan's read, "
      "recounted)", "sec3_strategy.tex",
      "assumes that the weights transfer from matched to missed events at the same truth inputs. "
-     "We tested this in simulation with four alternative truths, against a limit, fixed in advance, of $1\\%$ of the cross section in each of the sixteen regions (Sec.~\\ref{sec:five-dimensional-reporting}). With exact weights for the matched events, the transfer error exceeds the limit in 3 of 64 cases and reaches $2.1\\%$; 3 more cases are inconclusive. In the unfolding as used, the transfer's part of the error stays within the limit.",
+     "We tested this in simulation with four alternative truths, against a limit, fixed in advance, of $1\\%$ of the cross section in each of the sixteen regions (Sec.~\\ref{sec:five-dimensional-reporting}). With exact weights for the matched events, the transfer error exceeds the limit in 3 of 64 cases and reaches $2.1\\%$; 3 more cases are inconclusive. In the unfolding as used, the error that the transfer adds at the last iteration stays within the limit.",
      _r7_transfer),
     ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed events (Tier 3 MO); most of their error is inherited from the first classifier "
      "(bias-plan's read, S)", "sec6_conclusions.tex",
@@ -5214,7 +5214,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Was bf0512aa, 2523.
 # Re-pinned 2026-12-23 (NuWro on hydrocarbon, the shares at 139.57 MeV): 276 -> 278 rows, 2526 -> 2527 sites (build_manifest.py --strict).
 # 2026-12-23 (last text round): literal:61 (the 2019 flux) +2, literal:62 (the missed-event test) +5, literal:46 -1. Was 0ee68284, 2527.
-CPUB_SHA = "4c3bbabf43da7612c638dd8eb5d1431361275685172208c49787d67dfd76e736"
+CPUB_SHA = "87d186dc491450d7ce554d62688b9769480b8cb538dc40ee9346f1bae1d31134"
 CPUB_NSITES = 2533
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -6636,7 +6636,8 @@ def _v2_flux_effect(s: dict[str, str]) -> bool:
     big = CELLS16.index("R14")
     for k in FLUX_CH:
         pc, sg = P[k]["change_percent"]["relative_to_our_result"], P[k]["change_over_our_sigma"]["relative_to_our_result"]
-        if not (len(pc) == len(sg) == 16 and f"{pc[big]:.0f}" == "3" and 0.4 < sg[big] < 0.5 and max(abs(x) for i, x in enumerate(sg) if i != big) <= 0.12):
+        if not (len(pc) == len(sg) == 16 and f"{pc[big]:.0f}" == "3" and 0.4 < sg[big] < 0.5 and min(sg) > 0 and min(pc) > 0
+                and max(x for i, x in enumerate(sg) if i != big) <= 0.12):
             return False
     return (all(o == order[0] for o in order) and all("; CH" in P[k]["label"] for k in FLUX_CH[:3])
             and abs(P["nuwro_hydrocarbon"]["chi2_our_flux"]["total"] - v2rec("nuwroch")["main"]["chi2"]["total"]["chi2"]) < 1e-6
@@ -8128,7 +8129,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5", "sec3_strategy.tex", "We tested this in simulation with four", "We validated this in simulation with four"),
             ("S5", "sec3_strategy.tex", "exceeds the limit in 3 of 64 cases", "exceeds the limit in 2 of 64 cases"),
             ("S5", "sec3_strategy.tex", "and reaches $2.1\\%$; 3 more cases are inconclusive", "and reaches $2.1\\%$"),
-            ("S5", "sec3_strategy.tex", "the transfer's part of the error stays within the limit", "the error stays within the limit"),
+            ("S5", "sec3_strategy.tex", "the error that the transfer adds at the last iteration stays within", "the error of the missed events stays within"),
             ("S5c", "sec3_strategy.tex", "For the 67 interaction-model variations", "For all interaction-model variations"),
             ("S5b", s6, "The GiBUU hybrid result points to the missed events.", "The GiBUU hybrid result points to the truth-level step."),
             ("S5b", s6, "In a simulation test with a related GiBUU truth, most", "In a simulation test with the same truth, most"),
@@ -8623,6 +8624,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5R-63", "NuWro up 0.6 of the uncertainty in R14", "fluxtail",
              _put("regions", "nuwro_hydrocarbon", "change_over_our_sigma", "relative_to_our_result", 14, 0.6)),
             ("S5R-63", "GENIE up 0.13 of the uncertainty in R13", "fluxtail", _put("regions", "genie_cv", "change_over_our_sigma", "relative_to_our_result", 13, 0.13)),
+            ("S5R-63", "GENIE falls by 0.05 of the uncertainty in R05", "fluxtail", _put("regions", "genie_cv", "change_over_our_sigma", "relative_to_our_result", 5, -0.05)),
             ("S5R-63", "NuWro below GENIE with the 2019 flux", "fluxtail", _put("regions", "nuwro_hydrocarbon", "chi2_2019_flux_all", "total", 59.0)),
             ("S5R-63", "a record that does not say when it was calculated", "fluxtail", _put("status", "PRELIMINARY")),
             ("S5R-63", "another NuWro chi2 than the note's", "fluxtail", _put("regions", "nuwro_hydrocarbon", "chi2_our_flux", "total", 83.5)),
