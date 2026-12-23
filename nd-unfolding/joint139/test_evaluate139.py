@@ -411,7 +411,7 @@ class Form(Base):
             self.assertEqual(quiet(sj.main, args())[0], 0)
             (self.d / "V2.npz").unlink()
             (self.d / "design.json").write_text(json.dumps(D | {"v_ensemble_form": self.design["nulls"]["G"]["form"]}))
-            self.assertRaises(SystemExit, quiet, sj.main, args())
+            self.assertRaisesRegex(SystemExit, "not the declared 200", quiet, sj.main, args())
         for other in ({"v_ensemble_n": 199}, {"v_ensemble_form": self.design["nulls"]["G"]["form"]}):
             self.assertRaisesRegex(SystemExit, "not the declared 200", design139.check_pilot, D | other)
 
@@ -496,6 +496,7 @@ class Stopping(Base):
         rc, text = run()
         self.assertEqual(text, "G: 200 experiments, " + {0: "go on\n", 3: "stopped\n"}[rc])
         self.assertEqual(run("--force-stop", "budget")[0], 3)
+        self.assertEqual(json.loads((self.d / "st/G-final.json").read_text())["forced"], "budget")
         for p in (self.d / "G").glob("*.npz"):
             p.unlink()
         (self.d / "st/G-final.json").unlink()
