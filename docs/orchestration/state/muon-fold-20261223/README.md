@@ -45,10 +45,16 @@ Tested: the five-observable result summed over E_avail, q3 and W, the separate 2
 `sensitivity.py` has the hub's path to `in/` written into it. The paths of the event files are at the top of `hist.py`.
 
 ## Second reader
-review, 23 December: read the rules and the programs before the runs, then calculated G, Q and the rows of `table205.tsv` again with their own code. They asked for weaker wording in `T1-RESULT.md`, which is in.
+review, 23 December: read the rules, `hist.py` and `fold.py` before the runs, and `table205.py` and `table205_others.py` afterwards. They calculated G, Q and the rows of `table205.tsv` again with their own code.
+They asked for weaker wording in `T1-RESULT.md`, which is in.
 
 ## Open
-The background came from `bkg_dump.npz` 2addac8f… (definition 135). Version 2's central run read d1ea28f5… (definition 139). **They are very likely equal in events and weights, but the arrays haven't been compared.**
+**Both files that `hist.py` read are the 135 MeV versions.** Version 2's central run read the 139.57 MeV ones.
+
+**The events:** `of_inputs_5d.npz` 07fccc1a… here, 3fcf34c2… in the central run. The record `v2-20261130/eavail139/binding-u1/EAVAIL139-BINDING-U1.md` (under `docs/orchestration/state/`), line 105, says that the change
+leaves every reconstructed column equal, and that its check C-NULL includes MCreco. This is that record's check, not one made here.
+
+**The background:** `bkg_dump.npz` 2addac8f… here, d1ea28f5… in the central run. **They are very likely equal in events and weights, but the arrays haven't been compared.**
 - Both logs name the same source file (omnifile b6d2651c…) and give the same number of events, 621,547, and the same summed weight: `s5c/p2/bkg_dump_step.log` and
   `v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane4/out/rerun-bkg.stdout.txt`, both under `docs/orchestration/state/`.
 - The checksums have to differ: each file stores its partner file's checksum and its own run time.
