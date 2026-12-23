@@ -12,6 +12,8 @@
   pilot-2 to 5 the other 160
   pairs-1 to 5 the 16 noise-free half/quarter pairs of each of the five generators
   fits-1, 2    the twelve noise-free fits: fine, merged by 2, merged by 4, for four generators
+  rfits-1, 2   the same three fits with the changed ratio files (rfiles139.py), for each generator with affected cells, up to one fifth (amendment 2).
+               "for_r" of the setup file names these generators; ``submit`` compares it with the ratio files
 
 No job reads the data events for a comparison with a generator. A job that fails is not repeated by this program: it needs its own GO.
 
@@ -31,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import ratios139  # noqa: E402
+import rfiles139  # noqa: E402
 import rounds139 as rounds  # noqa: E402
 import setup139  # noqa: E402
 
@@ -82,6 +85,11 @@ class Setup:
         steps = [{"products": [f"fits/{f}.npz"], "command": self.common("fit139.py") + ["--ratio", self.ratio(f), "--out", str(self.root / "fits" / f"{f}.npz")]} for f in fits]
         for k in range(0, len(steps), 6):
             out[f"fits-{k // 6 + 1}"] = (None, [steps[k:k + 6]])
+        fits = [f"{kind}-{g}-for-r" for g in G5[1:] if g in self.c["for_r"] for kind in ("F", "M2", "M4")]
+        steps = [{"products": [f"fits-for-r/{f}.npz"], "command": self.common("fit139.py") + ["--for-r", "--ratio", str(Path(self.c["ratios_for_r"]) / f"{f}-139.json"),
+                                                                                              "--out", str(self.root / "fits-for-r" / f"{f}.npz")]} for f in fits]
+        for k in range(0, len(steps), 6):
+            out[f"rfits-{k // 6 + 1}"] = (None, [steps[k:k + 6]])
         return out
 
 
@@ -103,6 +111,14 @@ def slot(setup: Setup, name: str) -> int:
 def submit(setup: Setup, script: Path) -> int:
     """Each job once. The first goes in on hold with all others behind it, and is released when the list is whole."""
     ratios139.one_list([setup.ratio("J-mnvtune_v1"), *(setup.ratio(f"{kind}-{g}") for g in G5[1:] for kind in ("F", "M2", "M4"))], Path(setup.c["cells"]))
+    need = {g: rfiles139.affected(g, Path(setup.c["ratios"]), Path(setup.c["cells"])) for g in G5[1:]}
+    want = [g for g, n in need.items() if n["affected"] and not n["no_claim"]]
+    if setup.c["for_r"] != want:
+        raise SystemExit(f"the setup file repeats the fits for {setup.c['for_r']}, but the ratio files need it for {want}")
+    for g in want:
+        for kind in rfiles139.KINDS:
+            name = f"{kind}-{g}"
+            rfiles139.check(Path(setup.c["ratios_for_r"]) / f"{name}-for-r-139.json", Path(setup.ratio(name)), Path(setup.c["grids"]), need[g]["affected"])
     setup.root.mkdir(parents=True, exist_ok=True)
     (setup.root / "logs").mkdir(exist_ok=True)
     q, ids = setup.c["queue"], {}

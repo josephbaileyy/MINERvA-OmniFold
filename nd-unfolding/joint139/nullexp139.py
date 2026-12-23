@@ -68,8 +68,8 @@ def weighted(old_draw, w: np.ndarray):
 class Ratios:
     """The ratio files of this run, in the form that s5p_nullexp's weight functions take. It hands them the raw JSON; only a file read here is known."""
 
-    def __init__(self, *paths):
-        self.by_text = {json.dumps(json.loads(Path(p).read_text()), sort_keys=True): ratios139.read_ratio(p) for p in paths}
+    def __init__(self, *paths, for_r: bool = False):
+        self.by_text = {json.dumps(json.loads(Path(p).read_text()), sort_keys=True): ratios139.read_ratio(p, for_r) for p in paths}
 
     def __call__(self, raw):
         if raw is None:

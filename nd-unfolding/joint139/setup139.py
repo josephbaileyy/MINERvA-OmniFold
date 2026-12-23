@@ -3,7 +3,7 @@
 
     python3 -B joint139/setup139.py flux --npz F --bank D --cells C --flux-weights W --out O.json
     python3 -B joint139/setup139.py shifts G --cells C --v V.npz --v-sha256 H --grids D --ratios D --half D --quarter D --fits D
-        --expect-bkg-sha256 H --out-dir D
+        [--ratios-for-r D --fits-for-r D] --expect-bkg-sha256 H --out-dir D
     python3 -B joint139/setup139.py repeat --a D --b D --tag T --seeds FIRST:LAST
 
 ``flux`` (control 2, amendment 1 part 3). For each of the 100 flux versions: the expected reconstructed signal and the true weight of every test cell,
@@ -13,8 +13,10 @@ counts must equal those in the cell list exactly.
 ``shifts G`` (section 3), for G one of GENERATORS. From the generator's 16 noise-free half/quarter pairs, its prediction and the frozen V:
 b, a, se and S. For the four outside generators, from the three noise-free fits: d1 = fine - merged x2, d2 = merged x2 - merged x4,
 r = |d1|_W / |d2|_W and F = max(2, r / (1 - r)); r of 1 or more, or |d2| = 0, gives "no claim". Every product passes the form check first.
-r is NOT computed until the director has bound the rule for the cells where a ratio file has one value for the whole cell (R_RULE below;
-fallback139.py lists those cells). Until then ``shifts`` refuses the four outside generators before it opens a fit.
+Amendment 2 (rfiles139.py): if more than one fifth of the generator's test cells are affected, the outcome is "no claim" and NO fit is opened. If fewer
+are, r comes from three more fits, made with the changed files, and the r of the declared fits is recorded as "not used". d1 always comes from the
+declared fits.
+r is NOT computed before the director allows it: R_ALLOWED below names the message; while it is empty, ``shifts`` refuses the four outside generators.
 Outside the generator's own test cells every shift is zero.
 
 ``repeat``: the pilot job that is run twice, on two nodes. Every array must agree bit for bit, and every record field except MAY_DIFFER.
@@ -39,6 +41,7 @@ for _p in (HERE, ND):
 import cells139  # noqa: E402
 import fit139  # noqa: E402
 import nullexp139  # noqa: E402
+import rfiles139  # noqa: E402
 import ratios139  # noqa: E402
 import s5c_partition  # noqa: E402
 import s5p_form  # noqa: E402
@@ -48,7 +51,7 @@ Stop = ratios139.Stop
 GENERATORS = ("mnvtune_v1", "genie_cv", "genie_mec", "nuwro_cv", "gibuu_cv")       # i = 0 to 4 of the declaration
 PAIRS, PAIR_SEED = 16, 2170000
 FLUX_LIMIT = 0.01
-R_RULE = {"name": "JOINT139-R-FALLBACK-1223", "sha256": None}      # the sha256 of the bound rule's file. What the rule asks for goes in with it.
+R_ALLOWED = None                                                            # the director's line that allows r, with its time. Empty: refused
 # The fields in which two runs of one job may differ: which job it was, and how long things took. All others must agree.
 MAY_DIFFER = ("slurm_job", "seconds_unfold", "refinement.seconds")
 
@@ -144,13 +147,13 @@ def pairs(folder: Path, G: str, size: str, ratio_sha: str, bkg_sha: str) -> tupl
     return sorted(files, key=lambda f: sj.meta(f)["pseudo_seed"]), code
 
 
-def fit(path: Path, name: str, ratio_sha: str, bkg_sha: str) -> tuple[np.ndarray, dict]:
+def fit(path: Path, name: str, ratio_sha: str, bkg_sha: str, for_r: bool = False) -> tuple[np.ndarray, dict]:
     with np.load(path, allow_pickle=False) as z:
         x, m = np.asarray(z["xsec_flat"], float), json.loads(str(z["meta"]))
     want = fit139.SETTINGS | {"schema": "s5e-trace/1", "pseudo_seed": None, "no_background": False, "capacity": None, "missed": "regress",
                               "seed_per_estimator": False, "coords": "float32", "jitter_f32": None, "sentinel_rows_dropped": 0, "refine_override": None,
                               "expectation_template": False, "eavail_ratio_sha256": ratio_sha, "input_npz_sha256": ratios139.EVENTS_SHA,
-                              "bkg_dump_sha256": bkg_sha, "joint139.eavail_definition": ratios139.MASS, "joint139.ratio": name}
+                              "bkg_dump_sha256": bkg_sha, "joint139.eavail_definition": ratios139.MASS, "joint139.ratio": name, "joint139.for_r": for_r}
     bad = [k for k, v in want.items() if s5p_form.at(m, k) is s5p_form.MISSING or s5p_form.at(m, k) != v]
     if bad or x.shape != (s5p_form.N_FINE,) or not np.all(np.isfinite(x)):
         raise Stop(f"{path}: not the declared fit ({', '.join(bad) or 'a number that is not finite, or another size'})")
@@ -167,14 +170,14 @@ def factor(n1: float, n2: float) -> tuple[float | None, float | None]:
     return r, (max(2.0, r / (1 - r)) if r < 1 else None)
 
 
-def r_rule() -> dict:
-    if not re.fullmatch(r"[0-9a-f]{64}", str(R_RULE["sha256"])):
-        raise Stop(f"r is not computed before the rule {R_RULE['name']} is bound: its sha256 is not filled in")
-    return dict(R_RULE)
+def r_allowed() -> str:
+    if not re.search(r"\d{4}-\d\d-\d\dT\d\d:\d\d", str(R_ALLOWED)):
+        raise Stop("r is not computed before the director allows it: R_ALLOWED is not filled in")
+    return R_ALLOWED
 
 
 def shifts(G: str, a) -> dict:
-    rule = None if G == "mnvtune_v1" else r_rule()
+    allowed = None if G == "mnvtune_v1" else r_allowed()
     out, js = Path(a.out_dir) / f"shifts-{G}.npz", Path(a.out_dir) / f"shifts-{G}.json"
     if out.exists() or js.exists():
         raise Stop(f"refusing to overwrite {out} or {js}")
@@ -215,18 +218,39 @@ def shifts(G: str, a) -> dict:
            "S": {k: info[k] for k in ("bias_norm_W", "a", "se", "n_pairs", "magnitude")}, "condition_number_W": float(np.linalg.cond(W)),
            "inputs_sha256": {Path(f).name: cells139.file_sha(f) for f in half + quarter}, "code_sha256": {"pairs": c1}}
     if fits:
-        x, tables = {}, []
-        for t, name in fits.items():
-            path = Path(a.fits) / f"{name}.npz"
-            xsec, table = fit(path, name, ratio(name), a.expect_bkg_sha256)
-            x[t] = U @ xsec
-            tables.append(table)
-            res["inputs_sha256"][path.name] = cells139.file_sha(path)
-        res["code_sha256"]["fits"] = own_code(tables, f"{G}, fits")
-        d1, d2 = np.where(dom, x["F"] - x["M2"], 0.0), np.where(dom, x["M2"] - x["M4"], 0.0)
+        count = rfiles139.affected(G, a.ratios, a.cells)
+        res |= {"r_allowed": allowed, "one_value": count}
+    if fits and count["no_claim"]:                                             # decided before any fit is opened
+        res |= {"r": None, "factor": None, "outcome": "no claim", "why": f"{count['count']} of {count['tested_cells']} test cells are affected, more than one fifth"}
+    elif fits:
+        def steps(folder, name_of, digest_of, for_r):
+            x, tables = {}, []
+            for t, name in fits.items():
+                path = Path(folder) / f"{name_of(name)}.npz"
+                xsec, table = fit(path, name, digest_of(name), a.expect_bkg_sha256, for_r)
+                x[t] = U @ xsec
+                tables.append(table)
+                res["inputs_sha256"][path.name] = cells139.file_sha(path)
+            code = own_code(tables, f"{G}, fits")
+            return np.where(dom, x["F"] - x["M2"], 0.0), np.where(dom, x["M2"] - x["M4"], 0.0), code
+
+        d1, d2, code = steps(a.fits, str, ratio, False)
         r, F = factor(size(d1), size(d2))
         arrays |= {"D_J": d1, "D2_J": d2}
-        res |= {"d1_size_W": size(d1), "d2_size_W": size(d2), "r": r, "r_rule": rule, "factor": F, "outcome": "no claim" if F is None else "a factor"}
+        res["code_sha256"]["fits"] = code
+        res |= {"d1_size_W": size(d1), "d2_size_W": size(d2)}
+        if count["affected"]:
+            if a.ratios_for_r is None or a.fits_for_r is None:
+                raise Stop(f"{G}: {count['count']} cells are affected, so r needs --ratios-for-r and --fits-for-r")
+            res["not_used"] = {"r": r, "why": "r of the unchanged files; amendment 2 forms r from the changed ones"}
+            changed = {name: rfiles139.check(Path(a.ratios_for_r) / f"{name}-for-r-139.json", Path(a.ratios) / f"{name}-139.json", a.grids, count["affected"]) for name in fits.values()}
+            e1, e2, code2 = steps(a.fits_for_r, lambda n: f"{n}-for-r", changed.get, True)
+            if code2 != code:
+                raise Stop(f"{G}: the fits for r were made by other code than the declared fits")
+            r, F = factor(size(e1), size(e2))
+            arrays |= {"D_J_for_r": e1, "D2_J_for_r": e2}
+            res |= {"ratios_for_r_sha256": changed, "d1_size_W_for_r": size(e1), "d2_size_W_for_r": size(e2)}
+        res |= {"r": r, "factor": F, "outcome": "no claim" if F is None else "a factor"}
     else:
         res |= {"factor": None, "outcome": "no step: the hypothesis is the simulation itself"}
     if not all(np.all(np.isfinite(v)) for v in arrays.values()) or not all(np.isfinite(v) for v in res["S"].values()):
@@ -286,7 +310,8 @@ def main(argv=None) -> int:
     s.add_argument("generator", choices=GENERATORS)
     for name in ("--cells", "--v", "--grids", "--ratios", "--half", "--quarter", "--out-dir"):
         s.add_argument(name, type=Path, required=True)
-    s.add_argument("--fits", type=Path, default=None)
+    for name in ("--fits", "--ratios-for-r", "--fits-for-r"):
+        s.add_argument(name, type=Path, default=None)
     s.add_argument("--v-sha256", required=True)
     s.add_argument("--expect-bkg-sha256", required=True)
     r = sub.add_parser("repeat", allow_abbrev=False)
@@ -304,7 +329,7 @@ def main(argv=None) -> int:
             if (a.fits is None) != (a.generator == "mnvtune_v1"):
                 raise Stop("--fits goes with the four outside generators, and only with them")
             res = shifts(a.generator, a)
-            print(json.dumps({k: res.get(k) for k in ("generator", "test_cells", "S", "d1_size_W", "d2_size_W", "r", "factor", "outcome")}))
+            print(json.dumps({k: res.get(k) for k in ("generator", "test_cells", "S", "d1_size_W", "d2_size_W", "r", "factor", "outcome", "why", "not_used")}))
             return 0
         first, last = map(int, a.seeds.split(":"))
         diff = repeat(a.a, a.b, a.tag, list(range(first, last + 1)))
