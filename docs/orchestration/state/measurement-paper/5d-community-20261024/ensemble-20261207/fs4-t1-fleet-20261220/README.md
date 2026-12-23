@@ -126,6 +126,17 @@ does and leaves is in `../fix-study-20261209/step4/t1-code/README.md` ("The one-
   sacct shows exactly one pilot job, ended, and if `products/` is missing or a link. It deletes only that folder, whose
   literal path is in the script (`CLEAN`), and prints the number of files. The logs stay, unopened.
 
+### Runs at NERSC (2026-12-23)
+
+Approved by the director under Joseph's blanket approval (GO-T1-DEPLOY-1223, GO-T1-PILOT-1223), one connect each. Deploy commit
+f29eab3b4b4f7981f16df51bc48cb423a906b1e4; the readout there is `fs4t1_readout.py` with sha256
+53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b. The pilot doesn't run the readout.
+
+| step | receipt | result |
+|---|---|---|
+| deploy | `receipts/deploy-20261223T042915Z/` | exit 0; 3,695 files of at most 3,750; the 63 bound files are their bytes at that commit |
+| pilot, submit | `receipts/pilot-20261223T043915Z/` | exit 0; job 63735228, 1 node, 1:15, gpu_regular, read back as asked |
+
 ## The 121 at-risk scratch files
 
 The readouts read 121 files in two older scratch folders. NERSC may delete a file 56 days after its last read. They were
