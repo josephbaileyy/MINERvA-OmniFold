@@ -123,3 +123,28 @@ print("6. What our own uncertainty would add on average if both results had the 
 print("   S = our covariance propagated to the shape. MINERvA's own uncertainty adds 204 on top. The results are not independent, so this is a scale, not a test")
 for k, what in (("M205/V_stat", "statistical block only"), ("M205/V", "whole covariance")):
     print(f"   {what:<26}{np.trace(np.linalg.solve(C, vq.shape(f, z[k], drop)[1])):8.1f}")
+
+print("7. limitation-resolver's additions (their checks of 2026-12-23, computed here again)")
+S = vq.shape(f, z["M205/V"], drop)[1]                                   # ours; generalised directions: C^-1 S w = r w, r = our variance over MINERvA's
+root = np.linalg.cholesky(C)
+half = np.linalg.solve(root, S)
+r, W = np.linalg.eigh(np.linalg.solve(root, half.T))
+t = (W.T @ np.linalg.solve(root, d_of(f))) ** 2                         # chi2 per direction in MINERvA's units; t / r in ours
+print(f"   directions by our variance over MINERvA's: total {t.sum():.1f} in MINERvA's units, {(t / r).sum():.1f} in ours")
+for what, k in (("ours is larger", r > 1), ("ours is smaller", r <= 1), ("ours over 10 times theirs", r > 10), ("ours under a tenth of theirs", r < 0.1)):
+    print(f"   {what:<30}{k.sum():4d} directions: {t[k].sum():7.1f} in MINERvA's units, {(t / r)[k].sum():7.1f} in ours, {(t / r)[k].mean():5.1f} each")
+one = [test(put_back(f, np.arange(f.size) == i)) for i in range(f.size)]
+print(f"   one bin put back, over all {f.size}: at least {min(one):.1f} is left (muon bin {cell[np.argmin(one)]} of 0-223: pT {pj.PT[row[np.argmin(one)]]:g}-{pj.PT[row[np.argmin(one)] + 1]:g}, "
+      f"p|| {pj.PZ[col[np.argmin(one)]]:g}-{pj.PZ[col[np.argmin(one)] + 1]:g})")
+moved = np.argsort(-abs(f / f.sum() / (v1 / v1.sum()) - 1))[:8]
+print(f"   the 8 bins whose share moved most between the versions put back: {test(put_back(f, moved)):.1f}")
+split = []
+for i in range(f.size):                                                 # the split by eigenvalue depends on the dropped bin; the total doesn't
+    keep_i, (_, Ci) = np.arange(f.size) != i, vq.shape(m, Vm, i)
+    ui = np.sqrt(np.diag(Ci))
+    ei, Ui = np.linalg.eigh(Ci / np.outer(ui, ui))
+    zi = (Ui.T @ ((f / f.sum() - m / m.sum())[keep_i] / ui)) ** 2 / ei
+    split.append((zi[:10].sum(), np.sort(zi)[-10:].sum() / zi.sum(), (zi > 4).sum(), zi.max(), zi.sum()))
+split = np.array(split)
+for j, what in enumerate(("the ten smallest eigenvalues hold", "the ten largest contributions hold (share)", "directions above 4", "the largest single direction", "the total")):
+    print(f"   over all {f.size} choices of the dropped bin, {what}: {split[:, j].min():.2f} to {split[:, j].max():.2f}")

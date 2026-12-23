@@ -72,3 +72,16 @@
    S = our covariance propagated to the shape. MINERvA's own uncertainty adds 204 on top. The results are not independent, so this is a scale, not a test
    statistical block only        44.5
    whole covariance            3616.2
+7. limitation-resolver's additions (their checks of 2026-12-23, computed here again)
+   directions by our variance over MINERvA's: total 1135.3 in MINERvA's units, 3220.5 in ours
+   ours is larger                  48 directions:   879.8 in MINERvA's units,   109.5 in ours,   2.3 each
+   ours is smaller                156 directions:   255.5 in MINERvA's units,  3111.0 in ours,  19.9 each
+   ours over 10 times theirs       16 directions:   534.9 in MINERvA's units,    13.8 in ours,   0.9 each
+   ours under a tenth of theirs    94 directions:    97.3 in MINERvA's units,  2523.0 in ours,  26.8 each
+   one bin put back, over all 205: at least 1082.3 is left (muon bin 164 of 0-223: pT 1-1.25, p|| 3.5-4)
+   the 8 bins whose share moved most between the versions put back: 1165.4
+   over all 205 choices of the dropped bin, the ten smallest eigenvalues hold: 37.11 to 99.59
+   over all 205 choices of the dropped bin, the ten largest contributions hold (share): 0.25 to 0.35
+   over all 205 choices of the dropped bin, directions above 4: 77.00 to 96.00
+   over all 205 choices of the dropped bin, the largest single direction: 38.90 to 78.04
+   over all 205 choices of the dropped bin, the total: 1135.33 to 1135.33
