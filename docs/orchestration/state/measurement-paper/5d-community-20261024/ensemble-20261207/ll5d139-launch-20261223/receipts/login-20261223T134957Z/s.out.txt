@@ -1,0 +1,18 @@
+host=login34 start=2026-12-23T13:49:59Z M=b562b14c7ace75db5d58662758804d90ee5dd592 mode=step PW=/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z node_h_at_most=1
+squeue: [;]
+m5425                  4.2            10100.0       430.6      10100.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.24TiB |    20.00TiB |          91.2% |      9.11M |      10.00M |          91.1% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +5368709120 bytes and +3500 inodes, 30000 spare (one display unit added): space 18.255 of 18.400 TiB, inodes 9153500 of 9200000: ok
+M=b562b14c7ace75db5d58662758804d90ee5dd592 mode=step PW=/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z
+/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/wrapper head=b562b14c7ace75db5d58662758804d90ee5dd592 changed=0
+/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+files of /pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z: 2291 (files and folders, before the jobs)
+job 63760165 ll5d139_vicheck regular 01:00:00 array=- -
+files of /pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z: 2293 (files and folders, at the end of this call)
+SUBMITTED mode=step jobs=63760165 PW=/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z
+end=2026-12-23T13:50:17Z rc=0

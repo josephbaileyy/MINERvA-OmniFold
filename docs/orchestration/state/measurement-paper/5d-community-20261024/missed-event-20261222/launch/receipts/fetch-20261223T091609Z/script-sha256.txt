@@ -1,0 +1,1 @@
+08d5edb3a5b844616c3228b3623dca1e360774349687f595fa979749766bb3dc  /tmp/claude-1000/s/213295055587/scratchpad/met/docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch/fetch_remote.sh (sent as its verified snapshot)

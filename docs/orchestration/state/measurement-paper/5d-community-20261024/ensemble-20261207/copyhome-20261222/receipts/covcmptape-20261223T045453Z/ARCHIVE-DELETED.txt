@@ -1,0 +1,4 @@
+2026-12-23T05:11:41Z limitation-resolver deleted the home copy of this set's archive, with the director's yes of 2026-12-23, after the run GO-V2-COVCMP-RUN-1223 had exited with 0.
+Archive: s.out of the folder covcmptape-20261223T045453Z, 499635712 bytes (measured just before),
+sha256 bd60884a0b86f3fe5717cb91921fe19213b70c26c5323123a094dc375bf74ee0 (from tar-sha256.txt beside this file; not hashed again).
+Its 1,054 files stay unpacked at home. The unpacker checked each at its sha256, and the run checked them again. The two originals stay on tape.

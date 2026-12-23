@@ -1,0 +1,397 @@
+host=login40 start=2026-12-23T06:44:35Z PW=/pscratch/sd/j/josephrb/small139-20261223T021656Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63727618|small139|m5425|regular_1|COMPLETED|0:0|2026-12-22T20:57:42|2026-12-22T22:17:42|4800|nid005876|
+63727618.batch|batch|m5425||COMPLETED|0:0|2026-12-22T20:57:42|2026-12-22T22:17:42|4800|nid005876|1011268K
+63727618.extern|extern|m5425||COMPLETED|0:0|2026-12-22T20:57:42|2026-12-22T22:17:45|4803|nid005876|
+63727618.0|bash|m5425||COMPLETED|0:0|2026-12-22T20:58:00|2026-12-22T22:16:04|4684|nid005876|22898600K
+63727618.1|bash|m5425||COMPLETED|0:0|2026-12-22T20:58:00|2026-12-22T21:23:25|1525|nid005876|10975280K
+63727618.2|bash|m5425||COMPLETED|0:0|2026-12-22T20:58:00|2026-12-22T22:15:36|4656|nid005876|22985500K
+63727618.3|bash|m5425||COMPLETED|0:0|2026-12-22T20:58:00|2026-12-22T21:23:24|1524|nid005876|11036284K
+63727618.4|bash|m5425||COMPLETED|0:0|2026-12-22T20:58:00|2026-12-22T21:09:29|689|nid005876|15992328K
+63727618.5|bash|m5425||COMPLETED|0:0|2026-12-22T20:58:00|2026-12-22T21:23:27|1527|nid005876|11082852K
+63727618.6|bash|m5425||COMPLETED|0:0|2026-12-22T20:58:00|2026-12-22T21:23:17|1517|nid005876|10870620K
+63727618.7|bash|m5425||COMPLETED|0:0|2026-12-22T20:58:00|2026-12-22T22:05:13|4033|nid005876|23238744K
+63727618.8|bash|m5425||COMPLETED|0:0|2026-12-22T21:09:33|2026-12-22T21:35:41|1568|nid005876|10882484K
+63727618.9|bash|m5425||COMPLETED|0:0|2026-12-22T21:23:18|2026-12-22T21:48:48|1530|nid005876|10895212K
+63727618.10|bash|m5425||COMPLETED|0:0|2026-12-22T21:23:28|2026-12-22T21:48:45|1517|nid005876|10832120K
+63727618.11|bash|m5425||COMPLETED|0:0|2026-12-22T21:23:28|2026-12-22T21:48:57|1529|nid005876|10756976K
+63727618.12|bash|m5425||COMPLETED|0:0|2026-12-22T21:23:28|2026-12-22T21:52:31|1743|nid005876|10842604K
+63727618.13|bash|m5425||COMPLETED|0:0|2026-12-22T21:35:43|2026-12-22T22:04:51|1748|nid005876|10867584K
+63727618.14|bash|m5425||COMPLETED|0:0|2026-12-22T21:48:48|2026-12-22T22:17:37|1729|nid005876|10945984K
+63727618.15|bash|m5425||COMPLETED|0:0|2026-12-22T21:48:48|2026-12-22T22:17:23|1715|nid005876|10887824K
+== FILE logs/job-63727618.out sha256=31fbfb6b486bc0f9eca40fe19768345708f89d5f24148d75389ba1b02021f70a bytes=6610
+host=nid005876 job=63727618 start=2026-12-23T04:57:43Z
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TASK n1_data_jit0 rc=0 seconds=4656
+TASK n1_data_jit1 rc=0 seconds=4684
+TASK n1_data_jit2 rc=0 seconds=4033
+TASK ctrl_central rc=0 seconds=689
+TASK aN_s816000 rc=0 seconds=1524
+TASK aN_s816005 rc=0 seconds=1517
+TASK aN_s816010 rc=0 seconds=1527
+TASK aN_s816015 rc=0 seconds=1525
+TASK aN_s816020 rc=0 seconds=1567
+TASK aN_s816025 rc=0 seconds=1529
+TASK aN_s816030 rc=0 seconds=1516
+TASK aN_s816035 rc=0 seconds=1528
+TASK aq3_s817000 rc=0 seconds=1741
+TASK aq3_s817005 rc=0 seconds=1748
+TASK aq3_s817010 rc=0 seconds=1729
+TASK aq3_s817015 rc=0 seconds=1714
+OK out/num/data_b-_j1.npz task=n1_data_jit0 bytes=95602
+OK out/num/data_b-_j2.npz task=n1_data_jit0 bytes=95550
+OK out/num/data_b-_j3.npz task=n1_data_jit0 bytes=95595
+OK out/num/data_b-_j4.npz task=n1_data_jit0 bytes=95623
+OK out/num/data_b-_j5.npz task=n1_data_jit0 bytes=95585
+OK out/num/data_b-_j6.npz task=n1_data_jit0 bytes=95581
+OK out/num/data_b-_j7.npz task=n1_data_jit0 bytes=95594
+OK out/num/data_b-_j8.npz task=n1_data_jit1 bytes=95564
+OK out/num/data_b-_j9.npz task=n1_data_jit1 bytes=95568
+OK out/num/data_b-_j10.npz task=n1_data_jit1 bytes=95635
+OK out/num/data_b-_j11.npz task=n1_data_jit1 bytes=95570
+OK out/num/data_b-_j12.npz task=n1_data_jit1 bytes=95588
+OK out/num/data_b-_j13.npz task=n1_data_jit1 bytes=95570
+OK out/num/data_b-_j14.npz task=n1_data_jit1 bytes=95596
+OK out/num/data_b-_j15.npz task=n1_data_jit2 bytes=95540
+OK out/num/data_b-_j16.npz task=n1_data_jit2 bytes=95579
+OK out/num/data_b-_j17.npz task=n1_data_jit2 bytes=95553
+OK out/num/data_b-_j18.npz task=n1_data_jit2 bytes=95532
+OK out/num/data_b-_j19.npz task=n1_data_jit2 bytes=95603
+OK out/num/data_b-_j20.npz task=n1_data_jit2 bytes=95596
+OK out/control/data_b-_j-.npz task=ctrl_central bytes=95590
+OK out/closure/nominal/nominal_a0_s816000.npz task=aN_s816000 bytes=183980
+OK out/closure/nominal/nominal_a0_s816001.npz task=aN_s816000 bytes=184066
+OK out/closure/nominal/nominal_a0_s816002.npz task=aN_s816000 bytes=184007
+OK out/closure/nominal/nominal_a0_s816003.npz task=aN_s816000 bytes=184016
+OK out/closure/nominal/nominal_a0_s816004.npz task=aN_s816000 bytes=183727
+OK out/closure/nominal/nominal_a0_s816005.npz task=aN_s816005 bytes=183832
+OK out/closure/nominal/nominal_a0_s816006.npz task=aN_s816005 bytes=183997
+OK out/closure/nominal/nominal_a0_s816007.npz task=aN_s816005 bytes=183832
+OK out/closure/nominal/nominal_a0_s816008.npz task=aN_s816005 bytes=183990
+OK out/closure/nominal/nominal_a0_s816009.npz task=aN_s816005 bytes=183893
+OK out/closure/nominal/nominal_a0_s816010.npz task=aN_s816010 bytes=184085
+OK out/closure/nominal/nominal_a0_s816011.npz task=aN_s816010 bytes=184017
+OK out/closure/nominal/nominal_a0_s816012.npz task=aN_s816010 bytes=183859
+OK out/closure/nominal/nominal_a0_s816013.npz task=aN_s816010 bytes=183896
+OK out/closure/nominal/nominal_a0_s816014.npz task=aN_s816010 bytes=183989
+OK out/closure/nominal/nominal_a0_s816015.npz task=aN_s816015 bytes=183882
+OK out/closure/nominal/nominal_a0_s816016.npz task=aN_s816015 bytes=184020
+OK out/closure/nominal/nominal_a0_s816017.npz task=aN_s816015 bytes=184003
+OK out/closure/nominal/nominal_a0_s816018.npz task=aN_s816015 bytes=184072
+OK out/closure/nominal/nominal_a0_s816019.npz task=aN_s816015 bytes=183985
+OK out/closure/nominal/nominal_a0_s816020.npz task=aN_s816020 bytes=183720
+OK out/closure/nominal/nominal_a0_s816021.npz task=aN_s816020 bytes=184092
+OK out/closure/nominal/nominal_a0_s816022.npz task=aN_s816020 bytes=183885
+OK out/closure/nominal/nominal_a0_s816023.npz task=aN_s816020 bytes=183907
+OK out/closure/nominal/nominal_a0_s816024.npz task=aN_s816020 bytes=183875
+OK out/closure/nominal/nominal_a0_s816025.npz task=aN_s816025 bytes=183814
+OK out/closure/nominal/nominal_a0_s816026.npz task=aN_s816025 bytes=183887
+OK out/closure/nominal/nominal_a0_s816027.npz task=aN_s816025 bytes=184081
+OK out/closure/nominal/nominal_a0_s816028.npz task=aN_s816025 bytes=184018
+OK out/closure/nominal/nominal_a0_s816029.npz task=aN_s816025 bytes=183900
+OK out/closure/nominal/nominal_a0_s816030.npz task=aN_s816030 bytes=183960
+OK out/closure/nominal/nominal_a0_s816031.npz task=aN_s816030 bytes=184008
+OK out/closure/nominal/nominal_a0_s816032.npz task=aN_s816030 bytes=183920
+OK out/closure/nominal/nominal_a0_s816033.npz task=aN_s816030 bytes=183962
+OK out/closure/nominal/nominal_a0_s816034.npz task=aN_s816030 bytes=184154
+OK out/closure/nominal/nominal_a0_s816035.npz task=aN_s816035 bytes=184085
+OK out/closure/nominal/nominal_a0_s816036.npz task=aN_s816035 bytes=183971
+OK out/closure/nominal/nominal_a0_s816037.npz task=aN_s816035 bytes=183828
+OK out/closure/nominal/nominal_a0_s816038.npz task=aN_s816035 bytes=184004
+OK out/closure/nominal/nominal_a0_s816039.npz task=aN_s816035 bytes=183730
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817000.npz task=aq3_s817000 bytes=184073
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817001.npz task=aq3_s817000 bytes=184063
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817002.npz task=aq3_s817000 bytes=183988
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817003.npz task=aq3_s817000 bytes=184162
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817004.npz task=aq3_s817000 bytes=184066
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817005.npz task=aq3_s817005 bytes=183872
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817006.npz task=aq3_s817005 bytes=183919
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817007.npz task=aq3_s817005 bytes=183983
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817008.npz task=aq3_s817005 bytes=184008
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817009.npz task=aq3_s817005 bytes=183976
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817010.npz task=aq3_s817010 bytes=184034
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817011.npz task=aq3_s817010 bytes=184030
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817012.npz task=aq3_s817010 bytes=183947
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817013.npz task=aq3_s817010 bytes=183957
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817014.npz task=aq3_s817010 bytes=183984
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817015.npz task=aq3_s817015 bytes=183950
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817016.npz task=aq3_s817015 bytes=184079
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817017.npz task=aq3_s817015 bytes=184065
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817018.npz task=aq3_s817015 bytes=184192
+OK out/closure/q3/q3_given_eavail_w_a0.3_s817019.npz task=aq3_s817015 bytes=183913
+PRODUCTS 81 of 81 pass
+CONTROL equal to v2's central in every cell
+SMALL139 rc=0 end=2026-12-23T06:17:39Z
+
+== END logs/job-63727618.out
+== FILE logs/job-63727618.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63727618.err
+== FILE sent.sha256 sha256=756c9eb302f7d1713fcbdbea44393848de80c0b8bc56d4969aeb68bd1ffd77f6 bytes=469
+883ef16c6f4ea311101a4608d974e74c7726cbbd9f67f4db409a8d4039dbbbd1  INPUTS-S139.sha256
+853f0a1f32964063f6f316923b7d40da86fb60ba434d79e8b4806910807f168e  tasks-139.tsv
+d6777d3d3916c58300c4567c440050c1edd4a1236c1727461d0a07e6b7261ad3  cone.txt
+cac9a8e9a5c9a3e9614b329cfaa7d0817a509db21a168a31043ec571e46689f7  code.sha256
+2f5eaa2d7f44a0f066bb86af7d851bd6b13c7fc82e82d42d9b537e275268d493  job.sh
+8d44ea564b7b8145cba8d8ff0c423d5817b1d42e34027e2f142db91e49eb9edc  check139.py
+
+== END sent.sha256
+== FILE products.sha256 sha256=996f7a4aafaa9ba11d6beacb25cadba94fc106597a217a3d7fd466211fbc1f0f bytes=8564
+4dd02d373b7a13e0cf7614625dfda0089c3f7bfbfac84f331c0a7fb05d0e5b7f  out/num/data_b-_j1.npz
+f2bff07a716b7c90a360c530048c8b061283cbff5bb73e57c9a8e721f14723e8  out/num/data_b-_j2.npz
+de21fe65b5622cd4813b23cc7b3c24ad9d7648d2e1807f92ca0048489f95d6f3  out/num/data_b-_j3.npz
+ed1b6e79d93c57608fb6a355ebde08524e9aff53473d0a3dd21dac516a3597ad  out/num/data_b-_j4.npz
+c6dc81d0ec3bd8a61ff1d20534a3fd34fea95ee9fc340a6bd56a161d55ec5e9f  out/num/data_b-_j5.npz
+6e40ecc08af7bb474dd9aac0be09e5c2329d226d869128ff45ee362fdd1b9b3c  out/num/data_b-_j6.npz
+5eb67c5433f258b6e5dced46efe2ef96e77a27c4d0e30593efc87a52124596d5  out/num/data_b-_j7.npz
+ad7450fcaeb8d95d4953ecf22cea634871393f7ab2dba09125838276b188c8b2  out/num/data_b-_j8.npz
+ae5bc53be8657a0ada7ba4975673419cb6e8f248dfe29d48a808e66b7c9b2775  out/num/data_b-_j9.npz
+05b08a6e715d8527f2d9251b7e5f335184259bfbb4ba37176779ce6587003f64  out/num/data_b-_j10.npz
+2a551c0ed2b16ffcc524d3a7e988c672e715cdaca8b49c7c790bd235655769a4  out/num/data_b-_j11.npz
+65cf52fbb148391acc8a2ef38d98bc9ad6b408a27c784269772292f75ed157ec  out/num/data_b-_j12.npz
+479f6890f259f69d19de45c2212cc57ca2499aedd1420cd1b4415d2f4a434286  out/num/data_b-_j13.npz
+d111fce717c586f482425906b85680af016e6b95ba55d9b94886e21d36ae5d1d  out/num/data_b-_j14.npz
+d69e0d6b5854a60b6f1bf7535a3abd5b1d719a54fb0b77899d96539f50b77721  out/num/data_b-_j15.npz
+237d6c0908c7541ebd5cabb1989cebddf6ae252352cb94a86b35f3d336f43109  out/num/data_b-_j16.npz
+9a4896a01ea69684cc6701505ba0c6eff15c030ebd085160c9919ecaa117f7a3  out/num/data_b-_j17.npz
+27ff7e36e616f60e318af3dbdd3b105295c2ec8989ec1d8d501399f8414746b1  out/num/data_b-_j18.npz
+13f6485cca0d6e1b2d9dd53b2cecfb1ffdc61b7f3970c60e5762ce112c223bed  out/num/data_b-_j19.npz
+fe9fdbf1d7293480f04899a3a5b24169f9c681a92feca5d3bd352796e5dc4281  out/num/data_b-_j20.npz
+913a77977a56a2f2302a0c46b465bb0da791031a605e9253f799b2ca7e35261a  out/control/data_b-_j-.npz
+f305b7f39e462522a6d460eb0f860b361e21a06e7712205184190f99bc5320b8  out/closure/nominal/nominal_a0_s816000.npz
+9743bfd8a2d0816a3a820e14f1c2f68dbac6dd50d1bdbc43995446d0f67f26a7  out/closure/nominal/nominal_a0_s816001.npz
+07159bd5b894d00870966472fa0114b241941f0ffaef29bfd28d42e2e0270e5a  out/closure/nominal/nominal_a0_s816002.npz
+2380929d809c5efd067850e349bfe13070ad1307791336cd17aa77c917e7b985  out/closure/nominal/nominal_a0_s816003.npz
+36fe448292107591662c2ddce09f7962d34a7b738164b1095b2acffa32c1e463  out/closure/nominal/nominal_a0_s816004.npz
+5d85e8c9d1defa9b587d10ab5cc02c0de81b577d0d411baaeceed38d5bcbc6d5  out/closure/nominal/nominal_a0_s816005.npz
+54106caf8b3c4334740d47ef7b9a23a2ae30fd7cb24e9ea8ee6809c5a0bfa59f  out/closure/nominal/nominal_a0_s816006.npz
+0ed58a528a123742bae92be68504bb3f5253e4ddaa4f1eda9c5c1909adec2918  out/closure/nominal/nominal_a0_s816007.npz
+01c7be7eb487b54dfffa298dbf37533ef502c9aa2f72746e5b95f8629a902c08  out/closure/nominal/nominal_a0_s816008.npz
+bb0bc3d58295f4a997dddbe0d50a572ee354da34e496e83e8369814edf4c7907  out/closure/nominal/nominal_a0_s816009.npz
+eb9c5c856bb05207d1f209352c08ac1818ccb0bd753499f9a68591ccb379d974  out/closure/nominal/nominal_a0_s816010.npz
+bba59f2473fc29b03ef9dc97a999372968737593a2d2ea53d592d55acdd73fd3  out/closure/nominal/nominal_a0_s816011.npz
+a0600b0d773af74d4950c7568145a1fc40d110ba222af06bcb28210733f6cf26  out/closure/nominal/nominal_a0_s816012.npz
+9c87fc6381dde4e45d9a35452c8b007287d81c8bd8f2a5977c3471312d8217a4  out/closure/nominal/nominal_a0_s816013.npz
+6fbc51172bcb9352279d42226d1815bc596f1233c763bcbffed0548d880e40e1  out/closure/nominal/nominal_a0_s816014.npz
+47ffd70b3b2fddd02ce5d74d9674983d29203814c2194122b92247166ea81583  out/closure/nominal/nominal_a0_s816015.npz
+639f2673e8410dc4e4b45783d33894762fb98c963d0af7702e64b95a0c5d9c00  out/closure/nominal/nominal_a0_s816016.npz
+1b6b2500305a0e0ef489bca9e32ae291fbacfbbb086c9b414ddf585b10a7e942  out/closure/nominal/nominal_a0_s816017.npz
+91f1d610fc5e2982af3c7469bd442c6f29f911b061518e55f4e48d6da105106c  out/closure/nominal/nominal_a0_s816018.npz
+25e2613b43a6f19ad1cc863506524c0b4a210c1514626c3fa55970bed0a3da30  out/closure/nominal/nominal_a0_s816019.npz
+0acc21ddbf32672d505c78c27384724446ce2fac6636d8f295f59c9ae155d45c  out/closure/nominal/nominal_a0_s816020.npz
+2b6c981cdc1adb1f82ac84fbae13b129b6751e979fe6c99300509f0d1df9f356  out/closure/nominal/nominal_a0_s816021.npz
+58eed4562f9cb812c837add6e370d0d01b7a4820c8161c8e5bfc0427cd6eeb80  out/closure/nominal/nominal_a0_s816022.npz
+45c7e4e99af29907a6a675394a1fb071ba6917132a98320a9951507c5691e509  out/closure/nominal/nominal_a0_s816023.npz
+37ef49130d95ded2d55dc97f57915ddbc672722836367da361fddf296d83d00a  out/closure/nominal/nominal_a0_s816024.npz
+ca79c10bda1170de05c79c5c4eb1a996d6b4465471e5ad4c0d13608c7a8c4adb  out/closure/nominal/nominal_a0_s816025.npz
+b28f745c4f1e3e68b8eb1311a8d0107c29b1ced4122fbabef766de8ee4a943c3  out/closure/nominal/nominal_a0_s816026.npz
+a63b29b8a7dd6eb4dae3e6a01a4ae9d9afb26e02a1fc8b99896cf2980864f482  out/closure/nominal/nominal_a0_s816027.npz
+d19641762d62a21ebadae8761aba840a2ded0e8482915791cbea7a26a1511983  out/closure/nominal/nominal_a0_s816028.npz
+0a5bb3b1fbf25af17e824d5cfb13a87ad29fe316a02305abb33536a9d47c8b36  out/closure/nominal/nominal_a0_s816029.npz
+97130f44fbb51b6330e5ff6d3dc015a0b29b8c01dcac2daef314bf72a268352d  out/closure/nominal/nominal_a0_s816030.npz
+31f6f751ded24b7c1461e3241c1d4d87e11795ed996bae5afcc8ba48915cb0ca  out/closure/nominal/nominal_a0_s816031.npz
+1164c669b800546f2f1e29646ec418d62e09cbff8c21725a59c4b3e320857836  out/closure/nominal/nominal_a0_s816032.npz
+a4ec434f225728dab0d8a94dad0b69d3bd96b69029bf31c6ef0c6004336d442c  out/closure/nominal/nominal_a0_s816033.npz
+bad51e60bc9a6cc1882bfbefe20c48e44262e6ed3f43ac24f1f2a07c36118276  out/closure/nominal/nominal_a0_s816034.npz
+e4f18baf981550058b671f4c9cab48c542dfb21c9ddf18316c27c9501499635b  out/closure/nominal/nominal_a0_s816035.npz
+47215f460138ecf8df2a2f655ba00eda59550c6dd8a51ee5020de0d71124cc54  out/closure/nominal/nominal_a0_s816036.npz
+55d905933e8af9a5dfc8c09e1668742f13b6b8ab23dbd8ee8bf1bc2c2e304cf3  out/closure/nominal/nominal_a0_s816037.npz
+5ad2cbb7a683ebd068a9314eca24266f5a07378c67ad67b359a8a851b50c8f5e  out/closure/nominal/nominal_a0_s816038.npz
+2f6a5bf41469c0438408a13639e68fbe094502a01897b30516ac34ad4584e5e2  out/closure/nominal/nominal_a0_s816039.npz
+c1ca6e0faece6b8d3862cd5a471a705477780ae58ce32e7d66f9f8eae9fe1012  out/closure/q3/q3_given_eavail_w_a0.3_s817000.npz
+9e7f4816f7f91a79f29e052f43f5fd66ef550969af7d4e7acd5a5475eabfecae  out/closure/q3/q3_given_eavail_w_a0.3_s817001.npz
+72dfe4adbe46f968e35344e38e5117b9290583e0a60926ea14c52b2f3a073838  out/closure/q3/q3_given_eavail_w_a0.3_s817002.npz
+dff1909d336384f03a63b37635f29c69e7a65f527e59e006b6149d0c1cac5a1b  out/closure/q3/q3_given_eavail_w_a0.3_s817003.npz
+96743b9eb98355506920bd09bf22aecc22d01e51b32095b90ed9828b23404f03  out/closure/q3/q3_given_eavail_w_a0.3_s817004.npz
+a811bfd0547a5370ffa3dff083b25a1ffd268d5f2ac923a92a2bc0fe3dc56b46  out/closure/q3/q3_given_eavail_w_a0.3_s817005.npz
+d2daeeabd7e4c113176f46a6474333d12ce286fec35bf136e7d0e1044f683a31  out/closure/q3/q3_given_eavail_w_a0.3_s817006.npz
+c60afb96a4a3050d8d64939ef35b30a0df7bd170882d8728be7a247a0a983900  out/closure/q3/q3_given_eavail_w_a0.3_s817007.npz
+e9638e80787dd10a86025f4bf35814cb16f2280e25470e588b26273c0129b22f  out/closure/q3/q3_given_eavail_w_a0.3_s817008.npz
+27546ad34e5b6fcd7148786b0b7ad42ea717e9a76694d63865d2295debdea8dc  out/closure/q3/q3_given_eavail_w_a0.3_s817009.npz
+558a8830d9eb262da949bd7ade49fbfef22390c505d4f48b8ff7367521bd916b  out/closure/q3/q3_given_eavail_w_a0.3_s817010.npz
+fa2e0599254ddcebf5f967e0aa341c4c82338eee3a523e799eb2269ef42329b5  out/closure/q3/q3_given_eavail_w_a0.3_s817011.npz
+ebad0f7db586fcd7d218becc69ec565bc4c23831a0b2108c8bdd2eaf3be8e851  out/closure/q3/q3_given_eavail_w_a0.3_s817012.npz
+f3cbc6dc91fa4db6ea541e3247ba69f40e519de9f04e87d66f0a4ac591000150  out/closure/q3/q3_given_eavail_w_a0.3_s817013.npz
+08ebda3cdd42b49ff5267f0ed523305ff0dbeb774e6cca850b0553c806b8b4a1  out/closure/q3/q3_given_eavail_w_a0.3_s817014.npz
+2e3ab348c53d443eb1ed0e972d97ba4d09e29e525ae488de18bad308cc5293e9  out/closure/q3/q3_given_eavail_w_a0.3_s817015.npz
+20d7fc411d202d94d8f19b0f811656cab32f767d63d7bb1d21c1d928c51b767a  out/closure/q3/q3_given_eavail_w_a0.3_s817016.npz
+c22bdba28810603ef17ced0ef3c61ede448c7932dfe4e17b2aa971406c1f0b32  out/closure/q3/q3_given_eavail_w_a0.3_s817017.npz
+f91799dd8af22b02ede295a36d2499e491b9a6639a07983249e978c73d761b66  out/closure/q3/q3_given_eavail_w_a0.3_s817018.npz
+0011a22d450c769f3bd91e1c968fc59fe7438b4a0bd322462402bfe9fc1bb8fc  out/closure/q3/q3_given_eavail_w_a0.3_s817019.npz
+
+== END products.sha256
+== STEPS
+n1_data_jit0 rc=0 seconds=4656
+n1_data_jit1 rc=0 seconds=4684
+n1_data_jit2 rc=0 seconds=4033
+ctrl_central rc=0 seconds=689
+aN_s816000 rc=0 seconds=1524
+aN_s816005 rc=0 seconds=1517
+aN_s816010 rc=0 seconds=1527
+aN_s816015 rc=0 seconds=1525
+aN_s816020 rc=0 seconds=1567
+aN_s816025 rc=0 seconds=1529
+aN_s816030 rc=0 seconds=1516
+aN_s816035 rc=0 seconds=1528
+aq3_s817000 rc=0 seconds=1741
+aq3_s817005 rc=0 seconds=1748
+aq3_s817010 rc=0 seconds=1729
+aq3_s817015 rc=0 seconds=1714
+== SIZES
+407 INPUTS-S139.sha256
+6161 check139.py
+2740 code.sha256
+56 cone.txt
+9026 inventory/aN_s816000.jsonl
+9026 inventory/aN_s816005.jsonl
+9026 inventory/aN_s816010.jsonl
+9026 inventory/aN_s816015.jsonl
+9026 inventory/aN_s816020.jsonl
+9026 inventory/aN_s816025.jsonl
+9026 inventory/aN_s816030.jsonl
+9026 inventory/aN_s816035.jsonl
+9027 inventory/aq3_s817000.jsonl
+9027 inventory/aq3_s817005.jsonl
+9027 inventory/aq3_s817010.jsonl
+9027 inventory/aq3_s817015.jsonl
+9671 inventory/ctrl_central.jsonl
+9671 inventory/n1_data_jit0.jsonl
+9671 inventory/n1_data_jit1.jsonl
+9671 inventory/n1_data_jit2.jsonl
+9 job.jobid
+3718 job.sh
+0 logs/job-63727618.err
+6610 logs/job-63727618.out
+19213 logs/task-aN_s816000.err
+782 logs/task-aN_s816000.out
+19213 logs/task-aN_s816005.err
+781 logs/task-aN_s816005.out
+19213 logs/task-aN_s816010.err
+778 logs/task-aN_s816010.out
+19213 logs/task-aN_s816015.err
+782 logs/task-aN_s816015.out
+19213 logs/task-aN_s816020.err
+779 logs/task-aN_s816020.out
+19213 logs/task-aN_s816025.err
+779 logs/task-aN_s816025.out
+19213 logs/task-aN_s816030.err
+778 logs/task-aN_s816030.out
+19213 logs/task-aN_s816035.err
+780 logs/task-aN_s816035.out
+19214 logs/task-aq3_s817000.err
+840 logs/task-aq3_s817000.out
+19214 logs/task-aq3_s817005.err
+840 logs/task-aq3_s817005.out
+19214 logs/task-aq3_s817010.err
+842 logs/task-aq3_s817010.out
+19214 logs/task-aq3_s817015.err
+839 logs/task-aq3_s817015.out
+4799 logs/task-ctrl_central.err
+62 logs/task-ctrl_central.out
+26465 logs/task-n1_data_jit0.err
+434 logs/task-n1_data_jit0.out
+26465 logs/task-n1_data_jit1.err
+439 logs/task-n1_data_jit1.out
+22854 logs/task-n1_data_jit2.err
+376 logs/task-n1_data_jit2.out
+183980 out/closure/nominal/nominal_a0_s816000.npz
+184066 out/closure/nominal/nominal_a0_s816001.npz
+184007 out/closure/nominal/nominal_a0_s816002.npz
+184016 out/closure/nominal/nominal_a0_s816003.npz
+183727 out/closure/nominal/nominal_a0_s816004.npz
+183832 out/closure/nominal/nominal_a0_s816005.npz
+183997 out/closure/nominal/nominal_a0_s816006.npz
+183832 out/closure/nominal/nominal_a0_s816007.npz
+183990 out/closure/nominal/nominal_a0_s816008.npz
+183893 out/closure/nominal/nominal_a0_s816009.npz
+184085 out/closure/nominal/nominal_a0_s816010.npz
+184017 out/closure/nominal/nominal_a0_s816011.npz
+183859 out/closure/nominal/nominal_a0_s816012.npz
+183896 out/closure/nominal/nominal_a0_s816013.npz
+183989 out/closure/nominal/nominal_a0_s816014.npz
+183882 out/closure/nominal/nominal_a0_s816015.npz
+184020 out/closure/nominal/nominal_a0_s816016.npz
+184003 out/closure/nominal/nominal_a0_s816017.npz
+184072 out/closure/nominal/nominal_a0_s816018.npz
+183985 out/closure/nominal/nominal_a0_s816019.npz
+183720 out/closure/nominal/nominal_a0_s816020.npz
+184092 out/closure/nominal/nominal_a0_s816021.npz
+183885 out/closure/nominal/nominal_a0_s816022.npz
+183907 out/closure/nominal/nominal_a0_s816023.npz
+183875 out/closure/nominal/nominal_a0_s816024.npz
+183814 out/closure/nominal/nominal_a0_s816025.npz
+183887 out/closure/nominal/nominal_a0_s816026.npz
+184081 out/closure/nominal/nominal_a0_s816027.npz
+184018 out/closure/nominal/nominal_a0_s816028.npz
+183900 out/closure/nominal/nominal_a0_s816029.npz
+183960 out/closure/nominal/nominal_a0_s816030.npz
+184008 out/closure/nominal/nominal_a0_s816031.npz
+183920 out/closure/nominal/nominal_a0_s816032.npz
+183962 out/closure/nominal/nominal_a0_s816033.npz
+184154 out/closure/nominal/nominal_a0_s816034.npz
+184085 out/closure/nominal/nominal_a0_s816035.npz
+183971 out/closure/nominal/nominal_a0_s816036.npz
+183828 out/closure/nominal/nominal_a0_s816037.npz
+184004 out/closure/nominal/nominal_a0_s816038.npz
+183730 out/closure/nominal/nominal_a0_s816039.npz
+184073 out/closure/q3/q3_given_eavail_w_a0.3_s817000.npz
+184063 out/closure/q3/q3_given_eavail_w_a0.3_s817001.npz
+183988 out/closure/q3/q3_given_eavail_w_a0.3_s817002.npz
+184162 out/closure/q3/q3_given_eavail_w_a0.3_s817003.npz
+184066 out/closure/q3/q3_given_eavail_w_a0.3_s817004.npz
+183872 out/closure/q3/q3_given_eavail_w_a0.3_s817005.npz
+183919 out/closure/q3/q3_given_eavail_w_a0.3_s817006.npz
+183983 out/closure/q3/q3_given_eavail_w_a0.3_s817007.npz
+184008 out/closure/q3/q3_given_eavail_w_a0.3_s817008.npz
+183976 out/closure/q3/q3_given_eavail_w_a0.3_s817009.npz
+184034 out/closure/q3/q3_given_eavail_w_a0.3_s817010.npz
+184030 out/closure/q3/q3_given_eavail_w_a0.3_s817011.npz
+183947 out/closure/q3/q3_given_eavail_w_a0.3_s817012.npz
+183957 out/closure/q3/q3_given_eavail_w_a0.3_s817013.npz
+183984 out/closure/q3/q3_given_eavail_w_a0.3_s817014.npz
+183950 out/closure/q3/q3_given_eavail_w_a0.3_s817015.npz
+184079 out/closure/q3/q3_given_eavail_w_a0.3_s817016.npz
+184065 out/closure/q3/q3_given_eavail_w_a0.3_s817017.npz
+184192 out/closure/q3/q3_given_eavail_w_a0.3_s817018.npz
+183913 out/closure/q3/q3_given_eavail_w_a0.3_s817019.npz
+95590 out/control/data_b-_j-.npz
+95602 out/num/data_b-_j1.npz
+95635 out/num/data_b-_j10.npz
+95570 out/num/data_b-_j11.npz
+95588 out/num/data_b-_j12.npz
+95570 out/num/data_b-_j13.npz
+95596 out/num/data_b-_j14.npz
+95540 out/num/data_b-_j15.npz
+95579 out/num/data_b-_j16.npz
+95553 out/num/data_b-_j17.npz
+95532 out/num/data_b-_j18.npz
+95603 out/num/data_b-_j19.npz
+95550 out/num/data_b-_j2.npz
+95596 out/num/data_b-_j20.npz
+95595 out/num/data_b-_j3.npz
+95623 out/num/data_b-_j4.npz
+95585 out/num/data_b-_j5.npz
+95581 out/num/data_b-_j6.npz
+95594 out/num/data_b-_j7.npz
+95564 out/num/data_b-_j8.npz
+95568 out/num/data_b-_j9.npz
+8564 products.sha256
+469 sent.sha256
+29 status/aN_s816000
+29 status/aN_s816005
+29 status/aN_s816010
+29 status/aN_s816015
+29 status/aN_s816020
+29 status/aN_s816025
+29 status/aN_s816030
+29 status/aN_s816035
+30 status/aq3_s817000
+30 status/aq3_s817005
+30 status/aq3_s817010
+30 status/aq3_s817015
+30 status/ctrl_central
+31 status/n1_data_jit0
+31 status/n1_data_jit1
+31 status/n1_data_jit2
+7511 tasks-139.tsv
+end=2026-12-23T06:44:35Z rc=0
