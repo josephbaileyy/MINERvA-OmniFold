@@ -28,6 +28,16 @@ ensemble) is reported. The iid size-validation ensembles of amendment 5 are with
 calibration ensemble their rejection rate is alpha by construction and cannot see the data-versus-pseudo
 difference.
 
+Form (JOINT-139, section 5): a design with ``product_form`` has every ensemble checked by ``s5p_form`` before any statistic is formed: the declared
+seeds, each once, the frozen hypothesis, inputs, settings and code, and finite numbers. A product of ``joint139/nullexp139.py`` is refused without
+it. A number that is not finite, or a metric that is not positive definite, stops the evaluation.
+
+Versions (JOINT-139, section 3): a design with ``versions`` {"c": [...], "k": [...]} judges every null at each c S + k F d1, with S and d1 read from
+frozen files and F the null's factor. The report at ``factor_report`` puts that number in place of F at every point, where F is smaller, and judges
+those versions alone. Such a design also names the test cells' file (``cells``). A null with ``no_claim`` (its r is 1 or more) has no experiments and
+one without a batch is "not tested"; both stay in the family with p = 1. Power is given only if all declared experiments exist and the null reached
+its minimum. Without these keys everything is as in amendments 7 and 8.
+
 Power against the MnvTune null's ensemble at the declared levels (0.05 and the Holm first-step level
 alpha_family / m), both for the unshifted test and under the claim rule.
 
@@ -44,6 +54,7 @@ from pathlib import Path
 
 import numpy as np
 
+import s5p_form
 import s5p_inference as si
 import s5p_stage1_inspect as s1
 
@@ -138,6 +149,20 @@ def product_files(pattern: str) -> list[str]:
     return sorted(p for p in glob.glob(pattern) if ".partial" not in Path(p).name)
 
 
+def form_check(design: dict, own: dict | None, files: list[str], size: int, what: str) -> None:
+    """``product_form`` holds what every ensemble shares ("equal", "code_sha256", "nuisance"); ``own`` (the ensemble's "form") its seed_base and its
+    further "equal" values."""
+    common = design.get("product_form")
+    if common is None:
+        if any("joint139" in meta(p) for p in files):
+            raise SystemExit(f"{what}: products of the 139.57 MeV tests need a design with product_form")
+        return
+    if not own or set(own) != {"seed_base", "equal"} or "hypothesis.sha256" not in own["equal"] or set(common["equal"]) & set(own["equal"]):
+        raise SystemExit(f"{what}: no complete form declaration")
+    s5p_form.check(files, {"seed_base": own["seed_base"], "count": len(files), "equal": {**common["equal"], **own["equal"]},
+                           "code_sha256": common["code_sha256"], "nuisance": common["nuisance"]}, size)
+
+
 def ensemble(model: Model, files: list[str]) -> tuple[np.ndarray, np.ndarray]:
     ms = [meta(p) for p in files]
     F = np.array([model.apply(model.U @ xs(p), m, int(m["pseudo_seed"])) for p, m in zip(files, ms)])
@@ -151,6 +176,8 @@ def statistics(F: np.ndarray, mu: np.ndarray, var_mu: np.ndarray, V: np.ndarray,
     so adding or retrying a product never re-assigns another product's draw (review round 2 M6); without
     ``seeds`` the position i stands in (tests)."""
     W = V[np.ix_(dom, dom)] + np.diag(var_mu[dom])
+    si.finite(F, "cell integrals"), si.finite(mu, "prediction"), si.finite(W, "metric")
+    np.linalg.cholesky(W)  # refuses a metric that is not positive definite
     Winv = np.linalg.inv(W)
     tt, ts = [], []
     keys = seeds if seeds is not None else np.arange(len(F))
@@ -159,13 +186,13 @@ def statistics(F: np.ndarray, mu: np.ndarray, var_mu: np.ndarray, V: np.ndarray,
         r_mu = mu + eps
         tt.append(si.stat_total(f[dom], r_mu[dom], Winv))
         ts.append(si.stat_shape(f[dom], r_mu[dom], W))
-    return np.array(tt), np.array(ts)
+    return si.finite(tt, "T_total"), si.finite(ts, "T_shape")
 
 
 def pvals_against(t: np.ndarray, t_null: np.ndarray) -> np.ndarray:
     """(#{null >= t} + 1) / (B + 1) for every t (the rank rule of s5p_inference.mc_pvalue)."""
-    s = np.sort(np.asarray(t_null, float))
-    return (s.size - np.searchsorted(s, np.asarray(t, float), side="left") + 1) / (s.size + 1)
+    s = np.sort(si.finite(t_null, "null statistics"))
+    return (s.size - np.searchsorted(s, si.finite(t, "observed statistics"), side="left") + 1) / (s.size + 1)
 
 
 def load_shift(spec: dict | None, n: int) -> tuple[np.ndarray | None, np.ndarray | None]:
@@ -182,6 +209,50 @@ def load_shift(spec: dict | None, n: int) -> tuple[np.ndarray | None, np.ndarray
     if D.size != n:
         raise SystemExit(f"{spec['path']}: {D.size} cells, {n} expected")
     return D, (np.asarray(z["d_pairs"], float) if "d_pairs" in z.files else None)
+
+
+def supported_cells(design: dict) -> list[int]:
+    """The test cells: the 139.57 MeV list (``cells``: path and sha256) or, without one, the 109 of the 135 MeV contract."""
+    if "cells" not in design:
+        if "versions" in design:
+            raise SystemExit("a design with versions names its cell list")
+        return json.loads(Path(design["s5c_contract"]).read_text())["measurement"]["partition_J"]["supported_cells"]
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "joint139"))
+    import ratios139
+    if sha256(design["cells"]["path"]) != design["cells"]["sha256"]:
+        raise SystemExit("the cell list differs from the design's")
+    return ratios139.load_cells(Path(design["cells"]["path"]))[0]
+
+
+def frozen(spec: dict, key: str, n: int, dom: np.ndarray, what: str) -> np.ndarray:
+    if set(spec) - {"factor"} != {"path", "sha256"} or sha256(spec["path"]) != spec["sha256"]:
+        raise SystemExit(f"{what}: not the frozen file")
+    with np.load(spec["path"], allow_pickle=False) as z:
+        x = si.finite(z[key], what)
+    if x.shape != (n,) or np.any(x[~dom] != 0):
+        raise SystemExit(f"{what}: another size, or not zero outside the test cells")
+    return x
+
+
+def version_shifts(design: dict, key: str, n: int, dom: np.ndarray) -> tuple[list, list, dict]:
+    """(the versions of the claim, those of the report at ``factor_report``, the record). The first version is the unshifted one."""
+    grid, ps, m1 = design["versions"], design["process_shift"][key], design["m1_shift"][key]
+    S = frozen(ps, "S_J", n, dom, f"{key}: half-simulation shift")
+    if "none" in m1:
+        points = [(c, 0.0) for c in grid["c"]]
+        d1, F = np.zeros(n), 0.0
+    else:
+        points = [(c, k) for c in grid["c"] for k in grid["k"]]
+        d1, F = frozen(m1, "D_J", n, dom, f"{key}: fine-bin step"), float(m1["factor"])
+        if not (np.isfinite(F) and F >= 2):
+            raise SystemExit(f"{key}: the factor is under 2 or not finite")
+    points.sort(key=lambda p: p != (0.0, 0.0))
+    if points[0] != (0.0, 0.0) or len(set(points)) != len(points):
+        raise SystemExit("the versions need the unshifted one, and each once")
+    at = lambda f: [(f"c{c:g} k{k:g}", c * S + k * f * d1) for c, k in points]  # noqa: E731
+    replace = d1.any() and F < design["factor_report"]
+    return at(F), (at(float(design["factor_report"])) if replace else []), {"factor": F or None, "report": "replaced" if replace else ("judged at F" if F else "no factor")}
 
 
 def shift_vector(spec: dict, D: np.ndarray, d_pairs: np.ndarray | None, F: np.ndarray, mu: np.ndarray,
@@ -213,12 +284,17 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
     """One null's observed statistics against its calibration ensemble ``files``, per shift variant, and the
     claim p-values (the largest over the variants)."""
     spec = design["nulls"][key]
+    form_check(design, spec.get("form"), files, model.U.shape[1], key)
+    looks = design.get("looks")
+    if looks is not None and len(files) not in looks:
+        raise SystemExit(f"{key}: {len(files)} experiments are not a complete batch")
     mu, var = prediction(spec["prediction"], model.U)
     dom = np.ones(len(names), bool) if spec.get("domain") != "pz_lt_6" else (pz_index <= 1)
     F, seeds = ensemble(model, files)
     pspec = design.get("process_shift", {}).get(key)
-    D, d_pairs = load_shift(pspec, len(names))
-    S, sinfo = shift_vector(pspec, D, d_pairs, F, mu, var, V, dom) if D is not None else (None, {"mode": "none", "reason": pspec["none"]})
+    grid = "versions" in design
+    D, d_pairs = (None, None) if grid else load_shift(pspec, len(names))
+    S, sinfo = shift_vector(pspec, D, d_pairs, F, mu, var, V, dom) if D is not None else (None, {"mode": "none", "reason": pspec.get("none")})
     tt_o, ts_o = statistics(model.f_data[None, :], mu, var, V, dom, 0, draw=False)
     entry = {"domain_cells": int(dom.sum()), "T_total_obs": float(tt_o[0]), "T_shape_obs": float(ts_o[0]),
              "process_shift": pspec, "shift": sinfo, "variants": {}}
@@ -227,7 +303,10 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
     m1 = design.get("m1_shift", {}).get(key)
     variant_shifts = [(str(c), (c * S if S is not None else None)) for c in (coefs if S is not None else [0.0])]
     robust_shifts = []
-    if m1 is not None and "none" not in m1:
+    if grid:
+        variant_shifts, robust_shifts, sinfo = version_shifts(design, key, len(names), dom)
+        entry["shift"] = sinfo
+    elif m1 is not None and "none" not in m1:
         d1, _ = load_shift({k: v for k, v in m1.items() if k in ("path", "sha256")}, len(names))
         variant_shifts += [(f"m1+{m1['kappa']}", m1["kappa"] * d1), (f"m1-{m1['kappa']}", -m1["kappa"] * d1)]
         robust_shifts = [(f"m1+{m1['kappa_robust']}", m1["kappa_robust"] * d1), (f"m1-{m1['kappa_robust']}", -m1["kappa_robust"] * d1)]
@@ -244,7 +323,7 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
         v = {"total": si.mc_pvalue(tt_o[0], tt_n), "shape": si.mc_pvalue(ts_o[0], ts_n),
              "null_T_total_median": float(np.median(tt_n)), "null_T_shape_median": float(np.median(ts_n)),
              "null_T_total_sd": float(np.std(tt_n)), "null_T_shape_sd": float(np.std(ts_n))}
-        if name != "0.0":
+        if len(nulls) > 1:
             v["implied_size_of_unshifted_test"] = {"total": si.power(tt_n, base[0], 0.05), "shape": si.power(ts_n, base[1], 0.05)}
             v["median_shift_in_null_sd"] = {s: float((np.median(x) - np.median(b)) / max(np.std(b), 1e-300))
                                             for s, x, b in (("total", tt_n, base[0]), ("shape", ts_n, base[1]))}
@@ -256,8 +335,10 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
     for s in ("total", "shape"):
         claim = max(entry["variants"].values(), key=lambda v: v[s]["p"])[s]
         entry[s] = dict(claim, rule="the largest p over the declared shift variants")
-        robust = max([claim] + [r[s] for r in entry["robustness_variants"].values()], key=lambda v: v["p"])
-        entry[s + "_robust"] = dict(robust, rule="the claim p with the kappa_robust M1 variants added (report only)")
+        others = [r[s] for r in entry["robustness_variants"].values()]
+        robust = max(others if grid and others else [claim] + others, key=lambda v: v["p"])
+        entry[s + "_robust"] = dict(robust, rule="the largest p with factor_report in place of the factor (report only)" if grid else
+                                    "the claim p with the kappa_robust M1 variants added (report only)")
     # numerical stability of the observed p (review round 2 L2): the 20 real-data rounding jitters as observations
     k = {"total": 0, "shape": 1}
     tj, sj_ = statistics(model.jitters, mu, var, V, dom, 0, draw=False)
@@ -304,16 +385,15 @@ def main(argv=None) -> int:
     if a.out.exists():
         raise SystemExit(f"refusing to overwrite {a.out}")
     design = json.loads(a.design.read_text())
-    stage1 = json.loads(Path(design["stage1"]).read_text())
-    supported = json.loads(Path(design["s5c_contract"]).read_text())["measurement"]["partition_J"]["supported_cells"]
-    U, names, pz_index = j_matrix(stage1, supported)
+    U, names, pz_index = j_matrix({}, supported_cells(design))
     model = Model(design, U)
     if a.cmd == "build-v":
         files = product_files(design["v_ensemble_glob"])
         if len(files) != design["v_ensemble_n"]:
             raise SystemExit(f"{len(files)} V-ensemble products, {design['v_ensemble_n']} declared")
+        form_check(design, design.get("v_ensemble_form"), files, U.shape[1], "V ensemble")
         F, _ = ensemble(model, files)
-        V, shrink = ledoit_wolf(F)
+        V, shrink = ledoit_wolf(si.finite(F, "V ensemble"))
         np.savez(a.out, V=V, names=np.array(names), shrinkage=shrink, n=len(files),
                  meta=json.dumps({"files_first_last": [files[0], files[-1]], "shrinkage": shrink,
                                   "lateral_symmetry": model.symmetry(design), "design_sha256": sha256(a.design)}))
@@ -328,6 +408,14 @@ def main(argv=None) -> int:
     pvals, claims, robust, null_sets = {}, {}, {}, {}
     for key, spec in design["nulls"].items():
         files = product_files(spec["calibration_glob"])
+        if spec.get("no_claim"):  # r is 1 or more: not calibrated, in the family with p = 1
+            if files:
+                raise SystemExit(f"{key}: a null without a claim has {len(files)} products")
+            res["tests"][key] = {"no_claim": spec["no_claim"]}
+            for s in ("total", "shape"):
+                pvals[f"{key}:{s}"] = 1.0
+                claims[f"{key}:{s}"] = robust[f"{key}:{s}"] = {"p": 1.0, "k": 0, "B": 0, "state": "no claim"}
+            continue
         want = calibration_count(spec)
         if len(files) != want:
             raise SystemExit(f"{key}: {len(files)} calibration products, {want} declared")
@@ -335,7 +423,7 @@ def main(argv=None) -> int:
             res["tests"][key] = {"not_calibrated": "B = 0 at the stop"}
             for s in ("total", "shape"):
                 pvals[f"{key}:{s}"] = 1.0
-                claims[f"{key}:{s}"] = robust[f"{key}:{s}"] = {"p": 1.0, "k": 0, "B": 0}
+                claims[f"{key}:{s}"] = robust[f"{key}:{s}"] = {"p": 1.0, "k": 0, "B": 0, **({"state": "not tested"} if "versions" in design else {})}
             continue
         entry = test_null(model, design, key, V, names, pz_index, files, coefs)
         null_sets[key] = entry.pop("_nulls")
@@ -345,8 +433,9 @@ def main(argv=None) -> int:
             claims[f"{key}:{s}"] = {"p": entry[s]["p"], "k": entry[s]["k"], "B": entry[s]["B"]}
             robust[f"{key}:{s}"] = {"p": entry[s + "_robust"]["p"], "k": entry[s + "_robust"]["k"], "B": entry[s + "_robust"]["B"]}
     res["holm_point"] = si.holm(pvals, design["alpha_family"])
-    res["decisions"] = si.holm_determined(claims, design["alpha_family"])
-    res["decisions_robust_kappa"] = si.holm_determined(robust, design["alpha_family"])
+    later = "versions" in design
+    res["decisions"] = si.holm_determined(claims, design["alpha_family"], name_unreached=later)
+    res["decisions_robust_kappa"] = si.holm_determined(robust, design["alpha_family"], name_unreached=later)
     res["robust_to_the_sub_fine_residual"] = {k: res["decisions"][k]["decision"] == res["decisions_robust_kappa"][k]["decision"]
                                               for k in res["decisions"]}
     levels = [0.05, design["alpha_family"] / len(pvals)]
@@ -361,9 +450,15 @@ def main(argv=None) -> int:
             res["power"][key] = {"n": len(files), "null": nk, "not_evaluated": "its null was not calibrated"}
             continue
         incomplete = "n" in spec and len(files) != int(spec["n"])
+        if "versions" in design:
+            reached = res["tests"][nk]["total"]["B"]
+            if "n" not in spec or incomplete or reached < nspec["calibration_n"]["min"]:
+                res["power"][key] = {"n": len(files), "null": nk, "not_evaluated": "not all of its experiments exist, or its null stopped before its minimum"}
+                continue
         if incomplete and len(files) < 20:  # recorded, never aborting the joint result (confirmation review F3)
             res["power"][key] = {"n": len(files), "declared": int(spec["n"]), "null": nk, "not_evaluated": "fewer than 20 products"}
             continue
+        form_check(design, spec.get("form"), files, U.shape[1], f"power {key}")
         Fa, sa = ensemble(model, files)
         tt_a, ts_a = statistics(Fa, mu0, var0, V, dom, spec["surrogate_seed0"], seeds=sa)
         out = {"n": len(files), "null": nk, "declared": int(spec["n"]) if "n" in spec else None, "incomplete": bool(incomplete)}

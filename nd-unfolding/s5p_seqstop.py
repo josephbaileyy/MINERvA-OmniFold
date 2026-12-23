@@ -7,6 +7,9 @@ variant) and applies ``s5p_inference.sequential_decision`` to each, with the dec
 family (every Holm level alpha / j, j = 1..m, and 0.01, 0.05). It writes one status file per look
 (``<status-dir>/<null>-B<B>.json``) and ``<status-dir>/<null>-final.json`` when it stops.
 
+It prints only the null, the number of experiments and "go on" or "stopped"; the reason is in the status file, which nobody opens before every
+null has stopped (JOINT-139, section 5).
+
 Exit 0: continue (launch the next batch); 3: stopped (the rule is met for both tests, the declared maximum is
 reached, or ``--force-stop`` records that the batches are exhausted or the meter refused the budget); any other
 code is an error and stops the queue.
@@ -33,8 +36,8 @@ def main(argv=None) -> int:
     ap.add_argument("--v", type=Path, required=True)
     ap.add_argument("--null", required=True)
     ap.add_argument("--status-dir", type=Path, required=True)
-    ap.add_argument("--force-stop", default=None, choices=("batches exhausted", "budget"),
-                    help="record a final stop regardless of the rule (the last queue line; a meter cap refusal)")
+    ap.add_argument("--force-stop", default=None, choices=("batches exhausted", "budget", "closed"),
+                    help="record a final stop regardless of the rule (the last queue line; a meter cap refusal; a generator closed by a failed experiment, JOINT-139)")
     a = ap.parse_args(argv)
     design = json.loads(a.design.read_text())
     spec = design["nulls"][a.null]
@@ -45,7 +48,7 @@ def main(argv=None) -> int:
     a.status_dir.mkdir(parents=True, exist_ok=True)
     final = a.status_dir / f"{a.null}-final.json"
     if final.exists():  # a stop is terminal: no later line may add batches or overwrite it (confirmation review F2)
-        print(json.dumps({"null": a.null, "stop": True, "reason": "already stopped", "final": str(final)}))
+        print(f"{a.null}: stopped")
         return 3
     files = sj.product_files(spec["calibration_glob"])
     B = len(files)
@@ -55,9 +58,7 @@ def main(argv=None) -> int:
     if B == 0:
         status.update({"stop": False, "reason": "no calibration product yet"})
     else:
-        stage1 = json.loads(Path(design["stage1"]).read_text())
-        supported = json.loads(Path(design["s5c_contract"]).read_text())["measurement"]["partition_J"]["supported_cells"]
-        U, names, pz_index = sj.j_matrix(stage1, supported)
+        U, names, pz_index = sj.j_matrix({}, sj.supported_cells(design))
         model = sj.Model(design, U)
         V = np.asarray(np.load(a.v, allow_pickle=False)["V"], float)
         coefs = [float(c) for c in design.get("shift_coefficients", [0.0])]
@@ -78,9 +79,9 @@ def main(argv=None) -> int:
     (a.status_dir / f"{a.null}-B{B}.json").write_text(json.dumps(status, indent=1) + "\n")
     if status["stop"]:
         (a.status_dir / f"{a.null}-final.json").write_text(json.dumps(status, indent=1) + "\n")
-        print(json.dumps({"null": a.null, "B": B, "stop": True, "reason": status["reason"]}))
+        print(f"{a.null}: {B} experiments, stopped")
         return 3
-    print(json.dumps({"null": a.null, "B": B, "stop": False, "reason": status["reason"]}))
+    print(f"{a.null}: {B} experiments, go on")
     return 0
 
 

@@ -13,8 +13,8 @@ Those two programs do not look at a grid's pion mass, and they write the 135 MeV
 * BEFORE anything is written, ``check_grid`` requires of BOTH grids: the sha256 is a product of order 3's receipt (its own sha256 is pinned here) at
   exactly that name, and the grid's E_avail label says 0.13957 GeV. Two grids have no label (KNOWN_ISSUES 153). Each must name, by sha256, what it was
   made from: MnvTune's the 139.57 event file; GiBUU's flux-fixed grid the grid before the fix, which is checked in the same way and has a label.
-* A 139.57 file has format /2, with its values under another key, as the director ruled for the closure ratios (binding-f0-ratios/ratio_guard139.py). Every
-  135 MeV reader refuses it. ``read_ratio`` is the reader for a 139.57 run: it refuses every other file, so a file that s5p_truths.py or
+* A 139.57 file has format /2, with its values under another key, as the director ruled for the closure ratios (binding-f0-ratios/ratio_guard139.py). The
+  135 MeV programs that weight events refuse it (s5p_recompute_inputcheck.py, an old check run by hand, doesn't look at the format). ``read_ratio`` is the reader for a 139.57 run: it refuses every other file, so a file that s5p_truths.py or
   s5p_alt_ratios.py wrote without this check can't be used there either.
 * Each hypothesis file (J, F, M2, M4) must give back the generator's own integral in every test cell, to 1e-9 relative.
 
@@ -178,21 +178,29 @@ def build(name: str, grids: Path, out_dir: Path, cells_file: Path | None = None)
         if version != "1":
             raise Stop(f"unexpected format {r['schema']}")
         value = r.pop(KEYS[schema])
+        body = None
         if kind == "fine":
             body = Path(tmp, "rho.npz").read_bytes()
             if sha(body) != value["sha256"]:
                 raise Stop("the ratio array changed while it was built")
             value = {"path": rho_out.name, "sha256": value["sha256"]}      # beside the JSON file, wherever both are copied
-            with open(rho_out, "xb") as f:
-                f.write(body)
         n["path"], d["path"] = num, den
         r |= {"schema": f"{schema}/2", f"{KEYS[schema]}_def139": value, "eavail_definition": MASS, "numerator": n, "denominator": d,
               "order3_receipt": {"path": str(RECEIPT.relative_to(REPO)), "sha256": RECEIPT_SHA}, "name": name,
               "build": {"kind": kind, "merge": merge}, "code_sha256": {f"{m.__name__}.py": sha(Path(m.__file__).read_bytes()) for m in (s5p_truths, s5p_alt_ratios, s5p_alt_ratios.sd, ratio_guard139)}
               | {"joint139/ratios139.py": sha(Path(__file__).read_bytes())}}
-    with open(out, "x") as f:
-        f.write(json.dumps(r, indent=1) + "\n")
-    read_ratio(out)
+    made = []
+    try:
+        for path, content in ((rho_out, body), (out, (json.dumps(r, indent=1) + "\n").encode())):
+            if content is not None:
+                with open(path, "xb") as f:
+                    made.append(path)
+                    f.write(content)
+        read_ratio(out)
+    except BaseException:                                                  # a file that can't be read back must not stay
+        for path in made:
+            path.unlink()
+        raise
     return out
 
 
@@ -225,6 +233,15 @@ def read_ratio(path: Path) -> dict:
         s5p_truths.load_fine_rho(out)                                      # present, at its digest
     out[key] = value
     return out
+
+
+def one_list(paths, cells_file: Path) -> None:
+    """Stop unless every one of these hypotheses was made with exactly this list of test cells."""
+    want = load_cells(cells_file)[1]["sha256"]
+    for path in paths:
+        r = read_ratio(path)
+        if FILES[r["name"]][0] not in ("coarse", "fine") or r["cells"]["sha256"] != want:
+            raise Stop(f"{path}: not a hypothesis made with the cell list {want}")
 
 
 def main(argv=None) -> int:

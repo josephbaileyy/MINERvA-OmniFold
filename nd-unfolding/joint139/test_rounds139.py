@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+"""Tests of rounds139.py with a made-up scheduler: small batches, planned failures, no computing.
+
+    python3 -B nd-unfolding/joint139/test_rounds139.py [-v]
+"""
+import contextlib
+import io
+import json
+import os
+import re
+import stat
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent)]
+import rounds139 as Q  # noqa: E402
+
+UID, SIZE = 4321, 4
+G5 = Q.GENERATORS
+
+
+class Died(BaseException):
+    """The job ends here, whatever the program was doing."""
+
+
+class World:
+    """Runs the list in order. ``plan`` {(job name, seed or None): outcome}; None means before the program starts.
+    Outcomes that end the whole job: TIMEOUT, NODE_FAIL, "CANCELLED by N". Outcomes that end one step: OUT_OF_MEMORY, or an exit code."""
+
+    def __init__(self, test, no_claim=(), seconds=90, stop_at=None):
+        td = tempfile.TemporaryDirectory()
+        test.addCleanup(td.cleanup)
+        self.d, self.plan, self.spoil, self.seconds, self.stop_at = Path(td.name), {}, {}, seconds, stop_at or {}
+        d = self.d
+        (d / "r").mkdir()
+        (d / "code.py").write_text("x = 1\n")
+        form = lambda k: {"seed_base": 0, "equal": {"hypothesis.sha256": f"h-{k}"}}  # noqa: E731
+        (d / "design.json").write_text(json.dumps({"cells": {"path": "cells.json"},
+            "product_form": {"equal": {"iters": 5}, "code_sha256": {"a.py": "1"}, "nuisance": None}, "nulls": {g: {"form": form(g)} for g in G5},
+            "power": {g["key"]: {"form": form(g["null"])} for g in Q.power_groups()}}))
+        self.pin = {str(d / f): {"bytes": (d / f).stat().st_size, "sha256": Q.cells139.file_sha(d / f)} for f in ("code.py", "design.json")}
+        self.run = {"schema": Q.SCHEMA, "root": str(d / "r"), "status": str(d / "r/status"), "design": str(d / "design.json"), "v": "V.npz", "no_claim": list(no_claim), "uid": UID, "size": SIZE,
+                    "wait": 0, "queue_factor": {"regular": 1.0}, "pinned": self.pin, "step_memory_gb": 40, "queue": {"account": "a", "qos": "regular", "limit": "8:00:00", "finish_limit": "24:00:00"},
+                    "hypotheses": {g: f"h-{g}" for g in G5}, "alternatives": {p: p for p in ("P1", "P2", "P3")},
+                    "inputs": {k: k for k in ("npz", "bkg", "bkg_sha256", "bank", "detector_dir", "flux_weights")}}
+        (d / "run.json").write_text(json.dumps(self.run))
+        self.names = [n for n, _ in Q.slots(no_claim)]
+        self.id = {n: str(1000 + i) for i, n in enumerate(self.names)}
+        (d / "r/jobs.tsv").write_text("".join(f"{n}\t{j}\n" for n, j in self.id.items()))
+        self.row = {j: {"state": "PENDING", "elapsed": 0, "nodes": 1, "qos": "regular"} for j in self.id.values()}
+        self.step = {j: {} for j in self.id.values()}
+        self.made, self.calls, self.text = [], [], ""
+
+    # -- the scheduler's answers
+    def jobs(self, ids):
+        return {j: dict(self.row[j]) for j in ids}
+
+    def steps(self, job):
+        return self.step[job] | {"batch": {"state": "RUNNING", "exit": "0:0"}}
+
+    # -- srun
+    def popen(self, cmd):
+        assert cmd[0] == "srun" and cmd[-2] == "step"
+        job, k = self.id[self.now], str(len(self.step[self.id[self.now]]))
+        self.step[job][k] = {"state": "COMPLETED", "exit": "0:0"}
+        for c in json.loads(cmd[-1]):
+            a = dict(zip(c[3::2], c[4::2]))
+            first, last = map(int, a["--pseudo-seeds"].split(":"))
+            out = Path(a["--out"])
+            (out / "started").mkdir(parents=True, exist_ok=True)
+            for seed in range(first, last + 1):
+                p = out / f"{a['--tag']}_s{seed}.npz"
+                if p.exists():
+                    continue
+                (out / "started" / f"{a['--tag']}_s{seed}.{job}.{k}").write_text("n\n")
+                self.row[job]["elapsed"] += self.seconds
+                end = self.plan.get((self.now, seed))
+                if isinstance(end, int):
+                    self.step[job][k] = {"state": "FAILED", "exit": f"{end}:0"}
+                    return mock.Mock()
+                if end == "OUT_OF_MEMORY":
+                    self.step[job][k] = {"state": end, "exit": "0:125"}
+                    return mock.Mock()
+                if end:
+                    self.step[job][k] = {"state": "CANCELLED", "exit": "0:15"}
+                    self.row[job]["state"] = end
+                    raise Died
+                self.made.append((self.now, seed))
+                m = {"pseudo_seed": seed, "iters": 5, "hypothesis": {"sha256": a["--hypothesis"]}, "code_sha256": {"a.py": "1"}, "nuisance_draw": None} | self.spoil.get(seed, {})
+                np.savez(p, xsec_flat=np.full(SIZE, m.pop("x", 1.0)), meta=json.dumps(m))
+        return mock.Mock()
+
+    # -- the stopping program
+    def seqstop(self, run, key, force=None):
+        B = len(list((run.root / "cal" / key).glob("*.npz")))
+        assert B in {sum(Q.BATCHES[:r]) for r in range(len(Q.BATCHES) + 1)}, "part of a batch"
+        final = run.status / f"{key}-final.json"
+        stop = final.exists() or force is not None or B >= self.stop_at.get(key, sum(Q.BATCHES))
+        self.calls.append((self.now, key, B, force, stop))
+        if stop and not final.exists():
+            final.write_text(json.dumps({"B": B, "force": force}))
+        print(f"{key}: {B} experiments, {'stopped' if stop else 'go on'}")
+        return not stop
+
+    def job(self, name):
+        self.now, j = name, self.id[name]
+        self.row[j].update(state="RUNNING", elapsed=20)
+        early = self.plan.get((name, None))
+        out = io.StringIO()
+        try:
+            if early:
+                self.row[j]["state"] = early
+                raise Died
+            with contextlib.redirect_stdout(out), mock.patch.dict(os.environ, {"SLURM_JOB_ID": j}), mock.patch.object(Q.subprocess, "Popen", self.popen), \
+                    mock.patch.object(Q, "seqstop", self.seqstop):
+                rc = Q.slot(Q.Run(self.d / "run.json", self), name)
+            self.row[j]["state"] = "FAILED" if rc else "COMPLETED"
+        except Died:
+            pass
+        except RuntimeError:
+            self.row[j]["state"] = "FAILED"
+        self.text += out.getvalue()
+
+    def go(self, upto=None):
+        for n in self.names:
+            if self.row[self.id[n]]["state"] == "PENDING":
+                self.job(n)
+            if n == upto:
+                return self
+        return self
+
+    def final(self):
+        return {g: json.loads(p.read_text()) for g in G5 if (p := self.d / "r/status" / f"{g}-final.json").exists()}
+
+    def fault(self):
+        p = self.d / "r/status/fault.json"
+        return json.loads(p.read_text()) if p.exists() else None
+
+    def charge(self):
+        return sum(r["elapsed"] * r["nodes"] for r in self.row.values()) / 3600
+
+
+class List(unittest.TestCase):
+    def test_seeds_are_the_declared_ones(self):
+        for i, g in enumerate(G5):
+            got = [s for r in range(1, 11) for part in Q.parts(Q.round_groups(r)[i]) for s in part]
+            self.assertEqual(got, list(range(2200000 + 20000 * i, 2200000 + 20000 * i + 1999)), g)
+        for j, g in enumerate(Q.power_groups()):
+            self.assertEqual([s for p in Q.parts(g) for s in p], list(range(2451000 + 10000 * j, 2451200 + 10000 * j)))
+        self.assertEqual([g["key"] for g in Q.power_groups()], [f"{p}-{g}" for g in ("mnvtune_v1", "genie_cv") for p in ("P1", "P2", "P3")])
+
+    def test_the_order(self):
+        s = Q.slots()
+        self.assertEqual((len(s), len(dict(s))), (1 + 30 + 3 + 10 * 28, len(s)))
+        seen = set()
+        for name, before in s:
+            self.assertLessEqual(set(before), seen)
+            self.assertTrue(before or name == "start")
+            seen.add(name)
+        d = dict(s)
+        self.assertEqual(d["power-P1-mnvtune_v1-1"], ["start"])
+        self.assertEqual(len(d["power-finish-1"]), 30)
+        self.assertEqual(d["round3-gibuu_cv-5"], ["round2-finish-3"])
+        self.assertEqual(len(Q.slots(["nuwro_cv"])), len(s) - 50)
+        self.assertFalse([n for n, _ in Q.slots(["nuwro_cv"]) if "nuwro" in n])
+
+
+class Rounds(unittest.TestCase):
+    def setUp(self):
+        for k, v in (("BATCHES", [16, 16, 16, 15]), ("POWER_N", 16), ("PER_JOB", 8), ("PHASES", ["power", "round1", "round2", "round3", "round4"]), ("STEPS", 4)):
+            p = mock.patch.object(Q, k, v)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def seed(self, r, g, k=0):
+        return Q.round_groups(r)[G5.index(g)]["first"] + k
+
+    def test_a_run_without_failures(self):
+        w = World(self, stop_at={"nuwro_cv": 32}).go()
+        self.assertIsNone(w.fault())
+        self.assertEqual({g: f["B"] for g, f in w.final().items()}, {g: 32 if g == "nuwro_cv" else 63 for g in G5})
+        seeds = [s for _, s in w.made]
+        self.assertEqual(len(seeds), len(set(seeds)))
+        self.assertEqual(len(seeds), 6 * 16 + 4 * 63 + 32)
+        self.assertEqual({n for n, s in w.made if "finish" in n}, set())
+        self.assertEqual({n[-1] for n, *_ in w.calls}, {"1"})                     # each round is judged once, by finish 1
+        for k in Q.power_groups():
+            self.assertEqual(len(list((w.d / "r/pow" / k["key"]).glob("*.npz"))), 16)
+        self.assertEqual(stat.S_IMODE((w.d / "r/status").stat().st_mode), 0o700)
+        ok = re.compile(r"(power P\d-\w+: (complete|not complete)|\w+: \d+ experiments, (go on|stopped))")
+        self.assertTrue(all(ok.fullmatch(ln) for ln in w.text.splitlines()), w.text)
+        log = (w.d / "r/status/opened.log").read_text()
+        self.assertIn(f"job {w.id['round2-finish-1']} rounds139.py judged-round1.json", log)
+
+    def test_repeats(self):
+        """Each allowed end, in a batch job and once more in finish 1: the same experiments are made again and nothing else is."""
+        clean = {s for _, s in World(self).go().made}
+        for end in ("TIMEOUT", "NODE_FAIL", "OUT_OF_MEMORY", "CANCELLED by 0", "CANCELLED by 99"):
+            for early in (False, True):
+                if early and end == "OUT_OF_MEMORY":
+                    continue
+                w = World(self)
+                s = self.seed(2, "genie_mec", 3)
+                w.plan = {("round2-genie_mec-1", None if early else s): end, ("round2-finish-1", s): end, ("power-P2-genie_cv-2", None): "BOOT_FAIL"}
+                w.go()
+                self.assertIsNone(w.fault(), (end, early))
+                self.assertEqual({f["B"] for f in w.final().values()}, {63})
+                seeds = [x for _, x in w.made]
+                self.assertEqual((len(seeds), set(seeds)), (len(set(seeds)), clean))
+                self.assertIn(("round2-finish-2", s), w.made)
+
+    def test_a_third_failure_closes_one_generator(self):
+        w = World(self)
+        s = self.seed(3, "genie_cv", 9)
+        w.plan = {(n, s): "OUT_OF_MEMORY" for n in ("round3-genie_cv-2", "round3-finish-1", "round3-finish-2")}
+        w.go("round3-finish-2")
+        self.assertTrue((w.d / "r/status/judged-round3.json").exists())          # finish 2 judges; it leaves nothing to finish 3
+        w.go()
+        self.assertIsNone(w.fault())
+        self.assertEqual({g: f["B"] for g, f in w.final().items()}, {g: 32 if g == "genie_cv" else 63 for g in G5})
+        self.assertEqual(w.final()["genie_cv"]["force"], "closed")
+        self.assertNotIn(s, [x for _, x in w.made])
+        self.assertFalse([n for n, _ in w.made if n.startswith("round4-genie_cv")])
+
+    def test_any_other_error_closes_without_a_repeat(self):
+        w = World(self)
+        s = self.seed(1, "gibuu_cv", 2)
+        w.plan = {("round1-gibuu_cv-1", s): 1}
+        w.go()
+        self.assertEqual((w.final()["gibuu_cv"]["B"], w.final()["gibuu_cv"]["force"]), (0, "closed"))
+        self.assertEqual({w.final()[g]["B"] for g in G5[:4]}, {63})
+        self.assertFalse([n for n, _ in w.made if n == "round1-finish-1"])
+
+    def test_a_power_set_that_fails_is_not_used(self):
+        w = World(self)
+        w.plan = {("power-P3-genie_cv-1", 2501000): 1}
+        w.go()
+        self.assertFalse((w.d / "r/pow/P3-genie_cv").exists())
+        self.assertIn("power P3-genie_cv: not complete", w.text)
+        self.assertEqual({f["B"] for f in w.final().values()}, {63})
+
+    def fault_in(self, w, where, who):
+        """After the fault no experiment is made."""
+        w.go(where)
+        self.assertEqual((w.fault() or {}).get("who"), who, w.text)
+        n = len(w.made)
+        w.go()
+        self.assertEqual(len(w.made), n)
+        self.assertEqual([ln for ln in w.text.splitlines() if "fault" in ln], [f"{who}: fault, for the director"])
+        self.assertNotIn(w.fault()["why"], w.text)
+
+    def test_faults(self):
+        for k in range(8):
+            w = World(self)
+            s = self.seed(2, "nuwro_cv", 5)
+            who = "nuwro_cv"
+            if k == 0:
+                w.spoil = {s: {"x": float("nan")}}
+            elif k == 1:
+                w.spoil = {s: {"iters": 4}}
+            elif k == 2:
+                w.spoil = {s: {"pseudo_seed": s + 1}}
+            elif k == 3:
+                w.spoil = {s: {"code_sha256": {"a.py": "2"}}}
+            elif k == 4:
+                w.plan = {("round2-nuwro_cv-1", s): 3}                             # the program refused an input
+            elif k == 5:
+                w.plan, who = {("round2-nuwro_cv-1", s): f"CANCELLED by {UID}"}, "run"
+            elif k == 6:
+                w.plan, who = {("round2-nuwro_cv-1", None): f"CANCELLED by {UID}"}, "run"
+            else:
+                w.plan, who = {("round2-nuwro_cv-1", None): "CANCELLED"}, "run"
+            with self.subTest(k):
+                self.fault_in(w, "round2-finish-1", who)
+                self.assertEqual(max(B for _, _, B, _, _ in w.calls), 16)
+
+    def test_a_changed_file_is_a_fault(self):
+        w = World(self).go("round1-finish-3")
+        (w.d / "code.py").write_text("x = 2\n")
+        self.fault_in(w, "round2-mnvtune_v1-1", "run")
+
+    def test_the_first_job_reads_every_file(self):
+        w = World(self)
+        w.pin[str(w.d / "big.npz")] = {"bytes": 3, "sha256": "0" * 64}
+        (w.d / "big.npz").write_bytes(b"abc")
+        (w.d / "run.json").write_text(json.dumps(w.run))
+        w.go()
+        self.assertEqual((w.fault()["who"], w.made), ("run", []))
+
+    def test_the_stopping_programs_error_is_a_fault(self):
+        w = World(self).go("round1-finish-1")
+        real = w.seqstop
+
+        def bad(run, key, force=None):
+            if key == "genie_mec":
+                raise Q.Fault(key, "planted")
+            return real(run, key, force)
+        w.seqstop = bad
+        self.fault_in(w, "round2-finish-1", "genie_mec")
+
+    def test_finish_jobs_that_die(self):
+        s = self.seed(2, "genie_cv", 1)
+        w = World(self)
+        w.plan = {("round2-genie_cv-1", s): "TIMEOUT", ("round2-finish-1", None): "NODE_FAIL"}
+        self.assertEqual({f["B"] for f in w.go().final().values()}, {63})           # finish 2 repeats
+        w = World(self)
+        w.plan = {("round2-finish-1", None): "NODE_FAIL", ("round2-finish-2", None): "NODE_FAIL"}
+        self.assertEqual({f["B"] for f in w.go().final().values()}, {63})           # finish 3 judges
+        w = World(self)
+        w.plan = {(f"round2-finish-{k}", None): "NODE_FAIL" for k in Q.FINISH}
+        w.go()
+        self.assertEqual((w.final(), {n[:6] for n, _ in w.made}), ({}, {"power-", "round1", "round2"}))      # nothing goes on without a judgement
+        w = World(self)
+        w.plan = {("round2-genie_cv-1", s): "TIMEOUT", ("round2-finish-1", None): "NODE_FAIL", ("round2-finish-2", None): "NODE_FAIL"}
+        self.assertEqual(w.go().final()["genie_cv"], {"B": 16, "force": "closed"})  # finish 3 repeats nothing
+
+    def test_no_claim(self):
+        w = World(self, no_claim=["genie_mec"]).go()
+        self.assertEqual({g: f["B"] for g, f in w.final().items()}, {g: 63 for g in G5 if g != "genie_mec"})
+        self.assertNotIn("genie_mec", w.text)
+
+    def test_the_estimate_before_a_round(self):
+        """The limit is put just above and just below what the declaration's formula gives for round 3."""
+        w = World(self, stop_at={"gibuu_cv": 32}).go("round2-finish-1")
+        cost = json.loads((w.d / "r/status/judged-round2.json").read_text())["cost"]
+        so_far = w.charge()
+        cal = sum(r["elapsed"] for n, j in w.id.items() if n.startswith("round") for r in [w.row[j]]) / 3600
+        need = 4 * 16 * 1.15 * cal / 160
+        self.assertAlmostEqual(cost["with_next_round"], so_far + need, places=9)
+        for limit, B in ((so_far + need * 1.0001, 48), (so_far + need * 0.9999, 32)):
+            with mock.patch.object(Q, "LIMIT", limit):
+                w = World(self, stop_at={"gibuu_cv": 32}).go("round3-finish-3")
+                self.assertEqual({k: len(list((w.d / "r/cal" / k).glob("*.npz"))) for k in G5[:4]}, {k: B for k in G5[:4]})
+                if B == 32:
+                    self.assertEqual({w.final()[g]["force"] for g in G5[:4]}, {"budget"})
+                    self.assertFalse([n for n, _ in w.made if n.startswith("round3")])
+
+    def test_before_round_one_powers_numbers_are_used(self):
+        w = World(self).go("power-finish-1")
+        cost = json.loads((w.d / "r/status/judged-power.json").read_text())["cost"]
+        power = sum(w.row[j]["elapsed"] for n, j in w.id.items() if n.startswith("power")) / 3600
+        self.assertAlmostEqual(cost["with_next_round"], w.charge() + 5 * 16 * 1.15 * power / 96, places=9)
+
+    def test_the_limit_during_a_round(self):
+        """Round 2's last jobs find the charges over the limit: no repeat, and only complete batches are judged."""
+        w = World(self).go("round1-finish-3")
+        w.plan = {("round2-mnvtune_v1-1", self.seed(2, "mnvtune_v1", 1)): "TIMEOUT"}
+        for n in w.names[w.names.index("round2-mnvtune_v1-1"):][:6]:
+            w.job(n)
+        with mock.patch.object(Q, "LIMIT", w.charge()):
+            w.go()
+        self.assertIsNone(w.fault())
+        self.assertEqual({g: (f["B"], f["force"]) for g, f in w.final().items()}, {g: (32 if g in G5[1:3] else 16, "budget") for g in G5})
+        self.assertFalse([n for n, _ in w.made if "finish" in n or n.startswith(("round2-nuwro", "round3"))])
+
+    def test_the_end_after_a_fault(self):
+        w = World(self)
+        w.spoil = {self.seed(2, "nuwro_cv", 5): {"iters": 4}}
+        w.go()
+        w.now = "end"
+        run = Q.Run(w.d / "run.json", w)
+        with mock.patch.object(Q, "seqstop", w.seqstop), contextlib.redirect_stdout(io.StringIO()):
+            Q.end(run)
+        self.assertEqual({g: f["B"] for g, f in w.final().items()}, {g: 16 if g == "nuwro_cv" else 32 for g in G5})
+        w = World(self).go("round1-finish-1")
+        self.assertRaises(SystemExit, Q.end, Q.Run(w.d / "run.json", w))
+
+    def test_a_job_that_is_not_the_listed_one(self):
+        w = World(self).go("power-finish-3")
+        with mock.patch.dict(os.environ, {"SLURM_JOB_ID": "7"}), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(Q.slot(Q.Run(w.d / "run.json", w), "round1-genie_cv-1"), 5)
+
+    def test_the_commands(self):
+        run = Q.Run(World(self).d / "run.json", None)
+        g = Q.power_groups()[4]
+        c = run.command(g, [5, 6, 7])
+        a = dict(zip(c[3::2], c[4::2]))
+        self.assertEqual((a["--hypothesis"], a["--alternative"], a["--pseudo-seeds"], a["--tag"]), ("h-genie_cv", "P2", "5:7", "pow_P2-genie_cv"))
+        self.assertNotIn("--alternative", run.command(Q.round_groups(1)[0], [1]))
+        for n in (1, 3, 4, 5, 8, 9, 40):
+            started = []
+            with mock.patch.object(Q.subprocess, "Popen", lambda s: started.append(s) or mock.Mock()):
+                run.make([(g, s) for s in range(n)])
+            got = [x for s in started for c in json.loads(s[-1]) for a, b in [map(int, c[-1].split(":"))] for x in range(a, b + 1)]
+            self.assertEqual((sorted(got), len(started)), (list(range(n)), min(n, 4)))
+
+
+class Programs(unittest.TestCase):
+    def setUp(self):
+        self.w = World(self)
+        self.run_ = Q.Run(self.w.d / "run.json", None)
+        self.run_.status.mkdir(mode=0o700)
+        p = mock.patch.object(Q, "ND", self.w.d)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def program(self, body):
+        (self.w.d / "s5p_seqstop.py").write_text(body)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            try:
+                r = Q.seqstop(self.run_, "g")
+            except Q.Fault as e:
+                return "fault", out.getvalue(), str(e)
+        return r, out.getvalue(), ""
+
+    def test_only_the_allowed_lines_come_through(self):
+        self.assertEqual(self.program("print('g: 400 experiments, go on')"), (True, "g: 400 experiments, go on\n", ""))
+        self.assertEqual(self.program("print('g: 400 experiments, stopped'); raise SystemExit(3)"), (False, "g: 400 experiments, stopped\n", ""))
+        self.assertEqual(self.program("print('g: stopped'); raise SystemExit(3)")[0], False)
+        for body in ("print('g: 400 experiments, go on p=0.012')", "raise SystemExit('T=1234')", "print('g: 400 experiments, go on'); raise SystemExit(1)", "print('h: 400 experiments, go on')"):
+            r, text, _ = self.program(body)
+            self.assertEqual((r, text), ("fault", ""), body)
+
+    def test_the_steps_run_their_commands_until_one_fails(self):
+        f = self.w.d / "f"
+        cmd = lambda k, rc: [sys.executable, "-c", f"open({str(f)!r}, 'a').write('{k}'); raise SystemExit({rc})"]  # noqa: E731
+        self.assertEqual(Q.main(["step", json.dumps([cmd(1, 0), cmd(2, 3), cmd(3, 0)])]), 3)
+        self.assertEqual(f.read_text(), "12")
+        self.assertEqual(Q.main(["step", json.dumps([[sys.executable, "-c", "import os; os.kill(os.getpid(), 9)"]])]), 137)
+
+    def test_sacct_is_read(self):
+        b = self.w.d / "bin"
+        b.mkdir()
+        (b / "sacct").write_text("#!/bin/sh\ncase \"$*\" in *' -X '*) printf '10|CANCELLED by 5|60|1|regular\\n11|PENDING|0|1|regular\\n';; "
+                                 "*) printf '10|RUNNING|0:0\\n10.batch|RUNNING|0:0\\n10.0|OUT_OF_MEMORY|0:125\\n';; esac\n")
+        (b / "sacct").chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": f"{b}:{os.environ['PATH']}"}):
+            s = Q.Slurm()
+            self.assertEqual(s.jobs(["10", "11"])["10"], {"state": "CANCELLED by 5", "elapsed": 60, "nodes": 1, "qos": "regular"})
+            self.assertEqual(s.steps("10"), {"batch": {"state": "RUNNING", "exit": "0:0"}, "0": {"state": "OUT_OF_MEMORY", "exit": "0:125"}})
+
+    def submit(self, fail_at=None):
+        b = self.w.d / "bin"
+        b.mkdir(exist_ok=True)
+        log = self.w.d / "log"
+        (b / "sbatch").write_text(f"#!/bin/sh\necho \"sbatch $*\" >> {log}\nn=$(wc -l < {log})\n[ \"$n\" = \"{fail_at}\" ] && {{ echo no >&2; exit 1; }}\necho $((500 + n))\n")
+        (b / "scontrol").write_text(f"#!/bin/sh\necho \"scontrol $*\" >> {log}\n")
+        for f in ("sbatch", "scontrol"):
+            (b / f).chmod(0o755)
+        (self.w.d / "r/jobs.tsv").unlink()
+        with mock.patch.dict(os.environ, {"PATH": f"{b}:{os.environ['PATH']}"}), contextlib.redirect_stdout(io.StringIO()) as out, \
+                mock.patch.object(Q.ratios139, "one_list") as self.asked:
+            rc = Q.submit(self.run_, Path("job.sh"))
+        return rc, out.getvalue(), log.read_text().splitlines()
+
+    def test_the_submission(self):
+        rc, text, log = self.submit()
+        self.assertEqual((rc, len(log), log[-1]), (0, 315, "scontrol release 501"), text)
+        self.assertIn("SUBMITTED 314 jobs, 501 to 814", text)
+        self.assertIn(" --hold job.sh start ", log[0])
+        self.assertFalse([ln for ln in log[1:-1] if "--dependency=afterany:" not in ln or "--hold" in ln or "--no-requeue" not in ln])
+        self.assertIn("--dependency=afterany:501 job.sh power-P1-mnvtune_v1-1 ", log[1])
+        ids = self.run_.ids()
+        self.assertEqual((ids["start"], ids["round10-finish-3"]), ("501", "814"))
+        (paths, cells), _ = self.asked.call_args
+        self.assertEqual((sorted(paths), cells), (sorted(f"h-{g}" for g in G5), Path("cells.json")))
+        with mock.patch.object(Q.ratios139, "one_list"):
+            self.assertRaises(FileExistsError, Q.submit, self.run_, Path("job.sh"))  # never twice
+
+    def test_another_cell_list_submits_nothing(self):
+        (self.w.d / "r/jobs.tsv").unlink()
+        with mock.patch.object(Q.ratios139, "one_list", side_effect=Q.ratios139.Stop("x")), mock.patch.object(Q.subprocess, "run") as called:
+            self.assertRaises(Q.ratios139.Stop, Q.submit, self.run_, Path("job.sh"))
+        self.assertEqual((called.called, (self.w.d / "r/jobs.tsv").exists()), (False, False))
+
+    def test_a_broken_submission_starts_nothing(self):
+        rc, text, log = self.submit(fail_at=40)
+        self.assertEqual((rc, text[:4], len(log)), (6, "STOP", 40))
+        self.assertFalse([ln for ln in log if ln.startswith("scontrol")])
+
+
+if __name__ == "__main__":
+    unittest.main()

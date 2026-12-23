@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Tests of setupjobs139.py: the list, a job's steps and the submission, with made-up Slurm commands.
+
+    python3 -B nd-unfolding/joint139/test_setupjobs139.py [-v]
+"""
+import contextlib
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import types
+import unittest
+from collections import Counter
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent)]
+import setupjobs139 as P  # noqa: E402
+
+
+class Jobs(unittest.TestCase):
+    def setUp(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        d = self.d = Path(td.name)
+        (d / "s.json").write_text(json.dumps({"schema": P.SCHEMA, "root": str(d / "r"), "ratios": str(d / "ratios"), "cells": "cells.json", "step_memory_gb": 56, "queue_factor": {"regular": 1.0},
+                                              "queue": {"account": "a", "qos": "regular", "limit": "8:00:00"}, "inputs": {k: k for k in ("npz", "bkg", "bkg_sha256", "bank", "detector_dir", "flux_weights")}}))
+        self.s = P.Setup(d / "s.json")
+        self.b = d / "bin"
+        self.b.mkdir()
+        self.log = d / "log"
+        m = mock.patch.dict(os.environ, {"PATH": f"{self.b}:{os.environ['PATH']}"})
+        m.start()
+        self.addCleanup(m.stop)
+
+    def tool(self, name, body):
+        (self.b / name).write_text("#!/bin/sh\n" + body)
+        (self.b / name).chmod(0o755)
+
+    def say(self, f, *a):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = f(*a)
+        return rc, out.getvalue()
+
+    def test_the_list_is_the_declaration(self):
+        slots = self.s.slots()
+        self.assertEqual(list(slots), ["flux"] + [f"pilot-{k}" for k in range(1, 6)] + [f"pairs-{k}" for k in range(1, 6)] + ["fits-1", "fits-2"])
+        steps = [s for _, nodes in slots.values() for n in nodes for s in n]
+        files = Counter(f for s in steps for f in s["products"])
+        self.assertEqual(max(files.values()), 1)
+        want = {f"pilot/pilot_s{s}.npz" for s in range(2150000, 2150200)} | {f"pilot-copy/pilot_s{s}.npz" for s in range(2150000, 2150040)} | {"flux.json"}
+        want |= {f"pairs/{g}-{z}/pair_{g}_{z}_s{2170000 + 100 * i + j}.npz" for i, g in enumerate(P.G5) for z in ("half", "quarter") for j in range(16)}
+        want |= {f"fits/{k}-{g}.npz" for g in P.G5[1:] for k in ("F", "M2", "M4")}
+        self.assertEqual(set(files), want)
+        self.assertLessEqual(max(len(n) for _, nodes in slots.values() for n in nodes), 8)
+        self.assertEqual({k: v[0] for k, v in slots.items() if v[0]}, {f"pilot-{k}": "flux" for k in range(1, 6)})
+        a, b = slots["pilot-1"][1]                                               # the copy has the same commands but for its folder
+        self.assertEqual([[x.replace("pilot-copy", "pilot") for x in s["command"]] for s in b], [s["command"] for s in a])
+
+    def test_the_options(self):
+        for name, (_, nodes) in self.s.slots().items():
+            for s in [s for n in nodes for s in n]:
+                c = s["command"]
+                if name.startswith("pilot"):
+                    self.assertNotIn("--development", c)
+                    self.assertTrue(c[c.index("--hypothesis") + 1].endswith("/J-mnvtune_v1-139.json"))
+                if name.startswith("pairs"):
+                    g, size = re.match(r"pairs/(\w+)-(half|quarter)/", s["products"][0]).groups()
+                    self.assertEqual(c[c.index("--development") + 1], size)
+                    self.assertTrue(c[c.index("--hypothesis") + 1].endswith(f"/{'J' if g == 'mnvtune_v1' else 'F'}-{g}-139.json"))
+                if name.startswith("fits"):
+                    self.assertEqual(Path(c[c.index("--ratio") + 1]).name, Path(s["products"][0]).stem + "-139.json")
+                if "--pseudo-seeds" in c:
+                    first, last = map(int, c[c.index("--pseudo-seeds") + 1].split(":"))
+                    self.assertEqual([int(re.search(r"_s(\d+)\.npz", f)[1]) for f in s["products"]], list(range(first, last + 1)))
+
+    def test_a_job(self):
+        self.tool("scontrol", "echo n1; echo n2\n")
+        made = []
+
+        class Step:
+            def __init__(self, cmd):
+                made.append(cmd)
+                out = Path(cmd[cmd.index("--out") + 1])
+                if bad != len(made):
+                    first, last = map(int, cmd[cmd.index("--pseudo-seeds") + 1].split(":"))
+                    for s in range(first, last + 1):
+                        (out / f"pilot_s{s}.npz").touch()
+
+            def wait(self):
+                return 0
+        with mock.patch.object(P, "subprocess", types.SimpleNamespace(run=subprocess.run, Popen=Step)), mock.patch.dict(os.environ, {"SLURM_JOB_NODELIST": "n[1-2]"}):
+            bad = 3
+            self.assertEqual(self.say(P.slot, self.s, "pilot-1"), (1, "pilot-1: 16 steps, 0 failed; 5 products missing\n"))
+            bad = None
+            self.assertEqual(self.say(P.slot, self.s, "pilot-1")[0], 0)
+            where = [(c[c.index("-w") + 1], Path(c[c.index("--out") + 1]).name) for c in made[:16]]
+            self.assertEqual(where, [("n1", "pilot")] * 8 + [("n2", "pilot-copy")] * 8)
+            self.assertRaises(SystemExit, P.slot, self.s, "pilot-2")               # one node wanted, two given
+
+    def submit(self, fail_at=0):
+        self.tool("sbatch", f"echo \"sbatch $*\" >> {self.log}\nn=$(wc -l < {self.log})\n[ $n = {fail_at} ] && exit 1\necho $((700 + n))\n")
+        self.tool("scontrol", f"echo \"scontrol $*\" >> {self.log}\n")
+        with mock.patch.object(P.ratios139, "one_list") as self.asked:
+            return *self.say(P.submit, self.s, Path("job.sh")), self.log.read_text().splitlines()
+
+    def test_the_submission(self):
+        rc, text, log = self.submit()
+        self.assertEqual((rc, text, log[-1]), (0, "SUBMITTED 13 jobs, 701 to 713\n", "scontrol release 701"))
+        self.assertIn(" --hold ", log[0])
+        for ln in log[1:-1]:
+            self.assertIn("--dependency=afterok:701 --kill-on-invalid-dep=yes" if "j139s-pilot" in ln else "--dependency=afterany:701", ln)
+        self.assertEqual([ln for ln in log if " -N2 " in ln], [ln for ln in log if "j139s-pilot-1 " in ln])
+        (paths, cells), _ = self.asked.call_args
+        used = {c[c.index(o) + 1] for _, nodes in self.s.slots().values() for n in nodes for s in n for c in [s["command"]] for o in ("--hypothesis", "--ratio") if o in c}
+        self.assertEqual((sorted(paths), len(used), cells), (sorted(used), 13, Path("cells.json")))
+        with mock.patch.object(P.ratios139, "one_list"):
+            self.assertRaises(FileExistsError, P.submit, self.s, Path("job.sh"))
+
+    def test_another_cell_list_submits_nothing(self):
+        with mock.patch.object(P.ratios139, "one_list", side_effect=P.ratios139.Stop("x")), mock.patch.object(P.subprocess, "run") as called:
+            self.assertRaises(P.ratios139.Stop, P.submit, self.s, Path("job.sh"))
+        self.assertEqual((called.called, (self.d / "r").exists()), (False, False))
+
+    def test_a_broken_submission_starts_nothing(self):
+        rc, text, log = self.submit(fail_at=4)
+        self.assertEqual((rc, text[:15], len(log)), (6, "STOP at pilot-3", 4))
+
+    def test_the_report(self):
+        self.submit()
+        self.tool("sacct", "case \"$*\" in *' -X '*) for i in $(seq 701 713); do echo \"$i|COMPLETED|3600|1|regular\"; done;; *) echo '702|'; echo '702.batch|999999999K'; echo '702.0|40000000K'; echo '702.1|30000M';; esac\n")
+        rc, text = self.say(P.report, self.s)
+        self.assertIn("charged 13.000 of 12.0 node-hours", text)
+        self.assertIn("pilot 41.0", text)
+        self.assertIn("eight steps with a 25% margin need 410 of 512 GB", text)
+        self.assertIn("pilot-1\t702\tCOMPLETED\t1.000 node-hours\t80 products missing", text)
+
+    def test_the_job_script(self):
+        """It runs the program that the run file's format names, from the frozen commit only."""
+        r = self.d / "repo"
+        (r / "nd-unfolding/joint139").mkdir(parents=True)
+        for n in ("rounds139.py", "setupjobs139.py"):
+            (r / "nd-unfolding/joint139" / n).write_text(f"import sys\nprint('{n}', *sys.argv[1:])\n")
+        (r / "setup_salloc_env.sh").write_text("export X=1\n")
+        git = lambda *a: subprocess.run(["git", "-C", str(r), "-c", "user.name=t", "-c", "user.email=t@t.invalid", *a], check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
+        git("init", "-q"), git("add", "."), git("commit", "-q", "-m", "x")
+        run = self.d / "x.json"
+
+        def go(**change):
+            run.write_text(json.dumps({"schema": P.SCHEMA, "repo": str(r), "commit": git("rev-parse", "HEAD")} | change))
+            p = subprocess.run(["bash", str(HERE / "job139.sh"), "flux", str(run)], capture_output=True, text=True)
+            return p.returncode, p.stdout.strip()
+        self.assertEqual(go(), (0, f"setupjobs139.py slot flux --run {run}"))
+        self.assertEqual(go(schema="joint139-run/1"), (0, f"rounds139.py slot flux --run {run}"))
+        self.assertEqual(go(schema="other")[0], 2)
+        self.assertEqual(go(commit="0" * 40)[0], 2)
+        (r / "setup_salloc_env.sh").write_text("export X=2\n")
+        self.assertEqual(go()[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
