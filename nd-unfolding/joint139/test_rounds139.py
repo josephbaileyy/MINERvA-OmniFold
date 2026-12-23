@@ -634,7 +634,27 @@ class Rounds(unittest.TestCase):
         for state in ("RUNNING", "COMPLETING", "SUSPENDED"):
             with mock.patch.dict(job, state=state), self.assertRaisesRegex(SystemExit, "still running"):
                 self.end(w, mock.Mock(side_effect=AssertionError("judged")))
+        late, jobs = w.id["round2-gibuu_cv-1"], w.jobs                            # or Slurm's records don't have the job yet
+        with mock.patch.object(w, "jobs", lambda ids: {j: r for j, r in jobs(ids).items() if j != late}), self.assertRaisesRegex(SystemExit, "don't have 1 of the"):
+            self.end(w, mock.Mock(side_effect=AssertionError("judged")))
+        self.assertEqual((self.linked(w), w.final()), ({g: 16 for g in G5}, {}))
         self.assertEqual((self.end(w, w.seqstop)[0], len(w.final())), (0, 5))
+
+    def test_the_end_names_the_final_records_that_were_there(self):
+        """The stopping program was killed after it had written its last file, so the first call is a fault. The record is complete, and the second call keeps it."""
+        w = World(self)
+        w.spoil = {self.seed(2, "nuwro_cv", 5): {"iters": 4}}
+        w.go()
+
+        def killed(run, key, force=None):
+            with contextlib.redirect_stdout(io.StringIO()):
+                w.seqstop(run, key, force)
+            raise Q.Fault(key, "the stopping program ended with -9")
+        self.assertEqual(self.end(w, killed), (5, "mnvtune_v1: fault, for the director\n"))
+        self.assertEqual(set(w.final()), {"mnvtune_v1"})
+        code, text = self.end(w, w.seqstop)
+        self.assertEqual((code, [ln for ln in text.splitlines() if "before this" in ln]), (0, ["mnvtune_v1: stopped before this, its final record stays"]))
+        self.assertEqual({g: f["B"] for g, f in w.final().items()}, {g: 16 if g == "nuwro_cv" else 32 for g in G5})
 
     def test_files_of_a_later_batch_are_not_judged(self):
         """Such as 1,799 valid files that someone put into the folder in round one."""
@@ -718,12 +738,13 @@ class Programs(unittest.TestCase):
     def test_sacct_is_read(self):
         b = self.w.d / "bin"
         b.mkdir()
-        (b / "sacct").write_text("#!/bin/sh\ncase \"$*\" in *' -X '*) printf '10|CANCELLED by 5|60|1|regular\\n11|PENDING|0|1|regular\\n';; "
+        (b / "sacct").write_text("#!/bin/sh\ncase \"$*\" in *' -X '*) printf '10|CANCELLED by 5|60|1|regular\\n11|PENDING|0|1|regular\\n12|FAILED||1|regular\\n';; "
                                  "*) printf '10|RUNNING|0:0\\n10.batch|RUNNING|0:0\\n10.0|OUT_OF_MEMORY|0:125\\n';; esac\n")
         (b / "sacct").chmod(0o755)
         with mock.patch.dict(os.environ, {"PATH": f"{b}:{os.environ['PATH']}"}):
             s = Q.Slurm()
             self.assertEqual(s.jobs(["10", "11"])["10"], {"state": "CANCELLED by 5", "elapsed": 60, "nodes": 1, "qos": "regular"})
+            self.assertEqual({j: r["elapsed"] for j, r in s.jobs(["10", "11", "12"]).items()}, {"10": 60, "11": 0, "12": None})
             self.assertEqual(s.steps("10"), {"batch": {"state": "RUNNING", "exit": "0:0"}, "0": {"state": "OUT_OF_MEMORY", "exit": "0:125"}})
 
     names = {**{f"h-{g}": "J-mnvtune_v1" if g == "mnvtune_v1" else f"F-{g}" for g in G5}, **{p: p for p in ("P1", "P2", "P3")}}

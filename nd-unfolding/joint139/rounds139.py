@@ -136,8 +136,9 @@ class Slurm:
         raise RuntimeError("sacct gave no answer")
 
     def jobs(self, ids: list) -> dict:
+        """{job id: its record}. A job that Slurm's records don't have yet is missing; an empty charge is None. Both mean "not known"."""
         rows = self._rows("-X", "-j", ",".join(ids), "-o", "JobIDRaw,State,ElapsedRaw,NNodes,QOS")
-        return {j: {"state": s, "elapsed": int(e or 0), "nodes": int(n or 0), "qos": q} for j, s, e, n, q in rows}
+        return {j: {"state": s, "elapsed": int(e) if e else None, "nodes": int(n or 0), "qos": q} for j, s, e, n, q in rows}
 
     def steps(self, job: str) -> dict:
         rows = self._rows("-j", job, "-o", "JobIDRaw,State,ExitCode")
@@ -219,6 +220,7 @@ class Run:
         return rows, ids
 
     def charge(self, rows: dict, ids: dict, phases=None) -> float:
+        """Node-hours. A charge that Slurm doesn't know yet counts as 0 here, until Slurm has it."""
         total = 0.0
         for name, j in ids.items():
             if phases is None or name.split("-")[0] in phases:
@@ -507,14 +509,19 @@ def end(run: Run) -> int:
     """After a fault: every generator that still runs stops at its last complete batch (amendment 1, part 1, "End"). The same if all jobs have ended and the
     last round was not judged. A batch that the stopping program refuses because one of its experiments gives a number that isn't finite (``Refused``) can't be
     judged: the one before it is the last, and end-<generator>.json says so. The line that is printed names the number of experiments, so this shows.
-    Nothing is judged if a pinned file or the run file changed. Any failure but ``Refused``, and a second refusal, stops here and goes to the director."""
+    A generator that has its final record keeps it, and a line says so. That is right even if the stopping program was killed just after: it writes this record
+    last, in one piece, after all its checks. Nothing is judged if a pinned file or the run file changed. Any failure but ``Refused``, and a second refusal, stops here and goes to the director."""
     run.pinned()
     if (run.record("start.json") or {}).get("run_sha256") not in (None, cells139.file_sha(run.path)):
         raise Fault("run", "the run file is not the one that the first job read")
     phase = next((p for p in PHASES if not (run.status / f"judged-{p}.json").exists()), None)
     if phase is None:
         raise SystemExit("every round was judged")
-    states = {r["state"].split()[0] for r in run.slurm.jobs(list(run.ids().values())).values()} - set(OVER)
+    ids = list(run.ids().values())
+    rows = run.slurm.jobs(ids)
+    if set(rows) != set(ids):                                                  # it may still run
+        raise SystemExit(f"Slurm's records don't have {len(set(ids) - set(rows))} of the {len(ids)} jobs, so it isn't known whether they have ended")
+    states = {r["state"].split()[0] for r in rows.values()} - set(OVER)
     if states and not (run.status / "fault.json").exists():
         raise SystemExit("there is no fault, and not every job has ended")
     if states - {"PENDING"}:                                                   # a job that still waits will find the fault and start nothing
@@ -522,7 +529,9 @@ def end(run: Run) -> int:
     go = run.allowed(phase) if phase != "power" else [g for g in GENERATORS if g not in run.c["no_claim"]]
     if not go:
         raise SystemExit("every generator has stopped")
-    go = [k for k in go if not (run.status / f"{k}-final.json").exists()]      # stopped by the round that was not recorded, or by an earlier ``end``
+    for k in [k for k in go if (run.status / f"{k}-final.json").exists()]:     # by the round that was not recorded, or by an earlier ``end``
+        print(f"{k}: stopped before this, its final record stays", flush=True)
+        go.remove(k)
     batch = {g["key"]: g for g in round_groups(int(phase[5:]), run.c["no_claim"]) if g["key"] in go} if phase != "power" else {}
     for g in list(batch.values()):
         files = [run.product(g, s) for s in range(g["first"], g["first"] + g["count"])]

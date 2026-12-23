@@ -360,6 +360,17 @@ class Finite(Base):
         np.linalg.cholesky(W)
         self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric", si.positive_definite, W)
 
+    def test_only_an_old_design_may_have_a_rounding_difference_in_its_metric(self):
+        """The numbers are from Codex's example. A new design stops."""
+        W = np.array([[1, 0.25], [0.25000000000000006, 1]])
+        self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric", si.positive_definite, W)
+        sj.statistics(np.array([[2.0, 3.0]]), np.ones(2), np.zeros(2), W, np.ones(2, bool), 0, draw=False)
+        V = np.load(self.d / "V.npz")["V"]
+        self.assertTrue(np.array_equal(V, V.T))
+        V[0, 1] = np.nextafter(V[0, 1], np.inf)
+        np.savez(self.d / "V.npz", V=V)
+        self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric", self.evaluate)
+
     def test_a_metric_that_is_not_symmetric(self):
         """Cholesky reads the lower triangle only and passes this one, whose T_total would be -2."""
         W = np.array([[1.0, 4.0], [0.0, 1.0]])

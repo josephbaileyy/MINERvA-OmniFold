@@ -152,6 +152,23 @@ class Jobs(unittest.TestCase):
         self.assertIn("are charged, the limit", ask(10, wait, run(0), wait, wait))
         self.assertEqual(ask(9.9, wait, wait, wait, wait, name="pairs-3"), "")    # only the last four ask this
 
+    def test_a_last_pilot_job_needs_every_charge(self):
+        ids = self.listed()
+
+        def ask(**other):
+            """The ten other jobs in seconds, so that with 4 x 1.15 x 1,300 s the sum is exactly 12 hours."""
+            rows = {n: "COMPLETED|3945|1" for n in ids} | {"start": "COMPLETED|240|1", "flux": "COMPLETED|60|1", "pilot-1": "COMPLETED|1300|2", list(ids)[10]: "COMPLETED|6705|1"} \
+                | {n: "PENDING|0|1" for n in P.LAST} | {k.replace("_", "-"): v for k, v in other.items()}
+            self.tool("sacct", "".join(f"echo '{ids[n]}|{r}|regular'\n" for n, r in rows.items()))
+            with mock.patch.dict(os.environ, {"SLURM_JOB_ID": ids["pilot-3"]}):
+                return P.gate(self.s, "pilot-3")
+        self.assertNotIn(list(ids)[10], P.LAST)
+        self.assertEqual(ask(), "")                                               # the computed sum is 12.000000000000002, also if Python (from 3.12 on) adds more exactly
+        self.assertIn("the limit is 12", ask(flux="COMPLETED|61|1"))
+        for name, row in (("fits_1", "FAILED||1"), ("fits_1", "FAILED|3945|"), ("pilot_2", "COMPLETED||1")):
+            self.assertEqual(ask(**{name: row}), f"the charge of {name.replace('_', '-')}, which has ended, is not known yet")
+        self.assertEqual(ask(pilot_2="RUNNING||1"), "")                           # it has not ended, and counts with the estimate
+
     def test_a_job_that_its_gate_stops_runs_no_step(self):
         self.tool("scontrol", "echo n1\n")
         self.listed()

@@ -135,17 +135,20 @@ def ended(row: dict) -> bool:
 
 def estimate(setup: Setup, ids: dict, rows: dict) -> str:
     """Why a last pilot job may not start, or ''. The charges of all jobs that have ended, and for each last pilot job that hasn't, MARGIN x pilot-1's charge per
-    node, or its own charge so far if that is higher, must be at most LIMIT (amendment 1, clarification 1, section 3)."""
+    node, or its own charge so far if that is higher, must be at most LIMIT (amendment 1, clarification 1, section 3). The 1e-9 is for the rounding of the sum."""
     first = rows[ids["pilot-1"]]
     if first["state"].split()[0] != "COMPLETED" or not first["elapsed"]:
         return "pilot-1 has not passed"
     late = [n for n in ids if n not in LAST and not ended(rows[ids[n]])]
     if late:
         return f"{late[0]} has not ended"
+    blank = [n for n in ids if ended(rows[ids[n]]) and (rows[ids[n]]["elapsed"] is None or not rows[ids[n]]["nodes"])]
+    if blank:
+        return f"the charge of {blank[0]}, which has ended, is not known yet"
     node = charged(setup, {"pilot-1": first}) / first["nodes"]
     todo = [charged(setup, {n: rows[ids[n]]}) for n in LAST if not ended(rows[ids[n]])]
     total = charged(setup, rows) - sum(todo) + sum(max(MARGIN * node, x) for x in todo)
-    return f"{total:.3f} node-hours with the {len(todo)} pilot jobs still to do, the limit is {LIMIT}" if total > LIMIT else ""
+    return f"{total:.3f} node-hours with the {len(todo)} pilot jobs still to do, the limit is {LIMIT}" if total > LIMIT + 1e-9 else ""
 
 
 def gate(setup: Setup, name: str) -> str:
@@ -269,7 +272,7 @@ def report(setup: Setup) -> int:
         got = [gigabytes(m) for j, m in slurm._rows("-j", job, "-o", "JobIDRaw,MaxRSS") if re.fullmatch(r"\d+\.\d+", j)]
         peak[name.split("-")[0]] = max([peak.get(name.split("-")[0], 0.0), *got])
         gone = [f for steps in setup.slots()[name][1] for s in steps for f in s["products"] if not (setup.root / f).exists()]
-        print(f"{name}\t{job}\t{rows[job]['state']}\t{rows[job]['elapsed'] * rows[job]['nodes'] / 3600:.3f} node-hours\t{len(gone)} products missing")
+        print(f"{name}\t{job}\t{rows[job]['state']}\t{(rows[job]['elapsed'] or 0) * rows[job]['nodes'] / 3600:.3f} node-hours{' (not known yet)' if rows[job]['elapsed'] is None else ''}\t{len(gone)} products missing")
     print(f"charged {charge:.3f} of {LIMIT} node-hours; {max(charge - LIMIT, 0):.3f} above the limit")
     print("peak memory of a step, GB: " + ", ".join(f"{k} {v:.1f}" for k, v in peak.items()))
     print(f"eight steps with a 25% margin need {STEPS * SPARE * peak['pilot']:.0f} of {NODE_GB} GB")

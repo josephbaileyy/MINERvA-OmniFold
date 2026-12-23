@@ -40,10 +40,13 @@ def finite(x, what: str) -> np.ndarray:
     return x
 
 
-def positive_definite(W: np.ndarray, what: str = "metric") -> None:
-    """Stop unless W is finite, exactly symmetric and positive definite. Cholesky alone reads one triangle, so it would pass a W that isn't symmetric."""
+def positive_definite(W: np.ndarray, what: str = "metric", exact: bool = True) -> None:
+    """Stop unless W is finite, symmetric and positive definite. Cholesky alone reads one triangle, so it would pass a W that isn't symmetric.
+    ``exact=False`` allows a rounding difference of 1e-9 of the two standard deviations: for the 135 MeV designs, whose V is not in the repository, so
+    nobody could check here that it is symmetric to the last bit."""
     finite(W, what)
-    if not np.array_equal(W, W.T):
+    d = np.sqrt(np.abs(np.diag(W)))
+    if np.any(np.abs(W - W.T) > (0.0 if exact else 1e-9 * np.outer(d, d))):
         raise np.linalg.LinAlgError(f"{what}: not symmetric")
     np.linalg.cholesky(W)
 

@@ -185,7 +185,7 @@ def statistics(F: np.ndarray, mu: np.ndarray, var_mu: np.ndarray, V: np.ndarray,
     ``seeds`` the position i stands in (tests)."""
     W = V[np.ix_(dom, dom)] + np.diag(var_mu[dom])
     si.finite(F, "cell integrals"), si.finite(mu, "prediction"), si.finite(W, "metric")
-    si.positive_definite(W)
+    si.positive_definite(W, exact=False)                                       # test_null asks more of a new design
     Winv = np.linalg.inv(W)
     tt, ts = [], []
     keys = seeds if seeds is not None else np.arange(len(F))
@@ -321,6 +321,8 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
     dom = np.ones(len(names), bool) if spec.get("domain") != "pz_lt_6" else (pz_index <= 1)
     for x, what in ((model.f_data, "data"), (model.Delta, "lateral versions"), (model.s_num, "rounding repeats")):
         si.finite(x, what)                                                     # they enter every simulated experiment, and none of them is the batch's
+    if "versions" in design or "product_form" in design:
+        si.positive_definite(V[np.ix_(dom, dom)] + np.diag(var[dom]))          # symmetric to the last bit
     F, seeds = ensemble(model, files)
     pspec = design.get("process_shift", {}).get(key)
     grid = "versions" in design
