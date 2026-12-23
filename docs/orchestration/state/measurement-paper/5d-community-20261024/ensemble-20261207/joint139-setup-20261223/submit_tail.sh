@@ -35,13 +35,16 @@ echo "clone head=$h porcelain=[$st] cone=[$(tr '\n' ' ' <<< "$sl")]"
 ni=$(set -o pipefail; find "$W" -xdev | wc -l) || stop "count the clone's files"
 echo "clone files=$ni cap=$INODE_CAP"
 [ "$ni" -le "$INODE_CAP" ] || stop "the clone holds $ni files, over $INODE_CAP"
-# The setup file, with this PW's paths. The first job hashes every input that it names, so here each one only has to be there.
+# The setup file, with this PW's paths. The first job hashes every input that it names, so here each one only has to be there and be
+# ours: the jobs open them with O_NOATIME, which Linux allows for one's own files only. Looking at the owner moves no access time.
 ( set -C; sed "s#@PW@#$PW#g" "$PW/setup.in.json" > "$PW/setup.json" ) || stop "setup.json"
 unset PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
 "$PY" -I -c 'import json, os, sys
 d = json.load(open(sys.argv[1])); gone = [p for p in d["pinned"] if not os.path.isfile(p)]
-print("pinned inputs:", len(d["pinned"]), "listed,", len(gone), "missing", *gone[:5]); sys.exit(bool(gone))' "$PW/setup.json" || stop "an input is missing"
+foreign = [p for p in d["pinned"] if p not in gone and os.stat(p).st_uid != os.getuid()]
+print("pinned inputs:", len(d["pinned"]), "listed,", len(gone), "missing", *gone[:5], len(foreign), "of another owner", *foreign[:5])
+sys.exit(bool(gone or foreign))' "$PW/setup.json" || stop "an input is missing or not ours"
 PROG=$W/nd-unfolding/joint139/setupjobs139.py
 plan=$("$PY" -B "$PROG" plan --run "$PW/setup.json") || stop "plan"
 echo "$plan"
