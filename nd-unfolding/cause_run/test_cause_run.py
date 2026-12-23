@@ -49,7 +49,7 @@ def table():
     rng = np.random.default_rng(1)
     f = lambda axes, edges: {"axes": axes, "edges": [e.tolist() for e in edges],  # noqa: E731
                              "values": rng.uniform(0.7, 1.5, [len(e) - 1 for e in edges]).tolist()}
-    return {"schema": "science-t1g-truth/1", "outside": 1.1, "a": 1.3,
+    return {"schema": "science-t1g-truth/2", "axes": ["pt", "pz", "eavail", "q3", "w"], "outside": 1.1, "a": 1.3,
             "factors": [f([0, 1], MUON), f([4, 2], [BOX[4], BOX[2]]), f([3], [BOX[3]])]}
 
 
@@ -109,7 +109,7 @@ class World:
         path = root / "in/truth.json"
         path.write_text(json.dumps(table()))
         self.files["truth_ours"] = {"role": "truth_ours", "copy": str(path), "sha256": C.sha256(path)}
-        self.stage = {"schema": C.SCHEMA, "files": self.files,
+        self.stage = {"schema": C.SCHEMA, "form": "all", "files": self.files,
                       "left_out": [] if recoil else [f"npz_{v}" for v in C.RECOIL]}
 
     def save(self, role, arrays):
@@ -181,6 +181,9 @@ class Bins(unittest.TestCase):
             change(t["factors"][0])
             with self.assertRaises((C.Refused, ValueError)):
                 C.table_factor(t, np.array([[0.01, 1.6, 0.05, 0.1, 1.0]]))
+        for k, v in (("schema", "science-t1g-truth/1"), ("axes", ["pz", "pt", "eavail", "q3", "w"]), ("factors", [])):
+            with self.assertRaises(C.Refused):
+                C.table_factor({**table(), k: v}, self.d["MCgen"])
 
 
 class Inputs(unittest.TestCase):
@@ -203,7 +206,7 @@ class Inputs(unittest.TestCase):
         (d / "run").mkdir()
         with mock.patch.object(C, "read_inputs", lambda: [{**entry, "optional": optional}]), \
                 contextlib.redirect_stdout(io.StringIO()):
-            return C.stage(d / "run", d / "stage", d / "t.json", C.sha256(d / "t.json"))
+            return C.stage("all", d / "run", d / "stage", d / "t.json", C.sha256(d / "t.json"))
 
     def test_the_second_place_is_used_and_an_optional_file_may_be_missing(self):
         cases = {"first": ([b"right", b"right"], 0), "gone": ([None, b"right"], 1), "changed": ([b"wrong", b"right"], 1)}
@@ -253,36 +256,51 @@ class Match(unittest.TestCase):
 
 
 class Tasks(unittest.TestCase):
-    ALL = {"truth_ours", *(f"npz_{v}" for v in (*C.RESPONSES_A, *C.RECOIL))}
+    ALL = {f"npz_{v}" for v in (*C.RESPONSES_A, *C.RECOIL)}
 
     def test_the_order_and_the_number(self):
-        t = [x["id"] for x in C.tasks(self.ALL)]
+        t = [x["id"] for x in C.tasks(self.ALL, "all")]
         self.assertEqual(len(t), len(set(t)))
         self.assertEqual((len(t), t[0], t[12:14], t[24]), (35, "T", ["B2", "C0"], "B3"))
         self.assertTrue(all(x.startswith("A_") for x in t[1:12]) and all(x.startswith("B4_") for x in t[14:24]))
         self.assertTrue(all(x.startswith("B5_") for x in t[25:]))
-        self.assertEqual(sum(C.estimate(x) / C.FIVE_S for x in C.tasks(self.ALL) if x["kind"] == "unfold"), 24)
-        less = [x["id"] for x in C.tasks(self.ALL - {f"npz_{v}" for v in C.RECOIL})]
+        self.assertEqual(sum(C.estimate(x) / C.FIVE_S for x in C.tasks(self.ALL, "all") if x["kind"] == "unfold"), 24)
+        less = [x["id"] for x in C.tasks(self.ALL - {f"npz_{v}" for v in C.RECOIL}, "all")]
         self.assertEqual(set(t) - set(less), {f"{b}_{v}" for b in ("B4", "B5") for v in C.RECOIL})
-        bare = [x["id"] for x in C.tasks(self.ALL - {"truth_ours"})]
-        self.assertEqual(bare, [x for x in t if x == "C0" or x.startswith(("A_", "B4_"))])
+        first, second = ([x["id"] for x in C.tasks(self.ALL, f)] for f in ("first", "second"))
+        self.assertEqual(first, [x for x in t if x == "C0" or x.startswith(("A_", "B4_"))])
+        self.assertEqual(second, [x for x in t if x in ("T", "B2", "C0", "B3") or x.startswith("B5_")])
+        self.assertEqual([C.limit_s(f) for f in ("all", "first", "second")], [4320, 3600, 2880])  # 1.2, 1.0, 0.8 node-h
+
+    def test_each_form_stages_what_it_reads(self):
+        a = {f"{k}_{v}" for v in C.RESPONSES_A for k in ("npz", "bkg", "weights")}
+        b = {f"npz_{v}" for v in C.RECOIL}
+        self.assertEqual((C.roles("all"), C.roles("first")), (a | b, a | b))
+        self.assertEqual(C.roles("second"), b | {f"npz_{v}" for v in C.RESPONSES_A if not v.startswith("xtalk")})
+        self.assertEqual({f["role"] for f in C.read_inputs()}, a | b)
+        for form, sha, there in (("first", "0" * 64, True), ("all", "none", False), ("second", "none", True), ("first", "none", True)):
+            t = ROOT / "maybe.json"
+            t.write_text("{}") if there else t.unlink(missing_ok=True)
+            with self.assertRaises(C.Refused):
+                C.stage(form, ROOT, ROOT / "never", t, sha)
+        self.assertFalse((ROOT / "never").exists())
 
     def test_the_gate(self):
-        log, todo = ROOT / "gate", C.tasks(self.ALL)
+        log, todo = ROOT / "gate", C.tasks(self.ALL, "all")
         log.mkdir()
         by = {t["id"]: t for t in todo}
-        last = C.LIMIT_S - C.RESERVE_S
-        self.assertEqual(C.gate(by["B3"], log, 0, last - 900, todo), 0)
-        self.assertEqual(C.gate(by["B5_em_m1"], log, 0, last - 899, todo), 5)
+        last = 4320 - C.RESERVE_S
+        self.assertEqual(C.gate(by["B3"], log, 0, last - 900, todo, 4320), 0)
+        self.assertEqual(C.gate(by["B5_em_m1"], log, 0, last - 899, todo, 4320), 5)
         self.assertTrue((log / "B5_em_m1.left").exists() and not (log / "B5_em_m1.start").exists())
-        self.assertEqual(C.gate(by["B2"], log, 0, last - 1799, todo), 5)
-        self.assertEqual(C.gate(by["A_zero"], log, 0, last - 180, todo), 0)
+        self.assertEqual(C.gate(by["B2"], log, 0, last - 1799, todo, 4320), 5)
+        self.assertEqual(C.gate(by["A_zero"], log, 0, last - 180, todo, 4320), 0)
         (log / "C0.start").write_text("0")
         (log / "C0.end").write_text("1000")  # slower than the estimate: the next ones are held to it
-        self.assertEqual(C.gate(by["B5_em_p1"], log, 0, last - 999, todo), 5)
-        self.assertEqual(C.gate(by["C0"], log, 0, 0, todo), 4)
+        self.assertEqual(C.gate(by["B5_em_p1"], log, 0, last - 999, todo, 4320), 5)
+        self.assertEqual(C.gate(by["C0"], log, 0, 0, todo, 4320), 4)
         (log / "STOP").write_text("x")
-        self.assertEqual(C.gate(by["B4_em_m1"], log, 0, 0, todo), 3)
+        self.assertEqual(C.gate(by["B4_em_m1"], log, 0, 0, todo, 4320), 3)
 
 
 class Runs(unittest.TestCase):
@@ -291,8 +309,17 @@ class Runs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.w = World(ROOT / "world")
-        cls.ids = [t["id"] for t in C.tasks(set(cls.w.files))]
-        cls.text = cls.w.run(*cls.ids)
+        cls.ids = [t["id"] for t in C.tasks(set(cls.w.files), "all")]
+        try:
+            cls.w.run("B4_em_m1")
+            cls.early = "ran"
+        except FileNotFoundError:
+            cls.early = "refused"
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            for name in C.pretasks(cls.w.stage):
+                C.precheck(name, cls.w.stage, cls.w.root)
+        cls.text = text.getvalue() + cls.w.run(*cls.ids)
         cls.d, cls.r = cls.w.d, C.table_factor(table(), cls.w.d["MCgen"])
         cls.both = cls.d["pass_reco"] & cls.d["pass_truth"]
 
@@ -315,7 +342,11 @@ class Runs(unittest.TestCase):
             weight = (d["w_reco"] * r)[self.both]
             p = w.product(name)
             np.testing.assert_allclose(p["reco_fake_box"], self.boxed(x[self.both], weight), rtol=1e-12)
-            self.assertEqual(p["reco_fake_out"].sum(), 0)
+            np.testing.assert_allclose(p["reco_fake_muon"], hist(x[self.both], weight, MUON), rtol=1e-12)
+            self.assertAlmostEqual(p["reco_fake_box"].sum() + p["reco_fake_out"].sum(), weight.sum(), delta=1e-9)
+            np.testing.assert_allclose(p["reco_used_box"], p["reco_fake_box"], rtol=1e-12)
+            self.assertEqual(p["reco_used_out"].sum(), 0)
+            self.assertGreater(p["reco_fake_out"].sum(), 0)
             np.testing.assert_allclose(p["reco_true_box"], self.boxed(d["MCreco"][self.both], weight), rtol=1e-12)
 
     def test_the_last_push_is_the_unfolds_own(self):
@@ -325,7 +356,7 @@ class Runs(unittest.TestCase):
         import s5e_trace
         s5e_candidate.install("R")
         n = C.load_file(self.w.stage, "zero")
-        exp = C.fake_data(n, np.asarray(n["MCreco"]), self.r)
+        exp, _ = C.fake_data(n, np.asarray(n["MCreco"]), self.r)
         kept, loop = [], onc.omnifold_loop
 
         def keep(*a, **k):
@@ -341,6 +372,25 @@ class Runs(unittest.TestCase):
         want = [self.boxed(self.d["MCreco"][self.both], self.d["w_reco"][self.both] * x[self.d["pass_reco"][m]]) for x in push]
         got = self.w.product("B1")["reco_push_box"][-1]
         self.assertTrue(any(np.allclose(got, x, rtol=1e-12) for x in want))
+
+    def test_the_checks_before_the_first_unfold(self):
+        self.assertEqual(self.early, "refused")
+        names = C.pretasks(self.w.stage)
+        self.assertEqual(set(names), {f"match_{v}" for v in (*C.RESPONSES_A[1:], *C.RECOIL)} | {"fit_B0", "fit_MO"})
+        self.assertEqual(C.pretasks({**self.w.stage, "form": "first"})[-1:], ["fit_B0"])
+        rec = json.loads((self.w.root / "pre/match_recoil_m4.json").read_text())
+        self.assertEqual((rec["rows"], rec["reco_muon_also_equal"], len(rec["variables"])), (N, True, 12))
+        self.assertEqual(json.loads(str(self.w.product("B5_recoil_m4")["meta"]))["compared"], rec["variables"])
+        d = dict(np.load(self.w.files["npz_em_m1"]["copy"], allow_pickle=True))
+        d["MCgen"][20, 4] += 1e-6
+        root = ROOT / "other"
+        (root / "in").mkdir(parents=True)
+        np.savez(root / "in/x.npz", **d)
+        stage = {**self.w.stage, "files": {**self.w.files, "npz_em_m1": {"copy": str(root / "in/x.npz"), "sha256": "2" * 64}}}
+        with self.assertRaises(C.Refused):
+            C.precheck("match_em_m1", stage, root)
+        with self.assertRaises(C.Refused):  # a file that isn't the one matched before
+            C.matched(stage, self.w.root, "em_m1")
 
     def test_missed_events_get_their_true_weights_in_b3(self):
         a, b = self.w.product("B1"), self.w.product("B3")
@@ -399,7 +449,7 @@ class Runs(unittest.TestCase):
                 return C.check(self.w.stage, self.w.root)
             finally:
                 path.write_bytes(keep)
-        for name, key in (("C0", "reco_fake_box"), ("B1", "reco_push_box"), ("B1", "reco_fake_box"), ("B3", "reco_true_box"),
+        for name, key in (("C0", "reco_fake_box"), ("B1", "reco_push_box"), ("B1", "reco_fake_box"), ("B1", "reco_fake_muon"), ("B3", "reco_true_box"),
                           ("B4_em_m1", "reco_prior_box"), ("B5_em_m1", "reco_true_box"), ("A_em_m1", "data_box"),
                           ("B4_em_p1", "reco_true_box"), ("T", "reco_true_box")):
             self.assertFalse(change(name, key)["pass"], (name, key))
@@ -441,35 +491,38 @@ class Job(unittest.TestCase):
         cls.pin = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
         cls.bin = ROOT / "bin"
         cls.bin.mkdir()
-        (cls.bin / "squeue").write_text("#!/bin/bash\n[ -n \"$SQ_FAIL\" ] && exit 1\nprintf '%s\\n' \"$SQ\"\n")
+        (cls.bin / "squeue").write_text("#!/bin/bash\n[ -n \"$SQ_FAIL\" ] && exit 1\nsq=$SQ\n"
+                                        "[[ $* == *%i* ]] || sq=$(cut -d'|' -f2- <<< \"$sq\")\nprintf '%s\\n' \"$sq\"\n")
         (cls.bin / "fake_time").write_text("#!/bin/bash\n: > \"$3\"; shift 3\n"
                                          "[ -n \"$FAIL\" ] && [[ \" $* \" == *\" $FAIL \"* ]] && exit 9\nexec \"$@\"\n")
         (cls.bin / "python3").write_text(f'#!/bin/bash\nexec {sys.executable} "$@"\n')
         for f in cls.bin.iterdir():
             f.chmod(0o755)
 
-    def job(self, name, pin=None, sha=None, prepare=None, no_truth=False, **env):
+    def job(self, name, pin=None, sha=None, prepare=None, form="all", **env):
         out = ROOT / f"out-{name}"
         shm = ROOT / f"shm-{name}"
         for x in (out, shm):
             x.mkdir()
         shutil.copy(self.w.files["truth_ours"]["copy"], out / "truth.json")
-        if no_truth:
+        if form == "first":
+            sha = sha or "none"
             (out / "truth.json").unlink()
-        (out / "fence.txt").write_text("cov2d\nmet_\n")
+        (out / "fence.txt").write_text("cause_run\nmet_\n")  # the package's own list names this job
         if prepare:
             prepare(out)
         e = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
         e.update(PATH=f"{self.bin}:{e['PATH']}", CAUSE_SMOKE=str(shm), CAUSE_TIME_BIN=str(self.bin / "fake_time"))
-        e.update({"SQ": "", **env})
-        got = subprocess.run(["bash", str(HERE / "sbatch_cause.sh"), str(self.repo), pin or self.pin, str(out),
+        e.update({"SQ": "smoke|cause_run|RUNNING\n7|abc|RUNNING", **env})  # the job always finds itself in the queue
+        got = subprocess.run(["bash", str(HERE / "sbatch_cause.sh"), str(self.repo), pin or self.pin, str(out), form,
                               sha or self.w.files["truth_ours"]["sha256"]], env=e, capture_output=True, text=True)
         self.assertEqual(list(shm.iterdir()), [], "the copies must go away")
         return got, out
 
     def test_refusals_write_nothing(self):
-        cases = {"pin": dict(pin="0" * 40), "name": dict(CAUSE_NAME="other"), "limit": dict(CAUSE_TIMELIMIT="2:00:00"),
-                 "queue": dict(SQ_FAIL="1"), "fenced": dict(SQ="abc|RUNNING\nmet_main|PENDING"),
+        cases = {"pin": dict(pin="0" * 40), "name": dict(CAUSE_NAME="other"), "limit": dict(CAUSE_TIMELIMIT="2:00:00"), "form": dict(form="other"),
+                 "queue": dict(SQ_FAIL="1"), "fenced": dict(SQ="7|abc|RUNNING\n8|met_main|PENDING"),
+                 "twice": dict(SQ="smoke|cause_run|RUNNING\n9|cause_run|PENDING"),
                  "nofence": dict(prepare=lambda o: (o / "fence.txt").write_text("\n")),
                  "used": dict(prepare=lambda o: (o / "stage.json").write_text("x")),
                  "notruth": dict(prepare=lambda o: (o / "truth.json").unlink()), "nosha": dict(sha="none")}
@@ -495,12 +548,34 @@ class Job(unittest.TestCase):
         self.assertEqual((out / "log/queue.txt").read_text().split()[:3], ["T", "A_zero", "A_proton_m1"])
 
     def test_without_a_truth_table(self):
-        got, out = self.job("bare", sha="none", no_truth=True)
+        got, out = self.job("bare", form="first")
         self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
         self.assertIn("tasks=20 ended=20 left=0 failed=0 controls_rc=0", got.stdout)
         res = json.loads((out / "log/check.json").read_text())
         self.assertEqual({k for k, v in res["complete"].items() if v}, {"A", "C0", "B4"})
-        self.assertIn("truth_ours", res["left_out"])
+
+    def test_the_second_form(self):
+        got, out = self.job("second", form="second")
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("tasks=12 ended=12 left=0 failed=0 controls_rc=0", got.stdout)
+        res = json.loads((out / "log/check.json").read_text())
+        self.assertEqual({k for k, v in res["complete"].items() if v}, {"T", "C0", "B1", "B2", "B3", "B5"})
+        self.assertEqual(len(json.loads((out / "stage.json").read_text())["files"]), 10)
+
+    def test_a_failing_check_stops_before_the_first_unfold(self):
+        for name in ("match_em_m1", "fit_B0"):
+            got, out = self.job(f"pre-{name}", form="second", FAIL=name)
+            self.assertEqual((got.returncode, (out / "log/STOP").read_text()), (1, "prechecks\n"))
+            self.assertEqual(list((out / "runs").iterdir()), [])
+            self.assertFalse((out / "log/queue.txt").exists())
+
+    def test_three_failures_stop_the_rest(self):
+        got, out = self.job("three", FAIL="run")
+        self.assertEqual((got.returncode, (out / "log/STOP").read_text()), (1, "three tasks failed\n"))
+        n = {x: int(k) for x, k in re.findall(r"(ended|left|failed)=(\d+)", got.stdout)}
+        self.assertEqual(n["ended"], 0)
+        self.assertIn(n["failed"], (3, 4))  # two lanes: one more can be running
+        self.assertEqual(n["failed"] + n["left"], 31)
 
     def test_one_failing_task_leaves_the_other_parts_complete(self):
         got, out = self.job("failing", FAIL="B4_em_m1")

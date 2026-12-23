@@ -3,17 +3,18 @@
 # With a truth table this script holds the table, which is private: the generated file stays in the hub, and only its sha256 is public.
 # In order: the queue against the fence, the m5425 balance and the scratch room, all before the first write; one new PW; the sent files, each
 # against its sha256; one sparse clone at the merge commit, checked; the inputs' sizes (stat only, pscratch only); the job's own Python: its
-# versions and the test file; ONE held job (cause_run, one CPU node, 1:12), read back, then released. Any failure from sbatch on cancels that
+# versions and the test file; ONE held job (cause_run, one CPU node), read back, then released. Any failure from sbatch on cancels that
 # job, by name if sbatch gave no number. Nothing is deleted but the tests' own folder in /dev/shm. No input is read here.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 C=@COMMIT@
+FORM=@FORM@                                       # all, or first and later second (the director, 2026-12-23)
 TRUTH=@TRUTH@
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"  # what version 2's central ran with (small139-20261222/README.md)
 SHM=/dev/shm
 J=cause_run; ACC=m5425
-TL=01:12:00; NODE_H=1.2                            # the director's limit; the balance is checked against it
+TL=@TL@; NODE_H=@NODE_H@                            # the director's limit for this form; the balance is checked against it
 NEED_KIB=2097152; NEED_INODES=600                  # 2 GiB: the clone (0.75), at most 36 small products and the logs. Inputs go to node memory
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch: 18.4 TiB and 9,200,000 files, this run included
 INODE_CAP=400
@@ -34,9 +35,14 @@ for v in $(compgen -e); do case "$v" in
   SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_CLUSTERS|SLURM_TIME_FORMAT|GIT_*|PYTHON*|CAUSE_*) echo "login env: $v unset here"; unset "$v" ;;
 esac; done
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1   # the job inherits both (--export=ALL), so the clone stays clean
-PW=$P/cause-$(date -u +%Y%m%dT%H%M%SZ); W=$PW/code; OUT=$PW/run
+PW=$P/cause-$FORM-$(date -u +%Y%m%dT%H%M%SZ); W=$PW/code; OUT=$PW/run
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
-old=$(compgen -G "$P/cause-*/job.jobid") && stop "this job was already submitted once: $old"   # a second one is the director's decision
+# One submit for each form, and all excludes the others. second follows a first job that has ended. Anything else is the director's decision.
+old=$(compgen -G "$P/cause-*/job.jobid")
+if [ "$FORM" = second ]; then
+  [[ $old == "$P"/cause-first-*/job.jobid && $old != *$'\n'* ]] || stop "the form second needs exactly one earlier submit, of the form first: [$old]"
+  [ -s "${old%/job.jobid}/run/log/check.json" ] || stop "the first job has not ended with its checks: ${old%/job.jobid}"
+elif [ -n "$old" ]; then stop "already submitted: $old"; fi
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 echo "squeue: [$(tr '\n' ';' <<< "$sq")]"
 fenced() {   # fenced <names>: stops if a queued or running job's name starts with one of them

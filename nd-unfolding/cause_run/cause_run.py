@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """CAUSE-RUN: unfolded results folded back to reconstructed counts, for a normal and for changed hadron responses.
 
-    cause_run.py stage --run-dir OUT --dest DIR --truth JSON --truth-sha256 S      (S = none: without a table)
-                                                          every input copied once (O_NOATIME), compared with its sha256
+    cause_run.py stage --form F --run-dir OUT --dest DIR --truth JSON --truth-sha256 S
+                                       the form's inputs copied once (O_NOATIME), each compared with its sha256
+    cause_run.py pretasks --stage JSON                    the checks before the first unfold
+    cause_run.py precheck --task ID --stage JSON --run-dir OUT        one of them: a row match or a small real fit
     cause_run.py queue --stage JSON                       the tasks of what was staged, most important first
     cause_run.py run --task ID --stage JSON --run-dir OUT one task: one unfold (step B) or one fold (step A)
     cause_run.py gate --task ID --stage JSON --log DIR --t0 EPOCH      0 start, 3 stop, 4 already ended, 5 no time left
     cause_run.py check --stage JSON --run-dir OUT --out JSON          the controls, and which parts are complete
-    cause_run.py limit                                    the job's declared time limit
+    cause_run.py limit --form F                           the form's time limit
+
+THE FORMS (the director, 2026-12-23): ``all`` is one job with every part. Or two jobs: ``first``, the parts that need no
+truth table (S = none), and later ``second``, the others with the control again.
 
 STEP A, no unfolding: our data's existing results for the normal response and ten changed ones. Every simulated event
 carries its saved final weight and is counted at its OWN file's reconstructed values.
@@ -27,10 +32,13 @@ THE WHOLE RECOIL exists at 135 MeV only. The two definitions differ in the true 
 MCreco is taken from those two files. Everything else comes from the normal 139.57 MeV file, after ``match`` has compared
 every other variable row by row.
 
+BEFORE THE FIRST UNFOLD every changed file is matched with the normal one, and the real estimators fit a part of the
+events in every arm of the form. If one of these checks fails, the job stops.
+
 THE TRUTH "OURS": science's table (``--truth``, its sha256 from the go). An event's true weight is (the product of all
 factors at its true values) ^ a, or outside ^ a if a value is undefined or off the edges of any factor. The table comes
 from our counts: it is a private file, and only its sha256 is public. The task ``T`` writes the simulation's and this
-truth's sums before any unfold. Without a table, only step A, C0 and B4 run.
+truth's sums before any unfold.
 
 THE PRODUCT ``runs/<id>.npz``. K = iterations. Every sum X comes as X_box (1176 boxes of all five observables, science's
 hist_h.py), X_muon (T1's 224 bins in pT and p_parallel) and X_out [muon in T1's bins but no box, muon outside T1's bins].
@@ -39,7 +47,8 @@ Reconstructed sums run over events that pass both selections, unless named other
           nontrue_prior, nontrue_true   the same for reconstructed events that fail the truth selection
           true_prior, true_true      w_truth, and w_truth x true weight, at the true values
   step B  reco_push, reco_push2, reco_pull   (K, ...)   w_reco x w_push, its square, w_reco x w_pull
-          reco_fake                  the fake data
+          reco_fake                  the fake data, counted like our real data: before the unfold cuts to its window
+          reco_used                  the part of them inside the window, which the unfold gets
           reco_true, reco_prior, reco_n   the unfold's own events with their true weights, with weight 1, and counted
           true_push (K, ...), true_true, true_prior     w_truth, at the true values
   step A  reco_push, reco_push2      w_reco x final weight, and its square
@@ -89,9 +98,15 @@ BOXES = ((0, .7, 4.5), (1.5, 4.5, 60), (0, .1, .2, .4, .8, 1.5, 3, 100), (0, .2,
 N_BOX, N_MUON = 1176, 224
 SEED, THREADS, LANES = 42, 32, 8
 CAPACITY = {"n_estimators": 100, "num_leaves": 8}
-JOB_LIMIT = "01:12:00"  # 1.2 node-hours on one node
-LIMIT_S, RESERVE_S = 72 * 60, 240  # the reserve: the checks and checksums at the end
-FIVE_S = 900.0  # five iterations with the tracer, estimated; replaced by the slowest measured one if that is longer
+FORMS = {"all": (("T", "A", "B2", "C0", "B4", "B4 recoil", "B3", "B5", "B5 recoil"), "01:12:00"),  # 1.2 node-hours
+         "first": (("A", "C0", "B4", "B4 recoil"), "01:00:00"),
+         "second": (("T", "B2", "C0", "B3", "B5", "B5 recoil"), "00:48:00")}
+RESERVE_S = 240  # for the checks and checksums at the end
+TRIAL_ROWS = 400_000
+# Five iterations took 11 to 13 minutes in FD-CT-3B's job (60499106: 13 closures, 8 at a time on one node, 26:08, at most
+# 20.1 GB each), and the tracer added 16% in the missed-event test's first job (575 s against 498 s). 900 s is the upper
+# end of the two together. The gate takes the slowest one measured in this job instead, if that is longer.
+FIVE_S = 900.0
 FOLD_S = 180.0
 
 
@@ -116,20 +131,30 @@ def sha256(path) -> str:
 
 
 # ------------------------------------------------------------------------------------------- the tasks
-def tasks(staged: set[str]) -> list[dict]:
-    """In the director's order. Left out: a case whose response wasn't staged (the recoil files only), and without a
-    truth table every case that needs one."""
+def tasks(staged: set[str], form: str) -> list[dict]:
+    """The form's tasks in the director's order, without a case whose response wasn't staged (the recoil files only)."""
     def b(i, part, truth, resp, arm="B0", iters=5):
         return dict(id=i, part=part, kind="unfold", truth=truth, response=resp, arm=arm, iters=iters)
     out = [dict(id="T", part="T", kind="truth", truth="ours", response="zero")]
-    out += [dict(id=f"A_{v}", part="A", kind="fold", response=v) for v in RESPONSES_A]
+    out += [dict(id=f"A_{v}", part="A", kind="fold", truth="nominal", response=v) for v in RESPONSES_A]
     out += [b("B2", "B2", "ours", "zero", iters=10), b("C0", "C0", "nominal", "zero")]
     part = lambda p, v: f"{p} recoil" if v in RECOIL else p  # noqa: E731  (the recoil cases may be left out)
     out += [b(f"B4_{v}", part("B4", v), "nominal", v) for v in RESPONSES_B]
     out += [b("B3", "B3", "ours", "zero", arm="MO")]
     out += [b(f"B5_{v}", part("B5", v), "ours", v) for v in RESPONSES_B]
-    return [t for t in out if f"npz_{t['response']}" in staged
-            and (t.get("truth") != "ours" or "truth_ours" in staged)]
+    return [t for t in out if t["part"] in FORMS[form][0] and f"npz_{t['response']}" in staged]
+
+
+def roles(form: str) -> set[str]:
+    """The files the form reads."""
+    todo = tasks({f"npz_{v}" for v in (*RESPONSES_A, *RECOIL)}, form)
+    return {"npz_zero", *(f"npz_{t['response']}" for t in todo),
+            *(f"{k}_{t['response']}" for t in todo if t["kind"] == "fold" for k in ("bkg", "weights"))}
+
+
+def limit_s(form: str) -> int:
+    h, m, s = map(int, FORMS[form][1].split(":"))
+    return h * 3600 + m * 60 + s
 
 
 def products(task: dict) -> list[str]:
@@ -164,17 +189,18 @@ def stage_one(entry: dict, dest: Path) -> dict | None:
     raise Refused(f"{entry['role']}: {tried}")
 
 
-def stage(run_dir: Path, dest: Path, truth: Path, truth_sha256: str) -> dict:
-    files = read_inputs()
-    if (truth_sha256 == "none") == truth.exists():
-        raise Refused("a truth table without its sha256, or a sha256 without the table")
+def stage(form: str, run_dir: Path, dest: Path, truth: Path, truth_sha256: str) -> dict:
+    need = roles(form)
+    files = [f for f in read_inputs() if f["role"] in need]
+    if (truth_sha256 == "none") != (form == "first") or truth.exists() == (truth_sha256 == "none"):
+        raise Refused("the form first runs without a truth table, the others need one with its sha256")
     if truth_sha256 != "none":
         files.append({"role": "truth_ours", "places": [str(truth)], "sha256": truth_sha256, "name": "truth.json"})
     dest.mkdir(parents=True)  # refuses an existing folder
     with ThreadPoolExecutor(LANES) as pool:
         got = list(pool.map(lambda e: stage_one(e, dest), files))
-    left = [e["role"] for e, g in zip(files, got) if g is None] + ["truth_ours"] * (truth_sha256 == "none")
-    rec = {"schema": SCHEMA, "files": {g["role"]: g for g in got if g}, "left_out": left}
+    left = [e["role"] for e, g in zip(files, got) if g is None]
+    rec = {"schema": SCHEMA, "form": form, "files": {g["role"]: g for g in got if g}, "left_out": left}
     with open(run_dir / "stage.json", "x") as fh:
         json.dump(rec, fh, indent=1)
     for g in rec["files"].values():
@@ -233,7 +259,7 @@ def by_iteration(rows: list[dict]) -> dict:
 # ------------------------------------------------------------------------------------------- the truth "ours"
 def table_factor(table: dict, x: np.ndarray) -> np.ndarray:
     """Every event's true weight at its true values ``x``."""
-    if table["schema"] != "science-t1g-truth/1" or not table["factors"]:
+    if table["schema"] != "science-t1g-truth/2" or [a.lower() for a in AXES] != table["axes"] or not table["factors"]:
         raise Refused("the truth's table has another form")
     ok, r = np.ones(len(x), bool), np.ones(len(x))
     for f in table["factors"]:
@@ -305,17 +331,19 @@ def match(normal: dict, other: dict, recoil: bool) -> list[str]:
     return done
 
 
-def fake_data(normal: dict, reco: np.ndarray, r: np.ndarray) -> dict:
+def fake_data(normal: dict, reco: np.ndarray, r: np.ndarray) -> tuple[dict, dict]:
     """``fd_ct_closure.mismatch_inputs`` with a true weight: the events that pass both selections, at the reconstructed
-    values ``reco``, inside the window, with weight w_reco x r. No background, so no refinement runs."""
+    values ``reco``, with weight w_reco x r. The unfold gets those inside its window, no background, so no refinement
+    runs. Returns its inputs and the sums of all fake events and of the used ones."""
     keep = np.asarray(normal["pass_reco"], bool) & np.asarray(normal["pass_truth"], bool)
+    w = np.asarray(normal["w_reco"], float) * r
+    sums = Counter(reco[keep])("reco_fake", w[keep])
     for k, e in enumerate(normal["edges"]):
         keep &= (reco[:, k] >= e[0]) & (reco[:, k] < e[-1])
-    w = np.asarray(normal["w_reco"], float) * r
     keep &= w > 0
     exp = {k: normal[k] for k in (*SAME, "MCreco", "edges")}
     exp.update(obs=reco[keep], obs_counts=w[keep], tmpl=np.zeros((0, reco.shape[1]), reco.dtype), tmpl_w=np.zeros(0))
-    return exp
+    return exp, {**sums, **Counter(exp["obs"])("reco_used", exp["obs_counts"])}
 
 
 # ------------------------------------------------------------------------------------------- one unfold
@@ -356,9 +384,9 @@ def write(path: Path, arrays: dict, meta: dict) -> None:
         raise Refused(f"{path.name} exists")
 
 
-def base_meta(task: dict, stage: dict, roles: list[str]) -> dict:
+def base_meta(task: dict, stage: dict, files: list[str]) -> dict:
     return {"schema": SCHEMA, "status": "PRELIMINARY", "task": task, "input_sha256": {
-        r: stage["files"][r]["sha256"] for r in roles}, "code_sha256": code_digests(),
+        r: stage["files"][r]["sha256"] for r in files}, "code_sha256": code_digests(),
         "slurm_job": os.environ.get("SLURM_JOB_ID"), "numpy": np.__version__}
 
 
@@ -376,47 +404,86 @@ def check_params(params: list) -> None:
         raise Refused("the three estimators don't have the ordinary settings")
 
 
-def unfold(task: dict, stage: dict, run_dir: Path) -> None:
+def one_unfold(normal: dict, reco: np.ndarray, r: np.ndarray, arm: str, iters: int, at_five=None):
+    """Unfolds the fake data at ``reco`` with true weights ``r``. Returns the sums, the estimators, the trace, and the
+    number of fake events. ``at_five`` gets the sums after iteration 5."""
     import s5e_candidate
     import s5e_trace
     import t3p_arms
-    t0 = time.time()
     s5e_candidate.install("R")
-    normal, resp = load_file(stage, "zero"), task["response"]
-    reco = np.asarray(normal["MCreco"])
-    roles, compared = ["npz_zero"], []
-    if resp != "zero":
-        other = load_file(stage, resp)
-        compared = match(normal, other, resp in RECOIL)
-        reco = np.asarray(other["MCreco"])
-        if same(reco, normal["MCreco"]):
-            raise Refused(f"{resp}: the reconstructed values aren't changed")
-        roles.append(f"npz_{resp}")
-        del other
-        muon = same(reco[:, :2], np.asarray(normal["MCreco"])[:, :2])  # recorded, not required
-        say(task=task["id"], check="same events", **{"pass": True}, rows=len(reco), variables=compared,
-            reco_muon_also_equal=muon)
-    if task["truth"] == "ours":
-        roles.append("truth_ours")
-    r = true_weights(stage, task["truth"], normal)
-    exp = fake_data(normal, reco, r)
-    fake = Counter(exp["obs"])("reco_fake", exp["obs_counts"])
+    exp, fake = fake_data(normal, reco, r)
     feat, w_ref, ev = s5e_trace.measured_side(exp, SEED, THREADS, None, np.float32)
     if ev["ran"] is not False or not np.array_equal(w_ref, exp["obs_counts"]):
         raise Refused("the fake data must reach the unfold unchanged")
     unf_in = s5e_trace.unf_inputs(exp, feat, w_ref)
-    left = np.asarray(normal["pass_reco"], bool) & ~np.asarray(normal["pass_truth"], bool)
-    meta = {**base_meta(task, stage, roles), "compared": compared, "rows": len(reco), "n_fake": len(feat),
-            "left_out_nontrue": int(np.sum(left))}
+    rec = Recorder(unf_in, r, at_five and (lambda sums: at_five({**sums, **fake})))
+    _, params, _ = t3p_arms.traced_unfold_arm(unf_in, rec, SEED, THREADS, iters, arm, r)
+    check_params(params)
+    return {**rec.out(), **fake}, params, rec.checks, len(feat)
+
+
+def matched(stage: dict, run_dir: Path, v: str) -> list[str]:
+    """The variables in which response v's file was compared with the normal one before the first unfold."""
+    if v == "zero":
+        return []
+    rec = json.loads((run_dir / "pre" / f"match_{v}.json").read_text())
+    if rec["sha256"] != [stage["files"][f"npz_{x}"]["sha256"] for x in ("zero", v)] or not rec["variables"]:
+        raise Refused(f"{v}: not matched with the normal file")
+    return rec["variables"]
+
+
+def unfold(task: dict, stage: dict, run_dir: Path) -> None:
+    t0, resp = time.time(), task["response"]
+    compared, normal = matched(stage, run_dir, resp), load_file(stage, "zero")
+    reco = np.asarray(normal["MCreco"]) if resp == "zero" else np.asarray(load_file(stage, resp)["MCreco"])
+    r = true_weights(stage, task["truth"], normal)
+    files = ["npz_zero"] + [f"npz_{resp}"] * (resp != "zero") + ["truth_ours"] * (task["truth"] == "ours")
+    meta = {**base_meta(task, stage, files), "compared": compared, "rows": len(reco)}
 
     def save(name, arrays, **extra):
-        write(run_dir / "runs" / f"{name}.npz", {**arrays, **fake},
+        write(run_dir / "runs" / f"{name}.npz", arrays,
               {**meta, "product": name, "seconds": round(time.time() - t0, 1), **extra})
 
-    rec = Recorder(unf_in, r, (lambda a: save("B1", a, iterations=5)) if task["id"] == "B2" else None)
-    _, params, _ = t3p_arms.traced_unfold_arm(unf_in, rec, SEED, THREADS, task["iters"], task["arm"], r)
-    check_params(params)
-    save(task["id"], rec.out(), iterations=task["iters"], trace=rec.checks, estimator_params=params)
+    five = (lambda sums: save("B1", sums, iterations=5)) if task["id"] == "B2" else None
+    arrays, params, trace, n = one_unfold(normal, reco, r, task["arm"], task["iters"], five)
+    save(task["id"], arrays, iterations=task["iters"], trace=trace, estimator_params=params, n_fake=n)
+
+
+# ------------------------------------------------------------------------------------------- before the first unfold
+def pretasks(stage: dict) -> list[str]:
+    """A row match for every changed file, then a small real fit for every arm of the form."""
+    todo = tasks(set(stage["files"]), stage["form"])
+    return [f"match_{v}" for v in sorted({t["response"] for t in todo} - {"zero"})] + \
+        [f"fit_{a}" for a in sorted({t["arm"] for t in todo if t["kind"] == "unfold"})]
+
+
+def precheck(name: str, stage: dict, run_dir: Path) -> None:
+    if name not in pretasks(stage):
+        raise Refused(f"{name} isn't a check of this run")
+    kind, what = name.split("_", 1)
+    t0, normal = time.time(), load_file(stage, "zero")
+    if kind == "match":
+        other = load_file(stage, what)
+        names = match(normal, other, what in RECOIL)
+        a, b = np.asarray(normal["MCreco"]), np.asarray(other["MCreco"])
+        if same(a, b):
+            raise Refused(f"{what}: the reconstructed values aren't changed")
+        rec = {"variables": names, "rows": len(a), "reco_muon_also_equal": same(a[:, :2], b[:, :2])}  # not required
+        full = {**rec, "sha256": [stage["files"][f"npz_{x}"]["sha256"] for x in ("zero", what)]}
+    else:  # the first rows, two iterations, at the reconstructed values of one changed file
+        changed = next(t["response"] for t in tasks(set(stage["files"]), stage["form"]) if t["response"] in RESPONSES_B)
+        part = {k: np.asarray(normal[k])[:TRIAL_ROWS] for k in
+                ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco")}
+        r = true_weights(stage, "nominal" if stage["form"] == "first" else "ours", part)
+        reco = np.asarray(load_file(stage, changed)["MCreco"])[:TRIAL_ROWS]
+        arrays, _, _, n = one_unfold({**normal, **part}, reco, r, what, 2)
+        if n == 0 or np.any(arrays["reco_push_box"].sum(axis=1) <= 0):
+            raise Refused("the small fit gave no counts")
+        full = rec = {"rows": len(reco)}
+    (run_dir / "pre").mkdir(exist_ok=True)
+    with open(run_dir / "pre" / f"{name}.json", "x") as fh:
+        json.dump(full, fh)
+    say(check=name, **{"pass": True}, seconds=round(time.time() - t0, 1), **rec)
 
 
 # ------------------------------------------------------------------------------------------- one fold (step A)
@@ -456,13 +523,9 @@ def truth(task: dict, stage: dict, run_dir: Path) -> None:
 
 def fold(task: dict, stage: dict, run_dir: Path) -> None:
     t0, v = time.time(), task["response"]
-    roles = [f"npz_{v}", f"bkg_{v}", f"weights_{v}"]
+    files = [f"npz_{v}", f"bkg_{v}", f"weights_{v}"]
     d = load_file(stage, v)
-    compared = []
-    if v != "zero":  # the rules' control 1, for every changed file
-        compared = match(load_file(stage, "zero"), d, recoil=False)
-        roles.append("npz_zero")
-        say(task=task["id"], check="same events", **{"pass": True}, rows=len(d["MCreco"]), variables=compared)
+    compared = matched(stage, run_dir, v)
     push = final_push(Path(stage["files"][f"weights_{v}"]["copy"]), stage["files"][f"npz_{v}"]["sha256"], d)
     with np.load(stage["files"][f"bkg_{v}"]["copy"], allow_pickle=False) as z:
         bx, bw = np.asarray(z["bkg_reco"]), np.asarray(z["bkg_w"], float)
@@ -474,12 +537,12 @@ def fold(task: dict, stage: dict, run_dir: Path) -> None:
     o = {**count("reco_push", f), **count("reco_push2", f ** 2), **count("reco_prior", w), **count("reco_n"),
          **Counter(reco[pr & ~m])("nontrue_prior", wr[pr & ~m]), **Counter(np.asarray(d["measured"]))("data"),
          **back("bkg", bw), **back("bkg2", bw ** 2)}
-    write(run_dir / "runs" / f"{task['id']}.npz", o, {**base_meta(task, stage, roles), "product": task["id"],
+    write(run_dir / "runs" / f"{task['id']}.npz", o, {**base_meta(task, stage, files), "product": task["id"],
           "compared": compared, "rows": len(reco), "seconds": round(time.time() - t0, 1)})
 
 
 def run(task_id: str, stage: dict, run_dir: Path) -> None:
-    task = next((t for t in tasks(set(stage["files"])) if t["id"] == task_id), None)
+    task = next((t for t in tasks(set(stage["files"]), stage["form"]) if t["id"] == task_id), None)
     if task is None:
         raise Refused(f"{task_id} isn't a task of this run")
     t0 = time.time()
@@ -488,10 +551,11 @@ def run(task_id: str, stage: dict, run_dir: Path) -> None:
 
 
 # ------------------------------------------------------------------------------------------- the time gate
-def gate(task: dict, log: Path, t0: float, now: float, all_tasks: list[dict]) -> int:
+def gate(task: dict, log: Path, t0: float, now: float, all_tasks: list[dict], limit: int) -> int:
     """Starts a task only if it would end before the limit less the reserve. A task that wouldn't is noted and left out,
     and a shorter one may still start."""
     if (log / "STOP").exists():
+        (log / f"{task['id']}.left").write_text(f"{now}\n")
         return 3
     if (log / f"{task['id']}.end").exists():
         return 4
@@ -500,7 +564,7 @@ def gate(task: dict, log: Path, t0: float, now: float, all_tasks: list[dict]) ->
         a, b = log / f"{t['id']}.start", log / f"{t['id']}.end"
         if t["kind"] == "unfold" and b.exists():
             five = max(five, (float(b.read_text()) - float(a.read_text())) * 5 / t["iters"])
-    if now + estimate(task, five) > t0 + LIMIT_S - RESERVE_S:
+    if now + estimate(task, five) > t0 + limit - RESERVE_S:
         (log / f"{task['id']}.left").write_text(f"{now}\n")
         return 5
     (log / f"{task['id']}.start").write_text(f"{now}\n")
@@ -511,7 +575,7 @@ def gate(task: dict, log: Path, t0: float, now: float, all_tasks: list[dict]) ->
 def check(stage: dict, run_dir: Path) -> dict:
     """What every finished product must satisfy, and which parts are complete. A part is complete only if all of its
     declared products are there and pass; the readings use complete parts only."""
-    todo = tasks({*stage["files"], "truth_ours", *(f"npz_{v}" for v in RECOIL)})
+    todo = tasks({f"npz_{v}" for v in (*RESPONSES_A, *RECOIL)}, "all")  # a part of another form is "not complete" here
     have, failed, parts = {}, [], {}
     for t in todo:
         for name in products(t):
@@ -551,41 +615,48 @@ def check(stage: dict, run_dir: Path) -> dict:
             not same(have["B1"][k], have["B2"][k][:5]) for k in ("reco_push_box", "reco_pull_box", "true_push_box")):
         failed.append("B1 isn't the first five iterations of B2")
     for n in ("C0", "B1", "B3"):  # normal response: the fake data ARE the unfold's own events at their true weights
-        if n in have and not np.allclose(have[n]["reco_fake_box"], have[n]["reco_true_box"],
-                                         rtol=1e-12, atol=0):
+        if n in have and not all(np.allclose(have[n][f"reco_fake_{x}"], have[n][f"reco_true_{x}"], rtol=1e-12, atol=0)
+                                 for x in ("box", "muon", "out")):
             failed.append(f"{n}: the fake data aren't the events with their true weights")
     a = [p for n, p in have.items() if n.startswith("A_")]
     if any(not same(p["data_box"], a[0]["data_box"]) for p in a):
         failed.append("step A: the measured events differ between the files")
-    return {"schema": SCHEMA, "pass": not failed, "failed": failed, "complete": parts, "left_out": stage["left_out"]}
+    return {"schema": SCHEMA, "form": stage["form"], "pass": not failed, "failed": failed, "complete": parts,
+            "left_out": stage["left_out"]}
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    opts = {"stage": ("run-dir", "dest", "truth", "truth-sha256"), "queue": ("stage",),
+    opts = {"stage": ("form", "run-dir", "dest", "truth", "truth-sha256"), "queue": ("stage",),
             "run": ("task", "stage", "run-dir"),
-            "gate": ("task", "stage", "log", "t0"), "check": ("stage", "run-dir", "out"), "limit": ()}
+            "gate": ("task", "stage", "log", "t0"), "check": ("stage", "run-dir", "out"),
+            "limit": ("form",), "pretasks": ("stage",), "precheck": ("task", "stage", "run-dir")}
     for cmd, names in opts.items():
         p = sub.add_parser(cmd, allow_abbrev=False)
         for n in names:
-            kind = str if n in ("task", "truth-sha256") else float if n == "t0" else Path
-            p.add_argument(f"--{n}", required=True, type=kind)
+            kind = str if n in ("task", "truth-sha256", "form") else float if n == "t0" else Path
+            p.add_argument(f"--{n}", required=True, type=kind, choices=FORMS if n == "form" else None)
     a = ap.parse_args(argv)
     try:
         if a.cmd == "limit":
-            print(JOB_LIMIT)
+            print(FORMS[a.form][1])
         elif a.cmd == "stage":
-            stage(a.run_dir, a.dest, a.truth, a.truth_sha256)
+            stage(a.form, a.run_dir, a.dest, a.truth, a.truth_sha256)
         else:
             rec = json.loads(a.stage.read_text())
-            todo = tasks(set(rec["files"]))
+            todo = tasks(set(rec["files"]), rec["form"])
             if a.cmd == "queue":
                 print("\n".join(t["id"] for t in todo))
+            elif a.cmd == "pretasks":
+                print("\n".join(pretasks(rec)))
+            elif a.cmd == "precheck":
+                precheck(a.task, rec, a.run_dir)
             elif a.cmd == "run":
                 run(a.task, rec, a.run_dir)
             elif a.cmd == "gate":
-                return gate(next(t for t in todo if t["id"] == a.task), a.log, a.t0, time.time(), todo)
+                return gate(next(t for t in todo if t["id"] == a.task), a.log, a.t0, time.time(), todo,
+                            limit_s(rec["form"]))
             else:
                 res = check(rec, a.run_dir)
                 with open(a.out, "x") as fh:

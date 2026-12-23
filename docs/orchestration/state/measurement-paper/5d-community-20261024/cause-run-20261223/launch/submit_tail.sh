@@ -1,6 +1,6 @@
 cp "$PW/fence.txt" "$OUT/fence.txt" || stop "fence.txt"   # sbatch_cause.sh reads it before it writes or runs anything
-if [ "$TRUTH" = none ]; then [ ! -e "$PW/truth.json" ] || stop "a truth table was sent, but none is declared"
-else cp "$PW/truth.json" "$OUT/truth.json" && [ "$(sha256sum < "$OUT/truth.json")" = "$TRUTH  -" ] || stop "the truth table"; fi
+if [ "$TRUTH" = none ]; then [ ! -e "$PW/truth.b64" ] || stop "a truth table was sent, but none is declared"
+else base64 -d "$PW/truth.b64" > "$OUT/truth.json" && [ "$(sha256sum < "$OUT/truth.json")" = "$TRUTH  -" ] || stop "the truth table"; fi
 # The code copy: one sparse clone of exactly the files in code.sha256, no user or system git config, no hooks.
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 gv=$(git --version) || stop "git --version"
@@ -47,13 +47,13 @@ if ! { [ "$rc" -eq 0 ] && grep -q "^Ran $NTEST tests " "$log" && [ "$last" = OK 
 fi
 rm -rf -- "$TT"; TT=
 clean "after the tests"
-lim=$(job_env limit && python3 -B "$W/nd-unfolding/cause_run/cause_run.py" limit) && [ "$lim" = "$TL" ] || stop "cause_run.py's limit is [$lim], not $TL"
+lim=$(job_env limit && python3 -B "$W/nd-unfolding/cause_run/cause_run.py" limit --form "$FORM") && [ "$lim" = "$TL" ] || stop "cause_run.py's limit is [$lim], not $TL"
 clean "before the submission"
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 fenced "$FENCE"
 SENT=1
 b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$W/nd-unfolding/cause_run/sbatch_cause.sh" "$W" "$C" "$OUT" "$TRUTH") \
+      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$W/nd-unfolding/cause_run/sbatch_cause.sh" "$W" "$C" "$OUT" "$FORM" "$TRUTH") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b
@@ -65,6 +65,6 @@ for w in "JobId=$JOB" "JobName=$J" "Account=$ACC" "TimeLimit=$TL" "JobState=PEND
 scontrol release "$JOB" || stop "release $JOB"
 trap '' PIPE TERM INT HUP
 echo "$JOB|$J|PENDING"                             # sacct's form, for cov2d's register step
-echo "SUBMITTED job=$JOB PW=$PW truth=$TRUTH"
+echo "SUBMITTED job=$JOB PW=$PW form=$FORM truth=$TRUTH"
 echo "end=$(date -u +%FT%TZ) rc=0"
 exit 0

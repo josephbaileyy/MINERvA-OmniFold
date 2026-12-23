@@ -26,7 +26,9 @@ import mk_cause as MK  # noqa: E402
 
 PS = "/pscratch/sd/j/josephrb"
 VERS = "python 0 numpy 0 lightgbm 0"
-TABLE = b'{"made": "up"}\n'
+TABLE = json.dumps({"schema": "science-t1g-truth/2", "status": "MADE-UP-TABLE", "axes": ["pt", "pz", "eavail", "q3", "w"], "outside": 1.1, "a": 1.0,
+                    "factors": [{"axes": [0, 1], "edges": [[0, 1, 4.5], [1.5, 60]], "values": [[1.1], [0.9]]}]}).encode()  # no last line break
+MARK = "MADE-UP-TABLE"
 GIT = shutil.which("git")
 N = len(re.findall(r"^    def test_", (REPO / MK.TESTS).read_text(), re.M))
 
@@ -66,8 +68,8 @@ class Base(unittest.TestCase):
         cls.c = git(cls.repo, "rev-parse", "HEAD")
         old, MK.BASE = MK.BASE, cls.c
         cls.addClassCleanup(setattr, MK, "BASE", old)
-        cls.table = MK.generate(str(cls.repo), TABLE, cls.c, sha(TABLE))
-        cls.bare = MK.generate(str(cls.repo), None, cls.c, "none")
+        cls.gen = {f: MK.generate(str(cls.repo), None if f == "first" else TABLE, cls.c, f, "none" if f == "first" else sha(TABLE))
+                   for f in ("all", "first", "second")}
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(dir=self.base))
@@ -88,20 +90,20 @@ class Submit(Base):
     def setUp(self):
         super().setUp()
         self.ps, self.shm = self.d / "ps", self.d / "shm"
-        old = subprocess.run(["bash", "-c", "sed -n \"/^put inputs.txt /,/^@@END/p\" | sed '1d;$d'"], input=self.table["submit_remote.sh"],
+        old = subprocess.run(["bash", "-c", "sed -n \"/^put inputs.txt /,/^@@END/p\" | sed '1d;$d'"], input=self.gen["all"]["submit_all.sh"],
                              capture_output=True).stdout.decode()
         self.rows = [x.split() for x in old.splitlines()]
         new = "".join(f"{need} {self.d}/in/{i}\n" for i, (need, _) in enumerate(self.rows))
         for i in range(len(self.rows)):
             (self.d / f"in/{i}").write_text("made up")
         self.inputs = (old, new)
-        row = ('echo "JobId=777 JobName=cause_run Account=m5425 TimeLimit=${TLIM:-01:12:00} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} '
+        row = ('echo "JobId=777 JobName=cause_run Account=m5425 TimeLimit=${TLIM:-$(cat "$T/tl")} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} '
                'JobState=PENDING Reason=${WHY:-JobHeldUser} x"')
         for n, b in {
                 "squeue": 'echo x >> "$T/asked"; if [ -n "${SQ2:-}" ] && [ "$(wc -l < "$T/asked")" -ge 2 ]; then printf "%s" "$SQ2"; else printf "%s" "${SQ:-}"; fi',
                 "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                 "lfs": 'echo "      /pscratch ${KIB:-19000000000}  21474836480 32212254720       - ${FILES:-9000000}  10000000 11000000       -"',
-                "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo "${SBOUT:-777}"; exit "${SBRC:-0}"',
+                "sbatch": 'echo "sbatch $*" >> "$T/calls"; sed "s/.* -t \\([0-9:]*\\) .*/\\1/" <<< "$*" > "$T/tl"; echo "${SBOUT:-777}"; exit "${SBRC:-0}"',
                 "scancel": 'echo "scancel $*" >> "$T/calls"',
                 "scontrol": f'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${{RELRC:-0}}"; fi; {row}',
                 "python3": f'case "$*" in *"numpy, lightgbm"*) echo "{VERS}"; exit 0 ;; *run_tests.py*) [ -n "${{REAL:-}}" ] || '
@@ -109,9 +111,9 @@ class Submit(Base):
                            f'exec {sys.executable} "$@"'}.items():
             self.tool(n, b)
 
-    def script(self, gen=None):
+    def script(self, form="all"):
         old, new = self.inputs
-        return subst((gen or self.table)["submit_remote.sh"].decode(), (f"\nP={PS}\n", f"\nP={self.ps}\n"),
+        return subst(self.gen[form][f"submit_{form}.sh"].decode(), (f"\nP={PS}\n", f"\nP={self.ps}\n"),
                      ("\nURL=https://github.com/josephbaileyy/MINERvA-OmniFold\n", f"\nURL={self.repo}\n"),
                      ("\nENVP=/global/homes/j/josephrb/.conda/envs/root_6_28\n", f"\nENVP={sys.prefix}\n"),
                      ('\nENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0" ', f'\nENV_WANT="{VERS}" '), ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"),
@@ -120,13 +122,13 @@ class Submit(Base):
     def calls(self):
         return (self.d / "calls").read_text().splitlines() if (self.d / "calls").exists() else []
 
-    def stops(self, why, cancelled=None, gen=None, keep=False, **env):
+    def stops(self, why, cancelled=None, form="all", keep=False, **env):
         if not keep:  # two trials in one second would get the same folder name
             for x in self.ps.iterdir():
                 shutil.rmtree(x)
         for x in ("calls", "asked"):
             (self.d / x).unlink(missing_ok=True)
-        r = self.sh(self.script(gen), "submit", **env)
+        r = self.sh(self.script(form), "submit", **env)
         self.assertEqual(r.returncode, 2, r.stdout[-1500:] + r.stderr[-800:])
         self.assertIn(f"STOP {why}", r.stdout)
         self.assertNotIn("SUBMITTED", r.stdout)
@@ -135,35 +137,53 @@ class Submit(Base):
         self.assertEqual(list(self.shm.iterdir()), [])
         return r
 
-    def good(self, gen, truth, **env):
-        r = self.sh(self.script(gen), "submit", SQ="1 cov2d_x RUNNING\n", **env)
+    def good(self, form, limit, **env):
+        truth, before = "none" if form == "first" else sha(TABLE), set(self.ps.iterdir())
+        r = self.sh(self.script(form), "submit", SQ="1 cov2d_x RUNNING\n", **env)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1500:])
-        pw, = self.ps.iterdir()
+        pw, = set(self.ps.iterdir()) - before
+        self.assertTrue(pw.name.startswith(f"cause-{form}-"))
         c = self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
-        for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", "-t 01:12:00", "-J cause_run", "--licenses=scratch,cfs",
-                  f"{pw}/code/nd-unfolding/cause_run/sbatch_cause.sh {pw}/code {self.c} {pw}/run {truth}"):
+        for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", f"-t {limit}", "-J cause_run", "--licenses=scratch,cfs",
+                  f"{pw}/code/nd-unfolding/cause_run/sbatch_cause.sh {pw}/code {self.c} {pw}/run {form} {truth}"):
             self.assertIn(x, c[0])
-        self.assertIn(f"777|cause_run|PENDING\nSUBMITTED job=777 PW={pw} truth={truth}\n", r.stdout)
+        self.assertIn(f"777|cause_run|PENDING\nSUBMITTED job=777 PW={pw} form={form} truth={truth}\n", r.stdout)
         self.assertFalse((pw / "code/not-listed.txt").exists())
-        self.assertNotIn(TABLE.decode().strip(), r.stdout + r.stderr)
+        self.assertNotIn(MARK, r.stdout + r.stderr)
         self.assertEqual(list(self.shm.iterdir()), [])
         return pw, r
 
     def test_a_good_submit_with_the_programs_own_tests_then_the_job_script(self):
-        pw, r = self.good(self.table, sha(TABLE), REAL="1")
+        pw, r = self.good("all", "01:12:00", REAL="1")
         self.assertRegex(r.stdout, rf"TEST rc=0 seconds=\d+: Ran {N} tests in \S+ OK\n")
         self.assertEqual((pw / "run/truth.json").read_bytes(), TABLE)
-        job = ["bash", str(pw / "code/nd-unfolding/cause_run/sbatch_cause.sh"), str(pw / "code"), self.c, str(pw / "run"), sha(TABLE)]
+        job = ["bash", str(pw / "code/nd-unfolding/cause_run/sbatch_cause.sh"), str(pw / "code"), self.c, str(pw / "run"), "all", sha(TABLE)]
         env = {"PATH": f"{self.d}/bin:{os.environ['PATH']}", "T": str(self.d), "HOME": str(self.d), "SCRATCH": str(pw), "CAUSE_SMOKE": str(self.shm),
                "PYTHONDONTWRITEBYTECODE": "1"}
-        j = subprocess.run(job, env={**env, "SQ": "cause_run_2|PENDING\n"}, capture_output=True, text=True)
+        j = subprocess.run(job, env={**env, "SQ": "smoke|cause_run|RUNNING\n9|cause_run|PENDING\n"}, capture_output=True, text=True)
         self.assertIn("refusing: a job named cause_run* is there", j.stderr)
         self.assertFalse((pw / "run/log").exists())
 
     def test_a_good_submit_without_a_table(self):
-        pw, _ = self.good(self.bare, "none")
-        self.assertFalse((pw / "run/truth.json").exists() or (pw / "truth.json").exists())
+        pw, _ = self.good("first", "01:00:00")
+        self.assertFalse((pw / "run/truth.json").exists() or (pw / "truth.b64").exists())
+        self.assertNotIn(b"truth.b64 ", self.gen["first"]["submit_first.sh"].split(b"cp \"$PW/fence.txt\"")[0])
+
+    def test_the_second_submit(self):
+        """Allowed once, after a first job that has ended; every other second submit is refused."""
+        self.stops("the form second needs exactly one earlier submit, of the form first: []", form="second", keep=True)
+        pw, _ = self.good("first", "01:00:00")
+        for form in ("first", "all"):
+            self.stops("already submitted: ", form=form, keep=True)
+        self.stops("the first job has not ended with its checks", form="second", keep=True)
+        (pw / "run/log").mkdir()
+        (pw / "run/log/check.json").write_text("{}")
+        (self.d / "calls").unlink(missing_ok=True)
+        self.good("second", "00:48:00")
+        for form in ("all", "first"):
+            self.stops("already submitted: ", form=form, keep=True)
+        self.stops("the form second needs exactly one earlier submit", form="second", keep=True)
 
     def test_the_queue_and_the_room(self):
         self.stops("fenced jobs are queued or running: 5 cause_run", SQ="5 cause_run PENDING\n")
@@ -173,9 +193,6 @@ class Submit(Base):
         self.stops("with this run, scratch would be above", KIB="19754752410")
         self.assertEqual(list(self.ps.iterdir()), [])  # each stops before it makes a folder
         self.stops("fenced jobs are queued or running: 6 cause_run", SQ2="6 cause_run PENDING\n")  # it came during the tests
-        (self.ps / "cause-20261225T000000Z").mkdir()
-        (self.ps / "cause-20261225T000000Z/job.jobid").write_text("1\n")
-        self.stops("this job was already submitted once", keep=True)
 
     def test_the_environment_the_tests_and_the_clone(self):
         for env in (dict(TRC="1", TOUT="FAILED (failures=1)"), dict(NT=str(N - 1)), dict(TOUT="OK (skipped=1)"), dict(TRC="124")):
@@ -189,9 +206,9 @@ class Submit(Base):
             if need == "optional":
                 (self.d / f"in/{i}").unlink()
         self.assertEqual([n for n, _ in self.rows].count("optional"), 2)
-        _, r = self.good(self.table, sha(TABLE))
+        _, r = self.good("all", "01:12:00")
         self.assertEqual(r.stdout.count("the job tries its second place"), 2)
-        self.assertNotIn("/global/cfs", self.table["submit_remote.sh"].decode())
+        self.assertNotIn("/global/cfs", self.gen["all"]["submit_all.sh"].decode())
         (self.d / "in/0").unlink()
         self.stops("no input ")
 
@@ -210,13 +227,13 @@ class Fetch(Base):
         super().setUp()
         self.tool("sacct", "echo 777")
         self.src = subst((PKG / "fetch_remote.sh").read_text(), (f"\nP={PS}\n", f"\nP={self.d}/ps\n"))
-        self.pw = self.d / "ps/cause-20261226T000000Z"
+        self.pw = self.d / "ps/cause-first-20261226T000000Z"
         log = self.pw / "run/log"
         log.mkdir(parents=True)
         for x in ("logs", "run/runs"):
             (self.pw / x).mkdir()
         for n, t in {"job.jobid": "777\n", "logs/job-777.out": "x\n", "logs/job-777.err": "", "sent.sha256": "x\n", "run/stage.json": "{}\n",
-                     "run/truth.json": "PRIVATE\n", "run/runs/C0.npz": "PRIVATE\n", "run/log/queue.txt": "C0\nB4_em_m1\nB5_em_m1\n", "run/log/C0.start": "1\n",
+                     "run/truth.json": "PRIVATE\n", "run/runs/C0.npz": "PRIVATE\n", "run/log/pretasks.txt": "fit_B0\n", "run/log/fit_B0.log": "fitted\n", "run/log/queue.txt": "C0\nB4_em_m1\nB5_em_m1\n", "run/log/C0.start": "1\n",
                      "run/log/C0.end": "2\n", "run/log/B4_em_m1.failed": "9\n", "run/log/B4_em_m1.log": "why\n", "run/log/B5_em_m1.left": "3\n",
                      "run/log/check.json": '{"pass": true}\n', "run/log/SHA256SUMS": f"{sha(b'PRIVATE' + bytes([10]))}  runs/C0.npz\n"}.items():
             (self.pw / n).write_text(t)
@@ -224,7 +241,7 @@ class Fetch(Base):
     def test_fetch_prints_no_product(self):
         r = self.sh(self.src, "fetch", self.pw.name)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        for x in ("C0 start=1", "B4_em_m1 start=none end=none FAILED 9", "why", "B5_em_m1 start=none end=none left out for time", '{"pass": true}', "8 run/runs/C0.npz"):
+        for x in ("-- fit_B0\nfitted", "C0 start=1", "B4_em_m1 start=none end=none FAILED 9", "why", "B5_em_m1 start=none end=none not started (no time left, or STOP)", '{"pass": true}', "8 run/runs/C0.npz"):
             self.assertIn(x, r.stdout)
         self.assertNotIn("PRIVATE", r.stdout + r.stderr)
         self.assertEqual(self.sh(self.src, "fetch", "met139-20261226T000000Z").returncode, 2)
@@ -252,7 +269,7 @@ class Launcher(Base):
         subprocess.run(["ssh-keygen", "-q", "-s", str(d / "ca"), "-I", "t", "-n", "t", "-V", "-5m:+3h", str(d / "key.pub")], check=True)
         (d / "hub").mkdir()
         (d / "lock").write_text("token=ACK-COV2D-T1\n")
-        (d / "submit_remote.sh").write_bytes(self.table["submit_remote.sh"])
+        (d / "submit_all.sh").write_bytes(self.gen["all"]["submit_all.sh"])
         self.tool("ssh", 'echo "${@: -1}" >> "$T/ssh"; cat > "$T/sent"; echo done')
         (d / "snap").mkdir(mode=0o700)
         self.where = d / "co"
@@ -264,13 +281,13 @@ class Launcher(Base):
         git(self.where, "add", "-A")
         git(self.where, "commit", "-qm", "x")
         shutil.copy(PKG / "fetch_remote.sh", self.where)
-        text = subst(self.table["connect_cause.sh"].decode(), ("\nSSH=/usr/bin/ssh\n", f"\nSSH={d}/bin/ssh\n"),
+        text = subst(self.gen["all"]["connect_cause_all.sh"].decode(), ("\nSSH=/usr/bin/ssh\n", f"\nSSH={d}/bin/ssh\n"),
                      ("\nLOCK=/Users/josephbailey/.cov2d/window.lock\n", f"\nLOCK={d}/lock\n"),
                      ("\nCERT=/Users/josephbailey/.ssh/nersc-cert.pub\n", f"\nCERT={d}/key-cert.pub\n"),
                      (f"\nOUTROOT={MK.MINE}/out\nCOPYROOT={MK.MINE}/final-read\nSTOPF={MK.HUB}/NERSC-STOP\n",
                       f"\nOUTROOT={d}/out\nCOPYROOT={d}/final-read\nSTOPF={d}/hub/NERSC-STOP\n"),
-                     (f"\nSL={MK.MINE}/submit_remote.sh ", f"\nSL={d}/submit_remote.sh "))
-        self.con = self.where / "connect_cause.sh"
+                     (f"\nSL={MK.MINE}/submit_all.sh ", f"\nSL={d}/submit_all.sh "))
+        self.con = self.where / "connect_cause_all.sh"
         self.con.write_text(text)
 
     def launch(self, *argv, token="ACK-COV2D-T1"):
@@ -281,15 +298,15 @@ class Launcher(Base):
         return (self.d / "ssh").read_text().splitlines() if (self.d / "ssh").exists() else []
 
     def test_the_three_steps_go_to_their_folders(self):
-        name = "cause-20261226T000000Z"
-        for argv, root, body in ((["submit"], "out", self.table["submit_remote.sh"]), (["fetch", name], "out", (PKG / "fetch_remote.sh").read_bytes()),
+        name = "cause-all-20261226T000000Z"
+        for argv, root, body in ((["submit"], "out", self.gen["all"]["submit_all.sh"]), (["fetch", name], "out", (PKG / "fetch_remote.sh").read_bytes()),
                                  (["copy", name], "final-read", (PKG / "fetch_remote.sh").read_bytes())):
             r = self.launch(*argv)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertTrue(self.sent()[-1].endswith(" ".join(["bash -s", *argv])))
             self.assertEqual((self.d / "sent").read_bytes(), body)
             self.assertTrue(list((self.d / root).glob(f"{argv[0]}-*/s.out")))
-            self.assertNotIn(TABLE.decode().strip(), r.stdout + r.stderr)
+            self.assertNotIn(MARK, r.stdout + r.stderr)
         self.assertEqual(len(list((self.d / "final-read").iterdir())), 1)
 
     def test_no_connect_without_the_window_or_with_the_stop_file(self):
@@ -317,30 +334,41 @@ class Launcher(Base):
 
     def test_check_only_and_changed_files(self):
         self.assertIn("check-only: no connect made", self.launch("submit", "--check-only").stdout)
-        (self.d / "submit_remote.sh").write_bytes(b"other\n")
+        (self.d / "submit_all.sh").write_bytes(b"other\n")
         self.assertIn("not the pinned", self.launch("submit").stdout)
-        self.assertEqual(self.launch("fetch", "met139-20261226T000000Z").returncode, 2)
+        for name in ("met139-20261226T000000Z", "cause-first-20261226T000000Z"):
+            self.assertEqual(self.launch("fetch", name).returncode, 2)
         self.assertEqual(self.sent(), [])
 
 
 class Generator(Base):
     def test_nothing_without_the_commit_and_the_right_table(self):
-        for truth, c, s in ((TABLE, None, sha(TABLE)), (TABLE, self.c, None), (None, self.c, sha(TABLE)), (TABLE, self.c, "none"), (b"x\n", self.c, sha(TABLE))):
+        t = sha(TABLE)
+        for truth, c, f, s in ((TABLE, None, "all", t), (TABLE, self.c, "all", None), (None, self.c, "all", t), (TABLE, self.c, "first", t),
+                               (None, self.c, "all", "none"), (b"x\n", self.c, "all", t), (TABLE, self.c, "third", t)):
             with self.assertRaises(SystemExit):
-                MK.generate(str(self.repo), truth, c, s)
+                MK.generate(str(self.repo), truth, c, f, s)
+
+    def test_a_table_the_program_cannot_use_is_found_here(self):
+        for old, new in (("science-t1g-truth/2", "science-t1g-truth/1"), ('"axes": [0, 1]', '"axes": [0]'), ("0.9", "-0.9"), ('"outside": 1.1, ', "")):
+            bad = TABLE.decode().replace(old, new).encode()
+            self.assertNotEqual(bad, TABLE)
+            with self.assertRaises(SystemExit):
+                MK.generate(str(self.repo), bad, self.c, "all", sha(bad))
 
     def test_the_public_files_hold_no_table(self):
-        for n in ("code.sha256", "connect_cause.sh"):
-            self.assertNotIn(TABLE.strip(), self.table[n])
-        self.assertIn(TABLE, self.table["submit_remote.sh"])
+        for n in ("code.sha256", "connect_cause_all.sh"):
+            self.assertNotIn(MARK.encode(), self.gen["all"][n])
+            self.assertNotIn(MK.base64.encodebytes(TABLE), self.gen["all"][n])
+        self.assertIn(MK.base64.encodebytes(TABLE), self.gen["all"]["submit_all.sh"])
         with self.assertRaises(SystemExit):
             MK.main(["--repo", str(self.repo), "--private", str(PKG)])  # a private folder inside a checkout
 
     def test_the_committed_files_are_generated(self):
         want = json.loads((PKG / "launch.json").read_text())
-        made = [n for n in ("code.sha256", "connect_cause.sh") if (PKG / n).exists()]
-        self.assertEqual(len(made), 0 if None in want.values() else 2)
-        self.assertFalse((PKG / "submit_remote.sh").exists())
+        made = {p.name for p in PKG.iterdir() if p.name == "code.sha256" or p.name.startswith("connect_")}
+        self.assertEqual(made, {"code.sha256", *(f"connect_cause_{f}.sh" for f in want["jobs"])} if want["jobs"] else set())
+        self.assertEqual({p.name for p in PKG.glob("submit_*")}, {"submit_head.sh", "submit_tail.sh"})
 
 
 if __name__ == "__main__":
