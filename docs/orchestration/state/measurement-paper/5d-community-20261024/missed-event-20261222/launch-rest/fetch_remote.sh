@@ -35,6 +35,7 @@ else
   done < "$PW/run/queues/main.tsv"
 fi
 echo "== SIZES"
-( set -o pipefail; find "$PW" -path "$PW/code" -prune -o -type f -printf '%s %P\n' | LC_ALL=C sort -k2 ) || { echo "FETCH-ERROR the list of sizes"; RC=3; }
+# the other job may be running: a temporary file that it renames during the listing is not an error
+( set -o pipefail; find "$PW" -ignore_readdir_race -path "$PW/code" -prune -o -type f -printf '%s %P\n' | LC_ALL=C sort -k2 ) || { echo "FETCH-ERROR the list of sizes"; RC=3; }
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit "$RC"

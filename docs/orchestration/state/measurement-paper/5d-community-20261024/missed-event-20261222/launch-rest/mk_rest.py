@@ -36,6 +36,7 @@ EDITS = (  # (old, new, how often old occurs)
     ('  fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; }', '  fetch)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; }', 1),
     ("          PWN=$4; FLAG=${5:-}; SCRIPT=$SF;", "          PWN=$4; JOBM=$5; FLAG=${6:-}; SCRIPT=$SF;", 1),
     (f"          {JOBCHECK}\n", "", 1),
+    ("mode $MODE, script $PIN", "mode $MODE $PWN $JOBM, script $PIN", 1),
     ("bash -s fetch $PWN\" ;;", "bash -s fetch $PWN $JOBM\" ;;", 1),
     ('\nesac\n[ -z "${ENS_DRY_RUN+x}" ]', f'\nesac\n{JOBCHECK}\n[[ "$JOBM" =~ ^(main|partb)$ ]] || {{ echo "REFUSED: the job is main or partb"; exit 2; }}\n[ -z "${{ENS_DRY_RUN+x}}" ]', 1),
 )

@@ -41,6 +41,9 @@ class Rest(T.Launch):
         s.write_text(f'#!/bin/bash\nif [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${{RELRC:-0}}"; fi\n[ -z "${{SIG:-}}" ] || kill -TERM "$(cat "$T/pid")"\n{ROW}\n')
         self.reset()
 
+    def sh(self, src, *argv, **env):  # the first run's stand-in for the quota leaves less room than both jobs need
+        return super().sh(src, *argv, **{"FILES": "9199000", **env})
+
     def reset(self):
         for x in ("calls", "asked"):
             (self.d / x).unlink(missing_ok=True)
@@ -96,16 +99,16 @@ class Rest(T.Launch):
 
     def test_the_queue_and_the_room(self):
         for m, other in (("main", "met_main"), ("partb", "met_partb")):
-            for name in ("small139", "purity139", "cov2d_x", "met_dry", other):
+            for name in ("small139", "purity139", "cov2d_x", "met_dry", other, {"met_main": "met_partb2", "met_partb": "met_main2"}[other]):
                 self.stops(m, "fenced jobs are queued or running: 5 " + name, SQ=f"5 {name} PENDING\n")
             self.stops(m, "fenced jobs are queued or running: 6 small139", writes=True, SQ2="6 small139 PENDING\n")
         self.stops("main", "a cov2d job is unended", SA="9|cov2d_a|RUNNING\n")
         self.stops("main", "iris: 3 node-h is above half", USED="10095")
         self.stops("partb", "iris: 1 node-h is above half", USED="10099")
         self.stops("main", "the scratch room is under", FILES="9999700")
-        self.stops("main", "with this run, scratch would be above", FILES="9199551")
-        self.stops("partb", "with this run, scratch would be above", FILES="9199971")
-        self.stops("main", "with this run, scratch would be above", KIB=str(19756849561 - 4194304 + 1))
+        for m in LIMIT:  # each asks for the room of both
+            self.stops(m, "with this run, scratch would be above", FILES="9199301")
+            self.stops(m, "with this run, scratch would be above", KIB=str(19756849561 - 8388608 + 1))
 
     def test_the_first_runs_folder(self):
         def broken(m, why, path, text=None):
@@ -121,6 +124,12 @@ class Rest(T.Launch):
             (self.out / f"log-{m}").mkdir()
             self.stops(m, "this job was submitted before")
             (self.out / f"log-{m}").rmdir()
+            broken(m, f"no {self.pw}/job.jobid", self.pw / "job.jobid")  # the first submit stopped at its tests
+            two = self.ps / "met139-20200101T000000Z"  # a second folder of the first run, where this job was submitted
+            two.mkdir()
+            (two / f"job-{m}.jobid").write_text("5\n")
+            self.stops(m, f"this job was submitted before: {two}/job-{m}.jobid")
+            shutil.rmtree(two)
         for x in ("STOP", "FAILED"):
             broken("main", "the dry job did not end well", self.log / x, "x\n")
         broken("main", "the dry job did not end well", self.log / "DONE")
@@ -133,7 +142,7 @@ class Rest(T.Launch):
         r = self.submit("partb")
         self.assertEqual(r.returncode, 0, r.stdout[-1500:])
         r = self.submit("partb")  # and nothing is submitted twice
-        self.assertIn(f"STOP this job was submitted before: {self.pw}/job-partb.jobid exists", r.stdout)
+        self.assertIn(f"STOP this job was submitted before: {self.pw}/job-partb.jobid", r.stdout)
         self.assertEqual(sum(c.startswith("sbatch ") for c in self.calls()), 1)
 
     def test_the_arguments(self):
@@ -143,6 +152,18 @@ class Rest(T.Launch):
         r = self.sh(self.rest(), "submit", "met139-20200101T000000Z", "main")
         self.assertIn("STOP no folder", r.stdout)
         self.assertEqual(self.calls(), [])
+
+    def test_a_failed_python_setup_is_printed(self):
+        setup = self.w / "setup_salloc_env.sh"
+        for want, why in ((("\nENVP=", "\nENVP=/elsewhere"), "the job's Python is not"), (('\nENV_WANT="', '\nENV_WANT="other '), "the environment is not")):
+            self.reset()
+            src = T.subst(self.rest(), want)
+            if want[0] == "\nENVP=":  # the setup's own words come back: here through a stand-in for `source`
+                src = T.subst(src, (f'source "$W/{setup.name}" >', 'echo "the setup said this" >'))
+            r = self.sh(src, "submit", self.pw.name, "main", JN="met_main", TLIM=LIMIT["main"])
+            self.assertEqual((r.returncode, self.calls()), (2, []), r.stdout[-1500:])
+            self.assertIn(f"STOP {why}", r.stdout)
+            self.assertEqual("== the setup's log\nthe setup said this\n== END\n" in r.stdout, want[0] == "\nENVP=")
 
     def test_the_submission(self):
         for m in LIMIT:
@@ -194,6 +215,28 @@ class Rest(T.Launch):
         for x in (r, p):
             self.assertNotIn("NOT PRINTED", x.stdout)
             self.assertRegex(x.stdout, r"\n12 run/partb/met_partb\.npz\n")
+        # what a job that stopped leaves: its error log, STOP and FAILED all come back
+        (self.pw / "logs/job-778.err").write_text("[met] why it stopped\n")
+        for m in LIMIT:
+            for x in ("STOP", "FAILED"):
+                (self.out / f"log-{m}" / x).write_text(f"the {x} record of {m}\n")
+            r = self.sh(src, "fetch", self.pw.name, m)
+            self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr)
+            for x in ("[met] why it stopped\n", f"the STOP record of {m}\n", f"the FAILED record of {m}\n"):
+                self.assertIn(x, r.stdout)
+        # a file that is renamed during the listing is no error; a listing that fails is one
+        stop = self.d / "stop-renames"
+        busy = subprocess.Popen(["bash", "-c", 'while [ ! -e "$1" ]; do for i in 1 2 3 4 5 6 7 8; do : > "$2/x$i.tmp"; mv "$2/x$i.tmp" "$2/x$i"; done; done', "_", str(stop), str(log)])
+        try:
+            out = [self.sh(src, "fetch", self.pw.name, "partb") for _ in range(40)]
+        finally:
+            stop.write_text("")
+            busy.wait()
+        self.assertEqual({x.returncode for x in out}, {0}, "".join(x.stderr for x in out)[-800:])
+        (self.d / "bin/find").write_text("#!/bin/bash\nexit 1\n")
+        (self.d / "bin/find").chmod(0o755)
+        r = self.sh(src, "fetch", self.pw.name, "main")
+        self.assertEqual((r.returncode, "FETCH-ERROR the list of sizes" in r.stdout), (3, True))
         (self.pw / "job-main.jobid").unlink()
         self.assertIn("STOP no job id", self.sh(src, "fetch", self.pw.name, "main").stdout)
         self.assertEqual(self.sh(src, "fetch", self.pw.name, "dry").returncode, 2)
@@ -226,6 +269,49 @@ class Rest(T.Launch):
                 self.assertIn("REFUSED: usage", call(step, *a)[1])
             self.assertIn("the job is main or partb", call(step, good, "dry")[1])
             self.assertIn("not a met139 PW name", call(step, "met139-x; ls", "main")[1])
+
+
+    @unittest.skipUnless(sys.platform == "linux", "the stand-ins are for the fleet's launcher")
+    def test_what_the_launcher_sends(self):
+        """A copy of the launcher with a stand-in for ssh, the certificate, the window, the host list and its folder check: the rest is the real one."""
+        q, out = self.d / "launch", self.d / "out"
+        q.mkdir()
+        (self.d / "psu").mkdir()
+        (self.d / "mid").write_text("0" * 32 + "\n")
+        (self.d / "lock").write_text("token=ACK-COV2D-TEST\n")
+        (q / "docs/orchestration").mkdir(parents=True)
+        (q / "docs/orchestration/fleet-hosts.txt").write_text("0" * 32 + "\ta\tb\tc\n")
+        for a in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+            subprocess.run([T.GIT, "-C", str(q), *a], check=True)
+        for n, b in {"ssh": f'printf "%s\\n" "$@" | tail -n 2 > {self.d}/sent-args; cat > {self.d}/sent-script; echo x >> {self.d}/connects',
+                     "ssh-keygen": 'echo "        Valid: from 2020-01-01T00:00:00 to 2099-01-01T00:00:00"'}.items():
+            (self.d / "bin" / n).write_text(f"#!/bin/bash\n{b}\n")
+            (self.d / "bin" / n).chmod(0o755)
+        t = (PKG / MR.OUT).read_text()
+        for k, v in {"SSH": self.d / "bin/ssh", "LOCK": self.d / "lock", "OUTROOT": out, "SNAPROOT": self.d / "snap", "PP_MID": self.d / "mid", "PP_PSU": self.d / "psu"}.items():
+            t, n = re.subn(rf"\n{k}=/\S+\n", f"\n{k}={v}\n", t)
+            self.assertEqual(n, 1, k)
+        self.assertEqual(t.count("bad=$(safe_dir "), 2)  # it refuses /tmp, where this test lives
+        con = q / MR.OUT
+        con.write_text(t.replace("bad=$(safe_dir ", "bad=$(true "))
+        for x in ("submit_remote.sh", "fetch_remote.sh"):
+            shutil.copy(PKG / x, q / x)
+        env = {**os.environ, "PATH": f"{self.d}/bin:{os.environ['PATH']}"}
+        good, n = "met139-20261223T080000Z", 0
+        for step, kill in (("submit", 60), ("fetch", 10)):
+            for m in LIMIT:
+                a = ["bash", str(con), MR.sha(con.read_bytes()), "ACK-COV2D-TEST", step, good, m]
+                r = subprocess.run([*a, "--check-only"], capture_output=True, text=True, timeout=60, env=env)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn(f", mode {step} {good} {m}, script {MR.sha((PKG / f'{step}_remote.sh').read_bytes())}, ", r.stdout)
+                self.assertEqual(len((self.d / "connects").read_text().split()) if n else 0, n)  # it didn't connect
+                r = subprocess.run(a, capture_output=True, text=True, timeout=60, env=env)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                n += 1
+                self.assertEqual(len((self.d / "connects").read_text().split()), n)
+                self.assertEqual((self.d / "sent-args").read_text(), f"saul.nersc.gov\nexec timeout -k {kill} 900 nice -n 19 bash -s {step} {good} {m}\n")
+                self.assertEqual((self.d / "sent-script").read_bytes(), (PKG / f"{step}_remote.sh").read_bytes())
+                shutil.rmtree(out)  # two calls in one second would get the same folder name
 
 
 for _n in [n for n in dir(T.Launch) if n.startswith("test_")]:  # the first run's tests run in their own file

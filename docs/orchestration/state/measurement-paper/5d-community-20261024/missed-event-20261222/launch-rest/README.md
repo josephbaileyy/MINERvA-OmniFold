@@ -12,8 +12,11 @@ and doesn't need one. Both work in the first run's folder and its clone. The two
 | `fetch_remote.sh` | the read-only fetch: logs, times, checksums, sizes. It opens no product |
 | `connect_met139_rest.sh` | the launcher, written by `mk_rest.py` from the first run's: name, title, usage, two checksums, and two arguments for both steps |
 
-- **Nothing is submitted twice:** the submit stops if this job has a job number or a log folder in the first run's folder.
-- **Scratch:** the main job counts as 4 GiB and 450 files, Part B as 1 GiB and 30 files. These are estimates until the first run's sizes are known. The limits are 18.4 TiB and 9,200,000 files.
-- **Not repeated here:** the two test files run at NERSC in the first run's submit. This one checks that the clone still holds exactly those files and that the Python is the same.
+- **Nothing is submitted twice:** the submit stops if this job has a job number or a log folder in any `met139-*` folder. That also holds after a job that this script cancelled
+  or that refused at its start: nobody deletes the job number file, and the director decides what happens next.
+- **Scratch:** each submit asks for the room of both jobs together, 8 GiB and 700 files. By the code, the main job makes about 450 files and Part B under 30; the first run's sizes
+  must confirm the figures before a form is written. The limits are 18.4 TiB and 9,200,000 files.
+- **Not repeated here:** the two test files run at NERSC in the first run's submit. This one stops unless that submit got past them (it writes `job.jobid` only then), and it checks that the clone still holds exactly those files and that the Python is the same.
 - **Generated file:** `python3 -B mk_rest.py --repo <clone> [--check]`. **Tests:** `python3 -B tests/test_met_rest.py`, under a minute; they use the first run's stand-ins in `../launch/tests/`.
+- **If a control fails,** the fetch gives the number of failures, not the names: they stay in `controls.json` until the director rules, as in the first run.
 - **Not tested here:** the connection, NERSC's own Python setup, and a real fit.

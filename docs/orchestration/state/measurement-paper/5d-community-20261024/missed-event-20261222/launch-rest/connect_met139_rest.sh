@@ -96,8 +96,8 @@ esac
 # <<< fleet portability
 SL=$HERE/submit_remote.sh
 SF=$HERE/fetch_remote.sh
-SL_SHA=9d4163adb9969f6a8b9d13ce9134c4f69b0803be5ae53649572526c38b7537b1
-SF_SHA=14adb31cc8e3f145daff42b79ccbc3d9f2804ea4fb9a1dc952cfa2a31b83f353
+SL_SHA=83114382aa2d187e7fddbce5733fa83350b6a8a69b81468da0257b62cbdb6c99
+SF_SHA=5ad2396bf1a2ded486945e15b8966c6cf6b2c45ae3661c8edce313f6e1c289da
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -210,7 +210,7 @@ TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
 hit=$(/usr/bin/grep -nE "$TAPE_RE" "$SNAP"); rc=$?
 [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: the snapshot names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
 echo "blinding: the snapshot names no .tape path"
-echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
+echo "gates passed: launcher $GOSHA, mode $MODE $PWN $JOBM, script $PIN, token $TOKEN, AC, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }

@@ -2,7 +2,7 @@
 # The missed-event test at 139.57 MeV, after its first run: the login step for the main job (81 unfolds) or Part B (no unfold), sent on stdin
 # as `bash -s submit <PW name> <main|partb>`. It works in the first run's folder PW and its clone; it makes no clone and no new folder.
 # In order, all before the first write: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room; the first run's
-# folder, clone, lists and records; for the main job, that the dry job ended well. Then the job's own Python; ONE held job (one CPU node),
+# folder, clone, lists and records, and that its own submit got past the two test files; for the main job, that the dry job ended well. Then the job's own Python; ONE held job (one CPU node),
 # read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. No input or
 # product is opened here. Derived from launch/submit_head.sh and launch/submit_tail.sh.
 P=/pscratch/sd/j/josephrb
@@ -12,13 +12,14 @@ FENCE_SHA=e87389df58075c77fac882dcbb48d3b25cceae03e200cb3358130a7a5fc0fe01  # la
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"
 ACC=m5425
+NEED_KIB=8388608; NEED_INODES=700                  # room for main and Part B together, since both may be in the queue: 8 GiB and 700 files
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch: 18.4 TiB and 9,200,000 files, this run included
 FENCE="cov2d small139 purity139"                   # fence.txt's names
 umask 077
 [ "$#" -eq 3 ] && [ "$1" = submit ] && [[ $2 =~ ^met139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP usage: submit <PW name> <main|partb>"; exit 2; }
-case "$3" in   # this job's limit and node-hours; its new files and room; the job of this test that may be in the queue beside it
-  main)  TL=03:00:00; NODE_H=3; NEED_KIB=4194304; NEED_INODES=450; BESIDE=met_partb ;;
-  partb) TL=01:00:00; NODE_H=1; NEED_KIB=1048576; NEED_INODES=30;  BESIDE=met_main ;;
+case "$3" in   # this job's limit and node-hours; the job of this test that may be in the queue beside it
+  main)  TL=03:00:00; NODE_H=3; BESIDE=met_partb ;;
+  partb) TL=01:00:00; NODE_H=1; BESIDE=met_main ;;
   *) echo "STOP usage: submit <PW name> <main|partb>"; exit 2 ;;
 esac
 M=$3; J=met_$M; PW=$P/$2; W=$PW/code; OUT=$PW/run; JOB=; SENT=
@@ -60,7 +61,9 @@ echo "scratch: [$room] KiB used, files used, KiB free, files free"
   || stop "with this run, scratch would be above $MAX_KIB KiB or $MAX_INODES files"
 # The first run's folder, as it left it.
 for x in "$PW" "$W" "$OUT" "$PW/logs" "$PW/tmp"; do [ -d "$x" ] && [ ! -L "$x" ] || stop "no folder $x"; done
-for x in "$PW/job-$M.jobid" "$OUT/log-$M"; do [ ! -e "$x" ] && [ ! -L "$x" ] || stop "this job was submitted before: $x exists"; done
+old=$(compgen -G "$P/met139-*/job-$M.jobid"; compgen -G "$P/met139-*/run/log-$M")   # in any folder of this test, not only in this one
+[ -z "$old" ] || stop "this job was submitted before: $(tr '\n' ' ' <<< "$old")"
+[[ $(cat "$PW/job.jobid" 2>&1) =~ ^[0-9]+$ ]] || stop "no $PW/job.jobid: the first run's submit writes it only after both test files passed here"
 is() { local s; s=$(sha256sum < "$1") && [ "${s%% *}" = "$2" ]; }
 is "$PW/code.sha256" "$CODE_SHA" || stop "$PW/code.sha256 is not the first run's"
 is "$OUT/fence.txt" "$FENCE_SHA" || stop "$OUT/fence.txt is not the first run's"
@@ -81,12 +84,13 @@ else
   [ ! -e "$OUT/partb" ] || stop "$OUT/partb exists"
 fi
 export SCRATCH=$PW   # setup_salloc_env.sh sets TMPDIR to $SCRATCH/tmp, here and in the job (--export=ALL)
+nopy() { echo "== the setup's log"; tail -n 100 "$PW/logs/env-$M-$1.log"; echo "== END"; stop "$2"; }
 job_env() { source "$W/setup_salloc_env.sh" > "$PW/logs/env-$M-$1.log" 2>&1; [ "$(python3 -c 'import sys; print(sys.prefix)')" = "$ENVP" ]; }
 env=$(job_env versions && python3 -c 'import sys, numpy, scipy, lightgbm; print("python", sys.version.split()[0], "numpy", numpy.__version__, "lightgbm", lightgbm.__version__)') \
-  || stop "the job's Python is not $ENVP's, or lacks numpy, scipy or lightgbm"
+  || nopy versions "the job's Python is not $ENVP's, or lacks numpy, scipy or lightgbm"
 echo "$env"
 [ "$env" = "$ENV_WANT" ] || stop "the environment is not version 2's central's: $ENV_WANT"
-lim=$( job_env limit && cd "$W" && python3 -B nd-unfolding/missed_event/met_probe.py limit "$M" ) && [ "0$lim" = "$TL" ] || stop "met_probe.py's limit is [$lim], not $TL"
+lim=$( job_env limit && cd "$W" && python3 -B nd-unfolding/missed_event/met_probe.py limit "$M" ) && [ "0$lim" = "$TL" ] || nopy limit "met_probe.py's limit is [$lim], not $TL"
 clean "before the submission"
 fenced
 SENT=1
