@@ -157,11 +157,12 @@ class Base(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def build(self, mc_kw=None, data_kw=None, other_drop=(), sel=None):
+    def build(self, mc_kw=None, data_kw=None, other_drop=(), sel=None, other_kw=None):
         """12 playlists; 1B has N_MC_FILES / N_DATA_FILES files, every other playlist one shared file"""
         other = {s: self.d / ("other_%s.root" % s) for s in ("mc", "data")}
-        write_anatuple(other["mc"], "mc", 999000, drop=other_drop)
-        write_anatuple(other["data"], "data", 9000)
+        other_kw = other_kw or {}
+        write_anatuple(other["mc"], "mc", 999000, drop=other_drop, **other_kw.get("mc", {}))
+        write_anatuple(other["data"], "data", 9000, **other_kw.get("data", {}))
         files = {"mc": [], "data": []}
         for s, n, run0, kw in (("mc", N_MC_FILES, MC_RUN0, mc_kw), ("data", N_DATA_FILES, DATA_RUN0, data_kw)):
             for i in range(n):
@@ -451,8 +452,9 @@ class Shapes(Base):
         self.build()
         _, out = self.produce()
         n = (N_MC_FILES * len(SHAPES["mc"]) + N_DATA_FILES * len(SHAPES["data"])  # the 1B AnaTuples
-             + 4 + 3 + 6 + 1)  # the selected set's three trees; the reference's sim_pass
-        self.assertEqual(out.read_text().splitlines()[1], "S\tall\tfiles=6\tchecked=%d\tdiffer=0" % n)
+             + 4 + 3 + 6 + 1  # the selected set's three trees; the reference's sim_pass
+             + len(SHAPES["mc"]) + len(SHAPES["data"]))  # the other playlists, which share one file per sample here
+        self.assertEqual(out.read_text().splitlines()[1], "S\tall\tfiles=8\tchecked=%d\tdiffer=0" % n)
 
     def test_a_list_read_as_one_number_leaves_the_other_branches(self):
         """the first run's fault, in either file of the playlist"""
@@ -544,6 +546,33 @@ class Shapes(Base):
                 self.tearDown()
                 self.setUp()
 
+    def test_a_wrong_shape_in_another_playlist_is_incomplete_and_leaves_1b(self):
+        """the review of #2827: part A compares only names and types there, so G0 passed"""
+        three = np.zeros((ROWS, 3), np.int32)
+        for sample, change, branch in (("mc", {"multiplicity": three}, "multiplicity"),
+                                       ("data", {BLOB: three, BLOB + "_sz": np.zeros(ROWS, np.int32)}, BLOB),
+                                       ("mc", {"mc_run": three}, "mc_run")):
+            with self.subTest(sample=sample, branch=branch):
+                self.build(other_kw={sample: {"override": change}})
+                rc, out = self.produce()
+                self.assertEqual((rc, self.notes(out)), (0, []))
+                self.assertEqual([l[1:4] + l[5:] for l in v_s(out.read_text())[:-1]],
+                                 [["other_%s.root" % sample, P.TREE, branch, "got=fixed:3"]])
+                _, v, _ = self.grade(out)
+                self.assertEqual({k: v[k][0] for k in ("G0-S", "G0-A", "G0-U", "G0-B", "G0-C")},
+                                 {"G0-S": "INCOMPLETE", "G0-A": "PASS", "G0-U": "PASS", "G0-B": "PASS", "G0-C": "PASS"})
+                self.assertEqual(v["G0"][1], "INCOMPLETE")
+                self.tearDown()
+                self.setUp()
+
+    def test_an_absent_file_of_another_playlist_stays_a1(self):
+        self.build()
+        (self.d / "other_data.root").unlink()
+        _, out = self.produce()
+        self.assertIn("files=7\t", out.read_text())
+        _, v, _ = self.grade(out)
+        self.assertEqual((v["G0-S"][0], v["G0-A"][0], v["G0-A"][1][:2]), ("PASS", "STOP", "A1"))
+
     def test_a_wrong_shape_that_the_match_needs_leaves_out_the_whole_sample(self):
         def sel(tree, branch):
             """the selected set, or the reference, with one branch as [2]"""
@@ -627,13 +656,13 @@ class Shapes(Base):
             [P.TREE, "ev_gate", "want=one", "got=fixed:2"],
             [P.TREE, "vtx", "want=fixed:4", "got=fixed:3"],
             ["mc_signal_reco", "sim_pass", "want=one", "got=fixed:2"],
-            ["files=6", mock.ANY, "differ=5"]])
+            ["files=8", mock.ANY, "differ=5"]])
 
     def test_an_absent_reference_is_not_a_shape(self):
         self.build()
         self.bkgaware.unlink()
         _, out = self.produce()
-        self.assertIn("\nS\tall\tfiles=5\t", out.read_text())
+        self.assertIn("\nS\tall\tfiles=7\t", out.read_text())
         self.assertIn("differ=0\n", out.read_text())
 
     def test_an_unreadable_file_is_a_difference(self):
@@ -982,7 +1011,7 @@ class Robustness(Base):
         self.assertIn("\nR\t1B\tbkgaware\tstate=present\t", text)  # the references don't depend on it either
         self.assertIn("\nR\t1B\tmergejson\tstate=found\t", text)
         self.assertEqual(v_s(text), [["S", "selset.root", "-", "-", "want=readable", mock.ANY],
-                                     ["S", "all", "files=6", mock.ANY, "differ=1"]])
+                                     ["S", "all", "files=8", mock.ANY, "differ=1"]])
         self.assertTrue(text.endswith("== G0-END rc=1\n"))
         grc, v, _ = self.grade(out)
         self.assertEqual(v["G0-A"][0], "PASS")

@@ -13,9 +13,9 @@ It never globs: every input path comes from a committed playlist manifest or a c
 
 What it writes (the format is read_g0.py's docstring; the L lines are reported only):
   S   first of all, from the files' own descriptions (no entry is read): every branch read below, in every 1B file, the
-      selected set and the bkgaware reference, whose shape (one number, or a list and its length) is not the one the
-      code expects; then one line with the counts. A branch with an S line gets no B, V or C line, and if the match
-      needs it, its whole sample gets none.
+      first file of each other playlist, the selected set and the bkgaware reference, whose shape (one number, or a list
+      and its length) is not the one the code expects; then one line with the counts. A branch with an S line gets no B, V or C line, and if the match
+      needs it, its whole sample gets none. A difference in another playlist takes away none of 1B's lines.
   A   for each playlist and sample: whether the manifest's FIRST file exists, then each section-2 branch's ROOT leaf
       type in tree MasterAnaDev (metadata only; no entry is read), or MISSING.
   L   for each array branch, from the same file: kind=var (a leaf-count array) or fixed (a fixed-size array), its
@@ -150,8 +150,9 @@ def shape_of(branch):
 
 def g0_s(emit, open_file, mdir, selset, bkgaware):
     """S lines: every branch whose entries are read below, in every file, against the shape the code expects. All
-    differences are written, then one line with the counts. Returns [(mc | data | selset | bkgaware, tree, branch)] of the
-    differences, "-" where a file can't be read: the other parts run, but grade none of these."""
+    differences are written, then one line with the counts. Returns [(mc | data | selset | bkgaware | other, tree,
+    branch)] of the differences, "-" where a file can't be read: the other parts run, but grade none of these. "other" is a
+    playlist of which only part A reads anything, so nothing is withheld for it."""
     todo = [(s, p, {TREE: expected_shapes(s)}) for s in ("mc", "data") for p in manifest_paths(mdir, FILL_PLAYLIST, s)]
     one = lambda *names: dict.fromkeys(names, "one")  # noqa: E731
     todo.append(("selset", selset, {"mc_signal_reco": one(*IDENTITY["mc"], "sim_pass"),
@@ -159,6 +160,15 @@ def g0_s(emit, open_file, mdir, selset, bkgaware):
                                     "data": one(*IDENTITY["data"], *SEL_VERTEX)}))
     if os.path.isfile(bkgaware):  # absent: its R line says so
         todo.append(("bkgaware", bkgaware, {"mc_signal_reco": one("sim_pass")}))
+    others = {}
+    for pl, s in ((pl, s) for pl in PLAYLISTS if pl != FILL_PLAYLIST for s in ("mc", "data")):
+        try:
+            first = manifest_paths(mdir, pl, s)[0]
+        except (OSError, ValueError):
+            continue  # part A stops at this manifest and says so
+        if os.path.isfile(first):  # absent: part A says so
+            others[first] = s
+    todo += [("other", p, {TREE: expected_shapes(s)}) for p, s in others.items()]
     checked, differ, wrong = 0, [], []
     for where, path, trees in todo:
         got = {}

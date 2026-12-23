@@ -66,7 +66,8 @@ would only double its own output to cover them. **Ruled (O3):** G3's declaration
 ## 3. The checks and their STOP rules (frozen when the director accepts the package sha)
 
 **G0-S. Shapes, before anything else (metadata only).**
-- For every 1B AnaTuple, the selected set and the bkgaware reference, the program compares each branch whose entries it
+- For every 1B AnaTuple, the first AnaTuple of each other playlist (the files of G0-A), the selected set and the
+  bkgaware reference, the program compares each branch whose entries it
   reads with the form it expects: one number per event, a list with its own `_sz` (the list branch and the four
   secondary-candidate arrays), or the vertex's four numbers.
 - It prints every difference in one go, then one line with the counts. It goes on whatever it finds.
@@ -75,7 +76,10 @@ would only double its own output to cover them. **Ruled (O3):** G3's declaration
 - **Nothing is graded from a branch with a difference:** it gets no B, V or C line, because a count of it could look like
   an unfilled branch. If the match of the events needs it (an identity, the vertex, a branch of the selected set), its
   whole sample gets no line, and without the reference's `sim_pass` there is no reference count. The same holds for a
-  file that couldn't be read for the comparison.
+  file that couldn't be read for the comparison. A difference in another playlist makes G0 INCOMPLETE too, but takes
+  away none of 1B's lines.
+- **Two cases stay STOPs of G0-A, as declared:** a branch of section 2 that is missing (A2), also a list's `_sz`, and a
+  branch with more than one leaf (A3). A list branch stored as one number has no `_sz` and therefore stops by A2.
 
 **G0-A. Presence and schema, all 12 playlists (metadata only).**
 - For one MC and one data AnaTuple per playlist, the input file exists. Its tree `MasterAnaDev` lists every branch in §2
@@ -275,7 +279,7 @@ All files are in this directory, on PR #2411.
 
 | file | what it is | checked by |
 |---|---|---|
-| `g0_produce.py` | the producer (section 4): S, A, L, U, G, B, V, R, C, D and H lines | `test_g0_produce.py` (73 tests on uproot-written files); `mutants_g0_produce.py` (92 mutants; result and head in `mutants-produce-out.txt`) |
+| `g0_produce.py` | the producer (section 4): S, A, L, U, G, B, V, R, C, D and H lines | `test_g0_produce.py` (75 tests on uproot-written files); `mutants_g0_produce.py` (96 mutants; result and head in `mutants-produce-out.txt`) |
 | `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (43 tests, at least one planted case per rule); `mutants_read_g0.py` (81 mutants; result and head in `mutants-read-out.txt`) |
 | `generators.tsv` | LR's G0-D list, 94 rows with source lines (section 3, G0-D) | `test_generators.py` |
 | `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (62 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; since then the pins and, on 2026-12-23, the sparse deploy and the NERSC-STOP gate changed, with three more mutants; `mutants-fleet-out.txt`) |
