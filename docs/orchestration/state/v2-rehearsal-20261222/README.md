@@ -60,7 +60,14 @@ The steps still need commits, because `fill` takes each sha256 from the last com
   what was committed, and how many digests of the profile are still open. No program's own words, not even when it fails, because a STOP line
   can hold a value. `DIR/out/steps.tsv` keeps every command.
 - **After V2-OPEN** the hook and the settings are taken away by hand and the branch is pushed as it is, so its history shows the order of the
-  steps. The repository's own commit checks don't run in the clone. They run then, and `MANIFEST.tsv` is made in one more commit.
+  steps. `MANIFEST.tsv` is made in one more commit.
+- **Before that first push, run CI's "records" checks against main,** in a full checkout of the branch, and correct what they find:
+
+      git fetch origin main
+      python3 tools/records_checks_local.py --base origin/main
+
+  The repository's commit hook doesn't run in the clone, and **it doesn't catch up later:** it judges only the lines of the commit that is being made. An
+  earlier version of this page said that these checks run after V2-OPEN. For what the closed run had committed they didn't, and CI found one such line (#2738).
 
 ## The result: PASS (`rehearsal.txt`)
 
