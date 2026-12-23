@@ -1,7 +1,9 @@
 # The freeze gate of the smooth candidates C2 and C3' (freeze-gate-20261223)
 
 By estimators, 2026-12-23. It continues ens-build's design of 2026-12-22 (sha256 8a509f42..., approved by the director; last text e2c00b64...).
-**Nothing here has run at NERSC.** The submit and the fetch each need a plan line, a form and the director's GO.
+**State: the gate ran on 23 December (job 63742593), and C2 and C3' passed.** It got its programs from main at eb118729e8fad9e73b285cf49e9a31b9f131e084.
+`smooth_candidate.py` has changed since: C3' takes two more values of c, 0.00001 and 0.000001 (C3P-GRID-1223). Because only that list changed, C3''s part (G6) doesn't run again
+before C3''s smoke. It runs once more before C3''s first G3 or G4 row, with the selected setting (tier3-design, amendment 3, section 4, #2818). The records here are the run's own and stay as they are. The test of the sent files compares the programs as that commit has them. `mk_gate.py --check` gives OK only on a checkout of a commit that still has them.
 
 **C4 is not in this gate.** torch isn't installed in the study's Python at NERSC (read on 2026-12-23, GO-TORCH-LOOK-1223). The gate doesn't wait for it
 (the director, 2026-12-22): once torch is there, C4 gets a gate of its own, after C2's last counted run if code of C2 has to be touched. The package can already

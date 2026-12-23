@@ -535,6 +535,79 @@ for name in ("s5n_pseudo", "s5e_candidate"):
                        check=True, cwd=self.tmp)
 
 
+class CValuesTest(unittest.TestCase):
+    """The penalty c: C2 takes the three declared values, C3P those and two smaller ones (C3P-GRID-1223)."""
+    write_config = SmoothCandidateTest.write_config
+    values = {"C2": (1e-4, 1e-3, 1e-2), "C3P": (1e-6, 1e-5, 1e-4, 1e-3, 1e-2)}
+    before = ("eb118729e8fad9e73b285cf49e9a31b9f131e084", "c146a4c5bf611553318f4cb489132c6585a0d5ab982fe7b00ab7d50460bfc87f")
+
+    def setUp(self):
+        SmoothCandidateTest.setUp(self)
+        rng = np.random.default_rng(11)
+        self.template = rng.gamma(2.0, 1.0, (500, 5))
+        self.feat = rng.gamma(2.0, 1.1, (600, 5)).astype(np.float32)
+        self.weights = np.where(rng.random(600) < 0.2, -0.4, 1.0)
+
+    def build(self, program, candidate, c):
+        if candidate == "C2":
+            return program.build_c2_manifest(self.template, **dict(SCALARS, c=c))
+        return program.build_c3p_manifest(self.template, **dict(C3P_SCALARS, c=c))
+
+    def fit(self, program, candidate, doc):
+        vars(self.pseudo).update(self.before_pseudo)
+        program.install(candidate, self.config, self.write_config(doc), self.template, EXPECTED_ROWS)
+        weights, evidence = self.pseudo.refine(self.feat, self.weights, 42, 1)
+        evidence.pop("seconds")
+        evidence["identity"].pop("seconds")
+        return weights, evidence
+
+    def test_each_candidate_takes_its_own_values_only(self):
+        some = {v for c in (1e-7, *self.values["C3P"], 1e-1) for v in (c, 3 * c, float(np.nextafter(c, 0)), float(np.nextafter(c, 1)), -c, str(c))}
+        self.assertEqual(len(some), 7 * 6)
+        for candidate, values in self.values.items():
+            doc = self.build(smooth, candidate, 1e-3)
+            for c in some:
+                with self.subTest(candidate=candidate, c=c):
+                    pin = self.write_config(dict(doc, c=c))
+                    if c in values:
+                        self.assertEqual(self.build(smooth, candidate, c), dict(doc, c=c))
+                        self.assertEqual(smooth.load_manifest(self.config, pin)["c"], c)
+                    else:                               # every run reads its configuration with load_manifest, through install
+                        with self.assertRaisesRegex(smooth.SmoothRefusal, "^invalid manifest c$"):
+                            smooth.load_manifest(self.config, pin)
+                        with self.assertRaisesRegex(smooth.SmoothRefusal, "^invalid manifest c$"):
+                            smooth.install(candidate, self.config, pin, self.template, EXPECTED_ROWS)
+
+    def test_the_two_new_values_reach_the_fit(self):
+        for c in (1e-6, 1e-5):
+            with self.subTest(c=c), mock.patch.object(spl, "refine_stay_positive_spl", wraps=spl.refine_stay_positive_spl) as fit:
+                doc = smooth.build_c3p_manifest(self.template, **dict(C3P_SCALARS, c=c, max_iter=3000))
+                evidence = self.fit(smooth, "C3P", doc)[1]
+                fit.assert_called_once()
+                self.assertEqual(fit.call_args.kwargs["lam"], c * EXPECTED_ROWS)
+                self.assertEqual(evidence["classifier_params"]["c"], c)
+
+    def test_the_three_old_values_give_what_they_gave_before(self):
+        """Against the program as it was before the two values came, from its commit: the same configuration and the same fit, bit for bit."""
+        commit, digest = self.before
+        source = subprocess.run(["git", "-C", HERE, "show", f"{commit}:./smooth_candidate.py"], capture_output=True, check=True).stdout
+        self.assertEqual(hashlib.sha256(source).hexdigest(), digest)
+        old = ModuleType("smooth_candidate_before")
+        old.__file__ = str(HERE / "smooth_candidate.py")
+        exec(compile(source, "smooth_candidate_before", "exec"), vars(old))
+        with self.assertRaisesRegex(old.SmoothRefusal, "^invalid manifest c$"):
+            old.load_manifest(self.config, self.write_config(self.build(old, "C3P", 1e-5)))
+        for candidate in self.values:
+            for c in (1e-4, 1e-3, 1e-2):
+                with self.subTest(candidate=candidate, c=c):
+                    doc = self.build(old, candidate, c)
+                    self.assertEqual(json.dumps(self.build(smooth, candidate, c)), json.dumps(doc))
+                    (w_old, ev_old), (w_new, ev_new) = self.fit(old, candidate, doc), self.fit(smooth, candidate, doc)
+                    self.assertGreater(np.ptp(w_old), 0)
+                    self.assertEqual(w_new.tobytes(), w_old.tobytes())
+                    self.assertEqual(ev_new, ev_old)
+
+
 class C3PTest(unittest.TestCase):
     write_config = SmoothCandidateTest.write_config
     assert_untouched = SmoothCandidateTest.assert_untouched

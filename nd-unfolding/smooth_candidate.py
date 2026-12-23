@@ -72,8 +72,8 @@ def _draw(D, seed):
         raise SmoothRefusal("unable to draw frequencies and phases") from exc
 
 
-def _check_fit_fields(doc, integer_fields):
-    if doc.get("c") not in (1e-4, 1e-3, 1e-2):
+def _check_fit_fields(doc, integer_fields, c_values):
+    if doc.get("c") not in c_values:
         raise SmoothRefusal("invalid manifest c")
     for name in (*integer_fields, "max_iter", "threads"):
         value = doc.get(name)
@@ -123,7 +123,7 @@ class _C2:
         D = doc.get("D")
         if type(D) is not int or D not in (64, 128, 256):
             raise SmoothRefusal("invalid manifest D")
-        _check_fit_fields(doc, ("seed",))
+        _check_fit_fields(doc, ("seed",), (1e-4, 1e-3, 1e-2))
         arrays = _load_arrays(doc, (("mean", (5,)), ("sd", (5,)), ("freq", (D, 5)), ("phase", (D,))))
         if np.any(arrays["sd"] <= 0):
             raise SmoothRefusal("invalid manifest sd: every entry must be positive")
@@ -156,7 +156,7 @@ class _C3P:
 
     @staticmethod
     def check_fields(doc):
-        _check_fit_fields(doc, ())
+        _check_fit_fields(doc, (), (1e-6, 1e-5, 1e-4, 1e-3, 1e-2))
         arrays = _load_arrays(doc, (("axis_knots", (8, 5)), ("pair_knots", (4, 5))))
         for name, array in arrays.items():
             if np.any(array[1:] <= array[:-1]):
