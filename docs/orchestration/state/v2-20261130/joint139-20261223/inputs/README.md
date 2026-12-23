@@ -46,4 +46,16 @@ Made by note-exec on the fleet VM on 2026-12-23, by the director's approval afte
 - **The second program agrees** (`second-program.txt`, `second-program-lists.json`): `joint139_lists_check.py`, unchanged, read the committed files at `8bb177aa2e0291addf60775100b0b56c55abf869`. All three lists
   and every ratio agree in all twelve files.
 - **Affected test cells,** counted once per generator over its three files: GENIE 1 of 109, GENIE with MEC 2 of 109, NuWro 0 of 109, GiBUU 6 of 72. All are below the limit of one fifth.
-- `SHA256SUMS` lists every file here.
+
+## Changed ratio files for r: `ratios-for-r/`
+
+- **What they are** (amendment 2, part 2): the F, M2 and M4 files of the three generators with affected cells, with the cell's overall ratio in every affected cell and every other value unchanged.
+  Only the noise-free fits for r use them, and every other program refuses them. NuWro has no affected cell, so it has none.
+- **Program:** `nd-unfolding/joint139/rfiles139.py` as merged in `a4e62caef2b8b1cc616a2904a6beec07bfaf6bfb`: `count`, then `build` once per generator (`rfiles-build.txt`), on order 3's 139.57 MeV generator grids.
+  Before that, `same_lists` confirmed that the second program found the same lists, affected cells and decisions.
+- **Affected cells:** GENIE 224; GENIE with MEC 36 and 224; GiBUU 25, 34, 52, 106, 133 and 214.
+- **Checked** with separate arithmetic that uses no project code: outside the affected cells every value is the unchanged file's, bit for bit; inside, every value is the cell's ratio of the two
+  integrals recorded in the unchanged file, to 6e-16.
+- No fit was made and no r was computed.
+
+`SHA256SUMS` lists every file here.
