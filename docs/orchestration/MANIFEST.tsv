@@ -10398,6 +10398,16 @@ docs/orchestration/state/fluxwgt-audit-20261202/codex-school-model.txt	tracked	M
 docs/orchestration/state/fluxwgt-audit-20261202/codex-school-prompt.txt	tracked	MACHINE	state-artifact	fluxwgt-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/fluxwgt-audit-20261202/codex-school-report.txt	tracked	MACHINE	state-artifact	fluxwgt-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/fluxwgt-audit-20261202/minerva-lib-audit.txt	tracked	MACHINE	state-artifact	fluxwgt-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/README.md	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/T1h-RESULT.md	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/T1h-RULES-first-text.md	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/T1h-RULES.md	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/hist_h.py	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/read-1.json	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/read_h.py	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/run-1.txt	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/test_h.py	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
+docs/orchestration/state/fold-hadronic-20261223/test_h.txt	tracked	MACHINE	state-artifact	fold-hadronic-20261223		generated		exact-path-only	yes
 docs/orchestration/state/g2-dump-submit-20260719.json	tracked	MACHINE	state-artifact		20260719	generated		exact-path-only	yes
 docs/orchestration/state/g2-gate1-all12-validation-20260719.json	tracked	MACHINE	state-artifact		20260719	generated		exact-path-only	yes
 docs/orchestration/state/g2-gate1b-npz-validation-20260719.json	tracked	MACHINE	state-artifact		20260719	generated		exact-path-only	yes

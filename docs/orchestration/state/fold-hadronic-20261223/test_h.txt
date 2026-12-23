@@ -1,0 +1,70 @@
+ok    box: lower edges belong to the bin
+ok    box: last bin of every variable
+ok    box: upper edges, nan and -9999 are in no box
+ok    box: float32 values are compared exactly, as the unfolding does
+ok    outside: muon in T1's bins or not (T1 includes the last upper edges)
+ok    sums: N as in a plain loop
+ok    sums: B as in a plain loop
+ok    sums: VB as in a plain loop
+ok    sums: S as in a plain loop
+ok    sums: VS as in a plain loop
+ok    sums: F as in a plain loop
+ok    sums: VF as in a plain loop
+ok    sums: U as in a plain loop
+ok    sums: N_out as in a plain loop
+ok    sums: B_out as in a plain loop
+ok    sums: F_out as in a plain loop
+ok    sums: S_out as in a plain loop
+ok    sums: events with an undefined true q3 are in the fold
+ok    sums: with one weight for all, own and average folds are 1.25 x the simulation
+ok    sums: the average weight is exact if all weights are equal
+ok    load: refuses another file
+ok    load: refuses a grid without one of the edges (control 3)
+ok    load: refuses a grid with another end (control 3)
+ok    load: refuses a grid that goes on beyond the last edge (control 3)
+ok    load: refuses another number of weights
+ok    load: refuses a weight that is not finite
+ok    load: refuses a weight where w_truth is zero
+ok    load: refuses a negative background weight
+ok    grids: 16 cells, no overlap, 1176 boxes
+ok    grids: four boxes by hand (R01, R08, none, R15)
+ok    spectra: numbers of bins
+ok    spectra: one box by hand
+ok    spectra: uncertainties belong to the right bin
+ok    limits: as in the rules
+ok    limits: chance above is 0.27% (4 million draws)
+ok    true result: every control passes, every set fits
+ok    true result: chi2 near n x (data and background share of e2)
+ok    0.22% more everywhere: no set reads a misfit of its shape
+ok    2% more everywhere: only the total misses
+ok    3% in R12: doesn't fit, small, right cell and sign
+ok    0.75 sigma below in R12: medium
+ok    1.5 sigma in R12: large, with its share of the counts
+ok    2% in the first W bin: W and E_avail x W don't fit
+ok    a change that cancels in the cells: sixteen fit, E_avail doesn't
+ok    limit: just below 2 L is not decided, with its reason
+ok    limit: just above 2 L doesn't fit
+ok    limit: fits, but not with data statistics alone: not decided, with its reason
+ok    limit: well below L fits
+ok    size: within 3 e is not counted, but printed
+ok    bins below 1000 counts are left out and named
+ok    more than 0.1% of the counts in no box: not decided, with its reason
+ok    less than 0.1% in no box: read
+ok    control 2: another minerva_N stops
+ok    control 2: another minerva_B stops
+ok    control 2: another minerva_FW stops
+ok    control 5: a simulation that fits stops
+ok    control 6: too few counts to see 1% stops
+ok    control 4: a missing cell stops
+ok    the four unreported boxes: printed, no reading
+ok    meaning: sixteen fit, another set not decided
+ok    meaning: sixteen below sigma/2, but another set above sigma: named
+ok    meaning: sixteen not decided
+ok    meaning: sixteen above sigma
+ok    meaning: the known 0.22% and another total
+{"schema": "science-t1h-hist/1", "status": "PRELIMINARY", "inputs_sha256": {"events": "6eff7b9b4d5814ab9d2784934c8e1aa0ef4d1106d62a9d9d4d552a640ed40501", "background": "8b739a4b9fdecb1da426c6d7d43432c2e8a3b9c3f65673d355ddecbaefeacb77", "weights": "4bfc7f2f6a798f001a2dc6393b8952e5bef02e85c124bb05de858b255b5dd675"}, "program_sha256": "553c038a1357fc87dbdf314a1bca86ac7ab5670c30dbdf5b3c1afff004d973a2", "rows": {"signal": 4000, "selected": 2424, "measured": 3000, "background": 500}}
+ok    main: the file holds the sums and the sha256 of its inputs
+ok    main: refuses an output that exists
+ok    main: refuses a path
+ok    read: refuses a path
+68 of 68 ok
