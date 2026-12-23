@@ -4,8 +4,8 @@
     python3 -I -B unpack_met.py <OUT, the folder that connect_met139_copy.sh made> <PW name> <sha256 of run/log-main/SHA256SUMS> <sha256 of run/log-partb/SHA256SUMS>
 
 The last three are the copy's own arguments. OUT/s.err is NERSC's log, with one line "OK <sha256> <bytes> <path>" for each file; OUT/s.out is the tar.
-The tar must hold exactly the files of that log, each a plain file, once, with the same size and sha256; and the two lists must have the pinned
-digests. Everything is checked before anything is written. Then it writes OUT/files/<PW name>/run/..., read-only, and checks each file again
+The tar must hold exactly the files of that log, each a plain file, once, with the same size and sha256, and after them only its closing zeros.
+The two lists must have the pinned digests, and each product the digest that they give it. Everything is checked before anything is written. Then it writes OUT/files/<PW name>/run/..., read-only, and checks each file again
 from the disk. It shows no content. Exit 0 with a PASS line, or 2 with STOP; a second start stops, because OUT/files is there."""
 import hashlib
 import re
@@ -52,15 +52,25 @@ def main(argv):
     try:
         want, got = sent(out, pw, *argv[2:]), {}
         with tarfile.open(out / "s.out", "r:") as t:
+            end = 0
             for m in t:
                 if not m.isreg() or m.name in got:
                     raise ValueError(f"{m.name}: not a plain file, or twice")
                 got[m.name] = digest(t.extractfile(m))
+                end = m.offset_data + (m.size + 511) // 512 * 512
             if set(got) != set(want):
                 raise ValueError(f"the tar does not hold the listed files: {sorted(set(got) ^ set(want))[:5]}")
             for p in want:
                 if got[p] != want[p]:
                     raise ValueError(f"{p}: not the bytes that were read at NERSC")
+            listed = [ln.split("  ") for job in ("main", "partb") for ln in t.extractfile(f"{pw}/run/log-{job}/SHA256SUMS").read().decode().splitlines()]
+            if {f"{pw}/run/{name}": sha for sha, name in listed} != {p: s for p, (s, _) in want.items() if p.endswith(".npz")}:
+                raise ValueError("a product is not the one that its job listed")
+            with open(out / "s.out", "rb") as fh:
+                fh.seek(end)
+                rest = fh.read(1 << 20)  # two zero blocks of 512, then zeros up to a multiple of 10,240 in all
+            if not 1024 <= len(rest) < 1024 + 10240 or rest.strip(b"\0"):
+                raise ValueError("the tar does not end as it should")
             new.mkdir(mode=0o700)
             for p in want:
                 f = new / p

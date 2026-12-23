@@ -4,8 +4,8 @@
     python3 -B mk_copy.py --repo <a clone with main> [--check]
 
 connect_met139_copy.sh   the first run's launcher (launch/connect_met139.sh at commit BASE) with its header, output folder, script and arguments
-                         changed, and three gates more, before the connect: no NERSC-STOP file, the output folder is on the closed list, and
-                         12 GB are free at home. Its other gates, the snapshot and the one ssh step are unchanged.
+                         changed, and three gates more, before the connect: no NERSC-STOP file, the output folder is on the closed list and
+                         no link, and 12 GB are free at home. Its last message says that OUT never goes into git. Its other gates, the snapshot and the one ssh step are unchanged.
 """
 import hashlib
 import subprocess
@@ -36,6 +36,7 @@ MODES = """  results) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-onl
   *) echo "REFUSED: usage: <sha> <token> results <PW name> <sha256> <sha256> [--check-only]"; exit 2 ;;"""
 GATES = """[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }
 /usr/bin/grep -qxE "(must|if-there)[[:space:]]+$OUTROOT" "$CLOSED" || { echo "REFUSED: $OUTROOT is not on the closed list $CLOSED"; exit 3; }
+[ ! -L "$OUTROOT" ] || { echo "REFUSED: $OUTROOT is a link"; exit 3; }
 free=$(df -P -k "${OUTROOT%/*}" | awk 'NR == 2 {print $4}'); [[ "$free" =~ ^[0-9]+$ ]] && [ "$free" -ge 12000000 ] || { echo "REFUSED: [$free] KiB free at home, under 12000000"; exit 3; }
 """
 
@@ -63,6 +64,7 @@ def generate(repo):
     cut("  submit) [", "\nesac\n[ -z \"${ENS_DRY_RUN", MODES)
     cut('[[ "$GOSHA" =~', '[[ "$GOSHA" =~', GATES)
     cut("mode $MODE, script", ", script", "mode $ARGS")
+    cut("(output not shown: commit OUT first)", '"\n', "(output not shown). $OUT holds CLOSED results and NEVER goes into git; only copies of s.err and the small .txt files may")
     if t.count("REPOROOT") or "submit" in t[len(HEADER):]:
         raise SystemExit("a part of the first run's launcher is left over")
     return t.encode()

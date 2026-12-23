@@ -4,9 +4,9 @@
 # The END fetches of the main job and Part B print these two digests. The first list names the 89 products, the second Part B's one.
 # Sent: these 90 files and the eight receipts that met_read.py reads (DONE and SHA256SUMS of each job, controls.json of the dry and main jobs).
 # All or nothing: each of the three jobs must have its DONE and no STOP or FAILED; each file must be a regular file, no link; each product must
-# have the digest its job listed; runs/ and partb/ must hold no other file; all together at most 3 GB. Only then does it write one tar to stdout.
-# The log goes to stderr: digests, sizes and names, no content. It writes, submits, changes and deletes nothing at NERSC. Every read is
-# O_NOATIME. Exit 0: the whole tar was written; 3: a check failed, or tar did; 2: usage. Derived from copyhome-20261222/fetch_results139.sh.
+# have the digest that the pinned lists give it, and the dry job's list must agree with them; runs/ and partb/ must hold no other file; all together at most 3 GB. Only then does it write one tar to stdout.
+# The log goes to stderr: digests, sizes and names, no content. It writes, submits, changes and deletes nothing at NERSC. Every file is
+# read with O_NOATIME, so its access time stays; listing runs/ and partb/ may move the access times of these folders. Exit 0: the whole tar was written; 3: a check failed, or tar did; 2: usage. Derived from copyhome-20261222/fetch_results139.sh.
 set -o pipefail
 P=/pscratch/sd/j/josephrb
 LIMIT=3000000000
@@ -34,6 +34,7 @@ rows() {   # rows <a job's SHA256SUMS> <its sha256> <how many rows> <what every 
 }
 if [ "$BAD" -eq 0 ]; then
   rows log-main/SHA256SUMS "$3" 89 '^runs/[A-Za-z0-9]+/[a-z0-9_]+/met_[A-Za-z0-9_]+\.npz$'
+  [ "$(bytes log-dry/SHA256SUMS | wc -l)" = 8 ] && [ "$(bytes log-dry/SHA256SUMS | LC_ALL=C sort -u | grep -cxFf <(bytes log-main/SHA256SUMS))" = 8 ] || fail "log-dry/SHA256SUMS is not eight rows of the main job's list"
   rows log-partb/SHA256SUMS "$4" 1 '^partb/met_partb\.npz$'
 fi
 if [ "$BAD" -eq 0 ]; then

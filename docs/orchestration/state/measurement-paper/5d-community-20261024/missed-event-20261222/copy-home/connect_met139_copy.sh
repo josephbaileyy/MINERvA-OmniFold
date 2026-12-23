@@ -95,7 +95,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SR=$HERE/copy_remote.sh
-SR_SHA=ea0c6ccbdf248b852e82513b0320d759b2751f8aa2dccfdc0c4eefaa7d180993
+SR_SHA=e0b91158898c3ae1d13fca9416a31d0a67b323286f8bf80e01491764c2b18dfe
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -108,6 +108,7 @@ esac
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }
 /usr/bin/grep -qxE "(must|if-there)[[:space:]]+$OUTROOT" "$CLOSED" || { echo "REFUSED: $OUTROOT is not on the closed list $CLOSED"; exit 3; }
+[ ! -L "$OUTROOT" ] || { echo "REFUSED: $OUTROOT is a link"; exit 3; }
 free=$(df -P -k "${OUTROOT%/*}" | awk 'NR == 2 {print $4}'); [[ "$free" =~ ^[0-9]+$ ]] && [ "$free" -ge 12000000 ] || { echo "REFUSED: [$free] KiB free at home, under 12000000"; exit 3; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
@@ -232,7 +233,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
   rc=$?
   echo "$rc" > "$OUT/$x-rc.txt"
   echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
-  echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
+  echo "step $x ssh_rc=$rc (output not shown). $OUT holds CLOSED results and NEVER goes into git; only copies of s.err and the small .txt files may"
   return "$rc"
 }
 step s "$HOST_L" "$RCMD" "$SNAP" "$WALL" || exit $?

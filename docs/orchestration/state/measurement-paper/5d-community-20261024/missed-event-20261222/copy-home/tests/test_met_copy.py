@@ -45,11 +45,11 @@ class Copy(unittest.TestCase):
             for n in names:
                 self.put[n] = f"made up {n}\n".encode()
             self.put[f"log-{job}/SHA256SUMS"] = "".join(f"{sha(self.put[n])}  {n}\n" for n in names).encode()
-            self.put[f"log-{job}/controls.json"] = b"{}\n"
+            self.put[f"log-{job}/controls.json"] = b'{"made up": 1}\n'
         self.put[R.PARTB] = b"made up\n"
         self.put["log-partb/SHA256SUMS"] = f"{sha(self.put[R.PARTB])}  {R.PARTB}\n".encode()
         for job in ("dry", "main", "partb"):
-            self.put[f"log-{job}/DONE"] = b"{}\n"
+            self.put[f"log-{job}/DONE"] = b'{"made up": 2}\n'
         for n, b in self.put.items():
             self.write(n, b)
         self.write("log-main/controls.log", b"stays at NERSC\n")
@@ -123,7 +123,12 @@ class Copy(unittest.TestCase):
                 self.write(f"log-{job}/{x}", b"x\n")
                 self.nothing(f"the {job} job has a {x}")
                 (self.run_ / f"log-{job}/{x}").unlink()
+                (self.run_ / f"log-{job}/{x}").symlink_to("nowhere")
+                self.nothing(f"the {job} job has a {x}")
+                (self.run_ / f"log-{job}/{x}").unlink()
             (self.run_ / f"log-{job}/DONE").unlink()
+            self.nothing(f"the {job} job has no DONE")
+            self.write(f"log-{job}/DONE", b"")
             self.nothing(f"the {job} job has no DONE")
             self.write(f"log-{job}/DONE", b"{}\n")
 
@@ -157,6 +162,19 @@ class Copy(unittest.TestCase):
                          (text.replace("runs/B0/", "runs/../", 1), "log-main/SHA256SUMS: a bad row"), (text.replace("  ", " ", 1), "log-main/SHA256SUMS: a bad row")):
             self.write("log-main/SHA256SUMS", new.encode())
             self.nothing(why, [sha(new.encode()), self.lists[1]])
+        self.write("log-main/SHA256SUMS", text.encode())
+        dry = self.put["log-dry/SHA256SUMS"].decode()
+        rows = dry.splitlines(keepends=True)
+        for new in ("0" * 64 + dry[64:], "".join(rows[1:]), "".join(rows[1:] + rows[1:2]), dry + "0" * 64 + "  runs/x\n", ""):
+            self.write("log-dry/SHA256SUMS", new.encode())
+            self.nothing("log-dry/SHA256SUMS is not eight rows of the main job's list")
+
+    def test_a_failure_of_tar_is_reported(self):
+        out, rc, tar, log = self.copy(script=lambda t: t.replace("\nset -o pipefail\n", "\nset -o pipefail\ntar() { command tar \"$@\" | head -c 5000; return 2; }\n"))
+        self.assertEqual((rc, len(tar)), (3, 5000))
+        self.assertIn("COPY-ERROR tar\n", log)
+        self.assertRegex(log, r"end=\S+ files=98 rc=3\n\Z")
+        self.assertEqual(self.unpack(out), (2, "STOP the copy did not end well\n"))
 
     def test_the_limit(self):
         n = sum(len(b) for b in self.put.values())
@@ -198,6 +216,11 @@ class Copy(unittest.TestCase):
                 fh.seek(0)
                 b.addfile(m, fh)
 
+        def more(i, m, fh, b):
+            b.addfile(m, fh)
+            if i == 3:
+                b.addfile(tarfile.TarInfo(f"{PW}/run/more"))
+
         def renamed(i, m, fh, b):
             m.name = "../../x" if i == 3 else m.name
             b.addfile(m, fh)
@@ -213,6 +236,19 @@ class Copy(unittest.TestCase):
         refused("not a plain file, or twice", tar=remade(link))
         refused("not a plain file, or twice", tar=remade(twice))
         refused("the tar does not hold the listed files", tar=remade(renamed))
+        refused("the tar does not hold the listed files", tar=remade(more))
+        for x in (tar.rstrip(b"\0") + b"\0" * 512, tar + b"junk" * 1000, tar + tar):
+            refused("the tar does not end as it should", tar=x)
+        with tarfile.open(good / "s.out") as t:
+            end = max(m.offset_data + (m.size + 511) // 512 * 512 for m in t)
+        for zeros in (1024, 1024 + 10240 - 512):  # the shortest and the longest end that tar can write
+            (good / "s.out").write_bytes(tar[:end] + b"\0" * zeros)
+            self.assertEqual(self.unpack(good)[0], 0)
+            shutil.rmtree(good / "files")
+        name = str(M.product_path(Path("runs"), *M.all_tasks()[40]))
+        a = self.put[name]
+        b = a.replace(b"made", b"maid")
+        refused("a product is not the one that its job listed", tar=tar.replace(a, b), log=log.replace(f"OK {sha(a)} ", f"OK {sha(b)} "))
         for a in ((PW,), ("met139-x", *self.lists), (PW, "x", "y")):
             self.assertEqual(self.unpack(good, *a)[0], 2)
         self.assertFalse((good / "files").exists())
@@ -228,7 +264,12 @@ class Copy(unittest.TestCase):
 
     def test_the_launcher(self):
         """A copy of the launcher with stand-ins for ssh, the certificate, the window, the host list and its folder check: the rest is the real one."""
-        self.assertEqual((PKG / MK.OUT).read_bytes(), MK.generate(REPO))
+        real = (PKG / MK.OUT).read_text()
+        self.assertEqual(real.encode(), MK.generate(REPO))
+        for x in ("OUTROOT=/home/agent/ibu-chi-data/met139-closed", "STOPFILE=/home/agent/director-tools/hub/NERSC-STOP", "CLOSED=/home/agent/director-tools/hub/codex-closed.tsv"):
+            self.assertEqual(real.count(f"\n{x}\n"), 1, x)  # the copy below has others
+        self.assertIn("PIN=$SR_SHA; WALL=3300\n", real)
+        self.assertNotIn("commit OUT", real)
         if sys.platform != "linux":
             self.skipTest("the stand-ins are for the fleet's launcher")
         q, b, out = self.d / "launch", self.d / "bin", self.d / "home/closed"
@@ -241,7 +282,7 @@ class Copy(unittest.TestCase):
             subprocess.run(["git", "-C", str(q), *a], check=True)
         for n, body in {"ssh": f'printf "%s\\n" "$@" | tail -n 2 > {self.d}/sent-args; cat > {self.d}/sent-script; echo a tar; echo a log >&2',
                         "ssh-keygen": 'echo "        Valid: from 2020-01-01T00:00:00 to 2099-01-01T00:00:00"',
-                        "df": 'echo head; echo "x 1 1 ${FREE:-12000000} 1% /"'}.items():
+                        "df": f'[ "$*" = "-P -k {self.d}/home" ] || exit 1; echo head; echo "x 1 1 ${{FREE:-12000000}} 1% /"'}.items():
             (b / n).write_text(f"#!/bin/bash\n{body}\n")
             (b / n).chmod(0o755)
         t = (PKG / MK.OUT).read_text()
@@ -265,7 +306,7 @@ class Copy(unittest.TestCase):
             self.assertFalse((self.d / "sent-args").exists())
             self.assertFalse(out.exists())
         good = ("results", PW, *self.lists)
-        for closed in ("", f"must\t{out}-2\n", f"must\t{self.d}/home\n", f"# must\t{out}\n"):
+        for closed in ("", f"must\t{out}-2\n", f"must\t{self.d}/home\n", f"# must\t{out}\n", f"open\t{out}\n"):
             (self.d / "closed.tsv").write_text(closed)
             refused(f"{out} is not on the closed list")
         (self.d / "closed.tsv").unlink()
@@ -274,12 +315,21 @@ class Copy(unittest.TestCase):
         (self.d / "stop").write_text("")
         refused(f"{self.d}/stop exists")
         (self.d / "stop").unlink()
+        (self.d / "stop").symlink_to("nowhere")
+        refused(f"{self.d}/stop exists")
+        (self.d / "stop").unlink()
+        out.symlink_to(self.d / "psu")
+        r = call(*good)
+        self.assertEqual((r.returncode, f"REFUSED: {out} is a link" in r.stdout, list((self.d / "psu").iterdir())), (3, True, []))
+        out.unlink()
+        refused("[many] KiB free at home", FREE="many")
         refused("[11999999] KiB free at home", FREE="11999999")
         refused("no held cov2d window", token="ACK-COV2D-OTHER")
         refused("the launcher is", go="0" * 64)
         for a in (("results",), ("results", PW, self.lists[0]), (*good, "x"), ("submit",), ("fetch", PW)):
             refused("usage", *a)
-        refused("not a met139 PW name and two sha256", "results", "met139-x; ls", *self.lists)
+        for x in ("met139-x; ls", f"{PW}; ls", f"{PW} ls", f"{PW}\nls"):
+            refused("not a met139 PW name and two sha256", "results", x, *self.lists)
         refused("not a met139 PW name and two sha256", "results", PW, self.lists[0], "x")
         r = call(*good, "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -293,6 +343,7 @@ class Copy(unittest.TestCase):
         self.assertEqual([(o / x).read_text() for x in ("s.out", "s.err", "s-rc.txt")], ["a tar\n", "a log\n", "0\n"])
         self.assertEqual((out.stat().st_mode | o.stat().st_mode) & 0o077, 0)
         self.assertNotIn("a log", r.stdout + r.stderr)
+        self.assertIn(f"{o} holds CLOSED results and NEVER goes into git", r.stdout)
 
     def test_the_final_reader_gives_the_same_answer_on_the_copy(self):
         import test_met_read as TR
