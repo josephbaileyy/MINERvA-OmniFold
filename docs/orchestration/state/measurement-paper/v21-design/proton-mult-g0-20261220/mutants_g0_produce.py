@@ -1,13 +1,16 @@
 """Mutants of g0_produce.py: each applies one change to a temporary copy, and test_g0_produce.py must FAIL against it.
-A mutant whose old string does not occur exactly once is an error, not a pass. Local only; each run takes ~10 s.
+A mutant whose old string does not occur exactly once is an error, not a pass. The unchanged copy must pass first.
+Local only; a surviving mutant takes ~40 s, a killed one stops at the first failing test. JOBS copies run at once.
 usage: python3 -I -B mutants_g0_produce.py [--validate]"""
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 P = "g0_produce.py"
+JOBS = 3
 # (name, old, new)
 MUTANTS = [
     ("A-absent-as-present", 'emit("A", pl, sample, "file", "present" if present else "absent")',
@@ -89,17 +92,23 @@ def main(argv):
         print(__doc__)
         return 2
     n_bad = len(bad)
-    for name, old, new in MUTANTS:
-        if srcs[P].count(old) != 1:
-            continue
+
+    def passes(change):
         with tempfile.TemporaryDirectory() as d:
             for f, text in srcs.items():
-                Path(d, f).write_text(text.replace(old, new) if f == P else text, encoding="utf-8")
-            p = subprocess.run([sys.executable, "-I", "-B", str(Path(d, "test_g0_produce.py"))],
-                               capture_output=True, text=True, timeout=300)
-        killed = p.returncode != 0
-        print("MUTANT %s %s" % (name, "KILLED" if killed else "SURVIVED"), flush=True)
-        n_bad += not killed
+                Path(d, f).write_text(text.replace(*change) if change and f == P else text, encoding="utf-8")
+            return subprocess.run([sys.executable, "-I", "-B", str(Path(d, "test_g0_produce.py")), "--failfast"],
+                                  capture_output=True, text=True, timeout=300).returncode == 0
+
+    if not passes(None):
+        print("BASELINE FAILED: the unchanged copy does not pass; no mutant was run")
+        return 2
+    print("BASELINE passes", flush=True)
+    todo = [(name, (old, new)) for name, old, new in MUTANTS if srcs[P].count(old) == 1]
+    with ThreadPoolExecutor(JOBS) as pool:
+        for (name, _), survived in zip(todo, pool.map(passes, [c for _, c in todo])):
+            print("MUTANT %s %s" % (name, "SURVIVED" if survived else "KILLED"), flush=True)
+            n_bad += survived
     print("MUTANTS %d/%d killed" % (len(MUTANTS) - n_bad, len(MUTANTS)))
     return 1 if n_bad else 0
 

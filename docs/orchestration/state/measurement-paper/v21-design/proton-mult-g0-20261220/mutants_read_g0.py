@@ -84,6 +84,14 @@ COPY = ("read_g0.py", "test_read_g0.py", "G0-DECLARATION-DRAFT.md")
 def main():
     srcs = {f: (HERE / f).read_text(encoding="utf-8") for f in COPY}
     bad = 0
+    with tempfile.TemporaryDirectory() as d:
+        for f, text in srcs.items():
+            Path(d, f).write_text(text, encoding="utf-8")
+        if subprocess.run([sys.executable, "-I", "-B", str(Path(d, "test_read_g0.py"))],
+                          capture_output=True, text=True, timeout=120).returncode != 0:
+            print("BASELINE FAILED: the unchanged copy does not pass; no mutant was run")
+            return 2
+    print("BASELINE passes")
     for name, target, old, new in MUTANTS:
         n = srcs[target].count(old)
         if n != 1:
