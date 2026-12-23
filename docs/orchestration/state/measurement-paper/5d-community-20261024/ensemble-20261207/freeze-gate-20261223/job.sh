@@ -51,6 +51,6 @@ for n in $names; do echo "$n: $(cat "runs/$n/cpus") CPUs allowed"; done
 sha256sum -c --quiet --strict sent.sha256 || { echo "STOP a sent file changed during the job"; exit 2; }
 find runs -type f -name '*.npz' -print0 | sort -z | xargs -0 -r sha256sum > products.sha256
 IFS=$'\t' read -r -a c < configs.tsv
-python3 -I -B gate/freeze_gate_check.py --root runs --code CODE.json --out verdict.json "${c[@]//@PW@/$PW}"; rc=$?
+python3 -I -B gate/freeze_gate_check.py --root "$PW/runs" --runs runs.tsv --code CODE.json --out verdict.json "${c[@]//@PW@/$PW}"; rc=$?
 echo "FREEZE-GATE rc=$rc end=$(date -u +%FT%TZ)"
 exit "$rc"

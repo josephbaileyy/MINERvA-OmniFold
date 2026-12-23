@@ -17,7 +17,7 @@ One exclusive CPU node, debug queue, account m5425, limit 30 minutes: at most 0.
 
 1. **The sent files** are at their sha256, and the environment is the one version 2's central ran with.
 2. **The cheap check** (`cheap_check.py`). The two staged inputs, the bank's cv.npz and the four staged fine ratios are at their sha256; they have been on
-   scratch since 8 and 10 December. The template statistics, computed again with the job's numpy, equal the configurations bit for bit. If any of
+   scratch since 8 and 10 December. Every input that `runs.tsv` names must be in the list, and every configuration of `configs.tsv` must be there. The template statistics, computed again with the job's numpy, equal the configurations bit for bit. If any of
    this fails, nothing runs.
 3. **Six runs at once,** each a Slurm step with its own 32 CPUs and 64 GB (G6: 96 GB), stopped after 19 minutes:
 
@@ -33,7 +33,9 @@ One exclusive CPU node, debug queue, account m5425, limit 30 minutes: at most 0.
 
 4. **Two runs that must be refused:** G1 with `--data` (exit 2, "observed data") and G1 with one digit of the configuration's sha256 changed (exit 4).
    Neither may leave a file.
-5. **`freeze_gate_check.py`** judges the runs and writes `verdict.json`.
+5. **`freeze_gate_check.py`** judges the runs and writes `verdict.json`. It compares the command that GNU time recorded for each run, and its exit status, with the run's
+   row in `runs.tsv` and with `rc`. A problem names the field, never the value found there. The job stops if `runs/` or a run's folder exists already, so old files
+   can't be judged, and it checks the sent files (programs, pins, tables) before and after the runs.
 
 G1, G2, G3 and G5 are the committed T0 rows of `fs4_t0_queue.py`; `mk_gate.py` changes only the install, `--iters` (1 instead of 5), `--tag` and `--out`.
 
@@ -68,7 +70,7 @@ Settings, for the gate only; they choose nothing: C2 D 64, c 1e-3; C3' c 1e-3; C
 - **Memory:** T0's closures without a candidate peaked at 11.6 GiB. The fit adds, on 10.8 million rows, about 11.4 GiB for C2 with D 64 and 38.5 GiB for C3'
   (tier3-design, 1.1 and 3.8 kB for each row). So C3' may reach about 50 GiB and gets 96 GB. Together 5 x 64 + 96 = 416 GB; purity139 asks for 448 GB on the
   same kind of node.
-- **Room on scratch:** one new folder `freezegate-<UTC>`; the rehearsal left 148 files and folders. The products are about 1 MB each at most.
+- **Room on scratch:** one new folder `freezegate-<UTC>`; the rehearsal left 157 files and folders. The products are about 1 MB each at most.
   To reserve: 300 files and folders, 1 GiB. Nothing is deleted.
 
 ## Files
@@ -80,8 +82,8 @@ Settings, for the gate only; they choose nothing: C2 D 64, c 1e-3; C3' c 1e-3; C
 The launcher is purity139's with its name, two pins and one path changed.
 
 `tests/test_gate_job.py` (needs bwrap and a Python with torch; about 90 s) rehearses the whole chain at the real paths in a closed box: the real submit script,
-job, programs, runners and checker, with made-up inputs and stand-ins for Slurm, conda, iris, lfs and LightGBM. `test_freeze_gate_check.py`
-and `test_gate_configs.py` test those two programs.
+job, programs, runners and checker, with made-up inputs and stand-ins for Slurm, conda, iris, lfs and LightGBM. `test_freeze_gate_check.py`,
+`test_cheap_check.py` and `test_gate_configs.py` test those three programs.
 
 ## What it doesn't show
 - One iteration and one configuration for each candidate. For C2 with D 256 the fit alone peaked at 13.1 GB in the timing run.
