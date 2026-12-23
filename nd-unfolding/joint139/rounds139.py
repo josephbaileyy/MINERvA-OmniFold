@@ -58,6 +58,7 @@ for _p in (HERE, ND):
         sys.path.insert(0, str(_p))
 import cells139  # noqa: E402
 import design139  # noqa: E402
+import noatime139  # noqa: E402
 import ratios139  # noqa: E402
 import s5p_form  # noqa: E402
 import setup139  # noqa: E402
@@ -719,4 +720,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     raise SystemExit(main())

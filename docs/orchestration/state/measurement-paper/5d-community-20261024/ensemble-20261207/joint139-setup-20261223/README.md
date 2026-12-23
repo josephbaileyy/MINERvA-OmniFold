@@ -49,6 +49,8 @@ their own GO. The submission refuses while such a job is queued, and after one h
 - **The clone** holds 2,112 files and folders, 57 MB (measured here at f08a1faf, before the twelve step files). More than 3,500 stops the login step.
 - **The scripts:** the first part of the login step and the launcher are small139's with the edits in `mk_joint139_setup.py`. `../small139-20261222/README.md`
   explains the environment check and the code copy.
+- **Access times:** the jobs read the shared input files without moving their access times, because other jobs watch them (`nd-unfolding/joint139/noatime139.py`).
+  A file that can't be opened that way stops the job.
 - **The environment** is version 2's central fits' (Python 3.11.14, NumPy 1.26.4, LightGBM 4.6.0). Each job checks it. `job139.sh` sets 32 OpenMP threads and 4 for OpenBLAS.
 
 **Generated files:** `python3 -B mk_joint139_setup.py [--check]`. **Tests:** `python3 -B tests/test_joint139_setup.py`. The login step runs for real on stub Slurm commands, with a
