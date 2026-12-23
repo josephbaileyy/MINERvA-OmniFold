@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher and twenty-three sets of files from scratch, a second launcher for two archives on tape, and a third for the results of small139 and purity139 (last two sections). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher and twenty-four sets of files from scratch, a second launcher for two archives on tape, and a third for the results of small139 and purity139 (last two sections). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -27,6 +27,7 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `v2b3` | 1,280 | 0.48 GB | the same for batch 3 (b691 to b1330) |
 | `v2b4` | 1,340 | 0.50 GB | the same for batch 4 (b1331 to b2000), the last one |
 | `periods139r` | 30 | 2.7 MB | the 30 run-period replicas (10 per period) with the fix of KNOWN_ISSUES 113, for version 2's run-period block: the products only. **Accepted, inputs only** |
+| `tunes139` | 2 | 1.1 MB | a safety copy of the bridged truth ratios (`out/prep/bridged/`) of the GENIE v3 tunes G18 and AR23 at 139.57 MeV. The coverage test's jobs read the originals on scratch (`../tunes139-20261222/`, job 63728341). **Not for `tune-generator` or COVFIX** |
 | `covcmp` | 9,938 | 4.5 GB | LL5D's completeness-fix reruns at 135, for the projection half of V2-COVCMP: the union histogram and the product of each of tier3-design's 4,969 members. All or none. It has its own remote script, `fetch_covcmp.sh`, and is not in `files.tsv`: its rows come from the two tables in `docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/`. 18 files have no recorded size and are checked by sha256 alone |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
@@ -64,6 +65,10 @@ before the GO for the first number.
 - **Products only:** `v2_run_periods.py` opens no other file of these members, and `v2_projection.py` opens only the three centrals, which are in `v2added`. The replicas' union
   histograms stay on NERSC.
 - **To find the files,** `parts.replicas.root` in `v2_run_periods.py`'s inputs file is the folder `ensemble-arraysa-periods139r-20261222T215543Z` below `unpacked`.
+
+**`tunes139` is all or nothing.** Digests and sizes come from the job's committed END fetch; the generator stops unless the job's list of outputs, its log and its own
+record give the same digest for each file. The files compare two GENIE truths and hold no measured value. By the director's ruling of 22 December, neither goes to the
+`tune-generator` lane or COVFIX without a new ruling.
 
 **`u1c` is all or nothing,** and every file has a pinned sha256 and size, from the manifest of its committed fetch (`fetch-uc-20261209`). The job's own step
 records hold the same digests. The files were written on 2026-12-08, from 16:28Z, and last read on record by that fetch, on 2026-12-09 at 09:54Z. With the 56 days
@@ -163,3 +168,21 @@ python3 -I -B unpack_results139.py purity139 <OUT>/s.out <new directory> <PW nam
 - **Copied is not opened.** Both programs hash the files and show no content. Who may open what, and when, stays as declared:
   `docs/orchestration/state/v2-20261130/closure139-20261222/DECLARATION.md` and `docs/orchestration/state/v2-20261130/purity139-20261222/RULES.md`.
   `out/data/data.npz` holds the total cross section in its record, so nobody opens it before "V2-PROJ FIRST NUMBER GO" and the director's OK. The files stay out of git.
+
+## The 139.57 MeV event file: `connect_events139.sh` (note-exec, 2026-12-23)
+
+**Why:** the joint generator tests (JOINT-139) need the list of test cells made again from the 139.57 MeV simulation. `nd-unfolding/joint139/cells139.py` (it comes with its own pull request) counts events for that, and
+the only copy of its input is on NERSC. **State:** written and tested, not run. It needs cov2d's fence and window, a plan line and its own GO.
+
+```
+connect_events139.sh <sha256 of this file> <cov2d window token> events139 [--check-only]
+python3 -I -B unpack_events139.py <OUT>/s.out <new directory>
+```
+
+- **One file:** `eav139-b1-run2/out/of_inputs_5d_v2.npz`, sha256 `3fcf34c2…`, as recorded by eavail139's fetches. The sha256 is checked on NERSC before anything is sent, and again at home.
+- **Size:** not known before the copy; it stops above 6 GB. The launcher also refuses unless 12 GB are free at home.
+- **One copy on the disk:** `s.out` is the file itself, not a tar, and `unpack_events139.py` gives it its name with a hard link.
+- **It also holds the data events.** The two programs here only hash and link it. Nobody opens it before `cells139.py` is on main:
+  that program refuses every array that isn't simulation, and its test checks that.
+  The file stays out of git.
+- **Limits:** the remote command stops after 55 minutes, and the key must have 75 minutes left.

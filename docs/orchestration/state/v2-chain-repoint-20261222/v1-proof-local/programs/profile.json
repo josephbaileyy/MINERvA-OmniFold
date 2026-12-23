@@ -1,0 +1,338 @@
+{
+ "schema": "fd-chain-profile/1",
+ "name": "v1-local-proof",
+ "base_sha256": "72c31f8cc223fe958994eb9d4ab2b0dfb47f18a56f9689e15c5a3e2c1be15595",
+ "machine": {
+  "vf-chain": {
+   "runs_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.11.14",
+    "numpy": "1.26.4",
+    "scipy": "1.16.3",
+    "blas": "openblas64 0.3.23.dev"
+   },
+   "upstream_made_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "not recorded (NERSC login02)",
+    "python": "3.11.14",
+    "numpy": "1.26.4",
+    "scipy": "not recorded",
+    "blas": "not recorded"
+   }
+  }
+ },
+ "split": {},
+ "omit": {
+  "f0": "needs 8,591 files that are only at NERSC and accepts them only at their original paths; V1-PROOF-LOCAL-1222 leaves it out, and V2-GROUPD-1222 carries its 135 MeV record into version 2",
+  "f0b": "needs 8,591 files that are only at NERSC and accepts them only at their original paths; V1-PROOF-LOCAL-1222 leaves it out, and V2-GROUPD-1222 carries its 135 MeV record into version 2",
+  "f1": "needs 8,591 files that are only at NERSC and accepts them only at their original paths; V1-PROOF-LOCAL-1222 leaves it out, and V2-GROUPD-1222 carries its 135 MeV record into version 2",
+  "vatlas": "belongs to phase 2, which this proof doesn't run; the driver wants it named because it reads a readout that is left out",
+  "prr": "belongs to phase 2, which this proof doesn't run; the driver wants it named because it reads a readout that is left out",
+  "rsn": "belongs to phase 2, which this proof doesn't run; the driver wants it named because it reads a readout that is left out",
+  "figures": "at version 1's commit fd_g_figures.py can't draw without F0b's readout; the figures' code was compared on version 1's files in #2654 (proof-figures.txt)"
+ },
+ "modules": {
+  "s1_assemble": {
+   "DEFINITION_SHA256": "$carry",
+   "FINE_MAP_SHA256": "$carry",
+   "X01_SHA256": "$carry",
+   "CONSTRAINT_SHA256": "$carry",
+   "INPUT_NPZ_SHA256": "$carry",
+   "BKG_SHA256": "$carry",
+   "CENTRAL_SHA256": "$carry"
+  },
+  "fd_data_product": {
+   "PINS": "$carry"
+  },
+  "fd_deposit_candidate": {
+   "PINS": "$carry",
+   "DEFAULT": "$carry"
+  },
+  "fd_cpl_addition": {
+   "FD": "$carry",
+   "PINS": "$carry",
+   "COMMITTED": "$carry"
+  },
+  "fd_gencmp_e": {
+   "FD": "$carry",
+   "INPUTS": "$carry",
+   "DEFS": "$carry",
+   "DEFS_SHA256": "$carry",
+   "SCRATCH": "$carry",
+   "REBUILD": "$carry",
+   "TUNE": "$carry",
+   "BLOCK_SHA256": "$carry",
+   "COMMITTED_WITH": "$carry",
+   "COMMITTED": "$carry",
+   "FIGURES": "$carry"
+  },
+  "fd_g_compare": {
+   "PINS": "$carry",
+   "PREDICTIONS": "$carry"
+  },
+  "fd_g_diag": {
+   "PINS": "$carry"
+  },
+  "fd_g_followup": {
+   "PINS": "$carry",
+   "SENS2_PINS": "$carry"
+  },
+  "fd_flux_boot": {
+   "INDEX_SHA256": "$carry",
+   "PINS": "$carry"
+  },
+  "fd_f0_regrade": {
+   "INPUT_NPZ_SHA256": "$carry",
+   "BKG_SHA256": "$carry",
+   "PINS": "$carry",
+   "NULLEXP_F4": "$carry",
+   "NULLEXP_PROD": "$carry",
+   "HYP": "$carry",
+   "ALT": "$carry",
+   "RATIO": "$carry",
+   "TRUTHS": "$carry"
+  },
+  "fd_g_figures": {
+   "PINS": "$carry",
+   "AXIS_UNIT": "$carry"
+  },
+  "fd_g_figures_check": {},
+  "fd_vf_addition": {
+   "FD": "$carry",
+   "B5D": "$carry",
+   "SCRATCH": "$carry",
+   "RUN_E": "$carry",
+   "VF_BLOCK_NPZ": "$carry",
+   "PINS": "$carry",
+   "SOURCES": "$carry",
+   "OLD_F0": "$carry",
+   "OLD_S": "$carry",
+   "_CE": "$carry",
+   "OLD_E": "$carry",
+   "OLD_E_FIG": "$carry",
+   "OLD_E_FIG_SUMS": "$carry",
+   "CHDEFS_SPEC": "$carry",
+   "CHDEFS_SUMS": "$carry",
+   "OLD_DEP": "$carry",
+   "CPL_BLOCK_JSON": "$carry"
+  },
+  "fd_vf_p2": {
+   "N_ROWS": "$carry",
+   "N_BYTES": "$carry",
+   "FD": "$carry",
+   "XK": "$carry",
+   "CHECK": "$carry",
+   "PS": "$carry",
+   "ORIGINAL": "$carry",
+   "RUN": "$carry",
+   "STEPS": "$carry",
+   "NUE_PATH": "$carry",
+   "NUE_LOCAL": "$carry",
+   "MINOS_PATH": "$carry",
+   "MINOS_LOCAL": "$carry",
+   "LOCAL_COPIES": "$carry",
+   "D5": "$carry",
+   "P2_OUT": "$carry",
+   "VF_DP": "$carry",
+   "OLD_DP_NOPL": "$carry",
+   "OLD_DP_CPL": "$carry",
+   "EAV_DIR": "$carry",
+   "EAV_OUT": "$carry",
+   "EAV_STEP0": "$carry",
+   "EAV_STEP0B": "$carry",
+   "E2": "$carry",
+   "E1_OLD": "$carry",
+   "E1_VF": "$carry",
+   "CPL_BLOCK": "$carry",
+   "GOVER": "$carry",
+   "CR": "$carry",
+   "GDEFS": "$carry",
+   "GCH": "$carry",
+   "GNAT": "$carry",
+   "E2SENS": "$carry",
+   "VR_DIR": "$carry",
+   "VATLAS": "$carry",
+   "VF_F0B_WITH": "$carry",
+   "PRR": "$carry",
+   "FETCHED": "$carry",
+   "RSN_DIR": "$carry",
+   "RSN_REGRADE": "$carry",
+   "RSN_READOUT": "$carry",
+   "RSN_CMODEL_NPZ": "$carry",
+   "RSN_CMODEL_JSON": "$carry",
+   "RSN_PREP": "$carry",
+   "F1_TABLE": "$carry",
+   "NUE": "$carry",
+   "VF_F1_WITH": "$carry",
+   "OLD_F1_WITH": "$carry",
+   "XK_K": "$carry",
+   "XK_V0": "$carry",
+   "XK_V1": "$carry",
+   "PS_PREFIX": "$carry",
+   "REMOTE_PY": "$carry"
+  },
+  "valid_region": {
+   "DECL_DIR": "$carry",
+   "FD": "$carry",
+   "INPUTS": "$carry"
+  },
+  "prr_read": {
+   "FD": "$carry",
+   "INPUT_PINS": "$carry"
+  },
+  "prr_ibu": {
+   "CIBU": "$carry",
+   "CODE_PINS": "$carry"
+  },
+  "rsn_regrade": {
+   "FD": "$carry",
+   "F1_READOUT": "$carry",
+   "F1_PREP_SUMS": "$carry",
+   "CMODEL_JSON": "$carry",
+   "PINS": "$carry"
+  },
+  "rsn_read": {
+   "FD": "$carry",
+   "I0": "$carry",
+   "F1_READOUT": "$carry",
+   "CMODEL_JSON": "$carry"
+  },
+  "fd_gencmp": {
+   "FROZEN_NUWRO": "$carry",
+   "FROZEN_GIBUU": "$carry",
+   "FD": "$carry",
+   "P1": "$carry",
+   "INPUTS": "$carry",
+   "OVERLAP_C": "$carry",
+   "OVERLAP_C_SHA256": "$carry",
+   "DEFINITION": "$carry",
+   "CMODEL": "$carry",
+   "BLOCK": "$carry",
+   "DATA_PRODUCT": "$carry",
+   "READOUT_REPORTED": "$carry",
+   "READOUT_NOPL": "$carry",
+   "NUWRO_NPZ": "$carry",
+   "GIBUU_NPZ": "$carry",
+   "GIBUU_ALT_NPZ": "$carry",
+   "GENIE_H_NPZ": "$carry"
+  },
+  "fd_gencmp_e2": {
+   "FD": "$carry",
+   "INPUTS": "$carry",
+   "PVL": "$carry",
+   "CONFIG": "$carry",
+   "CMODEL5": "$carry",
+   "CMODEL5_SHA256": "$carry",
+   "SCRATCH": "$carry",
+   "PRODUCTS": "$carry",
+   "PREP": "$carry",
+   "CH_VERTICES": "$carry",
+   "STEP_A_SHA256": "$carry",
+   "E1": "$carry",
+   "E1_SHA256": "$carry",
+   "DP": "$carry",
+   "DP_SHA256": "$carry",
+   "BLOCK": "$carry",
+   "BLOCK_SHA256": "$carry"
+  },
+  "fd_xcov_steps": {
+   "P": "$carry",
+   "RE2": "$carry",
+   "CV_OMNI": "$carry",
+   "UNI_OMNI": "$carry",
+   "NPZ_5D": "$carry",
+   "BKG_5D": "$carry",
+   "Q_R": "$carry",
+   "CPL_R": "$carry",
+   "S5_R": "$carry",
+   "X01": "$carry",
+   "CONSTRAINT": "$carry",
+   "S1_NPZ": "$carry",
+   "DET_RECEIPT": "$carry",
+   "FD": "$carry",
+   "S1DIR": "$carry",
+   "S1_JSON": "$carry",
+   "SF1": "$carry",
+   "CR": "$carry",
+   "CPL_BLOCK": "$carry",
+   "DP": "$carry",
+   "CMODEL5": "$carry",
+   "CMODEL2": "$carry",
+   "PERIODS5": "$carry",
+   "PL_JSON": "$carry",
+   "DEFINITION": "$carry",
+   "COMMITTED": "$carry",
+   "CMODEL_R": "$carry",
+   "G2R_OUT": "$carry",
+   "ROUTE_A": "$carry",
+   "CR_G2R": "$carry",
+   "CMODEL_R_G2R": "$carry",
+   "INPUTS_G2R": "$carry",
+   "PRODUCTS": "$carry"
+  }
+ },
+ "paths": {
+  "definition": "$carry",
+  "s1_npz": "$carry",
+  "s1_json": "$carry",
+  "cmodel_json": "$carry",
+  "cmodel_npz": "$carry",
+  "s5p_sums": "$carry",
+  "s5p_root": "$carry",
+  "cresp": "$carry",
+  "cresp_json": "$carry",
+  "cresp_report": "$carry",
+  "stage1": "$carry",
+  "constraint": "$carry",
+  "audit": "$carry",
+  "periods": "$carry"
+ },
+ "flags": {
+  "--d16-dir": "$carry",
+  "--f4-root": "$carry",
+  "--stage0-inventory": "$carry",
+  "--s5e-assess": "$carry",
+  "--stage0c-sums": "$carry",
+  "--stage0c-root": "$carry",
+  "--pvl-products": "$carry",
+  "--f1-prep-sums": "$carry",
+  "--f1-prep-sums-sha256": "$carry",
+  "--f1-products-sums": "$carry",
+  "--f1-products-sums-sha256": "$carry",
+  "--f1-root": "$carry"
+ },
+ "inline": {
+  "fd_cpl_addition.deposit_variant": {
+   "fd/with-cpl/data-product/": "$carry",
+   "fd/with-cpl/readout/fd_g_readout.json": "$carry"
+  },
+  "fd_vf_addition.deposit_variant": {
+   "fd/with-vf/data-product/": "$carry",
+   "fd/with-vf/readout/S/vf-with/fd_g_readout.json": "$carry"
+  },
+  "fd_vf_p2.fetch_rows": {
+   "run/node/NODE-SHA256.txt": "$carry",
+   "xcov/run/hpss/files.sha256": "$carry",
+   "INPUTS-g2r.sha256": "$carry",
+   "gencmp-e/INPUTS.sha256": "$carry",
+   "xcov/INPUTS.sha256": "$carry",
+   "receipts-prr/ibu/attempt3/cluster/log-ibu/SHA256SUMS": "$carry",
+   "fd-prr-20261108/": "$carry"
+  },
+  "fd_vf_p2.p2_xk": {
+   "run/node/NODE-SHA256.txt": "$carry"
+  },
+  "fd_vf_p2.xk_run_dir": {
+   "cov2d-xk-g2r-20261116/run": "$carry"
+  },
+  "prr_read.grade_matrices": {
+   "/with-cpl/data-product/fd_data_product_cpl.json": "$carry",
+   "/with-cpl/block/cpl_block.npz": "$carry",
+   "nd-unfolding/pv-ladder/readouts/cmodel_5d.json": "$carry",
+   "/with-cpl/readout/fd_f0b_readout.json": "$carry"
+  }
+ }
+}
