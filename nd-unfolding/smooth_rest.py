@@ -384,7 +384,7 @@ class Development:
             valid = False
         if not valid:
             raise sd.DevRefusal(f"{row[0]}: loss file does not have one finite value per epoch")
-        return values
+        return doc
 
     def c4_products_check(self, products, want_sha, tsv, root, stage="K1", *, readout=None, full=False):
         """Verify every listed byte. K1 records bind the list with the loss entries removed."""
@@ -434,9 +434,9 @@ class Development:
                     raise sd.DevRefusal(f"{stage} row {rid} has a product and a refusal")
                 files[rid] = take(rel)
                 if smooth:
-                    values = self.check_loss(take(loss), row, listed[rel], code)
+                    doc = self.check_loss(take(loss), row, listed[rel], code)
                     if readout is not None:
-                        readout[rid] = values
+                        readout[rid] = doc
             else:
                 if (products / rel).exists():
                     raise sd.DevRefusal(f"{stage} row {rid} has a product and a refusal")
@@ -457,7 +457,10 @@ class Development:
         rows = ss.rows_of(queue)
         readout = {}
         files, refused = sd.k1_products_check(products, sums, queue["queue.tsv"], q["root"], readout=readout, full=full)
-        ss.checked(files, rows, q["prep"], fz)
+        metas = ss.checked(files, rows, q["prep"], fz)
+        for rid in readout.keys() & metas.keys():
+            if readout[rid]["rows_per_epoch"] != metas[rid]["refinement"]["identity"].get("n_rows_fit"):
+                raise sd.DevRefusal(f"{rid}: loss file and product differ in their number of rows")
         table = {}
         for cell in (*sd.NAMES, "B0"):
             prefix = f"{cell}_k1_"
@@ -470,7 +473,7 @@ class Development:
                              K1_per_functional=pt["per_functional"])
             if cell != "B0":
                 entry["overlap_paths"] = "not applicable"
-                losses = [readout[r[0]] for r in rows if r[0].startswith(prefix) and r[0] in files]
+                losses = [readout[r[0]]["epoch_loss"] for r in rows if r[0].startswith(prefix) and r[0] in files]
                 entry["loss_per_epoch"] = ({"mean": [mean(epoch) for epoch in zip(*losses)],
                                             "smallest": np.min(losses, axis=0).tolist(),
                                             "largest": np.max(losses, axis=0).tolist()} if losses else None)

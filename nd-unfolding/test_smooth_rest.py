@@ -691,6 +691,11 @@ class SelectionTest(unittest.TestCase):
                                 loss.write_text(json.dumps(doc))
                     C2Fixture.sums(p)
                     self.assertEqual((f.k1(p) / "pass.json").read_bytes(), (k1 / "pass.json").read_bytes())
+                    good = loss.read_bytes()  # the last row's, which has a product
+                    loss.write_text(json.dumps({**json.loads(good), "rows_per_epoch": 5000}))  # also two minibatches, but not the product's rows
+                    f.k1(C2Fixture.sums(p), ok=False)
+                    loss.write_bytes(good)
+                    C2Fixture.sums(p)
                     changed = read(f.k23(k1, p, later), "selection.json")
                     self.assertNotEqual(changed.pop("table_sha256"), decision["table_sha256"])
                     self.assertEqual(changed, {k: v for k, v in decision.items() if k != "table_sha256"})
