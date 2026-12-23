@@ -1,4 +1,5 @@
 #!/bin/bash
+echo "REFUSED: retired 2026-12-23, its work is done and nobody starts it again (the director, STOP-FILE-1223)"; exit 2
 # order3 r7 cleanup 1b (DIR-GO-ORDER3CLEAN-1B-20261216): remove the ONE literal path the three-path cleanup
 # (o3r7-cleanup.sh, RUN OK 2026-12-16T07:34:05Z) did not list, because it was drafted from the refusal's three-file
 # list and not the r7 put list:

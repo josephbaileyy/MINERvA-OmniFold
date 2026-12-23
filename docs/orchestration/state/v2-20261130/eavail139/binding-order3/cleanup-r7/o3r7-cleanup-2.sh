@@ -1,4 +1,5 @@
 #!/bin/bash
+echo "REFUSED: retired 2026-12-23, its work is done and nobody starts it again (the director, STOP-FILE-1223)"; exit 2
 # order3 cleanup 2 (DIR-RULING-ORDER3-R11-20261217 item 3): remove what the r7 JOB submit and job 63352965 left at the
 # job root, so the rev-11 submit can pass the job connect's job-root check. ONE ssh. Literal paths only:
 #   /pscratch/sd/j/josephrb/eav139-order3-20261215/deploy                 the submit's clone (HEAD = M 57fc46c0c5b530572b453ddfb9e14fd30b67b788)
