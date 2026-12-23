@@ -2,7 +2,9 @@
 
 **PRELIMINARY.** The scan was run after version 2's values were opened, under rules set by a reader who had seen no version 2 value ([`DECLARATION.md`](DECLARATION.md)). Nothing in it is a significance, and "not above the bar" is not agreement.
 **State:** run once on 2026-12-23, exit code 0, valid. limitation-resolver recomputed B, C, C at 10·τ_205 and C⁺ at both cutoffs from the declarations with separate code, before opening this output: the ranks, D, N and ρ* are the same,
-and the distances agree to 1e-5 or better. Not covered by that check: B′, the comparisons on the old inputs and the writing-out of the blocks. The follow-up calculations below have run once and are valid; limitation-resolver's comparison of them is open. The director found the edges to be the ones that limitation-resolver had committed before the run.
+and the distances agree to 1e-5 or better. Not covered by that check: B′, the comparisons on the old inputs and the writing-out of the blocks. 
+**Outcome of the follow-up:** both families put the shapes above the bar under all three placements of the Jacobians from ρ = 0.608 (cutoff 1e-15) or 0.601 (1e-10). limitation-resolver's own numbers, pushed before this run (206539313aaddd92e9191a21b6c1dee8bef3556b), give
+the same edges, and the same rank and side of the bar in all 12,012 rows. Its comparison is in PR #2765, folder `../rho-scan-check/`. It didn't check the 50-digit program itself.
 
 ## Result
 
