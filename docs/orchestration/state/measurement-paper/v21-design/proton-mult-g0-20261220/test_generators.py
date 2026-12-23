@@ -1,8 +1,9 @@
 """Test of generators.tsv, the G0-D list: every row names a regular file that its own source line recorded.
 
 The producer stops at a path that is not a regular file. The first list named the GiBUU directory, so part D would have
-stopped at NERSC (found by cov2d, 2026-12-23). A source line is either "<sha256>  <path>" (only a file has a sha256) or an
-`ls -l` row, which starts with "-" for a regular file.
+stopped at NERSC (found by cov2d, 2026-12-23). A source line is either "<sha256>  <path>" (a file, or a symlink to one) or an
+`ls -l` row, which starts with "-" for a regular file. This test cannot tell a symlink from a file. The receipt of the
+12-06 tar can: 93 of the 94 paths are regular files there, and the 94th, the job card, is in git (the review of #2411).
 
 Run: python3 -B test_generators.py   (standard library only; reads the repository's committed source files)
 """

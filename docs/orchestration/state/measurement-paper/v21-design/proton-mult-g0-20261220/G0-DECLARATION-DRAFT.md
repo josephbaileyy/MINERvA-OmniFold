@@ -107,8 +107,9 @@ This settles the survey's third column, which reads 1 for every branch (T3 :59).
 - G0 checks only that each path exists, and records its size and mtime, with exactly one `os.lstat` per path (cov2d: these are atime-evidence paths). Nothing is opened, read or listed, and no symlink is followed: a symlink is not a regular file and stops D.
 - **Ruled (O2):** an absent input does **not** stop G0 or G1, because G1 uses only the MC and data AnaTuples. It is
   CARRY to G3, as a cost next to the re-flatten.
-- The H line says which kind of CARRY. Every listed path also has a copy in the 12-06 HPSS tar
-  (`eav139-a9-raw-20261206d.tar`; its written size is `hpss-stdout.txt:84`). The login lists the tar's directory once
+- The H line says which kind of CARRY. Every listed path but one also has a copy in the 12-06 HPSS tar
+  (`eav139-a9-raw-20261206d.tar`; its written size is `hpss-stdout.txt:84`). The one is GiBUU's job card, which is in git
+  (`3d-unfolding/genie/`; the header of `generators.tsv` leaves that out). The login lists the tar's directory once
   with `hsi`, read-only. If the tar is there at that size, an absent input reads CARRY with a known HPSS source.
   Otherwise it reads CARRY as a REGENERATION.
 
