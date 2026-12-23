@@ -11104,6 +11104,7 @@ docs/orchestration/state/ibu-trace-20261223/copy/unpack_ibutrace.py	tracked	MACH
 docs/orchestration/state/ibu-trace-20261223/trace/COUNTING-2021.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/trace/PLAN.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/trace/README.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
+docs/orchestration/state/ibu-trace-20261223/trace/RESULT.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/trace/run/run-record.txt	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/trace/run/stderr.txt	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/trace/run/trace2d.json	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
