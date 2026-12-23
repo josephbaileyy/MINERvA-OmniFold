@@ -116,6 +116,8 @@ class Jobs(unittest.TestCase):
             self.assertIn("1 inputs are not the frozen ones", P.gate(self.s, "pilot-2"))
             one.write_bytes(b"abc")
             self.assertEqual(P.gate(self.s, "pilot-2"), "")
+            self.tool("sacct", "for i in $(seq 701 714); do echo \"$i|RUNNING|360|1|regular\"; done\n")      # one job's charge is missing
+            self.assertIn("Slurm's records don't have every job", P.gate(self.s, "pilot-2"))
             for jobs in ({k: v for k, v in ids.items() if k != "pilot-5"}, ids | {"fits-2": ids["fits-1"]}):
                 self.listed(jobs=jobs)
                 self.assertRaisesRegex(SystemExit, "not the declared list", P.gate, self.s, "pilot-2")

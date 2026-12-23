@@ -410,10 +410,9 @@ def judge(run: Run, phase: str, go: list, incomplete: dict, passed: int) -> None
     else:
         on = [k for k in go if seqstop(run, k, incomplete.get(k))]
     n = PHASES.index(phase) + 1
-    cost = run.record(f"cost-{phase}.json")                                    # of a finish job that died after its decision: that one stands
-    if cost is None and on and n < len(PHASES):
-        run.write(f"cost-{phase}.json", estimate(run, phase, on, n, passed))
-        cost = run.record(f"cost-{phase}.json")
+    if on and n < len(PHASES):
+        run.write(f"cost-{phase}.json", estimate(run, phase, on, n, passed))   # once: if a finish job died after this decision, its decision stands
+    cost = run.record(f"cost-{phase}.json")
     if cost and cost["with_next_round"] > LIMIT:
         for k in on:
             seqstop(run, k, "budget")

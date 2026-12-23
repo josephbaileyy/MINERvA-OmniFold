@@ -534,7 +534,10 @@ class Rounds(unittest.TestCase):
             Q.end(run)
         self.assertEqual({g: f["B"] for g, f in w.final().items()}, {g: 16 if g == "nuwro_cv" else 32 for g in G5})
         w = World(self).go("round1-finish-1")
-        self.assertRaises(SystemExit, Q.end, Q.Run(w.d / "run.json", w))
+        self.assertRaisesRegex(SystemExit, "there is no fault, and not every job has ended", Q.end, Q.Run(w.d / "run.json", w))
+        for p in Q.PHASES:
+            (w.d / f"r/status/judged-{p}.json").touch()
+        self.assertRaisesRegex(SystemExit, "every round was judged", Q.end, Q.Run(w.d / "run.json", w))
 
     def test_the_end_goes_back_one_batch_if_the_stopping_program_refuses(self):
         w = World(self).go("round2-gibuu_cv-2")

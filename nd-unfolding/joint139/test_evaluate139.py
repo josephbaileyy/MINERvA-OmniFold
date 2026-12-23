@@ -412,6 +412,8 @@ class Form(Base):
             (self.d / "V2.npz").unlink()
             (self.d / "design.json").write_text(json.dumps(D | {"v_ensemble_form": self.design["nulls"]["G"]["form"]}))
             self.assertRaises(SystemExit, quiet, sj.main, args())
+        for other in ({"v_ensemble_n": 199}, {"v_ensemble_form": self.design["nulls"]["G"]["form"]}):
+            self.assertRaisesRegex(SystemExit, "not the declared 200", design139.check_pilot, D | other)
 
 
 class Declared(Base):
@@ -438,7 +440,7 @@ class Declared(Base):
             D = copy.deepcopy(self.design)
             change(D)
             with self.subTest(i), mock.patch.object(sj, "test_null", side_effect=AssertionError("a result was opened")):
-                self.assertRaisesRegex(SystemExit, "design|only a generator", self.evaluate, D)
+                self.assertRaisesRegex(SystemExit, "the design (differs|has)|sha256 of the design", self.evaluate, D)
 
     def test_a_changed_input(self):
         for p in ("predG.npz", "o/data.npz", "o/b1.npz", "o/j2.npz"):
@@ -551,17 +553,25 @@ class Old(unittest.TestCase):
                   "nulls": {g: {"prediction": str(d / "pred.npz"), "calibration_glob": str(d / g / "*.npz"), "calibration_n": 60, "surrogate_seed0": s,
                                 "domain": "pz_lt_6" if g == "G" else None} for g, s in (("A", 10), ("G", 20))},
                   "power": {"P": {"glob": str(d / "P/*.npz"), "surrogate_seed0": 30, "n": 30, "null": "A"}}}
-        (d / "design.json").write_text(json.dumps(design))
-        got = []
+        got, zero = {}, {}
         for where in (d / "old", ND):
+            (d / "design.json").write_text(json.dumps(design))
             for cmd in (["build-v", "--out", f"{where.name}V.npz"], ["evaluate", "--v", f"{where.name}V.npz", "--out", f"{where.name}.json"]):
                 p = subprocess.run([sys.executable, "-B", str(where / "s5p_joint.py"), *cmd, "--design", "design.json"], cwd=d, capture_output=True, text=True)
                 self.assertEqual(p.returncode, 0, p.stderr)
             res = json.loads((d / f"{where.name}.json").read_text())
             res.pop("v_sha256")                                      # the archive's date; the matrices are compared below
-            got.append(res)
-        self.assertEqual(got[0], got[1])
-        self.assertEqual(set(got[1]["tests"]["G"]["variants"]), {"0.0", "0.5", "1.0", "m1+2", "m1-2"})
+            got[where.name] = res
+            (d / "design.json").write_text(json.dumps(design | {"shift_coefficients": [-0.0, 0.5, 1.0]}))      # the old program treats this name otherwise
+            p = subprocess.run([sys.executable, "-B", str(where / "s5p_joint.py"), "evaluate", "--v", f"{where.name}V.npz", "--out", f"{where.name}-zero.json", "--design", "design.json"],
+                               cwd=d, capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            zero[where.name] = json.loads((d / f"{where.name}-zero.json").read_text())
+            zero[where.name].pop("v_sha256")
+        self.assertEqual(got["old"], got[ND.name])
+        self.assertEqual(zero["old"], zero[ND.name])
+        self.assertIn("implied_size_of_unshifted_test", zero["old"]["tests"]["G"]["variants"]["-0.0"])
+        self.assertEqual(set(got[ND.name]["tests"]["G"]["variants"]), {"0.0", "0.5", "1.0", "m1+2", "m1-2"})
         np.testing.assert_array_equal(np.load(d / "oldV.npz")["V"], np.load(d / f"{ND.name}V.npz")["V"])
 
 

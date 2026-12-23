@@ -29,7 +29,7 @@ def sha256(path) -> str:
 
 
 def declared(design: dict) -> dict:
-    """What the design says about everything in RULES, in the same form."""
+    """What the design says about everything in RULES, in the same form. A generator without a claim counts as one with a fine-bin step: MnvTune can't be one."""
     out = {k: design.get(k) for k in ("alpha_family", "factor_report", "versions", "looks")}
     out["nulls"] = {g: {"seed_base": (s.get("form") or {}).get("seed_base"), "surrogate_seed0": s.get("surrogate_seed0"), "domain": s.get("domain"), "min": (s.get("calibration_n") or {}).get("min"),
                         "max": (s.get("calibration_n") or {}).get("max"), "fine_step": "none" not in (design.get("m1_shift") or {}).get(g, {"none": 0}) or bool(s.get("no_claim"))} for g, s in design["nulls"].items()}
@@ -55,8 +55,6 @@ def check_files(design: dict) -> None:
 
 
 def check(design: dict) -> None:
-    if any(s.get("no_claim") for g, s in design["nulls"].items() if not RULES["nulls"].get(g, {}).get("fine_step")):
-        raise SystemExit("only a generator with a fine-bin step can be without a claim")
     wrong = differences(RULES, declared(design))
     if wrong:
         raise SystemExit(f"the design differs from the declaration in {len(wrong)} places; first: {wrong[0]}")

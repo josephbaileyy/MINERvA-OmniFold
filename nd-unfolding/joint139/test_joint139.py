@@ -299,6 +299,12 @@ class OneList(Grids):
         for paths, cells in (([a, b], self.cells), ([a], other), ([p1], self.cells)):
             self.assertRaisesRegex(R.Stop, "not a hypothesis made with the cell list", R.one_list, paths, cells)
 
+    def test_the_file_name_says_which_hypothesis_it_is(self):
+        a = Path(self.build("M2-genie_cv"))
+        other = a.with_name("M4-genie_cv-139.json")
+        other.write_bytes(a.read_bytes())
+        self.assertRaisesRegex(R.Stop, "is M2-genie_cv", R.one_list, [other], self.cells)
+
 
 class Reader(Grids):
     def test_what_the_old_programs_write_is_refused(self):
