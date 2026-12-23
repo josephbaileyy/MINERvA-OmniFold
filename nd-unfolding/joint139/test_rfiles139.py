@@ -157,6 +157,15 @@ class Changed(J.OneValue):
             p.write_text(json.dumps(body | {"rho_npz_def139": {"path": "rho.npz", "sha256": J.sha(self.new / "rho.npz")}}))
             self.assertRaisesRegex(R.Stop, "another value", B.check, p, old, self.grids, cells)
 
+    def test_another_grid_is_refused(self):
+        rel = R.FULL[self.G]
+        good = (self.grids / rel).read_bytes()
+        self.x[rel] = self.x[rel] * 1.0000001
+        self.write(rel, {"definitions": {"eavail": J.LABEL % "0.13957"}})
+        self.assertNotEqual((self.grids / rel).read_bytes(), good)
+        self.assertRaisesRegex(R.Stop, "but order 3's receipt has", self.make)
+        self.assertEqual(list(self.new.iterdir()), [])
+
     def test_nothing_stays_after_a_stop(self):
         real, n = B.check, []
 

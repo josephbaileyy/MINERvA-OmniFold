@@ -466,6 +466,7 @@ class Programs(unittest.TestCase):
         self.assertIn(" --hold job.sh start ", log[0])
         self.assertFalse([ln for ln in log[1:-1] if "--dependency=afterany:" not in ln or "--hold" in ln or "--no-requeue" not in ln])
         self.assertIn("--dependency=afterany:501 job.sh power-P1-mnvtune_v1-1 ", log[1])
+        self.assertTrue(all(" --exclusive -C cpu --licenses=scratch -A " in ln and " --no-requeue " in ln for ln in log[:-1]))
         ids = self.run_.ids()
         self.assertEqual((ids["start"], ids["round10-finish-3"]), ("501", "814"))
         (paths, cells), _ = self.asked.call_args

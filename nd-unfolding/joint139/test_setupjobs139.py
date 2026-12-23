@@ -159,6 +159,7 @@ class Jobs(unittest.TestCase):
         for ln in log[1:-1]:
             self.assertIn(f"--dependency=afterok:{702 if 'j139s-pilot' in ln else 701} --kill-on-invalid-dep=yes", ln)
             self.assertNotIn("--hold", ln)
+        self.assertTrue(all(" --exclusive -C cpu --licenses=scratch -A " in ln and " --no-requeue " in ln for ln in log[:-1]))
         self.assertEqual([" -t 2:00:00 " in ln for ln in log[:-1]], [True, True] + [False] * 13)
         self.assertEqual([ln for ln in log if " -N2 " in ln], [ln for ln in log if "j139s-pilot-1 " in ln])
         (paths, cells), _ = self.asked.call_args

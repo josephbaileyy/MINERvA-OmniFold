@@ -68,20 +68,28 @@ class Fit(X.Run):
         with np.load(self.d / "bkg.npz") as z:
             np.savez(self.d / "b.npz", **{k: z[k] for k in z.files}, meta=json.dumps({"npz_sha256": R.EVENTS_SHA}))
         got = {}
-        for name in ("F-nuwro_cv", "M4-nuwro_cv"):
-            path = self.hyp if name[0] == "F" else self.build(name)
-            out = self.d / f"{name}.npz"
-            args = ["--npz", str(self.d / "events.npz"), "--bkg", str(self.d / "b.npz"), "--expect-bkg-sha256", J.sha(self.d / "b.npz"), "--ratio", str(path), "--threads", "1", "--out", str(out)]
+        changed = self.hyp.with_name("F-nuwro_cv-for-r-139.json")                 # the same values, marked as rfiles139.py marks a changed file
+        changed.write_text(json.dumps(json.loads(self.hyp.read_text()) | {R.FOR_R: {}}))
+        for name, for_r in (("F-nuwro_cv", False), ("F-nuwro_cv", True), ("M4-nuwro_cv", False)):
+            path = changed if for_r else self.hyp if name[0] == "F" else self.build(name)
+            out = self.d / f"{name}{'-for-r' * for_r}.npz"
+            args = ["--for-r"] * for_r + ["--npz", str(self.d / "events.npz"), "--bkg", str(self.d / "b.npz"), "--expect-bkg-sha256", J.sha(self.d / "b.npz"), "--ratio", str(path), "--threads", "1", "--out", str(out)]
             cov = T.fit139.s5p_converge.s5c_coverage          # s5p_converge installs its additions once per process; here two fits share one
             with mock.patch.dict(sys.modules, LGBM), mock.patch.object(cov, "reported_functionals", cov.reported_functionals):
                 rc, text = quiet(T.fit139.main, args)
             self.assertEqual(rc, 0, text)
-            x, _ = T.fit(out, name, J.sha(path), J.sha(self.d / "b.npz"))
+            x, _ = T.fit(out, name, J.sha(path), J.sha(self.d / "b.npz"), for_r)
+            self.assertRaises(T.Stop, T.fit, out, name, J.sha(path), J.sha(self.d / "b.npz"), not for_r)
             with np.load(out) as z:
-                got[name] = z["xtrue_flat"]
+                got[name + "-for-r" * for_r] = z["xtrue_flat"]
             self.assertTrue(x.any())
             for wrong in (("F-genie_cv", J.sha(path), J.sha(self.d / "b.npz")), (name, "0" * 64, J.sha(self.d / "b.npz")), (name, J.sha(path), "0" * 64)):
-                self.assertRaises(T.Stop, T.fit, out, *wrong)
+                self.assertRaises(T.Stop, T.fit, out, *wrong, for_r)
+        self.assertTrue(np.array_equal(got["F-nuwro_cv"], got["F-nuwro_cv-for-r"]))
+        for extra, path in (([], changed), (["--for-r"], self.hyp)):                # a changed file only for r, and for r only a changed file
+            rc, text = quiet(T.fit139.main, extra + args[:7] + [str(path)] + args[8:-1] + [str(self.d / "no.npz")])
+            self.assertEqual((rc, (self.d / "no.npz").exists()), (3, False), text)
+            self.assertIn("a changed file for r only", text)
         r = T.fit139.nullexp139.ne.s5p_truths.fine_weight(self.inputs["MCgen"], J.EDGES, self.inputs["w_truth"], R.read_ratio(self.hyp), 1.0)
         h, _ = np.histogramdd(self.inputs["MCgen"], bins=J.EDGES, weights=self.inputs["w_truth"] * r)
         self.assertEqual(np.count_nonzero(h), np.count_nonzero(got["F-nuwro_cv"]))
@@ -387,6 +395,11 @@ class Affected(Shifts):
             spoil()
             with self.assertRaises((T.Stop, ValueError), msg=f"case {n}"):
                 self.go(f"bad{n}")
+
+        own = {"eavail_definition": R.MASS, "ratio": f"F-{self.G}", "for_r": False, "code_sha256": self.table}
+        self.steps(e1, e2, ratiofile=new, folder="fits-r", only="F", joint139=own)
+        with self.assertRaisesRegex(T.Stop, r"not the declared fit \(joint139.for_r\)"):
+            T.fit(self.d / f"fits-r/F-{self.G}-for-r.npz", f"F-{self.G}", J.sha(new["F"]), "b" * 64, True)
 
     test_the_numbers = test_the_evaluation_reads_the_file = test_the_factor = test_no_claim_when_the_last_step_is_not_smaller = None
     test_a_negative_upper_end_gives_no_shift = test_other_products_are_refused = test_another_v_is_refused = test_no_r_before_the_director_allows_it = None
