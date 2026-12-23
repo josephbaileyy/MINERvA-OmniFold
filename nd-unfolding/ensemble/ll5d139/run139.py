@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LL5D-139's steps that are not unfolds and read one reading only: LL5D's own programs, with the 139 constants installed.
+"""LL5D-139's steps that are not unfolds: LL5D's own programs, with the 139 constants installed.
 
     run139.py --producer-repo M' [--pins F --expect-pins-sha256 H] [--cresp F] [--control NAME=PATH]... STEP -- <args>
 
@@ -7,12 +7,13 @@ STEP and the 135 program it runs, unchanged, with <args> after its subcommand:
     calib, vicheck, gate, gate-merge    ll5d.py
     walls, clipcheck                    ll5d_b.py
     controls                            ll5d_ctl.py (<args>: --unfolds DIR --out F; the references come from --control)
+    null, readout, muon                 read139.py and muon139.py, this folder's own: LL5D's null and readout need two readings
 
 The producer checkout must pass ens_ll5d_139.class_proof, and every module loaded from it must be M's own before and after
 the step. ``<out>.l139.json``, written beside the step's own output, holds the binding, that proof, and the step's rc. A step whose
 output has no such file, or one that does not say ``pass``, did not run under this program.
 
-Exit: the 135 program's own code. 9 when the binding or the proof refuses, or when a module changed under the step.
+Exit: the step's own code. 9 when the binding or the proof refuses, or when a module changed under the step.
 
 MEASURES, when run: what the named 135 step measures, at 139. CANNOT AUTHORIZE: a job, an unfold, a coverage statement.
 """
@@ -28,10 +29,13 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 import bind139  # noqa: E402
 import ens_ll5d_139 as e139  # noqa: E402
+import muon139  # noqa: E402
+import read139  # noqa: E402
 
 SCHEMA = "ll5d139-step/1"
 LL5D, LL5D_B = ("calib", "vicheck", "gate", "gate-merge"), ("walls", "clipcheck")
-STEPS = (*LL5D, *LL5D_B, "controls")
+READ = ("null", "readout", "muon")
+STEPS = (*LL5D, *LL5D_B, "controls", *READ)
 RC_STOP = e139.RC_STOP
 
 
@@ -44,12 +48,18 @@ def out_of(args: list[str]) -> Path:
     return Path(hits[0])
 
 
+def code_digests() -> dict:
+    return {**e139.code_digests(), **{p.name: e139.ec.sha256_file(p) for p in (Path(x).resolve() for x in (__file__, read139.__file__, muon139.__file__))}}
+
+
 def receipt(out: Path) -> Path:
     return out.with_name(out.name + ".l139.json")
 
 
-def dispatch(step: str, args: list[str]) -> int:
-    """The 135 program's ``main``. Called inside ``bind139.bound(step)`` only."""
+def dispatch(step: str, args: list[str], pins: dict | None = None) -> int:
+    """The step's program. Called inside ``bind139.bound(step)`` only; ``pins``: that binding's digests."""
+    if step in READ:
+        return muon139.main(args) if step == "muon" else read139.main(step, args, pins or {})
     m = bind139.modules()
     if step in LL5D:
         return m["ll5d"].main([step, *args])
@@ -91,7 +101,7 @@ def main(argv=None) -> int:
         proof = e139.class_proof(a.producer_repo)
         mods, before = e139.load(a.producer_repo)
         with bind139.bound(a.step, pins, cresp=a.cresp, controls=controls or None) as rec:
-            rc = dispatch(a.step, args)
+            rc = dispatch(a.step, args, rec["pins"])
         after = e139.loaded(mods)
     except e139.STOPS as exc:
         print(json.dumps({"run139": "STOP", "step": a.step, "refused": f"{type(exc).__name__}: {exc}"}), flush=True)
@@ -100,7 +110,7 @@ def main(argv=None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(receipt(out), "x") as fh:
         json.dump({"schema": SCHEMA, "step": a.step, "args": args, "rc": rc, "pass": bool(ok), "binding": rec, "proof": proof,
-                   "loaded_before": before, "loaded_after": after, "code_sha256": e139.code_digests()}, fh, indent=1,
+                   "loaded_before": before, "loaded_after": after, "code_sha256": code_digests()}, fh, indent=1,
                   sort_keys=True)
         fh.write("\n")
     if not ok:

@@ -64,7 +64,8 @@ NEEDS = {
     "clipcheck": ("assembly", "cresp"),
     "controls": CONTROL_PINS,
     "null": ("assembly", "cmodel_json"),
-    "readout": ("assembly", "cresp", "cmodel_json"),
+    "readout": ("assembly", "cmodel_json"),
+    "muon": INPUT_PINS + ("assembly",),
 }
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 _MISSING = object()
