@@ -1,0 +1,26 @@
+local start 2026-12-23T10:54:25Z token=ACK-COV2D-STATUS-20261223T105420Z ids=63749249,63750897 qos=5
+status host=login11 utc=2026-12-23T10:54:29Z ids=63749249,63750897 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63749249|ll5d139_calib|regular_milan_ss11|regular_1|RUNNING|0:0|2026-12-23T01:19:30|2026-12-23T02:38:54|Unknown|00:15:35|05:00:00|None
+63750897|met_main|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T01:59:33|Unknown|Unknown|00:00:00|03:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+63750897|met_main|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|3:00:00
+63749249|ll5d139_calib|regular_milan_ss11|regular_1|RUNNING|None|2026-12-23T02:38:54|15:36|5:00:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+63750897|met_main|PENDING|None|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.23TiB |    20.00TiB |          91.2% |      9.11M |      10.00M |          91.1% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-23T10:54:31Z
