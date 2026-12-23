@@ -36,6 +36,8 @@ STUBS = {
                 'a=($(cat /pscratch/sbatch.args)); g() { local i; for i in "${!a[@]}"; do [ "${a[$i]}" = "$1" ] && echo "${a[$((i + 1))]}"; done; }\n'
                 'echo "JobId=4242 JobName=$(g -J) Account=$(g -A) QOS=gpu_$(g -q) JobState=PENDING Reason=JobHeldUser TimeLimit=$(g -t) NumNodes=$(g -N) Features=gpu&a100 x"',
     "srun": 'while [[ $1 == --* ]]; do echo "$1" >> /pscratch/srun.args; shift; done\nexec "$@"',
+    # Two lanes take a row by mkdir. With GNU's only one can succeed. Ubuntu 26.04's (uutils 0.8 and before) can tell both that they made the folder.
+    "mkdir": 'p=/usr/bin/gnumkdir; [ -x "$p" ] || p=/usr/bin/mkdir; exec "$p" "$@"',
 }
 FAKE = '''import json, sys
 import numpy as np
@@ -416,6 +418,11 @@ class Plan(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    for m in ("mkdir", "gnumkdir"):
+        sh = """m=$1; command -v $m > /dev/null || { echo "no $m here"; exit; }; $m --version | head -1; d=$(mktemp -d /dev/shm/race-XXXXXX); both=0; none=0
+        for i in $(seq 1500); do $m $d/$i 2> /dev/null & a=$!; $m $d/$i 2> /dev/null; x=$?; wait $a; y=$?; [ $x$y = 00 ] && both=$((both + 1)); [ $x != 0 ] && [ $y != 0 ] && none=$((none + 1)); done
+        echo "$m: of 1500 pairs both succeeded $both times, neither $none times"; rm -r "$d" """
+        NOTES.append(subprocess.run(["bash", "-c", sh, "x", m], capture_output=True, text=True).stdout.strip())
     ok = unittest.main(exit=False).result.wasSuccessful()
     print("NOTES\n" + "\n".join(NOTES), flush=True)
     sys.exit(1 if os.environ.get("GITHUB_ACTIONS") or not ok else 0)
