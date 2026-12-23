@@ -2,7 +2,7 @@
 
 **PRELIMINARY.** The scan was run after version 2's values were opened, under rules set by a reader who had seen no version 2 value ([`DECLARATION.md`](DECLARATION.md)). Nothing in it is a significance, and "not above the bar" is not agreement.
 **State:** run once on 2026-12-23, exit code 0, valid. limitation-resolver recomputed B, C, C at 10·τ_205 and C⁺ at both cutoffs from the declarations with separate code, before opening this output: the ranks, D, N and ρ* are the same,
-and the distances agree to 1e-5 or better. Not covered by that check: B′, the comparisons on the old inputs and the writing-out of the blocks. The follow-up calculations below have run once and are valid; limitation-resolver's comparison of them is open.
+and the distances agree to 1e-5 or better. Not covered by that check: B′, the comparisons on the old inputs and the writing-out of the blocks. The follow-up calculations below have run once and are valid; limitation-resolver's comparison of them is open. The director found the edges to be the ones that limitation-resolver had committed before the run.
 
 ## Result
 
@@ -49,7 +49,7 @@ Where families B and C are both above the bar for the shape (D), and where neith
 | Both at ours | [0.608, 1.000] | [0.000, 0.425] | [0.601, 1.000] |
 | **Above the bar under all three** | **[0.608, 1.000]** | | [0.601, 1.000] |
 
-- **So the strongest shape sentence** that the director's rule allows covers ρ from 0.608 to 1. Between N and D the two families disagree: B is above the bar and C is not.
+- **So the strongest shape sentence** that the director's rule allows covers ρ from 0.608 to 1. The range describes where the distance lies above the bar. It doesn't say which ρ is true, and the lower edge isn't a limit on ρ. Between N and D the two families disagree: B is above the bar and C is not.
 - **Control:** the program first reproduced the committed scan, 0 of 4,004 rows different, and the printed values of all placements at ρ = 0 and 1.
 - **50 digits, cutoff 1e-15:** every edge in the table's second and third columns and its neighbour, 40 values in all (B and C at 20 points). Rank and side of the bar are the scan's at each one. The largest relative difference is 1.7e-5, for B at ρ = 1.
   The two 50-digit forms differ by up to 2e-10, because one of them symmetrizes the stored matrices and the other doesn't. The stored matrices are asymmetric at 4e-16. Symmetrized first, the forms agree to 2e-47 (checked for the
