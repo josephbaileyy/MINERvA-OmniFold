@@ -2,12 +2,14 @@
 """Fix-study M2a: the C2 (S-RFF) development prep and queue (integration plan M2, LR rulings Q1-Q12 of 2026-12-21).
 
     smooth_dev.py manifests --npz P --bkg P --expect-npz-sha256 H --expect-bkg-sha256 H --sigma P:H --names P:H --out DIR
-    smooth_dev.py queue --prep P:H --npz P --bkg P --root R --out DIR [--after-k1 P:H --k1-products DIR --repo ABS]
+    smooth_dev.py queue --prep P:H --npz P --bkg P --root R --out DIR [--config-dir ABS] [--after-k1 P:H --k1-products DIR --repo ABS]
+    smooth_dev.py run-row --queue P:H --row ID
 
 ``manifests`` is the prep step (its own NERSC GO). From the background dump in the nominal window it takes the template rows
 (smooth_candidate.template_rows; n_rows is M1's pinned simulation-side N_ROWS, SMOOTH-CONSTANTS-1221: no data
 count or value is kept, logged or written), writes the nine §6.2 grid manifests and prep.json. The
-manifests are committed before the development GO's driver sha is sent (LR Q1).
+manifests' sha256s, the command and the input pins are committed before the development GO's driver sha is sent (LR Q1);
+the files themselves stay in a private folder (director, 2026-12-23). --config-dir is where the jobs find them.
 
 ``queue`` writes the development queue in fs4_t0_queue's row form (id, "1", script, argv...; one unfold per row).
 Without --after-k1 it is K1: the 9 C2 configurations x 700000-700019, then B0 on the same seeds once, shared by all
@@ -24,7 +26,10 @@ Pinned choices:
 - SEED 1042 for every configuration (LR Q2/Q9): 42 + 1000 keeps it apart from the estimator seed 42 and from
   REFINE_SEED_OFFSET 3. draw_frequencies draws freq first, row-major, so one seed nests the frequencies: D = 64's rows
   are the first 64 of D = 128's. The phases differ by D.
-- TOL 1e-10, MAX_ITER 3000 (LR Q7). A fit refusing at max_iter is a failed row, never retried.
+- TOL 1e-10, MAX_ITER 3000 (LR Q7). A fit refusing at max_iter is a failed row, never retried. ``run-row`` runs one queue
+  row and then writes OUT.refused.json beside the product's place: only for that refusal, with the exit code, the row, the
+  queue and the code. K2/K3 accept such a record in place of a K1 product if its configuration did not pass. A product that
+  is missing for any other reason stops the step (director, 2026-12-23).
 - THREADS 32, the T0/FD-STAB rows' --threads, because §6.2's selected manifest is frozen for G3/G4 and must pair
   with T0's rows (LR Q8). The driver exports OMP/OPENBLAS/MKL_NUM_THREADS = 32.
 - The sigma for K1's C3 pull arm is B0's s5n 200-replica sigma (LR Q10; Amendment 2): --sigma is
@@ -40,6 +45,9 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -66,6 +74,13 @@ N_FUNCTIONALS = 153
 SIGMA_REPLICAS = 200
 PREP_SCHEMA = "smooth-dev-prep/1"
 QUEUE_SCHEMA = "smooth-dev-queue/1"
+CANDIDATE = "C2"
+REFUSED_SCHEMA = "smooth-dev-refused/1"
+MAX_ITER_REFUSAL = "L-BFGS-B reached max_iter"  # srff_refine's text; smooth_candidate passes it on
+CODE_FILES = ("nd-unfolding/s5n_pseudo.py", "nd-unfolding/s5c_pseudo.py", "nd-unfolding/s5c_unfold.py",
+              "nd-unfolding/omnifold_nn_core.py", "nd-unfolding/xsec_nd.py", "2d-unfolding/unfold_2d_omnifold_unbinned.py",
+              "nd-unfolding/s5e_candidate.py", "nd-unfolding/s5e_deform.py", "nd-unfolding/smooth_candidate.py",
+              "2d-unfolding/srff_refine.py")  # what a C2 product's code_sha256 names
 
 
 class DevRefusal(ValueError):
@@ -77,6 +92,7 @@ def name(D: int, c: float) -> str:
 
 
 NAMES = tuple(name(D, c) for D, c in GRID)
+ORDER = tuple(name(D, c) for D, c in sorted(GRID, key=lambda g: (g[0], -g[1])))  # D3: smaller D, then larger c
 
 
 def sha256_path(path) -> str:
@@ -258,32 +274,107 @@ def eavail_check() -> str:
     return EAVAIL_SHA256
 
 
-K1_TABLE_KEYS = ["account", "k1_products_sha256sums", "k1_sha256sums", "pass", "prep_sha256"]
+K1_TABLE_KEYS = ["account", "b0_reference", "k1_products_sha256sums", "k1_sha256sums", "pass", "prep_sha256", "refused"]
+B0_REFERENCES = ("committed", "rerun")  # rerun: this K1's B0 is not s5n's, so B0 runs on the K2 and K3 seeds too
 
 
-def k1_products_check(products: Path, want_sha: str, k1_tsv: bytes, root: str) -> None:
-    """LR N1: the fetched K1 products are on disk, one per K1 queue output, each hashing as their SHA256SUMS says."""
+def code_sha256() -> dict:
+    return {Path(rel).name: sha256_path(_ND.parent / rel) for rel in CODE_FILES}
+
+
+def row_product(row: list) -> str:
+    """The one product a queue row writes."""
+    out = row[row.index("--out") + 1]
+    return f"{out}/boot_b{row[row.index('--bootstrap-seeds') + 1].split(':')[0]}.npz" if "--bootstrap-seeds" in row else out
+
+
+def said_max_iter(log: str) -> bool:
+    """The program ended with the fit's own refusal at max_iter; another refusal says nothing about the configuration."""
+    return len(re.findall(rf"^(?:__main__\.)?SmoothRefusal: {re.escape(MAX_ITER_REFUSAL)}\s*$", log, re.M)) == 1
+
+
+def refused_record(row: list, queue_sha: str, code: dict) -> dict:
+    return {"schema": REFUSED_SCHEMA, "row": row, "queue_sha256": queue_sha, "exit_code": 1, "refusal": MAX_ITER_REFUSAL,
+            "config_sha256": row[row.index("--config") + 1].rpartition(":")[2], "code_sha256": code}
+
+
+def run_row(queue_spec: str, row_id: str) -> int:
+    """Run one row of a pinned queue. If the fit refuses at max_iter, record that; its exit code is passed on."""
+    path, queue_sha = pinned(queue_spec)
+    rows = [row for row in (line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()) if row[0] == row_id]
+    if len(rows) != 1 or rows[0][2] not in ("smooth_candidate.py", "s5e_candidate.py"):
+        raise DevRefusal(f"{row_id!r} is not one runnable row of the queue")
+    row = rows[0]
+    product = Path(row_product(row))
+    record = Path(f"{product}.refused.json")
+    if product.exists() or record.exists():
+        raise DevRefusal(f"{row_id} already has a result; a row runs once")
+    code = code_sha256()
+    log = b""
+    with subprocess.Popen([sys.executable, str(_ND / row[2]), *row[3:]], stderr=subprocess.PIPE) as child:
+        for line in child.stderr:
+            sys.stderr.buffer.write(line)
+            sys.stderr.buffer.flush()
+            log += line
+    rc, log = child.returncode, log.decode("utf-8", "replace")
+    if rc == 1 and said_max_iter(log) and row[2] == "smooth_candidate.py" and "--bootstrap-seeds" not in row and not product.exists() and code_sha256() == code:
+        record.parent.mkdir(parents=True, exist_ok=True)
+        with record.open("xb") as stream:
+            stream.write(dump({**refused_record(row, queue_sha, code), "slurm_job": os.environ.get("SLURM_JOB_ID"), "stderr": log}))
+    return rc if rc >= 0 else 128 - rc
+
+
+def k1_products_check(products: Path, want_sha: str, k1_tsv: bytes, root: str, stage: str = "K1") -> tuple[dict, dict]:
+    """LR N1: the fetched products are on disk, one per queue output, each hashing as their SHA256SUMS says. In place of a
+    product there may be the row's own record that its fit refused at max_iter. Returns {row id: product} and {refused row id: sha256 of its record}."""
     sums = products / "SHA256SUMS"
     if sha256_path(sums) != want_sha:
-        raise DevRefusal("the K1 products' SHA256SUMS does not hash to the pass record's k1_products_sha256sums")
-    outs = [row.split("\t")[row.split("\t").index("--out") + 1] for row in k1_tsv.decode("utf-8").splitlines()]
+        raise DevRefusal(f"the {stage} products' SHA256SUMS does not hash to the pass record's k1_products_sha256sums" if stage == "K1"
+                         else f"the {stage} products' SHA256SUMS does not hash to {want_sha}")
+    rows = [line.split("\t") for line in k1_tsv.decode("utf-8").splitlines()]
+    outs = [row_product(row) for row in rows]
     if not all(out.startswith(f"{root}/") for out in outs):
-        raise DevRefusal("a K1 output lies outside the root")
-    want = sorted(out[len(root) + 1:] for out in outs)
+        raise DevRefusal(f"a {stage} output lies outside the root")
     listed = {}
     for line in sums.read_text(encoding="utf-8").splitlines():
         digest, sep, rel = line.partition("  ")
         if not sep or len(digest) != 64 or rel in listed or rel.startswith("/") or ".." in Path(rel).parts:
-            raise DevRefusal(f"the K1 products' SHA256SUMS has a bad line: {line!r}")
+            raise DevRefusal(f"the {stage} products' SHA256SUMS has a bad line: {line!r}")
         listed[rel] = digest
-    if sorted(listed) != want:
-        raise DevRefusal("the K1 products' SHA256SUMS does not list exactly this K1 queue's outputs")
+    found, refused, used = {}, [], set()
+    for row, out in zip(rows, outs):
+        rel = out[len(root) + 1:]
+        here = [r for r in (rel, f"{rel}.refused.json") if r in listed]
+        if len(here) != 1:
+            raise DevRefusal(f"the {stage} products' SHA256SUMS does not list exactly this {stage} queue's outputs: {rel}")
+        used.add(here[0])
+        if here[0] == rel:
+            if (products / f"{rel}.refused.json").exists():
+                raise DevRefusal(f"{stage} row {row[0]} has a product and a refusal")
+            found[row[0]] = products / rel
+        else:
+            if (products / rel).exists():
+                raise DevRefusal(f"{stage} row {row[0]} has a product and a refusal")
+            refused.append(row)
+    if used != set(listed):
+        raise DevRefusal(f"the {stage} products' SHA256SUMS does not list exactly this {stage} queue's outputs: {sorted(set(listed) - used)[0]}")
     for rel, digest in listed.items():
         if sha256_path(products / rel) != digest:
-            raise DevRefusal(f"K1 product {rel} does not hash as its SHA256SUMS says")
+            raise DevRefusal(f"{stage} product {rel} does not hash as its SHA256SUMS says")
+    for row in refused:
+        path = products / f"{row_product(row)[len(root) + 1:]}.refused.json"
+        try:
+            doc = json.loads(path.read_bytes())
+        except ValueError as exc:
+            raise DevRefusal(f"{path} is not JSON") from exc
+        job, log = (doc.pop("slurm_job", 0), doc.pop("stderr", 0)) if isinstance(doc, dict) else (0, 0)
+        if not isinstance(log, str) or not said_max_iter(log) or row[2] != "smooth_candidate.py" or "--bootstrap-seeds" in row or not (job is None or isinstance(job, str)) \
+                or doc != refused_record(row, hashlib.sha256(k1_tsv).hexdigest(), code_sha256()):
+            raise DevRefusal(f"{path} is not this row's record of a max_iter refusal at this queue, configuration and code")
+    return found, {row[0]: listed[f"{row_product(row)[len(root) + 1:]}.refused.json"] for row in refused}
 
 
-def k1_pass_list(table_spec: str, prep_sha: str, build_k1, products: Path, root: str) -> tuple[str, list, str]:
+def k1_pass_list(table_spec: str, prep_sha: str, build_k1, products: Path, root: str) -> tuple[str, dict]:
     """The K1 pass record, bound to this prep, to the exact K1 queue, and to its products on disk (LR F3, N1)."""
     table_path, table_sha = pinned(table_spec)
     try:
@@ -303,25 +394,32 @@ def k1_pass_list(table_spec: str, prep_sha: str, build_k1, products: Path, root:
     k1 = build_k1(table["account"])
     if table["k1_sha256sums"] != hashlib.sha256(k1["SHA256SUMS"]).hexdigest():
         raise DevRefusal("the K1 pass record's k1_sha256sums is not this K1 queue (same prep, inputs, root, account)")
-    k1_products_check(products, table["k1_products_sha256sums"], k1["queue.tsv"], root)
-    return table_sha, passing, table["k1_products_sha256sums"], table["account"]
+    _, refused = k1_products_check(products, table["k1_products_sha256sums"], k1["queue.tsv"], root)
+    if table["refused"] != refused:
+        raise DevRefusal("the K1 pass record does not list exactly the refused rows")
+    if table["b0_reference"] not in B0_REFERENCES:
+        raise DevRefusal(f"the K1 pass record's b0_reference is not one of {B0_REFERENCES}")
+    if any(row_id.startswith(f"{nm}_k1_") for row_id in refused for nm in passing):  # LR Q7
+        raise DevRefusal("the K1 pass list names a configuration with a refused fit")
+    return table_sha, table
 
 
 def build_queue(prep_path: Path, prep_sha: str, prep: dict, npz: str, bkg: str, root: str, account: str,
-                after_sha, passing, repo=None, products_sha=None) -> dict:
+                after_sha=None, table=None, repo=None, config_dir=None) -> dict:
     """Every output file's bytes, built in memory; nothing is written here."""
     head = lambda nm: ["smooth_candidate.py", "--candidate", "C2", "--config",  # noqa: E731
-                       f"{prep_path.parent / f'c2_{nm}.json'}:{prep['manifests'][f'c2_{nm}.json']}"]
-    rows = []
+                       f"{Path(config_dir or prep_path.parent) / f'c2_{nm}.json'}:{prep['manifests'][f'c2_{nm}.json']}"]
+    rows, passing = [], None if table is None else table["pass"]
+    b0 = ["s5e_candidate.py", "--candidate", "B0"]
     if passing is None:
         for nm in NAMES:
             rows += rows_for(nm, "k1", K1, npz, bkg, prep, root, head(nm))
-        rows += rows_for("B0", "k1", K1, npz, bkg, prep, root, ["s5e_candidate.py", "--candidate", "B0"])
+        rows += rows_for("B0", "k1", K1, npz, bkg, prep, root, b0)
     else:
-        for nm in NAMES:
-            if nm in passing:  # LR N2: the ratio by absolute path in the jobs' checkout
-                rows += rows_for(nm, "k2", (*K2[:2], f"{repo}/{EAVAIL_RATIO}", K2[3]), npz, bkg, prep, root, head(nm))
-                rows += rows_for(nm, "k3", K3, npz, bkg, prep, root, head(nm))
+        cells = [(nm, head(nm)) for nm in NAMES if nm in passing] + ([("B0", b0)] if table["b0_reference"] == "rerun" else [])
+        for nm, h in cells:  # LR N2: the ratio by absolute path in the jobs' checkout
+            rows += rows_for(nm, "k2", (*K2[:2], f"{repo}/{EAVAIL_RATIO}", K2[3]), npz, bkg, prep, root, h)
+            rows += rows_for(nm, "k3", K3, npz, bkg, prep, root, h)
     ids = [r[0] for r in rows]
     outs = [r[r.index("--out") + 1] for r in rows]
     if len(set(ids)) != len(ids) or len(set(outs)) != len(outs):
@@ -332,7 +430,7 @@ def build_queue(prep_path: Path, prep_sha: str, prep: dict, npz: str, bkg: str, 
             "prep_sha256": prep_sha, "after_k1_sha256": after_sha, "stage": "K1" if passing is None else "K2K3",
             "threads_env": {v: str(THREADS) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")},
             "b0_k1_reuse": prep["b0_k1_reuse"] if passing is None else None,
-            "k1_products_sha256sums": products_sha,
+            "k1_products_sha256sums": None if table is None else table["k1_products_sha256sums"],
             "eavail_ratio": None if passing is None else {
                 "path": f"{repo}/{EAVAIL_RATIO}", "sha256": EAVAIL_SHA256,
                 "row_check": "at readout, each K2 product's meta eavail_ratio_sha256 must equal sha256"}}
@@ -342,7 +440,7 @@ def build_queue(prep_path: Path, prep_sha: str, prep: dict, npz: str, bkg: str, 
 
 
 def queue(prep_spec: str, npz: str, bkg: str, root: str, out: Path, after_k1, account: str = ACCOUNTS[0],
-          k1_products=None, repo=None) -> dict:
+          k1_products=None, repo=None, config_dir=None) -> dict:
     if account not in ACCOUNTS:
         raise DevRefusal(f"account {account!r} is not one of {ACCOUNTS}")
     if after_k1 is None and (k1_products is not None or repo is not None):
@@ -350,17 +448,19 @@ def queue(prep_spec: str, npz: str, bkg: str, root: str, out: Path, after_k1, ac
     if after_k1 is not None and (k1_products is None or not isinstance(repo, str) or not repo.startswith("/")
                                  or ".." in Path(repo).parts):
         raise DevRefusal("the K2/K3 queue needs --k1-products and an absolute --repo")
+    if config_dir is not None and (not config_dir.startswith("/") or ".." in Path(config_dir).parts):
+        raise DevRefusal("--config-dir must be absolute")
     prep_path, prep_sha, prep = load_prep(prep_spec)
-    build = lambda acct, after_sha=None, passing=None, products_sha=None: build_queue(  # noqa: E731
-        prep_path, prep_sha, prep, npz, bkg, root, acct, after_sha, passing, repo, products_sha)
+    build = lambda acct, after_sha=None, table=None: build_queue(  # noqa: E731
+        prep_path, prep_sha, prep, npz, bkg, root, acct, after_sha, table, repo, config_dir)
     if after_k1 is None:
         files = build(account)
     else:
         eavail_check()
-        after_sha, passing, products_sha, k1_account = k1_pass_list(after_k1, prep_sha, build, Path(k1_products), root)
-        if account != k1_account:  # tier3 M1: A2 §6 chooses the node class once, before the development GO
-            raise DevRefusal(f"--account {account} differs from the K1 pass record's account {k1_account}")
-        files = build(account, after_sha, passing, products_sha)
+        after_sha, table = k1_pass_list(after_k1, prep_sha, build, Path(k1_products), root)
+        if account != table["account"]:  # tier3 M1: A2 §6 chooses the node class once, before the development GO
+            raise DevRefusal(f"--account {account} differs from the K1 pass record's account {table['account']}")
+        files = build(account, after_sha, table)
     fresh_dir(out)
     for name, data in files.items():
         (out / name).write_bytes(data)
@@ -383,12 +483,18 @@ def main(argv=None) -> int:
     q.add_argument("--account", default=ACCOUNTS[0])
     q.add_argument("--k1-products", type=Path, default=None)
     q.add_argument("--repo", default=None)
+    q.add_argument("--config-dir", default=None)
+    w = sub.add_parser("run-row")
+    w.add_argument("--queue", required=True)
+    w.add_argument("--row", required=True)
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "run-row":
+            return run_row(a.queue, a.row)
         if a.cmd == "manifests":
             doc = manifests(a.npz, a.bkg, a.expect_npz_sha256, a.expect_bkg_sha256, a.sigma, a.names, a.out)
         else:
-            doc = queue(a.prep, a.npz, a.bkg, a.root, a.out, a.after_k1, a.account, a.k1_products, a.repo)
+            doc = queue(a.prep, a.npz, a.bkg, a.root, a.out, a.after_k1, a.account, a.k1_products, a.repo, a.config_dir)
     except DevRefusal as exc:
         print(f"smooth_dev: refusing: {exc}", file=sys.stderr)
         return 2

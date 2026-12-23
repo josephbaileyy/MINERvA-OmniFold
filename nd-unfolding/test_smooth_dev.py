@@ -150,7 +150,7 @@ class Base(unittest.TestCase):
             for n in ("queue.json", "queue.tsv", "smoke.tsv", "SHA256SUMS"):
                 (products / n).write_bytes((k1 / n).read_bytes())
         doc = {"pass": passing, "prep_sha256": sha(prep), "account": account, "k1_sha256sums": sha(k1 / "SHA256SUMS"),
-               "k1_products_sha256sums": sha(products / "SHA256SUMS"), **change}
+               "k1_products_sha256sums": sha(products / "SHA256SUMS"), "refused": {}, "b0_reference": "committed", **change}
         table = self.dir / name
         table.write_text(json.dumps(doc))
         return f"{table}:{sha(table)}"
