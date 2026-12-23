@@ -8178,6 +8178,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
     def iteration(quantity, f):
         return lambda d: next(x for x in d["part_a"]["by_iteration"] if (x["arm"], x["truth"], x["quantity"], x["iteration"]) == ("B0", "gibuu", quantity, 5)).update(f)
     for what, plant, keys in (
+            ("the record fails its pin", lambda d: d.clear(), ("S5", "S5b", "S5c")),
             ("a fourth case beyond the limit", reading("OD", "gibuu", "R00", x=1.5, h=0.1, verdict="doesn't"), ("S5",)),
             ("a verdict that its numbers do not give", reading("OD", "gibuu", "R02", verdict="works"), ("S5",)),
             ("the largest case 2.3%", reading("OD", "q3", "R11", x=-2.3), ("S5",)),
@@ -8209,7 +8210,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("every event's true weight at the tilt leaves rho below its threshold", setrho("OP/q3", 0.040), ("S3b",)),
             ("step 2 carries the truth at the tilt", lambda d: d["TR-2"].__setitem__("q3", "step 2 carries the truth"), ("S3b",)),
             ("the hybrid's label without the misses", lambda d: d["labels"].__setitem__("A7_gibuu", []), ("S3c",)),
-            ("the readout fails its pin", None, ("S3a", "S3b", "S3c", "S5", "S5b"))):
+            ("the readout fails its pin", None, ("S3a", "S3b", "S3c", "S5b"))):
         d = copy.deepcopy(t3)
         if plant is None:
             d = {"rho": {}, "TR-1": {}, "TR-2": {}, "labels": {}, "bars": {}, "verdict": None}
