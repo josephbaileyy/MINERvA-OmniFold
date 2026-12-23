@@ -1,0 +1,1 @@
+Development runs of candidate C2 on simulated samples: the main job's log fetch (job 63752872), committed unread as it came. By its script it holds exit codes, times, peaks and the overlap test's path; no result of the runs.

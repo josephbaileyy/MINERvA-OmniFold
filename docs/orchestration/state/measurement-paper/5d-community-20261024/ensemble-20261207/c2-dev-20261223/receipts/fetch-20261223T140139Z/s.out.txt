@@ -1,0 +1,2201 @@
+host=login22 start=2026-12-23T14:01:42Z root=/pscratch/sd/j/josephrb/c2dev-20261223T043513Z stage=main
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NNodes|NodeList|MaxRSS
+63752872|c2dev_main|m3246_g|gpu_regular|COMPLETED|0:0|2026-12-23T05:01:01|2026-12-23T05:44:09|2588|10|nid[001377,001616,002196,002229,002305,008324,008517,008560,008589,008597]|
+63752872.batch|batch|m3246_g||COMPLETED|0:0|2026-12-23T05:01:01|2026-12-23T05:44:09|2588|1|nid001377|905624K
+63752872.extern|extern|m3246_g||COMPLETED|0:0|2026-12-23T05:01:01|2026-12-23T05:44:11|2590|10|nid[001377,001616,002196,002229,002305,008324,008517,008560,008589,008597]|
+63752872.0|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:43:07|2445|1|nid001377|141519968K
+63752872.1|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:43:17|2455|1|nid001616|134578708K
+63752872.2|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:39:24|2222|1|nid008517|101201124K
+63752872.3|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:43:19|2457|1|nid002229|141498704K
+63752872.4|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:42:42|2420|1|nid008589|141316536K
+63752872.5|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:41:54|2372|1|nid008560|107974552K
+63752872.6|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:42:20|2398|1|nid002305|141200256K
+63752872.7|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:41:53|2371|1|nid002196|121544184K
+63752872.8|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:43:33|2471|1|nid008324|134754348K
+63752872.9|bash|m3246_g||COMPLETED|0:0|2026-12-23T05:02:22|2026-12-23T05:44:03|2501|1|nid008597|107927188K
+== FILE logs/main-63752872.out sha256=82be0dfcfaa97de894c58f135e4d204e2c55c7f045f2f9b0009e7471cfbf585d bytes=356
+host=nid001377 job=63752872 stage=main lanes=8 nodes=10 cpus=128 start=2026-12-23T13:01:09Z
+python 3.11.14 numpy 1.26.4 scipy 1.16.3 lightgbm 4.6.0
+196 rows to run
+rows ended 2026-12-23T13:44:03Z
+196 of 196 rows have a result, 0 were cut off or failed, 0 did not start
+largest peak 16.79 GiB
+K1 COMPLETE: 200 rows
+C2-DEV main rc=0 end=2026-12-23T13:44:08Z
+
+== END logs/main-63752872.out
+== FILE logs/main-63752872.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/main-63752872.err
+== FILE main/records.json sha256=09cd39d64e9de56e6b8b775e41a6fadb11990cf723165f3299d8f3218df112e9 bytes=42727
+{
+ "node_hours": 7.159,
+ "rows": {
+  "B0_k1_s700001": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 533,
+   "started": true
+  },
+  "B0_k1_s700002": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 503,
+   "started": true
+  },
+  "B0_k1_s700003": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.24,
+   "result": "product",
+   "seconds": 479,
+   "started": true
+  },
+  "B0_k1_s700004": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.26,
+   "result": "product",
+   "seconds": 505,
+   "started": true
+  },
+  "B0_k1_s700005": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.31,
+   "result": "product",
+   "seconds": 555,
+   "started": true
+  },
+  "B0_k1_s700006": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.31,
+   "result": "product",
+   "seconds": 396,
+   "started": true
+  },
+  "B0_k1_s700007": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.12,
+   "result": "product",
+   "seconds": 477,
+   "started": true
+  },
+  "B0_k1_s700008": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.27,
+   "result": "product",
+   "seconds": 442,
+   "started": true
+  },
+  "B0_k1_s700009": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.39,
+   "result": "product",
+   "seconds": 390,
+   "started": true
+  },
+  "B0_k1_s700010": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.14,
+   "result": "product",
+   "seconds": 410,
+   "started": true
+  },
+  "B0_k1_s700011": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.16,
+   "result": "product",
+   "seconds": 379,
+   "started": true
+  },
+  "B0_k1_s700012": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 371,
+   "started": true
+  },
+  "B0_k1_s700013": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 361,
+   "started": true
+  },
+  "B0_k1_s700014": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.19,
+   "result": "product",
+   "seconds": 453,
+   "started": true
+  },
+  "B0_k1_s700015": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.22,
+   "result": "product",
+   "seconds": 397,
+   "started": true
+  },
+  "B0_k1_s700016": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.18,
+   "result": "product",
+   "seconds": 447,
+   "started": true
+  },
+  "B0_k1_s700017": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.2,
+   "result": "product",
+   "seconds": 338,
+   "started": true
+  },
+  "B0_k1_s700018": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.21,
+   "result": "product",
+   "seconds": 439,
+   "started": true
+  },
+  "B0_k1_s700019": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 336,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700000": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.43,
+   "result": "product",
+   "seconds": 1101,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700001": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 1078,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700002": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 1102,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700003": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 953,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700004": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 1135,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700005": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.43,
+   "result": "product",
+   "seconds": 1145,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700006": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 1121,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700007": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.36,
+   "result": "product",
+   "seconds": 1115,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700008": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 1049,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700009": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.39,
+   "result": "product",
+   "seconds": 1059,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700010": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.28,
+   "result": "product",
+   "seconds": 1045,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700011": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 1078,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700012": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.57,
+   "result": "product",
+   "seconds": 1141,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700013": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.39,
+   "result": "product",
+   "seconds": 1135,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700014": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 1144,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700015": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 1151,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700016": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.39,
+   "result": "product",
+   "seconds": 1155,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700017": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.39,
+   "result": "product",
+   "seconds": 1143,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700018": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 1101,
+   "started": true
+  },
+  "D128_c0.0001_k1_s700019": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 889,
+   "started": true
+  },
+  "D128_c0.001_k1_s700001": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.43,
+   "result": "product",
+   "seconds": 1109,
+   "started": true
+  },
+  "D128_c0.001_k1_s700002": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.52,
+   "result": "product",
+   "seconds": 739,
+   "started": true
+  },
+  "D128_c0.001_k1_s700003": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 922,
+   "started": true
+  },
+  "D128_c0.001_k1_s700004": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 1087,
+   "started": true
+  },
+  "D128_c0.001_k1_s700005": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 1054,
+   "started": true
+  },
+  "D128_c0.001_k1_s700006": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 1035,
+   "started": true
+  },
+  "D128_c0.001_k1_s700007": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 969,
+   "started": true
+  },
+  "D128_c0.001_k1_s700008": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 690,
+   "started": true
+  },
+  "D128_c0.001_k1_s700009": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 901,
+   "started": true
+  },
+  "D128_c0.001_k1_s700010": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.26,
+   "result": "product",
+   "seconds": 965,
+   "started": true
+  },
+  "D128_c0.001_k1_s700011": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.25,
+   "result": "product",
+   "seconds": 1044,
+   "started": true
+  },
+  "D128_c0.001_k1_s700012": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 941,
+   "started": true
+  },
+  "D128_c0.001_k1_s700013": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 840,
+   "started": true
+  },
+  "D128_c0.001_k1_s700014": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 889,
+   "started": true
+  },
+  "D128_c0.001_k1_s700015": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 864,
+   "started": true
+  },
+  "D128_c0.001_k1_s700016": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 864,
+   "started": true
+  },
+  "D128_c0.001_k1_s700017": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 853,
+   "started": true
+  },
+  "D128_c0.001_k1_s700018": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 848,
+   "started": true
+  },
+  "D128_c0.001_k1_s700019": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 901,
+   "started": true
+  },
+  "D128_c0.01_k1_s700000": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 932,
+   "started": true
+  },
+  "D128_c0.01_k1_s700001": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 829,
+   "started": true
+  },
+  "D128_c0.01_k1_s700002": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 1082,
+   "started": true
+  },
+  "D128_c0.01_k1_s700003": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 988,
+   "started": true
+  },
+  "D128_c0.01_k1_s700004": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 911,
+   "started": true
+  },
+  "D128_c0.01_k1_s700005": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 1029,
+   "started": true
+  },
+  "D128_c0.01_k1_s700006": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 919,
+   "started": true
+  },
+  "D128_c0.01_k1_s700007": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 1044,
+   "started": true
+  },
+  "D128_c0.01_k1_s700008": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 1043,
+   "started": true
+  },
+  "D128_c0.01_k1_s700009": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 1075,
+   "started": true
+  },
+  "D128_c0.01_k1_s700010": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 985,
+   "started": true
+  },
+  "D128_c0.01_k1_s700011": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 928,
+   "started": true
+  },
+  "D128_c0.01_k1_s700012": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 1034,
+   "started": true
+  },
+  "D128_c0.01_k1_s700013": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 922,
+   "started": true
+  },
+  "D128_c0.01_k1_s700014": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 709,
+   "started": true
+  },
+  "D128_c0.01_k1_s700015": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 990,
+   "started": true
+  },
+  "D128_c0.01_k1_s700016": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.36,
+   "result": "product",
+   "seconds": 1009,
+   "started": true
+  },
+  "D128_c0.01_k1_s700017": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 1060,
+   "started": true
+  },
+  "D128_c0.01_k1_s700018": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 928,
+   "started": true
+  },
+  "D128_c0.01_k1_s700019": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 1005,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700000": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 942,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700001": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.75,
+   "result": "product",
+   "seconds": 924,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700002": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 1260,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700003": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.78,
+   "result": "product",
+   "seconds": 784,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700004": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.77,
+   "result": "product",
+   "seconds": 1223,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700005": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.78,
+   "result": "product",
+   "seconds": 1263,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700006": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 1216,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700007": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 907,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700008": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 1215,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700009": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.74,
+   "result": "product",
+   "seconds": 1216,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700010": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.7,
+   "result": "product",
+   "seconds": 1224,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700011": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.69,
+   "result": "product",
+   "seconds": 984,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700012": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.74,
+   "result": "product",
+   "seconds": 1095,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700013": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 1133,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700014": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.7,
+   "result": "product",
+   "seconds": 1075,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700015": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.71,
+   "result": "product",
+   "seconds": 1057,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700016": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.67,
+   "result": "product",
+   "seconds": 1076,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700017": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.79,
+   "result": "product",
+   "seconds": 1082,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700018": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.77,
+   "result": "product",
+   "seconds": 1142,
+   "started": true
+  },
+  "D256_c0.0001_k1_s700019": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.77,
+   "result": "product",
+   "seconds": 953,
+   "started": true
+  },
+  "D256_c0.001_k1_s700001": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.76,
+   "result": "product",
+   "seconds": 1073,
+   "started": true
+  },
+  "D256_c0.001_k1_s700002": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.68,
+   "result": "product",
+   "seconds": 1111,
+   "started": true
+  },
+  "D256_c0.001_k1_s700003": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 998,
+   "started": true
+  },
+  "D256_c0.001_k1_s700004": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.71,
+   "result": "product",
+   "seconds": 1014,
+   "started": true
+  },
+  "D256_c0.001_k1_s700005": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.78,
+   "result": "product",
+   "seconds": 1004,
+   "started": true
+  },
+  "D256_c0.001_k1_s700006": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 1073,
+   "started": true
+  },
+  "D256_c0.001_k1_s700007": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 1083,
+   "started": true
+  },
+  "D256_c0.001_k1_s700008": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.67,
+   "result": "product",
+   "seconds": 1133,
+   "started": true
+  },
+  "D256_c0.001_k1_s700009": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 1143,
+   "started": true
+  },
+  "D256_c0.001_k1_s700010": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 996,
+   "started": true
+  },
+  "D256_c0.001_k1_s700011": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.7,
+   "result": "product",
+   "seconds": 1140,
+   "started": true
+  },
+  "D256_c0.001_k1_s700012": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 1094,
+   "started": true
+  },
+  "D256_c0.001_k1_s700013": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 1106,
+   "started": true
+  },
+  "D256_c0.001_k1_s700014": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.71,
+   "result": "product",
+   "seconds": 1150,
+   "started": true
+  },
+  "D256_c0.001_k1_s700015": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.7,
+   "result": "product",
+   "seconds": 1069,
+   "started": true
+  },
+  "D256_c0.001_k1_s700016": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 864,
+   "started": true
+  },
+  "D256_c0.001_k1_s700017": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 899,
+   "started": true
+  },
+  "D256_c0.001_k1_s700018": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.77,
+   "result": "product",
+   "seconds": 1110,
+   "started": true
+  },
+  "D256_c0.001_k1_s700019": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.69,
+   "result": "product",
+   "seconds": 1136,
+   "started": true
+  },
+  "D256_c0.01_k1_s700000": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.74,
+   "result": "product",
+   "seconds": 961,
+   "started": true
+  },
+  "D256_c0.01_k1_s700001": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.71,
+   "result": "product",
+   "seconds": 1065,
+   "started": true
+  },
+  "D256_c0.01_k1_s700002": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 907,
+   "started": true
+  },
+  "D256_c0.01_k1_s700003": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.71,
+   "result": "product",
+   "seconds": 1103,
+   "started": true
+  },
+  "D256_c0.01_k1_s700004": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 1102,
+   "started": true
+  },
+  "D256_c0.01_k1_s700005": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 1074,
+   "started": true
+  },
+  "D256_c0.01_k1_s700006": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 1117,
+   "started": true
+  },
+  "D256_c0.01_k1_s700007": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.78,
+   "result": "product",
+   "seconds": 1076,
+   "started": true
+  },
+  "D256_c0.01_k1_s700008": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.79,
+   "result": "product",
+   "seconds": 1066,
+   "started": true
+  },
+  "D256_c0.01_k1_s700009": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 1127,
+   "started": true
+  },
+  "D256_c0.01_k1_s700010": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.76,
+   "result": "product",
+   "seconds": 1156,
+   "started": true
+  },
+  "D256_c0.01_k1_s700011": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.69,
+   "result": "product",
+   "seconds": 1035,
+   "started": true
+  },
+  "D256_c0.01_k1_s700012": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.72,
+   "result": "product",
+   "seconds": 1079,
+   "started": true
+  },
+  "D256_c0.01_k1_s700013": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.67,
+   "result": "product",
+   "seconds": 1132,
+   "started": true
+  },
+  "D256_c0.01_k1_s700014": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.65,
+   "result": "product",
+   "seconds": 749,
+   "started": true
+  },
+  "D256_c0.01_k1_s700015": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.76,
+   "result": "product",
+   "seconds": 951,
+   "started": true
+  },
+  "D256_c0.01_k1_s700016": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.73,
+   "result": "product",
+   "seconds": 963,
+   "started": true
+  },
+  "D256_c0.01_k1_s700017": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.79,
+   "result": "product",
+   "seconds": 1062,
+   "started": true
+  },
+  "D256_c0.01_k1_s700018": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.7,
+   "result": "product",
+   "seconds": 1047,
+   "started": true
+  },
+  "D256_c0.01_k1_s700019": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.7,
+   "result": "product",
+   "seconds": 966,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700000": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 983,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700001": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 902,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700002": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 908,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700003": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 1064,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700004": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.31,
+   "result": "product",
+   "seconds": 945,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700005": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.28,
+   "result": "product",
+   "seconds": 1109,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700006": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 1098,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700007": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 985,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700008": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.2,
+   "result": "product",
+   "seconds": 1060,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700009": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.17,
+   "result": "product",
+   "seconds": 1025,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700010": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.22,
+   "result": "product",
+   "seconds": 1050,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700011": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.55,
+   "result": "product",
+   "seconds": 915,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700012": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 920,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700013": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 1049,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700014": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.31,
+   "result": "product",
+   "seconds": 956,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700015": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 1013,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700016": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 973,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700017": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 852,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700018": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 1091,
+   "started": true
+  },
+  "D64_c0.0001_k1_s700019": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.59,
+   "result": "product",
+   "seconds": 968,
+   "started": true
+  },
+  "D64_c0.001_k1_s700001": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 948,
+   "started": true
+  },
+  "D64_c0.001_k1_s700002": {
+   "cpus": "nid008560 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 1002,
+   "started": true
+  },
+  "D64_c0.001_k1_s700003": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 1033,
+   "started": true
+  },
+  "D64_c0.001_k1_s700004": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 863,
+   "started": true
+  },
+  "D64_c0.001_k1_s700005": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 803,
+   "started": true
+  },
+  "D64_c0.001_k1_s700006": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 1091,
+   "started": true
+  },
+  "D64_c0.001_k1_s700007": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 1075,
+   "started": true
+  },
+  "D64_c0.001_k1_s700008": {
+   "cpus": "nid002305 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 928,
+   "started": true
+  },
+  "D64_c0.001_k1_s700009": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 979,
+   "started": true
+  },
+  "D64_c0.001_k1_s700010": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.27,
+   "result": "product",
+   "seconds": 977,
+   "started": true
+  },
+  "D64_c0.001_k1_s700011": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 970,
+   "started": true
+  },
+  "D64_c0.001_k1_s700012": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 966,
+   "started": true
+  },
+  "D64_c0.001_k1_s700013": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.36,
+   "result": "product",
+   "seconds": 747,
+   "started": true
+  },
+  "D64_c0.001_k1_s700014": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 687,
+   "started": true
+  },
+  "D64_c0.001_k1_s700015": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 1062,
+   "started": true
+  },
+  "D64_c0.001_k1_s700016": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 948,
+   "started": true
+  },
+  "D64_c0.001_k1_s700017": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.36,
+   "result": "product",
+   "seconds": 975,
+   "started": true
+  },
+  "D64_c0.001_k1_s700018": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 957,
+   "started": true
+  },
+  "D64_c0.001_k1_s700019": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.55,
+   "result": "product",
+   "seconds": 968,
+   "started": true
+  },
+  "D64_c0.01_k1_s700000": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 919,
+   "started": true
+  },
+  "D64_c0.01_k1_s700001": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 925,
+   "started": true
+  },
+  "D64_c0.01_k1_s700002": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 956,
+   "started": true
+  },
+  "D64_c0.01_k1_s700003": {
+   "cpus": "nid008517 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 732,
+   "started": true
+  },
+  "D64_c0.01_k1_s700004": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 692,
+   "started": true
+  },
+  "D64_c0.01_k1_s700005": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.25,
+   "result": "product",
+   "seconds": 660,
+   "started": true
+  },
+  "D64_c0.01_k1_s700006": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 566,
+   "started": true
+  },
+  "D64_c0.01_k1_s700007": {
+   "cpus": "nid002196 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.43,
+   "result": "product",
+   "seconds": 537,
+   "started": true
+  },
+  "D64_c0.01_k1_s700008": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.26,
+   "result": "product",
+   "seconds": 569,
+   "started": true
+  },
+  "D64_c0.01_k1_s700009": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 513,
+   "started": true
+  },
+  "D64_c0.01_k1_s700010": {
+   "cpus": "nid001616 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 524,
+   "started": true
+  },
+  "D64_c0.01_k1_s700011": {
+   "cpus": "nid008589 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 536,
+   "started": true
+  },
+  "D64_c0.01_k1_s700012": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 583,
+   "started": true
+  },
+  "D64_c0.01_k1_s700013": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 593,
+   "started": true
+  },
+  "D64_c0.01_k1_s700014": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.28,
+   "result": "product",
+   "seconds": 582,
+   "started": true
+  },
+  "D64_c0.01_k1_s700015": {
+   "cpus": "nid008324 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.27,
+   "result": "product",
+   "seconds": 537,
+   "started": true
+  },
+  "D64_c0.01_k1_s700016": {
+   "cpus": "nid001377 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.25,
+   "result": "product",
+   "seconds": 568,
+   "started": true
+  },
+  "D64_c0.01_k1_s700017": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.27,
+   "result": "product",
+   "seconds": 562,
+   "started": true
+  },
+  "D64_c0.01_k1_s700018": {
+   "cpus": "nid002229 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 529,
+   "started": true
+  },
+  "D64_c0.01_k1_s700019": {
+   "cpus": "nid008597 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.58,
+   "result": "product",
+   "seconds": 525,
+   "started": true
+  }
+ },
+ "schema": "c2-dev-records/1",
+ "stage": "main",
+ "stop": []
+}
+
+== END main/records.json
+== FILE main/todo.tsv sha256=998996f2187b80048006f5b4b2b82942726466714885ff537282e99a8e6325e6 bytes=21492
+D256_c0.0001_k1_s700000	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700000.npz
+D256_c0.0001_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700001.npz
+D256_c0.0001_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700002.npz
+D256_c0.0001_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700003.npz
+D256_c0.0001_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700004.npz
+D256_c0.0001_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700005.npz
+D256_c0.0001_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700006.npz
+D256_c0.0001_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700007.npz
+D256_c0.0001_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700008.npz
+D256_c0.0001_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700009.npz
+D256_c0.0001_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700010.npz
+D256_c0.0001_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700011.npz
+D256_c0.0001_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700012.npz
+D256_c0.0001_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700013.npz
+D256_c0.0001_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700014.npz
+D256_c0.0001_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700015.npz
+D256_c0.0001_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700016.npz
+D256_c0.0001_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700017.npz
+D256_c0.0001_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700018.npz
+D256_c0.0001_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.0001/k1/nominal_a0_s700019.npz
+D256_c0.001_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700001.npz
+D256_c0.001_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700002.npz
+D256_c0.001_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700003.npz
+D256_c0.001_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700004.npz
+D256_c0.001_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700005.npz
+D256_c0.001_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700006.npz
+D256_c0.001_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700007.npz
+D256_c0.001_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700008.npz
+D256_c0.001_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700009.npz
+D256_c0.001_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700010.npz
+D256_c0.001_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700011.npz
+D256_c0.001_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700012.npz
+D256_c0.001_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700013.npz
+D256_c0.001_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700014.npz
+D256_c0.001_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700015.npz
+D256_c0.001_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700016.npz
+D256_c0.001_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700017.npz
+D256_c0.001_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700018.npz
+D256_c0.001_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.001/k1/nominal_a0_s700019.npz
+D256_c0.01_k1_s700000	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700000.npz
+D256_c0.01_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700001.npz
+D256_c0.01_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700002.npz
+D256_c0.01_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700003.npz
+D256_c0.01_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700004.npz
+D256_c0.01_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700005.npz
+D256_c0.01_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700006.npz
+D256_c0.01_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700007.npz
+D256_c0.01_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700008.npz
+D256_c0.01_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700009.npz
+D256_c0.01_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700010.npz
+D256_c0.01_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700011.npz
+D256_c0.01_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700012.npz
+D256_c0.01_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700013.npz
+D256_c0.01_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700014.npz
+D256_c0.01_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700015.npz
+D256_c0.01_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700016.npz
+D256_c0.01_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700017.npz
+D256_c0.01_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700018.npz
+D256_c0.01_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D256_c0.01/k1/nominal_a0_s700019.npz
+D128_c0.0001_k1_s700000	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700000.npz
+D128_c0.0001_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700001.npz
+D128_c0.0001_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700002.npz
+D128_c0.0001_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700003.npz
+D128_c0.0001_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700004.npz
+D128_c0.0001_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700005.npz
+D128_c0.0001_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700006.npz
+D128_c0.0001_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700007.npz
+D128_c0.0001_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700008.npz
+D128_c0.0001_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700009.npz
+D128_c0.0001_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700010.npz
+D128_c0.0001_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700011.npz
+D128_c0.0001_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700012.npz
+D128_c0.0001_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700013.npz
+D128_c0.0001_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700014.npz
+D128_c0.0001_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700015.npz
+D128_c0.0001_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700016.npz
+D128_c0.0001_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700017.npz
+D128_c0.0001_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700018.npz
+D128_c0.0001_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.0001/k1/nominal_a0_s700019.npz
+D128_c0.001_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700001.npz
+D128_c0.001_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700002.npz
+D128_c0.001_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700003.npz
+D128_c0.001_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700004.npz
+D128_c0.001_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700005.npz
+D128_c0.001_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700006.npz
+D128_c0.001_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700007.npz
+D128_c0.001_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700008.npz
+D128_c0.001_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700009.npz
+D128_c0.001_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700010.npz
+D128_c0.001_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700011.npz
+D128_c0.001_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700012.npz
+D128_c0.001_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700013.npz
+D128_c0.001_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700014.npz
+D128_c0.001_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700015.npz
+D128_c0.001_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700016.npz
+D128_c0.001_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700017.npz
+D128_c0.001_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700018.npz
+D128_c0.001_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.001/k1/nominal_a0_s700019.npz
+D128_c0.01_k1_s700000	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700000.npz
+D128_c0.01_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700001.npz
+D128_c0.01_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700002.npz
+D128_c0.01_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700003.npz
+D128_c0.01_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700004.npz
+D128_c0.01_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700005.npz
+D128_c0.01_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700006.npz
+D128_c0.01_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700007.npz
+D128_c0.01_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700008.npz
+D128_c0.01_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700009.npz
+D128_c0.01_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700010.npz
+D128_c0.01_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700011.npz
+D128_c0.01_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700012.npz
+D128_c0.01_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700013.npz
+D128_c0.01_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700014.npz
+D128_c0.01_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700015.npz
+D128_c0.01_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700016.npz
+D128_c0.01_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700017.npz
+D128_c0.01_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700018.npz
+D128_c0.01_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D128_c0.01/k1/nominal_a0_s700019.npz
+D64_c0.0001_k1_s700000	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700000.npz
+D64_c0.0001_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700001.npz
+D64_c0.0001_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700002.npz
+D64_c0.0001_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700003.npz
+D64_c0.0001_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700004.npz
+D64_c0.0001_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700005.npz
+D64_c0.0001_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700006.npz
+D64_c0.0001_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700007.npz
+D64_c0.0001_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700008.npz
+D64_c0.0001_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700009.npz
+D64_c0.0001_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700010.npz
+D64_c0.0001_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700011.npz
+D64_c0.0001_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700012.npz
+D64_c0.0001_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700013.npz
+D64_c0.0001_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700014.npz
+D64_c0.0001_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700015.npz
+D64_c0.0001_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700016.npz
+D64_c0.0001_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700017.npz
+D64_c0.0001_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700018.npz
+D64_c0.0001_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.0001/k1/nominal_a0_s700019.npz
+D64_c0.001_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700001.npz
+D64_c0.001_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700002.npz
+D64_c0.001_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700003.npz
+D64_c0.001_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700004.npz
+D64_c0.001_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700005.npz
+D64_c0.001_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700006.npz
+D64_c0.001_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700007.npz
+D64_c0.001_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700008.npz
+D64_c0.001_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700009.npz
+D64_c0.001_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700010.npz
+D64_c0.001_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700011.npz
+D64_c0.001_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700012.npz
+D64_c0.001_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700013.npz
+D64_c0.001_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700014.npz
+D64_c0.001_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700015.npz
+D64_c0.001_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700016.npz
+D64_c0.001_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700017.npz
+D64_c0.001_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700018.npz
+D64_c0.001_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.001/k1/nominal_a0_s700019.npz
+D64_c0.01_k1_s700000	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700000.npz
+D64_c0.01_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700001.npz
+D64_c0.01_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700002.npz
+D64_c0.01_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700003.npz
+D64_c0.01_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700004.npz
+D64_c0.01_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700005.npz
+D64_c0.01_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700006.npz
+D64_c0.01_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700007.npz
+D64_c0.01_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700008.npz
+D64_c0.01_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700009.npz
+D64_c0.01_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700010.npz
+D64_c0.01_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700011.npz
+D64_c0.01_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700012.npz
+D64_c0.01_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700013.npz
+D64_c0.01_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700014.npz
+D64_c0.01_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700015.npz
+D64_c0.01_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700016.npz
+D64_c0.01_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700017.npz
+D64_c0.01_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700018.npz
+D64_c0.01_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/D64_c0.01/k1/nominal_a0_s700019.npz
+B0_k1_s700001	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700001.npz
+B0_k1_s700002	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700002.npz
+B0_k1_s700003	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700003.npz
+B0_k1_s700004	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700004.npz
+B0_k1_s700005	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700005.npz
+B0_k1_s700006	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700006.npz
+B0_k1_s700007	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700007.npz
+B0_k1_s700008	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700008.npz
+B0_k1_s700009	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700009.npz
+B0_k1_s700010	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700010.npz
+B0_k1_s700011	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700011.npz
+B0_k1_s700012	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700012.npz
+B0_k1_s700013	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700013.npz
+B0_k1_s700014	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700014.npz
+B0_k1_s700015	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700015.npz
+B0_k1_s700016	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700016.npz
+B0_k1_s700017	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700017.npz
+B0_k1_s700018	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700018.npz
+B0_k1_s700019	/pscratch/sd/j/josephrb/c2dev-20261223T043513Z/dev/B0/k1/nominal_a0_s700019.npz
+
+== END main/todo.tsv
+== COUNTS 200 products, 0 refusals, 1911 files and folders, 44232 KiB
+end=2026-12-23T14:01:44Z rc=0
