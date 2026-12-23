@@ -3,16 +3,16 @@
 # its verified snapshot on stdin, `bash -s <mode> <M> [<STEP_LEFT> <RUN_TL>]` on a NERSC login node. Derived from
 # fs4-t0-fleet-20261214/login_t0.sh (its gates, pins, quota and readback kept) for the T1 chain of
 # fix-study-20261209/step4/t1-code/README.md ("The sbatch lines the chain plan must carry") at the shapes of errata 6 and
-# 7 (STEP4-T1-INTERFACE-SPEC-ERRATUM-6.md, -7.md): run jobs GPU regular, RUN_TL = 00:45:00 or 01:00:00; prep and the
+# 8 (STEP4-T1-INTERFACE-SPEC-ERRATUM-6.md, -8.md): run jobs GPU regular, RUN_TL = 00:45:00; prep and the
 # readouts GPU debug, 00:30:00; all -A m3246_g -C gpu, 8 lanes per node, one row per lane. Modes:
 #   deploy:          a sparse clone at M (the CONE block's folders only, at most DEPLOY_CAP files) as the NEW root's deploy;
 #                    checks the folders, the count and the bound files;
-#   queue:           fs4_t1_queue.py writes the queue at the root; its 48 committed sums; the input pins;
-#   pilot:           (erratum 7 section 4) the one-node pilot, fs4t1_pilot, GPU regular 01:15:00, in its own directory;
+#   queue:           fs4_t1_queue.py writes the queue at the root; its 60 committed sums; the input pins;
+#   pilot:           (erratum 8 section 3) the second one-node pilot, fs4t1_pilot, GPU regular 01:15:00, in its own directory;
 #                    it needs the deploy only, not the queue at the root
 #   pilot-clean:     only if the pilot was ended before its own clean-up: deletes its products/, unread; logs/ stays
 #   submit:          the pre-checks (T1's 121 at-risk scratch files among them), then ONE connect's six sbatch lines, each afterok on the one before:
-#                    fs4t1_prep (8 nodes) -> fs4t1_run_0, _1, _2 (8 each) -> fs4t1_run_3 (2) -> fs4t1_readout_main (1);
+#                    fs4t1_prep (8 nodes) -> fs4t1_run_0, _1, _2 (10 each) -> fs4t1_run_3 (8) -> fs4t1_readout_main (1);
 #   submit-fallback: (its own later GO) fs4t1_run_fallback (5 nodes) -> fs4t1_readout_fallback (1).
 # Every sbatch line is read back with scontrol (JobId, JobName, Account, QOS, NumNodes, TimeLimit, Features,
 # Dependency); any mismatch scancels EVERY job this connect submitted, newest first, then STOPs (LR's ruling 2,
@@ -31,8 +31,9 @@ MODE=${1:-}; M=${2:-}; STEP=${3:-}; RUN_TL=${4:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
 OUT=/pscratch/sd/j/josephrb/fs4-t1-20261222
-PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261222
-CLEAN=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261222/products   # the one folder pilot-clean deletes
+D=/pscratch/sd/j/josephrb/fs4-t1-20261223-deploy         # erratum 7's deploy, fs4-t1-20261222-deploy, is still there
+PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223
+CLEAN=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223/products   # the one folder pilot-clean deletes
 PS=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold.git
 NHOME=/global/homes/j/josephrb
@@ -47,30 +48,26 @@ T0OUT=/pscratch/sd/j/josephrb/fs4-20261210b
 # --- end of the block
 T0M_SHA=7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26
 T0R_SHA=51fddc1adf1410a441b5e2bd447c1bcd3abe640bbe297ec3a75b95b7a142ef9a
-D=$OUT-deploy
-QN=48                     # fs4_t1_queue.sha256's files at the root (46 before erratum 7's fallback of 5 nodes)
+PILOT1=63735228           # erratum 7's pilot, which ran out of memory: its job is still in sacct's last 14 days
+QN=60                     # fs4_t1_queue.sha256's files at the root (48 before erratum 8's 38 nodes)
 ARN=121                   # T1's at-risk scratch files (the copy receipt of 2026-12-22): 100 sigma, 21 stability
 # The GPU bind of T0 FULL (login_t0.sh SB) with each line's -N, -q, --time, name and dependency: on the command line
 # they override sbatch_fs4_t1.sh's #SBATCH --account=m3246 --constraint=cpu --qos=debug --nodes=8 --time=00:30:00.
 SB=(-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue)
 LANES=8                   # the job's T0_LANES: 8 lanes per node, one row per lane (erratum 6)
 FRE='^gpu(&a100)?$'       # Slurm's Features readback of -C gpu: "Features=gpu&a100" on Perlmutter (T0 receipts)
-# The shapes of errata 6 and 7, read back exactly: run jobs regular at RUN_TL (t1-go.txt's run_tl, 00:45:00 or 01:00:00,
-# also the runner's eighth argument), prep and readouts debug 00:30:00, the pilot regular 01:15:00.
+# The shapes of errata 6 and 8, read back exactly: run jobs regular at RUN_TL (t1-go.txt's run_tl, 00:45:00 only, also
+# the runner's eighth argument), prep and readouts debug 00:30:00, the pilot regular 01:15:00.
 RUN_Q=regular; RUN_QRE=gpu_regular
 DBG_Q=debug; DBG_QRE=gpu_debug; DBG_TL=00:30:00
 PILOT_TL=01:15:00
-# CAP_LEFT per job: 0.6 node-h per run node at 00:45:00 (LR's ruling 6, 2026-12-20) and 0.85 at 01:00:00 (erratum 7,
-# section 3): each leaves 240 s before the first task. 0.3 per prep node.
+# CAP_LEFT per job: 0.6 node-h per run node (LR's ruling 6, 2026-12-20): it leaves 240 s before the first task. 0.3 per
+# prep node.
 # The readouts' 0.1 is LR's later ruling (2026-12-20, from infra-247's read of #2459): at 0.3 on one node fits() left
 # <= 120 s before T0, less than the product sha256 check plus a lagging sacct; 0.1 leaves 840 s (no gate in a readout).
-CAP_PREP=2.4; CAP_READ=0.1
-case "$RUN_TL" in
-  00:45:00) CAP_RUN8=4.8; CAP_RUN3=1.2; CAP_FB=3 ;;
-  01:00:00) CAP_RUN8=6.8; CAP_RUN3=1.7; CAP_FB=4.25 ;;
-esac
+CAP_PREP=2.4; CAP_READ=0.1; CAP_RUN=6.0; CAP_RUN3=4.8; CAP_FB=3.0
 # pscratch NEED per set (LR's ruling 5): main 3 GiB / 12000 inodes, fallback 0.5 GiB / 1500. The pilot leaves records only; the fallback's
-# figures cover its 7 products while it runs.
+# figures cover its 5 products while it runs.
 MAIN_NEED_B=3221225472; MAIN_NEED_I=12000; FB_NEED_B=536870912; FB_NEED_I=1500
 # The deploy's NEED: its inode cap (a sparse clone, about 3,700; a full one is about 66,000) and 1.5 GiB (.git about 0.8).
 DEPLOY_NEED_B=1610612736; DEPLOY_CAP=3750
@@ -84,9 +81,9 @@ echo "fs4-t1 login: mode=$MODE M=$M host=$(hostname) start=$(date -u +%FT%TZ)"
 case "$MODE" in
   deploy|queue|pilot|pilot-clean) [ -z "$STEP$RUN_TL" ] || stop 2 "mode $MODE takes no STEP_LEFT and no RUN_TL" ;;
   submit|submit-fallback)
-    { [[ $STEP =~ ^[0-9]{1,2}(\.[0-9]{1,4})?$ ]] && awk -v s="$STEP" 'BEGIN { exit !(s > 0 && s <= 38) }'; } \
-      || stop 2 "STEP_LEFT [$STEP] is not a decimal in (0, 38]"
-    case "$RUN_TL" in 00:45:00|01:00:00) ;; *) stop 2 "RUN_TL [$RUN_TL] is not 00:45:00 or 01:00:00" ;; esac ;;
+    { [[ $STEP =~ ^[0-9]{1,2}(\.[0-9]{1,4})?$ ]] && awk -v s="$STEP" 'BEGIN { exit !(s > 0 && s <= 40) }'; } \
+      || stop 2 "STEP_LEFT [$STEP] is not a decimal in (0, 40]"
+    [ "$RUN_TL" = 00:45:00 ] || stop 2 "RUN_TL [$RUN_TL] is not 00:45:00" ;;
   *) stop 2 "unknown mode [$MODE]" ;;
 esac
 [[ $T0M_SHA =~ ^[0-9a-f]{64}$ && $T0R_SHA =~ ^[0-9a-f]{64}$ ]] || stop 9 "the generated T0 pins are not filled"
@@ -105,14 +102,14 @@ cat > "$T/bound.sha256" <<'SUMS'
 ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
 33962234292798d9062ecc7eba16f0de4daa07f28f3dbdeed9b62fe0ead9b437  nd-unfolding/sbatch_fs4_t1.sh
 b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e  nd-unfolding/sbatch_fs4_t0.sh
-31cf339b57550b7b6cd3b28bc5c0e0e7dcdd0c02bc450c438003a230a28eb8b3  nd-unfolding/fs4_t1_queue.sha256
+950c6aab3c61f97ae55ceaac920ef36c7a45c027e4cfa400c575cc8699b1858c  nd-unfolding/fs4_t1_queue.sha256
 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  nd-unfolding/fs4_t1_entry.py
 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  nd-unfolding/fs4_t1_members.py
-db604f4f59b5a1c481a1541fcbcdf6437384204a4c28179bb1b44d6653623007  nd-unfolding/fs4_t1_queue.py
+1dc5543f8550016b7cef78baf739bc08d7ffa4ccea7bb0a17fceeb50e3c290ef  nd-unfolding/fs4_t1_queue.py
 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  nd-unfolding/fs4t1_manifest.py
 53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b  nd-unfolding/fs4t1_readout.py
-18305ad134e23ab0bf06353cd806f0a663de7495a1e567ad9e37510e720e6cf5  nd-unfolding/sbatch_fs4_t1_pilot.sh
-37f28c0048f4b511006abf0ab921c6995c7dcc30f3412abbe189c5bf84b07ed2  nd-unfolding/fs4_t1_pilot.py
+d9d7a017d2aac296232bb66682c741987982f4543250aa0fed79c679e8a83d52  nd-unfolding/sbatch_fs4_t1_pilot.sh
+e0125b29599fc003a2334d1e83e36cd97a546f5f4d258150ee87925eaee06420  nd-unfolding/fs4_t1_pilot.py
 e1260e8dec2d39cb4653a8b4b02a198d04ea103d548a2d90b5f003f0b8044c35  nd-unfolding/adopt_unified_5d.py
 f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85  nd-unfolding/eavail_pion_mass.py
 391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  nd-unfolding/estimator_stability_analyze.py
@@ -488,9 +485,9 @@ pilot)
   echo "PILOT-OK M=$M jobs=${SUBMITTED[*]}" ;;
 pilot-clean)   # the director's condition (2026-12-22): the pilot has ended and its products/ is still there. Nothing is opened
   none_queued
-  pj=$(awk -F'|' '$2 == "fs4t1_pilot" { n++; if ($3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/) b++ } END { print n + 0, b + 0 }' <<< "$sa") \
+  pj=$(awk -F'|' -v first="$PILOT1" '$2 == "fs4t1_pilot" && $1 != first { n++; if ($3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/) b++ } END { print n + 0, b + 0 }' <<< "$sa") \
     || stop 3 "could not read sacct's rows"
-  [ "$pj" = "1 0" ] || stop 3 "sacct does not show exactly one fs4t1_pilot job, ended (jobs, not ended: $pj)"
+  [ "$pj" = "1 0" ] || stop 3 "sacct does not show exactly one fs4t1_pilot job after $PILOT1, ended (jobs, not ended: $pj)"
   [ "$CLEAN" = "$PILOT/products" ] || stop 9 "the folder to delete is not the pilot's products/"
   [ -d "$PILOT/records" ] && [ ! -L "$PILOT" ] && [ ! -L "$PILOT/records" ] || stop 3 "$PILOT is not a pilot's directory"
   [ -d "$CLEAN" ] && [ ! -L "$CLEAN" ] || stop 3 "no $CLEAN, or it is a link: nothing to delete"
@@ -512,11 +509,11 @@ submit)
   submit fs4t1_prep "$DBG_QRE" 8 "$DBG_TL" - "${SB[@]}" -N 8 -q "$DBG_Q" --time="$DBG_TL" --job-name=fs4t1_prep \
     --output="$OUT/%x_%j.out" "$JOB" prep "$D" "$M" "$OUT" "$CAP_PREP" "$STEP"
   for K in 0 1 2; do
-    submit "fs4t1_run_$K" "$RUN_QRE" 8 "$RUN_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 8 -q "$RUN_Q" --time="$RUN_TL" \
+    submit "fs4t1_run_$K" "$RUN_QRE" 10 "$RUN_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 10 -q "$RUN_Q" --time="$RUN_TL" \
       --job-name="fs4t1_run_$K" --dependency="afterok:${SUBMITTED[-1]}" --kill-on-invalid-dep=yes \
-      --output="$OUT/%x_%j.out" "$JOB" run "$D" "$M" "$OUT" "$CAP_RUN8" "$STEP" "$K" "$RUN_TL"
+      --output="$OUT/%x_%j.out" "$JOB" run "$D" "$M" "$OUT" "$CAP_RUN" "$STEP" "$K" "$RUN_TL"
   done
-  submit fs4t1_run_3 "$RUN_QRE" 2 "$RUN_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 2 -q "$RUN_Q" --time="$RUN_TL" \
+  submit fs4t1_run_3 "$RUN_QRE" 8 "$RUN_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 8 -q "$RUN_Q" --time="$RUN_TL" \
     --job-name=fs4t1_run_3 --dependency="afterok:${SUBMITTED[-1]}" --kill-on-invalid-dep=yes \
     --output="$OUT/%x_%j.out" "$JOB" run "$D" "$M" "$OUT" "$CAP_RUN3" "$STEP" 3 "$RUN_TL"
   submit fs4t1_readout_main "$DBG_QRE" 1 "$DBG_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 1 -q "$DBG_Q" --time="$DBG_TL" \

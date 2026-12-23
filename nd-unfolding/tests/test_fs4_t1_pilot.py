@@ -1,8 +1,8 @@
-"""Tests of T1's one-node pilot (T1 erratum 7, section 4): fs4_t1_pilot.py and sbatch_fs4_t1_pilot.sh.
+"""Tests of T1's second one-node pilot (T1 erratum 8, section 3): fs4_t1_pilot.py and sbatch_fs4_t1_pilot.sh.
 tests/fs4_t1_pilot_mutation.py plants, for each test, a defect the named test must catch.
 
-Rows: the pilot's rows against the rerun queue's node file. Inputs: the input check, and its pins against the committed
-receipts. Report: erratum 7's time t and table, and the deletion. Job: the batch script run here on a stand-in deploy
+Rows: the pilot's five rows against the rerun queue's run.tsv. Inputs: the input check, and its pins against the committed
+receipts. Report: erratum 8's time t and its line, and the deletion. Job: the batch script run here on a stand-in deploy
 (stand-ins for scontrol, srun and the entry; the real GNU time, queue generator and helper).
 Run: python3 -B nd-unfolding/tests/test_fs4_t1_pilot.py
 """
@@ -33,6 +33,7 @@ for _m in (Q, PI):
 E = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 FETCH = E / "fs4-t1-fleet-20261220/receipts/fetch-main-20261222T104714Z/root"
 STEP3 = E / "fix-study-20261209/step3/rerun/receipts/fetch-62950872/FETCH-SHA256SUMS.txt"
+PILOT1 = E / "fs4-t1-fleet-20261220/receipts/fetch-pilot-20261223T052137Z"  # the first pilot, which ran out of memory
 PILOT = "/pscratch/sd/j/josephrb/fs4-t1-pilot-20261228"
 
 
@@ -43,28 +44,38 @@ class Rows(unittest.TestCase):
         cls.q = Path(cls.tmp.name) / "queue"
         cls.doc = Q.build(REPO, Q.ROOT)
         Q.write(cls.doc, cls.q)
-        cls.text = (cls.q / PI.NODE_FILE).read_text()
+        cls.run_lines = (cls.q / PI.RUN_FILE).read_text().splitlines(True)
+        cls.text = "".join(ln for ln in cls.run_lines if ln.split("\t")[0] in PI.PILOT_IDS)
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def test_the_node_file_is_the_first_of_erratum_7s_shape(self):
+    def test_the_rows_are_erratum_8s_five_and_fit_a_node(self):
         cls = self.doc["classes"]
-        files = [f"job-{k}-node-{i}.tsv" for k, job in enumerate(self.doc["jobs"]) for i, n in enumerate(job)
-                 if {c: sum(cls[r[0]] == c for r in n) for c in Q.CLASSES} == PI.SHAPE]
-        self.assertEqual(files[0], PI.NODE_FILE)
-        self.assertEqual((PI.SHAPE["R stability"], PI.SHAPE["R other"], PI.SHAPE["B0 stability"]), (1, 3, 3))
+        self.assertEqual(sorted(PI.PILOT_IDS), ["fs4_T1B0_B_P3g", "fs4_T1B0_B_W3", "fs4_T1B0_stability_j16",
+                                                "fs4_T1B0_stability_j17", "fs4_T1R_stability_j47"])
+        self.assertEqual(len(self.text.splitlines()), 5)
+        self.assertEqual(sorted(cls[i] for i in PI.PILOT_IDS), ["other"] * 2 + ["stability"] * 3)
+        self.assertLessEqual(Q.MARGIN * sum(Q.PEAKS_GIB[cls[i]] for i in PI.PILOT_IDS), Q.NODE_GIB)
         for r in self.doc["run"]:
             self.assertEqual(PI.row_class(r[0]), cls[r[0]], "the pilot's classes are the queue's")
 
     def test_the_root_and_the_peaks_are_the_queues(self):
         self.assertEqual((PI.NEW_ROOT, PI.PEAKS_GIB), (Q.ROOT, Q.PEAKS_GIB))
 
-    def test_only_root_and_out_differ_from_the_node_file(self):
+    def test_the_first_pilots_longest_task_is_its_receipts(self):
+        t = [ln.split("\t") for ln in (PILOT1 / "root/records/tasks.tsv").read_text().splitlines()]
+        head, rows = t[0], [dict(zip(t[0], r)) for r in t[1:]]
+        self.assertEqual(len(rows), 7, head)
+        done = {r["task"]: float(r["elapsed_s"]) for r in rows if r["exit"] == "0"}
+        self.assertEqual((len(done), max(done.values()), max(done, key=done.get)),
+                         (6, PI.FIRST_PILOT_S, "fs4_T1R_stability_j46"))
+
+    def test_only_root_and_out_differ_from_the_queues_rows(self):
         rows = PI.pilot_rows(self.text, PI.NEW_ROOT, PI.OLD_ROOT, f"{PILOT}/products")
         orig = [ln.split("\t") for ln in self.text.splitlines()]
-        self.assertEqual((len(rows), [len(r) for r in rows]), (7, [len(r) for r in orig]))
+        self.assertEqual((len(rows), [len(r) for r in rows]), (5, [len(r) for r in orig]))
         for new, old in zip(rows, orig):
             diff = [i for i, (a, b) in enumerate(zip(new, old)) if a != b]
             self.assertEqual([old[i - 1] for i in diff], ["--root", "--out"], old[0])
@@ -82,14 +93,14 @@ class Rows(unittest.TestCase):
         listed = {ln.split("  ", 1)[1] for ln in (FETCH / "log-prep/SHA256SUMS").read_text().splitlines()}
         for r in PI.pilot_rows(self.text, PI.NEW_ROOT, PI.OLD_ROOT, f"{PILOT}/products"):
             a = r[3:]
-            self.assertEqual(E1.row(a[a.index("--") + 1:])["cell"].replace("T1,", ""), PI.row_class(r[0]).split()[0])
+            self.assertEqual(E1.row(a[a.index("--") + 1:])["cell"].replace("T1,", "T1"), r[0].split("_")[1])
             for p in (r[5], r[r.index("--out") + 1], PI.SET_S):
                 self.assertEqual(T0.touches(p, forbid), False, r[0])
             edges = doc["members"][doc["rows"][r[0]]]["edges"]
             self.assertTrue(edges == PI.SET_S or f"{edges}/INDEX.json" in listed, r[0])
 
     def test_a_row_that_names_the_root_elsewhere_is_refused(self):
-        r, n = self.text.splitlines()[0], PI.NEW_ROOT
+        r, n = next(ln for ln in self.text.splitlines() if ln.startswith("fs4_T1R")), PI.NEW_ROOT
         out = f"--out\t{n}/runs/"
         for bad in (r + f"\t{n}/x", r.replace(out, "--out\t/pscratch/x/runs/"),
                     r.replace(out, f"--out\t{n}-b/runs/"),  # a sibling of the root
@@ -100,25 +111,29 @@ class Rows(unittest.TestCase):
             with self.assertRaises(PI.Refusal, msg=bad[-60:]):
                 PI.pilot_rows(bad, n, PI.OLD_ROOT, f"{PILOT}/products")
 
-    def test_a_node_file_that_is_not_the_committed_one_is_refused(self):
+    def test_a_run_file_that_is_not_the_committed_one_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d)
             (out / "records").mkdir()
             sums = ND / Q.SUMS
-            self.assertIn("7 rows", PI.make_rows(self.q, sums, out))
-            self.assertEqual(len((out / "records/rows.tsv").read_text().splitlines()), 7)
+            self.assertIn("5 rows", PI.make_rows(self.q, sums, out))
+            self.assertEqual([ln.split("\t")[0] for ln in (out / "records/rows.tsv").read_text().splitlines()],
+                             [ln.split("\t")[0] for ln in self.text.splitlines()])
             other = out / "q"
             other.mkdir()
-            (other / PI.NODE_FILE).write_text(self.text.replace("--iters\t5", "--iters\t6", 1))
+            whole = "".join(self.run_lines)
+            (other / PI.RUN_FILE).write_text(whole.replace("--iters\t5", "--iters\t6", 1))
             with self.assertRaisesRegex(PI.Refusal, "sha256"):
                 PI.make_rows(other, sums, out)
-            (other / "sums").write_text(f"{PI.sha256(other / PI.NODE_FILE)}  {PI.NODE_FILE}\n")
+            (other / "sums").write_text(f"{PI.sha256(other / PI.RUN_FILE)}  {PI.RUN_FILE}\n")
             with self.assertRaisesRegex(PI.Refusal, "sha256", msg="a queue and its sums that moved together"):
                 PI.make_rows(other, other / "sums", out)
-            (other / PI.NODE_FILE).write_text("".join(self.text.splitlines(True)[1:]))  # its own sums, another shape
-            (other / "sums").write_text(f"{PI.sha256(other / PI.NODE_FILE)}  {PI.NODE_FILE}\n")
-            with self.assertRaisesRegex(PI.Refusal, "holds"):
-                PI.make_rows(other, other / "sums", out, pin=PI.sha256(other / PI.NODE_FILE))
+            one = next(ln for ln in self.run_lines if ln.startswith("fs4_T1B0_B_W3\t"))
+            for text in (whole.replace(one, ""), whole + one):  # its own sums; a row missing, a row twice
+                (other / PI.RUN_FILE).write_text(text)
+                (other / "sums").write_text(f"{PI.sha256(other / PI.RUN_FILE)}  {PI.RUN_FILE}\n")
+                with self.assertRaisesRegex(PI.Refusal, "each of the pilot's rows once"):
+                    PI.make_rows(other, other / "sums", out, pin=PI.sha256(other / PI.RUN_FILE))
 
 
 class Inputs(unittest.TestCase):
@@ -190,8 +205,9 @@ class Inputs(unittest.TestCase):
 
 
 def tasks(longest, peak=29.0, **kw):
-    t = {"task": "fs4_T1R_stability_j46", "class": "R stability", "exit": 0, "elapsed_s": longest, "peak_gib": 43.0}
-    return [{**t, **kw}, {**t, "task": "fs4_T1R_B_P2r", "class": "R other", "elapsed_s": 5.0, "peak_gib": peak}]
+    t = {"task": "fs4_T1R_stability_j46", "class": "stability", "exit": 0, "elapsed_s": longest, "peak_gib": 43.0,
+         "start": "1.0", "end": "2.0"}
+    return [{**t, **kw}, {**t, "task": "fs4_T1R_B_P2r", "class": "other", "elapsed_s": 5.0, "peak_gib": peak}]
 
 
 class Report(unittest.TestCase):
@@ -211,23 +227,48 @@ class Report(unittest.TestCase):
                 self.assertEqual((doc["memavailable_readings"], doc["memavailable_lines_skipped"], doc["memavailable_min_gib"]), want)
 
     def test_t_and_its_line_of_the_table(self):
-        for longest, t, line in ((2048.0, 2159.0, "run jobs stay at 0:45"), (2048.9, 2159.9, "run jobs stay at 0:45"),
-                                 (2049.2, 2160.2, "run jobs of 1:00"), (2846.0, 2969.8, "run jobs of 1:00"),
-                                 (2846.5, 2970.3, "STOP to the director: too slow for 1:00")):
+        slow = "STOP to the director: too slow for 0:45"
+        for longest, t, line in ((100.0, 1094.06944, "run jobs of 0:45"),  # the first pilot's 999.84 s is the longest
+                                 (1000.0, 1094.232, "run jobs of 0:45"), (2048.0, 2159.0, "run jobs of 0:45"),
+                                 (2048.98, 2159.99568, "run jobs of 0:45"), (2048.99, 2160.00584, slow), (2846.0, 2969.768, slow)):
             ok, doc = PI.verdict(tasks(longest))
             self.assertEqual((ok, doc["t_s"], doc["line"]), (True, t, line), longest)
 
     def test_an_unfinished_task_is_a_stop(self):
-        for kw in ({"exit": 124}, {"exit": 1}, {"exit": None}, {"elapsed_s": None}, {"peak_gib": None}):
+        for kw in ({"exit": 124}, {"exit": 1}, {"exit": None}, {"elapsed_s": None}, {"peak_gib": None}, {"start": None}, {"end": None}):
             t = tasks(100.0, **kw)
             ok, doc = PI.verdict(t)
             self.assertEqual((ok, doc["t_s"], doc["not_finished"]), (False, None, [t[0]["task"]]), kw)
             self.assertIn("STOP", doc["line"])
         self.assertFalse(PI.verdict([])[0])
 
-    def test_a_class_over_its_declared_peak_is_named(self):
-        self.assertEqual(PI.verdict(tasks(100.0, peak=29.2))[1]["classes_over_declared_peak"], [])
-        self.assertEqual(PI.verdict(tasks(100.0, peak=29.4))[1]["classes_over_declared_peak"], ["R other"])
+    def test_a_row_that_never_ran_is_named(self):
+        """The report is about erratum 8's five rows, also if rows.tsv has lost one."""
+        with tempfile.TemporaryDirectory() as t:
+            rec, *ids = Path(t) / "records", *PI.PILOT_IDS
+            rec.mkdir()
+            for i in ids:
+                for suffix, text in (("start", "1.0"), ("end", "2.0"), ("rc", "0"), ("time", "\tElapsed (wall clock) time (h:mm:ss or m:ss): 1:00.00\n"
+                                                                                       "\tMaximum resident set size (kbytes): 1048576\n")):
+                    (rec / f"{i}.{suffix}").write_text(text + "\n")
+            (rec / "rows.tsv").write_text("".join(f"{i}\tx\n" for i in ids))
+            for lost, want in ((None, (0, [], "run jobs of 0:45")), (ids[-1], (1, [ids[-1]], "STOP to the director: a task failed or did not finish"))):
+                if lost:
+                    (rec / "rows.tsv").write_text("".join(f"{i}\tx\n" for i in ids[:-1]))
+                    for p in rec.glob(f"{lost}.*"):
+                        p.unlink()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rc = PI.report(Path(t))
+                doc = json.loads((rec / "REPORT").read_text())
+                self.assertEqual((rc, doc["not_finished"], doc["line"], doc["tasks"]), (*want, 5))
+
+    def test_a_task_over_its_declared_peak_is_a_stop(self):
+        doc = PI.verdict(tasks(100.0, peak=29.3))[1]
+        self.assertEqual((doc["tasks_over_declared_peak"], doc["line"]), ([], "run jobs of 0:45"))
+        for longest in (100.0, 2846.0):
+            doc = PI.verdict(tasks(longest, peak=29.4))[1]
+            self.assertEqual((doc["tasks_over_declared_peak"], doc["line"]),
+                             (["fs4_T1R_B_P2r"], "STOP to the director: a task is over its declared peak"))
 
     def test_gnu_times_record_is_read_and_the_lanes_status_counts(self):
         with tempfile.TemporaryDirectory() as d:
@@ -237,7 +278,7 @@ class Report(unittest.TestCase):
                                            "\tMaximum resident set size (kbytes): 15728640\n\tExit status: 0\n")
             (rec / f"{i}.rc").write_text("137\n")
             t = PI.task(rec, i)
-            self.assertEqual((t["elapsed_s"], t["peak_gib"], t["exit"], t["class"]), (3723.0, 15.0, 137, "B0 stability"))
+            self.assertEqual((t["elapsed_s"], t["peak_gib"], t["exit"], t["class"]), (3723.0, 15.0, 137, "stability"))
             self.assertEqual(PI.seconds("24:12.50"), 1452.5)
             self.assertIsNone(PI.task(rec, "fs4_T1B0_stability_j14")["exit"], "no record is not a success")
 
@@ -300,7 +341,7 @@ class Job(unittest.TestCase):
         (nd / Q.SUMS).write_text((ND / Q.SUMS).read_text())
         (nd / "fs4_t1_entry.py").write_text(STUB_ENTRY)
         (self.D / "setup_salloc_env.sh").write_text(
-            f'echo "$UNSET_VARIABLE"; export PYTHONPATH={str(r / "mods")!r} PATH={str(r / "envbin")!r}:"$PATH"\n')
+            f'echo "$UNSET_VARIABLE"; [ -z "$PILOT_RACE" ] || mkdir "$PILOT_RACE"; export PYTHONPATH={str(r / "mods")!r} PATH={str(r / "envbin")!r}:"$PATH"\n')
         (r / "envbin").mkdir()  # the environment's python3; the one before it fails, as the nodes' own 3.6 would
         (r / "envbin/python3").write_text(f'#!/bin/bash\nexec {sys.executable} "$@"\n')
         (r / "envbin/python3").chmod(0o755)
@@ -334,7 +375,7 @@ class Job(unittest.TestCase):
         p = self.job()
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         rows = [ln.split("\t") for ln in (self.OUT / "records/rows.tsv").read_text().splitlines()]
-        self.assertEqual(len(rows), 7)
+        self.assertEqual(len(rows), 5)
         for r in rows:
             ran = json.loads((self.side / f"{r[0]}.json").read_text())
             self.assertEqual((ran["argv"], ran["cwd"], ran["cpus"]), (r[3:], str(self.D), None), "the row's own command")
@@ -342,29 +383,29 @@ class Job(unittest.TestCase):
             self.assertTrue((self.OUT / f"records/{r[0]}.start").is_file() and (self.OUT / f"records/{r[0]}.end").is_file())
         self.assertEqual([x.name for x in self.OUT.iterdir()], ["records"], "the products and the logs are gone")
         doc = json.loads((self.OUT / "records/REPORT").read_text())
-        self.assertEqual((doc["tasks"], doc["not_finished"], doc["line"]), (7, [], "run jobs stay at 0:45"))
+        self.assertEqual((doc["tasks"], doc["not_finished"], doc["line"]), (5, [], "run jobs of 0:45"))
         self.assertGreater(doc["memavailable_readings"], 0)
         self.assertGreater(doc["memavailable_min_gib"], 0)
         table = (self.OUT / "records/tasks.tsv").read_text().splitlines()
-        self.assertEqual(len(table), 8)
+        self.assertEqual(len(table), 6)
         self.assertNotIn("None", "\n".join(table), "every task has its peak and times")
-        self.assertIn("products/ (7 files)", (self.OUT / "records/DELETED").read_text())
+        self.assertIn("products/ (5 files)", (self.OUT / "records/DELETED").read_text())
         self.assertNotIn("a log line of", p.stdout + p.stderr, "no task's log is printed")
         self.assertEqual(self.state(), before, "nothing is written in the stopped root or set S")
         self.assertIn("--cpu-bind=none", (self.side / "srun").read_text())
 
     def test_a_failed_tasks_log_stays_and_its_products_go(self):
-        bad = "fs4_T1R_B_P2r"
+        bad = "fs4_T1B0_B_P3g"
         p = self.job(PILOT_FAIL=bad)
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
         self.assertEqual(sorted(x.name for x in self.OUT.iterdir()), ["logs", "records"])
         self.assertEqual([x.name for x in (self.OUT / "logs").iterdir()], [f"{bad}.log"])
         self.assertEqual(json.loads((self.OUT / "records/REPORT").read_text())["not_finished"], [bad])
-        self.assertEqual(len(list((self.OUT / "records").glob("*.rc"))), 7, "the other tasks still ran to their end")
+        self.assertEqual(len(list((self.OUT / "records").glob("*.rc"))), 5, "the other tasks still ran to their end")
         self.assertNotIn("a log line of", p.stdout + p.stderr)
 
     def test_a_task_past_the_deadline_is_ended_and_measured(self):
-        slow = "fs4_T1R_stability_j46"
+        slow = "fs4_T1R_stability_j47"
         p = self.job(PILOT_HANG=slow, FS4_PILOT_DEADLINE_S="20")
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
         self.assertEqual((self.OUT / f"records/{slow}.rc").read_text().strip(), "124")
@@ -375,7 +416,7 @@ class Job(unittest.TestCase):
         self.assertIn('DEADLINE_S="${FS4_PILOT_DEADLINE_S:-4200}"', (ND / "sbatch_fs4_t1_pilot.sh").read_text())
 
     def test_a_task_that_ignores_the_first_signal_is_killed_with_its_own_peak(self):
-        slow = "fs4_T1R_stability_j46"
+        slow = "fs4_T1R_stability_j47"
         p = self.job(PILOT_HANG=slow, PILOT_DEAF=slow, FS4_PILOT_DEADLINE_S="15")
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
         self.assertEqual((self.OUT / f"records/{slow}.rc").read_text().strip(), "137")
@@ -387,11 +428,11 @@ class Job(unittest.TestCase):
         self.assertFalse((self.OUT / "products").exists())
 
     def test_a_cancelled_job_still_deletes_the_products(self):
-        ids = " ".join(ln.split("\t")[0] for ln in (Path(self.enterContext(self.queue())) / PI.NODE_FILE).read_text().splitlines())
+        ids = " ".join(PI.PILOT_IDS)
         p = subprocess.Popen(self.cmd(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              env={**self.env, "PILOT_HANG": ids}, start_new_session=True)
         for _ in range(600):
-            if len(list(self.OUT.glob("products/runs/**/*.npz"))) == 7:
+            if len(list(self.OUT.glob("products/runs/**/*.npz"))) == 5:
                 break
             time.sleep(0.1)
         else:
@@ -401,14 +442,6 @@ class Job(unittest.TestCase):
         self.assertEqual(p.returncode, 1, out + err)
         self.assertFalse((self.OUT / "products").exists(), out + err)
         self.assertTrue((self.OUT / "records/DELETED").is_file())
-
-    @staticmethod
-    def queue():
-        class C(tempfile.TemporaryDirectory):
-            def __enter__(self):
-                Q.write(Q.build(REPO, Q.ROOT), Path(self.name))
-                return self.name
-        return C()
 
     def refused(self, p, why):
         self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
@@ -454,6 +487,12 @@ class Job(unittest.TestCase):
         p = self.job()
         self.assertEqual((p.returncode, [x.name for x in self.OUT.iterdir()]), (2, ["keep"]), p.stderr)
 
+    def test_a_directory_made_by_another_job_meanwhile_is_left_alone(self):
+        """Made after the check that it is new, before this job makes it."""
+        p = self.job(PILOT_RACE=str(self.OUT))
+        self.assertEqual((p.returncode, list(self.OUT.iterdir()), list(self.side.iterdir())), (2, [], []), p.stderr)
+        self.assertIn("cannot make", p.stderr)
+
     def test_only_the_environments_python_is_used(self):
         """The nodes' /usr/bin/python3 is 3.6.15 (final-members-20261210/period-stage-20261210's receipt)."""
         code = [ln for ln in (ND / "sbatch_fs4_t1_pilot.sh").read_text().splitlines() if not ln.lstrip().startswith("#")]
@@ -469,7 +508,7 @@ class Job(unittest.TestCase):
         sums = self.D / "nd-unfolding" / Q.SUMS
         good = sums.read_text().splitlines()
         g = ["git", "-C", str(self.D), "-c", "user.name=t", "-c", "user.email=t@t"]
-        for name in (PI.NODE_FILE, "prep.tsv"):
+        for name in (PI.RUN_FILE, "prep.tsv"):
             with self.subTest(name=name):
                 lines = ["0" * 64 + ln[64:] if ln.split()[1] == name else ln for ln in good]
                 self.assertEqual(sum(a != b for a, b in zip(good, lines)), 1)

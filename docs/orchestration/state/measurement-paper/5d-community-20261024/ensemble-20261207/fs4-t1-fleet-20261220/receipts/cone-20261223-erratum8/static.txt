@@ -1,0 +1,8 @@
+deploy commit 391e1176719eacf0de3b286e0ecfe979cd507289: 22 folders, 3670 files and folders beside .git
+bound: 63 of 63 there
+import: 50 of 50 repo modules there
+name: 109 files and folders of the commit named; 5 not there, 5 of them never opened (NOT_OPENED)
+queue: 60 files, rc 0; the rows name 14 repo paths, 0 not there
+read: 14 reads of committed records by the programs' own functions
+cone_check static: PASS
+exit 0
