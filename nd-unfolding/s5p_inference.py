@@ -27,6 +27,30 @@ import numpy as np
 from scipy import stats
 
 
+class NotFinite(ValueError):
+    """A number that is not finite."""
+
+
+def finite(x, what: str) -> np.ndarray:
+    """x as floats, or a stop. A comparison with NaN is false, so an unchecked NaN in a null ensemble would count as "not beyond the data" and
+    lower the p-value (outside read of JOINT-139, finding 5). The message names no value."""
+    x = np.asarray(x, float)
+    if not np.all(np.isfinite(x)):
+        raise NotFinite(f"{what}: {int(np.sum(~np.isfinite(x)))} of {x.size} numbers are not finite")
+    return x
+
+
+def positive_definite(W: np.ndarray, what: str = "metric", exact: bool = True) -> None:
+    """Stop unless W is finite, symmetric and positive definite. Cholesky alone reads one triangle, so it would pass a W that isn't symmetric.
+    ``exact=False`` allows a rounding difference of 1e-9 of the two standard deviations: for the 135 MeV designs, whose V is not in the repository, so
+    nobody could check here that it is symmetric to the last bit."""
+    finite(W, what)
+    d = np.sqrt(np.abs(np.diag(W)))
+    if np.any(np.abs(W - W.T) > (0.0 if exact else 1e-9 * np.outer(d, d))):
+        raise np.linalg.LinAlgError(f"{what}: not symmetric")
+    np.linalg.cholesky(W)
+
+
 def stat_total(f: np.ndarray, mu: np.ndarray, Vinv: np.ndarray) -> float:
     r = np.asarray(f, float) - np.asarray(mu, float)
     return float(r @ Vinv @ r)
@@ -41,7 +65,9 @@ def shape_parts(f: np.ndarray, V: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def stat_shape(f: np.ndarray, mu: np.ndarray, V: np.ndarray, drop: int = -1) -> float:
+    finite([np.sum(f), np.sum(mu)], "sums over the cells")  # an infinite sum would turn finite numbers into zeros
     p, Vs = shape_parts(f, V)
+    finite(p, "result over its sum"), finite(Vs, "covariance of the result over its sum")  # solve() may call such a matrix singular
     q = np.asarray(mu, float) / np.asarray(mu, float).sum()
     keep = np.ones(p.size, bool)
     keep[drop] = False
@@ -50,7 +76,8 @@ def stat_shape(f: np.ndarray, mu: np.ndarray, V: np.ndarray, drop: int = -1) -> 
 
 
 def mc_pvalue(t_obs: float, t_null: np.ndarray, level: float = 0.95) -> dict:
-    t_null = np.asarray(t_null, float)
+    t_null = finite(t_null, "null statistics")
+    finite(t_obs, "observed statistic")
     B = t_null.size
     k = int(np.sum(t_null >= t_obs))
     a = 1 - level
@@ -65,6 +92,7 @@ def besag_clifford(t_obs: float, t_null_stream, h: int, n_max: int) -> dict:
     n = 0
     for t in t_null_stream:
         n += 1
+        finite([t, t_obs], "statistics")
         if t >= t_obs:
             k += 1
             if k == h:
@@ -124,19 +152,28 @@ def holm(pvals: dict[str, float], alpha: float = 0.05) -> dict:
     return out
 
 
-def holm_determined(entries: dict[str, dict], alpha: float = 0.05, level: float = 0.95) -> dict:
+def holm_determined(entries: dict[str, dict], alpha: float = 0.05, level: float = 0.95, name_unreached: bool = False) -> dict:
     """Holm step-down with the determinacy rule of the s5p admission (review round 2 M3). ``entries`` maps a
-    test to its claim {"p", "k", "B"}. In increasing p, step i compares with alpha / (m - i): the test is
+    test to its claim {"p", "k", "B"}. A test with a "state" ("no claim" or "not tested") has p = 1: it counts in m, comes last, keeps
+    that state as its decision and decides nothing for another test. In increasing p, step i compares with alpha / (m - i): the test is
     REJECTED if the exact Clopper-Pearson interval (``level``) of k / B lies entirely below the threshold; the
     procedure STOPS with 'not rejected' for this and every later test if the interval lies entirely above; it
     STOPS with 'undetermined' for this and every later test if the interval contains the threshold (no claim
     either way at that level; more calibration draws would decide)."""
-    order = sorted(entries, key=lambda k: entries[k]["p"])
+    for key, e in entries.items():
+        finite(e["p"], f"{key}: p-value")
+        if "state" in e and e["p"] != 1.0:
+            raise ValueError(f"{key}: a test with the state {e['state']!r} must have p = 1")
+    # name_unreached: a test after an undetermined one is "not reached" (JOINT-139, section 7) instead of "undetermined"
+    order = sorted(entries, key=lambda k: (entries[k]["p"], "state" in entries[k]))
     m = len(order)
     out, state = {}, None
     for i, key in enumerate(order):
         e = entries[key]
         th = alpha / (m - i)
+        if "state" in e:
+            out[key] = {"p": e["p"], "k": int(e["k"]), "B": int(e["B"]), "threshold": th, "interval": None, "level": level, "decision": e["state"]}
+            continue
         lo, hi = cp_interval(int(e["k"]), int(e["B"]), level)
         if state is None:
             if hi < th:
@@ -146,7 +183,7 @@ def holm_determined(entries: dict[str, dict], alpha: float = 0.05, level: float 
             else:
                 state = decision = "undetermined"
         else:
-            decision = state
+            decision = "not reached" if name_unreached and state == "undetermined" else state
         out[key] = {"p": e["p"], "k": int(e["k"]), "B": int(e["B"]), "threshold": th, "interval": [lo, hi],
                     "level": level, "decision": decision}
     return out
@@ -156,10 +193,10 @@ def power_determined(t_alt: np.ndarray, t_nulls: list, alpha: float, level: floa
     """The fraction of alternative experiments the admission's rule would REJECT at ``alpha``: under the claim rule
     k is the largest exceedance count over the null variants, and a rejection needs the Clopper-Pearson interval
     of k / B entirely below alpha (review round 2 M3)."""
-    t_alt = np.asarray(t_alt, float)
+    t_alt = finite(t_alt, "alternative statistics")
     ks = []
     for tn in t_nulls:
-        s = np.sort(np.asarray(tn, float))
+        s = np.sort(finite(tn, "null statistics"))
         ks.append(s.size - np.searchsorted(s, t_alt, side="left"))
     k = np.max(np.array(ks), axis=0)
     B = np.asarray(t_nulls[0]).size
@@ -171,7 +208,7 @@ def power_determined(t_alt: np.ndarray, t_nulls: list, alpha: float, level: floa
 
 def critical_value(t_null: np.ndarray, alpha: float) -> float:
     """The smallest t with (k(t) + 1) / (B + 1) <= alpha under the rank rule."""
-    t = np.sort(np.asarray(t_null, float))[::-1]
+    t = np.sort(finite(t_null, "null statistics"))[::-1]
     B = t.size
     kmax = int(np.floor(alpha * (B + 1) - 1))
     if kmax < 0:
@@ -180,7 +217,7 @@ def critical_value(t_null: np.ndarray, alpha: float) -> float:
 
 
 def power(t_alt: np.ndarray, t_null: np.ndarray, alpha: float = 0.05, level: float = 0.95) -> dict:
-    t_alt = np.asarray(t_alt, float)
+    t_alt, t_null = finite(t_alt, "alternative statistics"), finite(t_null, "null statistics")
     B = t_null.size
     # reject iff (#{null >= t} + 1) / (B + 1) <= alpha
     rej = np.array([(np.sum(t_null >= t) + 1) / (B + 1) <= alpha for t in t_alt])
