@@ -1,4 +1,7 @@
-# RHO-SCAN-139-1223: what changes from version 1's scan (2026-12-23, DRAFT, before any run)
+# RHO-SCAN-139-1223: what changes from version 1's scan (2026-12-23, DRAFT, ON HOLD)
+
+**On hold since 2026-12-23.** The two choices in part B are decided by a reader who has seen no version 2 value, not by this lane and not by the director, who have both seen the values. What part B calls
+"proposed" is this lane's draft and has no standing. The code here has been run on made-up numbers only.
 
 The scan compares version 2's projection with MINERvA's result under an assumed correlation ρ between the two. **It is run after version 2's opening, under a rule fixed before it:** section 5 of the
 projection's declaration, which uses version 1's code and is run only if both covariances pass test 1. Both passed. It gives no significance.
