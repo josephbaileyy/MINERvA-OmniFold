@@ -41,3 +41,8 @@ Where a rule hardly changes our efficiency, the figure can't test it. So only te
 
 ## Limits
 Agreement would say that our simulation, counted this way, gives the paper's efficiency. It would not show how the paper's code is written, nor which analysis is right. One run, output committed before it is read, a record whatever it shows. No result, estimator or text changes here.
+
+## Dated note, 2026-12-23, after the rules above were pushed (d8feaa6b, 11:50:00Z) and before the program was run
+In its report on #2799, which reached me after that push, `review` told me that it had compared all columns for "both": 204 of 205 bins agree to 0.006, and the exception is 6-7 GeV/c in the highest pT row (Fig. 5 0.998, ours 0.926). It also gave the 40-60 column's totals: 0.747 now, 0.795 with N, 0.800 with R, 0.857 with both, 0.860 in Fig. 5. So the verdict on "both" is no longer blind. **No rule or limit was changed.** I had no numbers from other columns for R alone or N alone, nor for the telling bins.
+
+**How to read the two tests (noticed while testing the program on made-up numbers, before the run):** each takes the other rule as given. If only R were right and N's effect were large, the test for R could read AGAINST as well. So the tests are read together with the four verdicts.
