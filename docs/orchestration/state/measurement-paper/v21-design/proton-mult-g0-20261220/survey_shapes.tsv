@@ -1,0 +1,54 @@
+# Type and shape of every AnaTuple branch that g0_produce.py reads, for the made-up files of test_g0_produce.py.
+# source: docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_{mc,data}_1B.json, tree MasterAnaDev.
+# list: the survey has <branch>_sz as well, which only a list has. fixed:4: vtx, whose leaf title is vtx[4]/D
+# (docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/outputs/probe_out.txt:124). one: every other branch.
+# test_generators.py checks each row against these files.
+# sample	branch	type	shape
+mc	mc_run	Int_t	one
+mc	mc_subrun	Int_t	one
+mc	mc_nthEvtInFile	Int_t	one
+mc	MasterAnaDev_proton_score	Double_t	one
+mc	MasterAnaDev_proton_score1	Double_t	one
+mc	MasterAnaDev_proton_score2	Double_t	one
+mc	MasterAnaDev_proton_T_fromdEdx	Double_t	one
+mc	MasterAnaDev_proton_P_fromdEdx	Double_t	one
+mc	MasterAnaDev_proton_theta	Double_t	one
+mc	MasterAnaDev_proton_calib_energy	Double_t	one
+mc	MasterAnaDev_proton_prongType	Int_t	one
+mc	VertexTrackMultiplicity	Int_t	one
+mc	multiplicity	Int_t	one
+mc	truth_N_proton	Int_t	one
+mc	MasterAnaDev_BlobNTracks	Int_t	list
+mc	MasterAnaDev_BlobNTracks_sz	Int_t	one
+mc	MasterAnaDev_sec_protons_proton_scores	Double_t	list
+mc	MasterAnaDev_sec_protons_proton_scores_sz	Int_t	one
+mc	MasterAnaDev_sec_protons_proton_scores1	Double_t	list
+mc	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t	one
+mc	MasterAnaDev_sec_protons_T_fromdEdx	Double_t	list
+mc	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t	one
+mc	MasterAnaDev_sec_protons_prongType	Int_t	list
+mc	MasterAnaDev_sec_protons_prongType_sz	Int_t	one
+data	ev_run	Int_t	one
+data	ev_subrun	Int_t	one
+data	ev_gate	Int_t	one
+data	vtx	Double_t	fixed:4
+data	MasterAnaDev_proton_score	Double_t	one
+data	MasterAnaDev_proton_score1	Double_t	one
+data	MasterAnaDev_proton_score2	Double_t	one
+data	MasterAnaDev_proton_T_fromdEdx	Double_t	one
+data	MasterAnaDev_proton_P_fromdEdx	Double_t	one
+data	MasterAnaDev_proton_theta	Double_t	one
+data	MasterAnaDev_proton_calib_energy	Double_t	one
+data	MasterAnaDev_proton_prongType	Int_t	one
+data	VertexTrackMultiplicity	Int_t	one
+data	multiplicity	Int_t	one
+data	MasterAnaDev_BlobNTracks	Int_t	list
+data	MasterAnaDev_BlobNTracks_sz	Int_t	one
+data	MasterAnaDev_sec_protons_proton_scores	Double_t	list
+data	MasterAnaDev_sec_protons_proton_scores_sz	Int_t	one
+data	MasterAnaDev_sec_protons_proton_scores1	Double_t	list
+data	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t	one
+data	MasterAnaDev_sec_protons_T_fromdEdx	Double_t	list
+data	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t	one
+data	MasterAnaDev_sec_protons_prongType	Int_t	list
+data	MasterAnaDev_sec_protons_prongType_sz	Int_t	one

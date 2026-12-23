@@ -5,11 +5,15 @@ Fields are tab-separated. Line order is free, except that BEGIN comes first and 
 "#" are the producer's notes and are skipped.
 
   == G0-OUT v1 <UTC>
+  S  <file> <tree> <branch> want=<shape> got=<shape|MISSING|error>  (one per difference; a file that can't be read has - -)
+  S  all files=<int> checked=<int> differ=<int>                     (one line, last of the S lines)
   A  <pl> <mc|data> file  <present|absent>
   A  <pl> <mc|data> br    <branch> <type|MISSING>
   U  <pl> <mc|data> n_sel=<int> n_dup_sel=<int> n_dup_anatuple=<int> n_unmatched=<int> dump_sha256=<64 hex>
   G  <pl> data n_alone=<int> n_by_vertex=<int> n_out_no_vertex=<int> n_out_same_vertex=<int> n_alone_vtx_differs=<int>
   B  <pl> <mc|data> <branch> n_sel=<int> n_nonfinite=<int> n_distinct=<int> top=<v:c,...> min=<num|NA> max=<num|NA>
+  V  <pl> <mc|data> <list>   n_sel=<int> n_values=<int> n_len_mismatch=<int> sz_hist=<as C> n_nonfinite=<int>
+                             n_distinct=<int> top=<v:c,...> min=<num|NA> max=<num|NA>
   L  <pl> <mc|data> <array>  kind=<var|fixed> cap=<int|NA> count=<branch|NA>          (reported, not graded)
   C  <pl> <mc|data> <array>  n_sel=<int> n_len_mismatch=<int> n_cross_mismatch=<int> sz_hist=0:<i>,1:<i>,2:<i>,3+:<i>
   D  <label> <path> <present|absent> size=<int|NA> mtime=<int|NA>
@@ -20,7 +24,8 @@ Fields are tab-separated. Line order is free, except that BEGIN comes first and 
   H  <hpss tar path> <present|absent> size=<int|NA>                (one line: `hsi -q ls -l` of HPSS_TAR)
   == G0-END rc=<int>
 
-In B and C lines n_sel is the number of graded rows: U's n_sel for MC, G's n_alone + n_by_vertex for data.
+In B, V and C lines n_sel is the number of graded rows: U's n_sel for MC, G's n_alone + n_by_vertex for data. A V line
+is one list per row; from n_values on, its numbers are taken over all entries of all the lists.
 
 Verdict lines are printed one per check: "G0-A PASS|STOP <reason>". The final line is
 "G0 VERDICT PASS|STOP|INCOMPLETE". The process exits 0 on PASS, 1 on STOP and 2 on INCOMPLETE or a malformed file.
@@ -55,8 +60,9 @@ SCALARS = {
     "MasterAnaDev_proton_score2": "Double_t", "MasterAnaDev_proton_T_fromdEdx": "Double_t",
     "MasterAnaDev_proton_P_fromdEdx": "Double_t", "MasterAnaDev_proton_theta": "Double_t",
     "MasterAnaDev_proton_calib_energy": "Double_t", "MasterAnaDev_proton_prongType": "Int_t",
-    "VertexTrackMultiplicity": "Int_t", "multiplicity": "Int_t", "MasterAnaDev_BlobNTracks": "Int_t",
+    "VertexTrackMultiplicity": "Int_t", "multiplicity": "Int_t",
 }
+LISTS = {"MasterAnaDev_BlobNTracks": "Int_t"}  # one list per event, with its own _sz
 MC_ONLY_SCALARS = {"truth_N_proton": "Int_t"}
 ARRAYS = {
     "MasterAnaDev_sec_protons_proton_scores": "Double_t", "MasterAnaDev_sec_protons_proton_scores1": "Double_t",
@@ -69,7 +75,7 @@ def expected_branches(sample):
     out = dict(SCALARS)
     if sample == "mc":
         out.update(MC_ONLY_SCALARS)
-    for a, t in ARRAYS.items():
+    for a, t in {**LISTS, **ARRAYS}.items():
         out[a] = t
         out[a + "_sz"] = "Int_t"
     return out
@@ -119,6 +125,21 @@ def num(s, what):
     return v
 
 
+def top_counts(text):
+    out = []
+    for item in text.split(",") if text else []:
+        v, _, c = item.rpartition(":")
+        out.append((v, nat(c, "top count")))
+    return out
+
+
+def size_hist(text):
+    hist = text.split(",")
+    if [h.split(":")[0] for h in hist] != ["0", "1", "2", "3+"]:
+        raise Malformed("sz_hist bins")
+    return [nat(h.split(":", 1)[1], "sz_hist") for h in hist]
+
+
 def parse(text):
     lines = text.split("\n")
     if lines and lines[-1] == "":
@@ -128,19 +149,25 @@ def parse(text):
     m = re.match(r"^== G0-END rc=(-?[0-9]+)$", lines[-1]) if len(lines) > 1 else None
     if not m:
         raise Malformed("last line is not '== G0-END rc=<int>'")
-    rec = {"rc": int(m.group(1)), "A_file": {}, "A_br": {}, "L": {}, "U": {}, "G": None, "B": {}, "C": {}, "D": {},
-           "H": None, "R": {}}
+    rec = {"rc": int(m.group(1)), "S": {}, "S_all": None, "A_file": {}, "A_br": {}, "L": {}, "U": {}, "G": None,
+           "B": {}, "V": {}, "C": {}, "D": {}, "H": None, "R": {}}
     for n, line in enumerate(lines[1:-1], 2):
         if line.startswith("#"):  # the producer's own note (e.g. why it stopped); never graded
             continue
         f = line.split("\t")
         tag = f[0]
         try:
-            if tag in "ABCLU" and len(tag) == 1:
+            if tag in "ABCLUV" and len(tag) == 1:
                 if len(f) < 3 or f[1] not in PLAYLISTS or f[2] not in SAMPLES:
                     raise Malformed("bad playlist or sample")
                 key = (f[1], f[2])
-            if tag == "A" and len(f) == 5 and f[3] == "file":
+            if tag == "S" and len(f) == 5 and f[1] == "all":
+                if rec["S_all"] is not None:
+                    raise Malformed("a second S all line")
+                rec["S_all"] = {k: nat(v, k) for k, v in kv(f[2:], ("files", "checked", "differ")).items()}
+            elif tag == "S" and len(f) == 6:
+                put(rec["S"], tuple(f[1:4]), kv(f[4:], ("want", "got")))
+            elif tag == "A" and len(f) == 5 and f[3] == "file":
                 if f[4] not in ("present", "absent"):
                     raise Malformed("file state")
                 put(rec["A_file"], key, f[4])
@@ -162,23 +189,22 @@ def parse(text):
                 rec["G"] = {k: nat(v, k) for k, v in kv(f[3:], G_KEYS).items()}
             elif tag == "B":
                 d = kv(f[4:], ("n_sel", "n_nonfinite", "n_distinct", "top", "min", "max"))
-                top = []
-                for item in d["top"].split(",") if d["top"] else []:
-                    v, _, c = item.rpartition(":")
-                    top.append((v, nat(c, "top count")))
                 put(rec["B"], key + (f[3],), {
                     "n_sel": nat(d["n_sel"], "n_sel"), "n_nonfinite": nat(d["n_nonfinite"], "n_nonfinite"),
-                    "n_distinct": nat(d["n_distinct"], "n_distinct"), "top": top,
+                    "n_distinct": nat(d["n_distinct"], "n_distinct"), "top": top_counts(d["top"]),
+                    "min": num(d["min"], "min"), "max": num(d["max"], "max")})
+            elif tag == "V":
+                ints = ("n_sel", "n_values", "n_len_mismatch", "n_nonfinite", "n_distinct")
+                d = kv(f[4:], ints[:3] + ("sz_hist",) + ints[3:] + ("top", "min", "max"))
+                put(rec["V"], key + (f[3],), {
+                    **{k: nat(d[k], k) for k in ints}, "sz_hist": size_hist(d["sz_hist"]), "top": top_counts(d["top"]),
                     "min": num(d["min"], "min"), "max": num(d["max"], "max")})
             elif tag == "C":
                 d = kv(f[4:], ("n_sel", "n_len_mismatch", "n_cross_mismatch", "sz_hist"))
-                hist = d["sz_hist"].split(",")
-                if [h.split(":")[0] for h in hist] != ["0", "1", "2", "3+"]:
-                    raise Malformed("sz_hist bins")
                 put(rec["C"], key + (f[3],), {
                     "n_sel": nat(d["n_sel"], "n_sel"), "n_len_mismatch": nat(d["n_len_mismatch"], "n_len_mismatch"),
                     "n_cross_mismatch": nat(d["n_cross_mismatch"], "n_cross_mismatch"),
-                    "sz_hist": [nat(h.split(":", 1)[1], "sz_hist") for h in hist]})
+                    "sz_hist": size_hist(d["sz_hist"])})
             elif tag == "R" and len(f) >= 4:  # count references (PROTON-G0-O5-AMEND): R <pl> <name> key=value...
                 if f[1] != FILL_PLAYLIST or f[2] not in R_NAMES:
                     raise Malformed("R playlist or name")
@@ -226,6 +252,7 @@ STOP_RULES = {
     "B1": ("G0-B", "a non-finite value"),
     "B2": ("G0-B", "one value on every selected event"),
     "B3": ("G0-B", "a row inconsistent with itself or with G0-U"),
+    "B4": ("G0-B", "a list branch without any entry in the graded events"),
     "C1": ("G0-C", "a var array's stored length differs from its _sz, or a fixed array's _sz is outside 0..capacity"),
     "C2": ("G0-C", "the secondary-candidate arrays differ in length"),
     "C3": ("G0-C", "a row inconsistent with itself or with G0-U"),
@@ -234,9 +261,21 @@ STOP_RULES = {
 
 
 def grade(rec, generators):
-    """returns [(check, PASS|STOP|INCOMPLETE|CARRY, reason)] in the order A, U, B, C, D. Every STOP reason item starts
+    """returns [(check, PASS|STOP|INCOMPLETE|CARRY, reason)] in the order S, A, U, B, C, D. Every STOP reason item starts
     with its STOP_RULES ID."""
     out = []
+    # G0-S: every branch has the shape the producer reads it with. Not a STOP: a difference is the program's fault, or a
+    # file's, and says nothing about whether a branch is filled
+    a, n = rec["S_all"], len(rec["S"])
+    if a is None:
+        out.append(("G0-S", "INCOMPLETE", "the shapes were not compared"))
+    elif a["differ"] or n or not a["checked"]:
+        out.append(("G0-S", "INCOMPLETE", "%d of %d branch shapes in %d files differ from the expected ones (%d lines): %s" % (
+            a["differ"], a["checked"], a["files"], n,
+            "; ".join("%s %s %s want %s got %s" % (*k, v["want"], v["got"]) for k, v in list(rec["S"].items())[:20]))))
+    else:
+        out.append(("G0-S", "PASS", "%d branch shapes in %d files" % (a["checked"], a["files"])))
+
     # G0-A: every playlist, both samples, every file present, every branch with its type
     probs, missing = [], []
     for pl in PLAYLISTS:
@@ -343,7 +382,17 @@ def grade(rec, generators):
     if reports:  # REPORT rows never gate: overall() reads only STOP and INCOMPLETE
         out.append(("G0-U-REPORT", "REPORT", "; ".join(reports)))
 
-    # G0-B: scalar fill
+    # G0-B: fill of the scalars and of the lists' entries. A list without any entry has nothing else to grade (B4)
+    def fill(s, b, r, n, over):
+        if r["n_nonfinite"]:
+            probs.append("B1 %s %s n_nonfinite=%d" % (s, b, r["n_nonfinite"]))
+        if r["n_distinct"] <= 1:
+            probs.append("B2 %s %s constant (n_distinct=%d)" % (s, b, r["n_distinct"]))
+        if not r["top"] or sum(c for _, c in r["top"]) > n:
+            probs.append("B3 %s %s top counts inconsistent" % (s, b))
+        elif r["top"][0][1] == n:
+            probs.append("B2 %s %s one value on every %s" % (s, b, over))
+
     probs, missing = [], []
     for s in SAMPLES:
         for b in scalars_for(s):
@@ -353,14 +402,22 @@ def grade(rec, generators):
                 continue
             if s in graded and r["n_sel"] != graded[s]:
                 probs.append("B3 %s %s n_sel=%d, graded rows %d" % (s, b, r["n_sel"], graded[s]))
-            if r["n_nonfinite"]:
-                probs.append("B1 %s %s n_nonfinite=%d" % (s, b, r["n_nonfinite"]))
-            if r["n_distinct"] <= 1:
-                probs.append("B2 %s %s constant (n_distinct=%d)" % (s, b, r["n_distinct"]))
-            if not r["top"] or sum(c for _, c in r["top"]) > r["n_sel"]:
-                probs.append("B3 %s %s top counts inconsistent" % (s, b))
-            elif r["top"][0][1] == r["n_sel"]:
-                probs.append("B2 %s %s one value on every event" % (s, b))
+            fill(s, b, r, r["n_sel"], "event")
+        for b in LISTS:
+            r = rec["V"].get((FILL_PLAYLIST, s, b))
+            if r is None:
+                missing.append("V %s %s" % (s, b))
+                continue
+            if s in graded and r["n_sel"] != graded[s]:
+                probs.append("B3 %s %s n_sel=%d, graded rows %d" % (s, b, r["n_sel"], graded[s]))
+            _, one, two, more = r["sz_hist"]
+            least = one + 2 * two + 3 * more
+            if not r["n_len_mismatch"] and (r["n_values"] < least or (not more and r["n_values"] != least)):
+                probs.append("B3 %s %s n_values=%d does not fit its lengths" % (s, b, r["n_values"]))
+            elif r["n_values"] == 0:
+                probs.append("B4 %s %s no entry in any of %d events" % (s, b, r["n_sel"]))
+            else:
+                fill(s, b, r, r["n_values"], "entry")
     out.append(verdict("G0-B", probs, missing))
 
     # G0-C: array lengths
@@ -378,6 +435,15 @@ def grade(rec, generators):
             for rid, k in (("C1", "n_len_mismatch"), ("C2", "n_cross_mismatch")):
                 if r[k]:
                     probs.append("%s %s %s %s=%d" % (rid, s, a, k, r[k]))
+        for b in LISTS:
+            r = rec["V"].get((FILL_PLAYLIST, s, b))
+            if r is None:
+                missing.append("V %s %s" % (s, b))
+                continue
+            if sum(r["sz_hist"]) != r["n_sel"]:
+                probs.append("C3 %s %s sz_hist sums to %d, n_sel %d" % (s, b, sum(r["sz_hist"]), r["n_sel"]))
+            if r["n_len_mismatch"]:
+                probs.append("C1 %s %s n_len_mismatch=%d" % (s, b, r["n_len_mismatch"]))
     out.append(verdict("G0-C", probs, missing))
 
     # G0-D: generator inputs. Ruled (PROTON-G0-OPTIONS O2, 2026-12-21): absent -> CARRY to G3, not STOP.

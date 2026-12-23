@@ -7,6 +7,23 @@ freeze when the director accepts the package sha. Nothing here starts a job: the
 fetch) each need their own GO and cov2d window (section 7). The file keeps its draft name because the code and the
 mutant harnesses cite it.
 
+**Changed on 2026-12-23, after the first run and before anyone read its numbers.**
+- **What was wrong:** section 2 called `MasterAnaDev_BlobNTracks` one number per event. In the files it is a list with
+  its own length in each event. The program and its made-up test files had the same mistake, so no test caught it.
+- **How it was found:** the first run (job 63756298) stopped at this branch. The committed survey could have shown it: it
+  lists `MasterAnaDev_BlobNTracks_sz` (`branches_fhc_mc_1B.json:18145`), and only a list has such a branch.
+- **How the first run counts:** as INCOMPLETE. It says nothing about the proton branches (director, 2026-12-23).
+- **What had been seen of its output:** no measured number. `run-20261223/WHY-IT-STOPPED.md` lists everything I had
+  looked at. The numbers stay closed until this change is on main.
+- **What changed:**
+  - The branch is read as a list, and its entries are graded by the same rules as before.
+  - One rule is new: a list branch without any entry in the graded events is not usable (B4, the director's rule).
+  - The program first compares the shape of every branch it will read with the file's own description, and prints all
+    differences at once (G0-S).
+  - A branch that can't be read no longer stops the other branches.
+  - The made-up files take their shapes from the survey (`survey_shapes.tsv`), not from the program.
+- **What did not change:** every other STOP rule.
+
 Every repo citation below is checked by `check_citations.py` (in `../../../cresp-axis-check-20261219/`) against
 `citations.tsv` in this directory. Its output is `citations-check.txt`.
 
@@ -26,7 +43,7 @@ The checks come from two places:
 
 ## 2. The branches checked
 
-The 20 branches below, taken from the 1B survey (`branches_fhc_mc_1B.json`, `branches_fhc_data_1B.json`), tree
+The 21 branches below, taken from the 1B survey (`branches_fhc_mc_1B.json`, `branches_fhc_data_1B.json`), tree
 `MasterAnaDev`. Each name and type was read from the JSON, not typed from memory. The data file has all of them except
 `truth_N_proton`.
 
@@ -34,13 +51,22 @@ The 20 branches below, taken from the 1B survey (`branches_fhc_mc_1B.json`, `bra
 |---|---|
 | leading candidate (scalar) | `MasterAnaDev_proton_score`, `_score1`, `_score2`, `_T_fromdEdx`, `_P_fromdEdx`, `_theta`, `_calib_energy` (Double_t); `MasterAnaDev_proton_prongType` (Int_t) |
 | secondary candidates (array + `_sz`) | `MasterAnaDev_sec_protons_proton_scores`, `_proton_scores1`, `_T_fromdEdx` (Double_t[]); `MasterAnaDev_sec_protons_prongType` (Int_t[]); each with its `_sz` (Int_t) |
-| track counts (scalar) | `VertexTrackMultiplicity`, `multiplicity`, `MasterAnaDev_BlobNTracks` (Int_t) |
+| track counts (scalar) | `VertexTrackMultiplicity`, `multiplicity` (Int_t) |
+| tracks per blob (list + `_sz`) | `MasterAnaDev_BlobNTracks` (Int_t[]), with its `_sz` (Int_t); its length has nothing to do with the secondary candidates' |
 | truth, MC only | `truth_N_proton` (Int_t) |
 
 The upstream systematic-shift branches (`*_score1_{Birks_bias, …}`) are left out of G0. Phase 3 needs them, and G0
 would only double its own output to cover them. **Ruled (O3):** G3's declaration checks them.
 
 ## 3. The checks and their STOP rules (frozen when the director accepts the package sha)
+
+**G0-S. Shapes, before anything else (metadata only).**
+- For every 1B AnaTuple, the selected set and the bkgaware reference, the program compares each branch whose entries it
+  reads with the form it expects: one number per event, a list with its own `_sz`, or the vertex's four numbers. The
+  secondary-candidate arrays may be lists or fixed-size arrays, as before.
+- It prints every difference in one go, then one line with the counts. It goes on whatever it finds.
+- A difference makes G0 INCOMPLETE. It is not a STOP: it says that the program or a file is not as expected, and nothing
+  about whether a branch is filled. The generator files are not opened for this.
 
 **G0-A. Presence and schema, all 12 playlists (metadata only).**
 - For one MC and one data AnaTuple per playlist, the input file exists. Its tree `MasterAnaDev` lists every branch in §2
@@ -78,16 +104,20 @@ graded rows), record:
 - the three most frequent values with their counts;
 - min and max over the events not at the most frequent value.
 
+For the list branch, the same numbers are taken over all entries of the lists of the graded events. The number of
+entries and the distribution of the lists' lengths are recorded as well (the V line).
+
 STOP rules:
 - any n_nonfinite > 0;
-- a branch takes a single value on every selected event (constant, so not filled).
+- a branch takes a single value on every selected event (constant, so not filled); for the list branch, on every entry;
+- a list branch has no entry at all in the graded events (B4). Empty lists in some events are normal.
 
 The fraction of events at the most frequent value is **reported, not graded**. Many selected events legitimately have no
 proton candidate, so a default value is expected. Phase 1's declaration decides how defaults are handled, using this
 number.
 
 **G0-C. Array lengths, playlist 1B, MC and data.** On every selected event (data: every graded row):
-- for each array branch stored as a leaf-count array, the stored length equals its `_sz` value;
+- for each array branch stored as a leaf-count array, and for the list branch, the stored length equals its `_sz` value;
 - for an array stored with a fixed size, its `_sz` lies in 0..capacity (the stored length is the capacity, so `_sz` is
   the only length the file holds);
 - the four secondary-candidate arrays have equal lengths.
@@ -113,9 +143,10 @@ This settles the survey's third column, which reads 1 for every branch (T3 :59).
   with `hsi`, read-only. If the tar is there at that size, an absent input reads CARRY with a known HPSS source.
   Otherwise it reads CARRY as a REGENERATION.
 
-**Order.** The reader grades G0-A first; if G0-A stops, nothing else is graded. The producer runs A–C, D and H as
-three separate parts, so a failure in one (for example an absent selected set) still leaves the others' lines. G0-D
-is independent of the others.
+**Order.** The reader grades G0-A first; if G0-A stops, nothing else is graded. The producer tries
+every playlist, sample, branch and reference on its own. If one fails, its line is missing, a note says why, the others
+go on, and G0 reads INCOMPLETE. Only what the match itself needs (the selected set and the identity branches) stops a
+whole sample. G0-D is independent of the others.
 
 ### 3a. The STOP rules, by ID
 
@@ -140,8 +171,9 @@ or in the reader, without the other and without a planted case fails the test.
 | U6 | G0-U | fewer than a quarter of the selected data rows can be graded |
 | U7 | G0-U | some data rows alone in their gate have their AnaTuple row's vertex, and more than 1% of them do not |
 | B1 | G0-B | a non-finite value |
-| B2 | G0-B | one value on every graded event (n_distinct ≤ 1, or the mode's count equals n_sel) |
-| B3 | G0-B | a row inconsistent with itself or with G0-U (n_sel is not the number of graded rows, or top counts exceed n_sel) |
+| B2 | G0-B | one value on every graded event, or for a list branch on every entry (n_distinct ≤ 1, or the mode's count equals the number of events or entries) |
+| B3 | G0-B | a row inconsistent with itself or with G0-U (n_sel is not the number of graded rows, top counts exceed the number of events or entries, or the number of entries does not fit the lengths) |
+| B4 | G0-B | a list branch without any entry in the graded events |
 | C1 | G0-C | a leaf-count array's stored length differs from its `_sz`, or a fixed-size array's `_sz` is outside 0..capacity |
 | C2 | G0-C | the four secondary-candidate arrays differ in length |
 | C3 | G0-C | a row inconsistent with itself or with G0-U (sz_hist does not sum to n_sel, or n_sel is not the number of graded rows) |
@@ -149,7 +181,7 @@ or in the reader, without the other and without a planted case fails the test.
 
 These are not STOPs:
 - an absent generator input, which is CARRY to G3 (O2);
-- a missing row, a nonzero producer rc, an absent bkgaware reference, R rows inconsistent with U, or a G row inconsistent
+- a missing row, a branch shape other than the expected one (G0-S), a nonzero producer rc, an absent bkgaware reference, R rows inconsistent with U, or a G row inconsistent
   with U, which make G0 INCOMPLETE, not PASS (if a STOP rule of the table applies as well, the verdict is STOP);
 - the G0-U-REPORT row (section 4), which is reported and never gates.
 
@@ -184,8 +216,8 @@ reco-signal loop, the same call in the MC background loop, and `michelcuts.isDat
 - Path, sha256 and size: `G2_MEFHC_MERGE_RECEIPT.json:26-28` (sha256 `9a16331f…`, 113,496,440,965 B). It was run with
   `MNV101_FULL_PHASE_SPACE=1`, from a binary built at source `486e53e`.
 - Two things G0 itself confirms:
-  - (a) the product still exists after the 12-17/18 purges. If it is absent, the producer's A–C part stops and G0 reads
-    INCOMPLETE. U records its full sha256, which can be compared with the receipt's. The comparison is reported, not
+  - (a) the product still exists after the 12-17/18 purges. If it is absent, the producer grades no selected event and G0
+    reads INCOMPLETE. U records its full sha256, which can be compared with the receipt's. The comparison is reported, not
     graded.
   - (b) the MC identity is unique among the selected events and in the AnaTuple (U2, U3). The data identity is not:
     a gate can hold several events. Section 3 says which data rows are graded.
@@ -236,14 +268,15 @@ All files are in this directory, on PR #2411.
 
 | file | what it is | checked by |
 |---|---|---|
-| `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (51 tests on uproot-written fixtures); `mutants_g0_produce.py` (54 mutants; result and head in `mutants-produce-out.txt`) |
-| `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (38 tests, at least one planted case per rule); `mutants_read_g0.py` (64 mutants; result and head in `mutants-read-out.txt`) |
+| `g0_produce.py` | the producer (section 4): S, A, L, U, G, B, V, R, C, D and H lines | `test_g0_produce.py` (66 tests on uproot-written files); `mutants_g0_produce.py` (80 mutants; result and head in `mutants-produce-out.txt`) |
+| `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (43 tests, at least one planted case per rule); `mutants_read_g0.py` (81 mutants; result and head in `mutants-read-out.txt`) |
 | `generators.tsv` | LR's G0-D list, 94 rows with source lines (section 3, G0-D) | `test_generators.py` |
 | `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (62 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; since then the pins and, on 2026-12-23, the sparse deploy and the NERSC-STOP gate changed, with three more mutants; `mutants-fleet-out.txt`) |
 | `login_g0.sh`, `sbatch_g0.sh`, `fetch_g0.sh` | the login, job and fetch scripts | the same |
 | `make_g0_fleet.py` | fills the pins: 27 bound files (producer, generators.tsv, job script, the 24 playlist manifests) | `--check`; `check_login_pins.py` (login-pins.txt ACTIVE) |
 | `citations.tsv`, `citations-check.txt` | this file's repo citations | `check_citations.py` |
-| `test_generators.py` | the list test (2 tests; standard library only) | – |
+| `survey_shapes.tsv` | type and shape of every AnaTuple branch the producer reads, from the committed 1B survey; the made-up test files are built from it | `test_generators.py` |
+| `test_generators.py` | the test of the two lists (4 tests; standard library only) | – |
 | `tests-out.txt` | the output of the four test suites, with exit codes and skips | – |
 
 The driver is `step4/e-witness`'s, adapted. Its gates, step, fetch pass check, job re-exec and guards are that
@@ -285,11 +318,14 @@ cov2d window. Nothing chains.
 | submit | login node: check the deploy, create W, one read-only `hsi -q "ls -l <tar dir>"` into W, one sbatch with Slurm's readback | `ACK-COV2D-G0SUBMIT-` | `g0_proton` |
 | fetch | login node, read-only: sacct, a listing, a tar of the fixed list | `ACK-COV2D-G0FETCH-` | `-` |
 
+The first run's three directories (`protonmult-g0-20261224`, `-deploy`, `-stage`) stay as they are. The second run has its
+own names, and goes through a new form, cov2d's fence and the director's signature again.
+
 **Paths for cov2d's fence bound set.** Writes, all new directories:
-- `/pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy` (the deploy: 106 files and directories, 0.8 GB, measured on
+- `/pscratch/sd/j/josephrb/protonmult-g0-r2-deploy` (the deploy: 106 files and directories, 0.8 GB, measured on
   the fleet with a clone from GitHub; a full clone would be 57,805 files, and scratch is near its file limit)
-- `/pscratch/sd/j/josephrb/protonmult-g0-20261224-stage` (Slurm's out/err)
-- `/pscratch/sd/j/josephrb/protonmult-g0-20261224` (W: `hsi-ls.txt`, `g0.out`, `logs/`, `SHA256SUMS`, `status.json`)
+- `/pscratch/sd/j/josephrb/protonmult-g0-r2-stage` (Slurm's out/err)
+- `/pscratch/sd/j/josephrb/protonmult-g0-r2` (W: `hsi-ls.txt`, `g0.out`, `logs/`, `SHA256SUMS`, `status.json`)
 
 Reads, by the job on the compute node unless marked:
 - the 12 playlists' first AnaTuples, headers only, and every 1B AnaTuple (11 MC, 47 data), all under

@@ -24,17 +24,34 @@ N_MC_FILES, N_DATA_FILES, ROWS = 2, 2, 40
 MC_RUN0, DATA_RUN0 = 111000, 10068
 
 
-def scalar_values(n, seed):
-    rng = np.random.default_rng(seed)
+# {sample: {branch: (type, shape)}}: what the committed survey says (test_generators.py checks this file against it). The
+# made-up files take their shapes from here and never from the code under test: the first run stopped at a branch that
+# both the code and these tests took for one number per event.
+SHAPES = {"mc": {}, "data": {}}
+for _line in (HERE / "survey_shapes.tsv").read_text(encoding="utf-8").splitlines():
+    if not _line.startswith("#"):
+        _sample, _branch, *_rest = _line.split("\t")
+        SHAPES[_sample][_branch] = tuple(_rest)
+BLOB = "MasterAnaDev_BlobNTracks"
+
+
+def branch_values(sample, rows, run):
+    """{branch: one value or one list per row}, by the survey's type and shape; no identity, no vertex, no _sz of a list"""
+    rng = np.random.default_rng(run)
     out = {}
-    for b in P.SCALARS + P.MC_ONLY_SCALARS:
-        if b in ("MasterAnaDev_proton_prongType", "VertexTrackMultiplicity", "multiplicity",
-                 "MasterAnaDev_BlobNTracks", "truth_N_proton"):
-            out[b] = rng.integers(0, 4, n).astype(np.int32)
+    for b, (t, shape) in SHAPES[sample].items():
+        if b in P.IDENTITY[sample] or b == "vtx" or b.endswith("_sz"):
+            continue
+        n = rows
+        if shape == "list":  # the secondary-candidate lists have one length per event, the blobs another
+            size = np.arange(rows) % 4 if "sec_protons" in b else (np.arange(rows) // 2) % 5
+            n = int(size.sum())
+        if t == "Int_t":
+            v = rng.integers(0, 4, n).astype(np.int32)
         else:
             v = rng.normal(size=n)
             v[::5] = -9999.0  # a default value on some events, as in real AnaTuples
-            out[b] = v
+        out[b] = v if shape == "one" else ak.unflatten(v, size)
     return out
 
 
@@ -50,29 +67,19 @@ def write_anatuple(path, sample, run, rows=ROWS, drop=(), override=None, fixed=F
             ident[2]: np.arange(rows, dtype=np.int32)}
     if dup_last:
         cols[ident[2]][-1] = cols[ident[2]][-2]
-    cols.update(scalar_values(rows, run))
-    if sample == "data":
-        cols.pop("truth_N_proton")
-    sz = (np.arange(rows) % 4).astype(np.int32)
+    cols.update(branch_values(sample, rows, run))
     if gates is not None:
         cols[ident[2]] = np.asarray(gates, np.int32)
-    types = {k: v.dtype for k, v in cols.items()}
     if sample == "data":
         cols["vtx"] = vertex(run, rows) if vtx is None else vtx
-        types["vtx"] = (np.float64, (4,))
-    for a in P.ARRAYS:
-        dt = np.int32 if a.endswith("prongType") else np.float64
-        if fixed:
-            types[a] = (dt, (3,))
+    if fixed:
+        for a in P.ARRAYS:
+            dt = np.int32 if a.endswith("prongType") else np.float64
             cols[a] = np.zeros((rows, 3), dt)
-            types[a + "_sz"] = np.int32
-            cols[a + "_sz"] = np.minimum(sz, 3)
-        else:
-            types[a] = "var * " + ("int32" if dt is np.int32 else "float64")
-            cols[a] = ak.Array([[dt(1)] * int(k) for k in sz])
-    for k, v in (override or {}).items():
-        cols[k] = v
-        types[k] = v.dtype
+            cols[a + "_sz"] = np.minimum(np.arange(rows) % 4, 3).astype(np.int32)
+    cols.update(override or {})
+    types = {k: (v.dtype, v.shape[1:]) if isinstance(v, np.ndarray) else str(ak.type(v)).split(" * ", 1)[1]
+             for k, v in cols.items()}
     for d in drop:
         cols.pop(d, None)
         types.pop(d, None)
@@ -174,7 +181,7 @@ class Base(unittest.TestCase):
         verdicts = {}
         for line in r.stdout.splitlines():
             parts = line.split(" ", 2)
-            if len(parts) >= 2 and parts[0] in ("G0-A", "G0-U", "G0-B", "G0-C", "G0-D", "G0"):
+            if len(parts) >= 2 and parts[0] in ("G0-S", "G0-A", "G0-U", "G0-B", "G0-C", "G0-D", "G0"):
                 verdicts[parts[0]] = (parts[1], parts[2] if len(parts) > 2 else "")
         return r.returncode, verdicts, r.stdout
 
@@ -188,7 +195,7 @@ class HappyPath(Base):
         self.assertTrue(text.startswith("== G0-OUT v1 20261221T000000Z\n"))
         self.assertTrue(text.endswith("== G0-END rc=0\n"))
         grc, v, stdout = self.grade(out)
-        for c in ("G0-A", "G0-U", "G0-B", "G0-C", "G0-D"):
+        for c in ("G0-S", "G0-A", "G0-U", "G0-B", "G0-C", "G0-D"):
             self.assertEqual(v[c][0], "PASS", (c, stdout))
         self.assertIn("G0 VERDICT PASS", stdout)
         self.assertEqual(grc, 0)
@@ -348,6 +355,151 @@ class StopCases(Base):
         _, v, _ = self.grade(out)
         self.assertEqual(v["G0-C"][0], "STOP")
         self.assertIn("C1", v["G0-C"][1])
+
+
+def v_s(text):
+    return [l.split("\t") for l in text.splitlines() if l.startswith("S\t")]
+
+
+class Lists(Base):
+    """a list branch has its own number of entries in each event"""
+    def lists(self, per_row):
+        """the two MC files get these lists; the selected rows are the even ones"""
+        blob = ak.values_astype(ak.Array(per_row), np.int32)
+        self.build(mc_kw={i: {"override": {BLOB: blob}} for i in range(N_MC_FILES)})
+        _, out = self.produce()
+        line = [l for l in out.read_text().splitlines() if l.startswith("V\t1B\tmc\t")]
+        self.assertEqual(len(line), 1)
+        return line[0].split("\t")[4:], self.grade(out)[1]
+
+    def test_the_v_line_counts_entries_of_the_selected_rows_only(self):
+        rows = [[9, 9, 9]] * ROWS  # odd rows are not selected
+        rows[0::2] = [[]] * 15 + [[1], [1, 2], [3, 1, 1], [2, 5, 1, 1], [7]]
+        got, v = self.lists(rows)
+        self.assertEqual(got, ["n_sel=40", "n_values=22", "n_len_mismatch=0", "sz_hist=0:30,1:4,2:2,3+:4", "n_nonfinite=0",
+                               "n_distinct=5", "top=1:12,2:4,3:2", "min=2", "max=7"])
+        self.assertEqual((v["G0-B"][0], v["G0-C"][0]), ("PASS", "PASS"), v)
+
+    def test_no_entry_in_any_selected_row_stops_b4(self):
+        rows = [[1, 2]] * ROWS
+        rows[0::2] = [[]] * (ROWS // 2)
+        got, v = self.lists(rows)
+        self.assertEqual(got[1], "n_values=0")
+        self.assertEqual(v["G0-B"][0], "STOP")
+        self.assertEqual(v["G0-B"][1], "B4 mc %s no entry in any of 40 events" % BLOB)
+
+    def test_one_value_in_every_entry_stops_b2(self):
+        _, v = self.lists([[4] * (k % 3) for k in range(ROWS)])
+        self.assertIn("B2 mc " + BLOB, v["G0-B"][1])
+
+    def test_a_stored_length_other_than_sz_is_counted(self):
+        row = P.list_row(ak.Array([[1, 2], [], [3]]), np.array([2, 1, 1]))
+        self.assertEqual(row[:4], ["n_sel=3", "n_values=3", "n_len_mismatch=1", "sz_hist=0:0,1:2,2:1,3+:0"])
+
+    def test_the_reader_and_the_producer_name_the_same_branches(self):
+        for s in ("mc", "data"):
+            self.assertEqual(sorted(P.branches(s)), sorted(RD.expected_branches(s)))
+            self.assertEqual(P.scalars(s), tuple(RD.scalars_for(s)))
+        self.assertEqual((P.LISTS, P.ARRAYS), (tuple(RD.LISTS), tuple(RD.ARRAYS)))
+
+
+class Shapes(Base):
+    """the S lines, and what is left of the output when a branch has another shape than expected"""
+    AS_LIST = {"override": {"multiplicity": ak.values_astype(ak.Array([[1] * (k % 3) for k in range(ROWS)]), np.int32)}}
+
+    def fails_only(self, out, sample, branch):
+        """every B, V and C line is there, except this branch's"""
+        want = {(t, s, b) for s in ("mc", "data") for t, names in (("B", P.scalars(s)), ("V", P.LISTS), ("C", P.ARRAYS))
+                for b in names} - {("BVC"[0 if branch in P.scalars(sample) else 1 if branch in P.LISTS else 2], sample, branch)}
+        lines = [l.split("\t") for l in out.read_text().splitlines()]
+        self.assertEqual({(l[0], l[2], l[3]) for l in lines if l[0] in "BVC"}, want)
+        _, v, stdout = self.grade(out)
+        self.assertIn("G0 VERDICT INCOMPLETE", stdout)
+        self.assertEqual(v["G0-S"][0], "INCOMPLETE")
+        return v
+
+    def test_the_summary_is_the_first_line_and_counts_everything(self):
+        self.build()
+        _, out = self.produce()
+        n = (N_MC_FILES * len(SHAPES["mc"]) + N_DATA_FILES * len(SHAPES["data"])  # the 1B AnaTuples
+             + 4 + 3 + 6 + 1)  # the selected set's three trees; the reference's sim_pass
+        self.assertEqual(out.read_text().splitlines()[1], "S\tall\tfiles=6\tchecked=%d\tdiffer=0" % n)
+
+    def test_a_list_read_as_one_number_leaves_the_other_branches(self):
+        """the first run's fault, in either file of the playlist"""
+        for i in range(N_MC_FILES):
+            with self.subTest(file=i):
+                self.build(mc_kw={i: self.AS_LIST})
+                rc, out = self.produce()
+                text = out.read_text()
+                self.assertEqual(rc, 1)
+                self.assertEqual(v_s(text)[0], ["S", "MasterAnaDev_mc_AnaTuple_run%08d_Playlist.root" % (MC_RUN0 + i),
+                                                P.TREE, "multiplicity", "want=one", "got=var:multiplicity_sz"])
+                self.assertIn("differ=1\n", text)
+                self.assertEqual(text.count("# producer stopped"), 1)
+                self.assertIn("# producer stopped (mc multiplicity): ", text)
+                self.fails_only(out, "mc", "multiplicity")
+                self.tearDown()
+                self.setUp()
+
+    def test_one_number_read_as_a_list_leaves_the_other_branches(self):
+        self.build(data_kw={i: {"override": {BLOB: np.arange(ROWS, dtype=np.int32), BLOB + "_sz": np.ones(ROWS, np.int32)}}
+                            for i in range(N_DATA_FILES)})
+        rc, out = self.produce()
+        self.assertEqual(rc, 1)
+        self.assertIn("\t%s\twant=var:%s_sz\tgot=one\n" % (BLOB, BLOB), out.read_text())
+        self.fails_only(out, "data", BLOB)
+
+    def test_a_branch_missing_from_a_later_file_leaves_the_others(self):
+        a = P.ARRAYS[0]
+        for b, sample in (("MasterAnaDev_proton_theta", "mc"), ("multiplicity", "data"), (BLOB, "mc"), (a, "data")):
+            with self.subTest(branch=b):
+                kw = {1: {"drop": (b,)}}
+                self.build(**{sample + "_kw": kw})
+                rc, out = self.produce()
+                self.assertEqual(rc, 1)
+                self.assertIn("\t%s\twant=%s\tgot=MISSING\n" % (b, P.expected_shapes(sample)[b]), out.read_text())
+                self.assertIn("# producer stopped (%s read %s): " % (sample, b), out.read_text())
+                self.fails_only(out, sample, b)
+                self.tearDown()
+                self.setUp()
+
+    def test_every_difference_is_listed_at_once(self):
+        self.build(mc_kw={0: self.AS_LIST, 1: {"drop": ("MasterAnaDev_proton_theta",)}},
+                   data_kw={1: {"override": {"vtx": np.zeros((ROWS, 3)), "ev_gate": np.zeros((ROWS, 2), np.int32)}}})
+        with uproot.recreate(self.bkgaware) as f:
+            f["mc_signal_reco"] = {"sim_pass": np.ones((5, 2), np.int32)}
+        _, out = self.produce()
+        self.assertEqual([l[2:] for l in v_s(out.read_text())], [
+            [P.TREE, "multiplicity", "want=one", "got=var:multiplicity_sz"],
+            [P.TREE, "MasterAnaDev_proton_theta", "want=one", "got=MISSING"],
+            [P.TREE, "ev_gate", "want=one", "got=fixed:2"],
+            [P.TREE, "vtx", "want=fixed:4", "got=fixed:3"],
+            ["mc_signal_reco", "sim_pass", "want=one", "got=fixed:2"],
+            ["files=6", mock.ANY, "differ=5"]])
+
+    def test_an_absent_reference_is_not_a_shape(self):
+        self.build()
+        self.bkgaware.unlink()
+        _, out = self.produce()
+        self.assertIn("\nS\tall\tfiles=5\t", out.read_text())
+        self.assertIn("differ=0\n", out.read_text())
+
+    def test_an_unreadable_file_is_a_difference(self):
+        self.build()
+        name = (self.mdir / "1B_Data.txt").read_text().split()[1]
+        Path(name).write_bytes(b"not a ROOT file")
+        rc, out = self.produce()
+        self.assertEqual(rc, 1)
+        s = v_s(out.read_text())
+        self.assertEqual(s[0][:5], ["S", os.path.basename(name), "-", "-", "want=readable"])
+        self.assertTrue(s[0][5].startswith("got="))
+        v = self.grade(out)[1]
+        self.assertEqual((v["G0-S"][0], v["G0-A"][0]), ("INCOMPLETE", "PASS"))
+
+    def test_a_branch_of_two_leaves_has_no_shape(self):
+        leaf = mock.Mock(classname="TLeafI")
+        self.assertEqual(P.shape_of(mock.Mock(member=lambda k: [leaf, leaf])), "other:TLeafI,TLeafI")
 
 
 class RepeatedGates(Base):
@@ -653,7 +805,12 @@ class Robustness(Base):
         rc, out = self.produce()
         self.assertEqual(rc, 1)
         text = out.read_text()
-        self.assertIn("# producer stopped (A-U-B-R-C):", text)
+        for part in ("fill mc", "fill data"):
+            self.assertIn("# producer stopped (%s):" % part, text)
+        self.assertIn("\nR\t1B\tbkgaware\tstate=present\t", text)  # the references don't depend on it either
+        self.assertIn("\nR\t1B\tmergejson\tstate=found\t", text)
+        self.assertEqual(v_s(text), [["S", "selset.root", "-", "-", "want=readable", mock.ANY],
+                                     ["S", "all", "files=6", mock.ANY, "differ=1"]])
         self.assertTrue(text.endswith("== G0-END rc=1\n"))
         grc, v, _ = self.grade(out)
         self.assertEqual(v["G0-A"][0], "PASS")
@@ -679,6 +836,26 @@ class Robustness(Base):
         (self.mdir / "1A_MC.txt").write_text("relative/file.root\n")
         rc, out = self.produce()
         self.assertEqual(rc, 1)
+        _, v, stdout = self.grade(out)
+        self.assertEqual((v["G0-A"][0], v["G0-B"][0], v["G0-C"][0]), ("INCOMPLETE", "PASS", "PASS"), stdout)
+
+    def test_the_selected_set_is_hashed_once(self):
+        self.build()
+        with mock.patch.object(P, "sha256_file", side_effect=P.sha256_file) as sha:
+            self.produce()
+        self.assertEqual([c.args[0] for c in sha.call_args_list].count(str(self.selset)), 1)
+
+    def test_an_error_text_stays_on_its_line(self):
+        def fail(*a):
+            raise ValueError("first\nU\t1B\tmc\tn_sel=1\n" + "x" * 400)
+        self.build()
+        with mock.patch.object(P, "g0_h", fail):
+            rc, out = self.produce()
+        self.assertEqual(rc, 1)
+        note = [l for l in out.read_text().splitlines() if "stopped" in l]
+        self.assertEqual(len(note), 1)
+        self.assertTrue(note[0].startswith("# producer stopped (H): ValueError: first U 1B mc n_sel=1 xxx"), note)
+        self.assertLess(len(note[0]), 330)
 
     def test_identity_packing_refuses_aliasing_values(self):
         with self.assertRaises(ValueError):

@@ -1,18 +1,30 @@
-"""Test of generators.tsv, the G0-D list: every row names a regular file that its own source line recorded.
+"""Tests of the two committed lists: generators.tsv (G0-D) and survey_shapes.tsv.
+
+generators.tsv: every row names a regular file that its own source line recorded.
 
 The producer stops at a path that is not a regular file. The first list named the GiBUU directory, so part D would have
 stopped at NERSC (found by cov2d, 2026-12-23). A source line is either "<sha256>  <path>" (a file, or a symlink to one) or an
 `ls -l` row, which starts with "-" for a regular file. This test cannot tell a symlink from a file. The receipt of the
 12-06 tar can: 93 of the 94 paths are regular files there, and the 94th, the job card, is in git (the review of #2411).
 
+survey_shapes.tsv: every row is what the committed 1B branch survey says, and read_g0.py expects the same type and shape. The
+first run stopped because the package took a list (MasterAnaDev_BlobNTracks) for one number per event, although the survey
+lists its _sz branch.
+
 Run: python3 -B test_generators.py   (standard library only; reads the repository's committed source files)
 """
+import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[5]
+sys.path.insert(0, str(HERE))
+import read_g0 as RD  # noqa: E402
+SURVEY = "docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_%s_1B.json"
+VTX_TITLE = ("docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/outputs/probe_out.txt", 124)
 
 
 def problems(text, read_line):
@@ -59,6 +71,36 @@ class Generators(unittest.TestCase):
                             ("# source: S:1-3 (a range)\nx\t/d/one.root\n", "x"), ("x\t/d/one.root\n", "x")):
             self.assertEqual([b[0] for b in problems(text, lambda p, n: lines[n])[0]], [label], text)
         self.assertEqual(len(problems(good + good, lambda p, n: lines[n])[0]), 4)
+
+
+def shape_rows():
+    """{sample: {branch: (type, shape)}} of survey_shapes.tsv"""
+    out = {"mc": {}, "data": {}}
+    for line in (HERE / "survey_shapes.tsv").read_text(encoding="utf-8").splitlines():
+        if not line.startswith("#"):
+            sample, branch, *rest = line.split("\t")
+            assert branch not in out[sample], branch
+            out[sample][branch] = tuple(rest)
+    return out
+
+
+class SurveyShapes(unittest.TestCase):
+    IDENTITY = {"mc": {"mc_run", "mc_subrun", "mc_nthEvtInFile"}, "data": {"ev_run", "ev_subrun", "ev_gate", "vtx"}}
+
+    def test_every_row_is_the_surveys(self):
+        self.assertIn('"title": "vtx[4]/D"', repo_line(*VTX_TITLE))
+        for s, rows in shape_rows().items():
+            tree = json.loads((REPO / (SURVEY % s)).read_text(encoding="utf-8"))["trees"]["MasterAnaDev"]["branches"]
+            types = {b[0]: b[1] for b in tree}
+            for b, row in rows.items():
+                shape = "list" if b + "_sz" in types else "fixed:4" if b == "vtx" else "one"
+                self.assertEqual(row, (types[b], shape), (s, b))
+
+    def test_the_reader_expects_the_same_branches_types_and_lists(self):
+        for s, rows in shape_rows().items():
+            self.assertEqual(set(rows), set(RD.expected_branches(s)) | self.IDENTITY[s])
+            for b, t in RD.expected_branches(s).items():
+                self.assertEqual(rows[b], (t, "list" if b in {**RD.LISTS, **RD.ARRAYS} else "one"), (s, b))
 
 
 if __name__ == "__main__":

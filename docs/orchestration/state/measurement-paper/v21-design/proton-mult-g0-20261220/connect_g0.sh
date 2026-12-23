@@ -117,8 +117,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_g0.sh
 SF=$HERE/fetch_g0.sh
-SL_SHA=0d64aa164f6eb21b8c4ec6e7e923db54468890366505df2473f09cfa14206927
-SF_SHA=1d5cea8022eec66acc2737379945f7d0a5bc2c10f50d3909c59604ef370f42db
+SL_SHA=21715e994b272b896e9f2047d00fe91c6a2990eb93d39d1889050a3a1b636a65
+SF_SHA=aa24c44c2994bd2857f361ff8eae30aed71db94902efcfd5990902d87a669cb0
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   deploy|submit)
@@ -328,7 +328,7 @@ nm=$(/usr/bin/awk 'END { print NR }' "$OUT/tar-list.txt")
 echo "pass-check: ssh_rc=$rc tar_rc_lines=$nl tar_rc0=$t0 fetch_said=$said tar_members=$nm" > "$OUT/pass-check.txt"
 { [ "$rc" = 0 ] && [ "$trc" = 0 ] && [ "$nl" = 1 ] && [ "$t0" = 1 ] && [[ "$said" =~ ^[0-9]+$ ]] && [ "$said" = "$nm" ] && [ "$nm" -gt 0 ]; } \
   || { echo "FETCH-FAIL: $(cat "$OUT/pass-check.txt") (tar -t rc $trc)"; exit 9; }
-MRE="^(protonmult-g0-20261224/(status[.]json|g0[.]out|hsi-ls[.]txt|SHA256SUMS|logs/[A-Za-z0-9_.-]+)|protonmult-g0-20261224-stage/slurm-$JOB[.](out|err))$"
+MRE="^(protonmult-g0-r2/(status[.]json|g0[.]out|hsi-ls[.]txt|SHA256SUMS|logs/[A-Za-z0-9_.-]+)|protonmult-g0-r2-stage/slurm-$JOB[.](out|err))$"
 while IFS= read -r mb; do
   [[ "$mb" =~ $MRE ]] && case "/$mb/" in */../*|*/./*) false ;; *) true ;; esac || { echo "FETCH-FAIL: tar member [$mb] is not on the fixed list"; exit 9; }
 done < "$OUT/tar-list.txt"
