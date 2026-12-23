@@ -150,9 +150,9 @@ def product_files(pattern: str) -> list[str]:
     return sorted(p for p in glob.glob(pattern) if ".partial" not in Path(p).name)
 
 
-def form_check(design: dict, own: dict | None, files: list[str], size: int, what: str, whole: bool = True) -> None:
+def form_check(design: dict, own: dict | None, files: list[str], size: int, what: str, whole: bool = True, declared: int | None = None) -> None:
     """``product_form`` holds what every ensemble shares ("equal", "code_sha256", "nuisance"); ``own`` (the ensemble's "form") its seed_base and its
-    further "equal" values. ``whole=False``: some are missing, and only those that exist are looked at."""
+    further "equal" values. ``whole=False``: some of the ``declared`` ones are missing, and only those that exist are looked at."""
     common = design.get("product_form")
     if common is None:
         if any("joint139" in meta(p) for p in files):
@@ -164,7 +164,9 @@ def form_check(design: dict, own: dict | None, files: list[str], size: int, what
     if whole:
         s5p_form.check(files, form, size)
     for p in [] if whole else files:
-        why = s5p_form.problem(p, form, size)[1]
+        seed, why = s5p_form.problem(p, form, size)
+        if not why and declared is not None and not 0 <= seed - own["seed_base"] < declared:
+            why = "a seed that is not declared"
         if why:
             raise SystemExit(f"{what}: {Path(p).name}: {why}")
 
@@ -191,8 +193,21 @@ def statistics(F: np.ndarray, mu: np.ndarray, var_mu: np.ndarray, V: np.ndarray,
         eps = np.random.default_rng([int(seed0), int(keys[i]), 0x4A02]).normal(size=mu.size) * np.sqrt(var_mu) if draw else 0.0
         r_mu = mu + eps
         tt.append(si.stat_total(f[dom], r_mu[dom], Winv))
+        si.finite(tt[-1], "T_total")                                           # before the shape: there such an experiment can give a singular matrix
         ts.append(si.stat_shape(f[dom], r_mu[dom], W))
-    return si.finite(tt, "T_total"), si.finite(ts, "T_shape")
+    return np.asarray(tt, float), si.finite(ts, "T_shape")
+
+
+class BatchNotFinite(si.NotFinite):
+    """A calibration experiment gives a number that is not finite, after a shift or a division. The data, the prediction, the metric and the shifts were
+    checked before; one of those is a plain NotFinite."""
+
+
+def calibration_statistics(F: np.ndarray, *args, **kw) -> tuple[np.ndarray, np.ndarray]:
+    try:
+        return statistics(F, *args, **kw)
+    except si.NotFinite as e:
+        raise BatchNotFinite(str(e)) from e
 
 
 def pvals_against(t: np.ndarray, t_null: np.ndarray) -> np.ndarray:
@@ -304,6 +319,8 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
         raise SystemExit(f"{key}: {len(files)} experiments are not a complete batch")
     mu, var = prediction(spec["prediction"], model.U)
     dom = np.ones(len(names), bool) if spec.get("domain") != "pz_lt_6" else (pz_index <= 1)
+    for x, what in ((model.f_data, "data"), (model.Delta, "lateral versions"), (model.s_num, "rounding repeats")):
+        si.finite(x, what)                                                     # they enter every simulated experiment, and none of them is the batch's
     F, seeds = ensemble(model, files)
     pspec = design.get("process_shift", {}).get(key)
     grid = "versions" in design
@@ -330,7 +347,7 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
     base = None
     nulls = []
     for name, sv in variant_shifts:
-        tt_n, ts_n = statistics(F + (sv if sv is not None else 0.0), mu, var, V, dom, spec["surrogate_seed0"], seeds=seeds)
+        tt_n, ts_n = calibration_statistics(F + (sv if sv is not None else 0.0), mu, var, V, dom, spec["surrogate_seed0"], seeds=seeds)
         nulls.append((tt_n, ts_n))
         if base is None:
             base = (tt_n, ts_n)
@@ -344,7 +361,7 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
         entry["variants"][name] = v
     entry["robustness_variants"] = {}
     for name, sv in robust_shifts:
-        tt_n, ts_n = statistics(F + sv, mu, var, V, dom, spec["surrogate_seed0"], seeds=seeds)
+        tt_n, ts_n = calibration_statistics(F + sv, mu, var, V, dom, spec["surrogate_seed0"], seeds=seeds)
         entry["robustness_variants"][name] = {"total": si.mc_pvalue(tt_o[0], tt_n), "shape": si.mc_pvalue(ts_o[0], ts_n)}
     for s in ("total", "shape"):
         claim = max(entry["variants"].values(), key=lambda v: v[s]["p"])[s]
@@ -384,6 +401,8 @@ def calibration_count(spec: dict, want: dict | None = None) -> int:
         raise SystemExit(f"{n['sequential_status']}: the sequential calibration has not stopped")
     if any(st.get(k) != v for k, v in (want or {}).items()):
         raise SystemExit(f"{n['sequential_status']}: written for another generator, design or V")
+    if want and not st.get("reason"):
+        raise SystemExit(f"{n['sequential_status']}: no reason for the stop")
     return int(st["B"])
 
 
@@ -411,7 +430,7 @@ def main(argv=None) -> int:
     design = json.loads(a.design.read_text())
     if a.cmd == "build-v" and "product_form" in design:
         rules139().check_pilot(design)
-    elif a.cmd == "evaluate" and "versions" in design:
+    elif a.cmd == "evaluate" and ("versions" in design or "product_form" in design):
         rules139().check(design)
     U, names, pz_index = j_matrix({}, supported_cells(design))
     model = Model(design, U)
@@ -476,14 +495,14 @@ def main(argv=None) -> int:
         dom = np.ones(len(names), bool) if nspec.get("domain") != "pz_lt_6" else (pz_index <= 1)
         files = product_files(spec["glob"])
         if nk not in null_sets:
-            form_check(design, spec.get("form"), files, U.shape[1], f"power {key}", whole=False)
+            form_check(design, spec.get("form"), files, U.shape[1], f"power {key}", whole=False, declared=spec.get("n"))
             res["power"][key] = {"n": len(files), "null": nk, "not_evaluated": "its null was not calibrated"}
             continue
         incomplete = "n" in spec and len(files) != int(spec["n"])
         if "versions" in design:
             reached = res["tests"][nk]["total"]["B"]
             if "n" not in spec or incomplete or reached < nspec["calibration_n"]["min"]:
-                form_check(design, spec.get("form"), files, U.shape[1], f"power {key}", whole=False)
+                form_check(design, spec.get("form"), files, U.shape[1], f"power {key}", whole=False, declared=spec.get("n"))
                 res["power"][key] = {"n": len(files), "null": nk, "not_evaluated": "not all of its experiments exist, or its null stopped before its minimum"}
                 continue
         if incomplete and len(files) < 20:  # recorded, never aborting the joint result (confirmation review F3)

@@ -27,20 +27,23 @@ import numpy as np
 from scipy import stats
 
 
+class NotFinite(ValueError):
+    """A number that is not finite."""
+
+
 def finite(x, what: str) -> np.ndarray:
     """x as floats, or a stop. A comparison with NaN is false, so an unchecked NaN in a null ensemble would count as "not beyond the data" and
     lower the p-value (outside read of JOINT-139, finding 5). The message names no value."""
     x = np.asarray(x, float)
     if not np.all(np.isfinite(x)):
-        raise ValueError(f"{what}: {int(np.sum(~np.isfinite(x)))} of {x.size} numbers are not finite")
+        raise NotFinite(f"{what}: {int(np.sum(~np.isfinite(x)))} of {x.size} numbers are not finite")
     return x
 
 
 def positive_definite(W: np.ndarray, what: str = "metric") -> None:
-    """Stop unless W is finite, symmetric and positive definite. Cholesky alone reads one triangle, so it would pass a W that isn't symmetric."""
+    """Stop unless W is finite, exactly symmetric and positive definite. Cholesky alone reads one triangle, so it would pass a W that isn't symmetric."""
     finite(W, what)
-    d = np.sqrt(np.abs(np.diag(W)))
-    if np.any(np.abs(W - W.T) > 1e-9 * np.outer(d, d)):
+    if not np.array_equal(W, W.T):
         raise np.linalg.LinAlgError(f"{what}: not symmetric")
     np.linalg.cholesky(W)
 
@@ -61,6 +64,7 @@ def shape_parts(f: np.ndarray, V: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def stat_shape(f: np.ndarray, mu: np.ndarray, V: np.ndarray, drop: int = -1) -> float:
     finite([np.sum(f), np.sum(mu)], "sums over the cells")  # an infinite sum would turn finite numbers into zeros
     p, Vs = shape_parts(f, V)
+    finite(p, "result over its sum"), finite(Vs, "covariance of the result over its sum")  # solve() may call such a matrix singular
     q = np.asarray(mu, float) / np.asarray(mu, float).sum()
     keep = np.ones(p.size, bool)
     keep[drop] = False

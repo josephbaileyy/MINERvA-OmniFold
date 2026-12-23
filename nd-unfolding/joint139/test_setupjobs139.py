@@ -256,6 +256,14 @@ class Jobs(unittest.TestCase):
         rc, text, log = self.submit(fail_at=4)
         self.assertEqual((rc, text[:15], len(log)), (6, "STOP at pilot-2", 4))
 
+    def test_the_largest_charge(self):
+        """Every job up to its limit: two of 2 hours; six pilot nodes, five of pairs, two of fits and one of repeated fits, 8 hours each."""
+        rc, text = self.say(P.main, ["plan", "--run", str(self.d / "s.json")])
+        self.assertEqual((rc, text.splitlines()[-1]), (0, "largest possible charge: 116.0 node-hours, 104.0 above the limit of 12 (every job runs up to its time limit)"))
+        self.assertEqual(len(text.splitlines()), 16)
+        self.s.c["for_r"] = ["genie_cv", "genie_mec", "gibuu_cv"]                  # as the committed ratio files need it
+        self.assertEqual(P.largest(self.s), 124.0)
+
     def test_the_report(self):
         self.submit()
         self.tool("sacct", "case \"$*\" in *' -X '*) for i in $(seq 701 715); do echo \"$i|COMPLETED|3600|1|regular\"; done;; *) echo '703|'; echo '703.batch|999999999K'; echo '703.0|40000000K'; echo '703.1|30000M';; esac\n")

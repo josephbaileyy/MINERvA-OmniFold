@@ -17,7 +17,7 @@ Amendment 2 (rfiles139.py): if more than one fifth of the generator's test cells
 are, r comes from three more fits, made with the changed files, and the r of the declared fits is recorded as "not used". d1 always comes from the
 declared fits.
 r is NOT computed before the director allows it: R_ALLOWED below names the committed file with the director's line; while it is empty, or the file or the
-line is another, ``shifts`` refuses the four outside generators.
+line is another, ``shifts`` refuses the four outside generators. The line names the frozen V by its sha256, so it allows r with that V only.
 Outside the generator's own test cells every shift is zero.
 
 ``repeat``: the pilot job that is run twice, on two nodes. Every array must agree bit for bit, and every record field except MAY_DIFFER.
@@ -46,6 +46,7 @@ import rfiles139  # noqa: E402
 import ratios139  # noqa: E402
 import s5c_partition  # noqa: E402
 import s5c_pseudo  # noqa: E402
+import s5e_candidate  # noqa: E402
 import s5p_form  # noqa: E402
 import s5p_inference  # noqa: E402
 import s5p_joint as sj  # noqa: E402
@@ -55,7 +56,7 @@ GENERATORS = ("mnvtune_v1", "genie_cv", "genie_mec", "nuwro_cv", "gibuu_cv")    
 PAIRS, PAIR_SEED = 16, 2170000
 FLUX_LIMIT = 0.01
 R_ALLOWED = None                                                            # (the committed file with the director's line, its sha256, the line). Empty: refused
-R_LINE = r"GO-JOINT139-R \d{4}-\d\d-\d\dT\d\d:\d\dZ .+"                    # how that line begins
+R_LINE = r"GO-JOINT139-R \d{4}-\d\d-\d\dT\d\d:\d\dZ V ([0-9a-f]{64})( .*)?"   # the sha256 is the frozen V's
 # The fields in which two runs of one job may differ: which job it was, and how long things took. All others must agree.
 MAY_DIFFER = ("slurm_job", "seconds_unfold", "refinement.seconds")
 
@@ -124,11 +125,19 @@ def flux(npz: Path, bank: Path, cells_file: Path, weights: Path, out: Path) -> d
 
 # ----------------------------------------------------------------------------------------------------------- shifts and factor
 
+REFINEMENT = {"candidate": "R", "candidate_refine_override": s5e_candidate.CANDIDATES["R"]}       # s5e_candidate.install puts these two into the code table
+
+
 def own_code(tables: list, what: str) -> dict:
-    """The products' code table, after two checks: all products have the same one, and each file in it is the one in this checkout."""
+    """The products' code table, after two checks: all products have the same one, and each file in it is the one in this checkout. Its two entries that are
+    no files must be the declared refinement."""
     if not tables or any(t != tables[0] for t in tables) or not tables[0]:
         raise Stop(f"{what}: made by more than one version of the code")
     for name, want in tables[0].items():
+        if name in REFINEMENT:
+            if want != REFINEMENT[name]:
+                raise Stop(f"{what}: made with another refinement")
+            continue
         places = [REPO / name] if "/" in name else [ND / name, REPO / "2d-unfolding" / name]
         if not any(p.is_file() and cells139.file_sha(p) == want for p in places):
             raise Stop(f"{what}: {name} is not the file in this checkout")
@@ -146,7 +155,8 @@ def pairs(folder: Path, G: str, size: str, ratio_sha: str, bkg_sha: str) -> tupl
     code = own_code([code_of(sj.meta(f)) for f in files], f"{G}, {size}")
     equal = {"schema": "s5p-null-experiment/1", "hypothesis.sha256": ratio_sha, "alternative": None, "config": "R", "iters": 5, "capacity": None,
              "development": {"expectation": True, "mc_fraction": size}, "input_npz_sha256": ratios139.EVENTS_SHA, "bkg_dump_sha256": bkg_sha,
-             "joint139.eavail_definition": ratios139.MASS, "estimator_params.seed": fit139.SETTINGS["estimator_seed"]}
+             "joint139.eavail_definition": ratios139.MASS, "estimator_params.random_state": fit139.SETTINGS["estimator_seed"],
+             **{f"code_sha256.{k}": v for k, v in REFINEMENT.items()}}
     s5p_form.check(files, {"seed_base": first, "count": PAIRS, "equal": equal, "code_sha256": code, "nuisance": None})
     for f in files:
         m = sj.meta(f)
@@ -178,7 +188,7 @@ def factor(n1: float, n2: float) -> tuple[float | None, float | None]:
     return r, (max(2.0, r / (1 - r)) if r < 1 else None)
 
 
-def r_allowed() -> dict:
+def r_allowed(v_sha256: str) -> dict:
     no = "r is not computed before the director allows it: "
     if not isinstance(R_ALLOWED, tuple) or len(R_ALLOWED) != 3:
         raise Stop(f"{no}R_ALLOWED is not filled in")
@@ -186,11 +196,13 @@ def r_allowed() -> dict:
     path = REPO / name
     if not path.is_file() or cells139.file_sha(path) != digest or not re.fullmatch(R_LINE, line) or line not in path.read_text().splitlines():
         raise Stop(f"{no}{name} is not that file, or has no such line")
+    if re.fullmatch(R_LINE, line)[1] != v_sha256:
+        raise Stop(f"{no}the line is for another V")
     return {"path": name, "sha256": digest, "line": line}
 
 
 def shifts(G: str, a) -> dict:
-    allowed = None if G == "mnvtune_v1" else r_allowed()
+    allowed = None if G == "mnvtune_v1" else r_allowed(a.v_sha256)
     out, js = Path(a.out_dir) / f"shifts-{G}.npz", Path(a.out_dir) / f"shifts-{G}.json"
     if out.exists() or js.exists():
         raise Stop(f"refusing to overwrite {out} or {js}")

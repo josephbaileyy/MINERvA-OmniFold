@@ -524,6 +524,20 @@ class Rounds(unittest.TestCase):
         self.assertEqual({g: (f["B"], f["force"]) for g, f in w.final().items()}, {g: (32 if g in G5[1:3] else 16, "budget") for g in G5})
         self.assertFalse([n for n, _ in w.made if "finish" in n or n.startswith(("round2-nuwro", "round3"))])
 
+    def test_the_limit_is_asked_again_before_a_repeat(self):
+        w = World(self)
+        w.plan = {("round1-genie_cv-1", self.seed(1, "genie_cv", 1)): "TIMEOUT"}
+        w.go("round1-gibuu_cv-2")
+        asked = []
+
+        def charge(run, *a):
+            asked.append(a)
+            return 0.0 if len(asked) == 1 else Q.LIMIT + 0.1                      # the limit is passed while this job looks at the batches
+        with mock.patch.object(Q.Run, "charge", charge):
+            w.job("round1-finish-1")
+        self.assertFalse([n for n, _ in w.made if n == "round1-finish-1"])
+        self.assertEqual((w.fault(), {g: (f["B"], f["force"]) for g, f in w.final().items()}), (None, {g: (0 if g == "genie_cv" else 16, "budget") for g in G5}))
+
     def test_the_end_after_a_fault(self):
         w = World(self)
         w.spoil = {self.seed(2, "nuwro_cv", 5): {"iters": 4}}
@@ -545,7 +559,7 @@ class Rounds(unittest.TestCase):
 
         def bad(run, key, force=None):
             if key == "nuwro_cv" and len(list((run.root / "cal" / key).glob("*.npz"))) == 32:
-                raise Q.Fault(key, "a number that is not finite")
+                raise Q.Refused(key, "a number that is not finite")
             return real(run, key, force)
         w.seqstop = bad
         w.go()
@@ -555,6 +569,86 @@ class Rounds(unittest.TestCase):
             Q.end(Q.Run(w.d / "run.json", w))
         self.assertEqual({g: f["B"] for g, f in w.final().items()}, {g: 16 if g == "nuwro_cv" else 32 for g in G5})
         self.assertEqual(len(list((w.d / "r/work/cal/nuwro_cv").glob("*.npz"))), 32)  # nothing is deleted
+        self.assertIn("not finite", json.loads((w.d / "r/status/end-nuwro_cv.json").read_text())["why"])
+        with mock.patch.object(Q, "seqstop", side_effect=AssertionError("judged again")):
+            Q.end(Q.Run(w.d / "run.json", w))                                     # a second call changes nothing
+        self.assertEqual(len(list((w.d / "r/cal/nuwro_cv").glob("*.npz"))), 16)
+
+    def end(self, w, seqstop):
+        """(exit code, what is printed) of the command, with this in place of the stopping program."""
+        w.now = "end"
+        with mock.patch.object(Q, "seqstop", seqstop), mock.patch.object(Q, "Slurm", lambda: w), contextlib.redirect_stdout(io.StringIO()) as out:
+            return Q.main(["end", "--run", str(w.d / "run.json")]), out.getvalue()
+
+    def linked(self, w):
+        return {g: len(list((w.d / "r/cal" / g).glob("*.npz"))) for g in G5}
+
+    def test_the_end_goes_back_for_no_other_failure(self):
+        """Such as a full disk: it stops, and after the repair the same batch is judged."""
+        w = World(self)
+        w.spoil = {self.seed(2, "gibuu_cv", 5): {"iters": 4}}
+        w.go()
+
+        def bad(run, key, force=None):
+            if key == "nuwro_cv":
+                raise Q.Fault(key, "the stopping program ended with 1: No space left on device")
+            return w.seqstop(run, key, force)
+        self.assertEqual(self.end(w, bad)[0], 5)
+        self.assertEqual(self.linked(w), {g: 16 if g == "gibuu_cv" else 32 for g in G5})
+        self.assertEqual(set(w.final()), set(G5[:3]))
+        told, = (w.d / "r/status").glob("end-*.json")
+        self.assertIn("No space left", json.loads(told.read_text())["why"])
+        self.assertEqual(self.end(w, w.seqstop)[0], 0)
+        self.assertEqual({g: f["B"] for g, f in w.final().items()}, {g: 16 if g == "gibuu_cv" else 32 for g in G5})
+
+    def test_the_end_goes_back_once(self):
+        w = World(self).go("round2-finish-1")
+        w.spoil = {self.seed(3, "gibuu_cv", 5): {"iters": 4}}
+        w.go()
+
+        def bad(run, key, force=None):
+            raise Q.Refused(key, "a number that is not finite")
+        self.assertEqual(self.end(w, bad), (5, "mnvtune_v1: fault, for the director\n"))
+        self.assertEqual((self.linked(w)["mnvtune_v1"], w.final()), (32, {}))
+
+    def test_the_end_judges_nothing_with_a_changed_file(self):
+        for name in ("code.py", "design.json", "run.json"):
+            w = World(self)
+            w.spoil = {self.seed(2, "nuwro_cv", 5): {"iters": 4}}
+            w.go()
+            before, body = self.linked(w), (w.d / name).read_text()
+            (w.d / name).write_text(body + " \n")
+            with self.subTest(name):
+                self.assertEqual(self.end(w, mock.Mock(side_effect=AssertionError("judged"))), (5, "run: fault, for the director\n"))
+                self.assertEqual((self.linked(w), w.final()), (before, {}))
+                (w.d / name).write_text(body)
+                self.assertEqual(self.end(w, w.seqstop)[0], 0)
+                self.assertEqual(len(w.final()), 5)
+
+    def test_the_end_waits_for_running_experiments(self):
+        w = World(self)
+        w.spoil = {self.seed(2, "nuwro_cv", 5): {"iters": 4}}
+        w.go("round2-finish-1")
+        self.assertTrue(w.fault())
+        job = w.row[w.id["round2-gibuu_cv-1"]]                                    # the last jobs still wait, which is no reason to wait for them
+        for state in ("RUNNING", "COMPLETING", "SUSPENDED"):
+            with mock.patch.dict(job, state=state), self.assertRaisesRegex(SystemExit, "still running"):
+                self.end(w, mock.Mock(side_effect=AssertionError("judged")))
+        self.assertEqual((self.end(w, w.seqstop)[0], len(w.final())), (0, 5))
+
+    def test_files_of_a_later_batch_are_not_judged(self):
+        """Such as 1,799 valid files that someone put into the folder in round one."""
+        w = World(self).go("round1-gibuu_cv-2")
+        g = Q.round_groups(2)[3]
+        extra = w.d / "r/cal/nuwro_cv" / f"cal_nuwro_cv_s{g['first']}.npz"
+        extra.parent.mkdir(parents=True)
+        extra.write_bytes(b"x")
+        w.job("round1-finish-1")
+        self.assertEqual((w.fault()["who"], w.final()), ("nuwro_cv", {}))
+        self.assertIn("1 files that don't belong", w.fault()["why"])
+        self.assertEqual(self.end(w, w.seqstop)[0], 5)
+        extra.unlink()
+        self.assertEqual((self.end(w, w.seqstop)[0], {f["B"] for f in w.final().values()}, {f["force"] for f in w.final().values()}), (0, {16}, {"run ended"}))
 
     def test_a_job_that_is_not_the_listed_one(self):
         w = World(self).go("power-finish-3")
@@ -602,6 +696,17 @@ class Programs(unittest.TestCase):
         for body in ("print('g: 400 experiments, go on p=0.012')", "raise SystemExit('T=1234')", "print('g: 400 experiments, go on'); raise SystemExit(1)", "print('h: 400 experiments, go on')"):
             r, text, _ = self.program(body)
             self.assertEqual((r, text), ("fault", ""), body)
+
+    def test_only_its_own_refusal_is_one(self):
+        """The exit code and the last line, both. A full disk, a lack of memory, a changed file or another program's exit code is another failure."""
+        said = f"import sys; print('g: {Q.REFUSES[1]}', file=sys.stderr); "
+        for body, kind in ((said + "raise SystemExit(4)", Q.Refused), (said + "raise SystemExit(1)", Q.Fault), ("raise SystemExit(4)", Q.Fault), (said.replace("'g:", "'h:") + "raise SystemExit(4)", Q.Fault),
+                           ("raise OSError(28, 'No space left on device')", Q.Fault), ("raise MemoryError", Q.Fault), ("import os; os.kill(os.getpid(), 9)", Q.Fault),
+                           ("raise SystemExit('V.npz: sha256 differs')", Q.Fault), ("raise ValueError('T_total: 1 of 5 numbers are not finite')", Q.Fault)):
+            (self.w.d / "s5p_seqstop.py").write_text(body)
+            with self.subTest(body), self.assertRaises(Q.Fault) as e:
+                Q.seqstop(self.run_, "g")
+            self.assertIs(type(e.exception), kind, body)
 
     def test_the_steps_run_their_commands_until_one_fails(self):
         f = self.w.d / "f"
@@ -664,6 +769,10 @@ class Programs(unittest.TestCase):
             swapped = self.names | {a: self.names[b], b: self.names[a]}
             with self.assertRaisesRegex(Q.ratios139.Stop, "is not"):
                 self.submit(names=swapped)
+        for mine, design in (([], "genie_cv"), (["genie_mec"], None), (["genie_mec"], "genie_cv")):
+            self.run_.c["no_claim"] = mine
+            with mock.patch.dict(self.run_.design["nulls"], {design: {"no_claim": "17 of 81"}} if design else {}), self.assertRaisesRegex(SystemExit, "without a claim"):
+                self.submit()
         self.assertFalse((self.w.d / "log").exists())
 
     def test_one_number_for_two_jobs_starts_nothing(self):

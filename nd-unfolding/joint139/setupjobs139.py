@@ -111,6 +111,16 @@ def listed(setup: Setup) -> dict:
     return dict(rows)
 
 
+def time_limit(setup: Setup, name: str) -> str:
+    return setup.c["queue"]["short" if name in ("start", "flux") else "limit"]
+
+
+def largest(setup: Setup) -> float:
+    """The charge if every job starts before the charges reach LIMIT and then runs up to its time limit. ``gate`` can't prevent that: running jobs finish."""
+    q = setup.c["queue"]
+    return sum(len(nodes) * rounds.seconds(time_limit(setup, name)) / 3600 for name, (_, nodes) in setup.slots().items()) * setup.c["queue_factor"][q["qos"]]
+
+
 def charged(setup: Setup, rows: dict) -> float:
     return sum(r["elapsed"] / 3600 * r["nodes"] * setup.c["queue_factor"][r["qos"]] for r in rows.values() if r["elapsed"])
 
@@ -194,7 +204,7 @@ def submit(setup: Setup, script: Path) -> int:
     q, ids, want, mine = setup.c["queue"], {}, {}, cells139.file_sha(setup.path)    # each job compares the setup file with it before it reads anything
     with open(setup.root / "jobs.tsv", "x") as f:
         for name, (needs, nodes) in setup.slots().items():
-            limit = q["short" if name in ("start", "flux") else "limit"]
+            limit = time_limit(setup, name)
             cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139s-{name}", f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", limit,
                    "-o", str(setup.root / "logs" / "%x-%j.out")]
             cmd += [f"--dependency=afterok:{ids[needs]}", "--kill-on-invalid-dep=yes"] if needs else ["--hold"]
@@ -256,6 +266,8 @@ def main(argv=None) -> int:
     if a.cmd == "plan":
         for name, (needs, nodes) in setup.slots().items():
             print(f"{name}\t{len(nodes)} node{'s' * (len(nodes) > 1)}\t{sum(map(len, nodes))} steps\t{sum(len(s['products']) for steps in nodes for s in steps)} products\tafter {needs or 'the release'}")
+        top = largest(setup)
+        print(f"largest possible charge: {top:.1f} node-hours, {max(top - LIMIT, 0):.1f} above the limit of {LIMIT:.0f} (every job runs up to its time limit)")
         return 0
     if a.cmd == "start":
         return start(setup)

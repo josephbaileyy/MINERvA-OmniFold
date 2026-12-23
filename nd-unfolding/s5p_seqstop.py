@@ -11,8 +11,9 @@ It prints only the null, the number of experiments and "go on" or "stopped"; the
 null has stopped (JOINT-139, section 5).
 
 Exit 0: continue (launch the next batch); 3: stopped (the rule is met for both tests, the declared maximum is
-reached, or ``--force-stop`` records that the batches are exhausted or the meter refused the budget); any other
-code is an error and stops the queue.
+reached, or ``--force-stop`` records that the batches are exhausted or the meter refused the budget); 4, with the line
+NOT_FINITE on stderr: a calibration experiment gives a number that is not finite, so this batch cannot be judged, and no
+status is written; any other code is an error. Both stop the queue.
 
 MEASURES: whether the frozen stopping rule is met. CANNOT AUTHORIZE: a rejection (the evaluator's Holm step
 decides); a stop that the rule does not give.
@@ -23,12 +24,15 @@ import argparse
 import datetime
 import json
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
 
 import s5p_inference as si
 import s5p_joint as sj
+
+NOT_FINITE = "a calibration experiment gives a number that is not finite"
 
 
 def write(path: Path, status: dict) -> None:
@@ -47,8 +51,8 @@ def main(argv=None) -> int:
     ap.add_argument("--v", type=Path, required=True)
     ap.add_argument("--null", required=True)
     ap.add_argument("--status-dir", type=Path, required=True)
-    ap.add_argument("--force-stop", default=None, choices=("batches exhausted", "budget", "closed"),
-                    help="record a final stop regardless of the rule (the last queue line; a meter cap refusal; a generator closed by a failed experiment, JOINT-139)")
+    ap.add_argument("--force-stop", default=None, choices=("batches exhausted", "budget", "closed", "run ended"),
+                    help="record a final stop regardless of the rule (the last queue line; a meter cap refusal; a generator closed by a failed experiment, or a run ended after a fault, JOINT-139)")
     a = ap.parse_args(argv)
     design = json.loads(a.design.read_text())
     spec = design["nulls"][a.null]
@@ -56,7 +60,7 @@ def main(argv=None) -> int:
     if not isinstance(seq, dict) or "max" not in seq:
         raise SystemExit(f"{a.null}: not a sequential calibration")
     sj.check_v(design, a.v)
-    if "versions" in design:
+    if "versions" in design or "product_form" in design:
         sj.rules139().check(design)
     a.status_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     if "versions" in design and a.status_dir.stat().st_mode & 0o077:
@@ -77,7 +81,11 @@ def main(argv=None) -> int:
         model = sj.Model(design, U)
         V = np.asarray(np.load(a.v, allow_pickle=False)["V"], float)
         coefs = [float(c) for c in design.get("shift_coefficients", [0.0])]
-        entry = sj.test_null(model, design, a.null, V, names, pz_index, files, coefs)
+        try:
+            entry = sj.test_null(model, design, a.null, V, names, pz_index, files, coefs)
+        except sj.BatchNotFinite as e:
+            print(f"{e}\n{a.null}: {NOT_FINITE}", file=sys.stderr)
+            return 4
         entry.pop("_nulls", None)  # (the M1 claim variants are part of test_null's claim p)
         m = 2 * len(design["nulls"])
         th = sorted(set(si.holm_thresholds(design["alpha_family"], m)) | {0.01, 0.05})

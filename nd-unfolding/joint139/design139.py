@@ -2,8 +2,8 @@
 """The numbers of JOINT-139 that a design file may not choose, and the check of the files that it names.
 
 ``check(design)`` stops unless the design has the declaration's versions, factor for the report, looks, family, generators, seeds, minimum and
-maximum counts and power sets, and unless every prediction and every file made from the data has the sha256 that the design records. s5p_joint.py and
-s5p_seqstop.py call it before they open a result, for every design with ``versions``. ``check_pilot`` is the same for the design from which V is built.
+maximum counts and power sets, and unless every prediction, every shift and every file made from the data has the sha256 that the design records. s5p_joint.py and
+s5p_seqstop.py call it before they open a result, for every design with ``versions`` or ``product_form``. ``check_pilot`` is the same for the design from which V is built.
 
 MEASURES: nothing. CANNOT AUTHORIZE: a design.
 """
@@ -59,6 +59,10 @@ def check(design: dict) -> None:
     if wrong:
         raise SystemExit(f"the design differs from the declaration in {len(wrong)} places; first: {wrong[0]}")
     check_files(design)
+    for table in ("process_shift", "m1_shift"):
+        for g, s in design[table].items():
+            if "none" not in s and sha256(s["path"]) != s["sha256"]:
+                raise SystemExit(f"{g}, {table}: not the frozen file")
 
 
 def check_pilot(design: dict) -> None:

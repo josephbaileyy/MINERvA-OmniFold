@@ -5,6 +5,9 @@
 
 **What runs** (declaration, sections 4 and 8; the list is `nd-unfolding/joint139/setupjobs139.py`'s): simulation only, about 8.8 node-hours expected, limit 12, on m5425.
 
+**Largest possible charge: 124 node-hours, 112 above the limit.** A job starts only while the charges are below 12, but jobs that have started finish. If all of them start
+early and each runs up to its time limit (2 hours for `start` and `flux`, 8 for the others), this is the sum. `setupjobs139.py plan` prints it for the setup file.
+
 | Jobs | What | Waits for |
 |---|---|---|
 | `start` | the sha256 of every input, about 720 files | the release |
@@ -14,7 +17,8 @@
 | `fits-1`, `-2` | the 12 noise-free fits | `start` |
 | `rfits-1`, `-2` | the same fits with the changed ratio files (amendment 2), only for generators with affected cells, up to one fifth | `start` |
 
-If `start` or `flux` fails, Slurm drops every job that waits for it. No job compares the data with a generator. **Nobody computes r before the director allows it.**
+If `start` or `flux` fails, Slurm drops every job that waits for it. No job compares the data with a generator. **Nobody computes r before the director allows it,** with a line that names
+the sha256 of the frozen V: `GO-JOINT139-R <date>T<time>Z V <sha256>`.
 
 ## Steps, each one connect on its own GO, `--check-only` first
 1. `bash connect_joint139setup.sh <sha> <token> submit`: a new scratch folder, a sparse clone at C, the whole list with the first job on hold,

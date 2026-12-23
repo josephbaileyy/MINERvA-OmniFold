@@ -27,7 +27,11 @@ MISSING = object()
 
 
 def at(record: dict, path: str):
-    for key in path.split("."):
+    """The value at "a.b.c". In a list of tables (the parameters of each estimator) it is the value that all of them have, or MISSING."""
+    for i, key in enumerate(keys := path.split(".")):
+        if isinstance(record, list) and record:
+            each = [at(r, ".".join(keys[i:])) for r in record]
+            return each[0] if all(v == each[0] for v in each) else MISSING
         if not isinstance(record, dict) or key not in record:
             return MISSING
         record = record[key]

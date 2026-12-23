@@ -52,6 +52,8 @@ class Binned:
         return np.stack([1 - self.predict(X), self.predict(X)], 1)
 
 
+UNFOLD_ONE = X.ne.s5p_numerics.unfold_one                                     # before X.Run replaces it
+ROOT = {} if importlib.util.find_spec("ROOT") else {"ROOT": mock.MagicMock()}   # only imported on this way, never used
 LGBM = {} if importlib.util.find_spec("lightgbm") else {"lightgbm": types.SimpleNamespace(LGBMClassifier=Binned, LGBMRegressor=Binned)}
 
 
@@ -97,6 +99,26 @@ class Fit(X.Run):
         rc, text = quiet(T.fit139.main, args[:7] + [str(self.build("P1", False))] + args[8:-1] + [str(self.d / "no.npz")])
         self.assertEqual((rc, (self.d / "no.npz").exists()), (3, False), text)
         self.assertIn("is not a fine", text)
+
+    def test_the_real_writers_pairs_pass_the_check(self):
+        """Products of nullexp139.py with the real unfolding, so their record has the form that ``pairs`` will meet."""
+        bkg = J.sha(self.d / "bkg.npz")
+        with mock.patch.dict(sys.modules, LGBM | ROOT), mock.patch.object(X.ne.s5p_numerics, "unfold_one", UNFOLD_ONE), mock.patch.object(T, "PAIRS", 2):
+            for size in ("half", "quarter"):
+                self.assertEqual(self.go(size, "--development", size, seeds="2170300:2170301"), 0, self.err)
+                files, _ = T.pairs(self.d / size, "nuwro_cv", size, J.sha(self.hyp), bkg)
+                self.assertEqual([Path(f).name for f in files], ["t_s2170300.npz", "t_s2170301.npz"])
+            for wrong in (("genie_cv", "half", J.sha(self.hyp), bkg), ("nuwro_cv", "quarter", J.sha(self.hyp), bkg), ("nuwro_cv", "half", "0" * 64, bkg), ("nuwro_cv", "half", J.sha(self.hyp), "0" * 64)):
+                self.assertRaises(SystemExit, T.pairs, self.d / "half", *wrong)
+            form = {"equal": {"iters": 5}, "code_sha256": T.code_of(sj.meta(files[0])),
+                    "nuisance": {"model": list(X.GROUPS), "detector": list(X.ne.DETECTOR_BANDS), "lateral": list(X.ne.LATERAL_BANDS), "flux_versions": 100}}
+            for run in ("a", "b"):                                                 # a pilot experiment, twice
+                self.assertEqual(self.go(run, seeds="10:10"), 0, self.err)
+                self.assertEqual(T.s5p_form.problem(self.d / run / "t_s10.npz", form, FINE), (10, None))
+            with mock.patch.object(T, "node", side_effect="xy"):
+                self.assertEqual(T.repeat(self.d / "a", self.d / "b", "t", [10]), {})
+            with mock.patch.dict(T.fit139.SETTINGS, estimator_seed=43), self.assertRaisesRegex(SystemExit, "estimator_params.random_state"):
+                T.pairs(self.d / "half", "nuwro_cv", "half", J.sha(self.hyp), bkg)
 
 
 for _n in [n for n in dir(X.Run) if n.startswith("test_")]:
@@ -211,11 +233,6 @@ class Shifts(J.Grids):
     def setUp(self):
         super().setUp()
         self.prepare()
-        self.line = "GO-JOINT139-R 2026-12-31T00:00Z made up"
-        (self.d / "line.txt").write_text(f"x\n{self.line}\n")
-        allowed = mock.patch.object(T, "R_ALLOWED", (str(self.d / "line.txt"), J.sha(self.d / "line.txt"), self.line))
-        allowed.start()
-        self.addCleanup(allowed.stop)
         self.sup = json.loads(self.cells.read_text())["supported_cells"]
         self.U, self.names, self.pz = sj.j_matrix({}, self.sup)
         self.n = len(self.sup)
@@ -228,6 +245,9 @@ class Shifts(J.Grids):
         self.V = (np.eye(self.n) + A @ A.T) * np.outer(s, s)
         self.v = self.d / "V.npz"
         np.savez(self.v, V=self.V, names=np.array(self.names))
+        allowed = mock.patch.object(T, "R_ALLOWED", self.permit(f"GO-JOINT139-R 2026-12-31T00:00Z V {J.sha(self.v)} made up"))
+        allowed.start()
+        self.addCleanup(allowed.stop)
         for k in ("half", "quarter", "fits", "res"):
             (self.d / k).mkdir()
         self.b = r.normal(size=self.n) * s * 0.3
@@ -238,6 +258,10 @@ class Shifts(J.Grids):
             self.pair("quarter", j, self.fh[j] - self.q[j])
         self.d2, self.d1 = r.normal(size=self.n) * s * 0.2, r.normal(size=self.n) * s * 0.15
         self.steps(self.d1, self.d2)
+
+    def permit(self, line, name="line.txt"):
+        (self.d / name).write_text(f"x\n{line}\n")
+        return str(self.d / name), J.sha(self.d / name), line
 
     def prepare(self):
         """For Affected: a change of the grids before anything is built."""
@@ -254,8 +278,8 @@ class Shifts(J.Grids):
         seed = 2170000 + 100 * T.GENERATORS.index(self.G) + j
         m = {"schema": "s5p-null-experiment/1", "hypothesis": {"sha256": J.sha(self.ratiofile["F"])}, "alternative": None, "config": "R", "iters": 5, "capacity": None,
              "development": {"expectation": True, "mc_fraction": size}, "input_npz_sha256": R.EVENTS_SHA, "bkg_dump_sha256": "b" * 64, "nuisance_draw": None, "pseudo_seed": seed,
-             "split_key": T.s5c_pseudo.split_key_for(seed), "estimator_params": {"seed": 42},
-             "code_sha256": {"s5p_nullexp.py": J.sha(T.ND / "s5p_nullexp.py")}, "joint139": {"eavail_definition": R.MASS, "code_sha256": self.table}} | change
+             "split_key": T.s5c_pseudo.split_key_for(seed), "estimator_params": [{"num_leaves": 8, "random_state": 42}] * 3,   # as s5c_unfold.unfold gives them
+             "code_sha256": {"s5p_nullexp.py": J.sha(T.ND / "s5p_nullexp.py")} | T.REFINEMENT, "joint139": {"eavail_definition": R.MASS, "code_sha256": self.table}} | change
         np.savez(self.d / size / f"p_s{seed}.npz", xsec_flat=self.flat(f), meta=json.dumps(m))
 
     def steps(self, d1, d2, only=None, bad=False, ratiofile=None, folder="fits", **change):
@@ -315,13 +339,25 @@ class Shifts(J.Grids):
         other = self.d / "other.txt"
         other.write_text("GO-JOINT139-R\n")
         for n, bad in enumerate((None, "", "yes", "draft 2026-12-23T00:00Z", (name, digest), (name, "0" * 64, line), (str(self.d / "none"), digest, line), (name, digest, "x"),
-                                 (name, digest, line + " more"), (str(other), J.sha(other), "GO-JOINT139-R"))):
+                                 (name, digest, line + " more"), (str(other), J.sha(other), "GO-JOINT139-R"),
+                                 self.permit("GO-JOINT139-R 2026-12-31T00:00Z made up", "a.txt"), self.permit(line.replace(" V ", " "), "b.txt"), self.permit(line[:-9], "c.txt"))):
             with mock.patch.object(T, "R_ALLOWED", bad), mock.patch.object(T, "fit", side_effect=AssertionError("a fit was opened")), \
                     mock.patch.object(T, "factor", side_effect=AssertionError("r was computed")), self.assertRaisesRegex(T.Stop, "before the director allows it"):
                 self.go(f"no{n}")
             self.assertEqual(list((self.d / f"no{n}").iterdir()), [])
         res = self.go()[0]
         self.assertEqual((res["r_allowed"], res["one_value"]["count"], "not_used" in res), ({"path": name, "sha256": digest, "line": line}, 0, False))
+
+    def test_a_permission_serves_one_v(self):
+        """The line is for the V that was frozen. Another V, given with its own sha256, opens no fit."""
+        np.savez(self.v, V=1.01 * self.V, names=np.array(self.names))
+        with mock.patch.object(T, "fit", side_effect=AssertionError("a fit was opened")), self.assertRaisesRegex(T.Stop, "the line is for another V"):
+            self.go()
+        old = T.R_ALLOWED[2].split()[3]
+        with mock.patch.object(T, "fit", side_effect=AssertionError("a fit was opened")), self.assertRaisesRegex(T.Stop, "is not the frozen V"):
+            self.go("other", old)                                                  # named as the old one
+        with mock.patch.object(T, "R_ALLOWED", self.permit(f"GO-JOINT139-R 2026-12-31T00:00Z V {J.sha(self.v)}")):
+            self.assertIn("r", self.go("new")[0])
 
     def test_the_evaluation_reads_the_file(self):
         res, z = self.go()
@@ -362,7 +398,9 @@ class Shifts(J.Grids):
                                    lambda: self.pair("quarter", 3, self.fh[3], hypothesis={"sha256": "0" * 64}), lambda: self.pair("half", 16, self.fh[3]),
                                    lambda: (self.d / "half" / "p_s2170305.npz").unlink(), lambda: self.pair("half", 3, self.fh[3], code_sha256={"s5p_nullexp.py": "0" * 64}),
                                    lambda: [self.pair("quarter", j, self.fh[j], code_sha256={}) for j in range(16)],
-                                   lambda: self.pair("quarter", 3, self.fh[3], split_key=1), lambda: self.pair("quarter", 3, self.fh[3], estimator_params={"seed": 43}),
+                                   lambda: self.pair("quarter", 3, self.fh[3], split_key=1), lambda: self.pair("quarter", 3, self.fh[3], estimator_params=[{"random_state": 42}, {"random_state": 43}]), lambda: self.pair("half", 3, self.fh[3], estimator_params=[]),
+                                   lambda: self.pair("half", 3, self.fh[3], code_sha256={"s5p_nullexp.py": J.sha(T.ND / "s5p_nullexp.py")}),
+                                   lambda: [self.pair(k, j, self.fh[j], code_sha256={"candidate": "B0", "candidate_refine_override": {}}) for k in ("half", "quarter") for j in range(16)],
                                    lambda: [self.pair(s, j, self.fh[j], code_sha256={"s5p_nullexp.py": "0" * 64}) for j in range(16) for s in ("half", "quarter")],
                                    lambda: self.steps(self.d1, self.d2, iters=4), lambda: self.steps(self.d1, self.d2 * np.nan), lambda: self.steps(self.d1, self.d2, estimator_seed=43),
                                    lambda: self.steps(self.d1, self.d2, bad=True), lambda: self.steps(self.d1, self.d2, only="M2", code_sha256={"s5e_trace.py": J.sha(T.ND / "s5e_trace.py")}))):
@@ -379,12 +417,14 @@ class Shifts(J.Grids):
     def test_another_v_is_refused(self):
         self.assertRaises(T.Stop, self.go, v_sha="0" * 64)
         np.savez(self.v, V=self.V, names=np.array(self.names[::-1]))
-        self.assertRaises(T.Stop, self.go)
-        np.savez(self.v, V=-self.V - np.diag(self.var) * 2, names=np.array(self.names))
+        with mock.patch.object(T, "R_ALLOWED", self.permit(f"GO-JOINT139-R 2026-12-31T00:00Z V {J.sha(self.v)}")):
+            self.assertRaisesRegex(T.Stop, "V is for other cells", self.go)
+        save = lambda V: (np.savez(self.v, V=V, names=np.array(self.names)), setattr(T, "R_ALLOWED", self.permit(f"GO-JOINT139-R 2026-12-31T00:00Z V {J.sha(self.v)}")))  # noqa: E731
+        save(-self.V - np.diag(self.var) * 2)
         self.assertRaises(np.linalg.LinAlgError, self.go)
         one_sided = self.V.copy()                                                # its lower triangle, which Cholesky reads, is as before
         one_sided[0, 1] *= -1
-        np.savez(self.v, V=one_sided, names=np.array(self.names))
+        save(one_sided)
         self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric", self.go)
 
 
@@ -431,6 +471,7 @@ class Affected(Shifts):
 
     test_the_numbers = test_the_evaluation_reads_the_file = test_the_factor = test_no_claim_when_the_last_step_is_not_smaller = None
     test_the_printed_line_has_the_sizes_behind_r = test_a_negative_upper_end_gives_no_shift = test_other_products_are_refused = test_another_v_is_refused = test_no_r_before_the_director_allows_it = None
+    test_a_permission_serves_one_v = None
 
 
 class TooMany(Affected):

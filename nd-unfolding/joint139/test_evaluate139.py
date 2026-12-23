@@ -216,6 +216,22 @@ class Versions(Base):
             with self.subTest(D):
                 self.assertRaises(SystemExit, self.evaluate, D)
 
+    def test_a_changed_shift_file_is_found_before_a_result_is_opened(self):
+        for table in ("process_shift", "m1_shift"):
+            D = copy.deepcopy(self.design)
+            D[table]["G"]["sha256"] = "0" * 64
+            with mock.patch.object(sj, "xs", side_effect=AssertionError("a result was opened")), self.assertRaisesRegex(SystemExit, f"G, {table}: not the frozen file"):
+                self.evaluate(D)
+
+    def test_a_design_without_versions_is_no_old_design(self):
+        """It has the form of the new products, so it can't go through the old rule with one version."""
+        D = copy.deepcopy(self.design)
+        del D["versions"]
+        D["process_shift"] = D["m1_shift"] = {g: {"none": "x"} for g in "AG"}
+        self.assertRaisesRegex(SystemExit, "differs from the declaration", self.evaluate, D)
+        (self.d / "design.json").write_text(json.dumps(D))
+        self.assertRaisesRegex(SystemExit, "differs from the declaration", ss.main, ["--design", str(self.d / "design.json"), "--v", str(self.d / "V.npz"), "--null", "G", "--status-dir", str(self.d / "s2")])
+
 
 class States(Base):
     def test_no_claim_and_not_tested_stay_in_the_family(self):
@@ -269,6 +285,9 @@ class States(Base):
         self.assertIn("not_evaluated", self.evaluate(D)["power"]["P"])
         (self.d / "P/t_s5199.npz").unlink()
         self.assertIn("not_evaluated", self.evaluate(D)["power"]["P"])
+        self.product("P", 5200, self.noise(), alternative={"sha256": "p" * 64})
+        self.assertRaisesRegex(SystemExit, "power P: t_s5200.npz: a seed that is not declared", self.evaluate, D)
+        (self.d / "P/t_s5200.npz").unlink()
         x = self.x0.copy()
         x[-1] = np.nan
         self.product("P", 5003, x, alternative={"sha256": "p" * 64})          # a bad file stops it, also in a set that isn't used
@@ -304,7 +323,7 @@ class Finite(Base):
         f = np.array([[1.0, -1.0, 2.0, -2.0]])
         mu, V = np.ones(4), np.eye(4)
         self.assertTrue(np.isfinite(si.stat_total(f[0], mu, V)))
-        with np.errstate(all="ignore"), self.assertRaisesRegex((ValueError, np.linalg.LinAlgError), "T_shape|not finite|Singular"):
+        with np.errstate(all="ignore"), self.assertRaisesRegex(si.NotFinite, "result over its sum"):
             sj.statistics(f, mu, np.zeros(4), V, np.ones(4, bool), 0, draw=False)
 
     def test_a_sum_that_is_too_large(self):
@@ -334,6 +353,12 @@ class Finite(Base):
         V[0, 1] = V[1, 0] = 5 * V[0, 0] + 5 * V[1, 1]
         np.savez(self.d / "V.npz", V=V)
         self.assertRaises(np.linalg.LinAlgError, self.evaluate)
+
+    def test_a_metric_that_is_almost_symmetric(self):
+        """Its lower triangle is positive definite, but the matrix isn't, and T_total would be about -8e9."""
+        W = np.array([[1, 1 + 5e-10], [1 - 1e-12, 1]])
+        np.linalg.cholesky(W)
+        self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric", si.positive_definite, W)
 
     def test_a_metric_that_is_not_symmetric(self):
         """Cholesky reads the lower triangle only and passes this one, whose T_total would be -2."""
@@ -456,6 +481,7 @@ class Declared(Base):
         self.assertEqual(self.evaluate()["tests"]["G"]["stop"], {"B": 200, "reason": "budget", "forced": "budget"})
         for other in ({"null": "A"}, {"design_sha256": "0"}, {"v_sha256": "0"}):
             self.assertRaisesRegex(SystemExit, "another generator, design or V", self.evaluate, **other)
+        self.assertRaisesRegex(SystemExit, "no reason for the stop", self.evaluate, reason=None)
 
     def test_there_is_one_rule_for_a_rejection(self):
         self.assertNotIn("holm_point", self.evaluate())
@@ -469,9 +495,12 @@ class Counts(Base):
         self.design["looks"] = self.rules["looks"] = [800]
         real = sj.statistics
 
+        first = {}
+
         def fixed(F, *a, draw=True, **kw):
             t = np.linspace(1, 2, len(F)) if draw else np.full(len(F), 5.0)
-            t[0] = 5.0
+            if not draw or not np.array_equal(F, first.setdefault(int(kw["seeds"][0]), F)):
+                t[0] = 5.0                                          # not in the unshifted version, which has k = 0
             return t, t
         asked = []
         holm = si.holm_determined
@@ -510,6 +539,34 @@ class Stopping(Base):
         (self.d / "st").chmod(0o700)
         (self.d / "design.json").write_text(json.dumps(self.design | {"looks": [200, 201]}))
         self.assertRaisesRegex(SystemExit, "differs from the declaration", run)
+
+    def test_a_number_that_is_not_finite_in_a_batch_or_elsewhere(self):
+        """Only one in the batch itself gives exit code 4 and the line that rounds139.py waits for."""
+        self.assertEqual(rounds139.REFUSES, (4, ss.NOT_FINITE))
+        (self.d / "design.json").write_text(json.dumps(self.design))
+        args = ["--design", str(self.d / "design.json"), "--v", str(self.d / "V.npz"), "--null", "G", "--status-dir", str(self.d / "st"), "--force-stop", "closed"]
+        good = (self.d / "G/t_s3005.npz").read_bytes()
+        self.product("G", 3005, self.x0 * 1e200)                                  # every number in the file is finite, T_total isn't
+        err = io.StringIO()
+        with np.errstate(all="ignore"), contextlib.redirect_stderr(err):
+            rc, text = quiet(ss.main, args)
+        self.assertEqual((rc, text, list((self.d / "st").iterdir())), (4, "", []))
+        with mock.patch.object(rounds139.subprocess, "run", return_value=mock.Mock(returncode=rc, stdout=text, stderr=err.getvalue())):
+            self.assertRaises(rounds139.Refused, rounds139.seqstop, mock.Mock(c={"design": "", "v": ""}, status=self.d), "G")
+        (self.d / "G/t_s3005.npz").write_bytes(good)
+        for name in ("data", "j1"):
+            p = self.d / f"o/{name}.npz"
+            body, x = p.read_bytes(), np.load(p)["xsec_flat"]
+            np.savez(p, xsec_flat=x * 1e200)
+            self.pin_inputs()
+            (self.d / "design.json").write_text(json.dumps(self.design))
+            with self.subTest(name), np.errstate(all="ignore"), self.assertRaises(si.NotFinite) as e:
+                quiet(ss.main, args)
+            self.assertIs(type(e.exception), si.NotFinite)
+            p.write_bytes(body)
+        self.pin_inputs()
+        (self.d / "design.json").write_text(json.dumps(self.design))
+        self.assertEqual(quiet(ss.main, args)[0], 3)
 
     def test_a_job_that_dies_while_it_writes(self):
         (self.d / "design.json").write_text(json.dumps(self.design))

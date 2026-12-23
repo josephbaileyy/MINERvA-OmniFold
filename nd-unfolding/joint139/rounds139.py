@@ -29,6 +29,8 @@ What an experiment without a result means (``verdict``): the start marker says w
   fault    a job was cancelled from our own account, or the experiment's program found another input than the frozen one
   close    anything else, or the third failure
 A result that fails the form check is a fault, and so is a changed file and any error of the stopping program.
+After a fault, ``end`` stops every generator at its last complete batch. A batch that the stopping program refuses, because one of its own experiments
+gives a number that is not finite, is not a complete one: then the batch before it is the last. No other failure moves the end.
 
 Printed: the generator or power set, the number of experiments, "go on" or "stopped", and "fault, for the director". The reasons lie in the status
 folder (mode 0700), and each opening by this program is logged there.
@@ -71,6 +73,7 @@ READ_BACK = (0, 30, 60)                             # seconds before each look a
 ALLOWED = ("TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "BOOT_FAIL")
 OVER = ALLOWED + ("COMPLETED", "FAILED", "CANCELLED")
 SCHEMA = "joint139-run/1"
+REFUSES = 4, "a calibration experiment gives a number that is not finite"     # how s5p_seqstop.py says so: its exit code and its last line
 
 
 class Fault(Exception):
@@ -79,6 +82,10 @@ class Fault(Exception):
     def __init__(self, who: str, why: str):
         super().__init__(why)
         self.who = who
+
+
+class Refused(Fault):
+    """The stopping program refused the batch, because one of its experiments gives a number that is not finite. Only ``end`` tells it from another fault."""
 
 
 # ------------------------------------------------------------------------------------------------------------------ the fixed list
@@ -315,6 +322,14 @@ class Run:
             (final / p.name).unlink()
         return len(mine)
 
+    def only(self, key: str, batches: int) -> None:
+        """The stopping program counts every array in the folder. So before it runs, the folder must hold the first ``batches`` batches and nothing else."""
+        whole = [g for r in range(1, batches + 1) for g in round_groups(r) if g["key"] == key]
+        want = {self.product(g, s).name for g in whole for s in range(g["first"], g["first"] + g["count"])}
+        have = {p.name for p in (self.root / "cal" / key).glob("*.npz")}
+        if have != want:
+            raise Fault(key, f"the folder that is judged has {len(have - want)} files that don't belong to its {batches} batches, and {len(want - have)} are missing")
+
     # -- the questions before the first experiment
     def allowed(self, phase: str) -> list:
         """The groups of this phase that still run. The jobs before it have all ended, so without their record nobody can decide: a fault. After a round
@@ -389,6 +404,8 @@ def seqstop(run: Run, key: str, force: str | None = None) -> bool:
     cmd = [sys.executable, "-B", str(ND / "s5p_seqstop.py"), "--design", run.c["design"], "--v", run.c["v"], "--null", key, "--status-dir", str(run.status)]
     p = subprocess.run(cmd + (["--force-stop", force] if force else []), capture_output=True, text=True)
     run.log(f"s5p_seqstop.py {key}")
+    if p.returncode == REFUSES[0] and p.stderr.splitlines()[-1:] == [f"{key}: {REFUSES[1]}"]:
+        raise Refused(key, f"the stopping program refused the batch: {p.stderr[-2000:]}")
     if p.returncode not in (0, 3) or (force and p.returncode != 3):
         raise Fault(key, f"the stopping program ended with {p.returncode}: {(p.stderr or p.stdout)[-2000:]}")
     if not re.fullmatch(rf"{re.escape(key)}: (\d+ experiments, )?(go on|stopped)", p.stdout.strip()):
@@ -408,6 +425,8 @@ def judge(run: Run, phase: str, go: list, incomplete: dict, passed: int) -> None
             print(f"power {k}: {'complete' if k not in incomplete else 'not complete'}", flush=True)
         on = [g for g in GENERATORS if g not in run.c["no_claim"]]
     else:
+        for k in go:
+            run.only(k, int(phase[5:]) - (k in incomplete))
         on = [k for k in go if seqstop(run, k, incomplete.get(k))]
     n = PHASES.index(phase) + 1
     if on and n < len(PHASES):
@@ -440,7 +459,7 @@ def finish(run: Run, phase: str, k: int, why: str | None, go: list) -> None:
     rows, ids = run.account()
     state = {key: run.look(phase, g, rows, ids) for key, g in here.items()}
     again = {key: a for key, (_, a, c) in state.items() if a and not c}
-    if again and why is None:
+    if again and why is None and run.charge(*run.account()) < LIMIT:           # asked again: the looks may have waited minutes for Slurm
         run.write(f"given-{phase}-finish-{k}.json", again)
         run.make([(here[key], s) for key, a in again.items() for s in a])
         rows, ids = run.account()
@@ -463,7 +482,7 @@ def slot(run: Run, name: str) -> int:
                 run.account()
                 seen = {p: stat_of(p) for p in run.c["pinned"] if os.path.isfile(p)}      # before they are read
                 run.pinned({})
-                run.write("start.json", {"job": os.environ.get("SLURM_JOB_ID"), "seen": seen})
+                run.write("start.json", {"job": os.environ.get("SLURM_JOB_ID"), "run_sha256": cells139.file_sha(run.path), "seen": seen})
             return 0
         phase, rest = name.split("-", 1)
         why, go = run.gate(name, phase)
@@ -486,31 +505,43 @@ def slot(run: Run, name: str) -> int:
 
 def end(run: Run) -> int:
     """After a fault: every generator that still runs stops at its last complete batch (amendment 1, part 1, "End"). The same if all jobs have ended and the
-    last round was not judged. A batch that the stopping program itself refuses, for a number that isn't finite, can't be judged: the one before it is
-    the last. The line that is printed names the number of experiments, so this shows."""
+    last round was not judged. A batch that the stopping program refuses because one of its experiments gives a number that isn't finite (``Refused``) can't be
+    judged: the one before it is the last, and end-<generator>.json says so. The line that is printed names the number of experiments, so this shows.
+    Nothing is judged if a pinned file or the run file changed. Any failure but ``Refused``, and a second refusal, stops here and goes to the director."""
+    run.pinned()
+    if (run.record("start.json") or {}).get("run_sha256") not in (None, cells139.file_sha(run.path)):
+        raise Fault("run", "the run file is not the one that the first job read")
     phase = next((p for p in PHASES if not (run.status / f"judged-{p}.json").exists()), None)
     if phase is None:
         raise SystemExit("every round was judged")
-    if not (run.status / "fault.json").exists() and any(r["state"].split()[0] not in OVER for r in run.slurm.jobs(list(run.ids().values())).values()):
+    states = {r["state"].split()[0] for r in run.slurm.jobs(list(run.ids().values())).values()} - set(OVER)
+    if states and not (run.status / "fault.json").exists():
         raise SystemExit("there is no fault, and not every job has ended")
+    if states - {"PENDING"}:                                                   # a job that still waits will find the fault and start nothing
+        raise SystemExit("some experiments are still running, and they may complete a batch")
     go = run.allowed(phase) if phase != "power" else [g for g in GENERATORS if g not in run.c["no_claim"]]
     if not go:
         raise SystemExit("every generator has stopped")
+    go = [k for k in go if not (run.status / f"{k}-final.json").exists()]      # stopped by the round that was not recorded, or by an earlier ``end``
     batch = {g["key"]: g for g in round_groups(int(phase[5:]), run.c["no_claim"]) if g["key"] in go} if phase != "power" else {}
-    for g in batch.values():
+    for g in list(batch.values()):
         files = [run.product(g, s) for s in range(g["first"], g["first"] + g["count"])]
         if all(f.exists() and s5p_form.problem(f, run.form(g), run.c.get("size", s5p_form.N_FINE)) == (s, None) for f, s in zip(files, range(g["first"], g["first"] + g["count"]))):
             run.link(g)
         else:
             run.unlink(g)
+            del batch[g["key"]]
+    n = 0 if phase == "power" else int(phase[5:])
     for k in go:
+        run.only(k, n if k in batch else max(n - 1, 0))
         try:
-            seqstop(run, k, "closed")
-        except Fault as e:
+            seqstop(run, k, "run ended")
+        except Refused as e:
             run.write(f"end-{k}.json", {"why": str(e)})
             if k not in batch or not run.unlink(batch[k]):
                 raise
-            seqstop(run, k, "closed")
+            run.only(k, n - 1)
+            seqstop(run, k, "run ended")
     return 0
 
 
@@ -582,6 +613,9 @@ def submit(run: Run, script: Path) -> int:
     """Every job once, in order, with the first on hold; the list is written line by line; the first is released when the list is whole
     and Slurm lists every job as it was meant."""
     design139.check(run.design)
+    without = {g for g, s in run.design["nulls"].items() if s.get("no_claim")}
+    if without != set(run.c["no_claim"]):
+        raise SystemExit(f"without a claim: {sorted(without)} in the design, {sorted(run.c['no_claim'])} in the run file")
     the_ratios(run)
     mine = cells139.file_sha(run.path)                                         # each job compares the run file with it before it reads anything
     todo, tsv, q = slots(run.c["no_claim"]), run.root / "jobs.tsv", run.c["queue"]
@@ -642,6 +676,7 @@ def main(argv=None) -> int:
         try:
             return end(run)
         except Fault as e:
+            run.write(f"end-fault-{datetime.datetime.now(datetime.timezone.utc):%Y%m%dT%H%M%S%fZ}.json", {"who": e.who, "why": str(e)})
             print(f"{e.who}: fault, for the director")
             return 5
     return submit(run, a.script) if a.cmd == "submit" else report(run) if a.cmd == "report" else slot(run, a.name)

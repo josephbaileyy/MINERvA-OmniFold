@@ -128,7 +128,7 @@ class Run(J.Grids):
 
         def unfold(exp, dtype, seed, threads, iters):
             h, _ = np.histogramdd(exp["MCgen"], bins=[np.asarray(e) for e in J.EDGES], weights=exp["w_reco"] * exp["obs_counts"].sum())
-            return h, {"estimator_params": {"seed": seed}}
+            return h, {"estimator_params": [{"random_state": seed}] * 3}
         for target, name, new in ((R, "EVENTS_SHA", J.sha(d / "events.npz")), (ne.s5c_unfold, "load_inputs", lambda p: dict(self.inputs)),
                                   (ne.s5p_universe, "check_alignment", lambda *a: {}), (ne.s5p_numerics, "unfold_one", unfold),
                                   (N.s1_assemble, "CONSTRAINT_SHA256", J.sha(w))):
