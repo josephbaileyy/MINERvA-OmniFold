@@ -1,0 +1,2 @@
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1; scipy.libs/libscipy_openblas-68440149.so 0.3.28 core Haswell threads 1
