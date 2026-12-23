@@ -2,7 +2,7 @@
 """The setup numbers of JOINT-139 that come from simulation: flux check, shifts and factor, and the repeated pilot job.
 
     python3 -B joint139/setup139.py flux --npz F --bank D --cells C --flux-weights W --out O.json
-    python3 -B joint139/setup139.py shifts G --cells C --v V.npz --v-sha256 H --grids D --ratios D --half D --quarter D --fits D
+    python3 -B joint139/setup139.py shifts G --setup-file setup.json --cells C --v V.npz --v-sha256 H --grids D --ratios D --half D --quarter D --fits D
         [--ratios-for-r D --fits-for-r D] --expect-bkg-sha256 H --out-dir D
     python3 -B joint139/setup139.py repeat --a D --b D --tag T --seeds FIRST:LAST
 
@@ -20,6 +20,7 @@ r is NOT computed before the director allows it: R_ALLOWED below names the commi
 line is another, ``shifts`` refuses the four outside generators. The line names the frozen V by its sha256, so it allows r with that V only.
 The half pairs also serve the closure tests (CLOSURE-139), so ``shifts`` opens none of them, for any of the five generators, before the line that
 CLOSURE-139 gets for this use is bound and on main: HALF_ALLOWED names that committed file, its sha256 and the line. While it is empty, all stay closed.
+The line names the setup file by its sha256, so --setup-file, the setup.json that came back with the products, must be that file (with its run folder filled in).
 Outside the generator's own test cells every shift is zero.
 
 ``repeat``: the pilot job that is run twice, on two nodes. Every array must agree bit for bit, and every record field except MAY_DIFFER.
@@ -29,6 +30,7 @@ MEASURES: properties of the simulation and of the method. It reads no data. CANN
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -62,6 +64,7 @@ R_ALLOWED = None                                                            # (t
 # The same three for CLOSURE-139's line about this use of the half pairs. Empty: refused. The line bound on 2026-12-23 (TRUTHS-FIVE-1223) names the setup
 # file of the submission that stopped that day (e3a81a39...), so it does not cover the second submission, which needs a line of its own.
 HALF_ALLOWED = None
+HALF_LINE = r"TRUTHS-FIVE BOUND setup\.in\.json ([0-9a-f]{64}) opens the 80 half-simulation files to setup139\.py shifts only"
 R_LINE = r"GO-JOINT139-R \d{4}-\d\d-\d\dT\d\d:\d\dZ V ([0-9a-f]{64})( .*)?"   # the sha256 is the frozen V's
 # The fields in which two runs of one job may differ: which job it was, and how long things took. All others must agree.
 MAY_DIFFER = ("slurm_job", "seconds_unfold", "refinement.seconds")
@@ -230,12 +233,21 @@ def r_allowed(v_sha256: str) -> dict:
     return given
 
 
-def half_allowed() -> dict:
-    return permission("HALF_ALLOWED", r".*\S.*", "the half pairs stay closed until CLOSURE-139's line for this use is on main: ")
+def half_allowed(setup_file) -> dict:
+    """The line, if it names the setup file that the products were made with. The submission wrote setup.json from the committed setup.in.json by putting
+    the run folder in place of @PW@; here the folder is taken out again and the sha256 compared."""
+    no = "the half pairs stay closed until CLOSURE-139's line for this use is on main: "
+    given = permission("HALF_ALLOWED", HALF_LINE, no)
+    text = Path(setup_file).read_text()
+    root = json.loads(text).get("root")
+    folder = root.removesuffix("/run") if isinstance(root, str) else ""
+    if not folder.startswith("/") or hashlib.sha256(text.replace(folder, "@PW@").encode()).hexdigest() != re.fullmatch(HALF_LINE, given["line"])[1]:
+        raise Stop(f"{no}the line is for another setup file than {setup_file}")
+    return given | {"setup_file_sha256": cells139.file_sha(setup_file)}
 
 
 def shifts(G: str, a) -> dict:
-    opened = half_allowed()
+    opened = half_allowed(a.setup_file)
     allowed = None if G == "mnvtune_v1" else r_allowed(a.v_sha256)
     out, js = Path(a.out_dir) / f"shifts-{G}.npz", Path(a.out_dir) / f"shifts-{G}.json"
     if out.exists() or js.exists():
@@ -367,7 +379,7 @@ def main(argv=None) -> int:
         f.add_argument(name, type=Path, required=True)
     s = sub.add_parser("shifts", allow_abbrev=False)
     s.add_argument("generator", choices=GENERATORS)
-    for name in ("--cells", "--v", "--grids", "--ratios", "--half", "--quarter", "--out-dir"):
+    for name in ("--setup-file", "--cells", "--v", "--grids", "--ratios", "--half", "--quarter", "--out-dir"):
         s.add_argument(name, type=Path, required=True)
     for name in ("--fits", "--ratios-for-r", "--fits-for-r"):
         s.add_argument(name, type=Path, default=None)
