@@ -849,8 +849,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: parts' reports (7f1c760e, 26b3ea57) and their part files parts/periods139.json (fa82ebdc) and periods139r.json (a7dc677c).
 #: The inventory without that folder is exactly main's 545 (digest 3aebe0d2). Power-tested: MISMATCH on each of the 4 when
 #: its pin is flipped, rc 1 (that folder's binding-delta.txt).
-RECEIPT_BINDING_COUNT = 549
-RECEIPT_BINDING_SHA256 = "44c5c915e96859ddc81917c55815b430d5910719d3ffa903114576c19cca1ed2"
+#: 549 -> 553, digest 44c5c915 -> 50b92308 (2026-12-23, eav139: set A's class join). 4 ADDED, all OK, nothing removed or
+#: repointed, bound by the new arrays-a-run-20261211/class-join-139-20261222/setA-join-spec.json: the four batches' reports
+#: (6deefcfa, 55b824f7, abdb2977, 130b6fc4). Its four rosters were bound before. The inventory without that spec is exactly
+#: main's 549 (digest 44c5c915). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's
+#: binding-delta.txt, last section).
+RECEIPT_BINDING_COUNT = 553
+RECEIPT_BINDING_SHA256 = "50b92308d42a46c07db02a7aecb3968e8bb8f106a743b2c0c71b7651eaf54734"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

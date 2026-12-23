@@ -55,10 +55,20 @@ ACCEPTED {"n_members": 640, "witnesses": 40, "validation_sha256": "96cd725ef4de2
   control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['data_b1000_j1100.npz'])
   control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
 
+setA139-b4
+130b6fc4c9a97e16ffa872234c0c8f066546e881db9b1daa0b94bb2d7195ad99  arrays-a-run-20261211/class-reports-139-20261222/setA139-b4/class-verify.json.txt
+e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99  arrays-a-20261210/tables/rosters/setA-139-b4.tsv
+ACCEPTED {"n_members": 670, "witnesses": 42, "validation_sha256": "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3", "producer_commit": "1a08792570e688c0ff428a5d0c57848559b49531", "producer_code_sha256": "bf73ce29168d9918e36222db55d3527adf54a75578b5a095dad736a10f71d541", "wrapper_code_sha256": "df47f93e042c55629a70532d810ab80eac700038038a041990be7b1956a96909", "input_manifest_sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
+  control, a member dropped: refused (Incomplete: the report's members are not the part's: 1 name(s) differ)
+  control, the repeats not passed: refused (Incomplete: C-COMPLETE is True and C-REPEAT is False: both must pass)
+  control, a member failed: refused (Incomplete: the report lists missing members, failed members or a code error)
+  control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['data_b1331_j1431.npz'])
+  control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
+
 set A's batches together
   producer_code_sha256: 1 value(s)
   wrapper_code_sha256: 1 value(s)
   input_manifest_sha256: 1 value(s)
   release_roster_sha256: 1 value(s)
-  members 1330, distinct 1330; product identities 1330, distinct 1330; exactly b1 to b1330: True
+  members 2000, distinct 2000; product identities 2000, distinct 2000; exactly b1 to b2000: True
 RESULT PASS

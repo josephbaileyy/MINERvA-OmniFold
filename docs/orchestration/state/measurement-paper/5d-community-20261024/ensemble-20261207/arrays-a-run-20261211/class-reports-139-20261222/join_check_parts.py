@@ -22,7 +22,8 @@ REPORTS = {"periods139-centrals": ("C_PL,5D", "periods-139.tsv", "periods139.jso
            "periods139r-replicas": ("C_PL,5D", "periods-139.tsv", "periods139r.json"),
            "setA139-b1-second": ("C_stat set A", "setA-139.tsv", None),
            "setA139-b2": ("C_stat set A", "setA-139-b2.tsv", None),
-           "setA139-b3": ("C_stat set A", "setA-139-b3.tsv", None)}
+           "setA139-b3": ("C_stat set A", "setA-139-b3.tsv", None),
+           "setA139-b4": ("C_stat set A", "setA-139-b4.tsv", None)}
 SAME = ("producer_code_sha256", "wrapper_code_sha256", "input_manifest_sha256", "release_roster_sha256")
 
 
@@ -81,9 +82,9 @@ for key in SAME:
     print(f"  {key}: {n} value(s)")
 names = [m for _, ms in batches.values() for m in ms]
 ids = [x["product_identity_sha256"] for _, ms in batches.values() for x in ms.values()]
-want = {f"data_b{b}_j{b + 100}.npz" for b in range(1, 1331)}
+want = {f"data_b{b}_j{b + 100}.npz" for b in range(1, 2001)}
 print(f"  members {len(names)}, distinct {len(set(names))}; product identities {len(ids)}, distinct {len(set(ids))}; "
-      f"exactly b1 to b1330: {set(names) == want}")
+      f"exactly b1 to b2000: {set(names) == want}")
 ok &= len(names) == len(set(names)) == len(ids) == len(set(ids)) and set(names) == want
 print("RESULT " + ("PASS" if ok else "FAIL"))
 sys.exit(0 if ok else 1)
