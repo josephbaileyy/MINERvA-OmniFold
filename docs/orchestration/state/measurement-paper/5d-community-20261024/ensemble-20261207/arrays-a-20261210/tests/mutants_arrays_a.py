@@ -78,7 +78,11 @@ COPY_PATHS = [
     # without them a copy's baseline had 7 FAIL/ERROR lines the live tree lacks, which hid its mutants' kills
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/"
     "tables/rebind139.json",
-    "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts"]
+    "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts",
+    # periods139r's validation: the accepted periodsfix fetch (check_periods139r reads it at its pin; test_periods_fix
+    # Landed). Without it the copy's baseline had an ERROR the live tree lacks (review of #2638, D7)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/"
+    "periodsfix-fetch-20261222T135445Z/s.out"]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py", "tests/test_rebind139_classes.py",
          "tests/test_seeds139.py", "tests/test_setA139_batches.py", "tests/test_periods_fix.py")          # (a list: a test file and the classes it runs)
@@ -1630,7 +1634,7 @@ P139R_MUTANTS = {
     "P139R-roster-all": ('    if "roster_only" in spec: ', '    if False: ', D),
     "P139R-chk-off": ('    if cls == "periods139r":\n', '    if False:\n', D),
     "P139R-chk-producer-any": ('    if table.get("producer_commit") != P139R_PRODUCER or \\\n', '    if \\\n', D),
-    "P139R-chk-done-form-any": ('    if not P139R_VALIDATION.fullmatch(v["done"]) or not', '    if not', D),
+    "P139R-chk-done-form-any": ('    if not P139R_VALIDATION.fullmatch(v["done"]) or (fetch', '    if (fetch', D),
     "P139R-chk-marker-pw-any": ('v["done"] != f"{m[1]}/{rel}" or rel not in', 'rel not in', D),
     "P139R-chk-marker-sha-any": (' or hashlib.sha256(blocks[rel]).hexdigest() != v["sha256"]:', ':', D),
     "P139R-chk-code-any": ('    if v["executed"] != {**ref["code_sha256"], SA139_STAGE1[0]: SA139_STAGE1[1]}:', '    if False:', D),
@@ -1654,7 +1658,8 @@ P139R_MUTANTS = {
     "P139R-chk-fix-any": ('            (obj(table.get("fix")).get("path"), obj(table.get("fix")).get("sha256")) != SA139_FIX:', '            False:', D),
     "P139R-chk-source-unchecked": ('    check_table(src, "periods139", wrapper)\n', '', D),
     "P139R-chk-validation-table-unchecked": ('    [ref] = check_table(one, "periodsfix", wrapper)', '    [ref] = one["members"]', D),
-    "P139R-chk-fetch-path-any": ('fullmatch(v["done"]) or not P139R_FETCH.fullmatch(fetch) or \\', 'fullmatch(v["done"]) or \\', D),
+    "P139R-chk-fetch-path-any": ('(fetch, v.get("fetch_sha256")) != (P139R_FETCH, P139R_FETCH_SHA):', 'v.get("fetch_sha256") != P139R_FETCH_SHA:', D),
+    "P139R-chk-fetch-bytes-any": ('(fetch, v.get("fetch_sha256")) != (P139R_FETCH, P139R_FETCH_SHA):', 'fetch != P139R_FETCH:', D),
     "P139R-chk-shared-any": ('    if any(table.get(k) != src[k] for k in ("dtype", "roster", "input_manifest", "input_roots", "fence", "stage1", "manifest")):', '    if False:', D),
     "P139R-gen-deploy-route-any": (' not in dep_w or route(deploy) != route(commit):', ' not in dep_w:', MT),
     "P139R-gen-ref-digest-any": (' != ref_sha or nsha != ref_sha:', ' != ref_sha:', MT),
@@ -1670,9 +1675,26 @@ P139R_MUTANTS = {
     "P139R-chk-dtype-any": ('for k in ("dtype", "roster",', 'for k in ("roster",', D),
     "P139R-route-any-class": ('    if "fix_route" not in CLASSES[cls] and Path', '    if False and Path', D),
     "P139R-cm-validation-taken": ('        if a.cls in NO_VERIFIER:', '        if False:', CM),
-    "P139R-gen-fetch-path-any": ('    if not ra.P139R_FETCH.fullmatch(str(validation_fetch)):', '    if False:', PF),
-    "P139R-fetch-any-class": ('r"/arrays-a-run-[0-9]{8}/periodsfix-fetch-', 'r"/arrays-a-run-[0-9]{8}/(?:periodsfix-)?fetch-', D),
-    "P139R-gen-files-unread": ('    whole_files(mpt.show(repo, commit, validation_fetch, binary=True), validation_fetch)\n', '', PF),
+    "P139R-gen-fetch-path-any": ('    if validation_fetch != ra.P139R_FETCH: ', '    if False: ', PF),
+    "P139R-gen-fetch-bytes-any": ('    if hashlib.sha256(out).hexdigest() != ra.P139R_FETCH_SHA:', '    if False:', PF),
+    "P139R-gen-fetch-missing-crashes": ('    except subprocess.CalledProcessError:\n        raise Refused(f"{validation_fetch} is not', '    except KeyError:\n        raise Refused(f"{validation_fetch} is not', PF),
+    "P139R-gen-replicas-any": ('    if [m["name"] for m in members] != REPLICAS or ', '    if ', PF),
+    "P139R-gen-step-replicas-any": (' or [n for t in tables for n in t["members"]] != REPLICAS:', ':', PF),
+    "P139R-cm-looks-first": ('        if a.cls in NO_VERIFIER: ', '        if a.cls in NO_VERIFIER and not (a.pw / "ENS-DEBUG-PW.json").exists(): ', CM),
+    "P139R-cm-printed-class": ('"--class", ROSTER_CLASSES[cls],', '"--class", cls,', CM),
+    "P139R-cm-printed-verifier": ('return ["python3", "-I", "-B", str(ROSTER_VERIFIER),', 'return ["python3", "-I", "-B", str(VERIFIER),', CM),
+    "P139R-ck-first-one-step": ('"p39": {"debug": 3, "first": 4}', '"p39": {"debug": 3}', CK),
+    "KI152-unchecked": ('    check_truths(table.get("producer_commit"), a.producer)\n', '', D),
+    "KI152-producer-any": ('    if commit not in TRUTHS_SHA:', '    if False:', D),
+    "KI152-bytes-any": ('    elif regular(producer, TRUTHS) is None or rp.sha256_file(path) != want:', '    elif regular(producer, TRUTHS) is None:', D),
+    "KI152-link-ok": ('    elif regular(producer, TRUTHS) is None or rp.sha256_file(path) != want:', '    elif not path.exists() or rp.sha256_file(path) != want:', D),
+    "KI152-extra-file-ok": ('        if os.path.lexists(path):', '        if False:', D),
+    "KI152-one-digest": ('"6c6dbc052785fbcbb37f0a1475d6222ed264fd67a3f7741df45c5233a34d0632"', '"40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913"', D),
+    "KI152-wrapper-untracked-hidden": ('st=$(git -C "$W" status --porcelain --untracked-files=all)', 'st=$(git -C "$W" status --porcelain)', SB),
+    "KI152-producer-untracked-hidden": ('st=$(git -C "$PROD" status --porcelain --untracked-files=all)', 'st=$(git -C "$PROD" status --porcelain)', SB),
+    "D13-producer-dirty-ok": ('[ -z "$st" ] && [ "$h" = "$PRODUCER" ] || stop "producer', '[ "$h" = "$PRODUCER" ] || stop "producer', LG),
+    "D13-producer-head-any": ('[ -z "$st" ] && [ "$h" = "$PRODUCER" ] || stop "producer', '[ -z "$st" ] || stop "producer', LG),
+    "P139R-gen-files-unread": ('    whole_files(out, validation_fetch)\n', '', PF),
     "P139R-gen-files-empty-ok": ('            if size[k, f] <= 0:', '            if got == "absent":', PF),
     "P139R-gen-files-repeat-any": ('{**dict.fromkeys(main), **bitwise}', 'dict.fromkeys(main)', PF),
     "P139R-gen-files-main-any": ('for k, want in (("main", main),', 'for k, want in (("main", dict.fromkeys(main)),', PF),

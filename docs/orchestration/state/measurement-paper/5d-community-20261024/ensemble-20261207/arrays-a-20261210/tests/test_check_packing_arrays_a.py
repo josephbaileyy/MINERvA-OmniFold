@@ -814,6 +814,35 @@ class RebindSmokes(unittest.TestCase):
         for tag in ("l39", "p39r"):                              # no anchors: their first job is skipped
             self.assertNotIn("first", cp.TABLE_STEPS[tag])
 
+    def first(self, cls, n_tables, anchors):
+        """A whole production fetch of cls whose first job ran n_tables make-table steps, then its anchors"""
+        p = mock.patch.multiple(sys.modules[__name__], **class_globals(cls))
+        with p:
+            w = World()
+            steps = [row(f"300.{i}", cp.TABLE_STEP, start=T0 + timedelta(seconds=30 * i), elapsed=20) for i in range(n_tables)]
+            steps += [row(f"300.{n_tables + i}", a, start=T0 + timedelta(seconds=30 * n_tables), elapsed=90)
+                      for i, a in enumerate(anchors)]
+            w.rows = [row("300", f"ensarra_first_{TAG}", tres=GPU), row("300.batch", "batch", tres=GPU), *steps,
+                      *(r for r in w.rows if not r.startswith("300"))]
+            if anchors:
+                w.files["first/arrays-run.json"] = {"anchors": list(anchors), "slurm_job": "300",
+                                                    "table": {"sha256": table_ref(cls)["sha256"]},
+                                                    "attempts": {a: {"wave": 1} for a in anchors}}
+            return cp.check(w.text())
+
+    def test_the_first_job_of_each_periods_class(self):
+        """review of #2638, D15: what the check does with the job: periods139's needs a table step for each dump of the
+        committed table (the driver's own steps) before its anchor; periods139r has no anchor, so its is skipped"""
+        table = json.loads((PKG_DIR / "tables" / "arrays-a-periods139.json").read_text())
+        n, anchors = len(table["tables"]), [m["name"] for m in table["anchors"]["members"]]
+        self.assertEqual((n, anchors), (4, ["5b_ALL_b-_j-"]))
+        for k in (n - 1, n, n + 1):
+            with self.subTest(table_steps=k):
+                ok, lines, _ = self.first("periods139", k, anchors)
+                self.assertEqual(ok, k == n, lines)
+        ok, lines, _ = self.first("periods139r", 3, [])
+        self.assertTrue(ok, lines)
+
 
 if __name__ == "__main__":
     unittest.main()
