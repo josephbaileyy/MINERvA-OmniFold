@@ -104,6 +104,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, coverage-139: the coverage test at 139.57 MeV (declaration LL5D-139)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223":
         "The coverage test at 139.57 (login route, CPU and GPU jobs)",
+    # 2026-12-23, note-exec: the setup runs of the joint generator tests at 139.57 (declaration JOINT-139, bound by the director 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223":
+        "The joint tests' setup runs at 139.57 (login route, a fixed list of CPU jobs)",
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",

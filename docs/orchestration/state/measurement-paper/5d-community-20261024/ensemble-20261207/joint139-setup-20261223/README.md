@@ -1,0 +1,54 @@
+# The setup runs of the joint generator tests at 139.57 MeV
+
+**State:** written, not run. `C`, the frozen commit, is not filled in: it is the merge that brings the last ratio files to main. Until then
+`submit_remote.sh`, `connect_joint139setup.sh` and `setup.in.json` don't exist here.
+
+**What runs** (declaration, sections 4 and 8; the list is `nd-unfolding/joint139/setupjobs139.py`'s): simulation only, about 8.8 node-hours expected, limit 12, on m5425.
+
+**Largest possible charge: 26 node-hours, 14 above the limit.** A job starts only while the charges are below 12, but jobs that have started finish. This is the sum if every job
+before the last four pilot jobs runs up to its time limit of 2 hours, on 13 nodes in all. The four then don't start. If they do, the total stays below 20. `setupjobs139.py largest`
+prints the number for the setup file. The rules are in amendment 1, clarification 1 (sha256 efe5cef09bbe835620e9d32533da3500554c255d2ff64512b8d2e9ddb38961be), section 3.
+
+| Jobs | What | Waits for |
+|---|---|---|
+| `start` | the sha256 of every input, about 720 files | the release |
+| `flux` | control 2: the weighted mean of the 100 flux versions, within 1% of the central flux in every test cell | `start` |
+| `pilot-1` | the first 40 experiments of the spread pilot, and the same 40 a second time on another node | `flux` |
+| `pairs-1` to `-5` | the 16 half/quarter pairs of each of the five generators | `start` |
+| `fits-1`, `-2` | the 12 noise-free fits | `start` |
+| `rfits-1`, `-2` | the same fits with the changed ratio files (amendment 2), only for generators with affected cells, up to one fifth | `start` |
+| `pilot-2` to `-5` | the other 160 pilot experiments. Each job starts only if the charges plus 1.15 x `pilot-1`'s charge per node for each pilot job still to do are at most 12 | `pilot-1` passed, all others ended |
+
+If `start` or `flux` fails, Slurm drops every job that waits for it. No job compares the data with a generator. **Nobody computes r before the director allows it,** with a line that names
+the sha256 of the frozen V: `GO-JOINT139-R <date>T<time>Z V <sha256>`.
+
+## Steps, each one connect on its own GO, `--check-only` first
+1. `bash connect_joint139setup.sh <sha> <token> submit`: a new scratch folder, a sparse clone at C, the whole list with the first job on hold,
+   read back from Slurm, then released.
+2. `bash connect_joint139setup.sh <sha> <token> fetch <folder name>`: the report (what is missing, the charge, the peak memory), the end of each
+   job's log, and the digest of every file with one sum over that list. Read-only.
+   Go on only after the last job has ended: a job that still runs can add files.
+3. `bash connect_joint139setup.sh <sha> <token> copy <folder name> <sum>`: one tar with the products to `s.out`, only if the list still has that sum and holds
+   all 80 half-simulation files. Read-only. The launcher refuses unless `ibu-chi-data` and the closed folder below are on Codex's closed list.
+4. At home, no connection: `python3 -I -B unpack_setup139.py <s.out> <new directory> <sum>`. It compares every file in the tar with fetch's list by that sum, so a cut or
+   changed copy is refused, and then unpacks.
+
+**The 80 half-simulation files** (16 for each of the five generators) also serve the closure tests. They go into a folder of their own,
+`/home/agent/ibu-chi-data/joint139-half-closed`. Nobody opens them before `FREEZE.json` is bound and the director says so. The one exception is `setup139.py shifts`, which has to
+read them for the shifts that `FREEZE.json` names. It prints nothing about a closure test. `s.out` holds them too and stays closed.
+
+**If the submission stops,** the login step cancels every job of the list: by the numbers in `run/jobs.tsv`, then by each name, then whatever `squeue` still lists. It says
+"cancelled" only if `squeue` lists none any more, and prints the job numbers. The same text is in `stopped.txt` in the run's folder, and `fetch` prints it. **If the connection breaks** (ssh returns 255, or no `SUBMITTED` line comes
+back), jobs may be queued. The login step can go on for up to 16 minutes after its start, so wait until then, and then look for jobs named `j139s-…` on
+their own GO. The submission refuses while such a job is queued, and after one has started. **A failed job** is not repeated by any program; it needs its own GO.
+
+## What it is made from
+- **The setup file** (`setup.in.json`) is written by `runfile139.py` in a clone of C with `cone.txt`'s directories, the same clone that the login step makes. The input
+  sums come from `../inputs-139-20261211/inputs-139.json` and from order 3's receipt.
+- **The clone** holds 2,112 files and folders, 57 MB (measured here at f08a1faf, before the twelve step files). More than 3,500 stops the login step.
+- **The scripts:** the first part of the login step and the launcher are small139's with the edits in `mk_joint139_setup.py`. `../small139-20261222/README.md`
+  explains the environment check and the code copy.
+- **The environment** is version 2's central fits' (Python 3.11.14, NumPy 1.26.4, LightGBM 4.6.0). Each job checks it. `job139.sh` sets 32 OpenMP threads and 4 for OpenBLAS.
+
+**Generated files:** `python3 -B mk_joint139_setup.py [--check]`. **Tests:** `python3 -B tests/test_joint139_setup.py`. The login step runs for real on stub Slurm commands, with a
+real sparse clone. **Replaced in the tests:** the input files, the checks of the committed ratio files, the clone from GitHub, and Slurm. The jobs themselves are tested in `nd-unfolding/joint139`.

@@ -67,6 +67,7 @@ CELLS_SCHEMA = "joint139-cells/1"
 SCHEMA_OF = {"coarse": "s5p-coarse-ratio", "fine": "s5p-fine-ratio", "cond": "s5p-cond-ratio", "pt_pz_eavail": "s5e-shape-ratio", "eavailW": "s5e-shape-ratio"}
 KEYS = {"s5p-coarse-ratio": "rho", "s5p-cond-ratio": "rho", "s5p-fine-ratio": "rho_npz", "s5e-shape-ratio": "shape_ratio"}
 MARK = "joint139_reader"
+FOR_R = "for_r_only"                                                        # in the changed files of rfiles139.py (amendment 2, part 2)
 NOTHING = 1e-12                                                                # a remainder of at most this part of the cell's cross section is 0
 WAYS = ("set_back", "none_resolved", "set_back_one_bin")                    # one_value_cells: the first two are the affected cells of a file
 
@@ -285,13 +286,16 @@ def build(name: str, grids: Path, out_dir: Path, cells_file: Path | None = None)
     return out
 
 
-def read_ratio(path: Path) -> dict:
-    """A 139.57 ratio in the form that s5p_truths' and s5e_deform's weight functions take, or ValueError. For a 139.57 run only."""
+def read_ratio(path: Path, for_r: bool = False) -> dict:
+    """A 139.57 ratio in the form that s5p_truths' and s5e_deform's weight functions take, or ValueError. For a 139.57 run only. A changed file for r
+    is refused unless ``for_r``; then every other file is."""
     path = Path(path)
     r = json.loads(path.read_bytes())
     schema, _, version = str(r.get("schema")).partition("/")
     if schema not in KEYS or version != "2" or MARK in r:
         raise ValueError(f"{path}: format {r.get('schema')!r} is not a 139.57 MeV ratio of the joint tests")
+    if (FOR_R in r) != for_r:
+        raise ValueError(f"{path}: {'not ' if for_r else ''}a changed file for r only")
     key = KEYS[schema]
     if r.get("eavail_definition") != MASS or f"{key}_def139" not in r or key in r:
         raise ValueError(f"{path}: does not declare 139.57 MeV, or holds values under {key}")
@@ -323,12 +327,14 @@ def read_ratio(path: Path) -> dict:
 
 
 def one_list(paths, cells_file: Path) -> None:
-    """Stop unless every one of these hypotheses was made with exactly this list of test cells."""
+    """Stop unless every one of these hypotheses was made with exactly this list of test cells, and is the one that its file name says."""
     want = load_cells(cells_file)[1]["sha256"]
     for path in paths:
         r = read_ratio(path)
         if FILES[r["name"]][0] not in ("coarse", "fine") or r["cells"]["sha256"] != want:
             raise Stop(f"{path}: not a hypothesis made with the cell list {want}")
+        if Path(path).name != f"{r['name']}-139.json":
+            raise Stop(f"{path} is {r['name']}")
 
 
 def main(argv=None) -> int:
