@@ -26,7 +26,167 @@ nuwro_7	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p
 nuwro_8	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_p8.root
 # source: docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:302
 nuwro_supp	/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp.root
-# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:18-97 (task1..task80 FinalEvents.dat; gen_to_xsec5d.py globs this directory, so the directory is the regeneration unit)
-gibuu	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr
+# GiBUU: gen_to_xsec5d.py reads task*/FinalEvents.dat of one directory. Its 80 files are listed one by one, because the
+# directory can outlive its files (cov2d found on 2026-12-23 that the producer stops at a directory).
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:18
+gibuu_task1	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task1/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:19
+gibuu_task2	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task2/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:20
+gibuu_task3	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task3/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:21
+gibuu_task4	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task4/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:22
+gibuu_task5	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task5/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:23
+gibuu_task6	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task6/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:24
+gibuu_task7	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task7/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:25
+gibuu_task8	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task8/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:26
+gibuu_task9	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task9/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:27
+gibuu_task10	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task10/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:28
+gibuu_task11	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task11/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:29
+gibuu_task12	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task12/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:30
+gibuu_task13	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task13/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:31
+gibuu_task14	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task14/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:32
+gibuu_task15	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task15/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:33
+gibuu_task16	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task16/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:34
+gibuu_task17	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task17/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:35
+gibuu_task18	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task18/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:36
+gibuu_task19	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task19/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:37
+gibuu_task20	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task20/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:38
+gibuu_task21	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task21/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:39
+gibuu_task22	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task22/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:40
+gibuu_task23	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task23/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:41
+gibuu_task24	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task24/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:42
+gibuu_task25	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task25/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:43
+gibuu_task26	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task26/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:44
+gibuu_task27	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task27/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:45
+gibuu_task28	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task28/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:46
+gibuu_task29	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task29/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:47
+gibuu_task30	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task30/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:48
+gibuu_task31	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task31/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:49
+gibuu_task32	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task32/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:50
+gibuu_task33	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task33/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:51
+gibuu_task34	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task34/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:52
+gibuu_task35	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task35/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:53
+gibuu_task36	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task36/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:54
+gibuu_task37	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task37/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:55
+gibuu_task38	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task38/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:56
+gibuu_task39	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task39/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:57
+gibuu_task40	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task40/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:58
+gibuu_task41	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task41/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:59
+gibuu_task42	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task42/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:60
+gibuu_task43	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task43/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:61
+gibuu_task44	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task44/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:62
+gibuu_task45	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task45/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:63
+gibuu_task46	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task46/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:64
+gibuu_task47	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task47/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:65
+gibuu_task48	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task48/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:66
+gibuu_task49	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task49/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:67
+gibuu_task50	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task50/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:68
+gibuu_task51	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task51/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:69
+gibuu_task52	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task52/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:70
+gibuu_task53	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task53/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:71
+gibuu_task54	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task54/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:72
+gibuu_task55	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task55/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:73
+gibuu_task56	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task56/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:74
+gibuu_task57	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task57/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:75
+gibuu_task58	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task58/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:76
+gibuu_task59	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task59/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:77
+gibuu_task60	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task60/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:78
+gibuu_task61	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task61/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:79
+gibuu_task62	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task62/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:80
+gibuu_task63	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task63/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:81
+gibuu_task64	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task64/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:82
+gibuu_task65	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task65/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:83
+gibuu_task66	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task66/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:84
+gibuu_task67	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task67/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:85
+gibuu_task68	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task68/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:86
+gibuu_task69	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task69/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:87
+gibuu_task70	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task70/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:88
+gibuu_task71	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task71/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:89
+gibuu_task72	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task72/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:90
+gibuu_task73	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task73/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:91
+gibuu_task74	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task74/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:92
+gibuu_task75	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task75/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:93
+gibuu_task76	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task76/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:94
+gibuu_task77	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task77/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:95
+gibuu_task78	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task78/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:96
+gibuu_task79	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task79/FinalEvents.dat
+# source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:97
+gibuu_task80	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task80/FinalEvents.dat
 # source: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256:17
 gibuu_jobcard	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu/gibuu_mefhc_numu.job

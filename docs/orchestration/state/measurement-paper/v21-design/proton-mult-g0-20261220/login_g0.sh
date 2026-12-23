@@ -41,7 +41,7 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/g0.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
 459044eefe01a7fbde7d91892684025cd499364b3140452b15c152c42dbc2906  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/g0_produce.py
-276fc72f2d17a79d39d24b3a25cd86c6a1071eef3540009a4803f9efcf2b1b92  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/generators.tsv
+5a06a8c9df0b97f3fc4ca384e19c4980cd4673ef3b1b34606e99df31268ba9bd  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/generators.tsv
 26bb915efdb6266f2978bcd3fcda1024c0048acfe23631cad81df76f6575784e  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/sbatch_g0.sh
 4100dca453de1beef0213a0feac1fe4faa77d769f2dd5f36f4e11c6cea4894f8  2d-unfolding/playlist_manifests/1A_MC.txt
 b74d89654a4fc0400e100c3f6d30d6b87082e3fba0444b7f2dcfda8682488495  2d-unfolding/playlist_manifests/1A_Data.txt

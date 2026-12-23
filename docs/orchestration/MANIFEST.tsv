@@ -41420,6 +41420,7 @@ docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/re
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/sbatch_g0.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_fleet.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_produce.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_generators.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_read_g0.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/tests-out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/SCOPE.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

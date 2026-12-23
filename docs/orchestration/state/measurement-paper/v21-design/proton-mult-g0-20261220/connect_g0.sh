@@ -16,7 +16,7 @@
 #           mismatch.
 #   fetch   sends fetch_g0.sh as `bash -s <job id>`: read-only (sacct, a listing, a tar of a fixed list on stdout).
 # Gates, all before any connect, in order: usage (exit 2); the cov2d token of THIS mode's family, ACK-COV2D-G0<MODE>-
-# (exit 2); this file's sha256 is the GO's (exit 3); the script goes on stdin as a private snapshot hashed against its
+# (exit 2); this file's sha256 is the GO's (exit 3); the hub's NERSC-STOP file is absent (exit 3); the script goes on stdin as a private snapshot hashed against its
 # pin (exit 3); power (the fleet power predicate on Linux; AC or battery >= 25% on Darwin, exit 3); the held cov2d
 # window: exactly one 7-line block (guard rev 13) whose first line is token=<TOKEN>, launch_by_utc still ahead, and
 # families= naming g0_proton (submit) or exactly "-" (deploy, fetch) (exit 3); the NERSC cert, by the ENS launchers'
@@ -48,6 +48,7 @@ STAT=/usr/bin/stat
 SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/g0-snap
 HOST_L=saul.nersc.gov
 REPOROOT=$HERE/../../../../../..
+STOPFILE=/home/agent/director-tools/hub/NERSC-STOP
 # --- end of the block
 # >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
 # portable.sh: the fleet portability block (the director's ruling, 2026-12-14, the "fleet portability" family).
@@ -116,7 +117,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_g0.sh
 SF=$HERE/fetch_g0.sh
-SL_SHA=03aa43994b1c215f14056e8adef032d8aabdd1eafdd0ebecdc0c0ad957c4ee92
+SL_SHA=0d64aa164f6eb21b8c4ec6e7e923db54468890366505df2473f09cfa14206927
 SF_SHA=1d5cea8022eec66acc2737379945f7d0a5bc2c10f50d3909c59604ef370f42db
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -141,6 +142,7 @@ esac
 [[ "$TOKEN" =~ ^ACK-COV2D-G0${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not a cov2d ACK-COV2D-G0${FAM}- token"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
 [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }
 SNAPDIR=
 trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/s.sh" "$SNAPDIR/blob"; rmdir -- "$SNAPDIR"; }' EXIT
 trap 'exit 130' INT TERM HUP

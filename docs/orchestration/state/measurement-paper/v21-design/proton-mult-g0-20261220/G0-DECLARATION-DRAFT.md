@@ -101,7 +101,9 @@ This settles the survey's third column, which reads 1 for every branch (T3 :59).
 **G0-D. Generator inputs (LR §3), listing only.**
 - LR supplies a committed list of the raw input paths for the five predictions (GENIE 2.12.10 CV and MEC, Tune v1,
   NuWro, GiBUU).
-- LR's list is `generators.tsv` (15 rows, each with its source line; I re-read every source line at origin/main).
+- LR's list is `generators.tsv`. It has 94 rows: LR's 14 files and, since 2026-12-23, the 80 GiBUU event files one by
+  one. LR's row named their directory, at which the producer stops (found by cov2d), and a directory can outlive its
+  files. `test_generators.py` checks that each path is the file that its source line names.
 - G0 checks only that each path exists, and records its size and mtime, with exactly one `os.lstat` per path (cov2d: these are atime-evidence paths). Nothing is opened, read or listed, and no symlink is followed: a symlink is not a regular file and stops D.
 - **Ruled (O2):** an absent input does **not** stop G0 or G1, because G1 uses only the MC and data AnaTuples. It is
   CARRY to G3, as a cost next to the re-flatten.
@@ -235,11 +237,12 @@ All files are in this directory, on PR #2411.
 |---|---|---|
 | `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (51 tests on uproot-written fixtures); `mutants_g0_produce.py` (54 mutants; result and head in `mutants-produce-out.txt`) |
 | `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (38 tests, at least one planted case per rule); `mutants_read_g0.py` (64 mutants; result and head in `mutants-read-out.txt`) |
-| `generators.tsv` | LR's G0-D list, 15 rows with source lines | each source line re-read at origin/main |
-| `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (61 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; since then the pins and, on 2026-12-23, the sparse deploy changed, with two more mutants; `mutants-fleet-out.txt`) |
+| `generators.tsv` | LR's G0-D list, 94 rows with source lines (section 3, G0-D) | `test_generators.py` |
+| `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (62 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; since then the pins and, on 2026-12-23, the sparse deploy and the NERSC-STOP gate changed, with three more mutants; `mutants-fleet-out.txt`) |
 | `login_g0.sh`, `sbatch_g0.sh`, `fetch_g0.sh` | the login, job and fetch scripts | the same |
 | `make_g0_fleet.py` | fills the pins: 27 bound files (producer, generators.tsv, job script, the 24 playlist manifests) | `--check`; `check_login_pins.py` (login-pins.txt ACTIVE) |
 | `citations.tsv`, `citations-check.txt` | this file's repo citations | `check_citations.py` |
+| `test_generators.py` | the list test (2 tests; standard library only) | – |
 | `tests-out.txt` | the output of the three test suites, with exit codes and skips | – |
 
 The driver is `step4/e-witness`'s, adapted. Its gates, step, fetch pass check, job re-exec and guards are that
@@ -298,7 +301,7 @@ Reads, by the job on the compute node unless marked:
   uses only its counts, but it also reads the file once in full, for its sha256. **The director asked for this path to
   be in the fence's bound set: cov2d decides whether it is protected;**
 - `/pscratch/sd/j/josephrb/mnv-5d-merge-completeness` (a listing, and the one JSON if it is alone);
-- the 15 generator paths in `generators.tsv`, one `os.lstat` each (`g0_produce.py` `g0_d`), nothing else;
+- the 94 generator paths in `generators.tsv`, one `os.lstat` each (`g0_produce.py` `g0_d`), nothing else;
 - (login node, submit) the HPSS directory `/home/j/josephrb/mnv-eav139-a9-hpss-20261206`, one `hsi ls -l`.
 
 **Compute and cost.** One job: `g0_proton`, 1 GPU node, m3246_g, gpu_debug (requested as `-C gpu -q debug`), 00:30:00,

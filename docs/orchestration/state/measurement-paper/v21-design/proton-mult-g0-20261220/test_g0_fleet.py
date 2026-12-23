@@ -188,7 +188,8 @@ class Launcher(unittest.TestCase):
         self.c = self.pkg / "c.sh"
         self.c.write_text(rewrite_block(CONNECT.read_text(), dict(
             SSH=f"{d}/bin/ssh", PMSET=f"{d}/bin/pmset", LOCK=f"{d}/window.lock", CERT=str(self.cert), KEY=f"{d}/cert/k",
-            OUTROOT=f"{d}/out", CAFF="/usr/bin/env", SNAPROOT=f"{d}/priv/snap", REPOROOT=str(REPO))))
+            OUTROOT=f"{d}/out", CAFF="/usr/bin/env", SNAPROOT=f"{d}/priv/snap", REPOROOT=str(REPO),
+            STOPFILE=f"{d}/NERSC-STOP")))
         self.stub("ssh", 'printf "%s\\n" "$@" > "$D/ssh-argv"; cat > "$D/ssh-stdin"\n'
                          '[ -f "$D/ssh-out" ] && cat "$D/ssh-out"; [ -f "$D/ssh-err" ] && cat "$D/ssh-err" >&2\n'
                          'exit $(cat "$D/ssh-rc" 2>/dev/null || echo 0)')
@@ -273,6 +274,16 @@ class Launcher(unittest.TestCase):
                     f"PENDING-ACK-COV2D-G0DEPLOY-{TS}"):
             with self.subTest(token=bad):
                 self.refuses(2, [bad, "deploy", self.m, "--check-only"], "not a cov2d")
+
+    def test_the_stop_file_refuses_every_mode(self):
+        self.assertEqual(CONNECT.read_text().count("\nSTOPFILE=/home/agent/director-tools/hub/NERSC-STOP\n"), 1)
+        f = self.d / "NERSC-STOP"
+        for make in (lambda: f.write_text("stop\n"), lambda: f.symlink_to(self.d / "nowhere")):
+            make()
+            for mode in FAMS:
+                with self.subTest(mode=mode, link=f.is_symlink()):
+                    self.refuses(3, self.mode_args(mode), "NERSC-STOP exists: no new NERSC step")
+            f.unlink()
 
     def test_the_go_sha_must_be_this_file(self):
         rc, out = self.run_c(*self.mode_args("deploy"), sha_of="0" * 64)

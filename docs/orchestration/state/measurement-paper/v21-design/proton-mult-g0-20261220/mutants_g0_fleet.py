@@ -67,6 +67,7 @@ MUTANTS = [
     m("subjob", C, "submit's window checked for no job name", "submit) FAM=SUBMIT; JOBN=g0_proton ;;",
       "submit) FAM=SUBMIT; JOBN=- ;;"),
     m("gosha", C, "a GO sha other than the launcher's accepted", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||"),
+    m("stopfile", C, "the NERSC-STOP file ignored", '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] ||', "true ||"),
     m("snap", C, "a login or fetch off its pin sent", '[ "${s%% *}" = "$3" ] || { echo "REFUSED: $1 is',
       'true || { echo "REFUSED: $1 is'),
     m("linklock", C, "a symlinked window.lock read", '[ -f "$LOCK" ] && [ ! -L "$LOCK" ] ||', '[ -f "$LOCK" ] ||'),
