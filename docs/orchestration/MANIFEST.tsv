@@ -48510,6 +48510,8 @@ docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios/rho-M4-geni
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios/rho-M4-gibuu_cv-139.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios/rho-M4-nuwro_cv-139.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios12-build.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/second-program-lists.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/second-program.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/outside-read-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/outside-read-2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ki105-setup-trees-20261212/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

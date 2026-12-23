@@ -41,4 +41,7 @@ Made by note-exec on the fleet VM on 2026-12-23, by the director's approval afte
   ratio is the same as in the superseded files, bit for bit.
 - **A trial build came before the approval.** While testing the change, note-exec built all twelve files in a scratch folder, and the second program, unchanged, agreed with all of them. The rule had been fixed
   before that. The trial's ratios equal the ones here bit for bit; only a field's name and the program's sha256 differ. The trial files were not used, and no r was computed.
+- **The second program agrees** (`second-program.txt`, `second-program-lists.json`): `joint139_lists_check.py`, unchanged, read the committed files at `8bb177aa2e0291addf60775100b0b56c55abf869`. All three lists
+  and every ratio agree in all twelve files.
+- **Affected test cells,** counted once per generator over its three files: GENIE 1 of 109, GENIE with MEC 2 of 109, NuWro 0 of 109, GiBUU 6 of 72. All are below the limit of one fifth.
 - `SHA256SUMS` lists every file here.
