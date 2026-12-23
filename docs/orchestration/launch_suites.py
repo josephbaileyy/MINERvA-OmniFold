@@ -92,6 +92,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, estimators: C2's development runs K1 (the director allowed the nine configurations 2026-12-23; the launch needs its own GO)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c2-dev-20261223":
         "C2's development runs (login route, GPU nodes in CPU mode)",
+    # 2026-12-23, estimators: C3's development runs K1 (the director allowed the five configurations 2026-12-23; every stage needs its own GO)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c3p-dev-20261223":
+        "C3's development runs (login route, GPU nodes in CPU mode)",
     # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
         "The missed-event test's first run at 139.57 (login route, one CPU job)",
