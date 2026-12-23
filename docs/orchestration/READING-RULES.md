@@ -22,6 +22,6 @@ These rules apply to every assistant working for this project, whichever company
    director, and say it in your output.
 7. **Reading gives no other authority.** It doesn't let you write, launch compute, publish, or contact anyone.
    Network access gives none either: send nothing closed, private or secret out of this machine, and don't write to people,
-   publish or spend money.
+   publish or spend money unless Joseph has allowed it.
 8. **The checkout you start in can be old.** For the current version of a file, use `git show origin/main:<path>`.
 <!-- read-rules:end -->
