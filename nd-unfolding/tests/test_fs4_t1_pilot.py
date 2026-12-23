@@ -486,6 +486,7 @@ class Job(unittest.TestCase):
         (self.OUT / "keep").write_text("x")
         p = self.job()
         self.assertEqual((p.returncode, [x.name for x in self.OUT.iterdir()]), (2, ["keep"]), p.stderr)
+        self.assertIn(f"{self.OUT} exists", p.stderr, "refused before the environment is loaded, not only by mkdir")
 
     def test_a_directory_made_by_another_job_meanwhile_is_left_alone(self):
         """Made after the check that it is new, before this job makes it."""
