@@ -96,7 +96,7 @@ esac
 # <<< fleet portability
 SL=/home/agent/estimators-private/c3p-dev/submit_smoke.sh   # private: the smoke's carries the configurations
 SF=$HERE/fetch_smoke.sh
-SL_SHA=2e50a4a50bcecc0d86c99578e59b170f122de7acb5ef70db8ecda219ae9f60fb
+SL_SHA=e2c2c5782bbbee6712880930266d6d48852529be8ff94ef7a92a2d405d30d500
 SF_SHA=b9ffb6bd5de917bbcf5ab113f973d712a03d5f0fadfe22b3c11ba0d05956c4b2
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb

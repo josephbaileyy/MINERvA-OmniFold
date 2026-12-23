@@ -23,6 +23,7 @@ from pathlib import Path
 ORDER = ("c1e-06", "c1e-05", "c0.0001", "c0.001", "c0.01", "B0")      # slowest first: a smaller c needs more iterations
 NODE_GIB, MAX_LANES, MAX_PEAK = 192.0, 8, 48.0
 BUDGET = 6.8                                # node-hours, with the smoke: amendment 3, 1.5 times the declared price of 120 rows
+PRICE = 3                                   # the price check takes three times the smoke's time: clarification 9
 SLOWER, SLOWEST = 2.5, 3.5                  # a row in main against its class in the smoke, for the planning: C2's rows took 2.48 times as long on average, 3.40 at most
 
 
@@ -142,14 +143,14 @@ def plan(doc: dict, n_rows: dict, earlier=(), nodes: int = 1, limit_s: int = 360
         raise SystemExit(f"the rule gives {lanes} lanes")
     lanes = fewer or lanes
     before = doc["node_hours"] if used is None else used
-    price = sum(2 * seen[g]["seconds"] * n for g, n in n_rows.items()) / lanes / 3600
+    price = sum(PRICE * seen[g]["seconds"] * n for g, n in n_rows.items()) / lanes / 3600
     if price + before > budget:
         raise SystemExit(f"STOP to the director: {price + before:.2f} node-hours with the jobs before it, more than {budget}")
     reserve = {g: max(math.ceil(SLOWEST * seen[g]["seconds"]), 2 * longest[g], 240) for g in ORDER}       # the job ends its rows 120 s before the limit
     usable = {g: limit_s - 120 - reserve[g] for g in ORDER}  # about two minutes until the first row starts
     start = {f: can_start({g: f * seen[g]["seconds"] for g in ORDER}, n_rows, lanes * nodes, usable) for f in (1, 2, SLOWER, SLOWEST)}
     return {"rows": sum(n_rows.values()), "lanes": lanes, "reserve_s": ",".join(str(reserve[g]) for g in ORDER), "rows_that_can_start_if_so_many_times_slower": {f"{f:g}": n for f, n in start.items()}, "all_can_start": start[SLOWER] == sum(n_rows.values()),
-            "price_node_h": round(price, 2), "node_h_if_2.5_times_slower": round(price * SLOWER / 2, 2), "largest_peak_gib": peak,
+            "price_node_h": round(price, 2), "largest_peak_gib": peak,
             "overlap_paths": sorted({str(d["overlap_path"]) for g, d in seen.items() if g != "B0"})}
 
 

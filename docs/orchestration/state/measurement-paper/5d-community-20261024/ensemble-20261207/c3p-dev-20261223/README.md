@@ -36,9 +36,8 @@ The files are those of `../c2-dev-20261223/` with other names and numbers, and t
 tier3-design's clarification 7 (#2749) and amendment 3:
 - **Threads:** 32 per lane. A lane that may use fewer than 32 CPUs stops everything.
 - **Lanes in `main`:** 192 GiB divided by the smoke's largest peak, at most 8. Above 48 GiB: director.
-- **Price check:** twice the smoke's time for each class, summed over the rows, divided by the lanes, plus the smoke's own hours. Above 6.8: director, before `main`. `records.py plan` computes it.
+- **Price check:** three times the smoke's time for each class (clarification 9), summed over the rows, divided by the lanes, plus the smoke's own hours. Above 6.8: director, before `main`. `records.py plan` computes it. C2's check took twice the time; it gave 5.16 node-hours and C2 used 7.27.
 - **What may be read before K1 is complete:** exit code, time, peak memory, refusal, and which overlap test. `records.py` takes nothing else, and a run's stdout stays at NERSC unread.
-- **What the price check doesn't show:** C2's `main` was priced at 5.0 node-hours and used 7.16. `plan` therefore also prints the node-hours at 2.5 times the smoke's times. The factor in the check stays tier3-design's.
 - **A smoke row cut off by time or memory** has no result. The finished rows count, and it runs again unchanged with the others (clarification 7, section 3). But then its class has no measured time, and `mk_c3pdev.py` refuses to plan `main`. The director and tier3-design decide how to go on, from exit codes, times and memory only.
 - **A stop at max_iter is a result.** The setting is then ineligible, and the row isn't run again.
 - **A row that has a product, but whose exit code isn't 0, or is missing:** its product isn't used until tier3-design and the director have seen the row's error output. `exit_codes.py` lists these rows, and the list goes into the form for `products`.
@@ -47,7 +46,7 @@ tier3-design's clarification 7 (#2749) and amendment 3:
 The director:
 - **Configurations are private** (CONFIG-PRIVATE-1223). They were made here on 23 December with one call of `make_configs.sh`, from main at 7fe19715 with `smooth_rest.py` f59a3634… (ruling C3P-C4-GRID-LOCAL-1223). `C3P-CONFIGS.sha256` holds their sha256; `prep.json`, made with them, is `aedf3a380c84d5c749113348ba158abed43f10ed8c23bb7716933c954619fd39`. The file for c = 0.001 is the one the freeze gate used, bit for bit.
 - **The smoke makes them again** from the staged inputs and compares them bit for bit. A difference stops the job and goes to the director. The rebuilt files never replace these.
-- **If the price after the smoke is above 6.8 node-hours,** the director gets that number and the smoke's timings only, before anyone reads a result of the smoke's rows.
+- **After the smoke** the director gets its exit codes, times and memory, the price at factor 3, and what `main` would cost at its largest (nodes times time limit). Nobody reads a result of the smoke's rows before the director has answered. If the price is above 6.8 node-hours, the choice is a higher limit or stopping C3′. Leaving out settings isn't possible, because the grid is bound.
 - **The freeze gate** passed for C3′ on 23 December (job 63742593). It doesn't run again before the smoke; it does before C3′'s first G3 or G4 row (amendment 3, section 4).
 - **The 120 results are private too,** in a folder outside every checkout with a second copy.
 
@@ -56,7 +55,7 @@ As C2's, point by point (`../c2-dev-20261223/README.md`, "How a job works"), exc
 
 ## Tests
 - **`tests/test_c3pdev.py`** runs all stages at the real paths in a closed box. Real there: the submit scripts, the job, `smooth_rest.py`, and in the smoke both programs. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, and in `main` the two programs. It also runs `test_smooth_rest.py`, `test_smooth_dev.py` and `test_smooth_select.py`, which no other check on GitHub names.
-- 22 faults planted by hand in the changed parts were all caught.
+- 21 faults planted by hand in the changed parts were all caught.
 
 ## The five configurations
 Made on 23 December at 19:29Z in one call, on a checkout of main at 7fe19715798015d3518fafab70e4fd6ee2db76be, with `smooth_rest.py`
