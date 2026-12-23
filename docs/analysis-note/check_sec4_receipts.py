@@ -2397,10 +2397,11 @@ _B3_PTMC_R = "We also ran the paired test at ten iterations with this reclassifi
 _B3_PTMC_B = "With the production convention and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test, the paired test"
 # Sec. 5 rewrite 2026-12-08: the benchmarks paragraph now names the released code's convention and its effect in two
 # sentences (S5R-6, S5R-7 bind them to OOFVC's record); the earlier pair is kept verbatim in records_r13_sec5.tex.
-_B3_OOFVC_SIG = "MINERvA's released comparison code counts out-of-phase-space events as signal."
+_B3_OOFVC_SIG = "Our results instead subtract events outside the phase space as background."
+# 2026-12-23: the note names what the published efficiency shows (S5R-6) instead of the released code; the records keep the latter.
 # 2026-12-23 (version 2): the sentence names the separate 2D unfolding, because the main result is now the five-observable one.
-_B3_OOFVC_BKG = ("Doing the same brings IBU closer still but moves our separate 2D unfolding further away, so this convention "
-                 "does not explain the difference between them.")
+_B3_OOFVC_BKG = ("Counting the out-of-phase-space events as signal brings IBU closer still but moves our separate 2D unfolding further "
+                 "away, so that choice does not explain the difference between them.")
 # Sec. 4 rewrite 2026-12-08; "that version's" since 2026-12-22, because the tested covariance is the 135 MeV version's.
 _B3_CT4 = "the joint regions built from that version's uninflated covariance cover the truth in only"
 _B3_CT = "This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune"
@@ -6230,6 +6231,7 @@ V2_PINS = {
     "closure153": ("v2-20261130/closure139-20261222/nominal-153-result-20261223/result.json",
                    "1517766faaea34ffe52ca658579f130f3704ffe375b7a59a6290c9f35bee1117"),
     "weights139": ("v2-20261130/weights139-20261223/weights139.json", "abda789013e5f32421e764e1a413d387460629b3952ff85118459c3190248101"),
+    "fig5": ("ibu-trace-20261223/fig5/run/fig5.json", "da28144943bc6ff4e6e30b3072c0c8a96acca0cc8d1f2f60474139f347506366"),
     "pion-mass": ("../DECISION-20261222-joseph-sec2-pion-mass.md", "56b7b2aff759222c9b0f86fde08e4ec5bdcd6e5d9132f0d973674906dc8fbd37"),
     "placement": (V2_RHO + "placement/placement.tsv", "6de0213fa5e4721477ebe4859a6825bf3d7352fb5a8eaf536464d543e3c54a2f"),
     "placement-log": (V2_RHO + "placement/run.txt", "ffbb4b8f3c0b6bbeef09f2c95ebb9f5c29c8c85f0cc7cf1d3e102a68799cef26"),
@@ -6539,6 +6541,19 @@ def _s5r_flux(s: dict[str, str]) -> bool:
     return f"{100 * (1 - float(ours) * 1e-4 / (float(ref7) * 1e-8)):.1f}" == "1.2"
 
 
+def _s5r_fig5(s: dict[str, str]) -> bool:
+    """With every selected nu_mu CC event counted, wherever it is reconstructed and also outside the phase space ("both"), our efficiency is
+    within the plan's 0.0075 of Fig. 5 in every one of the 205 bins but one. No other counting agrees, and both rules' tests support them."""
+    d = v2rec("fig5")
+    b = d["bins"]
+    out = [x["bin"] for x in b if abs(x["both"] - x["fig5"]) > 0.0075]
+    return (d["schema"] == "ibu-fig5-compare/1" and d["controls_pass"] is True and all(v is True for v in d["controls"].values())
+            and len(b) == len({x["bin"] for x in b}) == 205 and len(out) == 1
+            and {k: v["verdict"] for k, v in d["countings"].items()}
+            == {"neither": "DOESN'T AGREE", "R": "DOESN'T AGREE", "N": "DOESN'T AGREE", "both": "AGREES"}
+            and d["test_N"]["reading"] == d["test_R"]["reading"] == "SUPPORTED")
+
+
 def _s5r_oofvc_moves(d: dict, s: dict[str, str]) -> bool:
     o = d["score"]["operands"]
     return (oofvc_before(d, s) and o["D_IBU_R"] < o["D_IBU_0"] and o["D_ER_R"] > o["D_ER_0"]
@@ -6837,13 +6852,18 @@ S5R_CLAIMS = (
      "Ten-iteration binned IBU, as used in Ref.~\\cite{MINERvA:2021owq}, on the inputs of our separate 2D unfolding, has a distance "
      "per bin of $\\fvval{c2c1-dibu}$ from Ref.~\\cite{MINERvA:2021owq} under its full covariance. The separate 2D unfolding has "
      "$\\fvval{c2c1-der}$ and the summed five-observable result $\\fvval{vp-dist-pub}$.", lambda s: oofvc_before(oofvc(), s)),
-    ("S5R-6 Sec. 5.1: MINERvA's released comparison code counts out-of-phase-space events as signal (OOFVC decl. 1.1)",
-     "MINERvA's released comparison code counts out-of-phase-space events as signal.",
-     lambda s: OOFVC_CLAIMS[1][3](oofvc(), s)),
-    ("S5R-7 Sec. 5.1: the convention moves IBU closer (D_IBU_R < D_IBU_0, LOWER) and the separate 2D unfolding further (D_ER_R > "
+    ("S5R-6 Sec. 5.1: our efficiency agrees with Fig. 5 of Ref. [7] in 204 of 205 bins when both counting rules are applied, and not "
+     "with either alone (fig5.json, recounted; the reviewer's wording)",
+     "Our efficiency agrees with Fig.~5 of Ref.~\\cite{MINERvA:2021owq} in all but one bin when we count every selected "
+     "$\\nu_\\mu$ charged-current event wherever its muon is reconstructed, including events outside the phase space (for "
+     "example, with a true vertex outside the fiducial volume or a true muon angle above $20^\\circ$). The published "
+     "measurement therefore appears to count events this way.", _s5r_fig5),
+    ("S5R-61 Sec. 5.1: our production convention subtracts those events (OOFVC decl. 1.1)",
+     "Our results instead subtract events outside the phase space as background.", lambda s: OOFVC_CLAIMS[2][3](oofvc(), s)),
+    ("S5R-7 Sec. 5.1: counting them as signal moves IBU closer (D_IBU_R < D_IBU_0, LOWER) and the separate 2D unfolding further (D_ER_R > "
      "D_ER_0, LITTLE CHANGE), so it does not explain their difference (OOFVC score.json)",
-     "Doing the same brings IBU closer still but moves our separate 2D unfolding further away, so this convention does not explain "
-     "the difference between them.", lambda s: _s5r_oofvc_moves(oofvc(), s)),
+     "Counting the out-of-phase-space events as signal brings IBU closer still but moves our separate 2D unfolding further "
+     "away, so that choice does not explain the difference between them.", lambda s: _s5r_oofvc_moves(oofvc(), s)),
     ("S5R-9 Sec. 5.1: about 70% of the deficit at 0.55 <= pT < 1.25 GeV/c; the prior above the data below 0.15 GeV/c "
      "(B3-2b's pt_profile record)",
      "About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, "
@@ -8316,10 +8336,13 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-4", S5, "The origin of the $1.2\\%$ difference remains unclear", "The origin of the $1.2\\%$ difference is clear"),
               ("S5R-5", S5, "Ten-iteration binned IBU, as used in", "Four-iteration binned IBU, as used in"),
               ("S5R-5", S5, "The separate 2D unfolding has $\\fvval{c2c1-der}$", "The separate 2D unfolding has $\\fvval{c2c1-dibu}$"),
-              ("S5R-6", S5, "events as signal.", "events as background."),
+              ("S5R-6", S5, "in all but one bin when we count every selected", "in every bin when we count every selected"),
+              ("S5R-6", S5, "therefore appears to count events this way", "therefore counts events this way"),
+              ("S5R-6", S5, "a true vertex outside the fiducial volume or a true muon", "a true muon"),
+              ("S5R-61", S5, "instead subtract events outside the phase space as background", "instead count events outside the phase space as signal"),
               ("S5R-7", S5, "brings IBU closer still but moves our separate 2D unfolding further away",
                "brings IBU further away but moves our separate 2D unfolding closer"),
-              ("S5R-7", S5, "does not explain the difference between them.", "explains the difference between them."),
+              ("S5R-7", S5, "that choice does not explain the difference between them.", "that choice explains the difference between them."),
               ("S5R-9", S5, "About $70\\%$ of the deficit lies at", "About $80\\%$ of the deficit lies at"),
               ("S5R-10", S5, "$[0.4,0.6)$ and $[0.6,1.2)~\\mathrm{GeV}/c$, for", "$[0.4,0.6)$ and $[0.6,0.9)~\\mathrm{GeV}/c$, for"),
               ("S5R-10", S5, "for $p_\\parallel<\\SI{20}{GeV/c}$.", "for $p_\\parallel<\\SI{40}{GeV/c}$."),
@@ -8438,6 +8461,11 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
         return lambda d: [fn(x) for x in d["series"] if x["name"] == name]
     rate_line = "rate  JOINT D none | N [0.000, 1.000] | rho* none"
     for key, desc, rec, plant in (
+            ("S5R-6", "a second bin that disagrees", "fig5", lambda d: d["bins"][100].update(both=d["bins"][100]["fig5"] + 0.01)),
+            ("S5R-6", "one bin missing", "fig5", lambda d: d["bins"].pop()),
+            ("S5R-6", "the out-of-phase-space rule alone agrees too", "fig5", _put("countings", "R", "verdict", "AGREES")),
+            ("S5R-6", "the test of the other rule not supported", "fig5", _put("test_N", "reading", "NOT SUPPORTED")),
+            ("S5R-6", "a control failed", "fig5", _put("controls", "same_denominator", False)),
             ("S5R-10", "the low-recoil comparison with one cell", "comparison", _put("with_low_recoil", "cells", [0])),
             ("S5R-28", "a rate above its limit, family B at rho 0.500", "rho", _put("rate", "B", "0.500", 2.1)),
             ("S5R-28", "the run's rate set not empty", "rho", _txt("scan-log", rate_line, "rate  JOINT D [0.900, 1.000] | N [0.000, 0.899] | rho* 0.900")),
