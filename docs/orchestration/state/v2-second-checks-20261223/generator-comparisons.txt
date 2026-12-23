@@ -1,0 +1,3 @@
+defs numbers 2960 other 745 different 0
+ch numbers 1288 other 376 different 0
+native numbers 732 other 210 different 0
