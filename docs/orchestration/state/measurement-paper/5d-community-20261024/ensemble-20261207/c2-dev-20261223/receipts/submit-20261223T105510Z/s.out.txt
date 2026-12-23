@@ -1,0 +1,9 @@
+host=login34 start=2026-12-23T10:55:13Z PW=/pscratch/sd/j/josephrb/c2dev-20261223T043513Z
+squeue: [63750897 met_main PENDING;63749249 ll5d139_calib RUNNING;]
+m3246_g             2322.6            90000.0    170287.7     180000.0
+scratch room: [1895222996 887523] KiB and files
+mkdir on this login node: mkdir (GNU coreutils) 8.32
+pinned inputs: 2 listed, 0 missing
+63752872|c2dev_main|PENDING
+SUBMITTED job=63752872 PW=/pscratch/sd/j/josephrb/c2dev-20261223T043513Z stage=main
+end=2026-12-23T10:55:14Z rc=0
