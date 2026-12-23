@@ -1,0 +1,115 @@
+{
+ "schema": "s5e-shape-ratio/2",
+ "label": "P3 at 139.57 MeV",
+ "kind": "eavailW",
+ "histogram": "5D marginal (hXSec_eavailW axes)",
+ "axes": [
+  2,
+  4
+ ],
+ "edges": [
+  [
+   0.0,
+   0.1,
+   0.2,
+   0.4,
+   0.8,
+   1.5,
+   3.0,
+   100.0
+  ],
+  [
+   0.0,
+   1.1,
+   1.4,
+   1.8,
+   2.2,
+   3.0,
+   100.0
+  ]
+ ],
+ "definition": "shape_ratio = frac_num / frac_den per cell (C order), frac = content x cell volume normalized over cells with both predictions positive; ratio 1 where either is non-positive; clipped to [0.25, 4] (s5e_deform.ratio_from_contents on the 5D predictions' marginals)",
+ "stats": {
+  "cells": 42,
+  "cells_without_shape_information": 0,
+  "cells_clipped": 0,
+  "rho_min": 0.36485020152246,
+  "rho_max": 1.5078101609829877
+ },
+ "numerator": {
+  "path": "gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+  "sha256": "a6e83ecb3c47ff24c632eef4bb301e5ec0daa344ee1254ef0fa0625667632041",
+  "eavail_label": "CVUniverse::GetEAvailableTrue (CVUniverse.h:361-374): gamma +E, pi+- +E-0.13957, pi0 +E, p +E-0.93827 GeV over final-state particles",
+  "evidence": "its own label"
+ },
+ "denominator": {
+  "path": "gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+  "sha256": "daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6",
+  "eavail_label": "CVUniverse::GetEAvailableTrue (CVUniverse.h:361-374): gamma +E, pi+- +E-0.13957, pi0 +E, p +E-0.93827 GeV over final-state particles",
+  "evidence": "its own label"
+ },
+ "code_sha256": {
+  "s5p_truths.py": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+  "s5p_alt_ratios.py": "3cf1ea4d8847b08b468014bae8710460200878faa41a03a8cda2d673fe894a1c",
+  "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "ratio_guard139.py": "e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4",
+  "joint139/ratios139.py": "7436cd3865f44f3c0d6e4a2d9cc01b9f4e0952cfee8d384678e808719c9e4fcf"
+ },
+ "shape_ratio_def139": [
+  1.046495979295651,
+  1.1213047236316973,
+  0.9930898933621629,
+  0.9675061723956013,
+  1.0208656474023579,
+  1.3077792067964857,
+  1.08165330735118,
+  1.0826719537891474,
+  1.0190969683358742,
+  0.8734735932779178,
+  0.9264029214300621,
+  1.5078101609829877,
+  1.050050520458385,
+  1.1011163818453649,
+  0.9970489364467456,
+  0.9867881467746935,
+  0.9844914130266175,
+  0.9177621539445089,
+  1.0082515373695282,
+  1.0832429430485593,
+  0.9884094477404386,
+  0.9913898894908992,
+  0.9484681713235553,
+  1.0259676430599038,
+  0.9935636577660983,
+  0.995107754100351,
+  0.979013671449644,
+  0.9497905659958039,
+  0.9770308718340941,
+  1.0284730271193647,
+  1.00968920581353,
+  0.9869057311420365,
+  0.954265541984501,
+  0.9622389204812014,
+  0.9704518575603447,
+  1.0031518474006926,
+  1.1095457093559855,
+  0.36485020152246,
+  1.1878537248548569,
+  0.9487520137960108,
+  0.9726828558105692,
+  0.9559573568725276
+ ],
+ "eavail_definition": {
+  "name": "139",
+  "mass_pi_pm_gev": 0.13957
+ },
+ "order3_receipt": {
+  "path": "docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out/order3-receipt.json.txt",
+  "sha256": "51bd9dcdbd8fd9892984a203fe26eb4e43529234006366a573d04be01998daac"
+ },
+ "name": "P3",
+ "build": {
+  "kind": "eavailW",
+  "merge": null
+ }
+}

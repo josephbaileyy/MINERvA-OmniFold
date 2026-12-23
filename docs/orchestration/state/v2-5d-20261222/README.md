@@ -9,6 +9,9 @@
 - **Nobody had read the values before the run was complete.** The branch was pushed as it was after the director's V2-OPEN line of 2026-12-23T03:35:41Z. Its history shows the order of the steps.
   No file of the run has changed since. Added afterwards, in one commit: this file, `untracked-inputs.tsv`, `binding-delta.txt`, the regenerated `MANIFEST.tsv` and results index,
   and the entries for these records in two of the repository's checks.
+- **Added after the run, in a second step:** `fd/with-vf/deposit-candidate/` got its README and the supplement's three covariance files with their .json and .md
+  (`v2_supplement_covariances.py`, `build` and then `check`, both rc 0: `supplement-run.txt`). The run's own files there haven't changed.
+- **The audit's written report:** `../v2-run-period-audit-20261223/V2-RUN-PERIOD-AUDIT-REPORT.md`.
 - **Input files that aren't in the repository:** 14 records name 186 of them without a folder. `untracked-inputs.tsv` says where each one is, with its sha256.
 - **The final result** is in `fd/with-vf/`: its data product and its deposit candidate hold the reported covariance C_rep. `fd/with-cpl/` and `fd/readout/` are earlier stages without the added
   fluctuation term. Don't quote their totals as the result.

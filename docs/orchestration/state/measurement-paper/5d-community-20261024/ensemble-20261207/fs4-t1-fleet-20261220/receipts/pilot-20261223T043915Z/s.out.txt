@@ -1,0 +1,29 @@
+fs4-t1 login: mode=pilot M=f29eab3b4b4f7981f16df51bc48cb423a906b1e4 host=login08 start=2026-12-23T04:39:18Z
+cov2d: no unended cov2d job in sacct's last 14 days
+cone: the deploy holds the 22 folders of the CONE list
+bound: the 63 bound files in the deploy are their bytes at M
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+pins: 2 input files ok
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.23TiB |    20.00TiB |          91.1% |      9.11M |      10.00M |          91.1% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +536870912 bytes and +1500 inodes, 30000 spare (one display unit added): space 18.240 of 18.400 TiB, inodes 9151500 of 9200000: ok
+Submitted batch job 63735228
+sbatch_rc=0
+scontrol_rc=0
+JobId=63735228
+JobName=fs4t1_pilot
+Account=m3246_g
+QOS=gpu_regular
+NumNodes=1-1
+TimeLimit=01:15:00
+Features=gpu&a100
+Dependency=(null)
+63735228|fs4t1_pilot|PENDING|Priority|N/A|gpu_regular|1:15:00|1
+SUBMITTED JobId=63735228 JobName=fs4t1_pilot Account=m3246_g QOS=gpu_regular NumNodes=1-1 TimeLimit=01:15:00 Features=gpu&a100 Dependency=(null)
+PILOT-OK M=f29eab3b4b4f7981f16df51bc48cb423a906b1e4 jobs=63735228
+end=2026-12-23T04:39:24Z

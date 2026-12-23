@@ -468,11 +468,12 @@ def self_test() -> int:
         f = staged(tx="Old prose.\nThe projection is unmeasured beyond k = 20.\n% absence-ok: scoping, not a result\n")
         expect("absence-ok waiver with a reason in a .tex % comment", bool(f), False)
         # PINNED: silent at the pinned bytes only, and for the pinned path only.
+        # Read from the index: during a merge into a branch from before the pin, HEAD doesn't have the file yet.
         here = reglib.repo_root(Path(__file__).resolve().parent)
         for path, digest in PINNED.items():
-            real = reglib.git(here, "show", f"HEAD:{path}").decode("utf-8")
+            real = reglib.Index(here).text(path) or ""
             every = range(1, real.count("\n") + 2)
-            expect(f"pinned file {path[-28:]} at HEAD has the pinned sha256",
+            expect(f"pinned file {path[-28:]} in the index has the pinned sha256",
                    hashlib.sha256(real.encode("utf-8")).hexdigest() == digest, True)
             expect("... and is silent at these bytes", bool(judge(here, path, real, every)), False)
             f = judge(here, path, real.replace("C_e", "C_E", 1), every)
