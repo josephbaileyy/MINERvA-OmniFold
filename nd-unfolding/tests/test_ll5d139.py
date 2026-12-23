@@ -10,8 +10,10 @@ from __future__ import annotations
 import contextlib
 import copy
 import hashlib
+import importlib.util
 import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -41,6 +43,7 @@ import test_ll5d_b as tb  # noqa: E402
 from test_ll5d import digest  # noqa: E402
 
 DECL = REPO / "docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md"
+LAUNCH = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223"
 REAL = {"load_s1": fs.load_s1, "reported_matrix": fs.reported_matrix}       # before any fixture patches them
 MODULES = {"ll5d": ll5d, "ll5d_b": ll5d_b, "ll5d_ctl": ll5d_ctl, "mc": mc, "fs": fs, "toys": toys, "sa": sa}
 OLD = {(m, n): getattr(MODULES[m], n) for m, n in bd.KEYS_135}                # the 135 values, from the modules themselves
@@ -276,7 +279,7 @@ class Pins(unittest.TestCase):
         bad(lambda d: d["pins"].pop("cresp"))
         bad(lambda d: d["pins"].update(more=d["pins"]["cresp"]))
         bad(lambda d: d["pins"]["cresp"].update(sha256="abc"))
-        bad(lambda d: d["pins"]["cresp"].update(path="/x"))
+        bad(lambda d: d["pins"]["cresp"].update(sha256=None, path="/x"))
         bad(lambda d: d["pins"]["cresp"].update(source=""))
         bad(lambda d: d["pins"]["cresp"].update(extra=1))
         bad(lambda d: d["pins"]["cresp"].update(sha256=d["pins"]["bkg_dump"]["sha256"]))
@@ -395,6 +398,34 @@ class Steps139(Chain139):
         self.assertIn("bind139.py", rec["code_sha256"])
         z = np.load(self.d139 / "cal" / "calibration.npz")
         self.assertEqual({k for k in z.files if k.startswith("ratio_")}, {"ratio_g18_all", "ratio_ar23_all"})
+
+    def test_the_calibration_opens_only_the_listed_inputs(self):
+        """cov2d's list (inputs/calib-reads139.txt) is composed by make_inputs139.calib_reads. Here the same function is compared with what a
+        calibration on made-up files opens and lists, by Python's own audit events."""
+        spec = importlib.util.spec_from_file_location("make_inputs139", LAUNCH / "make_inputs139.py")
+        mk = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mk)
+        w, seen, on = self.w, {"open": set(), "os.scandir": set(), "os.listdir": set()}, [True]
+
+        def hook(event, args):
+            if on[0] and event in seen and args and isinstance(args[0], (str, bytes, os.PathLike)):
+                p = os.path.realpath(os.fsdecode(args[0]))
+                if p.startswith(os.path.realpath(self.tmp) + "/"):
+                    seen[event].add(p)
+        out = self.d139 / "audited" / "calibration.json"
+        args = self.args(out=out, draws=300, sets=20, workers=2, budget_seconds=1e7)       # digests its files, so before the hook
+        sys.addaudithook(hook)
+        try:
+            with self.bound("calib"), tl.pristine_s5n():
+                ll5d.calib_main(args)
+        finally:
+            on[0] = False
+        real = lambda xs: {os.path.realpath(x) for x in xs}                                # noqa: E731
+        files = [w.inputs, w.bkg, w.constraint, self.flux_table]
+        opened, listed = mk.calib_reads([str(f) for f in files], json.loads(w.pins.read_text())["files"], str(w.bank), str(w.prep))
+        own = real([w.pins, w.manifest])                                                    # committed files in the real run
+        self.assertEqual({p for p in seen["open"] if "/audited" not in p} - own, real(opened))
+        self.assertEqual(seen["os.scandir"] | seen["os.listdir"], real(listed))
 
     def test_a_135_calibration_is_refused_by_the_139_gate(self):
         """The code digests differ (bind139.py is one of them), so a calibration made without the binding can't be read."""

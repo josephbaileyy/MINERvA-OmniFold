@@ -23,13 +23,9 @@ def sha(path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-class NoData(dict):
-    """load_inputs stand-in: any key but the window edges is a data read."""
-
-    def __getitem__(self, key):
-        if key != "edges":
-            raise AssertionError(f"data key {key!r} read")
-        return dict.__getitem__(self, key)
+def window_only(path, **more) -> None:
+    """An npz with nothing but the window edges: load_inputs fails on it."""
+    np.savez(path, **{"nedges": 5, "edges_0": [-1e9, 0.5], **{f"edges_{i}": [-1e9, 1e9 + i] for i in range(1, 5)}, **more})
 
 
 class StandIns:
@@ -73,8 +69,9 @@ class StandIns:
         cand.load_manifest = load_manifest
         cand.write_manifest = lambda doc, path: Path(path).write_text(json.dumps(doc, sort_keys=True, indent=1) + "\n")
         pseudo = types.ModuleType("s5n_pseudo")
-        pseudo.s5c_unfold = types.SimpleNamespace(load_inputs=lambda p: NoData(edges=[0.5]))
-        pseudo.fid_mask = lambda coords, edges: coords[:, 0] < edges[0]
+        pseudo.s5c_unfold = types.SimpleNamespace(load_inputs=mock.Mock(side_effect=AssertionError("load_inputs reads observed rows")))
+        pseudo.fid_mask = lambda coords, edges: (self.edges.append([list(e) for e in edges]), (coords[:, 0] >= edges[0][0]) & (coords[:, 0] < edges[0][1]))[1]
+        self.edges = []
         pseudo.build_data = mock.Mock(side_effect=AssertionError("build_data reads observed rows"))
         self.modules = {"smooth_candidate": cand, "s5n_pseudo": pseudo}
 
@@ -90,7 +87,7 @@ class Base(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.npz, self.bkg = self.dir / "in.npz", self.dir / "bkg.npz"
         self.sigma, self.names = self.dir / "dev_receipt.json", self.dir / "assess_receipt.json"
-        np.savez(self.npz, x=np.arange(3))
+        window_only(self.npz)
         reco = np.vstack((self.stand.template, np.full((4, 5), 0.9)))  # 4 rows outside the window (x0 >= 0.5)
         reco[:, 0] = np.where(np.arange(34) < 30, np.minimum(reco[:, 0], 0.4), 0.9)
         w = np.ones(34)
@@ -150,7 +147,7 @@ class Base(unittest.TestCase):
             for n in ("queue.json", "queue.tsv", "smoke.tsv", "SHA256SUMS"):
                 (products / n).write_bytes((k1 / n).read_bytes())
         doc = {"pass": passing, "prep_sha256": sha(prep), "account": account, "k1_sha256sums": sha(k1 / "SHA256SUMS"),
-               "k1_products_sha256sums": sha(products / "SHA256SUMS"), **change}
+               "k1_products_sha256sums": sha(products / "SHA256SUMS"), "refused": {}, "b0_reference": "committed", **change}
         table = self.dir / name
         table.write_text(json.dumps(doc))
         return f"{table}:{sha(table)}"
@@ -222,12 +219,25 @@ class ManifestsTest(Base):
         with self.assertRaises(sd.DevRefusal):
             sd.manifests(self.npz, self.bkg, sha(self.npz), sha(self.bkg), *good[4:], self.dir / "nokey")
 
+    def test_only_the_named_members_are_read(self):
+        """Observed rows and bkg_nd may be there, but reading one would raise: they are pickled objects."""
+        want = json.loads(self.prep().read_text())
+        poison = np.array([{}], dtype=object)
+        window_only(self.npz, measured=poison, measured_weights=poison, MCgen=poison)
+        np.savez(self.bkg, bkg_reco=self.reco, bkg_w=self.w, bkg_nd=poison, meta=json.dumps({"npz_sha256": sha(self.npz)}))
+        got = json.loads(self.prep(self.dir / "poison").read_text())
+        self.assertEqual({k: v for k, v in got.items() if k not in ("npz_sha256", "bkg_sha256")},
+                         {k: v for k, v in want.items() if k not in ("npz_sha256", "bkg_sha256")})
+        np.savez(self.bkg, bkg_reco=poison, bkg_w=self.w, meta="{}")
+        with self.assertRaisesRegex(sd.DevRefusal, "Object arrays cannot be loaded"):
+            self.prep(self.dir / "pickled")
+
     def test_more_refusals(self):
         a_file = self.dir / "a_file"
         a_file.write_text("x")
         with self.assertRaises(sd.DevRefusal):
             self.prep(a_file)
-        cases = {"names not json": ("{", "not readable JSON"),
+        cases = {"names not json": ("{", "is not JSON"),
                  "names short": (json.dumps({"functional_names": self.fn[:152]}), "lacks 153")}
         for label, (text, why) in cases.items():  # the message pins which check refused
             self.names.write_text(text)
@@ -387,9 +397,9 @@ class QueueTest(Base):
         first = sums.splitlines()[0].partition("  ")[2]
         cases = {
             "a product altered": (lambda: (products / first).write_text("changed"), "does not hash as its SHA256SUMS"),
-            "a product missing": (lambda: (products / first).unlink(), "cannot hash"),
+            "a product missing": (lambda: (products / first).unlink(), "cannot read|cannot hash"),
             "SHA256SUMS edited": (lambda: (products / "SHA256SUMS").write_text(sums + " "), "does not hash to the pass"),
-            "a dir with no SHA256SUMS": (lambda: (products / "SHA256SUMS").unlink(), "cannot hash"),
+            "a dir with no SHA256SUMS": (lambda: (products / "SHA256SUMS").unlink(), "cannot read|cannot hash"),
         }
         for label, (damage, why) in cases.items():
             snapshot = {p: p.read_bytes() for p in products.rglob("*") if p.is_file()}
@@ -468,7 +478,7 @@ class QueueTest(Base):
             self.assertFalse((self.dir / f"t_{label}").exists())
         not_json = self.dir / "nj.json"
         not_json.write_text("{")
-        with self.assertRaisesRegex(sd.DevRefusal, "is not a K1 pass record"):
+        with self.assertRaisesRegex(sd.DevRefusal, "is not JSON|is not a K1 pass record"):
             sd.queue(good, "n", "b", "/r", self.dir / "bad_after", f"{not_json}:{sha(not_json)}", "m3246_g",
                      self.dir, "/repo")
         with self.assertRaises(sd.DevRefusal):
@@ -510,6 +520,21 @@ class QueueTest(Base):
                                       "--root", "/r", "--out", str(self.dir / "m")]), 2)
             self.assertEqual(sd.main(["queue", "--prep", f"{prep}:{sha(prep)}", "--npz", "n", "--bkg", "b",
                                       "--root", "/r", "--out", str(self.dir / "m")]), 0)
+
+
+class WindowTest(Base):
+    def test_the_window_has_five_rising_axes(self):
+        self.prep(self.dir / "good")
+        self.assertEqual(self.stand.edges, [[[-1e9, 0.5], *([-1e9, 1e9 + i] for i in range(1, 5))]])
+        meta = lambda: json.dumps({"npz_sha256": sha(self.npz)})  # noqa: E731
+        bad = {"4 axes": {"nedges": 4}, "6 axes": {"nedges": 6}, "a truth value": {"nedges": True}, "a number": {"nedges": 5.0}, "a pair": {"nedges": [5, 5]},
+               "falling": {"edges_3": [1.0, 0.0]}, "a step of 0": {"edges_4": [0.0, 1.0, 1.0]}, "not a number": {"edges_2": [0.0, np.nan]},
+               "one edge": {"edges_1": [0.0]}, "a table": {"edges_1": [[0.0, 1.0]]}}
+        for label, change in bad.items():
+            window_only(self.npz, **change)
+            np.savez(self.bkg, bkg_reco=self.reco, bkg_w=self.w, meta=meta())
+            with self.subTest(label), self.assertRaisesRegex(sd.DevRefusal, "nedges is not 5|do not rise"):
+                self.prep(self.dir / "bad")
 
 
 if __name__ == "__main__":
