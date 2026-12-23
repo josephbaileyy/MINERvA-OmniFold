@@ -23,8 +23,10 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
+import freeze139 as F  # noqa: E402
 import noatime139 as A  # noqa: E402
 import rounds139 as Q  # noqa: E402
+import runfile139 as M  # noqa: E402
 import setupjobs139 as P  # noqa: E402
 import test_joint139 as J  # noqa: E402
 import test_nullexp139 as X  # noqa: E402
@@ -86,7 +88,10 @@ class Programs(X.Run):
     """The inherited tests are not repeated."""
 
     def setUp(self):
-        super().setUp()
+        pinned = M.pinned(json.loads((M.REPO / M.INPUTS).read_text()))              # the two folders of universes get every file of the real ones
+        unread = M.unread(json.loads((M.REPO / M.BANK).read_text()), pinned)
+        self.bands = F.model_bands()
+        super().setUp()                                                            # from here on the event file is a made-up one
         self.folder = f = self.d / "inputs"
         f.mkdir()
         z = {k: v for k, v in self.inputs.items() if k != "edges"} | {"nedges": 5, "measured_weights": np.ones(3)} | {f"edges_{i}": e for i, e in enumerate(J.EDGES)}
@@ -100,6 +105,15 @@ class Programs(X.Run):
         for u in range(100):                                                       # close to the central weights, or the flux check stops
             for key, k in (("wt", "w_truth"), ("wr", "w_reco")):
                 np.save(self.bank / f"Flux_{u}_{key}.npy", self.inputs[k] * (1 + 0.001 * (u % 3)))
+        size, there = {"wt": self.inputs["w_truth"], "wr": self.inputs["w_reco"], "bkgw": self.bkg["bkg_w"], "tdw": np.ones(4), "nd": np.ones(4)}, {}
+        for p in [*pinned, *(p for g in unread for p in g["files"])]:
+            if Path(p).parent.name in M.FOLDERS:
+                q = {"bank_v2": self.bank, "bank_detector_v2": self.det}[Path(p).parent.name] / Path(p).name
+                there[q] = True
+                if not q.exists():
+                    np.save(q, size[q.stem.rsplit("_", 1)[1]] * (1 + 0.0001 * (len(there) % 50)))
+        for p in {*self.bank.iterdir(), *self.det.iterdir()} - set(there):
+            p.unlink()
         self.write(R.MNVTUNE, {"schema": "s5p-mc-truth-pred/1", "npz_sha256": sha})
         self.bind()
         reco, truth = P.cells139.counts(P.cells139.Simulation(f / "events.npz"), P.cells139.J_EDGES)
@@ -115,8 +129,9 @@ class Programs(X.Run):
             shutil.copy(p, changed)
         for p in (self.bank, self.det, self.grids):
             shutil.move(p, f / p.name)
-        self.files = sorted(p for p in f.rglob("*") if p.is_file())
-        self.c = {"schema": P.SCHEMA, "root": str(self.d / "run"), "pinned": {str(p): J.sha(p) for p in self.files}, "folders": [str(f / "bank"), str(f / "det")], "cells": str(self.cells),
+        self.unread = [g | {"files": [str(f / "bank" / Path(p).name) for p in g["files"]]} for g in unread]
+        self.files = sorted({p for p in f.rglob("*") if p.is_file()} - {Path(p) for g in self.unread for p in g["files"]})
+        self.c = {"schema": P.SCHEMA, "root": str(self.d / "run"), "pinned": {str(p): J.sha(p) for p in self.files}, "folders": [str(f / "bank"), str(f / "det")], "unread": self.unread, "cells": str(self.cells),
                   "ratios": str(ratios), "ratios_for_r": str(changed), "for_r": ["nuwro_cv"], "queue": {}, "step_memory_gb": 1,
                   "inputs": {"npz": str(f / "events.npz"), "bkg": str(f / "bkg.npz"), "bkg_sha256": J.sha(f / "bkg.npz"), "bank": str(f / "bank"), "detector_dir": str(f / "det"),
                              "flux_weights": str(self.weights)}}
@@ -165,6 +180,19 @@ class Programs(X.Run):
                 products[str(p.relative_to(root))] = json.loads(p.read_text())
         return found, products
 
+    def forms(self, products: dict) -> None:
+        """The pilot's product and the main run's pass the form check of the design, which is made from the pilot and expects the 33 bands of version 2's covariance."""
+        size, pilot = Q.s5p_form.N_FINE, next(p for p in products if p.startswith("pilot/") and p.endswith(".npz"))
+        with mock.patch.object(P.setup139.nullexp139.s1_assemble, "CONSTRAINT_SHA256", J.sha(self.weights)):                          # as in the programs' own processes (SITE)
+            form = P.setup139.product_form(J.sha(self.folder / "bkg.npz"), P.setup139.code_of(json.loads(str(products[pilot]["meta"]))), self.bands)
+        self.assertEqual(len(form["nuisance"]["model"]), 33)
+        for name, alternative in ((pilot, None), (pilot.replace("pilot/", "main/"), J.sha(self.d / "ratios/P1-139.json"))):
+            own = P.setup139.own_form(P.PILOT_SEED, J.sha(self.d / "ratios/J-mnvtune_v1-139.json"), alternative)["equal"]
+            mine = form | {"equal": form["equal"] | own}
+            self.assertEqual(Q.s5p_form.problem(self.d / "run" / name, mine, size), (P.PILOT_SEED, None))
+            more = mine | {"nuisance": form["nuisance"] | {"model": [*form["nuisance"]["model"], "Rvp1pi"]}}
+            self.assertEqual(Q.s5p_form.problem(self.d / "run" / name, more, size), (P.PILOT_SEED, "other nuisance bands than declared"))
+
     def moved(self) -> list:
         return [str(p.relative_to(self.folder)) for p in self.files if p.stat().st_atime_ns != 10 ** 18]
 
@@ -173,9 +201,10 @@ class Programs(X.Run):
         self.assertEqual(self.moved(), [])
         if STRACE:
             self.assertEqual([f for f, quiet in found if not quiet], [])
-            self.assertEqual({f for f, _ in found}, {str(p.relative_to(self.folder)) for p in self.files})      # the first job reads every one
+            self.assertEqual({f for f, _ in found}, {str(p.relative_to(self.folder)) for p in self.files})      # the first job reads every one, and nobody an unread one
             self.assertGreater(sum(f == "events.npz" for f, _ in found), 8)
         self.assertEqual(len([p for p in new if p.endswith(".npz")]), 6)
+        self.forms(new)
         found, old = self.run_all("off")
         self.assertEqual(len(self.moved()), len(self.files))                      # so the check above can fail
         if STRACE:

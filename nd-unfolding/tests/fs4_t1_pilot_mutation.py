@@ -40,7 +40,7 @@ R.MUTATIONS = [
      "test_a_run_file_that_is_not_the_committed_one_is_refused"),
     ("run.tsv follows the committed list, not its pin", PY, "if want != [pin] or sha256(queue / RUN_FILE) != pin:",
      "if want != [sha256(queue / RUN_FILE)]:", "test_a_run_file_that_is_not_the_committed_one_is_refused"),
-    ("a missing row, or one there twice, passes", PY, '    if sorted(ln.split("\t")[0] for ln in lines) != sorted(PILOT_IDS):', "    if False:",
+    ("a missing row, or one there twice, passes", PY, '    if sorted(ln.split("\\t")[0] for ln in lines) != sorted(PILOT_IDS):', "    if False:",
      "test_a_run_file_that_is_not_the_committed_one_is_refused"),
     # the inputs
     ("a pin that is not prep's", PY, 'PREP_SUMS_SHA256 = "1c86', 'PREP_SUMS_SHA256 = "1c87', "test_the_pins_are_the_committed_receipts"),

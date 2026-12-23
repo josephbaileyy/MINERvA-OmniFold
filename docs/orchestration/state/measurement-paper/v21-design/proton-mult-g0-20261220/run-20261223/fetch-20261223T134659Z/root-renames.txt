@@ -1,0 +1,4 @@
+protonmult-g0-20261224/g0.out -> protonmult-g0-20261224/g0.out.txt
+protonmult-g0-20261224/logs/produce.log -> protonmult-g0-20261224/logs/produce.log.txt
+protonmult-g0-20261224-stage/slurm-63756298.out -> protonmult-g0-20261224-stage/slurm-63756298.out.txt
+protonmult-g0-20261224-stage/slurm-63756298.err -> protonmult-g0-20261224-stage/slurm-63756298.err.txt

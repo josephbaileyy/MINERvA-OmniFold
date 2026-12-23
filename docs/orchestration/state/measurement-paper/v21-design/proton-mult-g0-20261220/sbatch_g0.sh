@@ -8,8 +8,8 @@
 #SBATCH --time=0:30:00
 #SBATCH --job-name=g0_proton
 #SBATCH --export=NIL
-#SBATCH --output=/pscratch/sd/j/josephrb/protonmult-g0-20261224-stage/slurm-%j.out
-#SBATCH --error=/pscratch/sd/j/josephrb/protonmult-g0-20261224-stage/slurm-%j.err
+#SBATCH --output=/pscratch/sd/j/josephrb/protonmult-g0-r2-stage/slurm-%j.out
+#SBATCH --error=/pscratch/sd/j/josephrb/protonmult-g0-r2-stage/slurm-%j.err
 # G0 of the proton-multiplicity program (G0-DECLARATION-DRAFT.md; PROTON-G0-OPTIONS and -O5-AMEND/-AMEND-2, 2026-12-21).
 # One gpu_debug node runs ONE process: g0_produce.py under the omnifold_py310 python (uproot), from the M deploy. It
 # reads the 12 playlists' first AnaTuples (headers), the 1B AnaTuples' section-2 and identity branches, the selected
@@ -24,8 +24,8 @@
 # ended non-zero (its OUT says why and reads INCOMPLETE). Local tests run outside Slurm with G0_LOCAL_TEST=1; they may
 # name other paths, never under /pscratch or /global.
 set -o pipefail
-W_DECLARED=/pscratch/sd/j/josephrb/protonmult-g0-20261224
-STAGE_DECLARED=/pscratch/sd/j/josephrb/protonmult-g0-20261224-stage
+W_DECLARED=/pscratch/sd/j/josephrb/protonmult-g0-r2
+STAGE_DECLARED=/pscratch/sd/j/josephrb/protonmult-g0-r2-stage
 PY_DECLARED=/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python   # uproot 5.6.9 (VERDICT-20260920 :176)
 # the 1B selected set (declaration section 5 item 4): G2_MEFHC_MERGE_RECEIPT.json:26-28, sha256 9a16331f, 113496440965 B
 SELSET_DECLARED=/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root

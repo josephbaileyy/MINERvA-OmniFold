@@ -1,0 +1,75 @@
+unmutated suite: 31 tests OK, none skipped, in the mirrored tree
+KILLED    another of the closure rows                      by test_the_rows_are_erratum_8s_five_and_fit_a_node
+KILLED    the first pilot's stability row again            by test_the_rows_are_erratum_8s_five_and_fit_a_node
+KILLED    the classes are read by configuration only       by test_the_rows_are_erratum_8s_five_and_fit_a_node
+KILLED    a declared peak differs from the queue's         by test_the_root_and_the_peaks_are_the_queues
+KILLED    the queue's root moved without the pilot         by test_the_root_and_the_peaks_are_the_queues
+KILLED    --root keeps the fresh root                      by test_only_root_and_out_differ_from_the_queues_rows
+KILLED    another argument is changed too                  by test_only_root_and_out_differ_from_the_queues_rows
+KILLED    the products go under the stopped root           by test_only_root_and_out_differ_from_the_queues_rows
+KILLED    set S is looked for in another place             by test_the_real_entry_takes_the_rows_and_their_sets_are_checked
+KILLED    a row loses an argument                          by test_the_real_entry_takes_the_rows_and_their_sets_are_checked
+KILLED    the root elsewhere in a row passes               by test_a_row_that_names_the_root_elsewhere_is_refused
+KILLED    any --out passes                                 by test_a_row_that_names_the_root_elsewhere_is_refused
+KILLED    run.tsv's sha256 is not checked                  by test_a_run_file_that_is_not_the_committed_one_is_refused
+KILLED    run.tsv follows the committed list, not its pin  by test_a_run_file_that_is_not_the_committed_one_is_refused
+MUTATION NOT APPLIED  a missing row, or one there twice, passes: anchor occurs 0 times
+KILLED    a pin that is not prep's                         by test_the_pins_are_the_committed_receipts
+KILLED    a pin that is not set S's                        by test_the_pins_are_the_committed_receipts
+KILLED    the check stops at the first bad file            by test_every_missing_or_different_file_is_named
+KILLED    a changed file passes                            by test_every_missing_or_different_file_is_named
+KILLED    set S is not checked                             by test_a_bad_file_in_either_place_is_enough
+KILLED    prep's files are not checked                     by test_a_bad_file_in_either_place_is_enough
+KILLED    a link is followed                               by test_a_link_counts_as_missing
+KILLED    the list's length is not checked                 by test_the_list_itself_is_checked_first
+KILLED    the list may name any path                       by test_the_list_itself_is_checked_first
+KILLED    the 77 s left out                                by test_t_and_its_line_of_the_table
+KILLED    the spread left out                              by test_t_and_its_line_of_the_table
+KILLED    the first pilot's time is left out               by test_t_and_its_line_of_the_table
+KILLED    another time for the first pilot                 by test_the_first_pilots_longest_task_is_its_receipts
+KILLED    0:45 up to 2,400 s                               by test_t_and_its_line_of_the_table
+KILLED    erratum 7's line for 1:00                        by test_t_and_its_line_of_the_table
+KILLED    the exit status is not read                      by test_an_unfinished_task_is_a_stop
+KILLED    a task without a measurement passes              by test_an_unfinished_task_is_a_stop
+KILLED    a task without an end time passes                by test_an_unfinished_task_is_a_stop
+KILLED    t is rounded across the limit                    by test_t_and_its_line_of_the_table
+KILLED    the report is about the rows in rows.tsv         by test_a_row_that_never_ran_is_named
+KILLED    a task over its peak is not named                by test_a_task_over_its_declared_peak_is_a_stop
+KILLED    a task over its peak is named and no STOP        by test_a_task_over_its_declared_peak_is_a_stop
+KILLED    GNU time's exit status is believed               by test_gnu_times_record_is_read_and_the_lanes_status_counts
+KILLED    hours are read as minutes                        by test_gnu_times_record_is_read_and_the_lanes_status_counts
+KILLED    a task with no status is taken as finished       by test_the_products_and_the_finished_tasks_logs_are_deleted
+KILLED    the products stay                                by test_the_products_and_the_finished_tasks_logs_are_deleted
+KILLED    a row is left out                                by test_a_whole_pilot
+KILLED    srun's CPU count reaches the task                by test_a_whole_pilot
+KILLED    a task's log is printed                          by test_a_whole_pilot
+KILLED    no memory readings                               by test_a_whole_pilot
+KILLED    something is written in the stopped root         by test_a_whole_pilot
+KILLED    a failed task is not a failed job                by test_a_failed_tasks_log_stays_and_its_products_go
+KILLED    no deadline on a task                            by test_a_task_past_the_deadline_is_ended_and_measured
+KILLED    the deadline is 4,500 s                          by test_a_task_past_the_deadline_is_ended_and_measured
+KILLED    the KILL ends timeout before the task is collected by test_a_task_that_ignores_the_first_signal_is_killed_with_its_own_peak
+KILLED    no KILL after the first signal                   by test_a_task_that_ignores_the_first_signal_is_killed_with_its_own_peak
+KILLED    an empty memory reading stops the report         by test_an_empty_memory_reading_is_skipped_and_counted
+KILLED    skipped readings are not counted                 by test_an_empty_memory_reading_is_skipped_and_counted
+KILLED    a directory in the stopped root                  by test_the_pilots_directory_is_new_and_its_own
+KILLED    a directory in the fresh root                    by test_the_pilots_directory_is_new_and_its_own
+KILLED    a directory in set S's folder                    by test_the_pilots_directory_is_new_and_its_own
+KILLED    a link into a root                               by test_the_pilots_directory_is_new_and_its_own
+KILLED    a .. in the directory                            by test_the_pilots_directory_is_new_and_its_own
+KILLED    a cancelled job leaves its products              by test_a_cancelled_job_still_deletes_the_products
+KILLED    any QOS                                          by test_another_shape_of_job_is_refused
+KILLED    any time limit                                   by test_another_shape_of_job_is_refused
+KILLED    any node count                                   by test_another_shape_of_job_is_refused
+KILLED    any job name                                     by test_another_shape_of_job_is_refused
+KILLED    the nodes' own python checks the inputs          by test_only_the_environments_python_is_used
+KILLED    the environment is not checked                   by test_only_the_environments_python_is_used
+KILLED    the environment is loaded after the input check  by test_a_whole_pilot
+KILLED    any commit                                       by test_a_deploy_off_its_pin_is_refused
+KILLED    untracked files in the deploy                    by test_a_deploy_off_its_pin_is_refused
+KILLED    the input check does not stop the job            by test_a_missing_input_stops_the_job_before_any_task
+SURVIVED  an existing directory is reused                  by test_the_pilots_directory_is_new_and_its_own  (failing: [])
+KILLED    a directory made meanwhile is shared             by test_a_directory_made_by_another_job_meanwhile_is_left_alone
+KILLED    any directory                                    by test_the_pilots_directory_is_new_and_its_own
+KILLED    the queue is not checked against the committed sums by test_a_queue_that_is_not_the_committed_one_is_refused
+MUTATION CHECK :: FAIL (73 mutations)

@@ -92,6 +92,12 @@ EXTRA_PACKAGES = {
     # 2026-12-23, estimators: C2's development runs K1 (the director allowed the nine configurations 2026-12-23; the launch needs its own GO)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c2-dev-20261223":
         "C2's development runs (login route, GPU nodes in CPU mode)",
+    # 2026-12-23, estimators: C3's development runs K1 (the director allowed the five configurations 2026-12-23; every stage needs its own GO)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c3p-dev-20261223":
+        "C3's development runs (login route, GPU nodes in CPU mode)",
+    # 2026-12-23, estimators: C4's timing fit (the director's ruling C4-INSTALL-1222: its own GO)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c4-timing-20261223":
+        "C4's timing fit (login route, one debug job)",
     # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
         "The missed-event test's first run at 139.57 (login route, one CPU job)",
@@ -113,6 +119,15 @@ EXTRA_PACKAGES = {
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",
+    # 2026-12-23, bias-plan: folds of existing results and unfolds of fake data (CAUSE-RUN-1223, the director 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch":
+        "CAUSE-RUN at 139.57 (login route, one CPU job)",
+    # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
+    "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
+        "One look at version 2's background file, read-only (login route)",
+    # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
+    "docs/orchestration/state/v2-20261130/range-q0-20261223":
+        "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
@@ -130,8 +145,8 @@ EXCLUDED = {
     "docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_produce.py": (
         "needs uproot and awkward, which this runner does not install: it writes its AnaTuple fixtures with uproot "
         "and fails at import ('No module named awkward', record-checks run 50871253252 at cb0e697a). Its receipts "
-        "run on omni-fleet: 39 tests OK and 40/40 mutants at cb0e697a (mutants-produce-out.txt)",
-        "tier3-design", "2026-12-28"),
+        "run on omni-fleet: 75 tests OK at cf540e39 and 96 of 96 mutants killed (tests-out.txt, "
+        "mutants-produce-out.txt)", "tier3-design", "2027-01-31"),
 }
 
 SUITE_TIMEOUT = 900

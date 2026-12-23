@@ -16,7 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 SMALL = ENS / "small139-20261222"
-C = ""                                              # the frozen commit: the merge that brings the program to main. Filled in before use
+C = "4f0d7015ffa89893cdf90886b57b912d56b2d8d5"      # the frozen commit: the merge of #2807, which brings the program to main
 
 
 def load(p):
