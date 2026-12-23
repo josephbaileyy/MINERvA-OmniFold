@@ -789,6 +789,21 @@ class Measure(World):
         self.assertGreater(abs(mixed - share), 1e-7)           # what the union histogram over the events would give
         self.assertAlmostEqual(json.loads((self.base / "share/projection.json").read_text())["left_out_share_other_binnings"], share, places=12)
 
+    def test_small_shares_keep_their_digits(self):
+        """The real share is about 1e-4 of 33 million events, where 1 - on_grid / all was off by more than the checker's 1e-12 relative."""
+        w, on = self.m.w.copy(), self.m.fine >= 0
+        w[~on] *= 1e-7
+        doc, pins = self.other_weights(w=w)
+        self.assertEqual(self.go(doc, "small", **pins)[0], 0)
+        got = json.loads((self.base / "small/projection.json").read_text())
+        value, pt, pz = w / ta.FLUX_CV[np.digitize(self.m.xyz[:, 0], uc.FINE_EDGES[0]) - 1], pj.bin_of(self.m.xyz[:, 0], pj.PT), pj.bin_of(self.m.xyz[:, 1], pj.PZ)
+        self.assertLess(got["left_out_share_other_binnings"], 1e-7)
+        np.testing.assert_allclose(got["left_out_share_other_binnings"], value[~on].sum() / value.sum(), rtol=1e-12)
+        inside = np.isin(16 * pt + pz, uc.v2_proj_binnings()["M205"]["reported"])
+        for k, b, n in (("P-pT", pt, 14), ("P-pz", pz, 16), ("TOT", np.zeros(pt.size, int), 1)):
+            want = np.bincount(b[inside & ~on], value[inside & ~on], n) / np.bincount(b[inside], value[inside], n)
+            np.testing.assert_allclose(got["views"][k]["added_share"], want, rtol=1e-12, atol=0, err_msg=k)
+
     def test_events_the_declaration_does_not_cover(self):
         W = self.m.table["truth_W"].copy()
         W[-1] = 200.0                                          # defined, and off the grid

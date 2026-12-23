@@ -1,0 +1,1 @@
+2e28f7801d6f72545cc0f0b0efc41d95971b3956eaaaaac6a9a1f8b286081823  /tmp/claude-1000/s/213295055587/scratchpad/pu/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222/connect_purity139.sh

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The steps from the finished assembly to the projection's check, start to end, on MADE-UP files, in a closed folder. No version 2 value is here.
 
-    v2_closed.py make DIR COMMIT --source REPO --sparse sparse.txt; then:   rehearse_added.py DIR [--replicas N] [--v1-files DIR]
+    v2_closed.py make DIR COMMIT --source REPO --sparse sparse.txt; then:   rehearse_added.py DIR [--replicas N] [--v1-files DIR] [--events N] [--close X]
 
 Every step is the real program with its real command line, started by v2_closed.py in the clone DIR/repo, and it reads what the steps before it
 wrote. The files that the real run is given are made up here (``world``), and they carry the real files' digests of the inputs they say they
@@ -28,6 +28,8 @@ ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev
 ap.add_argument("dir", type=Path)
 ap.add_argument("--replicas", type=int, default=2000)
 ap.add_argument("--v1-files", type=Path)
+ap.add_argument("--events", type=int, help="rows of the event table; the real one has 32849103, of which LEFT_OUT have no true q3 or W. Without it: one per union cell and 300")
+ap.add_argument("--close", type=float, help="put the 205 muon bins this close to MINERvA's result, e.g. 0.05 for 5 per cent")
 A = ap.parse_args()
 D = A.dir.resolve()
 REPO, ND = D / "repo", D / "repo/nd-unfolding"
@@ -38,6 +40,7 @@ import test_v2_projection as t  # noqa: E402
 import test_v2_period_offsets as t5  # noqa: E402
 import v2_closed as C  # noqa: E402
 import v2_projection_check as V  # noqa: E402
+import v2_projection_compare as vq  # noqa: E402
 
 ta, pj, uc, va, vc, vp = t.ta, t.pj, t.uc, t.va, t.vc, t.vp
 sha, W, V2 = t.sha, D / "given", REPO / C.V2 / "projection"
@@ -45,6 +48,7 @@ E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 RUN139 = E + "v2-projection-20261222/run-139/"
 H2, DECL = ND / "pv-ladder/readouts/h2_definition.json", REPO / "docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md"
 RULING = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-union-20261222/receipts/build-20261222/RULING-COMPLETENESS-1222.md"
+LEFT_OUT = (1327, 1474)                                          # the real table: events with no true q3, and with no true W
 pin = lambda p: {"path": str(Path(p).resolve()), "sha256": sha(p)}
 
 
@@ -83,6 +87,47 @@ def edit(path: Path, *pairs) -> None:
 
 class World(t.Made):
     """The projection tests' world, with the real number of replicas. Only what no program of this chain makes is used from it."""
+
+    def write_rest(self, rng):
+        super().write_rest(rng)
+        if A.events:
+            self.many_events(np.random.default_rng(32849103))
+
+    def many_events(self, rng) -> None:
+        """The table and the weights again, with ``--events`` rows in a random order. Each union cell's events sum to its content."""
+        on, (no_q3, no_W) = self.fine >= 0, LEFT_OUT
+        xyz, whole, fine, n = self.xyz[on], self.w[on], self.fine[on], A.events - sum(LEFT_OUT)
+        at = np.concatenate([np.arange(whole.size), rng.integers(0, whole.size, n - whole.size)])
+        w = rng.lognormal(0, 0.5, n)
+        w *= (whole / np.bincount(at, weights=w))[at]
+        out = rng.integers(0, whole.size, no_q3 + no_W)
+        w = np.concatenate([w, rng.lognormal(0, 0.5, out.size) * (whole / np.bincount(at))[out]])
+        order = rng.permutation(w.size)
+        out_xyz = xyz[out]
+        out_xyz[:no_q3, 3], out_xyz[no_q3:, 4] = pj.UNDEFINED, pj.UNDEFINED
+        w, xyz = w[order], np.concatenate([xyz[at], out_xyz])[order]
+        fine = np.concatenate([fine[at], np.full(out.size, -1, np.int32)])[order].astype(np.int32)
+        entry = np.arange(w.size, dtype=np.uint32)
+        meta = {**json.loads(str(self.table["meta"])), "n_rows": int(entry.size), "entry_sha256": uc.common.entry_sha256(entry)}
+        self.table = None
+        t.put_npz(self.base / "table.npz", entry=entry, **{c: xyz[:, i] for i, c in enumerate(pj.COLUMN.values())}, fine_index=fine,
+                  w_prior=w * rng.uniform(0.8, 1.2, w.size), meta=np.array(json.dumps(meta)))
+        self.column = uc.common.column_meta(entry, entry, "<f8", definition="139", input_npz_sha256=self.e.npz, table_sha256=sha(self.base / "table.npz"),
+                                            product_identity_sha256=self.column["product_identity_sha256"])
+        t.put_npz(self.base / "w.npz", w=w, meta=np.array(json.dumps(self.column)))
+
+
+def near_minerva(make):
+    """The central's content with each of the 205 muon bins at MINERvA's value times 1 + CLOSE x a normal number."""
+    def content():
+        c, m = make().ravel(), vq.read_minerva()["x"]
+        b = 16 * t.PUB[t.IDX[0]] + t.IDX[1]
+        want = m * (1 + A.close * np.random.default_rng(205).normal(size=m.size))
+        whole = np.bincount(b, weights=c, minlength=m.size)
+        if not np.array_equal(whole > 0, m > 0) or (want[m > 0] <= 0).any():
+            raise SystemExit("STOP the made-up content does not fill MINERvA's 205 bins")
+        return (c * np.divide(want, whole, out=np.zeros(m.size), where=whole > 0)[b]).reshape(t.SHAPE)
+    return content
 
 
 def given(w: World) -> dict:
@@ -170,6 +215,9 @@ def world() -> tuple[World, dict]:
             np.savez(r["side"], **{**side, "union_xsec": x})
             r = {**r, "side_sha256": sha(r["side"])}
         return r
+    if A.close is not None:                                     # as in the real table, all 205 bins are filled
+        t.NO_EVENT, t.ZERO = [], []
+        t.content = near_minerva(t.content)
     with mock.patch.object(t, "TUNE_V1", 0), mock.patch.object(ta, "write_member", named), mock.patch.object(ta, "product_meta", nominal), mock.patch.object(ta, "fake", claimed), mock.patch.object(ta, "Ensemble", ensemble), mock.patch.object(ta, "sha", lambda p: (
             pj.PINS["input_npz"] if isinstance(p, Path) and p.name == "inputs.npz" else sha(p))):     # the ensemble says it was made from the central's real event file
         w = World(base)
@@ -257,7 +305,7 @@ def main() -> int:
         "truths": g["truths"], "models": {v: {k: str(x[k]) for k in ("product", "side")} for v, x in w.rows.items()}, "model_label": label,
         "inflation": pin(r / "vf_block.npz"), "completeness_ruling": pin(RULING)})
     st.projection(Path(mi["path"]))
-    print(f"REHEARSAL PASS: every step ended with 0, {A.replicas} replicas" + ("" if A.v1_files else ", the replay's record made up"))
+    print(f"REHEARSAL PASS: every step ended with 0, {A.replicas} replicas, {A.events or "few"} events" + ("" if A.v1_files else ", the replay's record made up"))
     return 0
 
 

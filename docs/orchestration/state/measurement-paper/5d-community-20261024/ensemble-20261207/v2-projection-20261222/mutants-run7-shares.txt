@@ -1,0 +1,22 @@
+----------------------------------------------------------------------
+Ran 52 tests in 114.124s
+
+OK
+Ran 18 tests in 51.615s
+
+OK
+18e62d6fd742843f4e16a487f7a04c7d0d0c654fb3d112b55a90811ffb86b58a  nd-unfolding/v2_projection.py
+6ca67a5f2a27e5287a04a66a61031bfd74e4f8b5ace1e331677974adc8293e2a  nd-unfolding/v2_projection_compare.py
+85e4287fa1b6fc458294d88f7eb114c5412ebbbaa69556ec31aa978730fbe351  nd-unfolding/v2_projection_figure.py
+bfe91e6a2b6890bca2183b999bb5c6e698d7ca03f0b2cfdf6eaa471e606324c5  nd-unfolding/v2_union_cells.py
+3c508df079c859e586155a0f2762066524a59e25784c69b276c3191e085a36f1  nd-unfolding/v2_s1_assemble.py
+4be34bd8adbef180905f66d2121d05629f158088dfd6c087640fec973fc781b3  nd-unfolding/tests/test_v2_projection.py
+BASELINE rc 0: Ran 52 tests in 41.911s | OK
+KILLED replay: left-out share: FAIL: test_it_reproduces_version_1 (__main__.Replay.test_it_reproduces_version_1) | Ran 47 tests in 82.250s | FAILED (failures=1)
+KILLED replay: shares not compared: FAIL: test_a_difference_fails (__main__.Replay.test_a_difference_fails) | Ran 46 tests in 48.962s | FAILED (failures=1)
+KILLED left-out share: union histogram over events: FAIL: test_small_shares_keep_their_digits (__main__.Measure.test_small_shares_keep_their_digits) | Ran 25 tests in 51.553s | FAILED (failures=1)
+KILLED left-out share by subtraction: FAIL: test_small_shares_keep_their_digits (__main__.Measure.test_small_shares_keep_their_digits) | Ran 25 tests in 39.610s | FAILED (failures=1)
+KILLED added share by subtraction: FAIL: test_small_shares_keep_their_digits (__main__.Measure.test_small_shares_keep_their_digits) | Ran 25 tests in 44.502s | FAILED (failures=1)
+KILLED added share against g_B: FAIL: test_small_shares_keep_their_digits (__main__.Measure.test_small_shares_keep_their_digits) | Ran 25 tests in 60.606s | FAILED (failures=1)
+KILLED replay record: shares unchecked: FAIL: test_the_replay_record (__main__.Measure.test_the_replay_record) | Ran 38 tests in 58.808s | FAILED (failures=1)
+part 1 of 1: 7 of 7 mutants killed
