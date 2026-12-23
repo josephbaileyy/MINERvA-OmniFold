@@ -8,6 +8,8 @@ Limitation-resolver wrote it from the declaration alone, without seeing the scan
 - **Order:** the program was committed first, tested on made-up numbers only. It then ran once on the real inputs, and `rho0.json` was committed before anyone read it.
 - **Settings:** OpenBLAS's Zen kernels, one thread, through `nd-unfolding/v2_run_zen.py`.
 - **`rho0.json`:** `full_distance` is the total, not divided by 205. `rank` is the number of eigenvalues kept. The digests of the inputs and the program, the scale and the cutoff are beside them.
+- **Two labels were changed after the run:** `rho0-as-written.json.txt` is the file as the program wrote it. In `rho0.json` the names of the two inputs are their paths in this repository, because the commit check
+  refuses bare names. A script made the change before anyone read either file, and checked that every other entry is equal. The program did not run again.
 - **A second way:** the file also has the same number from a Cholesky solution without a cutoff.
 - **What the author knew before:** section 1 of the declaration. That includes a split of the shape difference by variance ratio, which bounds the shape distance at ρ = 0. The author had computed no distance with the summed covariance.
 
