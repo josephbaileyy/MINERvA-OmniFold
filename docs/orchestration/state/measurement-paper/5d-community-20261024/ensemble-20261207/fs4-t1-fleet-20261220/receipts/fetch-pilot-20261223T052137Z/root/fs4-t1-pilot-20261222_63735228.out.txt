@@ -1,0 +1,17 @@
+354 prep files, members.json and set S's 5 files are at their sha256s
+7 rows of job-1-node-5.tsv
+[fs4pilot] job=63735228 host=nid001433 pin=f29eab3b4b4f7981f16df51bc48cb423a906b1e4 start=2026-12-23T04:42:23Z after 24 s; tasks may run 4176 s
+[2026-12-23T04:59:03.432] error: Detected 1 oom_kill event in StepId=63735228.0. Some of the step tasks have been OOM Killed.
+srun: error: nid001433: task 0: Out Of Memory
+srun: Terminating StepId=63735228.0
+task	class	exit	elapsed_s	peak_gib	start	end
+fs4_T1R_stability_j46	R stability	0	999.840	43.319	1798000943.537002914	1798001943.387425365
+fs4_T1R_B_P2r	R other	0	994.120	28.960	1798000943.539179015	1798001937.671222533
+fs4_T1R_B_P3r	R other	0	980.860	28.981	1798000943.540590028	1798001924.413983847
+fs4_T1R_B_P1g	R other	0	916.020	28.930	1798000943.541987446	1798001859.576076064
+fs4_T1B0_stability_j13	B0 stability	0	979.030	43.395	1798000943.541342170	1798001922.585767862
+fs4_T1B0_stability_j14	B0 stability	0	932.120	43.415	1798000943.546654104	1798001875.679098822
+fs4_T1B0_stability_j15	B0 stability	137	281.890	42.970	1798000943.544059215	1798001225.452157310
+{"line": "STOP to the director: a task failed or did not finish", "memavailable_lines_skipped": 0, "memavailable_min_gib": 10.56, "memavailable_readings": 101, "not_finished": ["fs4_T1B0_stability_j15"], "schema": "fs4-t1-pilot/1", "t_s": null, "tasks": 7}
+deleted unread: products/ (12 files) and the logs of finished tasks; logs kept unopened: ['fs4_T1B0_stability_j15.log']
+[fs4pilot] lanes rc=1 report rc=1 clean rc=0 end=2026-12-23T04:59:09Z

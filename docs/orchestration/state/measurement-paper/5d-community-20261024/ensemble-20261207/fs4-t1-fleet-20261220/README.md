@@ -9,6 +9,10 @@ scripts is computed by `make_t1_fleet.py`. Re-measure digests from the files; do
 scripts were pinned to ceed9166 and are in git at 9da08db4; its receipts are in `receipts/`. The rerun uses a new root,
 a new deploy, at most 8 rows a node by declared memory, and a one-node pilot first.
 
+**That pilot failed on 2026-12-23: the node ran out of memory** (see "Runs at NERSC" below). Erratum 7's queue must not be submitted: it gives B0 stability
+rows 15.9 GiB, and they need 43.4. Erratum 8 changes the memory classes, the layout and the ceiling, and asks for a second pilot. The scripts here are
+still erratum 7's.
+
 **DEPLOY_M.** One deploy serves the pilot and the rerun. `make_t1_fleet.DEPLOY_M` is f29eab3b, the commit in #2728 that fixes the T1
 readout: at the commit used before (ba0346ef) it would have read every new product as INVALID. Of all the files the jobs use, only
 `fs4t1_readout.py` differs between the two commits (`receipts/cone-20261223/compare-ba0346ef.tsv`: each file's sha256 at both). The
@@ -125,6 +129,24 @@ does and leaves is in `../fix-study-20261209/step4/t1-code/README.md` ("The one-
 - **`pilot-clean`** is for a job that was killed outright. It STOPs while any fs4t1_ job is queued, unless
   sacct shows exactly one pilot job, ended, and if `products/` is missing or a link. It deletes only that folder, whose
   literal path is in the script (`CLEAN`), and prints the number of files. The logs stay, unopened.
+
+### Runs at NERSC (2026-12-23)
+
+Approved by the director under Joseph's blanket approval (GO-T1-DEPLOY-1223, GO-T1-PILOT-1223), one connect each. Deploy commit
+f29eab3b4b4f7981f16df51bc48cb423a906b1e4; the readout there is `fs4t1_readout.py` with sha256
+53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b. The pilot doesn't run the readout.
+
+| step | receipt | result |
+|---|---|---|
+| deploy | `receipts/deploy-20261223T042915Z/` | exit 0; 3,695 files of at most 3,750; the 63 bound files are their bytes at that commit |
+| pilot, submit | `receipts/pilot-20261223T043915Z/` | exit 0; job 63735228, 1 node, 1:15, gpu_regular, read back as asked |
+| pilot, result | `receipts/fetch-pilot-20261223T052137Z/` | **FAILED, exit 1:0, after 1,038 s (0.29 node-hours).** GO-T1-FETCHPILOT-1223 |
+
+**What the pilot showed.** Six of its seven rows finished. `fs4_T1B0_stability_j15` was killed after 282 s: "Detected 1 oom_kill event in StepId=63735228.0".
+- **Memory:** the seven peaks add up to 260 GiB on a 251 GiB node. R stability took 43.3 GiB, R other 28.9 to 29.0, and B0 stability 43.0 to 43.4 where
+  15.9 was declared. No B0 row that is not a stability row ran, so that class still has no peak measured in T1.
+- **Time:** the longest row took 999.8 s (`fs4_T1R_stability_j46`). After the first 282 s only six rows shared the node.
+- **Left at NERSC:** the pilot's records, its console and the failed row's log, unopened. Its products were deleted unread.
 
 ## The 121 at-risk scratch files
 
