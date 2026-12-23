@@ -7,6 +7,7 @@ test its own /pscratch and /global. Made up: the inputs, so their pins too, in a
 LightGBM and the number of CPUs. In the main stage a small program writes the products. Lanes: 2 here."""
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -136,7 +137,8 @@ class Launch(unittest.TestCase):
         for r in sorted((self.here / stage / "rows").glob("*")):
             out.append(f"-- {r.name}: " + "; ".join(f"{q.name}=[{q.read_text(errors='replace').strip()[-1500:]}]" for q in sorted(r.iterdir())))
         out += [f"-- {q.relative_to(self.here)}: {q.stat().st_size} bytes, written {q.stat().st_mtime:.3f}" for q in sorted((self.here / "dev").rglob("*")) if q.is_file()]
-        return "\n".join(out[:12])
+        v = os.statvfs("/dev/shm")
+        return "\n".join([f"-- /dev/shm now: {v.f_bavail * v.f_frsize >> 20} of {v.f_blocks * v.f_frsize >> 20} MiB and {v.f_favail} of {v.f_files} inodes free", *out[:12]])
 
     def fetch(self, stage):
         with open(self.pkg / f"fetch_{stage}.sh") as fh:
