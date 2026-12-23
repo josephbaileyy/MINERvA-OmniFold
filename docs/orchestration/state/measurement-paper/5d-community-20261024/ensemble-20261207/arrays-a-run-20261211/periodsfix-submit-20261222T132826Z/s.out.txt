@@ -1,0 +1,78 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it before its setup)
+host=login10 start=2026-12-22T13:28:28Z M=594de24e322fa566eb28fae300f04eddf99b863d mode=submit class=periodsfix PW=/pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z
+squeue: []
+host=login10 start=2026-12-22T13:28:29Z M=594de24e322fa566eb28fae300f04eddf99b863d mode=submit class=periodsfix pid=257678
+git: git version 2.51.3
+wrapper porcelain=[] head=594de24e322fa566eb28fae300f04eddf99b863d
+wrapper cone=[2d-unfolding docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot2-fetch-20261210T161657Z docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z nd-unfolding ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-producer.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-wrapper.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-laterals139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periodsfix.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_data_fix.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ensemble/periodfix/ens_period_fix.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer a4fde1d9cae498d39161dd0478de95258db36c69 porcelain=[] head=a4fde1d9cae498d39161dd0478de95258db36c69
+producer cone=[2d-unfolding nd-unfolding ] index.sparse=false
+deploy_inodes=25918 cap=30000
+arrays-a-periodsfix.json: OK
+table /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z/tables/arrays-a-periodsfix.json:c12ac173a12a79d48efedd4b5a329974e5ab9612f275e0bf57a36e9c64be3426
+plan /pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json:32cc8ef3e6cb76e2450aafed47fd784c5ad855f30e50dd785175569a296f8c7f
+gates: class periodsfix, 1 members, 1 tasks of 1, 3 reads checked, held 1.25 node-h
+{"preflight": "PASS", "n_tasks": 1, "held_node_h": 1.25, "time_limit": "00:30:00", "repeat_time_limit": "00:30:00", "first_time_limit": "00:15:00", "array_max_concurrent": 1, "scratch_need_kib": 6854099}
+plan: tasks=1 tl=00:30:00 repeat_tl=00:30:00 first_tl=00:15:00 concurrent=1 held_node_h=1.25 scratch_need_kib=6854099
+== iris
+m3246_g             2173.1            90000.0    170006.6     180000.0
+balance_node_h=180000.0 - 170006.6 this=1.25 live_others=0 [] rc=0
+== lfs quota
+      /pscratch 19287884268  21474836480 32212254720       - 9083300  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+squeue: []
+first 63686791 (held)
+main 63686792 array 0-0%1 (afterok 63686791)
+repeat 63686793 array 0-0%1 (aftercorr 63686792)
+63686791 records=1 JobName=ensarra_first_pfx Account=m3246_g QOS=gpu_regular TimeLimit=00:15:00
+63686792 records=1 ArrayJobId=63686792 ArrayTaskId=0%1 ArrayTaskThrottle=1 JobName=ensarra_main_pfx Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00
+63686793 records=1 ArrayJobId=63686793 ArrayTaskId=0%1 ArrayTaskThrottle=1 JobName=ensarra_rep_pfx Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63686791 PENDING None N/A;63686792_[0%1] PENDING None N/A;63686793_[0%1] PENDING None N/A]
+Account=m3246_g Dependency=(null) JobId=63686791 JobName=ensarra_first_pfx JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=None TimeLimit=00:15:00 TresPerNode=gres/gpu:4 
+Account=m3246_g ArrayJobId=63686792 ArrayTaskId=0%1 ArrayTaskThrottle=1 Dependency=afterok:63686791(unfulfilled) JobId=63686792 JobName=ensarra_main_pfx JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=None TimeLimit=00:30:00 TresPerNode=gres/gpu:4 
+Account=m3246_g ArrayJobId=63686793 ArrayTaskId=0%1 ArrayTaskThrottle=1 Dependency=aftercorr:63686792_*(unfulfilled) JobId=63686793 JobName=ensarra_rep_pfx JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=None TimeLimit=00:30:00 TresPerNode=gres/gpu:4 
+end=2026-12-22T13:29:33Z
+RELAYED tee_rc=0
+SUBMITTED first=63686791 main=63686792 repeat=63686793 array=0-0%1 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-20261222T132828Z

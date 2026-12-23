@@ -3,6 +3,10 @@
 Owner: limitation-resolver (the director, 2026-12-22, taken over from ibu-chi). This package authorizes nothing. Each run
 needs its own director GO naming `connect_hook.sh`'s sha256 and the PW name, inside a cov2d window.
 
+**cresp135: VALIDATION PASS, 2026-12-22** (one run, GO-CRESP135-HOOK-1222). HOOK RC 0, the PW unchanged (59 entries), end rc=0.
+The line is `receipts/hook-20261222T035124Z/cresp135-VERDICT.txt`; the two TSVs beside it are cut from `s.out` and match their
+printed sha256 (`eacad54b…`, `cbc583f4…`). It certifies cresp135's one member and its repeat, not C-COMPLETE.
+
 ## What it is for
 
 C_resp's DEF 139 array (cresp139) may be submitted only after cresp135's `VALIDATION PASS` line is committed with its two

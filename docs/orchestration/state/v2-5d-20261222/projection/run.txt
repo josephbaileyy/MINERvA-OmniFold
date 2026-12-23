@@ -1,0 +1,33 @@
+worktree and main 129652c8d12deed2e007ab64ad660da273efab66; 16 hashes and the GO file checked
+2026-12-23T03:26:35Z
+PASS v2_closed: /home/agent/ens-build-closed-2, a clone at 129652c8d12deed2e007ab64ad660da273efab66, branch v2-closed-run
+committed: inputs of the projection
+001 measure: rc 0, 139 s, output in out/001-measure.txt, sha256 7620d2f1215e0150b6d679b62f6e37c932c538ab32f44f2365937a3f2b64cd22
+committed: controls of the projection
+002 check: rc 0, 312 s, output in out/002-check.txt, sha256 420f8199987c01c32d0979d89518602ab59096cab725b56d9a5418e69caffea0
+003 compare: rc 0, 18 s, output in out/003-compare.txt, sha256 168a59d8e9c55efa71862c1834aa8603ec211eba9148bc5faabf9d134970a003
+004 check-compare: rc 0, 18 s, output in out/004-check-compare.txt, sha256 b8cd10820da49193033aa8cb6597d8a6b48ae7ac26c4e5f678f0cf37055b55f2
+005 figure: rc 0, 3 s, output in out/005-figure.txt, sha256 ea5d01c25cc0473d4dbf6f243f5e33d2a7a1d49275943e17d34c4825c0528cfc
+committed: the projection
+     999441db8acc5aac75c6f8cdd77c572404b7ce6844c0043952a4d64258e1705d  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/inputs.json.txt
+     efa1a63e62ca63919ad6cc2d8aa8000ab3fdf5d77eed42979f679600f284c135  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/check/check.json
+     426ca774ef1624ac37e94fe89ccd8498fdf838e09118e89e0707c074cc1e0f40  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/check/check.npz
+     f4b885b006567c4fc09f3b04c17827e9e5652672d79eb5c37e4a395768522453  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/comparison/agreement.json
+     ada1ceeb23b625bc3400cc74ce1ef778efe2cfa55ff58a949f887b9afea55d78  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/comparison/comparison.json
+     17b405c0ddd560e9fa2caab525e6d245b0c584b9ecbac1c2a909f702a05ca52d  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/comparison/four-results.json
+     db298d1f43836223ddb260f4649b71b09adef89b2ac20b59e34ca139d7df6485  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/projection/controls.json
+     e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/projection/projection.json
+     70266061cb7c7eb26819b1ad74d95706da730f9aae2cd7903302869a6161c481  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/projection/projection.npz
+     464f3cc393ef91fc5576710e4ad87513e809bb9aa13845757b600fc1e64db041  /home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/check-comparison.json
+     c6a847215b815d499209fca68add796d034bb87931a80fa092e069a83d12e123  /home/agent/ens-build-closed-2/runs/figure/caption.txt
+     dd648570bc7e63ebe86a3eb764d5c55578f48ea306245ba650cb359d11b8f502  /home/agent/ens-build-closed-2/runs/figure/muon_four_way_ratio.pdf
+     964561f61b0e4a821c0faee58935e17714ac14bc5a4487ae7c4f580f27d36bb0  /home/agent/ens-build-closed-2/runs/figure/muon_four_way_ratio.png
+allowed: projection.json left_out_share_other_binnings: differs
+allowed: projection.json views/M205/added_share: differs
+allowed: projection.json views/P-pT/added_share: differs
+allowed: projection.json views/P-pz/added_share: differs
+allowed: projection.json views/TOT/added_share: differs
+PASS: 956 arrays and entries, 5 shares differ, 0 others
+PART 3 DONE. The figure is looked at only after V2-OPEN
+496.97s 5737340kB
+rc 0 2026-12-23T03:34:52Z

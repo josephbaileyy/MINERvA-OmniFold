@@ -1,0 +1,73 @@
+host=login04 start=2026-12-22T09:49:01Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T093521Z
+verify job 63674962
+== sacct 63674962
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+63674962|ensvrfy_l39|FAILED|2:0|2026-12-22T01:36:48|2026-12-22T01:37:43|55|nid001772||billing=128,cpu=128,energy=11537,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63674962.batch|batch|FAILED|2:0|2026-12-22T01:36:48|2026-12-22T01:37:43|55|nid001772|340284K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63674962.extern|extern|COMPLETED|0:0|2026-12-22T01:36:48|2026-12-22T01:37:44|56|nid001772||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+== FILE job-63674962.out sha256=dd9020694f282f3f2c67fbde140bf00f4bbbef87a225ac86cb9f88c2f4dc5a3a bytes=410
+host=nid001772 node=nid001772 job=63674962 class=laterals139 mode=verify start=2026-12-22T09:36:53Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset
+clone head=732d6871cb3ba0a69c07dcb0b96ff5e6011b90ad porcelain=[]
+python /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3: 3.11
+STOP: Refused: the clone's .git/config sets 'worktree': refused before the one git launch
+guard rc=2 end=2026-12-22T09:37:42Z
+
+== FILE login.log sha256=9f8aaab171d43d09df343beb9ef8e9c852ae8994f57575f46fb684350592a05b bytes=3030
+VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T093521Z
+git: git version 2.51.3
+clone porcelain=[] head=732d6871cb3ba0a69c07dcb0b96ff5e6011b90ad
+clone cone=[docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 nd-unfolding/ensemble nd-unfolding/pv-ladder/readouts ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/pv-ladder/readouts/h2_definition.json: OK
+deploy_inodes=9564 cap=12000
+== iris
+m3246_g             2169.3            90000.0    169969.3     180000.0
+balance_node_h=180000.0 - 169969.3 this=0.5 rc=0
+== lfs quota
+      /pscratch 19275199420  21474836480 32212254720       - 8992316  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+63674962 records=1 JobName=ensvrfy_l39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63674962 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_l39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63674962 PENDING None N/A]
+end=2026-12-22T09:36:01Z
+SUBMITTED verify=63674962 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T093521Z
+
+== FILE bound.sha256 sha256=3740941dc290d9b3a3daa3295d6904a8a5fe29e9885235a46be1b2b054fab6d5 bytes=2529
+0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
+a3a8e0601d7f9908917ae26842d7acf6474cbb82b885bd9c64a82f079ba1546e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
+aea7e7c264575c722238f891ab960a269af68c79ddcec13c3f6bfc136686d2ba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
+b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
+e4b182f15028158314af6e3407f78fc1f227509e3ae6cd685c3f2404f35ba40f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py
+f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
+5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
+d788fcca3a72c315bbe1fca18733c105dbad88b0fb6db9acfe3f8b4ac971daab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
+b21944f503a08a8aa1c5fe3443ba73e4c02169570dc14aef32e847116fb07912  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt
+e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+b827ea1137d97b61bc31b46abd1201dc054656d8d25612e3f1f81f6000a4b563  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
+6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
+
+== MANIFEST (every file under VDIR except deploy/; sha256 and size)
+3740941dc290d9b3a3daa3295d6904a8a5fe29e9885235a46be1b2b054fab6d5	2529	bound.sha256
+b21944f503a08a8aa1c5fe3443ba73e4c02169570dc14aef32e847116fb07912	228	cone.txt
+dd9020694f282f3f2c67fbde140bf00f4bbbef87a225ac86cb9f88c2f4dc5a3a	410	job-63674962.out
+e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e	6463	job/sbatch_verify.sh
+9f8aaab171d43d09df343beb9ef8e9c852ae8994f57575f46fb684350592a05b	3030	login.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa	2	tee.rc
+707c3e846fbe4135c6d9a362eda81f7d27d3d0f490292370d969e5517cf4a8a4	9	verify.jobid
+end=2026-12-22T09:49:01Z rc=0

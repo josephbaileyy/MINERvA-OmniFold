@@ -1,0 +1,15 @@
+     table 73f5119af093ef8766f3731e3c05e7c0e40dd38484f10d69ed645ea76e8b1a93 members 30 5b_PA_b1001_j- 5b_PC_b3010_j-
+ok   7 tasks, every one COMPLETED 0:0 {('63712920', 'ensarra_first_p39r', 'COMPLETED', '0:0'): 1, ('63712921', 'ensarra_main_p39r', 'COMPLETED', '0:0'): 3, ('63712923', 'ensarra_rep_p39r', 'COMPLETED', '0:0'): 3}
+ok   every step COMPLETED 0:0 57
+     63712920 1 elapsed s 68 - 68
+     63712921 3 elapsed s 585 - 1277
+     63712923 3 elapsed s 224 - 412
+ok   tasks 0-2 each once 
+     node-h 1.07
+ok   7 records of this class at M, on the committed table, pass_all 
+     producer, table {('a4fde1d9cae498d39161dd0478de95258db36c69', '73f5119af093ef8766f3731e3c05e7c0e40dd38484f10d69ed645ea76e8b1a93')}
+ok   main members exactly each once 30
+ok   ten checks true, PASS, rc 0 
+     member s 167.039 281.116 421.244
+ok   3 witnesses, bitwise pairs, two nodes, products 
+VERDICT CHECKS PASS

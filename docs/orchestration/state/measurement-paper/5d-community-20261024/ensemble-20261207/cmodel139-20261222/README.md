@@ -1,6 +1,11 @@
 # C_model,5D at 139: fetch and build
 
-**Status, 2026-12-22: built and tested locally. Nothing fetched or built from real products yet.**
+**Status, 2026-12-22: fetched and built (`readout/`). PRELIMINARY (not released).**
+
+- Tune v1's 139 unfold equals the central bit for bit, and the 135 replay reproduces the committed 135 readout.
+- The positive control passes, but narrowly: 21 cells (at least 20 needed), correlation 0.79 (at least 0.7), slope 0.72 (0.67 to 1.5).
+- The size of the term per cell has median 3.17 % and maximum 10.86 %.
+- v2 reads `readout/cmodel_5d_139.npz`: `C_model` (fractional) and `C_abs`.
 
 **Any DEF 139 value committed here is preliminary and not released.**
 
@@ -21,8 +26,12 @@ folder, as MS139's README asks (D03).
 ## Rules fixed before any result (the director, 2026-12-22)
 
 - **Tune v1's 139 unfold must equal the central bit for bit.** If not, the build stops. No tolerance is added.
-- **The positive control keeps its 0.67 slope floor.** If it does not pass, the build exits 1, the matrix is labelled "not
-  evidence", v2 does not use it, and it goes to the director and tier3.
+- **The positive control keeps its rule:** at least 20 of the 27 cells with |bias| > 1%, correlation at least 0.7, and slope from
+  0.67 to 1.5.
+- **v2 uses the matrix whatever the control says** (the director's amendment CMODEL5D-139-1222, made before the fetch and any
+  result). On PASS, FAIL or NOT_POWERED it is v2's declared model spread: leaving a declared uncertainty out would make the total
+  too small. On FAIL or NOT_POWERED its label is printed with it, v2 makes no claim that the spread tracks the bias, and the result
+  goes to the director and Joseph. The build then exits 1. An earlier version of this rule said v2 would not use it; that is withdrawn.
 - **The central is r1** (`../central139-20261222/`). **The 16 reporting cells and the 27 graded cells stay as defined at 135.**
 
 ## What the build checks

@@ -1,0 +1,1 @@
+de9144fa1d1cb5a5db0be90ab436b89eed6fd0972d92f9a976e596cae84b6e5f  /tmp/claude-1000/s/838737877819/scratchpad/gc139/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmp139-20261222/connect_gencmp139.sh

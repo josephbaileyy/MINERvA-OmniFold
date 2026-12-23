@@ -1,0 +1,105 @@
+ok   C_resp: old draws
+ok   C_resp: new draws
+ok   C_resp: on draws
+ok   C_resp: fd_g_fig_ratio.pdf has the same bytes three times
+ok   C_resp: fd_g_fig_ratio plots the same model without F0b
+ok   C_resp: fd_g_fig_ratio without F0b says why
+ok   C_resp: fd_g_fig_ratio old ran its own code
+ok   C_resp: fd_g_fig_ratio new ran its own code
+ok   C_resp: fd_g_fig_ratio.json is equal but the code's sha256, commit and argv[0]
+ok   C_resp: fd_g_fig_modes.pdf has the same bytes three times
+ok   C_resp: fd_g_fig_modes plots the same model without F0b
+ok   C_resp: fd_g_fig_modes without F0b says why
+ok   C_resp: fd_g_fig_modes old ran its own code
+ok   C_resp: fd_g_fig_modes new ran its own code
+ok   C_resp: fd_g_fig_modes.json is equal but the code's sha256, commit and argv[0]
+ok   C_resp: fd_g_fig_sens.pdf has the same bytes three times
+ok   C_resp: fd_g_fig_sens plots the same model without F0b
+ok   C_resp: fd_g_fig_sens without F0b says why
+ok   C_resp: fd_g_fig_sens old ran its own code
+ok   C_resp: fd_g_fig_sens new ran its own code
+ok   C_resp: fd_g_fig_sens.json is equal but the code's sha256, commit and argv[0]
+ok   C_resp: new checker, with F0b
+ok   C_resp: old checker, with F0b
+ok   C_resp: new checker, without F0b
+ok   C_resp: another block stops at control S
+ok   C_resp: a changed S1 product stops at control S
+ok   with C_PL5D: old draws
+ok   with C_PL5D: new draws
+ok   with C_PL5D: on draws
+ok   with C_PL5D: fd_g_fig_ratio.pdf has the same bytes three times
+ok   with C_PL5D: fd_g_fig_ratio plots the same model without F0b
+ok   with C_PL5D: fd_g_fig_ratio without F0b says why
+ok   with C_PL5D: fd_g_fig_ratio old ran its own code
+ok   with C_PL5D: fd_g_fig_ratio new ran its own code
+ok   with C_PL5D: fd_g_fig_ratio.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D: fd_g_fig_modes.pdf has the same bytes three times
+ok   with C_PL5D: fd_g_fig_modes plots the same model without F0b
+ok   with C_PL5D: fd_g_fig_modes without F0b says why
+ok   with C_PL5D: fd_g_fig_modes old ran its own code
+ok   with C_PL5D: fd_g_fig_modes new ran its own code
+ok   with C_PL5D: fd_g_fig_modes.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D: fd_g_fig_sens.pdf has the same bytes three times
+ok   with C_PL5D: fd_g_fig_sens plots the same model without F0b
+ok   with C_PL5D: fd_g_fig_sens without F0b says why
+ok   with C_PL5D: fd_g_fig_sens old ran its own code
+ok   with C_PL5D: fd_g_fig_sens new ran its own code
+ok   with C_PL5D: fd_g_fig_sens.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D: new checker, with F0b
+ok   with C_PL5D: old checker, with F0b
+ok   with C_PL5D: new checker, without F0b
+ok   with C_PL5D: another block stops at control S
+ok   with C_PL5D: a changed S1 product stops at control S
+ok   with C_PL5D, chdefs: old draws
+ok   with C_PL5D, chdefs: new draws
+ok   with C_PL5D, chdefs: on draws
+ok   with C_PL5D, chdefs: fd_g_fig_ratio.pdf has the same bytes three times
+ok   with C_PL5D, chdefs: fd_g_fig_ratio plots the same model without F0b
+ok   with C_PL5D, chdefs: fd_g_fig_ratio without F0b says why
+ok   with C_PL5D, chdefs: fd_g_fig_ratio old ran its own code
+ok   with C_PL5D, chdefs: fd_g_fig_ratio new ran its own code
+ok   with C_PL5D, chdefs: fd_g_fig_ratio.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D, chdefs: fd_g_fig_modes.pdf has the same bytes three times
+ok   with C_PL5D, chdefs: fd_g_fig_modes plots the same model without F0b
+ok   with C_PL5D, chdefs: fd_g_fig_modes without F0b says why
+ok   with C_PL5D, chdefs: fd_g_fig_modes old ran its own code
+ok   with C_PL5D, chdefs: fd_g_fig_modes new ran its own code
+ok   with C_PL5D, chdefs: fd_g_fig_modes.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D, chdefs: fd_g_fig_sens.pdf has the same bytes three times
+ok   with C_PL5D, chdefs: fd_g_fig_sens plots the same model without F0b
+ok   with C_PL5D, chdefs: fd_g_fig_sens without F0b says why
+ok   with C_PL5D, chdefs: fd_g_fig_sens old ran its own code
+ok   with C_PL5D, chdefs: fd_g_fig_sens new ran its own code
+ok   with C_PL5D, chdefs: fd_g_fig_sens.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D, chdefs: new checker, with F0b
+ok   with C_PL5D, chdefs: old checker, with F0b
+ok   with C_PL5D, chdefs: new checker, without F0b
+ok   with C_PL5D, chdefs: another block stops at control S
+ok   with C_PL5D, chdefs: a changed S1 product stops at control S
+ok   with C_PL5D and V_F, chdefs: old draws
+ok   with C_PL5D and V_F, chdefs: new draws
+ok   with C_PL5D and V_F, chdefs: on draws
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_ratio.pdf has the same bytes three times
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_ratio plots the same model without F0b
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_ratio without F0b says why
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_ratio old ran its own code
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_ratio new ran its own code
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_ratio.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_modes.pdf has the same bytes three times
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_modes plots the same model without F0b
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_modes without F0b says why
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_modes old ran its own code
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_modes new ran its own code
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_modes.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_sens.pdf has the same bytes three times
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_sens plots the same model without F0b
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_sens without F0b says why
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_sens old ran its own code
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_sens new ran its own code
+ok   with C_PL5D and V_F, chdefs: fd_g_fig_sens.json is equal but the code's sha256, commit and argv[0]
+ok   with C_PL5D and V_F, chdefs: new checker, with F0b
+ok   with C_PL5D and V_F, chdefs: old checker, with F0b
+ok   with C_PL5D and V_F, chdefs: new checker, without F0b
+ok   with C_PL5D and V_F, chdefs: another block stops at control S
+ok   with C_PL5D and V_F, chdefs: a changed S1 product stops at control S
+104 checks, 0 failed

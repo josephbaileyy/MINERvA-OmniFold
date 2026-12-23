@@ -66,6 +66,39 @@ EXTRA_PACKAGES = {
     # 2026-12-22, limitation-resolver: C_model,5D at 139, a v2 input (the director ruled the build 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222":
         "C_model,5D at 139 fetch, read-only (login route)",
+    # 2026-12-22, limitation-resolver: Table IV's generator rows at 139, a v2 input (the director ruled the rebuild 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmp139-20261222":
+        "Table IV generator rebuild at 139 (login route, one debug job)",
+    # 2026-12-22, limitation-resolver: the generator records' hydrogen half (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222":
+        "NuWro, GiBUU and GENIE hydrogen at 139 (login route, one debug job)",
+    # 2026-12-22, limitation-resolver: gnat's native sample, before scratch purges its events (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpN139-20261222":
+        "Native NuWro on CH at 139 (login route, one debug job)",
+    # 2026-12-22, limitation-resolver: the coverage test's two truths (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222":
+        "The two GENIE v3 tunes' truth ratios at 139 (login route, one debug job)",
+    # 2026-12-22, note-exec: two 135 MeV studies rerun at 139.57 (DIR-RULING RERUN139-A-1222)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222":
+        "Rounding repeats and closure runs at 139.57 (login route, one CPU job)",
+    # 2026-12-22, note-exec: the purity-subtracted fits of Fig. 2(a) and Sec. 3.2 at 139.57 (the director accepted the 14 fits 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222":
+        "Purity-subtracted fits at 139.57 (login route, one CPU job)",
+    # 2026-12-23, estimators: the freeze gate of C2 and C3' (the director approved its design 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/freeze-gate-20261223":
+        "Freeze gate of the smooth candidates (login route, one debug job)",
+    # 2026-12-23, estimators: C2's development runs K1 (the director allowed the nine configurations 2026-12-23; the launch needs its own GO)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c2-dev-20261223":
+        "C2's development runs (login route, GPU nodes in CPU mode)",
+    # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
+        "The missed-event test's first run at 139.57 (login route, one CPU job)",
+    # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222":
+        "Copy pinned files home, read-only (login route)",
+    # 2026-12-23, coverage-139: the coverage test at 139.57 MeV (declaration LL5D-139)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223":
+        "The coverage test at 139.57 (login route, CPU and GPU jobs)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).

@@ -1,0 +1,2535 @@
+host=login15 start=2026-12-22T04:52:22Z PW=/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63657278|gencmp139|COMPLETED|0:0|2026-12-21T20:47:01|2026-12-21T20:50:17|196|nid001009|
+63657278.batch|batch|COMPLETED|0:0|2026-12-21T20:47:01|2026-12-21T20:50:17|196|nid001009|33373724K
+63657278.extern|extern|COMPLETED|0:0|2026-12-21T20:47:01|2026-12-21T20:50:23|202|nid001009|
+== FILE logs/job-63657278.out sha256=db1d2326b01f7fb8eb5ffdcbe108f302ec4a999af3ee4b47de6c05954bb74b39 bytes=10282
+host=nid001009 job=63657278 start=2026-12-22T04:47:06Z
+DEF 139: charged-pion mass 0.13957 in both converters
+genie_cv gen {"main": {"n_entries": 2000000, "n_cc": 1484189, "n_in_ps": 938141, "n_W2_negative_dropped": 0, "n_kept": 938141}, "supp": {"n_entries": 100000, "n_cc": 75433, "n_in_ps": 68124, "n_W2_negative_dropped": 0, "n_kept": 68124}}
+B0 genie_cv {"xsec_bitwise": true, "sumw2_bitwise": true, "pass": true}
+genie_cv wonly {"main": {"n_entries": 2000000, "n_cc": 1484189, "n_in_ps": 938141, "n_W2_negative_dropped": 29, "n_kept": 938112}, "supp": {"n_entries": 100000, "n_cc": 75433, "n_in_ps": 68124, "n_W2_negative_dropped": 1, "n_kept": 68123}}
+B2 genie_cv {"main": {"n_W2_negative": 29, "n_in_ps": 938141, "fraction": 3.0912197633404784e-05}, "all_parts": {"main": 3.0912197633404784e-05, "supp": 1.4679114555809994e-05}, "rule": {"n_W2_negative": 29, "n_in_ps": 938141, "fraction": 3.0912197633404784e-05, "m4w": [29, 938141], "m4w_fraction": 3.0912197633404784e-05, "ratio": 1.0, "rule": "0.5 <= fraction / M4-W fraction <= 2", "pass": true}, "population_matches_m4w": true, "pass": true}
+B1 {"n": 49906108, "unweighted": {"median": 1.0400597496789292, "r68": [0.5082259801916842, 1.946896818073224], "max": 6.881306994136858}, "w_truth_weighted": {"median": 1.0295883563950212, "r68": [0.5036495101427216, 1.9199652487316063], "max": 6.881306994136858}} MP-5: {"median": 1.03, "r68": [0.5, 1.92], "max": 6.9, "source": "docs/orchestration/state/measurement-paper/phase1/mp5/REPORT.md:26-27"}
+genie_cv ana_s202611011 {"main": {"n_entries": 2000000, "n_cc": 1484189, "n_in_ps": 938176, "n_W2_negative_dropped": 29, "n_kept": 938147}, "supp": {"n_entries": 100000, "n_cc": 75433, "n_in_ps": 68117, "n_W2_negative_dropped": 2, "n_kept": 68115}}
+genie_cv ana_s202611012 {"main": {"n_entries": 2000000, "n_cc": 1484189, "n_in_ps": 938177, "n_W2_negative_dropped": 31, "n_kept": 938146}, "supp": {"n_entries": 100000, "n_cc": 75433, "n_in_ps": 68119, "n_W2_negative_dropped": 1, "n_kept": 68118}}
+genie_cv ana_s202611013 {"main": {"n_entries": 2000000, "n_cc": 1484189, "n_in_ps": 938144, "n_W2_negative_dropped": 30, "n_kept": 938114}, "supp": {"n_entries": 100000, "n_cc": 75433, "n_in_ps": 68127, "n_W2_negative_dropped": 1, "n_kept": 68126}}
+genie_cv ana_s202611014 {"main": {"n_entries": 2000000, "n_cc": 1484189, "n_in_ps": 938154, "n_W2_negative_dropped": 29, "n_kept": 938125}, "supp": {"n_entries": 100000, "n_cc": 75433, "n_in_ps": 68117, "n_W2_negative_dropped": 1, "n_kept": 68116}}
+genie_cv ana_s202611015 {"main": {"n_entries": 2000000, "n_cc": 1484189, "n_in_ps": 938103, "n_W2_negative_dropped": 31, "n_kept": 938072}, "supp": {"n_entries": 100000, "n_cc": 75433, "n_in_ps": 68118, "n_W2_negative_dropped": 1, "n_kept": 68117}}
+genie_cv axisonly {"main": {"n_entries": 2000000, "n_cc": 1484189, "n_in_ps": 938176, "n_W2_negative_dropped": 0, "n_kept": 938176}, "supp": {"n_entries": 100000, "n_cc": 75433, "n_in_ps": 68117, "n_W2_negative_dropped": 0, "n_kept": 68117}}
+genie_mec gen {"main": {"n_entries": 2000000, "n_cc": 1495571, "n_in_ps": 960128, "n_W2_negative_dropped": 0, "n_kept": 960128}, "supp": {"n_entries": 100000, "n_cc": 75286, "n_in_ps": 68104, "n_W2_negative_dropped": 0, "n_kept": 68104}}
+B0 genie_mec {"xsec_bitwise": true, "sumw2_bitwise": true, "pass": true}
+genie_mec wonly {"main": {"n_entries": 2000000, "n_cc": 1495571, "n_in_ps": 960128, "n_W2_negative_dropped": 37, "n_kept": 960091}, "supp": {"n_entries": 100000, "n_cc": 75286, "n_in_ps": 68104, "n_W2_negative_dropped": 2, "n_kept": 68102}}
+B2 genie_mec {"main": {"n_W2_negative": 37, "n_in_ps": 960128, "fraction": 3.853652846287162e-05}, "all_parts": {"main": 3.853652846287162e-05, "supp": 2.9366850698931047e-05}}
+genie_mec ana_s202611011 {"main": {"n_entries": 2000000, "n_cc": 1495571, "n_in_ps": 960102, "n_W2_negative_dropped": 39, "n_kept": 960063}, "supp": {"n_entries": 100000, "n_cc": 75286, "n_in_ps": 68105, "n_W2_negative_dropped": 5, "n_kept": 68100}}
+genie_mec ana_s202611012 {"main": {"n_entries": 2000000, "n_cc": 1495571, "n_in_ps": 960119, "n_W2_negative_dropped": 38, "n_kept": 960081}, "supp": {"n_entries": 100000, "n_cc": 75286, "n_in_ps": 68106, "n_W2_negative_dropped": 4, "n_kept": 68102}}
+genie_mec ana_s202611013 {"main": {"n_entries": 2000000, "n_cc": 1495571, "n_in_ps": 960161, "n_W2_negative_dropped": 38, "n_kept": 960123}, "supp": {"n_entries": 100000, "n_cc": 75286, "n_in_ps": 68106, "n_W2_negative_dropped": 3, "n_kept": 68103}}
+genie_mec ana_s202611014 {"main": {"n_entries": 2000000, "n_cc": 1495571, "n_in_ps": 960100, "n_W2_negative_dropped": 37, "n_kept": 960063}, "supp": {"n_entries": 100000, "n_cc": 75286, "n_in_ps": 68102, "n_W2_negative_dropped": 6, "n_kept": 68096}}
+genie_mec ana_s202611015 {"main": {"n_entries": 2000000, "n_cc": 1495571, "n_in_ps": 960192, "n_W2_negative_dropped": 44, "n_kept": 960148}, "supp": {"n_entries": 100000, "n_cc": 75286, "n_in_ps": 68102, "n_W2_negative_dropped": 3, "n_kept": 68099}}
+genie_mec axisonly {"main": {"n_entries": 2000000, "n_cc": 1495571, "n_in_ps": 960102, "n_W2_negative_dropped": 0, "n_kept": 960102}, "supp": {"n_entries": 100000, "n_cc": 75286, "n_in_ps": 68105, "n_W2_negative_dropped": 0, "n_kept": 68105}}
+nuwro_C12 gen {"main": {"n_entries": 2000000, "n_cc": 1999767, "n_in_ps": 1261997, "n_W2_negative_dropped": 0, "n_kept": 1261997}, "supp": {"n_entries": 100000, "n_cc": 99900, "n_in_ps": 90549, "n_W2_negative_dropped": 0, "n_kept": 90549}}
+B0 nuwro_C12 {"xsec_bitwise": true, "sumw2_bitwise": true, "pass": true}
+nuwro_C12 wonly {"main": {"n_entries": 2000000, "n_cc": 1999767, "n_in_ps": 1261997, "n_W2_negative_dropped": 37, "n_kept": 1261960}, "supp": {"n_entries": 100000, "n_cc": 99900, "n_in_ps": 90549, "n_W2_negative_dropped": 1, "n_kept": 90548}}
+B2 nuwro_C12 {"main": {"n_W2_negative": 37, "n_in_ps": 1261997, "fraction": 2.9318611692420823e-05}, "all_parts": {"main": 2.9318611692420823e-05, "supp": 1.104374427105766e-05}, "rule": {"n_W2_negative": 37, "n_in_ps": 1261997, "fraction": 2.9318611692420823e-05, "m4w": [37, 1261997], "m4w_fraction": 2.9318611692420823e-05, "ratio": 1.0, "rule": "0.5 <= fraction / M4-W fraction <= 2", "pass": true}, "population_matches_m4w": true, "pass": true}
+nuwro_C12 ana_s202611011 {"main": {"n_entries": 2000000, "n_cc": 1999767, "n_in_ps": 1261991, "n_W2_negative_dropped": 39, "n_kept": 1261952}, "supp": {"n_entries": 100000, "n_cc": 99900, "n_in_ps": 90549, "n_W2_negative_dropped": 2, "n_kept": 90547}}
+nuwro_C12 ana_s202611012 {"main": {"n_entries": 2000000, "n_cc": 1999767, "n_in_ps": 1261965, "n_W2_negative_dropped": 36, "n_kept": 1261929}, "supp": {"n_entries": 100000, "n_cc": 99900, "n_in_ps": 90541, "n_W2_negative_dropped": 2, "n_kept": 90539}}
+nuwro_C12 ana_s202611013 {"main": {"n_entries": 2000000, "n_cc": 1999767, "n_in_ps": 1261953, "n_W2_negative_dropped": 33, "n_kept": 1261920}, "supp": {"n_entries": 100000, "n_cc": 99900, "n_in_ps": 90555, "n_W2_negative_dropped": 4, "n_kept": 90551}}
+nuwro_C12 ana_s202611014 {"main": {"n_entries": 2000000, "n_cc": 1999767, "n_in_ps": 1261975, "n_W2_negative_dropped": 37, "n_kept": 1261938}, "supp": {"n_entries": 100000, "n_cc": 99900, "n_in_ps": 90548, "n_W2_negative_dropped": 2, "n_kept": 90546}}
+nuwro_C12 ana_s202611015 {"main": {"n_entries": 2000000, "n_cc": 1999767, "n_in_ps": 1261963, "n_W2_negative_dropped": 33, "n_kept": 1261930}, "supp": {"n_entries": 100000, "n_cc": 99900, "n_in_ps": 90542, "n_W2_negative_dropped": 3, "n_kept": 90539}}
+nuwro_C12 axisonly {"main": {"n_entries": 2000000, "n_cc": 1999767, "n_in_ps": 1261991, "n_W2_negative_dropped": 0, "n_kept": 1261991}, "supp": {"n_entries": 100000, "n_cc": 99900, "n_in_ps": 90549, "n_W2_negative_dropped": 0, "n_kept": 90549}}
+gibuu_C12 gen {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913859, "n_W2_negative_dropped": 0, "n_kept": 913859, "zero_flux_event": false}}
+B0 gibuu_C12 {"xsec_bitwise": true, "sumw2_bitwise": true, "pass": true}
+gibuu_C12 wonly {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913859, "n_W2_negative_dropped": 594, "n_kept": 913265, "zero_flux_event": false}}
+B2 gibuu_C12 {"main": {"n_W2_negative": 594, "n_in_ps": 913859, "fraction": 0.0006499908629230549}, "all_parts": {"main": 0.0006499908629230549}}
+gibuu_C12 ana_s202611011 {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913926, "n_W2_negative_dropped": 607, "n_kept": 913319, "zero_flux_event": false}}
+gibuu_C12 ana_s202611012 {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913841, "n_W2_negative_dropped": 608, "n_kept": 913233, "zero_flux_event": false}}
+gibuu_C12 ana_s202611013 {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913906, "n_W2_negative_dropped": 595, "n_kept": 913311, "zero_flux_event": false}}
+gibuu_C12 ana_s202611014 {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913837, "n_W2_negative_dropped": 602, "n_kept": 913235, "zero_flux_event": false}}
+gibuu_C12 ana_s202611015 {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913862, "n_W2_negative_dropped": 601, "n_kept": 913261, "zero_flux_event": false}}
+gibuu_C12 axisonly {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913926, "n_W2_negative_dropped": 0, "n_kept": 913926, "zero_flux_event": false}}
+gibuu_C12 ana_mn {"main": {"n_entries": 1893503, "n_cc": 1893503, "n_in_ps": 913926, "n_W2_negative_dropped": 599, "n_kept": 913327, "zero_flux_event": false}}
+REBUILD {"genie_cv": {"B0": true, "B2": "pass", "complete": true, "variants_written": ["gen", "wonly", "ana_s202611011", "ana_s202611012", "ana_s202611013", "ana_s202611014", "ana_s202611015", "axisonly"]}, "genie_mec": {"B0": true, "B2": "n/a", "complete": true, "variants_written": ["gen", "wonly", "ana_s202611011", "ana_s202611012", "ana_s202611013", "ana_s202611014", "ana_s202611015", "axisonly"]}, "nuwro_C12": {"B0": true, "B2": "pass", "complete": true, "variants_written": ["gen", "wonly", "ana_s202611011", "ana_s202611012", "ana_s202611013", "ana_s202611014", "ana_s202611015", "axisonly"]}, "gibuu_C12": {"B0": true, "B2": "n/a", "complete": true, "variants_written": ["gen", "wonly", "ana_s202611011", "ana_s202611012", "ana_s202611013", "ana_s202611014", "ana_s202611015", "axisonly", "ana_mn"]}} exit 0
+REBUILD139 rc=0 end=2026-12-22T04:50:16Z
+
+== END logs/job-63657278.out
+== FILE logs/job-63657278.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63657278.err
+== FILE sent.sha256 sha256=f0109e2bdb939758e833088af694e62eb096453a3501c04fb171cdae0fb4affd bytes=2799
+2dce72a2d75662b943f3b4f5c2020bf5ea64d7c9245d44b9f2487bab7718d607  INPUTS-139.sha256
+5e9b6e289cc416fede59384556682555aa21d7604242e281f2036b78f041561e  job.sh
+24d37e3c6636f9c5b17bcd1a6ea2624ce8af91380141b9fab1663af33d26d075  rebuild139.py
+d00a622c0f732a6089aae9e4b7c0cceb500a1b3133a53142462f01dc7cefeb63  jobcard/gibuu_mefhc_numu.job
+7239ea92c9768164cb2b784d19e33f102c7134bca55073728602fa15798b0cda  code/nd-unfolding/fd_gencmp_rebuild.py
+1903102eaccccb432d75431fb142eedbc73e35bd1513269067666bf82be096aa  code/nd-unfolding/fd_gencmp_kin.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  code/nd-unfolding/s5p_stage1_inspect.py
+89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5  code/3d-unfolding/genie/gen5d_flux_reweight.py
+ff7a2d0e0013533a7fa6b76a7a71f2bc55dabd60b7bb43dc37402e34feceae61  code/3d-unfolding/genie/gen5d_flux_supplement.py
+6f742bee604e12969504782e169db1530547b56ddd6b4e38e874b927ad8ac825  code/measurement-paper/phase1/mp3b/mp3b_build.py
+47c8dbbc5fd6c89f9c02b89a5e326b78a82a507fb8f7d3f8c94a640aacb15414  code/measurement-paper/phase1/mp3c/mp3c_build.py
+3a6f10256c958552726a146e19ac0c346bfdc9db68803098b1ad42c5598e2526  code/measurement-paper/phase1/mp3c/mp3c_card.py
+41b70447fbd640dba0b3b63159f38b90b73b2f0e4ec1307f155c6320ea43ef42  code/measurement-paper/phase1/mp3c/mp3c_probe.py
+371e03b3d6c9020330178ad852ecb7b77cba849c29a826b473881ef6e53cd274  code/measurement-paper/phase1/mp5/mp5_genie.py
+74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56  tree139/2d-unfolding/unfold_2d_omnifold_unbinned.py
+4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b  tree139/3d-unfolding/unfold_3d_omnifold_unbinned.py
+4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969  tree139/3d-unfolding/xsec_3d.py
+687782a256d0f4812b4f03728b286cc301bf707da094e626ab9d7ad94a2ed0e6  tree139/3d-unfolding/genie/genie_mec_to_xsec3d.py
+876a1094dc3ed405d443bbc7829efef447ae43de5e4c4c6a28845d35b72e5afa  tree139/3d-unfolding/genie/genie_to_xsec3d.py
+64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873  tree139/3d-unfolding/genie/gen_to_xsec5d.py
+5191ad5bda9dd7d869959cab946d49d544f3b2dac6625d6c217096c83a2357e8  tree139/3d-unfolding/genie/gen_to_xsec_eavailW.py
+650e2d4fcbcd5b1157c2f493d66c9063e37b1547a3d015a851bf33b20f3bf13c  tree139/3d-unfolding/genie/gibuu_to_xsec3d.py
+c2d97182b3a3b2bda6bcc5e1b95f8e95f293e20bc86db19d7a8dbd44cc2ecd6c  tree139/3d-unfolding/genie/gibuu_to_xsec_eavailW.py
+dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783  tree139/3d-unfolding/genie/gst_reader.py
+1314be551e2a1ea6cafc21a7dd83e0845be612a88d9d9fb61d48d1a2c39b20fb  tree139/3d-unfolding/genie/nuwro_to_xsec3d.py
+6bd20ba24440d6f9e32c4b5dc1088f0f82e2a5192aeda281f95f2bcd0c4f470b  tree139/3d-unfolding/genie/nuwro_to_xsec_eavailW.py
+
+== END sent.sha256
+== FILE out.sha256 sha256=b2d687993a4d52a9454fb3d9754b7ab23689a974c3f3001b6db1b553faadec8c bytes=3094
+150af9161bf79e442941271292fdc3b0d9237f19551c972eff53a49df6a6c267  genie_cv_ana_s202611011.npz
+77047ad48c556412053c567f6e9ce8e9d6b6ccce4bffaa717b5c73ce85c27c86  genie_cv_ana_s202611012.npz
+8ed2cf8bfd0a74087158ca5b34b27c34ba2496f9c31cedee376205d61368efee  genie_cv_ana_s202611013.npz
+df00297c675440a92ce224e5680d6bbe3b41f25d5bda4f9ace103300d6e6296a  genie_cv_ana_s202611014.npz
+2ed27e89d623d004ee7b910a3eb29e20e006dd15ff321ea90eeed0f614adf8d3  genie_cv_ana_s202611015.npz
+c0f197b4318264e8ae25f97cccafb1951efc4220d8ddd83853b8c56a25c0361b  genie_cv_axisonly.npz
+9519a2af35752d83ae5e7415ef27406ca040aea455a82d9e47d3800cf517da27  genie_cv_gen.npz
+1e5cd2ba37537a28775ae55c80edb8d95920ac2eba2d0fb25c39218671d83d6d  genie_cv_wonly.npz
+adccea4cea50384c14aafb0afba20feaba789d684b9cc4569d572995fa044949  genie_mec_ana_s202611011.npz
+bbd3016ce0097f018b1368e442474f7e11ddf9fdd4da70605cc6065c4aad8c61  genie_mec_ana_s202611012.npz
+a9fa0792b2e4a694b1bc3fe2bf4ab5077a4a276d4968e76369ca532944c78c4d  genie_mec_ana_s202611013.npz
+be1d9414c4385997586b030da6c2b8d4dbac212b12858e2c0658293b00318599  genie_mec_ana_s202611014.npz
+1466e3736f232ae0d081414e40af28d29ce9e139d96bcea6493451cbc2b48c51  genie_mec_ana_s202611015.npz
+8bf366da794bf2a14ac0876643f898ac64426341a387f2efa9ac4a56e72538d9  genie_mec_axisonly.npz
+1085905b54e8989f3b90b2087e18b61c681bfa7e3d3a340e8b1f7102bd1fec45  genie_mec_gen.npz
+44f4efff4ef7d8fb954056116daa9f77a16b4f20502d244cbaeda0d2918c919c  genie_mec_wonly.npz
+78e39794cc23b20727df95d51fbd4118ec726be28587fce358f946f7fdab7564  gibuu_C12_ana_mn.npz
+e2a9ba2fd4ed00c6c71f82458ae5144abe930b7f5326c196ce0993036ddcd4db  gibuu_C12_ana_s202611011.npz
+bc5f5709e0bf3e5084599dff13365ab739830868b8a90fbbb01562a2762babde  gibuu_C12_ana_s202611012.npz
+6aa66c405f83324ba1c2d8e2ee1b36823846c1c1a97fc489cdd2bf284fc4579a  gibuu_C12_ana_s202611013.npz
+d054235fb0960f8533acebfb19bc73eea9ee1f9fdcc3db84f5fcd65dba1c0fbe  gibuu_C12_ana_s202611014.npz
+9e3a7f5af7118746f52793a9cdeb5ed294199ed9f959580345203732c14d5f18  gibuu_C12_ana_s202611015.npz
+9fa0f4a01974bd8a2873572506239b0553ff8ef767c130901a18284d4aa2cd22  gibuu_C12_axisonly.npz
+35427680ea478eb2cde36e9c4a02331ed31e85484bc121348cbd239dae9d745e  gibuu_C12_gen.npz
+88e50bfed833c901733dbb5292d0ccf3700ec7e10c6759c7d380ca4de29ef804  gibuu_C12_wonly.npz
+5fe72448d0c2fd8b8a6eb243864e3e41d569d4f1b828683b05026ef36ce80e43  nuwro_C12_ana_s202611011.npz
+6447c25ed0eaf7e188e250cb6236a41a099e92647635286b838317631227ea96  nuwro_C12_ana_s202611012.npz
+173ee2dc96f75f8393abcf2da7aa69d7b1f05c480b10fe8a3cc8b254a718841a  nuwro_C12_ana_s202611013.npz
+453cdb0355e5dd306d357fbd315fb1dbb65d621666ce2acde5462117c7fb0900  nuwro_C12_ana_s202611014.npz
+67a39ecf81e4a1faa4fef89e70bc7114628c5a124a7223b06e4d3085d08a7bd3  nuwro_C12_ana_s202611015.npz
+90ded68a61885b83432ce938e6ff9cf00212c8267c58a24877cb481e5db9aebc  nuwro_C12_axisonly.npz
+c2b88d34b59571671edc53c9103eec8236b409c972ce79fb1818f110aca97ab7  nuwro_C12_gen.npz
+01774cb4b4658abdc980eaedae80bbc1a70b64f825caced3f85618fe849ec487  nuwro_C12_wonly.npz
+94b3f9b905cd3e43eb0bf6bd0e40d7a9797dce567b6c8a8c09b8ffaef19d2801  rebuild.json
+
+== END out.sha256
+== FILE out/rebuild.json sha256=94b3f9b905cd3e43eb0bf6bd0e40d7a9797dce567b6c8a8c09b8ffaef19d2801 bytes=92312
+{
+ "schema": "fd-gencmp-rebuild/1",
+ "argv": [
+  "fd_gencmp_rebuild.py",
+  "--out",
+  "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out",
+  "--samples",
+  "genie_cv,genie_mec,nuwro_C12,gibuu_C12",
+  "--inputs",
+  "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/INPUTS-139.filled.sha256",
+  "--pool-dir",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool",
+  "--gen5d-tree-src",
+  "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139",
+  "--nproc",
+  "64"
+ ],
+ "pin_files": {
+  "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/INPUTS-139.filled.sha256": "15c1bb2c59c165966d8541d14a29a0953aaaca5df0d4226e19aad828f15b16f7"
+ },
+ "frozen_tree": {
+  "src": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139",
+  "dst": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree",
+  "files": {
+   "2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+   "3d-unfolding/unfold_3d_omnifold_unbinned.py": "4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b",
+   "3d-unfolding/xsec_3d.py": "4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969",
+   "3d-unfolding/genie/gen_to_xsec5d.py": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873",
+   "3d-unfolding/genie/gen_to_xsec_eavailW.py": "5191ad5bda9dd7d869959cab946d49d544f3b2dac6625d6c217096c83a2357e8",
+   "3d-unfolding/genie/genie_mec_to_xsec3d.py": "687782a256d0f4812b4f03728b286cc301bf707da094e626ab9d7ad94a2ed0e6",
+   "3d-unfolding/genie/genie_to_xsec3d.py": "876a1094dc3ed405d443bbc7829efef447ae43de5e4c4c6a28845d35b72e5afa",
+   "3d-unfolding/genie/gibuu_to_xsec3d.py": "650e2d4fcbcd5b1157c2f493d66c9063e37b1547a3d015a851bf33b20f3bf13c",
+   "3d-unfolding/genie/gibuu_to_xsec_eavailW.py": "c2d97182b3a3b2bda6bcc5e1b95f8e95f293e20bc86db19d7a8dbd44cc2ecd6c",
+   "3d-unfolding/genie/gst_reader.py": "dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783",
+   "3d-unfolding/genie/nuwro_to_xsec3d.py": "1314be551e2a1ea6cafc21a7dd83e0845be612a88d9d9fb61d48d1a2c39b20fb",
+   "3d-unfolding/genie/nuwro_to_xsec_eavailW.py": "6bd20ba24440d6f9e32c4b5dc1088f0f82e2a5192aeda281f95f2bcd0c4f470b"
+  }
+ },
+ "memroot_installed_in": [
+  "gen_to_xsec5d",
+  "gen_to_xsec_eavailW",
+  "genie_to_xsec3d",
+  "gibuu_to_xsec3d",
+  "gibuu_to_xsec_eavailW",
+  "gst_reader",
+  "unfold_2d_omnifold_unbinned",
+  "unfold_3d_omnifold_unbinned"
+ ],
+ "environment": {
+  "python": "3.11.14",
+  "executable": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "numpy": "1.26.4",
+  "host": "nid001009",
+  "PLOTUTILSROOT": null,
+  "cwd": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z",
+  "ROOT": "6.28/12"
+ },
+ "code": {
+  "fd_gencmp_kin": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/nd-unfolding/fd_gencmp_kin.py",
+   "sha256": "1903102eaccccb432d75431fb142eedbc73e35bd1513269067666bf82be096aa"
+  },
+  "fd_gencmp_rebuild": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/nd-unfolding/fd_gencmp_rebuild.py",
+   "sha256": "7239ea92c9768164cb2b784d19e33f102c7134bca55073728602fa15798b0cda"
+  },
+  "gen5d_flux_reweight": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/3d-unfolding/genie/gen5d_flux_reweight.py",
+   "sha256": "89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5"
+  },
+  "gen5d_flux_supplement": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/3d-unfolding/genie/gen5d_flux_supplement.py",
+   "sha256": "ff7a2d0e0013533a7fa6b76a7a71f2bc55dabd60b7bb43dc37402e34feceae61"
+  },
+  "gen_to_xsec5d": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gen_to_xsec5d.py",
+   "sha256": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873"
+  },
+  "gen_to_xsec_eavailW": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gen_to_xsec_eavailW.py",
+   "sha256": "5191ad5bda9dd7d869959cab946d49d544f3b2dac6625d6c217096c83a2357e8"
+  },
+  "genie_to_xsec3d": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/genie_to_xsec3d.py",
+   "sha256": "876a1094dc3ed405d443bbc7829efef447ae43de5e4c4c6a28845d35b72e5afa"
+  },
+  "gibuu_to_xsec3d": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gibuu_to_xsec3d.py",
+   "sha256": "650e2d4fcbcd5b1157c2f493d66c9063e37b1547a3d015a851bf33b20f3bf13c"
+  },
+  "gibuu_to_xsec_eavailW": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gibuu_to_xsec_eavailW.py",
+   "sha256": "c2d97182b3a3b2bda6bcc5e1b95f8e95f293e20bc86db19d7a8dbd44cc2ecd6c"
+  },
+  "gst_reader": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gst_reader.py",
+   "sha256": "dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783"
+  },
+  "mp3b_build": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp3b/mp3b_build.py",
+   "sha256": "6f742bee604e12969504782e169db1530547b56ddd6b4e38e874b927ad8ac825"
+  },
+  "mp3c_build": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp3c/mp3c_build.py",
+   "sha256": "47c8dbbc5fd6c89f9c02b89a5e326b78a82a507fb8f7d3f8c94a640aacb15414"
+  },
+  "mp3c_card": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp3c/mp3c_card.py",
+   "sha256": "3a6f10256c958552726a146e19ac0c346bfdc9db68803098b1ad42c5598e2526"
+  },
+  "mp3c_probe": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp3c/mp3c_probe.py",
+   "sha256": "41b70447fbd640dba0b3b63159f38b90b73b2f0e4ec1307f155c6320ea43ef42"
+  },
+  "mp5_genie": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp5/mp5_genie.py",
+   "sha256": "371e03b3d6c9020330178ad852ecb7b77cba849c29a826b473881ef6e53cd274"
+  },
+  "s5p_stage1_inspect": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/nd-unfolding/s5p_stage1_inspect.py",
+   "sha256": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71"
+  },
+  "unfold_2d_omnifold_unbinned": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "sha256": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56"
+  },
+  "unfold_3d_omnifold_unbinned": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/unfold_3d_omnifold_unbinned.py",
+   "sha256": "4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b"
+  },
+  "xsec_3d": {
+   "file": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/xsec_3d.py",
+   "sha256": "4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969"
+  }
+ },
+ "code_reads_on_pscratch": [
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/nd-unfolding/fd_gencmp_kin.py",
+   "bytes": 4013,
+   "sha256": "1903102eaccccb432d75431fb142eedbc73e35bd1513269067666bf82be096aa",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/nd-unfolding/fd_gencmp_rebuild.py",
+   "bytes": 53417,
+   "sha256": "7239ea92c9768164cb2b784d19e33f102c7134bca55073728602fa15798b0cda",
+   "o_noatime": true,
+   "atime_ns_before": 1797914830000000000,
+   "atime_ns_after": 1797914830000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/3d-unfolding/genie/gen5d_flux_reweight.py",
+   "bytes": 60248,
+   "sha256": "89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/3d-unfolding/genie/gen5d_flux_supplement.py",
+   "bytes": 47781,
+   "sha256": "ff7a2d0e0013533a7fa6b76a7a71f2bc55dabd60b7bb43dc37402e34feceae61",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gen_to_xsec5d.py",
+   "bytes": 27383,
+   "sha256": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gen_to_xsec_eavailW.py",
+   "bytes": 6064,
+   "sha256": "5191ad5bda9dd7d869959cab946d49d544f3b2dac6625d6c217096c83a2357e8",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/genie_to_xsec3d.py",
+   "bytes": 7845,
+   "sha256": "876a1094dc3ed405d443bbc7829efef447ae43de5e4c4c6a28845d35b72e5afa",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gibuu_to_xsec3d.py",
+   "bytes": 7705,
+   "sha256": "650e2d4fcbcd5b1157c2f493d66c9063e37b1547a3d015a851bf33b20f3bf13c",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gibuu_to_xsec_eavailW.py",
+   "bytes": 5790,
+   "sha256": "c2d97182b3a3b2bda6bcc5e1b95f8e95f293e20bc86db19d7a8dbd44cc2ecd6c",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/genie/gst_reader.py",
+   "bytes": 1903,
+   "sha256": "dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp3b/mp3b_build.py",
+   "bytes": 38537,
+   "sha256": "6f742bee604e12969504782e169db1530547b56ddd6b4e38e874b927ad8ac825",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp3c/mp3c_build.py",
+   "bytes": 17272,
+   "sha256": "47c8dbbc5fd6c89f9c02b89a5e326b78a82a507fb8f7d3f8c94a640aacb15414",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp3c/mp3c_card.py",
+   "bytes": 3113,
+   "sha256": "3a6f10256c958552726a146e19ac0c346bfdc9db68803098b1ad42c5598e2526",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp3c/mp3c_probe.py",
+   "bytes": 5347,
+   "sha256": "41b70447fbd640dba0b3b63159f38b90b73b2f0e4ec1307f155c6320ea43ef42",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/measurement-paper/phase1/mp5/mp5_genie.py",
+   "bytes": 12457,
+   "sha256": "371e03b3d6c9020330178ad852ecb7b77cba849c29a826b473881ef6e53cd274",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/code/nd-unfolding/s5p_stage1_inspect.py",
+   "bytes": 15071,
+   "sha256": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+   "o_noatime": true,
+   "atime_ns_before": 1797914831000000000,
+   "atime_ns_after": 1797914831000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "bytes": 118684,
+   "sha256": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/unfold_3d_omnifold_unbinned.py",
+   "bytes": 38358,
+   "sha256": "4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/frozen_tree/3d-unfolding/xsec_3d.py",
+   "bytes": 6105,
+   "sha256": "4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969",
+   "o_noatime": true,
+   "atime_ns_before": 1797914837000000000,
+   "atime_ns_after": 1797914837000000000,
+   "atime_unchanged": true
+  }
+ ],
+ "status": {
+  "genie_cv": {
+   "B0": true,
+   "B2": "pass",
+   "complete": true,
+   "variants_written": [
+    "gen",
+    "wonly",
+    "ana_s202611011",
+    "ana_s202611012",
+    "ana_s202611013",
+    "ana_s202611014",
+    "ana_s202611015",
+    "axisonly"
+   ]
+  },
+  "genie_mec": {
+   "B0": true,
+   "B2": "n/a",
+   "complete": true,
+   "variants_written": [
+    "gen",
+    "wonly",
+    "ana_s202611011",
+    "ana_s202611012",
+    "ana_s202611013",
+    "ana_s202611014",
+    "ana_s202611015",
+    "axisonly"
+   ]
+  },
+  "nuwro_C12": {
+   "B0": true,
+   "B2": "pass",
+   "complete": true,
+   "variants_written": [
+    "gen",
+    "wonly",
+    "ana_s202611011",
+    "ana_s202611012",
+    "ana_s202611013",
+    "ana_s202611014",
+    "ana_s202611015",
+    "axisonly"
+   ]
+  },
+  "gibuu_C12": {
+   "B0": true,
+   "B2": "n/a",
+   "complete": true,
+   "variants_written": [
+    "gen",
+    "wonly",
+    "ana_s202611011",
+    "ana_s202611012",
+    "ana_s202611013",
+    "ana_s202611014",
+    "ana_s202611015",
+    "axisonly",
+    "ana_mn"
+   ]
+  }
+ },
+ "B0": {
+  "genie_cv": {
+   "alignment_with_frozen_extractor": {
+    "main": {
+     "pt": true,
+     "pz": true,
+     "eavail": true,
+     "q3": true,
+     "W": true,
+     "is_mec": true
+    },
+    "supp": {
+     "pt": true,
+     "pz": true,
+     "eavail": true,
+     "q3": true,
+     "W": true,
+     "is_mec": true
+    }
+   },
+   "checks": {
+    "main_nu_along_z": true,
+    "supp_N_pop_equals_product_meta": true,
+    "supp_nu_along_z": true
+   },
+   "no_zero_flux_event": true,
+   "target": {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+    "keys": [
+     "xsec_flat",
+     "sumw2_flat"
+    ]
+   },
+   "xsec_bitwise": true,
+   "sumw2_bitwise": true,
+   "xsec": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "sumw2": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "nevt_reported": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "pass": true
+  },
+  "genie_mec": {
+   "alignment_with_frozen_extractor": {
+    "main": {
+     "pt": true,
+     "pz": true,
+     "eavail": true,
+     "q3": true,
+     "W": true,
+     "is_mec": true
+    },
+    "supp": {
+     "pt": true,
+     "pz": true,
+     "eavail": true,
+     "q3": true,
+     "W": true,
+     "is_mec": true
+    }
+   },
+   "checks": {
+    "main_nu_along_z": true,
+    "supp_N_pop_equals_product_meta": true,
+    "supp_nu_along_z": true
+   },
+   "no_zero_flux_event": true,
+   "target": {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+    "keys": [
+     "xsec_flat",
+     "sumw2_flat"
+    ]
+   },
+   "xsec_bitwise": true,
+   "sumw2_bitwise": true,
+   "xsec": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "sumw2": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "nevt_reported": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "pass": true
+  },
+  "nuwro_C12": {
+   "alignment_with_frozen_extractor": {
+    "main": {
+     "pt": true,
+     "pz": true,
+     "eavail": true,
+     "q3": true,
+     "W": true,
+     "weight_raw": true
+    },
+    "supp": {
+     "pt": true,
+     "pz": true,
+     "eavail": true,
+     "q3": true,
+     "W": true,
+     "weight_raw": true
+    }
+   },
+   "checks": {
+    "main_N_total_equals_extract_nuwro": true,
+    "supp_r_is_constant": true,
+    "supp_r_constant_equals_product_meta": true,
+    "supp_N_total_equals_extract_nuwro": true
+   },
+   "no_zero_flux_event": true,
+   "target": {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+    "keys": [
+     "xsec_flat",
+     "sumw2_flat"
+    ]
+   },
+   "xsec_bitwise": true,
+   "sumw2_bitwise": true,
+   "xsec": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "sumw2": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "nevt_reported": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "pass": true
+  },
+  "gibuu_C12": {
+   "alignment_with_frozen_extractor": {
+    "main": {
+     "pt": true,
+     "pz": true,
+     "eavail": true,
+     "q3": true,
+     "W": true,
+     "weight_raw": true
+    }
+   },
+   "checks": {},
+   "no_zero_flux_event": true,
+   "target": {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz",
+    "keys": [
+     "xsec_flat",
+     "sumw2_flat"
+    ]
+   },
+   "xsec_bitwise": true,
+   "sumw2_bitwise": true,
+   "xsec": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "sumw2": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "nevt_reported": {
+    "bitwise_equal": true,
+    "max_rel_diff_nonzero": 0.0,
+    "n_zero_mismatch": 0
+   },
+   "pass": true
+  }
+ },
+ "B1": {
+  "all_bins": {
+   "n": 49906108,
+   "unweighted": {
+    "median": 1.0400597496789292,
+    "r68": [
+     0.5082259801916842,
+     1.946896818073224
+    ],
+    "max": 6.881306994136858
+   },
+   "w_truth_weighted": {
+    "median": 1.0295883563950212,
+    "r68": [
+     0.5036495101427216,
+     1.9199652487316063
+    ],
+    "max": 6.881306994136858
+   }
+  },
+  "per_bin": [
+   {
+    "bin_GeV": [
+     0.0,
+     3.0
+    ],
+    "n": 2348817,
+    "unweighted": {
+     "median": 0.9819586931425837,
+     "r68": [
+      0.48228624473604537,
+      1.810728507392322
+     ],
+     "max": 6.881306994136858
+    }
+   },
+   {
+    "bin_GeV": [
+     3.0,
+     5.0
+    ],
+    "n": 11175536,
+    "unweighted": {
+     "median": 1.1376502029206441,
+     "r68": [
+      0.5458948062371612,
+      2.2738971792176126
+     ],
+     "max": 6.847650669012529
+    }
+   },
+   {
+    "bin_GeV": [
+     5.0,
+     8.0
+    ],
+    "n": 25752828,
+    "unweighted": {
+     "median": 1.10631912121272,
+     "r68": [
+      0.5419127710135488,
+      2.0277404557495347
+     ],
+     "max": 6.8332792507490066
+    }
+   },
+   {
+    "bin_GeV": [
+     8.0,
+     15.0
+    ],
+    "n": 7669231,
+    "unweighted": {
+     "median": 0.8518252319098115,
+     "r68": [
+      0.4256009980437388,
+      1.4289457678594517
+     ],
+     "max": 6.326443998555306
+    }
+   },
+   {
+    "bin_GeV": [
+     15.0,
+     30.0
+    ],
+    "n": 2068144,
+    "unweighted": {
+     "median": 0.8434346845342354,
+     "r68": [
+      0.42273477852053604,
+      1.3940092402098527
+     ],
+     "max": 6.79241414626876
+    }
+   },
+   {
+    "bin_GeV": [
+     30.0,
+     Infinity
+    ],
+    "n": 891552,
+    "unweighted": {
+     "median": 0.8816993526225702,
+     "r68": [
+      0.43622548344664097,
+      1.5310448575952331
+     ],
+     "max": 6.637622384230751
+    }
+   }
+  ],
+  "mp5_recorded": {
+   "median": 1.03,
+   "r68": [
+    0.5,
+    1.92
+   ],
+   "max": 6.9,
+   "source": "docs/orchestration/state/measurement-paper/phase1/mp5/REPORT.md:26-27"
+  },
+  "note": "printed, not gated: MP-5's pool-level alpha summary (mp5_tune.json direction_pool) is not committed; the recorded values are the measured nu-to-beam angle as REPORT.md section 1 states it"
+ },
+ "B2": {
+  "genie_cv": {
+   "main": {
+    "n_W2_negative": 29,
+    "n_in_ps": 938141,
+    "fraction": 3.0912197633404784e-05
+   },
+   "all_parts": {
+    "main": 3.0912197633404784e-05,
+    "supp": 1.4679114555809994e-05
+   },
+   "rule": {
+    "n_W2_negative": 29,
+    "n_in_ps": 938141,
+    "fraction": 3.0912197633404784e-05,
+    "m4w": [
+     29,
+     938141
+    ],
+    "m4w_fraction": 3.0912197633404784e-05,
+    "ratio": 1.0,
+    "rule": "0.5 <= fraction / M4-W fraction <= 2",
+    "pass": true
+   },
+   "population_matches_m4w": true,
+   "pass": true
+  },
+  "genie_mec": {
+   "main": {
+    "n_W2_negative": 37,
+    "n_in_ps": 960128,
+    "fraction": 3.853652846287162e-05
+   },
+   "all_parts": {
+    "main": 3.853652846287162e-05,
+    "supp": 2.9366850698931047e-05
+   }
+  },
+  "nuwro_C12": {
+   "main": {
+    "n_W2_negative": 37,
+    "n_in_ps": 1261997,
+    "fraction": 2.9318611692420823e-05
+   },
+   "all_parts": {
+    "main": 2.9318611692420823e-05,
+    "supp": 1.104374427105766e-05
+   },
+   "rule": {
+    "n_W2_negative": 37,
+    "n_in_ps": 1261997,
+    "fraction": 2.9318611692420823e-05,
+    "m4w": [
+     37,
+     1261997
+    ],
+    "m4w_fraction": 2.9318611692420823e-05,
+    "ratio": 1.0,
+    "rule": "0.5 <= fraction / M4-W fraction <= 2",
+    "pass": true
+   },
+   "population_matches_m4w": true,
+   "pass": true
+  },
+  "gibuu_C12": {
+   "main": {
+    "n_W2_negative": 594,
+    "n_in_ps": 913859,
+    "fraction": 0.0006499908629230549
+   },
+   "all_parts": {
+    "main": 0.0006499908629230549
+   }
+  }
+ },
+ "samples": {
+  "genie_cv": {
+   "status": "done"
+  },
+  "genie_mec": {
+   "status": "done"
+  },
+  "nuwro_C12": {
+   "status": "done"
+  },
+  "gibuu_C12": {
+   "status": "done"
+  }
+ },
+ "outputs": {
+  "genie_cv_gen": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_cv_gen.npz",
+   "sha256": "9519a2af35752d83ae5e7415ef27406ca040aea455a82d9e47d3800cf517da27"
+  },
+  "genie_cv_wonly": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_cv_wonly.npz",
+   "sha256": "1e5cd2ba37537a28775ae55c80edb8d95920ac2eba2d0fb25c39218671d83d6d"
+  },
+  "genie_cv_ana_s202611011": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_cv_ana_s202611011.npz",
+   "sha256": "150af9161bf79e442941271292fdc3b0d9237f19551c972eff53a49df6a6c267"
+  },
+  "genie_cv_ana_s202611012": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_cv_ana_s202611012.npz",
+   "sha256": "77047ad48c556412053c567f6e9ce8e9d6b6ccce4bffaa717b5c73ce85c27c86"
+  },
+  "genie_cv_ana_s202611013": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_cv_ana_s202611013.npz",
+   "sha256": "8ed2cf8bfd0a74087158ca5b34b27c34ba2496f9c31cedee376205d61368efee"
+  },
+  "genie_cv_ana_s202611014": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_cv_ana_s202611014.npz",
+   "sha256": "df00297c675440a92ce224e5680d6bbe3b41f25d5bda4f9ace103300d6e6296a"
+  },
+  "genie_cv_ana_s202611015": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_cv_ana_s202611015.npz",
+   "sha256": "2ed27e89d623d004ee7b910a3eb29e20e006dd15ff321ea90eeed0f614adf8d3"
+  },
+  "genie_cv_axisonly": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_cv_axisonly.npz",
+   "sha256": "c0f197b4318264e8ae25f97cccafb1951efc4220d8ddd83853b8c56a25c0361b"
+  },
+  "genie_mec_gen": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_mec_gen.npz",
+   "sha256": "1085905b54e8989f3b90b2087e18b61c681bfa7e3d3a340e8b1f7102bd1fec45"
+  },
+  "genie_mec_wonly": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_mec_wonly.npz",
+   "sha256": "44f4efff4ef7d8fb954056116daa9f77a16b4f20502d244cbaeda0d2918c919c"
+  },
+  "genie_mec_ana_s202611011": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_mec_ana_s202611011.npz",
+   "sha256": "adccea4cea50384c14aafb0afba20feaba789d684b9cc4569d572995fa044949"
+  },
+  "genie_mec_ana_s202611012": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_mec_ana_s202611012.npz",
+   "sha256": "bbd3016ce0097f018b1368e442474f7e11ddf9fdd4da70605cc6065c4aad8c61"
+  },
+  "genie_mec_ana_s202611013": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_mec_ana_s202611013.npz",
+   "sha256": "a9fa0792b2e4a694b1bc3fe2bf4ab5077a4a276d4968e76369ca532944c78c4d"
+  },
+  "genie_mec_ana_s202611014": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_mec_ana_s202611014.npz",
+   "sha256": "be1d9414c4385997586b030da6c2b8d4dbac212b12858e2c0658293b00318599"
+  },
+  "genie_mec_ana_s202611015": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_mec_ana_s202611015.npz",
+   "sha256": "1466e3736f232ae0d081414e40af28d29ce9e139d96bcea6493451cbc2b48c51"
+  },
+  "genie_mec_axisonly": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/genie_mec_axisonly.npz",
+   "sha256": "8bf366da794bf2a14ac0876643f898ac64426341a387f2efa9ac4a56e72538d9"
+  },
+  "nuwro_C12_gen": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/nuwro_C12_gen.npz",
+   "sha256": "c2b88d34b59571671edc53c9103eec8236b409c972ce79fb1818f110aca97ab7"
+  },
+  "nuwro_C12_wonly": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/nuwro_C12_wonly.npz",
+   "sha256": "01774cb4b4658abdc980eaedae80bbc1a70b64f825caced3f85618fe849ec487"
+  },
+  "nuwro_C12_ana_s202611011": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/nuwro_C12_ana_s202611011.npz",
+   "sha256": "5fe72448d0c2fd8b8a6eb243864e3e41d569d4f1b828683b05026ef36ce80e43"
+  },
+  "nuwro_C12_ana_s202611012": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/nuwro_C12_ana_s202611012.npz",
+   "sha256": "6447c25ed0eaf7e188e250cb6236a41a099e92647635286b838317631227ea96"
+  },
+  "nuwro_C12_ana_s202611013": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/nuwro_C12_ana_s202611013.npz",
+   "sha256": "173ee2dc96f75f8393abcf2da7aa69d7b1f05c480b10fe8a3cc8b254a718841a"
+  },
+  "nuwro_C12_ana_s202611014": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/nuwro_C12_ana_s202611014.npz",
+   "sha256": "453cdb0355e5dd306d357fbd315fb1dbb65d621666ce2acde5462117c7fb0900"
+  },
+  "nuwro_C12_ana_s202611015": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/nuwro_C12_ana_s202611015.npz",
+   "sha256": "67a39ecf81e4a1faa4fef89e70bc7114628c5a124a7223b06e4d3085d08a7bd3"
+  },
+  "nuwro_C12_axisonly": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/nuwro_C12_axisonly.npz",
+   "sha256": "90ded68a61885b83432ce938e6ff9cf00212c8267c58a24877cb481e5db9aebc"
+  },
+  "gibuu_C12_gen": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_gen.npz",
+   "sha256": "35427680ea478eb2cde36e9c4a02331ed31e85484bc121348cbd239dae9d745e"
+  },
+  "gibuu_C12_wonly": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_wonly.npz",
+   "sha256": "88e50bfed833c901733dbb5292d0ccf3700ec7e10c6759c7d380ca4de29ef804"
+  },
+  "gibuu_C12_ana_s202611011": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_ana_s202611011.npz",
+   "sha256": "e2a9ba2fd4ed00c6c71f82458ae5144abe930b7f5326c196ce0993036ddcd4db"
+  },
+  "gibuu_C12_ana_s202611012": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_ana_s202611012.npz",
+   "sha256": "bc5f5709e0bf3e5084599dff13365ab739830868b8a90fbbb01562a2762babde"
+  },
+  "gibuu_C12_ana_s202611013": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_ana_s202611013.npz",
+   "sha256": "6aa66c405f83324ba1c2d8e2ee1b36823846c1c1a97fc489cdd2bf284fc4579a"
+  },
+  "gibuu_C12_ana_s202611014": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_ana_s202611014.npz",
+   "sha256": "d054235fb0960f8533acebfb19bc73eea9ee1f9fdcc3db84f5fcd65dba1c0fbe"
+  },
+  "gibuu_C12_ana_s202611015": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_ana_s202611015.npz",
+   "sha256": "9e3a7f5af7118746f52793a9cdeb5ed294199ed9f959580345203732c14d5f18"
+  },
+  "gibuu_C12_axisonly": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_axisonly.npz",
+   "sha256": "9fa0f4a01974bd8a2873572506239b0553ff8ef767c130901a18284d4aa2cd22"
+  },
+  "gibuu_C12_ana_mn": {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/out/gibuu_C12_ana_mn.npz",
+   "sha256": "78e39794cc23b20727df95d51fbd4118ec726be28587fce358f946f7fdab7564"
+  }
+ },
+ "inputs_read": [
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "bytes": 118684,
+   "sha256": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/unfold_3d_omnifold_unbinned.py",
+   "bytes": 38358,
+   "sha256": "4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/xsec_3d.py",
+   "bytes": 6105,
+   "sha256": "4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/gen_to_xsec5d.py",
+   "bytes": 27383,
+   "sha256": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/gen_to_xsec_eavailW.py",
+   "bytes": 6064,
+   "sha256": "5191ad5bda9dd7d869959cab946d49d544f3b2dac6625d6c217096c83a2357e8",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "5191ad5bda9dd7d869959cab946d49d544f3b2dac6625d6c217096c83a2357e8",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/genie_mec_to_xsec3d.py",
+   "bytes": 6115,
+   "sha256": "687782a256d0f4812b4f03728b286cc301bf707da094e626ab9d7ad94a2ed0e6",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "687782a256d0f4812b4f03728b286cc301bf707da094e626ab9d7ad94a2ed0e6",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/genie_to_xsec3d.py",
+   "bytes": 7845,
+   "sha256": "876a1094dc3ed405d443bbc7829efef447ae43de5e4c4c6a28845d35b72e5afa",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "876a1094dc3ed405d443bbc7829efef447ae43de5e4c4c6a28845d35b72e5afa",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/gibuu_to_xsec3d.py",
+   "bytes": 7705,
+   "sha256": "650e2d4fcbcd5b1157c2f493d66c9063e37b1547a3d015a851bf33b20f3bf13c",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "650e2d4fcbcd5b1157c2f493d66c9063e37b1547a3d015a851bf33b20f3bf13c",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/gibuu_to_xsec_eavailW.py",
+   "bytes": 5790,
+   "sha256": "c2d97182b3a3b2bda6bcc5e1b95f8e95f293e20bc86db19d7a8dbd44cc2ecd6c",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "c2d97182b3a3b2bda6bcc5e1b95f8e95f293e20bc86db19d7a8dbd44cc2ecd6c",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/gst_reader.py",
+   "bytes": 1903,
+   "sha256": "dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/nuwro_to_xsec3d.py",
+   "bytes": 4049,
+   "sha256": "1314be551e2a1ea6cafc21a7dd83e0845be612a88d9d9fb61d48d1a2c39b20fb",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "1314be551e2a1ea6cafc21a7dd83e0845be612a88d9d9fb61d48d1a2c39b20fb",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/tree139/3d-unfolding/genie/nuwro_to_xsec_eavailW.py",
+   "bytes": 3683,
+   "sha256": "6bd20ba24440d6f9e32c4b5dc1088f0f82e2a5192aeda281f95f2bcd0c4f470b",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "6bd20ba24440d6f9e32c4b5dc1088f0f82e2a5192aeda281f95f2bcd0c4f470b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/phi_t.npz",
+   "bytes": 21414,
+   "sha256": "bbcbade310d90e1ae487dde9d982e85cfe16fae35bba09dbde7db2dc99274ec5",
+   "o_noatime": true,
+   "atime_ns_before": 1797531914000000000,
+   "atime_ns_after": 1797531914000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "bbcbade310d90e1ae487dde9d982e85cfe16fae35bba09dbde7db2dc99274ec5",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+   "bytes": 1629432,
+   "sha256": "daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6",
+   "o_noatime": true,
+   "atime_ns_before": 1797578007000000000,
+   "atime_ns_after": 1797578007000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_cv_ALL.gst.root",
+   "bytes": 999514329,
+   "sha256": "bafb698ceae7dc1a41b7bf1105dce5d2e073373f529573584b01dd7dff081a35",
+   "o_noatime": true,
+   "atime_ns_before": 1797519769000000000,
+   "atime_ns_after": 1797519769000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "bafb698ceae7dc1a41b7bf1105dce5d2e073373f529573584b01dd7dff081a35",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/genie_cv/genie_supp_cv.gst.root",
+   "bytes": 71762297,
+   "sha256": "f19b6c31137b166cbf89613a07a14f741efabb325956290e93edef8288ca5312",
+   "o_noatime": true,
+   "atime_ns_before": 1797519773000000000,
+   "atime_ns_after": 1797519773000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "f19b6c31137b166cbf89613a07a14f741efabb325956290e93edef8288ca5312",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+   "bytes": 2510485,
+   "sha256": "d795d6e09a6de1afaa3ac11fcd7c94b90ec4fb60143c0b31d11caaff0f44d84b",
+   "o_noatime": true,
+   "atime_ns_before": 1797519770000000000,
+   "atime_ns_after": 1797519770000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "d795d6e09a6de1afaa3ac11fcd7c94b90ec4fb60143c0b31d11caaff0f44d84b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+   "bytes": 5538,
+   "sha256": "91b5b899e4677be7ef8920718a4441dedc8b96c980dd512a596c7229cb30ed10",
+   "o_noatime": true,
+   "atime_ns_before": 1797519770000000000,
+   "atime_ns_after": 1797519770000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "91b5b899e4677be7ef8920718a4441dedc8b96c980dd512a596c7229cb30ed10",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e100.root",
+   "bytes": 2396177,
+   "sha256": "0b9d68ab2a769a012f9b184e060fa1bbee414537206c8b52e4b8eba568e30398",
+   "o_noatime": true,
+   "atime_ns_before": 1797519773000000000,
+   "atime_ns_after": 1797519773000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "0b9d68ab2a769a012f9b184e060fa1bbee414537206c8b52e4b8eba568e30398",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/flux_phi_t_50_100.root",
+   "bytes": 4484,
+   "sha256": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e",
+   "o_noatime": true,
+   "atime_ns_before": 1797519773000000000,
+   "atime_ns_after": 1797519773000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b0.npy",
+   "bytes": 75162272,
+   "sha256": "587358a997860d61533dac0610c2098ad2e999b861858c8756714cdb440518d3",
+   "o_noatime": true,
+   "atime_ns_before": 1792688448000000000,
+   "atime_ns_after": 1792688448000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "587358a997860d61533dac0610c2098ad2e999b861858c8756714cdb440518d3",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b1.npy",
+   "bytes": 357617280,
+   "sha256": "71545c153416b7da9e89b47321a5d04e9e005f0ad43b8eed60f5eeea27916761",
+   "o_noatime": true,
+   "atime_ns_before": 1792688449000000000,
+   "atime_ns_after": 1792688449000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "71545c153416b7da9e89b47321a5d04e9e005f0ad43b8eed60f5eeea27916761",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b2.npy",
+   "bytes": 824090624,
+   "sha256": "98c57cecc1606fdf5246a833792cf9fbc381b9d1fdf808944f1f02a5c1d5b64b",
+   "o_noatime": true,
+   "atime_ns_before": 1792688449000000000,
+   "atime_ns_after": 1792688449000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "98c57cecc1606fdf5246a833792cf9fbc381b9d1fdf808944f1f02a5c1d5b64b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b3.npy",
+   "bytes": 245415520,
+   "sha256": "7ac7b6f8af5a65dc4ec46421c0d4c0debd5bd89af8a90f355f1155d7c0dab8fb",
+   "o_noatime": true,
+   "atime_ns_before": 1792688449000000000,
+   "atime_ns_after": 1792688449000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "7ac7b6f8af5a65dc4ec46421c0d4c0debd5bd89af8a90f355f1155d7c0dab8fb",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b4.npy",
+   "bytes": 66180736,
+   "sha256": "f0e1db5e3e4a259c08953c5496c9f599e341fead3d5f2dbe31bf9f8a970e4936",
+   "o_noatime": true,
+   "atime_ns_before": 1792688450000000000,
+   "atime_ns_after": 1792688450000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "f0e1db5e3e4a259c08953c5496c9f599e341fead3d5f2dbe31bf9f8a970e4936",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b5.npy",
+   "bytes": 28529792,
+   "sha256": "722dbcc61c1905b830588ece61a48169a26cc380d057387b4cade6a91d72783b",
+   "o_noatime": true,
+   "atime_ns_before": 1792688450000000000,
+   "atime_ns_after": 1792688450000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "722dbcc61c1905b830588ece61a48169a26cc380d057387b4cade6a91d72783b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+   "bytes": 1634352,
+   "sha256": "a6e83ecb3c47ff24c632eef4bb301e5ec0daa344ee1254ef0fa0625667632041",
+   "o_noatime": true,
+   "atime_ns_before": 1797578007000000000,
+   "atime_ns_after": 1797578007000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "a6e83ecb3c47ff24c632eef4bb301e5ec0daa344ee1254ef0fa0625667632041",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_mec_ALL.gst.root",
+   "bytes": 997606940,
+   "sha256": "61463c871812c64ea710aa905da506556d1582e673aad7fb9d99e06295df2f74",
+   "o_noatime": true,
+   "atime_ns_before": 1797519728000000000,
+   "atime_ns_after": 1797519728000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "61463c871812c64ea710aa905da506556d1582e673aad7fb9d99e06295df2f74",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/genie_mec/genie_supp_mec.gst.root",
+   "bytes": 71672982,
+   "sha256": "9b593e1ea40aef8982969e8023898eac494b11f0210d2a5d1042472f8001a1b5",
+   "o_noatime": true,
+   "atime_ns_before": 1797519773000000000,
+   "atime_ns_after": 1797519773000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "9b593e1ea40aef8982969e8023898eac494b11f0210d2a5d1042472f8001a1b5",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+   "bytes": 2510485,
+   "sha256": "d795d6e09a6de1afaa3ac11fcd7c94b90ec4fb60143c0b31d11caaff0f44d84b",
+   "o_noatime": true,
+   "atime_ns_before": 1797519770000000000,
+   "atime_ns_after": 1797519770000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "d795d6e09a6de1afaa3ac11fcd7c94b90ec4fb60143c0b31d11caaff0f44d84b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+   "bytes": 5538,
+   "sha256": "91b5b899e4677be7ef8920718a4441dedc8b96c980dd512a596c7229cb30ed10",
+   "o_noatime": true,
+   "atime_ns_before": 1797519770000000000,
+   "atime_ns_after": 1797519770000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "91b5b899e4677be7ef8920718a4441dedc8b96c980dd512a596c7229cb30ed10",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e100.root",
+   "bytes": 2396177,
+   "sha256": "0b9d68ab2a769a012f9b184e060fa1bbee414537206c8b52e4b8eba568e30398",
+   "o_noatime": true,
+   "atime_ns_before": 1797519773000000000,
+   "atime_ns_after": 1797519773000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "0b9d68ab2a769a012f9b184e060fa1bbee414537206c8b52e4b8eba568e30398",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/flux_phi_t_50_100.root",
+   "bytes": 4484,
+   "sha256": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e",
+   "o_noatime": true,
+   "atime_ns_before": 1797519773000000000,
+   "atime_ns_after": 1797519773000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+   "bytes": 1639072,
+   "sha256": "68d0f560f8eebd5234d1832318dbc5d3da6c261001224df12e17f397a64ecda4",
+   "o_noatime": true,
+   "atime_ns_before": 1797578007000000000,
+   "atime_ns_after": 1797578007000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "68d0f560f8eebd5234d1832318dbc5d3da6c261001224df12e17f397a64ecda4",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p1.root",
+   "bytes": 15594669,
+   "sha256": "4438e38a8cf924662ae2cc1acd503c531a8126fe1179a5cd43aa59d023a3ffa3",
+   "o_noatime": true,
+   "atime_ns_before": 1797519731000000000,
+   "atime_ns_after": 1797519731000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "4438e38a8cf924662ae2cc1acd503c531a8126fe1179a5cd43aa59d023a3ffa3",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p2.root",
+   "bytes": 15594590,
+   "sha256": "20f99cee20c895fa2cff688f898c211e1f5b16c4d05693e95802cce7063072cd",
+   "o_noatime": true,
+   "atime_ns_before": 1797519731000000000,
+   "atime_ns_after": 1797519731000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "20f99cee20c895fa2cff688f898c211e1f5b16c4d05693e95802cce7063072cd",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p3.root",
+   "bytes": 15595385,
+   "sha256": "f593f5ebc63b567ced59904b0cae35c5d6b1b311ce2fef669323c816f2e7d8cd",
+   "o_noatime": true,
+   "atime_ns_before": 1797519732000000000,
+   "atime_ns_after": 1797519732000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "f593f5ebc63b567ced59904b0cae35c5d6b1b311ce2fef669323c816f2e7d8cd",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p4.root",
+   "bytes": 15593752,
+   "sha256": "d59ad030a5757d8af4b41d9548676622bb3db74b4ce8ceeeaa78359b3bccbb4b",
+   "o_noatime": true,
+   "atime_ns_before": 1797519733000000000,
+   "atime_ns_after": 1797519733000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "d59ad030a5757d8af4b41d9548676622bb3db74b4ce8ceeeaa78359b3bccbb4b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p5.root",
+   "bytes": 15595412,
+   "sha256": "78cb3dec4426b549f28b8a8cbe2649a496ead599474fcdc34677f9689a34439a",
+   "o_noatime": true,
+   "atime_ns_before": 1797519733000000000,
+   "atime_ns_after": 1797519733000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "78cb3dec4426b549f28b8a8cbe2649a496ead599474fcdc34677f9689a34439a",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p6.root",
+   "bytes": 15594192,
+   "sha256": "621c2fc9817df1170d6dc79abb649a3403b3c894c6591369c644fb16e5e0ae20",
+   "o_noatime": true,
+   "atime_ns_before": 1797519734000000000,
+   "atime_ns_after": 1797519734000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "621c2fc9817df1170d6dc79abb649a3403b3c894c6591369c644fb16e5e0ae20",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p7.root",
+   "bytes": 15594403,
+   "sha256": "e4471c92185d674066e0d71c450c0e310b60297870c5a6f0bfcd480e026e6d49",
+   "o_noatime": true,
+   "atime_ns_before": 1797519735000000000,
+   "atime_ns_after": 1797519735000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "e4471c92185d674066e0d71c450c0e310b60297870c5a6f0bfcd480e026e6d49",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p8.root",
+   "bytes": 15595471,
+   "sha256": "989cc12b082c2ba673e6008a3582b21df69b6a4ad5a9a3b79dd0bb65032557e6",
+   "o_noatime": true,
+   "atime_ns_before": 1797519735000000000,
+   "atime_ns_after": 1797519735000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "989cc12b082c2ba673e6008a3582b21df69b6a4ad5a9a3b79dd0bb65032557e6",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root",
+   "bytes": 6147465,
+   "sha256": "55fa7cceaa6ab99dca2f5efb8d0dc49a650d3cfdb7e72625e87be5941d33b4f3",
+   "o_noatime": true,
+   "atime_ns_before": 1797519728000000000,
+   "atime_ns_after": 1797519728000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "55fa7cceaa6ab99dca2f5efb8d0dc49a650d3cfdb7e72625e87be5941d33b4f3",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root",
+   "bytes": 5580,
+   "sha256": "1d016921fcaec190aa70f90199059761dd769bb70252534f69d603d054535e4f",
+   "o_noatime": true,
+   "atime_ns_before": 1797519770000000000,
+   "atime_ns_after": 1797519770000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "1d016921fcaec190aa70f90199059761dd769bb70252534f69d603d054535e4f",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/flux_phi_t_50_100.root",
+   "bytes": 4484,
+   "sha256": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e",
+   "o_noatime": true,
+   "atime_ns_before": 1797519773000000000,
+   "atime_ns_after": 1797519773000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz",
+   "bytes": 1730916,
+   "sha256": "2cd9a6baf0d972a6321f967d876d2265e7d8090b4f3f3e9d4f134b8850efaa8a",
+   "o_noatime": true,
+   "atime_ns_before": 1797578007000000000,
+   "atime_ns_after": 1797578007000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "2cd9a6baf0d972a6321f967d876d2265e7d8090b4f3f3e9d4f134b8850efaa8a",
+   "sha256_match": true
+  },
+  {
+   "path": "/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019/neutrino/MINERvA_MEflux.dat",
+   "bytes": 5188,
+   "sha256": "37b56a0a0f12d33a5100cd4a3896c09b9ab745a7d57d4118bafb66aec0f4dc95",
+   "o_noatime": false,
+   "atime_ns_before": 1556814337000000000,
+   "atime_ns_after": 1556814337000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "37b56a0a0f12d33a5100cd4a3896c09b9ab745a7d57d4118bafb66aec0f4dc95",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/gencmp139-20261222T044554Z/jobcard/gibuu_mefhc_numu.job",
+   "bytes": 18215,
+   "sha256": "d00a622c0f732a6089aae9e4b7c0cceb500a1b3133a53142462f01dc7cefeb63",
+   "o_noatime": true,
+   "atime_ns_before": 1797914826000000000,
+   "atime_ns_after": 1797914826000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "d00a622c0f732a6089aae9e4b7c0cceb500a1b3133a53142462f01dc7cefeb63",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task1/FinalEvents.dat",
+   "bytes": 26152151,
+   "sha256": "cf71eeb1ca407bff43437a2640b7097ce30a02a6ecec5de3784dad2d0a733c63",
+   "o_noatime": true,
+   "atime_ns_before": 1797519737000000000,
+   "atime_ns_after": 1797519737000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "cf71eeb1ca407bff43437a2640b7097ce30a02a6ecec5de3784dad2d0a733c63",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task10/FinalEvents.dat",
+   "bytes": 26266221,
+   "sha256": "0612004e01e1292ae9bc6632cb54147a697f748a6ea9dd81ad3a4d9e37ce3dd4",
+   "o_noatime": true,
+   "atime_ns_before": 1797519737000000000,
+   "atime_ns_after": 1797519737000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "0612004e01e1292ae9bc6632cb54147a697f748a6ea9dd81ad3a4d9e37ce3dd4",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task11/FinalEvents.dat",
+   "bytes": 26467671,
+   "sha256": "13b33e49bfda2e840763bc161e5cc0e861e5e0d63de11e6de7bde95b9d94a384",
+   "o_noatime": true,
+   "atime_ns_before": 1797519737000000000,
+   "atime_ns_after": 1797519737000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "13b33e49bfda2e840763bc161e5cc0e861e5e0d63de11e6de7bde95b9d94a384",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task12/FinalEvents.dat",
+   "bytes": 26535331,
+   "sha256": "b13329101b2c5394cb37a4e9b55fd8411294a16435b51048853b5eb9cc7351b6",
+   "o_noatime": true,
+   "atime_ns_before": 1797519737000000000,
+   "atime_ns_after": 1797519737000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "b13329101b2c5394cb37a4e9b55fd8411294a16435b51048853b5eb9cc7351b6",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task13/FinalEvents.dat",
+   "bytes": 26238171,
+   "sha256": "3821295d04ecd25450023da2ed1c377a08a6f961e5bc2e6b6b7bdd722eeeaaf9",
+   "o_noatime": true,
+   "atime_ns_before": 1797519737000000000,
+   "atime_ns_after": 1797519737000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "3821295d04ecd25450023da2ed1c377a08a6f961e5bc2e6b6b7bdd722eeeaaf9",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task14/FinalEvents.dat",
+   "bytes": 26497421,
+   "sha256": "1ea98dae1cb5ba4081b14e265c67632f918557a7fa16022958fd428e1f9a8739",
+   "o_noatime": true,
+   "atime_ns_before": 1797519738000000000,
+   "atime_ns_after": 1797519738000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "1ea98dae1cb5ba4081b14e265c67632f918557a7fa16022958fd428e1f9a8739",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task15/FinalEvents.dat",
+   "bytes": 26075651,
+   "sha256": "8b50298a3e30330c4f195184f08c033e3cadb3b5f18272ea67759fcaf3b0e4ef",
+   "o_noatime": true,
+   "atime_ns_before": 1797519738000000000,
+   "atime_ns_after": 1797519738000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "8b50298a3e30330c4f195184f08c033e3cadb3b5f18272ea67759fcaf3b0e4ef",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task16/FinalEvents.dat",
+   "bytes": 26476171,
+   "sha256": "8e924418bd7c41fa1d62302387f7670b1869eb14f8368c6b5f8fc1de101975c6",
+   "o_noatime": true,
+   "atime_ns_before": 1797519738000000000,
+   "atime_ns_after": 1797519738000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "8e924418bd7c41fa1d62302387f7670b1869eb14f8368c6b5f8fc1de101975c6",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task17/FinalEvents.dat",
+   "bytes": 26280331,
+   "sha256": "12733beb24567d94b55cf0a9c6542888c19f9d4aad61ca6f9335ec0b1e540e43",
+   "o_noatime": true,
+   "atime_ns_before": 1797519738000000000,
+   "atime_ns_after": 1797519738000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "12733beb24567d94b55cf0a9c6542888c19f9d4aad61ca6f9335ec0b1e540e43",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task18/FinalEvents.dat",
+   "bytes": 26314501,
+   "sha256": "03d00d5216f149e0803a6de11eaca35b54d3a660fb02815ab1b68ddb499c94aa",
+   "o_noatime": true,
+   "atime_ns_before": 1797519738000000000,
+   "atime_ns_after": 1797519738000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "03d00d5216f149e0803a6de11eaca35b54d3a660fb02815ab1b68ddb499c94aa",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task19/FinalEvents.dat",
+   "bytes": 26409531,
+   "sha256": "6ebd2516ac1a9799a90b8cf5da7d048186ca36826571dbfb416985515f2bf0ee",
+   "o_noatime": true,
+   "atime_ns_before": 1797519738000000000,
+   "atime_ns_after": 1797519738000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "6ebd2516ac1a9799a90b8cf5da7d048186ca36826571dbfb416985515f2bf0ee",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task2/FinalEvents.dat",
+   "bytes": 26481781,
+   "sha256": "910d306c6726b6e83f6bbd4592040ffb82c06ea33e10da7f075898cf5401b08c",
+   "o_noatime": true,
+   "atime_ns_before": 1797519739000000000,
+   "atime_ns_after": 1797519739000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "910d306c6726b6e83f6bbd4592040ffb82c06ea33e10da7f075898cf5401b08c",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task20/FinalEvents.dat",
+   "bytes": 26214711,
+   "sha256": "2d55ae1024483a6575e9155fc9d6276d8499f6a7752807b72da62bc74aa7fa4e",
+   "o_noatime": true,
+   "atime_ns_before": 1797519739000000000,
+   "atime_ns_after": 1797519739000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "2d55ae1024483a6575e9155fc9d6276d8499f6a7752807b72da62bc74aa7fa4e",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task21/FinalEvents.dat",
+   "bytes": 26103701,
+   "sha256": "46edcf9bdc3b5b2464364d97753872033653ef3c74341a0880e7c98434835358",
+   "o_noatime": true,
+   "atime_ns_before": 1797519739000000000,
+   "atime_ns_after": 1797519739000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "46edcf9bdc3b5b2464364d97753872033653ef3c74341a0880e7c98434835358",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task22/FinalEvents.dat",
+   "bytes": 26341531,
+   "sha256": "71cffbfd481d9a7755c81df828d9af1950f6d0d83fdbc48d849212c99c39b8da",
+   "o_noatime": true,
+   "atime_ns_before": 1797519739000000000,
+   "atime_ns_after": 1797519739000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "71cffbfd481d9a7755c81df828d9af1950f6d0d83fdbc48d849212c99c39b8da",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task23/FinalEvents.dat",
+   "bytes": 26329801,
+   "sha256": "8dcf51c88a9fff38e55a920139dbd3b5a81a848226096b367d649d4f3ddd8824",
+   "o_noatime": true,
+   "atime_ns_before": 1797519739000000000,
+   "atime_ns_after": 1797519739000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "8dcf51c88a9fff38e55a920139dbd3b5a81a848226096b367d649d4f3ddd8824",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task24/FinalEvents.dat",
+   "bytes": 26511531,
+   "sha256": "386393b8610d911ed55810f5c3d5a6cb6f4ab01fb0261f5d98d0e7d7416f0624",
+   "o_noatime": true,
+   "atime_ns_before": 1797519739000000000,
+   "atime_ns_after": 1797519739000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "386393b8610d911ed55810f5c3d5a6cb6f4ab01fb0261f5d98d0e7d7416f0624",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task25/FinalEvents.dat",
+   "bytes": 26302091,
+   "sha256": "c8b7b79feec8fe36687d7bbfbdc7f685a553b17c6d2f0d99102da2e820c4ed34",
+   "o_noatime": true,
+   "atime_ns_before": 1797519740000000000,
+   "atime_ns_after": 1797519740000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "c8b7b79feec8fe36687d7bbfbdc7f685a553b17c6d2f0d99102da2e820c4ed34",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task26/FinalEvents.dat",
+   "bytes": 26323511,
+   "sha256": "a57a46a1b7606001e01498637cc0917ba5fc824398db2a3d4f613d30c2ffa91a",
+   "o_noatime": true,
+   "atime_ns_before": 1797519740000000000,
+   "atime_ns_after": 1797519740000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "a57a46a1b7606001e01498637cc0917ba5fc824398db2a3d4f613d30c2ffa91a",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task27/FinalEvents.dat",
+   "bytes": 26406131,
+   "sha256": "0a118a3c7fe2f2f3119dc0bd50658796b30d8a505aa4109d5613e0193fb9ef06",
+   "o_noatime": true,
+   "atime_ns_before": 1797519740000000000,
+   "atime_ns_after": 1797519740000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "0a118a3c7fe2f2f3119dc0bd50658796b30d8a505aa4109d5613e0193fb9ef06",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task28/FinalEvents.dat",
+   "bytes": 26221341,
+   "sha256": "bbb6005c4fc1bd32e4490f8beb7f947349aef8dc59fe56edb93e18fa66d11c45",
+   "o_noatime": true,
+   "atime_ns_before": 1797519740000000000,
+   "atime_ns_after": 1797519740000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "bbb6005c4fc1bd32e4490f8beb7f947349aef8dc59fe56edb93e18fa66d11c45",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task29/FinalEvents.dat",
+   "bytes": 26393211,
+   "sha256": "10d17f11d3706641594b2251b7fee48ddac791391a747f51dd70c7cf780fca59",
+   "o_noatime": true,
+   "atime_ns_before": 1797519740000000000,
+   "atime_ns_after": 1797519740000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "10d17f11d3706641594b2251b7fee48ddac791391a747f51dd70c7cf780fca59",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task3/FinalEvents.dat",
+   "bytes": 25922991,
+   "sha256": "2773da651a8f6711de8098c062ebc0255aa708ef13767b559844fdcc0267db02",
+   "o_noatime": true,
+   "atime_ns_before": 1797519741000000000,
+   "atime_ns_after": 1797519741000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "2773da651a8f6711de8098c062ebc0255aa708ef13767b559844fdcc0267db02",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task30/FinalEvents.dat",
+   "bytes": 26049131,
+   "sha256": "da596ccc5e11dc28f08b5173c76d4e1dbf42137510d8f2705d1570c66f9cc732",
+   "o_noatime": true,
+   "atime_ns_before": 1797519741000000000,
+   "atime_ns_after": 1797519741000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "da596ccc5e11dc28f08b5173c76d4e1dbf42137510d8f2705d1570c66f9cc732",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task31/FinalEvents.dat",
+   "bytes": 26224741,
+   "sha256": "f257207654027f9148e56074d9c71927fb2baeac9977d57b385cfcb62f5f20a3",
+   "o_noatime": true,
+   "atime_ns_before": 1797519741000000000,
+   "atime_ns_after": 1797519741000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "f257207654027f9148e56074d9c71927fb2baeac9977d57b385cfcb62f5f20a3",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task32/FinalEvents.dat",
+   "bytes": 26414971,
+   "sha256": "86f56e6f3152ac2e313664fe5e73e01814678969fedde1e09e99bc4d772fdc14",
+   "o_noatime": true,
+   "atime_ns_before": 1797519741000000000,
+   "atime_ns_after": 1797519741000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "86f56e6f3152ac2e313664fe5e73e01814678969fedde1e09e99bc4d772fdc14",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task33/FinalEvents.dat",
+   "bytes": 26182581,
+   "sha256": "f2f19294ce41e9ab3bb04200a375993252a96cd510b4c5a1e9b7065eff83005b",
+   "o_noatime": true,
+   "atime_ns_before": 1797519741000000000,
+   "atime_ns_after": 1797519741000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "f2f19294ce41e9ab3bb04200a375993252a96cd510b4c5a1e9b7065eff83005b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task34/FinalEvents.dat",
+   "bytes": 26294101,
+   "sha256": "aa8dbee8a620cad1e50a6c15dff694d1cadb61314c2cd34a1853992c1131311c",
+   "o_noatime": true,
+   "atime_ns_before": 1797519741000000000,
+   "atime_ns_after": 1797519741000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "aa8dbee8a620cad1e50a6c15dff694d1cadb61314c2cd34a1853992c1131311c",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task35/FinalEvents.dat",
+   "bytes": 26219641,
+   "sha256": "b3d5b29c3b132b8727687f47e2813dfe79a6823a4ee65ef9e4da66afb387d6ce",
+   "o_noatime": true,
+   "atime_ns_before": 1797519742000000000,
+   "atime_ns_after": 1797519742000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "b3d5b29c3b132b8727687f47e2813dfe79a6823a4ee65ef9e4da66afb387d6ce",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task36/FinalEvents.dat",
+   "bytes": 26264521,
+   "sha256": "50d777c700d16b6d7864a0936d29ed7770cc043a426e46efa72068b85ecc14ae",
+   "o_noatime": true,
+   "atime_ns_before": 1797519742000000000,
+   "atime_ns_after": 1797519742000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "50d777c700d16b6d7864a0936d29ed7770cc043a426e46efa72068b85ecc14ae",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task37/FinalEvents.dat",
+   "bytes": 26457981,
+   "sha256": "e054d8028a28054cc4c17ca1498c9253e243ced419303b1944e99cdf15be8537",
+   "o_noatime": true,
+   "atime_ns_before": 1797519742000000000,
+   "atime_ns_after": 1797519742000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "e054d8028a28054cc4c17ca1498c9253e243ced419303b1944e99cdf15be8537",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task38/FinalEvents.dat",
+   "bytes": 26288151,
+   "sha256": "e1a32cdbc3d42f6961640f23bfce1c75244750b66024f72b5e97fd132e44b640",
+   "o_noatime": true,
+   "atime_ns_before": 1797519742000000000,
+   "atime_ns_after": 1797519742000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "e1a32cdbc3d42f6961640f23bfce1c75244750b66024f72b5e97fd132e44b640",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task39/FinalEvents.dat",
+   "bytes": 26278291,
+   "sha256": "7a41845295993a4ffdb3e5c7b2749666970c30f346f1c7ce2c2662df66aff68e",
+   "o_noatime": true,
+   "atime_ns_before": 1797519742000000000,
+   "atime_ns_after": 1797519742000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "7a41845295993a4ffdb3e5c7b2749666970c30f346f1c7ce2c2662df66aff68e",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task4/FinalEvents.dat",
+   "bytes": 26305831,
+   "sha256": "16572f8f87a1304488a38ee67365734a94a0b9a2898bc6f002dec80dfdd78f06",
+   "o_noatime": true,
+   "atime_ns_before": 1797519742000000000,
+   "atime_ns_after": 1797519742000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "16572f8f87a1304488a38ee67365734a94a0b9a2898bc6f002dec80dfdd78f06",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task40/FinalEvents.dat",
+   "bytes": 26078881,
+   "sha256": "d0966a40d052cd0791295e11eb0b5e313ac16a3b3e806ed7b0af23c7c8bceab5",
+   "o_noatime": true,
+   "atime_ns_before": 1797519743000000000,
+   "atime_ns_after": 1797519743000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "d0966a40d052cd0791295e11eb0b5e313ac16a3b3e806ed7b0af23c7c8bceab5",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task41/FinalEvents.dat",
+   "bytes": 26362441,
+   "sha256": "27ddc18c179e64add14ac1486e64980c741698143a56d482b1391a83c99e8950",
+   "o_noatime": true,
+   "atime_ns_before": 1797519743000000000,
+   "atime_ns_after": 1797519743000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "27ddc18c179e64add14ac1486e64980c741698143a56d482b1391a83c99e8950",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task42/FinalEvents.dat",
+   "bytes": 26284071,
+   "sha256": "a7cb7c029d1639e52614fb197e676e724e4e960b397bceb51392934828fba566",
+   "o_noatime": true,
+   "atime_ns_before": 1797519743000000000,
+   "atime_ns_after": 1797519743000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "a7cb7c029d1639e52614fb197e676e724e4e960b397bceb51392934828fba566",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task43/FinalEvents.dat",
+   "bytes": 26085341,
+   "sha256": "ee0cefbb72b9dd69b4b785bdd5b4cbe3caf1cec4950e082b642502af75303c5c",
+   "o_noatime": true,
+   "atime_ns_before": 1797519743000000000,
+   "atime_ns_after": 1797519743000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "ee0cefbb72b9dd69b4b785bdd5b4cbe3caf1cec4950e082b642502af75303c5c",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task44/FinalEvents.dat",
+   "bytes": 26292741,
+   "sha256": "e5aa3a66bfb40ada8a2e68c27b248b33de5a897cb8f3dd33ef4ce2d0713bba2d",
+   "o_noatime": true,
+   "atime_ns_before": 1797519743000000000,
+   "atime_ns_after": 1797519743000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "e5aa3a66bfb40ada8a2e68c27b248b33de5a897cb8f3dd33ef4ce2d0713bba2d",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task45/FinalEvents.dat",
+   "bytes": 26333201,
+   "sha256": "4b6ae0ba25acb32c9a267ca6243900f89be046c4e5dee3ecf4258cbe8de23d4f",
+   "o_noatime": true,
+   "atime_ns_before": 1797519743000000000,
+   "atime_ns_after": 1797519743000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "4b6ae0ba25acb32c9a267ca6243900f89be046c4e5dee3ecf4258cbe8de23d4f",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task46/FinalEvents.dat",
+   "bytes": 26236641,
+   "sha256": "84f2f21a3e117cacca599ec1ccab2abbf813714def1ea6dd937d2bb4844a4ce0",
+   "o_noatime": true,
+   "atime_ns_before": 1797519744000000000,
+   "atime_ns_after": 1797519744000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "84f2f21a3e117cacca599ec1ccab2abbf813714def1ea6dd937d2bb4844a4ce0",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task47/FinalEvents.dat",
+   "bytes": 26519521,
+   "sha256": "c12125b8040f558f4c6376721c0cfb30e0f0a901c341a694b93765a2c921e197",
+   "o_noatime": true,
+   "atime_ns_before": 1797519744000000000,
+   "atime_ns_after": 1797519744000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "c12125b8040f558f4c6376721c0cfb30e0f0a901c341a694b93765a2c921e197",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task48/FinalEvents.dat",
+   "bytes": 26184281,
+   "sha256": "68a70b745ca8203e4edbe1deb4a93bcd3e023a9f4019bd0403259a01fa2b25b2",
+   "o_noatime": true,
+   "atime_ns_before": 1797519744000000000,
+   "atime_ns_after": 1797519744000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "68a70b745ca8203e4edbe1deb4a93bcd3e023a9f4019bd0403259a01fa2b25b2",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task49/FinalEvents.dat",
+   "bytes": 26307191,
+   "sha256": "7640e5a0e3d620700537a94c61d43c8d284b12e0ecea4ab59cfed7863f487ed5",
+   "o_noatime": true,
+   "atime_ns_before": 1797519744000000000,
+   "atime_ns_after": 1797519744000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "7640e5a0e3d620700537a94c61d43c8d284b12e0ecea4ab59cfed7863f487ed5",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task5/FinalEvents.dat",
+   "bytes": 26361591,
+   "sha256": "a2b50c5bf3a85e7eff0c5d5d8383c448275d12d30e1961521549334a6e851792",
+   "o_noatime": true,
+   "atime_ns_before": 1797519744000000000,
+   "atime_ns_after": 1797519744000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "a2b50c5bf3a85e7eff0c5d5d8383c448275d12d30e1961521549334a6e851792",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task50/FinalEvents.dat",
+   "bytes": 26634441,
+   "sha256": "1c4deca2444d65935f55cd4eb12bae913f3fb9d3b24e593e66ca6dfa986e9c3b",
+   "o_noatime": true,
+   "atime_ns_before": 1797519744000000000,
+   "atime_ns_after": 1797519744000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "1c4deca2444d65935f55cd4eb12bae913f3fb9d3b24e593e66ca6dfa986e9c3b",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task51/FinalEvents.dat",
+   "bytes": 26028901,
+   "sha256": "1df88cf82d078aa01f6ee548485b737c604290816d61191e0fc19bd466ef89f9",
+   "o_noatime": true,
+   "atime_ns_before": 1797519745000000000,
+   "atime_ns_after": 1797519745000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "1df88cf82d078aa01f6ee548485b737c604290816d61191e0fc19bd466ef89f9",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task52/FinalEvents.dat",
+   "bytes": 26416671,
+   "sha256": "30f20e6735a7794b4a5146199ae2312bcc1bd42948ec24cfc537503030b4807f",
+   "o_noatime": true,
+   "atime_ns_before": 1797519745000000000,
+   "atime_ns_after": 1797519745000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "30f20e6735a7794b4a5146199ae2312bcc1bd42948ec24cfc537503030b4807f",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task53/FinalEvents.dat",
+   "bytes": 26441151,
+   "sha256": "b83b2081ee3f133829d82759f4a76f1e869a422e073c65d3750fdfe08e29e39a",
+   "o_noatime": true,
+   "atime_ns_before": 1797519745000000000,
+   "atime_ns_after": 1797519745000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "b83b2081ee3f133829d82759f4a76f1e869a422e073c65d3750fdfe08e29e39a",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task54/FinalEvents.dat",
+   "bytes": 26102341,
+   "sha256": "14d55d3bce86275845ece02d0f6e4d360a33899bbea5cbb3d0dea0ed550cc729",
+   "o_noatime": true,
+   "atime_ns_before": 1797519745000000000,
+   "atime_ns_after": 1797519745000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "14d55d3bce86275845ece02d0f6e4d360a33899bbea5cbb3d0dea0ed550cc729",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task55/FinalEvents.dat",
+   "bytes": 26149261,
+   "sha256": "ec55eca32f33caf256af969bbcaa5ee04871b7cc5eaf5656b4c91c36ff2426f2",
+   "o_noatime": true,
+   "atime_ns_before": 1797519745000000000,
+   "atime_ns_after": 1797519745000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "ec55eca32f33caf256af969bbcaa5ee04871b7cc5eaf5656b4c91c36ff2426f2",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task56/FinalEvents.dat",
+   "bytes": 26250751,
+   "sha256": "b1b251c744e28128ebe6276992dcfbe6233098dfad120def1bf6948156155dd6",
+   "o_noatime": true,
+   "atime_ns_before": 1797519745000000000,
+   "atime_ns_after": 1797519745000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "b1b251c744e28128ebe6276992dcfbe6233098dfad120def1bf6948156155dd6",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task57/FinalEvents.dat",
+   "bytes": 26189381,
+   "sha256": "2ee83c1dde6286658fa2fdaefc6409d93a66add58b8ff66ee2bc16b0a4073e8c",
+   "o_noatime": true,
+   "atime_ns_before": 1797519746000000000,
+   "atime_ns_after": 1797519746000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "2ee83c1dde6286658fa2fdaefc6409d93a66add58b8ff66ee2bc16b0a4073e8c",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task58/FinalEvents.dat",
+   "bytes": 26284241,
+   "sha256": "7bca3f57f4bef48d71650deb7d0e2fd70a2974b9348ba456bafa552f1bc38fbd",
+   "o_noatime": true,
+   "atime_ns_before": 1797519746000000000,
+   "atime_ns_after": 1797519746000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "7bca3f57f4bef48d71650deb7d0e2fd70a2974b9348ba456bafa552f1bc38fbd",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task59/FinalEvents.dat",
+   "bytes": 26384881,
+   "sha256": "6d5c5d5e0167fdc0849a25de9ea281c7be1675e6ae8ff39f2a2ce2ed0f9c248d",
+   "o_noatime": true,
+   "atime_ns_before": 1797519746000000000,
+   "atime_ns_after": 1797519746000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "6d5c5d5e0167fdc0849a25de9ea281c7be1675e6ae8ff39f2a2ce2ed0f9c248d",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task6/FinalEvents.dat",
+   "bytes": 26308721,
+   "sha256": "47a1cafc77d450894724bc8081f85f5f476813913e34adbc633d4ac1076de379",
+   "o_noatime": true,
+   "atime_ns_before": 1797519746000000000,
+   "atime_ns_after": 1797519746000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "47a1cafc77d450894724bc8081f85f5f476813913e34adbc633d4ac1076de379",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task60/FinalEvents.dat",
+   "bytes": 26383521,
+   "sha256": "de78f5a23a6b90ef15cddf308f093bf100555a12efa9b758c53cbbd82382da59",
+   "o_noatime": true,
+   "atime_ns_before": 1797519746000000000,
+   "atime_ns_after": 1797519746000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "de78f5a23a6b90ef15cddf308f093bf100555a12efa9b758c53cbbd82382da59",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task61/FinalEvents.dat",
+   "bytes": 26072421,
+   "sha256": "460d833e1d1c2985a4a1b6132ccd6c14189cce330c37046011ff1434a21506ef",
+   "o_noatime": true,
+   "atime_ns_before": 1797519747000000000,
+   "atime_ns_after": 1797519747000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "460d833e1d1c2985a4a1b6132ccd6c14189cce330c37046011ff1434a21506ef",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task62/FinalEvents.dat",
+   "bytes": 26154871,
+   "sha256": "fb9f30da3fdbb575107ed09caa62910184d951d311924c17864c1fccf7ee599a",
+   "o_noatime": true,
+   "atime_ns_before": 1797519747000000000,
+   "atime_ns_after": 1797519747000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "fb9f30da3fdbb575107ed09caa62910184d951d311924c17864c1fccf7ee599a",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task63/FinalEvents.dat",
+   "bytes": 25948491,
+   "sha256": "7052564ea617766cee9fcd88f1d2dd64602f65dcb4c68ad59b5c2b90634caa8f",
+   "o_noatime": true,
+   "atime_ns_before": 1797519747000000000,
+   "atime_ns_after": 1797519747000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "7052564ea617766cee9fcd88f1d2dd64602f65dcb4c68ad59b5c2b90634caa8f",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task64/FinalEvents.dat",
+   "bytes": 26377741,
+   "sha256": "eaac36434803487528a06dd35388f6105eb20fb7e5abaa560586c4ee54367f40",
+   "o_noatime": true,
+   "atime_ns_before": 1797519747000000000,
+   "atime_ns_after": 1797519747000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "eaac36434803487528a06dd35388f6105eb20fb7e5abaa560586c4ee54367f40",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task65/FinalEvents.dat",
+   "bytes": 26225251,
+   "sha256": "37ddfe1f163261b97cda05f34741fa8547948fe8e7670c272afaa79a856cb958",
+   "o_noatime": true,
+   "atime_ns_before": 1797519747000000000,
+   "atime_ns_after": 1797519747000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "37ddfe1f163261b97cda05f34741fa8547948fe8e7670c272afaa79a856cb958",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task66/FinalEvents.dat",
+   "bytes": 26431121,
+   "sha256": "62d252186a0405faf2d5dc18d5c016961ca89205e17d85c1a2ac5fb18f728e1c",
+   "o_noatime": true,
+   "atime_ns_before": 1797519747000000000,
+   "atime_ns_after": 1797519747000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "62d252186a0405faf2d5dc18d5c016961ca89205e17d85c1a2ac5fb18f728e1c",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task67/FinalEvents.dat",
+   "bytes": 26372811,
+   "sha256": "98dd34ec4178551a8dd53ce38fa4b138e8e0963ddfb1250a6720263718a672f0",
+   "o_noatime": true,
+   "atime_ns_before": 1797519748000000000,
+   "atime_ns_after": 1797519748000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "98dd34ec4178551a8dd53ce38fa4b138e8e0963ddfb1250a6720263718a672f0",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task68/FinalEvents.dat",
+   "bytes": 26403241,
+   "sha256": "aebd03c4561261c7257340555cb39f2afd6761ece6f879d5abcf5d91abb28d8f",
+   "o_noatime": true,
+   "atime_ns_before": 1797519748000000000,
+   "atime_ns_after": 1797519748000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "aebd03c4561261c7257340555cb39f2afd6761ece6f879d5abcf5d91abb28d8f",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task69/FinalEvents.dat",
+   "bytes": 26334221,
+   "sha256": "0c09acabe93911408122ff8a27839fdae503996cfffb7f335c4627e7b55155a8",
+   "o_noatime": true,
+   "atime_ns_before": 1797519748000000000,
+   "atime_ns_after": 1797519748000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "0c09acabe93911408122ff8a27839fdae503996cfffb7f335c4627e7b55155a8",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task7/FinalEvents.dat",
+   "bytes": 26025331,
+   "sha256": "b45347825bc2d2e6db46173250c2b4b8192bf8f22e082625cc0162722045df27",
+   "o_noatime": true,
+   "atime_ns_before": 1797519748000000000,
+   "atime_ns_after": 1797519748000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "b45347825bc2d2e6db46173250c2b4b8192bf8f22e082625cc0162722045df27",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task70/FinalEvents.dat",
+   "bytes": 26146371,
+   "sha256": "0df87df6638a4256c084695e8e66bdfb3f833645058fe89b13e8843427c70762",
+   "o_noatime": true,
+   "atime_ns_before": 1797519748000000000,
+   "atime_ns_after": 1797519748000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "0df87df6638a4256c084695e8e66bdfb3f833645058fe89b13e8843427c70762",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task71/FinalEvents.dat",
+   "bytes": 26465121,
+   "sha256": "aa4d92b9692d59469492ca15095cc13fe3303992c42c7d05ecb552eba545f481",
+   "o_noatime": true,
+   "atime_ns_before": 1797519748000000000,
+   "atime_ns_after": 1797519748000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "aa4d92b9692d59469492ca15095cc13fe3303992c42c7d05ecb552eba545f481",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task72/FinalEvents.dat",
+   "bytes": 26211821,
+   "sha256": "b2b2ea25cb295aa1cb7469afeb5f6ffc484f6eddefc4f6bad391f812a29da722",
+   "o_noatime": true,
+   "atime_ns_before": 1797519749000000000,
+   "atime_ns_after": 1797519749000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "b2b2ea25cb295aa1cb7469afeb5f6ffc484f6eddefc4f6bad391f812a29da722",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task73/FinalEvents.dat",
+   "bytes": 26106761,
+   "sha256": "ac2737c5ad4766b45a0fdf0d0c4a287d8c4a9461087d1a48d495ce1d82e186a6",
+   "o_noatime": true,
+   "atime_ns_before": 1797519749000000000,
+   "atime_ns_after": 1797519749000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "ac2737c5ad4766b45a0fdf0d0c4a287d8c4a9461087d1a48d495ce1d82e186a6",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task74/FinalEvents.dat",
+   "bytes": 26471411,
+   "sha256": "3b0d15f678e62e2d2c6d1b72997f688a876f816970f21c5a0933a3a60ebede07",
+   "o_noatime": true,
+   "atime_ns_before": 1797519749000000000,
+   "atime_ns_after": 1797519749000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "3b0d15f678e62e2d2c6d1b72997f688a876f816970f21c5a0933a3a60ebede07",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task75/FinalEvents.dat",
+   "bytes": 26420411,
+   "sha256": "f524c1d0f1617359545845b0e787828605f53da53b280288858be78e24b35590",
+   "o_noatime": true,
+   "atime_ns_before": 1797519749000000000,
+   "atime_ns_after": 1797519749000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "f524c1d0f1617359545845b0e787828605f53da53b280288858be78e24b35590",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task76/FinalEvents.dat",
+   "bytes": 26240041,
+   "sha256": "5b8528a51e37400638e7690e1673631ecb08adf349d015acaa9cb682a90222b7",
+   "o_noatime": true,
+   "atime_ns_before": 1797519749000000000,
+   "atime_ns_after": 1797519749000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "5b8528a51e37400638e7690e1673631ecb08adf349d015acaa9cb682a90222b7",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task77/FinalEvents.dat",
+   "bytes": 26231371,
+   "sha256": "f0bf46b1ea520ea217d00fec2554cfcafd2789f3cef8a567ed0c5a1eac787437",
+   "o_noatime": true,
+   "atime_ns_before": 1797519749000000000,
+   "atime_ns_after": 1797519749000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "f0bf46b1ea520ea217d00fec2554cfcafd2789f3cef8a567ed0c5a1eac787437",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task78/FinalEvents.dat",
+   "bytes": 26289851,
+   "sha256": "33bfd6db3c05f959150cf991e5fb58dc7710378959d0fab99a25476f58dd44ec",
+   "o_noatime": true,
+   "atime_ns_before": 1797519750000000000,
+   "atime_ns_after": 1797519750000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "33bfd6db3c05f959150cf991e5fb58dc7710378959d0fab99a25476f58dd44ec",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task79/FinalEvents.dat",
+   "bytes": 26445741,
+   "sha256": "c703551faa1e7b779c80aba50186e40973e437c76e3456e6284d667d75a5dea1",
+   "o_noatime": true,
+   "atime_ns_before": 1797519750000000000,
+   "atime_ns_after": 1797519750000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "c703551faa1e7b779c80aba50186e40973e437c76e3456e6284d667d75a5dea1",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task8/FinalEvents.dat",
+   "bytes": 26438771,
+   "sha256": "9a144fa5eb01a59ef30824b5a8b72ba6c104216cb0afd36e59bf6bbfb82cf4f5",
+   "o_noatime": true,
+   "atime_ns_before": 1797519750000000000,
+   "atime_ns_after": 1797519750000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "9a144fa5eb01a59ef30824b5a8b72ba6c104216cb0afd36e59bf6bbfb82cf4f5",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task80/FinalEvents.dat",
+   "bytes": 26307701,
+   "sha256": "afac14b95e1eb1d51e3b29aa0b634f4541550236cdfd7816739443a038074944",
+   "o_noatime": true,
+   "atime_ns_before": 1797519750000000000,
+   "atime_ns_after": 1797519750000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "afac14b95e1eb1d51e3b29aa0b634f4541550236cdfd7816739443a038074944",
+   "sha256_match": true
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task9/FinalEvents.dat",
+   "bytes": 26309571,
+   "sha256": "9d107d468988aa6a0afc4bcfbc7f9252b9159fb3b3ef8c75315cc526a5aa3b1b",
+   "o_noatime": true,
+   "atime_ns_before": 1797519750000000000,
+   "atime_ns_after": 1797519750000000000,
+   "atime_unchanged": true,
+   "sha256_pinned": "9d107d468988aa6a0afc4bcfbc7f9252b9159fb3b3ef8c75315cc526a5aa3b1b",
+   "sha256_match": true
+  }
+ ],
+ "pins_from_verified_meta": [],
+ "atime_deviations": [],
+ "wall_s": 183.78986239433289,
+ "cpu_s": 297.23877799999997,
+ "maxrss_kb": 8796932,
+ "exit": 0
+}
+
+== END out/rebuild.json
+== SIZES
+22595 INPUTS-139.filled.sha256
+21997 INPUTS-139.sha256
+60248 code/3d-unfolding/genie/gen5d_flux_reweight.py
+47781 code/3d-unfolding/genie/gen5d_flux_supplement.py
+38537 code/measurement-paper/phase1/mp3b/mp3b_build.py
+17272 code/measurement-paper/phase1/mp3c/mp3c_build.py
+3113 code/measurement-paper/phase1/mp3c/mp3c_card.py
+5347 code/measurement-paper/phase1/mp3c/mp3c_probe.py
+12457 code/measurement-paper/phase1/mp5/mp5_genie.py
+4013 code/nd-unfolding/fd_gencmp_kin.py
+53417 code/nd-unfolding/fd_gencmp_rebuild.py
+15071 code/nd-unfolding/s5p_stage1_inspect.py
+9 job.jobid
+1499 job.sh
+18215 jobcard/gibuu_mefhc_numu.job
+0 logs/job-63657278.err
+10282 logs/job-63657278.out
+3094 out.sha256
+118684 out/frozen_tree/2d-unfolding/unfold_2d_omnifold_unbinned.py
+27383 out/frozen_tree/3d-unfolding/genie/gen_to_xsec5d.py
+6064 out/frozen_tree/3d-unfolding/genie/gen_to_xsec_eavailW.py
+6115 out/frozen_tree/3d-unfolding/genie/genie_mec_to_xsec3d.py
+7845 out/frozen_tree/3d-unfolding/genie/genie_to_xsec3d.py
+7705 out/frozen_tree/3d-unfolding/genie/gibuu_to_xsec3d.py
+5790 out/frozen_tree/3d-unfolding/genie/gibuu_to_xsec_eavailW.py
+1903 out/frozen_tree/3d-unfolding/genie/gst_reader.py
+4049 out/frozen_tree/3d-unfolding/genie/nuwro_to_xsec3d.py
+3683 out/frozen_tree/3d-unfolding/genie/nuwro_to_xsec_eavailW.py
+38358 out/frozen_tree/3d-unfolding/unfold_3d_omnifold_unbinned.py
+6105 out/frozen_tree/3d-unfolding/xsec_3d.py
+1586024 out/genie_cv_ana_s202611011.npz
+1586024 out/genie_cv_ana_s202611012.npz
+1586024 out/genie_cv_ana_s202611013.npz
+1586024 out/genie_cv_ana_s202611014.npz
+1586020 out/genie_cv_ana_s202611015.npz
+1585900 out/genie_cv_axisonly.npz
+1589096 out/genie_cv_gen.npz
+1585916 out/genie_cv_wonly.npz
+1586036 out/genie_mec_ana_s202611011.npz
+1586036 out/genie_mec_ana_s202611012.npz
+1586036 out/genie_mec_ana_s202611013.npz
+1586032 out/genie_mec_ana_s202611014.npz
+1586036 out/genie_mec_ana_s202611015.npz
+1585916 out/genie_mec_axisonly.npz
+1589112 out/genie_mec_gen.npz
+1585928 out/genie_mec_wonly.npz
+1625888 out/gibuu_C12_ana_mn.npz
+1625928 out/gibuu_C12_ana_s202611011.npz
+1625928 out/gibuu_C12_ana_s202611012.npz
+1625928 out/gibuu_C12_ana_s202611013.npz
+1625928 out/gibuu_C12_ana_s202611014.npz
+1625928 out/gibuu_C12_ana_s202611015.npz
+1625804 out/gibuu_C12_axisonly.npz
+1628316 out/gibuu_C12_gen.npz
+1625824 out/gibuu_C12_wonly.npz
+1587640 out/nuwro_C12_ana_s202611011.npz
+1587648 out/nuwro_C12_ana_s202611012.npz
+1587644 out/nuwro_C12_ana_s202611013.npz
+1587640 out/nuwro_C12_ana_s202611014.npz
+1587648 out/nuwro_C12_ana_s202611015.npz
+1587520 out/nuwro_C12_axisonly.npz
+1591024 out/nuwro_C12_gen.npz
+1587540 out/nuwro_C12_wonly.npz
+92312 out/rebuild.json
+4404 rebuild139.py
+2799 sent.sha256
+118684 tree139/2d-unfolding/unfold_2d_omnifold_unbinned.py
+27383 tree139/3d-unfolding/genie/gen_to_xsec5d.py
+6064 tree139/3d-unfolding/genie/gen_to_xsec_eavailW.py
+6115 tree139/3d-unfolding/genie/genie_mec_to_xsec3d.py
+7845 tree139/3d-unfolding/genie/genie_to_xsec3d.py
+7705 tree139/3d-unfolding/genie/gibuu_to_xsec3d.py
+5790 tree139/3d-unfolding/genie/gibuu_to_xsec_eavailW.py
+1903 tree139/3d-unfolding/genie/gst_reader.py
+4049 tree139/3d-unfolding/genie/nuwro_to_xsec3d.py
+3683 tree139/3d-unfolding/genie/nuwro_to_xsec_eavailW.py
+38358 tree139/3d-unfolding/unfold_3d_omnifold_unbinned.py
+6105 tree139/3d-unfolding/xsec_3d.py
+end=2026-12-22T04:52:22Z rc=0

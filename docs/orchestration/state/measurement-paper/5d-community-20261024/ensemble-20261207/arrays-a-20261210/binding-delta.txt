@@ -558,3 +558,46 @@ mismatches 0
 constant set to 527 24cfb4a5; verify_hash_bindings.py: ALL BINDINGS INTACT
 binding_power.py (every 64-hex pin in the package flipped in memory):
 rc=1 pinned_tracked=284 mismatch_from_package=284 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== setA139 landing (ibu-chi 2026-12-22, table with the setA fix validation's production fetch as its validation; at 75e26889 = main e1b19869 + the fetch at s.out)
+binding_delta.py variant excluding exactly the 52 files this commit ADDS (git diff --cached --diff-filter=A: the table, its roster, 50 attempts), against main's constant 529 ac32edb8:
+without-new-files 529 ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e
+with              531 d30c3bfe4a6460882d55b51093998a1d759f71f2e483e3055e3c377b20fab6ad
+constant (before) 529 ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e
+added 2 removed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv  93f799d3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261222T052153Z/s.out  b63e5b2b  OK
+constant set to 531 d30c3bfe; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
+power test (both added pins flipped in the table, then restored): MISMATCH on each, rc 1
+== periodsfix (ibu-chi 2026-12-22, class periodsfix: its table with cov2d's staging receipt; at the merge of 6978fd5e = #2560 with main 732d6871)
+binding_delta.py variant excluding exactly the 8 files the class ADDS to 6978fd5e (git diff --cached --diff-filter=A 6978fd5e), against its constant 538 73c25907:
+without-new-files 538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
+with              539 2315bb177c56f34faf1ffe452511b23f299887837f9577f99ac707fc0c0c1b93
+constant (before) 538 73c259075b50001acae62f720e78c4b9057ff9503bae9a31f969119ab1ef9c9c
+added 1 removed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt 3591e889 OK
+constant set to 539 2315bb17; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
+power test (the one added pin flipped in the table, then restored): MISMATCH on that path, rc 1
+
+== setA139b2, b3, b4 landing (ibu-chi 2026-12-22, the three batch tables, built at fc2064ca; at the merge of #2581)
+binding_delta.py variant excluding exactly the 3 tables, by name, against the constant 539 2315bb17 of #2581 (74beabe1):
+without-new-files 539 2315bb177c56f34faf1ffe452511b23f299887837f9577f99ac707fc0c0c1b93
+with              543 af381536674a043583d3eefcc7194965115ac900ddb988fd50a0cca9867f51cc
+constant (before) 539 2315bb177c56f34faf1ffe452511b23f299887837f9577f99ac707fc0c0c1b93
+added 4 removed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b2.tsv  f08c1a38  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b3.tsv  2200ed5c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b4.tsv  e4994f14  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/setA-139-argv-template.json  1ced96c4  OK
+constant set to 543 af381536; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
+power test (each added pin flipped in the tables, then restored): MISMATCH on each, rc 1
+
+== periods139r landing (ibu-chi 2026-12-22, its table, built at 553abb6a; re-measured at the merge of main 10544e1d, after #2595 and #2637)
+binding_delta.py variant excluding exactly the table, by name, against main's constant 544 04b1f64e:
+without-new-files 544 04b1f64e28a8abc83deb36b1992930a7063cc924a93460b769b552ddae7dc80a
+with              545 3aebe0d2cad170c7df450f0a29ecd41caee78426a5416d66cef38c8e9f60201f
+constant (before) 544 04b1f64e28a8abc83deb36b1992930a7063cc924a93460b769b552ddae7dc80a
+added 1 removed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out  2766306f  OK
+constant set to 545 3aebe0d2; verify_hash_bindings.py: ALL BINDINGS INTACT, rc 0
+power test (the added pin flipped in the table, then restored): MISMATCH on that path, rc 1

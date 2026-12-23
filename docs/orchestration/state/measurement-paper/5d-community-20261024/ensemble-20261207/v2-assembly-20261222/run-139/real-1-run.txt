@@ -1,0 +1,11 @@
+real; main 7d186e55974abdf0a672978c6c8ba77d85333844; assembler rc 0; checker rc 1
+2026-12-23T00:35:11Z
+2026-12-23T00:35:47Z
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:20.60
+	Maximum resident set size (kbytes): 57040
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:15.38
+	Maximum resident set size (kbytes): 59604

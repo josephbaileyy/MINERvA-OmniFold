@@ -1,0 +1,7 @@
+host=login28 start=2026-12-22T09:55:18Z set=run5a
+OK 91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365 95589 ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz
+OK c1723cb5e185ae7a6176fbbe523432ab87877c8cddcfe721eaed71f0a43b9476 1417546 tmp-playlist-term-20261016/out/playlist_term.npz
+OK db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4 119273 s1-20261024/s1_assembly.npz
+OK 4d8b579732b79cbbb8e6c9a4f6335c4bda4eae6dd4194241a0d8cd6e7ea8a20a 12952 cresp-20261026/out/cresp.npz
+OK bf7bd27873427d4b1ff9864403b895529931f113440acec3daa28479f958466c 224713 s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz
+end=2026-12-22T09:55:19Z files=5 missing=0 rc=0

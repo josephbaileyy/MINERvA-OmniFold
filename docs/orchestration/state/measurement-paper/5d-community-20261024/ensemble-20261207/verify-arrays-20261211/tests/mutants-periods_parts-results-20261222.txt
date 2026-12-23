@@ -1,0 +1,74 @@
+# mutants_periods_parts.py at 9e95f4440644691ffc611e89bbc83ea0c9a20261, in four parts run together (nice 19), 2026-12-22
+# part 1 of 4
+baseline	guard	rc=0	2.2s	
+baseline	hook	rc=0	2.7s	
+baseline	parts	rc=0	0.4s	
+hook-pw-unchecked	KILLED	1	1.2	FAIL: test_a_part_that_is_not_this_runs_refuses (__main__.PeriodsHook.test_a_part_that_is_not_this_runs_refuses) [another PW]
+hook-members-repeated	KILLED	1	0.9	FAIL: test_a_part_that_is_not_this_runs_refuses (__main__.PeriodsHook.test_a_part_that_is_not_this_runs_refuses) [a member twice]
+hook-count-of-kept	KILLED	1	2.1	FAIL: test_the_part_alone_is_written_with_its_witnesses (__main__.PeriodsHook.test_the_part_alone_is_written_with_its_witnesses)
+hook-part-optional	KILLED	1	1.7	FAIL: test_the_run_periods_need_a_part_and_no_other_class_takes_one (__main__.PeriodsHook.test_the_run_periods_need_a_part_and_no_other_class_takes_one) [no part]
+guard-no-part-is-whole	KILLED	1	2.2	FAIL: test_the_rerun_periods_refuse_until_they_have_a_part_file (__main__.PartlessSandbox.test_the_rerun_periods_refuse_until_they_have_a_part_file)
+guard-want-without-the-part	KILLED	1	0.5	FAIL: test_a_hook_that_leaves_the_part_out_is_a_mismatch (__main__.PartSandbox.test_a_hook_that_leaves_the_part_out_is_a_mismatch)
+guard-rerun-uses-the-centrals	KILLED	1	1.5	FAIL: test_the_rerun_periods_refuse_until_they_have_a_part_file (__main__.PartlessSandbox.test_the_rerun_periods_refuse_until_they_have_a_part_file)
+login-pw-unchecked	KILLED	1	0.7	FAIL: test_another_pw_stops (__main__.TheLoginsCheck.test_another_pw_stops) [ensemble-arraysa-periods139-20261219T061734Z]
+login-offers-the-rerun	KILLED	1	0.3	FAIL: test_the_login_offers_no_run_period_class_without_a_part_file (__main__.OneSetOfNames.test_the_login_offers_no_run_period_class_without_a_part_file)
+part-the-reruns-producer	KILLED	1	0.7	FAIL: test_its_producer_is_the_tables (__main__.ThePartFile.test_its_producer_is_the_tables)
+baseline-after	guard	rc=0	3.8s	
+baseline-after	hook	rc=0	4.4s	
+baseline-after	parts	rc=0	0.4s	
+# rev 9e95f4440644691ffc611e89bbc83ea0c9a20261; 10 mutants; killed 10; gaps 0 []
+# part 2 of 4
+baseline	guard	rc=0	2.2s	
+baseline	hook	rc=0	2.8s	
+baseline	parts	rc=0	0.5s	
+hook-digest-unchecked	KILLED	1	1.2	FAIL: test_a_part_that_is_not_this_runs_refuses (__main__.PeriodsHook.test_a_part_that_is_not_this_runs_refuses) [another digest]
+hook-empty-members	KILLED	1	0.9	FAIL: test_a_part_that_is_not_this_runs_refuses (__main__.PeriodsHook.test_a_part_that_is_not_this_runs_refuses) [no members]
+hook-missing-member-kept-silent	KILLED	1	0.8	FAIL: test_a_missing_main_task_is_left_out (__main__.PeriodsHook.test_a_missing_main_task_is_left_out)
+hook-witness-count-of-kept	KILLED	1	2.4	FAIL: test_the_part_alone_is_written_with_its_witnesses (__main__.PeriodsHook.test_the_part_alone_is_written_with_its_witnesses)
+hook-part-for-any-class	KILLED	1	2.2	FAIL: test_the_run_periods_need_a_part_and_no_other_class_takes_one (__main__.PeriodsHook.test_the_run_periods_need_a_part_and_no_other_class_takes_one) [cresp139]
+guard-never-a-part	KILLED	1	0.7	FAIL: test_a_hook_that_leaves_the_part_out_is_a_mismatch (__main__.PartSandbox.test_a_hook_that_leaves_the_part_out_is_a_mismatch)
+guard-said-part-unchecked	KILLED	1	1.3	FAIL: test_a_hook_that_names_another_part_is_a_mismatch (__main__.PartSandbox.test_a_hook_that_names_another_part_is_a_mismatch)
+guard-classes-not-the-hooks	KILLED	1	0.5	FAIL: test_the_hook_and_the_guard_agree (__main__.OneSetOfNames.test_the_hook_and_the_guard_agree)
+login-pw-a-prefix	KILLED	1	0.7	FAIL: test_another_pw_stops (__main__.TheLoginsCheck.test_another_pw_stops) [ensemble-arraysa-periods139-20261219T061733]
+part-a-replica-for-a-central	KILLED	1	0.9	FAIL: test_it_names_the_three_centrals_and_no_replica (__main__.ThePartFile.test_it_names_the_three_centrals_and_no_replica)
+part-the-reruns-code	KILLED	1	0.6	FAIL: test_its_producer_is_the_tables (__main__.ThePartFile.test_its_producer_is_the_tables)
+baseline-after	guard	rc=0	3.0s	
+baseline-after	hook	rc=0	2.9s	
+baseline-after	parts	rc=0	0.6s	
+# rev 9e95f4440644691ffc611e89bbc83ea0c9a20261; 11 mutants; killed 11; gaps 0 []
+# part 3 of 4
+baseline	guard	rc=0	2.2s	
+baseline	hook	rc=0	2.6s	
+baseline	parts	rc=0	0.5s	
+hook-schema-unchecked	KILLED	1	1.2	FAIL: test_a_part_that_is_not_this_runs_refuses (__main__.PeriodsHook.test_a_part_that_is_not_this_runs_refuses) [another schema]
+hook-members-any-type	KILLED	1	0.8	FAIL: test_a_part_that_is_not_this_runs_refuses (__main__.PeriodsHook.test_a_part_that_is_not_this_runs_refuses) [a member that is not a name]
+hook-writes-every-row	KILLED	1	2.2	FAIL: test_the_part_alone_is_written_with_its_witnesses (__main__.PeriodsHook.test_the_part_alone_is_written_with_its_witnesses)
+hook-says-nothing	KILLED	1	1.8	ERROR: test_the_part_alone_is_written_with_its_witnesses (__main__.PeriodsHook.test_the_part_alone_is_written_with_its_witnesses)
+hook-digest-optional	KILLED	1	2.4	FAIL: test_the_run_periods_need_a_part_and_no_other_class_takes_one (__main__.PeriodsHook.test_the_run_periods_need_a_part_and_no_other_class_takes_one) [no digest]
+guard-part-pinned-after-the-lock	KILLED	1	1.5	FAIL: test_no_part_file_or_a_linked_one_refuses (__main__.PartSandbox.test_no_part_file_or_a_linked_one_refuses)
+guard-record-without-the-part	KILLED	1	1.0	ERROR: test_both_programs_get_the_committed_part_and_the_record_names_it (__main__.PartSandbox.test_both_programs_get_the_committed_part_and_the_record_names_it)
+fill-part-not-bound	KILLED	1	0.5	FAIL: test_every_part_file_is_committed_and_bound_under_its_class_name (__main__.OneSetOfNames.test_every_part_file_is_committed_and_bound_under_its_class_name)
+login-rerun-not-checked	KILLED	1	0.4	ERROR: test_a_run_period_class_whose_part_is_not_bound_stops (__main__.TheLoginsCheck.test_a_run_period_class_whose_part_is_not_bound_stops) (cls='periods139', bound=())
+part-a-central-short	KILLED	1	0.8	FAIL: test_it_names_the_three_centrals_and_no_replica (__main__.ThePartFile.test_it_names_the_three_centrals_and_no_replica)
+baseline-after	guard	rc=0	3.0s	
+baseline-after	hook	rc=0	3.3s	
+baseline-after	parts	rc=0	0.4s	
+# rev 9e95f4440644691ffc611e89bbc83ea0c9a20261; 10 mutants; killed 10; gaps 0 []
+# part 4 of 4
+baseline	guard	rc=0	1.9s	
+baseline	hook	rc=0	3.1s	
+baseline	parts	rc=0	0.5s	
+hook-class-unchecked	KILLED	1	1.1	FAIL: test_a_part_that_is_not_this_runs_refuses (__main__.PeriodsHook.test_a_part_that_is_not_this_runs_refuses) [another class]
+hook-members-unsorted	KILLED	1	1.2	FAIL: test_a_part_that_is_not_this_runs_refuses (__main__.PeriodsHook.test_a_part_that_is_not_this_runs_refuses) [members out of order]
+hook-writes-every-witness	KILLED	1	3.0	ERROR: test_the_witnesses_of_members_left_out_are_left_out (__main__.PeriodsHook.test_the_witnesses_of_members_left_out_are_left_out)
+hook-argv-without-the-part	KILLED	1	0.5	FAIL: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.PeriodsHook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+hook-rerun-not-a-part-class	KILLED	1	2.4	FAIL: test_the_run_periods_need_a_part_and_no_other_class_takes_one (__main__.PeriodsHook.test_the_run_periods_need_a_part_and_no_other_class_takes_one) [no part]
+guard-hook-not-given-the-part	KILLED	1	1.2	FAIL: test_both_programs_get_the_committed_part_and_the_record_names_it (__main__.PartSandbox.test_both_programs_get_the_committed_part_and_the_record_names_it)
+guard-follows-a-link	KILLED	1	2.0	FAIL: test_no_part_file_or_a_linked_one_refuses (__main__.PartSandbox.test_no_part_file_or_a_linked_one_refuses)
+login-bound-unchecked	KILLED	1	0.4	FAIL: test_a_run_period_class_whose_part_is_not_bound_stops (__main__.TheLoginsCheck.test_a_run_period_class_whose_part_is_not_bound_stops) (cls='periods139', bound=())
+login-every-class-checked	KILLED	1	0.8	FAIL: test_other_classes_need_no_part (__main__.TheLoginsCheck.test_other_classes_need_no_part) [seeds139]
+part-another-pw	KILLED	1	0.4	FAIL: test_another_pw_stops (__main__.TheLoginsCheck.test_another_pw_stops) [ensemble-arraysa-periods139-20261219T061734Z]
+baseline-after	guard	rc=0	2.3s	
+baseline-after	hook	rc=0	2.9s	
+baseline-after	parts	rc=0	0.9s	
+# rev 9e95f4440644691ffc611e89bbc83ea0c9a20261; 10 mutants; killed 10; gaps 0 []

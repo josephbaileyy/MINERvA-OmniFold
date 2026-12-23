@@ -1,0 +1,33 @@
+near: 37 numbers or lists, our own chi2 printed: True; over a limit: {}
+   closest: [(0.0014, 'eigen/secondary'), (0.0001, 'drawn/half_changes'), (2.7e-05, 'drawn/chi2_calibrated'), (1.9e-05, 'solve/secondary_chi2')]
+   drawn/chi2_calibrated: ratio 0.00011, usual limit 2e-08, limit 2e-08, difference 5e-13, wider limit needed: False
+   drawn/half_changes: ratio 0.00011, usual limit 1e-10, limit 1e-10, difference 1e-14, wider limit needed: False
+   eigen/primary: ratio 9.1e-06, usual limit 9e-18, limit 1e-14, difference 0, wider limit needed: False
+   eigen/secondary: ratio 0.00011, usual limit 1e-16, limit 1e-14, difference 1e-17, wider limit needed: False
+   solve/distance_per_bin: ratio 5.3e-05, usual limit 2e-12, limit 4e-10, difference 0, wider limit needed: False
+   solve/primary_chi2: ratio 9.1e-06, usual limit 5e-10, limit 5e-07, difference 0, wider limit needed: False
+   solve/secondary_chi2: ratio 0.00011, usual limit 2e-10, limit 2e-08, difference 3e-13, wider limit needed: False
+far: 37 numbers or lists, our own chi2 printed: True; over a limit: {}
+   closest: [(0.0012, 'eigen/secondary'), (8.5e-05, 'drawn/half_changes'), (3.9e-05, 'solve/secondary_chi2'), (3.7e-05, 'drawn/chi2_calibrated')]
+   drawn/chi2_calibrated: ratio 2.8e-05, usual limit 1e-05, limit 4e-05, difference 1e-09, wider limit needed: False
+   drawn/half_changes: ratio 2.8e-05, usual limit 1e-10, limit 4e-10, difference 3e-14, wider limit needed: False
+   eigen/primary: ratio 9.1e-06, usual limit 9e-18, limit 1e-14, difference 0, wider limit needed: False
+   eigen/secondary: ratio 2.8e-05, usual limit 3e-17, limit 1e-14, difference 1e-17, wider limit needed: False
+   solve/distance_per_bin: ratio 5.3e-05, usual limit 2e-10, limit 4e-08, difference 0, wider limit needed: False
+   solve/primary_chi2: ratio 9.1e-06, usual limit 5e-08, limit 5e-05, difference 0, wider limit needed: False
+   solve/secondary_chi2: ratio 2.8e-05, usual limit 1e-07, limit 4e-05, difference 2e-09, wider limit needed: False
+nearly singular: 37 numbers or lists, our own chi2 printed: True; over a limit: {}
+   closest: [(0.15, 'eigen/secondary'), (0.071, 'solve/secondary_chi2'), (0.041, 'drawn/half_changes'), (0.035, 'drawn/chi2_calibrated')]
+   drawn/chi2_calibrated: ratio 0.00022, usual limit 3e-06, limit 3e-06, difference 1e-07, wider limit needed: False
+   drawn/half_changes: ratio 0.00022, usual limit 1e-10, limit 1e-10, difference 4e-12, wider limit needed: False
+   eigen/primary: ratio 9.1e-06, usual limit 9e-18, limit 1e-14, difference 0, wider limit needed: False
+   eigen/secondary: ratio 0.00022, usual limit 2e-16, limit 1e-14, difference 1e-15, wider limit needed: True
+   solve/distance_per_bin: ratio 5.3e-05, usual limit 3e-12, limit 5e-10, difference 0, wider limit needed: False
+   solve/primary_chi2: ratio 9.1e-06, usual limit 6e-10, limit 6e-07, difference 0, wider limit needed: False
+   solve/secondary_chi2: ratio 0.00022, usual limit 3e-08, limit 1e-06, difference 1e-07, wider limit needed: True
+singular: 34 numbers or lists, our own chi2 printed: False; over a limit: {}
+   closest: [(0.11, 'eigen/secondary'), (0.0, 'solve/primary_chi2'), (0.0, 'solve/distance_per_bin'), (0.0, 'shape/secondary_printed')]
+   eigen/primary: ratio 9.1e-06, usual limit 9e-18, limit 1e-14, difference 0, wider limit needed: False
+   eigen/secondary: ratio 5.1e-16, usual limit 2e-27, limit 1e-14, difference 1e-15, wider limit needed: True
+   solve/distance_per_bin: ratio 5.3e-05, usual limit 3e-12, limit 6e-10, difference 0, wider limit needed: False
+   solve/primary_chi2: ratio 9.1e-06, usual limit 6e-10, limit 7e-07, difference 0, wider limit needed: False

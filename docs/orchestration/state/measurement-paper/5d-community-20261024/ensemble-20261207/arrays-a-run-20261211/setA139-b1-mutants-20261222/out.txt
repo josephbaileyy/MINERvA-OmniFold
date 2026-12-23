@@ -1,0 +1,23 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 8f1d2a6b48f0ab10083a4d5a9cfa97ca2d952d6c :: mirror committed :: copy skips 0 :: live skips 0
+rev 8f1d2a6b48f0ab10083a4d5a9cfa97ca2d952d6c
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED SA139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='setA139')
+KILLED SA139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED L139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='laterals139')
+KILLED L139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED P139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='periods139')
+KILLED P139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED SA139L-sums-row-dropped [tables/SHA256SUMS]: tests/test_run_arrays_a.py: FAIL: test_a_class_with_no_line_refuses_even_a_missing_digest (__main__.CommittedTable.test_a_class_with_no_line_refuses_even_a_missing_digest)
+KILLED SA139L-n-members-changed [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='setA139')
+KILLED SD139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='seeds139')
+KILLED SD139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+controls survived 3 of 3; killed 10 of 10; expected survivors 0
+mutfast: 13 of 13 mutant calls (an INVALID pattern makes none); UNDECIDED none

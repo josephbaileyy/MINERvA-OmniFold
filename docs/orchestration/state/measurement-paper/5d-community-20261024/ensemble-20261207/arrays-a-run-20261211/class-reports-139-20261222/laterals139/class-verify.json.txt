@@ -1,0 +1,341 @@
+{
+ "C-COMPLETE": {
+  "n_failed": 0,
+  "n_missing": 0,
+  "n_roster": 10,
+  "n_verified": 10,
+  "pass": true
+ },
+ "C-REPEAT": {
+  "failed": {},
+  "missing_nodes": [],
+  "missing_writers": [],
+  "n_reference_free": 10,
+  "pass": true,
+  "repeats": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-repeats.tsv",
+   "rows": 3,
+   "sha256": "87e3a8abe32c1521f66c68c01b6bdf3abff819bc321ad18516ae2a5a5c479060"
+  },
+  "witnesses": [
+   {
+    "attempt": "repeat/task-0/lat_BeamAngleX_0_b-_j-",
+    "member": "lat_BeamAngleX_0_b-_j-.npz",
+    "node": "nid001353",
+    "witness_node": "nid001477"
+   },
+   {
+    "attempt": "repeat/task-1/lat_MuonResolution_0_b-_j-",
+    "member": "lat_MuonResolution_0_b-_j-.npz",
+    "node": "nid001477",
+    "witness_node": "nid001353"
+   },
+   {
+    "attempt": "repeat/task-2/lat_Muon_Energy_MINOS_0_b-_j-",
+    "member": "lat_Muon_Energy_MINOS_0_b-_j-.npz",
+    "node": "nid001772",
+    "witness_node": "nid001293"
+   }
+  ]
+ },
+ "class": "laterals",
+ "code_sha256": {
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+ },
+ "code_uniform": true,
+ "failed": {},
+ "input_manifest_sha256": "13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca",
+ "kind": "A",
+ "manifest": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/out/class-manifest.tsv",
+  "rows": 10,
+  "sha256": "58d09ed9c650d6483b7659245065e52e36c22510cb987b2770d766f748de4141"
+ },
+ "members": {
+  "lat_BeamAngleX_0_b-_j-.npz": {
+   "attempt": "main/task-0/lat_BeamAngleX_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001353",
+   "product_identity_sha256": "2efb89a641d8b74158d574a18459b4af3b9a07793c4d71282ec217c24e275e15",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_BeamAngleX_0_b-_j-",
+    "task_argv_sha256": "3edb19ac4420abcdbf01d80c8042a13063085940104a28d48381328fcfbed3ff",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "12dceece5d2b921a94a7b884c940d12b1a54226e7f188c4aa3cd754268eb765b",
+   "slurm_job": "63425278",
+   "writer": "s5p_numerics"
+  },
+  "lat_BeamAngleX_1_b-_j-.npz": {
+   "attempt": "main/task-0/lat_BeamAngleX_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001353",
+   "product_identity_sha256": "5fda1323beeb693eb313a96ccc5598531bf919946534c89c7a4c3b3f73aac135",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_BeamAngleX_1_b-_j-",
+    "task_argv_sha256": "a4bc5c51f6c45bcad5dd5d503e26d722630ee1c8234645f97bfaab97d2545297",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "8b4ed2fe515fb275ca40becf1681205c07a90885964ffcda4e0f53be8683a219",
+   "slurm_job": "63425278",
+   "writer": "s5p_numerics"
+  },
+  "lat_BeamAngleY_0_b-_j-.npz": {
+   "attempt": "main/task-0/lat_BeamAngleY_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001353",
+   "product_identity_sha256": "f982c713a2b2676faaf5ac60095768d7a5c01d6369b5da4368b8b2d424e1f7d9",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_BeamAngleY_0_b-_j-",
+    "task_argv_sha256": "08845d7649949347781176fde2bf3d7ca75aab23949ba575572043d986e7e740",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "61b1ea709810ac6f6c7a51d5a76be573bed380977c729ddcc19c088e601967eb",
+   "slurm_job": "63425278",
+   "writer": "s5p_numerics"
+  },
+  "lat_BeamAngleY_1_b-_j-.npz": {
+   "attempt": "main/task-0/lat_BeamAngleY_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001353",
+   "product_identity_sha256": "e8a4169ca82b81cb5ae56749a870a4923ec1bc9c9fd27cc13afaafa278f0a295",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_BeamAngleY_1_b-_j-",
+    "task_argv_sha256": "ddbd0925bfd20a16b3b35dd97ccd75202c070ad0f535ca3b7587b2ab0a5ce9bd",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "9ac718f89ee308b3038e063b0c6a37919711f86e6d19c033e51eee7158bcd5e6",
+   "slurm_job": "63425278",
+   "writer": "s5p_numerics"
+  },
+  "lat_MuonResolution_0_b-_j-.npz": {
+   "attempt": "main/task-1/lat_MuonResolution_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001477",
+   "product_identity_sha256": "0213add7685645635c27736780b594d69269000359a8517261f5f9c69e40cbdc",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_MuonResolution_0_b-_j-",
+    "task_argv_sha256": "6b7404b14e88bd1403c1ae5ffc904303ff93128d8b24bf7795db6cd37dc7ff65",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "297344cb15d18e8d6a26b46aba28eff302b0d3e4040566a281975043a555ed45",
+   "slurm_job": "63425279",
+   "writer": "s5p_numerics"
+  },
+  "lat_MuonResolution_1_b-_j-.npz": {
+   "attempt": "main/task-1/lat_MuonResolution_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001477",
+   "product_identity_sha256": "bcf504b0e53e7db6185df9dbb7564eb6ca5134cbd25030143e207248aeba065f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_MuonResolution_1_b-_j-",
+    "task_argv_sha256": "f351548ceda70205bccbb23435bd8d099db201a49883fa9bf23d7246d40915a4",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "ae453fff70cdff7203ed67ce2acf76ddf9d208aa35fc2f474273d6bf3c291485",
+   "slurm_job": "63425279",
+   "writer": "s5p_numerics"
+  },
+  "lat_Muon_Energy_MINERvA_0_b-_j-.npz": {
+   "attempt": "main/task-1/lat_Muon_Energy_MINERvA_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001477",
+   "product_identity_sha256": "dce01f50aff8579ca2de8b1ad87e8db03bb7e8fe1ca20900e56b1d11313ef33a",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_Muon_Energy_MINERvA_0_b-_j-",
+    "task_argv_sha256": "ce95ddc52f3a42cdd1ba74d041cb3c34d9bd35fc333839302fdda89fe733bdc9",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "48785e836813214ad8f74979b433d5844e141b6b42930c8884df0ddc810f2aa2",
+   "slurm_job": "63425279",
+   "writer": "s5p_numerics"
+  },
+  "lat_Muon_Energy_MINERvA_1_b-_j-.npz": {
+   "attempt": "main/task-1/lat_Muon_Energy_MINERvA_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001477",
+   "product_identity_sha256": "e0ccc4132575d7837124a45a48890f7e3457c8ab789f228037b4e98147cd7e82",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_Muon_Energy_MINERvA_1_b-_j-",
+    "task_argv_sha256": "c216d4ca03f44e0cdfa2c85d5e425cf4ab547d5ecb6613a5150381f1f41bd3c1",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "95eb34e920e61d020860b1f3271569b827ec8accae9f1b6e7407170ed1a3716d",
+   "slurm_job": "63425279",
+   "writer": "s5p_numerics"
+  },
+  "lat_Muon_Energy_MINOS_0_b-_j-.npz": {
+   "attempt": "main/task-2/lat_Muon_Energy_MINOS_0_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001772",
+   "product_identity_sha256": "76ea8afce6a786ac855c4789e1e893c10a2beb20ab77bffa7f69aea9d23a6528",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_Muon_Energy_MINOS_0_b-_j-",
+    "task_argv_sha256": "03ff97c75966218a191e23085093529278c5186aa1cea6b7cdf8ed22582ec99a",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "e3d422dbde23471debb55b82d74572ccab4ee75232083a97a596f52dded7537c",
+   "slurm_job": "63424940",
+   "writer": "s5p_numerics"
+  },
+  "lat_Muon_Energy_MINOS_1_b-_j-.npz": {
+   "attempt": "main/task-2/lat_Muon_Energy_MINOS_1_b-_j-",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid001772",
+   "product_identity_sha256": "25504a60ebb2341402e7eb0ba29ec743dae8ff34e52823b78df9b5050e20081f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "laterals",
+    "definition": "139",
+    "stem": "lat_Muon_Energy_MINOS_1_b-_j-",
+    "task_argv_sha256": "636d5a89725d8791eb55b3cfa466558459aae0e6870c8cc49ac929acee901ce4",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "079ee3bd2c59aeac2e38cfab5345aa0eb611622a30309f4920fc9a3800a25c39",
+   "slurm_job": "63424940",
+   "writer": "s5p_numerics"
+  }
+ },
+ "missing": [],
+ "mode": "roster-139",
+ "release_roster": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+  "sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"
+ },
+ "repeats": [
+  {
+   "attempt": "repeat/task-0/lat_BeamAngleX_0_b-_j-",
+   "member": "lat_BeamAngleX_0_b-_j-.npz",
+   "node": "nid001353",
+   "witness_node": "nid001477"
+  },
+  {
+   "attempt": "repeat/task-1/lat_MuonResolution_0_b-_j-",
+   "member": "lat_MuonResolution_0_b-_j-.npz",
+   "node": "nid001477",
+   "witness_node": "nid001353"
+  },
+  {
+   "attempt": "repeat/task-2/lat_Muon_Energy_MINOS_0_b-_j-",
+   "member": "lat_Muon_Energy_MINOS_0_b-_j-.npz",
+   "node": "nid001772",
+   "witness_node": "nid001293"
+  }
+ ],
+ "roster": {
+  "definition": "139",
+  "members": 10,
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z/verify-20261222T105301Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/laterals-139.tsv",
+  "schema": "ensemble-roster/1",
+  "sha256": "33ecb0d889c53dda22386722d4bb1ea5cb635441b7bcf5897716abf4264ee3ec"
+ },
+ "schema": "ensemble-class-verify/1"
+}

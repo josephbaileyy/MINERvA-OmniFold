@@ -1,0 +1,26 @@
+== the run periods' join spec (eav139, 2026-12-22), on main 25fe31355a07cb6a26727dbebd2bafcb953f24d8
+without 545 3aebe0d2cad170c7df450f0a29ecd41caee78426a5416d66cef38c8e9f60201f
+with    549 44c5c915e96859ddc81917c55815b430d5910719d3ffa903114576c19cca1ed2
+constant 549 44c5c915e96859ddc81917c55815b430d5910719d3ffa903114576c19cca1ed2
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139-centrals/class-verify.json.txt  7f1c760e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-verify.json.txt  26b3ea57  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139.json  fa82ebdc  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139r.json  a7dc677c  OK
+mismatches 0
+power test (binding_power.py: each hash of the folder's JSON flipped in memory):
+rc=1 pinned_tracked=5 mismatch_from_package=5 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== set A's join spec (eav139, 2026-12-23), on main 6bd3d1878a000a9bf6a7676b3c7f1565bf0cf126
+binding_delta.py, excluding exactly setA-join-spec.json, by name:
+without 549 44c5c915e96859ddc81917c55815b430d5910719d3ffa903114576c19cca1ed2
+with    553 50b92308d42a46c07db02a7aecb3968e8bb8f106a743b2c0c71b7651eaf54734
+constant 553 50b92308d42a46c07db02a7aecb3968e8bb8f106a743b2c0c71b7651eaf54734
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b1-second/class-verify.json.txt  6deefcfa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b2/class-verify.json.txt  55b824f7  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b3/class-verify.json.txt  abdb2977  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b4/class-verify.json.txt  130b6fc4  OK
+mismatches 0
+power test (binding_power.py on this folder, both specs: each hash of its JSON flipped in memory):
+rc=1 pinned_tracked=13 mismatch_from_package=13 missed=0 extra=0 mismatch_from_elsewhere=0

@@ -1,0 +1,12 @@
+ok   the wrong processor setting stops it
+ok   another assembly stops it
+ok   nothing was made or run so far
+ok   part 1 runs
+ok   part 1 a second time stops
+ok   a wrong sha256 of the 5A readout stops part 2
+ok   part 2 runs
+ok   without the GO file on main part 3 stops
+ok   a GO file without the bare line stops part 3
+ok   part 3 runs
+ok   the closed clone is clean and all is committed
+PASS

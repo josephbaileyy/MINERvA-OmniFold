@@ -1,0 +1,5 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it before its setup)
+host=login38 start=2026-12-22T05:13:59Z M=976bc4dcf240f4050921d8a87eb3a6651f03862c mode=debug class=cresp139 PW=/pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp139-20261222T051359Z
+squeue: [63657048_0 ensarra_rep_set RUNNING 30:00 1]
+STOP an ensarra job is queued or running
+end=2026-12-22T05:14:00Z

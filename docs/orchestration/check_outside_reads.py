@@ -47,6 +47,8 @@ FILTER_SHAS = {
     # bd669801 (12-20, DIR-RULING-P01-PROT-GAP-1219 a; director step-6 OK 2026-12-20): masked protected-list matcher
     # client (matcher runs as the p01match user; HMAC digests; ASCII fold) + list sha pinned to cov2d's 36-entry list
     "bd669801305b4408310d72d500f3f9698df684ec2d886b02f39f295ecdc22b86",
+    # 06f8dad1 (12-22, director's OK 2026-12-22, by way of ops): refuses a link to a folder and a folder it can't read
+    "06f8dad121401b57336fe7af695e4da10c072fedce13473e29b330672d8ce893",
 }
 READERS = r"(codex|agy|gemini|grok|copilot)"
 PASS = re.compile(r"^P01-FILTER: PASS filter_sha256=([0-9a-f]{64}) packet_manifest_sha256=([0-9a-f]{64}) "

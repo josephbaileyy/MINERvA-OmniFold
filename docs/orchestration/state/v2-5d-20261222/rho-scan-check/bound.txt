@@ -1,0 +1,22 @@
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: scipy.libs/libscipy_openblas-68440149.so 0.3.28 core Haswell threads 1; numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 63, 63]
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 63, 64]
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 41, 63]
+joint at rho=1 B min/max eigenvalue -2.067987126236297e-16 passes True
+joint at rho=1 C min/max eigenvalue 1.534270950517657e-17 passes True
+joint at rho=1 C10 min/max eigenvalue 1.535382356814782e-17 passes True
+joint at rho=1 C+ min/max eigenvalue 1.583444023693579e-18 passes True
+full 222.62694043330745 R = our total / Ref.7 total 1.0087434323709419 R-1 0.008743432370941884
+identity y = J_P D / R, max rel 4.936203964370737e-15 ; y = J_E D * R 4.973318279892321e-15
+common J at Ref.7 exact 191.86553000210858 linear 195.23532423501842 nonlinear part -3.3697942329098396 | full minus the scale mode 195.23532423333788 scale mode 27.391616199969576
+common J at ours exact 188.21148196386414 linear 184.9629204190934 nonlinear part 3.2485615447707517 | full minus the scale mode 184.96292044520135 scale mode 37.664019988106105
+mixed 288.3110212478238 over full 1.2950410255231146
+ J_ours moved from Ref.7 shape to our shape, t= 0 193.4840575668476
+ J_ours moved from Ref.7 shape to our shape, t= 0.25 222.97959773227512
+ J_ours moved from Ref.7 shape to our shape, t= 0.5 251.6668211821441
+ J_ours moved from Ref.7 shape to our shape, t= 0.75 275.12123415967164
+ J_ours moved from Ref.7 shape to our shape, t= 1 288.3110212920395
+relative sd of the totals: ours 0.048954069301817005 Ref.7 0.04609435836578012
+distance of s_E - s_P in the mixed matrix 288.3110212478238 ; if the two totals were known exactly (no normalization term at all): 219.47561143823822
+mixed over common, generalized eigenvalues: min, max 0.4854700021287697 1.3823612218957775 below 0.99: 1 above 1.01: 1

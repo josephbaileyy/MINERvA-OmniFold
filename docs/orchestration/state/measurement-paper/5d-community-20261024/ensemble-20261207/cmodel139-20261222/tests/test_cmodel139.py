@@ -96,6 +96,7 @@ class Build(Case):
         self.assertEqual(rec["definition"]["mass_pi_pm_gev"], 0.13957)
         self.assertEqual(rec["inputs"]["config_sha256"], W.CONFIG139_SHA)
         self.assertNotIn("P5", rec["form"])
+        self.assertEqual(rec["use"], W.USE)
         for k in ("gibuu", "step_adjacent"):
             self.assertIn("not re-measured at 139", rec["labels"][k])
         self.assertIn("equals the central bit for bit: True", log)
@@ -113,7 +114,15 @@ class Build(Case):
     def test_a_failed_positive_control_is_labelled_and_exits_1(self):
         rc, log, out = self.run_main(self.world(shift_of=lambda b: np.abs(b)))
         self.assertEqual(rc, 1, log)
-        self.assertIn("not evidence", json.loads((out / "cmodel_5d_139.json").read_text())["labels"]["positive_control"])
+        rec = json.loads((out / "cmodel_5d_139.json").read_text())
+        self.assertIn("not evidence", rec["labels"]["positive_control"])
+        self.assertEqual(rec["use"], W.USE + W.NO_CLAIM)
+        self.assertIn("make no claim that the spread tracks the bias", log)
+        self.assertTrue((out / "cmodel_5d_139.npz").is_file())
+
+    def test_the_control_rule_is_unchanged(self):
+        r = W.B.P.positive_control(np.full(27, 0.02), np.full(27, 0.02))
+        self.assertEqual([r[k] for k in ("min_cells", "min_abs_bias", "min_corr", "slope_range")], [20, 0.01, 0.7, [0.67, 1.5]])
 
     def test_a_135_product_in_the_139_folder_refuses_on_provenance(self):
         files = self.world()

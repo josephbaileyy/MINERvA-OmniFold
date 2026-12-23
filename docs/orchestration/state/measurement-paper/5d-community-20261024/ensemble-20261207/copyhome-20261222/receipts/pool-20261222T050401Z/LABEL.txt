@@ -1,0 +1,1 @@
+The tar itself (s.out, 1597009920 bytes) stays on disk and is not committed; tar-sha256.txt holds its digest. The six arrays are 2026-10-20 inputs, not DEF 139 results.

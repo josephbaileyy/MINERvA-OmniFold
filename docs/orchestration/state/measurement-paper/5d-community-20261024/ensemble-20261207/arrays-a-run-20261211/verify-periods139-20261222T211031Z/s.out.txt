@@ -1,0 +1,40 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+host=login25 start=2026-12-22T21:10:34Z M'=7cf32968b4f2b1d76a51ebed11fb2db843981ea3 mode=verify class=periods139 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z pid=546473
+PW preflight: PASS, n_tasks=3
+PW jobs: [63469535|ensarra_first_p39|COMPLETED;63469536_0|ensarra_main_p39|COMPLETED;63469536_1|ensarra_main_p39|COMPLETED;63469536_2|ensarra_main_p39|COMPLETED;63469538_0|ensarra_rep_p39|COMPLETED;63469538_1|ensarra_rep_p39|COMPLETED;63469538_2|ensarra_rep_p39|COMPLETED]
+PW jobs ended: first 1, main 3 tasks, repeat 3 tasks
+squeue: [63706202_41 ensarra_main_a39b4 PENDING 1:15:00 1;63706202_40 ensarra_main_a39b4 PENDING 1:15:00 1;63706203_[20-41] ensarra_rep_a39b4 PENDING 30:00 1;63709713 ensarradbg_p39r RUNNING 30:00 1;63706202_20 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_21 ensarra_main_a39b4 RUNNING 1:15:00 1;63706203_18 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_19 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_0 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_1 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_2 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_3 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_4 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_5 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_6 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_7 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_8 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_9 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_14 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_11 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_17 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_10 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_12 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_15 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_16 ensarra_rep_a39b4 RUNNING 30:00 1;63706203_13 ensarra_rep_a39b4 RUNNING 30:00 1;63706202_28 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_29 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_30 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_31 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_32 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_33 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_34 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_35 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_36 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_37 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_38 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_39 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_22 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_23 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_24 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_25 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_26 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_27 ensarra_main_a39b4 RUNNING 1:15:00 1]
+VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z/verify-20261222T211034Z
+git: git version 2.51.3
+config.worktree=[core.sparsecheckout=true core.sparsecheckoutcone=true index.sparse=false ]
+clone porcelain=[] head=7cf32968b4f2b1d76a51ebed11fb2db843981ea3
+clone cone=[docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 nd-unfolding/ensemble nd-unfolding/pv-ladder/readouts ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/pv-ladder/readouts/h2_definition.json: OK
+deploy_inodes=10683 cap=12000
+== iris
+m3246_g             2284.7            90000.0    170145.4     180000.0
+balance_node_h=180000.0 - 170145.4 this=0.5 rc=0
+== lfs quota
+      /pscratch 19512119912  21474836480 32212254720       - 9030029  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+63710295 records=1 JobName=ensvrfy_p39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63710295 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_p39 Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63710295 PENDING None N/A]
+end=2026-12-22T21:11:34Z
+RELAYED tee_rc=0
+SUBMITTED verify=63710295 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z/verify-20261222T211034Z

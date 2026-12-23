@@ -1,0 +1,201 @@
+ok   ensarra_main_a39b2 63691283_0 wave 1: starts spread 0 s (tolerance 5 s): data_b54_j154 2026-12-22T07:18:30, data_b53_j153 2026-12-22T07:18:30, data_b51_j151 2026-12-22T07:18:30, data_b52_j152 2026-12-22T07:18:30
+ok   ensarra_main_a39b2 63691283_0 wave 2: starts spread 0 s (tolerance 5 s): data_b56_j156 2026-12-22T07:31:28, data_b55_j155 2026-12-22T07:31:28, data_b57_j157 2026-12-22T07:31:28, data_b58_j158 2026-12-22T07:31:28
+ok   ensarra_main_a39b2 63691283_0 wave 3: starts spread 1 s (tolerance 5 s): data_b59_j159 2026-12-22T07:45:35, data_b61_j161 2026-12-22T07:45:35, data_b62_j162 2026-12-22T07:45:35, data_b60_j160 2026-12-22T07:45:36
+ok   ensarra_main_a39b2 63691283_0 wave 4: starts spread 0 s (tolerance 5 s): data_b64_j164 2026-12-22T07:59:14, data_b66_j166 2026-12-22T07:59:14, data_b65_j165 2026-12-22T07:59:14, data_b63_j163 2026-12-22T07:59:14
+ok   ensarra_main_a39b2 63691283_1 wave 1: starts spread 0 s (tolerance 5 s): data_b67_j167 2026-12-22T07:18:30, data_b68_j168 2026-12-22T07:18:30, data_b70_j170 2026-12-22T07:18:30, data_b69_j169 2026-12-22T07:18:30
+ok   ensarra_main_a39b2 63691283_1 wave 2: starts spread 0 s (tolerance 5 s): data_b72_j172 2026-12-22T07:31:29, data_b73_j173 2026-12-22T07:31:29, data_b74_j174 2026-12-22T07:31:29, data_b71_j171 2026-12-22T07:31:29
+ok   ensarra_main_a39b2 63691283_1 wave 3: starts spread 0 s (tolerance 5 s): data_b76_j176 2026-12-22T07:45:24, data_b77_j177 2026-12-22T07:45:24, data_b75_j175 2026-12-22T07:45:24, data_b78_j178 2026-12-22T07:45:24
+ok   ensarra_main_a39b2 63691283_1 wave 4: starts spread 0 s (tolerance 5 s): data_b80_j180 2026-12-22T07:58:52, data_b82_j182 2026-12-22T07:58:52, data_b79_j179 2026-12-22T07:58:52, data_b81_j181 2026-12-22T07:58:52
+ok   ensarra_main_a39b2 63691283_10 wave 1: starts spread 0 s (tolerance 5 s): data_b212_j312 2026-12-22T07:20:02, data_b211_j311 2026-12-22T07:20:02, data_b214_j314 2026-12-22T07:20:02, data_b213_j313 2026-12-22T07:20:02
+ok   ensarra_main_a39b2 63691283_10 wave 2: starts spread 0 s (tolerance 5 s): data_b217_j317 2026-12-22T07:33:20, data_b216_j316 2026-12-22T07:33:20, data_b215_j315 2026-12-22T07:33:20, data_b218_j318 2026-12-22T07:33:20
+ok   ensarra_main_a39b2 63691283_10 wave 3: starts spread 0 s (tolerance 5 s): data_b220_j320 2026-12-22T07:48:14, data_b221_j321 2026-12-22T07:48:14, data_b219_j319 2026-12-22T07:48:14, data_b222_j322 2026-12-22T07:48:14
+ok   ensarra_main_a39b2 63691283_10 wave 4: starts spread 0 s (tolerance 5 s): data_b224_j324 2026-12-22T08:04:17, data_b226_j326 2026-12-22T08:04:17, data_b225_j325 2026-12-22T08:04:17, data_b223_j323 2026-12-22T08:04:17
+ok   ensarra_main_a39b2 63691283_11 wave 1: starts spread 0 s (tolerance 5 s): data_b227_j327 2026-12-22T07:19:59, data_b230_j330 2026-12-22T07:19:59, data_b228_j328 2026-12-22T07:19:59, data_b229_j329 2026-12-22T07:19:59
+ok   ensarra_main_a39b2 63691283_11 wave 2: starts spread 0 s (tolerance 5 s): data_b231_j331 2026-12-22T07:33:15, data_b232_j332 2026-12-22T07:33:15, data_b233_j333 2026-12-22T07:33:15, data_b234_j334 2026-12-22T07:33:15
+ok   ensarra_main_a39b2 63691283_11 wave 3: starts spread 0 s (tolerance 5 s): data_b236_j336 2026-12-22T07:48:21, data_b237_j337 2026-12-22T07:48:21, data_b238_j338 2026-12-22T07:48:21, data_b235_j335 2026-12-22T07:48:21
+ok   ensarra_main_a39b2 63691283_11 wave 4: starts spread 1 s (tolerance 5 s): data_b241_j341 2026-12-22T08:04:16, data_b240_j340 2026-12-22T08:04:16, data_b239_j339 2026-12-22T08:04:17, data_b242_j342 2026-12-22T08:04:17
+ok   ensarra_main_a39b2 63691283_12 wave 1: starts spread 0 s (tolerance 5 s): data_b245_j345 2026-12-22T07:19:59, data_b246_j346 2026-12-22T07:19:59, data_b243_j343 2026-12-22T07:19:59, data_b244_j344 2026-12-22T07:19:59
+ok   ensarra_main_a39b2 63691283_12 wave 2: starts spread 0 s (tolerance 5 s): data_b247_j347 2026-12-22T07:33:09, data_b248_j348 2026-12-22T07:33:09, data_b249_j349 2026-12-22T07:33:09, data_b250_j350 2026-12-22T07:33:09
+ok   ensarra_main_a39b2 63691283_12 wave 3: starts spread 0 s (tolerance 5 s): data_b251_j351 2026-12-22T07:48:12, data_b252_j352 2026-12-22T07:48:12, data_b253_j353 2026-12-22T07:48:12, data_b254_j354 2026-12-22T07:48:12
+ok   ensarra_main_a39b2 63691283_12 wave 4: starts spread 1 s (tolerance 5 s): data_b255_j355 2026-12-22T08:04:14, data_b258_j358 2026-12-22T08:04:15, data_b257_j357 2026-12-22T08:04:15, data_b256_j356 2026-12-22T08:04:15
+ok   ensarra_main_a39b2 63691283_13 wave 1: starts spread 0 s (tolerance 5 s): data_b261_j361 2026-12-22T07:19:58, data_b260_j360 2026-12-22T07:19:58, data_b259_j359 2026-12-22T07:19:58, data_b262_j362 2026-12-22T07:19:58
+ok   ensarra_main_a39b2 63691283_13 wave 2: starts spread 0 s (tolerance 5 s): data_b263_j363 2026-12-22T07:33:13, data_b264_j364 2026-12-22T07:33:13, data_b265_j365 2026-12-22T07:33:13, data_b266_j366 2026-12-22T07:33:13
+ok   ensarra_main_a39b2 63691283_13 wave 3: starts spread 0 s (tolerance 5 s): data_b269_j369 2026-12-22T07:48:10, data_b270_j370 2026-12-22T07:48:10, data_b268_j368 2026-12-22T07:48:10, data_b267_j367 2026-12-22T07:48:10
+ok   ensarra_main_a39b2 63691283_13 wave 4: starts spread 1 s (tolerance 5 s): data_b273_j373 2026-12-22T08:04:24, data_b274_j374 2026-12-22T08:04:25, data_b272_j372 2026-12-22T08:04:25, data_b271_j371 2026-12-22T08:04:25
+ok   ensarra_main_a39b2 63691283_14 wave 1: starts spread 0 s (tolerance 5 s): data_b277_j377 2026-12-22T07:19:58, data_b278_j378 2026-12-22T07:19:58, data_b275_j375 2026-12-22T07:19:58, data_b276_j376 2026-12-22T07:19:58
+ok   ensarra_main_a39b2 63691283_14 wave 2: starts spread 0 s (tolerance 5 s): data_b279_j379 2026-12-22T07:33:11, data_b280_j380 2026-12-22T07:33:11, data_b281_j381 2026-12-22T07:33:11, data_b282_j382 2026-12-22T07:33:11
+ok   ensarra_main_a39b2 63691283_14 wave 3: starts spread 0 s (tolerance 5 s): data_b284_j384 2026-12-22T07:48:13, data_b286_j386 2026-12-22T07:48:13, data_b283_j383 2026-12-22T07:48:13, data_b285_j385 2026-12-22T07:48:13
+ok   ensarra_main_a39b2 63691283_14 wave 4: starts spread 1 s (tolerance 5 s): data_b287_j387 2026-12-22T08:04:14, data_b290_j390 2026-12-22T08:04:15, data_b288_j388 2026-12-22T08:04:15, data_b289_j389 2026-12-22T08:04:15
+ok   ensarra_main_a39b2 63691283_15 wave 1: starts spread 0 s (tolerance 5 s): data_b292_j392 2026-12-22T07:19:56, data_b291_j391 2026-12-22T07:19:56, data_b293_j393 2026-12-22T07:19:56, data_b294_j394 2026-12-22T07:19:56
+ok   ensarra_main_a39b2 63691283_15 wave 2: starts spread 0 s (tolerance 5 s): data_b295_j395 2026-12-22T07:32:55, data_b296_j396 2026-12-22T07:32:55, data_b297_j397 2026-12-22T07:32:55, data_b298_j398 2026-12-22T07:32:55
+ok   ensarra_main_a39b2 63691283_15 wave 3: starts spread 0 s (tolerance 5 s): data_b301_j401 2026-12-22T07:47:54, data_b300_j400 2026-12-22T07:47:54, data_b302_j402 2026-12-22T07:47:54, data_b299_j399 2026-12-22T07:47:54
+ok   ensarra_main_a39b2 63691283_15 wave 4: starts spread 0 s (tolerance 5 s): data_b306_j406 2026-12-22T08:03:19, data_b305_j405 2026-12-22T08:03:19, data_b304_j404 2026-12-22T08:03:19, data_b303_j403 2026-12-22T08:03:19
+ok   ensarra_main_a39b2 63691283_16 wave 1: starts spread 0 s (tolerance 5 s): data_b308_j408 2026-12-22T07:19:59, data_b309_j409 2026-12-22T07:19:59, data_b310_j410 2026-12-22T07:19:59, data_b307_j407 2026-12-22T07:19:59
+ok   ensarra_main_a39b2 63691283_16 wave 2: starts spread 0 s (tolerance 5 s): data_b312_j412 2026-12-22T07:33:13, data_b313_j413 2026-12-22T07:33:13, data_b314_j414 2026-12-22T07:33:13, data_b311_j411 2026-12-22T07:33:13
+ok   ensarra_main_a39b2 63691283_16 wave 3: starts spread 0 s (tolerance 5 s): data_b315_j415 2026-12-22T07:48:05, data_b318_j418 2026-12-22T07:48:05, data_b316_j416 2026-12-22T07:48:05, data_b317_j417 2026-12-22T07:48:05
+ok   ensarra_main_a39b2 63691283_16 wave 4: starts spread 0 s (tolerance 5 s): data_b322_j422 2026-12-22T08:04:20, data_b320_j420 2026-12-22T08:04:20, data_b319_j419 2026-12-22T08:04:20, data_b321_j421 2026-12-22T08:04:20
+ok   ensarra_main_a39b2 63691283_17 wave 1: starts spread 0 s (tolerance 5 s): data_b326_j426 2026-12-22T07:19:59, data_b323_j423 2026-12-22T07:19:59, data_b325_j425 2026-12-22T07:19:59, data_b324_j424 2026-12-22T07:19:59
+ok   ensarra_main_a39b2 63691283_17 wave 2: starts spread 0 s (tolerance 5 s): data_b327_j427 2026-12-22T07:33:15, data_b328_j428 2026-12-22T07:33:15, data_b329_j429 2026-12-22T07:33:15, data_b330_j430 2026-12-22T07:33:15
+ok   ensarra_main_a39b2 63691283_17 wave 3: starts spread 0 s (tolerance 5 s): data_b331_j431 2026-12-22T07:48:15, data_b334_j434 2026-12-22T07:48:15, data_b333_j433 2026-12-22T07:48:15, data_b332_j432 2026-12-22T07:48:15
+ok   ensarra_main_a39b2 63691283_17 wave 4: starts spread 1 s (tolerance 5 s): data_b338_j438 2026-12-22T08:04:26, data_b336_j436 2026-12-22T08:04:26, data_b337_j437 2026-12-22T08:04:27, data_b335_j435 2026-12-22T08:04:27
+ok   ensarra_main_a39b2 63691283_18 wave 1: starts spread 0 s (tolerance 5 s): data_b339_j439 2026-12-22T07:19:56, data_b341_j441 2026-12-22T07:19:56, data_b342_j442 2026-12-22T07:19:56, data_b340_j440 2026-12-22T07:19:56
+ok   ensarra_main_a39b2 63691283_18 wave 2: starts spread 0 s (tolerance 5 s): data_b343_j443 2026-12-22T07:33:00, data_b344_j444 2026-12-22T07:33:00, data_b345_j445 2026-12-22T07:33:00, data_b346_j446 2026-12-22T07:33:00
+ok   ensarra_main_a39b2 63691283_18 wave 3: starts spread 0 s (tolerance 5 s): data_b347_j447 2026-12-22T07:48:11, data_b348_j448 2026-12-22T07:48:11, data_b350_j450 2026-12-22T07:48:11, data_b349_j449 2026-12-22T07:48:11
+ok   ensarra_main_a39b2 63691283_18 wave 4: starts spread 0 s (tolerance 5 s): data_b354_j454 2026-12-22T08:04:10, data_b351_j451 2026-12-22T08:04:10, data_b352_j452 2026-12-22T08:04:10, data_b353_j453 2026-12-22T08:04:10
+ok   ensarra_main_a39b2 63691283_19 wave 1: starts spread 0 s (tolerance 5 s): data_b357_j457 2026-12-22T07:19:57, data_b355_j455 2026-12-22T07:19:57, data_b356_j456 2026-12-22T07:19:57, data_b358_j458 2026-12-22T07:19:57
+ok   ensarra_main_a39b2 63691283_19 wave 2: starts spread 0 s (tolerance 5 s): data_b359_j459 2026-12-22T07:32:58, data_b360_j460 2026-12-22T07:32:58, data_b362_j462 2026-12-22T07:32:58, data_b361_j461 2026-12-22T07:32:58
+ok   ensarra_main_a39b2 63691283_19 wave 3: starts spread 0 s (tolerance 5 s): data_b365_j465 2026-12-22T07:48:04, data_b366_j466 2026-12-22T07:48:04, data_b364_j464 2026-12-22T07:48:04, data_b363_j463 2026-12-22T07:48:04
+ok   ensarra_main_a39b2 63691283_19 wave 4: starts spread 0 s (tolerance 5 s): data_b370_j470 2026-12-22T08:03:57, data_b367_j467 2026-12-22T08:03:57, data_b368_j468 2026-12-22T08:03:57, data_b369_j469 2026-12-22T08:03:57
+ok   ensarra_main_a39b2 63691283_2 wave 1: starts spread 0 s (tolerance 5 s): data_b85_j185 2026-12-22T07:18:44, data_b86_j186 2026-12-22T07:18:44, data_b83_j183 2026-12-22T07:18:44, data_b84_j184 2026-12-22T07:18:44
+ok   ensarra_main_a39b2 63691283_2 wave 2: starts spread 1 s (tolerance 5 s): data_b88_j188 2026-12-22T07:31:36, data_b87_j187 2026-12-22T07:31:37, data_b89_j189 2026-12-22T07:31:37, data_b90_j190 2026-12-22T07:31:37
+ok   ensarra_main_a39b2 63691283_2 wave 3: starts spread 0 s (tolerance 5 s): data_b92_j192 2026-12-22T07:45:35, data_b91_j191 2026-12-22T07:45:35, data_b94_j194 2026-12-22T07:45:35, data_b93_j193 2026-12-22T07:45:35
+ok   ensarra_main_a39b2 63691283_2 wave 4: starts spread 1 s (tolerance 5 s): data_b96_j196 2026-12-22T07:59:01, data_b95_j195 2026-12-22T07:59:01, data_b97_j197 2026-12-22T07:59:02, data_b98_j198 2026-12-22T07:59:02
+ok   ensarra_main_a39b2 63691283_20 wave 1: starts spread 0 s (tolerance 5 s): data_b371_j471 2026-12-22T08:18:08, data_b373_j473 2026-12-22T08:18:08, data_b374_j474 2026-12-22T08:18:08, data_b372_j472 2026-12-22T08:18:08
+ok   ensarra_main_a39b2 63691283_20 wave 2: starts spread 0 s (tolerance 5 s): data_b375_j475 2026-12-22T08:32:19, data_b376_j476 2026-12-22T08:32:19, data_b378_j478 2026-12-22T08:32:19, data_b377_j477 2026-12-22T08:32:19
+ok   ensarra_main_a39b2 63691283_20 wave 3: starts spread 0 s (tolerance 5 s): data_b379_j479 2026-12-22T08:45:50, data_b380_j480 2026-12-22T08:45:50, data_b381_j481 2026-12-22T08:45:50, data_b382_j482 2026-12-22T08:45:50
+ok   ensarra_main_a39b2 63691283_20 wave 4: starts spread 0 s (tolerance 5 s): data_b383_j483 2026-12-22T09:00:45, data_b386_j486 2026-12-22T09:00:45, data_b385_j485 2026-12-22T09:00:45, data_b384_j484 2026-12-22T09:00:45
+ok   ensarra_main_a39b2 63691283_21 wave 1: starts spread 0 s (tolerance 5 s): data_b387_j487 2026-12-22T08:18:09, data_b388_j488 2026-12-22T08:18:09, data_b389_j489 2026-12-22T08:18:09, data_b390_j490 2026-12-22T08:18:09
+ok   ensarra_main_a39b2 63691283_21 wave 2: starts spread 0 s (tolerance 5 s): data_b391_j491 2026-12-22T08:32:41, data_b392_j492 2026-12-22T08:32:41, data_b393_j493 2026-12-22T08:32:41, data_b394_j494 2026-12-22T08:32:41
+ok   ensarra_main_a39b2 63691283_21 wave 3: starts spread 0 s (tolerance 5 s): data_b396_j496 2026-12-22T08:46:15, data_b398_j498 2026-12-22T08:46:15, data_b397_j497 2026-12-22T08:46:15, data_b395_j495 2026-12-22T08:46:15
+ok   ensarra_main_a39b2 63691283_21 wave 4: starts spread 0 s (tolerance 5 s): data_b400_j500 2026-12-22T09:00:52, data_b399_j499 2026-12-22T09:00:52, data_b401_j501 2026-12-22T09:00:52, data_b402_j502 2026-12-22T09:00:52
+ok   ensarra_main_a39b2 63691283_22 wave 1: starts spread 0 s (tolerance 5 s): data_b405_j505 2026-12-22T08:18:10, data_b406_j506 2026-12-22T08:18:10, data_b404_j504 2026-12-22T08:18:10, data_b403_j503 2026-12-22T08:18:10
+ok   ensarra_main_a39b2 63691283_22 wave 2: starts spread 0 s (tolerance 5 s): data_b407_j507 2026-12-22T08:33:04, data_b408_j508 2026-12-22T08:33:04, data_b409_j509 2026-12-22T08:33:04, data_b410_j510 2026-12-22T08:33:04
+ok   ensarra_main_a39b2 63691283_22 wave 3: starts spread 0 s (tolerance 5 s): data_b411_j511 2026-12-22T08:46:40, data_b412_j512 2026-12-22T08:46:40, data_b413_j513 2026-12-22T08:46:40, data_b414_j514 2026-12-22T08:46:40
+ok   ensarra_main_a39b2 63691283_22 wave 4: starts spread 0 s (tolerance 5 s): data_b417_j517 2026-12-22T09:01:14, data_b416_j516 2026-12-22T09:01:14, data_b415_j515 2026-12-22T09:01:14, data_b418_j518 2026-12-22T09:01:14
+ok   ensarra_main_a39b2 63691283_23 wave 1: starts spread 0 s (tolerance 5 s): data_b419_j519 2026-12-22T08:21:16, data_b420_j520 2026-12-22T08:21:16, data_b421_j521 2026-12-22T08:21:16, data_b422_j522 2026-12-22T08:21:16
+ok   ensarra_main_a39b2 63691283_23 wave 2: starts spread 0 s (tolerance 5 s): data_b424_j524 2026-12-22T08:36:14, data_b425_j525 2026-12-22T08:36:14, data_b426_j526 2026-12-22T08:36:14, data_b423_j523 2026-12-22T08:36:14
+ok   ensarra_main_a39b2 63691283_23 wave 3: starts spread 0 s (tolerance 5 s): data_b430_j530 2026-12-22T08:49:07, data_b428_j528 2026-12-22T08:49:07, data_b427_j527 2026-12-22T08:49:07, data_b429_j529 2026-12-22T08:49:07
+ok   ensarra_main_a39b2 63691283_23 wave 4: starts spread 0 s (tolerance 5 s): data_b432_j532 2026-12-22T09:06:43, data_b434_j534 2026-12-22T09:06:43, data_b433_j533 2026-12-22T09:06:43, data_b431_j531 2026-12-22T09:06:43
+ok   ensarra_main_a39b2 63691283_24 wave 1: starts spread 0 s (tolerance 5 s): data_b438_j538 2026-12-22T08:21:28, data_b437_j537 2026-12-22T08:21:28, data_b436_j536 2026-12-22T08:21:28, data_b435_j535 2026-12-22T08:21:28
+ok   ensarra_main_a39b2 63691283_24 wave 2: starts spread 0 s (tolerance 5 s): data_b439_j539 2026-12-22T08:36:25, data_b440_j540 2026-12-22T08:36:25, data_b441_j541 2026-12-22T08:36:25, data_b442_j542 2026-12-22T08:36:25
+ok   ensarra_main_a39b2 63691283_24 wave 3: starts spread 0 s (tolerance 5 s): data_b444_j544 2026-12-22T08:49:42, data_b445_j545 2026-12-22T08:49:42, data_b443_j543 2026-12-22T08:49:42, data_b446_j546 2026-12-22T08:49:42
+ok   ensarra_main_a39b2 63691283_24 wave 4: starts spread 0 s (tolerance 5 s): data_b450_j550 2026-12-22T09:08:07, data_b448_j548 2026-12-22T09:08:07, data_b447_j547 2026-12-22T09:08:07, data_b449_j549 2026-12-22T09:08:07
+ok   ensarra_main_a39b2 63691283_25 wave 1: starts spread 0 s (tolerance 5 s): data_b454_j554 2026-12-22T08:22:27, data_b452_j552 2026-12-22T08:22:27, data_b453_j553 2026-12-22T08:22:27, data_b451_j551 2026-12-22T08:22:27
+ok   ensarra_main_a39b2 63691283_25 wave 2: starts spread 0 s (tolerance 5 s): data_b455_j555 2026-12-22T08:38:29, data_b458_j558 2026-12-22T08:38:29, data_b457_j557 2026-12-22T08:38:29, data_b456_j556 2026-12-22T08:38:29
+ok   ensarra_main_a39b2 63691283_25 wave 3: starts spread 0 s (tolerance 5 s): data_b462_j562 2026-12-22T08:51:41, data_b461_j561 2026-12-22T08:51:41, data_b459_j559 2026-12-22T08:51:41, data_b460_j560 2026-12-22T08:51:41
+ok   ensarra_main_a39b2 63691283_25 wave 4: starts spread 0 s (tolerance 5 s): data_b463_j563 2026-12-22T09:11:50, data_b466_j566 2026-12-22T09:11:50, data_b464_j564 2026-12-22T09:11:50, data_b465_j565 2026-12-22T09:11:50
+ok   ensarra_main_a39b2 63691283_26 wave 1: starts spread 0 s (tolerance 5 s): data_b468_j568 2026-12-22T08:22:31, data_b467_j567 2026-12-22T08:22:31, data_b469_j569 2026-12-22T08:22:31, data_b470_j570 2026-12-22T08:22:31
+ok   ensarra_main_a39b2 63691283_26 wave 2: starts spread 0 s (tolerance 5 s): data_b471_j571 2026-12-22T08:38:42, data_b472_j572 2026-12-22T08:38:42, data_b473_j573 2026-12-22T08:38:42, data_b474_j574 2026-12-22T08:38:42
+ok   ensarra_main_a39b2 63691283_26 wave 3: starts spread 0 s (tolerance 5 s): data_b477_j577 2026-12-22T08:51:52, data_b475_j575 2026-12-22T08:51:52, data_b476_j576 2026-12-22T08:51:52, data_b478_j578 2026-12-22T08:51:52
+ok   ensarra_main_a39b2 63691283_26 wave 4: starts spread 0 s (tolerance 5 s): data_b479_j579 2026-12-22T09:12:11, data_b480_j580 2026-12-22T09:12:11, data_b481_j581 2026-12-22T09:12:11, data_b482_j582 2026-12-22T09:12:11
+ok   ensarra_main_a39b2 63691283_27 wave 1: starts spread 0 s (tolerance 5 s): data_b483_j583 2026-12-22T08:22:24, data_b485_j585 2026-12-22T08:22:24, data_b486_j586 2026-12-22T08:22:24, data_b484_j584 2026-12-22T08:22:24
+ok   ensarra_main_a39b2 63691283_27 wave 2: starts spread 0 s (tolerance 5 s): data_b488_j588 2026-12-22T08:38:27, data_b490_j590 2026-12-22T08:38:27, data_b489_j589 2026-12-22T08:38:27, data_b487_j587 2026-12-22T08:38:27
+ok   ensarra_main_a39b2 63691283_27 wave 3: starts spread 1 s (tolerance 5 s): data_b494_j594 2026-12-22T08:51:34, data_b493_j593 2026-12-22T08:51:35, data_b492_j592 2026-12-22T08:51:35, data_b491_j591 2026-12-22T08:51:35
+ok   ensarra_main_a39b2 63691283_27 wave 4: starts spread 0 s (tolerance 5 s): data_b495_j595 2026-12-22T09:11:49, data_b496_j596 2026-12-22T09:11:49, data_b498_j598 2026-12-22T09:11:49, data_b497_j597 2026-12-22T09:11:49
+ok   ensarra_main_a39b2 63691283_28 wave 1: starts spread 0 s (tolerance 5 s): data_b501_j601 2026-12-22T08:22:15, data_b500_j600 2026-12-22T08:22:15, data_b499_j599 2026-12-22T08:22:15, data_b502_j602 2026-12-22T08:22:15
+ok   ensarra_main_a39b2 63691283_28 wave 2: starts spread 0 s (tolerance 5 s): data_b503_j603 2026-12-22T08:37:42, data_b504_j604 2026-12-22T08:37:42, data_b505_j605 2026-12-22T08:37:42, data_b506_j606 2026-12-22T08:37:42
+ok   ensarra_main_a39b2 63691283_28 wave 3: starts spread 0 s (tolerance 5 s): data_b509_j609 2026-12-22T08:51:03, data_b507_j607 2026-12-22T08:51:03, data_b510_j610 2026-12-22T08:51:03, data_b508_j608 2026-12-22T08:51:03
+ok   ensarra_main_a39b2 63691283_28 wave 4: starts spread 0 s (tolerance 5 s): data_b513_j613 2026-12-22T09:11:14, data_b512_j612 2026-12-22T09:11:14, data_b511_j611 2026-12-22T09:11:14, data_b514_j614 2026-12-22T09:11:14
+ok   ensarra_main_a39b2 63691283_29 wave 1: starts spread 0 s (tolerance 5 s): data_b517_j617 2026-12-22T08:22:22, data_b518_j618 2026-12-22T08:22:22, data_b515_j615 2026-12-22T08:22:22, data_b516_j616 2026-12-22T08:22:22
+ok   ensarra_main_a39b2 63691283_29 wave 2: starts spread 0 s (tolerance 5 s): data_b520_j620 2026-12-22T08:38:14, data_b519_j619 2026-12-22T08:38:14, data_b521_j621 2026-12-22T08:38:14, data_b522_j622 2026-12-22T08:38:14
+ok   ensarra_main_a39b2 63691283_29 wave 3: starts spread 0 s (tolerance 5 s): data_b526_j626 2026-12-22T08:51:19, data_b523_j623 2026-12-22T08:51:19, data_b525_j625 2026-12-22T08:51:19, data_b524_j624 2026-12-22T08:51:19
+ok   ensarra_main_a39b2 63691283_29 wave 4: starts spread 0 s (tolerance 5 s): data_b529_j629 2026-12-22T09:11:22, data_b530_j630 2026-12-22T09:11:22, data_b527_j627 2026-12-22T09:11:22, data_b528_j628 2026-12-22T09:11:22
+ok   ensarra_main_a39b2 63691283_3 wave 1: starts spread 0 s (tolerance 5 s): data_b99_j199 2026-12-22T07:20:02, data_b100_j200 2026-12-22T07:20:02, data_b101_j201 2026-12-22T07:20:02, data_b102_j202 2026-12-22T07:20:02
+ok   ensarra_main_a39b2 63691283_3 wave 2: starts spread 0 s (tolerance 5 s): data_b103_j203 2026-12-22T07:33:24, data_b104_j204 2026-12-22T07:33:24, data_b106_j206 2026-12-22T07:33:24, data_b105_j205 2026-12-22T07:33:24
+ok   ensarra_main_a39b2 63691283_3 wave 3: starts spread 0 s (tolerance 5 s): data_b108_j208 2026-12-22T07:48:21, data_b109_j209 2026-12-22T07:48:21, data_b107_j207 2026-12-22T07:48:21, data_b110_j210 2026-12-22T07:48:21
+ok   ensarra_main_a39b2 63691283_3 wave 4: starts spread 0 s (tolerance 5 s): data_b113_j213 2026-12-22T08:04:21, data_b111_j211 2026-12-22T08:04:21, data_b112_j212 2026-12-22T08:04:21, data_b114_j214 2026-12-22T08:04:21
+ok   ensarra_main_a39b2 63691283_30 wave 1: starts spread 0 s (tolerance 5 s): data_b532_j632 2026-12-22T08:22:32, data_b534_j634 2026-12-22T08:22:32, data_b533_j633 2026-12-22T08:22:32, data_b531_j631 2026-12-22T08:22:32
+ok   ensarra_main_a39b2 63691283_30 wave 2: starts spread 1 s (tolerance 5 s): data_b536_j636 2026-12-22T08:38:17, data_b535_j635 2026-12-22T08:38:17, data_b538_j638 2026-12-22T08:38:18, data_b537_j637 2026-12-22T08:38:18
+ok   ensarra_main_a39b2 63691283_30 wave 3: starts spread 1 s (tolerance 5 s): data_b541_j641 2026-12-22T08:51:27, data_b542_j642 2026-12-22T08:51:27, data_b540_j640 2026-12-22T08:51:28, data_b539_j639 2026-12-22T08:51:28
+ok   ensarra_main_a39b2 63691283_30 wave 4: starts spread 1 s (tolerance 5 s): data_b543_j643 2026-12-22T09:11:48, data_b545_j645 2026-12-22T09:11:48, data_b544_j644 2026-12-22T09:11:48, data_b546_j646 2026-12-22T09:11:49
+ok   ensarra_main_a39b2 63691283_31 wave 1: starts spread 0 s (tolerance 5 s): data_b549_j649 2026-12-22T08:22:22, data_b547_j647 2026-12-22T08:22:22, data_b548_j648 2026-12-22T08:22:22, data_b550_j650 2026-12-22T08:22:22
+ok   ensarra_main_a39b2 63691283_31 wave 2: starts spread 0 s (tolerance 5 s): data_b551_j651 2026-12-22T08:37:27, data_b552_j652 2026-12-22T08:37:27, data_b553_j653 2026-12-22T08:37:27, data_b554_j654 2026-12-22T08:37:27
+ok   ensarra_main_a39b2 63691283_31 wave 3: starts spread 0 s (tolerance 5 s): data_b558_j658 2026-12-22T08:50:40, data_b557_j657 2026-12-22T08:50:40, data_b556_j656 2026-12-22T08:50:40, data_b555_j655 2026-12-22T08:50:40
+ok   ensarra_main_a39b2 63691283_31 wave 4: starts spread 0 s (tolerance 5 s): data_b560_j660 2026-12-22T09:11:15, data_b562_j662 2026-12-22T09:11:15, data_b561_j661 2026-12-22T09:11:15, data_b559_j659 2026-12-22T09:11:15
+ok   ensarra_main_a39b2 63691283_32 wave 1: starts spread 0 s (tolerance 5 s): data_b563_j663 2026-12-22T08:22:21, data_b565_j665 2026-12-22T08:22:21, data_b566_j666 2026-12-22T08:22:21, data_b564_j664 2026-12-22T08:22:21
+ok   ensarra_main_a39b2 63691283_32 wave 2: starts spread 0 s (tolerance 5 s): data_b568_j668 2026-12-22T08:38:15, data_b567_j667 2026-12-22T08:38:15, data_b570_j670 2026-12-22T08:38:15, data_b569_j669 2026-12-22T08:38:15
+ok   ensarra_main_a39b2 63691283_32 wave 3: starts spread 0 s (tolerance 5 s): data_b572_j672 2026-12-22T08:51:22, data_b573_j673 2026-12-22T08:51:22, data_b571_j671 2026-12-22T08:51:22, data_b574_j674 2026-12-22T08:51:22
+ok   ensarra_main_a39b2 63691283_32 wave 4: starts spread 0 s (tolerance 5 s): data_b576_j676 2026-12-22T09:11:38, data_b578_j678 2026-12-22T09:11:38, data_b577_j677 2026-12-22T09:11:38, data_b575_j675 2026-12-22T09:11:38
+ok   ensarra_main_a39b2 63691283_33 wave 1: starts spread 0 s (tolerance 5 s): data_b579_j679 2026-12-22T08:22:27, data_b582_j682 2026-12-22T08:22:27, data_b580_j680 2026-12-22T08:22:27, data_b581_j681 2026-12-22T08:22:27
+ok   ensarra_main_a39b2 63691283_33 wave 2: starts spread 0 s (tolerance 5 s): data_b583_j683 2026-12-22T08:38:13, data_b584_j684 2026-12-22T08:38:13, data_b585_j685 2026-12-22T08:38:13, data_b586_j686 2026-12-22T08:38:13
+ok   ensarra_main_a39b2 63691283_33 wave 3: starts spread 1 s (tolerance 5 s): data_b590_j690 2026-12-22T08:51:27, data_b587_j687 2026-12-22T08:51:28, data_b588_j688 2026-12-22T08:51:28, data_b589_j689 2026-12-22T08:51:28
+ok   ensarra_main_a39b2 63691283_33 wave 4: starts spread 0 s (tolerance 5 s): data_b594_j694 2026-12-22T09:11:44, data_b593_j693 2026-12-22T09:11:44, data_b592_j692 2026-12-22T09:11:44, data_b591_j691 2026-12-22T09:11:44
+ok   ensarra_main_a39b2 63691283_34 wave 1: starts spread 0 s (tolerance 5 s): data_b596_j696 2026-12-22T08:22:21, data_b595_j695 2026-12-22T08:22:21, data_b598_j698 2026-12-22T08:22:21, data_b597_j697 2026-12-22T08:22:21
+ok   ensarra_main_a39b2 63691283_34 wave 2: starts spread 0 s (tolerance 5 s): data_b601_j701 2026-12-22T08:38:10, data_b602_j702 2026-12-22T08:38:10, data_b599_j699 2026-12-22T08:38:10, data_b600_j700 2026-12-22T08:38:10
+ok   ensarra_main_a39b2 63691283_34 wave 3: starts spread 0 s (tolerance 5 s): data_b604_j704 2026-12-22T08:51:17, data_b606_j706 2026-12-22T08:51:17, data_b603_j703 2026-12-22T08:51:17, data_b605_j705 2026-12-22T08:51:17
+ok   ensarra_main_a39b2 63691283_34 wave 4: starts spread 1 s (tolerance 5 s): data_b610_j710 2026-12-22T09:11:42, data_b609_j709 2026-12-22T09:11:43, data_b607_j707 2026-12-22T09:11:43, data_b608_j708 2026-12-22T09:11:43
+ok   ensarra_main_a39b2 63691283_35 wave 1: starts spread 0 s (tolerance 5 s): data_b613_j713 2026-12-22T08:22:49, data_b614_j714 2026-12-22T08:22:49, data_b612_j712 2026-12-22T08:22:49, data_b611_j711 2026-12-22T08:22:49
+ok   ensarra_main_a39b2 63691283_35 wave 2: starts spread 0 s (tolerance 5 s): data_b615_j715 2026-12-22T08:38:13, data_b617_j717 2026-12-22T08:38:13, data_b618_j718 2026-12-22T08:38:13, data_b616_j716 2026-12-22T08:38:13
+ok   ensarra_main_a39b2 63691283_35 wave 3: starts spread 0 s (tolerance 5 s): data_b619_j719 2026-12-22T08:51:18, data_b620_j720 2026-12-22T08:51:18, data_b621_j721 2026-12-22T08:51:18, data_b622_j722 2026-12-22T08:51:18
+ok   ensarra_main_a39b2 63691283_35 wave 4: starts spread 0 s (tolerance 5 s): data_b625_j725 2026-12-22T09:11:50, data_b626_j726 2026-12-22T09:11:50, data_b623_j723 2026-12-22T09:11:50, data_b624_j724 2026-12-22T09:11:50
+ok   ensarra_main_a39b2 63691283_36 wave 1: starts spread 0 s (tolerance 5 s): data_b627_j727 2026-12-22T08:22:29, data_b629_j729 2026-12-22T08:22:29, data_b630_j730 2026-12-22T08:22:29, data_b628_j728 2026-12-22T08:22:29
+ok   ensarra_main_a39b2 63691283_36 wave 2: starts spread 1 s (tolerance 5 s): data_b631_j731 2026-12-22T08:37:22, data_b632_j732 2026-12-22T08:37:22, data_b633_j733 2026-12-22T08:37:23, data_b634_j734 2026-12-22T08:37:23
+ok   ensarra_main_a39b2 63691283_36 wave 3: starts spread 0 s (tolerance 5 s): data_b635_j735 2026-12-22T08:50:40, data_b638_j738 2026-12-22T08:50:40, data_b636_j736 2026-12-22T08:50:40, data_b637_j737 2026-12-22T08:50:40
+ok   ensarra_main_a39b2 63691283_36 wave 4: starts spread 0 s (tolerance 5 s): data_b639_j739 2026-12-22T09:10:59, data_b641_j741 2026-12-22T09:10:59, data_b640_j740 2026-12-22T09:10:59, data_b642_j742 2026-12-22T09:10:59
+ok   ensarra_main_a39b2 63691283_37 wave 1: starts spread 0 s (tolerance 5 s): data_b646_j746 2026-12-22T08:22:28, data_b643_j743 2026-12-22T08:22:28, data_b645_j745 2026-12-22T08:22:28, data_b644_j744 2026-12-22T08:22:28
+ok   ensarra_main_a39b2 63691283_37 wave 2: starts spread 1 s (tolerance 5 s): data_b647_j747 2026-12-22T08:37:20, data_b648_j748 2026-12-22T08:37:20, data_b649_j749 2026-12-22T08:37:20, data_b650_j750 2026-12-22T08:37:21
+ok   ensarra_main_a39b2 63691283_37 wave 3: starts spread 0 s (tolerance 5 s): data_b653_j753 2026-12-22T08:50:33, data_b651_j751 2026-12-22T08:50:33, data_b652_j752 2026-12-22T08:50:33, data_b654_j754 2026-12-22T08:50:33
+ok   ensarra_main_a39b2 63691283_37 wave 4: starts spread 0 s (tolerance 5 s): data_b658_j758 2026-12-22T09:10:41, data_b657_j757 2026-12-22T09:10:41, data_b656_j756 2026-12-22T09:10:41, data_b655_j755 2026-12-22T09:10:41
+ok   ensarra_main_a39b2 63691283_38 wave 1: starts spread 1 s (tolerance 5 s): data_b659_j759 2026-12-22T08:23:42, data_b662_j762 2026-12-22T08:23:42, data_b661_j761 2026-12-22T08:23:43, data_b660_j760 2026-12-22T08:23:43
+ok   ensarra_main_a39b2 63691283_38 wave 2: starts spread 0 s (tolerance 5 s): data_b664_j764 2026-12-22T08:39:27, data_b666_j766 2026-12-22T08:39:27, data_b663_j763 2026-12-22T08:39:27, data_b665_j765 2026-12-22T08:39:27
+ok   ensarra_main_a39b2 63691283_38 wave 3: starts spread 0 s (tolerance 5 s): data_b668_j768 2026-12-22T08:52:28, data_b669_j769 2026-12-22T08:52:28, data_b667_j767 2026-12-22T08:52:28, data_b670_j770 2026-12-22T08:52:28
+ok   ensarra_main_a39b2 63691283_38 wave 4: starts spread 0 s (tolerance 5 s): data_b671_j771 2026-12-22T09:12:19, data_b672_j772 2026-12-22T09:12:19, data_b673_j773 2026-12-22T09:12:19, data_b674_j774 2026-12-22T09:12:19
+ok   ensarra_main_a39b2 63691283_39 wave 1: starts spread 0 s (tolerance 5 s): data_b677_j777 2026-12-22T08:23:35, data_b678_j778 2026-12-22T08:23:35, data_b676_j776 2026-12-22T08:23:35, data_b675_j775 2026-12-22T08:23:35
+ok   ensarra_main_a39b2 63691283_39 wave 2: starts spread 0 s (tolerance 5 s): data_b682_j782 2026-12-22T08:38:11, data_b681_j781 2026-12-22T08:38:11, data_b680_j780 2026-12-22T08:38:11, data_b679_j779 2026-12-22T08:38:11
+ok   ensarra_main_a39b2 63691283_39 wave 3: starts spread 0 s (tolerance 5 s): data_b684_j784 2026-12-22T08:51:22, data_b683_j783 2026-12-22T08:51:22, data_b685_j785 2026-12-22T08:51:22, data_b686_j786 2026-12-22T08:51:22
+ok   ensarra_main_a39b2 63691283_39 wave 4: starts spread 0 s (tolerance 5 s): data_b688_j788 2026-12-22T09:11:37, data_b689_j789 2026-12-22T09:11:37, data_b687_j787 2026-12-22T09:11:37, data_b690_j790 2026-12-22T09:11:37
+ok   ensarra_main_a39b2 63691283_4 wave 1: starts spread 0 s (tolerance 5 s): data_b116_j216 2026-12-22T07:19:58, data_b115_j215 2026-12-22T07:19:58, data_b117_j217 2026-12-22T07:19:58, data_b118_j218 2026-12-22T07:19:58
+ok   ensarra_main_a39b2 63691283_4 wave 2: starts spread 0 s (tolerance 5 s): data_b120_j220 2026-12-22T07:33:37, data_b122_j222 2026-12-22T07:33:37, data_b119_j219 2026-12-22T07:33:37, data_b121_j221 2026-12-22T07:33:37
+ok   ensarra_main_a39b2 63691283_4 wave 3: starts spread 0 s (tolerance 5 s): data_b124_j224 2026-12-22T07:48:52, data_b123_j223 2026-12-22T07:48:52, data_b125_j225 2026-12-22T07:48:52, data_b126_j226 2026-12-22T07:48:52
+ok   ensarra_main_a39b2 63691283_4 wave 4: starts spread 0 s (tolerance 5 s): data_b129_j229 2026-12-22T08:04:55, data_b128_j228 2026-12-22T08:04:55, data_b130_j230 2026-12-22T08:04:55, data_b127_j227 2026-12-22T08:04:55
+ok   ensarra_main_a39b2 63691283_5 wave 1: starts spread 0 s (tolerance 5 s): data_b133_j233 2026-12-22T07:19:57, data_b131_j231 2026-12-22T07:19:57, data_b132_j232 2026-12-22T07:19:57, data_b134_j234 2026-12-22T07:19:57
+ok   ensarra_main_a39b2 63691283_5 wave 2: starts spread 0 s (tolerance 5 s): data_b135_j235 2026-12-22T07:33:07, data_b136_j236 2026-12-22T07:33:07, data_b137_j237 2026-12-22T07:33:07, data_b138_j238 2026-12-22T07:33:07
+ok   ensarra_main_a39b2 63691283_5 wave 3: starts spread 0 s (tolerance 5 s): data_b140_j240 2026-12-22T07:48:11, data_b141_j241 2026-12-22T07:48:11, data_b142_j242 2026-12-22T07:48:11, data_b139_j239 2026-12-22T07:48:11
+ok   ensarra_main_a39b2 63691283_5 wave 4: starts spread 1 s (tolerance 5 s): data_b143_j243 2026-12-22T08:04:10, data_b144_j244 2026-12-22T08:04:11, data_b146_j246 2026-12-22T08:04:11, data_b145_j245 2026-12-22T08:04:11
+ok   ensarra_main_a39b2 63691283_6 wave 1: starts spread 0 s (tolerance 5 s): data_b149_j249 2026-12-22T07:19:57, data_b148_j248 2026-12-22T07:19:57, data_b150_j250 2026-12-22T07:19:57, data_b147_j247 2026-12-22T07:19:57
+ok   ensarra_main_a39b2 63691283_6 wave 2: starts spread 0 s (tolerance 5 s): data_b151_j251 2026-12-22T07:33:05, data_b154_j254 2026-12-22T07:33:05, data_b152_j252 2026-12-22T07:33:05, data_b153_j253 2026-12-22T07:33:05
+ok   ensarra_main_a39b2 63691283_6 wave 3: starts spread 0 s (tolerance 5 s): data_b155_j255 2026-12-22T07:48:13, data_b158_j258 2026-12-22T07:48:13, data_b156_j256 2026-12-22T07:48:13, data_b157_j257 2026-12-22T07:48:13
+ok   ensarra_main_a39b2 63691283_6 wave 4: starts spread 1 s (tolerance 5 s): data_b160_j260 2026-12-22T08:04:04, data_b159_j259 2026-12-22T08:04:05, data_b161_j261 2026-12-22T08:04:05, data_b162_j262 2026-12-22T08:04:05
+ok   ensarra_main_a39b2 63691283_7 wave 1: starts spread 0 s (tolerance 5 s): data_b164_j264 2026-12-22T07:19:56, data_b163_j263 2026-12-22T07:19:56, data_b166_j266 2026-12-22T07:19:56, data_b165_j265 2026-12-22T07:19:56
+ok   ensarra_main_a39b2 63691283_7 wave 2: starts spread 0 s (tolerance 5 s): data_b167_j267 2026-12-22T07:32:59, data_b168_j268 2026-12-22T07:32:59, data_b169_j269 2026-12-22T07:32:59, data_b170_j270 2026-12-22T07:32:59
+ok   ensarra_main_a39b2 63691283_7 wave 3: starts spread 0 s (tolerance 5 s): data_b172_j272 2026-12-22T07:47:57, data_b174_j274 2026-12-22T07:47:57, data_b173_j273 2026-12-22T07:47:57, data_b171_j271 2026-12-22T07:47:57
+ok   ensarra_main_a39b2 63691283_7 wave 4: starts spread 0 s (tolerance 5 s): data_b177_j277 2026-12-22T08:03:31, data_b178_j278 2026-12-22T08:03:31, data_b176_j276 2026-12-22T08:03:31, data_b175_j275 2026-12-22T08:03:31
+ok   ensarra_main_a39b2 63691283_8 wave 1: starts spread 0 s (tolerance 5 s): data_b181_j281 2026-12-22T07:19:56, data_b182_j282 2026-12-22T07:19:56, data_b179_j279 2026-12-22T07:19:56, data_b180_j280 2026-12-22T07:19:56
+ok   ensarra_main_a39b2 63691283_8 wave 2: starts spread 0 s (tolerance 5 s): data_b183_j283 2026-12-22T07:32:53, data_b184_j284 2026-12-22T07:32:53, data_b185_j285 2026-12-22T07:32:53, data_b186_j286 2026-12-22T07:32:53
+ok   ensarra_main_a39b2 63691283_8 wave 3: starts spread 0 s (tolerance 5 s): data_b189_j289 2026-12-22T07:47:52, data_b188_j288 2026-12-22T07:47:52, data_b190_j290 2026-12-22T07:47:52, data_b187_j287 2026-12-22T07:47:52
+ok   ensarra_main_a39b2 63691283_8 wave 4: starts spread 0 s (tolerance 5 s): data_b192_j292 2026-12-22T08:02:46, data_b191_j291 2026-12-22T08:02:46, data_b193_j293 2026-12-22T08:02:46, data_b194_j294 2026-12-22T08:02:46
+ok   ensarra_main_a39b2 63691283_9 wave 1: starts spread 0 s (tolerance 5 s): data_b195_j295 2026-12-22T07:19:57, data_b198_j298 2026-12-22T07:19:57, data_b197_j297 2026-12-22T07:19:57, data_b196_j296 2026-12-22T07:19:57
+ok   ensarra_main_a39b2 63691283_9 wave 2: starts spread 0 s (tolerance 5 s): data_b200_j300 2026-12-22T07:32:59, data_b199_j299 2026-12-22T07:32:59, data_b201_j301 2026-12-22T07:32:59, data_b202_j302 2026-12-22T07:32:59
+ok   ensarra_main_a39b2 63691283_9 wave 3: starts spread 0 s (tolerance 5 s): data_b206_j306 2026-12-22T07:48:03, data_b205_j305 2026-12-22T07:48:03, data_b203_j303 2026-12-22T07:48:03, data_b204_j304 2026-12-22T07:48:03
+ok   ensarra_main_a39b2 63691283_9 wave 4: starts spread 0 s (tolerance 5 s): data_b210_j310 2026-12-22T08:04:09, data_b208_j308 2026-12-22T08:04:09, data_b207_j307 2026-12-22T08:04:09, data_b209_j309 2026-12-22T08:04:09
+ok   ensarra_rep_a39b2 63691284_0 wave 1: starts spread 0 s (tolerance 5 s): data_b51_j151 2026-12-22T08:18:56
+ok   ensarra_rep_a39b2 63691284_1 wave 1: starts spread 0 s (tolerance 5 s): data_b67_j167 2026-12-22T08:18:11
+ok   ensarra_rep_a39b2 63691284_10 wave 1: starts spread 0 s (tolerance 5 s): data_b211_j311 2026-12-22T08:24:05
+ok   ensarra_rep_a39b2 63691284_11 wave 1: starts spread 0 s (tolerance 5 s): data_b227_j327 2026-12-22T08:23:39
+ok   ensarra_rep_a39b2 63691284_12 wave 1: starts spread 0 s (tolerance 5 s): data_b243_j343 2026-12-22T08:23:59
+ok   ensarra_rep_a39b2 63691284_13 wave 1: starts spread 0 s (tolerance 5 s): data_b259_j359 2026-12-22T08:23:36
+ok   ensarra_rep_a39b2 63691284_14 wave 1: starts spread 0 s (tolerance 5 s): data_b275_j375 2026-12-22T08:23:59
+ok   ensarra_rep_a39b2 63691284_15 wave 1: starts spread 0 s (tolerance 5 s): data_b291_j391 2026-12-22T08:22:38
+ok   ensarra_rep_a39b2 63691284_16 wave 1: starts spread 0 s (tolerance 5 s): data_b307_j407 2026-12-22T08:23:50
+ok   ensarra_rep_a39b2 63691284_17 wave 1: starts spread 0 s (tolerance 5 s): data_b323_j423 2026-12-22T08:23:45
+ok   ensarra_rep_a39b2 63691284_18 wave 1: starts spread 0 s (tolerance 5 s): data_b339_j439 2026-12-22T08:24:07
+ok   ensarra_rep_a39b2 63691284_19 wave 1: starts spread 0 s (tolerance 5 s): data_b355_j455 2026-12-22T08:23:54
+ok   ensarra_rep_a39b2 63691284_2 wave 1: starts spread 0 s (tolerance 5 s): data_b83_j183 2026-12-22T08:19:29
+ok   ensarra_rep_a39b2 63691284_20 wave 1: starts spread 0 s (tolerance 5 s): data_b371_j471 2026-12-22T09:16:41
+ok   ensarra_rep_a39b2 63691284_21 wave 1: starts spread 0 s (tolerance 5 s): data_b387_j487 2026-12-22T09:17:47
+ok   ensarra_rep_a39b2 63691284_22 wave 1: starts spread 0 s (tolerance 5 s): data_b403_j503 2026-12-22T09:17:42
+ok   ensarra_rep_a39b2 63691284_23 wave 1: starts spread 0 s (tolerance 5 s): data_b419_j519 2026-12-22T09:25:16
+ok   ensarra_rep_a39b2 63691284_24 wave 1: starts spread 0 s (tolerance 5 s): data_b435_j535 2026-12-22T09:26:31
+ok   ensarra_rep_a39b2 63691284_25 wave 1: starts spread 0 s (tolerance 5 s): data_b451_j551 2026-12-22T09:27:39
+ok   ensarra_rep_a39b2 63691284_26 wave 1: starts spread 0 s (tolerance 5 s): data_b467_j567 2026-12-22T09:28:59
+ok   ensarra_rep_a39b2 63691284_27 wave 1: starts spread 0 s (tolerance 5 s): data_b483_j583 2026-12-22T09:28:58
+ok   ensarra_rep_a39b2 63691284_28 wave 1: starts spread 0 s (tolerance 5 s): data_b499_j599 2026-12-22T09:27:38
+ok   ensarra_rep_a39b2 63691284_29 wave 1: starts spread 0 s (tolerance 5 s): data_b515_j615 2026-12-22T09:27:40
+ok   ensarra_rep_a39b2 63691284_3 wave 1: starts spread 0 s (tolerance 5 s): data_b99_j199 2026-12-22T08:24:06
+ok   ensarra_rep_a39b2 63691284_30 wave 1: starts spread 0 s (tolerance 5 s): data_b531_j631 2026-12-22T09:28:59
+ok   ensarra_rep_a39b2 63691284_31 wave 1: starts spread 0 s (tolerance 5 s): data_b547_j647 2026-12-22T09:27:39
+ok   ensarra_rep_a39b2 63691284_32 wave 1: starts spread 0 s (tolerance 5 s): data_b563_j663 2026-12-22T09:28:59
+ok   ensarra_rep_a39b2 63691284_33 wave 1: starts spread 0 s (tolerance 5 s): data_b579_j679 2026-12-22T09:27:39
+ok   ensarra_rep_a39b2 63691284_34 wave 1: starts spread 0 s (tolerance 5 s): data_b595_j695 2026-12-22T09:29:00
+ok   ensarra_rep_a39b2 63691284_35 wave 1: starts spread 0 s (tolerance 5 s): data_b611_j711 2026-12-22T09:29:03
+ok   ensarra_rep_a39b2 63691284_36 wave 1: starts spread 0 s (tolerance 5 s): data_b627_j727 2026-12-22T09:27:38
+ok   ensarra_rep_a39b2 63691284_37 wave 1: starts spread 0 s (tolerance 5 s): data_b643_j743 2026-12-22T09:27:38
+ok   ensarra_rep_a39b2 63691284_38 wave 1: starts spread 0 s (tolerance 5 s): data_b659_j759 2026-12-22T09:28:57
+ok   ensarra_rep_a39b2 63691284_39 wave 1: starts spread 0 s (tolerance 5 s): data_b675_j775 2026-12-22T09:29:00
+ok   ensarra_rep_a39b2 63691284_4 wave 1: starts spread 0 s (tolerance 5 s): data_b115_j215 2026-12-22T08:25:55
+ok   ensarra_rep_a39b2 63691284_5 wave 1: starts spread 0 s (tolerance 5 s): data_b131_j231 2026-12-22T08:23:37
+ok   ensarra_rep_a39b2 63691284_6 wave 1: starts spread 0 s (tolerance 5 s): data_b147_j247 2026-12-22T08:23:39
+ok   ensarra_rep_a39b2 63691284_7 wave 1: starts spread 0 s (tolerance 5 s): data_b163_j263 2026-12-22T08:22:23
+ok   ensarra_rep_a39b2 63691284_8 wave 1: starts spread 0 s (tolerance 5 s): data_b179_j279 2026-12-22T08:21:11
+ok   ensarra_rep_a39b2 63691284_9 wave 1: starts spread 0 s (tolerance 5 s): data_b195_j295 2026-12-22T08:23:32
+PACKING PASS

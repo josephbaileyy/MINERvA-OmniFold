@@ -1,0 +1,6 @@
+controls passed: 1 2 3 4 5; files read at their sha256: 11024
+674eb102f33d1b2cfeb33d6e57256843af170f92f405218ba9274ab74a9130c7  bins-own.tsv
+4076e9271d2324bc5c643133a44ea93a72818887ddaea5853729ff5b50aa964e  bins-published.tsv
+5f63a97f0672a835ae02ee077a1f0f49be49e518035e148696c9f586cc260b2c  readout.json
+73f34b322bc82972e09d1923ec9239d5287240790e24fc7b171b4ed99efcbfcc  controls.json
+WRITTEN: values only in the files

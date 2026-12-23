@@ -1,0 +1,124 @@
+The first failing test of each broken copy in mutants-profile-changed.txt: test, the line that failed, and what it said (cut at 300 characters).
+41 FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data', 'f0b': '135 MeV pseudo-data', 'f1': ' ', 'figures': '135 MeV pseudo-data', 'vatlas': '135 MeV pseudo-data', 'prr': '135 MeV pseudo-data', 'rsn': '135 MeV pseudo-data'})
+   with self.assertRaises(P.Stop) as e:
+   AssertionError: Stop not raised
+42 FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data'})
+   with self.assertRaises(P.Stop) as e:
+   AssertionError: Stop not raised
+43 FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data', 'f0b': '135 MeV pseudo-data', 'f1': '135 MeV pseudo-data', 'figures': '135 MeV pseudo-data', 'prr': '135 MeV pseudo-data', 'rsn': '135 MeV pseudo-data'})
+   with self.assertRaises(P.Stop) as e:
+   AssertionError: Stop not raised
+44 FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data', 'f0b': '135 MeV pseudo-data', 'f1': '135 MeV pseudo-data', 'figures': '135 MeV pseudo-data', 'prr': '135 MeV pseudo-data', 'rsn': '135 MeV pseudo-data'})
+   with self.assertRaises(P.Stop) as e:
+   AssertionError: Stop not raised
+45 FAIL: test_a_phase_2_run_makes_exactly_what_is_left_in (__main__.Omit.test_a_phase_2_run_makes_exactly_what_is_left_in) (o={'prr': '135 MeV pseudo-data', 'rsn': '135 MeV pseudo-data', 'xk': '135 MeV pseudo-data', 'eav': '135 MeV pseudo-data', 'vatlas': '135 MeV pseudo-data'}, args=['--only', 'cr', 'eav'])
+   self.assertIn(text, r.stderr)
+   AssertionError: "would make ['eav']" not found in 'STOP fd_chain_profile: 0 values still $todo []; 1 refused ["omit: \'eav\' is not one of (\'f0\', \'f0b\', \'f1\', \'figures\', \'vatlas\', \'e2\', \'e2sens\', \'gover\', \'prr\', \'rsn\', \'xk\', \'cr-verdict\')"]\n'
+49 FAIL: test_the_records_are_the_constants_each_readout_reads (__main__.Omit.test_the_records_are_the_constants_each_readout_reads)
+   self.assertEqual({c for c in names if c in base and P.digests(base[c])} | {k.upper(), "VF_DP"}, set(O.RECORDS[k]), k)
+   AssertionError: Items in the first set but not the second:
+50 FAIL: test_a_changed_tool_is_refused (__main__.Omit.test_a_changed_tool_is_refused)
+   with self.assertRaises(SystemExit) as e:
+   AssertionError: SystemExit not raised
+51 FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) [fd_vf_addition]
+   self.assertEqual(less, want)
+   AssertionError: Lists differ: [('C [7530 chars]e), ('g', 'E-vf-with', 'fd_g_compare'), ("C E [2361 chars]on')] != [('C [7530 chars]e), ("S vf-with g: Stage G's predictions are i[2761 chars]on')]
+52 FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) [fd_vf_addition]
+   self.assertEqual(less, want)
+   AssertionError: Lists differ: [('C [3840 chars]), ('g', 'old-nopl', 'fd_g_compare'), ('R S ol[4579 chars]on')] != [('C [3840 chars]), ('R E old-with g: the committed readout is [6451 chars]on')]
+53 FAIL: test_cr_without_its_verdict (__main__.Omit.test_cr_without_its_verdict)
+   self.assertIsNone(d[last])
+   AssertionError: 'agree' is not None
+55 FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause)
+   with self.assertRaises(SystemExit) as cm:
+   AssertionError: SystemExit not raised
+56 FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause)
+   self.assertIn(clause, str(cm.exception))
+   AssertionError: 's1_npz is the file Stage G ran on' not found in 'FAIL control S: genie_cv: sigma_total_over_f is the relative sigma of C_total + C_resp: differs'
+57 FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [moved from the block to C_total]
+   self.assertIn(clause, str(cm.exception))
+   AssertionError: 'the relative sigma of C_resp' not found in 'FAIL control S: genie_cv: sigma_total_over_f is the relative sigma of C_total + C_resp: differs'
+58 FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [moved from the block to C_total]
+   self.assertIn(clause, str(cm.exception))
+   AssertionError: 'the relative sigma of C_resp' not found in 'FAIL control S: genie_cv: sigma_total_over_f is the relative sigma of C_total + C_resp: differs'
+59 FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [C_total]
+   with self.assertRaises(SystemExit) as cm:
+   AssertionError: SystemExit not raised
+60 FAIL: test_s_reads_every_prediction (__main__.WithoutF0b.test_s_reads_every_prediction) [genie_mec]
+   self.assertIn(f"FAIL control {control}", str(cm.exception))
+   AssertionError: 'FAIL control S' not found in 'FAIL control K2: genie_mec: sigma_total_over_f is the same on its cells: differs'
+61 FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [moved from the block to C_total]
+   with self.assertRaises(SystemExit) as cm:
+   AssertionError: SystemExit not raised
+62 ERROR: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [15 cells]
+   sig = np.sqrt(np.diag(Ct + X)) / f
+   ValueError: operands could not be broadcast together with shapes (16,16) (15,15) 
+63 FAIL: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause) [15 cells]
+   self.assertIn(clause, str(cm.exception))
+   AssertionError: 'one entry per cell' not found in 'FAIL control S: genie_cv: sigma_total_over_f is the relative sigma of C_total + C_resp: differs'
+64 FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker)
+   self.assertEqual(rc, 0, out)
+   AssertionError: 1 != 0 : FAIL ratio: the sidecar says F0b was left out, and why, only when it was
+65 FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker)
+   self.assertEqual(rc, 0, out)
+   AssertionError: 1 != 0 : FAIL ratio: the sidecar says F0b was left out, and why, only when it was
+66 FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker)
+   self.assertEqual(rc, 0, out)
+   AssertionError: 1 != 0 : FAIL ratio: the inputs' sha256 are the sidecar's
+67 ERROR: test_s_each_clause (__main__.WithoutF0b.test_s_each_clause)
+   with open(path, "rb") as fh:
+   TypeError: expected str, bytes or os.PathLike object, not NoneType
+68 FAIL: test_argparse (__main__.WithoutF0b.test_argparse) [no F0b and no reason]
+   with self.subTest(name), self.assertRaises(SystemExit) as e, mock.patch("sys.stderr"):
+   AssertionError: SystemExit not raised
+69 FAIL: test_argparse (__main__.WithoutF0b.test_argparse) [both]
+   with self.subTest(name), self.assertRaises(SystemExit) as e, mock.patch("sys.stderr"):
+   AssertionError: SystemExit not raised
+70 FAIL: test_argparse (__main__.WithoutF0b.test_argparse) [a blank reason]
+   with self.subTest(name), self.assertRaises(SystemExit) as e, mock.patch("sys.stderr"):
+   AssertionError: SystemExit not raised
+71 FAIL: test_k1_each_clause (__main__.Controls.test_k1_each_clause) (clause='same C_resp')
+   with self.assertRaises(SystemExit) as cm:
+   AssertionError: SystemExit not raised
+72 FAIL: test_k2_f0b_and_the_data (__main__.Controls.test_k2_f0b_and_the_data)
+   with self.assertRaises(SystemExit) as cm:
+   AssertionError: SystemExit not raised
+73 FAIL: test_k1_each_clause (__main__.Controls.test_k1_each_clause) (clause='this definition')
+   with self.assertRaises(SystemExit) as cm:
+   AssertionError: SystemExit not raised
+74 FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker)
+   self.assertEqual(rc, 1, out)
+   AssertionError: 0 != 1 : OK: 502 checks, 0 failed, 3 sidecars
+75 FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker)
+   self.assertEqual((rc, out.count("FAIL ")), (1, 1), out)
+   AssertionError: Tuples differ: (0, 0) != (1, 1)
+76 FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker)
+   self.assertIn(f"FAIL {want}", out)
+   AssertionError: 'FAIL the S1 product and the block are the files Stage G ran on' not found in "FAIL ratio: the inputs' sha256 are the sidecar's\nFAIL modes: the inputs' sha256 are the sidecar's\nFAIL sens: the inputs' sha256 are the sidecar's\nFAILED: 502 checks, 3 failed, 3 sidecars\n"
+77 FAIL: test_the_checker (__main__.WithoutF0b.test_the_checker)
+   self.assertEqual(self.check(*argv, *end)[0], 2)
+   AssertionError: 1 != 2
+78 FAIL: test_the_figures_stay_without_f0b (__main__.Omit.test_the_figures_stay_without_f0b) [fd_vf_addition]
+   self.assertEqual(at["--extra-block-npz"], blocks[s["arm"]])
+   AssertionError: '/hom[86 chars]0261024/fd/gencmp-e/rerun1/inputs/cresp-20261026/out/cresp.npz' != '/hom[86 chars]0261024/fd/with-cpl/block/cpl_block.npz'
+79 FAIL: test_the_figures_stay_without_f0b (__main__.Omit.test_the_figures_stay_without_f0b) [fd_vf_addition]
+   self.assertEqual(at["--without-f0b"], WHY)
+   AssertionError: 'left out' != '135 MeV pseudo-data'
+80 FAIL: test_the_figures_stay_without_f0b (__main__.Omit.test_the_figures_stay_without_f0b) [fd_cpl_addition]
+   self.assertNotIn("f0b_readout", s["pins"] or {})
+   AssertionError: 'f0b_readout' unexpectedly found in {'g_readout': 'b55366b3fd2d35a5426351531a9aa002a4d6be4b1048bd27339491e8c400a6fd', 'g_diag_readout': 'bfd529ab67ddf6e9d72de5ddda9d6318fe5b055b008b9af1bbd0af5d45a64de2', 'g_followup_readout': '5c95c6d0f43ba0288d293e6b21f97c082f4a090adf22ca97fec1396df
+81 FAIL: test_the_figures_stay_without_f0b (__main__.Omit.test_the_figures_stay_without_f0b) [fd_vf_addition]
+   self.assertNotIn("f0b_readout", s["pins"] or {})
+   AssertionError: 'f0b_readout' unexpectedly found in {'g_readout': 'a19009e0bd83b9bb8f9ad65fb65804e6f62c8953310103fbfe6fce5f84995875', 'g_diag_readout': '522bfafa3016fadbd62c72f9f34153e17cd514a3b06acf282030d550f5dc1855', 'g_followup_readout': '586cd74105d0837c69290d0370f6327cda75a92ee31f2d437658c626b
+82 FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps)
+   self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+   AssertionError: 1 != 0 : STOP fd_chain_omit: fd_cpl_addition.with_arm holds the text of an edit 0 times, not once: '    fig = Wd / "figures"\n    c.run("figures", "with", "fd_g_figures", step_argv('
+83 FAIL: test_a_phase_2_run_makes_exactly_what_is_left_in (__main__.Omit.test_a_phase_2_run_makes_exactly_what_is_left_in)
+   self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+   AssertionError: 1 != 0 : STOP fd_chain_profile: 0 values still $todo []; 1 refused ["omit: 'e2' is not one of ('f0', 'f0b', 'f1', 'figures', 'vatlas', 'eav', 'e2sens', 'gover', 'prr', 'rsn', 'xk', 'cr-verdict')"]
+84 FAIL: test_phase_2_does_not_run_on_v1s_records (__main__.Omit.test_phase_2_does_not_run_on_v1s_records) (readout='gover', constant='GOVER')
+   self.assertNotIn(f"{k}: {c}", O.old_records({**fresh, c: base[c]}, base, P.digests, {k: WHY}))
+   AssertionError: 'gover: GOVER' unexpectedly found in ['gover: GOVER']
+85 FAIL: test_phase_2_does_not_run_on_v1s_records (__main__.Omit.test_phase_2_does_not_run_on_v1s_records)
+   self.assertIn("the base's own records: ['cr: CR'", r.stderr)
+   AssertionError: "the base's own records: ['cr: CR'" not found in "STOP fd_chain_profile: phase 2 would put a new matrix into the base's own records: ['gover: GOVER', 'gover: OLD_DP_CPL', 'gover: VF_DP', 'cr: CR', 'cr: OLD_DP_CPL', 'cr: VF_DP', 'gch: GCH', 'gch: CPL_BLOCK', 'gch: OLD_DP_CPL', 'gch: V

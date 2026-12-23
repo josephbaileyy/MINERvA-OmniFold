@@ -1,0 +1,9 @@
+2026-12-22, trial_end_to_end.py at main 91ebe7afb: ens-build's made-up ensemble (test_v2_s1_assemble.EndToEnd, definition "135") -> v2_s1_assemble.py
+-> v2_to_s1_layout.py convert, beside s1_assemble.py's own file from the same products. No real data.
+{"do": "convert", "ok": true, "npz_sha256": "f58adae2fd28b311f7da87ec9be4d528b613432e6c6e8b135daac9c33ac691e8", "readout_sha256": "40c151744b8d09e5b1101efefce0f32883ebd375f7eb721872343f57ef7fc628", "arrays_identical": 51}
+same arrays as version 1's file: True | same types and shapes: True
+U identical: True
+readout keys equal: True | meta keys only in v1: [] only in mine: ['converted_from', 'definition', 'status']
+input names equal: True | digests that differ: []
+blocks equal: True | seeds True
+largest relative difference of sigma: 2.4358293160275934e-13

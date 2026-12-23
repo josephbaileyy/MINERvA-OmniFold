@@ -509,6 +509,23 @@ class EveryClass(unittest.TestCase):
                     self.assertIsInstance(rc, int)
                     self.assertNotEqual(rc, 0)
 
+    def test_the_roster_classes_are_the_drivers_reference_free_ones(self):
+        """every DEF 139 class but cresp139 (C-BIND, no roster 139 verifier) is keyed by its roster's class column, so
+        the hook prints the roster verifier's argv for it, never the DEF 135 verifier's"""
+        want = {c: s["roster_class"] for c, s in ra.CLASSES.items() if ra.reference_free(c)}
+        self.assertEqual(cm.ROSTER_CLASSES, want)
+        self.assertEqual(cm.ROSTER_CLASSES["periods139r"], "C_PL,5D")
+
+    def test_a_one_member_fix_validation_has_no_class_verifier(self):
+        """review of #2581, D5: the hook refuses periodsfix by name, before it reads the PW or writes anything"""
+        with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()) as so, \
+                contextlib.redirect_stderr(io.StringIO()) as se:
+            rc = cm.main(["--pw", f"{t}/ensemble-arraysa-periodsfix-20261211T010000Z", "--class", "periodsfix",
+                          "--out", f"{t}/out"])
+            self.assertFalse((Path(t) / "out").exists())
+        self.assertNotEqual(rc, 0)
+        self.assertIn("periodsfix has no class verifier and no class manifest", so.getvalue() + se.getvalue())
+
 
 class CrespHook(Hook):
     """Every Hook test again, on a cresp135 PW (C_resp's DEF 135 validation): no verifier command; the hook CERTIFIES
@@ -1082,10 +1099,12 @@ class U139Hook(Hook):
                 (pw / "preflight" / "preflight.json").write_text(json.dumps({"pass": "preflight", "pass_all": True,
                                                                              "class": "another"}))
                 out = self.t / f"pins-out-{cls}"
-                with mock.patch.object(cm, "build", return_value=([], [])):
+                part = ["--part", "p.json", "--expect-part-sha256", "0" * 64] if cls in cm.PART_CLASSES else []
+                with mock.patch.object(cm, "build", return_value=([], [])), \
+                        mock.patch.object(cm, "part_rows", return_value=([], [], {})):
                     so, se = io.StringIO(), io.StringIO()
                     with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
-                        rc = cm.main(["--pw", str(pw), "--class", cls, "--out", str(out)])
+                        rc = cm.main(["--pw", str(pw), "--class", cls, "--out", str(out), *part])
                 self.assertEqual(rc, 2, so.getvalue() + se.getvalue())
                 self.assertIn("not a passing class", se.getvalue())
                 self.assertEqual(sorted(out.glob("*.tsv")) if out.exists() else [], [])
@@ -1108,6 +1127,136 @@ class A139Hook(U139Hook):
     """Every universes139 Hook test again, on a setA139 PW (set A's DEF 139 production, DIR-RULING-SETA139-SCOPE-20261215
     (a)): reference-free and roster-keyed the same way, so the hook prints its roster, not a verifier command."""
     CLS139, ROSTER139, KEY139 = "setA139", "tables/rosters/setA-139.tsv", "C_stat set A"
+
+
+class PeriodsHook(U139Hook):
+    """Every universes139 Hook test again, on a periods139 PW run with a part file (PERIODS-PARTS-1222), then the part's
+    own cases. The PW has the real shape: each central first in its task, one kinematics table per period."""
+    CLS139, ROSTER139, KEY139 = "periods139", "tables/rosters/periods-139.tsv", "C_PL,5D"
+    PERIODS = ["5b_PA_b-_j-", "5b_PA_b1001_j-", "5b_PB_b-_j-", "5b_PB_b2001_j-", "5b_PC_b-_j-"]
+    CENTRALS = [f"5b_P{p}_b-_j-.npz" for p in "ABC"]
+
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], NAMES=self.PERIODS)
+        p.start()
+        self.addCleanup(p.stop)
+        self.part_args = None
+        super().setUp()
+
+    def tables_of(self):
+        return [{"member": g, "path": f"table/{g}.npz", "cmd": []} for g in ("PA", "PB", "PC", "5b_ALL")]
+
+    def kin(self):
+        return {t["member"]: {"path": str(self.pw / "first" / t["path"]), "sha256": sha(t["member"].encode())}
+                for t in self.tables_of()}
+
+    def record(self, which, k, members, **over):
+        return super().record(which, k, members, **{"kinematics_table": self.kin(), **over})
+
+    def build(self, tasks=None):
+        self.table.pop("table", None)
+        self.table["tables"] = self.tables_of()
+        super().build(tasks)
+        for t in self.tables_of():
+            (self.pw / "first" / t["path"]).write_bytes(t["member"].encode())
+        self.first.pop("table_step", None)
+        self.first["table_steps"] = {t["member"]: {"rc": 0, "sha256": sha(t["member"].encode())}
+                                     for t in self.tables_of()}
+        self.write("first/arrays-run.json", self.first)
+
+    def part(self, members=None, **over):
+        """The arguments of a part file naming ``members`` (all of the run's by default)."""
+        doc = {"schema": "ensemble-class-part/1", "class": "C_PL,5D", "part": "p", "pw": self.pw.name,
+               "members": sorted(f"{n}.npz" for n in NAMES) if members is None else members, **over}
+        raw = json.dumps(doc).encode()
+        path = self.t / f"part-{sha(raw)[:12]}.json"
+        path.write_bytes(raw)
+        return ["--part", str(path), "--expect-part-sha256", sha(raw)]
+
+    def run_hook(self, pw=None):
+        self.n += 1
+        out = self.t / f"out{self.n}"
+        self.used = self.part() if self.part_args is None else self.part_args
+        so, se = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+            rc = cm.main(["--pw", str(pw or self.pw), "--class", CLS, "--out", str(out), *self.used])
+        return rc, out, so.getvalue(), se.getvalue()
+
+    def want_line(self, out):
+        return super().want_line(out) + " " + shlex.join(self.used)
+
+    def test_a_missing_main_task_is_left_out(self):
+        """here the missing task's members are the part's, so the hook refuses rather than leave them to the verifier"""
+        for d in ("main/task-1", "repeat/task-1"):
+            (self.pw / d / "arrays-run.json").unlink()
+        self.refused("2 part member(s) have no row in this run: ['5b_PB_b-_j-.npz', '5b_PB_b2001_j-.npz']")
+
+    # the shared kinematics table's own case, and the ones that rebuild its first step: Cresp139Hook has their
+    # per-member forms
+    test_the_identity_is_the_pws_own_first_step = None
+
+    def test_the_part_alone_is_written_with_its_witnesses(self):
+        self.part_args = self.part(self.CENTRALS)
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual(sorted(rows), self.CENTRALS)
+        self.assertEqual(sorted(w["member"] for w in reps), self.CENTRALS)
+        info = json.loads(so.splitlines()[0])
+        self.assertEqual({k: info[k] for k in ("members", "witnesses", "part", "part_sha256", "left_out_members",
+                                               "left_out_witnesses")},
+                         {"members": 3, "witnesses": 3, "part": "p", "part_sha256": self.part_args[3],
+                          "left_out_members": 2, "left_out_witnesses": 0})
+        self.assertEqual(so.splitlines()[1], self.want_line(out))
+
+    def test_the_witnesses_of_members_left_out_are_left_out(self):
+        self.part_args = self.part(["5b_PA_b1001_j-.npz", "5b_PC_b-_j-.npz"])
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual((sorted(rows), [w["member"] for w in reps]),
+                         (["5b_PA_b1001_j-.npz", "5b_PC_b-_j-.npz"], ["5b_PC_b-_j-.npz"]))
+        info = json.loads(so.splitlines()[0])
+        self.assertEqual((info["left_out_members"], info["left_out_witnesses"]), (3, 2))
+
+    def test_a_member_left_out_is_still_judged(self):
+        """the part chooses what is written, not what is read: a bad record of a member outside it refuses"""
+        self.part_args = self.part(self.CENTRALS)
+        self.write("repeat/task-0/arrays-run.json", self.record("repeat", 0, [NAMES[0]], pass_all=False))
+        self.refused("is not a passing C-REPEAT")
+
+    def test_a_part_that_is_not_this_runs_refuses(self):
+        mine = self.part(self.CENTRALS)
+        not_mine = "is not an ensemble-class-part/1 file of class C_PL,5D on ensemble-arraysa-periods139-"
+        cases = {"a member the run lacks": (self.part([*self.CENTRALS, "5b_PD_b-_j-.npz"]),
+                                            "1 part member(s) have no row in this run: ['5b_PD_b-_j-.npz']"),
+                 "another PW": (self.part(self.CENTRALS, pw="ensemble-arraysa-periods139-20261211T010001Z"), not_mine),
+                 "another class": (self.part(self.CENTRALS, **{"class": "C_seed"}), not_mine),
+                 "another schema": (self.part(self.CENTRALS, schema="ensemble-class-part/2"), not_mine),
+                 "no members": (self.part([]), "sorted list of distinct names"),
+                 "members out of order": (self.part(self.CENTRALS[::-1]), "sorted list of distinct names"),
+                 "a member twice": (self.part([self.CENTRALS[0], *self.CENTRALS]), "sorted list of distinct names"),
+                 "members not a list": (self.part("5b_PA_b-_j-.npz"), "sorted list of distinct names"),
+                 "a member that is not a name": (self.part([1]), "sorted list of distinct names"),
+                 "another digest": ([*mine[:3], "0" * 64], f"is {mine[3]}, not {'0' * 64}")}
+        for why, (args, said) in cases.items():
+            with self.subTest(why):
+                self.part_args = args
+                self.refused(said)
+
+    def test_the_run_periods_need_a_part_and_no_other_class_takes_one(self):
+        said = "exactly ('periods139', 'periods139r') take them"
+        for why, args in (("no part", []), ("no digest", self.part()[:2]), ("a digest alone", self.part()[2:])):
+            with self.subTest(why):
+                self.part_args = args
+                self.refused(said)
+        for cls in sorted(set(cm.ROSTER_CLASSES) | {"universes", "cresp139"}):
+            with self.subTest(cls):
+                takes = cls in ("periods139", "periods139r")
+                se = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(se):
+                    rc = cm.main(["--pw", str(self.pw), "--class", cls, "--out", str(self.t / f"x-{cls}"), *self.part()])
+                self.assertEqual((rc, said in se.getvalue()), (0 if cls == "periods139" else 2, not takes), se.getvalue())
 
 
 class ShallowImport(unittest.TestCase):

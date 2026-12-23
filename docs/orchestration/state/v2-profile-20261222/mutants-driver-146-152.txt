@@ -1,0 +1,10 @@
+unmutated test_fd_chain_profile.py Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels Set.test_a_tool_that_writes_the_period_blocks_labels_itself_stops: rc 0, Ran 2 tests in 0.702s | OK, 1 s
+146 KILLED   the setting does nothing: FAIL: test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels (__main__.Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels) | Ran 1 test in 0.693s, 1 s
+147 KILLED   every new profile gets the labels: FAIL: test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels (__main__.Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels) | Ran 1 test in 0.381s, 0 s
+148 KILLED   the product doesn't get them: FAIL: test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels (__main__.Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels) | Ran 1 test in 0.692s, 1 s
+149 KILLED   the deposit doesn't get them: FAIL: test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels (__main__.Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels) | Ran 1 test in 0.684s, 1 s
+150 KILLED   one of the five labels is missing: FAIL: test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels (__main__.Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels) | Ran 1 test in 0.713s, 1 s
+151 KILLED   a setting that isn't true or false passes: FAIL: test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels (__main__.Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels) | Ran 1 test in 0.707s, 1 s
+152 KILLED   a label the tool wrote itself is written over: FAIL: test_a_tool_that_writes_the_period_blocks_labels_itself_stops (__main__.Set.test_a_tool_that_writes_the_period_blocks_labels_itself_stops) | Ran 2 tests in 0.701s, 1 s
+unmutated again test_fd_chain_profile.py Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels Set.test_a_tool_that_writes_the_period_blocks_labels_itself_stops: rc 0, Ran 2 tests in 0.693s | OK, 1 s
+7 of 7 killed: 146 147 148 149 150 151 152

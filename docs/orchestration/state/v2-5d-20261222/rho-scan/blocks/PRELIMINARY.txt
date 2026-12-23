@@ -1,0 +1,5 @@
+PRELIMINARY
+
+blocks.npz (sha256 23bb7b406aa38daa4eaa71b2f873818a1751784bd10cdfe5dc3ba78e7ed740cd) holds seven blocks of version 2's covariance on MINERvA's 205 bins, before
+division by the bin areas: C_stat, syst (43 bands and the normalization), C_seed, C_PL5D, C_model, C_resp and inflation. Their sum is M205/V of
+../../projection/projection/projection.npz. It is a working product of the correlation scan and not a release.

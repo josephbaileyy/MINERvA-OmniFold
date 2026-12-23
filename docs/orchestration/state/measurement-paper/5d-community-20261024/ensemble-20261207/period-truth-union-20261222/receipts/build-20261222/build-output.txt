@@ -1,0 +1,13 @@
+TRUTH PA ee63628aea120118830c47c84c4fe25b2d54cf985552294a612cdb7fdceaaacb fine reproduced to 0.00e+00, union re-sums to 6.22e-15
+TRUTH PB 77001f71e1093c8b27659e6553e454bb99f855aeff717cf0122b2198580eab97 fine reproduced to 0.00e+00, union re-sums to 6.77e-15
+TRUTH PC 419826948e575f8d305d19e27c896c2f92833170b3b2a6fae1548074b0287ed4 fine reproduced to 0.00e+00, union re-sums to 2.89e-15
+TRUTH ALL 0059a5a088e91bc4abfbb1819bf1ec82d0cbf9abf499b3a94706d79eebf4c063 fine reproduced to 0.00e+00, union re-sums to 8.10e-15
+COMPLETENESS period_PA max|c-1| = 7.567e-04 over 10421 cells, 0 without a denominator: OK
+COMPLETENESS period_PB max|c-1| = 1.393e-03 over 10167 cells, 0 without a denominator: OVER THE LIMIT
+COMPLETENESS period_PC max|c-1| = 3.746e-04 over 9864 cells, 0 without a denominator: OK
+COMPLETENESS period_ALL max|c-1| = 4.333e-04 over 10693 cells, 0 without a denominator: OK
+COMPLETENESS detector max|c-1| = 4.333e-04 over 10693 cells, 0 without a denominator: OK
+COMPLETENESS bank max|c-1| = 2.020e-01 over 10693 cells, 0 without a denominator: OVER THE LIMIT
+COMPLETENESS lateral max|c-1| = 4.333e-04 over 10693 cells, 0 without a denominator: OK
+COMPLETENESS cresp max|c-1| = 4.333e-04 over 10693 cells, 0 without a denominator: OK
+RESULT truths=4 completeness: over=['period_PB', 'bank'] not measured=[]

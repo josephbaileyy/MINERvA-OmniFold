@@ -1,0 +1,16 @@
+unmutated: rc 0, Ran 52 tests in 43.673s | OK, 44 s
+42 KILLED   half the closure grades are left out: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data'}) | Ran 40 tests in 28.805s, 29 s
+43 KILLED   the readers of F0b and F1 stay without them: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data', 'f0b': '135 MeV pseudo-data', 'f1': '135 MeV pseudo-data', 'vatlas': ', 28 s
+44 KILLED   vatlas stays without F0b: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'f0': '135 MeV pseudo-data', 'f0b': '135 MeV pseudo-data', 'f1': '135 MeV pseudo-data', 'figures': , 29 s
+45 KILLED   eav can't be left out: FAIL: test_a_phase_2_run_makes_exactly_what_is_left_in (__main__.Omit.test_a_phase_2_run_makes_exactly_what_is_left_in) (o={'prr': '135 MeV pseudo-data', 'rsn': '135 MeV pseudo-data', 'xk': '135 MeV p, 30 s
+46 KILLED   PROFILE.json does not name the code that makes the edits: ERROR: test_the_block_is_v1s_byte_for_byte (__main__.V1.test_the_block_is_v1s_byte_for_byte) | Ran 52 tests in 41.093s, 41 s
+47 KILLED   PROFILE.json does not name the base profile: ERROR: test_the_block_is_v1s_byte_for_byte (__main__.V1.test_the_block_is_v1s_byte_for_byte) | Ran 52 tests in 37.635s, 38 s
+48 KILLED   phase 2 runs on v1's records: FAIL: test_phase_2_does_not_run_on_v1s_records (__main__.Omit.test_phase_2_does_not_run_on_v1s_records) | Ran 41 tests in 30.933s, 31 s
+49 KILLED   a phase 2 record is not checked: FAIL: test_the_records_are_the_constants_each_readout_reads (__main__.Omit.test_the_records_are_the_constants_each_readout_reads) | Ran 42 tests in 30.075s, 30 s
+50 KILLED   an edit that finds no text passes: FAIL: test_a_changed_tool_is_refused (__main__.Omit.test_a_changed_tool_is_refused) | Ran 37 tests in 31.281s, 31 s
+51 KILLED   an edit takes control S with it: FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) [fd_vf_addition] | Ran 36 tests in 24.619s, 25 s
+52 KILLED   an edit takes the chdefs readouts' control R with it: FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) [fd_vf_addition] | Ran 36 tests in 25.937s, 26 s
+53 KILLED   cr keeps an outcome: FAIL: test_cr_without_its_verdict (__main__.Omit.test_cr_without_its_verdict) | Ran 39 tests in 30.828s, 31 s
+54 KILLED   a changed binary passes: FAIL: test_a_changed_binary_a_missing_and_an_extra_file_fail (__main__.Compare.test_a_changed_binary_a_missing_and_an_extra_file_fail) | Ran 5 tests in 3.594s, 4 s
+unmutated again: rc 0, Ran 52 tests in 41.927s | OK, 42 s
+13 of 13 killed, mutants 42 to 54

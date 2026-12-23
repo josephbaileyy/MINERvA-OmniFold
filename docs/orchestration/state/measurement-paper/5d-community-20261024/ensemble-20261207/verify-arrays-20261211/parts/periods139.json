@@ -1,0 +1,31 @@
+{
+  "schema": "ensemble-class-part/1",
+  "class": "C_PL,5D",
+  "definition": "139",
+  "roster_sha256": "77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c",
+  "part": "periods139-centrals",
+  "pw": "ensemble-arraysa-periods139-20261219T061733Z",
+  "members": [
+    "5b_PA_b-_j-.npz",
+    "5b_PB_b-_j-.npz",
+    "5b_PC_b-_j-.npz"
+  ],
+  "validation": {
+    "done": "/pscratch/sd/j/josephrb/ensemble-final-ponly-20261211/main/mP/ensemble_data.done",
+    "sha256": "2eae38257498b6c8e1b878901226bb90791e04badf3dfa42da4c23182b8f3c4e"
+  },
+  "producer_commit": "2c96065956d59b29a1ec0e7c611d52536f92a785",
+  "producer_code": {
+    "2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+    "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "nd-unfolding/s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+    "nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+    "nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+    "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+  }
+}
