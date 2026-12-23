@@ -35,6 +35,8 @@ def describe(arrays, added=1e-4):
         n = len(r.VIEWS[v][1]) - 1 if axis else 1
         views[v] = {"labels": [f"eavail{c // n}/{axis}{c % n}" for c in a["cells"]] if axis else ["all"], "f_B": a["f"].tolist(), "g_B": a["g"].tolist(),
                     "prior_tune_v1": a["prior"].tolist(), "sigma": np.sqrt(np.diag(a["V"])).tolist()}
+        if axis:
+            del views[v]["g_B"]  # as in the record: only the views of the muon momenta and TOT have it
     t = arrays["TOT"]
     views["TOT"].update(added_share=[added], ratio_to_prior=[float(t["f"][0] / t["prior"][0])], ratio_to_prior_sigma=[float(np.sqrt(t["V"][0, 0]) / t["prior"][0])])
     return {"schema": "v2-projection/1", "definition": "139", "unit": r.UNIT, "views": views}

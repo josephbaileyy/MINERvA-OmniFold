@@ -76,7 +76,7 @@ def check_view(name: str, a: dict, j: dict, total: dict) -> dict:
     allowed = [f"eavail{i}/{axis}{k}" for i in range(len(EAV) - 1) for k in range(len(edges) - 1)]
     need(len(j["labels"]) == n == len(set(j["labels"])) and set(j["labels"]) <= set(allowed), f"{name}: labels")
     need([allowed.index(x) for x in j["labels"]] == [int(c) for c in a["cells"]], f"{name}: the labels are not the bins of the arrays")
-    need(all(near(a[k], j[q], 1e-12) for k, q in (("f", "f_B"), ("g", "g_B"), ("prior", "prior_tune_v1"))), f"{name}: arrays and JSON differ")
+    need(all(near(a[k], j[q], 1e-12) for k, q in (("f", "f_B"), ("prior", "prior_tune_v1"))), f"{name}: arrays and JSON differ")  # g: next line
     need(near(a["f"], a["g"], 1e-12), f"{name}: f holds events that g does not")
     V = a["V"]
     need(V.shape == (n, n) and near(np.sqrt(np.diag(V)), j["sigma"], 1e-9), f"{name}: covariance")
