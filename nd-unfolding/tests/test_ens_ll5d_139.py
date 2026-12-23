@@ -9,6 +9,7 @@ The producer checkout is a sparse shared clone of this repository in a temporary
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import json
 import os
@@ -248,11 +249,26 @@ class CommandLine(unittest.TestCase):
         old = f"all_{ll5d.TOY_SEEDS['g18'][0]}"
         self.stop("old-seed", self.options("g18", "toy", old, out(1)), "declared seeds")
         self.stop("old-reading", self.options("g18", "toy", f"minus2_{bd.TOY_SEEDS['g18'][0]}", out(2)), "declared seeds")
-        self.stop("null-pin", self.options("g18", "central", "T", out(3), **{"--pins": str(bd.PINS), "--expect-pins-sha256": digest(bd.PINS)}),
+        null = copy.deepcopy(self.pins)
+        null["pins"]["ratio_g18"].update(sha256=None, path=None)
+        nullf = self.tmp / "pins-null.json"
+        nullf.write_text(json.dumps(null))
+        self.stop("null-pin", self.options("g18", "central", "T", out(3), **{"--pins": str(nullf), "--expect-pins-sha256": digest(nullf)}),
                   "UNBOUND.*ratio_g18")
         a = self.options("g18", "central", "T", out(4))
         self.stop("argv-changed", [*a[:-1], "2"], "frozen roster")
         self.stop("not-the-producer", self.options("g18", "central", "T", out(5), **{"--producer-repo": str(REPO)}), "is not M'")
+
+    def test_the_real_record_has_the_fields_that_the_class_check_reads(self):
+        """class139.check_member compares the command, the roster and the input manifest: here with the wrapper's own record, not a made-up one."""
+        opts, wargv = e139.split_args(self.options("g18", "central", "T", self.pw / "no-record")[1:])
+        mode = e139.Mode139(opts, role="central")
+        rec = mode.record()
+        self.assertEqual((rec["roster_sha256"], rec["input_manifest_sha256"]), (opts["expect_roster_sha256"], opts["expect_input_manifest_sha256"]))
+        self.assertTrue({"route", "binding"} <= set(rec))
+        src = Path(e139.eb.__file__).read_text()                       # run() adds the writer's own command, as it was given
+        self.assertEqual(src.count('"writer_argv": argv,'), 1)
+        self.assertEqual(cap.argv_sha256(wargv), cap.argv_sha256([*wargv[:wargv.index("--out") + 1], "/another", *wargv[wargv.index("--out") + 2:]]))
 
     def test_the_options(self):
         with contextlib.redirect_stderr(io.StringIO()):
@@ -266,7 +282,8 @@ class CommandLine(unittest.TestCase):
         """run139.py walls: a step that needs no pin, on a folder with no product, so LL5D's own program says REPRICE."""
         out = self.tmp / "walls" / "w.json"
         (self.tmp / "empty").mkdir()
-        argv = ["--producer-repo", str(PRODUCER), "walls", "--", "--unfolds", str(self.tmp / "empty"), "--out", str(out)]
+        base = ["--producer-repo", str(PRODUCER), "--expect-pins-sha256", digest(bd.PINS)]
+        argv = [*base, "walls", "--", "--unfolds", str(self.tmp / "empty"), "--out", str(out)]
         r = self.child("walls", argv, module="run139")
         self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
         rec = json.loads((out.parent / "w.json.l139.json").read_text())
@@ -275,7 +292,7 @@ class CommandLine(unittest.TestCase):
         self.assertTrue(rec["loaded_after"]["pass"])
         r = self.child("walls-again", argv, module="run139")
         self.assertEqual(r.returncode, e139.RC_STOP)
-        r = self.child("calib-null", ["--producer-repo", str(PRODUCER), "calib", "--", "--out", str(self.tmp / "c.json")], module="run139")
+        r = self.child("vicheck-null", [*base, "vicheck", "--", "--out", str(self.tmp / "c.json")], module="run139")
         self.assertEqual(r.returncode, e139.RC_STOP)
         self.assertIn("UNBOUND", r.stdout)
 

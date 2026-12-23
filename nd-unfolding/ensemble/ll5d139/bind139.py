@@ -64,7 +64,7 @@ NEEDS = {
     "clipcheck": ("assembly", "cresp"),
     "controls": CONTROL_PINS,
     "null": ("assembly", "cmodel_json"),
-    "readout": ("assembly", "cmodel_json"),
+    "readout": INPUT_PINS + ("assembly", "cmodel_json"),
     "muon": INPUT_PINS + ("assembly",),
 }
 _HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -226,7 +226,9 @@ def table(m: dict, got: dict[str, str], cresp: Path | None) -> dict[tuple[str, s
         return out
 
     def clipcheck(a) -> dict:
-        return dict(clip_135(a), sigma="version 2's C_e + C_model + C_resp, without the fluctuation and run-period "
+        used = {t: {role: hashlib.sha256((Path(a.unfolds) / ll5d_b.product_name(t, role, item)).read_bytes()).hexdigest()
+                    for role, item in (("central", "T"), ("clipmean", "all"))} for t in ll5d.TRUTHS}
+        return dict(clip_135(a), definition="139", products_sha256=used, sigma="version 2's C_e + C_model + C_resp, without the fluctuation and run-period "
                                        "terms: a proxy for C_T, for the checks before the bulk only")
 
     report = (yardstick(m, cresp, got["cresp"], got["assembly"]) if {"cresp", "assembly"} <= set(got)

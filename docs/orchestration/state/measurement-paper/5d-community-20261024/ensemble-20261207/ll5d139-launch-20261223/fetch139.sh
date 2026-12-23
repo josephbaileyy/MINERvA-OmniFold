@@ -45,5 +45,6 @@ while IFS= read -r r; do
   done
 done < <(find debug pilot main repeat -name launch-run.json 2>/dev/null | LC_ALL=C sort)
 echo "== SIZES"; find . -path ./deploy -prune -o -type f -printf '%s %P\n' | awk '{n++; b += $1} END {printf "files=%d bytes=%.0f\n", n, b}'
+echo "in all: $(find . -xdev | wc -l) files and folders, the checkouts included"
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit "$RC"

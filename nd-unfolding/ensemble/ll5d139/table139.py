@@ -67,14 +67,14 @@ def load_world(path: Path, pins: dict, *, clip_prep: bool) -> dict:
         if not (isinstance(d, dict) and set(d) == {"path", "sha256"} and isinstance(d["path"], str) and HEX64.fullmatch(str(d["sha256"]))):
             null.append(name)
     for f in FILE_FLAGS:
-        full(f, w["files"].get(f))
+        full(f, (w.get("files") or {}).get(f))
     for k in ("pins", "manifest", "inputs"):
         full(k, w.get(k))
-        need(not w[k].get("path") or not Path(w[k]["path"]).is_absolute(), f"{k}: not a path in the repository")
+        need(k in null or not Path(w[k]["path"]).is_absolute(), f"{k}: not a path in the repository")
     null += [k for k in DIRS if not isinstance(w.get(k), str)]
     if clip_prep:
         for t in ("g18", "ar23"):
-            full(f"clip_prep {t}", w["clip_prep"].get(t))
+            full(f"clip_prep {t}", (w.get("clip_prep") or {}).get(t))
     need(not null, f"UNBOUND: {null} are not filled in {path}")
     for flag, pin in (("--npz", "input_npz"), ("--bkg", "bkg_dump")):
         need(w["files"][flag]["sha256"] == pins["pins"][pin]["sha256"], f"{flag} is not the pinned {pin}")

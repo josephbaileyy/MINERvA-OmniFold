@@ -33,6 +33,7 @@ import fd_1b_toys as toys  # noqa: E402
 import ll5d  # noqa: E402
 import ll5d_b  # noqa: E402
 import ll5d_ctl  # noqa: E402
+import read139  # noqa: E402
 import run139  # noqa: E402
 import s1_assemble as sa  # noqa: E402
 import test_ll5d as tl  # noqa: E402
@@ -52,6 +53,10 @@ def fake_pins(**given) -> dict:
     for k, v in given.items():
         pins[k] = {"sha256": v, "path": None if v is None else f"/x/{k}", "source": "a test"}
     return {"pins": pins, "sha256": "0" * 64, "path": "test-pins"}
+
+
+def ll5d_b_at_139():
+    return mock.Mock(EVALUATIONS=bd.EVALUATIONS, TRUTHS=ll5d_b.TRUTHS, product_name=ll5d_b.product_name)
 
 
 def state() -> dict:
@@ -204,6 +209,34 @@ class Binding(unittest.TestCase):
         self.assertNotIn("bind139.py", ll5d.code_digests())
 
 
+class Runner(unittest.TestCase):
+    """run139's own command line, with a stand-in for the step and for the producer."""
+
+    def go(self, d: Path, after: bool, *opts) -> int:
+        pins = d / "pins.json"
+        pins.write_bytes(bd.PINS.read_bytes())
+        wrote = lambda step, args, p: (d / "out.json").write_text('{"verdict": "PASS"}') and 0  # noqa: E731
+        e = run139.e139
+        with mock.patch.object(e, "class_proof", lambda p: {}), mock.patch.object(e, "load", lambda p: ({}, {"pass": True})), \
+                mock.patch.object(e, "loaded", lambda m: {"pass": after}), mock.patch.object(run139, "dispatch", wrote), contextlib.redirect_stdout(io.StringIO()):
+            return run139.main(["--producer-repo", "/x", "--pins", str(pins), *(opts or ("--expect-pins-sha256", digest(pins))), "walls", "--", "--out", str(d / "out.json")])
+
+    def test_an_output_is_no_output_when_a_module_changed_under_the_step(self):
+        for after in (True, False):
+            with tempfile.TemporaryDirectory() as d:
+                self.assertEqual(self.go(Path(d), after), 0 if after else run139.RC_STOP)
+                self.assertEqual((Path(d) / "out.json").exists(), after)
+                self.assertEqual((Path(d) / "out.json.refused").exists(), not after)
+                self.assertIs(json.loads((Path(d) / "out.json.l139.json").read_text())["pass"], after)
+
+    def test_the_pins_files_digest_must_be_given(self):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self.go(Path(d), True, "--cresp", "/x")
+            self.assertEqual(self.go(Path(d), True, "--expect-pins-sha256", "0" * 64), run139.RC_STOP)
+            self.assertFalse((Path(d) / "out.json").exists())
+
+
 class Pins(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -223,6 +256,13 @@ class Pins(unittest.TestCase):
             p = got["pins"][k]
             hit = [s for n, s in want.items() if p["path"].endswith("/" + n)]
             self.assertEqual([p["sha256"]], hit, k)
+
+    def test_the_two_ratios_are_the_bridged_files_of_the_committed_receipt(self):
+        for t in ll5d.TRUTHS:
+            p = bd.read_pins()["pins"][f"ratio_{t}"]
+            rows = {x.split()[0] for x in (REPO / p["source"]).read_text().splitlines() if x.endswith(f"  prep/bridged/{mc.TRUTHS[t]}.json")}
+            self.assertEqual(rows, {p["sha256"]})
+            self.assertTrue(p["path"].endswith(f"/prep/bridged/{mc.TRUTHS[t]}.json"))
 
     def test_malformed_files_refuse(self):
         def bad(edit):
@@ -373,6 +413,10 @@ class Steps139(Chain139):
             g = self.gate139(t)
             self.assertEqual(g["receipt"]["verdict"], "PASS", g["receipt"].get("stop"))
             self.assertEqual(set(g["record"]["b"]), {f"{t}/all"})
+            f, pins = self.d139 / f"gate-{t}" / f"gate-{t}.json", {k: p["sha256"] for k, p in self.pins139["pins"].items()}
+            read139.gate_of_this_test(f, digest(f), t, pins)                                   # the final reading takes the real record
+            with self.assertRaisesRegex(bd.Refusal, "other inputs"):
+                read139.gate_of_this_test(f, digest(f), t, {**pins, "bkg_dump": "0" * 64})
             self.assertEqual(g["verdict"], "PASS")
         parts = [self.d139 / f"gate-{t}" / f"gate-{t}.json" for t in ll5d.TRUTHS]
         with self.bound("gate-merge"), contextlib.redirect_stdout(io.StringIO()):
@@ -442,6 +486,8 @@ class Steps139(Chain139):
         self.assertEqual(set(c["evaluations"]), set(bd.EVALUATIONS), c)
         self.assertIn(rc, (0, 3))
         self.assertIn("without the fluctuation", c["sigma"])
+        read139.clip_of_this_run(self.d139 / "clip.json", digest(self.d139 / "clip.json"),
+                                 {"products": {p.name: digest(p) for p in out.glob("*.npz")}}, ll5d_b_at_139())
         U, sig = self.U, np.sqrt(np.diag(self.C_yard))
         x = {i: U @ np.load(out / ll5d_b.product_name("g18", *i))["xsec_flat"] for i in (("clipmean", "all"), ("central", "T"))}
         cp = np.load(cps["g18"][0])

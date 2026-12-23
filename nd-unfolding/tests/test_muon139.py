@@ -52,6 +52,7 @@ class Muon(unittest.TestCase):
                 n = ll5d_b.product_name("data", "control", c)
                 (cls.d / "unfolds" / n).write_bytes(c.encode())
                 cls.verdict["products"][n], cls.verdict["unions"][n] = tc.sha(c.encode()), "0" * 64
+        cls.verdict.update(n_members=len(cls.verdict["products"]), n_repeats=rd.N_TASKS)
         files = {}
         for n, says in mu.data_members(sa).items():
             u = cls.hist[n] = {"X": made(0.01)}

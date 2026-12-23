@@ -36,7 +36,7 @@ def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
-def fake_member(out: Path, m: dict, t: dict, node: str, job: str, *, value: float = 0.0, code: dict = CODE) -> None:
+def fake_member(out: Path, m: dict, t: dict, node: str, job: str, *, value: float = 0.0, code: dict = CODE, argv: list | None = None) -> None:
     """The files of one finished member, with made-up arrays that depend on its name only (and ``value``)."""
     (out / "ensemble-union").mkdir(parents=True)
     rng = np.random.default_rng(int(sha(m["name"].encode())[:8], 16))
@@ -50,6 +50,7 @@ def fake_member(out: Path, m: dict, t: dict, node: str, job: str, *, value: floa
     names = [*c139.RESULT, *(c139.TRUTH if m["role"] in c139.WITH_TRUTH else ())]
     stem = f"RUN-{m['truth']}-{m['role']}-{job}-{os.getpid()}"
     rec = {"verdict": "PASS", "definition": "139", "refused": None, "writer_rc": 0, "route": m["route"], "node": node, "slurm_job": job,
+           "writer_argv": argv or t139.writer_argv(t["world"], m, out), "roster_sha256": t["roster_sha256"], "input_manifest_sha256": t["world"]["inputs"]["sha256"],
            "binding": {"definition": "139", "pins_file_sha256": t["pins"]["sha256"], "declaration_sha256": bd.DECLARATION_SHA256},
            "side_files": [{"product": m["product"], "controls": {k: {"pass": True} for k in names}}], **code}
     (out / "ensemble-union" / f"{stem}.json").write_text(json.dumps(rec))
@@ -64,12 +65,13 @@ def stand_in(argv: list[str]) -> int:
     w = argv[argv.index("--") + 1:]
     opt = lambda k: w[w.index(k) + 1]  # noqa: E731
     m = next(x for x in t["members"] if (x["truth"], x["role"], x["item"]) == (opt("--truth"), opt("--role"), opt("--items")))
-    what = os.environ.get("L139_DO", "")
+    what, _, whom = os.environ.get("L139_DO", "").partition("@")                             # rc@NAME: only that member
+    what = what if whom in ("", m["name"]) else ""
     if os.environ.get(cap.DRY_RUN_ENV) == "1":
         print("DRY-RUN PASS reached-estimator writer=ll5d_b role=x " + ("" if what == "no-name" else f"product={m['product']} step=1"))
         return 0
-    fake_member(Path(opt("--out")), m, t, os.environ["SLURMD_NODENAME"], os.environ["SLURM_JOB_ID"], value=1.0 if what == "differ" else 0.0)
-    return 9 if what == "rc" else 0
+    fake_member(Path(opt("--out")), m, t, os.environ["SLURMD_NODENAME"], os.environ["SLURM_JOB_ID"], value=1.0 if "differ" in what else 0.0, argv=w)
+    return 9 if what.startswith("rc") else 0
 
 
 if sys.argv[1:2] == ["--stand-in"]:
@@ -168,17 +170,54 @@ class Table(World):
             with self.assertRaises(ec.Refused):
                 ec.roster_row(self.roster, "139", "ll5d_b", x["name"], cap.argv_sha256(argv + ["--threads", "1"]))
 
-    def test_the_same_inputs_give_the_same_table(self):
+    def test_the_same_inputs_give_the_same_bytes(self):
         self.assertEqual(t139.build(self.world, self.pins, self.repo), (self.t, self.roster))
+        d, real, files = self.new(), t139.build, []
+        for name in ("a", "b"):
+            with mock.patch.object(t139, "build", lambda w, p: real(w, p, self.repo)), mock.patch.object(sys, "path", list(sys.path)), contextlib.redirect_stdout(io.StringIO()) as o:
+                self.assertEqual(t139.main(["--producer-repo", str(REPO), "--world", str(self.world), "--pins", str(self.pins), "--out", str(d / name)]), 0)
+            files.append([(d / name / f).read_bytes() for f in ("table139.json", "roster139.tsv")])
+            self.assertEqual(json.loads(o.getvalue())["table_sha256"], sha(files[-1][0]))
+        self.assertEqual(files[0], files[1])
+        c139.declared(json.loads(files[0][0]))
+
+    def test_every_members_command_names_each_input_by_path_and_sha256(self):
+        w = self.t["world"]
+        for x in self.t["members"]:
+            head, wargv = d139.e139.split_args(t139.member_cmd(self.t, x, self.repo, Path("/producer"), self.tables, {"path": "c", "sha256": "d" * 64}, "/o")[2:])
+            self.assertEqual(head, {"producer_repo": "/producer", "pins": str(self.pins), "expect_pins_sha256": sha(self.pins.read_bytes()),
+                                    "input_manifest": str(self.repo / "made/inputs.json"), "expect_input_manifest_sha256": sha((self.repo / "made/inputs.json").read_bytes()),
+                                    "roster": str(self.tables / "roster139.tsv"), "expect_roster_sha256": sha(self.roster), "dir_census": "c", "expect_dir_census_sha256": "d" * 64})
+            opt = dict(zip(wargv[1::2], wargv[2::2]))
+            want = {"--npz": w["files"]["--npz"]["path"], "--bkg": w["files"]["--bkg"]["path"], "--flux-constraint": w["files"]["--flux-constraint"]["path"],
+                    "--flux-table": w["files"]["--flux-table"]["path"], "--bank": w["bank"], "--detector-dir": w["detector_dir"], "--prep": w["prep"], "--pins": "made/pins.json",
+                    "--manifest": "made/manifest.json", "--truth": x["truth"], "--role": x["role"], "--items": x["item"], "--out": "/o", "--threads": "32"}
+            for flag, f in (("--flux-table", want["--flux-table"]), ("--pins", self.repo / "made/pins.json"), ("--manifest", self.repo / "made/manifest.json")):
+                want[f"--expect-{flag[2:]}-sha256"] = sha(Path(f).read_bytes())
+            if x["role"] == "clipmean":
+                c = w["clip_prep"][x["truth"]]["path"]
+                want.update({"--clip-prep": c, "--expect-clip-prep-sha256": sha(Path(c).read_bytes())})
+            self.assertEqual((wargv[0], opt), ("unfold", want))
+        entries = ec.input_manifest((self.repo / "made/inputs.json").read_bytes(), "139")          # the files without a flag of their own are held by the input manifest
+        for flag in ("--npz", "--bkg", "--flux-constraint"):
+            self.assertEqual(ec.match_input(w["files"][flag]["path"], entries)["sha256"], sha(Path(w["files"][flag]["path"]).read_bytes()))
+
+    def test_the_time_limits(self):
+        self.assertEqual(t139.STEP_SECONDS, {"calib": 5 * 3600, "vicheck": 3600, "gate-g18": 31 * 3600, "gate-ar23": 31 * 3600})
 
     def test_a_null_or_a_wrong_digest_refuses(self):
-        for edit, why in (({"bank": None}, "UNBOUND"), ({"clip_prep": {"g18": None}}, "UNBOUND"), ({"files": {"--flux-table": None}}, "UNBOUND"),
+        for edit, why in (({"bank": None}, "UNBOUND"), ({"pins": None}, "UNBOUND"), ({"manifest": None}, "UNBOUND"), ({"inputs": None}, "UNBOUND"), ({"files": None}, "UNBOUND"),
+                          ({"clip_prep": None}, "UNBOUND"), ({"clip_prep": {"g18": None}}, "UNBOUND"), ({"files": {"--flux-table": None}}, "UNBOUND"),
                           ({"files": {"--npz": {"path": "/x/y", "sha256": "0" * 64}}}, "pinned input_npz"),
                           ({"pins": {"sha256": "0" * 64}}, "another digest"), ({"inputs": {"sha256": "0" * 64}}, "input manifest")):
             with self.subTest(edit=edit), self.assertRaisesRegex(bd.Refusal, why):
                 t139.build(self.edited(**edit), self.pins, self.repo)
+        d = json.loads(self.pins.read_text())
+        d["pins"]["ratio_ar23"].update(sha256=None, path=None)
+        null = self.new() / "pins-null.json"
+        null.write_text(json.dumps(d))
         with self.assertRaisesRegex(bd.Refusal, "UNBOUND"):
-            t139.build(self.world, bd.PINS, REPO)                         # today's pins file has nulls
+            t139.build(self.world, null, REPO)
         with self.assertRaisesRegex(bd.Refusal, "UNBOUND"):
             t139.load_world(t139.WORLD, bd.read_pins(self.pins), clip_prep=False)
 
@@ -259,6 +298,10 @@ class Driver(World):
         self.assertEqual(self.drive("repeat", 0, node="n2", job="102")[0], 0)
         r = self.rec("repeat", "job-0")
         self.assertTrue(r["alone_on_the_node"] and all(x["equal_to_the_original"] for x in r["members"].values()))
+        for n, x in r["members"].items():                                                      # the same command but for its folder, seeds included
+            a, b = x["argv"], self.rec("main", f"task-{alone[0]}")["members"][n]["argv"]
+            self.assertEqual([i for i, (p, q) in enumerate(zip(a, b)) if p != q], [a.index("--out") + 1])
+            self.assertEqual(len(a), len(b))
         self.assertEqual(self.drive("repeat", 0, node="n3", job="103")[0], 2)                  # its folder exists
 
     def test_a_repeat_of_four_avoids_all_four_nodes(self):
@@ -272,6 +315,18 @@ class Driver(World):
             self.assertEqual(self.drive("repeat", 2, node=f"n{i}", job="900")[0], d139.RC_SAME_NODE)
         self.assertEqual(self.drive("repeat", 2, node="n9", job="900")[0], 0)
         self.assertEqual(len(self.rec("repeat", "job-2")["members"]), 4)
+
+    def test_one_member_that_fails_fails_the_task_and_only_itself(self):
+        self.drive("first")
+        k = self.t["repeats"][0][0]
+        names = self.t["tasks"][k]
+        for n in names:
+            with self.subTest(n=n):
+                self.assertEqual(self.drive("main", k, do=f"rc@{n}")[0], 1)
+                r = self.rec("main", f"task-{k}")
+                self.assertEqual((r["verdict"], {x: r["members"][x]["verdict"] for x in names}), ("FAIL", {x: "FAIL" if x == n else "PASS" for x in names}))
+                self.assertEqual({x: r["members"][x]["rc"] for x in names}, {x: 9 if x == n else 0 for x in names})
+                shutil.rmtree(self.pw / "main")
 
     def test_a_repeat_that_differs_and_a_member_that_fails(self):
         self.drive("first")
@@ -322,8 +377,58 @@ class Driver(World):
     def test_a_protected_path_or_a_tape_folder_refuses(self):
         root = d139.rp.fence_roots(self.repo, self.t["fence"])[0]
         for r in (root, root + "/x", str(Path(root).parent), "/a/.tape/b"):
-            with self.subTest(r=r), self.assertRaises(d139.STOPS):
+            with self.subTest(r=r), self.assertRaises(d139.STOPS) as e:
                 d139.no_blinded({"m": ["x"]}, [r], self.t["fence"], self.repo)
+            self.assertNotIn(r, str(e.exception))                                              # a job's log is committed: no protected name in it
+
+    def test_a_refusal_of_the_deploy_names_no_file(self):
+        for f in (lambda: (_ for _ in ()).throw(d139.rll.Refused("lacks 2 required file(s), e.g. ['a/b/c.py', 'd/e.json']")),
+                  lambda: (_ for _ in ()).throw(ec.Refused("uncommitted changes to tracked files: M a/b/c.py"))):
+            with self.assertRaises(bd.Refusal) as e:
+                d139.nameless(f)
+            self.assertRegex(str(e.exception), "required|uncommitted")
+            self.assertNotRegex(str(e.exception), "/|c.py|e.json")
+
+    def test_too_many_files_is_a_fail(self):
+        self.drive("first")
+        k = self.t["repeats"][0][0]
+        with mock.patch.object(d139, "FILES_PER_MEMBER", 1), mock.patch.object(d139, "FILES_BASE", 1):
+            self.assertEqual(self.drive("main", k)[0], 1)
+        r = self.rec("main", f"task-{k}")
+        self.assertRegex(r["why"], "over the cap of 5")
+        self.assertGreater(r["files"], r["files_cap"])
+
+    def test_a_repeat_with_a_bad_exit_code_is_compared_too(self):
+        self.drive("first")
+        self.assertEqual(self.drive("main", self.t["repeats"][0][0])[0], 0)
+        self.assertEqual(self.drive("repeat", 0, node="n2", job="102", do="rc-differ")[0], 1)
+        m = next(iter(self.rec("repeat", "job-0")["members"].values()))
+        self.assertIs(m["equal_to_the_original"], False)
+        self.assertRegex(m["why"], "differs from the original; .*rc 9")
+
+    def test_a_finished_repeat_without_a_record_is_compared_before_it_is_set_aside(self):
+        import login139
+        self.drive("first")
+        ks = self.t["repeats"][2]
+        for i, k in enumerate(ks):
+            self.assertEqual(self.drive("main", k, node=f"n{i}", job=str(200 + i))[0], 0)
+        members = {m["name"]: m for m in self.t["members"]}
+        a, b = (self.t["tasks"][k][0] for k in ks[:2])
+        job = self.pw / "repeat" / "job-2"
+        for what in ("equal", "differs", "differs without a done marker", "broken off", "done but broken"):
+            fake_member(job / a, members[a], self.t, "n9", "900")
+            fake_member(job / b, members[b], self.t, "n9", "900", value=float(what.startswith("differs")))
+            f = job / b / members[b]["product"]
+            if "marker" in what or what == "broken off":
+                next((job / b).glob("*.done")).unlink()
+            if "broken" in what:
+                f.write_bytes(f.read_bytes()[:200])                                            # the job died while it wrote
+            stop = what not in ("equal", "broken off")
+            with self.subTest(what=what), self.assertRaisesRegex(bd.Refusal, "STOP job-2") if stop else contextlib.nullcontext():
+                login139.set_aside(self.pw, self.t, "repeat", [2])
+            self.assertEqual(job.exists(), stop)
+            shutil.rmtree(job, ignore_errors=True)
+            shutil.rmtree(self.pw / "set-aside", ignore_errors=True)
 
 
 class ClassCheck(World):
@@ -381,7 +486,36 @@ class ClassCheck(World):
             shutil.rmtree(run / main)
             x = {**m, "item": "other"}
             fake_member(run / main, x, t, "n1", "11")
+
+        def record_edit(run, where, **edit):
+            """The run record changed, and the two markers made to fit it."""
+            f = next((run / where / "ensemble-union").glob("RUN-*.json"))
+            js(f, **edit)
+            remark(run / where, f"ensemble-union/{f.name}")
+
+        def remark(out, rel=None, **edit):
+            done = next(out.glob("RUN-*.done"))
+            d = json.loads(done.read_text())
+            if rel:
+                d["products"][rel] = ec.sha256_file(out / rel)
+            done.write_text(json.dumps({**d, **edit}))
+            js(done.with_name(done.name[:-len(".done")] + ".l139-after.json"), done_sha256=ec.sha256_file(done))
+
+        def second_record(run):
+            f = next((run / main / "ensemble-union").glob("RUN-*.json"))
+            shutil.copy(f, run / main / "other.json")
+            remark(run / main, run_record="other.json")
+        argv = t139.writer_argv(t["world"], m, "/x")
         faults = {
+            "a run record that the marker does not hash": second_record,
+            "another command": lambda r: record_edit(r, main, writer_argv=[*argv[:-1], "31"] if argv[-2] == "--threads" else [*argv, "--threads", "31"]),
+            "a repeat with another command": lambda r: record_edit(r, again, writer_argv=[x if x != str(t["world"]["threads"]) else "31" for x in argv]),
+            "no command": lambda r: record_edit(r, main, writer_argv=None),
+            "another roster": lambda r: record_edit(r, main, roster_sha256="0"),
+            "another input manifest": lambda r: record_edit(r, main, input_manifest_sha256="0"),
+            "a task record that is a list": lambda r: (r / "main/task-1/launch-run.json").write_text("[]"),
+            "a run record that is a list": lambda r: (next((r / main / "ensemble-union").glob("RUN-*.json")).write_text("[]"),
+                                                      remark(r / main, next((r / main / "ensemble-union").glob("RUN-*.json")).relative_to(r / main).as_posix())),
             "a missing member": lambda r: shutil.rmtree(r / main),
             "a missing task record": lambda r: (r / "main/task-1/launch-run.json").unlink(),
             "a task that failed": lambda r: js(r / "main/task-1/launch-run.json", verdict="FAIL"),
@@ -406,8 +540,33 @@ class ClassCheck(World):
                 v = c139.verify(run, t, "T")
                 self.assertEqual(v["verdict"], "FAIL")
                 self.assertTrue(v["failed"])
+                why = {"a run record that the": "names another run record", "another command": "another command", "a repeat with another command": "repeat .*another command",
+                       "another roster": "another roster", "another input": "another roster or input manifest"}
+                for k, x in why.items():
+                    if what.startswith(k):
+                        self.assertRegex(v["failed"][0], x)
                 if "node" in what and "repeat" in what:
                     self.assertTrue(any(x.startswith("STOP repeat 1") for x in v["failed"]), v["failed"])
+
+    def test_the_table_must_be_the_declarations(self):
+        t = self.small()
+        run = self.new()
+        self.fill(run, t)
+        for reps in ([[0], [1], [2, 2]], [[0], [1], [2]], [[0], [1], [2, 3], [3]]):                # the same repeat twice doesn't stand for a missing one
+            v = c139.verify(run, {**t, "repeats": reps}, "T")
+            self.assertEqual(v["verdict"], "FAIL")
+            self.assertIn("the table doesn't repeat every task exactly once", v["failed"])
+        self.assertEqual(c139.verify(run, {**t, "repeats": [[0], [1], [2, 2]]}, "T")["n_repeats"], 3)
+        full = json.loads(json.dumps(self.t))
+        c139.declared(full)
+        less = {k: full[k] for k in full}
+        less.update(members=full["members"][:-4], tasks=full["tasks"][:-1], repeats=[[k for k in j if k != 264] for j in full["repeats"]])
+        for bad in (t, less, {**full, "repeats": [*full["repeats"][:-1], [262, 263, 263]]}, {**full, "tasks": full["tasks"][::-1]}, {**full, "pilot": []}):
+            f, out, flat = self.new() / "t.json", self.new() / "v.json", self.new() / "flat"
+            f.write_text(json.dumps(bad))
+            with contextlib.redirect_stdout(io.StringIO()) as o:
+                rc = c139.main(["--run", str(run), "--table", str(f), "--expect-table-sha256", ec.sha256_file(f), "--out", str(out), "--flat", str(flat)])
+            self.assertEqual((rc, out.exists(), flat.exists(), "are not the declaration's" in o.getvalue()), (2, False, False, True))
 
     def test_the_records_own_faults(self):
         t = self.small()

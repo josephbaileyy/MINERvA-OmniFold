@@ -28,7 +28,7 @@ TOKEN = "ACK-COV2D-T1"
 SLURM = r'''
 import json, os, sys
 from pathlib import Path
-T, name, a = Path(os.environ["T"]), Path(sys.argv[0]).name, sys.argv[1:]
+T, name, a = Path(os.environ["T_DIR"]), Path(sys.argv[0]).name, sys.argv[1:]
 log = T / "calls"
 def opt(x):
     return a[a.index(x) + 1] if x in a else next((y.split("=", 1)[1] for y in a if y.startswith(x + "=")), "")
@@ -38,9 +38,21 @@ if name == "sbatch":
     if opt("-J") == os.environ.get("T_FAIL"):
         sys.exit(1)
     i = 1000 + sum('"sbatch"' in x for x in log.read_text().splitlines())
-    (T / f"job{i}").write_text(" ".join(["JobId=%d" % i, "JobName=" + opt("-J"), "Account=" + os.environ.get("T_ACC", opt("-A")), "TimeLimit=" + opt("-t"), "QOS=" + opt("-q"),
-                                         "JobState=PENDING", "ExcNodeList=" + (opt("--exclude") or "(null)"), "x"]))
+    # Slurm's own spellings, from committed logs: 31:00:00 reads back as 1-07:00:00, a CPU job in regular as regular_1, a GPU job as gpu_<qos>
+    h, rest = opt("-t").split(":", 1)
+    tl = opt("-t") if int(h) < 24 else "%d-%02d:%s" % (int(h) // 24, int(h) % 24, rest)
+    qos = "gpu_" + opt("-q") if opt("-C") == "gpu" else {"regular": "regular_1"}.get(opt("-q"), opt("-q"))
+    ex = sorted(x for x in opt("--exclude").split(",") if x)
+    ex = ex[:-1] if os.environ.get("T_EXC") else ex
+    named = ex[0] if len(ex) == 1 else "nid[" + ",".join(x[3:] for x in ex) + "]" if ex else "(null)"
+    (T / f"job{i}").write_text(" ".join(["JobId=%d" % i, "JobName=" + opt("-J"), "Account=" + opt("-A"), "TimeLimit=" + tl, "QOS=" + os.environ.get("T_QOS", qos),
+                                         "JobState=PENDING", "ExcNodeList=" + named, "x"]))
+    if os.environ.get("T_LOST"):                                  # Slurm took the job, and sbatch says that it failed
+        sys.exit(1)
     print(i)
+elif name == "scontrol" and a[:2] == ["show", "hostnames"]:
+    pre, _, inner = a[2].partition("[")
+    print("\n".join(pre + x for x in inner.rstrip("]").split(",")) if inner else a[2])
 elif name == "scontrol" and a[0] == "show":
     print((T / f"job{a[2]}").read_text())
 '''
@@ -101,7 +113,10 @@ class Login(unittest.TestCase):
         fake(self.w, "squeue", 'printf "%s" "$T_SQ"')
         fake(self.w, "sacct", 'printf "%s" "$T_SA"')
         fake(self.w, "iris", 'echo "m3246_g x y 10.0 ${T_BAL:-1000.0}"; echo "m3246 x y 10.0 1000.0"')
-        fake(self.w, "lfs", 'echo "/pscratch 5 900000000 0 - ${T_INO:-5} 1000000 0"')
+        fake(self.w, "showquota", """
+b=+-------------+------------+-------------+----------------+------------+-------------+----------------+
+echo "$b"; echo '| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |'; echo "$b"
+echo "| pscratch | ${T_TIB:-17.00}TiB | ${T_TIBQ:-20.00}TiB | ${T_TIBP:-85.0%} | ${T_INO:-9.10}M | ${T_INOQ:-10.00}M | ${T_INOP:-91.0%} |"; echo "$b" """)
         real = shutil.which("git")
         fake(self.w, "git", f'if [ "$1" = clone ]; then exec {real} clone -q --shared --no-checkout {self.src} "${{@: -1}}"; fi; exec {real} "$@"')
 
@@ -112,7 +127,7 @@ class Login(unittest.TestCase):
             src = src.replace(a, b)
         clean = {k: v for k, v in os.environ.items() if not k.startswith(("SLURM", "SBATCH_", "GIT_"))}
         return subprocess.run(["bash", "-s", *args], input=src, capture_output=True, text=True, timeout=200,
-                              env={**clean, "PATH": f"{self.w}/bin:{os.environ['PATH']}", "T": str(self.w), **env})
+                              env={**clean, "PATH": f"{self.w}/bin:{os.environ['PATH']}", "T_DIR": str(self.w), **env})
 
     def calls(self, name="sbatch"):
         f = self.w / "calls"
@@ -150,6 +165,8 @@ class Login(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
         a = self.calls()[-1]
         self.assertEqual((a[a.index("-A") + 1], a[a.index("-t") + 1], a[-4:]), ("m3246", "31:00:00", ["0", "-", "gate-g18", cal]))
+        self.assertEqual((a.count("--exclusive"), a[a.index("-N") + 1], a[a.index("-C") + 1]), (1, "1", "cpu"))
+        self.assertEqual(tl.t139.STEP_SECONDS["gate-g18"], 31 * 3600)
         self.first_and_step_jobs(self.folder(r), pw)
 
     def first_and_step_jobs(self, step: Path, dbg: Path):
@@ -190,10 +207,17 @@ class Login(unittest.TestCase):
         self.assertEqual(r.returncode, 2)                                      # the pilot has not run
         self.assertIn("STOP the pilot", r.stdout)
         for k in range(3):
-            self.record(pilot, "pilot", k, "n", "2")
+            self.record(pilot, "pilot", k, "n", "2", deploy={"wrapper_head": "0" * 40})
+        r = self.bash("login139.sh", "main", self.M, self.t_sha, dbg, pilot.name)
+        self.assertEqual((r.returncode, "the pilot was at another commit" in r.stdout), (2, True), r.stdout[-800:])
+        for k in range(3):
+            self.record(pilot, "pilot", k, "n", "2", deploy={"wrapper_head": self.M})
         r = self.bash("login139.sh", "main", self.M, self.t_sha, dbg, pilot.name)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
         self.assertIn("--array=0-264%64", self.calls()[-1])
+        for a in self.calls():                                                 # a node to itself for every job, 45 minutes for the unfolds, 30 for the census
+            self.assertEqual((a.count("--exclusive"), a[a.index("-N") + 1], a[a.index("-C") + 1], a[a.index("-q") + 1]), (1, "1", "gpu", "regular"))
+            self.assertEqual(a[a.index("-t") + 1], "00:30:00" if a[a.index("-J") + 1].endswith("_first") else "00:45:00")
         self.assertEqual(self.calls("scontrol")[-1], ["release", "1003", "1004"])
 
     def test_repeats_and_redo(self):
@@ -209,10 +233,16 @@ class Login(unittest.TestCase):
                 self.record(main, "main", k, f"nid{k:03d}", str(5000 + k))
         r = self.bash("login139.sh", "repeat", self.M, self.t_sha, main.name)
         self.assertEqual((r.returncode, len(self.calls())), (2, n0), r.stdout[-800:])      # task 7 has no record: not one job
+        r = self.bash("login139.sh", "repeat", self.M, self.t_sha, main.name, "jobs=60")       # nor for a job whose own originals all passed
+        self.assertNotIn(7, self.t["repeats"][60])
+        self.assertEqual((r.returncode, len(self.calls())), (2, n0), r.stdout[-800:])
         self.record(main, "main", 7, "nid007", "5007", verdict="FAIL")
         r = self.bash("login139.sh", "redo", self.M, self.t_sha, main.name, "tasks=6,7")
         self.assertEqual((r.returncode, len(self.calls())), (2, n0))                       # task 6 passed, so nothing moves
         self.assertTrue((main / "main/task-7").exists())
+        r = self.bash("login139.sh", "redo", self.M, self.t_sha, main.name, "tasks=7")
+        self.assertEqual((r.returncode, len(self.calls()), "census job did not pass" in r.stdout), (2, n0, True), r.stdout[-800:])
+        self.record(main, "first", 0, "n", "4999")
         r = self.bash("login139.sh", "redo", self.M, self.t_sha, main.name, "tasks=7")
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
         self.assertIn("--array=7%64", self.calls()[-1])
@@ -221,6 +251,11 @@ class Login(unittest.TestCase):
         r = self.bash("login139.sh", "repeat", self.M, self.t_sha, main.name)
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
         jobs = self.calls()[n0 + 1:]
+        self.assertEqual({(a.count("--exclusive"), a[a.index("-N") + 1], a[a.index("-t") + 1]) for a in jobs}, {(1, "1", "00:45:00")})
+        r = self.bash("login139.sh", "main", self.M, self.t_sha, dbg, old.name)                # production tasks ran once already
+        self.assertEqual((r.returncode, "already ran production tasks" in r.stdout, len(self.calls())), (2, True, n0 + 69), r.stdout[-800:])
+        r = self.bash("login139.sh", "repeat", self.M, self.t_sha, main.name, "jobs=2", T_EXC="1")   # Slurm shows three of the four nodes
+        self.assertEqual((r.returncode, "excludes [" in r.stdout, self.calls("scancel")[-1]), (2, True, [str(1000 + n0 + 70)]), r.stdout[-800:])
         self.assertEqual(len(jobs), 68)
         for j, a in enumerate(jobs):
             want = sorted("nid700" if k == 7 else f"nid{k:03d}" for k in self.t["repeats"][j])
@@ -242,7 +277,8 @@ class Login(unittest.TestCase):
                      ("main", self.M, self.t_sha, dbg), ("repeat", self.M, self.t_sha, "../x"), ("redo", self.M, self.t_sha, "ll5d139-main-20270101T000000Z", "tasks=a")):
             with self.subTest(args=args):
                 self.assertEqual(self.bash("login139.sh", *args).returncode, 2)
-        for env in ({"T_SQ": "1 ll5d139_main RUNNING\n"}, {"T_SA": "1|cov2d_x|RUNNING\n"}, {"T_BAL": "10.5"}, {"T_INO": "895000"}, {"SBATCH_QOS": "x"}, {"ENS_DRY_RUN": "1"}):
+        for env in ({"T_SQ": "1 ll5d139_main RUNNING\n"}, {"T_SA": "1|cov2d_x|RUNNING\n"}, {"T_BAL": "10.5"}, {"T_INO": "9.17", "T_INOP": "91.7%"}, {"T_TIB": "18.40", "T_TIBP": "92.0%"},
+                    {"T_INOQ": "9.90", "T_INOP": "91.9%"}, {"T_TIBQ": "19.00", "T_TIBP": "89.5%"}, {"T_INOP": "50.0%"}, {"SBATCH_QOS": "x"}, {"ENS_DRY_RUN": "1"}):
             with self.subTest(env=env):
                 r = self.bash("login139.sh", "debug", self.M, self.t_sha, **env)
                 self.assertEqual(r.returncode, 2, r.stdout)
@@ -255,7 +291,15 @@ class Login(unittest.TestCase):
         r = self.bash("login139.sh", "pilot", self.M, self.t_sha, self.debugged(deploy={"wrapper_head": "0" * 40}))
         self.assertEqual((r.returncode, self.calls()), (2, []))
         r = self.bash("login139.sh", "pilot", self.M, self.t_sha, self.debugged(), T_FAIL="ll5d139_pilot")
-        self.assertEqual((r.returncode, self.calls("scancel")), (2, [["1001"]]))
+        self.assertEqual((r.returncode, self.calls("scancel")), (2, [["1001"], ["-u", "josephrb", "-n", "ll5d139_pilot"]]))
+        self.assertNotIn("release", [c[0] for c in self.calls("scontrol")])
+
+    def test_a_job_that_reads_back_wrong_or_is_not_reported_is_cancelled(self):
+        for env, why, gone in (({"T_QOS": "regular"}, "is not in debug", ["1001"]), ({"T_QOS": "gpu_debug_1"}, "is not in debug", ["1002"]),
+                               ({"T_LOST": "1"}, "sbatch ll5d139_debug", ["-u", "josephrb", "-n", "ll5d139_debug"])):
+            with self.subTest(env=env):
+                r = self.bash("login139.sh", "debug", self.M, self.t_sha, **env)
+                self.assertEqual((r.returncode, why in r.stdout, self.calls("scancel")[-1]), (2, True, gone), r.stdout[-800:])
         self.assertNotIn("release", [c[0] for c in self.calls("scontrol")])
 
     def test_the_fetch(self):
@@ -349,6 +393,17 @@ class Launcher(unittest.TestCase):
 
 
 class Committed(unittest.TestCase):
+    def test_the_reserved_files_cover_the_drivers_caps(self):
+        import drive139 as d
+        src = (PKG / "login139.sh").read_text()
+        need = lambda mode: int(re.search(rf"^  {mode}\).*NEED_I=([0-9]+)", src, re.M).group(1))  # noqa: E731
+        deploy, default, one = (int(re.search(p, src).group(1)) for p in (r"\nDEPLOY_CAP=([0-9]+)", r"NEED_B=5368709120; NEED_I=([0-9]+)", r"NEED_I=\$\(\(([0-9]+) \*"))
+        job = d.FILES_BASE + d.FILES_PER_MEMBER * 4
+        self.assertGreaterEqual(need("main"), deploy + 265 * job + 300)                        # and the 265 job logs
+        self.assertGreaterEqual(need("repeat"), 68 * job + 150)
+        self.assertGreaterEqual(default, deploy + d.FILES_BASE + d.FILES_PER_MEMBER * 10 + 50)
+        self.assertGreaterEqual(one, job + 2)
+
     def test_the_launcher_is_the_generators(self):
         r = subprocess.run([sys.executable, "-B", str(PKG / "mk_launch139.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

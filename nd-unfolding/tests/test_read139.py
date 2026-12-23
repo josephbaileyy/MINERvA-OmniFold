@@ -32,7 +32,7 @@ N_SMALL = 20_000
 def class_verdict(path: Path, unfolds: Path, **change) -> tuple[str, str]:
     prod = {p.name: digest(p) for p in sorted(unfolds.glob("ll5d_*.npz"))}
     path.write_text(json.dumps({"schema": rd.SCHEMA_CLASS, "definition": "139", "verdict": "PASS", "failed": [], "products": prod,
-                                "unions": dict(prod), **change}))
+                                "unions": dict(prod), "n_members": 1060, "n_repeats": 265, **change}))
     return str(path), digest(path)
 
 
@@ -69,10 +69,13 @@ class Reading(t1.Chain139):
         d["class"] = class_verdict(self.d139 / "class.json", self.unf)
         z = np.zeros(16)
         d["clip"] = self.d139 / "clipcheck.json"
-        d["clip"].write_text(json.dumps({"evaluations": {e: {"unfold_shift": z.tolist(), "truth_shift": z.tolist()} for e in bd.EVALUATIONS}}))
+        used = {t: {r: digest(self.unf / ll5d_b.product_name(t, r, i)) for r, i in (("central", "T"), ("clipmean", "all"))} for t in ll5d.TRUTHS}
+        d["clip"].write_text(json.dumps({"step": "clipcheck", "definition": "139", "verdict": "PROCEED", "products_sha256": used, "evaluations": {e: {"unfold_shift": z.tolist(), "truth_shift": z.tolist()} for e in bd.EVALUATIONS}}))
         for t in ll5d.TRUTHS:
             d[f"gate_{t}"] = self.d139 / f"gate-{t}.json"
-            d[f"gate_{t}"].write_text(json.dumps({"schema": "x", "step": "ll5d-gate", "truth": t, "verdict": "PASS", "record": {"b": {
+            d[f"gate_{t}"].write_text(json.dumps({"schema": "x", "step": "ll5d-gate", "truth": t, "verdict": "PASS", "calibration_sha256": "c", "inputs": {
+                "npz_sha256": digest(self.w.inputs), "bkg_sha256": digest(self.w.bkg)}, "gate_sample": {"n": 3000, "seeds": [bd.TOY_SEEDS[t][0], bd.TOY_SEEDS[t][0] + 2999]},
+                "record": {"b": {
                 f"{t}/all": {"variance_ratio": {"option_1_clipped": [1.0] * 16}}}}}))
             d[f"null_{t}"] = self.d139 / f"null-{t}.json"
             self.assertEqual(self.run_step("null", self.null_args(t, d[f"null_{t}"])), 0)
@@ -129,7 +132,7 @@ class Reading(t1.Chain139):
         lam, V = np.linalg.eigh(C_e)
         phi = np.repeat(rd.CARRIED, (4, 4, 8))[::-1]                          # eigh is ascending
         C_B = (V * lam * phi) @ V.T + C_m
-        return {"C_T": C_e + C_m, "C_B": C_B, "E": np.array(E), "raw": np.array(raw), "drawn": drawn, "predicted": predicted}
+        return {"C_e": C_e, "C_T": C_e + C_m, "C_B": C_B, "E": np.array(E), "raw": np.array(raw), "drawn": drawn, "predicted": predicted}
 
     def test_the_counts_are_a_second_calculations(self):
         rec = self.record()
@@ -139,6 +142,12 @@ class Reading(t1.Chain139):
                 self.assertEqual(got["counts"], (np.abs(h["E"]) <= np.sqrt(np.diag(C))).sum(axis=0).tolist())
                 chi2 = np.einsum("ij,jk,ik->i", h["E"], np.linalg.inv(C), h["E"])
                 self.assertEqual(got["joint_count"], int((chi2 <= fn.chi2_ppf(fn.P0, 16)).sum()))
+            self.assertEqual(rec["B"][t]["modes_scaled"], 16)
+            sig = np.sqrt(np.diag(h["C_e"]))                                                      # beside: the spread against the covariance without C_model
+            got, z = rec["beside_no_verdict"][t]["spread_against_the_covariance_without_C_model"], h["E"] / sig
+            self.assertEqual(got["counts"], (np.abs(z) <= 1).sum(axis=0).tolist())
+            np.testing.assert_allclose(got["pull_mean"], z.mean(axis=0), rtol=1e-8, atol=1e-12)
+            np.testing.assert_allclose(got["pull_sd"], z.std(axis=0, ddof=1), rtol=1e-8)
             m = h["E"].mean(axis=0)
             off = rec["beside_no_verdict"][t]["mean_offset"]
             np.testing.assert_allclose(off["per_cell"], m, rtol=1e-9)
@@ -147,18 +156,43 @@ class Reading(t1.Chain139):
             np.testing.assert_allclose(off["size"]["from_the_noise_of_the_mean_alone"], np.trace(np.linalg.inv(h["C_T"]) @ np.cov(h["E"], rowvar=False)) / 300, rtol=1e-8)
             np.testing.assert_allclose(off["predicted_per_cell"], h["predicted"], atol=1e-10)
 
+    def test_what_is_low_is_a_second_calculations(self):
+        """Low: the binomial probability of the count or fewer is below 0.025/16 for a cell and 0.025 jointly, at LL5D's own expected probability: the
+        simulated one less three (fd_1b_null.SE_MARGIN) of its Monte Carlo errors."""
+        from scipy.stats import binom
+        self.assertEqual((fn.SE_MARGIN, fn.ALPHA_CELLS, fn.ALPHA_JOINT, fn.N_TOYS), (3.0, 0.025, 0.025, 300))
+        rec, seen = self.record(), set()
+        for t in ll5d.TRUTHS:
+            nl, g = json.loads(self.done[f"null_{t}"].read_text())["nulls"]["C_T"], rec["A"][t]["grade"]
+            p = [max(0.0, x - 3 * s) for x, s in zip(nl["p_cell"], nl["se_cell"])]
+            q = max(0.0, nl["q_joint"] - 3 * nl["se_joint"])
+            low = [bool(binom.cdf(n, 300, x) < 0.025 / 16) for n, x in zip(g["counts"], p)]
+            self.assertEqual((g["cell_flag"], g["joint_flag"]), (low, bool(binom.cdf(g["joint_count"], 300, q) < 0.025)))
+            for k, x, a in [*((k, x, 0.025 / 16) for k, x in zip(g["k_cell"], p)), (g["k_joint"], q, 0.025)]:      # and the line itself, one count to either side
+                self.assertLess(binom.cdf(k, 300, x), a)
+                self.assertGreaterEqual(binom.cdf(k + 1, 300, x), a)
+            seen |= {*low}
+        self.assertEqual(rec["section_5"][2]["holds"], True in seen)
+
     def test_the_factors_are_a_second_calculations(self):
-        rows, per = self.record()["C"]["rows"], {}
+        rows, per, z2 = self.record()["C"]["rows"], {}, {}
         for t in ll5d.TRUTHS:
             h = self.by_hand(t)
             lam, V = np.linalg.eigh(h["drawn"])
             v = (((h["raw"] - h["raw"].mean(axis=0)) @ V) ** 2).sum(axis=0) / 299 / lam
+            z2[t] = (h["raw"] @ V / np.sqrt(lam))[:, ::-1]
             per[t] = [v[::-1][s].mean() for s in (slice(0, 4), slice(4, 8), slice(8, 16))]
         for r, row in enumerate(rows):
             np.testing.assert_allclose([row["per_tune"][t] for t in ll5d.TRUTHS], [per[t][r] for t in ll5d.TRUTHS], rtol=1e-8)
             self.assertAlmostEqual(row["new"], (per["g18"][r] + per["ar23"][r]) / 2, places=8)
             self.assertEqual((row["status"], row["carried"]), ("measured", rd.CARRIED[r]))
             self.assertEqual(row["too_small"], row["new"] - rd.CARRIED[r] > 3 * row["se"])
+            self.assertEqual(row["at_135_all_no_rule"], {"g18": (1.102, 1.363, 3.097)[r], "ar23": (1.070, 1.181, 2.790)[r]})
+        rng, reps = np.random.default_rng(9_991_000), []                                           # B5D's bootstrap: 2,000 draws at its seed, ar23 first
+        for _ in range(2000):
+            v = np.mean([z2[t][rng.integers(0, 300, 300)].var(axis=0, ddof=1) for t in ("ar23", "g18")], axis=0)
+            reps.append([v[:4].mean(), v[4:8].mean(), v[8:].mean()])
+        np.testing.assert_allclose([r["se"] for r in rows], np.std(reps, axis=0, ddof=1), rtol=1e-8)
 
     def test_b_has_no_rule_and_its_own_expectation(self):
         rec = self.record()
@@ -172,6 +206,14 @@ class Reading(t1.Chain139):
             self.assertEqual((b["rule"], b["status"], b["expected_cell"]), (None, rd.CIRCULAR, nl["B"]["p_cell"]))
             self.assertFalse(re.search("flag|verdict|k_cell|k_joint", json.dumps(b)))
             self.assertNotEqual(b["expected_cell"], nl["C_T"]["p_cell"])
+            self.assertEqual(b["expected_joint"], nl["B"]["q_joint"])
+            self.assertNotEqual(b["expected_joint"], nl["C_T"]["q_joint"])
+
+    def test_b_that_cannot_be_graded_is_named_and_keeps_its_expectation(self):
+        nl = json.loads(self.done["null_g18"].read_text())["nulls"]["B"]
+        m = {"ll5d_b": mock.Mock(graded=lambda *a: (None, {"tol": 1}, {"passes": False, "why": "made up"})), "mc": mc}
+        b = rd.grade_b(np.zeros((300, 16)), np.eye(16), nl, m)
+        self.assertEqual((b["not_computed"], b["counts"], b["joint_count"], b["expected_cell"], b["expected_joint"]), ("made up", None, None, nl["p_cell"], nl["q_joint"]))
 
     def test_the_record_says_which_rows_apply(self):
         rec = self.record()
@@ -182,6 +224,12 @@ class Reading(t1.Chain139):
         for t in ll5d.TRUTHS:
             old = rec["beside_no_verdict"][t]["at_135"]
             self.assertEqual((len(old["counts"]), old["sha256"]), (16, rd.READOUT_135[t][1]))
+            path, want = rd.READOUT_135[t]
+            self.assertEqual(digest(t1.REPO / path), want)
+            g = json.loads((t1.REPO / path).read_text())["evaluations"][f"{t}/all"]["grade"]
+            self.assertEqual({k: old[k] for k in ("counts", "joint_count", "k_cell", "k_joint")}, {k: g[k] for k in ("counts", "joint_count", "k_cell", "k_joint")})
+            self.assertGreater(min(old["counts"]), 0)
+            self.assertEqual(rec["beside_no_verdict"][t]["at_135_note"], rd.NOTE_135)
 
     def refuses(self, step, args, why, pins=None):
         with self.assertRaisesRegex(Exception, why):
@@ -191,13 +239,13 @@ class Reading(t1.Chain139):
         out = self.d139 / "no.json"
         good = json.loads(Path(self.done["class"][0]).read_text())
         name = ll5d_b.product_name("g18", "stat", "1")
-        for k, edit in enumerate(({"verdict": "FAIL"}, {"failed": ["x"]}, {"schema": "ensemble-ll5d-class/1"}, {"definition": "135"},
+        for k, edit in enumerate(({"verdict": "FAIL"}, {"failed": ["x"]}, {"schema": "ensemble-ll5d-class/1"}, {"definition": "135"}, {"n_repeats": 264}, {"n_members": 1059},
                                   {"products": {n: v for n, v in good["products"].items() if n != name}}, {"unions": {}},
                                   {"products": {**good["products"], name: "0" * 64}})):
             c = class_verdict(self.d139 / f"class-{k}.json", self.unf, **edit)
             with mock.patch.object(ll5d_b, "setup", side_effect=AssertionError("read")):
-                self.refuses("null", self.null_args("g18", out, cls=c), "not a PASS|declared members|class verdict's sha256")
-                self.refuses("readout", self.read_args(out, cls=c), "not a PASS|declared members|class verdict's sha256")
+                self.refuses("null", self.null_args("g18", out, cls=c), "not a PASS|declared members|class verdict's sha256|one repeat of each")
+                self.refuses("readout", self.read_args(out, cls=c), "not a PASS|declared members|class verdict's sha256|one repeat of each")
         self.refuses("null", self.null_args("g18", out, cls=(self.done["class"][0], "0" * 64)), "not at the sha256")
         toy = self.unf / ll5d_b.product_name("ar23", "toy", f"all_{bd.TOY_SEEDS['ar23'][7]}")
         away = self.d139 / "away.npz"
@@ -229,6 +277,35 @@ class Reading(t1.Chain139):
         self.refuses("readout", self.read_args(out), "C_model file", pins)
         self.assertFalse(out.exists())
         self.refuses("readout", self.read_args(d["out"]), "exists")
+
+    def test_the_readout_refuses_a_gate_or_a_clipping_record_of_something_else(self):
+        out, d = self.d139 / "no3.json", self.done
+        s = bd.TOY_SEEDS["g18"][0]
+        faults = [("gate-g18", w, e) for w, e in (
+            ("other inputs", lambda g: g["inputs"].update(npz_sha256="0")), ("other inputs", lambda g: g.pop("inputs")),
+            ("other seeds", lambda g: g["gate_sample"].update(seeds=[s - 70_000, s - 70_000 + 2999])), ("other seeds", lambda g: g.pop("gate_sample")),
+            ("readings are not", lambda g: g["record"]["b"].update({"g18/minus2": g["record"]["b"]["g18/all"]})),
+            ("one calibration", lambda g: g.update(calibration_sha256="d")), ("names no calibration", lambda g: g.pop("calibration_sha256")),
+            ("not g18/PASS", lambda g: g.update(verdict="STOP")))]
+        faults += [("clipcheck", w, e) for w, e in (
+            ("no verdict of its own", lambda c: c.update(verdict="FAIL")), ("no verdict of its own", lambda c: c.pop("verdict")),
+            ("no verdict of its own", lambda c: c.pop("definition")), ("other products", lambda c: c["products_sha256"]["ar23"].update(clipmean="0")),
+            ("other products", lambda c: c.pop("products_sha256")), ("not the two", lambda c: c["evaluations"].pop("g18/all")))]
+        for k, (name, why, edit) in enumerate(faults):
+            r = json.loads(Path(d["clip"] if name == "clipcheck" else d["gate_g18"]).read_text())
+            edit(r)
+            p = self.d139 / f"bad-{k}.json"
+            p.write_text(json.dumps(r))
+            with self.subTest(name=name, k=k):
+                self.refuses("readout", self.read_args(out, swap={name: p}), why)
+        self.assertFalse(out.exists())
+        self.assertEqual(self.record()["clipcheck_verdict"], "PROCEED")
+
+    def test_a_direction_that_cannot_be_scaled_stops_the_null_before_a_pseudo_experiment_is_read(self):
+        out = self.d139 / "no4.json"
+        with mock.patch.object(rd, "modes_scaled", lambda C, b5d: 15), mock.patch.object(ll5d_b, "toy_errors", side_effect=AssertionError("read")):
+            self.refuses("null", self.null_args("g18", out), "STOP for the director")
+        self.assertFalse(out.exists())
 
     def test_a_covariance_that_fails_the_cholesky_rule_is_invalid_with_no_row(self):
         out = self.d139 / "invalid.json"
@@ -289,6 +366,7 @@ class Declared(unittest.TestCase):
         for t in rd.AT_135:
             self.assertIn(f"| {t.upper()} | " + " | ".join(f"{x:.3f}" for x in rd.AT_135[t]) + " |", text)
         self.assertIn(rd.CIRCULAR, text)
+        self.assertEqual(text.split("## 6. Printed beside")[1].count(rd.NOTE_135), 1)
 
     def test_which_rows_apply(self):
         A = lambda j, c: {t: {"grade": {"joint_flag": j and t == "ar23", "cell_flag": [c and i == 3 for i in range(16)], "counts": [200] * 16}}  # noqa: E731
@@ -306,6 +384,28 @@ class Declared(unittest.TestCase):
         from scipy.stats import f
         self.assertAlmostEqual(rd.T2_MEAN, 16 * 299 / 282, places=2)
         self.assertAlmostEqual(rd.T2_95, 16 * 299 / 284 * f.ppf(0.95, 16, 284), places=1)
+
+    def test_a_singular_spread_does_not_stop_the_reading(self):
+        E = np.random.default_rng(3).normal(size=(300, 16))
+        full = rd.mean_offset(E, np.eye(16), [0.0] * 16)
+        self.assertNotIn("not_computed", full["different_from_zero"])
+        same, flat = E.copy(), E.copy()
+        same[:, 5], flat[:, 5] = same[:, 4], 0.25
+        for X in (same, flat):
+            r = rd.mean_offset(X, np.eye(16), [0.0] * 16)
+            self.assertIsNone(r["different_from_zero"]["value"])
+            self.assertIn("singular", r["different_from_zero"]["not_computed"])
+            self.assertAlmostEqual(r["size"]["value"], float((X.mean(axis=0) ** 2).sum()))
+            json.dumps(r, allow_nan=False)
+
+    def test_how_many_modes_b_scales(self):
+        b5d = rd.load_b5d()
+        w = np.logspace(0, -11, 16)
+        self.assertEqual(rd.modes_scaled(np.diag(w), b5d), 16)
+        w[15] = 9e-13
+        self.assertEqual(rd.modes_scaled(np.diag(w), b5d), 15)
+        with self.assertRaisesRegex(rd.Refusal, "STOP for the director: only 15 of the 16"):
+            rd.scaled({"C_e": np.diag(w), "C_model_abs": np.eye(16)}, b5d, sa)
 
     def test_b_at_unit_factors_is_a(self):
         rng = np.random.default_rng(0)

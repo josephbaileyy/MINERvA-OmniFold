@@ -13,14 +13,14 @@
    "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json"
   },
   "ratio_g18": {
-   "sha256": null,
-   "path": null,
-   "source": "null until tunes139 has run: tunes139.json, tunes.genie_v3_g18.bridged_sha256"
+   "sha256": "c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1",
+   "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep/bridged/genie_v3_g18.json",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt"
   },
   "ratio_ar23": {
-   "sha256": null,
-   "path": null,
-   "source": "null until tunes139 has run: tunes139.json, tunes.genie_v3_ar23.bridged_sha256"
+   "sha256": "dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea",
+   "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep/bridged/genie_v3_ar23.json",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt"
   },
   "assembly": {
    "sha256": null,

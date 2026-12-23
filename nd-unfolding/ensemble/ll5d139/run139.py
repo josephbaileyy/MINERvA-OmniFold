@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """LL5D-139's steps that are not unfolds: LL5D's own programs, with the 139 constants installed.
 
-    run139.py --producer-repo M' [--pins F --expect-pins-sha256 H] [--cresp F] [--control NAME=PATH]... STEP -- <args>
+    run139.py --producer-repo M' [--pins F] --expect-pins-sha256 H [--cresp F] [--control NAME=PATH]... STEP -- <args>
 
 STEP and the 135 program it runs, unchanged, with <args> after its subcommand:
     calib, vicheck, gate, gate-merge    ll5d.py
@@ -12,6 +12,8 @@ STEP and the 135 program it runs, unchanged, with <args> after its subcommand:
 The producer checkout must pass ens_ll5d_139.class_proof, and every module loaded from it must be M's own before and after
 the step. ``<out>.l139.json``, written beside the step's own output, holds the binding, that proof, and the step's rc. A step whose
 output has no such file, or one that does not say ``pass``, did not run under this program.
+
+If a module changed under the step, its output is renamed to ``<out>.refused``.
 
 Exit: the step's own code. 9 when the binding or the proof refuses, or when a module changed under the step.
 
@@ -78,7 +80,7 @@ def parse(argv) -> tuple[argparse.Namespace, list[str]]:
     p = argparse.ArgumentParser(prog="run139.py", allow_abbrev=False)
     p.add_argument("--producer-repo", type=Path, required=True)
     p.add_argument("--pins", type=Path, default=bind139.PINS)
-    p.add_argument("--expect-pins-sha256", default=None)
+    p.add_argument("--expect-pins-sha256", required=True)
     p.add_argument("--cresp", type=Path, default=None)
     p.add_argument("--control", action="append", default=[], metavar="NAME=PATH")
     p.add_argument("step", choices=STEPS)
@@ -92,7 +94,7 @@ def main(argv=None) -> int:
         if receipt(out).exists() or out.exists():
             raise bind139.Refusal(f"{out} or its receipt exists")
         pins = bind139.read_pins(a.pins)
-        if a.expect_pins_sha256 is not None and pins["sha256"] != a.expect_pins_sha256:
+        if pins["sha256"] != a.expect_pins_sha256:
             raise bind139.Refusal(f"{a.pins} is not the pins file given")
         controls = dict(c.split("=", 1) for c in a.control if "=" in c)
         if len(controls) != len(a.control) or bool(controls) != (a.step == "controls"):
@@ -114,6 +116,8 @@ def main(argv=None) -> int:
                   sort_keys=True)
         fh.write("\n")
     if not ok:
+        if out.exists():                                    # nothing may read it as this step's output
+            out.rename(out.with_name(out.name + ".refused"))
         print(json.dumps({"run139": "STOP", "step": a.step, "loaded_after": after}), flush=True)
         return RC_STOP
     return rc

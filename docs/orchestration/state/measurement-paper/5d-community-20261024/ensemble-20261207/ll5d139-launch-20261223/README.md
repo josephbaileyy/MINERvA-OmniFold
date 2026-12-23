@@ -15,13 +15,13 @@ The programs are in `nd-unfolding/ensemble/ll5d139/`, the launch scripts here.
 | `read139.py`, `muon139.py` | the null, the final reading and the muon bins. They refuse without a passed class check |
 | `table139.py`, `world139.json` | the job table: members, tasks, repeats, pilot. Made from the paths in the world file; the same inputs give the same bytes |
 | `drive139.py`, `login139.py` | what one node does; what the login step decides from earlier records |
-| `class139.py` | the class check at home: hashes every file and compares every repeat with its original |
-| `seedcheck139.py` | searches the repository for any earlier use of the seeds |
+| `class139.py` | the class check at home: takes only the declaration's own table, hashes every file, compares each member's command with the table's and every repeat with its original |
+| `seedcheck139.py` | searches one commit of the repository for any earlier use of the seeds, and prints every hit |
 | `connect139.sh`, `login139.sh`, `job139.sh`, `fetch139.sh` | the one connect, the submit, the job, the read-only fetch. `connect139.sh` is generated: `python3 -B mk_launch139.py [--check]` |
 
 ## What must be filled in first
 
-- **`pins139.json`, nine nulls.** The two tune ratios are the *bridged* files of the `tunes139` job (63728341). The assembly, `cresp.npz` and the model shift vectors wait for the
+- **`pins139.json`, seven nulls.** The two tune ratios are in: the *bridged* files of the `tunes139` job (63728341), from its committed receipt. The assembly, `cresp.npz` and the model shift vectors wait for the
   director's V2-OPEN. The four controls come from the accepted class manifests of set A and the universes.
 - **`world139.json`, every path,** and with it a new input manifest (`ensemble-inputs/1` at 139). It must hold the 706 entries of `inputs-139-20261211/inputs-139.json` that these jobs read,
   plus the six GEANT `tdw` bank files, the tune ratios, the staged flux table, the flux constraint, the pins file, the 135 manifest and the two sealed clip files.
@@ -34,33 +34,46 @@ The programs are in `nd-unfolding/ensemble/ll5d139/`, the launch scripts here.
 Every line that says *connect* is its own step, with its own GO (the launcher's sha256, the arguments, the commit M and the table's sha256), its own cov2d window, and a line in the day's
 NERSC plan. The form is `bash connect139.sh <sha of connect139.sh> <window token> <arguments>`, with `--check-only` at the end first.
 
-1. `python3 -B nd-unfolding/ensemble/ll5d139/seedcheck139.py --ref <M>`. A hit is looked at by a person; only a use as a seed is a STOP.
+1. `python3 -B nd-unfolding/ensemble/ll5d139/seedcheck139.py --ref <M>`. A person looks at each entry of `new_hits`; only a use as a seed is a STOP. `reviewed` lists the known ones.
 2. Calibration: *connect* `login step <M> calib`, then `fetch logs <folder>`.
 3. Input check and one gate per tune: *connect* `login step <M> vicheck`, then `login step <M> gate-g18 <calibration.json>:<sha>:<npz sha>`, and `gate-ar23`. **A failed gate is a STOP.**
-   Each gate has a CPU node to itself: at 135 it took 11 hours on one core with 285 GB.
+   Each gate has a CPU node to itself: at 135 it took 11 hours on one core with 285 GB. The login script allows one job of this test at a time, so the two gates run one after
+   the other, at least 22 hours if each takes as long as at 135. A gate's record lists `removed: [GEANT_Neutron, GEANT_Proton]`, a fixed line of `ll5d.py`; this test removes nothing.
 4. The two gates' sealed clip files go into `world139.json` and the manifest. Then `table139.py` gives the table's sha256.
 5. Debug run, no unfolding: *connect* `login debug <M> <table sha>`. It takes the pilot's ten members up to the estimator's first step.
 6. Pilot, ten unfolds: *connect* `login pilot <M> <table sha> <debug folder>:<sha of debug/launch-run.json>`, then `fetch logs` and `fetch products`. At home: `run139.py controls` and `clipcheck`.
-7. The 1,060: *connect* `login main <M> <table sha> <debug folder>:<sha> <pilot folder>`. It refuses unless all pilot tasks passed.
+   This `clipcheck` decides whether the main run may start; the readout doesn't take it (step 10).
+7. The 1,060: *connect* `login main <M> <table sha> <debug folder>:<sha> <pilot folder>`. It refuses unless all pilot tasks passed at the same commit,
+   and once an earlier main folder has run production tasks. **It waits until the clean-up of old folders has freed at least 100,000 files, or for a line from the director** (LL5D-ROOM-1223).
 8. The repeats, after all 265 tasks have passed: *connect* `login repeat <M> <table sha> <main folder>`. 68 jobs, each excluding the nodes of its originals.
 9. *connect* `fetch products <main folder>`. The tar is `s.out` in the launcher's output folder. Unpack it into a new folder, then
    `python3 -B nd-unfolding/ensemble/ll5d139/class139.py --run DIR --table table139.json --expect-table-sha256 H --out class.json --flat NEW_DIR`.
-10. Only after its PASS: `run139.py … null` for each tune, `readout` once, `muon` once.
+10. Only after its PASS: `run139.py … clipcheck` on the new folder's `unfolds`, `null` for each tune, `readout` once, `muon` once. The readout takes only a clipping record made from
+    these very products, and only gate records with this test's inputs, seeds and one reading.
+
+Every `run139.py` command at home needs `--expect-pins-sha256`, the sha256 of the committed `pins139.json`. If a module changed under a step, its output is renamed to `….refused`.
 
 **If a job dies:** `login redo <M> <table sha> <main folder> tasks=K,…` (or `jobs=K,…` for repeats) moves the unfinished folders to `set-aside/` and submits them again. It refuses anything that
-passed, and a repeat that finished and differs. A repeat that lands on a node of its originals writes nothing and exits with 12; `login repeat … jobs=K` submits it again.
+passed, and a repeat that finished and differs. A repeat that wrote its product is compared with its original
+before its folder moves, also when the job died before its record; a difference is a STOP. If the census job of a main folder failed, no task can run there: start a new main run.
+A repeat that lands on a node of its originals writes nothing and exits with 12; `login repeat … jobs=K` submits it again.
 
 ## Cost and size
 
-| step | node-hours, at most | new scratch files, about |
-|---|---|---|
-| calibration, input check, two gates | 5 + 1 + 31 + 31 CPU | 2,500 for each of the four folders |
-| debug, pilot | 0.5 + 2.75 GPU | 2,500 each |
-| main | 199.25 GPU | 13,000 |
-| repeats | 51 GPU | 3,000 |
+| step | node-hours, at most | new files and folders, about | reserved |
+|---|---|---|---|
+| calibration, input check, two gates | 5 + 1 + 31 + 31 CPU | 2,500 for each of the four folders | 3,500 each |
+| debug, pilot | 0.5 + 2.75 GPU | 2,500 each | 3,500 each |
+| main | 199.25 GPU | 13,000 | 21,500 |
+| repeats | 51 GPU | 3,000 | 5,000 |
 
-The limits come from the declared price; the declaration expects about 119 GPU and 23 CPU node-hours. File counts are estimates (EST): ten per member, and the 2,253 files and folders
-measured for the 135 package's checkouts. The main folder's products come to about 1.2 GB (EST, from the 135 members' size). A tar and its unpacked copy need twice that at home.
+The node-hour limits come from the declared price; the declaration expects about 119 GPU and 23 CPU node-hours. File counts are estimates (EST): ten per member, and the 2,253 files and
+folders measured for the 135 package's checkouts. **After the calibration they are replaced by the counts that the logs print.** The main folder's products come to about 1.2 GB (EST, from
+the 135 members' size). A tar and its unpacked copy need twice that at home.
+
+**Limits on pscratch** (the director, LL5D-ROOM-1223, for this package's nine steps only): 18.4 TiB and 9,200,000 files, with 30,000 files kept spare, read afresh by every step before it
+writes anything. `login139.sh` uses the check of the T1 package, `quota_ok`, unchanged. A new folder's checkouts may hold 3,000 files. Each pass counts its files in its record, and more than
+4 + 16 per member is a FAIL (20 for a pass without members). `fetch logs` prints the count of the whole folder. cov2d's sum of all lanes' reservations must hold at each token, with T1 first.
 
 ## Decisions
 
@@ -71,16 +84,23 @@ measured for the 135 package's checkouts. The main folder's products come to abo
   clipping offset with that one. The limit 0.667 stays. tier3-design agreed. tier3-design, who wrote the declaration, has seen 139.57 central values of some of the sixteen cells, and no version 2 uncertainty that they know of.
 - **The joint chi-squared of the mean offset.** The declaration's text left its covariance open. Both numbers printed were chosen before any pseudo-experiment existed: Hotelling's T² with the 300
   experiments' own covariance (expected 16.96 without a bias, 95% point 28.3), and the size of the offset in units of C_T, which has no p-value.
-- **The class check hashes the files themselves at home.** It uses no comparison made on a node.
+- **The class check hashes the files themselves at home.** It uses no comparison made on a node. "Bit for bit" is LL5D's own rule: every array and the side file are equal in every bit, and
+  the header is equal but for the job number, the step, three times and the peak memory.
+- **B leaves a direction unscaled if its eigenvalue is at or below 1e-12 of the largest,** because version 2's own function does. tier3-design confirmed this reading (2026-12-23) and
+  added a stop: if fewer than sixteen would be scaled at a tune, the null step stops, before any pseudo-experiment is read, and the question goes to the director.
+- **The last repeat job has three members:** 265 tasks less the two repeated alone leave 263, which is 65 jobs of four and one of three. tier3-design confirmed this too.
 
 ## Not tested
 
 - The tests open no real input file and stop before OmniFold. They run the real command line up to the estimator's first step, on made-up files, against a real checkout of `a4fde1d9`.
 - The Slurm, allocation and ssh commands in the tests are stand-ins. The debug run is the first real test of the job script on a node.
 - The time limits are the 135 package's (45 minutes a task). Nothing at 139 has been timed.
-- `seedcheck139.py` doesn't search the four folders that the search tool leaves out, because they hold version 2 values.
+- The stand-in for Slurm prints its real spellings, as committed logs have them (`1-07:00:00`, `regular_1`, `gpu_regular`). No live query was made.
+- `seedcheck139.py` doesn't search the four folders that the search tool leaves out, because they hold version 2 values. It also can't see binary files, or a seed written as hex, with an
+  exponent or as a sum.
 
 ## Tests
 
 `python3 -B` with each of: `nd-unfolding/tests/test_ll5d139.py`, `test_ens_ll5d_139.py`, `test_read139.py`, `test_muon139.py`, `test_launch139.py`, `test_seedcheck139.py`, and `tests/test_scripts139.py` here.
-All use made-up files, one process, and at most about two minutes each.
+All use made-up files, one process, and at most about three minutes each. `test_ens_ll5d_139.py` and `test_scripts139.py` make real temporary checkouts with LL5D's sparse list, as a job
+does. cov2d agreed (2026-12-23): nobody lists or opens files in such a checkout by hand, a leftover folder is deleted by its literal path, and the scripts print no protected path by name.

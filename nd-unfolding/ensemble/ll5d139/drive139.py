@@ -23,6 +23,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -44,7 +45,10 @@ import run_pilot as rp  # noqa: E402
 import table139 as t139  # noqa: E402
 
 RC_SAME_NODE = 12
-STOPS = (*e139.STOPS, rll.Refused, rp.Refused, OSError, ValueError, KeyError)
+#: files and folders that one pass may write: about ten per member are expected (EST), measured in the pilot
+#: login139.sh reserves room for all of them: 3,000 + 265 x 68 for the main run, 68 x 68 for the repeats (a test adds them up)
+FILES_BASE, FILES_PER_MEMBER, FILES_OTHER = 4, 16, 20
+STOPS = (*e139.STOPS, rll.Refused, rp.Refused, *c139.BROKEN)
 
 
 def now() -> str:
@@ -56,19 +60,28 @@ def named(spec: str) -> tuple[Path, str]:
     return Path(path), sha
 
 
+def nameless(f, *args):
+    """``f``'s result. A refusal keeps its reason but no path: these checks can meet protected names, and a job's log is committed."""
+    try:
+        return f(*args)
+    except (rll.Refused, rp.Refused, ec.Refused) as exc:
+        raise bind139.Refusal(re.sub(r"[\w.-]*(/[\w.-]+)+", "<path>", str(exc))) from None
+
+
 def deploy(a) -> dict:
     """The two checkouts are clean, hold every file that a member opens, and are the code that the class verdicts proved."""
     t139.need(Path(a.wrapper).resolve() == REPO, "this driver is not the wrapper checkout's own")
-    return {"wrapper_head": rll.deploy_head(a.wrapper), "sparse_files": rll.check_sparse(a.wrapper, a.producer), "proof": e139.class_proof(a.producer)}
+    return {"wrapper_head": nameless(rll.deploy_head, a.wrapper), "sparse_files": nameless(rll.check_sparse, a.wrapper, a.producer),
+            "proof": nameless(e139.class_proof, a.producer)}
 
 
 def no_blinded(cmds: dict, reads: list[str], fence: dict, wrapper: Path) -> None:
     """No command or input names a fenced path or anything under a .tape folder (LL5D's own two checks)."""
     roots = rp.fence_roots(wrapper, fence)
     for r in reads:
-        t139.need(not rp.fenced(r, roots) and not any(x.startswith(r.rstrip("/") + "/") for x in roots), f"{r} is under, at or above a protected path")
+        t139.need(not rp.fenced(r, roots) and not any(x.startswith(r.rstrip("/") + "/") for x in roots), "an input is under, at or above a protected path (its name is not printed)")
     for name, cmd in cmds.items():
-        rp.check_blinding(name, cmd, reads, wrapper)
+        nameless(rp.check_blinding, name, cmd, reads, wrapper)
 
 
 def reads_of(w: dict) -> list[str]:
@@ -88,6 +101,10 @@ def base(a, kind: str, **more) -> dict:
 
 
 def finish(root: Path, rec: dict, ok: bool) -> int:
+    """The folder's record. It counts the files too: more than the cap is a FAIL (the director, LL5D-ROOM-1223)."""
+    rec["files"], rec["files_cap"] = sum(1 for _ in root.rglob("*")), FILES_BASE + FILES_PER_MEMBER * len(rec["members"]) if rec.get("members") else FILES_OTHER
+    if rec["files"] > rec["files_cap"]:
+        rec["why"], ok = f"{rec['files']} files and folders, over the cap of {rec['files_cap']}" + (f"; {rec['why']}" if "why" in rec else ""), False
     rec.update(verdict="PASS" if ok else "FAIL", end_utc=now())
     rll.write_json_x(root / "launch-run.json", rec)
     print(json.dumps({"drive139": rec["verdict"], "pass": rec["pass"], "index": rec["index"]}), flush=True)
@@ -174,14 +191,12 @@ def repeat(a, t: dict, dep: dict) -> int:
     names = [t["tasks"][k][0] for k in ks]
     rec["members"], ok = run_members(a, t, root, names, census)
     members = {m["name"]: m for m in t["members"]}
-    for k, n in zip(ks, names):
-        if rec["members"][n]["verdict"] != "PASS":
-            continue
-        try:
-            c139.same(a.pw / "main" / f"task-{k}" / n, root / n, members[n])
-            rec["members"][n]["equal_to_the_original"] = True
-        except STOPS as exc:
-            rec["members"][n].update(verdict="FAIL", equal_to_the_original=False, why=str(exc)[:500])
+    for k, n in zip(ks, names):                                    # a member that failed is compared too, if it wrote its product
+        equal = c139.compared(a.pw / "main" / f"task-{k}" / n, root / n, members[n])
+        rec["members"][n]["equal_to_the_original"] = equal
+        if not equal:
+            why = rec["members"][n].get("why")
+            rec["members"][n].update(verdict="FAIL", why=("the repeat differs from the original" if equal is False else "no product to compare") + (f"; {why}" if why else ""))
             ok = False
     return finish(root, rec, ok)
 
