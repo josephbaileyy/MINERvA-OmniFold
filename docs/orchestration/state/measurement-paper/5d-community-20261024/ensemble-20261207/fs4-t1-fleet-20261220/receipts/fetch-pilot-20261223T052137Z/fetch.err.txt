@@ -1,0 +1,89 @@
+fs4-t1 fetch: kind=pilot ids=63735228 since=2026-12-23T04:39:15Z host=login23 start=2026-12-23T05:21:40Z
+== sacct: the set's jobs
+63735228|fs4t1_pilot|FAILED|1:0|2026-12-23T04:41:52|2026-12-23T04:59:10|1038|1|2026-12-23T04:39:24
+chain-verdict: stopped behind 63735228 fs4t1_pilot FAILED 1:0: 0 successor(s) cancelled
+== listing
+.:
+total 116
+drwxrwx---   4 josephrb josephrb   4096 Dec 22 20:59 .
+drwx------ 591 josephrb josephrb 102400 Dec 22 20:42 ..
+drwxrwx---   2 josephrb josephrb   4096 Dec 22 20:59 logs
+drwxrwx---   3 josephrb josephrb   4096 Dec 22 20:59 records
+
+records:
+total 152
+drwxrwx--- 3 josephrb josephrb 4096 Dec 22 20:59 .
+drwxrwx--- 4 josephrb josephrb 4096 Dec 22 20:59 ..
+-rw-rw---- 1 josephrb josephrb  120 Dec 22 20:59 DELETED
+-rw-rw---- 1 josephrb josephrb 2613 Dec 22 20:42 env.log
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:58 fs4_T1B0_stability_j13.end
+-rw-rw---- 1 josephrb josephrb    2 Dec 22 20:58 fs4_T1B0_stability_j13.rc
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:42 fs4_T1B0_stability_j13.start
+-rw-rw---- 1 josephrb josephrb 1609 Dec 22 20:58 fs4_T1B0_stability_j13.time
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:57 fs4_T1B0_stability_j14.end
+-rw-rw---- 1 josephrb josephrb    2 Dec 22 20:57 fs4_T1B0_stability_j14.rc
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:42 fs4_T1B0_stability_j14.start
+-rw-rw---- 1 josephrb josephrb 1610 Dec 22 20:57 fs4_T1B0_stability_j14.time
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:47 fs4_T1B0_stability_j15.end
+-rw-rw---- 1 josephrb josephrb    4 Dec 22 20:47 fs4_T1B0_stability_j15.rc
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:42 fs4_T1B0_stability_j15.start
+-rw-rw---- 1 josephrb josephrb 1636 Dec 22 20:47 fs4_T1B0_stability_j15.time
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:57 fs4_T1R_B_P1g.end
+-rw-rw---- 1 josephrb josephrb    2 Dec 22 20:57 fs4_T1R_B_P1g.rc
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:42 fs4_T1R_B_P1g.start
+-rw-rw---- 1 josephrb josephrb 1875 Dec 22 20:57 fs4_T1R_B_P1g.time
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:58 fs4_T1R_B_P2r.end
+-rw-rw---- 1 josephrb josephrb    2 Dec 22 20:58 fs4_T1R_B_P2r.rc
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:42 fs4_T1R_B_P2r.start
+-rw-rw---- 1 josephrb josephrb 1883 Dec 22 20:58 fs4_T1R_B_P2r.time
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:58 fs4_T1R_B_P3r.end
+-rw-rw---- 1 josephrb josephrb    2 Dec 22 20:58 fs4_T1R_B_P3r.rc
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:42 fs4_T1R_B_P3r.start
+-rw-rw---- 1 josephrb josephrb 1872 Dec 22 20:58 fs4_T1R_B_P3r.time
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:59 fs4_T1R_stability_j46.end
+-rw-rw---- 1 josephrb josephrb    2 Dec 22 20:59 fs4_T1R_stability_j46.rc
+-rw-rw---- 1 josephrb josephrb   21 Dec 22 20:42 fs4_T1R_stability_j46.start
+-rw-rw---- 1 josephrb josephrb 1606 Dec 22 20:59 fs4_T1R_stability_j46.time
+-rw-rw---- 1 josephrb josephrb 2093 Dec 22 20:59 memavailable.tsv
+drwxrwx--- 2 josephrb josephrb 4096 Dec 22 20:42 queue
+-rw-rw---- 1 josephrb josephrb  272 Dec 22 20:59 REPORT
+-rw-rw---- 1 josephrb josephrb 6577 Dec 22 20:42 rows.tsv
+-rw-rw---- 1 josephrb josephrb  668 Dec 22 20:59 tasks.tsv
+pilot clean-up: done
+== fetch 35 files
+records/DELETED
+records/env.log
+records/fs4_T1B0_stability_j13.end
+records/fs4_T1B0_stability_j13.rc
+records/fs4_T1B0_stability_j13.start
+records/fs4_T1B0_stability_j13.time
+records/fs4_T1B0_stability_j14.end
+records/fs4_T1B0_stability_j14.rc
+records/fs4_T1B0_stability_j14.start
+records/fs4_T1B0_stability_j14.time
+records/fs4_T1B0_stability_j15.end
+records/fs4_T1B0_stability_j15.rc
+records/fs4_T1B0_stability_j15.start
+records/fs4_T1B0_stability_j15.time
+records/fs4_T1R_B_P1g.end
+records/fs4_T1R_B_P1g.rc
+records/fs4_T1R_B_P1g.start
+records/fs4_T1R_B_P1g.time
+records/fs4_T1R_B_P2r.end
+records/fs4_T1R_B_P2r.rc
+records/fs4_T1R_B_P2r.start
+records/fs4_T1R_B_P2r.time
+records/fs4_T1R_B_P3r.end
+records/fs4_T1R_B_P3r.rc
+records/fs4_T1R_B_P3r.start
+records/fs4_T1R_B_P3r.time
+records/fs4_T1R_stability_j46.end
+records/fs4_T1R_stability_j46.rc
+records/fs4_T1R_stability_j46.start
+records/fs4_T1R_stability_j46.time
+records/memavailable.tsv
+records/REPORT
+records/rows.tsv
+records/tasks.tsv
+fs4-t1-pilot-20261222_63735228.out
+tar_rc=0
