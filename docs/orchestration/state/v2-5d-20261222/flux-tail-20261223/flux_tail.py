@@ -78,6 +78,7 @@ theirs = np.diff(np.interp(E, Ve, Cv))
 r = np.where(mine > 0, theirs / np.where(mine > 0, mine, 1), 1.0)
 mid = (E[1:] + E[:-1]) / 2
 stop(abs(Cp[-1] / Cv[-1] - 0.9959) < 5e-5, "the flux integrals do not give the recorded ratio 0.9959")
+K = Cv[-1] / Cp[-1]     # integral of the 2019 flux / integral of ours: a flux-averaged cross section is divided by its own flux's integral
 bands = {}
 for a, b in [(0, 5), (5, 10), (10, 15), (15, 20), (20, 25), (25, 30), (30, 35), (35, 40), (40, 45), (45, 50), (40, 50), (50, 60), (60, 100)]:
     m = (mid > a) & (mid < b)
@@ -131,10 +132,11 @@ prior, by = P["M205/prior"], lambda x: np.bincount(cell % 16, weights=x, minleng
 four = json.loads(git(V2 + "projection/comparison/four-results.json"))
 stop(four["cells"] == cell.tolist(), "four-results.json has other bins")
 muon = {"p_parallel_edges": pz, "minerva_tune_v1_over_minerva_result": by(tune[cell]) / by(data[cell]),
-        "our_tune_v1_over_minerva_tune_v1": by(prior) / by(tune[cell]), "the_same_with_the_2019_flux": by(prior * rho[cell]) / by(tune[cell]),
+        "our_tune_v1_over_minerva_tune_v1": by(prior) / by(tune[cell]), "the_same_with_the_2019_flux": by(prior * rho[cell] / K) / by(tune[cell]),
         **{f"{n}_over_minerva_result": by(np.array(four[n]) * data[cell]) / by(data[cell]) for n in ("projection", "separate_2d", "ibu_2d")}}
 
-# 4. the sixteen regions
+# 4. the sixteen regions. "all": predictions, our result and its covariance with the 2019 flux; our result changes only by 1/K (its shape is not
+#    redone). "predictions_only": our result stays as published.
 fmap, vol = np.asarray(sa.fine_map(tmp / "h2.json")).ravel(), np.asarray(sa.s1.fine_volume()).ravel()
 rows = list(csv.reader(io.StringIO(git(DEP + "cells.csv").decode())))
 f16 = np.array([float(x[rows[0].index("f_cm2_per_nucleon")]) for x in rows[1:]])
@@ -156,22 +158,25 @@ def arrays(name):
 out = {}
 for name in want:
     x, s2 = arrays(name)
-    g, chi = [], []
-    for k in (1.0, fine):
-        g.append(region(x * vol * k))
-        z = fg.compare(f16, g[-1], region(s2 * vol**2 * k**2), C16, list(range(16)), "version 2's reported covariance")
-        chi.append({q: z[q]["chi2"] for q in ("total", "shape_only")})
-    for q in chi[0]:
-        stop(abs(chi[0][q] / want[name]["stage_g"][q]["chi2"] - 1) < 1e-9, f"{name} {q}: {chi[0][q]} is not the deposited {want[name]['stage_g'][q]['chi2']}")
-    out[name] = {"label": want[name]["label"], "chi2_our_flux": chi[0], "chi2_2019_flux": chi[1],
-                 "change_percent": 100 * (g[1] / g[0] - 1), "change_over_our_sigma": (g[1] - g[0]) / sig}
-order = {f"{q}_{k}": sorted((n for n in want if n != skip), key=lambda n: out[n][k][q]) for q in ("total", "shape_only") for k in ("chi2_our_flux", "chi2_2019_flux") for skip in ("nuwro",)}
-others = [i for i in range(16) if i != 14]
-res = {"schema": "flux-tail/1", "status": "PRELIMINARY; descriptive, calculated after the comparison was seen",
-       "flux_published_2019_over_ours": bands, "minerva_current_table": current, "integral_ours_over_published_2019": Cp[-1] / Cv[-1], "integral_ours_m2_per_POT": Cp[-1], "integral_published_2019_m2_per_POT": Cv[-1],
+    g0, g1 = region(x * vol), region(x * vol * fine / K)
+    v0, v1 = region(s2 * vol**2), region(s2 * (vol * fine / K) ** 2)
+    cases = {"chi2_our_flux": (f16, g0, v0, C16), "chi2_2019_flux_all": (f16 / K, g1, v1, C16 / K**2), "chi2_2019_flux_predictions_only": (f16, g1, v1, C16)}
+    chi = {}
+    for n, (f, g, v, C) in cases.items():
+        z = fg.compare(f, g, v, C, list(range(16)), "version 2's reported covariance")
+        chi[n] = {q: z[q]["chi2"] for q in ("total", "shape_only")}
+    for q, x0 in chi["chi2_our_flux"].items():
+        stop(abs(x0 / want[name]["stage_g"][q]["chi2"] - 1) < 1e-9, f"{name} {q}: {x0} is not the deposited {want[name]['stage_g'][q]['chi2']}")
+    out[name] = {"label": want[name]["label"], **chi,
+                 "change_percent": {"relative_to_our_result": 100 * (g1 * K / g0 - 1), "prediction_alone": 100 * (g1 / g0 - 1)},
+                 "change_over_our_sigma": {"relative_to_our_result": (g1 * K - g0) / sig, "prediction_alone": (g1 - g0) / sig}}
+order = {f"{q}_{k}_without_{skip}": sorted((n for n in want if n != skip), key=lambda n: out[n][k][q]) for q in ("total", "shape_only") for k in cases for skip in ("nuwro", "nuwro_hydrocarbon")}
+others, WAYS = [i for i in range(16) if i != 14], ("relative_to_our_result", "prediction_alone")
+res = {"schema": "flux-tail/2", "status": "PRELIMINARY; descriptive, calculated after the comparison was seen",
+       "flux_published_2019_over_ours": bands, "integral_published_2019_over_ours": K, "minerva_current_table": current, "integral_ours_over_published_2019": Cp[-1] / Cv[-1], "integral_ours_m2_per_POT": Cp[-1], "integral_published_2019_m2_per_POT": Cv[-1],
        "muon": muon, "regions": out,
-       "order_by_chi2_with_nuwro_on_hydrocarbon": order, "R14_change_over_sigma": {n: o["change_over_our_sigma"][14] for n, o in out.items()},
-       "largest_change_over_sigma_elsewhere": {n: [f"R{max(others, key=lambda i: abs(o['change_over_our_sigma'][i])):02d}", max(abs(o["change_over_our_sigma"][i]) for i in others)] for n, o in out.items()},
+       "order_by_chi2": order, "R14_change_over_sigma": {w: {n: o["change_over_our_sigma"][w][14] for n, o in out.items()} for w in WAYS},
+       "largest_change_over_sigma_elsewhere": {w: {n: max(([abs(o["change_over_our_sigma"][w][i]), f"R{i:02d}"] for i in others)) for n, o in out.items()} for w in WAYS},
        "pins": {str(k): v for k, v in PINS.items()} | {PHI.name: hashlib.sha256(PHI.read_bytes()).hexdigest()}, "read_from_git": READ,
        "commit": subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()}
 OUT.write_text(json.dumps(res, indent=1, default=lambda a: a.tolist()) + "\n")
