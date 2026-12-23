@@ -208,7 +208,10 @@ class Job(unittest.TestCase):
         self.assertEqual(sorted(doc["runs"]), ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "R1-data", "R2-config"])
         self.assertEqual(len((here / "products.sha256").read_text().splitlines()), 7)
         steps = (self.root / "pscratch/srun.args").read_text()
-        self.assertEqual((steps.count("--cpus-per-task=32\n"), steps.count("--mem=64G\n")), (9, 9))
+        self.assertEqual((steps.count("--cpus-per-task=32\n"), steps.count("--mem=64G\n"), steps.count("--mem=96G\n")), (9, 8, 1))
+        with open(self.private / "submit_remote.sh") as fh:                             # a second submit is refused
+            again = self.box("bash", "-s", "submit", stdin=fh)
+        self.assertEqual((again.returncode, "was already submitted" in again.stdout + again.stderr), (2, True), again.stdout[-800:])
         self.assertFalse(list(here.rglob("__pycache__")))
         out = self.fetch(pw)
         self.assertEqual(out.returncode, 0, out.stdout[-1500:] + out.stderr)

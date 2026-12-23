@@ -138,7 +138,8 @@ HEAD = [
     ("5 GiB: 0.75 GiB of clone, 14 products and the logs", "5 GiB: at most 7 products of about 1 MB and the logs"),
     ("INODE_CAP=700                                      # the clone: 516 when measured (README); more is a STOP\n", ""),
     ("PW=$P/$J-$(date -u +%Y%m%dT%H%M%SZ); W=$PW/code", "PW=$P/$J-$(date -u +%Y%m%dT%H%M%SZ)"),
-    ('old=$(compgen -G "$P/$J-*/status") && stop "a $J job has already started: $old"   # job.sh makes status/ first\n', ""),
+    ('old=$(compgen -G "$P/$J-*/status") && stop "a $J job has already started: $old"   # job.sh makes status/ first\n',
+     'old=$(compgen -G "$P/$J-*/job.jobid") && stop "a $J job was already submitted: $old"   # a rerun has a GO of its own, and a script that allows it\n'),
     ('  ( set -C; cat > "$f" ) || stop "write $1"', '  mkdir -p "${f%/*}" && ( set -C; cat > "$f" ) || stop "write $1"'),
 ]
 

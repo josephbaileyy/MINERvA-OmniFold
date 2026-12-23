@@ -90,7 +90,7 @@ def check_run(name: str, run: Path, cfg: dict, cfg_sha: str, code: dict) -> list
         for k, v in want.items():
             need(got.get(k) == v, f"identity.{k} is {got.get(k)!r}")
         fit = got.get("n_rows_fit")
-        need(type(fit) is int and 0 < fit <= N_ROWS, "identity.n_rows_fit is not a number of rows")
+        need(type(fit) is int and fit > 0, "identity.n_rows_fit is not a number of rows")       # not the pinned count: a closure row fits 10.8 million
         need(cand != "C4" or not any(k in got for k in OVERLAP), "C4's identity has an overlap value")
     block = meta.get("fs4")
     if kind is None:

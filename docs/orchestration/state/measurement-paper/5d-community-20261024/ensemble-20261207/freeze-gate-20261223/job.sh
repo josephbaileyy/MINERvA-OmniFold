@@ -1,6 +1,6 @@
 #!/bin/bash
 # The freeze gate of smooth_candidate.py and fs4_sm_entry.py (freeze-gate-20261223): job.sh <PW>, one exclusive CPU node on m5425.
-# The cheap check; then the runs G1 to G7 of runs.tsv at once, each a Slurm step with 32 CPUs and 64 GB; then the two runs that must
+# The cheap check; then the runs G1 to G7 of runs.tsv at once, each a Slurm step with 32 CPUs and 64 GB (G6: 96 GB); then the two runs that must
 # be refused; then freeze_gate_check.py. It writes only under <PW>. A run's own output holds refinement numbers of its candidate, so
 # it stays in runs/<run>/stdout and is never printed (settings are fixed before any result is seen).
 # One run is `job.sh <PW> <run>`.
@@ -40,7 +40,10 @@ timeout -k 30 240 python3 -I -B gate/cheap_check.py "$PW"; rc=$?
 echo "CHEAP-CHECK rc=$rc end=$(date -u +%FT%TZ)"
 [ "$rc" -eq 0 ] || { echo "FREEZE-GATE rc=2: the cheap check failed, nothing ran"; exit 2; }
 names=$(cut -f1 runs.tsv); mkdir $(sed 's/^/runs\//' <<< "$names") || { echo "STOP mkdir runs"; exit 2; }
-launch() { srun --exact --nodes=1 --ntasks=1 --cpus-per-task=32 --mem=64G bash "$PW/job.sh" "$PW" "$1"; }
+launch() {
+  local mem=64G; [ "$1" != G6 ] || mem=96G                      # C3' on 10.8 million rows (README, "Time, memory and room")
+  srun --exact --nodes=1 --ntasks=1 --cpus-per-task=32 --mem="$mem" bash "$PW/job.sh" "$PW" "$1"
+}
 for n in $(grep '^G' <<< "$names"); do launch "$n" & done; wait
 echo "runs ended $(date -u +%FT%TZ)"
 for n in $(grep '^R' <<< "$names"); do launch "$n" & done; wait

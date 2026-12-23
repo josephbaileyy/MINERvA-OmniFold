@@ -19,7 +19,7 @@ One exclusive CPU node, debug queue, account m5425, limit 30 minutes: at most 0.
 2. **The cheap check** (`cheap_check.py`). The two staged inputs, the bank's cv.npz and the four staged fine ratios are at their sha256; they have been on
    scratch since 8 and 10 December. The template statistics, computed again with the job's numpy, equal the configurations bit for bit. If any of
    this fails, nothing runs.
-3. **Six runs at once,** each a Slurm step with its own 32 CPUs and 64 GB, stopped after 19 minutes:
+3. **Six runs at once,** each a Slurm step with its own 32 CPUs and 64 GB (G6: 96 GB), stopped after 19 minutes:
 
 | run | program and route | what is special | candidate |
 |---|---|---|---|
@@ -63,8 +63,11 @@ Settings, for the gate only; they choose nothing: C2 D 64, c 1e-3; C3' c 1e-3; C
 
 ## Time, memory and room
 - **Time:** the full T0 rows, with 5 iterations and eight at once on a node, took 567 s on average for a closure. Here it is one iteration. So I
-  expect about 10 minutes. The limits add up to 27. (C4's fit is 20 epochs; a wider network took 26 s for one with one thread on our own machine.)
-- **Memory:** recorded full unfolds took 19 to 42 GB, and a fit adds at most 12 GB (C3'). 6 x 64 GB = 384 GB; purity139 asks for 448 GB on the same kind of node.
+  expect about 10 minutes. The closure runs (G2, G5, G6) fit 10.8 million rows, 3.3 times as many as the timing run. Its slowest fit with these
+  settings, C3' in 72.5 s with one thread, becomes about 4 minutes; with a whole closure of five iterations that is about 13 of the 19. The limits add up to 27. (C4's fit is 20 epochs; a wider network took 26 s for one with one thread on our own machine.)
+- **Memory:** T0's closures without a candidate peaked at 11.6 GiB. The fit adds, on 10.8 million rows, about 11.4 GiB for C2 with D 64 and 38.5 GiB for C3'
+  (tier3-design, 1.1 and 3.8 kB for each row). So C3' may reach about 50 GiB and gets 96 GB. Together 5 x 64 + 96 = 416 GB; purity139 asks for 448 GB on the
+  same kind of node.
 - **Room on scratch:** one new folder `freezegate-<UTC>`; the rehearsal left 148 files and folders. The products are about 1 MB each at most.
   To reserve: 300 files and folders, 1 GiB. Nothing is deleted.
 
