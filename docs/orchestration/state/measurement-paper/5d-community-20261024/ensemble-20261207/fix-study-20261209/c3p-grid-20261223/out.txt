@@ -1,0 +1,45 @@
+steep 0.5: background share 0.048 to 0.571, mean 0.141
+C3'      c 1e-02: exact minimum median   1.550% largest  20.427% | L-BFGS as pinned   1.550%  20.427%, 22 iterations, ok
+C3'      c 1e-03: exact minimum median   0.901% largest  10.867% | L-BFGS as pinned   0.900%  10.867%, 53 iterations, ok
+C3'      c 1e-04: exact minimum median   0.588% largest   5.572% | L-BFGS as pinned   0.588%   5.573%, 125 iterations, ok
+C3'      c 1e-05: exact minimum median   0.491% largest   3.353% | L-BFGS as pinned   0.491%   3.349%, 393 iterations, ok
+C3'      c 1e-06: exact minimum median   0.330% largest   2.117% | L-BFGS as pinned   0.328%   2.113%, 727 iterations, ok
+C3'      c 1e-07: exact minimum median   0.227% largest   1.598% | L-BFGS as pinned   0.221%   1.589%, 1781 iterations, ok
+steep 1.0: background share 0.033 to 0.600, mean 0.165
+C3'      c 1e-02: exact minimum median   2.654% largest  39.639% | L-BFGS as pinned   2.654%  39.639%, 24 iterations, ok
+C3'      c 1e-03: exact minimum median   1.560% largest  17.480% | L-BFGS as pinned   1.559%  17.481%, 50 iterations, ok
+C3'      c 1e-04: exact minimum median   0.743% largest   7.193% | L-BFGS as pinned   0.743%   7.195%, 146 iterations, ok
+C3'      c 1e-05: exact minimum median   0.655% largest   4.702% | L-BFGS as pinned   0.656%   4.706%, 452 iterations, ok
+C3'      c 1e-06: exact minimum median   0.491% largest   3.836% | L-BFGS as pinned   0.493%   3.838%, 994 iterations, ok
+C3'      c 1e-07: exact minimum median   0.419% largest   3.313% | L-BFGS as pinned   0.423%   3.313%, 1818 iterations, ok
+steep 1.8: background share 0.030 to 0.600, mean 0.197
+C3'      c 1e-02: exact minimum median   4.146% largest  40.314% | L-BFGS as pinned   4.146%  40.314%, 21 iterations, ok
+C3'      c 1e-03: exact minimum median   2.028% largest  18.627% | L-BFGS as pinned   2.028%  18.626%, 60 iterations, ok
+C3'      c 1e-04: exact minimum median   1.514% largest  12.823% | L-BFGS as pinned   1.513%  12.825%, 129 iterations, ok
+C3'      c 1e-05: exact minimum median   1.021% largest   8.718% | L-BFGS as pinned   1.021%   8.718%, 418 iterations, ok
+C3'      c 1e-06: exact minimum median   0.541% largest   5.669% | L-BFGS as pinned   0.541%   5.681%, 1005 iterations, ok
+C3'      c 1e-07: exact minimum median   0.489% largest   4.114% | L-BFGS as pinned   0.487%   4.131%, 2373 iterations, ok
+
+steep 1.0: background share 0.033 to 0.600, mean 0.165
+C2 D256  c 1e-02: exact minimum median   8.155% largest  74.324% | L-BFGS as pinned   8.155%  74.324%, 15 iterations, ok
+C2 D256  c 1e-03: exact minimum median   3.648% largest  39.167% | L-BFGS as pinned   3.648%  39.167%, 32 iterations, ok
+C2 D256  c 1e-04: exact minimum median   1.374% largest  17.818% | L-BFGS as pinned   1.374%  17.818%, 73 iterations, ok
+C2 D256  c 1e-05: exact minimum median   1.080% largest  11.901% | L-BFGS as pinned   1.080%  11.903%, 179 iterations, ok
+C2 D256  c 1e-06: exact minimum median   1.048% largest  11.304% | L-BFGS as pinned   1.048%  11.304%, 265 iterations, ok
+C2 D256  c 1e-07: exact minimum median   1.046% largest  11.228% | L-BFGS as pinned   1.046%  11.228%, 308 iterations, ok
+C2 D256  c 1e-08: exact minimum median   1.045% largest  11.220% | L-BFGS as pinned   1.046%  11.220%, 295 iterations, ok
+steep 1.8: background share 0.030 to 0.600, mean 0.197
+C2 D256  c 1e-02: exact minimum median  12.915% largest  98.958% | L-BFGS as pinned  12.915%  98.960%, 17 iterations, ok
+C2 D256  c 1e-03: exact minimum median   5.489% largest  46.969% | L-BFGS as pinned   5.489%  46.970%, 35 iterations, ok
+C2 D256  c 1e-04: exact minimum median   2.822% largest  20.465% | L-BFGS as pinned   2.823%  20.464%, 72 iterations, ok
+C2 D256  c 1e-05: exact minimum median   1.931% largest  17.569% | L-BFGS as pinned   1.930%  17.569%, 185 iterations, ok
+C2 D256  c 1e-06: exact minimum median   1.901% largest  16.806% | L-BFGS as pinned   1.901%  16.805%, 273 iterations, ok
+C2 D256  c 1e-07: exact minimum median   1.899% largest  16.707% | L-BFGS as pinned   1.899%  16.707%, 300 iterations, ok
+C2 D256  c 1e-08: exact minimum median   1.899% largest  16.697% | L-BFGS as pinned   1.898%  16.699%, 313 iterations, ok
+
+steep 1.0 2x64 wd 0.01 step 4000: median 0.489% largest 3.822% (58 s)
+steep 1.0 2x64 wd 0.01 step 8000: median 0.590% largest 2.611% (112 s)
+steep 1.0 2x64 wd 0.01 step 16060: median 0.675% largest 2.065% (220 s)
+steep 1.0 2x64 wd 0 step 4000: median 0.488% largest 3.759% (56 s)
+steep 1.0 2x64 wd 0 step 8000: median 0.504% largest 2.602% (114 s)
+steep 1.0 2x64 wd 0 step 16060: median 0.579% largest 1.697% (221 s)
