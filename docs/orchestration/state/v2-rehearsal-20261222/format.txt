@@ -1,0 +1,167 @@
+base commit 5e7276171dab9867c9a43a85e7b40f0fd2fb9495, assembler 3c508df079c859e586155a0f2762066524a59e25784c69b276c3191e085a36f1
+--- ens-build's part and this world's own files
+001 v2_s1_assemble: rc 0, 3 s, output in out/001-v2_s1_assemble.txt, sha256 a1093aec86d4545e6dac2af6cf3800a0f16ed666e9bbaecde06f66c30e824f9f
+002 v2_to_s1_layout: rc 0, 0 s, output in out/002-v2_to_s1_layout.txt, sha256 25e153b5aa2a4554dabd629cf3e6c6dab6cd122346d1a8734c404574838f625e
+CONTROL refused: 5a, take hasn't ended
+CONTROL refused: take, take takes --set for
+CONTROL refused: take, isn't there, or isn't 000000000000
+--- real_run.py take
+take: commit 2dd84ee90a11b2adb3e20e5fb218c2b6fbe8292c, this program 59ecfdf61ac40577e19df2256782d7892bd5a3ce921ff4edfd34819cd0e89dbe, inputs 029dd09dfcca19a7b7a13544986d879f9404324b466546c1e9f0707d612933f6
+committed: real-inputs.json of the run
+003 v2_to_s1_layout: rc 0, 0 s, output in out/003-v2_to_s1_layout.txt, sha256 c45dd95cba4d3c63e9d1b6b839576112c6995187f1770b55dd1a37838df390b2
+004 v2_cresp: rc 0, 0 s, output in out/004-v2_cresp.txt, sha256 82892fe32f3bd20fab60513d1c2b6939b45e5c4c22103e87767ddd510ed47615
+CONTROL refused: take, take was started before
+--- real_run.py 5a
+5a: commit in steps.tsv, this program 59ecfdf61ac40577e19df2256782d7892bd5a3ce921ff4edfd34819cd0e89dbe, inputs 029dd09dfcca19a7b7a13544986d879f9404324b466546c1e9f0707d612933f6
+committed: 5a-inputs.json of the run
+005 v2_period_offsets: rc 0, 0 s, output in out/005-v2_period_offsets.txt, sha256 1d79920f23c7ca5bb4ea87a95eefea24e24e69c74cdc9d56d3f421a5b8222e56
+committed: 5a.json of the run
+5a: /home/agent/fmt-reh-f/runs/5a.json 99c40766192f0404bf0264000a3e5b33a7a45c2bef27309f61217e23b17e5051
+006 v2_run_periods: rc 0, 0 s, output in out/006-v2_run_periods.txt, sha256 27e2c395c69f930ad209695ee9d38e4964ef60fe10bab4ec167ca7022698464f
+CONTROL refused: audit, an earlier stage had another inputs file
+--- real_run.py audit
+audit: commit in steps.tsv, this program 59ecfdf61ac40577e19df2256782d7892bd5a3ce921ff4edfd34819cd0e89dbe, inputs 029dd09dfcca19a7b7a13544986d879f9404324b466546c1e9f0707d612933f6
+committed: audit-inputs.json of the run
+007 v2_period_audit: rc 0, 1 s, output in out/007-v2_period_audit.txt, sha256 d4d895e049a8263b4bf548c27f9bae7ed4d8b1239b5079dc58e8e17890048f3f
+committed: audit.json of the run
+audit: /home/agent/fmt-reh-f/runs/audit.json 01ed45c91a1a8a8d5b706178d52bc01ff4d0780540eb2235b72ad36fb0d6ee83
+CONTROL refused: numbers, it must be one
+CONTROL refused: numbers, it must be one
+CONTROL refused: numbers, it must be one
+CONTROL refused: numbers, it must be one
+CONTROL refused: numbers, it must be one
+CONTROL refused: numbers, numbers needs it
+--- real_run.py numbers
+numbers: commit in steps.tsv, this program 59ecfdf61ac40577e19df2256782d7892bd5a3ce921ff4edfd34819cd0e89dbe, inputs 029dd09dfcca19a7b7a13544986d879f9404324b466546c1e9f0707d612933f6
+1, 2. the given files
+008 v2_place: rc 0, 0 s, output in out/008-v2_place.txt, sha256 ec14c84d3588916f96697b94667d2f075adabd9b8dc060e3de1b9f6069e06140
+committed: assembly in its place
+009 v2_place: rc 0, 0 s, output in out/009-v2_place.txt, sha256 430bb7352cc4434c9821700def80e59917c3683979add339d39fe39454435def
+committed: assembly-readout in its place
+010 v2_place: rc 0, 0 s, output in out/010-v2_place.txt, sha256 54e2ddf4915204cc883c66dfa2763093764e088fee17d39f1a33cecece0b7d81
+committed: cresp in its place
+011 v2_place: rc 0, 0 s, output in out/011-v2_place.txt, sha256 78129f72bb8698391e5b53db619c1de19f3be23ebfb35253323160b632fdd144
+committed: cresp-readout in its place
+012 v2_place: rc 0, 0 s, output in out/012-v2_place.txt, sha256 ebd2a7acc6e28715045b6959b60f788e1e5d95aec694e8dd5601885b6f2721b1
+committed: cresp-table in its place
+013 v2_place: rc 0, 0 s, output in out/013-v2_place.txt, sha256 b7fe41a701a0e1ee3715096dcdbcb9a62dccab257d3b345751402e30933a46f4
+committed: periods in its place
+014 v2_place: rc 0, 0 s, output in out/014-v2_place.txt, sha256 2c75a841f71b259787a52b7c7c4fd620c419e417785bf0c854db595ed748bf01
+committed: audit in its place
+015 v2_place: rc 0, 0 s, output in out/015-v2_place.txt, sha256 790d066c3e9e4825a883aecc65974103cef778f0ba5681fcb2bf3b48bd9496c7
+committed: flux in its place
+4. the run-period block alone, R.npz, the generator comparisons that need no Stage G, the predictions
+016 v2_profile: rc 0, 0 s, output in out/016-v2_profile.txt, sha256 9ec95237db712250f7499a2e5ff7f625ebed606aa8ac611f31acdfcc7163d4cc
+017 v2_period_labels: rc 0, 0 s, output in out/017-v2_period_labels.txt, sha256 eb2a42e6fb85587ca6d157c9279ff0e8044cd79280f50076757270ac3844ab28
+018 fd_chain_profile: rc 0, 0 s, output in out/018-fd_chain_profile.txt, sha256 31ca96cc16cc5333d8e4d316f6c12c120711d042df9e359cdfe9446e6663dedd
+committed: the profile
+     profile 838d5c063cb7, 89 digests still to come
+019 fd_chain_profile: rc 0, 0 s, output in out/019-fd_chain_profile.txt, sha256 ef391a7f109dcf7330dc94231ffb3b2633a3e99bd5370518e3ed2defeb291b73
+020 v2_result: rc 0, 0 s, output in out/020-v2_result.txt, sha256 0b4658d683a1557a4421b98ed897b117ad24c41ad5f98879698e7a4ca5f42332
+021 fd_gencmp139: rc 0, 0 s, output in out/021-fd_gencmp139.txt, sha256 3f8bc0232e68c763660413820e1e5697c44410d5f6055459ff41b63419a07018
+022 fd_gencmp139: rc 0, 0 s, output in out/022-fd_gencmp139.txt, sha256 af088ca5b787871ce9a20ae7d56c9f8edd671d9a26e2cfb2ff209af0646da52b
+023 v2_place: rc 0, 0 s, output in out/023-v2_place.txt, sha256 e9470704b0ec4f41f1fa7f42ecef1f739d3f7e67a4b62c35ea2936aab92da473
+committed: defs in its place
+024 fd_gencmp139: rc 0, 0 s, output in out/024-fd_gencmp139.txt, sha256 a1615c708e640599819f75f9db38dd8199bc69b29b38a63716e7a89ae9f881c9
+025 v2_place: rc 0, 0 s, output in out/025-v2_place.txt, sha256 540e21ff66ee78c57e66846f1866b6fd314f8bd959b3031b6380128906c40b23
+committed: native in its place
+026 fd_g_predictions139: rc 0, 0 s, output in out/026-fd_g_predictions139.txt, sha256 d96c9bd83a48e567c261c18121498eca8c86651403bef218dde94ce485daaeeb
+027 v2_place: rc 0, 0 s, output in out/027-v2_place.txt, sha256 05b6430ed7b15e4a1d0771e5552adeb18704b3226435b85996e24beae8dcab89
+committed: fig10 in its place
+028 v2_place: rc 0, 0 s, output in out/028-v2_place.txt, sha256 6d288ca7c471d9e45de50cff4c871013f9c79f0311b0b27c56ecd42a7e13fc19
+committed: ch-set in its place
+5. first-without, cpl-chain
+029 v2_profile: rc 0, 0 s, output in out/029-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+030 v2_period_labels: rc 0, 0 s, output in out/030-v2_period_labels.txt, sha256 cca0f9d54fcaa8ebc9fce2797081b4ff5db862325c82579fc3ca0ab9731ec2c0
+031 fd_chain_profile: rc 0, 0 s, output in out/031-fd_chain_profile.txt, sha256 e7286c7ac5e36cca96db8c43c57dcff46fc45af18d8722c6757710324ac7e97c
+committed: the profile
+     profile 4726f4466188, 75 digests still to come
+032 fd_chain_profile: rc 0, 9 s, output in out/032-fd_chain_profile.txt, sha256 0125384686a2421ac8f4a143cbdf2b3d5d74d7aed5d086989468e475a1b69dcf
+033 v2_place: rc 0, 1 s, output in out/033-v2_place.txt, sha256 f4fd388b567e1909744a68b4e64210a116d8a0a79c19e83c79441ebb8ccec071
+committed: first-without in its place
+034 v2_profile: rc 0, 0 s, output in out/034-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+035 v2_period_labels: rc 0, 2 s, output in out/035-v2_period_labels.txt, sha256 cca0f9d54fcaa8ebc9fce2797081b4ff5db862325c82579fc3ca0ab9731ec2c0
+036 fd_chain_profile: rc 0, 0 s, output in out/036-fd_chain_profile.txt, sha256 92b684d7494e2ec40192dd861be88f4b7ebb06852d88bbd80b8d720582dd4b07
+committed: the profile
+     profile d4f28a83efe3, 46 digests still to come
+037 fd_chain_profile: rc 0, 18 s, output in out/037-fd_chain_profile.txt, sha256 dc4034adbf83aed5f1d899de9c70d0979b4f7f92c1ac48c7d9ac6d7f354089cb
+038 v2_place: rc 0, 0 s, output in out/038-v2_place.txt, sha256 f12fb13196d525919bafef3d914d5b814eb056ef3f7c6822c5999178343b1703
+committed: cpl-chain in its place
+6. ch
+039 fd_gencmp139: rc 0, 0 s, output in out/039-fd_gencmp139.txt, sha256 3ffb484dbfe1e4a05ee0eb2f55843277e8eb2d003e3c7286bb60422a5dee4aac
+040 v2_place: rc 0, 0 s, output in out/040-v2_place.txt, sha256 6a89ca95edd6e3f6d2f4c82f77bc77e537a9d5cba086b7a9d302f12d497824cc
+committed: ch in its place
+7. V_F
+041 v2_vf_inputs: rc 0, 0 s, output in out/041-v2_vf_inputs.txt, sha256 384f4188ca09ed1e5dfe217cb4f4f2751d1bfd55a8a8f4e8ac995c0b3da5dab3
+042 v2_place: rc 0, 0 s, output in out/042-v2_place.txt, sha256 bcedcd03e958e7b14a272dd264501642837d03670508d58335b189946afb87bc
+committed: vf-inputs in its place
+043 v2_profile: rc 0, 0 s, output in out/043-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+044 v2_period_labels: rc 0, 0 s, output in out/044-v2_period_labels.txt, sha256 cca0f9d54fcaa8ebc9fce2797081b4ff5db862325c82579fc3ca0ab9731ec2c0
+045 fd_chain_profile: rc 0, 0 s, output in out/045-fd_chain_profile.txt, sha256 d8d3eb16c4578f095d6fd1e07b95523e8f624be8c33cdb82ee52a2e829456ef5
+committed: the profile
+     profile 8e071ab980c1, 18 digests still to come
+046 fd_chain_profile: rc 0, 0 s, output in out/046-fd_chain_profile.txt, sha256 5ae2168d79f7398158dfa7dd0964833348a7666ae7dd7ac5970f323187754f70
+047 v2_place: rc 0, 0 s, output in out/047-v2_place.txt, sha256 3136d68de366fd372861f7c402363ef4ce31b71fbcfeac5ce182d2320786482f
+committed: vf-block in its place
+048 v2_profile: rc 0, 0 s, output in out/048-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+049 v2_period_labels: rc 0, 0 s, output in out/049-v2_period_labels.txt, sha256 cca0f9d54fcaa8ebc9fce2797081b4ff5db862325c82579fc3ca0ab9731ec2c0
+050 fd_chain_profile: rc 0, 0 s, output in out/050-fd_chain_profile.txt, sha256 be65cf2f3ce87646a1ec8dba6582d8b9169a7b9b62737e07516592b53c17a7e4
+committed: the profile
+     profile c306614c0bbf, 17 digests still to come
+051 fd_chain_profile: rc 0, 12 s, output in out/051-fd_chain_profile.txt, sha256 89013e3815fbd62aa74479ba1a4dd9aa0ffcc303c5c004e7f85e9236c5d239a2
+052 v2_place: rc 0, 0 s, output in out/052-v2_place.txt, sha256 66dff9f061bc13343e48b77de71b2f6591e80dc51b22be9b86905a0e66302309
+committed: first-ch in its place
+053 v2_profile: rc 0, 0 s, output in out/053-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+054 v2_period_labels: rc 0, 0 s, output in out/054-v2_period_labels.txt, sha256 cca0f9d54fcaa8ebc9fce2797081b4ff5db862325c82579fc3ca0ab9731ec2c0
+055 fd_chain_profile: rc 0, 0 s, output in out/055-fd_chain_profile.txt, sha256 92f783d0e5192c8dd22e4effa1e21b4228387d1299558074517442af058bf70e
+committed: the profile
+     profile 5382275e357a, 3 digests still to come
+056 fd_chain_profile: rc 0, 26 s, output in out/056-fd_chain_profile.txt, sha256 32772ffc07521aca16b3c4c1f20754983140cab850f95b578a7992d649bc8a13
+057 v2_place: rc 0, 0 s, output in out/057-v2_place.txt, sha256 195d60568c187ac7ad591c6edb97db45561e5170754a15cbdd541588eafa9995
+committed: vf-chain in its place
+058 v2_profile: rc 0, 0 s, output in out/058-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+059 v2_period_labels: rc 0, 0 s, output in out/059-v2_period_labels.txt, sha256 cca0f9d54fcaa8ebc9fce2797081b4ff5db862325c82579fc3ca0ab9731ec2c0
+060 fd_chain_profile: rc 0, 0 s, output in out/060-fd_chain_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+committed: the profile
+     profile b621ca82ddff, 0 digests still to come
+061 fd_chain_profile: rc 0, 0 s, output in out/061-fd_chain_profile.txt, sha256 742c12ec08e515fb6b289efa2a5717a46364ea9496523d9f41481e8915624618
+062 v2_place: rc 0, 0 s, output in out/062-v2_place.txt, sha256 04729cc585094cad86fe571fa941dc6b7e40f5f71e47dabbaf97078116cf04c6
+committed: p2 in its place
+063 v2_profile: rc 0, 0 s, output in out/063-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+064 v2_period_labels: rc 0, 0 s, output in out/064-v2_period_labels.txt, sha256 cca0f9d54fcaa8ebc9fce2797081b4ff5db862325c82579fc3ca0ab9731ec2c0
+065 fd_chain_profile: rc 0, 0 s, output in out/065-fd_chain_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+committed: the profile
+     profile b621ca82ddff, 0 digests still to come
+066 v2_place: rc 0, 0 s, output in out/066-v2_place.txt, sha256 c1c92b9157d6c64adfb556aa3646e3bdfae5297d719d18bdbd0bd9be5132939d
+067 v2_cr: rc 0, 0 s, output in out/067-v2_cr.txt, sha256 f9399af5aed48ce491c47ac084ff7349086c2623786df373b1f2d39be1ac2e89
+DONE: every step ran, and everything is committed in the closed folder
+The universes' union files are off their fine-grid files by up to 3.66e-14 (largest fine cell)
+Largest difference from the transpose, over the largest entry: C_band_Flux 0.0e+00, C_e 0.0e+00, C_total 0.0e+00
+cpl-chain/logs/with-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+cpl-chain/logs/with-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 2.7e-12)
+cpl-chain/logs/with-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + C_PL5D + its flux block to 1e-12 relative (worst 3.4e-16)
+cpl-chain/logs/without-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+cpl-chain/logs/without-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 3.2e-12)
+cpl-chain/logs/without-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + its flux block to 1e-12 relative (worst 3.5e-16)
+first-ch/logs/nopl-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+first-ch/logs/nopl-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 3.2e-12)
+first-ch/logs/nopl-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + its flux block to 1e-12 relative (worst 3.5e-16)
+first-ch/logs/with-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+first-ch/logs/with-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 2.7e-12)
+first-ch/logs/with-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + C_PL5D + its flux block to 1e-12 relative (worst 3.4e-16)
+first-without/logs/without-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+first-without/logs/without-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 3.2e-12)
+first-without/logs/without-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + its flux block to 1e-12 relative (worst 3.5e-16)
+vf-chain/logs/E-old-nopl-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+vf-chain/logs/E-old-nopl-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 3.2e-12)
+vf-chain/logs/E-old-nopl-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + its flux block to 1e-12 relative (worst 3.5e-16)
+vf-chain/logs/E-old-with-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+vf-chain/logs/E-old-with-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 2.7e-12)
+vf-chain/logs/E-old-with-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + C_PL5D + its flux block to 1e-12 relative (worst 3.4e-16)
+vf-chain/logs/E-vf-nopl-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+vf-chain/logs/E-vf-nopl-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 3.8e-12)
+vf-chain/logs/E-vf-nopl-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + DeltaC_e + its flux block to 1e-12 relative (worst 2.2e-16)
+vf-chain/logs/E-vf-with-flux_boot.out: PASS control B1 the flux group is band:Flux alone, and it is rebuilt from the universes to 1e-12 relative (worst 6.4e-14)
+vf-chain/logs/E-vf-with-flux_boot.out: PASS control B2 the rebuilt block reproduces Stage G's total and shape-only chi2 for every prediction to 1e-10 (worst 2.6e-12)
+vf-chain/logs/E-vf-with-flux_boot.out: PASS control B6 every swapped matrix, the identity, 4000 replicate variants and the uniform one, is S1's other blocks + C_model + C_resp + C_PL5D + DeltaC_e + its flux block to 1e-12 relative (worst 3.1e-16)
+REHEARSAL PASS: every step ran

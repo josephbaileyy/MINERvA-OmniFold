@@ -1,0 +1,13 @@
+baseline head=2d9fa5eec2f01e45986ea2ec638b1a43eeb7cc9a rc=0 failed=[] seconds=335.3
+baseline census: clone (148, []), live (148, [])
+BASELINE PASS
+qmain	KILLED	rc=1 by=test_a_parser_that_prints_ok_and_fails_stops seconds=14.7	login_t1.sh: the main chain submits without the quota gate
+pilotqueued	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=27.2	login_t1.sh: a pilot submitted while an fs4t1_ job is queued
+dcapoff	KILLED	rc=1 by=test_deploy_stops_over_its_file_cap seconds=18.9	login_t1.sh: the file cap off by one
+dcone	KILLED	rc=1 by=test_every_mode_stops_on_other_folders_or_a_sparse_index seconds=26.0	login_t1.sh: the deploy's folders not compared
+qt1lim	KILLED	rc=1 by=test_deploy seconds=14.7	login_t1.sh: T1's file limit raised to the whole quota
+qsparelost	KILLED	rc=1 by=test_deploy seconds=14.2	login_t1.sh: the spare files not counted
+qinode	KILLED	rc=1 by=test_deploy_stops_on_an_old_git_and_on_the_quota_before_it_clones seconds=15.1	login_t1.sh: the inode half of the quota gate dropped
+qstrict	KILLED	rc=1 by=test_the_quota_gate_edges_are_exact seconds=36.9	login_t1.sh: an inclusive limit made strict (equality over)
+gconesort	KILLED	rc=1 by=test_the_generator_refuses_an_unsorted_a_repeated_or_a_nested_folder seconds=14.6	make_t1_fleet.py: an unsorted CONE list accepted
+mutants: 9 killed, 0 survived, 0 invalid, 0 undone, of 9

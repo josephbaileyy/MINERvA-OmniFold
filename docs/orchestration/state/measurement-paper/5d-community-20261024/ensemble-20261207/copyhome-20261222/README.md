@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher and twenty-one sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher and twenty-four sets of files from scratch, a second launcher for two archives on tape, and a third for the results of small139 and purity139 (last two sections). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -20,11 +20,14 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `pool` | 6 | 1.60 GB | the neutrino-direction arrays `pool_b0..5.npy` that the Table IV job reads; last access on record 2026-10-22, so scratch may purge them |
 | `v2members` | 630 | 234 MB | the members of version 2's ensemble that exist so far: batch 1 of the statistical replicas (50), the universes (175), the seeds (80) and the laterals (10). Two files each, the product and the union histogram |
 | `v1replay` | 3 | 1.74 GB | version 1's `weights.npz`, `constants.npz` and `constants.json`: the projection code must reproduce version 1 from them (control 6) before it opens any version-2 file |
-| `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**copied, not accepted**). Two files each, the product and the union histogram |
+| `v2added` | 28 | 10 MB | the other version-2 members that exist: C_resp's 11, and the 3 run-period centrals (**accepted, inputs only**). Two files each, the product and the union histogram |
 | `u1c` | 272 | 408 MB | eavail139's accepted 2b products at 139.57 (job 62880831): 168 universes, 80 seed products and 24 background dumps. A safety copy: their first home copy was on the laptop and is not on the fleet machine |
 | `order3` | 14 | 18.5 MB | the 12 generator grids at 139.57 MeV, `phi_t.npz` and `phi_t.json` of eavail139's order 3, for the ratio files of the 139.57 reruns |
-| `v2b2` | 1,280 | 0.48 GB | batch 2 of version 2's statistical replicas (b51 to b690), for its assembly: two files per member, the product and the union histogram. All or none. This set and the next have their own remote script, `fetch_v2batches.sh`, and are not in `files.tsv` |
-| `v2b3` | 1,280 | 0.48 GB | the same for batch 3 (b691 to b1330). Batch 4 (b1331 to b2000) becomes the set `v2b4` once its end fetch is on main |
+| `v2b2` | 1,280 | 0.48 GB | batch 2 of version 2's statistical replicas (b51 to b690), for its assembly: two files per member, the product and the union histogram. All or none. This set and the next two have their own remote script, `fetch_v2batches.sh`, and are not in `files.tsv` |
+| `v2b3` | 1,280 | 0.48 GB | the same for batch 3 (b691 to b1330) |
+| `v2b4` | 1,340 | 0.50 GB | the same for batch 4 (b1331 to b2000), the last one |
+| `periods139r` | 30 | 2.7 MB | the 30 run-period replicas (10 per period) with the fix of KNOWN_ISSUES 113, for version 2's run-period block: the products only. **Accepted, inputs only** |
+| `tunes139` | 2 | 1.1 MB | a safety copy of the bridged truth ratios (`out/prep/bridged/`) of the GENIE v3 tunes G18 and AR23 at 139.57 MeV. The coverage test's jobs read the originals on scratch (`../tunes139-20261222/`, job 63728341). **Not for `tune-generator` or COVFIX** |
 | `covcmp` | 9,938 | 4.5 GB | LL5D's completeness-fix reruns at 135, for the projection half of V2-COVCMP: the union histogram and the product of each of tier3-design's 4,969 members. All or none. It has its own remote script, `fetch_covcmp.sh`, and is not in `files.tsv`: its rows come from the two tables in `docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/`. 18 files have no recorded size and are checked by sha256 alone |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
@@ -32,27 +35,40 @@ size would pass. The copy logs each one's sha256 as read on NERSC, and `unpack.p
 transfer was exact, not that the file is the right one. What would show it is the 135 macro reproducing the pinned flat file beside it
 (`../gencmpN139-20261222/`, rule 2). Until then, call them unverified. The 138 flat files beside them are checked by sha256.
 
-`central`, `ptruth`, `v2members`, `v2b2`, `v2b3` and `v2added` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
+`central`, `ptruth`, `v2members`, `v2b2`, `v2b3`, `v2b4`, `v2added` and `periods139r` are inputs only. No projected value may be computed from them before the projection declaration is bound and its own GO exists.
 
 **`v2members` is all or nothing,** and every file has a pinned sha256 and size. Both come from the listing in each class's committed production fetch, and a
 test compares the digests with the ones that the production jobs printed themselves. The copy doesn't replace the class verification: the assembler and its checker
 use a class only through its accepted manifest and report, and refuse a file that differs from them. The per-event weights (131 MB each) stay on NERSC. Batches 2 to 4 of the
-replicas (1,950 members, about 1.45 GB) are the sets `v2b2`, `v2b3` and, later, `v2b4`. The copied files stay out of git.
+replicas (1,950 members, about 1.45 GB) are the sets `v2b2`, `v2b3` and `v2b4`. The copied files stay out of git.
 
-**`v2b2` and `v2b3` work like `v2members`:** the same two files per member, with the digests and sizes of each batch's committed production fetch. Each batch is a set of its
+**`v2b2`, `v2b3` and `v2b4` work like `v2members`:** the same two files per member, with the digests and sizes of each batch's committed production fetch. Each batch is a set of its
 own with its own GO, so a problem in one doesn't hold up the others.
 - **Copied is not accepted.** A batch may be copied before its class verification ends. Until it has passed, nothing may use the copied files. If it fails, the files here
   are not used; any rerun is in another folder with other digests, so it needs a new set.
 - **Checks:** the generator stops unless batches 1 onward together are replicas b1, b2, … with none missing or twice. A test compares the digests with those that the
-  jobs printed themselves. ens-build made its own list of the same files from the same records; batches 2 and 3 were compared with it row by row and are equal.
+  jobs printed themselves. ens-build made its own list of the same files from the same records; batches 2 and 3 were compared with it row by row and are equal. For batch 4
+  this lane ran the same program of ens-build's, and its list is equal too.
 - **Batch 3's folder** is `ensemble-arraysa-setA139b3-20261222T165400Z`. The similarly named `…T164136Z` is its stopped first try, and no row may point there.
 
 **`v2added` holds two classes with different standing.** All or nothing, and every file has the sha256 and size of its class's committed production fetch.
 - **C_resp (`cresp139`, 11 members): accepted.** Its record is `../cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/`, and a test compares the pins with that record's manifest.
-- **Run periods (`periods139`, 3 centrals): copied, not accepted.** The class still waits for its 30 reruns and the join, so nothing may use these files as an accepted
-  class before then. The class's 30 old replicas stay on NERSC: they lack the fix of KNOWN_ISSUES 113 and are superseded.
+- **Run periods (`periods139`, 3 centrals): accepted, inputs only.** The director accepted them on 22 December. The class verification passed, and so did the join with the
+  30 reruns (33 of 33 members, `class-join-139-20261222/`). The class's 30 old replicas stay on NERSC: they lack the fix of KNOWN_ISSUES 113 and are superseded by the set `periods139r`.
 - **Who reads them:** `v2_cresp.py` and `v2_run_periods.py` read the products, and `v2_projection.py` reads the products and the union histograms. The 5A program
   (`v2_period_offsets.py`) reads none of these members. None of these four reads the members' per-event weights, so those stay on NERSC.
+
+**`periods139r` is all or nothing.** The class is accepted (the director, 22 December), so its label is "accepted, inputs only": no version 2 value may be computed from the files
+before the GO for the first number.
+- **Pins:** paths and digests come from the accepted class manifest (`class-reports-139-20261222/periods139r-replicas/class-manifest.tsv`), sizes from the committed production
+  fetch. The generator stops if the two differ on any file, and a test finds the same digests in the jobs' own output.
+- **Products only:** `v2_run_periods.py` opens no other file of these members, and `v2_projection.py` opens only the three centrals, which are in `v2added`. The replicas' union
+  histograms stay on NERSC.
+- **To find the files,** `parts.replicas.root` in `v2_run_periods.py`'s inputs file is the folder `ensemble-arraysa-periods139r-20261222T215543Z` below `unpacked`.
+
+**`tunes139` is all or nothing.** Digests and sizes come from the job's committed END fetch; the generator stops unless the job's list of outputs, its log and its own
+record give the same digest for each file. The files compare two GENIE truths and hold no measured value. By the director's ruling of 22 December, neither goes to the
+`tune-generator` lane or COVFIX without a new ruling.
 
 **`u1c` is all or nothing,** and every file has a pinned sha256 and size, from the manifest of its committed fetch (`fetch-uc-20261209`). The job's own step
 records hold the same digests. The files were written on 2026-12-08, from 16:28Z, and last read on record by that fetch, on 2026-12-09 at 09:54Z. With the 56 days
@@ -126,3 +142,47 @@ python3 -I -B unpack_covcmptape.py <OUT>/s.out <new directory>
 - **Not tried yet on NERSC:** `hsi -q "get - : ..."` has streamed archives there before, but not from a login node into an ssh connection. If
   `hsi` printed anything into the stream, the size or md5 check at home would refuse it.
 - **Local checks:** the tests use a made-up `hsi` and made-up archives.
+
+## The results of small139 and purity139: `connect_results139.sh` (note-exec, 2026-12-23)
+
+**State:** written and tested before the two jobs finished; not run. Each copy needs its job's END fetch first, then cov2d's fence and window, a plan line and its own GO.
+
+| Mode | Files | What |
+|---|---|---|
+| `small139` | 81 and `products.sha256` | 20 rounding repeats, the control, 40 nominal and 20 hidden-q3 closure runs (`../small139-20261222/`) |
+| `purity139` | 14, `products.sha256` and `background_share.json` | 13 pseudo-experiments, the data fit and the background share (`../purity139-20261222/`) |
+
+```
+connect_results139.sh <sha256 of this file> <cov2d window token> small139 <PW name> <sha256 of products.sha256> [--check-only]
+connect_results139.sh <sha256 of this file> <cov2d window token> purity139 <PW name> <sha256 of products.sha256> <sha256 of background_share.json, or none> [--check-only]
+python3 -I -B unpack_results139.py small139 <OUT>/s.out <new directory> <PW name> <sha256 of products.sha256>
+python3 -I -B unpack_results139.py purity139 <OUT>/s.out <new directory> <PW name> <sha256 of products.sha256> <sha256 of background_share.json, or none>
+```
+
+- **Where the digests come from:** the job's END fetch prints them, as `== FILE products.sha256 sha256=…` and `== SHARE out/background_share.json sha256=…`. They go
+  into the GO and on the command line, so the script needs no change once the job has ended.
+- **All or nothing:** the results' names are fixed in `fetch_results139.sh`. It sends nothing unless `products.sha256` lists exactly those names, and every file is there at its
+  digest. A test compares the names with those that each job's own check expects. A job with a failed fit therefore needs a new decision, not this copy.
+- **`none`** copies the 14 fits without the background share, for a job whose share step failed.
+- **Size:** over 500 MB in all, it stops before it reads a result. The END fetch lists every size, so add them up before asking for the GO.
+- **Copied is not opened.** Both programs hash the files and show no content. Who may open what, and when, stays as declared:
+  `docs/orchestration/state/v2-20261130/closure139-20261222/DECLARATION.md` and `docs/orchestration/state/v2-20261130/purity139-20261222/RULES.md`.
+  `out/data/data.npz` holds the total cross section in its record, so nobody opens it before "V2-PROJ FIRST NUMBER GO" and the director's OK. The files stay out of git.
+
+## The 139.57 MeV event file: `connect_events139.sh` (note-exec, 2026-12-23)
+
+**Why:** the joint generator tests (JOINT-139) need the list of test cells made again from the 139.57 MeV simulation. `nd-unfolding/joint139/cells139.py` (it comes with its own pull request) counts events for that, and
+the only copy of its input is on NERSC. **State:** written and tested, not run. It needs cov2d's fence and window, a plan line and its own GO.
+
+```
+connect_events139.sh <sha256 of this file> <cov2d window token> events139 [--check-only]
+python3 -I -B unpack_events139.py <OUT>/s.out <new directory>
+```
+
+- **One file:** `eav139-b1-run2/out/of_inputs_5d_v2.npz`, sha256 `3fcf34c2…`, as recorded by eavail139's fetches. The sha256 is checked on NERSC before anything is sent, and again at home.
+- **Size:** not known before the copy; it stops above 6 GB. The launcher also refuses unless 12 GB are free at home.
+- **One copy on the disk:** `s.out` is the file itself, not a tar, and `unpack_events139.py` gives it its name with a hard link.
+- **It also holds the data events.** The two programs here only hash and link it. Nobody opens it before `cells139.py` is on main:
+  that program refuses every array that isn't simulation, and its test checks that.
+  The file stays out of git.
+- **Limits:** the remote command stops after 55 minutes, and the key must have 75 minutes left.

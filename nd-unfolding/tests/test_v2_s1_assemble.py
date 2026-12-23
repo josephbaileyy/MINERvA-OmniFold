@@ -4,6 +4,7 @@ end-to-end assembly compared with version 1's own ``s1_assemble.main`` on the sa
 hand on a 2D projection. No real data are read."""
 import copy
 import hashlib
+import importlib.util
 import io
 import json
 import re
@@ -426,7 +427,7 @@ def multiplier(rng, size=0.02) -> np.ndarray:
 class Ensemble:
     """A synthetic ensemble on disk and its inputs file."""
 
-    def __init__(self, tmp: Path, n_stat=50, definition="135"):
+    def __init__(self, tmp: Path, n_stat=50, definition="135", flux_size=0.02):
         self.t, self.definition, self.n_stat = tmp, definition, n_stat
         rng = np.random.default_rng(20261222)
         self.scale = np.vstack([np.linspace(0.97, 0.9995816, 14), np.linspace(1.00466854, 1.04, 14)])
@@ -451,7 +452,7 @@ class Ensemble:
                 add("seed", f"S1seed{s}_b{b}_j{100 + b}", cv * multiplier(rng), product_meta("seed", seed=s, b=b, **common))
         for band, n in sa.EXPECT.items():
             for i in range(n):
-                add("universe", f"S1_{band}_{i}", cv * multiplier(rng), product_meta("universe", **common, **universe_extra(band, i)))
+                add("universe", f"S1_{band}_{i}", cv * multiplier(rng, flux_size if band == sa.FLUX else 0.02), product_meta("universe", **common, **universe_extra(band, i)))
         for band in sa.LATERAL_BANDS:
             for i in (0, 1):
                 add("lateral", f"lat_{band}_{i}_b-_j-", cv * multiplier(rng),
@@ -795,6 +796,59 @@ class EndToEnd(unittest.TestCase):
         self.refused("not the builder's absolute matrix", doc)
         doc["cmodel"]["abs_key"] = "C"
         self.refused("cmodel holds", doc)
+
+
+class WithTheChecker(unittest.TestCase):
+    """The assembler and the independent checker, one after the other, in assembly mode. The Flux weights are unequal and the
+    Flux block is as large as the others, as in the real ensemble: in ``Ensemble``'s usual small one, the last digit in which
+    it differs from its transpose is lost in the sum."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="v2-joint-"))
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
+        cls.e = Ensemble(cls.tmp, definition="139", flux_size=0.1)
+        path = PACKAGE.parent / "v2-assembly-checker-20261222" / "check_v2_assembly.py"
+        spec = importlib.util.spec_from_file_location("check_v2_assembly", path)
+        cls.checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.checker)
+
+    def check(self, name):
+        """The checker's exit code and its FAIL lines."""
+        p, a, r = self.tmp / "INPUTS.json", self.tmp / f"{name}.npz", self.tmp / f"{name}.check.json"
+        with redirect_stdout(io.StringIO()) as screen:
+            rc = self.checker.main(["--inputs", str(p), "--expect-inputs-sha256", sha(p), "--assembly", str(a),
+                                    "--expect-assembly-sha256", sha(a), "--out", str(r)])
+        return rc, screen.getvalue().splitlines()
+
+    def test_pass_and_every_matrix_is_exactly_symmetric(self):
+        self.assertEqual(self.e.run(self.e.doc, "good.npz"), 0)
+        self.assertEqual(self.check("good"), (0, []))
+        a = self.e.load("good.npz")
+        names = [k for k in a if k.startswith("C_")]
+        self.assertEqual(len(names), len(sa.EXPECT) + len(sa.LATERAL_BANDS) + 7)   # stat, normalization, seed, four totals
+        for k in names:
+            np.testing.assert_array_equal(a[k], a[k].T, k)
+
+    def test_without_the_mirror_the_two_totals_fail(self):
+        with mock.patch.object(va, "mirrored", lambda C: C):
+            self.assertEqual(self.e.run(self.e.doc, "raw.npz"), 0)
+        self.assertEqual(self.check("raw"), (1, ["FAIL: C_e: C_e asymmetric", "FAIL: C_total: C_total asymmetric"]))
+
+    def test_one_changed_entry_fails_by_name(self):
+        self.assertEqual(self.e.run(self.e.doc, "from.npz"), 0)
+        a = self.e.load("from.npz")
+        a["C_stat"][2, 3] = a["C_stat"][3, 2] = a["C_stat"][2, 3] + 1e-9 * a["f"][2] * a["f"][3]
+        np.savez(self.tmp / "changed.npz", **a)
+        self.assertEqual(self.check("changed"), (1, ["FAIL: C_stat: comparison outside bound"]))
+
+
+class Mirror(unittest.TestCase):
+    def test_the_lower_triangle_is_kept(self):
+        C = np.array([[1.0, 9.0, 9.0], [2.0, 3.0, 9.0], [4.0, 5.0, 6.0]])
+        np.testing.assert_array_equal(va.mirrored(C), [[1.0, 2.0, 4.0], [2.0, 3.0, 5.0], [4.0, 5.0, 6.0]])
+        S = va.mirrored(np.random.default_rng(1).normal(size=(16, 16)))
+        np.testing.assert_array_equal(va.mirrored(S), S)
 
 
 class Plumbing(Tmp):

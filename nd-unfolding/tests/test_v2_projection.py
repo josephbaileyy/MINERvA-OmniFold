@@ -166,7 +166,7 @@ class Made(Pinned):
         C_per = k / (1 - k) * sum(self.share[P] * np.outer(g[P] / mean - 1, g[P] / mean - 1) for P in vp.PER)
         self.union_truth = {}
         for P in (*vp.PER, "ALL"):
-            m = {"schema": "ensemble-union/1", "definition": "139", "period": P, "input_npz_sha256": npz.get(P, e.npz),
+            m = {"schema": "ensemble-union/1", "definition": "139", "period": P, "input_npz_sha256": npz.get(P, ta.fake("ALL")),
                  "product_sha256": sha(fine[P]) if P in fine else "f" * 64}
             u = self.truth.get(P, central)
             self.union_truth[P] = put_npz(base / f"truth_{P}.union.npz", **{f"union_edges_{i}": ed for i, ed in enumerate(uc.UNION_EDGES)},
@@ -224,6 +224,7 @@ class Made(Pinned):
         """The constants that name real files, as this made-up version 2 has them."""
         npz_pb = self.per_doc["inputs_sha256"]["input_npz"]["PB"]
         return [mock.patch.dict(pj.PINS, weights=sha(self.base / "w.npz"), table=sha(self.base / "table.npz"), input_npz=self.e.npz,
+                                input_npz_periods_all=ta.fake("ALL"),
                                 central_union=self.e.rows["central"][va.CENTRAL]["side_sha256"]),
                 mock.patch.dict(pj.MODELS, {v: (r["product_sha256"], r["side_sha256"]) for v, r in self.rows.items()}),
                 mock.patch.object(pj, "DECLARATION", self.decl["sha256"]), mock.patch.object(pj, "RULING", self.ruling["sha256"]),
@@ -695,16 +696,18 @@ class Measure(World):
         with np.load(self.m.union_truth["PC"]) as z:
             a = {k: z[k] for k in z.files}
 
-        def other(**kw):
+        def other(which="PC", **kw):
             p = self.m.pin(put_npz(self.base / "tc.npz", **{**a, **kw}))
-            r = {"tar_sha256": t["histograms"]["sha256"], "truths": {P: {"union_sha256": (p if P == "PC" else t[P])["sha256"]} for P in self.m.union_truth}}
-            return self.doc(truths={**t, "PC": p, "report": self.m.put("x", r)})
+            r = {"tar_sha256": t["histograms"]["sha256"], "truths": {P: {"union_sha256": (p if P == which else t[P])["sha256"]} for P in self.m.union_truth}}
+            return self.doc(truths={**t, which: p, "report": self.m.put("x", r)})
         u = a["union_xsec"].copy()
         u[5, 5, 1, 1, 1] *= 1 + 1e-10
         self.refused("control 2: PC's union truth does not re-sum", other(union_xsec=u))
         m = json.loads(str(a["meta"]))
         self.refused("was not split from the truth", other(meta=np.array(json.dumps({**m, "product_sha256": "0" * 64}))))
         self.refused("of another period", other(meta=np.array(json.dumps({**m, "definition": "135"}))))
+        for npz in (self.m.e.npz, ta.fake("PC")):              # all periods together: neither the central's input nor one period's
+            self.refused("ALL's union truth is of another period", other("ALL", meta=np.array(json.dumps({**m, "period": "ALL", "input_npz_sha256": npz}))))
         self.refused("not on the union grid", other(union_edges_0=a["union_edges_0"] * 1.0001))
         u = np.where(IDX[4].reshape(SHAPE) == 0, 0, a["union_xsec"])               # the first W bin: T_X = 0 where g_B > 0
         fine = put_npz(self.base / "tcf.npz", xsec_flat=ta.fine_of(u))
@@ -785,6 +788,21 @@ class Measure(World):
         mixed = 1 - (self.m.e.u[va.CENTRAL] * VOL).sum() / (value.sum() * 1e4 / (NUCLEONS * POT))
         self.assertGreater(abs(mixed - share), 1e-7)           # what the union histogram over the events would give
         self.assertAlmostEqual(json.loads((self.base / "share/projection.json").read_text())["left_out_share_other_binnings"], share, places=12)
+
+    def test_small_shares_keep_their_digits(self):
+        """The real share is about 1e-4 of 33 million events, where 1 - on_grid / all was off by more than the checker's 1e-12 relative."""
+        w, on = self.m.w.copy(), self.m.fine >= 0
+        w[~on] *= 1e-7
+        doc, pins = self.other_weights(w=w)
+        self.assertEqual(self.go(doc, "small", **pins)[0], 0)
+        got = json.loads((self.base / "small/projection.json").read_text())
+        value, pt, pz = w / ta.FLUX_CV[np.digitize(self.m.xyz[:, 0], uc.FINE_EDGES[0]) - 1], pj.bin_of(self.m.xyz[:, 0], pj.PT), pj.bin_of(self.m.xyz[:, 1], pj.PZ)
+        self.assertLess(got["left_out_share_other_binnings"], 1e-7)
+        np.testing.assert_allclose(got["left_out_share_other_binnings"], value[~on].sum() / value.sum(), rtol=1e-12)
+        inside = np.isin(16 * pt + pz, uc.v2_proj_binnings()["M205"]["reported"])
+        for k, b, n in (("P-pT", pt, 14), ("P-pz", pz, 16), ("TOT", np.zeros(pt.size, int), 1)):
+            want = np.bincount(b[inside & ~on], value[inside & ~on], n) / np.bincount(b[inside], value[inside], n)
+            np.testing.assert_allclose(got["views"][k]["added_share"], want, rtol=1e-12, atol=0, err_msg=k)
 
     def test_events_the_declaration_does_not_cover(self):
         W = self.m.table["truth_W"].copy()
@@ -1080,6 +1098,8 @@ class PublishedFiles(unittest.TestCase):
         row, = [ln for ln in raw.decode().splitlines() if ln.startswith("| the central member's kinematics table")]
         self.assertIn(f"`{REAL[0]['table']}`", row)
         self.assertIn(f"whose `input_npz_sha256` must be `{REAL[0]['input_npz']}`", row)
+        rows = (ND.parent / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-union-20261222/pins.tsv").read_text().splitlines()
+        self.assertEqual([ln.split("\t")[2] for ln in rows if ln.startswith("period_ALL\tnpz\t")], [REAL[0]["input_npz_periods_all"]])
         v1 = dict(ln.split("\t")[2::-2] for ln in (ND.parent / pj._R2 / "INPUTS-MANIFEST.tsv").read_text().splitlines()[1:])
         self.assertEqual({k: v1[k] for k in pj.V1}, pj.V1)
         for path, digest in (*pj.V1_RECORDS.values(), *pc.PINS.values()):

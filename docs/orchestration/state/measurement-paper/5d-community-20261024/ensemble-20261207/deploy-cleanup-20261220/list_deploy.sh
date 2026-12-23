@@ -1,13 +1,12 @@
 #!/bin/bash
-# DIR-RULING-PSCRATCH-INODES-1220 (2); rev 9 (CLEANUP9-REV-1222): the READ-ONLY, count-only listing of THREE finished deploy dirs:
-# set A batch 3's STOPPED submit (jobs 63695598, 63695600, 63695602, all cancelled before they started), the first seeds debug
-# (job 63049284) and ll5d-pilot-part's refused re-smoke (no job; a wrapper only). Batch 3's live run,
-# ensemble-arraysa-setA139b3-20261222T165400Z, and the seeds debug on ops' keep-list,
-# ensemble-debug-arraysa-seeds-20261219T130718Z, are other PWs, not listed.
+# DIR-RULING-PSCRATCH-INODES-1220 (2); rev 10 (the director, 2026-12-23): the READ-ONLY, count-only listing of SIX finished deploy
+# dirs: the debugs of set A's batch 4 (job 63704021) and of periods139r (job 63709713), and eav139's four verify copies in the runs of
+# periods139r and set A's batches 2, 3 and 4 (jobs 63717154, 63711736, 63713668, 63719515; a wrapper only). The production deploy of
+# each of those runs is another folder, not listed. The periods139 verify copy lies inside a KEEP PW and is not listed either.
 # Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing and prints no
 # file's contents or names below DD's children: only counts, the wrapper's HEAD commit and, per git child, the number of
 # status lines (computing them reads the tree; GIT_OPTIONAL_LOCKS=0 keeps it from writing the index). It
-# touches no path outside the three literal "<PW>/deploy" dirs below.
+# touches no path outside the six literal "<PW>/deploy" dirs below.
 #   DD <PW>/deploy
 #   LOCKED . <n>                         DD itself: 1 if it is not ours or not open to us (u=rwx), else 0
 #   CHILD <name> <dir|file|link|other> <dir-with-.git|file-.git|none>     every direct child of DD, sorted
@@ -26,9 +25,12 @@ locked() {    # locked <dir> [find options]: how many of its directories are not
 }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 rc=0
-for PW in /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z \
-  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261212T021001Z \
-  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211; do
+for PW in /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T192624Z \
+  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139r-20261222T210400Z \
+  /pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z \
+  /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b2-20261222T150600Z/verify-20261222T213659Z \
+  /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T165400Z/verify-20261222T220632Z \
+  /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b4-20261222T200502Z/verify-20261222T233958Z; do
   DD=$PW/deploy
   echo "DD $DD"
   if [ -L "$PW" ] || [ ! -d "$PW" ] || [ -L "$DD" ] || [ ! -d "$DD" ]; then echo "MISSING-OR-LINK $DD"; rc=1; continue; fi

@@ -1,11 +1,12 @@
-converter fb432e11e194c83088fcdb87ef63044ffe2b732b3714d841c37c054d23ac917a: assembly converted, 6 s
+{"do": "convert", "ok": true, "npz_sha256": "9bc84218231a8d20e738f7cc9a5e03b8b43d8021caceac5172e1571290d7d45c", "readout_sha256": "8a35c84c0e92910c2952bdb62593be7f14db40a1785ad7b175fda2bc81f243e7", "arrays_identical": 51}
+converter fb432e11e194c83088fcdb87ef63044ffe2b732b3714d841c37c054d23ac917a: assembly converted, 4 s
 C_total copied bit for bit: True
 C_total_resp = the assembly's C_total + C_resp: True
 the data product's table reader finds 16 cells
 the run-period block does not depend on the assembly: True
 its readout names this assembly and C_resp: True
 a C_resp built on another assembly is refused: FAIL control S: C_total_resp = S1's C_total + C_resp: differs
-dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  v2_s1_assemble.py
+3c508df079c859e586155a0f2762066524a59e25784c69b276c3191e085a36f1  v2_s1_assemble.py
 aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61  v2_cresp.py
-ea3b3bcd0718e74a6b57b239366e8ff4427fc8dc1104c4a9ba1966ef32309de9  v2_run_periods.py
-7 s; U is 16 x 65856
+1b1aed8767776549d42232b02d27b185ca370960d7fe609afafba9010fe36863  v2_run_periods.py
+5 s; U is 16 x 65856

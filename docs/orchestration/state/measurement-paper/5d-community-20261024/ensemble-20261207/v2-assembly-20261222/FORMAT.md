@@ -213,6 +213,10 @@ A `phi_cv` that changes when converted to that dtype is refused.
 `C_model` must be symmetric with the binning's size. In assembly mode a null `cmodel` is refused for every binning, so a
 projected result without its model term cannot look finished.
 
+**Exact symmetry (2026-12-23).** Every block equals its transpose bit for bit: its lower triangle, as the formula gives it, is
+written over the upper one. So `C_e` and `C_total` are exactly symmetric too, which the checker requires. Before this, a
+weighted block could differ from its transpose in the last digit.
+
 `C_e` and `C_total` must be symmetric and positive semidefinite: no eigenvalue below −1e-12 times the largest diagonal entry.
 
 **Not included, as in version 1:** the inflation D, C_ML, the envelope h, `Rvp1pi`. The response block C_resp, the run-period

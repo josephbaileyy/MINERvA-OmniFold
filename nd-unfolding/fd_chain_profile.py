@@ -11,6 +11,9 @@ A profile can leave steps out ("omit": {step: why}, fd_chain_omit.py). Each need
 a phase 2 run that would not make exactly the readouts left in stops. So does one of a new profile whose phase 2 records or
 matrices are still the base's: phase 2 changes only the matrix in a record, not its data or generator values.
 
+With "period_labels_in_vf": true the V_F data product and deposit also carry the run-period block's labels (period_labels).
+"product_notes" names a committed file with dated notes that the data products carry beside two texts of the code (product_notes).
+
 Two rules hold on every file a run opens for reading, whoever opens it. A file the base names and the profile replaces
 stops the run. A file in this repository that the profile pairs with a digest must be those bytes.
 
@@ -22,7 +25,7 @@ stops the run. A file in this repository that the profile pairs with a digest mu
     fd_chain_profile.py predictions --profile P --reference R --figure F
                                                         the deposit's predictions-reference.json and the note's generator figure
                                                         hold the profile's five prediction files, by sha256
-    fd_chain_profile.py run --profile P --profile-sha256 H {cpl-chain,vf-chain,vf-block,p2} -- ARGS...
+    fd_chain_profile.py run --profile P --profile-sha256 H {cpl-block,cpl-chain,vf-chain,vf-block,p2} -- ARGS...
 
 A profile other than the base must state every value: a new one, "$carry" for the base's, or "$later" for the digest of a file
 a later step makes. A "$later" digest is set to one no file has, so a run that needs it stops, and one that writes it fails. A missing, "$todo", unknown
@@ -64,8 +67,10 @@ P2_MODULES = ("fd_vf_p2", "valid_region", "prr_read", "prr_ibu", "rsn_regrade", 
 MODULES = CHAIN_MODULES + P2_MODULES
 COMMANDS = {"cpl-chain": ("fd_cpl_addition", ["chain"]), "vf-chain": ("fd_vf_addition", ["chain"]),
             "vf-block": ("fd_vf_addition", ["block"]), "p2": ("fd_vf_p2", ["p2"]),
+            "cpl-block": ("fd_cpl_addition", ["block"]),
             "first-without": ("fd_chain_first", ["without"]), "first-ch": ("fd_chain_first", ["ch"])}
 FIRST = ("first-without", "first-ch")                       # these make the readouts a chain reproduces, so they reproduce none
+FRESH = (*FIRST, "cpl-block")                               # nor does the run-period block alone: the generator comparisons need it before any Stage G
 # constants that hold a path or a digest and are not upstream inputs: where the code is, and names of formats and fields
 CODE_LOCATIONS = {"_ND", "ND", "_REPO", "REPO", "_ROOT", "ROOT", "_HERE", "HERE", "_p", "DEPLOY"}
 # values that are neither a path nor a digest: counts of the fetch list, the deposit's labels, whose wording a release may change, and
@@ -126,6 +131,8 @@ CODE = "$code"                                              # a function inside 
 LATER = "$later"                                            # a digest not known yet
 UNMADE = "deadbeef" * 8                                     # what it is set to
 PARTS = ("modules", "paths", "flags", "inline")
+PRODUCT_NOTES = ("cells_note", "limitation_note")
+PERIOD_LABELS = ("block", "decision", "context_dr_pair", "context_5a_5b", "not_citable_for")
 MACHINE_KEYS = ("system", "machine", "cpu", "python", "numpy", "scipy", "blas", "core")
 
 
@@ -348,7 +355,7 @@ def load(path: Path, want_sha: str | None = None) -> dict:
     if prof.get("schema") != SCHEMA:
         raise Stop(f"schema {prof.get('schema')!r}")
     if raw != braw:
-        extra = sorted(set(prof) - {"schema", "name", "base_sha256", "machine", "split", "omit", *PARTS})
+        extra = sorted(set(prof) - {"schema", "name", "base_sha256", "machine", "split", "omit", "period_labels_in_vf", "product_notes", *PARTS})
         if extra or prof.get("name") in (None, "v1") or prof.get("base_sha256") != BASE_SHA256:
             raise Stop(f"a new profile needs its own name and base_sha256 {BASE_SHA256}; unknown fields {extra}")
         todo, bad = [], []
@@ -359,6 +366,10 @@ def load(path: Path, want_sha: str | None = None) -> dict:
         if not all(isinstance(v, str) and v.strip() for v in split.values()):
             bad.append("split: each entry says why")
         bad += omitted.problems(prof.setdefault("omit", {}))
+        if type(prof.get("period_labels_in_vf", False)) is not bool:
+            bad.append("period_labels_in_vf is not true or false")
+        if "product_notes" in prof:
+            prof["_notes"] = read_notes(prof["product_notes"], bad)
         if bad or todo:
             raise Stop(f"{len(todo)} values still $todo {todo[:10]}; {len(bad)} refused {bad[:10]}")
         bad = together(part, bpart, split)
@@ -408,7 +419,7 @@ def check_machine(prof: dict, command: str) -> None:
         return
     m = (prof.get("machine") or {}).get(command) or {}
     here = this_machine()
-    for role in ("runs_on",) if command in FIRST else ("runs_on", "upstream_made_on"):
+    for role in ("runs_on",) if command in FRESH else ("runs_on", "upstream_made_on"):
         rec = m.get(role) or {}
         if sorted(rec) != sorted(MACHINE_KEYS):
             raise Stop(f"machine.{command}.{role} must give {MACHINE_KEYS}")
@@ -477,7 +488,60 @@ class Setter(importlib.abc.MetaPathFinder):
         for f in NOT_RUN.get(name, ()):
             getattr(M, f)                                    # a renamed function is an error here, not a silent gap
             setattr(M, f, stopped(f"{name}.{f}"))
+        if name == "fd_vf_addition" and self.prof.get("period_labels_in_vf"):
+            period_labels(M)
+        if name in NOTED and self.prof.get("_notes"):
+            product_notes(name, M, self.prof["_notes"])
         self.done.append(name)
+
+
+def period_labels(V) -> None:
+    """The V_F data product and deposit also carry the run-period block's labels, as "run_period_block". Their covariance holds that
+    block, but the code gives them V_F's labels only, so they don't say that it was added after the data were seen."""
+    block = {k: V.A.LABELS[k] for k in PERIOD_LABELS}
+    product, variant = V.product_labels, V.deposit_variant
+
+    def added(labels: dict) -> dict:
+        if "run_period_block" in labels:
+            raise Stop("fd_vf_addition writes run_period_block itself: take period_labels_in_vf out of the profile")
+        return {**labels, "run_period_block": block}
+
+    def deposit_variant(pins):
+        v = variant(pins)
+        return dataclasses.replace(v, labels=added(v.labels))
+    V.product_labels, V.deposit_variant = lambda dp: added(product(dp)), deposit_variant
+
+
+def read_notes(named, bad: list) -> dict:
+    """The two notes of the file ``named`` {path, sha256}, or {} and what is wrong with it."""
+    try:
+        raw = (REPO / named["path"]).read_bytes()
+        notes = json.loads(raw)
+        if set(named) != {"path", "sha256"} or hashlib.sha256(raw).hexdigest() != named["sha256"]:
+            bad.append(f"product_notes: {named['path']} isn't the file named")
+        elif sorted(notes) != sorted(PRODUCT_NOTES) or not all(isinstance(x, str) and x.strip() for x in notes.values()):
+            bad.append(f"product_notes: the file must hold the texts {PRODUCT_NOTES} and nothing else")
+        else:
+            return notes
+    except (KeyError, TypeError, AttributeError, ValueError, OSError) as e:
+        bad.append(f"product_notes: {type(e).__name__} {e}")
+    return {}
+
+
+NOTED = ("fd_data_product", "fd_cpl_addition", "fd_vf_addition")
+
+
+def product_notes(name: str, M, notes: dict) -> None:
+    """The dated notes, each beside the text it is about. "cells" is in all three data products, "limitation" only in the first."""
+    def added(labels: dict, keys) -> dict:
+        if set(keys) & set(labels):
+            raise Stop(f"{name} writes {sorted(keys)} itself: take product_notes out of the profile")
+        return {**labels, **{k: notes[k] for k in keys}}
+    if name == "fd_data_product":
+        M.LABELS = added(M.LABELS, PRODUCT_NOTES)
+    else:
+        product = M.product_labels
+        M.product_labels = lambda dp: added(product(dp), ("cells_note",))
 
 
 def recoded(code: types.CodeType, values: dict, what: str) -> types.CodeType:
@@ -711,7 +775,7 @@ def dump(d: dict) -> str:
 def template(name: str) -> dict:
     base = json.loads(BASE.read_bytes())
     todo = {k: "$todo" for k in MACHINE_KEYS}
-    machine = {c: {"runs_on": dict(todo), **({} if c in FIRST else {"upstream_made_on": dict(todo)})} for c in COMMANDS}
+    machine = {c: {"runs_on": dict(todo), **({} if c in FRESH else {"upstream_made_on": dict(todo)})} for c in COMMANDS}
     return {"schema": SCHEMA, "name": name, "base_sha256": BASE_SHA256, "machine": machine, "split": {},
             "omit": {},
             "modules": {m: {k: "$todo" for k in d} for m, d in base["modules"].items()},
@@ -720,7 +784,9 @@ def template(name: str) -> dict:
 
 
 def out_dir(command: str, argv: list) -> Path | None:
-    f = "--out-dir" if command in ("vf-block", "p2") else "--run-dir"
+    f = "--out-dir" if command in ("cpl-block", "vf-block", "p2") else "--run-dir"
+    if any(len(n) > 2 and n != f and f.startswith(n) for n in (a.split("=", 1)[0] for a in argv)):
+        return None                                         # the tools' parsers take --out for --out-dir, and the last one counts
     vals = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == f] + [a.split("=", 1)[1] for a in argv if a.startswith(f + "=")]
     return Path(vals[0]) if len(vals) == 1 else None
 
@@ -779,7 +845,7 @@ def main(argv=None) -> int:
     args = a.args[1:] if a.args[:1] == ["--"] else a.args
     out = out_dir(a.command, args)
     if out is None:
-        raise Stop("give the output directory once (--run-dir for a chain, --out-dir otherwise)")
+        raise Stop("give the output directory once, with its option written out (--run-dir for a chain, --out-dir otherwise)")
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise Stop(f"{out} is already used: nothing is written there")
     os.environ.pop("PYTHONPATH", None)
@@ -810,6 +876,7 @@ def main(argv=None) -> int:
             fh.write(dump({"profile": prof["name"], "profile_sha256": prof["_sha256"], "driver_sha256": sha256(__file__),
                            "omit_sha256": sha256(omitted.__file__), "base_sha256": BASE_SHA256,
                            "command": a.command, "argv": args, "rc": rc, "omit": prof["omit"],
+                           "period_labels_in_vf": prof.get("period_labels_in_vf", False), "product_notes": prof.get("product_notes"),
                            "later": prof["_later"], "machine": this_machine()}))
     return rc
 

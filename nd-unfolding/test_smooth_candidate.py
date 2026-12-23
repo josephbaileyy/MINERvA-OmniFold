@@ -1,8 +1,10 @@
-"""Contract tests for the C2 manifest, fit, and command-line guard."""
+"""Contract tests for smooth manifests, fits, and the command-line guard."""
 
+import ast
 import builtins
 import copy
 import hashlib
+import inspect
 import importlib
 import io
 import json
@@ -12,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import ExitStack, redirect_stderr
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest import mock
@@ -27,6 +29,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import smooth_candidate as smooth
+import spl_refine as spl
 import srff_refine as srff
 
 EXPECTED_ROWS = 3289238
@@ -35,6 +38,12 @@ SCALARS = dict(n_rows=EXPECTED_ROWS, D=64, c=1e-3, seed=7, tol=1e-10, max_iter=1
 DEFORM_SHA = "a" * 64
 BAD_SHA = "0" * 64
 BASE_CODE = {"s5n_pseudo.py": "b" * 64}
+C3P_SCALARS = dict(n_rows=EXPECTED_ROWS, c=1e-3, tol=1e-10, max_iter=100, threads=1)
+KNOT_FIELDS = ("axis_knots", "pair_knots")
+MAIN_FAILURES = (
+    "bad npz sha", "bad bkg sha", "missing npz", "bad npz path", "bad bkg path",
+    "missing background field", "template mismatch", "tampered config sha", "missing config sha",
+)
 
 
 def refinement_evidence(signed_w, w_ref, g, frac, params, seconds) -> dict:
@@ -148,7 +157,7 @@ class SmoothCandidateTest(unittest.TestCase):
             expected[f"{name}_sha256"] = array_sha(array)
         expected_bytes = (json.dumps(expected, sort_keys=True, indent=1) + "\n").encode("utf-8")
         self.assertEqual(self.config.read_bytes(), expected_bytes)
-        self.assertEqual(smooth.CANDIDATES, ("C2",))
+        self.assertEqual(smooth.CANDIDATES, ("C2", "C3P", "C4"))
         self.assertEqual(smooth.N_ROWS, EXPECTED_ROWS)
         self.assertEqual(smooth.N_ROWS_SOURCE, EXPECTED_SOURCE)
         self.assertNotIn("\n", smooth.N_ROWS_SOURCE)
@@ -348,6 +357,29 @@ class SmoothCandidateTest(unittest.TestCase):
         self.assertEqual(identity["overlap_n_rows"], len(signed))
         self.assertEqual(self.pseudo.code_digests(), self.c2_digests())
 
+    def test_fit_gets_tol_and_max_iter_from_manifest(self):
+        doc = smooth.build_c2_manifest(self.template, **dict(SCALARS, tol=3e-7, max_iter=137))
+        self.pin = self.write_config(doc)
+        self.install_c2()
+        with mock.patch.object(smooth, "refine_stay_positive_srff", wraps=srff.refine_stay_positive_srff) as fit:
+            self.pseudo.refine(self.feat, self.weights, 42, 1)
+        fit.assert_called_once()
+        self.assertEqual((fit.call_args.kwargs["tol"], fit.call_args.kwargs["max_iter"]), (3e-7, 137))
+
+    def test_float64_rows_are_not_rounded(self):
+        """Jittered rows are float64: neither the template nor the fit's features may pass through float32."""
+        self.template = self.template * 1.1 + 0.1
+        self.assertNotEqual(self.template.astype(np.float32).astype(np.float64).tobytes(), self.template.tobytes())
+        doc = smooth.build_c2_manifest(self.template, **SCALARS)
+        self.assertEqual(doc["mean"], self.template.mean(axis=0).tolist())
+        self.assertEqual(doc["sd"], self.template.std(axis=0).tolist())
+        self.pin = self.write_config(doc)
+        self.install_c2()
+        feat = np.array([[1.3] * 5, [2.1] * 5, [3.3] * 5, [2.7] * 5])
+        with mock.patch.object(smooth, "refine_stay_positive_srff", wraps=srff.refine_stay_positive_srff) as fit:
+            self.pseudo.refine(feat, np.array([3, -1, 2, -1], dtype=np.int32), 42, 1)
+        self.assertEqual(fit.call_args.args[0].tobytes(), feat.tobytes())
+
     def test_refine_refusals(self):
         self.install_c2()
         with mock.patch.object(smooth, "refine_stay_positive_srff") as fit:
@@ -416,25 +448,36 @@ class SmoothCandidateTest(unittest.TestCase):
     def test_main_data_guard_precedes_input_errors_and_file_access(self):
         routes = (("--data",), ("--dat",), ("--d",), ("--data=1",),
                   ("--data", "--bootstrap-seeds", "0:9"))
-        for route in routes:
-            for failure in (None, "bad npz sha", "bad bkg sha", "missing npz", "tampered config sha"):
-                argv = self.main_args(*route, failure=failure)
-                with (
-                    self.subTest(route=route, failure=failure),
-                    mock.patch("builtins.open") as open_file,
-                    mock.patch.object(Path, "open") as open_path,
-                    mock.patch.object(smooth, "_sha256_path") as hash_path,
-                    mock.patch.object(smooth, "load_manifest") as load_manifest,
-                    mock.patch.object(np, "load") as load_background,
-                    mock.patch.object(smooth, "install") as install,
-                    redirect_stderr(io.StringIO()) as stderr,
-                ):
-                    self.assertEqual(smooth.main(argv), 2)
-                    self.assertEqual(stderr.getvalue(), "refusing: observed data\n")
-                    for call in (open_file, open_path, hash_path, load_manifest, load_background, install,
-                                 self.pseudo.s5c_unfold.load_inputs):
-                        call.assert_not_called()
-                    self.assert_untouched()
+        for candidate in ("C2", "C3P"):
+            if candidate == "C3P":
+                self.pin = self.write_config(smooth.build_c3p_manifest(self.template, **C3P_SCALARS))
+            for route in routes:
+                for failure in (None, *MAIN_FAILURES):
+                    argv = self.main_args(*route, failure=failure)
+                    argv[1] = candidate
+                    if failure == "missing config sha":
+                        argv[3] = str(self.config)
+                    blocked = AssertionError("observed-data guard allowed input access")
+                    with (
+                        self.subTest(candidate=candidate, route=route, failure=failure),
+                        mock.patch("builtins.open") as open_file,
+                        mock.patch.object(builtins, "open", side_effect=blocked) as open_builtin,
+                        mock.patch.object(Path, "open", side_effect=blocked) as open_path,
+                        mock.patch.object(smooth, "_sha256_path", side_effect=blocked) as hash_path,
+                        mock.patch.object(smooth, "load_manifest", side_effect=blocked) as load_manifest,
+                        mock.patch.object(np, "load", side_effect=blocked) as load_background,
+                        mock.patch.object(self.pseudo.s5c_unfold, "load_inputs", side_effect=blocked) as load_inputs,
+                        mock.patch.object(smooth, "template_rows", side_effect=blocked) as template_rows,
+                        mock.patch.object(smooth, "install", side_effect=blocked) as install,
+                        redirect_stderr(io.StringIO()) as stderr,
+                    ):
+                        self.assertEqual(smooth.main(argv), 2)
+                        self.assertEqual(stderr.getvalue(), "refusing: observed data\n")
+                        for call in (open_file, open_builtin, open_path, hash_path, load_manifest, load_background,
+                                     load_inputs, template_rows, install):
+                            call.assert_not_called()
+                        self.assertNotIn("s5e_candidate", sys.modules)
+                        self.assert_untouched()
 
     def test_main_forwards_pseudo_and_bootstrap_with_c2(self):
         original_install = smooth.install
@@ -490,6 +533,883 @@ for name in ("s5n_pseudo", "s5e_candidate"):
 """
         subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE / "smooth_candidate.py")],
                        check=True, cwd=self.tmp)
+
+
+class C3PTest(unittest.TestCase):
+    write_config = SmoothCandidateTest.write_config
+    assert_untouched = SmoothCandidateTest.assert_untouched
+    b0_digests = SmoothCandidateTest.b0_digests
+
+    def setUp(self):
+        SmoothCandidateTest.setUp(self)
+        self.c2_doc = self.doc
+        self.doc = smooth.build_c3p_manifest(self.template, **C3P_SCALARS)
+        self.pin = self.write_config(self.doc)
+
+    def install_c3p(self):
+        smooth.install("C3P", self.config, self.pin, self.template, EXPECTED_ROWS)
+
+    def c3p_digests(self):
+        return {
+            **self.b0_digests(), "candidate": "C3P", "config_sha256": self.pin,
+            "smooth_candidate.py": file_sha(HERE / "smooth_candidate.py"),
+            "spl_refine.py": file_sha(HERE.parent / "2d-unfolding" / "spl_refine.py"),
+        }
+
+    def assert_install_refuses(self, candidate, path, pin, feat, count, message):
+        original_import = builtins.__import__
+
+        def check_import(name, *args, **kwargs):
+            self.assertNotIn(name, ("s5e_candidate", "s5n_pseudo"))
+            return original_import(name, *args, **kwargs)
+
+        with mock.patch.object(builtins, "__import__", side_effect=check_import):
+            with self.assertRaisesRegex(smooth.SmoothRefusal, message):
+                smooth.install(candidate, path, pin, feat, count)
+        self.assertNotIn("s5e_candidate", sys.modules)
+        self.assert_untouched()
+
+    def assert_manifest_refuses(self, pin, message):
+        with self.assertRaisesRegex(smooth.SmoothRefusal, message):
+            smooth.load_manifest(self.config, pin)
+        self.assert_install_refuses("C3P", self.config, pin, self.template, EXPECTED_ROWS, message)
+
+    def test_manifest_exact_bytes_and_rewrite(self):
+        template = np.array([[4, 2, 6, 5, 1], [1, 5, 2, 7, 3], [8, 1, 9, 2, 7],
+                             [2, 3, 5, 1, 4], [0, 6, 1, 8, 5]], dtype=np.float64)
+        expected = dict(schema="smooth-config-c3p/1", module="spl_refine.py",
+                        n_rows_source=EXPECTED_SOURCE, **C3P_SCALARS)
+        for field, count in (("axis_knots", 8), ("pair_knots", 4)):
+            knots = np.quantile(template, np.linspace(0.0, 1.0, count), axis=0, method="linear")
+            expected[field] = knots.tolist()
+            expected[f"{field}_sha256"] = array_sha(knots)
+        doc = smooth.build_c3p_manifest(template, **C3P_SCALARS)
+        self.assertEqual(set(doc), set(expected))
+        pin = self.write_config(doc)
+        expected_bytes = (json.dumps(expected, sort_keys=True, indent=1) + "\n").encode("utf-8")
+        self.assertEqual(self.config.read_bytes(), expected_bytes)
+        loaded = smooth.load_manifest(self.config, pin)
+        self.assertEqual(loaded, expected)
+        self.assertEqual(self.write_config(loaded), pin)
+        self.assertEqual(self.config.read_bytes(), expected_bytes)
+
+    def test_bad_templates_and_row_counts_in_builder_and_install(self):
+        tied = np.arange(40, dtype=np.float64).reshape(8, 5)
+        tied[1, 2] = tied[0, 2]
+        for feat, message in (
+            ([], "template features must be"), (np.empty((0, 5)), "template features must be"),
+            (np.ones((2, 4)), "template features must be"), (np.full((2, 5), np.nan), "template features must be"),
+            ([["invalid"] * 5], "invalid template features"), (tied, "strictly increasing"),
+        ):
+            with self.subTest(feat=feat):
+                with self.assertRaisesRegex(smooth.SmoothRefusal, message) as refusal:
+                    smooth.build_c3p_manifest(feat, **C3P_SCALARS)
+                if feat is tied:
+                    self.assertIsInstance(refusal.exception.__cause__, spl.SPLRefusal)
+                self.assert_install_refuses("C3P", self.config, self.pin, feat, EXPECTED_ROWS, message)
+        for count in (EXPECTED_ROWS - 1, EXPECTED_ROWS + 1, float(EXPECTED_ROWS)):
+            with self.subTest(count=count):
+                with self.assertRaisesRegex(smooth.SmoothRefusal, "n_rows differs"):
+                    smooth.build_c3p_manifest(self.template, **dict(C3P_SCALARS, n_rows=count))
+                self.assert_install_refuses("C3P", self.config, self.pin, self.template, count, "n_rows differs")
+
+    def test_manifest_hash_precedes_json_and_fields(self):
+        path = self.tmp / "missing.json"
+        with self.assertRaisesRegex(smooth.SmoothRefusal, "unable to read manifest"):
+            smooth.load_manifest(path, self.pin)
+        self.assert_install_refuses("C3P", path, self.pin, self.template, EXPECTED_ROWS, "unable to read manifest")
+        for raw, message in ((b"{", "invalid manifest JSON"), (b"[]", "manifest must be a JSON object"),
+                             (b'{}', "invalid manifest schema")):
+            with self.subTest(raw=raw):
+                self.config.write_bytes(raw)
+                self.assert_manifest_refuses(BAD_SHA, "manifest SHA-256")
+                self.assert_manifest_refuses(file_sha(self.config), message)
+
+    def test_missing_and_invalid_manifest_fields(self):
+        for field in self.doc:
+            with self.subTest(missing=field):
+                doc = self.doc.copy()
+                del doc[field]
+                self.assert_manifest_refuses(self.write_config(doc), field.removesuffix("_sha256"))
+        invalid = {
+            "schema": ("other", []), "module": ("other.py",), "n_rows_source": (EXPECTED_SOURCE + "\n",),
+            "n_rows": (EXPECTED_ROWS - 1, EXPECTED_ROWS + 1, float(EXPECTED_ROWS), True),
+            "c": (0, 0.1, "0.001", float("nan"), True),
+            "tol": (True, False, 0, -1, "1e-10", float("inf"), float("nan"), 10**400),
+            "max_iter": (True, 0, -1, 1.5, "1"), "threads": (True, 0, -1, 1.5, "1"),
+        }
+        for field in KNOT_FIELDS:
+            invalid[field] = ([], [["invalid"]])
+            invalid[f"{field}_sha256"] = (BAD_SHA,)
+        for field, values in invalid.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    doc = dict(self.doc, **{field: value})
+                    self.assert_manifest_refuses(self.write_config(doc), field.removesuffix("_sha256"))
+
+    def test_knot_shapes_values_and_order_with_valid_hashes(self):
+        for field in KNOT_FIELDS:
+            original = np.asarray(self.doc[field])
+            for value, message in ((np.nan, "shape or values"), (np.inf, "shape or values"),
+                                   (original[0, 0], "strictly increasing"),
+                                   (original[0, 0] - 1, "strictly increasing")):
+                with self.subTest(field=field, value=value):
+                    knots = original.copy()
+                    knots[1, 0] = value
+                    doc = dict(self.doc, **{field: knots.tolist(), f"{field}_sha256": array_sha(knots)})
+                    self.assert_manifest_refuses(self.write_config(doc), f"{field}.*{message}")
+        axis, pair = (self.doc[field] for field in KNOT_FIELDS)
+        swapped = dict(self.doc, axis_knots=pair, pair_knots=axis,
+                       axis_knots_sha256=array_sha(pair), pair_knots_sha256=array_sha(axis))
+        self.assert_manifest_refuses(self.write_config(swapped), "axis_knots shape")
+        wrong_pair = dict(self.doc, pair_knots=axis, pair_knots_sha256=array_sha(axis))
+        self.assert_manifest_refuses(self.write_config(wrong_pair), "pair_knots shape")
+
+    def test_knots_out_of_order_on_any_axis(self):
+        for field in KNOT_FIELDS:
+            for axis in range(5):
+                with self.subTest(field=field, axis=axis):
+                    knots = np.array(self.doc[field])
+                    knots[[1, 2], axis] = knots[[2, 1], axis]
+                    doc = dict(self.doc, **{field: knots.tolist(), f"{field}_sha256": array_sha(knots)})
+                    self.assert_manifest_refuses(self.write_config(doc), f"{field}: knots must be strictly increasing")
+
+    def test_one_ulp_changes_to_knots_and_template(self):
+        for field in KNOT_FIELDS:
+            with self.subTest(field=field):
+                doc = copy.deepcopy(self.doc)
+                doc[field][0][0] = float(np.nextafter(doc[field][0][0], np.inf))
+                self.assert_manifest_refuses(self.write_config(doc), f"{field} SHA-256")
+                doc[f"{field}_sha256"] = array_sha(doc[field])
+                pin = self.write_config(doc)
+                self.assertEqual(smooth.load_manifest(self.config, pin), doc)
+                self.assert_install_refuses("C3P", self.config, pin, self.template, EXPECTED_ROWS,
+                                            "template knots differ")
+        changed = self.template.copy()
+        changed[-1, 0] = np.nextafter(changed[-1, 0], np.inf)
+        self.assert_install_refuses("C3P", self.config, self.write_config(self.doc), changed, EXPECTED_ROWS,
+                                    "template knots differ")
+
+    def test_install_refuses_other_candidate_manifest_before_import(self):
+        for requested, doc in (("C2", self.doc), ("C3P", self.c2_doc)):
+            with self.subTest(requested=requested):
+                pin = self.write_config(doc)
+                self.assertEqual(smooth.load_manifest(self.config, pin), doc)
+                self.assert_install_refuses(requested, self.config, pin, self.template, EXPECTED_ROWS,
+                                            "schema differs from the requested candidate")
+
+    def test_c3p_changes_only_refine_and_digests_after_b0(self):
+        s5e = importlib.import_module("s5e_candidate")
+        self.assert_untouched()
+        original_install = s5e.install
+        after_b0 = {}
+
+        def record_b0(candidate):
+            result = original_install(candidate)
+            after_b0.update(vars(self.pseudo))
+            return result
+
+        with mock.patch.object(s5e, "install", side_effect=record_b0) as install:
+            self.install_c3p()
+        install.assert_called_once_with("B0")
+        self.deform.install_ratio_truth.assert_called_once_with(self.pseudo)
+        self.assertEqual(after_b0["code_digests"](), self.b0_digests())
+        self.assertEqual(set(vars(self.pseudo)), set(after_b0))
+        changed = {key for key, value in after_b0.items() if vars(self.pseudo)[key] is not value}
+        self.assertEqual(changed, {"refine", "code_digests"})
+        self.assertEqual(self.pseudo.code_digests(), self.c3p_digests())
+
+        for candidate, override in (("B0", {}), ("R", {"n_estimators": 400, "num_leaves": 31})):
+            with self.subTest(candidate=candidate):
+                vars(self.pseudo).update(self.before_pseudo)
+                self.assertEqual(s5e.install(candidate), override)
+                self.assertEqual(self.pseudo.refine_params(42, 3), {**base_params(42, 3), **override})
+                self.assertEqual(self.pseudo.code_digests(), self.b0_digests(candidate, override))
+                self.assertIs(self.pseudo.refine, self.before_pseudo["refine"])
+
+    def test_refine_matches_direct_spline_fit_and_evidence(self):
+        self.install_c3p()
+        keep = self.weights != 0
+        signed = self.weights[keep].astype(np.float64)
+        feat = self.feat[keep].astype(np.float64)
+        info = {}
+        params = {name: C3P_SCALARS[name] for name in ("c", "tol", "max_iter", "threads")}
+        params["lam"] = C3P_SCALARS["c"] * EXPECTED_ROWS
+        options = {name: np.asarray(self.doc[name], dtype=np.float64) for name in KNOT_FIELDS}
+        options.update({name: params[name] for name in ("lam", "threads", "tol", "max_iter")})
+        w, g, frac = spl.refine_stay_positive_spl(feat, signed, **options, overlap_info=info)
+        casts = []
+
+        class CountingWeights(np.ndarray):
+            def astype(self, dtype, *args, **kwargs):
+                casts.append(np.dtype(dtype))
+                return super().astype(dtype, *args, **kwargs)
+
+        with (
+            mock.patch.object(spl, "refine_stay_positive_spl", wraps=spl.refine_stay_positive_spl) as fit,
+            mock.patch.object(spl, "template_knots", side_effect=AssertionError("fit rebuilt knots")),
+            mock.patch.object(self.pseudo, "refinement_evidence", wraps=refinement_evidence) as evidence,
+            mock.patch.object(smooth.time, "perf_counter", side_effect=(10.0, 10.125)),
+        ):
+            weights, ev = self.pseudo.refine(self.feat, self.weights.view(CountingWeights), estimator_seed=91, threads=1)
+        fit.assert_called_once()
+        evidence.assert_called_once()
+        self.assertEqual(casts, [np.dtype(np.float64)])
+        self.assertEqual(weights.shape, self.weights.shape)
+        self.assertEqual(weights.dtype, np.float64)
+        self.assertEqual(weights[~keep].tobytes(), np.zeros((~keep).sum(), dtype=np.float64).tobytes())
+        self.assertEqual(weights[keep].tobytes(), w.tobytes())
+        self.assertEqual(fit.call_args.args[0].dtype, np.float64)
+        self.assertEqual(fit.call_args.args[1].dtype, np.float64)
+        self.assertEqual(fit.call_args.args[1].tobytes(), signed.tobytes())
+        self.assertIs(fit.call_args.args[1], evidence.call_args.args[0])
+        self.assertNotEqual(len(signed), EXPECTED_ROWS)
+        self.assertEqual(fit.call_args.kwargs["lam"], params["lam"])
+        identity = ev.pop("identity")
+        self.assertEqual(ev, refinement_evidence(signed, w, g, frac, params, 0.125))
+        self.assertEqual(identity, {
+            "candidate": "C3P", "module": "spl_refine.py", "module_sha256": self.c3p_digests()["spl_refine.py"],
+            "config_sha256": self.pin, "threads": 1, "lam": params["lam"], "n_rows_pinned": EXPECTED_ROWS,
+            "n_rows_fit": len(signed), "n_dropped": len(self.weights) - len(signed),
+            "frac_clipped": float(frac), "seconds": 0.125, "overlap_path": info["overlap_path"],
+            "overlap_k": spl.OVERLAP_K, "overlap_seed": spl.OVERLAP_SEED, "overlap_n_rows": len(signed),
+        })
+
+    def test_fit_gets_tol_and_max_iter_from_manifest(self):
+        doc = smooth.build_c3p_manifest(self.template, **dict(C3P_SCALARS, tol=3e-7, max_iter=137))
+        self.pin = self.write_config(doc)
+        self.install_c3p()
+        with mock.patch.object(spl, "refine_stay_positive_spl", wraps=spl.refine_stay_positive_spl) as fit:
+            self.pseudo.refine(self.feat, self.weights, 42, 1)
+        fit.assert_called_once()
+        self.assertEqual((fit.call_args.kwargs["tol"], fit.call_args.kwargs["max_iter"]), (3e-7, 137))
+
+    def test_float64_rows_are_not_rounded(self):
+        """Jittered rows are float64: neither the template nor the fit's features may pass through float32."""
+        self.template = self.template * 1.1 + 0.1
+        self.assertNotEqual(self.template.astype(np.float32).astype(np.float64).tobytes(), self.template.tobytes())
+        doc = smooth.build_c3p_manifest(self.template, **C3P_SCALARS)
+        for field, count in (("axis_knots", 8), ("pair_knots", 4)):
+            knots = np.quantile(self.template, np.linspace(0.0, 1.0, count), axis=0, method="linear")
+            self.assertEqual(doc[field], knots.tolist())
+        self.pin = self.write_config(doc)
+        self.install_c3p()
+        feat = np.array([[1.3] * 5, [2.1] * 5, [3.3] * 5, [2.7] * 5])
+        with mock.patch.object(spl, "refine_stay_positive_spl", wraps=spl.refine_stay_positive_spl) as fit:
+            self.pseudo.refine(feat, np.array([3, -1, 2, -1], dtype=np.int32), 42, 1)
+        self.assertEqual(fit.call_args.args[0].tobytes(), feat.tobytes())
+
+    def test_refine_refusals(self):
+        self.install_c3p()
+        with mock.patch.object(spl, "refine_stay_positive_spl") as fit:
+            with self.assertRaisesRegex(smooth.SmoothRefusal, "threads differs"):
+                self.pseudo.refine(self.feat, self.weights, 42, 2)
+            with self.assertRaisesRegex(smooth.SmoothRefusal, "C3P does not accept an injected refine function"):
+                self.pseudo.refine(self.feat, self.weights, 42, 1, refine_fn=object())
+            with self.assertRaisesRegex(smooth.SmoothRefusal, "signed weight sum is zero"):
+                self.pseudo.refine(self.feat, np.array([2, 0, -1, -1, 0], dtype=np.int32), 42, 1)
+            fit.assert_not_called()
+        with self.assertRaisesRegex(smooth.SmoothRefusal, "convex hulls do not intersect") as refusal:
+            self.pseudo.refine(self.template, np.array([2, -1], dtype=np.int32), 42, 1)
+        self.assertIsInstance(refusal.exception.__cause__, spl.SPLRefusal)
+
+    def main_args(self, *route, failure=None):
+        argv = SmoothCandidateTest.main_args(self, *route, failure=failure)
+        argv[1] = "C3P"
+        if failure == "missing config sha":
+            argv[3] = str(self.config)
+        return argv
+
+    def test_main_installs_c3p_and_forwards_args(self):
+        argv = self.main_args("--pseudo-seed", "3", "--bootstrap-seeds", "0:9")
+        original_install = smooth.install
+        original_template_rows = smooth.template_rows
+        bound = []
+
+        def check_install(candidate, path, pin, template, count):
+            self.assertEqual((candidate, path, pin, count), ("C3P", str(self.config), self.pin, EXPECTED_ROWS))
+            self.assertEqual(template.dtype, np.float64)
+            np.testing.assert_array_equal(template, self.template)
+            original_install(candidate, path, pin, template, count)
+            bound.append(self.pseudo.refine)
+
+        def check_template(exp):
+            self.assertEqual(set(exp), {"tmpl", "tmpl_w"})
+            np.testing.assert_array_equal(exp["tmpl"], [[1] * 5, [3] * 5, [0.5] * 5, [2.5] * 5])
+            np.testing.assert_array_equal(exp["tmpl_w"], [1, 7, 0, -1])
+            return original_template_rows(exp)
+
+        def run_pseudo(rest):
+            self.assertEqual(rest, argv[5:])
+            self.assertEqual(len(bound), 1)
+            self.assertIs(self.pseudo.refine, bound[0])
+            _, ev = self.pseudo.refine(self.feat, self.weights, 42, 1)
+            self.assertEqual(ev["identity"]["candidate"], "C3P")
+            self.assertEqual(ev["identity"]["config_sha256"], self.pin)
+            return 19
+
+        self.pseudo.main.side_effect = run_pseudo
+        with (
+            mock.patch.object(smooth, "install", side_effect=check_install) as install,
+            mock.patch.object(smooth, "template_rows", side_effect=check_template) as template_rows,
+        ):
+            self.assertEqual(smooth.main(argv), 19)
+            install.assert_called_once()
+            template_rows.assert_called_once()
+            self.pseudo.main.assert_called_once_with(argv[5:])
+
+    def test_main_refusals_do_not_install_or_forward(self):
+        for failure in MAIN_FAILURES:
+            argv = self.main_args("--pseudo-seed", "3", failure=failure)
+            with (
+                self.subTest(failure=failure),
+                mock.patch.object(smooth, "install", wraps=smooth.install) as install,
+                redirect_stderr(io.StringIO()) as stderr,
+            ):
+                if failure == "missing config sha":
+                    self.assertEqual(smooth.main(argv), 2)
+                    self.assertEqual(stderr.getvalue(), "usage: smooth_candidate.py --candidate {C2,C3P,C4} "
+                                                       "--config PATH:SHA256 -- <s5n_pseudo args>\n")
+                else:
+                    with self.assertRaises(smooth.SmoothRefusal):
+                        smooth.main(argv)
+                if failure in ("template mismatch", "tampered config sha"):
+                    install.assert_called_once()
+                else:
+                    install.assert_not_called()
+                self.assertNotIn("s5e_candidate", sys.modules)
+                self.assert_untouched()
+
+    def test_isolated_import_does_not_import_torch(self):
+        code = """
+import runpy
+import sys
+
+runpy.run_path(sys.argv[1], run_name="not_main")
+assert "torch" not in sys.modules
+"""
+        subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE / "smooth_candidate.py")],
+                       check=True, cwd=self.tmp)
+
+
+C4_SETTINGS = dict(lr=1e-3, betas=[0.9, 0.999], eps=1e-8, weight_decay=1e-2,
+                   epochs=20, batch_size=4096, seed=2042, device="cpu", threads=32)
+MLP_PATH = HERE.parent / "2d-unfolding" / "mlp_refine.py"
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+INSTALL_IMPORTS = ("mlp_refine", "torch", "s5e_candidate", "s5n_pseudo")
+
+
+class C4Test(unittest.TestCase):
+    write_config = SmoothCandidateTest.write_config
+    b0_digests = SmoothCandidateTest.b0_digests
+
+    def setUp(self):
+        SmoothCandidateTest.setUp(self)
+        self.c2_doc = self.doc
+        self.doc = smooth.build_c4_manifest(self.template, 2, 32)
+        self.pin = self.write_config(self.doc)
+
+        self.mlp = ModuleType("mlp_refine")
+
+        class MLPRefusal(ValueError):
+            pass
+
+        self.mlp.MLPRefusal = MLPRefusal
+        self.w = np.array([0.125, 0.0, 0.75, 0.5], dtype=np.float64)
+        self.g = np.array([0.8, 0.3, 0.9, 0.6], dtype=np.float64)
+        self.frac = np.float64(0.25)
+
+        def fit(feat, signed_w, *, mean, sd, n_hidden, width, lr, betas, eps,
+                weight_decay, epochs, batch_size, seed, device):
+            return self.w, self.g, self.frac
+
+        self.fit = mock.Mock(side_effect=fit)
+        self.mlp.refine_stay_positive_mlp = self.fit
+        self.torch = ModuleType("torch")
+        self.torch.get_num_threads = mock.Mock(return_value=32)
+        self.torch.get_num_interop_threads = mock.Mock(return_value=7)
+        self.enterContext(mock.patch.dict(sys.modules, mlp_refine=self.mlp, torch=self.torch))
+        self.enterContext(mock.patch.dict(os.environ, dict.fromkeys(THREAD_VARS, "32")))
+        self.before_mlp = vars(self.mlp).copy()
+        self.before_torch = vars(self.torch).copy()
+
+    def assert_untouched(self):
+        SmoothCandidateTest.assert_untouched(self)
+        self.assertEqual(vars(self.mlp), self.before_mlp)
+        self.assertEqual(vars(self.torch), self.before_torch)
+        self.assertIs(sys.modules["mlp_refine"], self.mlp)
+        self.assertIs(sys.modules["torch"], self.torch)
+        self.fit.assert_not_called()
+
+    def install_c4(self):
+        smooth.install("C4", self.config, self.pin, self.template, EXPECTED_ROWS)
+
+    def assert_install_refuses(self, candidate, path, pin, template, count, message):
+        original_import = builtins.__import__
+
+        def check_import(name, *args, **kwargs):
+            self.assertNotIn(name, INSTALL_IMPORTS)
+            return original_import(name, *args, **kwargs)
+
+        with mock.patch.object(builtins, "__import__", side_effect=check_import):
+            with self.assertRaisesRegex(smooth.SmoothRefusal, message):
+                smooth.install(candidate, path, pin, template, count)
+        self.assertNotIn("s5e_candidate", sys.modules)
+        self.assert_untouched()
+
+    def assert_manifest_refuses(self, pin, message):
+        with self.assertRaisesRegex(smooth.SmoothRefusal, message):
+            smooth.load_manifest(self.config, pin)
+        self.assert_install_refuses("C4", self.config, pin, self.template, EXPECTED_ROWS, message)
+
+    def test_manifest_exact_bytes_for_all_architectures(self):
+        template = np.array([[0, 1, 2, 3, 4], [2, 5, 8, 11, 14]], dtype=np.int32)
+        mean = [1.0, 3.0, 5.0, 7.0, 9.0]
+        sd = [1.0, 2.0, 3.0, 4.0, 5.0]
+        for n_hidden in (2, 3):
+            for width in (32, 64, 128):
+                with self.subTest(n_hidden=n_hidden, width=width):
+                    expected = dict(schema="smooth-config-c4/1", module="mlp_refine.py",
+                                    n_hidden=n_hidden, width=width, **C4_SETTINGS,
+                                    mean=mean, mean_sha256=array_sha(mean), sd=sd, sd_sha256=array_sha(sd))
+                    doc = smooth.build_c4_manifest(template, n_hidden, width)
+                    self.assertEqual(set(doc), set(expected))
+                    pin = self.write_config(doc)
+                    expected_bytes = (json.dumps(expected, sort_keys=True, indent=1) + "\n").encode("utf-8")
+                    self.assertEqual(self.config.read_bytes(), expected_bytes)
+                    loaded = smooth.load_manifest(self.config, pin)
+                    self.assertEqual(loaded, expected)
+                    self.assertEqual(self.write_config(loaded), pin)
+
+    def test_bad_templates_and_architectures(self):
+        for template in ([], np.empty((0, 5)), np.ones((2, 4)), np.ones((2, 5)),
+                         [["invalid"] * 5], np.full((2, 5), np.nan),
+                         np.broadcast_to([[1e308], [-1e308]], (2, 5))):
+            with self.subTest(template=template):
+                with self.assertRaisesRegex(smooth.SmoothRefusal, "template"):
+                    smooth.build_c4_manifest(template, 2, 32)
+                self.assert_install_refuses("C4", self.config, self.pin, template, EXPECTED_ROWS, "template")
+        for field, allowed, wrong in (("n_hidden", 2, 1), ("n_hidden", 2, 4), ("width", 32, 96), ("width", 32, 256)):
+            for value in (wrong, True, str(allowed), float(allowed)):
+                with self.subTest(field=field, value=value):
+                    architecture = dict(n_hidden=2, width=32)
+                    architecture[field] = value
+                    with self.assertRaisesRegex(smooth.SmoothRefusal, field):
+                        smooth.build_c4_manifest(self.template, **architecture)
+                    self.assert_manifest_refuses(self.write_config(dict(self.doc, **architecture)), field)
+
+    def test_manifest_read_hash_and_json_refusals(self):
+        path = self.tmp / "missing.json"
+        self.assert_install_refuses("C4", path, self.pin, self.template, EXPECTED_ROWS, "unable to read manifest")
+        self.assert_manifest_refuses(BAD_SHA, "manifest SHA-256")
+        for raw, message in ((b"{", "invalid manifest JSON"), (b"[]", "must be a JSON object")):
+            with self.subTest(raw=raw):
+                self.config.write_bytes(raw)
+                self.assert_manifest_refuses(file_sha(self.config), message)
+
+    def test_missing_and_invalid_manifest_fields(self):
+        for field in self.doc:
+            with self.subTest(missing=field):
+                doc = self.doc.copy()
+                del doc[field]
+                self.assert_manifest_refuses(self.write_config(doc), field.removesuffix("_sha256"))
+        invalid = {
+            "schema": ("other",), "module": ("other.py",), "device": ("cuda",),
+            "lr": (2e-3, 1, True, "0.001"), "eps": (2e-8, 1, True, "1e-8"),
+            "weight_decay": (2e-2, 1, True, "0.01"),
+            "betas": ([0.9], [0.9, 0.999, 0.9], [0.8, 0.999], [0.9, 0.99],
+                      [1, 0.999], [0.9, 1], [True, 0.999], [0.9, True],
+                      ["0.9", 0.999], [0.9, "0.999"], "0.9,0.999"),
+        }
+        for field in ("epochs", "batch_size", "seed", "threads"):
+            fixed = C4_SETTINGS[field]
+            invalid[field] = (fixed + 1, float(fixed), True, str(fixed))
+        for field in ("mean", "sd"):
+            invalid[field] = ([], [["invalid"]], [float("nan")] * 5, [float("inf")] * 5)
+            invalid[f"{field}_sha256"] = (BAD_SHA,)
+        for field, values in invalid.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    doc = dict(self.doc, **{field: value})
+                    self.assert_manifest_refuses(self.write_config(doc), field.removesuffix("_sha256"))
+        for value in (0.0, -1.0):
+            with self.subTest(sd=value):
+                sd = [value, *self.doc["sd"][1:]]
+                doc = dict(self.doc, sd=sd, sd_sha256=array_sha(sd))
+                self.assert_manifest_refuses(self.write_config(doc), "sd: every entry must be positive")
+
+    def test_one_ulp_changes_to_manifest_and_template(self):
+        for field in ("mean", "sd"):
+            with self.subTest(field=field):
+                doc = copy.deepcopy(self.doc)
+                doc[field][0] = float(np.nextafter(doc[field][0], np.inf))
+                self.assert_manifest_refuses(self.write_config(doc), f"{field} SHA-256")
+                doc[f"{field}_sha256"] = array_sha(doc[field])
+                pin = self.write_config(doc)
+                self.assertEqual(smooth.load_manifest(self.config, pin), doc)
+                self.assert_install_refuses("C4", self.config, pin, self.template, EXPECTED_ROWS,
+                                            "template statistics differ")
+        changed = self.template.copy()
+        changed[-1, 0] = np.nextafter(changed[-1, 0], np.inf)
+        self.assert_install_refuses("C4", self.config, self.write_config(self.doc), changed, EXPECTED_ROWS,
+                                    "template statistics differ")
+
+    def test_install_rejects_wrong_schema_and_count_before_import(self):
+        c3p = smooth.build_c3p_manifest(self.template, **C3P_SCALARS)
+        for candidate, doc in (("C4", self.c2_doc), ("C4", c3p), ("C2", self.doc), ("C3P", self.doc)):
+            with self.subTest(candidate=candidate, schema=doc["schema"]):
+                pin = self.write_config(doc)
+                self.assertEqual(smooth.load_manifest(self.config, pin), doc)
+                self.assert_install_refuses(candidate, self.config, pin, self.template, EXPECTED_ROWS,
+                                            "schema differs from the requested candidate")
+        for count in (EXPECTED_ROWS - 1, EXPECTED_ROWS + 1, float(EXPECTED_ROWS), True):
+            with self.subTest(count=count):
+                self.assert_install_refuses("C4", self.config, self.pin, self.template, count, "n_rows differs")
+
+    def test_failing_mlp_import_leaves_bindings_untouched(self):
+        s5e = importlib.import_module("s5e_candidate")
+        original_import = builtins.__import__
+        for error in (ImportError("no mlp"), RuntimeError("broken mlp"), SystemExit("mlp exited")):
+            with self.subTest(error=error):
+                def fail_import(name, *args, **kwargs):
+                    if name == "mlp_refine":
+                        raise error
+                    return original_import(name, *args, **kwargs)
+
+                with (
+                    mock.patch.object(builtins, "__import__", side_effect=fail_import),
+                    mock.patch.object(s5e, "install", wraps=s5e.install) as b0,
+                    self.assertRaisesRegex(smooth.SmoothRefusal, "unable to import the C4 fit") as refusal,
+                ):
+                    self.install_c4()
+                self.assertIs(refusal.exception.__cause__, error)
+                b0.assert_not_called()
+                self.assert_untouched()
+
+    def test_good_install_changes_only_refine_and_digests_after_b0(self):
+        s5e = importlib.import_module("s5e_candidate")
+        original_install = s5e.install
+        original_import = builtins.__import__
+        after_b0 = {}
+        order = []
+
+        def record_import(name, *args, **kwargs):
+            if name in ("mlp_refine", "torch"):
+                order.append(name)
+            return original_import(name, *args, **kwargs)
+
+        def record_b0(candidate):
+            order.append(candidate)
+            result = original_install(candidate)
+            after_b0.update(vars(self.pseudo))
+            return result
+
+        with (
+            mock.patch.object(s5e, "install", side_effect=record_b0) as b0,
+            mock.patch.object(builtins, "__import__", side_effect=record_import),
+        ):
+            self.install_c4()
+        b0.assert_called_once_with("B0")
+        self.deform.install_ratio_truth.assert_called_once_with(self.pseudo)
+        self.assertEqual(order, ["mlp_refine", "torch", "B0"])
+        self.assertEqual(set(vars(self.pseudo)), set(after_b0))
+        self.assertEqual({k for k, v in after_b0.items() if vars(self.pseudo)[k] is not v},
+                         {"refine", "code_digests"})
+        self.assertEqual(after_b0["code_digests"](), self.b0_digests())
+        self.assertEqual(self.pseudo.code_digests(), {
+            **self.b0_digests(), "smooth_candidate.py": file_sha(HERE / "smooth_candidate.py"),
+            "mlp_refine.py": file_sha(MLP_PATH), "candidate": "C4", "config_sha256": self.pin,
+        })
+        self.assertEqual(vars(self.mlp), self.before_mlp)
+        self.assertEqual(vars(self.torch), self.before_torch)
+        self.torch.get_num_threads.assert_not_called()
+        self.torch.get_num_interop_threads.assert_not_called()
+
+    def test_isolated_import_and_non_c4_installs_do_not_import_mlp_or_torch(self):
+        code = """
+import sys
+
+sys.path.insert(0, sys.argv[1])
+from test_smooth_candidate import SmoothCandidateTest, C3PTest
+
+assert "mlp_refine" not in sys.modules and "torch" not in sys.modules
+for cls, method in ((SmoothCandidateTest, "install_c2"), (C3PTest, "install_c3p")):
+    case = cls()
+    try:
+        case.setUp()
+        getattr(case, method)()
+        assert "mlp_refine" not in sys.modules and "torch" not in sys.modules
+    finally:
+        case.doCleanups()
+"""
+        subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE)],
+                       check=True, cwd=self.tmp)
+
+    def test_fit_arguments_match_ast_and_refine_evidence(self):
+        module = ast.parse(MLP_PATH.read_text(encoding="utf-8"))
+        signature = next(node.args for node in module.body
+                         if isinstance(node, ast.FunctionDef) and node.name == "refine_stay_positive_mlp")
+        real_names = [arg.arg for arg in signature.posonlyargs + signature.args + signature.kwonlyargs]
+        fake_signature = inspect.signature(self.fit.side_effect)
+        self.assertEqual(list(fake_signature.parameters), real_names)
+        self.install_c4()
+        keep = self.weights != 0
+        signed = self.weights[keep].astype(np.float64)
+        casts = []
+
+        class CountingWeights(np.ndarray):
+            def astype(self, dtype, *args, **kwargs):
+                casts.append(np.dtype(dtype))
+                return super().astype(dtype, *args, **kwargs)
+
+        with (
+            mock.patch.object(self.mlp, "refine_stay_positive_mlp", side_effect=self.fit.side_effect) as fit,
+            mock.patch.object(self.pseudo, "refinement_evidence", wraps=refinement_evidence) as evidence,
+            mock.patch.object(smooth.time, "perf_counter", side_effect=(10.0, 10.125)),
+        ):
+            result, ev = self.pseudo.refine(self.feat, self.weights.view(CountingWeights), 91, 32)
+        fit.assert_called_once()
+        self.fit.assert_not_called()
+        evidence.assert_called_once()
+        self.assertEqual(casts, [np.dtype(np.float64)])
+        self.assertEqual(result.shape, self.weights.shape)
+        self.assertEqual(result.dtype, np.float64)
+        self.assertEqual(result[~keep].tobytes(), np.zeros((~keep).sum(), dtype=np.float64).tobytes())
+        self.assertEqual(result[keep].tobytes(), self.w.tobytes())
+        passed = fake_signature.bind(*fit.call_args.args, **fit.call_args.kwargs).arguments
+        self.assertEqual(set(passed), set(real_names))
+        for name, expected in dict(feat=self.feat[keep], signed_w=signed,
+                                   mean=self.doc["mean"], sd=self.doc["sd"]).items():
+            actual = passed.pop(name)
+            self.assertEqual(actual.dtype, np.float64)
+            self.assertEqual(actual.shape, np.shape(expected))
+            self.assertEqual(actual.tobytes(), np.asarray(expected, dtype=np.float64).tobytes())
+        self.assertIs(fit.call_args.args[1], evidence.call_args.args[0])
+        params = dict(n_hidden=2, width=32, **C4_SETTINGS)
+        self.assertEqual(passed, {k: v for k, v in params.items() if k != "threads"})
+        self.torch.get_num_threads.assert_called_once_with()
+        self.torch.get_num_interop_threads.assert_called_once_with()
+        self.assertEqual({name: os.environ.get(name) for name in THREAD_VARS}, dict.fromkeys(THREAD_VARS, "32"))
+        identity = ev.pop("identity")
+        self.assertEqual(ev, refinement_evidence(signed, self.w, self.g, self.frac, params, 0.125))
+        self.assertIsNot(ev["classifier_params"]["betas"], passed["betas"])
+        self.assertEqual(identity, {
+            "candidate": "C4", "module": "mlp_refine.py", "module_sha256": file_sha(MLP_PATH),
+            "config_sha256": self.pin, "seed": 2042, "threads": 32, "n_rows_pinned": EXPECTED_ROWS,
+            "n_rows_fit": 4, "n_dropped": 1, "frac_clipped": 0.25, "seconds": 0.125,
+            "torch_num_threads": 32, "torch_num_interop_threads": 7,
+        })
+
+    def test_float64_rows_are_not_rounded(self):
+        """Jittered rows are float64: neither the template nor the fit's features may pass through float32."""
+        self.template = self.template * 1.1 + 0.1
+        doc = smooth.build_c4_manifest(self.template, 2, 32)
+        self.assertEqual(doc["mean"], self.template.mean(axis=0).tolist())
+        self.assertEqual(doc["sd"], self.template.std(axis=0).tolist())
+        self.pin = self.write_config(doc)
+        self.install_c4()
+        feat = np.array([[1.3] * 5, [2.1] * 5, [3.3] * 5, [2.7] * 5])
+        self.assertNotEqual(feat.astype(np.float32).astype(np.float64).tobytes(), feat.tobytes())
+        self.pseudo.refine(feat, np.array([3, -1, 2, -1], dtype=np.int32), 42, 32)
+        self.assertEqual(self.fit.call_args.args[0].tobytes(), feat.tobytes())
+
+    def test_refine_refusals_precede_thread_checks(self):
+        self.install_c4()
+        with mock.patch.dict(os.environ):
+            del os.environ["OMP_NUM_THREADS"]
+            with self.assertRaisesRegex(smooth.SmoothRefusal, "threads differs"):
+                self.pseudo.refine(self.feat, self.weights, 42, 31)
+            with self.assertRaisesRegex(smooth.SmoothRefusal, "C4 does not accept an injected refine function"):
+                self.pseudo.refine(self.feat, self.weights, 42, 32, refine_fn=object())
+            with self.assertRaisesRegex(smooth.SmoothRefusal, "signed weight sum is zero"):
+                self.pseudo.refine(self.feat, np.array([2, 0, -1, -1, 0], dtype=np.int32), 42, 32)
+        self.fit.assert_not_called()
+        self.torch.get_num_threads.assert_not_called()
+
+    def test_refine_refuses_wrong_environment_or_torch_threads(self):
+        self.install_c4()
+        for name in THREAD_VARS:
+            for value in (None, "31", "032"):
+                with self.subTest(name=name, value=value), mock.patch.dict(os.environ):
+                    if value is None:
+                        del os.environ[name]
+                    else:
+                        os.environ[name] = value
+                    with self.assertRaisesRegex(smooth.SmoothRefusal, name):
+                        self.pseudo.refine(self.feat, self.weights, 42, 32)
+                    self.fit.assert_not_called()
+        self.torch.get_num_threads.assert_not_called()
+        for count in (31, 33):
+            with self.subTest(torch_threads=count):
+                self.torch.get_num_threads.return_value = count
+                with self.assertRaisesRegex(smooth.SmoothRefusal, r"torch\.get_num_threads"):
+                    self.pseudo.refine(self.feat, self.weights, 42, 32)
+                self.fit.assert_not_called()
+        self.torch.get_num_interop_threads.assert_not_called()
+
+    def test_refine_wraps_mlp_refusal(self):
+        self.install_c4()
+        error = self.mlp.MLPRefusal("synthetic fit refused")
+        self.fit.side_effect = error
+        with self.assertRaisesRegex(smooth.SmoothRefusal, str(error)) as refusal:
+            self.pseudo.refine(self.feat, self.weights, 42, 32)
+        self.assertIs(refusal.exception.__cause__, error)
+        self.fit.assert_called_once()
+
+    def main_args(self, *route, failure=None):
+        argv = C3PTest.main_args(self, *route, failure=failure)
+        argv[1] = "C4"
+        argv[argv.index("--threads") + 1] = "32"
+        return argv
+
+    def test_main_data_guard_precedes_input_errors_and_imports(self):
+        routes = (("--data",), ("--dat",), ("--d",), ("--data=1",),
+                  ("--data", "--bootstrap-seeds", "0:9"))
+        targets = ((builtins, "open"), (Path, "open"), (smooth, "_sha256_path"),
+                   (smooth, "load_manifest"), (np, "load"), (self.pseudo.s5c_unfold, "load_inputs"),
+                   (smooth, "template_rows"), (smooth, "install"))
+        original_import = builtins.__import__
+
+        def fail_import(name, *args, **kwargs):
+            if name == "mlp_refine":
+                raise ImportError("no mlp")
+            self.assertNotIn(name, INSTALL_IMPORTS)
+            return original_import(name, *args, **kwargs)
+
+        for route in routes:
+            for failure in (None, *MAIN_FAILURES):
+                argv = self.main_args(*route, failure=failure)
+                for mlp_unavailable in (False, True):
+                    with self.subTest(route=route, failure=failure, mlp_unavailable=mlp_unavailable), ExitStack() as stack:
+                        blocked = AssertionError("observed-data guard allowed input access")
+                        calls = [stack.enter_context(mock.patch.object(obj, name, side_effect=blocked))
+                                 for obj, name in targets]
+                        if mlp_unavailable:
+                            imports = stack.enter_context(mock.patch.object(builtins, "__import__", side_effect=fail_import))
+                        stderr = stack.enter_context(redirect_stderr(io.StringIO()))
+                        self.assertEqual(smooth.main(argv), 2)
+                        self.assertEqual(stderr.getvalue(), "refusing: observed data\n")
+                        for call in calls:
+                            call.assert_not_called()
+                        if mlp_unavailable:
+                            self.assertFalse(set(INSTALL_IMPORTS) & {call.args[0] for call in imports.call_args_list})
+                        self.assertNotIn("s5e_candidate", sys.modules)
+                        self.assert_untouched()
+
+    def test_main_installs_c4_and_forwards_args(self):
+        argv = self.main_args("--pseudo-seed", "3", "--bootstrap-seeds", "0:9")
+        original_install = smooth.install
+        original_template_rows = smooth.template_rows
+        bound = []
+
+        def check_install(candidate, path, pin, template, count):
+            self.assertEqual((candidate, path, pin, count), ("C4", str(self.config), self.pin, EXPECTED_ROWS))
+            self.assertEqual(template.dtype, np.float64)
+            np.testing.assert_array_equal(template, self.template)
+            original_install(candidate, path, pin, template, count)
+            bound.append(self.pseudo.refine)
+
+        def check_template(exp):
+            self.assertEqual(set(exp), {"tmpl", "tmpl_w"})
+            np.testing.assert_array_equal(exp["tmpl"], [[1] * 5, [3] * 5, [0.5] * 5, [2.5] * 5])
+            np.testing.assert_array_equal(exp["tmpl_w"], [1, 7, 0, -1])
+            return original_template_rows(exp)
+
+        def run_pseudo(rest):
+            self.assertEqual(rest, argv[5:])
+            self.assertEqual(len(bound), 1)
+            self.assertIs(self.pseudo.refine, bound[0])
+            _, ev = self.pseudo.refine(self.feat, self.weights, 42, 32)
+            self.assertEqual(ev["identity"]["candidate"], "C4")
+            self.assertEqual(ev["identity"]["config_sha256"], self.pin)
+            return 19
+
+        self.pseudo.main.side_effect = run_pseudo
+        with (
+            mock.patch.object(smooth, "install", side_effect=check_install) as install,
+            mock.patch.object(smooth, "template_rows", side_effect=check_template) as template_rows,
+        ):
+            self.assertEqual(smooth.main(argv), 19)
+            install.assert_called_once()
+            template_rows.assert_called_once()
+            self.pseudo.main.assert_called_once_with(argv[5:])
+
+    def test_main_refusals_do_not_install_or_forward(self):
+        for failure in MAIN_FAILURES:
+            argv = self.main_args("--pseudo-seed", "3", failure=failure)
+            with (
+                self.subTest(failure=failure),
+                mock.patch.object(smooth, "install", wraps=smooth.install) as install,
+                redirect_stderr(io.StringIO()) as stderr,
+            ):
+                if failure == "missing config sha":
+                    self.assertEqual(smooth.main(argv), 2)
+                    self.assertEqual(stderr.getvalue(), "usage: smooth_candidate.py --candidate {C2,C3P,C4} "
+                                                       "--config PATH:SHA256 -- <s5n_pseudo args>\n")
+                else:
+                    with self.assertRaises(smooth.SmoothRefusal):
+                        smooth.main(argv)
+                if failure in ("template mismatch", "tampered config sha"):
+                    install.assert_called_once()
+                else:
+                    install.assert_not_called()
+                self.assertNotIn("s5e_candidate", sys.modules)
+                self.assert_untouched()
+
+    def test_real_mlp_matches_direct_fit_in_fresh_process(self):
+        code = """
+import os
+import sys
+from types import ModuleType
+
+try:
+    import torch
+except ImportError as exc:
+    print(f"torch cannot be imported: {exc}", file=sys.stderr)
+    sys.exit(77)
+
+import numpy as np
+sys.path.insert(0, sys.argv[1])
+import smooth_candidate as smooth
+import mlp_refine
+
+doc = smooth.load_manifest(sys.argv[2], sys.argv[3])
+threads = doc["threads"]
+for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    assert os.environ[name] == str(threads)
+if torch.get_num_threads() != threads:
+    torch.set_num_threads(threads)
+
+pseudo = ModuleType("s5n_pseudo")
+pseudo.code_digests = dict
+pseudo.refinement_evidence = lambda s, w, g, frac, params, seconds: dict(g=g, frac=frac)
+s5e = ModuleType("s5e_candidate")
+s5e.install = lambda candidate: None
+sys.modules.update(s5n_pseudo=pseudo, s5e_candidate=s5e)
+
+template = np.array([[1.0] * 5, [3.0] * 5])
+feat = np.array([[1.0] * 5, [2.0] * 5, [4.0] * 5, [3.0] * 5])
+signed = np.array([2, -1, 0, 3], dtype=np.int32)
+keep = signed != 0
+smooth.install("C4", sys.argv[2], sys.argv[3], template, smooth.N_ROWS)
+result, ev = pseudo.refine(feat, signed, 91, threads)
+settings = {name: doc[name] for name in ("n_hidden", "width", "lr", "betas", "eps",
+                                        "weight_decay", "epochs", "batch_size", "seed", "device")}
+w, g, frac = mlp_refine.refine_stay_positive_mlp(
+    feat[keep], signed[keep].astype(np.float64), mean=np.array(doc["mean"]), sd=np.array(doc["sd"]), **settings,
+)
+expected = np.zeros(len(signed), dtype=np.float64)
+expected[keep] = w
+assert result.tobytes() == expected.tobytes()
+assert ev["g"].tobytes() == g.tobytes()
+assert ev["frac"].tobytes() == frac.tobytes()
+"""
+        env = dict(os.environ, **dict.fromkeys(THREAD_VARS, str(self.doc["threads"])))
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE), str(self.config), self.pin],
+                                cwd=self.tmp, env=env, capture_output=True, text=True)
+        if result.returncode == 77:
+            self.skipTest(result.stderr.strip())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

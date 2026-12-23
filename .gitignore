@@ -51,6 +51,9 @@ docs/analysis-note/pet_note.pdf
 # in the PR but don't publish it"): the PREPARED, NOT PUBLISHED candidate reissue, 42x42 + two 42-vectors, beside its
 # REISSUE.json receipt. Not `git add -f`, for the reason above.
 !docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/out-20261221/reissue-prepared/covariance_eavailW.npz
+# EXCEPTION, version 2's own folder (infra-247 2026-12-23): its blocks and its 100 flux universes are committed inputs of the next step. A plain
+# `git add` would leave them out without a word. Not `git add -f`, for the reason above.
+!docs/orchestration/state/v2-5d-20261222/**/*.npz
 *.h5
 *.pkl
 __pycache__/

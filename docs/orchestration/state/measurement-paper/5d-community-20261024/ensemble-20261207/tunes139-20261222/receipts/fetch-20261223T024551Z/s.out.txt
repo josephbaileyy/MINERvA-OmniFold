@@ -1,0 +1,1295 @@
+host=login21 start=2026-12-23T02:45:53Z PW=/pscratch/sd/j/josephrb/tunes139-20261223T022822Z
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63728341|tunes139|COMPLETED|0:0|2026-12-22T18:29:45|2026-12-22T18:34:27|282|nid001241|
+63728341.batch|batch|COMPLETED|0:0|2026-12-22T18:29:45|2026-12-22T18:34:27|282|nid001241|4526000K
+63728341.extern|extern|COMPLETED|0:0|2026-12-22T18:29:45|2026-12-22T18:34:31|286|nid001241|
+== FILE logs/job-63728341.out sha256=69070ab6a5c0b3a57da3ca0f5ae602857d069c6ed80d248bbb1289e96c247ea8 bytes=2925
+host=nid001241 job=63728341 start=2026-12-23T02:29:52Z
+INPUTS OK 9 files
+{"wrote": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/gen5d135/genie_v3_g18_xsec5d.npz", "sha256": "999f498c9e65f1d030b6e7099d6465f4d159cb5fc297859bc028816e18e453bf", "n_in_grid": 532224, "f_MEC": 0.026116049742543477, "sampling_p": 0.1930936360786044}
+135 genie_v3_g18 OK: bit for bit the committed prediction
+{"wrote": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/gen5d139/genie_v3_g18_xsec5d.npz", "sha256": "7e8308656e3db8b0bb6f769564b88bb3cfcc8212021b5ca96c116b2bea8063bd", "n_in_grid": 532224, "f_MEC": 0.026116049742543477, "sampling_p": 0.1930936360786044}
+139 genie_v3_g18 OK: only E_avail moved, downwards
+{"wrote": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/gen5d135/genie_v3_ar23_xsec5d.npz", "sha256": "e7fb3379c2b6127f4d2f71abd8553ee407f3e97ce542d83c811eef3a6047b9f3", "n_in_grid": 535655, "f_MEC": 0.035284977735546286, "sampling_p": 0.296333704793198}
+135 genie_v3_ar23 OK: bit for bit the committed prediction
+{"wrote": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/gen5d139/genie_v3_ar23_xsec5d.npz", "sha256": "8ae4b7a0a0a7c857dd0e0e1f4dcf78e84f9e2475fcd4029e32f32f119241384e", "n_in_grid": 535655, "f_MEC": 0.035284977735546286, "sampling_p": 0.296333704793198}
+139 genie_v3_ar23 OK: only E_avail moved, downwards
+[pvl] L-5D-PV genie_v3_ar23: tiers {"own ratio": {"cells": 144, "prior_weight_share": 0.26936040032969116}, "coarse cell": {"cells": 5226, "prior_weight_share": 0.690444069298445}, "r = 1": {"cells": 5323, "prior_weight_share": 0.040195530371863894}}, k=0.978981, r on CV>0 cells in [0.6097, 2.5377], median |r-1| 0.0029
+[pvl] L-5D-PV genie_v3_g18: tiers {"own ratio": {"cells": 141, "prior_weight_share": 0.26543951472338884}, "coarse cell": {"cells": 5338, "prior_weight_share": 0.6966253615540133}, "r = 1": {"cells": 5214, "prior_weight_share": 0.03793512372259793}}, k=0.988911, r on CV>0 cells in [0.6554, 2.5686], median |r-1| 0.0065
+dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea  ./bridged/genie_v3_ar23.json
+c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1  ./bridged/genie_v3_g18.json
+cfaf5630dccbc33f441b646fba4bbd830ddae9c772ff43f25789ee307027d391  ./config-f1.json
+6ecee0d6d24ceeafa900363ba3be1091e0d58283b6152345ea715466271e45f1  ./ratios/L-5D-PV/genie_v3_ar23.json
+b9688da4f6f41ee88eb7fcefa471481f1b0bdd5c083e5a8f43580aa4fea01ed9  ./ratios/L-5D-PV/genie_v3_ar23_sq.json
+bcbdd7165e2ffe8857689d960279d3d75e8438356e89375179758ce9c8efb7bc  ./ratios/L-5D-PV/genie_v3_g18.json
+13e037694fcb06359c6fdc9d74d6cf991b67d8be66feb4b708faba0d9bd7218b  ./ratios/L-5D-PV/genie_v3_g18_sq.json
+152592bdc3921bd206390e43ce50ef4415318f020d9165ae3c7a12710b638abd  ./ratios/L-5D-PV/ratios.json
+13bb1eae4ce0db4023bb29a5b98ca8b7e1e22288a1547f6a31a735fa1445435b  ./ratios/L-5D-PV/tune_v1.json
+TUNES139 OK 19 files
+TUNES139 rc=0 end=2026-12-23T02:34:27Z
+
+== END logs/job-63728341.out
+== FILE logs/job-63728341.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63728341.err
+== FILE sent.sha256 sha256=b0a1e1fb8e9b95581bddeb936da437ddec4fa7e2ccaecdf29d90172734fcbc80 bytes=3896
+47388d7e68190432df8f85b6da94f4acee0cf67bea9af25e21009c95d3d177ef  INPUTS-T139.sha256
+a22cc7551290250cde0239e8449b4c67ecacdf41c2c000ca75711a8e21a7c690  job.sh
+179f3d8dea3779fac2b710f333bc1836a180b88037fa4e1ebd7b22a2f474fc8b  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/tunes139.py
+0648347d6610ce4fd7d4aef1150579583c475da0fad3a4f938971b9d56d48e41  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256
+e1066e283a8e760b0da357472b5662a46730fc2beefccd700bae5725220918c8  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/f1_copy.py
+85e5d561e5442948786d4c9d8d68b8ee7b849c76d77253fe4d842fcf474f907f  repo/docs/orchestration/state/v2-20261130/eavail139/binding-2k/config-139.json
+8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222/def135/2d-unfolding/unfold_2d_omnifold_unbinned.py.txt
+1608acd52ea12e86633de2beb847a50576df9a3e6d59ba82c994dfb8cbb85de1  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222/def135/3d-unfolding/genie/gen_to_xsec5d.py.txt
+c7f288dcbf4a8f0297c53984a302dea1aaa31228b1b3ee5caeebb4fe73a306d8  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222/def135/3d-unfolding/genie/genie_to_xsec3d.py.txt
+d792f476a07d37afbb9abe5e1a53460583641f374604147a772bc13f575b6bb7  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222/def135/3d-unfolding/genie/gibuu_to_xsec3d.py.txt
+ee60eb15c396595684146cd55ae19f9734c361c4b4825024140cac59f97120ff  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222/def135/3d-unfolding/genie/gibuu_to_xsec_eavailW.py.txt
+74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56  repo/2d-unfolding/unfold_2d_omnifold_unbinned.py
+4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b  repo/3d-unfolding/unfold_3d_omnifold_unbinned.py
+4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969  repo/3d-unfolding/xsec_3d.py
+687782a256d0f4812b4f03728b286cc301bf707da094e626ab9d7ad94a2ed0e6  repo/3d-unfolding/genie/genie_mec_to_xsec3d.py
+876a1094dc3ed405d443bbc7829efef447ae43de5e4c4c6a28845d35b72e5afa  repo/3d-unfolding/genie/genie_to_xsec3d.py
+64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873  repo/3d-unfolding/genie/gen_to_xsec5d.py
+5191ad5bda9dd7d869959cab946d49d544f3b2dac6625d6c217096c83a2357e8  repo/3d-unfolding/genie/gen_to_xsec_eavailW.py
+650e2d4fcbcd5b1157c2f493d66c9063e37b1547a3d015a851bf33b20f3bf13c  repo/3d-unfolding/genie/gibuu_to_xsec3d.py
+c2d97182b3a3b2bda6bcc5e1b95f8e95f293e20bc86db19d7a8dbd44cc2ecd6c  repo/3d-unfolding/genie/gibuu_to_xsec_eavailW.py
+dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783  repo/3d-unfolding/genie/gst_reader.py
+1314be551e2a1ea6cafc21a7dd83e0845be612a88d9d9fb61d48d1a2c39b20fb  repo/3d-unfolding/genie/nuwro_to_xsec3d.py
+6bd20ba24440d6f9e32c4b5dc1088f0f82e2a5192aeda281f95f2bcd0c4f470b  repo/3d-unfolding/genie/nuwro_to_xsec_eavailW.py
+26d50b3038237e0182f8215fd337eec0f89eec3037ca753bb56a9a49e189b489  repo/3d-unfolding/genie/gen5d_v3.py
+89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5  repo/3d-unfolding/genie/gen5d_flux_reweight.py
+bd7d0d7f82b73cf39c421530a850712491c020d3a199998f0e42d061b32c0210  repo/3d-unfolding/genie/gen5d_to_rootpreds.py
+7aa5eb54df83f6306af3b6a95f13c40f10c59869e19ef6d9fd4e17449dfef6b0  repo/nd-unfolding/fd_f1_prep.py
+f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481  repo/nd-unfolding/pv-ladder/pvl_lib.py
+c09a7349e7076c11fe6360b888cfa478dcd3c54514e5b99e64c0db3ed5e29464  repo/nd-unfolding/pv-ladder/pvl_ratios.py
+
+== END sent.sha256
+== FILE out/out.sha256 sha256=32c90b8091f048cf30455ce77a3416105a30b3a2b5366b9229b5890413bdb754 bytes=1892
+ae2e44d253ed3e09c154ce85fc97257f29ce097f9b89419389f8d66f720f6d37  gen5d135/genie_v3_ar23_xsec5d.meta.json
+e7fb3379c2b6127f4d2f71abd8553ee407f3e97ce542d83c811eef3a6047b9f3  gen5d135/genie_v3_ar23_xsec5d.npz
+46151b2c1c84bc6b369afed73187a6d8743d78c0377d4bcf5f9037a473808360  gen5d135/genie_v3_g18_xsec5d.meta.json
+999f498c9e65f1d030b6e7099d6465f4d159cb5fc297859bc028816e18e453bf  gen5d135/genie_v3_g18_xsec5d.npz
+33ddedfdd7c2d0103beaf6f6134a7f88e0a04de3679f932785f78cf6204e1d14  gen5d139/genie_v3_ar23_xsec5d.meta.json
+8ae4b7a0a0a7c857dd0e0e1f4dcf78e84f9e2475fcd4029e32f32f119241384e  gen5d139/genie_v3_ar23_xsec5d.npz
+e2ff53ca672025e1815c824c86d7fa7aa3d07b1b14d547c04b1b1c3a912c4d49  gen5d139/genie_v3_g18_xsec5d.meta.json
+7e8308656e3db8b0bb6f769564b88bb3cfcc8212021b5ca96c116b2bea8063bd  gen5d139/genie_v3_g18_xsec5d.npz
+dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea  prep/bridged/genie_v3_ar23.json
+c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1  prep/bridged/genie_v3_g18.json
+cfaf5630dccbc33f441b646fba4bbd830ddae9c772ff43f25789ee307027d391  prep/config-f1.json
+af0709423fb3f87b086aa8322435f014469aff507daff33ef9ed51d413f75cc6  prep/f1-prep-SHA256SUMS
+6ecee0d6d24ceeafa900363ba3be1091e0d58283b6152345ea715466271e45f1  prep/ratios/L-5D-PV/genie_v3_ar23.json
+b9688da4f6f41ee88eb7fcefa471481f1b0bdd5c083e5a8f43580aa4fea01ed9  prep/ratios/L-5D-PV/genie_v3_ar23_sq.json
+bcbdd7165e2ffe8857689d960279d3d75e8438356e89375179758ce9c8efb7bc  prep/ratios/L-5D-PV/genie_v3_g18.json
+13e037694fcb06359c6fdc9d74d6cf991b67d8be66feb4b708faba0d9bd7218b  prep/ratios/L-5D-PV/genie_v3_g18_sq.json
+152592bdc3921bd206390e43ce50ef4415318f020d9165ae3c7a12710b638abd  prep/ratios/L-5D-PV/ratios.json
+13bb1eae4ce0db4023bb29a5b98ca8b7e1e22288a1547f6a31a735fa1445435b  prep/ratios/L-5D-PV/tune_v1.json
+18d2932d314fd8a1a5c041ddf7c32cce3a9c43af7f031c1464206eef416a9135  tunes139.json
+
+== END out/out.sha256
+== FILE out/tunes139.json sha256=18d2932d314fd8a1a5c041ddf7c32cce3a9c43af7f031c1464206eef416a9135 bytes=1827
+{
+ "schema": "tunes139/1",
+ "label": "PRELIMINARY (not released): DEF 139 truth ratios",
+ "tunes": {
+  "genie_v3_g18": {
+   "npz_139_sha256": "7e8308656e3db8b0bb6f769564b88bb3cfcc8212021b5ca96c116b2bea8063bd",
+   "events_in_grid": 532224,
+   "least_events_moved_in_eavail": 2495,
+   "ratio_sha256": "bcbdd7165e2ffe8857689d960279d3d75e8438356e89375179758ce9c8efb7bc",
+   "bridged_sha256": "c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1"
+  },
+  "genie_v3_ar23": {
+   "npz_139_sha256": "8ae4b7a0a0a7c857dd0e0e1f4dcf78e84f9e2475fcd4029e32f32f119241384e",
+   "events_in_grid": 535655,
+   "least_events_moved_in_eavail": 2476,
+   "ratio_sha256": "6ecee0d6d24ceeafa900363ba3be1091e0d58283b6152345ea715466271e45f1",
+   "bridged_sha256": "dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea"
+  }
+ },
+ "config_139_sha256": "85e5d561e5442948786d4c9d8d68b8ee7b849c76d77253fe4d842fcf474f907f",
+ "inputs": {
+  "genie_v3_ar23_xsec5d.meta.json": "d7d136e5cd2708617fb7fa5c0fe7333f39a1d9e3f21cff60e7f1df2578fd9579",
+  "genie_v3_ar23_xsec5d.npz": "8105f5b28073e5b34880d31b0908397a4afd53aa8d8b66821f3419f9096d56fe",
+  "genie_v3_g18_xsec5d.meta.json": "4fe333b8a2a220e37925a2989dfe38a95700197b98e6d8ecd130d7bc7d7d1963",
+  "genie_v3_g18_xsec5d.npz": "218832c68faedba958efaa4c50de5754f9d37d5b15e0d028839dc0ad82577a8a",
+  "genie_v3_ar23_ALL.gst.root": "65cde05dc6ffc303e02ebf6934b7cef1e162e968939d62daae6384dec30a027b",
+  "genie_v3_g18_ALL.gst.root": "ef41d4e4eeff51c916299382193e0fbaec58295b4f8c3bf0274b77319014c508",
+  "flux_phi_t_0_100.root": "06089d468525f9fe0a65f5d1f96094b3a918f288d8336dd29a40a2e8733fffbf",
+  "graphs_AR23_20i_00_000.root": "5afa412be71e5d9517336b5e5af860066d4034bd6b6b9f6423caa022f6226fd0",
+  "graphs_G18_10a_02_11b.root": "f5840cb8970cff7554e3ea67873e6a6a70a49fdbc4dc49bd22f4978c5fd10d3d"
+ }
+}
+
+== END out/tunes139.json
+== FILE out/prep/config-f1.json sha256=cfaf5630dccbc33f441b646fba4bbd830ddae9c772ff43f25789ee307027d391 bytes=3435
+{
+ "schema": "pvl-config/1",
+ "declaration": "docs/orchestration/state/measurement-scoping/pv-ladder/DECLARATION.md",
+ "eavail_definition": {
+  "name": "139",
+  "mass_pi_pm_gev": 0.13957
+ },
+ "generated_by": {
+  "script": "docs/orchestration/state/v2-20261130/eavail139/binding-2k/make_pvl_config139.py",
+  "sources": {
+   "base_135_config": {
+    "path": "nd-unfolding/pv-ladder/config.json",
+    "sha256": "078df3b6f361eca32c685374fc0b953024f69cf0bd49c1ebc25ea2b95f0f8310"
+   },
+   "inputs_139": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json",
+    "sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77"
+   },
+   "anchor_139": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv",
+    "sha256": "b8c2a75df13da462f7c65f4fad2573acc361a637144770b61fe73275b2b83339"
+   },
+   "ua_npz_manifest": {
+    "path": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt",
+    "sha256": "b4c08b1ee3ba83dcf1615ae49a162b8dbbab82fd2ab1ee85db2f383349ef9c94"
+   },
+   "order3_receipt": {
+    "path": "docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out/order3-receipt.json.txt",
+    "sha256": "51bd9dcdbd8fd9892984a203fe26eb4e43529234006366a573d04be01998daac"
+   }
+  }
+ },
+ "ratio": {
+  "stat_max": 0.05,
+  "what": "PV-2D's gate: a cell keeps its own ratio iff the ratio's relative statistical error is <= stat_max; else its J-coarse cell's pooled ratio under the same bound; else r = 1"
+ },
+ "rungs": {
+  "L-5D-PV": {
+   "npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+    "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+   },
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+    "sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+   },
+   "nc": {
+    "e": {
+     "label": "the central 139 data unfold (U-A central, lane 4 o5 data_b-_j-.npz)",
+     "path": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/o5/data_b-_j-.npz",
+     "sha256": "5beac1b52a25df38e227a4114b79f82116bd23f240dd77020742bc1166c255ec"
+    }
+   }
+  }
+ },
+ "reference": {
+  "label": "untuned GENIE 2.12 CV, flux-repaired 5D, full (E_nu < 100 GeV): the s5p D1-D4 base (PV-2D's reference) (DEF 139: order 3's rebuild, E_avail pion mass 139.57 MeV)",
+  "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+  "sha256": "daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6"
+ },
+ "vertices": {
+  "genie_v3_ar23": {
+   "label": "GENIE v3.04.00 AR23_20i_00_000, phi_t-sampled 5D (E_nu < 100 GeV)",
+   "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/gen5d139/genie_v3_ar23_xsec5d.npz",
+   "sha256": "8ae4b7a0a0a7c857dd0e0e1f4dcf78e84f9e2475fcd4029e32f32f119241384e"
+  },
+  "genie_v3_g18": {
+   "label": "GENIE v3.04.00 G18_10a_02_11b, phi_t-sampled 5D (E_nu < 100 GeV)",
+   "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/gen5d139/genie_v3_g18_xsec5d.npz",
+   "sha256": "7e8308656e3db8b0bb6f769564b88bb3cfcc8212021b5ca96c116b2bea8063bd"
+  }
+ },
+ "pc_vertex": null,
+ "f1": "FD-F1-DECLARATION.md: the committed pv-ladder config with the vertices replaced by the F1 truths"
+}
+
+== END out/prep/config-f1.json
+== FILE out/gen5d139/genie_v3_g18_xsec5d.meta.json sha256=e2ff53ca672025e1815c824c86d7fa7aa3d07b1b14d547c04b1b1c3a912c4d49 bytes=10846
+{
+ "schema": "gen5d/v1",
+ "created_utc": "2026-12-23T02:32:13.252757+00:00",
+ "generator": "genie_v3_G18_10a_02_11b",
+ "generator_label": "GENIE v3.04.00 G18_10a_02_11b (genie_xsec v3_04_00 G1810a0211b-k250-e1000, whose README says the splines were made by v3_02_00)",
+ "quantity": "d5sigma/(dpT dp|| dEavail dq3 dW), cm^2/nucleon/(GeV/c)^2/GeV^3",
+ "axes": [
+  "pt",
+  "pz",
+  "eavail",
+  "q3",
+  "W"
+ ],
+ "shape": [
+  14,
+  16,
+  7,
+  7,
+  6
+ ],
+ "order": "C",
+ "edges": {
+  "pt": [
+   0.0,
+   0.07,
+   0.15,
+   0.25,
+   0.33,
+   0.4,
+   0.47,
+   0.55,
+   0.7,
+   0.85,
+   1.0,
+   1.25,
+   1.5,
+   2.5,
+   4.5
+  ],
+  "pz": [
+   1.5,
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   15.0,
+   20.0,
+   40.0,
+   60.0
+  ],
+  "eavail": [
+   0.0,
+   0.1,
+   0.2,
+   0.4,
+   0.8,
+   1.5,
+   3.0,
+   100.0
+  ],
+  "q3": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   1.2,
+   2.0,
+   100.0
+  ],
+  "W": [
+   0.0,
+   1.1,
+   1.4,
+   1.8,
+   2.2,
+   3.0,
+   100.0
+  ]
+ },
+ "phase_space": "as gen_to_xsec5d.py (truth muon pT in [0,4.5], p|| in [1.5,60], theta_mu < 20 deg, CC)",
+ "flux": "phi_t sampled directly on 0-100 GeV (gen5d_v3.py make-flux); no flux reweight",
+ "normalisation": {
+  "convention": "genie_to_xsec3d.py / gen_to_xsec_eavailW.py: sigma_totcc/13 x N_bin/N_cc",
+  "sigma_totcc_flux_avg_per_nucleon_cm2": 4.335165885475375e-38,
+  "sigma_info": "<sigmaCC>_CH=56.357e-38 cm^2, /13 nucleon",
+  "N_events_in_file": 1120000,
+  "N_cc": 823440,
+  "N_nonMEC_cc": 801935,
+  "f_MEC": 0.026116049742543477,
+  "per_event_xsec_cm2": 5.264701599965237e-44,
+  "graphs": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/graphs_G18_10a_02_11b.root",
+  "flux": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/flux_phi_t_0_100.root",
+  "flux_hist": "flux_numu",
+  "use": "F1 reads this prediction only through a k-normalised shape ratio; a global factor cancels"
+ },
+ "range_accounting": {
+  "pt": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0027607727011047657,
+   "max": 4.451301572235361
+  },
+  "pz": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 1.5001038287990458,
+   "max": 59.94195191891639
+  },
+  "eavail": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 81.4702078331505
+  },
+  "q3": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.039561223211120655,
+   "max": 81.89870815546885
+  },
+  "W": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 12.095045229161725
+  }
+ },
+ "n_in_phase_space": 532224,
+ "n_events_in_grid": 532224,
+ "diagnostics": {
+  "reader_parity": {
+   "n_checked": 20000,
+   "n_mismatch": 0
+  },
+  "gst_Q2_vs_lab_Q2_max_absdiff_GeV2": 0.0,
+  "gst_Q2_vs_lab_Q2_max_reldiff": 0.0,
+  "W_struck_nucleon_mass": {
+   "n": 532224,
+   "n_W2_negative_nan_in_CVUniverse": 11,
+   "n_W_bin_changes": 746,
+   "max_abs_dW_GeV": 0.017012630000848128
+  }
+ },
+ "sampling_test": {
+  "population": "G18_10a_02_11b: CC events",
+  "n_events": 823440,
+  "n_outside_generation_bins": 0,
+  "mode": "strict (generator sigma graphs, no free shape)",
+  "E_range": [
+   0.0,
+   100.0
+  ],
+  "n_flux_bins": 128,
+  "across_bins_content_proportional": {
+   "chi2": 139.5524688898023,
+   "ndf": 126,
+   "p": 0.1930936360786044,
+   "max_abs_pull": 2.5459761304562685,
+   "E_lo_of_max_pull": 6.800000000000001,
+   "n_bins_used": 127,
+   "n_bins_low_expectation": 1,
+   "pull_per_bin": [
+    0.2902244361505451,
+    1.0564839679111675,
+    -0.7517667494256013,
+    0.7654507120090189,
+    -1.9332321965192507,
+    0.9056847835934679,
+    0.606269772251702,
+    0.5962634812103998,
+    1.600748343172075,
+    -1.4324626000170337,
+    1.7654831926793904,
+    0.19934877386761157,
+    1.2220616914658662,
+    -1.523574507551369,
+    0.5570137639649004,
+    0.43706081478577513,
+    -1.3465117168045322,
+    -0.9810643381450779,
+    0.4506995837208089,
+    -0.17420039773397245,
+    -1.1868242395883284,
+    -0.08181861356353032,
+    1.6608776886848804,
+    1.7890396665827704,
+    0.40887880381516545,
+    -0.7840419372826912,
+    -0.2952054523022554,
+    0.10371772947652484,
+    -0.1105313076071839,
+    -0.010471785122119019,
+    0.003562668436121555,
+    -0.43857343079257133,
+    0.11236007572832846,
+    -0.6764539971407287,
+    -0.2780585097428434,
+    1.6485403732730635,
+    1.4104642283870543,
+    1.017984049056513,
+    2.3032296859682866,
+    0.682121179644721,
+    0.9010284292519326,
+    1.1066158466385996,
+    -1.7532805438426022,
+    -1.2478741824763786,
+    -1.5128037568134869,
+    0.7026954168790708,
+    -0.5030166733515402,
+    -1.0145877995788186,
+    -1.8060702642259276,
+    -0.6000066191354279,
+    1.026367513384455,
+    1.0611772924632448,
+    1.4401356657513005,
+    1.1758546351675256,
+    0.023801945603673637,
+    0.31100271452632194,
+    -2.5459761304562685,
+    -1.0242472590439384,
+    -1.3520196660967712,
+    -2.233949745045933,
+    0.6027772945415368,
+    0.734347955973149,
+    1.4382258584612482,
+    -1.2508194842972677,
+    -0.8265793751140442,
+    -1.1714203342141387,
+    -0.9428867754349111,
+    -1.1328050031242445,
+    0.9708784688821045,
+    -0.6085384072205925,
+    -0.8595091099050095,
+    0.4964980916606467,
+    1.6477940207212842,
+    0.8220342983002885,
+    0.4683685474544574,
+    -1.6613271663969325,
+    -1.5162515165531492,
+    1.1423365882134064,
+    0.0787650279692704,
+    -2.1257291591963097,
+    0.22640827261363133,
+    1.3020322132720317,
+    0.48785062437515103,
+    0.5831798542406398,
+    -0.18609770213913604,
+    0.13922553847890048,
+    0.6217621554119256,
+    -1.6941264981860393,
+    1.889249905560282,
+    0.1750238848331991,
+    0.7167601271413232,
+    0.8416975908316104,
+    -1.7494194487370984,
+    1.0726283297137167,
+    -0.1620986512685993,
+    0.795407282453129,
+    -0.7882925559729173,
+    -0.9091743526897687,
+    0.7363317126816772,
+    -0.4919426049838351,
+    0.9493716633585358,
+    -1.7478677267876996,
+    0.7390517722020828,
+    -0.0489481546182921,
+    1.1748449744924392,
+    0.5902466687531941,
+    0.6903629469395307,
+    0.32815908851796577,
+    0.08715075525541911,
+    0.6873030446943668,
+    -1.1157237239047955,
+    -1.5670298685112574,
+    0.05135638694401899,
+    0.020839184588669787,
+    -0.47140074573612706,
+    0.5943847286554165,
+    0.3942351851660372,
+    0.45371301078823406,
+    -0.21561824171066998,
+    -0.22707987448980843,
+    1.3242644950103666,
+    -0.9793152648384267,
+    0.7706078662122146,
+    -0.02067142141210122,
+    -0.5888617385100368,
+    1.6975275252742172,
+    0.4182996383282191,
+    -6.840401490191018e-17
+   ]
+  },
+  "across_bins_alternative_density_x_width": {
+   "chi2": 1283297.2629195158,
+   "ndf": 126,
+   "p": 0.0,
+   "max_abs_pull": 310.9499780482004,
+   "E_lo_of_max_pull": 30.0,
+   "n_bins_used": 127,
+   "n_bins_low_expectation": 1
+  },
+  "within_bin_uniform_x_sigma": {
+   "chi2": 514.0057945515273,
+   "ndf": 504,
+   "p": 0.36916838894458076,
+   "max_abs_pull": 2.7181366047029547,
+   "wide_bins_chi2": 170.86647742037513,
+   "wide_bins_ndf": 164,
+   "wide_bins_p": 0.34065848772094354
+  },
+  "flux_bin_E_lo": [
+   0.0,
+   0.5,
+   1.0,
+   1.5,
+   1.6,
+   1.7,
+   1.8,
+   1.9,
+   2.0,
+   2.1,
+   2.2,
+   2.3,
+   2.4,
+   2.5,
+   2.6,
+   2.7,
+   2.8,
+   2.9000000000000004,
+   3.0,
+   3.1,
+   3.2,
+   3.3,
+   3.4000000000000004,
+   3.5,
+   3.6,
+   3.7,
+   3.8000000000000003,
+   3.9000000000000004,
+   4.0,
+   4.1,
+   4.2,
+   4.300000000000001,
+   4.4,
+   4.5,
+   4.6,
+   4.7,
+   4.800000000000001,
+   4.9,
+   5.0,
+   5.1,
+   5.2,
+   5.300000000000001,
+   5.4,
+   5.5,
+   5.6000000000000005,
+   5.7,
+   5.8,
+   5.9,
+   6.0,
+   6.1000000000000005,
+   6.2,
+   6.300000000000001,
+   6.4,
+   6.5,
+   6.6000000000000005,
+   6.7,
+   6.800000000000001,
+   6.9,
+   7.0,
+   7.1000000000000005,
+   7.2,
+   7.300000000000001,
+   7.4,
+   7.5,
+   7.6000000000000005,
+   7.7,
+   7.800000000000001,
+   7.9,
+   8.0,
+   8.100000000000001,
+   8.2,
+   8.3,
+   8.4,
+   8.5,
+   8.600000000000001,
+   8.7,
+   8.8,
+   8.9,
+   9.0,
+   9.100000000000001,
+   9.2,
+   9.3,
+   9.4,
+   9.5,
+   9.6,
+   9.700000000000001,
+   9.8,
+   9.9,
+   10.0,
+   10.5,
+   11.0,
+   11.5,
+   12.0,
+   12.5,
+   13.0,
+   13.5,
+   14.0,
+   14.5,
+   15.0,
+   15.5,
+   16.0,
+   16.5,
+   17.0,
+   17.5,
+   18.0,
+   18.5,
+   19.0,
+   19.5,
+   20.0,
+   21.0,
+   22.0,
+   23.0,
+   24.0,
+   25.0,
+   26.0,
+   27.0,
+   28.0,
+   29.0,
+   30.0,
+   35.0,
+   40.0,
+   45.0,
+   50.0,
+   55.0,
+   60.0,
+   70.0,
+   80.0,
+   90.0
+  ],
+  "pass_rule": "p >= 0.001 for across-bin and within-bin chi2, and no event outside the generation bins",
+  "pass": true
+ },
+ "inputs": [
+  {
+   "path": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/genie_v3_g18_ALL.gst.root",
+   "role": "events",
+   "bytes": 597980640,
+   "sha256": "ef41d4e4eeff51c916299382193e0fbaec58295b4f8c3bf0274b77319014c508"
+  },
+  {
+   "path": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/graphs_G18_10a_02_11b.root",
+   "role": "sigma_CC graphs (gspl2root)",
+   "bytes": 2850594,
+   "sha256": "f5840cb8970cff7554e3ea67873e6a6a70a49fdbc4dc49bd22f4978c5fd10d3d"
+  },
+  {
+   "path": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/flux_phi_t_0_100.root",
+   "role": "flux (phi_t x width)",
+   "bytes": 5453,
+   "sha256": "06089d468525f9fe0a65f5d1f96094b3a918f288d8336dd29a40a2e8733fffbf"
+  }
+ ],
+ "code": {
+  "files": [
+   {
+    "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/tree139/3d-unfolding/genie/gen5d_v3.py",
+    "sha256": "26d50b3038237e0182f8215fd337eec0f89eec3037ca753bb56a9a49e189b489"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/tree139/3d-unfolding/genie/gen_to_xsec5d.py",
+    "sha256": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/tree139/3d-unfolding/genie/gen5d_flux_reweight.py",
+    "sha256": "89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5"
+   }
+  ]
+ },
+ "environment": {
+  "python": "3.11.14",
+  "executable": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "numpy": "1.26.4",
+  "host": "nid001241",
+  "PLOTUTILSROOT": null,
+  "cwd": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/tmp",
+  "ROOT": "6.28/12"
+ },
+ "argv": [
+  "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/tree139/3d-unfolding/genie/gen5d_v3.py",
+  "convert",
+  "--tune",
+  "G18_10a_02_11b",
+  "--gst",
+  "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/genie_v3_g18_ALL.gst.root",
+  "--graphs",
+  "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/graphs_G18_10a_02_11b.root",
+  "--flux",
+  "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/flux_phi_t_0_100.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/gen5d139/genie_v3_g18_xsec5d.npz"
+ ]
+}
+== END out/gen5d139/genie_v3_g18_xsec5d.meta.json
+== FILE out/gen5d139/genie_v3_ar23_xsec5d.meta.json sha256=33ddedfdd7c2d0103beaf6f6134a7f88e0a04de3679f932785f78cf6204e1d14 bytes=10788
+{
+ "schema": "gen5d/v1",
+ "created_utc": "2026-12-23T02:34:07.372081+00:00",
+ "generator": "genie_v3_AR23_20i_00_000",
+ "generator_label": "GENIE v3.04.00 AR23_20i_00_000 (genie_xsec v3_04_00 AR2320i00000-k250-e1000)",
+ "quantity": "d5sigma/(dpT dp|| dEavail dq3 dW), cm^2/nucleon/(GeV/c)^2/GeV^3",
+ "axes": [
+  "pt",
+  "pz",
+  "eavail",
+  "q3",
+  "W"
+ ],
+ "shape": [
+  14,
+  16,
+  7,
+  7,
+  6
+ ],
+ "order": "C",
+ "edges": {
+  "pt": [
+   0.0,
+   0.07,
+   0.15,
+   0.25,
+   0.33,
+   0.4,
+   0.47,
+   0.55,
+   0.7,
+   0.85,
+   1.0,
+   1.25,
+   1.5,
+   2.5,
+   4.5
+  ],
+  "pz": [
+   1.5,
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   15.0,
+   20.0,
+   40.0,
+   60.0
+  ],
+  "eavail": [
+   0.0,
+   0.1,
+   0.2,
+   0.4,
+   0.8,
+   1.5,
+   3.0,
+   100.0
+  ],
+  "q3": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   1.2,
+   2.0,
+   100.0
+  ],
+  "W": [
+   0.0,
+   1.1,
+   1.4,
+   1.8,
+   2.2,
+   3.0,
+   100.0
+  ]
+ },
+ "phase_space": "as gen_to_xsec5d.py (truth muon pT in [0,4.5], p|| in [1.5,60], theta_mu < 20 deg, CC)",
+ "flux": "phi_t sampled directly on 0-100 GeV (gen5d_v3.py make-flux); no flux reweight",
+ "normalisation": {
+  "convention": "genie_to_xsec3d.py / gen_to_xsec_eavailW.py: sigma_totcc/13 x N_bin/N_cc",
+  "sigma_totcc_flux_avg_per_nucleon_cm2": 4.357461634409815e-38,
+  "sigma_info": "<sigmaCC>_CH=56.647e-38 cm^2, /13 nucleon",
+  "N_events_in_file": 1120000,
+  "N_cc": 825082,
+  "N_nonMEC_cc": 795969,
+  "f_MEC": 0.035284977735546286,
+  "per_event_xsec_cm2": 5.281246754152697e-44,
+  "graphs": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/graphs_AR23_20i_00_000.root",
+  "flux": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/flux_phi_t_0_100.root",
+  "flux_hist": "flux_numu",
+  "use": "F1 reads this prediction only through a k-normalised shape ratio; a global factor cancels"
+ },
+ "range_accounting": {
+  "pt": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.001346462225228284,
+   "max": 4.468968882849809
+  },
+  "pz": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 1.5000060454527921,
+   "max": 59.87652606475228
+  },
+  "eavail": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 79.21827714179061
+  },
+  "q3": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.029833687138758686,
+   "max": 81.85117117263732
+  },
+  "W": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 11.41194164862522
+  }
+ },
+ "n_in_phase_space": 535655,
+ "n_events_in_grid": 535655,
+ "diagnostics": {
+  "reader_parity": {
+   "n_checked": 20000,
+   "n_mismatch": 0
+  },
+  "gst_Q2_vs_lab_Q2_max_absdiff_GeV2": 0.0,
+  "gst_Q2_vs_lab_Q2_max_reldiff": 0.0,
+  "W_struck_nucleon_mass": {
+   "n": 535655,
+   "n_W2_negative_nan_in_CVUniverse": 79,
+   "n_W_bin_changes": 846,
+   "max_abs_dW_GeV": 0.01963533833492087
+  }
+ },
+ "sampling_test": {
+  "population": "AR23_20i_00_000: CC events",
+  "n_events": 825082,
+  "n_outside_generation_bins": 0,
+  "mode": "strict (generator sigma graphs, no free shape)",
+  "E_range": [
+   0.0,
+   100.0
+  ],
+  "n_flux_bins": 128,
+  "across_bins_content_proportional": {
+   "chi2": 133.9919732231812,
+   "ndf": 126,
+   "p": 0.296333704793198,
+   "max_abs_pull": 2.7396398485643263,
+   "E_lo_of_max_pull": 1.6,
+   "n_bins_used": 127,
+   "n_bins_low_expectation": 1,
+   "pull_per_bin": [
+    -0.940145836727547,
+    -1.0108526047288857,
+    0.1891857214980463,
+    0.9157732046865872,
+    -2.7396398485643263,
+    -1.0491373830765414,
+    -2.6934548620135037,
+    1.789526046751622,
+    -1.2361347861464036,
+    0.6280581081529524,
+    0.43272890716296025,
+    -0.3472527071057062,
+    -1.069666675378265,
+    0.2538108254018015,
+    1.1193220718238612,
+    -2.3330375880454812,
+    1.6768152872984228,
+    0.06903769018467706,
+    0.32843762111640545,
+    0.05624436585995106,
+    0.12739335175000335,
+    0.0907248766718561,
+    0.7776457480883089,
+    -0.24398002866849472,
+    -0.8277553812656284,
+    0.11181862046227807,
+    -0.15464928202334977,
+    -0.7429067963232862,
+    -0.35728028109688115,
+    -0.5301746159394274,
+    0.6586688689227399,
+    -0.294168430014767,
+    0.8720842521555269,
+    0.9190867642088625,
+    1.0399803287688505,
+    1.642577493660695,
+    -0.6068993762581192,
+    -0.5835007538541974,
+    0.22216736269009665,
+    0.6298344962977237,
+    0.6535830460704142,
+    -1.0306233109237797,
+    -1.771837176687001,
+    -1.9410501454914164,
+    1.9916246770182238,
+    -0.7741116077658952,
+    0.8319480866750151,
+    1.15341989439514,
+    0.39257867148797715,
+    -1.2079178093609118,
+    0.2512994243551209,
+    -0.29238104052236746,
+    -0.5315938696132757,
+    -0.0343494447459077,
+    -1.894874484590439,
+    -0.3720471000202197,
+    -0.44445256744277767,
+    2.206044071397578,
+    0.34945139740940717,
+    0.9007060229278553,
+    -0.10465066112378761,
+    -1.3267463789202405,
+    1.4219054305617735,
+    0.33021866956317103,
+    0.9177232718310051,
+    0.33569595066647195,
+    1.8127966175535755,
+    -1.0809233359054558,
+    0.07198821770283483,
+    -1.383975882078741,
+    0.4454720568153595,
+    1.8436040620982046,
+    -0.15866563313465737,
+    -0.47372762216040065,
+    2.075842457815498,
+    -2.170445513454747,
+    0.9878057857095629,
+    -0.9237999819465752,
+    -1.128937143204189,
+    -1.5154469667025754,
+    -0.6401210490127363,
+    -1.8078404039482276,
+    -0.01998697799776767,
+    -1.0232667577166261,
+    -0.9086411322188672,
+    0.6380192038263058,
+    0.8813890157848167,
+    -1.8021243705755103,
+    -0.5814203353869944,
+    0.9661475985634276,
+    0.7829196647847817,
+    -0.3727968184845093,
+    0.41192940024944313,
+    0.5799291529105846,
+    0.2858603721712908,
+    0.22645269590592937,
+    -0.8357962355899705,
+    -1.471502079183053,
+    0.8823890595525661,
+    0.13936693868857697,
+    0.23621521372996598,
+    0.4576829716059555,
+    -1.3717471702636146,
+    -0.7081392288807856,
+    0.4389713097179918,
+    0.3189711860540434,
+    -1.112079159178728,
+    0.4235520644946864,
+    0.4363736227557406,
+    -0.06821854427430801,
+    0.6455281240037123,
+    -1.2123222342335198,
+    -1.5368190230851964,
+    0.7909450536009324,
+    0.24133270083923883,
+    0.42723273819714624,
+    0.7156618932209767,
+    -0.17417015041971698,
+    0.3457556093329896,
+    -0.4372555657419168,
+    1.3530652509465988,
+    -0.2271488273974124,
+    -0.026953861418063076,
+    1.8905077689117162,
+    -0.10871509111022987,
+    0.45219094814650995,
+    0.946791348986941,
+    -6.830573011000198e-17
+   ]
+  },
+  "across_bins_alternative_density_x_width": {
+   "chi2": 1281854.5180837212,
+   "ndf": 126,
+   "p": 0.0,
+   "max_abs_pull": 310.9251282476562,
+   "E_lo_of_max_pull": 30.0,
+   "n_bins_used": 127,
+   "n_bins_low_expectation": 1
+  },
+  "within_bin_uniform_x_sigma": {
+   "chi2": 473.4684288717601,
+   "ndf": 504,
+   "p": 0.8316437285120166,
+   "max_abs_pull": 2.8568688749235647,
+   "wide_bins_chi2": 163.17626199791755,
+   "wide_bins_ndf": 164,
+   "wide_bins_p": 0.5034799426058193
+  },
+  "flux_bin_E_lo": [
+   0.0,
+   0.5,
+   1.0,
+   1.5,
+   1.6,
+   1.7,
+   1.8,
+   1.9,
+   2.0,
+   2.1,
+   2.2,
+   2.3,
+   2.4,
+   2.5,
+   2.6,
+   2.7,
+   2.8,
+   2.9000000000000004,
+   3.0,
+   3.1,
+   3.2,
+   3.3,
+   3.4000000000000004,
+   3.5,
+   3.6,
+   3.7,
+   3.8000000000000003,
+   3.9000000000000004,
+   4.0,
+   4.1,
+   4.2,
+   4.300000000000001,
+   4.4,
+   4.5,
+   4.6,
+   4.7,
+   4.800000000000001,
+   4.9,
+   5.0,
+   5.1,
+   5.2,
+   5.300000000000001,
+   5.4,
+   5.5,
+   5.6000000000000005,
+   5.7,
+   5.8,
+   5.9,
+   6.0,
+   6.1000000000000005,
+   6.2,
+   6.300000000000001,
+   6.4,
+   6.5,
+   6.6000000000000005,
+   6.7,
+   6.800000000000001,
+   6.9,
+   7.0,
+   7.1000000000000005,
+   7.2,
+   7.300000000000001,
+   7.4,
+   7.5,
+   7.6000000000000005,
+   7.7,
+   7.800000000000001,
+   7.9,
+   8.0,
+   8.100000000000001,
+   8.2,
+   8.3,
+   8.4,
+   8.5,
+   8.600000000000001,
+   8.7,
+   8.8,
+   8.9,
+   9.0,
+   9.100000000000001,
+   9.2,
+   9.3,
+   9.4,
+   9.5,
+   9.6,
+   9.700000000000001,
+   9.8,
+   9.9,
+   10.0,
+   10.5,
+   11.0,
+   11.5,
+   12.0,
+   12.5,
+   13.0,
+   13.5,
+   14.0,
+   14.5,
+   15.0,
+   15.5,
+   16.0,
+   16.5,
+   17.0,
+   17.5,
+   18.0,
+   18.5,
+   19.0,
+   19.5,
+   20.0,
+   21.0,
+   22.0,
+   23.0,
+   24.0,
+   25.0,
+   26.0,
+   27.0,
+   28.0,
+   29.0,
+   30.0,
+   35.0,
+   40.0,
+   45.0,
+   50.0,
+   55.0,
+   60.0,
+   70.0,
+   80.0,
+   90.0
+  ],
+  "pass_rule": "p >= 0.001 for across-bin and within-bin chi2, and no event outside the generation bins",
+  "pass": true
+ },
+ "inputs": [
+  {
+   "path": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/genie_v3_ar23_ALL.gst.root",
+   "role": "events",
+   "bytes": 603130246,
+   "sha256": "65cde05dc6ffc303e02ebf6934b7cef1e162e968939d62daae6384dec30a027b"
+  },
+  {
+   "path": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/graphs_AR23_20i_00_000.root",
+   "role": "sigma_CC graphs (gspl2root)",
+   "bytes": 2851022,
+   "sha256": "5afa412be71e5d9517336b5e5af860066d4034bd6b6b9f6423caa022f6226fd0"
+  },
+  {
+   "path": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/flux_phi_t_0_100.root",
+   "role": "flux (phi_t x width)",
+   "bytes": 5453,
+   "sha256": "06089d468525f9fe0a65f5d1f96094b3a918f288d8336dd29a40a2e8733fffbf"
+  }
+ ],
+ "code": {
+  "files": [
+   {
+    "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/tree139/3d-unfolding/genie/gen5d_v3.py",
+    "sha256": "26d50b3038237e0182f8215fd337eec0f89eec3037ca753bb56a9a49e189b489"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/tree139/3d-unfolding/genie/gen_to_xsec5d.py",
+    "sha256": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/tree139/3d-unfolding/genie/gen5d_flux_reweight.py",
+    "sha256": "89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5"
+   }
+  ]
+ },
+ "environment": {
+  "python": "3.11.14",
+  "executable": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "numpy": "1.26.4",
+  "host": "nid001241",
+  "PLOTUTILSROOT": null,
+  "cwd": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/tmp",
+  "ROOT": "6.28/12"
+ },
+ "argv": [
+  "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/tree139/3d-unfolding/genie/gen5d_v3.py",
+  "convert",
+  "--tune",
+  "AR23_20i_00_000",
+  "--gst",
+  "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/genie_v3_ar23_ALL.gst.root",
+  "--graphs",
+  "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/graphs_AR23_20i_00_000.root",
+  "--flux",
+  "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/flux_phi_t_0_100.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/gen5d139/genie_v3_ar23_xsec5d.npz"
+ ]
+}
+== END out/gen5d139/genie_v3_ar23_xsec5d.meta.json
+== SIZES
+1775 INPUTS-T139.sha256
+9 job.jobid
+1625 job.sh
+0 logs/job-63728341.err
+2925 logs/job-63728341.out
+10788 out/gen5d135/genie_v3_ar23_xsec5d.meta.json
+1620556 out/gen5d135/genie_v3_ar23_xsec5d.npz
+10846 out/gen5d135/genie_v3_g18_xsec5d.meta.json
+1620788 out/gen5d135/genie_v3_g18_xsec5d.npz
+10788 out/gen5d139/genie_v3_ar23_xsec5d.meta.json
+1620556 out/gen5d139/genie_v3_ar23_xsec5d.npz
+10846 out/gen5d139/genie_v3_g18_xsec5d.meta.json
+1620788 out/gen5d139/genie_v3_g18_xsec5d.npz
+1892 out/out.sha256
+541906 out/prep/bridged/genie_v3_ar23.json
+543993 out/prep/bridged/genie_v3_g18.json
+3435 out/prep/config-f1.json
+875 out/prep/f1-prep-SHA256SUMS
+541875 out/prep/ratios/L-5D-PV/genie_v3_ar23.json
+541308 out/prep/ratios/L-5D-PV/genie_v3_ar23_sq.json
+543961 out/prep/ratios/L-5D-PV/genie_v3_g18.json
+542670 out/prep/ratios/L-5D-PV/genie_v3_g18_sq.json
+9404758 out/prep/ratios/L-5D-PV/ratios.json
+461744 out/prep/ratios/L-5D-PV/tune_v1.json
+101016 out/tree135/2d-unfolding/unfold_2d_omnifold_unbinned.py
+60248 out/tree135/3d-unfolding/genie/gen5d_flux_reweight.py
+20333 out/tree135/3d-unfolding/genie/gen5d_v3.py
+27279 out/tree135/3d-unfolding/genie/gen_to_xsec5d.py
+6064 out/tree135/3d-unfolding/genie/gen_to_xsec_eavailW.py
+6115 out/tree135/3d-unfolding/genie/genie_mec_to_xsec3d.py
+7778 out/tree135/3d-unfolding/genie/genie_to_xsec3d.py
+7626 out/tree135/3d-unfolding/genie/gibuu_to_xsec3d.py
+5707 out/tree135/3d-unfolding/genie/gibuu_to_xsec_eavailW.py
+1903 out/tree135/3d-unfolding/genie/gst_reader.py
+4049 out/tree135/3d-unfolding/genie/nuwro_to_xsec3d.py
+3683 out/tree135/3d-unfolding/genie/nuwro_to_xsec_eavailW.py
+38358 out/tree135/3d-unfolding/unfold_3d_omnifold_unbinned.py
+6105 out/tree135/3d-unfolding/xsec_3d.py
+118684 out/tree139/2d-unfolding/unfold_2d_omnifold_unbinned.py
+60248 out/tree139/3d-unfolding/genie/gen5d_flux_reweight.py
+20333 out/tree139/3d-unfolding/genie/gen5d_v3.py
+27383 out/tree139/3d-unfolding/genie/gen_to_xsec5d.py
+6064 out/tree139/3d-unfolding/genie/gen_to_xsec_eavailW.py
+6115 out/tree139/3d-unfolding/genie/genie_mec_to_xsec3d.py
+7845 out/tree139/3d-unfolding/genie/genie_to_xsec3d.py
+7705 out/tree139/3d-unfolding/genie/gibuu_to_xsec3d.py
+5790 out/tree139/3d-unfolding/genie/gibuu_to_xsec_eavailW.py
+1903 out/tree139/3d-unfolding/genie/gst_reader.py
+4049 out/tree139/3d-unfolding/genie/nuwro_to_xsec3d.py
+3683 out/tree139/3d-unfolding/genie/nuwro_to_xsec_eavailW.py
+38358 out/tree139/3d-unfolding/unfold_3d_omnifold_unbinned.py
+6105 out/tree139/3d-unfolding/xsec_3d.py
+1827 out/tunes139.json
+3896 sent.sha256
+end=2026-12-23T02:45:53Z rc=0

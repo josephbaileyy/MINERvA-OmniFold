@@ -1,0 +1,1 @@
+PRELIMINARY. Output of the one run of V2-COVCMP's projection half (GO-V2-COVCMP-RUN-1223). First committed unread at bb6559a1ef9429588266d090fc55dd2c094205f7, there as readout.json.txt; same bytes. controls.json is kept as controls.json.txt, same bytes. Lanes that must not see T2A results: see README.md.

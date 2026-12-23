@@ -9,10 +9,39 @@ scripts is computed by `make_t1_fleet.py`. Re-measure digests from the files; do
 scripts were pinned to ceed9166 and are in git at 9da08db4; its receipts are in `receipts/`. The rerun uses a new root,
 a new deploy, at most 8 rows a node by declared memory, and a one-node pilot first.
 
-**DEPLOY_M.** One deploy serves the pilot and the rerun. `make_t1_fleet.DEPLOY_M` is ba0346ef, the parent of #2623's head. It
-holds erratum 7's queue (#2620) and the pilot; the commit after it changes only a test. The deploy mode requires it on
-origin/main, so nothing can start before #2623 is merged, with a merge commit. If the job, the queue, the pilot or DEPLOY_M
-changes, run `make_t1_fleet.py`, the tests and the mutants again before any GO names this package.
+**That pilot failed on 2026-12-23: the node ran out of memory** (see "Runs at NERSC" below). Erratum 7's queue must not be submitted: it gives B0 stability
+rows 15.9 GiB, and they need 43.4. Erratum 8 changes the memory classes, the layout and the ceiling, and asks for a second pilot. The scripts here are
+still erratum 7's.
+
+**DEPLOY_M.** One deploy serves the pilot and the rerun. `make_t1_fleet.DEPLOY_M` is f29eab3b, the commit in #2728 that fixes the T1
+readout: at the commit used before (ba0346ef) it would have read every new product as INVALID. Of all the files the jobs use, only
+`fs4t1_readout.py` differs between the two commits (`receipts/cone-20261223/compare-ba0346ef.tsv`: each file's sha256 at both). The
+deploy mode requires DEPLOY_M on origin/main, so nothing can start before #2728 is merged, with a merge commit. If the job, the queue, the
+pilot, the readout or DEPLOY_M changes, run `make_t1_fleet.py`, `cone_check.py`, the tests and the mutants again before any GO names
+this package.
+
+## The partial deploy (the director, 2026-12-23)
+
+A full clone holds about 66,000 files, and pscratch had room for about 65,000. So the deploy is a sparse clone: only the 22
+folders of `make_t1_fleet.CONE` (the login's CONE block), each one whole, and the files directly in their parent folders. That is
+about 3,700 files with git's own. All of git's objects are still
+there. A real clone of f29eab3b made this way on 2026-12-23 held 3,698 files and folders, 0.86 GB.
+
+- **The deploy stops** if git is older than 2.36, if the checkout holds other folders than the list, if it has a sparse index, or
+  if it holds more than 3,750 files. Every later mode checks the folder list again (`cone_ok`), because `git status` is clean
+  with a folder missing.
+- **The risk is a missing file.** `cone_check.py static` derives what the pilot and the main chain import, name, read or list in
+  a queue row, and fails on anything outside the list (`Cone` in the tests runs it, so it runs again for every DEPLOY_M).
+  `cone_check.py trace` runs the T1 suites inside such a copy and looks at every file they open. Receipts:
+  `receipts/cone-20261223/`.
+- **What it caught:** the first list, made from the bound files, lacked 24 named files and folders. Among them were a file of
+  `2d-unfolding` that each row hashes while it runs, the LightGBM record the readout reads, and two checksum lists. Leaving out
+  any one of the folders makes the check fail.
+- **Not shown here:** a run of the real programs on the staged data at NERSC. That is the pilot.
+
+**The quota limits are absolute** (the same ruling): 9,200,000 files, with 30,000 of them kept spare, and 18.4 TiB, for the deploy, the
+pilot and the main chain, each with a fresh reading. The ruling doesn't name the fallback, so that keeps the edge of the 90%
+rule: 8,991,000 files and 17.991 TiB. A quota printed as less than 20 TiB or 10,000,000 files stops every step.
 
 ## Files
 
@@ -22,9 +51,10 @@ changes, run `make_t1_fleet.py`, the tests and the mutants again before any GO n
 | `login_t1.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M> [<STEP_LEFT> <RUN_TL>]` on a NERSC login node |
 | `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback\|pilot <id>,<id>,... <since>` (the set's submitted ids, in chain order, and the submit receipt's utc.txt start). It writes a tar to stdout and nothing else |
 | `putback_t1.sh`, `putback_pack.py` | the put-back of the at-risk scratch files: the remote script, and the local packer of the tar it reads |
-| `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t1_fleet.py` | 139 tests (Generator 8, Bound 4, Launcher 41, Login 52, Fetch 27, Putback 7). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
-| `mutants_t1_fleet.py` | the mutant runner: 294 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
+| `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M and its CONE block from `CONE`, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
+| `test_t1_fleet.py` | 148 tests (Generator 8, Bound 4, Cone 4, Launcher 41, Login 57, Fetch 27, Putback 7). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
+| `cone_check.py` | shows that the partial deploy holds everything the jobs use (`static`, `trace`), and compares two deploy commits (`compare`) |
+| `mutants_t1_fleet.py` | the mutant runner: 310 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
 | `GO-FORM.md` | the steps in order, each with its own GO line |
 
 ## Modes: each its own GO and its own cov2d token family
@@ -34,7 +64,7 @@ is `$ROOT-deploy`; the pilot's directory is `/pscratch/sd/j/josephrb/fs4-t1-pilo
 
 | mode | argv after `<launcher sha> <token>` | token family | families= in the lock block | remote |
 |---|---|---|---|---|
-| deploy | `deploy <M>` | `ACK-COV2D-FS4T1DEPLOY-…` | `-` | clone into the deploy, check out M, M on origin/main, the 63 bound files at M |
+| deploy | `deploy <M>` | `ACK-COV2D-FS4T1DEPLOY-…` | `-` | the quota, a sparse clone of the CONE folders at M, M on origin/main, the file cap, the folder list, the 63 bound files at M |
 | queue | `queue <M>` | `…FS4T1QUEUE-…` | `-` | `fs4_t1_queue.py` into ROOT, its 48 files against the deploy's `fs4_t1_queue.sha256`, 2 input pins |
 | pilot | `pilot <M>` | `…FS4T1PILOT-…` | `fs4t1_pilot` | one sbatch line, 1 node; needs the deploy, not the queue |
 | fetch pilot | `fetch pilot <id> <since>` | `…FS4T1FETCHPILOT-…` | `-` | sacct of the job, then a tar of the plain files in `records/` and the console |
@@ -85,8 +115,8 @@ still be queued.
 Before the first sbatch the submit modes check: the deploy (at M, clean, the bound bytes), the queue's sums, a fresh
 root (submit: no `charge`, `log-*`, `members.json` or `read`; submit-fallback: the charge ledger, run 0–3 DONE with no
 STOP or FAILED, the main READOUT 0 and no fallback logs), the input pins (NPZ, BKG and T0 FULL's two read/ files at
-the generated sha256), the 121 at-risk files (below), the pscratch quota (LR's ruling 5: main 3 GiB / 12000 inodes, fallback 0.5 GiB / 1500, at most
-90% after) and that no `fs4t1_` job is queued.
+the generated sha256), the 121 at-risk files (below), the pscratch quota (LR's ruling 5: main 3 GiB / 12000 inodes, fallback 0.5 GiB / 1500; the limits
+are under "The partial deploy") and that no `fs4t1_` job is queued.
 
 ## The pilot (erratum 7, section 4)
 
@@ -99,6 +129,24 @@ does and leaves is in `../fix-study-20261209/step4/t1-code/README.md` ("The one-
 - **`pilot-clean`** is for a job that was killed outright. It STOPs while any fs4t1_ job is queued, unless
   sacct shows exactly one pilot job, ended, and if `products/` is missing or a link. It deletes only that folder, whose
   literal path is in the script (`CLEAN`), and prints the number of files. The logs stay, unopened.
+
+### Runs at NERSC (2026-12-23)
+
+Approved by the director under Joseph's blanket approval (GO-T1-DEPLOY-1223, GO-T1-PILOT-1223), one connect each. Deploy commit
+f29eab3b4b4f7981f16df51bc48cb423a906b1e4; the readout there is `fs4t1_readout.py` with sha256
+53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b. The pilot doesn't run the readout.
+
+| step | receipt | result |
+|---|---|---|
+| deploy | `receipts/deploy-20261223T042915Z/` | exit 0; 3,695 files of at most 3,750; the 63 bound files are their bytes at that commit |
+| pilot, submit | `receipts/pilot-20261223T043915Z/` | exit 0; job 63735228, 1 node, 1:15, gpu_regular, read back as asked |
+| pilot, result | `receipts/fetch-pilot-20261223T052137Z/` | **FAILED, exit 1:0, after 1,038 s (0.29 node-hours).** GO-T1-FETCHPILOT-1223 |
+
+**What the pilot showed.** Six of its seven rows finished. `fs4_T1B0_stability_j15` was killed after 282 s: "Detected 1 oom_kill event in StepId=63735228.0".
+- **Memory:** the seven peaks add up to 260 GiB on a 251 GiB node. R stability took 43.3 GiB, R other 28.9 to 29.0, and B0 stability 43.0 to 43.4 where
+  15.9 was declared. No B0 row that is not a stability row ran, so that class still has no peak measured in T1.
+- **Time:** the longest row took 999.8 s (`fs4_T1R_stability_j46`). After the first 282 s only six rows shared the node.
+- **Left at NERSC:** the pilot's records, its console and the failed row's log, unopened. Its products were deleted unread.
 
 ## The 121 at-risk scratch files
 
@@ -256,11 +304,21 @@ FD-STAB-sourced `--alternative` absolute path per cell is opened by estimator_st
 - An empty sacct answer for the readout job counts as one empty record. It is still refused, as a name mismatch
   (exit 3).
 
+## Open points of the readout (Codex on #2728; the director, 2026-12-23)
+
+None of them can change T1's verdict, and a change now would move DEPLOY_M and every hash. So they wait.
+
+- **With the next change of `fs4t1_readout.py`:** D1, the H2 definition is checked by sha256 and then opened a second time; D2, the
+  LightGBM record is used but not listed under `pins`; D3, the same for the T0 manifest.
+- **In a test-only PR:** D5, the staged files' exact digests; D7, the complete list of `pins` for T1's own command line.
+- **The pilot's and the main run's receipts** say which readout was used: the sha256 of `fs4t1_readout.py` at DEPLOY_M.
+
 ## Commands
 
 ```
 /usr/bin/python3 -B make_t1_fleet.py --check
-/Users/josephbailey/miniconda3/bin/python3 -B -m unittest test_t1_fleet.Generator test_t1_fleet.Bound test_t1_fleet.Fetch test_t1_fleet.Putback
+/Users/josephbailey/miniconda3/bin/python3 -B cone_check.py static      # trace: about 1 minute, Linux with strace
+/Users/josephbailey/miniconda3/bin/python3 -B -m unittest test_t1_fleet.Generator test_t1_fleet.Bound test_t1_fleet.Cone test_t1_fleet.Fetch test_t1_fleet.Putback
 /Users/josephbailey/miniconda3/bin/python3 -B -m unittest test_t1_fleet.Launcher     # about 200 s: split it
 /Users/josephbailey/miniconda3/bin/python3 -B -m unittest test_t1_fleet.Login        # about 70 s
 /Users/josephbailey/miniconda3/bin/python3 -B mutants_t1_fleet.py --head <committed sha> --shard <i>/<n>   # hours in all: ops slot GO first
@@ -282,6 +340,9 @@ mutants run every class.
   `Putback.test_a_link_at_home_is_not_packed`, and a link to the right bytes in
   `Putback.test_a_different_file_on_scratch_stops_it_before_any_write`.
 - `mutants-run6-survivors.txt`: those three at the head with the fix, which its first line names.
+
+**The partial deploy's mutants: 25 of 25 killed.** `mutants-run7-2d9fa5ee-shard0.txt` to `-shard2.txt`: head 2d9fa5ee, 03:40:15Z to 03:59:56Z, three
+parts on CPU threads 5 to 7. These are the 25 that are new or whose text changed; the other 285 are as in run 5 and run 6.
 
 The runs below are of the first T1 package.
 

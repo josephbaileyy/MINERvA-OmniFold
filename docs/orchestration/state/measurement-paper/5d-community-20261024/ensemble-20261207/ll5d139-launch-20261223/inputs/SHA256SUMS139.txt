@@ -1,0 +1,2 @@
+2004a72b67cfa487e9fccf73e9679967f3c821623788d855fa95ea400f77e88b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/manifest139.txt
+bf6942bf4b95f6086c6d3f4fe58da83734631dc1463f2bbf7cd400165f87f575  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/weights139.json

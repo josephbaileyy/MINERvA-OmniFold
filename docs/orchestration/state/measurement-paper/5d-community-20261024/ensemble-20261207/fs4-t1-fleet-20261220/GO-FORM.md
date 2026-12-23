@@ -1,7 +1,8 @@
 # fs4 T1 rerun: the GO form (T1 erratum 7)
 
 Each line needs its own GO from the director, a cov2d fence CLEAR and a window token. Each is one connect, run with
-`--check-only` first, and never retried. A GO line names the launcher's sha256 and M, both from commands:
+`--check-only` first, and **never retried: after a failure of any kind the next try needs a new GO**. A GO line names the
+launcher's sha256 and M, both from commands:
 
 ```
 shasum -a 256 connect_fs4_t1.sh
@@ -9,6 +10,29 @@ shasum -a 256 connect_fs4_t1.sh
 ```
 
 Command: `bash connect_fs4_t1.sh <launcher sha256> <token> <mode and arguments>`.
+
+**Before every step**
+- `hub/NERSC-STOP` is not there, and the step's kind is in the day's `hub/nersc-daily/PLAN-*.md`.
+- cov2d's fence at this launcher's sha256 is CLEAR, and its room sum still holds with every other lane's reservation.
+- The fs4-readout lane runs it, and adds the row to `hub/nersc-daily/DONE.tsv` straight after.
+- Approved by the director under Joseph's blanket approval.
+
+**Last starts under the key that is valid until 2026-12-24T02:03:39Z** (cov2d, 2026-12-23): deploy and pilot
+2026-12-23T23:30Z, any fetch 2026-12-24T01:15Z. The pilot runs for at most 1:15 after it starts, and the wait in the queue comes
+on top. A pilot that can't be fetched by then is fetched first with the next key.
+
+**New files on pscratch, at most.** Account of every job: m3246_g (GPU).
+
+| step | files | space | what stays |
+|---|---|---|---|
+| deploy | 3,750 (the script stops above that) | 1.5 GiB | the deploy, for the pilot and the rerun |
+| pilot | 1,500 | 0.5 GiB | its records and console, and the logs of failed rows |
+| the rerun's six jobs, with the queue | 12,000 | 3 GiB | the products, until they are fetched and cleaned up |
+
+**The limit** (the director, 2026-12-23, for these three steps only): at most 9,200,000 files and 18.4 TiB on pscratch, with
+30,000 files kept spare below that. Each step reads `showquota` afresh and stops before it writes anything if the reading plus
+one display unit, its own row above and the spare files go over. The script can't see what other lanes have
+reserved; cov2d's room sum does that.
 
 ## Part 1: the pilot (at most 1.25 node-h)
 
@@ -35,7 +59,11 @@ pilot job, ended. Logs of rows that
 didn't end with exit status 0 stay there, unopened.
 
 **Known risk, accepted by the director on 2026-12-22:** the pilot is the first run of the real entry with its two changed
-paths, because prep's sets are at NERSC only. If it fails there, at most 1.25 node-h are lost.
+paths, because prep's sets are at NERSC only. If it fails there, at most 1.25 node-h are lost, and there is no retry without a
+new GO.
+
+**Products are deleted unread.** The pilot deletes its own `products/` at the end. If it was killed first, step 4 deletes what is
+left, also unread. Nobody opens a pilot product.
 
 **What the pilot decides:** t = (longest row + 77 s) × 1.016.
 

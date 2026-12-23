@@ -1,9 +1,9 @@
-# The copies' archives deleted at home on 2026-12-22 (limitation-resolver)
+# The copies' archives deleted at home on 2026-12-22 and 23 (limitation-resolver)
 
-Each `s.out` was the tar of one finished copy, in `/home/agent/ibu-chi-data/copyhome/`. **Only these 17 archives were deleted, to free disk space.** Every unpacked
+Each `s.out` was the tar of one finished copy, in `/home/agent/ibu-chi-data/copyhome/`. **Only these 19 archives were deleted, to free disk space.** Every unpacked
 file stays, in the folder `unpacked` beside where the archive was, and nothing was deleted at NERSC.
 
-**Before each deletion** (for the last two, see their section) every file in the archive was compared by sha256 with its unpacked copy, and all were equal. Each archive's sha256 is
+**Before each deletion** (for the last four, see their sections) every file in the archive was compared by sha256 with its unpacked copy, and all were equal. Each archive's sha256 is
 the one in the copy's own receipt here (`tar-sha256.txt`). The director allowed each group beforehand.
 
 ## First group: 15:38Z, 4 archives, 4,977,152,000 bytes, 236 files
@@ -42,3 +42,13 @@ checks every file in the archive and again as it writes it, against the pinned s
 |---|---:|---:|---|
 | `v2b2-20261222T222434Z/s.out` | 476,487,680 | 1,280 | `f1ef870288ca4cd726b9baab2000788709f54427f106ee448a0e5e50826b6001` |
 | `v2b3-20261222T222745Z/s.out` | 476,497,920 | 1,280 | `46f43a27b6a58a3034dba6b833f25bb6d7309c274be3bf3e8e2f3477a3d2507c` |
+
+## Two on 23 December, right after their copies: 501,524,480 bytes, 1,370 files
+
+The archives of `periods139r` and `v2b4`, each deleted once `unpack.py` had passed and the receipt was pushed (the director's yes came with the two GOs). Both sets also passed
+the second check named in `UNPACKED-20261222.md`.
+
+| archive | bytes | files in it | sha256 |
+|---|---:|---:|---|
+| `periods139r-20261223T002924Z/s.out` | 2,703,360 | 30 | `be3880a82f564f8757b847dfb8dcdcad29553f8a27c01ebd94a48a278ec5b2e2` |
+| `v2b4-20261223T003138Z/s.out` | 498,821,120 | 1,340 | `c9b51046af95a9f010f01323d3eb2fbac83086d2b648ac5cdc7e1053fe170aaf` |

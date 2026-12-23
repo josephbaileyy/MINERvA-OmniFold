@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check one copied tar against its pins, then unpack it into a new directory (copyhome-20261222; stdlib only).
 
-    python3 -I -B unpack.py ms139|closure|central|pool|ptruth|carbon135|period2d|v2members|v1replay|v2added|u1c|order3|covcmp|v2b2|v2b3 <s.out> <new directory>
+    python3 -I -B unpack.py ms139|closure|central|pool|ptruth|carbon135|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|tunes139|covcmp|v2b2|v2b3|v2b4 <s.out> <new directory>
     python3 -I -B unpack.py gencmp|gencmpH|gencmpN <s.out> <new directory> <PW name> <sha256 of its out.sha256>
     python3 -I -B unpack.py native|dnrepeat|run5a <s.out> <new directory> <s.err>
 
@@ -16,7 +16,7 @@ import tarfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OWN = {"covcmp": "fetch_covcmp.sh", "v2b2": "fetch_v2batches.sh", "v2b3": "fetch_v2batches.sh"}       # sets that are not in files.tsv
+OWN = {"covcmp": "fetch_covcmp.sh", "v2b2": "fetch_v2batches.sh", "v2b3": "fetch_v2batches.sh", "v2b4": "fetch_v2batches.sh"}       # sets that are not in files.tsv
 PARTIAL = ("dnrepeat", "run5a")     # sets whose copy may report a file MISSING and still send the others
 
 
@@ -66,7 +66,7 @@ def digest(fh, to=None):
 
 
 def main(argv):
-    if not (len(argv) == 3 and argv[0] in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c", "order3", *OWN) or len(argv) == 5 and argv[0] in ("gencmp", "gencmpH", "gencmpN")
+    if not (len(argv) == 3 and argv[0] in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c", "order3", "periods139r", "tunes139", *OWN) or len(argv) == 5 and argv[0] in ("gencmp", "gencmpH", "gencmpN")
             or len(argv) == 4 and argv[0] in ("native", *PARTIAL)):
         print(__doc__)
         return 2

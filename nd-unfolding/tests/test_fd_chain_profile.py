@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -405,6 +406,70 @@ class Set(Tmp):
         q["modules"]["fd_cpl_addition"]["LABELS"] = {**a, "context_5a_5b": words}
         q["modules"]["fd_vf_addition"]["LABELS"] = {**v, "block": "another source of the factors (test)"}
         self.assertEqual(json.loads(self.inside(self.write(q), code).splitlines()[-1]), [[False, True], words, "another source of the factors (test)"])
+
+    def test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels(self):
+        """version 1's V_F files don't say that the run-period block came after the data. The setting adds its labels and nothing else."""
+        code = ("import json, fd_vf_addition as V\n"
+                "dp = {'labels': {'units': 'u'}}\n"
+                "pins = {'data_product': 'a', 'g_readout': 'b'}\n"
+                "v = V.deposit_variant(pins)\n"
+                "print(); print(json.dumps([V.product_labels(dp), v.labels, [v.key, v.name, v.pins, v.sources], V.LABELS]))\n")
+        base = json.loads(self.inside(P.BASE, code).splitlines()[-1])
+        q = carried()
+        words = {**BASE["modules"]["fd_cpl_addition"]["LABELS"], "decision": "another decision (test)"}
+        q["modules"]["fd_cpl_addition"]["LABELS"] = words
+        for on in (None, False, True):
+            q.pop("period_labels_in_vf", None)
+            q.update({} if on is None else {"period_labels_in_vf": on})
+            got = json.loads(self.inside(self.write(q), code).splitlines()[-1])
+            block = [x.pop("run_period_block", None) for x in got[:2]]
+            self.assertEqual(got, base)
+            self.assertEqual(block, [words] * 2 if on else [None] * 2)
+        self.assertIn("after the data were seen", block[1]["block"])
+        for bad in ("yes", 1, None, {}):
+            with self.assertRaises(P.Stop) as e:
+                P.load(self.write({**q, "period_labels_in_vf": bad}))
+            self.assertIn("period_labels_in_vf", str(e.exception))
+
+    def test_a_tool_that_writes_the_period_blocks_labels_itself_stops(self):
+        V = types.SimpleNamespace(A=types.SimpleNamespace(LABELS=dict.fromkeys(P.PERIOD_LABELS, "x")),
+                                  product_labels=lambda dp: {"run_period_block": 1}, deposit_variant=None)
+        P.period_labels(V)
+        with self.assertRaises(P.Stop):
+            V.product_labels({})
+
+    def test_the_data_products_can_carry_dated_notes_beside_two_texts(self):
+        """The texts stay as they are, and each product gets the notes about the texts it has."""
+        code = ("import json, fd_data_product as F, fd_cpl_addition as A, fd_vf_addition as V\n"
+                "dp = {'labels': {'units': 'u'}}\n"
+                "print(); print(json.dumps([F.LABELS, A.product_labels(dp), V.product_labels(dp), V.deposit_variant({'data_product': 'a', "
+                "'g_readout': 'b'}).labels]))\n")
+        base = json.loads(self.inside(P.BASE, code).splitlines()[-1])
+        self.assertIn("grades travel with this product", base[0]["limitation"])
+        words = {"cells_note": "about the boxes (test)", "limitation_note": "about the grades (test)"}
+
+        def named(text: str) -> dict:
+            f = self.tmp / "notes.json"
+            f.write_text(text)
+            return {**carried(), "product_notes": {"path": str(f), "sha256": sha(text.encode())}}
+        q = named(json.dumps(words))
+        got = json.loads(self.inside(self.write(q), code).splitlines()[-1])
+        self.assertEqual(got, [{**base[0], **words}, *({**b, "cells_note": words["cells_note"]} for b in base[1:3]), base[3]])
+        self.refused({**q, "product_notes": {**q["product_notes"], "sha256": ZERO}}, "isn't the file named")
+        for bad in (None, "notes.json", {}, {"path": "no/such/file", "sha256": ZERO}, {**q["product_notes"], "why": "x"}):
+            self.refused({**q, "product_notes": bad}, "product_notes")
+        for text in ({"cells_note": "x"}, {**words, "units": "x"}, {**words, "cells_note": " "}, {**words, "cells_note": 1}, ["cells_note", "limitation_note"]):
+            self.refused(named(json.dumps(text)), "product_notes")
+        self.refused(named("not json"), "product_notes")
+
+    def test_a_tool_that_writes_a_note_itself_stops(self):
+        notes = dict.fromkeys(P.PRODUCT_NOTES, "x")
+        with self.assertRaises(P.Stop):
+            P.product_notes("fd_data_product", types.SimpleNamespace(LABELS={"limitation_note": "y"}), notes)
+        M = types.SimpleNamespace(product_labels=lambda dp: {"cells_note": "y"})
+        P.product_notes("fd_cpl_addition", M, notes)
+        with self.assertRaises(P.Stop):
+            M.product_labels({})
 
     def test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only(self):
         """fd_deposit_candidate's own build and check, on v1's committed data product and Stage G readout."""
@@ -1256,13 +1321,28 @@ class First(Tmp):
 
     def test_it_asks_only_for_the_machine_it_runs_on(self):
         prof = carried()
-        del prof["machine"]["first-ch"]["upstream_made_on"]
-        P.check_machine(P.load(self.write(prof)), "first-ch")
+        for c in ("first-ch", "cpl-block"):
+            del prof["machine"][c]["upstream_made_on"]
+            P.check_machine(P.load(self.write(prof)), c)
         del prof["machine"]["cpl-chain"]["upstream_made_on"]
         with self.assertRaises(P.Stop):
             P.check_machine(P.load(self.write(prof)), "cpl-chain")
         self.assertEqual({c: sorted(v) for c, v in P.template("x")["machine"].items() if len(v) == 1},
-                         {"first-without": ["runs_on"], "first-ch": ["runs_on"]})
+                         {c: ["runs_on"] for c in ("cpl-block", "first-without", "first-ch")})
+
+    def test_the_run_period_block_alone(self):
+        """No audit is here: the tool's own first control stops. test_v2_result.py has a run that passes."""
+        audit, out = self.tmp / "audit.json", self.tmp / "block"
+        audit.write_text("{}")
+        argv = [x for k in ("audit-json", "periods-json", "s1-npz", "cresp-npz") for x in (f"--{k}", str(audit))]
+        r = self.drive(self.write(carried()), "cpl-block", "--", *argv, "--out-dir", str(out))
+        self.assertEqual(r.returncode, 1, r.stderr[-1500:])
+        self.assertIn(BASE["modules"]["fd_cpl_addition"]["PINS"]["audit"][:8], r.stdout + r.stderr)
+        for more in ([], ["--out-dir", str(out), "--out-dir", str(out)], ["--out-dir", str(out), "--out-d", str(self.tmp)], ["--out-dir", str(out), f"--o={self.tmp}"]):
+            r = self.drive(self.write(carried()), "cpl-block", "--", *argv, *more)
+            self.assertIn("give the output directory once", r.stderr)
+        self.assertEqual(P.out_dir("vf-chain", ["--run-e", "a", "--run-dir", "b"]), Path("b"))
+        self.assertIsNone(P.out_dir("vf-chain", ["--run-dir", "b", "--run-d", "c"]))
 
 
 # ------------------------------------------------------------------------------------------------ v1 through the driver
