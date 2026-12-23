@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import hashlib
 import json
 import os
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 _ND = Path(__file__).resolve().parent
@@ -80,7 +82,7 @@ def nominal_template(args, staged, pseudo, smooth):
             reco = dump["bkg_reco"]
             mask = pseudo.fid_mask(reco, edges)
             template = {"tmpl": reco[mask], "tmpl_w": pseudo.np.asarray(dump["bkg_w"][mask], dtype=float)}
-    except OSError as exc:
+    except (OSError, KeyError, ValueError, EOFError, zipfile.BadZipFile) as exc:
         raise ProductRefusal(f"cannot read the staged inputs: {exc}") from exc
     return smooth.template_rows(template)
 
@@ -89,6 +91,14 @@ def one_product_problem(ns) -> str | None:
     pairs = getattr(ns, "pairs", None)
     if pairs is not None and (not pairs.strip() or "," in pairs):
         return "--pairs must name one pair"
+    if pairs is not None:
+        try:
+            bootstrap, jitter = pairs.split(":")
+            for part in (bootstrap, jitter):
+                if part != "-":
+                    int(part)
+        except ValueError:
+            return "--pairs must be bootstrap:jitter, each '-' or an integer"
     for key in ("pseudo_seeds", "bootstrap_seeds"):
         seeds = getattr(ns, key, None)
         if seeds is not None:
@@ -202,6 +212,8 @@ def run(argv: list[str], repo: Path) -> int:
         writes += 1
         if writes > 1:
             return 0
+        meta = copy.deepcopy(meta)
+        arrays = copy.deepcopy(arrays)
         if not installed or install_calls != 1 or not parsed or audit["forbidden"] or "fs4" in meta:
             raise ProductRefusal("the product failed its install, namespace, audit or fs4 metadata check")
         digests = meta.get("code_sha256")
@@ -224,7 +236,8 @@ def run(argv: list[str], repo: Path) -> int:
                  "opened_roots": t0.opened_roots(staged), "entry": t0.entry_kind(entry, rest), "code_sha256": code_sha256,
                  "cell": f"T0,{candidate}", "task_id": task_id, "config_sha256": config_sha,
                  "candidate": candidate, "n_rows": n_rows}
-        held = out, arrays, {**meta, "fs4": block}
+        meta["fs4"] = block
+        held = out, arrays, meta
         return 0
 
     orig_load_rho = s5p_truths.load_fine_rho

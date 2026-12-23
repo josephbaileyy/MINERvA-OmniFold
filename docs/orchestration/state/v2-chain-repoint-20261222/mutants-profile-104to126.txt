@@ -1,0 +1,31 @@
+unmutated test_fd_chain_profile.py Later First: rc 0, Ran 17 tests in 7.429s | OK, 8 s
+104 KILLED   a later digest is the base's: FAIL: test_a_run_that_writes_the_stand_in_fails (__main__.Later.test_a_run_that_writes_the_stand_in_fails) | Ran 1 test in 0.175s, 0 s
+105 KILLED   a path or a label can be later: FAIL: test_only_a_digest_can_be_later (__main__.Later.test_only_a_digest_can_be_later) | Ran 7 tests in 0.649s, 1 s
+106 KILLED   a run that writes the stand-in passes: FAIL: test_a_run_that_writes_the_stand_in_fails (__main__.Later.test_a_run_that_writes_the_stand_in_fails) | Ran 1 test in 0.300s, 0 s
+107 KILLED   PROFILE.json does not say what was later: FAIL: test_a_run_that_writes_the_stand_in_fails (__main__.Later.test_a_run_that_writes_the_stand_in_fails) | Ran 1 test in 0.174s, 0 s
+108 KILLED   fill takes the base's own file: FAIL: test_fill_leaves_what_has_no_file_or_still_the_bases (__main__.Later.test_fill_leaves_what_has_no_file_or_still_the_bases) | Ran 2 tests in 0.419s, 1 s
+109 KILLED   fill picks one of two files: FAIL: test_fill_stops_when_one_file_became_two (__main__.Later.test_fill_stops_when_one_file_became_two) | Ran 4 tests in 0.392s, 0 s
+110 KILLED   fill forgets the files at fixed places: FAIL: test_fill_reaches_every_file_under_the_chains_folder (__main__.Later.test_fill_reaches_every_file_under_the_chains_folder) | Ran 3 tests in 0.378s, 0 s
+111 KILLED   a first run needs the machine of readouts it doesn't reproduce: ERROR: test_it_asks_only_for_the_machine_it_runs_on (__main__.First.test_it_asks_only_for_the_machine_it_runs_on) | Ran 14 tests in 5.312s, 5 s
+112 KILLED   a first run is not told what is left out: FAIL: test_the_driver_starts_it_with_what_the_profile_leaves_out (__main__.First.test_the_driver_starts_it_with_what_the_profile_leaves_out) | Ran 15 tests in 5.548s, 6 s
+113 KILLED   a first readout is pinned to v1's upstream: FAIL: test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before (__main__.First.test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before) | Ran 10 tests in 3.239s, 3 s
+114 KILLED   another block in a first readout passes: FAIL: test_a_readout_on_another_file_or_with_other_error_bars_stops (__main__.First.test_a_readout_on_another_file_or_with_other_error_bars_stops) (cmd='without', step='g', what="j['extra_block']['sha, 2 s
+115 KILLED   another upstream in a first readout passes: FAIL: test_a_readout_on_another_file_or_with_other_error_bars_stops (__main__.First.test_a_readout_on_another_file_or_with_other_error_bars_stops) (cmd='without', step='g_sens2', what="j['inputs_sha25, 2 s
+116 KILLED   the first data product is pinned to v1's Stage G: FAIL: test_each_step_is_pinned_to_the_file_the_run_wrote (__main__.First.test_each_step_is_pinned_to_the_file_the_run_wrote) | Ran 12 tests in 4.376s, 4 s
+117 KILLED   control S is not run without C_PL5D: FAIL: test_a_readout_on_another_file_or_with_other_error_bars_stops (__main__.First.test_a_readout_on_another_file_or_with_other_error_bars_stops) (cmd='without', step='g', what="j['predictions'][1][', 2 s
+118 KILLED   control S is not run on the CH set: FAIL: test_a_readout_on_another_file_or_with_other_error_bars_stops (__main__.First.test_a_readout_on_another_file_or_with_other_error_bars_stops) (cmd='ch', step='g', what="j['predictions'][1]['sigma, 3 s
+119 KILLED   control S takes one arm's covariance for both: FAIL: test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before (__main__.First.test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before) | Ran 10 tests in 3.011s, 3 s
+120 KILLED   other CH predictions pass: FAIL: test_ch_stops_on_other_predictions_or_another_product (__main__.First.test_ch_stops_on_other_predictions_or_another_product) | Ran 11 tests in 3.628s, 4 s
+121 KILLED   the CH readouts are pinned to the first set's manifest: FAIL: test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before (__main__.First.test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before) | Ran 10 tests in 2.993s, 3 s
+122 KILLED   a used directory passes: FAIL: test_a_used_directory_is_refused (__main__.First.test_a_used_directory_is_refused) | Ran 9 tests in 3.073s, 3 s
+123 KILLED   figures that need F0b pass: FAIL: test_figures_that_would_need_f0b_are_refused (__main__.First.test_figures_that_would_need_f0b_are_refused) | Ran 13 tests in 6.030s, 6 s
+124 KILLED   figures are drawn though left out: FAIL: test_the_figures_go_when_the_profile_leaves_them_out (__main__.First.test_the_figures_go_when_the_profile_leaves_them_out) | Ran 16 tests in 6.838s, 7 s
+125 KILLED   the CH figures don't name their block and set: FAIL: test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before (__main__.First.test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before) | Ran 10 tests in 2.962s, 3 s
+126 KILLED   the CH figures' check is not told the set: FAIL: test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before (__main__.First.test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before) | Ran 10 tests in 2.925s, 3 s
+unmutated again test_fd_chain_profile.py Later First: rc 0, Ran 17 tests in 7.622s | OK, 8 s
+23 of 23 killed: 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126
+unmutated test_fd_chain_profile.py: rc 0, Ran 77 tests in 42.300s | OK, 42 s
+ 9 KILLED   the running machine is not checked: FAIL: test_a_new_profile_runs_only_on_its_machine (__main__.Machine.test_a_new_profile_runs_only_on_its_machine) (role='runs_on', key='system') | Ran 53 tests in 15.430s, 16 s
+10 KILLED   the upstream's machine is not checked: FAIL: test_it_asks_only_for_the_machine_it_runs_on (__main__.First.test_it_asks_only_for_the_machine_it_runs_on) | Ran 20 tests in 10.435s, 11 s
+unmutated again test_fd_chain_profile.py: rc 0, Ran 77 tests in 41.272s | OK, 41 s
+2 of 2 killed: 9 10

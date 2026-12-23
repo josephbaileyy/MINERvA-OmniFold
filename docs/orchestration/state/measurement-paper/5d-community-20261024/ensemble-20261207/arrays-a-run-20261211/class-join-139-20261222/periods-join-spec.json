@@ -1,0 +1,37 @@
+{
+ "schema": "ensemble-class-join/1",
+ "class": "C_PL,5D",
+ "definition": "139",
+ "parts": [
+  {
+   "name": "periods139-centrals",
+   "report": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139-centrals/class-verify.json.txt",
+    "sha256": "7f1c760e7bde177414b25430b4ade52da235bfea747431469bf1056c6f17e1ba"
+   },
+   "roster": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv",
+    "sha256": "77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c"
+   },
+   "part": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139.json",
+    "sha256": "fa82ebdcc0a16ee88c4739a20ca0040328e4abe47d35bee2046a4f34dd7878e0"
+   }
+  },
+  {
+   "name": "periods139r-replicas",
+   "report": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-verify.json.txt",
+    "sha256": "26b3ea57c7a99c866d2645f9b9315e89430a7020ff78d1616ecf26e5d8942828"
+   },
+   "roster": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv",
+    "sha256": "77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c"
+   },
+   "part": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139r.json",
+    "sha256": "a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e"
+   }
+  }
+ ]
+}

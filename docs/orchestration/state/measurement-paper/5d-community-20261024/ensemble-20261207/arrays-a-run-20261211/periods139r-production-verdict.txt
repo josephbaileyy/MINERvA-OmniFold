@@ -1,0 +1,31 @@
+periods139r PRODUCTION (the 30 run-period replicas on the fixed code) at M 0cd78f529830eef1c187196006a269a946235f1f: PASS by the
+stated rule (ibu-chi, 2026-12-22). The ruling is the director's. Under GO-PERIODS139R-SUBMIT-1222 (form 492ffb68...) and
+GO-PERIODS139R-ENDFETCH-1222 (form 2ab9f2f2...).
+
+Inputs, both committed unread before they were read (prot CLEAN on both):
+- the submit OUT periods139r-submit-20261222T215540Z/ (commit 872d2020, s.out f8d57ca5): jobs 63712920 (first), 63712921 (main),
+  63712923 (repeat); PW /pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z
+- the end fetch  periods139r-fetch-20261222T224350Z/ (commit 32692a4d4ce10cff2820b7e0af68f8223dbf0208, s.out
+  eccf96a05c8be7424b5343e3e847204f8206d5ad191b8dcaf82e44a2ec1d96c2, last line "end=2026-12-22T22:44:27Z rc=0").
+  All 29 files it prints re-hash to their printed sha256 and byte count
+
+1. Jobs: all 7 tasks COMPLETED 0:0 (cov2d's status read 158c60ed, and the fetch's own sacct), and all 57 steps. First 68 s of 0:09;
+   main 585 to 1,277 s of 0:52; repeat 224 to 412 s of 0:19. 1.07 node-h used of 3.70 held.
+2. All 7 records: class periods139r, deploy_commit == M, pass_all true, producer a4fde1d9cae498d39161dd0478de95258db36c69, table
+   73f5119a... (== tables/ at M), plan 32cc8ef3... (== plan.json at M).
+3. Members: exactly the 30 of the committed table (5b_PA_b1001-b1010, 5b_PB_b2001-b2010, 5b_PC_b3001-b3010), each once. Every one
+   PASS, rc 0, all 10 checks true. 167 to 421 s.
+4. Repeats: 3 of 3 PASS (5b_PA_b1001, 5b_PB_b2001, 5b_PC_b3001). Column and union have the same sha256 in both runs, the product's
+   arrays are equal and its metadata is equal apart from the per-run fields. Each pair ran on two different nodes.
+5. Files: filescheck.py PASS, 6 of 6 files in each run of the 3 witnesses, columns of equal size.
+6. Packing: check_packing_arrays_a.py at M, rc 0, "PACKING PASS".
+7. Against the debug (job 63709713, same code), an extra check that the rule does not ask for: the three tables have the same sha256
+   (20fcc100, bc4e5fd5, bb0d78b5). For the debug's three members the union files have the same sha256, and so do the PB and PC
+   columns. The PA column is over 64 MiB, so there only the size was compared (67,173,560 bytes in both). The product files
+   themselves differ, as in any two runs: their metadata holds per-run fields. Their arrays were not compared.
+
+Outputs and tools beside the fetch: -cverdict.txt (cverdict.py, checks 1 to 4), -filescheck.txt, -check-packing.txt.
+
+VERDICT by the rule: PASS. The results are used only through eav139's join of the two period parts. This is the production verdict,
+not the class verdict: cov2d's stage ensemble-periodsfix-stage-20261222, periodsfix's production run, this PW and the debug's PW stay
+until the class verdict is committed.

@@ -1,0 +1,9 @@
+setA139b4 debug (runs as class setA139b2, whose one debug serves b2, b3 and b4). Written 2026-12-22T19:26:17Z, just before launch.
+GO-SETA139B4-DEBUG-1222, form setA139b4-debug-fix.md sha256 71b1cdc9ba31a4240fbd34376c23006b459466cc3962feefe64ee61215694547.
+Gate met: batch 2's verdict PASS (d0d9a20625ae858a27bca2e8828a89ec85eda9c1), accepted by the director at 19:18:53Z.
+Quota read by cov2d at 2026-12-22T19:16:51Z (token ACK-COV2D-STATUS-20261222T191640Z, committed at
+875ea1a4545447c00403fcc0b05eeceb959c072d), NERSC's own display 9.10M files and 18.13 TiB:
+  files: used (upper bound of the rounding) 9,105,000 + reserved 0 + this debug 20,890 + margin 30,000 = 9,155,890 <= 9,200,000
+  space: used (upper bound of the rounding) 18.135 TiB + reserved 0 + 20 GiB = 18.155 TiB <= 18.4 TiB
+Fence: row arrays-a4410 CLEAR at 0cd78f529830eef1c187196006a269a946235f1f, output b601046e.
+Batch 2's jobs 63691282-84 and batch 3's 63696052/54/57 are all ended; both end fetches are done and their windows closed.

@@ -1,5 +1,34 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
+## Rev 10 (two debug deploys and four verify deploys; the director's order of 2026-12-23) — LIST first, COUNTS PENDING
+
+**It does not run yet.** The director's conditions, all of them: batch 4's copy and the 30 run-period files are home, checked and unpacked; this PR is read; it has its line in
+Joseph's plan of the day (not 23 December). Then, on that day: the read-only LIST on its own GO, COUNTS from it in a small PR, the mutants on that head, the DELETE on its own GO.
+
+| PW (or verify dir) | job | M | producer | inodes at the login | the LIST must give |
+|---|---|---|---|---|---|
+| `ensemble-debug-arraysa-setA139b2-20261222T192624Z` (batch 4's debug) | 63704021 | `0cd78f52` | `1a087925` | 20,302 | 20,301 |
+| `ensemble-debug-arraysa-periods139r-20261222T210400Z` | 63709713 | `0cd78f52` | `a4fde1d9` | 26,293 | 26,292 |
+| `ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z` | 63717154 | `40c15166` | none | 11,099 | 11,098 |
+| `ensemble-arraysa-setA139b2-20261222T150600Z/verify-20261222T213659Z` | 63711736 | `7cf32968` | none | 10,683 | 10,682 |
+| `ensemble-arraysa-setA139b3-20261222T165400Z/verify-20261222T220632Z` | 63713668 | `7cf32968` | none | 10,683 | 10,682 |
+| `ensemble-arraysa-setA139b4-20261222T200502Z/verify-20261222T233958Z` | 63719515 | `7cf32968` | none | 10,683 | 10,682 |
+| together | | | | 89,743 | **89,737** |
+
+- **Why one fewer per row:** a login counts its `deploy` folder too. The LIST counts what is inside it, and the DELETE leaves the folder. Revs 8 and 9 showed the same.
+- **Any other count is a stop** (the director). The tests check each row against this table once COUNTS is pinned.
+- **LEFT OUT ON PURPOSE, do not add it back:** eav139's seventh copy, `ensemble-arraysa-periods139-20261219T061733Z/verify-20261222T211034Z` (10,683 at its login). It is confirmed, but its
+  run folder is one of the six KEEP PWs (U139-WEIGHTS-KEEP-1221), which hold per-event weights. `keep_guard` refuses any row inside a KEEP PW and stops the whole run before the first
+  removal. The director chose on 2026-12-23 to leave the guard as it is, so the copy stays for as long as its run folder is on the KEEP list. A test shows the refusal.
+- **Only `deploy` goes.** In the verify dirs, `out/`, `job/` and the logs stay. In the four run folders around them everything else stays, their production `deploy` included.
+- **Readers.** `references-rev10.tsv` lists every file on main at 2ad884dc that names one of the six: 34 records of these same runs, all OK. No script or test reads a deploy of the
+  six. Every file the records name under a deploy is in git at the row's commits, except two `setup.sh` paths that occur only in "No such file or directory" lines. A class verify
+  does not need its debug's deploy: batches 2 and 3 passed theirs after rev 7 had removed the deploy of the debug they were launched from.
+- **Limit of that search:** the search tool leaves out four folders that hold version 2 values and are closed to this lane. This lane has not searched them, so a lane that may read them must do it before the LIST.
+- **Written confirms:** `ibuchi-confirm-b4-p39r-debugs-20261223.txt` (rows 1 and 2) and eav139's `eav139-confirm-p39r-verify-deploy-20261222.txt`, `eav139-confirm-b2-b3-verify-deploys-20261222.txt` and
+  `eav139-confirm-b4-verify-deploy-20261223.txt`, unchanged.
+- **No logic change.** Only the rows and COUNTS differ from rev 9's scripts. **Tests:** 59, five of them new.
+
 ## Rev 9 (three finished deploys and a write-permission check; the director's order CLEANUP9-REV-1222, 2026-12-22)
 
 First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. Its earlier one-row version (#2661) was merged but never ran.

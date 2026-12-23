@@ -39,9 +39,9 @@ base.M.clear()
 mut = base.mut
 L = base.LOGIN
 
-SUP = ('  SUPPORTED=" universes seeds laterals139 periods139 seeds139 universes139 setA139 '
+SUP = ('  SUPPORTED=" universes seeds laterals139 periods139 periods139r seeds139 universes139 setA139 '
        'setA139b2 setA139b3 setA139b4 "\n')
-CASE = ('  case "$CLS" in laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; '
+CASE = ('  case "$CLS" in laterals139) TAG=l39 ;; periods139) TAG=p39 ;; periods139r) TAG=p39r ;; seeds139) TAG=s39 ;; '
         'universes139) TAG=u39 ;; setA139) TAG=a39 ;; '
         'setA139b2) TAG=a39b2 ;; setA139b3) TAG=a39b3 ;; setA139b4) TAG=a39b4 ;; esac'
         '   # except the 139 classes: run_arrays_a.job_names\' job_tag\n')
@@ -71,8 +71,12 @@ mut("login139-periods-three-letter", L, "periods139) TAG=p39 ;;", "periods139) T
 mut("login139-seeds139-three-letter", L, "seeds139) TAG=s39 ;;", "seeds139) TAG=see ;;")
 mut("login139-tags-l-p-swapped", L, "laterals139) TAG=l39 ;; periods139) TAG=p39 ;;",
     "laterals139) TAG=p39 ;; periods139) TAG=l39 ;;")
-mut("login139-tags-p-s-swapped", L, "periods139) TAG=p39 ;; seeds139) TAG=s39 ;;",
-    "periods139) TAG=s39 ;; seeds139) TAG=p39 ;;")
+mut("login139-tags-p-s-swapped", L, "periods139) TAG=p39 ;; periods139r) TAG=p39r ;; seeds139) TAG=s39 ;;",
+    "periods139) TAG=s39 ;; periods139r) TAG=p39r ;; seeds139) TAG=p39 ;;")
+# the periods' rerun
+mut("login139-periods139r-unsupported", L, SUP, SUP.replace(" periods139r ", " "))
+mut("login139-periods139r-tag-of-the-first-run", L, "periods139r) TAG=p39r ;;", "periods139r) TAG=p39 ;;")
+mut("login139-periods139-catches-the-rerun", L, "periods139) TAG=p39 ;;", "periods139*) TAG=p39 ;;")
 mut("login139-case-catches-seeds", L, ";; seeds139) TAG=s39 ;;", ";; seeds*) TAG=s39 ;;")
 mut("login139-universes139-three-letter", L, "universes139) TAG=u39 ;;", "universes139) TAG=uni ;;")
 mut("login139-setA139-three-letter", L, "setA139) TAG=a39 ;;", "setA139) TAG=set ;;")

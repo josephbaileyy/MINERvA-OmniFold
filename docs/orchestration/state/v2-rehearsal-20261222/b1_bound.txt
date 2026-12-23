@@ -1,0 +1,5 @@
+relative flux sigma per cell: min 0.0350 median 0.0373 max 0.0435
+worst case, every fine cell of a universe off by e with the worst sign: B1 = 40.2 e
+e 6.70e-16: bound 2.7e-14; every fine cell random, largest of 20: 5.3e-15; every one of the 16 cells off by e as a whole, random sign, largest of 200: 1.6e-14
+e 3.62e-14: bound 1.5e-12; every fine cell random, largest of 20: 8.5e-14; every one of the 16 cells off by e as a whole, random sign, largest of 200: 8.4e-13
+e 1.00e-12: bound 4.0e-11; every fine cell random, largest of 20: 1.5e-12; every one of the 16 cells off by e as a whole, random sign, largest of 200: 2.7e-11

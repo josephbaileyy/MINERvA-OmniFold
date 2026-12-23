@@ -3,7 +3,7 @@
 
     fd_gencmp139.py refs --carbon <gencmp139 PW dir> --hydrogen <gencmpH139 PW dir> --job-log <the hydrogen job's log> --out DIR
                          [--native <gencmpN139 PW dir> --native-log <the native job's log>]
-    fd_gencmp139.py ch|defs|native --refs DIR/refs.json --result R.npz <sha256> [--g-reported J <sha256> --g-nopl J <sha256>] --out FILE
+    fd_gencmp139.py ch|defs|native --refs DIR/refs.json --result R.npz <sha256> [--g-reported J <sha256> --g-nopl J <sha256> --defs J <sha256>] --out FILE
 
 ``refs`` only gathers arrays. It checks every array against the digest its own job recorded, writes the four files that
 fd_gencmp.py reads (the same keys as the 135 ones, on the fine grid) and one directory holding both jobs' variants, and
@@ -12,9 +12,13 @@ records what the hydrogen job could NOT compare at 135. It integrates over no ce
 ``native`` (gnat) also needs refs made with --native: the native NuWro-on-CH variants join the others in the one directory.
 
 ``ch``, ``defs`` and ``native`` need v2's result, which only the assembly makes: R.npz with ``f`` (16), ``reported`` and ``nopl`` (16 x 16;
-C_total + C_resp with and without C_PL,5D). ``ch`` also needs v2's Stage G readouts, for fd_gencmp.py's control A0. They
+C_total + C_resp with and without C_PL,5D). ``ch`` also needs v2's Stage G readouts and defs.json, for fd_gencmp.py's control A0. They
 compare v2's sixteen cells with generators, so they run only after the projection declaration is bound and the director has given
 the go-ahead for the first number.
+
+A0 at 139: Stage G takes NuWro and GiBUU on carbon in the ANALYSIS definitions, and ``ch`` has them in the generators' own. defs.json has
+both. So its analysis chi2 must be Stage G's, to fd_gencmp.py's own tolerance: that is the independent check. A0 then compares ``ch``
+with its generator chi2, which is almost an identity. The order is ``defs``, Stage G with and without C_PL,5D, ``ch``.
 
 Not here: ``overlap`` (gover) is a projected value.
 
@@ -43,6 +47,9 @@ CARBON, HYDROGEN = ("genie_cv", "genie_mec", "nuwro_C12", "gibuu_C12"), ("nuwro_
 NATIVE = ("nuwro_CHnative",)
 AT_139_NATIVE = ("no earlier native NuWro-on-CH product at 139 exists: the 139 arrays rest on the job's checks at 135 (every flat file and "
                  "every variant bit for bit) and on the driver's own event-alignment test")
+AT_139_A0 = ("Stage G has NuWro and GiBUU on carbon in the analysis definitions, and ch in the generators' own. The independent check is that defs.json's "
+             "chi2 in the analysis definitions are Stage G's to 1e-9. ch's own chi2 are then compared with defs.json's in the generators' definitions, "
+             "not with a Stage G readout; both come from the same arrays through the same functions, so that is almost an identity")
 FILES = ("NUWRO_NPZ", "GIBUU_NPZ", "GIBUU_ALT_NPZ", "GENIE_H_NPZ")
 AT_139 = {"A1": "not rerun: it is the carbon rebuild's B0, bit for bit against order 3's 139 products",
           "defs B0 on CH": "an identity at 139: the reference CH arrays are made from the same rebuilt arrays",
@@ -199,7 +206,34 @@ def v2_result(path, want) -> dict:
     return R
 
 
-def bind(refs: dict, refs_sha: str, result, g=None) -> None:
+def through_defs(refs_sha: str, result_sha: str, defs) -> type:
+    """fd_gencmp's reader, which gives A0 defs.json's generator-definition chi2 after checking that its analysis ones are Stage G's."""
+    if sha(defs[0]) != defs[1]:
+        stop(f"{defs[0]} is not the pinned file")
+    d = json.loads(Path(defs[0]).read_bytes())
+    if (d.get("schema"), d.get("def"), d.get("refs_sha256"), d.get("result", {}).get("sha256")) != ("fd-gencmp-defs/1", "139", refs_sha, result_sha):
+        stop("defs.json isn't at 139, or was made with other references or another result")
+    if not all("carbon" in d["generators"].get(n, {}) for n in ("nuwro", "gibuu")):
+        stop("defs.json has no carbon row for NuWro or GiBUU")
+
+    class Inputs(G.Inputs):
+        def json(self, path):
+            r = super().json(path)
+            key = {G.READOUT_REPORTED: "reported", G.READOUT_NOPL: "without_C_PL5D"}.get(path)
+            if key is None:
+                return r
+            theirs = {p["name"]: p for p in r["predictions"]}
+            for n in ("nuwro", "gibuu"):
+                c = d["generators"][n]["carbon"]
+                for part in ("total", "shape_only"):
+                    a, b = c["analysis_definitions"]["chi2"][key][part]["chi2"], theirs[n][part]["chi2"]
+                    G.report("A0", f"{n} carbon {key} {part} chi2 in the analysis definitions, from defs.json, is Stage G's to {G.TOL_A0}",
+                             abs(a / b - 1) <= G.TOL_A0, f"{a!r} vs {b!r}")
+            return {**r, "predictions": [{"name": n, **d["generators"][n]["carbon"]["generator_definitions"]["chi2"][key]} for n in ("nuwro", "gibuu")]}
+    return Inputs
+
+
+def bind(refs: dict, refs_sha: str, result, g=None, defs=None) -> None:
     """Point fd_gencmp's constants, pins, result and writer at these references. For one process, one command."""
     pins = {}
     for k in FILES:
@@ -214,10 +248,13 @@ def bind(refs: dict, refs_sha: str, result, g=None) -> None:
     R = v2_result(*result)
     G.load_pins = lambda *_: dict(pins)
     G.result = lambda inp: R
+    at = dict(refs["at_139"])
+    if defs:
+        G.Inputs, at["A0"] = through_defs(refs_sha, result[1], defs), AT_139_A0
     write = G.write
 
     def labelled(out, readout):
-        write(out, {**readout, "def": refs["def"], "label": refs["label"], "caveats": refs["caveats"], "at_139": refs["at_139"], "refs_sha256": refs_sha,
+        write(out, {**readout, "def": refs["def"], "label": refs["label"], "caveats": refs["caveats"], "at_139": at, "refs_sha256": refs_sha, **({"defs_sha256": defs[1]} if defs else {}),
                     "result": {"path": str(result[0]), "sha256": result[1]}, "wrapper_sha256": sha(__file__)})
     G.write = labelled
 
@@ -238,6 +275,7 @@ def main(argv=None) -> int:
         if c == "ch":
             s.add_argument("--g-reported", nargs=2, required=True, metavar=("JSON", "SHA256"))
             s.add_argument("--g-nopl", nargs=2, required=True, metavar=("JSON", "SHA256"))
+            s.add_argument("--defs", nargs=2, metavar=("JSON", "SHA256"), help="needed at 139")
     a = p.parse_args(argv)
     if a.cmd == "refs":
         if (a.native is None) != (a.native_log is None):
@@ -246,7 +284,9 @@ def main(argv=None) -> int:
     raw = a.refs.read_bytes()
     refs, refs_sha = json.loads(raw), hashlib.sha256(raw).hexdigest()
     if a.cmd == "ch":
-        bind(refs, refs_sha, a.result, {"READOUT_REPORTED": a.g_reported, "READOUT_NOPL": a.g_nopl})
+        if (refs["def"] == "139") != (a.defs is not None):
+            stop("ch at 139 needs --defs, and only at 139")
+        bind(refs, refs_sha, a.result, {"READOUT_REPORTED": a.g_reported, "READOUT_NOPL": a.g_nopl}, a.defs)
         return G.main(["ch", "--a1-json", refs["a1"], "--out", str(a.out)])
     if a.cmd == "native" and "native_job_log" not in refs:
         stop("these refs were made without --native")

@@ -1,0 +1,74 @@
+fcbb985607da3d1100694391486ecdb2131f6ad6ade11545f45068a1496fc8f0  class-verifier-20261209/class_join_roster139.py
+ea53545c5de5fa07acb36000b9c2dea57a6a6da5710aa6a7dc0c87a9a13dec8e  class-verifier-20261209/class_verify_roster139.py
+
+periods139-centrals
+7f1c760e7bde177414b25430b4ade52da235bfea747431469bf1056c6f17e1ba  arrays-a-run-20261211/class-reports-139-20261222/periods139-centrals/class-verify.json.txt
+77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c  arrays-a-20261210/tables/rosters/periods-139.tsv
+fa82ebdcc0a16ee88c4739a20ca0040328e4abe47d35bee2046a4f34dd7878e0  verify-arrays-20261211/parts/periods139.json
+ACCEPTED {"n_members": 3, "witnesses": 3, "validation_sha256": "2eae38257498b6c8e1b878901226bb90791e04badf3dfa42da4c23182b8f3c4e", "producer_commit": "2c96065956d59b29a1ec0e7c611d52536f92a785", "producer_code_sha256": "78333592a202d7909e1402b9e147c1eed350165dc0d1825958562eef67812743", "wrapper_code_sha256": "5b9ae45f69a64105e942689cdec06e09d0fdf2b8935192dbdfb3302fe9ab9648", "input_manifest_sha256": "13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
+  control, a member dropped: refused (Incomplete: the report's members are not the part's: 1 name(s) differ)
+  control, the repeats not passed: refused (Incomplete: C-COMPLETE is True and C-REPEAT is False: both must pass)
+  control, a member failed: refused (Incomplete: the report lists missing members, failed members or a code error)
+  control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['5b_PA_b-_j-.npz'])
+  control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
+  control, another part file: refused (Incomplete: the report's part is not the spec's part file)
+
+periods139r-replicas
+26b3ea57c7a99c866d2645f9b9315e89430a7020ff78d1616ecf26e5d8942828  arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-verify.json.txt
+77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c  arrays-a-20261210/tables/rosters/periods-139.tsv
+a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e  verify-arrays-20261211/parts/periods139r.json
+ACCEPTED {"n_members": 30, "witnesses": 3, "validation_sha256": "3b8bdc49a7cf84b263fc12af090fd9119d8d3d752bc986c522923cb6d75e469c", "producer_commit": "a4fde1d9cae498d39161dd0478de95258db36c69", "producer_code_sha256": "fdb3dcc9d1feb460e7295e0327e154bccacfe3ecf837332eb2f95981300286ea", "wrapper_code_sha256": "47741c1661f3edbed5cc8d091149897a282d8059fe24e1f6157e12770e8d0c82", "input_manifest_sha256": "13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
+  control, a member dropped: refused (Incomplete: the report's members are not the part's: 1 name(s) differ)
+  control, the repeats not passed: refused (Incomplete: C-COMPLETE is True and C-REPEAT is False: both must pass)
+  control, a member failed: refused (Incomplete: the report lists missing members, failed members or a code error)
+  control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['5b_PA_b1001_j-.npz'])
+  control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
+  control, another part file: refused (Incomplete: the report's part is not the spec's part file)
+
+setA139-b1-second
+6deefcfa42b1eca222b1e4967cebc99ca7434a63a1f81613f9a84fde6199690b  arrays-a-run-20261211/class-reports-139-20261222/setA139-b1-second/class-verify.json.txt
+93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a  arrays-a-20261210/tables/rosters/setA-139.tsv
+ACCEPTED {"n_members": 50, "witnesses": 4, "validation_sha256": "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3", "producer_commit": "1a08792570e688c0ff428a5d0c57848559b49531", "producer_code_sha256": "bf73ce29168d9918e36222db55d3527adf54a75578b5a095dad736a10f71d541", "wrapper_code_sha256": "df47f93e042c55629a70532d810ab80eac700038038a041990be7b1956a96909", "input_manifest_sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
+  control, a member dropped: refused (Incomplete: the report's members are not the part's: 1 name(s) differ)
+  control, the repeats not passed: refused (Incomplete: C-COMPLETE is True and C-REPEAT is False: both must pass)
+  control, a member failed: refused (Incomplete: the report lists missing members, failed members or a code error)
+  control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['data_b10_j110.npz'])
+  control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
+
+setA139-b2
+55b824f7064d1a158da688f537df600a91a550eeb93d4e0fd3bf6269f2f680db  arrays-a-run-20261211/class-reports-139-20261222/setA139-b2/class-verify.json.txt
+f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b  arrays-a-20261210/tables/rosters/setA-139-b2.tsv
+ACCEPTED {"n_members": 640, "witnesses": 40, "validation_sha256": "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3", "producer_commit": "1a08792570e688c0ff428a5d0c57848559b49531", "producer_code_sha256": "bf73ce29168d9918e36222db55d3527adf54a75578b5a095dad736a10f71d541", "wrapper_code_sha256": "df47f93e042c55629a70532d810ab80eac700038038a041990be7b1956a96909", "input_manifest_sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
+  control, a member dropped: refused (Incomplete: the report's members are not the part's: 1 name(s) differ)
+  control, the repeats not passed: refused (Incomplete: C-COMPLETE is True and C-REPEAT is False: both must pass)
+  control, a member failed: refused (Incomplete: the report lists missing members, failed members or a code error)
+  control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['data_b100_j200.npz'])
+  control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
+
+setA139-b3
+abdb2977b758c18b93481bb0f0dc0f62fd379f151b70f688b4fa9f42c23e1bfa  arrays-a-run-20261211/class-reports-139-20261222/setA139-b3/class-verify.json.txt
+2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9  arrays-a-20261210/tables/rosters/setA-139-b3.tsv
+ACCEPTED {"n_members": 640, "witnesses": 40, "validation_sha256": "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3", "producer_commit": "1a08792570e688c0ff428a5d0c57848559b49531", "producer_code_sha256": "bf73ce29168d9918e36222db55d3527adf54a75578b5a095dad736a10f71d541", "wrapper_code_sha256": "df47f93e042c55629a70532d810ab80eac700038038a041990be7b1956a96909", "input_manifest_sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
+  control, a member dropped: refused (Incomplete: the report's members are not the part's: 1 name(s) differ)
+  control, the repeats not passed: refused (Incomplete: C-COMPLETE is True and C-REPEAT is False: both must pass)
+  control, a member failed: refused (Incomplete: the report lists missing members, failed members or a code error)
+  control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['data_b1000_j1100.npz'])
+  control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
+
+setA139-b4
+130b6fc4c9a97e16ffa872234c0c8f066546e881db9b1daa0b94bb2d7195ad99  arrays-a-run-20261211/class-reports-139-20261222/setA139-b4/class-verify.json.txt
+e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99  arrays-a-20261210/tables/rosters/setA-139-b4.tsv
+ACCEPTED {"n_members": 670, "witnesses": 42, "validation_sha256": "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3", "producer_commit": "1a08792570e688c0ff428a5d0c57848559b49531", "producer_code_sha256": "bf73ce29168d9918e36222db55d3527adf54a75578b5a095dad736a10f71d541", "wrapper_code_sha256": "df47f93e042c55629a70532d810ab80eac700038038a041990be7b1956a96909", "input_manifest_sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77", "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"}
+  control, a member dropped: refused (Incomplete: the report's members are not the part's: 1 name(s) differ)
+  control, the repeats not passed: refused (Incomplete: C-COMPLETE is True and C-REPEAT is False: both must pass)
+  control, a member failed: refused (Incomplete: the report lists missing members, failed members or a code error)
+  control, another roster row: refused (Incomplete: 1 member(s) do not carry their roster row: ['data_b1331_j1431.npz'])
+  control, another roster: refused (Incomplete: the report's roster is not the part's roster at definition 139)
+
+set A's batches together
+  producer_code_sha256: 1 value(s)
+  wrapper_code_sha256: 1 value(s)
+  input_manifest_sha256: 1 value(s)
+  release_roster_sha256: 1 value(s)
+  members 2000, distinct 2000; product identities 2000, distinct 2000; exactly b1 to b2000: True
+RESULT PASS
