@@ -1,0 +1,27 @@
+local start 2026-12-23T12:16:17Z token=ACK-COV2D-STATUS-20261223T121612Z ids=63749249,63750897,63752872 qos=5
+status host=login40 utc=2026-12-23T12:16:21Z ids=63749249,63750897,63752872 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63749249|ll5d139_calib|regular_milan_ss11|regular_1|COMPLETED|0:0|2026-12-23T01:19:30|2026-12-23T02:38:54|2026-12-23T03:26:32|00:47:38|05:00:00|None
+63750897|met_main|regular_milan_ss11|regular_1|RUNNING|0:0|2026-12-23T01:59:33|2026-12-23T03:20:45|Unknown|00:55:36|03:00:00|None
+63752872|c2dev_main|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-23T02:55:14|Unknown|Unknown|00:00:00|01:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+63752872|c2dev_main|gpu_ss11|gpu_regular|PENDING|None|N/A|0:00|1:00:00
+63750897|met_main|regular_milan_ss11|regular_1|RUNNING|None|2026-12-23T03:20:45|55:38|3:00:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+63752872|c2dev_main|PENDING|None|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.23TiB |    20.00TiB |          91.2% |      9.11M |      10.00M |          91.1% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-23T12:16:24Z
