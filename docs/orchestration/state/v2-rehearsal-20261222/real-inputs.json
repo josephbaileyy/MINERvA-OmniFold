@@ -1,0 +1,54 @@
+{
+ "files": {
+  "central": {
+   "path": "/home/agent/ibu-chi-data/copyhome/run5a-20261222T095516Z/unpacked/ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz",
+   "sha256": "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365"
+  },
+  "tune": {
+   "path": "/home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_ALL/truth_ALL.npz",
+   "sha256": "31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121"
+  },
+  "playlist_npz": {
+   "path": "/home/agent/ibu-chi-data/copyhome/run5a-20261222T095516Z/unpacked/tmp-playlist-term-20261016/out/playlist_term.npz",
+   "sha256": "c1723cb5e185ae7a6176fbbe523432ab87877c8cddcfe721eaed71f0a43b9476"
+  },
+  "truth_PA": {
+   "path": "/home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_PA/truth_PA.npz",
+   "sha256": "6db8c577535755b75cb5f8b0197d5f78874d9f1471a23a75f3ec9cff4d739322"
+  },
+  "truth_PB": {
+   "path": "/home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_PB/truth_PB.npz",
+   "sha256": "29db53754de4d998dc982696a7bef1a5ff3a68b7b21629cf72014cd83a7f083b"
+  },
+  "truth_PC": {
+   "path": "/home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_PC/truth_PC.npz",
+   "sha256": "80a9412f87757fa80287d17ee2640cfac95903865d5f3e7f070d6ee42a900820"
+  },
+  "job-log": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/job-63664442.out",
+   "sha256": "f7083ef791c99f535c15d6a55f7fded33693c948f2f2d6b4d5b6c4239fc9da62"
+  },
+  "native-log": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/job-63666823.out",
+   "sha256": "162ceae6e5a81227cbdcf0c5cad72da148f7980fa69afbcb6b008b545dd1a9c3"
+  }
+ },
+ "folders": {
+  "carbon": {
+   "path": "/home/agent/ibu-chi-data/copyhome/gencmp-20261222T050823Z/unpacked/gencmp139-20261222T044554Z",
+   "sha256": "b2d687993a4d52a9454fb3d9754b7ab23689a974c3f3001b6db1b553faadec8c"
+  },
+  "hydrogen": {
+   "path": "/home/agent/ibu-chi-data/copyhome/gencmpH-20261222T072725Z/unpacked/gencmpH139-20261222T065712Z",
+   "sha256": "9b100ba38b4197e52d47816e58c9fb3d8df029b629fbb83044867fef6a9f7233"
+  },
+  "native": {
+   "path": "/home/agent/ibu-chi-data/copyhome/gencmpN-20261222T081524Z/unpacked/gencmpN139-20261222T073539Z",
+   "sha256": "826959222a5f2f5aaa50eb32cac801e34ffda269bbfb7375b58b845aa37ea3b9"
+  }
+ },
+ "unfolds_2d": {
+  "recorded": "/pscratch/sd/j/josephrb/2d-closeout-period-unfold-20261014/out",
+  "here": "/home/agent/ibu-chi-data/copyhome/period2d-20261222T100615Z/unpacked/2d-closeout-period-unfold-20261014/out"
+ }
+}
