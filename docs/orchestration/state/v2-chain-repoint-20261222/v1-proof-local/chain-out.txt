@@ -1,0 +1,135 @@
+[local proof] version 1 was made on {"system": "Linux", "machine": "x86_64", "cpu": "not recorded (NERSC login02)", "python": "3.11.14", "numpy": "1.26.4", "scipy": "not recorded", "blas": "not recorded"} and this run on {"system": "Linux", "machine": "x86_64", "cpu": "AuthenticAMD 25 17", "python": "3.11.14", "numpy": "1.26.4", "scipy": "1.16.3", "blas": "openblas64 0.3.23.dev"}
+[profile] left out: f0: needs 8,591 files that are only at NERSC and accepts them only at their original paths; V1-PROOF-LOCAL-1222 leaves it out, and V2-GROUPD-1222 carries its 135 MeV record into version 2
+[profile] left out: f0b: needs 8,591 files that are only at NERSC and accepts them only at their original paths; V1-PROOF-LOCAL-1222 leaves it out, and V2-GROUPD-1222 carries its 135 MeV record into version 2
+[profile] left out: f1: needs 8,591 files that are only at NERSC and accepts them only at their original paths; V1-PROOF-LOCAL-1222 leaves it out, and V2-GROUPD-1222 carries its 135 MeV record into version 2
+[profile] left out: vatlas: belongs to phase 2, which this proof doesn't run; the driver wants it named because it reads a readout that is left out
+[profile] left out: prr: belongs to phase 2, which this proof doesn't run; the driver wants it named because it reads a readout that is left out
+[profile] left out: rsn: belongs to phase 2, which this proof doesn't run; the driver wants it named because it reads a readout that is left out
+[profile] left out: figures: at version 1's commit fd_g_figures.py can't draw without F0b's readout; the figures' code was compared on version 1's files in #2654 (proof-figures.txt)
+PASS control C S does not exist (no overwrite)
+PASS control C E does not exist (no overwrite)
+PASS control C vf does not exist (no overwrite)
+PASS control C table does not exist (no overwrite)
+PASS control C logs does not exist (no overwrite)
+PASS control C pins does not exist (no overwrite)
+PASS control C mpl does not exist (no overwrite)
+PASS control C tmp does not exist (no overwrite)
+PASS control C chain.json does not exist (no overwrite)
+PASS control C C vf_block.npz: the committed block is the pinned bytes
+[chain] vf block: rc 0, 0.3 s
+PASS control C C vf_block: rebuilt in the deploy, the npz and its readout are the committed bytes
+PASS control C C the renderer: python, numpy and matplotlib are E-A2's (figures-a2), so the PDFs can match byte for byte
+PASS control C C chdefs: the staged predictions' manifest is the recorded one
+[PASS P] the chdefs set holds Stage G's five names, in order, on Stage G's cells
+[PASS P] genie_cv: the file is the recorded bytes
+[PASS P] genie_mec: the file is the recorded bytes
+[PASS P] nuwro: the file is the recorded bytes
+[PASS P] gibuu: the file is the recorded bytes
+[PASS P] mnvtune_v1: the file is the recorded bytes
+PASS control C C chdefs: the predictions' specification is the committed one
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f1_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0b_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f1_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json: the committed file is the pinned bytes
+PASS control R R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json: the committed file is the pinned bytes
+[chain] old-with g: rc 0, 0.3 s
+PASS control R R S old-with g: the committed readout is the pinned bytes
+PASS control R R S old-with g: structure, numbers and finiteness are the committed readout's
+[chain] E-old-with g: rc 0, 0.3 s
+[chain] E-old-with g_diag: rc 0, 0.3 s
+[chain] E-old-with g_followup: rc 0, 0.4 s
+[chain] E-old-with g_sens2: rc 0, 0.3 s
+[chain] E-old-with flux_boot: rc 0, 3.1 s
+PASS control R R E old-with g: the committed readout is the pinned bytes
+PASS control R R E old-with g: structure, numbers and finiteness and strings are the committed readout's
+PASS control R R E old-with g_diag: the committed readout is the pinned bytes
+PASS control R R E old-with g_diag: structure, numbers and finiteness and strings are the committed readout's
+PASS control R R E old-with g_followup: the committed readout is the pinned bytes
+PASS control R R E old-with g_followup: structure, numbers and finiteness and strings are the committed readout's
+PASS control R R E old-with g_sens2: the committed readout is the pinned bytes
+PASS control R R E old-with g_sens2: structure, numbers and finiteness and strings are the committed readout's
+PASS control R R E old-with flux_boot: the committed readout is the pinned bytes
+PASS control R R E old-with flux_boot: structure, numbers and finiteness and strings are the committed readout's
+[chain] old-nopl g: rc 0, 0.3 s
+PASS control R R S old-nopl g: the committed readout is the pinned bytes
+PASS control R R S old-nopl g: structure, numbers and finiteness are the committed readout's
+[chain] E-old-nopl g: rc 0, 0.3 s
+[chain] E-old-nopl g_diag: rc 0, 0.3 s
+[chain] E-old-nopl g_followup: rc 0, 0.3 s
+[chain] E-old-nopl g_sens2: rc 0, 0.3 s
+[chain] E-old-nopl flux_boot: rc 0, 3.0 s
+PASS control R R E old-nopl g: the committed readout is the pinned bytes
+PASS control R R E old-nopl g: structure, numbers and finiteness are the committed readout's
+PASS control R R E old-nopl g_diag: the committed readout is the pinned bytes
+PASS control R R E old-nopl g_diag: structure, numbers and finiteness are the committed readout's
+PASS control R R E old-nopl g_followup: the committed readout is the pinned bytes
+PASS control R R E old-nopl g_followup: structure, numbers and finiteness are the committed readout's
+PASS control R R E old-nopl g_sens2: the committed readout is the pinned bytes
+PASS control R R E old-nopl g_sens2: structure, numbers and finiteness are the committed readout's
+PASS control R R E old-nopl flux_boot: the committed readout is the pinned bytes
+PASS control R R E old-nopl flux_boot: structure, numbers and finiteness are the committed readout's
+[chain] old-with data_product: rc 0, 0.2 s
+PASS control R R data_product: every CSV is the committed with-block product's, byte for byte
+PASS control R R data_product: the committed product is the pinned bytes
+PASS control R R data_product: its JSON is the committed one but argv
+[chain] old-with deposit_build: rc 0, 0.2 s
+[chain] old-with deposit_check: rc 0, 0.2 s
+PASS control R R deposit cells.csv: the committed file is the 5B receipt's bytes
+PASS control R R deposit covariance.csv: the committed file is the 5B receipt's bytes
+PASS control R R deposit correlation.csv: the committed file is the 5B receipt's bytes
+PASS control R R deposit deposit.json: the committed file is the 5B receipt's bytes
+PASS control R R deposit predictions-reference.json: the committed file is the 5B receipt's bytes
+PASS control R R deposit cells.csv: the committed with-block file
+PASS control R R deposit covariance.csv: the committed with-block file
+PASS control R R deposit correlation.csv: the committed with-block file
+PASS control R R deposit deposit.json: the committed with-block file but code_sha256
+PASS control R R deposit predictions-reference.json: the committed with-block file but code_sha256
+[chain] vf-with g: rc 0, 0.3 s
+PASS control C C vf-with g: argv, the block's digests, key, name and role, and each upstream digest are as written
+PASS control S S vf-with g: Stage G's predictions are its declared five, in order, on their declared cells
+PASS control S S vf-with g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f
+[chain] E-vf-with g: rc 0, 0.2 s
+PASS control C C E vf-with g: argv, the block's digests, key, name and role, and each upstream digest are as written
+[chain] E-vf-with g_diag: rc 0, 0.3 s
+PASS control C C E vf-with g_diag: argv, the block's digests, key, name and role, and each upstream digest are as written
+[chain] E-vf-with g_followup: rc 0, 0.3 s
+PASS control C C E vf-with g_followup: argv, the block's digests, key, name and role, and each upstream digest are as written
+[chain] E-vf-with g_sens2: rc 0, 0.3 s
+PASS control C C E vf-with g_sens2: argv, the block's digests, key, name and role, and each upstream digest are as written
+[chain] E-vf-with flux_boot: rc 0, 2.6 s
+PASS control C C E vf-with flux_boot: argv, the block's digests, key, name and role, and each upstream digest are as written
+PASS control S S E vf-with g: Stage G's predictions are its declared five, in order, on their declared cells
+PASS control S S E vf-with g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f
+[chain] vf-nopl g: rc 0, 0.3 s
+PASS control C C vf-nopl g: argv, the block's digests, key, name and role, and each upstream digest are as written
+PASS control S S vf-nopl g: Stage G's predictions are its declared five, in order, on their declared cells
+PASS control S S vf-nopl g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f
+[chain] E-vf-nopl g: rc 0, 0.2 s
+PASS control C C E vf-nopl g: argv, the block's digests, key, name and role, and each upstream digest are as written
+[chain] E-vf-nopl g_diag: rc 0, 0.3 s
+PASS control C C E vf-nopl g_diag: argv, the block's digests, key, name and role, and each upstream digest are as written
+[chain] E-vf-nopl g_followup: rc 0, 0.3 s
+PASS control C C E vf-nopl g_followup: argv, the block's digests, key, name and role, and each upstream digest are as written
+[chain] E-vf-nopl g_sens2: rc 0, 0.3 s
+PASS control C C E vf-nopl g_sens2: argv, the block's digests, key, name and role, and each upstream digest are as written
+[chain] E-vf-nopl flux_boot: rc 0, 2.3 s
+PASS control C C E vf-nopl flux_boot: argv, the block's digests, key, name and role, and each upstream digest are as written
+PASS control S S E vf-nopl g: Stage G's predictions are its declared five, in order, on their declared cells
+PASS control S S E vf-nopl g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f
+[chain] vf-with data_product: rc 0, 0.2 s
+[chain] vf-with deposit_build: rc 0, 0.2 s
+[chain] vf-with deposit_check: rc 0, 0.3 s
+[chain] vf table: rc 0, 0.3 s
+[chain] done: 111 records in /home/agent/v1proof-local-20261222/run/chain.json
