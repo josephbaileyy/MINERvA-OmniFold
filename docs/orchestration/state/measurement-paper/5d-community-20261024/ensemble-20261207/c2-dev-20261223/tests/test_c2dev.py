@@ -247,6 +247,12 @@ class Launch(unittest.TestCase):
         self.assertEqual(len(self.records("redo1")["rows"]), 196 - len(done))
         # the same end again without the list, as if the job had been cut off just before it: nothing runs, the list is the same
         full = (self.here / "k1/SHA256SUMS").read_bytes()
+        # the fetches' outputs, as they come home: no row to clear
+        outs = [self.top / f"fetched-{s}" for s in ("smoke", "main", "redo1")]
+        for p in outs:
+            p.write_text(self.fetch(p.name[8:]).stdout)
+        check = lambda *a: subprocess.run([sys.executable, "-I", "-B", self.pkg / "exit_codes.py", *a], capture_output=True, text=True)  # noqa: E731
+        self.assertEqual((check(*outs).returncode, check(*outs[:2]).returncode), (0, 1), check(*outs).stdout)
         shutil.rmtree(self.here / "k1")
         shutil.move(self.here / "redo1", self.here / "first")
         got = self.job("redo1", lanes=2)
@@ -401,7 +407,7 @@ class Plan(unittest.TestCase):
                 self.assertEqual(sha(tg.REPO / name[5:] if name.startswith("repo/") else PKG / name), want, name)
         self.assertEqual({n[7:]: h for n, h in sent.items() if n.startswith("config/") and n != "config/prep.json"}, configs)
         self.assertIn(sent["config/prep.json"], (PKG / "README.md").read_text())
-        for stage in ("smoke", "main"):
+        for stage in ("smoke", "main", "products"):
             con = (PKG / f"connect_{stage}.sh").read_text()
             self.assertIn(f"SL_SHA={(PKG / f'SUBMIT-{stage}.sha256').read_text().split()[0]}\n", con)
             self.assertIn(f"SF_SHA={sha(PKG / f'fetch_{stage}.sh')}\n", con)

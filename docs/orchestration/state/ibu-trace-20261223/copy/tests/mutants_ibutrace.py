@@ -11,7 +11,7 @@ from pathlib import Path
 
 PKG = Path(__file__).resolve().parents[1]
 REPO = PKG.parents[4]
-R, U = "fetch_ibutrace.sh", "unpack_ibutrace.py"
+R, U, L = "fetch_ibutrace.sh", "unpack_ibutrace.py", "connect_ibutrace.sh"
 M = {
     "control": (R, "# On scratch it only reads.", "# On scratch it only reads!"),
     "noatime dropped": (R, "os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW", "os.O_RDONLY | os.O_NOFOLLOW"),
@@ -36,6 +36,9 @@ M = {
     "stop code after sending is 9": (R, "rc = 1 if begun else 9", "rc = 9"),
     "a failed rename goes unseen": (R, '    if hsi(f"mv {part} {final}")[0]:\n        raise Stop("hsi mv")\n', '    hsi(f"mv {part} {final}")\n    return\n'),
     "unpack: digest not compared": (U, "hashlib.sha256(body).hexdigest() != want or ", ""),
+    "launcher: no stop-file gate": (L, '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || {', "true || {"),
+    "launcher: a stop file that is a link passes": (L, ' && [ ! -L "$STOPFILE" ]', ""),
+    "launcher: another stop file": (L, "hub/NERSC-STOP\n", "hub/NERSC-STOPPED\n"),
     "unpack: names not compared": (U, "[n for n, _ in got] != [p[2] for p in pins] or ", ""),
 }
 
@@ -53,7 +56,7 @@ def main():
             if text.count(old) != 1:
                 sys.exit(f"INVALID {name}: found {text.count(old)} times")
             f.write_text(text.replace(old, new))
-            r = subprocess.run([sys.executable, "-B", str(pkg / "tests/test_ibutrace.py"), "-f", "Remote"], capture_output=True, text=True, env=env, timeout=300)
+            r = subprocess.run([sys.executable, "-B", str(pkg / "tests/test_ibutrace.py"), "-f", "Launcher" if file == L else "Remote"], capture_output=True, text=True, env=env, timeout=300)
             f.write_text(text)
             fails = re.findall(r"^(?:FAIL|ERROR): (\w+)", r.stderr, re.M)
             ended = re.search(r"^Ran \d+ tests? in", r.stderr, re.M)
