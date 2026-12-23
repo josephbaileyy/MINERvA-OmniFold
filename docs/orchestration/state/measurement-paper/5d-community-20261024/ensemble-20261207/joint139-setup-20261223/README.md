@@ -35,8 +35,8 @@ the sha256 of the frozen V: `GO-JOINT139-R <date>T<time>Z V <sha256>`.
 
 **The 80 half-simulation files** (16 for each of the five generators) also serve the closure tests. They go into a folder of their own,
 `/home/agent/ibu-chi-data/joint139-half-closed`. Nobody opens them before `FREEZE.json` is bound and the director says so. The one exception is `setup139.py shifts`, which has to
-read them for the shifts that `FREEZE.json` names. **It may run only after the line that CLOSURE-139 gets for this use is bound and on main,** for all five generators, and it refuses until
-`HALF_ALLOWED` in `setup139.py` names that file and line. Its output is used for `FREEZE.json` only; nobody grades a closure test from it. It prints nothing about a closure test. `s.out` holds them too and stays closed.
+read them for the shifts that `FREEZE.json` names. **It may run only after the line that CLOSURE-139 gets for this use is bound and on main,** for all five generators. The director
+bound the line on 2026-12-23 (`docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS.md`); `HALF_ALLOWED` in `setup139.py` names that file and line, and `shifts` refuses if either is another. Its output is used for `FREEZE.json` only; nobody grades a closure test from it. It prints nothing about a closure test. `s.out` holds them too and stays closed.
 
 **If the submission stops,** the login step cancels every job of the list: by the numbers in `run/jobs.tsv`, then by each name, then whatever `squeue` still lists. It says
 "cancelled" only if `squeue` lists none any more, and prints the job numbers. The same text is in `stopped.txt` in the run's folder, and `fetch` prints it. **If the connection breaks** (ssh returns 255, or no `SUBMITTED` line comes
