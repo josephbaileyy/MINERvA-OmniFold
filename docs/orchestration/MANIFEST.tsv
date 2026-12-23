@@ -45245,6 +45245,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding-order3/stage-scratch.tsv	
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_stage.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_retired.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/tests-build.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/tests-connect-fleet.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/tests-connect.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

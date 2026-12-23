@@ -1,5 +1,8 @@
 # Step 2k at DEF 139: the PV prep package, stages 1 and 2 (limitation-resolver, 2026-12-14)
 
+**Retired 2026-12-23 (the director, STOP-FILE-1223): `eav139_2k_prep_connect.sh` refuses on line 2 and must not be started again.**
+`make_connect_2k.py` writes the line, `../binding-order3/test_retired.py` checks it.
+
 **What it is:** the code that makes the PV ladder's prep at E_avail definition 139: rung L-5D-PV's vertex reweights
 (ratios only, DIR-RULING-2K-RATIOS-ONLY-20261214; see E6). The model-spread (B) class at 139 needs these. Its 6 unfolds are the pv-ladder J1/J5 tasks
 (`model-spread-b-20261211/README.md`: "A 139 table needs those ratio pins and the 139 inputs, and nothing in the route
