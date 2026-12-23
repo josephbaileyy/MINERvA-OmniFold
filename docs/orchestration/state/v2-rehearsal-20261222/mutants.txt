@@ -1,0 +1,112 @@
+v2_place unbroken: 0 Ran 19 tests in 1.196s
+CAUGHT   a file isn't checked | FAIL: test_each_named_file_at_its_digest (test_v2_place.Files.test_each_named_file_at_its_digest)
+CAUGHT   a link is followed | FAIL: test_a_missing_output_a_link_or_an_empty_folder_stops (test_v2_place.Runs.test_a_missing_output_a_link_or_an_empty_folder_stops)
+CAUGHT   nobody asks what is committed | FAIL: test_nothing_is_placed_while_something_isn_t_committed (test_v2_place.Files.test_nothing_is_placed_while_something_isn_t_committed)
+CAUGHT   it works in any checkout | ERROR: test_only_in_a_closed_folder_and_with_its_own_scratch (test_v2_place.Files.test_only_in_a_closed_folder_and_with_its_own_scratch)
+CAUGHT   any scratch folder passes | ERROR: test_only_in_a_closed_folder_and_with_its_own_scratch (test_v2_place.Files.test_only_in_a_closed_folder_and_with_its_own_scratch)
+CAUGHT   a file that git ignores isn't seen | FAIL: test_nothing_is_placed_while_something_isn_t_committed (test_v2_place.Files.test_nothing_is_placed_while_something_isn_t_committed)
+CAUGHT   git's failure isn't seen | FAIL: test_a_folder_that_isn_t_a_checkout_stops (test_v2_place.Files.test_a_folder_that_isn_t_a_checkout_stops)
+CAUGHT   an empty folder passes | FAIL: test_a_missing_output_a_link_or_an_empty_folder_stops (test_v2_place.Runs.test_a_missing_output_a_link_or_an_empty_folder_stops)
+CAUGHT   a folder that is a link passes | FAIL: test_a_missing_output_a_link_or_an_empty_folder_stops (test_v2_place.Runs.test_a_missing_output_a_link_or_an_empty_folder_stops)
+CAUGHT   a run that didn't end with 0 passes | FAIL: test_only_a_finished_run_of_that_step_of_version_2 (test_v2_place.Runs.test_only_a_finished_run_of_that_step_of_version_2) [{'rc': 1}]
+CAUGHT   version 1's run passes | FAIL: test_only_a_finished_run_of_that_step_of_version_2 (test_v2_place.Runs.test_only_a_finished_run_of_that_step_of_version_2) [{'profile'
+CAUGHT   another step's run passes | FAIL: test_only_a_finished_run_of_that_step_of_version_2 (test_v2_place.Runs.test_only_a_finished_run_of_that_step_of_version_2) [{'command'
+CAUGHT   cpl-chain without a block or R.npz passes | FAIL: test_the_chain_s_block_must_be_the_one_behind_the_result_file (test_v2_place.Runs.test_the_chain_s_block_must_be_the_one_behind_the_re
+CAUGHT   R.npz may be left out | ERROR: test_the_chain_s_block_must_be_the_one_behind_the_result_file (test_v2_place.Runs.test_the_chain_s_block_must_be_the_one_behind_the_r
+CAUGHT   R.npz isn't checked | FAIL: test_the_chain_s_block_must_be_the_one_behind_the_result_file (test_v2_place.Runs.test_the_chain_s_block_must_be_the_one_behind_the_re
+CAUGHT   another file passes as R.npz | FAIL: test_the_result_file_must_hold_the_block_s_numbers (test_v2_place.Runs.test_the_result_file_must_hold_the_block_s_numbers)
+CAUGHT   R.npz's f isn't compared | ERROR: test_every_output_goes_to_its_place_and_is_listed (test_v2_place.Runs.test_every_output_goes_to_its_place_and_is_listed) [cpl-chain]
+CAUGHT   R.npz's covariance isn't compared | FAIL: test_the_result_file_must_hold_the_block_s_numbers (test_v2_place.Runs.test_the_result_file_must_hold_the_block_s_numbers)
+CAUGHT   R.npz is compared loosely | FAIL: test_the_result_file_must_hold_the_block_s_numbers (test_v2_place.Runs.test_the_result_file_must_hold_the_block_s_numbers)
+CAUGHT   a run from elsewhere passes | FAIL: test_only_a_run_of_this_folder_with_the_profile_that_is_here (test_v2_place.Runs.test_only_a_run_of_this_folder_with_the_profile_that_
+CAUGHT   a run in a deeper folder passes | FAIL: test_only_a_run_of_this_folder_with_the_profile_that_is_here (test_v2_place.Runs.test_only_a_run_of_this_folder_with_the_profile_that_
+CAUGHT   a run with an older profile passes | FAIL: test_only_a_run_of_this_folder_with_the_profile_that_is_here (test_v2_place.Runs.test_only_a_run_of_this_folder_with_the_profile_that_
+CAUGHT   nobody compares with the chain's list | FAIL: test_a_file_that_changed_after_the_run_or_has_no_place_stops (test_v2_place.Runs.test_a_file_that_changed_after_the_run_or_has_no_plac
+CAUGHT   a changed output passes | FAIL: test_a_file_that_changed_after_the_run_or_has_no_place_stops (test_v2_place.Runs.test_a_file_that_changed_after_the_run_or_has_no_plac
+CAUGHT   an output elsewhere passes | FAIL: test_a_file_that_changed_after_the_run_or_has_no_place_stops (test_v2_place.Runs.test_a_file_that_changed_after_the_run_or_has_no_plac
+CAUGHT   a chain that lists nothing passes | FAIL: test_a_file_that_changed_after_the_run_or_has_no_place_stops (test_v2_place.Runs.test_a_file_that_changed_after_the_run_or_has_no_plac
+CAUGHT   a file without a place passes | FAIL: test_a_file_that_changed_after_the_run_or_has_no_place_stops (test_v2_place.Runs.test_a_file_that_changed_after_the_run_or_has_no_plac
+CAUGHT   a file whose name only begins like a place passes | FAIL: test_a_file_that_changed_after_the_run_or_has_no_place_stops (test_v2_place.Runs.test_a_file_that_changed_after_the_run_or_has_no_plac
+CAUGHT   any schema passes | FAIL: test_a_file_under_another_s_name_stops (test_v2_place.Files.test_a_file_under_another_s_name_stops)
+CAUGHT   a readout about another file passes | FAIL: test_a_file_under_another_s_name_stops (test_v2_place.Files.test_a_file_under_another_s_name_stops)
+CAUGHT   a readout of 5B isn't checked | FAIL: test_a_file_under_another_s_name_stops (test_v2_place.Files.test_a_file_under_another_s_name_stops)
+CAUGHT   any arrays pass | FAIL: test_a_file_under_another_s_name_stops (test_v2_place.Files.test_a_file_under_another_s_name_stops)
+CAUGHT   the block given isn't checked | FAIL: test_the_chain_s_block_must_be_the_one_behind_the_result_file (test_v2_place.Runs.test_the_chain_s_block_must_be_the_one_behind_the_re
+CAUGHT   the two blocks aren't compared | FAIL: test_the_chain_s_block_must_be_the_one_behind_the_result_file (test_v2_place.Runs.test_the_chain_s_block_must_be_the_one_behind_the_re
+CAUGHT   the run's record isn't kept | ERROR: test_every_output_goes_to_its_place_and_is_listed (test_v2_place.Runs.test_every_output_goes_to_its_place_and_is_listed) [first-witho
+CAUGHT   a folder loses its layout | ERROR: test_every_output_goes_to_its_place_and_is_listed (test_v2_place.Runs.test_every_output_goes_to_its_place_and_is_listed) [first-witho
+CAUGHT   another set passes | FAIL: test_a_prediction_set_that_isn_t_the_one_stops (test_v2_place.Folders.test_a_prediction_set_that_isn_t_the_one_stops)
+CAUGHT   a set at 135 passes | FAIL: test_a_prediction_set_that_isn_t_the_one_stops (test_v2_place.Folders.test_a_prediction_set_that_isn_t_the_one_stops)
+CAUGHT   the set's two lists aren't compared | FAIL: test_a_prediction_set_that_isn_t_the_one_stops (test_v2_place.Folders.test_a_prediction_set_that_isn_t_the_one_stops)
+CAUGHT   one more file in a set passes | FAIL: test_a_prediction_set_that_isn_t_the_one_stops (test_v2_place.Folders.test_a_prediction_set_that_isn_t_the_one_stops)
+CAUGHT   a listed file isn't checked | FAIL: test_a_prediction_set_that_isn_t_the_one_stops (test_v2_place.Folders.test_a_prediction_set_that_isn_t_the_one_stops)
+CAUGHT   a universe that the readout doesn't name | ERROR: test_the_flux_universes_are_the_readout_s (test_v2_place.Folders.test_the_flux_universes_are_the_readout_s)
+CAUGHT   V_F isn't named | ERROR: test_v_f_s_two_inputs (test_v2_place.Folders.test_v_f_s_two_inputs)
+CAUGHT   a taken place is written over | ERROR: test_a_taken_place_stops_before_anything_is_copied (test_v2_place.Files.test_a_taken_place_stops_before_anything_is_copied)
+CAUGHT   half of the files stay after a failure | FAIL: test_a_failed_copy_takes_the_others_away (test_v2_place.Files.test_a_failed_copy_takes_the_others_away)
+CAUGHT   the list isn't written | ERROR: test_every_output_goes_to_its_place_and_is_listed (test_v2_place.Runs.test_every_output_goes_to_its_place_and_is_listed) [first-witho
+CAUGHT   the list has other digests | FAIL: test_every_output_goes_to_its_place_and_is_listed (test_v2_place.Runs.test_every_output_goes_to_its_place_and_is_listed) [first-withou
+CAUGHT   a file goes to the repository instead of the scratch folder | ERROR: test_a_file_under_another_s_name_stops (test_v2_place.Files.test_a_file_under_another_s_name_stops)
+CAUGHT   run E's own assembly isn't placed | FAIL: test_a_taken_place_stops_before_anything_is_copied (test_v2_place.Files.test_a_taken_place_stops_before_anything_is_copied)
+CAUGHT   the C_PL deposit isn't placed | FAIL: test_the_places_are_the_profile_s (test_v2_place.Table.test_the_places_are_the_profile_s)
+CAUGHT   the CH figures' list isn't placed | FAIL: test_the_places_are_the_profile_s (test_v2_place.Table.test_the_places_are_the_profile_s)
+CAUGHT   the V_F readouts go to the wrong side | FAIL: test_the_places_are_the_profile_s (test_v2_place.Table.test_the_places_are_the_profile_s)
+CAUGHT   the audit isn't placed where it is read | FAIL: test_the_places_are_the_profile_s (test_v2_place.Table.test_the_places_are_the_profile_s)
+v2_closed unbroken: 0 Ran 11 tests in 1.658s
+CAUGHT   a folder that others can read passes | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [mode 700]
+CAUGHT   make leaves the folder open | ERROR: test_a_commit_holds_every_file_or_it_stops (test_v2_closed.Closed.test_a_commit_holds_every_file_or_it_stops)
+CAUGHT   a place in a checkout passes | FAIL: test_make_refuses_a_place_that_isn_t_closed (test_v2_closed.Closed.test_make_refuses_a_place_that_isn_t_closed)
+CAUGHT   a place under the hub passes | FAIL: test_make_refuses_a_place_that_isn_t_closed (test_v2_closed.Closed.test_make_refuses_a_place_that_isn_t_closed)
+CAUGHT   make doesn't ask where | ERROR: test_make_refuses_a_place_that_isn_t_closed (test_v2_closed.Closed.test_make_refuses_a_place_that_isn_t_closed)
+CAUGHT   a remote passes | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [has a remote]
+CAUGHT   make leaves the remote | ERROR: test_a_commit_holds_every_file_or_it_stops (test_v2_closed.Closed.test_a_commit_holds_every_file_or_it_stops)
+CAUGHT   the shared repository's branches stay | FAIL: test_what_make_makes (test_v2_closed.Closed.test_what_make_makes)
+CAUGHT   a changed setting passes | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [pushInsteadOf isn't]
+CAUGHT   a push address leads somewhere | ERROR: test_a_commit_holds_every_file_or_it_stops (test_v2_closed.Closed.test_a_commit_holds_every_file_or_it_stops)
+CAUGHT   another setting may change addresses | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [2 settings change addresses]
+CAUGHT   the commit's number is on the screen | FAIL: test_the_screen_names_no_commit (test_v2_closed.Closed.test_the_screen_names_no_commit)
+CAUGHT   the commit's number is nowhere | ERROR: test_a_commit_holds_every_file_or_it_stops (test_v2_closed.Closed.test_a_commit_holds_every_file_or_it_stops)
+CAUGHT   a changed program runs | FAIL: test_only_committed_programs_and_from_anywhere (test_v2_closed.Closed.test_only_committed_programs_and_from_anywhere)
+CAUGHT   a new program runs | FAIL: test_only_committed_programs_and_from_anywhere (test_v2_closed.Closed.test_only_committed_programs_and_from_anywhere)
+CAUGHT   a relative program is looked for elsewhere | FAIL: test_only_committed_programs_and_from_anywhere (test_v2_closed.Closed.test_only_committed_programs_and_from_anywhere)
+CAUGHT   a new file outside passes | FAIL: test_only_its_own_programs_and_only_into_it (test_v2_closed.Closed.test_only_its_own_programs_and_only_into_it)
+CAUGHT   a new file outside passes behind an option | FAIL: test_only_its_own_programs_and_only_into_it (test_v2_closed.Closed.test_only_its_own_programs_and_only_into_it)
+CAUGHT   its branches show in a fetch | FAIL: test_a_fetch_sees_no_branch (test_v2_closed.Closed.test_a_fetch_sees_no_branch)
+CAUGHT   its HEAD shows in a fetch | FAIL: test_a_fetch_sees_no_branch (test_v2_closed.Closed.test_a_fetch_sees_no_branch)
+CAUGHT   the hook lets a push through | FAIL: test_no_push_leaves_it (test_v2_closed.Closed.test_no_push_leaves_it)
+CAUGHT   another hook passes | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [refuses a push]
+CAUGHT   a hook that can't run passes | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [refuses a push isn't]
+CAUGHT   hooks elsewhere pass | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [hooks are elsewhere]
+CAUGHT   another branch passes | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [isn't on]
+CAUGHT   another worktree passes | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [another worktree]
+CAUGHT   a missing folder passes | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [tmp isn't a folder]
+CAUGHT   run doesn't ask | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [mode 700]
+CAUGHT   commit doesn't ask | FAIL: test_each_thing_that_opens_it_is_seen (test_v2_closed.Closed.test_each_thing_that_opens_it_is_seen) [mode 700]
+CAUGHT   errors reach the screen | FAIL: test_nothing_a_program_says_reaches_the_screen (test_v2_closed.Closed.test_nothing_a_program_says_reaches_the_screen)
+CAUGHT   the output is shown | FAIL: test_nothing_a_program_says_reaches_the_screen (test_v2_closed.Closed.test_nothing_a_program_says_reaches_the_screen)
+CAUGHT   the exit code is lost | FAIL: test_nothing_a_program_says_reaches_the_screen (test_v2_closed.Closed.test_nothing_a_program_says_reaches_the_screen)
+CAUGHT   the start isn't written | ERROR: test_nothing_a_program_says_reaches_the_screen (test_v2_closed.Closed.test_nothing_a_program_says_reaches_the_screen)
+CAUGHT   temporary files go elsewhere | FAIL: test_nothing_a_program_says_reaches_the_screen (test_v2_closed.Closed.test_nothing_a_program_says_reaches_the_screen)
+CAUGHT   another checkout's program runs | FAIL: test_only_its_own_programs_and_only_into_it (test_v2_closed.Closed.test_only_its_own_programs_and_only_into_it)
+CAUGHT   output goes outside | FAIL: test_only_its_own_programs_and_only_into_it (test_v2_closed.Closed.test_only_its_own_programs_and_only_into_it)
+CAUGHT   an output is written over | ERROR: test_only_its_own_programs_and_only_into_it (test_v2_closed.Closed.test_only_its_own_programs_and_only_into_it)
+CAUGHT   what git ignores is left out without a word | FAIL: test_a_commit_holds_every_file_or_it_stops (test_v2_closed.Closed.test_a_commit_holds_every_file_or_it_stops)
+CAUGHT   a commit takes other files along | FAIL: test_a_commit_holds_every_file_or_it_stops (test_v2_closed.Closed.test_a_commit_holds_every_file_or_it_stops)
+CAUGHT   a commit isn't marked preliminary | FAIL: test_a_commit_holds_every_file_or_it_stops (test_v2_closed.Closed.test_a_commit_holds_every_file_or_it_stops)
+fd_gencmp139 unbroken: 0 Ran 2 tests in 2.895s
+CAUGHT   defs.json isn't checked | FAIL: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+CAUGHT   a defs.json at 135 passes | FAIL: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+CAUGHT   another schema passes | FAIL: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+CAUGHT   other references pass | FAIL: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+CAUGHT   another result passes | FAIL: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+CAUGHT   a missing carbon row isn't a stop | ERROR: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+CAUGHT   Stage G isn't compared | FAIL: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+CAUGHT   Stage G is compared loosely | FAIL: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+CAUGHT   only NuWro is compared | FAIL: test_refs_then_defs_then_ch (test_fd_gencmp139.Refs.test_refs_then_defs_then_ch)
+CAUGHT   only the total is compared | FAIL: test_refs_then_defs_then_ch (test_fd_gencmp139.Refs.test_refs_then_defs_then_ch)
+CAUGHT   the generators' definitions are compared with Stage G | ERROR: test_refs_then_defs_then_ch (test_fd_gencmp139.Refs.test_refs_then_defs_then_ch)
+CAUGHT   the matrix without C_PL isn't compared | ERROR: test_refs_then_defs_then_ch (test_fd_gencmp139.Refs.test_refs_then_defs_then_ch)
+CAUGHT   the record doesn't say what A0 rests on | ERROR: test_refs_then_defs_then_ch (test_fd_gencmp139.Refs.test_refs_then_defs_then_ch)
+CAUGHT   the record doesn't name defs.json | ERROR: test_refs_then_defs_then_ch (test_fd_gencmp139.Refs.test_refs_then_defs_then_ch)
+CAUGHT   ch runs without --defs at 139 | FAIL: test_ch_refuses_another_stage_g_or_another_defs (test_fd_gencmp139.Refs.test_ch_refuses_another_stage_g_or_another_defs)
+all caught (108 broken copies)

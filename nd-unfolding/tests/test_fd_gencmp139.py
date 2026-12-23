@@ -1,6 +1,8 @@
 """fd_gencmp139.py: the 135 record reproduced through the wrapper, and refs on a synthetic pair of rebuild jobs. No DEF 139 value
 and no v2 value is printed; RealCarbon checks digests and flags of the carbon job's files where they are at home."""
+import contextlib
 import hashlib
+import io
 import json
 import sys
 import tempfile
@@ -19,7 +21,7 @@ import fd_gencmp_kin as K  # noqa: E402
 
 N = G.N_FINE
 REAL = Path("/Users/josephbailey/ibu-chi-data/copyhome/gencmp-20261222T050823Z/unpacked/gencmp139-20261222T044554Z")
-KEEP = W.FILES + ("FROZEN_NUWRO", "FROZEN_GIBUU", "READOUT_REPORTED", "READOUT_NOPL", "load_pins", "result", "write")
+KEEP = W.FILES + ("FROZEN_NUWRO", "FROZEN_GIBUU", "READOUT_REPORTED", "READOUT_NOPL", "load_pins", "result", "write", "Inputs")
 RNG = np.random.default_rng(20261222)
 LOG = """GEN 135 OK; variants equal to the 135 rebuild's: 16 of 16; NOT COMPARED (gone): []
 GEN 139 OK
@@ -143,11 +145,10 @@ class Refs(Base):
                 *(["--native", str(self.n), "--native-log", str(self.d / "native.log")] if native else [])])
         return self.d / "refs/refs.json"
 
-    def test_refs_then_defs_then_ch(self):
+    def ready_for_ch(self):
+        """refs and defs made, and Stage G's two readouts as version 2 has them: NuWro and GiBUU on carbon in the ANALYSIS definitions."""
         rj = self.refs(*self.jobs())
         refs = json.loads(rj.read_text())
-        self.assertEqual((refs["caveats"], refs["def"]), ([], "139"))
-        self.assertEqual(refs["job_log"]["sha256"], W.sha(self.d / "job.log"))
         U = G.cell_matrix()
         f = U @ RNG.uniform(1e-42, 2e-42, N)
         base = spd(0.05 * f)
@@ -155,31 +156,92 @@ class Refs(Base):
         res = self.result(R)
         with mock.patch.object(G, "write", G.write):
             W.main(["defs", "--refs", str(rj), "--result", *res, "--out", str(self.d / "defs.json")])
+
+        def stage_g(ana=True):
+            args = []
+            for k, flag in (("reported", "--g-reported"), ("nopl", "--g-nopl")):
+                rows = []
+                for name, key, cells in (("nuwro", "NUWRO_NPZ", G.ALL_CELLS), ("gibuu", "GIBUU_NPZ", G.GIBUU_CELLS)):
+                    with np.load(refs["files"][key]["path"]) as z:
+                        x, v = (G.seed_mean(Path(refs["rebuilt"]), f"{name}_C12", K.SEEDS)[:2] if ana else (z["xsec_C12_frozen"], z["sumw2_C12_frozen"]))
+                    q = fg.compare(f, *G.integrate(U, x, v, cells), R[k], cells, k)
+                    rows.append({"name": name, **{p: {"chi2": q[p]["chi2"]} for p in ("total", "shape_only")}})
+                p = self.d / f"g_{k}.json"
+                p.write_text(json.dumps({"predictions": rows}))
+                args += [flag, str(p), W.sha(p)]
+            return args
+        return rj, refs, res, stage_g
+
+    def ch(self, rj, res, args, defs=True):
+        """ch in a clean fd_gencmp: bind() is for one process."""
+        with mock.patch.multiple(G, **{k: getattr(G, k) for k in KEEP}):
+            W.main(["ch", "--refs", str(rj), "--result", *res, *args, *(["--defs", str(self.d / "defs.json"), W.sha(self.d / "defs.json")] if defs else []),
+                    "--out", str(self.d / "ch.json")])
+        return json.loads((self.d / "ch.json").read_text())
+
+    def test_refs_then_defs_then_ch(self):
+        rj, refs, res, stage_g = self.ready_for_ch()
+        self.assertEqual((refs["caveats"], refs["def"]), ([], "139"))
+        self.assertEqual(refs["job_log"]["sha256"], W.sha(self.d / "job.log"))
         r = json.loads((self.d / "defs.json").read_text())
         self.assertEqual(r["not_read"], [])
         self.assertTrue(all("CH" in r["generators"][g] for g in ("genie_cv", "genie_mec", "nuwro", "gibuu")))
         self.assertIn("PRELIMINARY", r["label"])
         self.assertEqual(r["result"]["sha256"], res[1])
-        rows = {"reported": [], "nopl": []}
-        for name, key, cells in (("nuwro", "NUWRO_NPZ", G.ALL_CELLS), ("gibuu", "GIBUU_NPZ", G.GIBUU_CELLS)):
-            with np.load(refs["files"][key]["path"]) as z:
-                g, Vg = G.integrate(U, z["xsec_C12_frozen"], z["sumw2_C12_frozen"], cells)
-            for k in rows:
-                q = fg.compare(f, g, Vg, R[k], cells, k)
-                rows[k].append({"name": name, **{p: {"chi2": q[p]["chi2"]} for p in ("total", "shape_only")}})
-        args = []
-        for k, flag in (("reported", "--g-reported"), ("nopl", "--g-nopl")):
-            p = self.d / f"g_{k}.json"
-            p.write_text(json.dumps({"predictions": rows[k]}))
-            args += [flag, str(p), W.sha(p)]
-        with mock.patch.object(G, "write", G.write):
-            W.main(["ch", "--refs", str(rj), "--result", *res, *args, "--out", str(self.d / "ch.json")])
-        for name in ("ch.json", "defs.json"):
-            o = json.loads((self.d / name).read_text())
+        args, said = stage_g(), io.StringIO()
+        with contextlib.redirect_stdout(said):
+            c = self.ch(rj, res, args)
+        for o in (c, r):
             self.assertEqual(o["refs_sha256"], W.sha(rj))
             self.assertIn("made at 135", o["at_139"]["labels"])
-        self.assertEqual(json.loads((self.d / "ch.json").read_text())["generators"]["nuwro"]["CH"]["chi2"],
-                         r["generators"]["nuwro"]["CH"]["generator_definitions"]["chi2"])
+        for n in ("nuwro", "gibuu"):
+            for t in ("carbon", "CH"):
+                self.assertEqual(c["generators"][n][t]["chi2"], r["generators"][n][t]["generator_definitions"]["chi2"])
+        # the record names the two real Stage G files, says what A0 rests on, and counts eight independent comparisons
+        self.assertEqual({c["inputs"][args[i]]["sha256"] for i in (1, 4)}, {args[2], args[5]})
+        self.assertIn("almost an identity", c["at_139"]["A0"])
+        self.assertNotIn("A0", r["at_139"])
+        self.assertEqual(c["defs_sha256"], W.sha(self.d / "defs.json"))
+        self.assertEqual(said.getvalue().count("in the analysis definitions, from defs.json, is Stage G's"), 8)
+
+    def test_ch_refuses_another_stage_g_or_another_defs(self):
+        rj, _, res, stage_g = self.ready_for_ch()
+        good = stage_g()
+        self.ch(rj, res, good)
+        (self.d / "ch.json").unlink()
+
+        def stops(args, why, defs=True):
+            with self.assertRaises(fg.Stop) as e:
+                self.ch(rj, res, args, defs)
+            self.assertIn(why, str(e.exception))
+            self.assertFalse((self.d / "ch.json").exists())
+        stops(good, "needs --defs", False)
+        for flag in (1, 4):                                  # each of the eight chi2
+            p, raw = Path(good[flag]), Path(good[flag]).read_bytes()
+            for i in (0, 1):
+                for part in ("total", "shape_only"):
+                    o = json.loads(raw)
+                    o["predictions"][i][part]["chi2"] *= 1 + 1e-6
+                    p.write_text(json.dumps(o))
+                    stops([*good[:flag + 1], W.sha(p), *good[flag + 2:]], o["predictions"][i]["name"])
+            p.write_bytes(raw)
+        dj, raw = self.d / "defs.json", (self.d / "defs.json").read_bytes()
+
+        def edited(f, why):
+            o = json.loads(raw)
+            f(o)
+            dj.write_text(json.dumps(o))
+            stops(good, why)
+        edited(lambda o: o.update(refs_sha256="0" * 64), "other references or another result")
+        edited(lambda o: o["result"].update(sha256="0" * 64), "other references or another result")
+        edited(lambda o: o.update({"def": "135"}), "isn't at 139")
+        edited(lambda o: o.update(schema="x"), "isn't at 139")
+        edited(lambda o: o["generators"].pop("gibuu"), "no carbon row")
+        edited(lambda o: o["generators"]["nuwro"].pop("carbon"), "no carbon row")
+        dj.write_bytes(raw)
+        with mock.patch.multiple(G, **{k: getattr(G, k) for k in KEEP}), self.assertRaises(fg.Stop):
+            W.main(["ch", "--refs", str(rj), "--result", *res, *good, "--defs", str(dj), "0" * 64, "--out", str(self.d / "ch.json")])
+        stops(stage_g(ana=False), "nuwro carbon reported total")   # version 1's kind of Stage G: the generators' own definitions
 
     def test_refs_with_native_then_native(self):
         rj = self.refs(*self.jobs(), native=True)

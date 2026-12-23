@@ -1,0 +1,223 @@
+base commit b23fdd1856dd378e6a36d94195b360fe4b6e8042
+1, 2. the given files
+001 v2_place: rc 0, 0 s, output in out/001-v2_place.txt, sha256 0aa8965e2bfa1acde6d20b973818fd72bcb77e2f944c230622dc1bbd1d052627
+committed: assembly in its place
+002 v2_place: rc 0, 0 s, output in out/002-v2_place.txt, sha256 e87ad6557f858ad3f03bf571b173198d9906811ff8e0291e6661f1b1503afe8e
+committed: assembly-readout in its place
+003 v2_place: rc 0, 0 s, output in out/003-v2_place.txt, sha256 34ea7d329d90cc8fa0de4b7071a0bd60585211ad17077245291d751b8dc56df1
+committed: cresp in its place
+004 v2_place: rc 0, 0 s, output in out/004-v2_place.txt, sha256 109dbccc65ad8b06ef74df5f07284692251d853ea90c9ab30a5251734778725d
+committed: cresp-readout in its place
+005 v2_place: rc 0, 0 s, output in out/005-v2_place.txt, sha256 6147389b778a4a62d654f9e991f5b7f385d98d3961d7fb6f588880810864c537
+committed: cresp-table in its place
+006 v2_place: rc 0, 0 s, output in out/006-v2_place.txt, sha256 033cca478c8e91b68f57cbef3e5cd026dc3fcaa556f169d650948592040cee30
+committed: periods in its place
+007 v2_place: rc 0, 0 s, output in out/007-v2_place.txt, sha256 a8674f15e8d7b2225901e1a29be79eef906ddbc6fe559bc2abd2ce9a9626edc8
+committed: audit in its place
+008 v2_place: rc 0, 0 s, output in out/008-v2_place.txt, sha256 5ac1890bad7473e86b5f5c93b970966c5e65e920974b7d9b84a9e423964ee1af
+committed: flux in its place
+4. the run-period block alone, R.npz, the generator comparisons that need no Stage G, the predictions
+009 v2_profile: rc 0, 0 s, output in out/009-v2_profile.txt, sha256 9257ebebf934ba06c8ec56fa311d9ab738c02db742fcf4b36490241a5d6a3a4f
+010 v2_period_labels: rc 0, 0 s, output in out/010-v2_period_labels.txt, sha256 a1a72d157a5341553e8dd65fb5de805580716b664a52f2276a1048bf1096023b
+011 fd_chain_profile: rc 0, 0 s, output in out/011-fd_chain_profile.txt, sha256 d1656a937b25c5cdf1b17244a251e56900d27c36291f70b59a97ef26f271b7c8
+committed: the profile
+     profile 3b1faaad90f3, 89 digests still to come
+012 fd_chain_profile: rc 0, 0 s, output in out/012-fd_chain_profile.txt, sha256 8158a4b8dfeeb22f995763a2d9d906ae8bf2cf289f584402c64dcb6945063820
+013 v2_result: rc 0, 0 s, output in out/013-v2_result.txt, sha256 93e91e0c92f8bfa32a7970f965c9ed1c9dcff3bfc9cd0a19db4c4fb0dbcd81c7
+014 fd_gencmp139: rc 0, 0 s, output in out/014-fd_gencmp139.txt, sha256 3f8bc0232e68c763660413820e1e5697c44410d5f6055459ff41b63419a07018
+015 fd_gencmp139: rc 0, 0 s, output in out/015-fd_gencmp139.txt, sha256 c2674781f3799ce812d4140ff4b6770410e966be651e5fc6ee513d441f6b0fb7
+016 v2_place: rc 0, 0 s, output in out/016-v2_place.txt, sha256 cce12662e040315252ca9706648a9c0585ef50aa17241b4f2a4ac75c74888301
+committed: defs in its place
+017 fd_gencmp139: rc 0, 0 s, output in out/017-fd_gencmp139.txt, sha256 260b805ab1bf839d10d953b52c5779dfc2af30f2b9254c6e03aec91c0bc51644
+018 v2_place: rc 0, 0 s, output in out/018-v2_place.txt, sha256 bb993a1bfb25218e869709d24b4927c272ca9ba465af80b6d2978bcaf8a57b77
+committed: native in its place
+019 fd_g_predictions139: rc 0, 0 s, output in out/019-fd_g_predictions139.txt, sha256 86661ad92252fca043a475f4921473bfcca8be966848befef3de66e9a595cbcc
+020 v2_place: rc 0, 0 s, output in out/020-v2_place.txt, sha256 bdcd6eee44fd7a3ef7b34eb1bb626b4080b36f023bb243b585868acde829a619
+committed: fig10 in its place
+021 v2_place: rc 0, 0 s, output in out/021-v2_place.txt, sha256 d50dfe4b631b8f6fb45922324719f8800c9ca22b1cf7ef9a9a330ce6514b1aee
+committed: ch-set in its place
+5. first-without, cpl-chain
+022 v2_profile: rc 0, 0 s, output in out/022-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+023 v2_period_labels: rc 0, 0 s, output in out/023-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+024 fd_chain_profile: rc 0, 0 s, output in out/024-fd_chain_profile.txt, sha256 b9775c19ba868fae785e3236260319a11e0fafb40a952684a3eda466d4155df0
+committed: the profile
+     profile 7725f91c314b, 75 digests still to come
+025 fd_chain_profile: rc 0, 11 s, output in out/025-fd_chain_profile.txt, sha256 13a3010f512e6de70356a71e1fa3b41ccc66107f2c16b5dd30567a99571fc322
+026 v2_place: rc 0, 0 s, output in out/026-v2_place.txt, sha256 1343fe98f275897542a1acbf6bb6c12361a0d6ec62d4e20e784d2b0aeaee4953
+committed: first-without in its place
+027 v2_profile: rc 0, 1 s, output in out/027-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+028 v2_period_labels: rc 0, 0 s, output in out/028-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+029 fd_chain_profile: rc 0, 0 s, output in out/029-fd_chain_profile.txt, sha256 12ad39de29384440e9bc65174e02f768afea2dad508c235921b8f6dd44fdaa2c
+committed: the profile
+     profile 2dcd2e90c905, 46 digests still to come
+030 fd_chain_profile: rc 0, 16 s, output in out/030-fd_chain_profile.txt, sha256 53e903b9644b04234338cada8d5a957ebf4fb4681ea10076885244dc1c7619a3
+031 v2_place: rc 0, 0 s, output in out/031-v2_place.txt, sha256 ee2916cebd2d73730c0b78709ab190a271c59c9e6e065ac256e076219c4fd69b
+committed: cpl-chain in its place
+6. ch
+032 fd_gencmp139: rc 0, 0 s, output in out/032-fd_gencmp139.txt, sha256 f600c58b1cc060c0b2048444d3a870be133a55520a5630b46e60dd85b82d0879
+033 v2_place: rc 0, 0 s, output in out/033-v2_place.txt, sha256 24d4107d894c43249a242f1f58ac700b6f26109ac68fcbd26ead532d4c561736
+committed: ch in its place
+7. V_F
+034 v2_vf_inputs: rc 0, 0 s, output in out/034-v2_vf_inputs.txt, sha256 c91122a2cf2a91b9ad04e992c82176ad5b58b7adb494e481298abb5d1e9ffad0
+035 v2_place: rc 0, 0 s, output in out/035-v2_place.txt, sha256 8ba556033e0513d17994a1ce349297c65bbf4ada24d71a069bd386fb4384e36a
+committed: vf-inputs in its place
+036 v2_profile: rc 0, 0 s, output in out/036-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+037 v2_period_labels: rc 0, 0 s, output in out/037-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+038 fd_chain_profile: rc 0, 0 s, output in out/038-fd_chain_profile.txt, sha256 b24c6ae02ac2d4ee71bb873118a2405b2574d97e176af39722f56681cdabb86b
+committed: the profile
+     profile c38971bc04c1, 18 digests still to come
+039 fd_chain_profile: rc 0, 0 s, output in out/039-fd_chain_profile.txt, sha256 34679fc1fe3de4b782f9ac0a76ae51125f91ac919d6a276846bbab096c041118
+040 v2_place: rc 0, 0 s, output in out/040-v2_place.txt, sha256 b3d0bd88b41763ae33adbea72cf502f154e49499716f333bfb394f4eed012bf0
+committed: vf-block in its place
+041 v2_profile: rc 0, 0 s, output in out/041-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+042 v2_period_labels: rc 0, 0 s, output in out/042-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+043 fd_chain_profile: rc 0, 0 s, output in out/043-fd_chain_profile.txt, sha256 ee341b0b65224756a05f7a3b8ba54695f54d555b9f16d23d7080d785e97cdba8
+committed: the profile
+     profile 9ef6af9d16ce, 17 digests still to come
+044 fd_chain_profile: rc 0, 11 s, output in out/044-fd_chain_profile.txt, sha256 b966d7329a4cb0ce6f27d887af1efae628d5341f6be65e4475b5ffd4f90ab399
+045 v2_place: rc 0, 0 s, output in out/045-v2_place.txt, sha256 a7f76fdf76ff9c9341c921e7ea9181a92b02a8a5cb51d4872dd02e15afb6e852
+committed: first-ch in its place
+046 v2_profile: rc 0, 0 s, output in out/046-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+047 v2_period_labels: rc 0, 0 s, output in out/047-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+048 fd_chain_profile: rc 0, 0 s, output in out/048-fd_chain_profile.txt, sha256 930af1e3c4e8f7fa1e6eb2b41258865b65b4e3bba926ea9eff8d83e059ba2a7e
+committed: the profile
+     profile 5a2912543bc3, 3 digests still to come
+049 fd_chain_profile: rc 0, 25 s, output in out/049-fd_chain_profile.txt, sha256 4e3539183b37f12dabed5e189b9a7d8095ebb0b8bc139c1574d3c2f4666fa295
+050 v2_place: rc 0, 0 s, output in out/050-v2_place.txt, sha256 760ea8fcd2bbb9bc5bb54f3f6243650853b22cfb3d3c1f4f348375e5d22f4c92
+committed: vf-chain in its place
+051 v2_profile: rc 0, 0 s, output in out/051-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+052 v2_period_labels: rc 0, 0 s, output in out/052-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+053 fd_chain_profile: rc 0, 0 s, output in out/053-fd_chain_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+committed: the profile
+     profile 854ba1dabeb8, 0 digests still to come
+054 fd_chain_profile: rc 0, 0 s, output in out/054-fd_chain_profile.txt, sha256 2bb2bfe419f047fd420f7ad4fcab3e7119f6bf834771871812a2f742aceea05a
+055 v2_place: rc 0, 0 s, output in out/055-v2_place.txt, sha256 d65c39d57dc053ded975e6df57cbf59bf83c67c8755fb374602195cc6eb5d7bc
+committed: p2 in its place
+056 v2_profile: rc 0, 0 s, output in out/056-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+057 v2_period_labels: rc 0, 0 s, output in out/057-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+058 fd_chain_profile: rc 0, 0 s, output in out/058-fd_chain_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+committed: the profile
+     profile 854ba1dabeb8, 0 digests still to come
+059 v2_place: rc 0, 0 s, output in out/059-v2_place.txt, sha256 c1c92b9157d6c64adfb556aa3646e3bdfae5297d719d18bdbd0bd9be5132939d
+060 v2_cr: rc 0, 0 s, output in out/060-v2_cr.txt, sha256 ae9c19c71fb66a3d7feeb622649f40b18f37911fdb66dc165a0c98080979244e
+  fd/data-product/fd_data_product.json: 1024 4, 16 2, 535 1, 42 zero; 0 new, 0 gone
+  fd/data-product/fd_data_product_C_e.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/data-product/fd_data_product_C_model_abs.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/data-product/fd_data_product_C_resp.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/data-product/fd_data_product_C_total_plus_C_resp.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/data-product/fd_data_product_cells.csv: 16 2, 202 1, 38 zero; 0 new, 0 gone
+  fd/data-product/fd_data_product_corr_C_total_plus_C_resp.csv: 272 1; 0 new, 0 gone
+  fd/deposit-candidate/cells.csv: 32 2, 162 1, 46 zero; 0 new, 0 gone
+  fd/deposit-candidate/correlation.csv: 272 1; 0 new, 0 gone
+  fd/deposit-candidate/covariance.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/deposit-candidate/deposit.json: 256 4, 32 2, 458 1, 61 zero; 0 new, 0 gone
+  fd/deposit-candidate/predictions-reference.json: 16 4, 16 2, 28 1, 176 made up; 0 new, 0 gone
+  fd/figures/fd_g_fig_modes.json: 872 1, 153 zero, 197 made up, 1 explained; 0 new, 0 gone
+  fd/figures/fd_g_fig_ratio.json: 724 1, 237 zero, 168 made up, 3 explained; 0 new, 0 gone
+  fd/figures/fd_g_fig_sens.json: 417 1, 94 zero, 200 made up, 9 explained; 0 new, 0 gone
+  fd/gencmp/readout/ch.json: 160 2, 286 1, 968 made up; 0 new, 0 gone
+  fd/gencmp/readout/defs.json: 320 2, 536 1, 2320 made up; 0 new, 0 gone
+  fd/gencmp/readout/native.json: 96 2, 150 1, 540 explained; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json: 210 1, 6 zero, 408 made up; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json: 66 4, 102 2, 1342 1, 67 zero, 3861 made up, 48 rounding; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json: 1236 1, 51 zero, 1445 made up, 2 explained, 120 rounding; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json: 104 2, 333 1, 424 made up; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json: 915 1, 37 zero, 2107 made up, 180 rounding; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2/fd_g_fig_modes.json: 871 1, 153 zero, 198 made up, 1 explained; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2/fd_g_fig_ratio.json: 723 1, 237 zero, 168 made up, 4 explained; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2/fd_g_fig_sens.json: 417 1, 94 zero, 200 made up, 9 explained; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json: 210 1, 6 zero, 408 made up; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json: 66 4, 102 2, 1345 1, 69 zero, 3856 made up, 48 rounding; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json: 1238 1, 50 zero, 1444 made up, 2 explained, 120 rounding; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json: 104 2, 333 1, 424 made up; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json: 912 1, 37 zero, 2110 made up, 180 rounding; 0 new, 0 gone
+  fd/gencmp-e/rerun1/chain/pins/predictions-chdefs.json: ; 0 new, 0 gone
+  fd/gencmp-e/rerun1/pred/predictions.json: ; 0 new, 0 gone
+  fd/readout/fd_ct_5b_audit.json: 1454 1; 0 new, 0 gone
+  fd/readout/fd_ct_5b_periods.json: 1090 1; 0 new, 0 gone
+  fd/readout/fd_flux_boot_readout.json: 210 1, 6 zero, 408 made up; 0 new, 0 gone
+  fd/readout/fd_g_diag_readout.json: 66 4, 102 2, 1343 1, 67 zero, 3860 made up, 48 rounding; 0 new, 0 gone
+  fd/readout/fd_g_followup_readout.json: 1236 1, 51 zero, 1445 made up, 2 explained, 120 rounding; 0 new, 0 gone
+  fd/readout/fd_g_readout.json: 104 2, 333 1, 424 made up; 0 new, 0 gone
+  fd/readout/fd_g_sens2_readout.json: 920 1, 37 zero, 2102 made up, 180 rounding; 0 new, 0 gone
+  fd/with-cpl/block/cpl_block.json: 50 1; 0 new, 0 gone
+  fd/with-cpl/block/cpl_block.npz: 1024 4, 16 2, 256 1; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl.json: 1536 4, 16 2, 567 1, 42 zero; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl_C_PL5D.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl_C_e.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl_C_model_abs.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl_C_resp.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl_C_total_plus_C_resp.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl_C_total_plus_C_resp_plus_C_PL5D.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl_cells.csv: 16 2, 234 1, 38 zero; 0 new, 0 gone
+  fd/with-cpl/data-product/fd_data_product_cpl_corr_C_total_plus_C_resp_plus_C_PL5D.csv: 272 1; 0 new, 0 gone
+  fd/with-cpl/deposit-candidate/cells.csv: 32 2, 162 1, 46 zero; 0 new, 0 gone
+  fd/with-cpl/deposit-candidate/correlation.csv: 272 1; 0 new, 0 gone
+  fd/with-cpl/deposit-candidate/covariance.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-cpl/deposit-candidate/deposit.json: 256 4, 32 2, 458 1, 61 zero; 0 new, 0 gone
+  fd/with-cpl/deposit-candidate/predictions-reference.json: 16 4, 16 2, 28 1, 176 made up; 0 new, 0 gone
+  fd/with-cpl/figures/fd_g_fig_modes.json: 871 1, 153 zero, 198 made up, 1 explained; 0 new, 0 gone
+  fd/with-cpl/figures/fd_g_fig_ratio.json: 724 1, 237 zero, 168 made up, 3 explained; 0 new, 0 gone
+  fd/with-cpl/figures/fd_g_fig_sens.json: 417 1, 94 zero, 200 made up, 9 explained; 0 new, 0 gone
+  fd/with-cpl/readout/fd_flux_boot_readout.json: 210 1, 6 zero, 408 made up; 0 new, 0 gone
+  fd/with-cpl/readout/fd_g_diag_readout.json: 66 4, 102 2, 1347 1, 70 zero, 3853 made up, 48 rounding; 0 new, 0 gone
+  fd/with-cpl/readout/fd_g_followup_readout.json: 1233 1, 50 zero, 1449 made up, 2 explained, 120 rounding; 0 new, 0 gone
+  fd/with-cpl/readout/fd_g_readout.json: 104 2, 333 1, 424 made up; 0 new, 0 gone
+  fd/with-cpl/readout/fd_g_sens2_readout.json: 919 1, 38 zero, 2103 made up, 179 rounding; 0 new, 0 gone
+  fd/with-cpl/table/fd_cpl_table.json: 132 4, 412 2, 8183 1, 325 zero, 16556 made up, 4 explained, 695 rounding; 0 new, 9104 gone
+  fd/with-vf/block/vf_block.json: 112 1; 0 new, 0 gone
+  fd/with-vf/block/vf_block.npz: 1792 4, 16 2; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf.json: 2048 4, 16 2, 599 1, 42 zero; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_C_PL5D.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_C_e.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_C_e_infl.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_C_model_abs.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_C_resp.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_C_total_plus_C_resp_plus_DeltaC_e.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_DeltaC_e.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_cells.csv: 16 2, 266 1, 38 zero; 0 new, 0 gone
+  fd/with-vf/data-product/fd_data_product_vf_corr_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv: 272 1; 0 new, 0 gone
+  fd/with-vf/deposit-candidate/cells.csv: 32 2, 162 1, 46 zero; 0 new, 0 gone
+  fd/with-vf/deposit-candidate/correlation.csv: 272 1; 0 new, 0 gone
+  fd/with-vf/deposit-candidate/covariance.csv: 256 4, 16 1; 0 new, 0 gone
+  fd/with-vf/deposit-candidate/deposit.json: 256 4, 32 2, 458 1, 61 zero; 0 new, 0 gone
+  fd/with-vf/deposit-candidate/predictions-reference.json: 16 4, 16 2, 28 1, 176 made up; 0 new, 0 gone
+  fd/with-vf/figures/fd_g_fig_modes.json: 872 1, 153 zero, 197 made up, 1 explained; 0 new, 0 gone
+  fd/with-vf/figures/fd_g_fig_ratio.json: 722 1, 237 zero, 168 made up, 5 explained; 0 new, 0 gone
+  fd/with-vf/figures/fd_g_fig_sens.json: 417 1, 94 zero, 200 made up, 9 explained; 0 new, 0 gone
+  fd/with-vf/p2/gch.vf.json: 160 2, 288 1, 2 zero, 968 made up; 0 new, 0 gone
+  fd/with-vf/p2/gdefs.vf.json: 320 2, 538 1, 2320 made up, 3 rounding; 0 new, 0 gone
+  fd/with-vf/p2/gnat.vf.json: 96 2, 152 1, 540 explained, 2 rounding; 0 new, 0 gone
+  fd/with-vf/readout/vf-nopl-E/fd_flux_boot_readout.json: 210 1, 6 zero, 408 made up; 0 new, 0 gone
+  fd/with-vf/readout/vf-nopl-E/fd_g_diag_readout.json: 66 4, 102 2, 1336 1, 67 zero, 3861 made up, 54 rounding; 0 new, 0 gone
+  fd/with-vf/readout/vf-nopl-E/fd_g_followup_readout.json: 1211 1, 50 zero, 1442 made up, 2 explained, 149 rounding; 0 new, 0 gone
+  fd/with-vf/readout/vf-nopl-E/fd_g_readout.json: 104 2, 333 1, 424 made up; 0 new, 0 gone
+  fd/with-vf/readout/vf-nopl-E/fd_g_sens2_readout.json: 891 1, 36 zero, 2090 made up, 222 rounding; 0 new, 0 gone
+  fd/with-vf/readout/vf-nopl-S/fd_g_readout.json: 104 2, 333 1, 424 made up; 0 new, 0 gone
+  fd/with-vf/readout/vf-with-E/fd_flux_boot_readout.json: 210 1, 6 zero, 408 made up; 0 new, 0 gone
+  fd/with-vf/readout/vf-with-E/fd_g_diag_readout.json: 66 4, 102 2, 1339 1, 67 zero, 3859 made up, 53 rounding; 0 new, 0 gone
+  fd/with-vf/readout/vf-with-E/fd_g_followup_readout.json: 1210 1, 50 zero, 1446 made up, 2 explained, 146 rounding; 0 new, 0 gone
+  fd/with-vf/readout/vf-with-E/fd_g_readout.json: 104 2, 333 1, 424 made up; 0 new, 0 gone
+  fd/with-vf/readout/vf-with-E/fd_g_sens2_readout.json: 901 1, 36 zero, 2082 made up, 220 rounding; 0 new, 0 gone
+  fd/with-vf/readout/vf-with-S/fd_g_readout.json: 104 2, 333 1, 424 made up; 0 new, 0 gone
+  fd/with-vf/table/fd_vf_table.json: 72 1, 128 made up; 0 new, 552 gone
+  s1/readout/s1_assembly.json: 4 4, 171 1, 18 zero; 0 new, 0 gone
+  cr139.json: 12 2, 9 1, 3 zero, 8 explained; 9 new, 69 gone
+  10 files of version 1's aren't there: the F0, F0b and F1 grades, which version 2 doesn't make
+  7 files of version 1's aren't there: studies of version 1 that no chain step makes
+  126 files of version 1's aren't there: copies of replica files, not results
+  4 files of version 1's aren't there: made on the way, by programs that version 2 replaces with fd_gencmp139.py refs
+  1 files of version 1's aren't there: a control of version 1's second figure run
+  12 files of version 1's aren't there: version 1's first run of the CH figures; the second is figures-a2, which version 2 has
+  11 files of version 1's aren't there: left out of version 2 by the profile's omit list; v2_cr.py makes cr
+  6 files of version 1's aren't there: NO VERSION 2 STEP MAKES THESE YET (fd_supplement_covariances.py and a text): a release needs them
+  6 files have no counterpart in version 1's folder: cresp/CRESP-REPORT.md, cresp/cresp.json, fd/with-vf/inputs/V_F.csv, fd/with-vf/inputs/vf_inputs.json, predictions/fig10-SHA256SUMS, predictions/fig10-predictions.json
+COMPARE 70043 numbers are version 1's times their factor (14148 times 4, 3388 times 2, 52507 times 1), 3811 are zero in both; 80399 weren't asked (76305 of made-up generators, 1159 explained, 2935 rounding errors below 1e-6); 0 are neither, or missing
+CONTROL of the comparison
+  noticed: a cross section times 2 again
+  noticed: a variance times 2, not 4
+  noticed: a chi2 of the tune 1% off
+  noticed: a cell of a .csv file
+  noticed: a file away
+REHEARSAL PASS
