@@ -93,7 +93,7 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         with mock.patch.object(F, "pinned", lambda doc: {f"{self.root}/a.npz": "0" * 64, f"{F.PSCRATCH}/{F.BKG}": "1" * 64}), \
                 mock.patch.object(F.ratios139, "receipt_products", lambda: {r: "2" * 64 for f in F.ratios139.FILES.values() for r in f[1:3]}), \
                 mock.patch.object(F.rfiles139, "affected", lambda *a: {"affected": [], "no_claim": False}), mock.patch.object(F.subprocess, "run", self.git), \
-                mock.patch.object(F.rfiles139, "same_lists"), mock.patch.object(F, "SECOND", "cells139.json"):  # a committed file in place of the second lists
+                mock.patch.object(F.rfiles139, "same_lists"), mock.patch.object(F, "unread", lambda *a: []), mock.patch.object(F, "SECOND", "cells139.json"):  # a committed file in place of the second lists
             s = F.setup("@PW@/code", "@PW@/run")
         s["pinned"] = {f"{self.root}/a.npz": "0" * 64, f"{self.root}/b.npy": "1" * 64} | {p: h for p, h in s["pinned"].items() if p.startswith("@PW@")}
         self.setup = (json.dumps(s, indent=1) + "\n").encode()
