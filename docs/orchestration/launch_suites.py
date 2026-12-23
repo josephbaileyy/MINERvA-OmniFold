@@ -95,6 +95,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, estimators: C3's development runs K1 (the director allowed the five configurations 2026-12-23; every stage needs its own GO)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c3p-dev-20261223":
         "C3's development runs (login route, GPU nodes in CPU mode)",
+    # 2026-12-23, estimators: C4's timing fit (the director's ruling C4-INSTALL-1222: its own GO)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c4-timing-20261223":
+        "C4's timing fit (login route, one debug job)",
     # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
         "The missed-event test's first run at 139.57 (login route, one CPU job)",
@@ -119,6 +122,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, bias-plan: folds of existing results and unfolds of fake data (CAUSE-RUN-1223, the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch":
         "CAUSE-RUN at 139.57 (login route, one CPU job, or two)",
+    # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
+    "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
+        "One look at version 2's background file, read-only (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
