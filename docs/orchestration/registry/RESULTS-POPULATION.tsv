@@ -229,6 +229,8 @@ docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/rea
 docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/ch.json	included	14	
 docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/defs.json	included	24	
 docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/native.json	included	6	
+docs/orchestration/state/v2-5d-20261222/fd/nuwro-ch-20261223/fd_g_readout.json	included	10	
+docs/orchestration/state/v2-5d-20261222/fd/nuwro-ch-20261223/nuwro_ch_values.json	included	32	
 docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json	included	10	
 docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json	included	10	
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/p2/gch.vf.json	included	14	
