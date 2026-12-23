@@ -3,9 +3,8 @@
 
     python3 -B mk_cause.py --repo <a clone with main> --private <folder> [--truth <table>] [--check]        (needs numpy)
 
-launch.json (beside this file) names the merge commit whose code runs, and for each job to be launched its form and the sha256 of its truth table:
-{"commit": "...", "jobs": {"all": "<sha256>"}}, or {"first": "none"}, later with "second": "<sha256>". Every table is read once by the program that
-will use it, so a wrong form is found here.
+launch.json (beside this file) names the merge commit whose code runs, and the one job: {"commit": "...", "jobs": {"first": "none"}}, the form first
+without a truth table. Every other form is refused (JOBS; the director, 2026-12-23), though the program and generate() still know them.
 
 code.sha256               (here)      the files of the clone at NERSC (files.txt), each with its digest at that commit
 connect_cause_<form>.sh   (here)      the launcher of the missed-event test at commit BASE, with the changes in EDITS
@@ -24,6 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 END = "@@END-OF-SENT-FILE@@"
+JOBS = {"first": "none"}  # the only job: step A, C0 and B4, without a truth table (the director, 2026-12-23)
 BASE = "445a30c5747fd5801a60e27cf94a5c4520fd01e1"  # the merge of #2736, from which the missed-event test was launched
 FIRST = "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch/connect_met139.sh"
 FIRST_SHA = "74bdcdaee7ba1b3297961cf0ee3b6db1aea450eca57911272c90fd8b67dc7cdc"
@@ -139,8 +139,8 @@ def main(argv=None):
     if top.returncode == 0:
         raise SystemExit("--private lies in a git checkout")
     want, rc, made = json.loads((HERE / "launch.json").read_text()), 0, {}
-    if not want["jobs"]:
-        raise SystemExit("launch.json names no job yet")
+    if want["jobs"] != JOBS or a.truth:
+        raise SystemExit(f"only the job {JOBS} is allowed, without a truth table")
     for form, digest in want["jobs"].items():
         made.update(generate(a.repo, a.truth.read_bytes() if a.truth and digest != "none" else None, want["commit"], form, digest))
     for name, body in made.items():

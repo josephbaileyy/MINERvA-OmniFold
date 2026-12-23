@@ -121,7 +121,7 @@ EXTRA_PACKAGES = {
         "Copy of the missed-event test's results home, read-only (login route)",
     # 2026-12-23, bias-plan: folds of existing results and unfolds of fake data (CAUSE-RUN-1223, the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch":
-        "CAUSE-RUN at 139.57 (login route, one CPU job, or two)",
+        "CAUSE-RUN at 139.57 (login route, one CPU job)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",

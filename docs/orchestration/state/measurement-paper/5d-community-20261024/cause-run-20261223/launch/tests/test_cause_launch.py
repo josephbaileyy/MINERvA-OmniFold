@@ -7,7 +7,9 @@ The login script runs for real on a made-up scratch with stand-in Slurm commands
 files.txt from the working tree. One test runs the program's own test file for real from the clone; elsewhere a stand-in answers for it. The
 launcher runs with a stand-in ssh that records what it was given.
 """
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -17,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 PKG = Path(__file__).resolve().parents[1]
@@ -66,7 +69,8 @@ class Base(unittest.TestCase):
         git(cls.repo, "add", "-A")
         git(cls.repo, "commit", "-qm", "made up")
         cls.c = git(cls.repo, "rev-parse", "HEAD")
-        old, MK.BASE = MK.BASE, cls.c
+        cls.first_commit = old = MK.BASE
+        MK.BASE = cls.c
         cls.addClassCleanup(setattr, MK, "BASE", old)
         cls.gen = {f: MK.generate(str(cls.repo), None if f == "first" else TABLE, cls.c, f, "none" if f == "first" else sha(TABLE))
                    for f in ("all", "first", "second")}
@@ -271,13 +275,14 @@ class Launcher(Base):
         (d / "lock").write_text("token=ACK-COV2D-T1\n")
         (d / "submit_all.sh").write_bytes(self.gen["all"]["submit_all.sh"])
         self.tool("ssh", 'echo "${@: -1}" >> "$T/ssh"; cat > "$T/sent"; echo done')
-        (d / "snap").mkdir(mode=0o700)
+        (d / "psu").mkdir()
+        (d / "mid").write_text("0" * 31 + "1\n")
         self.where = d / "co"
         self.where.mkdir()
         git(self.where, "init", "-q")
         hosts = self.where / "docs/orchestration/fleet-hosts.txt"
         hosts.parent.mkdir(parents=True)
-        hosts.write_text(f"{Path('/etc/machine-id').read_text().strip()}\ta\tb\tc\n")
+        hosts.write_text("0" * 31 + "1\ta\tb\tc\n")
         git(self.where, "add", "-A")
         git(self.where, "commit", "-qm", "x")
         shutil.copy(PKG / "fetch_remote.sh", self.where)
@@ -286,7 +291,12 @@ class Launcher(Base):
                      ("\nCERT=/Users/josephbailey/.ssh/nersc-cert.pub\n", f"\nCERT={d}/key-cert.pub\n"),
                      (f"\nOUTROOT={MK.MINE}/out\nCOPYROOT={MK.MINE}/final-read\nSTOPF={MK.HUB}/NERSC-STOP\n",
                       f"\nOUTROOT={d}/out\nCOPYROOT={d}/final-read\nSTOPF={d}/hub/NERSC-STOP\n"),
-                     (f"\nSL={MK.MINE}/submit_all.sh ", f"\nSL={d}/submit_all.sh "))
+                     (f"\nSL={MK.MINE}/submit_all.sh ", f"\nSL={d}/submit_all.sh "),
+                     ("\nPP_MID=/etc/machine-id\n", f"\nPP_MID={d}/mid\n"), ("\nPP_PSU=/sys/class/power_supply\n", f"\nPP_PSU={d}/psu\n"))
+        # not in /home/agent, which GitHub's machine doesn't have; and safe_dir refuses /tmp, where this test can live
+        text, n = re.subn(r"\nSNAPROOT=/private/\S+\n", f"\nSNAPROOT={d}/snap\n", text)
+        self.assertEqual((n, text.count("bad=$(safe_dir ")), (1, 2))
+        text = text.replace("bad=$(safe_dir ", "bad=$(true ")
         self.con = self.where / "connect_cause_all.sh"
         self.con.write_text(text)
 
@@ -369,6 +379,31 @@ class Generator(Base):
         made = {p.name for p in PKG.iterdir() if p.name == "code.sha256" or p.name.startswith("connect_")}
         self.assertEqual(made, {"code.sha256", *(f"connect_cause_{f}.sh" for f in want["jobs"])} if want["jobs"] else set())
         self.assertEqual({p.name for p in PKG.glob("submit_*")}, {"submit_head.sh", "submit_tail.sh"})
+        if not want["jobs"]:
+            return  # before the merge whose commit it names
+        self.assertEqual(want["jobs"], MK.JOBS)
+        with mock.patch.object(MK, "BASE", self.first_commit):  # from this repository's own history
+            for name, body in MK.generate(str(REPO), None, want["commit"], "first", "none").items():
+                if not name.startswith("submit_"):  # that one lies in the hub; the launcher pins its sha256
+                    self.assertEqual((PKG / name).read_bytes(), body, name)
+
+    def test_only_the_job_without_a_table_is_written(self):
+        here, out = self.d / "pkg", self.d / "private"
+        shutil.copytree(PKG, here, ignore=shutil.ignore_patterns("tests", "connect_*", "code.sha256"))
+        out.mkdir()
+        (self.d / "table").write_bytes(TABLE)
+        args = ["--repo", str(self.repo), "--private", str(out)]
+        with mock.patch.object(MK, "HERE", here), contextlib.redirect_stdout(io.StringIO()):
+            for jobs, more in (({"all": sha(TABLE)}, ["--truth", str(self.d / "table")]), ({"second": sha(TABLE)}, ["--truth", str(self.d / "table")]),
+                               ({"first": "none", "second": sha(TABLE)}, ["--truth", str(self.d / "table")]), ({}, []),
+                               ({"first": "none"}, ["--truth", str(self.d / "table")])):
+                (here / "launch.json").write_text(json.dumps({"commit": self.c, "jobs": jobs}))
+                with self.assertRaisesRegex(SystemExit, "only the job"):
+                    MK.main(args + more)
+                self.assertEqual((list(out.iterdir()), list(here.glob("connect_*"))), ([], []))
+            (here / "launch.json").write_text(json.dumps({"commit": self.c, "jobs": {"first": "none"}}))
+            self.assertEqual((MK.main(args), MK.main(args + ["--check"])), (0, 0))
+        self.assertEqual({p.name: p.read_bytes() for p in (out / "submit_first.sh", here / "connect_cause_first.sh", here / "code.sha256")}, self.gen["first"])
 
 
 if __name__ == "__main__":
