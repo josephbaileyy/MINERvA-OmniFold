@@ -42,7 +42,18 @@
 - **Small c takes longer.** The smoke times each setting by itself. If the price check is above the limit, it goes to the director first, as before.
 - **A stop at max_iter is a result:** the setting is ineligible, and the row doesn't run again.
 
-## 4. What does not change
+## 4. The code change and the freeze gate
+
+- **`smooth_candidate.py` accepts only the three old values, for C2 and C3′ alike.** It changes before C3′'s smoke (the director's choice): C3′ accepts exactly
+  the five values, and C2 keeps its three. Tests show both, and that every other value is refused. `review` reads the change.
+- **This is allowed now.** C2's last counted run has ended, and C3′'s code freeze starts only with its smoke's first row (clarification 7, section 3).
+- **C3′'s part of the freeze gate (run G6) does not run again before the smoke,** as long as the change touches only which values of c are accepted. That check comes
+  before any fit and doesn't enter it. The smoke then runs all five values through the changed file on the real simulated inputs.
+- **The smoke does not replace the gate for the counted runs.** It takes the development route, and G3 and G4 use `fs4_sm_entry.py`, which only the gate has run. So **G6 passes
+  again on the final files, with the selected setting's own configuration, before C3′'s first G3 or G4 row.** It is a job of its own with its own GO. If no setting is selected, it isn't needed.
+- **If the change touches anything else,** G6 runs again before the smoke, with c = 10⁻⁶, the value that needs the most iterations.
+
+## 5. What does not change
 
 - **Seeds, criteria, tie rule and order.** Ties go to the larger λ. Tol 1e-10, max_iter 3,000 and 32 threads stay.
 - **The knots, the basis and the boundary** (clarification 2), and the penalty of the pair blocks (clarification 6).
