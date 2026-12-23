@@ -24,6 +24,7 @@ OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:6
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:17725
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:19740
+OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:18145
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:20270
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:20275
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:20310
@@ -56,4 +57,5 @@ OK   nd-unfolding/pet/EVENT_IDENTITY_JOIN_CONTRACT.md:259
 OK   nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json:627
 OK   nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json:628
 OK   docs/orchestration/state/eavail-switch-pricing-20261031/step0/step0-stat-transcript.txt:8
-CITATIONS 58/58 hold at d61d0c1751697bec66d2635e07920ca2905b1c4e
+OK   docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/outputs/probe_out.txt:124
+CITATIONS 60/60 hold at 2c08422d073c76e06b248e7b8782cce4c3854274

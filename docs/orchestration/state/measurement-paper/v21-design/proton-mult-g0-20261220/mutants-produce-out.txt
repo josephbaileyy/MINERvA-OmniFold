@@ -1,5 +1,6 @@
-# mutants_g0_produce.py (sha256 1e1f1f671bcb1e6eabd59088cf24395323a36824d25345127e6a0d275405db1b) at d61d0c1751697bec66d2635e07920ca2905b1c4e, ops slot of 2026-12-23T10:42:18Z, start=2026-12-23T10:42:49Z rc=0 end=2026-12-23T10:46:43Z
-# supersedes the 40/40 run at cb0e697a (in this file's history); body below is the run's stdout+stderr, verbatim
+# mutants_g0_produce.py (sha256 406d3c8747d88e0834bcfd6ae1328e949b0331b8698f87144f8913e3d2a2d47d) at 2f999f3527745d465b40b4de4374e468300ef77d, ops GO, start=2026-12-23T15:38:28Z rc=1 end=2026-12-23T15:49:46Z
+# 77 of 80 killed. The three survivors were gaps in the tests, not faults of the program. After three test additions they were run once more, below.
+# supersedes the run at d61d0c17 (in this file's history); both bodies are the runs' stdout+stderr, verbatim
 BASELINE passes
 MUTANT A-absent-as-present KILLED
 MUTANT A-type-unread KILLED
@@ -54,5 +55,38 @@ MUTANT H-rc-not-last KILLED
 MUTANT H-any-file-name KILLED
 MUTANT parts-not-independent KILLED
 MUTANT rc-not-set KILLED
+MUTANT first-runs-fault KILLED
+MUTANT list-forgotten KILLED
+MUTANT error-text-breaks-the-line KILLED
+MUTANT error-text-uncut KILLED
+MUTANT selset-hashed-twice KILLED
+MUTANT S-mc-only KILLED
+MUTANT S-first-file-only KILLED
+MUTANT S-selset-unchecked KILLED
+MUTANT S-reference-unchecked KILLED
+MUTANT S-absent-reference-differs KILLED
+MUTANT S-unreadable-file-unsaid KILLED
+MUTANT S-stops-at-the-first-difference KILLED
+MUTANT S-list-any-shape KILLED
+MUTANT S-list-fixed-refused SURVIVED
+MUTANT S-one-any-shape KILLED
+MUTANT S-vertex-unchecked KILLED
+MUTANT S-two-leaves-ok KILLED
+MUTANT S-fixed-as-one KILLED
+MUTANT S-differences-uncounted KILLED
+MUTANT read-failure-stops-the-sample KILLED
+MUTANT read-failure-forgotten SURVIVED
+MUTANT a-lists-sz-failure-forgotten SURVIVED
+MUTANT line-failure-stops-the-sample KILLED
+MUTANT V-all-rows KILLED
+MUTANT V-values-uncounted KILLED
+MUTANT V-len-unchecked KILLED
 MUTANT never-overwrites-dropped KILLED
-MUTANTS 54/54 killed
+MUTANTS 77/80 killed
+
+# the three survivors again, at 2c08422d073c76e06b248e7b8782cce4c3854274 (g0_produce.py unchanged), start=2026-12-23T17:06:06Z rc=0 end=2026-12-23T17:07:46Z
+BASELINE passes
+MUTANT S-list-fixed-refused KILLED
+MUTANT read-failure-forgotten KILLED
+MUTANT a-lists-sz-failure-forgotten KILLED
+MUTANTS 3/3 killed

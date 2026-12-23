@@ -130,8 +130,8 @@ EXCLUDED = {
     "docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_produce.py": (
         "needs uproot and awkward, which this runner does not install: it writes its AnaTuple fixtures with uproot "
         "and fails at import ('No module named awkward', record-checks run 50871253252 at cb0e697a). Its receipts "
-        "run on omni-fleet: 39 tests OK and 40/40 mutants at cb0e697a (mutants-produce-out.txt)",
-        "tier3-design", "2026-12-28"),
+        "run on omni-fleet: 67 tests OK at 2c08422d (tests-out.txt) and 80 of 80 mutants killed, 3 of them only after "
+        "three test additions (mutants-produce-out.txt)", "tier3-design", "2027-01-31"),
 }
 
 SUITE_TIMEOUT = 900

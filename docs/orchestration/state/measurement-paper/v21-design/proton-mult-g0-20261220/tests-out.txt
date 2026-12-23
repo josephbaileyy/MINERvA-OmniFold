@@ -1,5 +1,5 @@
-# The four test suites at 68e94247be2f362624a45fcd29ff2ad90ac30ece, on this machine (fleet python 3, x86_64), 2026-12-23. Each: python3 -B <suite> -v. Bodies verbatim.
-## test_read_g0 start=2026-12-23T11:53:56Z end=2026-12-23T11:53:57Z rc=0 skipped=0
+# The four test suites at 2c08422d073c76e06b248e7b8782cce4c3854274, on this machine (fleet python 3, x86_64), 2026-12-23. Each: python3 -B <suite> -v. Bodies verbatim.
+## test_read_g0 start=2026-12-23T17:07:46Z end=2026-12-23T17:07:46Z rc=0 skipped=0
 test_absent_with_tar_absent_or_resized_is_a_regeneration (__main__.Carry.test_absent_with_tar_absent_or_resized_is_a_regeneration) ... ok
 test_absent_with_tar_at_its_size_is_carried_with_a_known_source (__main__.Carry.test_absent_with_tar_at_its_size_is_carried_with_a_known_source) ... ok
 test_absent_without_tar_line_is_incomplete (__main__.Carry.test_absent_without_tar_line_is_incomplete) ... ok
@@ -9,6 +9,7 @@ test_branch_counts (__main__.Good.test_branch_counts) ... ok
 test_no_generators_incomplete (__main__.Good.test_no_generators_incomplete) ... ok
 test_pass (__main__.Good.test_pass) ... ok
 test_repeated_data_gates_pass_and_the_edges_of_u6_and_u7 (__main__.Good.test_repeated_data_gates_pass_and_the_edges_of_u6_and_u7) ... ok
+test_a_list_with_another_number_of_graded_rows_is_b3 (__main__.Incomplete.test_a_list_with_another_number_of_graded_rows_is_b3) ... ok
 test_b_row_missing (__main__.Incomplete.test_b_row_missing) ... ok
 test_c_row_missing (__main__.Incomplete.test_c_row_missing) ... ok
 test_g_row_missing (__main__.Incomplete.test_g_row_missing) ... ok
@@ -25,14 +26,19 @@ test_r_data_rows_inconsistent_with_u_are_incomplete (__main__.Incomplete.test_r_
 test_r_rows_inconsistent_with_u_are_incomplete (__main__.Incomplete.test_r_rows_inconsistent_with_u_are_incomplete) ... ok
 test_report_never_gates_and_has_no_union_without_the_json (__main__.Incomplete.test_report_never_gates_and_has_no_union_without_the_json) ... ok
 test_rows_by_vertex_although_no_vertex_agrees (__main__.Incomplete.test_rows_by_vertex_although_no_vertex_agrees) ... ok
+test_shapes (__main__.Incomplete.test_shapes)
+a difference, a missing or an impossible summary make G0 incomplete, never PASS, and are not a STOP ... ok
 test_u_row_missing (__main__.Incomplete.test_u_row_missing) ... ok
+test_v_row_missing (__main__.Incomplete.test_v_row_missing) ... ok
 test_bad_sha (__main__.Malformed.test_bad_sha) ... ok
 test_duplicate_row (__main__.Malformed.test_duplicate_row) ... ok
 test_key_order (__main__.Malformed.test_key_order) ... ok
+test_list_sizes_have_four_bins (__main__.Malformed.test_list_sizes_have_four_bins) ... ok
 test_no_begin (__main__.Malformed.test_no_begin) ... ok
 test_no_end (__main__.Malformed.test_no_end) ... ok
 test_nonfinite_min (__main__.Malformed.test_nonfinite_min) ... ok
 test_second_g_line_or_mc_g_line (__main__.Malformed.test_second_g_line_or_mc_g_line) ... ok
+test_second_shape_summary_or_v_line (__main__.Malformed.test_second_shape_summary_or_v_line) ... ok
 test_unknown_line (__main__.Malformed.test_unknown_line) ... ok
 test_unknown_playlist (__main__.Malformed.test_unknown_playlist) ... ok
 test_declaration_reader_and_cases_name_the_same_rules (__main__.StopRules.test_declaration_reader_and_cases_name_the_same_rules) ... ok
@@ -40,10 +46,10 @@ test_each_planted_case_stops_its_check_with_its_rule_id (__main__.StopRules.test
 test_every_reader_stop_reason_has_a_known_id (__main__.StopRules.test_every_reader_stop_reason_has_a_known_id) ... ok
 
 ----------------------------------------------------------------------
-Ran 38 tests in 0.315s
+Ran 43 tests in 0.203s
 
 OK
-## test_g0_produce start=2026-12-23T11:53:57Z end=2026-12-23T11:54:32Z rc=0 skipped=0
+## test_g0_produce start=2026-12-23T17:07:46Z end=2026-12-23T17:08:17Z rc=0 skipped=0
 test_absent_input_and_absent_tar_is_carry_regeneration (__main__.GeneratorsAndHpss.test_absent_input_and_absent_tar_is_carry_regeneration) ... ok
 test_absent_input_with_the_tar_is_carry_hpss (__main__.GeneratorsAndHpss.test_absent_input_with_the_tar_is_carry_hpss) ... ok
 test_d_rows_carry_size_and_mtime (__main__.GeneratorsAndHpss.test_d_rows_carry_size_and_mtime) ... ok
@@ -58,6 +64,11 @@ test_a_lines_cover_12_playlists_and_types (__main__.HappyPath.test_a_lines_cover
 test_all_checks_pass (__main__.HappyPath.test_all_checks_pass) ... ok
 test_other_runs_are_left_out_of_every_tree (__main__.HappyPath.test_other_runs_are_left_out_of_every_tree) ... ok
 test_u_counts_exclude_failed_reco_and_other_runs (__main__.HappyPath.test_u_counts_exclude_failed_reco_and_other_runs) ... ok
+test_a_stored_length_other_than_sz_is_counted (__main__.Lists.test_a_stored_length_other_than_sz_is_counted) ... ok
+test_no_entry_in_any_selected_row_stops_b4 (__main__.Lists.test_no_entry_in_any_selected_row_stops_b4) ... ok
+test_one_value_in_every_entry_stops_b2 (__main__.Lists.test_one_value_in_every_entry_stops_b2) ... ok
+test_the_reader_and_the_producer_name_the_same_branches (__main__.Lists.test_the_reader_and_the_producer_name_the_same_branches) ... ok
+test_the_v_line_counts_entries_of_the_selected_rows_only (__main__.Lists.test_the_v_line_counts_entries_of_the_selected_rows_only) ... ok
 test_absent_bkgaware_reads_incomplete (__main__.References.test_absent_bkgaware_reads_incomplete) ... ok
 test_absent_merge_json_passes_with_u5c_not_checkable (__main__.References.test_absent_merge_json_passes_with_u5c_not_checkable) ... ok
 test_an_oversized_json_is_too_large (__main__.References.test_an_oversized_json_is_too_large) ... ok
@@ -76,12 +87,25 @@ test_the_selected_event_of_a_gate_is_graded_and_the_other_is_not (__main__.Repea
 test_too_few_graded_rows_stop_u6 (__main__.RepeatedGates.test_too_few_graded_rows_stop_u6) ... ok
 test_two_selected_rows_with_the_vertex_of_one_event_are_left_out (__main__.RepeatedGates.test_two_selected_rows_with_the_vertex_of_one_event_are_left_out) ... ok
 test_absent_first_file_is_a1 (__main__.Robustness.test_absent_first_file_is_a1) ... ok
+test_an_error_text_stays_on_its_line (__main__.Robustness.test_an_error_text_stays_on_its_line) ... ok
 test_identity_packing_refuses_aliasing_values (__main__.Robustness.test_identity_packing_refuses_aliasing_values) ... ok
 test_leaf_type_unsigned (__main__.Robustness.test_leaf_type_unsigned) ... ok
 test_never_overwrites (__main__.Robustness.test_never_overwrites) ... ok
 test_producer_exception_ends_rc1_and_reads_incomplete (__main__.Robustness.test_producer_exception_ends_rc1_and_reads_incomplete) ... ok
 test_relative_manifest_path_stops_the_producer (__main__.Robustness.test_relative_manifest_path_stops_the_producer) ... ok
+test_the_selected_set_is_hashed_once (__main__.Robustness.test_the_selected_set_is_hashed_once) ... ok
 test_usage (__main__.Robustness.test_usage) ... ok
+test_a_branch_missing_from_a_later_file_leaves_the_others (__main__.Shapes.test_a_branch_missing_from_a_later_file_leaves_the_others) ... ok
+test_a_branch_of_two_leaves_has_no_shape (__main__.Shapes.test_a_branch_of_two_leaves_has_no_shape) ... ok
+test_a_list_read_as_one_number_leaves_the_other_branches (__main__.Shapes.test_a_list_read_as_one_number_leaves_the_other_branches)
+the first run's fault, in either file of the playlist ... ok
+test_a_missing_count_leaves_out_the_line_that_needs_it (__main__.Shapes.test_a_missing_count_leaves_out_the_line_that_needs_it)
+the later file has the branch but not its _sz ... ok
+test_an_absent_reference_is_not_a_shape (__main__.Shapes.test_an_absent_reference_is_not_a_shape) ... ok
+test_an_unreadable_file_is_a_difference (__main__.Shapes.test_an_unreadable_file_is_a_difference) ... ok
+test_every_difference_is_listed_at_once (__main__.Shapes.test_every_difference_is_listed_at_once) ... ok
+test_one_number_read_as_a_list_leaves_the_other_branches (__main__.Shapes.test_one_number_read_as_a_list_leaves_the_other_branches) ... ok
+test_the_summary_is_the_first_line_and_counts_everything (__main__.Shapes.test_the_summary_is_the_first_line_and_counts_everything) ... ok
 test_constant_branch_b2 (__main__.StopCases.test_constant_branch_b2) ... ok
 test_data_count_differs_from_bkgaware_u5a (__main__.StopCases.test_data_count_differs_from_bkgaware_u5a) ... ok
 test_duplicate_in_anatuple_u3 (__main__.StopCases.test_duplicate_in_anatuple_u3) ... ok
@@ -97,10 +121,10 @@ test_var_length_differs_from_sz_c1 (__main__.StopCases.test_var_length_differs_f
 test_wider_fps_split_passes_with_the_differences_reported (__main__.StopCases.test_wider_fps_split_passes_with_the_differences_reported) ... ok
 
 ----------------------------------------------------------------------
-Ran 51 tests in 35.352s
+Ran 67 tests in 30.736s
 
 OK
-## test_g0_fleet start=2026-12-23T11:53:56Z end=2026-12-23T11:54:31Z rc=0 skipped=0
+## test_g0_fleet start=2026-12-23T17:08:17Z end=2026-12-23T17:08:30Z rc=0 skipped=0
 test_a_failed_job_still_fetches_what_exists (__main__.Fetch.test_a_failed_job_still_fetches_what_exists) ... ok
 test_a_linked_file_is_left_out (__main__.Fetch.test_a_linked_file_is_left_out) ... ok
 test_every_fetched_name_passes_the_launchers_member_check (__main__.Fetch.test_every_fetched_name_passes_the_launchers_member_check) ... ok
@@ -166,7 +190,7 @@ test_the_hsi_listing_matches_the_readers_tar (__main__.Login.test_the_hsi_listin
 test_usage_and_inside_a_job (__main__.Login.test_usage_and_inside_a_job) ... ok
 
 ----------------------------------------------------------------------
-Ran 62 tests in 34.778s
+Ran 62 tests in 12.459s
 
 OK
 make_g0_fleet: carriage returns in ['login.sh']: the pins hash raw bytes
@@ -175,11 +199,13 @@ make_g0_fleet --check: OK (27 bound files)
 make_g0_fleet --check: DRIFT login.sh (27 bound files)
 make_g0_fleet --check: DRIFT connect.sh (27 bound files)
 make_g0_fleet --check: DRIFT connect.sh (27 bound files)
-## test_generators start=2026-12-23T11:53:56Z end=2026-12-23T11:53:57Z rc=0 skipped=0
+## test_generators start=2026-12-23T17:08:30Z end=2026-12-23T17:08:30Z rc=0 skipped=0
 test_a_directory_a_wrong_line_and_a_repeat_are_found (__main__.Generators.test_a_directory_a_wrong_line_and_a_repeat_are_found) ... ok
 test_every_row_is_a_file_its_source_line_names (__main__.Generators.test_every_row_is_a_file_its_source_line_names) ... ok
+test_every_row_is_the_surveys (__main__.SurveyShapes.test_every_row_is_the_surveys) ... ok
+test_the_reader_expects_the_same_branches_types_and_lists (__main__.SurveyShapes.test_the_reader_expects_the_same_branches_types_and_lists) ... ok
 
 ----------------------------------------------------------------------
-Ran 2 tests in 0.041s
+Ran 4 tests in 0.018s
 
 OK
