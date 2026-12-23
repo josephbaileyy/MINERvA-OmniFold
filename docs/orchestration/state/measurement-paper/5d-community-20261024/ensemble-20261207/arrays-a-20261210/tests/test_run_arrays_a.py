@@ -16,6 +16,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 import shutil
 import tempfile
@@ -535,6 +536,34 @@ class CommittedTable(Base):
         self.refuses(ra.check_producer, [{"name": "a", "code_sha256": {}}], prod)
         (prod / "y.py").write_bytes(b"z")
         self.refuses(ra.check_producer, ms, prod)
+
+    def test_the_producer_clones_truths_module_is_its_commits(self):
+        """KI 152: s5p_numerics imports s5p_truths.py and no table's code_sha256 lists it"""
+        prod, have, none = self.t / "prod", "a" * 40, "b" * 40
+        f = put(self.t, f"prod/{ra.TRUTHS}", b"truths")
+        with mock.patch.object(ra, "TRUTHS_SHA", {have: f["sha256"], none: None}):
+            ra.check_truths(have, prod)
+            self.refuses(ra.check_truths, "c" * 40, prod, contains="no nd-unfolding/s5p_truths.py digest is recorded")
+            self.refuses(ra.check_truths, none, prod, contains="has no such file")
+            (prod / ra.TRUTHS).write_bytes(b"other")
+            self.refuses(ra.check_truths, have, prod, contains="at the producer clone is not")
+            (prod / ra.TRUTHS).unlink()
+            self.refuses(ra.check_truths, have, prod, contains="at the producer clone is not")
+            ra.check_truths(none, prod)
+            (prod / ra.TRUTHS).symlink_to(self.t / put(self.t, "elsewhere.py", b"truths")["path"])
+            self.refuses(ra.check_truths, have, prod, contains="at the producer clone is not")
+
+    def test_every_class_tables_producer_has_its_truths_digest(self):
+        """each digest is the module's at that commit, by git; the commits are exactly the committed tables' producers"""
+        repo = os.environ.get("ARRAYSA_TABLES_REPO", str(REPO))
+        tables = [json.loads(p.read_text()) for p in sorted((PKG_DIR / "tables").glob("arrays-a-*.json"))]
+        self.assertEqual({t["producer_commit"] for t in tables}, set(ra.TRUTHS_SHA))
+        for commit, want in ra.TRUTHS_SHA.items():
+            if subprocess.run(["git", "-C", repo, "cat-file", "-e", commit], capture_output=True).returncode:
+                self.skipTest(f"{repo} lacks {commit}")
+            got = subprocess.run(["git", "-C", repo, "cat-file", "blob", f"{commit}:{ra.TRUTHS}"], capture_output=True)
+            with self.subTest(commit):
+                self.assertEqual(hashlib.sha256(got.stdout).hexdigest() if got.returncode == 0 else None, want)
 
     def test_one_producer_for_the_real_table(self):
         table, _ = real_table()
@@ -1187,6 +1216,7 @@ class Plan(Base):
                    mock.patch.object(ra, "check_table", lambda *x: []),
                    mock.patch.object(ra, "check_inputs", lambda *x: None),
                    mock.patch.object(ra, "check_producer", lambda *x: None),
+                   mock.patch.object(ra, "TRUTHS_SHA", {"p" * 40: None}),
                    mock.patch.object(ra, "check_reads", lambda *x: 0),
                    mock.patch.object(ra, "debug_plan", lambda *x: seen.append(("DEBUG_PLAN", x)) or {"sha256": "c"}),
                    mock.patch.object(ra, "check_plan", lambda *x, **k: seen.append((x[-1], k)) or {})]
@@ -1333,6 +1363,15 @@ class Plan(Base):
         self.refuses(call, "debug", contains="wrapper")
         call, seen = self.gates_world()
         self.assertIsNotNone(call("debug", receipt=None))
+
+    def test_every_pass_checks_the_producers_truths_module(self):
+        """KI 152: gates holds the clone to the digest recorded for the table's producer"""
+        for which in ("debug", "preflight", "main"):
+            with self.subTest(which):
+                call, _ = self.gates_world()
+                put(self.P, ra.TRUTHS, b"not in this commit")
+                self.refuses(call, which, contains="has no such file")
+                (self.P / ra.TRUTHS).unlink()
 
     def test_a_symlinked_producer_of_this_pw_refuses(self):
         """NIT (a799b536): the comment says wrapper AND producer are compared RESOLVED, but --producer is compared by

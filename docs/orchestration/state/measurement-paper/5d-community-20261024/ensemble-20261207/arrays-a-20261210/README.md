@@ -665,7 +665,9 @@ of timing: in batch 2's submit and in batch 3's second one, the read-back passed
 - Anything else stops and cancels, as before. The last read-back only prints, so several records never stopped it.
 
 **One case still stops by design.** A record without a throttle is refused. The 11 records of that day all showed one. Whether Slurm shows it for an array
-split to its last task, such as periods139r's three repeats, has not been seen.
+split to its last task, such as periods139r's three repeats, has not been seen. Slurm's source (24.11 and 25.05,
+`src/slurmctld/job_mgr.c`) keeps the throttle on the array's main record, and a split task shows that one. The version NERSC runs has
+not been checked, so the refusal stays.
 
 **Tests:** `Login.test_an_array_that_slurm_split_is_read_whole` and `test_a_split_array_with_one_wrong_record_stops`, on the real 11 records. Their state, node count
 and dependency are from the split array that batch 2's log shows, since batch 3's stopped run never printed them.
@@ -1073,6 +1075,26 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    a cov2d window, and the verify deploy must be a commit holding the bound files. universes139 and
    setA139 joined the list on 2026-12-22 (tags u39 and a39). universes139's production has passed; setA139's verify
    waits for its table, its run and its fetch.
+
+## After version 2: the driver follow-up (2026-12-23; ibu-chi)
+
+This changes the driver, so it merges only once version 2 is on main: version 2's records name the driver's earlier hash. Nothing that
+ran is affected. The items are those of the read of #2638 (D1 to D15) and known issue 152.
+
+- **periods139r's validation is one fetch (D1, D2, D4, D5).** The driver and the table builder take only the accepted periodsfix
+  fetch, by path and sha256 (`P139R_FETCH`, `P139R_FETCH_SHA` in `run_arrays_a.py`). Before, the driver took any fetch with the right
+  marker, and the builder took one whose repeat files or manifest had been changed.
+- **The builder (D6, D12).** It refuses a source table whose replicas are not exactly the 30, in the members and in the table steps.
+  A fetch missing from the commit is a plain REFUSED.
+- **The manifest hook (D9)** refuses periodsfix by name before it looks at the run folder.
+- **The producer's `s5p_truths.py` (known issue 152).** `s5p_numerics.py` imports it and no table lists it. The driver now holds it
+  to one digest per producer (`TRUTHS_SHA`) before every pass; at setA's producer the file must be absent. A producer without an entry
+  is refused, so a new class needs one. The job script asks git for untracked files in both clones, whatever git's settings say.
+- **Tests (D7, D13, D14, D15).** The mutant copy holds the accepted fetch. The login test checks the deployed clone and the submit, the
+  hook test the printed command, and the packing test what the check does with each class's first job.
+- **Not changed:** D3 (the debug login submits before the driver checks the live marker) and D8 (a failed pin write can leave two files
+  out of step) were accepted as they are. D10 is meant: `commit` records where a table was built. D11 is safe: the route guard only
+  refuses more than it must.
 
 ## Regenerating
 

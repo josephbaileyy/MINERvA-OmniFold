@@ -288,7 +288,8 @@ class JobScript(unittest.TestCase):
         self.job = self.d / "sbatch_arrays_a.sh"
         self.job.write_text(src.replace(old, f"PY={self.d}/bin/python3 ", 1))
         fake_bin(self.d, "git", f'''echo "git $*" >> {self.log}
-case "$3" in rev-parse) if [[ $2 == */wrapper ]]; then echo {M}; else basename "$2" | sed s/producer-//; fi ;; status) ;; esac''')
+case "$3" in rev-parse) if [[ $2 == */wrapper ]]; then echo {M}; else basename "$2" | sed s/producer-//; fi ;;
+  status) case "$2" in *"/${{T_UNTRACKED:-none}}"*) case "$*" in *" --untracked-files=all") echo "?? nd-unfolding/x.py" ;; esac ;; esac ;; esac''')
         fake_bin(self.d, "scontrol", f'echo "scontrol $*" >> {self.log}; [ "$1" = show ] && echo "JobId=$3 ExcNodeList=nid1"; exit 0')
         fake_bin(self.d, "hostname", "echo nid1")
         fake_bin(self.d, "python3", f'''if [ "$1" = -I ] && [ "$2" = -c ]; then case "$3" in
@@ -367,6 +368,15 @@ exit ${{T_DRV:-0}}''')
         # the driver parses that argv (a usage error would be the smoke's first failure)
         a = ra.parse(want.split()[4:])
         self.assertEqual((a.which, a.cls, a.plan, a.debug_receipt), ("debug", CLS, None, None))
+
+    def test_an_untracked_file_in_either_clone_stops_whatever_git_is_configured_to_hide(self):
+        """KI 152: status is asked for untracked files, so status.showUntrackedFiles=no cannot hide one"""
+        for tree, needle in (("wrapper", "STOP the wrapper is not clean at M"), ("producer-", "is not clean at its commit")):
+            with self.subTest(tree):
+                self.log.unlink(missing_ok=True)
+                r = self.go(self.dbg_pw, M, CLS, "debug", "T:" + "1" * 64, T_UNTRACKED=tree)
+                self.assertEqual((r.returncode, self.driver_calls()), (2, []), r.stdout)
+                self.assertIn(needle, r.stdout)
 
     def test_a_production_pass_passes_plan_and_receipt(self):
         for which in ("first", "main", "repeat"):
@@ -714,8 +724,9 @@ case "$1" in
   config) echo "${{T_IDXSPARSE-false}}" ;;
   checkout) echo "$4" > "$dir/.head" ;;
   rev-parse) case "$*" in *refs/tags/*) [ -n "${{T_TAG_MISSING:-}}" ] && exit 1; echo "${{T_TAG:-{SETA_PRODUCER}}}"; exit 0 ;; esac
+    case "$dir" in */producer-*) [ -n "${{T_PRODHEAD:-}}" ] && {{ echo "$T_PRODHEAD"; exit 0; }} ;; esac
     if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
-  status) ;;
+  status) case "$dir" in */producer-*) [ -z "${{T_PRODDIRTY:-}}" ] || echo "$T_PRODDIRTY" ;; esac ;;
   worktree) p="${{@: -2:1}}"; mkdir -p "$p"; echo "${{@: -1}}" > "$p/.head" ;;
 esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
@@ -1094,6 +1105,17 @@ exec {sys.executable} "$@"''')
                 self.clear()
                 r = self.go(M, "debug", cls, T_TAG=want)
                 self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [want], r.stdout[-400:])
+                # the deployed clone is AT it, and the login went on to submit (review of #2638, D13)
+                self.assertIn(f"\nproducer {want} porcelain=[] head={want}\n", r.stdout)
+                self.assertEqual((r.returncode, len(self.sbatches())), (0, 1), r.stdout[-400:])
+
+    def test_a_producer_clone_at_another_commit_or_not_clean_is_not_submitted(self):
+        for env in ({"T_PRODHEAD": "e" * 40}, {"T_PRODDIRTY": " M nd-unfolding/s5p_numerics.py"}):
+            with self.subTest(env):
+                self.clear()
+                r = self.go(M, "debug", "periods139r", T_TAG=ra.P139R_PRODUCER, **env)
+                self.assertEqual((r.returncode, self.sbatches()), (2, []), r.stdout[-400:])
+                self.assertIn(f"STOP producer {ra.P139R_PRODUCER} is not clean at its commit", r.stdout)
 
     def test_the_superseded_periods139_is_never_submitted(self):
         """Its 30 replicas ran without the KI-113 fix: debug and submit stop before a command runs or a folder is made."""

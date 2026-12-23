@@ -17,6 +17,7 @@ import hashlib
 import io
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -161,14 +162,24 @@ RERUN_DEFINITION = {
                   "5b_ALL anchor stand"}
 
 
+#: the replicas, in the source table's order: three dumps, ten bootstrap seeds each
+REPLICAS = [f"5b_P{p}_b{b}_j-" for p, first in (("A", 1001), ("B", 2001), ("C", 3001)) for b in range(first, first + 10)]
+
+
 def build_rerun(repo, commit, producer, validation_fetch) -> tuple[dict, dict]:
     if producer != ra.P139R_PRODUCER:
         raise Refused(f"{RERUN}'s producer is {ra.P139R_PRODUCER}, not {producer}")
-    if not ra.P139R_FETCH.fullmatch(str(validation_fetch)):          # the driver's own rule, so it takes what is built
-        raise Refused(f"{validation_fetch} is not the path of a periodsfix production fetch")
+    if validation_fetch != ra.P139R_FETCH:                           # the driver's own rule, so it takes what is built
+        raise Refused(f"{validation_fetch} is not the accepted periodsfix production fetch {ra.P139R_FETCH}")
+    try:
+        out = mpt.show(repo, commit, validation_fetch, binary=True)
+    except subprocess.CalledProcessError:
+        raise Refused(f"{validation_fetch} is not a file of {commit}") from None
+    if hashlib.sha256(out).hexdigest() != ra.P139R_FETCH_SHA:
+        raise Refused(f"{validation_fetch} at {commit} is not the accepted fetch {ra.P139R_FETCH_SHA}")
     fix, fix_sha = mt.fix_record(repo, commit)
     val = mt.setA_validation(repo, commit, validation_fetch, producer, fix, fix_sha, VALIDATION)
-    whole_files(mpt.show(repo, commit, validation_fetch, binary=True), validation_fetch)
+    whole_files(out, validation_fetch)
     rel = f"{mt.HERE}/tables/arrays-a-periods139.json"
     raw = mpt.show(repo, commit, rel, binary=True)
     sums = mpt.show(repo, commit, f"{mt.HERE}/tables/SHA256SUMS").splitlines()
@@ -176,6 +187,8 @@ def build_rerun(repo, commit, producer, validation_fetch) -> tuple[dict, dict]:
         raise Refused(f"{rel} at {commit} is not the one its SHA256SUMS names")
     src = mt.strict_json(raw, rel)
     members, tables = ra.periods_rerun(src, val)
+    if [m["name"] for m in members] != REPLICAS or [n for t in tables for n in t["members"]] != REPLICAS:
+        raise Refused(f"{rel}'s bootstrap replicas are not the {len(REPLICAS)} of {RERUN}, in its members and its table steps")
     same = {k: src[k] for k in ("schema", "writer", "dtype", "fence", "input_manifest", "input_roots", "manifest", "roster",
                                 "stage1")}
     return {**same, "class": RERUN, "commit": commit, "producer_commit": producer, "definition": RERUN_DEFINITION,

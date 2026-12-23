@@ -1092,8 +1092,10 @@ P139R_VAL, P139R_MEMBER = "periodsfix", "5b_PC_b3001_j-"
 P139R_PRODUCER = "a4fde1d9cae498d39161dd0478de95258db36c69"
 P139R_VALIDATION = re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-periodsfix-[0-9]{8}T[0-9]{6}Z/main/task-0/"
                               r"5b_PC_b3001_j-/ensemble_data\.done")
-#: that PW's committed fetch: its own folder name, so neither setA's nor a debug-only class's fetch can stand in
-P139R_FETCH = re.compile(re.escape(PKG.rsplit("/", 1)[0]) + r"/arrays-a-run-[0-9]{8}/periodsfix-fetch-[0-9]{8}T[0-9]{6}Z/s\.out")
+#: that PW's fetch: the ONE the director accepted (commit 553abb6a), by path and sha256. Nothing here re-reads its records
+#: or its manifest, so no other bytes stand in, whatever a table says (review of #2638, D1, D2, D4, D5)
+P139R_FETCH = PKG.rsplit("/", 1)[0] + "/arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out"
+P139R_FETCH_SHA = "2766306f6d1102edccc9593932b50cc63f4affd402dcfbe527d1210be46c8aaf"
 
 
 def periods_rerun(src: dict, val: dict) -> tuple[list[dict], list[dict]]:
@@ -1124,7 +1126,7 @@ def periods_rerun(src: dict, val: dict) -> tuple[list[dict], list[dict]]:
 def check_periods139r(table: dict, wrapper: Path) -> None:
     """periods139r's class-defining values, beyond check_table_139's: the producer and fix record; the committed
     periods139 table (its own checks run again here) as the source of every member and table step, by periods_rerun; the
-    validation a periodsfix production PW's task-0 marker, as the COMMITTED fetch dumps it; and the code set the
+    validation a periodsfix production PW's task-0 marker, as the ACCEPTED fetch dumps it; and the code set the
     committed periodsfix table's plus the stage-1 inspect pin."""
     if table.get("producer_commit") != P139R_PRODUCER or \
             (obj(table.get("fix")).get("path"), obj(table.get("fix")).get("sha256")) != SA139_FIX:
@@ -1136,9 +1138,8 @@ def check_periods139r(table: dict, wrapper: Path) -> None:
     [ref] = check_table(one, "periodsfix", wrapper)
     v = obj(table["validations"][P139R_VAL])
     fetch = str(v.get("fetch"))
-    if not P139R_VALIDATION.fullmatch(v["done"]) or not P139R_FETCH.fullmatch(fetch) or \
-            not HEX64.fullmatch(str(v.get("fetch_sha256"))):
-        raise Refused("the periods139r validation is not a periodsfix production PW's task-0 marker from a committed fetch")
+    if not P139R_VALIDATION.fullmatch(v["done"]) or (fetch, v.get("fetch_sha256")) != (P139R_FETCH, P139R_FETCH_SHA):
+        raise Refused("the periods139r validation is not a periodsfix production PW's task-0 marker from the accepted fetch")
     try:
         pre, blocks, _ = cp.fetch_sections(plain_committed(wrapper, fetch, v["fetch_sha256"], "the periodsfix fetch"))
     except cp.Unreadable as exc:
@@ -1547,6 +1548,29 @@ def check_inputs(members: list[dict], wrapper: Path) -> None:
             continue
         if regular(wrapper, m["reference"]) is None or rp.sha256_file(wrapper / m["reference"]) != m["reference_sha256"]:
             raise Refused(f"{m['name']}: its reference in W is not {m['reference_sha256']}")
+
+
+#: s5p_numerics.py imports this module at its top, and ensemble_data.code_pins does not list it, so no table's code_sha256
+#: holds it (KI 152): its sha256 at each producer a class table names; None: that producer has no such file
+TRUTHS = "nd-unfolding/s5p_truths.py"
+TRUTHS_SHA = {
+    "4231b14de5ea693e92cb31b1358a816b5c2f6625": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+    "a4fde1d9cae498d39161dd0478de95258db36c69": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+    "2c96065956d59b29a1ec0e7c611d52536f92a785": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+    "c1cba7bfb214a82abde5580c72c9ef3c4704e73f": "6c6dbc052785fbcbb37f0a1475d6222ed264fd67a3f7741df45c5233a34d0632",
+    "1a08792570e688c0ff428a5d0c57848559b49531": None}
+
+
+def check_truths(commit, producer: Path) -> None:
+    """The producer clone's s5p_truths.py is the one its commit holds (or is absent, where the commit has none)."""
+    if commit not in TRUTHS_SHA:
+        raise Refused(f"no {TRUTHS} digest is recorded for producer {commit}")
+    want, path = TRUTHS_SHA[commit], producer / TRUTHS
+    if want is None:
+        if os.path.lexists(path):
+            raise Refused(f"{TRUTHS} is at the producer clone, and {commit} has no such file")
+    elif regular(producer, TRUTHS) is None or rp.sha256_file(path) != want:
+        raise Refused(f"{TRUTHS} at the producer clone is not {want}")
 
 
 def check_producer(members: list[dict], producer: Path) -> None:
@@ -2402,6 +2426,7 @@ def gates(a) -> dict:
     anchors = table_anchors(table, a.cls)
     check_inputs([*members, *anchors], wrapper)
     check_producer([*members, *anchors], a.producer)
+    check_truths(table.get("producer_commit"), a.producer)
     n_reads = check_reads(table, [*members, *anchors], wrapper, a.producer, a.cls)
     census = census_139(a, members, anchors, table.get("validations")) if census_class(a.cls) else None
     if census is not None:

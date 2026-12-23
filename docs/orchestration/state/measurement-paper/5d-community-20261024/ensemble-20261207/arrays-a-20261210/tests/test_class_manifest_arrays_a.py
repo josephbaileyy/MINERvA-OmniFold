@@ -516,15 +516,35 @@ class EveryClass(unittest.TestCase):
         self.assertEqual(cm.ROSTER_CLASSES, want)
         self.assertEqual(cm.ROSTER_CLASSES["periods139r"], "C_PL,5D")
 
+    def test_the_printed_command_is_the_roster_verifiers(self):
+        """review of #2638, D14: what the hook prints for each of those classes, not only the map it is keyed by"""
+        rel = "KNOWN_ISSUES.md"                                       # any tracked file: only its presence is asked
+        for cls, ensemble in cm.ROSTER_CLASSES.items():
+            with self.subTest(cls), tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()) as so, \
+                    mock.patch.multiple(cm, build=lambda *a: ([], []), roster_pins=lambda *a: (rel, "1" * 64, "2" * 64),
+                                        part_rows=lambda *a: ([], [], {}), repo_root=lambda: Path(t)):
+                (Path(t) / rel).touch()
+                part = ["--part", f"{t}/part", "--expect-part-sha256", "3" * 64] if cls in cm.PART_CLASSES else []
+                rc = cm.main(["--pw", f"{t}/ensemble-arraysa-{cls}-20261211T010000Z", "--class", cls, "--out", f"{t}/out", *part])
+                self.assertEqual(rc, 0)
+                cmd = shlex.split(so.getvalue().splitlines()[-1])
+                self.assertEqual((cmd[3], cmd[cmd.index("--class") + 1], cmd[cmd.index("--definition") + 1]),
+                                 (str(cm.ROSTER_VERIFIER), ensemble, "139"))
+
     def test_a_one_member_fix_validation_has_no_class_verifier(self):
-        """review of #2581, D5: the hook refuses periodsfix by name, before it reads the PW or writes anything"""
-        with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()) as so, \
-                contextlib.redirect_stderr(io.StringIO()) as se:
-            rc = cm.main(["--pw", f"{t}/ensemble-arraysa-periodsfix-20261211T010000Z", "--class", "periodsfix",
-                          "--out", f"{t}/out"])
-            self.assertFalse((Path(t) / "out").exists())
-        self.assertNotEqual(rc, 0)
-        self.assertIn("periodsfix has no class verifier and no class manifest", so.getvalue() + se.getvalue())
+        """review of #2581, D5: the hook refuses periodsfix by name, before it reads the PW or writes anything; so an
+        existing PW with a debug marker gets this refusal, not the debug one (review of #2638, D9)"""
+        for name in ("ensemble-arraysa-periodsfix-20261211T010000Z", "ensemble-debug-arraysa-periodsfix-20261211T010000Z"):
+            for marker in (False, True):
+                with self.subTest(name, marker=marker), tempfile.TemporaryDirectory() as t, \
+                        contextlib.redirect_stdout(io.StringIO()) as so, contextlib.redirect_stderr(io.StringIO()) as se:
+                    if marker:
+                        (Path(t) / name).mkdir()
+                        (Path(t) / name / "ENS-DEBUG-PW.json").write_text("{}\n")
+                    rc = cm.main(["--pw", f"{t}/{name}", "--class", "periodsfix", "--out", f"{t}/out"])
+                    self.assertFalse((Path(t) / "out").exists())
+                    self.assertNotEqual(rc, 0)
+                    self.assertIn("periodsfix has no class verifier and no class manifest", so.getvalue() + se.getvalue())
 
 
 class CrespHook(Hook):
