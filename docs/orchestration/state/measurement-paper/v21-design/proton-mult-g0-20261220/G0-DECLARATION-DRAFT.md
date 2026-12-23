@@ -268,7 +268,7 @@ All files are in this directory, on PR #2411.
 
 | file | what it is | checked by |
 |---|---|---|
-| `g0_produce.py` | the producer (section 4): S, A, L, U, G, B, V, R, C, D and H lines | `test_g0_produce.py` (66 tests on uproot-written files); `mutants_g0_produce.py` (80 mutants; result and head in `mutants-produce-out.txt`) |
+| `g0_produce.py` | the producer (section 4): S, A, L, U, G, B, V, R, C, D and H lines | `test_g0_produce.py` (67 tests on uproot-written files); `mutants_g0_produce.py` (80 mutants; result and head in `mutants-produce-out.txt`) |
 | `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (43 tests, at least one planted case per rule); `mutants_read_g0.py` (81 mutants; result and head in `mutants-read-out.txt`) |
 | `generators.tsv` | LR's G0-D list, 94 rows with source lines (section 3, G0-D) | `test_generators.py` |
 | `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (62 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; since then the pins and, on 2026-12-23, the sparse deploy and the NERSC-STOP gate changed, with three more mutants; `mutants-fleet-out.txt`) |

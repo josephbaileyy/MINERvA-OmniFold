@@ -339,6 +339,7 @@ class StopCases(Base):
         text = out.read_text()
         self.assertIn("kind=fixed\tcap=3\tcount=NA", text)
         _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-S"][0], "PASS")  # an array may be stored at a fixed length
         self.assertEqual(v["G0-C"][0], "STOP")
         self.assertIn("C1", v["G0-C"][1])
 
@@ -353,6 +354,7 @@ class StopCases(Base):
         self.assertIn("n_len_mismatch=%d\t" % (ROWS // 2), text)
         self.assertIn("n_cross_mismatch=0\t", text)
         _, v, _ = self.grade(out)
+        self.assertEqual(v["G0-S"][0], "PASS")  # an array may be stored at a fixed length
         self.assertEqual(v["G0-C"][0], "STOP")
         self.assertIn("C1", v["G0-C"][1])
 
@@ -460,6 +462,25 @@ class Shapes(Base):
                 self.assertEqual(rc, 1)
                 self.assertIn("\t%s\twant=%s\tgot=MISSING\n" % (b, P.expected_shapes(sample)[b]), out.read_text())
                 self.assertIn("# producer stopped (%s read %s): " % (sample, b), out.read_text())
+                notes = [l for l in out.read_text().splitlines() if l.startswith("# producer stopped")]
+                self.assertEqual([l for l in notes if " read " not in l], [])  # no line is made from the first file alone
+                self.fails_only(out, sample, b)
+                self.tearDown()
+                self.setUp()
+
+    def test_a_missing_count_leaves_out_the_line_that_needs_it(self):
+        """the later file has the branch but not its _sz"""
+        a = P.ARRAYS[0]
+        for b, sample, kw in ((BLOB, "mc", {"override": {BLOB: np.arange(ROWS, dtype=np.int32)}}),
+                              (a, "data", {"fixed": True})):
+            with self.subTest(branch=b):
+                self.build(**{sample + "_kw": {0: kw if "fixed" in kw else {}, 1: dict(kw, drop=(b + "_sz",))}})
+                rc, out = self.produce()
+                text = out.read_text()
+                self.assertEqual(rc, 1)
+                self.assertIn("\t%s_sz\twant=one\tgot=MISSING\n" % b, text)
+                self.assertIn("# producer stopped (%s read %s_sz): " % (sample, b), text)
+                self.assertEqual(text.count("# producer stopped"), 1)
                 self.fails_only(out, sample, b)
                 self.tearDown()
                 self.setUp()
