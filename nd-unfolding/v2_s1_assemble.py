@@ -12,7 +12,8 @@ What differs from ``s1_assemble.py`` (version 1):
   every one of its first replicas.
 
 The block formulas are ``s1_assemble``'s own functions (``mat_cov``, ``seed_block``, ``model_abs``), so version 1's reviewed
-arithmetic is what runs.
+arithmetic is what runs. Each block's lower triangle is then mirrored, so the blocks and their sums equal their transposes
+bit for bit: ``mat_cov`` is a general matrix product, whose rounding need not be symmetric.
 
     python3 v2_s1_assemble.py --inputs INPUTS.json --expect-inputs-sha256 SHA --out OUT.npz
 
@@ -326,6 +327,11 @@ def model_block(raw: bytes, spec: dict, f: np.ndarray) -> tuple[np.ndarray, np.n
     return C, C_abs
 
 
+def mirrored(C: np.ndarray) -> np.ndarray:
+    """C with its lower triangle written over the upper one: exactly symmetric, and unchanged where C already was."""
+    return np.tril(C) + np.tril(C, -1).T
+
+
 def assemble(d: dict, x: dict[str, np.ndarray], w: np.ndarray) -> tuple[dict, np.ndarray, np.ndarray]:
     """FORMAT.md section 4. ``x`` maps a stem to its vector on the binning."""
     want, s = expected(d), d["seeds"]
@@ -345,7 +351,7 @@ def assemble(d: dict, x: dict[str, np.ndarray], w: np.ndarray) -> tuple[dict, np
     means += [np.mean([x[data_stem(f"{d['seed_tag']}{v}", b)] for b in range(1, n + 1)], axis=0) for v in s["others"]]
     means = np.array(means)
     blocks["C_seed"] = np.atleast_2d(sa.seed_block(means))
-    return blocks, X_stat, means
+    return {name: mirrored(C) for name, C in blocks.items()}, X_stat, means
 
 
 def group_of(name: str) -> str:

@@ -18,6 +18,7 @@ checker have read 316 real members (`../v2-plumbing-20261222/`).
 | `mutants-run3-member-names.txt` | the class-manifest reader was then changed: a manifest names the product file, not the bare stem. The 8 mutants on the changed lines: all killed, one of them after its test was extended. With these the script has 67 mutants |
 | `mutants-run4-side-arrays.txt` | the reader now accepts extra arrays in a side file, as the closures' have: its 2 mutants, both killed, and the reader's checks on 7 real definition 139 side files |
 | `mutants-run5-100.txt` | the whole list, 100 mutants with those of the declared binnings, at 9362b7e5 in three parts: all killed |
+| `mutants-run6-mirror.txt` | 2026-12-23: each block's lower triangle is now mirrored (below). This run covers only the 2 mutants of that change: both killed. For the other 100, `mutants-run5-100.txt` stands, on the assembler before this change |
 
     python3 -I -B nd-unfolding/tests/test_v2_s1_assemble.py
     python3 nd-unfolding/v2_s1_assemble.py --inputs INPUTS.json --expect-inputs-sha256 SHA --out OUT.npz
@@ -27,6 +28,11 @@ checker have read 316 real members (`../v2-plumbing-20261222/`).
 - **The recipe is version 1's** (`../../S1-DECLARATION.md` §2). The block formulas are `s1_assemble.py`'s own functions, and
   that file is unchanged. One test runs `s1_assemble.main` and the new assembler on the same synthetic products with N = 50.
   All 49 blocks and totals agree within |ΔC_ij| ≤ 1e-13 |f_i f_j|.
+- **Exact symmetry (2026-12-23).** `mat_cov` is a general matrix product, so a weighted block could differ from its transpose
+  in the last digit. The checker requires exactly symmetric totals, and refused the first real assembly for this reason alone. Each
+  block's lower triangle is now written over the upper one. No tolerance changed, in the assembler or the checker.
+  The earlier joint tests passed because their Flux block was so small that the difference was lost in the sum. A new test runs the
+  assembler and the checker together with a Flux block as large as the others.
 - **The members** come from class manifests that the class verifier passed, and each value comes from the union-grid side
   file.
 - **N, the seeds, the binning and every digest are inputs.** The code holds none of them.
