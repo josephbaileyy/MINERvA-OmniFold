@@ -23,6 +23,7 @@ spec = importlib.util.spec_from_file_location("test_gate_job", PKG.parent / "fre
 tg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tg)
 sha = tg.sha
+SENT_AT = "0faa9491bf51175779d9a0075f0901e4d2b445b4"      # the commit whose files the smoke (job 63747484) got; every later stage used the same
 sys.path.insert(0, str(PKG))
 import records  # noqa: E402
 
@@ -399,12 +400,13 @@ class Plan(unittest.TestCase):
             self.assertLessEqual(sum(n != o.replace("purity139", "c2dev") for o, n in zip(old, new)), 11, p.name)
 
     def test_the_sent_files_are_the_repositorys(self):
-        """The submit script is private, so --check can't run everywhere. This fails if a file it carries, or a pin of the launcher, changes."""
+        """The submit script is private, so --check can't run everywhere. C2's runs are over (C2-STOP-1223): the programs it carried are compared as
+        SENT_AT has them, because they may change afterwards. The package's own files and the launchers' pins must still be the sent ones."""
         listed = lambda n: dict(line.split("  ")[::-1] for line in (PKG / n).read_text().splitlines())  # noqa: E731
         sent, configs = listed("SENT.sha256"), listed("C2-CONFIGS.sha256")
         for name, want in sent.items():
             if not name.startswith("config/"):
-                self.assertEqual(sha(tg.REPO / name[5:] if name.startswith("repo/") else PKG / name), want, name)
+                self.assertEqual(tg.sent_file(SENT_AT, name[5:]) if name.startswith("repo/") else sha(PKG / name), want, name)
         self.assertEqual({n[7:]: h for n, h in sent.items() if n.startswith("config/") and n != "config/prep.json"}, configs)
         self.assertIn(sent["config/prep.json"], (PKG / "README.md").read_text())
         for stage in ("smoke", "main", "products"):

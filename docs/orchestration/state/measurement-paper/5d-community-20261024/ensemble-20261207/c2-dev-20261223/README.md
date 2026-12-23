@@ -1,6 +1,6 @@
 # C2's development runs K1: the launch (c2-dev-20261223)
 
-**State: K1 is complete, and no setting of C2 passes it: the verdict is STOP (see "The result of K1"). What follows is the director's decision.** estimators, 2026-12-23.
+**State: K1 is complete, and no setting of C2 passes it: the verdict is STOP (see "The result of K1"). The director has ended C2's route (C2-STOP-1223).** estimators, 2026-12-23.
 
 200 pseudo-experiment runs choose C2's setting: nine settings and B0, 20 seeds each (`smooth_dev.py`, K1). The first of them is C2's first counted run.
 
@@ -84,7 +84,8 @@ The director:
 - Every refused row is compared with sacct: its job ran and ended as the record says (tier3-design).
 
 ## Files
-`mk_c2dev.py` writes the queue, the launchers and the submit scripts, and `--check` compares them. The launchers are purity139's with other names and pins. `main` is generated after the smoke, from its `records.json` (d23a8c757d3798a20f97ff9b76720b1a4035bc2297836e5d3ec929c42024c79a), which its fetch printed. `ROOT` names the one folder on scratch: at most 2,500 files and 1 GiB.
+`mk_c2dev.py` writes the queue, the launchers and the submit scripts, and `--check` compares them. The smoke's submit script carried the programs as main had them at 0faa9491bf51175779d9a0075f0901e4d2b445b4. They may change
+now that C2 has ended (C2-STOP-1223), so `--check` for the smoke gives OK only on a checkout of a commit that still has them; the test of the sent files compares with that commit. The launchers are purity139's with other names and pins. `main` is generated after the smoke, from its `records.json` (d23a8c757d3798a20f97ff9b76720b1a4035bc2297836e5d3ec929c42024c79a), which its fetch printed. `ROOT` names the one folder on scratch: at most 2,500 files and 1 GiB.
 
 **Tests:** `tests/test_c2dev.py` runs all stages at the real paths in a closed box: 16 pass. Real there: the submit scripts, the job, `smooth_dev.py`, and in the smoke both programs. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, and in `main` the two programs.
 
