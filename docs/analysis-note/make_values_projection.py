@@ -33,7 +33,19 @@ import tempfile
 from pathlib import Path
 
 # {name: (path from the repository root, sha256)} of the committed readouts: empty, or all of NAMES
-PINS: dict = {}
+V2_5D = "docs/orchestration/state/v2-5d-20261222/projection/"
+PINS: dict = {
+    "controls": (V2_5D + "projection/controls.json",
+        "db298d1f43836223ddb260f4649b71b09adef89b2ac20b59e34ca139d7df6485"),
+    "projection": (V2_5D + "projection/projection.json",
+        "e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2"),
+    "agreement": (V2_5D + "comparison/agreement.json",
+        "f4b885b006567c4fc09f3b04c17827e9e5652672d79eb5c37e4a395768522453"),
+    "comparison": (V2_5D + "comparison/comparison.json",
+        "ada1ceeb23b625bc3400cc74ce1ef778efe2cfa55ff58a949f887b9afea55d78"),
+    "figures": (V2_5D + "note-figures/figures.json.txt",
+        "e5c9a29b832f1935e6babfd57ebae9f3fee5827829ebc317700c63f4647b1d4b"),
+}
 NAMES = ("controls", "projection", "agreement", "comparison", "figures")
 PT = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]            # MINERvA's edges
 PZ = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 15.0, 20.0, 40.0, 60.0]
