@@ -1,0 +1,198 @@
+=== K1 and K1b: input digests, bins and grid ===
+  the chi2 is plain, without the projection's calibration factor; the statistical block has 2,000 replicas
+  digests as declared; 205 filled bins in the release's order; sum of areas 251.050000 (GeV/c)^2
+  P1 C_stat     c3debef964952791ce21a685c21e4896aad7b2cc1add0f4c02c0f53dc6ea257e PASS
+  P1 syst       364736abdb1b02a1dd40a73d1abf130611c415aed477d540273e274ddce1972f PASS
+  P1 C_seed     41abd504b601adf25110c2c87771143ee50c9cd13c1c5c2b678d9d0db44157b7 PASS
+  P1 C_PL5D     9685dfefd1728ade244184df80753866260227baa4863f47d6bca59910f1652a PASS
+  P1 C_model    7e850080b615e310eda836371fed8ac36756a73309797d1b8d17aa5578512f50 PASS
+  P1 C_resp     103fc09c67d4553059e7647b15ed84a34bb989d1bfd6337b6daaf46113f02da6 PASS
+  P1 inflation  bb6a0d0b6154a27ee23a4afabb763e02736b10190ad1356b6c2ca5d77c7ac15e PASS
+
+=== K2, step 2: the committed shape chi2 with one covariance alone (plain, not calibrated) ===
+  MINERvA's covariance, J at X   1135.32981792, rank 204; committed 1135.32981787; relative 3.9e-11  PASS
+  ours, J at f_B                 3220.51707536, rank 204; committed 3220.51707583; relative 1.5e-10  PASS
+
+=== K3: the full distance at rho = 0 (densities, c = 1e-15) ===
+  bound value 222.626940, /205 = 1.085985, rank 205: the scan agrees to 3 decimals per bin
+
+=== K4: factors, K0 by two implementations; C's source identity ===
+  F F^T = Q       rel Frobenius 1.48e-15  PASS
+  F F^T = V       rel Frobenius 1.25e-15  PASS
+  F F^T = Q_stat  rel Frobenius 1.62e-15  PASS | eigenvalues of R set to 0: 0 (eigh), 0 (SVD), 0 (at 10 tau); SVD-root F F^T 2.17e-15; 10-tau F F^T 1.62e-15
+  F F^T = Q_syst  rel Frobenius 1.43e-15  PASS | eigenvalues of R set to 0: 63 (eigh), 63 (SVD), 63 (at 10 tau); SVD-root F F^T 1.49e-15; 10-tau F F^T 1.43e-15
+  F F^T = V_stat  rel Frobenius 2.69e-15  PASS | eigenvalues of R set to 0: 0 (eigh), 0 (SVD), 0 (at 10 tau); SVD-root F F^T 2.89e-15; 10-tau F F^T 2.69e-15
+  F F^T = V_syst  rel Frobenius 1.77e-15  PASS | eigenvalues of R set to 0: 63 (eigh), 63 (SVD), 64 (at 10 tau); SVD-root F F^T 1.29e-15; 10-tau F F^T 3.04e-12
+  (M^1/2)^2 = Q   rel Frobenius 2.04e-15  PASS
+  (M^1/2)^2 = V   rel Frobenius 1.70e-15  PASS
+  K0 B   production (eigh) vs independent (scipy.linalg.sqrtm): rel Frobenius 4.29e-15  PASS
+  K0 Bp  production (eigh) vs independent (scipy.linalg.sqrtm): rel Frobenius 5.82e-15  PASS
+  K0 C   production (eigh) vs independent (SVD root of the truncated R): rel Frobenius 4.67e-12  PASS
+  K0 C10 production (eigh) vs independent (SVD root of the truncated R): rel Frobenius 4.59e-12  PASS
+  K0 C+  production (eigh) vs independent (SVD root of the truncated R): rel Frobenius 2.84e-11  PASS
+  K0 C at tau_205 vs at 10 tau_205: rel Frobenius 1.81e-08 [information]
+  C: C_stat + syst + C_seed + C_PL5D + C_model + C_resp + inflation = Q_R: rel Frobenius 2.45e-16  PASS
+  C: V_pub stat + syst = TotalCovariance: rel Frobenius 0.00e+00 (syst is defined as Total - Stat)
+
+=== G1: PSD to working precision (lambda_min >= -tau_n lambda_max) ===
+  (a) C_stat     lambda_min/lambda_max = +2.516e-09  (tau_205 = 4.55e-13)  PASS
+  (a) syst       lambda_min/lambda_max = -3.737e-17  (tau_205 = 4.55e-13)  PASS
+  (a) C_seed     every entry is exactly zero  PASS
+  (a) C_PL5D     lambda_min/lambda_max = -3.107e-16  (tau_205 = 4.55e-13)  PASS
+  (a) C_model    lambda_min/lambda_max = -2.957e-16  (tau_205 = 4.55e-13)  PASS
+  (a) C_resp     lambda_min/lambda_max = -3.228e-16  (tau_205 = 4.55e-13)  PASS
+  (a) inflation  lambda_min/lambda_max = -2.210e-16  (tau_205 = 4.55e-13)  PASS
+  (a) V_pub stat lambda_min/lambda_max = +1.778e-10  (tau_205 = 4.55e-13)  PASS
+  (a) V_pub syst lambda_min/lambda_max = -3.710e-17  (tau_205 = 4.55e-13)  PASS
+  (a) C+'s systematic block: lambda_min/lambda_max = -2.231e-17  PASS
+  (b) Sigma_B  (1) lambda_min/lambda_max = -3.338e-16  (tau_410 = 9.10e-13)  PASS [printed for information]
+  (b) Sigma_C  (1) lambda_min/lambda_max = +1.536e-17  (tau_410 = 9.10e-13)  PASS
+  (b) Sigma_C10(1) lambda_min/lambda_max = +1.536e-17  (tau_410 = 9.10e-13)  PASS
+  (b) Sigma_Bp (1) lambda_min/lambda_max = -3.758e-16  (tau_410 = 9.10e-13)  PASS [printed for information]
+  (b) Sigma_C+ (1) lambda_min/lambda_max = +1.676e-18  (tau_410 = 9.10e-13)  PASS
+  family C, pre-scan gates: PASS (the output-level check and the 10-tau sensitivity follow the scan)
+  C+ (sensitivity; enters no statement): its gates PASS
+
+=== K6: Cov(x - y) by a generative construction (synthetic, n = 20, 2e5 draws, rho = 0.6) ===
+  K6 family B                        worst |sample - production| / SE = 2.08  PASS
+  K6 family Bp                       worst |sample - production| / SE = 2.06  PASS
+  K6 family C (2 paired, 5 unpaired) worst |sample - production| / SE = 2.93  PASS
+
+=== K7: shape delta method ===
+  (a) step eta = 1e-03 x |x_j|: rel Frobenius at E_R 8.58e-10, at X_pub 1.87e-09
+  (a) step eta = 1e-04 x |x_j|: rel Frobenius at E_R 1.35e-08, at X_pub 1.49e-08
+  (a) step eta = 1e-05 x |x_j|: rel Frobenius at E_R 1.13e-07, at X_pub 1.01e-07
+  (a) step eta = 1e-06 x |x_j|: rel Frobenius at E_R 1.23e-06, at X_pub 8.26e-07
+  (a) step eta = 1e-07 x |x_j|: rel Frobenius at E_R 8.24e-06, at X_pub 7.30e-06
+  (a) step eta = 1e-08 x |x_j|: rel Frobenius at E_R 9.25e-05, at X_pub 1.72e-04
+  (a) chosen step 1e-03: max rel error 1.87e-09  PASS
+  K7 (b) shape difference, family B  worst |sample - production| / SE = 2.35  PASS
+
+=== K7b: deterministic reference, n = 4, rho = 0.37, by explicit block algebra ===
+  B  M 7.8e-17  M_s 3.0e-16  v 1.3e-16
+  Bp M 1.1e-16  M_s 2.2e-16  v 2.6e-16
+  C  M 2.4e-17  M_s 1.5e-16  v 2.2e-16
+  K7b worst relative difference 2.99e-16  PASS
+
+=== K8 and K9 at rho = 0; K5 at rho = 0 ===
+  K9 pub  c=1e-15: T_s complement 288.311021 (rank 204), ambient 288.311021 (rank 204): rel 3.4e-10  PASS
+  K9 pub  c=1e-10: T_s complement 287.504492 (rank 202), ambient 287.504492 (rank 202): rel 9.2e-11  PASS
+  K9 pub  R(0) = z(0)^2: production 0.01675277, direct 0.01675277: rel 0.0e+00  PASS
+  K8 pub  rho=0: |M_s a^| / |M_s|_2 and |a^.Delta_s| / |Delta_s| within 1e-12 for B,C,C10,Bp,C+
+
+ALL SHARED CONTROLS PASS (K1, K1b, K2, K2b, K3, K4, K5 at rho = 0, K6, K7, K7b, K8/K9 at rho = 0).
+Family C pre-scan gates: PASS (output-level check and 10-tau sensitivity after the scan).
+
+=== scan: rho = k/1000, k = 0..1000 ===
+  pub  B  done: a_E^T K0 a_P = +2.0230e-78 (z increases with rho); K5/K8 at every rho: PASS
+  pub  C  done: a_E^T K0 a_P = +1.7903e-78 (z increases with rho); K5/K8 at every rho: PASS
+  pub  C10 done: a_E^T K0 a_P = +1.7903e-78 (z increases with rho); K5/K8 at every rho: PASS
+  pub  Bp done: a_E^T K0 a_P = +2.0683e-78 (z increases with rho); K5/K8 at every rho: PASS
+  pub  C+ done: a_E^T K0 a_P = +1.8497e-78 (z increases with rho); K5/K8 at every rho: PASS
+  wrote 10010 rows to scan.tsv
+
+=== family C: the output-level check and the threshold sensitivity (director ruling 2026-12-08) ===
+  output check C+: 2.14e-08; K5: PASS
+  output check C   pub : max rel |chi2(eigh K0) - chi2(SVD K0)| over shape (both cutoffs, same rank) and rate, all rho = 1.33e-08  PASS
+  output check C10 pub : max rel |chi2(eigh K0) - chi2(SVD K0)| over shape (both cutoffs, same rank) and rate, all rho = 1.11e-08  PASS
+  sensitivity, headline (our grid, c = 1e-15) shape: joint D and N with C at tau_205 vs at 10 tau_205: UNCHANGED
+  sensitivity, headline (our grid, c = 1e-15) rate : joint D and N with C at tau_205 vs at 10 tau_205: UNCHANGED
+    [information] pub  c=1e-10  shape: unchanged
+    [information] pub  c=1e-10  rate : unchanged
+  family C in section 5: YES
+
+=== sets (section 5) ===
+  pub  c=1e-15  PRIMARY     shape B   D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-15  PRIMARY     shape C   D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-15  PRIMARY     shape C10 D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-15  PRIMARY     shape Bp  D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-15  PRIMARY     shape C+  D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-15  PRIMARY     shape JOINT D [0.000, 1.000] | N none | rho* every rho on the grid  [B and C]
+  pub  c=1e-15  PRIMARY     rate  B   D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-15  PRIMARY     rate  C   D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-15  PRIMARY     rate  C10 D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-15  PRIMARY     rate  Bp  D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-15  PRIMARY     rate  C+  D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-15  PRIMARY     rate  JOINT D none | N [0.000, 1.000] | rho* none  [B and C]
+  pub  c=1e-10  sensitivity shape B   D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-10  sensitivity shape C   D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-10  sensitivity shape C10 D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-10  sensitivity shape Bp  D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-10  sensitivity shape C+  D_f [0.000, 1.000] | N_f none | unavailable 0
+  pub  c=1e-10  sensitivity shape JOINT D [0.000, 1.000] | N none | rho* every rho on the grid  [B and C]
+  pub  c=1e-10  sensitivity rate  B   D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-10  sensitivity rate  C   D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-10  sensitivity rate  C10 D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-10  sensitivity rate  Bp  D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-10  sensitivity rate  C+  D_f none | N_f [0.000, 1.000] | unavailable 0
+  pub  c=1e-10  sensitivity rate  JOINT D none | N [0.000, 1.000] | rho* none  [B and C]
+
+=== implied correlations at rho = 1 (when rho = 1 is valid) ===
+  pub  B  per bin: median 0.7337, min 0.3427, max 0.9038; integrals 0.9623
+  pub  C  per bin: median 0.6167, min 0.3169, max 0.8877; integrals 0.8516
+  pub  C10 per bin: median 0.6167, min 0.3169, max 0.8877; integrals 0.8516
+  pub  Bp per bin: median 0.6806, min 0.2315, max 0.9753; integrals 0.9839
+  pub  C+ per bin: median 0.6538, min 0.2618, max 0.8830; integrals 0.8799
+
+=== grid-invariant quantities ===
+  pub  d = a_E.E - a_P.X_pub = 2.657139e-40
+
+=== placement sensitivity (information): T_s with both Jacobians at X_pub, and both at E_R; c = 1e-15 ===
+  pub  B  rho 0.000: declared 288.31 (r 204) | both at X_pub 191.87 (r 204) | both at E_R 188.21 (r 204)
+  pub  B  rho 1.000: declared 42188.82 (r 204) | both at X_pub 30448.95 (r 204) | both at E_R 31161.43 (r 204)
+  pub  C  rho 0.000: declared 288.31 (r 204) | both at X_pub 191.87 (r 204) | both at E_R 188.21 (r 204)
+  pub  C  rho 1.000: declared 787.50 (r 204) | both at X_pub 409.39 (r 204) | both at E_R 420.63 (r 204)
+  pub  C10 rho 0.000: declared 288.31 (r 204) | both at X_pub 191.87 (r 204) | both at E_R 188.21 (r 204)
+  pub  C10 rho 1.000: declared 787.50 (r 204) | both at X_pub 409.39 (r 204) | both at E_R 420.63 (r 204)
+  pub  Bp rho 0.000: declared 288.31 (r 204) | both at X_pub 191.87 (r 204) | both at E_R 188.21 (r 204)
+  pub  Bp rho 1.000: declared 11948405.06 (r 204) | both at X_pub 4381566.32 (r 204) | both at E_R 5270568.05 (r 204)
+  pub  C+ rho 0.000: declared 288.31 (r 204) | both at X_pub 191.87 (r 204) | both at E_R 188.21 (r 204)
+  pub  C+ rho 1.000: declared 925.99 (r 204) | both at X_pub 454.52 (r 204) | both at E_R 450.24 (r 204)
+
+=== rcond scan at rho = 0, 1 and the shape rho* (when defined) ===
+  pub  B  rho 0.000: c=1e-15: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-12: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-10: T/205 1.0787 (r 202), T_s 287.50 (r_s 202)  c=1e-08: T/205 0.9608 (r 175), T_s 268.75 (r_s 178)  c=1e-06: T/205 0.7897 (r 139), T_s 215.84 (r_s 143)
+  pub  B  rho 1.000: c=1e-15: T/205 152.3317 (r 205), T_s 42188.82 (r_s 204)  c=1e-12: T/205 99.8288 (r 202), T_s 22500.34 (r_s 202)  c=1e-10: T/205 25.1084 (r 194), T_s 6524.05 (r_s 193)  c=1e-08: T/205 5.1219 (r 173), T_s 2313.89 (r_s 172)  c=1e-06: T/205 3.3959 (r 141), T_s 1173.41 (r_s 140)
+  pub  C  rho 0.000: c=1e-15: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-12: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-10: T/205 1.0787 (r 202), T_s 287.50 (r_s 202)  c=1e-08: T/205 0.9608 (r 175), T_s 268.75 (r_s 178)  c=1e-06: T/205 0.7897 (r 139), T_s 215.84 (r_s 143)
+  pub  C  rho 1.000: c=1e-15: T/205 2.0692 (r 205), T_s 787.50 (r_s 204)  c=1e-12: T/205 2.0692 (r 205), T_s 787.50 (r_s 204)  c=1e-10: T/205 1.9662 (r 202), T_s 781.42 (r_s 202)  c=1e-08: T/205 1.5141 (r 177), T_s 592.16 (r_s 177)  c=1e-06: T/205 1.2046 (r 146), T_s 420.53 (r_s 146)
+  pub  C10 rho 0.000: c=1e-15: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-12: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-10: T/205 1.0787 (r 202), T_s 287.50 (r_s 202)  c=1e-08: T/205 0.9608 (r 175), T_s 268.75 (r_s 178)  c=1e-06: T/205 0.7897 (r 139), T_s 215.84 (r_s 143)
+  pub  C10 rho 1.000: c=1e-15: T/205 2.0692 (r 205), T_s 787.50 (r_s 204)  c=1e-12: T/205 2.0692 (r 205), T_s 787.50 (r_s 204)  c=1e-10: T/205 1.9662 (r 202), T_s 781.42 (r_s 202)  c=1e-08: T/205 1.5141 (r 177), T_s 592.16 (r_s 177)  c=1e-06: T/205 1.2046 (r 146), T_s 420.53 (r_s 146)
+  pub  Bp rho 0.000: c=1e-15: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-12: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-10: T/205 1.0787 (r 202), T_s 287.50 (r_s 202)  c=1e-08: T/205 0.9608 (r 175), T_s 268.75 (r_s 178)  c=1e-06: T/205 0.7897 (r 139), T_s 215.84 (r_s 143)
+  pub  Bp rho 1.000: c=1e-15: T/205 70890.8311 (r 205), T_s 11948405.06 (r_s 204)  c=1e-12: T/205 16206.0745 (r 203), T_s 2757138.59 (r_s 202)  c=1e-10: T/205 1149.2434 (r 195), T_s 276051.99 (r_s 194)  c=1e-08: T/205 154.0656 (r 173), T_s 33746.59 (r_s 173)  c=1e-06: T/205 8.5716 (r 137), T_s 3889.93 (r_s 137)
+  pub  C+ rho 0.000: c=1e-15: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-12: T/205 1.0860 (r 205), T_s 288.31 (r_s 204)  c=1e-10: T/205 1.0787 (r 202), T_s 287.50 (r_s 202)  c=1e-08: T/205 0.9608 (r 175), T_s 268.75 (r_s 178)  c=1e-06: T/205 0.7897 (r 139), T_s 215.84 (r_s 143)
+  pub  C+ rho 1.000: c=1e-15: T/205 2.2732 (r 205), T_s 925.99 (r_s 204)  c=1e-12: T/205 2.2732 (r 205), T_s 925.99 (r_s 204)  c=1e-10: T/205 2.2119 (r 202), T_s 917.50 (r_s 202)  c=1e-08: T/205 1.6539 (r 177), T_s 701.33 (r_s 177)  c=1e-06: T/205 1.2651 (r 146), T_s 483.13 (r_s 146)
+
+=== weak rows: the smallest eigenvalue kept is below 100 tau_n of the largest (section 4) ===
+  pub  c=1e-15  B   T: [0.000, 1.000] | T_s: [0.000, 1.000] | rank of T_s 204 to 204
+  pub  c=1e-10  B   T: none | T_s: none | rank of T_s 193 to 202
+  pub  c=1e-15  C   T: [0.000, 1.000] | T_s: [0.000, 1.000] | rank of T_s 204 to 204
+  pub  c=1e-10  C   T: none | T_s: none | rank of T_s 202 to 202
+  pub  c=1e-15  C10 T: [0.000, 1.000] | T_s: [0.000, 1.000] | rank of T_s 204 to 204
+  pub  c=1e-10  C10 T: none | T_s: none | rank of T_s 202 to 202
+  pub  c=1e-15  Bp  T: [0.000, 1.000] | T_s: [0.000, 1.000] | rank of T_s 204 to 204
+  pub  c=1e-10  Bp  T: none | T_s: none | rank of T_s 194 to 202
+  pub  c=1e-15  C+  T: [0.000, 1.000] | T_s: [0.000, 1.000] | rank of T_s 204 to 204
+  pub  c=1e-10  C+  T: none | T_s: none | rank of T_s 202 to 202
+  pub  c=1e-15  shape: joint edges on a weak row: none
+  pub  c=1e-10  shape: joint edges on a weak row: none
+  in the two tables above (placement and rcond):
+  weak pub  B  rho 0.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  B  rho 1.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  C  rho 0.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  C  rho 1.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  C10 rho 0.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  C10 rho 1.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  Bp rho 0.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  Bp rho 1.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  C+ rho 0.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+  weak pub  C+ rho 1.000: placement declared, placement both at X_pub, placement both at E_R, T_s c=1e-15, T_s c=1e-12, T c=1e-15, T c=1e-12
+
+=== for the receipt (sections 5 and 7) ===
+  shape joint sets at c = 1e-10 against 1e-15: the same
+  shape c=1e-15  C+'s sets against C's: the same
+  shape c=1e-10  C+'s sets against C's: the same
+  rate  joint sets at c = 1e-10 against 1e-15: the same
+  rate  c=1e-15  C+'s sets against C's: the same
+  rate  c=1e-10  C+'s sets against C's: the same
+  p_s and z only locate rho*: they are no p-value and no significance, and 'not above the bar' is not agreement
+
+RESULT: OK
