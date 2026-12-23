@@ -48628,6 +48628,7 @@ docs/orchestration/state/v2-5d-20261222/rho-scan/old-inputs/second/rc.txt	tracke
 docs/orchestration/state/v2-5d-20261222/rho-scan/old-inputs/second/run.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/old-inputs/second/scan.tsv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/old-inputs/when.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/rho0.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/rho_scan_139.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/run_steps.sh	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/test_rho_scan_139.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
