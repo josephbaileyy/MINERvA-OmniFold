@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install C2 and C3P under FSD 6.2, CL2, CL5 and SMOOTH-CONSTANTS-1221.
+"""Install C2, C3P and CPU S-MLP C4 under FSD and its amendments and rulings.
 
 Under SMOOTH-DATA-GUARD-1221, main is M1's only observed-data entry.
 It refuses observed-data flags before any file access and uses only the
@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import pickle
 import sys
 import time
@@ -27,7 +28,7 @@ for _path in (_2D, _ND):
 import spl_refine
 from srff_refine import SRFFRefusal, draw_frequencies, refine_stay_positive_srff
 
-CANDIDATES = ("C2", "C3P")
+CANDIDATES = ("C2", "C3P", "C4")
 N_ROWS = 3289238
 N_ROWS_SOURCE = "fs4-manifest-full.json sha256 7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26"
 _USAGE = f"usage: smooth_candidate.py --candidate {{{','.join(CANDIDATES)}}} --config PATH:SHA256 -- <s5n_pseudo args>"
@@ -166,11 +167,51 @@ class _C3P:
         return spl_refine.refine_stay_positive_spl(feat, s, **options)
 
 
-_SPECS = {"C2": _C2, "C3P": _C3P}
+class _C4:
+    schema = "smooth-config-c4/1"
+    module = "mlp_refine.py"
+    template_mismatch = _C2.template_mismatch
+    template_arrays = staticmethod(_C2.template_arrays)
+    architecture = {"n_hidden": (2, 3), "width": (32, 64, 128)}
+    fixed = {
+        "lr": 1e-3,
+        "betas": [0.9, 0.999],
+        "eps": 1e-8,
+        "weight_decay": 1e-2,
+        "epochs": 20,
+        "batch_size": 4096,
+        "seed": 2042,
+        "device": "cpu",
+        "threads": 32,
+    }
+
+    @classmethod
+    def check_architecture(cls, doc):
+        for name, allowed in cls.architecture.items():
+            value = doc.get(name)
+            if type(value) is not int or value not in allowed:
+                raise SmoothRefusal(f"invalid manifest {name}")
+
+    @classmethod
+    def check_fields(cls, doc):
+        cls.check_architecture(doc)
+        betas = doc.get("betas")
+        if type(betas) is not list or any(type(beta) is not float for beta in betas):
+            raise SmoothRefusal("invalid manifest betas")
+        for name, expected in cls.fixed.items():
+            value = doc.get(name)
+            if type(value) is not type(expected) or value != expected:
+                raise SmoothRefusal(f"invalid manifest {name}")
+        arrays = _load_arrays(doc, (("mean", (5,)), ("sd", (5,))))
+        if np.any(arrays["sd"] <= 0):
+            raise SmoothRefusal("invalid manifest sd: every entry must be positive")
+
+
+_SPECS = {"C2": _C2, "C3P": _C3P, "C4": _C4}
 
 
 def _manifest(spec, arrays, **scalars):
-    doc = dict(schema=spec.schema, module=spec.module, n_rows_source=N_ROWS_SOURCE, **scalars)
+    doc = dict(schema=spec.schema, module=spec.module, **scalars)
     for name, array in arrays.items():
         doc[name] = array.tolist()
         doc[f"{name}_sha256"] = _array_sha256(array)
@@ -181,14 +222,21 @@ def build_c2_manifest(template_feat, n_rows, D, c, seed, tol, max_iter, threads)
     _check_n_rows(n_rows)
     arrays = _C2.template_arrays(template_feat)
     arrays["freq"], arrays["phase"] = _draw(D, seed)
-    return _manifest(_C2, arrays, n_rows=n_rows, D=D, c=c, seed=seed,
+    return _manifest(_C2, arrays, n_rows_source=N_ROWS_SOURCE, n_rows=n_rows, D=D, c=c, seed=seed,
                      tol=tol, max_iter=max_iter, threads=threads)
 
 
 def build_c3p_manifest(template_feat, n_rows, c, tol, max_iter, threads):
     _check_n_rows(n_rows)
-    return _manifest(_C3P, _C3P.template_arrays(template_feat), n_rows=n_rows, c=c,
+    return _manifest(_C3P, _C3P.template_arrays(template_feat), n_rows_source=N_ROWS_SOURCE, n_rows=n_rows, c=c,
                      tol=tol, max_iter=max_iter, threads=threads)
+
+
+def build_c4_manifest(template_feat, n_hidden, width):
+    architecture = dict(n_hidden=n_hidden, width=width)
+    _C4.check_architecture(architecture)
+    settings = dict(_C4.fixed, betas=_C4.fixed["betas"].copy())
+    return _manifest(_C4, _C4.template_arrays(template_feat), **architecture, **settings)
 
 
 def write_manifest(doc, path):
@@ -213,10 +261,14 @@ def load_manifest(path, sha256):
             break
     else:
         raise SmoothRefusal("invalid manifest schema")
-    for name, expected in (("module", spec.module), ("n_rows_source", N_ROWS_SOURCE)):
+    fields = (("module", spec.module),)
+    if spec is not _C4:
+        fields += (("n_rows_source", N_ROWS_SOURCE),)
+    for name, expected in fields:
         if doc.get(name) != expected:
             raise SmoothRefusal(f"invalid manifest {name}")
-    _check_n_rows(doc.get("n_rows"))
+    if spec is not _C4:
+        _check_n_rows(doc.get("n_rows"))
     spec.check_fields(doc)
     return doc
 
@@ -240,16 +292,30 @@ def install(candidate, config_path, config_sha256, template_feat, n_rows):
 
     smooth_sha256 = _sha256_path(_ND / "smooth_candidate.py")
     module_sha256 = _sha256_path(_2D / spec.module)
+    if spec is _C4:
+        try:
+            import mlp_refine
+            import torch
+        except BaseException as exc:
+            raise SmoothRefusal("unable to import the C4 fit") from exc
+        refusal = mlp_refine.MLPRefusal
+    else:
+        refusal = spec.refusal
     import s5e_candidate
     import s5n_pseudo
 
     s5e_candidate.install("B0")
     base_digests = s5n_pseudo.code_digests
-    fit_arrays.update((name, np.asarray(doc[name], dtype=np.float64)) for name in spec.extra_arrays)
-    lam = doc["c"] * N_ROWS
-    params = {name: doc[name] for name in spec.params}
-    params["lam"] = lam
-    identity_fields = {name: doc[name] for name in spec.identity}
+    if spec is _C4:
+        fit_settings = {name: doc[name] for name in (*spec.architecture, *spec.fixed) if name != "threads"}
+        params = dict(fit_settings, threads=doc["threads"])
+        identity_fields = dict(seed=doc["seed"], threads=doc["threads"])
+    else:
+        fit_arrays.update((name, np.asarray(doc[name], dtype=np.float64)) for name in spec.extra_arrays)
+        lam = doc["c"] * N_ROWS
+        params = {name: doc[name] for name in spec.params}
+        params["lam"] = lam
+        identity_fields = dict({name: doc[name] for name in spec.identity}, threads=doc["threads"], lam=lam)
 
     def refine(feat, signed_w, estimator_seed, threads, refine_fn=None):
         if refine_fn is not None:
@@ -260,25 +326,42 @@ def install(candidate, config_path, config_sha256, template_feat, n_rows):
         s = signed_w[keep].astype(np.float64, copy=False)
         if float(s.sum()) == 0.0:
             raise SmoothRefusal("the signed weight sum is zero")
-        info = {}
-        started = time.perf_counter()
         try:
-            w, g, frac = spec.fit(
-                np.asarray(feat[keep], dtype=np.float64), s, **fit_arrays, lam=lam, threads=threads,
-                tol=float(doc["tol"]), max_iter=doc["max_iter"], overlap_info=info,
-            )
-        except spec.refusal as exc:
+            if spec is _C4:
+                fit_feat = np.asarray(feat[keep], dtype=np.float64)
+                for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+                    if os.environ.get(name) != str(threads):
+                        raise SmoothRefusal(f"{name} differs from the pinned thread count")
+                torch_num_threads = torch.get_num_threads()
+                if torch_num_threads != threads:
+                    raise SmoothRefusal("torch.get_num_threads() differs from the pinned thread count")
+                torch_num_interop_threads = torch.get_num_interop_threads()
+                started = time.perf_counter()
+                w, g, frac = mlp_refine.refine_stay_positive_mlp(fit_feat, s, **fit_arrays, **fit_settings)
+            else:
+                info = {}
+                started = time.perf_counter()
+                w, g, frac = spec.fit(
+                    np.asarray(feat[keep], dtype=np.float64), s, **fit_arrays, lam=lam, threads=threads,
+                    tol=float(doc["tol"]), max_iter=doc["max_iter"], overlap_info=info,
+                )
+        except refusal as exc:
             raise SmoothRefusal(str(exc)) from exc
         seconds = time.perf_counter() - started
         w_ref = np.zeros(len(signed_w), dtype=np.float64)
         w_ref[keep] = w
-        ev = s5n_pseudo.refinement_evidence(s, w, g, frac, params, seconds)
+        evidence_params = dict(params, betas=params["betas"].copy()) if spec is _C4 else params
+        ev = s5n_pseudo.refinement_evidence(s, w, g, frac, evidence_params, seconds)
+        if spec is _C4:
+            fit_details = dict(torch_num_threads=torch_num_threads, torch_num_interop_threads=torch_num_interop_threads)
+        else:
+            fit_details = dict(overlap_path=info["overlap_path"], overlap_k=info["k"],
+                               overlap_seed=info["seed"], overlap_n_rows=info["n_rows"])
         ev["identity"] = dict(
             candidate=candidate, module=spec.module, module_sha256=module_sha256,
-            config_sha256=config_sha256, **dict(identity_fields, threads=threads), lam=lam,
+            config_sha256=config_sha256, **dict(identity_fields, threads=threads),
             n_rows_pinned=n_rows, n_rows_fit=len(s), n_dropped=len(signed_w) - len(s),
-            frac_clipped=float(frac), seconds=seconds, overlap_path=info["overlap_path"],
-            overlap_k=info["k"], overlap_seed=info["seed"], overlap_n_rows=info["n_rows"],
+            frac_clipped=float(frac), seconds=seconds, **fit_details,
         )
         return w_ref, ev
 
