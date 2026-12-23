@@ -112,6 +112,9 @@ class Pins(unittest.TestCase):
         log = (run / "periods139r-fetch-20261222T224350Z/s.out").read_text().split("\n== MANIFEST ")[0]             # the jobs hashed their own files
         second = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  /pscratch/sd/j/josephrb/(\S+)$", log, re.M)}
         self.assertEqual((len(rep), rep), (30, {p: second.get(p) for p in rep}))
+        self.assertEqual([r[1:] for r in rows if r[0] == "tunes139"], [                             # the two digests that the coverage programs pin
+            ["dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea", "541906", "tunes139-20261223T022822Z/out/prep/bridged/genie_v3_ar23.json"],
+            ["c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1", "543993", "tunes139-20261223T022822Z/out/prep/bridged/genie_v3_g18.json"]])
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -165,7 +168,7 @@ class Copy(unittest.TestCase):
         return rc, log.getvalue()
 
     def test_each_listed_set_round_trips(self):
-        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c", "order3", "periods139r"):
+        for w in ("ms139", "closure", "central", "pool", "ptruth", "carbon135", "period2d", "v2members", "v1replay", "v2added", "u1c", "order3", "periods139r", "tunes139"):
             with self.subTest(w):
                 r = self.fetch(w)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -366,7 +369,7 @@ class Copy(unittest.TestCase):
     def test_usage(self):
         for a in ((), ("x",), ("ms139", "x"), ("gencmp",), ("gencmp", "../x", "0" * 64), ("gencmp", PW, "zz"),
                   ("gencmpH", PW, "0" * 64), ("gencmp", PW.replace("139", "H139"), "0" * 64), ("gencmpH", PW.replace("139", "H139")),
-                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("u1c", "x"), ("periods139r", "x"), ("covcmp", "x"), ("v2b2", "x"), ("v2b3", "x"), ("v2b4", "x"), ("v2b5",), ("v2b",)):
+                  ("gencmpN", PW.replace("139", "H139"), "0" * 64), ("native", "x"), ("ptruth", "x"), ("carbon135", "x"), ("dnrepeat", "x"), ("run5a", "x"), ("period2d", "x"), ("v2members", "x"), ("v1replay", "x"), ("v2added", "x"), ("u1c", "x"), ("periods139r", "x"), ("tunes139", "x"), ("covcmp", "x"), ("v2b2", "x"), ("v2b3", "x"), ("v2b4", "x"), ("v2b5",), ("v2b",)):
             with self.subTest(a):
                 r = self.fetch(*a)
                 self.assertEqual((r.returncode, r.stdout), (2, b""))
@@ -472,7 +475,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(bad):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in (("ms139",), ("closure",), ("central",), ("pool",), ("gencmp", PW, h), ("gencmpH", PW.replace("139", "H139"), h),
-                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("order3",), ("periods139r",), ("covcmp",), ("v2b2",), ("v2b3",), ("v2b4",)):
+                     ("gencmpN", PW.replace("139", "N139"), h), ("native",), ("ptruth",), ("carbon135",), ("dnrepeat",), ("run5a",), ("period2d",), ("v2members",), ("v1replay",), ("v2added",), ("u1c",), ("order3",), ("periods139r",), ("tunes139",), ("covcmp",), ("v2b2",), ("v2b3",), ("v2b4",)):
             with self.subTest(good):
                 self.refused(0, self.sha, TOKEN, *good, "--check-only")
 

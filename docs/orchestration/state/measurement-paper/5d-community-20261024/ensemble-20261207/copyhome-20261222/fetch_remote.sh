@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central | pool | native | ptruth | carbon135 | v2members | v1replay | v2added | u1c | order3 | periods139r | covcmp | v2b2 | v2b3 | v2b4   the files of that set in the list below
+#   ms139 | closure | central | pool | native | ptruth | carbon135 | v2members | v1replay | v2added | u1c | order3 | periods139r | tunes139 | covcmp | v2b2 | v2b3 | v2b4   the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 #   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
 #                                                they are the whole list (a job that skipped a step has fewer)
@@ -19,7 +19,7 @@ P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|covcmp|v2b2|v2b3|v2b4) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|tunes139|covcmp|v2b2|v2b3|v2b4) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
@@ -1602,6 +1602,8 @@ periods139r	1a918b2381910428c3caea9a6f401c7fcf5bb0b7bc4d7d5dc9d8261672ae6d8a	864
 periods139r	86ecc41e51ef7794e10059ac2d59ea6a4ac416d9baa127f1da8b66afa2749c51	86277	ensemble-arraysa-periods139r-20261222T215543Z/main/task-2/5b_PC_b3008_j-/product/5b_PC_b3008_j-.npz
 periods139r	400749c9232193bb4023b6485adaf8b1ecfee99f75bc0148c07547c2eecd702c	86515	ensemble-arraysa-periods139r-20261222T215543Z/main/task-2/5b_PC_b3009_j-/product/5b_PC_b3009_j-.npz
 periods139r	a50e206209f07c6d99c20416eca992fb9571151f474ee1c91ab344f341d2e3ca	86480	ensemble-arraysa-periods139r-20261222T215543Z/main/task-2/5b_PC_b3010_j-/product/5b_PC_b3010_j-.npz
+tunes139	dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea	541906	tunes139-20261223T022822Z/out/prep/bridged/genie_v3_ar23.json
+tunes139	c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1	543993	tunes139-20261223T022822Z/out/prep/bridged/genie_v3_g18.json
 @@END
 }
 BAD=0; GONE=0; LIST=()
