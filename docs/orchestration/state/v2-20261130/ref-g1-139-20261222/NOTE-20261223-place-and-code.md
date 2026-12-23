@@ -1,7 +1,7 @@
 # Dated note to the declaration of REF-G1-139: where the steps run, and how the code follows it
 
-**By** ibu-chi, 2026-12-23. For `fs4-readout` and `tier3-design` to see, with the code. The bound text `DECLARATION.md`
-(sha256 bcad6b52…) is unchanged. **No version-2 input, product value or assembly was opened to write this or the code.** The products
+**By** ibu-chi, 2026-12-23. For `fs4-readout` to read, with the code. `tier3-design` saw this note on 2026-12-23
+and is not a reader, because it had seen central values. The bound text `DECLARATION.md` (sha256 bcad6b52…) is unchanged. **No version-2 input, product value or assembly was opened to write this or the code.** The products
 were hashed, and the metadata of five of them was read.
 
 ## 1. One place for the limits and the central read (the director's decision, 2026-12-23)
@@ -22,7 +22,7 @@ Section 4 of the declaration says "Where: NERSC". For two steps this changes:
 - The read opens version 2's assembly for G-cells, so it comes after the director's V2-OPEN. The limits step doesn't open it.
 
 **The replay's comparison** (two small unit files against the committed 135 record and IBU-1's reference) also runs there, by the same
-program. This goes beyond the director's decision, which named the other two steps. It is stated here so that the readers can object.
+program: allowed by the director, 2026-12-23. Its limits (`config-replay135.json`) are committed before the two unit files come home.
 The units themselves run in A1's environment, as declared.
 
 ## 2. How the code follows the declaration
