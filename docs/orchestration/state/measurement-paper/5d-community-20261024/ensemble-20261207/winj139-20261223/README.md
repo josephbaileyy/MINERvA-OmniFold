@@ -1,7 +1,7 @@
 # The injected W shape at 139.57 MeV: launch package
 
-**State:** written and tested, not run. `C`, the frozen commit, is not filled in: it is the merge that brings the program to main. Until then `inputs.sha256`,
-`submit_remote.sh` and `connect_winj139.sh` don't exist here.
+**State:** ready, not run. `C`, the frozen commit, is 4f0d7015ffa89893cdf90886b57b912d56b2d8d5, the merge of #2807, which brings the program to main.
+`inputs.sha256`, `submit_remote.sh` and `connect_winj139.sh` are generated from it.
 
 **What runs:** `nd-unfolding/winj139/w_injection_139.py`, once, as the declaration says
 (`docs/orchestration/state/v2-20261130/w-injection-139-20261223/DECLARATION.md`, sha256 b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49). Simulation only.
