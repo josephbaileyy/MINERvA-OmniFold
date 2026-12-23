@@ -1,0 +1,335 @@
+{
+ "schema": "v2-nuwro-ch-values/1",
+ "status": "PRELIMINARY (not released): version 2, 139.57 MeV definition",
+ "rules": "NUWRO-CH-1223, fixed before the numbers were read: hydrocarbon is the main NuWro prediction, both chi2 are printed, GiBUU stays on carbon",
+ "covariance": "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e",
+ "cells": [
+  "R00",
+  "R01",
+  "R02",
+  "R03",
+  "R04",
+  "R05",
+  "R06",
+  "R07",
+  "R08",
+  "R09",
+  "R10",
+  "R11",
+  "R12",
+  "R13",
+  "R14",
+  "R15"
+ ],
+ "f_1e-40": {
+  "R00": 32.69999820413813,
+  "R01": 36.6971793294043,
+  "R02": 6.236345499683047,
+  "R03": 4.283634774971361,
+  "R04": 49.038284274289026,
+  "R05": 9.999067639184892,
+  "R06": 5.518894288725302,
+  "R07": 3.2064578189380883,
+  "R08": 13.967063538557037,
+  "R09": 39.67900509974625,
+  "R10": 7.77031962884099,
+  "R11": 5.61411579019585,
+  "R12": 22.034883400929612,
+  "R13": 9.022498396453585,
+  "R14": 49.57111336574132,
+  "R15": 11.189601755636184
+ },
+ "main": {
+  "name": "nuwro",
+  "label": "NuWro 21.09; CH, run directly on hydrocarbon; analysis definitions",
+  "hydrocarbon": true,
+  "file": "g139/nuwro_ch_native_ana.npz",
+  "sha256": "a05eab3d1160752cc5e041088dd0cb71f3139cddcc10158baa80a979a82eadaf",
+  "g_1e-40": {
+   "R00": 27.534483615526206,
+   "R01": 33.59062337713642,
+   "R02": 5.4974640908010475,
+   "R03": 4.54446522482058,
+   "R04": 43.429771948841186,
+   "R05": 9.970242567387519,
+   "R06": 4.947418679947173,
+   "R07": 3.603022015439403,
+   "R08": 10.052659782271855,
+   "R09": 32.85343511772346,
+   "R10": 6.179137226384591,
+   "R11": 4.909939799682671,
+   "R12": 16.874798042992005,
+   "R13": 7.881446951268479,
+   "R14": 37.83567305971152,
+   "R15": 9.261395478628238
+  },
+  "g_statistical_1e-40": {
+   "R00": 0.06717118529506753,
+   "R01": 0.09415204008685499,
+   "R02": 0.030121896274780974,
+   "R03": 0.02753754937815868,
+   "R04": 0.1135145390580779,
+   "R05": 0.11644151421412868,
+   "R06": 0.04168085629704683,
+   "R07": 0.036500469946982805,
+   "R08": 0.04078974158125193,
+   "R09": 0.10112621542182375,
+   "R10": 0.03210333232994462,
+   "R11": 0.02912996274144966,
+   "R12": 0.07974194667406533,
+   "R13": 0.06859764713736122,
+   "R14": 0.33017235078091683,
+   "R15": 0.06429706414916891
+  },
+  "residual_pct": {
+   "R00": -15.796681566662105,
+   "R01": -8.465380743251567,
+   "R02": -11.847987077039786,
+   "R03": 6.088998328550622,
+   "R04": -11.43700765319884,
+   "R05": -0.2882775958471495,
+   "R06": -10.354893188398487,
+   "R07": 12.36767233172735,
+   "R08": -28.025960829054743,
+   "R09": -17.201968559605948,
+   "R10": -20.477695622074915,
+   "R11": -12.542954524431245,
+   "R12": -23.417801964497404,
+   "R13": -12.646734807219376,
+   "R14": -23.67394942180214,
+   "R15": -17.232126031980652
+  },
+  "chi2": {
+   "total": {
+    "chi2": 88.2571618931356,
+    "ndf": 16,
+    "p": 5.232983333053265e-12,
+    "matrix": "C_total + C_resp + C_PL5D + DeltaC_e + V_g"
+   },
+   "shape_only": {
+    "chi2": 73.05136191610686,
+    "ndf": 15,
+    "p": 1.2707586886095956e-09,
+    "matrix": "C_total + C_resp + C_PL5D + DeltaC_e + V_g + 100 f f^T (free normalization)"
+   }
+  }
+ },
+ "carbon": {
+  "name": "nuwro",
+  "label": "NuWro 21.09; C12 target; no correction to CH applied; analysis definitions",
+  "hydrocarbon": false,
+  "file": "g139/nuwro_carbon_ana.npz",
+  "sha256": "a8c18d6848784994554f62bd1f88abe952395aeda0265b0315bafe8051ea1deb",
+  "g_1e-40": {
+   "R00": 28.30453867076743,
+   "R01": 34.398003454029315,
+   "R02": 5.6039530322824005,
+   "R03": 4.676437443477902,
+   "R04": 44.57920979623262,
+   "R05": 10.443358669319371,
+   "R06": 5.078957608541087,
+   "R07": 3.5989735959335603,
+   "R08": 10.579867829029578,
+   "R09": 33.430994390934096,
+   "R10": 6.26256771628349,
+   "R11": 5.023940372017085,
+   "R12": 17.637692723201962,
+   "R13": 8.185181180712805,
+   "R14": 39.22683435888762,
+   "R15": 9.238260092209847
+  },
+  "g_statistical_1e-40": {
+   "R00": 0.0690284664548195,
+   "R01": 0.10135646995539556,
+   "R02": 0.030825273482598708,
+   "R03": 0.028309211151812737,
+   "R04": 0.12008796900095255,
+   "R05": 0.12672898135891206,
+   "R06": 0.04679831226098451,
+   "R07": 0.03584589040031528,
+   "R08": 0.042415714784095726,
+   "R09": 0.1071478489982471,
+   "R10": 0.03275433973361498,
+   "R11": 0.029860181364285882,
+   "R12": 0.08237603271311283,
+   "R13": 0.0699293751824271,
+   "R14": 0.34866263407206655,
+   "R15": 0.05977970832011347
+  },
+  "residual_pct": {
+   "R00": -13.441773011517983,
+   "R01": -6.2652659343022945,
+   "R02": -10.14043348677181,
+   "R03": 9.169844983088414,
+   "R04": -9.093047491456225,
+   "R05": 4.443324579517474,
+   "R06": -7.971464158735089,
+   "R07": 12.241414020081034,
+   "R08": -24.251308803578304,
+   "R09": -15.746389540528341,
+   "R10": -19.403988311641612,
+   "R11": -10.512348519947002,
+   "R12": -19.95558858978188,
+   "R13": -9.280325459186553,
+   "R14": -20.86755431642704,
+   "R15": -17.438883939220172
+  },
+  "chi2": {
+   "total": {
+    "chi2": 83.51795818590128,
+    "ndf": 16,
+    "p": 3.8410857603647476e-11,
+    "matrix": "C_total + C_resp + C_PL5D + DeltaC_e + V_g"
+   },
+   "shape_only": {
+    "chi2": 72.63536025197035,
+    "ndf": 15,
+    "p": 1.5092989417736636e-09,
+    "matrix": "C_total + C_resp + C_PL5D + DeltaC_e + V_g + 100 f f^T (free normalization)"
+   }
+  }
+ },
+ "not_for_print": {
+  "native.json": "the same prediction against the covariance before DeltaC_e; version 2 doesn't report that one",
+  "chi2": {
+   "total": 122.34571102668883,
+   "shape_only": 102.9779474333518
+  }
+ },
+ "high_pt_regions": {
+  "cells": [
+   "R08",
+   "R09",
+   "R10",
+   "R11",
+   "R12",
+   "R13",
+   "R14",
+   "R15"
+  ],
+  "hydrocarbon_predictions_below_the_result": {
+   "genie_cv": [
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15"
+   ],
+   "genie_mec": [
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15"
+   ],
+   "nuwro": [
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15"
+   ],
+   "mnvtune_v1": [
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15"
+   ]
+  },
+  "all_below_in_all": {
+   "genie_cv": true,
+   "genie_mec": true,
+   "nuwro": true,
+   "mnvtune_v1": true
+  }
+ },
+ "generation": {
+  "hydrocarbon": {
+   "files": {
+    "main": 128,
+    "supp": 10
+   },
+   "entries": {
+    "main": 2000000,
+    "supp": 100000
+   },
+   "normalisation": {
+    "main": {
+     "N_total": 2000000.0,
+     "flux_fix": "r(E) on [0.5, 50] GeV"
+    },
+    "supp": {
+     "N_total": 100000.0,
+     "r_constant": 0.0004837530877832332
+    }
+   }
+  },
+  "carbon": {
+   "files": {
+    "main": 8,
+    "supp": 1
+   },
+   "entries": {
+    "main": 2000000,
+    "supp": 100000
+   },
+   "normalisation": {
+    "main": {
+     "N_total": 2000000.0,
+     "flux_fix": "r(E) on [0.5, 50] GeV"
+    },
+    "supp": {
+     "N_total": 100000.0,
+     "r_constant": 0.0004837530877832332
+    }
+   }
+  },
+  "generation_flux_sha256": {
+   "up to 50 GeV": "1d016921fcaec190aa70f90199059761dd769bb70252534f69d603d054535e4f",
+   "50-100 GeV addition": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e"
+  },
+  "rebuild_json_sha256": {
+   "hydrocarbon": "b75b49403f91c88bf3cd30300fc148fd61308bfcaa10c77dfdeeab163a00d46e",
+   "carbon": "94b3f9b905cd3e43eb0bf6bd0e40d7a9797dce567b6c8a8c09b8ffaef19d2801"
+  }
+ },
+ "limit": "the covariance's generator term (C_model_abs) was made with generator ratios on carbon, also for this comparison",
+ "inputs": {
+  "native": {
+   "path": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/p2/gnat.vf.json",
+   "bytes_digest_sha256": "d9b23805de97ae9868aad6b65f12c89bb7d75323158a20aef26bc75476cb9290"
+  },
+  "native_old_covariance": {
+   "path": "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/native.json",
+   "bytes_digest_sha256": "e08833f8baafbe5f086613b0683d059cb07a07bed20cdfcf68340697b9927407"
+  },
+  "stage_g": {
+   "path": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/readout/vf-with-S/fd_g_readout.json",
+   "bytes_digest_sha256": "8db967bd645754770edc8dc83709d1bc413e143f3ffa78d42eeb61910fbcc77e"
+  },
+  "data_product": {
+   "path": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf.json",
+   "bytes_digest_sha256": "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2"
+  }
+ },
+ "fd_g_readout_sha256": "1cc374c64b601f7132002cef2137b853d1a25b67c746ad835be720c165d5b9d8",
+ "predictions_reference_sha256": "abac4ae560e5b77ae0b3f5b7533071eae7f9aa21250c06964cfd2f67f35d061a",
+ "code_sha256": {
+  "fd_g_nuwro_ch139.py": "f583f8028f8c060365511b6940a4ec05a4a075346c9d4025b301aa4943065c59",
+  "fd_g_compare.py": "0a3c09cdf2e27821c488c8a0d783af1537714144cce5415c6cb226ec8096df1f",
+  "fd_deposit_candidate.py": "d50c11ebc1ebc6a99c3004d6844dea7eb6dce065abdc99713edd8f9d4675468a"
+ }
+}
