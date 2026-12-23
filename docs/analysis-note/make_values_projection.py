@@ -62,8 +62,9 @@ GROUPS = {"flux": ("flux", "the flux"), "interaction": ("model", "the interactio
 # stageA/REPORT.md:158 and stageB/diagnostics/c07prime/DETERMINATION.md:23, the inputs of check_sec4_receipts.py's N2 record
 OURS_OVER_REF7_FLUX = 6.2433433768512 / 6.32
 # passages that depend on work outside the readouts: tier3-design's wording, set on 2026-12-22. None would leave the key unmade
-CHOICES = {"vp-PASSAGE-closer-to-truth": "We have not tested which of the two is closer to the truth.",
-           "vp-PASSAGE-summed-closure": "We have not tested closure or coverage of the spectra summed from the five-observable result."}
+# (tier3-design's final words of 2026-12-23, after the pseudo-experiments of PR 2757)
+CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested which of the two is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of the summed result's uncertainty and by more than three standard errors. The summed five-observable result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
+           "vp-PASSAGE-summed-closure": r"We have not tested closure or coverage of the hadronic spectra summed from the five-observable result. For the muon cross section summed from it, we ran 300 pseudo-experiments with the \SI{135}{MeV} version at each of two GENIE tunes that the analysis does not use, all with one simulated sample. In 2 of the 198 bins tested ($p_T$ $0.25$--$0.33$ with $p_\parallel$ $6$--$7~\mathrm{GeV}/c$, and $p_T$ $2.5$--$4.5$ with $p_\parallel$ $40$--$60~\mathrm{GeV}/c$), the error bars are too small: at one of the tunes they cover the truth less often than our error model predicts, in the worst case in $55\%$ of the pseudo-experiments. The joint region of all 205 bins covers the truth in none of the pseudo-experiments at either tune, so the covariance gives no calibrated joint significance."}
 
 
 # version 1 (135 MeV): bins where the summed result and the separate 2D one differ by more than MINERvA's uncertainty. Recomputed on 2026-12-23
@@ -203,11 +204,15 @@ def agreement_passage(agr: dict) -> str:
             r"but after seeing how the two compared in the \SI{135}{MeV} version.")
 
 
+# tier3-design's caution (2026-12-23, PR 2757; the director: in Sec. 5.1), printed only next to a chi2 with our own covariance
+CAUTION = r"In pseudo-experiments made with the \SI{135}{MeV} version, at two GENIE tunes and with one simulated sample, the joint region of our covariance never covers the truth, so a large value with ours need not mean that the two results disagree."
+
+
 def shape_passage(s: dict) -> str:
     tail = "The two results share data and much of the flux model, and their correlation is not known, so "
     if s["secondary"]["printed"] is True:
         return (rf"With ours it is ${s['secondary']['chi2_calibrated']:.0f}$, corrected for the finite number of statistical replicas. "
-                + tail + "neither value is a probability.")
+                + tail + "neither value is a probability. " + CAUTION)
     assert "chi2_calibrated" not in s["secondary"], "a value that failed its test is in the readout"
     return ("We give no value with our own covariance, because the matrix is too close to singular for a stable one. " + tail
             + "this value is not a probability.")
@@ -788,7 +793,7 @@ def self_test() -> int:
     say("agrees with the separate" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
         and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, "
             "which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
-    say("We give no value with our own" in v["vp-PASSAGE-shape-ours"], "no chi2 with our covariance when its test failed")
+    say("We give no value with our own" in v["vp-PASSAGE-shape-ours"] and "never covers" not in v["vp-PASSAGE-shape-ours"], "no chi2 with our covariance, and no caution, when its test failed")
 
     def differ(p, a, d1, d2):
         d = [2.5] * d2 + [1.5] * (d1 - d2) + [0.4] * (205 - d1)
@@ -825,6 +830,7 @@ def self_test() -> int:
     q = made_up()[2]["shape_only"]
     q["secondary"] = {"printed": True, "chi2_calibrated": 654.3}
     say("With ours it is $654$" in shape_passage(q), "our chi2 is the calibrated one")
+    say(shape_passage(q).endswith("neither value is a probability. " + CAUTION), "the caution follows our chi2")
     say(v["vp-PASSAGE-pull-hatched"].endswith("poorly determined."), "a hatched bin within the color scale: no value")
     for x, other, shown in ((-4.23, 2.0, "-4.2"), (3.5, 5.0, None), (3.0, 2.0, None), (3.02, 2.0, "3.02"), (-5.04, -5.01, "-5.04"), (6.3, -5.0, "6.3")):
         c = made_up()[2]
@@ -850,7 +856,7 @@ def self_test() -> int:
     x = values(*made_up())
     say("vp-int-ratio-fluxcorr" not in values(*made_up(), flux_ratio=None), "no flux ratio: no key")
     say(f"{100 * (1 - OURS_OVER_REF7_FLUX):.1f}" == "1.2" and x["vp-int-ratio-fluxcorr"] == "0.998", "our flux is 1.2% below Ref. [7]'s, as the note says")
-    say(x["vp-PASSAGE-closer-to-truth"].startswith("We have not tested which") and x["vp-PASSAGE-summed-closure"].startswith("We have not tested closure"), "the two set passages")
+    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested which of the two is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("We have not tested closure or coverage of the hadronic spectra"), "the two set passages")
     y = made_up()
     z = values(*y, figs=made_up_figures(y[0]))
     t = z["vp-PASSAGE-2p2h"]
