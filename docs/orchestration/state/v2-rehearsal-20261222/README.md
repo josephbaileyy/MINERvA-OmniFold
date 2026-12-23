@@ -78,7 +78,7 @@ The steps still need commits, because `fill` takes each sha256 from the last com
     deposit, `fd/with-vf/deposit-candidate`,** with `v2_supplement_covariances.py`, after the last step. Version 1's program (`fd_supplement_covariances.py`)
     calls the total without the added fluctuation term the reported one; since DECISION-20261125 that isn't so. The new program was tried on version 1's
     files and on the output of the second rehearsal, where it also refused the outdated total.
-  - `fd/deposit-candidate/README.md`: still to be written.
+  - The deposit's README. Version 2's is `../v2-5d-20261222/fd/with-vf/deposit-candidate/README.md`.
 - **The comparison itself was tested** on five files made wrong, each put back afterwards: it noticed all five.
 - **An open question is answered:** the flux bootstrap's control B1 holds when the universes are fine-grid files and the block is the assembly's.
   A block made on the union grid is a separate question, answered below.

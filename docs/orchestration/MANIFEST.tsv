@@ -48504,11 +48504,17 @@ docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf_DeltaC_e.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf_cells.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf_corr_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/README.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/SUPPLEMENT-COVARIANCES.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/cells.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/correlation.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/covariance-C_PL5D.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/covariance-reported.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/covariance-without-C_PL5D.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/covariance.csv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/deposit.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/predictions-reference.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/supplement-covariances.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/figures/fd_g_fig_modes.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/figures/fd_g_fig_modes.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/figures/fd_g_fig_ratio.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
@@ -48642,6 +48648,7 @@ docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly/S1_Flux_96.npz	tr
 docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly/S1_Flux_97.npz	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly/S1_Flux_98.npz	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly/S1_Flux_99.npz	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/supplement-run.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/untracked-inputs.tsv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/README.md	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-chain-repoint-20261222/binding-delta.txt	tracked	MACHINE	state-artifact	v2-chain-repoint-20261222		generated		exact-path-only	yes
