@@ -439,6 +439,12 @@ class Shifts(J.Grids):
                 p.write_bytes(body)
         self.go()
 
+    def test_the_code_table_names_the_declared_refinement(self):
+        table = {"s5p_nullexp.py": J.sha(T.ND / "s5p_nullexp.py")}
+        self.assertEqual(T.own_code([table | T.REFINEMENT] * 2, "x"), table | T.REFINEMENT)
+        for wrong in ({"candidate": "B0"}, {"candidate_refine_override": {"n_estimators": 100, "num_leaves": 31}}):
+            self.assertRaisesRegex(T.Stop, "another refinement", T.own_code, [table | T.REFINEMENT | wrong], "x")
+
     def test_another_v_is_refused(self):
         self.assertRaises(T.Stop, self.go, v_sha="0" * 64)
         np.savez(self.v, V=self.V, names=np.array(self.names[::-1]))
@@ -496,7 +502,7 @@ class Affected(Shifts):
 
     test_the_numbers = test_the_evaluation_reads_the_file = test_the_factor = test_no_claim_when_the_last_step_is_not_smaller = None
     test_the_printed_line_has_the_sizes_behind_r = test_a_negative_upper_end_gives_no_shift = test_other_products_are_refused = test_another_v_is_refused = test_no_r_before_the_director_allows_it = None
-    test_a_permission_serves_one_v = None
+    test_a_permission_serves_one_v = test_the_code_table_names_the_declared_refinement = None
 
 
 class TooMany(Affected):
