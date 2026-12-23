@@ -14,6 +14,7 @@ runs.tsv             the runs: name, time limit in seconds, a variable to set, p
 INPUTS-GATE.sha256   the staged inputs, the bank's cv.npz and the four staged fine ratios, from the committed records.
 CODE.json, configs.tsv   what freeze_gate_check.py gets.
 SUBMIT.sha256        the sha256 of DIR/submit_remote.sh.
+SENT.sha256          the sha256 of every file it carries; a test compares the repository's with it.
 connect_gate.sh      purity139's launcher with its name, its two scripts' sha256 and the place of submit_remote.sh changed.
 """
 import argparse
@@ -181,6 +182,7 @@ def generate(private: Path, cands=CANDIDATES) -> dict:
             *((f"repo/{f}", (REPO / f).read_bytes()) for f in (*files, *state_files(rows))),
             *((f"config/{CONFIG[c]}", raw) for c, raw in cfg.items())]
     sub = submit(sent)
+    gen["SENT.sha256"] = "".join(f"{sha(raw)}  {n}\n" for n, raw in sent).encode()
     gen["SUBMIT.sha256"] = f"{sha(sub)}  submit_remote.sh\n".encode()
     gen["connect_gate.sh"] = connect(private, sub)
     return {**{HERE / n: b for n, b in gen.items()}, private / "submit_remote.sh": sub}

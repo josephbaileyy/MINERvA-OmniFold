@@ -6,6 +6,7 @@ The files submit_remote.sh writes, the job, both programs, the runners behind th
 bwrap gives this test its own /pscratch and /global. Made up: the inputs, so their pins too, in a copy of the repository. Stand-ins:
 Slurm, conda, iris, lfs and LightGBM. The steps run one after another here, not at once."""
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -58,6 +59,7 @@ def subst(path, *edits):
     path.write_text(text)
 
 
+@unittest.skipUnless(shutil.which("bwrap") and importlib.util.find_spec("torch"), "needs bwrap and torch: run it on the fleet VM")
 class Job(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -276,6 +278,19 @@ class Package(unittest.TestCase):
         changed = [n for o, n in zip(old, new) if n != o.replace("purity139", "freezegate")]
         self.assertEqual(len(changed), 9, "\n".join(changed))
         self.assertEqual(subprocess.run(["bash", "-n", PKG / "connect_gate.sh"]).returncode, 0)
+
+    def test_the_sent_files_are_the_repositorys(self):
+        """The submit script is private, so --check can't run everywhere. This fails if a file it carries, or a pin of the launcher, changes."""
+        sent = dict(line.split("  ")[::-1] for line in (PKG / "SENT.sha256").read_text().splitlines())
+        for name, want in sent.items():
+            if not name.startswith("config/"):
+                path = REPO / name[5:] if name.startswith("repo/") else PKG / name.removeprefix("gate/")
+                self.assertEqual(sha(path), want, name)
+        configs = dict(line.split("  ")[::-1] for line in (PKG / "GATE-CONFIGS.sha256").read_text().splitlines())
+        self.assertEqual({n[7:]: h for n, h in sent.items() if n.startswith("config/")}, {n: configs[n] for n in ("c2.json", "c3p.json")})
+        con = (PKG / "connect_gate.sh").read_text()
+        self.assertIn(f"SL_SHA={(PKG / 'SUBMIT.sha256').read_text().split()[0]}\n", con)
+        self.assertIn(f"SF_SHA={sha(PKG / 'fetch_remote.sh')}\n", con)
 
     def test_the_configurations_are_not_in_the_repository(self):
         for p in PKG.rglob("*"):

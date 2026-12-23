@@ -1,8 +1,8 @@
-"""Tests of gate_configs.py on made-up files. FG_ND=<nd-unfolding> python3 -B test_gate_configs.py"""
+"""Tests of gate_configs.py on made-up files. [FG_ND=<nd-unfolding>] python3 -B test_gate_configs.py"""
 import contextlib, hashlib, io, os, sys, tempfile, unittest
 from pathlib import Path
 import numpy as np
-sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, os.environ["FG_ND"])
+sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, os.environ.get("FG_ND", str(Path(__file__).resolve().parents[8] / "nd-unfolding")))
 import gate_configs as gc, smooth_candidate as smooth
 
 
@@ -20,7 +20,7 @@ class Configs(unittest.TestCase):
     def run_it(self, *how, npz=None):
         spec = [f"{p}:{hashlib.sha256(p.read_bytes()).hexdigest()}" for p in (self.t / "i.npz", self.t / "b.npz")]
         with contextlib.redirect_stdout(io.StringIO()) as s:
-            rc = gc.main(["--nd", os.environ["FG_ND"], "--npz", npz or spec[0], "--bkg", spec[1], *how])
+            rc = gc.main(["--nd", os.environ.get("FG_ND", str(Path(__file__).resolve().parents[8] / "nd-unfolding")), "--npz", npz or spec[0], "--bkg", spec[1], *how])
         return rc, s.getvalue()
 
     def rows(self):

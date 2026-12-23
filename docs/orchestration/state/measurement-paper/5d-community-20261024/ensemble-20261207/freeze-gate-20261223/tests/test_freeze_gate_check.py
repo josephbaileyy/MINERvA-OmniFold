@@ -1,10 +1,10 @@
-"""Tests of freeze_gate_check.py on made-up runs. FG_ND=<nd-unfolding> python3 -B test_freeze_gate_check.py"""
+"""Tests of freeze_gate_check.py on made-up runs. [FG_ND=<nd-unfolding>] python3 -B test_freeze_gate_check.py"""
 import contextlib, hashlib, io, json, os, sys, tempfile, unittest
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import freeze_gate_check as fg
-ND = Path(os.environ["FG_ND"])                              # nd-unfolding of the checkout whose programs the gate judges
+ND = Path(os.environ.get("FG_ND", str(Path(__file__).resolve().parents[8] / "nd-unfolding")))                              # nd-unfolding of the checkout whose programs the gate judges
 sys.path.insert(0, str(ND))
 import fs4_sm_entry, smooth_candidate, test_fs4_sm_entry
 
