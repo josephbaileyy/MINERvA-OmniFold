@@ -1,0 +1,1 @@
+fcd4c6a1fc4379e763eab88faf2df5712f4d856cc53f0d3ca929bf7bd5a2885a  /tmp/claude-1000/s/712542524913/scratchpad/smoke/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c2-dev-20261223/fetch_smoke.sh (sent as its verified snapshot)
