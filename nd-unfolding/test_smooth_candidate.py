@@ -364,6 +364,20 @@ class SmoothCandidateTest(unittest.TestCase):
         fit.assert_called_once()
         self.assertEqual((fit.call_args.kwargs["tol"], fit.call_args.kwargs["max_iter"]), (3e-7, 137))
 
+    def test_float64_rows_are_not_rounded(self):
+        """Jittered rows are float64: neither the template nor the fit's features may pass through float32."""
+        self.template = self.template * 1.1 + 0.1
+        self.assertNotEqual(self.template.astype(np.float32).astype(np.float64).tobytes(), self.template.tobytes())
+        doc = smooth.build_c2_manifest(self.template, **SCALARS)
+        self.assertEqual(doc["mean"], self.template.mean(axis=0).tolist())
+        self.assertEqual(doc["sd"], self.template.std(axis=0).tolist())
+        self.pin = self.write_config(doc)
+        self.install_c2()
+        feat = np.array([[1.3] * 5, [2.1] * 5, [3.3] * 5, [2.7] * 5])
+        with mock.patch.object(smooth, "refine_stay_positive_srff", wraps=srff.refine_stay_positive_srff) as fit:
+            self.pseudo.refine(feat, np.array([3, -1, 2, -1], dtype=np.int32), 42, 1)
+        self.assertEqual(fit.call_args.args[0].tobytes(), feat.tobytes())
+
     def test_refine_refusals(self):
         self.install_c2()
         with mock.patch.object(smooth, "refine_stay_positive_srff") as fit:
@@ -767,6 +781,21 @@ class C3PTest(unittest.TestCase):
             self.pseudo.refine(self.feat, self.weights, 42, 1)
         fit.assert_called_once()
         self.assertEqual((fit.call_args.kwargs["tol"], fit.call_args.kwargs["max_iter"]), (3e-7, 137))
+
+    def test_float64_rows_are_not_rounded(self):
+        """Jittered rows are float64: neither the template nor the fit's features may pass through float32."""
+        self.template = self.template * 1.1 + 0.1
+        self.assertNotEqual(self.template.astype(np.float32).astype(np.float64).tobytes(), self.template.tobytes())
+        doc = smooth.build_c3p_manifest(self.template, **C3P_SCALARS)
+        for field, count in (("axis_knots", 8), ("pair_knots", 4)):
+            knots = np.quantile(self.template, np.linspace(0.0, 1.0, count), axis=0, method="linear")
+            self.assertEqual(doc[field], knots.tolist())
+        self.pin = self.write_config(doc)
+        self.install_c3p()
+        feat = np.array([[1.3] * 5, [2.1] * 5, [3.3] * 5, [2.7] * 5])
+        with mock.patch.object(spl, "refine_stay_positive_spl", wraps=spl.refine_stay_positive_spl) as fit:
+            self.pseudo.refine(feat, np.array([3, -1, 2, -1], dtype=np.int32), 42, 1)
+        self.assertEqual(fit.call_args.args[0].tobytes(), feat.tobytes())
 
     def test_refine_refusals(self):
         self.install_c3p()
