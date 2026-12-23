@@ -219,7 +219,7 @@ class Table(World):
         with self.assertRaisesRegex(bd.Refusal, "UNBOUND"):
             t139.build(self.world, null, REPO)
         with self.assertRaisesRegex(bd.Refusal, "UNBOUND"):
-            t139.load_world(t139.WORLD, bd.read_pins(self.pins), clip_prep=False)
+            t139.load_world(self.edited(bank=None), bd.read_pins(self.pins), clip_prep=False)
 
     def test_the_steps_commands(self):
         w = t139.load_world(self.world, bd.read_pins(self.pins), clip_prep=False)

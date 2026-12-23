@@ -2,19 +2,43 @@
  "schema": "ll5d139-world/1",
  "note": "Every null refuses. pins, manifest and inputs are paths in the repository; the others are on pscratch. staged holds s1/s1_assembly.npz, version 2's in version 1's layout. clip_prep is what the two gates seal.",
  "files": {
-  "--npz": null,
-  "--bkg": null,
-  "--flux-constraint": null,
-  "--flux-table": null
+  "--npz": {
+   "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+   "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+  },
+  "--bkg": {
+   "path": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+   "sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+  },
+  "--flux-constraint": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+   "sha256": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+  },
+  "--flux-table": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+   "sha256": "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5"
+  }
  },
- "bank": null,
- "detector_dir": null,
- "prep": null,
- "pins": {"path": null, "sha256": null},
- "manifest": {"path": null, "sha256": null},
- "inputs": {"path": null, "sha256": null},
+ "bank": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2",
+ "detector_dir": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2",
+ "prep": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep",
+ "pins": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/weights139.json",
+  "sha256": "bf6942bf4b95f6086c6d3f4fe58da83734631dc1463f2bbf7cd400165f87f575"
+ },
+ "manifest": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/manifest139.txt",
+  "sha256": "2004a72b67cfa487e9fccf73e9679967f3c821623788d855fa95ea400f77e88b"
+ },
+ "inputs": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/inputs139.json",
+  "sha256": "db28d2eacb2bd771773efc32975b4afc3074dc5ea99d9f30ae7259df467df050"
+ },
  "staged": null,
  "cresp": null,
- "clip_prep": {"g18": null, "ar23": null},
+ "clip_prep": {
+  "g18": null,
+  "ar23": null
+ },
  "threads": 32
 }

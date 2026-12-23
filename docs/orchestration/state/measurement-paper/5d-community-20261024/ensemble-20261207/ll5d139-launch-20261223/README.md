@@ -1,6 +1,6 @@
 # The coverage test at 139.57 MeV: code and launch package
 
-**State (2026-12-23, coverage-139): written and tested on made-up files. Nothing has run on real files, and nothing is approved to run.** The test is defined in
+**State (2026-12-23, coverage-139): written and tested on made-up files. Nothing has run on real files, and nothing is approved to run.** The inputs of the calibration are filled in. The test is defined in
 `docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md`. This package only carries it out: 1,060 unfolds, 265 repeats, then the readings A, B and C, once.
 
 ## What is where
@@ -17,16 +17,23 @@ The programs are in `nd-unfolding/ensemble/ll5d139/`, the launch scripts here.
 | `drive139.py`, `login139.py` | what one node does; what the login step decides from earlier records |
 | `class139.py` | the class check at home: takes only the declaration's own table, hashes every file, compares each member's command with the table's and every repeat with its original |
 | `seedcheck139.py` | searches one commit of the repository for any earlier use of the seeds, and prints every hit |
+| `make_inputs139.py`, `inputs/` | the input files, made from committed records: LL5D's pins and manifest, the input manifest, and for cov2d's fence the 713 files that the calibration opens |
 | `connect139.sh`, `login139.sh`, `job139.sh`, `fetch139.sh` | the one connect, the submit, the job, the read-only fetch. `connect139.sh` is generated: `python3 -B mk_launch139.py [--check]` |
 
 ## What must be filled in first
 
-- **`pins139.json`, seven nulls.** The two tune ratios are in: the *bridged* files of the `tunes139` job (63728341), from its committed receipt. The assembly, `cresp.npz` and the model shift vectors wait for the
-  director's V2-OPEN. The four controls come from the accepted class manifests of set A and the universes.
-- **`world139.json`, every path,** and with it a new input manifest (`ensemble-inputs/1` at 139). It must hold the 706 entries of `inputs-139-20261211/inputs-139.json` that these jobs read,
-  plus the six GEANT `tdw` bank files, the tune ratios, the staged flux table, the flux constraint, the pins file, the 135 manifest and the two sealed clip files.
-- **The `prep` folder** given to the jobs may hold only files that the manifest lists. The `tunes139` folder holds more, so the two bridged files need a folder of their own.
-- **`sparse139.txt`** gets the three repository files that the world file names. A test fails if one is missing.
+- **`pins139.json` is complete.** The assembly, `cresp.npz` and the model shift vectors are version 2's, from the input list of its closed run (PRELIMINARY); the first two are not in the repository.
+  The two tune ratios are the *bridged* files of the `tunes139` job (63728341), and the four controls are the products in the accepted class manifests of set A (batch 1) and the universes.
+- **`world139.json`:** `staged` and `cresp` are null until version 2's two files have been copied to scratch, which is a step of its own. `clip_prep` is null until the gates have run.
+  **The calibration needs none of these.** The input check and the gates refuse without the first two, the table without the clip files.
+- **The files in `inputs/` and the rest of `world139.json`** are made by `python3 -B make_inputs139.py --write`, and `--check` compares. It types no digest: they come from four committed records
+  of NERSC steps. The sizes and times of the 701 weight files are those of the universes' preflight of 2026-12-21, which hashed each file in place. If a file has changed since, LL5D refuses.
+- **The input manifest lists the three input folders whole,** because the first job of a main folder compares each with it file by file: 702 files in `bank_v2`, 34 in `bank_detector_v2`, 10 in the
+  `tunes139` job's `prep`. The 32 bank files that LL5D doesn't pin are copies of the 135 bank's, made by binding 1. No record has their digests at the new place: the list has the 135 ones, and LL5D checks
+  the six it reads.
+- **`inputs/calib-reads139.txt`** is what the calibration opens and lists on scratch. A test compares the rule behind it with a calibration on made-up files, by Python's own record of opened files.
+- **`sparse139.txt`** has these files and the records that the 135 lists don't hold. A test fails if one is missing.
+- **Between the calibration and the gates, no program may change:** a gate refuses a calibration made with other bytes of LL5D's modules or of `bind139.py`. `pins139.json` and `world139.json` may be filled in.
 - **After any edit of a script here:** `python3 -B mk_launch139.py`, because the launcher holds the scripts' sha256.
 
 ## Running order
@@ -105,6 +112,6 @@ writes anything. `login139.sh` uses the check of the T1 package, `quota_ok`, unc
 
 ## Tests
 
-`python3 -B` with each of: `nd-unfolding/tests/test_ll5d139.py`, `test_ens_ll5d_139.py`, `test_read139.py`, `test_muon139.py`, `test_launch139.py`, `test_seedcheck139.py`, and `tests/test_scripts139.py` here.
+`python3 -B` with each of: `nd-unfolding/tests/test_ll5d139.py`, `test_ens_ll5d_139.py`, `test_read139.py`, `test_muon139.py`, `test_launch139.py`, `test_seedcheck139.py`, and `tests/test_scripts139.py` and `tests/test_inputs139.py` here.
 All use made-up files, one process, and at most about three minutes each. `test_ens_ll5d_139.py` and `test_scripts139.py` make real temporary checkouts with LL5D's sparse list, as a job
 does. cov2d agreed (2026-12-23): nobody lists or opens files in such a checkout by hand, a leftover folder is deleted by its literal path, and the scripts print no protected path by name.
