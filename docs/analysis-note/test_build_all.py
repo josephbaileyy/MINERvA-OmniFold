@@ -202,6 +202,16 @@ with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
     fh.write("landed: reached with args %r\n" % (sys.argv[1:],))
 sys.exit(1 if os.environ.get("BUILD_TEST_LANDED_FAIL") == "check" else 0)
 """
+# Version 2's two generators (2026-12-23) are stubbed the same way; their own behaviour is tested by build_all.sh's
+# --self-test and --check calls of the real scripts.
+FAKE_PROJECTION = r"""#!/usr/bin/env python3
+import os, sys
+with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
+    fh.write("projection: reached with args %r\n" % (sys.argv[1:],))
+mode = "self" if "--self-test" in sys.argv[1:] else "check"
+sys.exit(1 if os.environ.get("BUILD_TEST_PROJECTION_FAIL") == mode else 0)
+"""
+FAKE_NOTE_VALUES = FAKE_PROJECTION.replace("projection: reached", "note-values: reached").replace("PROJECTION_FAIL", "NOTE_VALUES_FAIL")
 FAKE_SUPPLEMENTAL = r"""#!/usr/bin/env python3
 import os, sys
 with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
@@ -238,6 +248,8 @@ class BuildAllHarness(unittest.TestCase):
         self._install(self.sandbox / "check_note_records.py", FAKE_PIN)
         self._install(self.sandbox / "check_move_manifest.py", FAKE_MOVES)
         self._install(self.sandbox / "make_values_fived16.py", FAKE_VALUES)
+        self._install(self.sandbox / "make_values_projection.py", FAKE_PROJECTION)
+        self._install(self.sandbox / "make_values_note.py", FAKE_NOTE_VALUES)
         self._install(self.sandbox / "make_values_landed.py", FAKE_LANDED)
         self._install(self.sandbox / "make_supplemental.py", FAKE_SUPPLEMENTAL)
         # The pending-placeholder check (build_all.sh, after the containment) extracts each PDF's text with pdftotext,
@@ -263,7 +275,8 @@ class BuildAllHarness(unittest.TestCase):
             os.utime(str(lg), (old, old))
 
     def run_build(self, mode, containment_rc="0", drop_latexmk=False, sec4_fail="", bodylint_fail="", pin_fail="",
-                  values_fail="", supplemental_fail="", landed_fail="", frozen_fail="", moves_fail=""):
+                  values_fail="", supplemental_fail="", landed_fail="", frozen_fail="", moves_fail="",
+                  projection_fail="", note_values_fail=""):
         env = dict(os.environ)
         # NERSC exports `module` as a Bash function and recreates it through
         # BASH_ENV.  If either reaches the fixture shell, build_all.sh loads the
@@ -279,6 +292,7 @@ class BuildAllHarness(unittest.TestCase):
         env["BUILD_TEST_SEC4_FAIL"] = sec4_fail   # "check" or "self": that sec4 invocation exits 1
         env["BUILD_TEST_BODYLINT_FAIL"] = bodylint_fail   # likewise for the body-pointer lint
         env["BUILD_TEST_PIN_FAIL"] = pin_fail             # likewise for the records-pin check
+        env["BUILD_TEST_PROJECTION_FAIL"], env["BUILD_TEST_NOTE_VALUES_FAIL"] = projection_fail, note_values_fail    # version 2's generators
         env["BUILD_TEST_VALUES_FAIL"] = values_fail       # likewise for make_values_fived16.py
         env["BUILD_TEST_SUPPLEMENTAL_FAIL"] = supplemental_fail   # likewise for make_supplemental.py
         env["BUILD_TEST_LANDED_FAIL"] = landed_fail       # "check": make_values_landed.py --check exits 1
@@ -436,6 +450,18 @@ class TestTheHappyPath(BuildAllHarness):
                     self.assertNotEqual(0, proc.returncode, proc.stdout)
                     self.assertIn(tag + ": reached", self.calls)
                     self.assertNotIn("latexmk: fake invoked", self.calls)
+
+    def test_a_failing_version_2_values_check_fails_the_build_before_any_latexmk(self):
+        """A failing self-test of version 2's generators, or a stale values_note.tex, must stop the build before any LaTeX run."""
+        for kw, tag, which in (("projection_fail", "projection", "self"), ("note_values_fail", "note-values", "self"),
+                               ("note_values_fail", "note-values", "check")):
+            with self.subTest(failing=tag, which=which):
+                self.log.write_text("")
+                proc = self.run_build("build", **{kw: which})
+                self.assertNotEqual(0, proc.returncode, proc.stdout)
+                self.assertIn(tag + ": reached", self.calls)
+                self.assertNotIn("landed: reached", self.calls)
+                self.assertNotIn("latexmk: fake invoked", self.calls)
 
     def test_a_stale_landed_values_file_fails_the_build_before_any_latexmk(self):
         """A stale values_landed.tex must stop the build before any LaTeX run, after the five-observable check."""

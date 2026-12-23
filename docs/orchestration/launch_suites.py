@@ -27,6 +27,8 @@ outside its TMPDIR (only the free-space columns show those), files deleted while
 and falls between two samples. The TMPDIRs live under the private runtime dir only when it has budget x jobs free;
 otherwise under ~/.lst (the hosted runner's runtime dir is a 1.56G tmpfs). A DISK-BASE line says which, and why.
 
+If two lanes take the same row in a test on GitHub, its mkdir is the likely cause: use GNU's there (c2-dev-20261223/tests/test_c2dev.py, STUBS).
+
     python3 docs/orchestration/launch_suites.py                # run all (what record-checks runs)
     python3 docs/orchestration/launch_suites.py --list         # the plan only
     python3 docs/orchestration/launch_suites.py --jobs 4       # suites in parallel (each suite stays serial)
@@ -93,6 +95,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
         "The missed-event test's first run at 139.57 (login route, one CPU job)",
+    # 2026-12-23, bias-plan: the same test's main job and Part B, in the first run's folder
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest":
+        "The missed-event test's main job and Part B at 139.57 (login route, one CPU job per call)",
     # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222":
         "Copy pinned files home, read-only (login route)",
@@ -102,6 +107,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, note-exec: the setup runs of the joint generator tests at 139.57 (declaration JOINT-139, bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223":
         "The joint tests' setup runs at 139.57 (login route, a fixed list of CPU jobs)",
+    # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
+        "Copy of the missed-event test's results home, read-only (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
