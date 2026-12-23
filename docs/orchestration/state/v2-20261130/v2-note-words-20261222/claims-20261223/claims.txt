@@ -1,0 +1,6 @@
+FAILS: to Joseph, with the numbers: 1 good agreement with MINERvA's 2D result: {"bins beyond MINERvA's uncertainty": 42, "beyond twice it": 6, "shape-only chi2": 1135.3298178716416, "ndf": 204}
+FAILS: to Joseph, with the numbers: 2 models underestimate at high pT, in all regions: {"comparisons below the data, of 24": 24, "summed over R08-R15, in our uncertainty": {"genie_cv": 2.2048463228393285, "genie_mec": 1.9073760898485679, "mnvtune_v1": 3.0531940944591995}, "smallest of the 24, in our uncertainty": 0.23671946933418447}
+may stay: 3 the integrated cross section to about N%: {"difference of the integrals": 0.008743432370941884, "MINERvA's uncertainty": 0.04609435836578013, "N": "1"}
+may stay: 4 a correlated shape difference of undetermined origin: {"shape-only chi2": 1135.3298178716416, "ndf": 204, "correlation of the differences in neighboring bins": 0.47180920356116823, "also needed": "no test has found the origin"}
+FAILS: to Joseph, with the numbers: 5 2p2h closes about half, the rest undetermined: {"share closed, percent": 57.727920548950415, "gap in our uncertainty": 2.323876070589996, "remaining gap in our uncertainty": 0.9823507389037313}
+may stay: 6 all three below in every high-pT cell, no calibrated significance: {"comparisons below the data, of 24": 24, "also needed": "no calibrated test at 139.57 MeV exists"}
