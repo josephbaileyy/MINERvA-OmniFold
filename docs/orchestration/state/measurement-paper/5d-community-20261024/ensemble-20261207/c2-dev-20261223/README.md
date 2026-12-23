@@ -1,0 +1,62 @@
+# C2's development runs K1: the launch (c2-dev-20261223)
+
+**State: ready for the smoke's form. Nothing of this package has run at NERSC.** estimators, 2026-12-23.
+
+200 pseudo-experiment runs choose C2's setting: nine settings and B0, 20 seeds each (`smooth_dev.py`, K1). The first of them is C2's first counted run.
+
+## Stages
+Each stage has its own launcher, form and GO, and so has each fetch.
+
+| Stage | What | Shape | At most |
+|---|---|---|---|
+| `smoke` | 4 of the 200 rows (D 64, 128, 256 at c 0.001, and B0) | 1 GPU node in CPU mode, debug, 4 lanes | 0.5 node-hours |
+| `main` | the other 196 | 10 nodes, regular, 1 hour, up to 8 lanes | 10 node-hours |
+| `redo1` to `redo9` | only rows that time or memory cut off, unchanged | chosen then | what the budget leaves |
+| `products` | brings the 200 results home; no job | login node | 0 |
+
+Account m3246_g. K1 is priced at 7.6 node-hours (200 x 0.0379). All jobs together stay at or under 11.4; above that it goes to the director first.
+
+## Rules it follows
+tier3-design's clarification 7 (#2749, on main as 064c3a791cf64ee26addbecfe1fe1d1494a85376):
+- **Threads:** 8 lanes with 32 threads each. A lane that may use fewer than 32 CPUs stops everything.
+- **Lanes in `main`:** 192 GiB divided by the smoke's largest peak, at most 8. Above 48 GiB: director.
+- **Price check:** twice the smoke's time for each row's class, summed, divided by the lanes, plus the smoke's own hours. Above 11.4: director. `records.py plan` computes both, and says how many rows can start in time.
+- **Lanes in a redo:** from the largest peak of any stage so far. After a STOP a redo needs a clearance: if memory ran out although the rule was kept, that is the director's and tier3-design's.
+- **What may be read before K1 is complete:** exit code, time, peak memory, refusal, which overlap test. `records.py` takes nothing else, and a run's stdout stays at NERSC unread.
+- **A max_iter refusal is a result** and isn't run again. If the smoke takes the full overlap test, tier3-design hears it.
+- **From the smoke's first row on, no program changes.** If one has to, no row counts, and it goes to the director.
+
+The director:
+- **Configurations are private** (CONFIG-PRIVATE-1223). `smooth_dev.py manifests` made them here (C2-GRID-LOCAL-1223; the command is below). The smoke makes them again from the staged inputs and compares them bit for bit. A difference stops the job and goes to the director.
+- **The freeze gate comes first** and has to pass for C2.
+- **The 200 results are private too:** a folder outside every checkout with a second copy, and their sha256 list here. After the selection `table.json`, `selection.json` and the
+  job records are committed, once it is checked that they hold no configuration value.
+
+## How a job works
+1. It checks every sent file, the environment (python, numpy, scipy, lightgbm), and that B0's refinement loads (it needs ROOT).
+2. It lists the rows without a result, heaviest first. Each lane takes the next free row by making its folder, so no row starts twice.
+3. A row ends with a product or a recorded max_iter refusal. Anything else writes STOP, and no new row starts.
+4. No row starts in the last part of the job: twice the slowest time so far, at least four minutes. Two minutes before the limit it ends what still runs, so the records are always written. What is left goes to a redo.
+5. It prints the largest peak, and says if that is above the smoke's.
+6. Once all 200 rows have a result, it writes `k1/SHA256SUMS`, which `smooth_select.py` takes. If only this list is missing, a redo writes it and runs nothing.
+
+## Before the results are read
+- `smooth_select.py` (#2743) is on main.
+- Every refused row is compared with sacct: its job ran and ended as the record says (tier3-design).
+
+## Files
+`mk_c2dev.py` writes the queue, the launchers and the submit scripts, and `--check` compares them. The launchers are purity139's with other names and pins. `main` is generated after the smoke, from its records. `ROOT` names the one folder on scratch: at most 2,500 files and 1 GiB.
+
+**Tests:** `tests/test_c2dev.py` runs all stages at the real paths in a closed box: 16 pass. Real there: the submit scripts, the job, `smooth_dev.py`, and in the smoke both programs. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, and in `main` the two programs.
+
+`tests/test_records.py` (20 tests) and `tests/faults_records.py` (82 planted faults, all caught; it first runs an unchanged copy) check `records.py`. A Codex task wrote them.
+
+## The nine configurations
+Made on 23 December at 07:14Z in one call, on a checkout of main at 9034f66a932726e7db9b5b79509c68d7129e42fb, with `smooth_dev.py`
+56ee13d0f3def649ef01cfee0453daaefde0d9421a7816f7ddd6657dc7c9258c, Python 3.11.14, numpy 1.26.4 and one thread:
+
+    bash make_configs.sh <stage0>/of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f \
+      <stage0>/bkg_dump.npz 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 <private folder>/prep
+
+`C2-CONFIGS.sha256` holds their sha256; `prep.json` is 5cdbaa43471ebe8fa4dd7815d052234c63047c4c81ee845bb9bafa0d5d81849f. The one with D 64 and c 0.001 is the same file as the freeze gate's C2 configuration,
+which another program made.
