@@ -21,13 +21,20 @@ A reading of the code found one deliberate difference: MINERvA scales the MINOS 
 | A, range | 1.036 within 0.01 | range muons carry the scale too: no consequence |
 | A, range | 1.00 within 0.01 | the scale is missing for range muons in data: to the director and Joseph before any release |
 | A, range | anything else | no conclusion; to the director |
+| B, control and data | at most 1% of the events left out, in each of the two | B can be read. Otherwise no conclusion |
 | B, control | no difference above 0.1% in the simulation against itself, apart from at most 0.1% of the events | the control holds. Otherwise B is not read |
 | B, data against simulation | the same bound | q0 is the same function in both: no consequence |
 | B, data against simulation | more than that | q3 and W are not comparable between data and simulation: to the director |
 | C, each sum | holds within 0.1% for at least 99.9% of the simulated events | the sum can be read. Otherwise it is left out |
 | C, each readable sum | the same bound in data | that sum is made alike: no consequence. Otherwise to the director |
 
-A uses November's file; the single files are a cross-check. The allowance of 0.1% of the events covers the bends of the curve, where the table is read between two events.
+**Which files count for A.** November's file. The single files are a cross-check. If November's file is gone, both playlists must give the same outcome, the curvature control must hold in both, and the error of each range ratio must be at most 0.003. Otherwise there is no conclusion.
+
+**B and C are read for each playlist on its own.** One deviation, in one playlist, is enough to go to the director. A missing part has no result; the others are still read.
+
+**Supporting evidence for A.** The program also compares the momentum used with the stored range momentum. If that is 1.036 in data and 1 in simulation, it shows the scale directly. If it is 1 in both, it says nothing: the stored value may already contain the scale. It doesn't change the outcome in the table.
+
+The allowance of 0.1% of the events covers the bends of the curve, where the table is read between two events.
 
 ## What this can't show
 - Whether the energies themselves are calibrated alike in data and simulation. The checks compare sums and corrections made from them.

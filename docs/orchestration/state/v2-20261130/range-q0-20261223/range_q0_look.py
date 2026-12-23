@@ -4,7 +4,7 @@
     python -I -B range_q0_look.py          (no arguments: the files are fixed below; needs numpy and uproot 5)
 
 Prints counts, medians and largest differences, never a single event. Writes nothing. Every file is opened once, read only, with O_NOATIME; if that is
-refused, the file is not read. A missing or changed file is reported and its part is left out.
+refused, the file is not read. A missing or changed file, a missing column or any fault in one part is reported; the other parts go on.
 
 A. For muons in momentum bins: the median of (MINOS momentum x |raw curvature q/p|). MINERvA's data-only scale of 1.036 on the momentum shows as data /
    simulation = 1.036. Curvature muons are the control. Also: the momentum used divided by the stored range (or curvature) momentum.
@@ -14,7 +14,7 @@ C. E_avail is built from blob_recoil_E_tracker and _ecal minus the muon fuzz. Tw
    the energies per plane. The coefficients are fitted in simulation and applied to data. Only readable if the sum holds in the simulation itself.
 
 Not shown by any of this: whether the energies themselves are calibrated alike in data and simulation.
-Exit 0: every part was done. 4: at least one part is missing. 1: a fault.
+Exit 0: every part was done. 4: at least one part is missing.
 """
 import os
 import stat
@@ -39,7 +39,18 @@ M = "MasterAnaDev_"
 PARTS = ["blob_recoil_E_" + s for s in ("tracker", "ecal", "hcal", "od", "nucl")]
 MUON = [M + s for s in ("minos_trk_p", "minos_trk_p_range", "minos_trk_p_curvature", "minos_trk_qp", "minos_used_range", "minos_used_curvature",
                         "minos_trk_is_ok")]
+FUZZ = "muon_fuzz_per_plane_r80_energies"
 missing = []
+
+
+def part(name, work, *args):
+    """work(*args); a fault ends this part only."""
+    try:
+        return work(*args)
+    except Exception as e:
+        missing.append(name)
+        print("MISSING %s: %s %s" % (name, type(e).__name__, " ".join(str(e).split())[:160]))
+        return None
 
 
 class Quiet:
@@ -157,10 +168,15 @@ def tuples(path, size):
     if q.f is None:
         return None
     t = uproot.open(q.f)["MasterAnaDev"]
-    a = t.arrays(MUON + PARTS + ["blob_recoil_E", "muon_fuzz_energy", M + "recoil_E", M + "recoil_passivecorrected", "recoil_E_nopolyline",
-                                 "recoil_E_polylinecorrected"], library="np")
-    fuzz = t["muon_fuzz_per_plane_r80_energies"].array(library="np")
-    a["fuzz_sum"] = np.array([float(np.sum(x)) for x in fuzz])
+    a, have = {}, set(t.keys())
+    for c in MUON + PARTS + ["blob_recoil_E", "muon_fuzz_energy", M + "recoil_E", M + "recoil_passivecorrected", "recoil_E_nopolyline",
+                             "recoil_E_polylinecorrected", FUZZ]:
+        if c in have:
+            a[c] = t[c].array(library="np")
+        else:
+            print("no column %s" % c)
+    if FUZZ in a:
+        a["fuzz_sum"] = np.array([float(np.sum(x)) for x in a.pop(FUZZ)])
     print("rows %d" % t.num_entries)
     q.done()
     return a
@@ -186,8 +202,8 @@ def show_table(title, d, x, left):
         print("  %s: nothing to compare (left out %d)" % (title, left))
         return
     a = np.abs(d)
-    print("  %s: compared %d, left out %d; |difference| median %.2e, 99%% %.2e, largest %.2e; above 0.1%%: %d" %
-          (title, len(d), left, np.median(a), np.quantile(a, 0.99), a.max(), np.sum(a > 1e-3)))
+    print("  %s: compared %d, left out %d (%.2f%%); |difference| median %.2e, 99%% %.2e, largest %.2e; above 0.1%%: %d" %
+          (title, len(d), left, 100. * left / (len(d) + left), np.median(a), np.quantile(a, 0.99), a.max(), np.sum(a > 1e-3)))
     for lo, hi in ((10, 500), (500, 2000), (2000, 10000), (10000, np.inf)):
         s = (x >= lo) & (x < hi)
         if s.any():
@@ -211,35 +227,53 @@ def show_sum(title, columns, total, data, sim):
         print("     %-10s n %d, |difference| median %.2e, 99%% %.2e, above 0.1%% %d" % (name, len(y), np.median(r), np.quantile(r, 0.99), np.sum(r > 1e-3)))
 
 
+def part_a(pl, data, sim):
+    m = []
+    for a in (data, sim):
+        ok = a[M + "minos_trk_is_ok"] == 1
+        m.append(Muons())
+        m[-1].add(*(a[k][ok] for k in MUON[:6]))
+    show_muons("playlist %s, one file each" % pl, *m)
+
+
+def part_b(data, sim):
+    x, y = M + "recoil_passivecorrected", M + "recoil_E"
+    show_table("control, simulation against itself", *table(sim[x][::2], sim[y][::2], sim[x][1::2], sim[y][1::2]))
+    show_table("RESULT B data against simulation", *table(data[x], data[y], sim[x], sim[y]))
+
+
+def part_pair(data, sim):
+    u, v = "recoil_E_nopolyline", "recoil_E_polylinecorrected"
+    show_table("the file's own pair, data against simulation", *table(data[u], data[v], sim[u], sim[v]))
+
+
+def part_two(old, new):
+    x, y = M + "recoil_passivecorrected", M + "recoil_E"
+    show_table("simulation 1B against simulation 1A", *table(new[x], new[y], old[x], old[y]))
+
+
 def main():
     print("numpy %s uproot %s" % (np.__version__, uproot.__version__))
-    november()
+    part("A November", november)
     sims = {}
     for pl, (dfile, dsize, sfile, ssize) in TUPLES.items():
-        data, sim = tuples(dfile, dsize), tuples(sfile, ssize)
+        data, sim = part("data file " + pl, tuples, dfile, dsize), part("simulation file " + pl, tuples, sfile, ssize)
+        if sim is not None:
+            sims[pl] = sim
         if data is None or sim is None:
             print("== playlist %s left out" % pl)
             continue
-        m = []
-        for a in (data, sim):
-            ok = a[M + "minos_trk_is_ok"] == 1
-            m.append(Muons())
-            m[-1].add(*(a[k][ok] for k in MUON[:6]))
-        show_muons("playlist %s, one file each" % pl, *m)
-        x, y = M + "recoil_passivecorrected", M + "recoil_E"
+        part("A " + pl, part_a, pl, data, sim)
         print("== B playlist %s: q0 against the summed energy" % pl)
-        show_table("control, simulation against itself", *table(sim[x][::2], sim[y][::2], sim[x][1::2], sim[y][1::2]))
-        show_table("RESULT B data against simulation", *table(data[x], data[y], sim[x], sim[y]))
-        u, v = "recoil_E_nopolyline", "recoil_E_polylinecorrected"
-        show_table("the file's own pair, data against simulation", *table(data[u], data[v], sim[u], sim[v]))
+        part("B " + pl, part_b, data, sim)
+        part("B own pair " + pl, part_pair, data, sim)
         print("== C playlist %s: the sums behind E_avail (coefficients from simulation)" % pl)
-        show_sum("blob_recoil_E", PARTS, "blob_recoil_E", data, sim)
-        show_sum("muon_fuzz_energy", ["fuzz_sum"], "muon_fuzz_energy", data, sim)
-        sims[pl] = (sim[x], sim[y])
+        part("C blob_recoil_E " + pl, show_sum, "blob_recoil_E", PARTS, "blob_recoil_E", data, sim)
+        part("C muon_fuzz_energy " + pl, show_sum, "muon_fuzz_energy", ["fuzz_sum"], "muon_fuzz_energy", data, sim)
     if len(sims) == 2:
         print("== B the two processings")
-        show_table("simulation 1B against simulation 1A", *table(*(sims["1B"] + sims["1A"])))
-    print("MISSING PARTS %d" % len(missing))
+        part("B 1A against 1B", part_two, sims["1A"], sims["1B"])
+    print("MISSING PARTS %d%s" % (len(missing), "".join(" | " + x for x in missing)))
     return 4 if missing else 0
 
 

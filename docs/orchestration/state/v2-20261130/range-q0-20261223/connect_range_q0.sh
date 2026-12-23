@@ -94,7 +94,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SL=$HERE/range_q0_look.py
-SL_SHA=d65c42e4aef1f65742c3644ed0ef59218e62446d7af43c21794c4a5586c599a2
+SL_SHA=58ef782e1fcad4fba8a688a7963b18be47a79eb399273f980bc03bea94689351
 RPY=/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in

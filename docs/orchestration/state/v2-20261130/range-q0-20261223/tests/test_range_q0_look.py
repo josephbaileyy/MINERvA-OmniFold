@@ -42,17 +42,19 @@ def muons(rng, n, scale_range, scale_curv):
     out = np.where(uc == 1, p * scale_curv, p * scale_range)
     return dict(p=out, pr=np.where(uc == 1, 0., p), pc=out * 1.0, qp=-raw, ur=1 - uc, uc=uc)
 
-def anatuple(path, rng, n, sr, sc, bend=1., od=1.):
+def anatuple(path, rng, n, sr, sc, bend=1., od=1., drop=None, far=0.):
     m = muons(rng, n, sr, sc); M = L.M
     d = {M + "minos_trk_p": m["p"], M + "minos_trk_p_range": m["pr"], M + "minos_trk_p_curvature": m["pc"], M + "minos_trk_qp": m["qp"],
          M + "minos_used_range": m["ur"] == 1, M + "minos_used_curvature": m["uc"] == 1, M + "minos_trk_is_ok": np.ones(n, bool)}
     parts = rng.exponential(300, (n, 5)); 
     for i, c in enumerate(L.PARTS): d[c] = parts[:, i]
     s = parts @ np.array([1, 1, 1, od, 1.]); d["blob_recoil_E"] = s
-    d[M + "recoil_passivecorrected"] = s; d[M + "recoil_E"] = F(s) * np.where(s > 509, bend, 1.)
+    d[M + "recoil_passivecorrected"] = s.copy(); d[M + "recoil_E"] = F(s) * np.where(s > 509, bend, 1.)
+    k = int(far * n); d[M + "recoil_passivecorrected"][:k] = 1e6; d[M + "recoil_E"][:k] = 3e6
     d["recoil_E_nopolyline"] = s; d["recoil_E_polylinecorrected"] = F(s)
     e = ak.Array([rng.exponential(5, 1 + k % 4) for k in range(n)])
     d["muon_fuzz_energy"] = np.asarray(ak.sum(e, axis=1)) + 20; d["muon_fuzz_per_plane_r80_energies"] = e
+    if drop: del d[drop]
     with uproot.recreate(path) as f: f["MasterAnaDev"] = d
 
 @unittest.skipIf(NO_UPROOT, NO_UPROOT or '')
@@ -62,10 +64,10 @@ class Program(unittest.TestCase):
         self.keep = (L.BASE, L.NOV, L.NOV_ROWS, L.TUPLES, L.STEP); self.addCleanup(self.back)
         L.missing.clear()
     def back(self): L.BASE, L.NOV, L.NOV_ROWS, L.TUPLES, L.STEP = self.keep
-    def make(self, sr=1.036, bend=1., od=1., nov=True, wrong=0):
+    def make(self, sr=1.036, bend=1., od=1., nov=True, wrong=0, drop=None, far=0.):
         rng = np.random.default_rng(1); n = 20000; L.BASE = self.d; T = {}
         for pl in ("1A", "1B"):
-            anatuple(self.d + pl + "d.root", rng, n, sr, 1.036, bend, od); anatuple(self.d + pl + "s.root", rng, 3 * n, 1., 1.)
+            anatuple(self.d + pl + "d.root", rng, n, sr, 1.036, bend, od, far=far); anatuple(self.d + pl + "s.root", rng, 3 * n, 1., 1., drop=drop if pl == "1A" else None)
             T[pl] = (pl + "d.root", os.path.getsize(self.d + pl + "d.root") + wrong, pl + "s.root", os.path.getsize(self.d + pl + "s.root"))
         L.TUPLES = T; L.NOV = self.d + "nov.root"; L.STEP = 5000
         L.NOV_ROWS = {"data": 40000, "mc_background": 30000, "mc_signal_reco": 90000}
@@ -110,6 +112,17 @@ class Program(unittest.TestCase):
         for word in ("subprocess", "os.system", "O_WRONLY", "O_CREAT", "os.write", ".write(", "recreate", "np.save"):
             self.assertNotIn(word, src)
 
+    def test_a_missing_column_ends_its_part_only(self):
+        for drop, parts in (("muon_fuzz_energy", ["C muon_fuzz_energy 1A"]), (L.FUZZ, ["C muon_fuzz_energy 1A"]), ("blob_recoil_E_od", ["C blob_recoil_E 1A"]),
+                            (L.M + "minos_used_range", ["A 1A"]), (L.M + "recoil_E", ["B 1A", "B 1A against 1B"])):
+            with self.subTest(drop=drop):
+                L.missing.clear(); self.make(drop=drop, nov=False); rc, out = self.run_it()
+                self.assertEqual((rc, L.missing), (4, [L.NOV] + parts), out); self.assertIn("no column " + drop, out); self.assertNotIn("nan", out)
+                self.assertEqual(out.count("RESULT B"), 2 - ("B 1A" in parts)); self.assertEqual(len(re.findall("RESULT A playlist", out)), 4 - 2 * ("A 1A" in parts))
+    def test_left_out_is_shown_as_a_share(self):
+        self.make(far=.4); rc, out = self.run_it(); shares = [float(x) for x in re.findall(r"RESULT B .*left out \d+ \(([\d.]+)%\)", out)]
+        self.assertEqual(len(shares), 2); self.assertTrue(all(39 < x < 42 for x in shares), out)
+        self.make(); L.missing.clear(); rc, out = self.run_it(); self.assertTrue(all(float(x) < 1 for x in re.findall(r"left out \d+ \(([\d.]+)%\)", out)), out)
     def test_other_file(self):
         self.make(wrong=1); rc, out = self.run_it(); self.assertEqual(rc, 4); self.assertIn("not the recorded file", out); self.assertNotIn("RESULT B", out)
 
