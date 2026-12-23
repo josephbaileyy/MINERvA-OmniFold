@@ -4152,12 +4152,12 @@ READABILITY_CLAIMS = [
      "and $W$ meets its criterion (residual 0.180 of the injected feature, limit 0.20).", _w_recovery),
     ("Sec. 4.2 (W peak): the peak bin, raised by 23%, is 4.2% low with 4.6% allowed, and its joint cells are 2.2% to 9.4% low "
      "(closure_5d_w_bottom_line.json 5141558b)", "sec4_closure.tex",
-     "Single joint cells can be further off than the marginal. In the peak bin, which the injection raised by $23\\%$, the $W$ spectrum "
+     "Single joint cells can be further off than the marginal. In the peak bin, $W$ from 1.1 to $1.4~\\mathrm{GeV}$, which the injection raised by $23\\%$, the $W$ spectrum "
      "stays $4.2\\%$ low, with $4.6\\%$ allowed. Its $(E_{\\mathrm{avail}},W)$ cells stay $2.2\\%$ to $9.4\\%$ low, and no limit was set for them.",
      _w_peak),
     ("Sec. 6 (W peak): the same four numbers (closure_5d_w_bottom_line.json 5141558b)", "sec6_conclusions.tex",
      "In the five-axis $W$ injection test, run on the \\SI{135}{MeV} version of this analysis, the $W$ spectrum stayed $4.2\\%$ low in the "
-     "peak bin, within the $4.6\\%$ allowed. The joint $(E_{\\mathrm{avail}},W)$ cells there stayed $2.2\\%$ to $9.4\\%$ low, and no limit was "
+     "peak bin, within the $4.6\\%$ allowed (Sec.~\\ref{sec:higher-dimensional-closure}). The joint $(E_{\\mathrm{avail}},W)$ cells there stayed $2.2\\%$ to $9.4\\%$ low, and no limit was "
      "set for them.", _w_peak),
     # Re-bound 2026-12-23 (version 2, #2768): the reported version's own nominal test. The words are tier3-design's and the
     # director's; the three printed numbers are read from the sentence and compared with the sixteen cells' record.
@@ -5239,8 +5239,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Re-pinned 2026-12-23 (NuWro on hydrocarbon, the shares at 139.57 MeV): 276 -> 278 rows, 2526 -> 2527 sites (build_manifest.py --strict).
 # 2026-12-23 (last text round): literal:61 (the 2019 flux) +2, literal:62 (the missed-event test) +5, literal:46 -1. Was 0ee68284, 2527.
 # 2026-12-23 (the shorter text): items literal:01, 12, 17, 29, 52, 55, 56 moved with their sentences, literal:63 new. Was 87d186dc, 2533.
-CPUB_SHA = "5ff9fe0bbfce13200dd5af4cde230cc13cf0223421289f5834de1bf6f7cf7ad7"
-CPUB_NSITES = 2539
+CPUB_SHA = "b2921944a8cac5666ec05bd81f9dd5e85c66a51abcabfb2c2d86b0a2192f6220"
+CPUB_NSITES = 2540
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6551,6 +6551,14 @@ def _rho_edge(conversion: str) -> float:
     return float(above[0])
 
 
+def _rho_edge_one(conversion: str, family: str) -> float:
+    """The lowest rho from which one correlation model alone puts the shapes above the limit at every rho up to 1 (review, 2026-12-23:
+    the joint edge hides that model B starts lower). NaN if a grid point is missing or the set has a hole."""
+    x = rho139()["shape"][conversion, family]
+    above = tuple(r for r in RHO_GRID if r in x and x[r] < 0.05)
+    return float(above[0]) if tuple(sorted(x)) == RHO_GRID and above and above == RHO_GRID[-len(above):] else math.nan
+
+
 def _rho_setup(s: dict[str, str]) -> bool:
     """Two families, every rho from 0 to 1, and a set above the limit for each of the three conversions."""
     return all(0 <= _rho_edge(c) <= 1 for c in RHO_CONVERSIONS)
@@ -6953,7 +6961,7 @@ S5R_CLAIMS = (
      "the macros print)",
      "Our binned IBU, with ten iterations as in Ref.~\\cite{MINERvA:2021owq} and run on the inputs of the separate 2D unfolding, has a distance "
      "per bin of $\\fvval{c2c1-dibu}$ from Ref.~\\cite{MINERvA:2021owq} under its full covariance. The separate 2D unfolding has "
-     "$\\fvval{c2c1-der}$ and our result $\\fvval{vp-dist-pub}$.", lambda s: oofvc_before(oofvc(), s)),
+     "$\\fvval{c2c1-der}$ and our result $\\fvval{vp-dist-pub}$. These distances describe the differences and are not tests.", lambda s: oofvc_before(oofvc(), s)),
     ("S5R-6 App. A.4: our efficiency agrees with Fig. 5 of Ref. [7] in 204 of 205 bins when both counting rules are applied, and not "
      "with either alone (fig5.json, recounted; the reviewer's wording)",
      "Our efficiency agrees with Fig.~5 of Ref.~\\cite{MINERvA:2021owq} in all but one bin when we count every selected "
@@ -7021,12 +7029,11 @@ S5R_CLAIMS = (
     ("S5R-47 App. A.4: the comparison over an assumed correlation, two families, every rho from 0 to 1, the 95% limit "
      "(rho-scan placement.tsv, run.txt)",
      "with both covariances, for assumed correlations "
-     "$\\rho$ from 0 to 1. We modeled the correlation in two ways and report where both give a distance above the $95\\%$ limit of "
-     "the test.", _rho_setup),
+     "$\\rho$ from 0 to 1. We modeled the correlation in two ways.", _rho_setup),
     ("S5R-29 App. A.4: each covariance converted at its own result, the shapes are above the limit for every rho (rho-scan, "
      "declared: D [0, 1])",
-     "With each covariance converted at its own result, the choice we had fixed in advance, the shapes differ by more than the limit "
-     "for every $\\rho$. After seeing this, we also converted both covariances at the values of", _rho_declared),
+     "With each covariance converted at its own result, the choice we had fixed in advance, the shapes differ by more than the $95\\%$ limit "
+     "of the test for every $\\rho$ in both models. After seeing this, we also converted both covariances at the values of", _rho_declared),
     # 2026-12-23, the shorter text: the paragraph on both covariances is tier3-design's; App. A.4 keeps the details (S5R-47, 29, P12, P13)
     ("S5R-50 Sec. 5.1: the end of the paragraph on both covariances, only while the paragraph before prints the full statement on our "
      "covariance (tier3-design; vp-PASSAGE-shape-ours)",
@@ -7035,11 +7042,16 @@ S5R_CLAIMS = (
     ("S5R-28 Sec. 5.1: the rates are never above their limit (rho-scan scan.tsv: rate JOINT D none, N [0, 1])",
      "The total rates stay within their limit for every $\\rho$.", _rho_rate),
     ("S5R-64 Sec. 5.1: with the conversion fixed in advance, the shapes are above the limit for every rho (rho-scan, declared: D [0, 1])",
-     "With the conversion we had fixed in advance, the shapes differ by more than the $95\\%$ limit for every $\\rho$ from 0 to 1.",
-     lambda s: _rho_setup(s) and _rho_declared(s)),
-    ("S5R-65 Sec. 5.1: with the two later conversions, only above about 0.6 (rho-scan placement.tsv: both edges round to 0.6)",
-     "With two others, added after seeing this, they do so only for $\\rho$ above about 0.6.",
-     lambda s: _rho_declared(s) and all(f"{_rho_edge(c):.1f}" == "0.6" for c in ("both at X_pub", "both at E_R"))),
+     "With the conversion we had fixed in advance, the shapes differ by more than the $95\\%$ limit for every $\\rho$ from 0 to 1 in both models.",
+     lambda s: _rho_setup(s) and _rho_declared(s) and all(_rho_edge_one("declared", f) == 0 for f in RHO_FAMILIES)),
+    ("S5R-65 Sec. 5.1: with the two later conversions, from about 0.4 in one model and about 0.6 in both (rho-scan placement.tsv: the edges "
+     "of model B round to 0.4, those of model C and of both to 0.6)",
+     "With two others, added after seeing this, they do so from about $\\rho=0.4$ up in one model and from about $0.6$ up in both.",
+     lambda s: _rho_declared(s) and all(f"{_rho_edge(c):.1f}" == f"{_rho_edge_one(c, 'C'):.1f}" == "0.6" and f"{_rho_edge_one(c, 'B'):.1f}" == "0.4"
+                                        for c in ("both at X_pub", "both at E_R"))),
+    ("S5R-68 Sec. 5.1: the correlation is not known, and we modeled it in two ways (rho-scan placement.tsv, two families)",
+     "the answer depends on the correlation $\\rho$ between the two results, which is not known and which we modeled in two ways,",
+     lambda s: _rho_setup(s) and len(RHO_FAMILIES) == 2),
     ("S5R-66 Sec. 5.1: our result against the separate 2D unfolding in pseudo-experiments, as App. A.4's full passage says it "
      "(vp-PASSAGE-closer-to-truth)",
      "In pseudo-experiments made with the \\SI{135}{MeV} version at two GENIE tunes, our result is less accurate than the separate 2D "
@@ -7080,14 +7092,17 @@ S5R_CLAIMS = (
 # round from its record value at the printed precision ("below": a strict bound no looser than one printed unit)
 S5R_PRINTED = (
     ("S5R-P12 App. A.4: the rho from which the shapes are above the limit, both covariances converted at Ref. [7]'s values and at "
-     "ours (rho-scan placement.tsv, cutoff 1e-15)", "appD_reproducibility.tex",
+     "ours, in both models and in model B alone (rho-scan placement.tsv, cutoff 1e-15)", "appD_reproducibility.tex",
      r"we also converted both covariances at the values of Ref\.~\\cite\{MINERvA:2021owq\}, and both at ours\. The shapes then differ "
-     r"by more than the limit for \$\\rho\$ from \$([0-9.]+)\$ and from \$([0-9.]+)\$ up to 1\.",
-     lambda: (_rho_edge("both at X_pub"), _rho_edge("both at E_R")), "round"),
-    ("S5R-P13 App. A.4: the rho from which all three conversions put the shapes above the limit (rho-scan placement.tsv, cutoff 1e-15)",
+     r"by more than the limit up to \$\\rho=1\$, in both models from \$([0-9.]+)\$ and from \$([0-9.]+)\$, and in one of them already from "
+     r"\$([0-9.]+)\$ and from \$([0-9.]+)\$\.",
+     lambda: (_rho_edge("both at X_pub"), _rho_edge("both at E_R"), _rho_edge_one("both at X_pub", "B"), _rho_edge_one("both at E_R", "B")), "round"),
+    ("S5R-P13 App. A.4: the rho from which all three conversions put the shapes above the limit in either model, and the lowest from which "
+     "the model matters (rho-scan placement.tsv, cutoff 1e-15)",
      "appD_reproducibility.tex",
-     r"So whichever of the three conversions is used, they do for \$\\rho\$ from \$([0-9.]+)\$ to 1\. For smaller \$\\rho\$, the answer "
-     r"depends on the conversion\.", lambda: (_rho_all(),), "round"),
+     r"So with any of the three conversions and either model, they do for \$\\rho\$ from \$([0-9.]+)\$ to 1\. For smaller \$\\rho\$, the answer "
+     r"depends on the conversion, and from \$([0-9.]+)\$ on also on the model\.",
+     lambda: (_rho_all(), min(_rho_edge_one(c, f) for c in ("both at X_pub", "both at E_R") for f in RHO_FAMILIES)), "round"),
     ("S5R-P10 records statmethods: Q_R alone at the 1e-10 cutoff, 198 of 205 modes, 19.11 per bin (PR #1874)",
      "records_noteapp_statmethods.tex",
      r"and ([0-9.]+) when only the ([0-9]+) modes above \$10\^\{-10\}\\lambda_\{\\max\}\$ are kept",
@@ -8494,6 +8509,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
     plants = (("S5R-3", S5, "within that value's $3.9\\%$ uncertainty", "within that value's $1.9\\%$ uncertainty"),
               ("S5R-3", S5, "Our flux integral is $1.2\\%$ below", "Our flux integral is $1.3\\%$ below"),
               ("S5R-4", S5, "The origin of the $1.2\\%$ difference remains unclear", "The origin of the $1.2\\%$ difference is clear"),
+              ("S5R-5", SD, " These distances describe the differences and are not tests.", ""),
               ("S5R-5", SD, "with ten iterations as in", "with four iterations as in"),
               ("S5R-5", SD, "The separate 2D unfolding has $\\fvval{c2c1-der}$", "The separate 2D unfolding has $\\fvval{c2c1-dibu}$"),
               ("S5R-6", SD, "in all but one bin when we count every selected", "in every bin when we count every selected"),
@@ -8528,14 +8544,17 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-26", S5, "\\fvval{vp-PASSAGE-r16-below}", "\\fvval{vp-PASSAGE-r16-far}"),
               ("S5R-26", VN, "every hydrocarbon prediction falls below the data in every", "every hydrocarbon prediction falls below the data in most"),
               ("S5R-47", SD, "We modeled the correlation in two ways", "We modeled the correlation in three ways"),
-              ("S5R-47", SD, "above the $95\\%$ limit of the test", "above the $68\\%$ limit of the test"),
+              ("S5R-29", SD, "more than the $95\\%$ limit of the test", "more than the $68\\%$ limit of the test"),
               ("S5R-29", SD, "the choice we had fixed in advance", "a choice we made afterwards"),
-              ("S5R-29", SD, "the shapes differ by more than the limit for every $\\rho$.", "the shapes differ by more than the limit for some $\\rho$."),
-              ("S5R-P12", SD, "from $0.560$ and from $0.608$ up to 1.", "from $0.561$ and from $0.608$ up to 1."),
-              ("S5R-P12", SD, "from $0.560$ and from $0.608$ up to 1.", "from $0.560$ and from $0.607$ up to 1."),
-              ("S5R-P12", SD, "from $0.560$ and from $0.608$ up to 1.", "from $0.608$ and from $0.560$ up to 1."),
+              ("S5R-29", SD, "limit of the test for every $\\rho$ in both models.", "limit of the test for every $\\rho$ in one of the models."),
+              ("S5R-P12", SD, "from $0.560$ and from $0.608$, and", "from $0.561$ and from $0.608$, and"),
+              ("S5R-P12", SD, "already from $0.361$ and from $0.426$", "already from $0.426$ and from $0.361$"),
+              ("S5R-P12", SD, "already from $0.361$ and from $0.426$", "already from $0.361$ and from $0.427$"),
+              ("S5R-P12", SD, "from $0.560$ and from $0.608$, and", "from $0.560$ and from $0.607$, and"),
+              ("S5R-P12", SD, "from $0.560$ and from $0.608$, and", "from $0.608$ and from $0.560$, and"),
               ("S5R-P13", SD, "they do for $\\rho$ from $0.608$ to 1.", "they do for $\\rho$ from $0.560$ to 1."),
-              ("S5R-P13", SD, "For smaller $\\rho$, the answer depends on the conversion.", "For smaller $\\rho$, the shapes agree."),
+              ("S5R-P13", SD, "For smaller $\\rho$, the answer depends on the conversion,", "For smaller $\\rho$, the shapes agree,"),
+              ("S5R-P13", SD, "and from $0.361$ on also on the model", "and from $0.426$ on also on the model"),
               ("S5R-28", S5, "The total rates stay within their limit for every $\\rho$.",
                "The total rates stay within their limit for most $\\rho$."),
               ("S5R-P10", "records_noteapp_statmethods.tex", "and 19.11 when only the 198 modes", "and 19.12 when only the 198 modes"),
@@ -8554,9 +8573,11 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
                "bins, our result is closer to the prior than to Ref.~\\cite{MINERvA:2021owq}."),
               ("S5R-48", VN, "{fv@vp-slices-closer}{30}", "{fv@vp-slices-closer}{29}"),
               ("S5R-49", SD, "Open triangles mark where our result is less accurate", "Open triangles mark where our result is more accurate"),
-              ("S5R-64", S5, "the $95\\%$ limit for every $\\rho$ from 0 to 1", "the $95\\%$ limit for most $\\rho$ from 0 to 1"),
+              ("S5R-64", S5, "the $95\\%$ limit for every $\\rho$ from 0 to 1 in both", "the $95\\%$ limit for every $\\rho$ from 0 to 1 in one of the"),
               ("S5R-64", S5, "With the conversion we had fixed in advance", "With the conversion we chose afterwards"),
-              ("S5R-65", S5, "only for $\\rho$ above about 0.6", "only for $\\rho$ above about 0.5"),
+              ("S5R-65", S5, "they do so from about $\\rho=0.4$ up in one model and from about $0.6$ up in both", "they do so only for $\\rho$ above about 0.6"),
+              ("S5R-65", S5, "from about $\\rho=0.4$ up in one", "from about $\\rho=0.5$ up in one"),
+              ("S5R-68", S5, "which we modeled in two ways", "which we modeled in one way"),
               ("S5R-65", S5, "With two others, added after seeing this", "With two others, fixed in advance"),
               ("S5R-66", S5, "in 2 of the 198 bins tested, by up to", "in 3 of the 198 bins tested, by up to"),
               ("S5R-66", S5, "and more accurate in none. Our binned", "and more accurate in most. Our binned"),
@@ -8650,6 +8671,9 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5R-64", "the declared shapes below the limit at rho 0, family C", "rho", _put("shape", ("declared", "C"), "0.000", 0.2)),
             ("S5R-65", "converted at ours, above only from 0.700", "rho",
              lambda d: d["shape"].__setitem__(("both at E_R", "C"), {k: (0.2 if float(k) < 0.7 else v) for k, v in d["shape"]["both at E_R", "C"].items()})),
+            ("S5R-65", "model B, converted at ours, above only from 0.500", "rho",
+             lambda d: d["shape"].__setitem__(("both at E_R", "B"), {k: (0.2 if float(k) < 0.5 else v) for k, v in d["shape"]["both at E_R", "B"].items()})),
+            ("S5R-P12", "model B, converted at Ref. [7]'s values, above from 0.360", "rho", _put("shape", ("both at X_pub", "B"), "0.360", 0.04)),
             ("S5R-29", "the declared shapes below the limit at rho 0, family C", "rho", _put("shape", ("declared", "C"), "0.000", 0.2)),
             ("S5R-29", "the alternatives not marked as decided afterwards", "rho", _txt("placement-log", "EXPLORATORY: decided after", "DECLARED: decided before")),
             ("S5R-47", "a rho missing from the grid", "rho", _drop("shape", ("declared", "B"), "0.500")),

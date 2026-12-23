@@ -57,11 +57,12 @@ ALSO_FAILS: dict[str, set[str]] = {}  # perturbed label -> other rows that read 
     ("records_r11_trim.tex", r"plane is $3.5\%$ to $4.1\%$ low", r"plane is $3.5\%$ to $4.3\%$ low",
      "purity bias, highest-W cells (VL149)"),
     # Version 2 (2026-12-23): Sec. 5.1's comparison over an assumed correlation and Sec. 5.2's definition ratio
-    ("appD_reproducibility.tex", r"from $0.560$ and from $0.608$ up to 1.", r"from $0.560$ and from $0.609$ up to 1.",
+    ("appD_reproducibility.tex", r"from $0.560$ and from $0.608$, and", r"from $0.560$ and from $0.609$, and",
      "S5R-P12 App. A.4: the rho from which the shapes are above the limit, both covariances converted at Ref. [7]'s values and at "
-     "ours (rho-scan placement.tsv, cutoff 1e-15)"),
+     "ours, in both models and in model B alone (rho-scan placement.tsv, cutoff 1e-15)"),
     ("appD_reproducibility.tex", r"they do for $\rho$ from $0.608$ to 1.", r"they do for $\rho$ from $0.609$ to 1.",
-     "S5R-P13 App. A.4: the rho from which all three conversions put the shapes above the limit (rho-scan placement.tsv, cutoff 1e-15)"),
+     "S5R-P13 App. A.4: the rho from which all three conversions put the shapes above the limit in either model, and the lowest from which "
+     "the model matters (rho-scan placement.tsv, cutoff 1e-15)"),
     ("sec5_xsec.tex", r"ours gives $0.15\%$ more in the second", r"ours gives $0.16\%$ more in the second",
      "S5R-31 Sec. 5.2: the two definitions of E_avail give the same prior population in the first cell and 0.15% more in the second, "
      "unchanged by Eq. (1)'s open choices (defratio.json v2/asc)"),
