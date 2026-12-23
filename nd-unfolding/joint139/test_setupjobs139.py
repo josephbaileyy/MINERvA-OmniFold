@@ -27,7 +27,7 @@ class Jobs(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         d = self.d = Path(td.name)
-        (d / "s.json").write_text(json.dumps({"schema": P.SCHEMA, "root": str(d / "r"), "ratios": str(d / "ratios"), "cells": "cells.json", "step_memory_gb": 56, "queue_factor": {"regular": 1.0},
+        (d / "s.json").write_text(json.dumps({"schema": P.SCHEMA, "root": str(d / "r"), "ratios": str(d / "ratios"), "cells": "cells.json", "for_r": ["genie_mec", "gibuu_cv"], "ratios_for_r": str(d / "rr"), "grids": "grids", "step_memory_gb": 56, "queue_factor": {"regular": 1.0},
                                               "queue": {"account": "a", "qos": "regular", "limit": "8:00:00"}, "inputs": {k: k for k in ("npz", "bkg", "bkg_sha256", "bank", "detector_dir", "flux_weights")}}))
         self.s = P.Setup(d / "s.json")
         self.b = d / "bin"
@@ -48,13 +48,13 @@ class Jobs(unittest.TestCase):
 
     def test_the_list_is_the_declaration(self):
         slots = self.s.slots()
-        self.assertEqual(list(slots), ["flux"] + [f"pilot-{k}" for k in range(1, 6)] + [f"pairs-{k}" for k in range(1, 6)] + ["fits-1", "fits-2"])
+        self.assertEqual(list(slots), ["flux"] + [f"pilot-{k}" for k in range(1, 6)] + [f"pairs-{k}" for k in range(1, 6)] + ["fits-1", "fits-2", "rfits-1"])
         steps = [s for _, nodes in slots.values() for n in nodes for s in n]
         files = Counter(f for s in steps for f in s["products"])
         self.assertEqual(max(files.values()), 1)
         want = {f"pilot/pilot_s{s}.npz" for s in range(2150000, 2150200)} | {f"pilot-copy/pilot_s{s}.npz" for s in range(2150000, 2150040)} | {"flux.json"}
         want |= {f"pairs/{g}-{z}/pair_{g}_{z}_s{2170000 + 100 * i + j}.npz" for i, g in enumerate(P.G5) for z in ("half", "quarter") for j in range(16)}
-        want |= {f"fits/{k}-{g}.npz" for g in P.G5[1:] for k in ("F", "M2", "M4")}
+        want |= {f"fits/{k}-{g}.npz" for g in P.G5[1:] for k in ("F", "M2", "M4")} | {f"fits-for-r/{k}-{g}-for-r.npz" for g in ("genie_mec", "gibuu_cv") for k in ("F", "M2", "M4")}
         self.assertEqual(set(files), want)
         self.assertLessEqual(max(len(n) for _, nodes in slots.values() for n in nodes), 8)
         self.assertEqual({k: v[0] for k, v in slots.items() if v[0]}, {f"pilot-{k}": "flux" for k in range(1, 6)})
@@ -72,7 +72,8 @@ class Jobs(unittest.TestCase):
                     g, size = re.match(r"pairs/(\w+)-(half|quarter)/", s["products"][0]).groups()
                     self.assertEqual(c[c.index("--development") + 1], size)
                     self.assertTrue(c[c.index("--hypothesis") + 1].endswith(f"/{'J' if g == 'mnvtune_v1' else 'F'}-{g}-139.json"))
-                if name.startswith("fits"):
+                self.assertEqual("--for-r" in c, name.startswith("rfits"))
+                if "fits" in name:
                     self.assertEqual(Path(c[c.index("--ratio") + 1]).name, Path(s["products"][0]).stem + "-139.json")
                 if "--pseudo-seeds" in c:
                     first, last = map(int, c[c.index("--pseudo-seeds") + 1].split(":"))
@@ -102,23 +103,38 @@ class Jobs(unittest.TestCase):
             self.assertEqual(where, [("n1", "pilot")] * 8 + [("n2", "pilot-copy")] * 8)
             self.assertRaises(SystemExit, P.slot, self.s, "pilot-2")               # one node wanted, two given
 
+    def counts(self, **other):
+        n = {"genie_cv": (0, False), "genie_mec": (3, False), "nuwro_cv": (40, True), "gibuu_cv": (1, False)} | other
+        return mock.patch.object(P.rfiles139, "affected", lambda g, ratios, cells: {"affected": list(range(n[g][0])), "no_claim": n[g][1]})
+
+    def test_the_repeated_fits_are_those_the_ratio_files_need(self):
+        self.tool("sbatch", f"echo x >> {self.log}; echo 1\n")
+        for other in ({"genie_mec": (0, False)}, {"genie_mec": (30, True)}, {"nuwro_cv": (2, False)}):
+            with mock.patch.object(P.ratios139, "one_list"), mock.patch.object(P.rfiles139, "check"), self.counts(**other), self.assertRaisesRegex(SystemExit, "but the ratio files need it for"):
+                P.submit(self.s, Path("job.sh"))
+        with mock.patch.object(P.ratios139, "one_list"), self.counts(), mock.patch.object(P.rfiles139, "check", side_effect=P.ratios139.Stop("x")):
+            self.assertRaises(P.ratios139.Stop, P.submit, self.s, Path("job.sh"))
+        self.assertEqual((self.log.exists(), (self.d / "r").exists()), (False, False))
+
     def submit(self, fail_at=0):
         self.tool("sbatch", f"echo \"sbatch $*\" >> {self.log}\nn=$(wc -l < {self.log})\n[ $n = {fail_at} ] && exit 1\necho $((700 + n))\n")
         self.tool("scontrol", f"echo \"scontrol $*\" >> {self.log}\n")
-        with mock.patch.object(P.ratios139, "one_list") as self.asked:
+        with mock.patch.object(P.ratios139, "one_list") as self.asked, self.counts() as _, mock.patch.object(P.rfiles139, "check") as self.checked:
             return *self.say(P.submit, self.s, Path("job.sh")), self.log.read_text().splitlines()
 
     def test_the_submission(self):
         rc, text, log = self.submit()
-        self.assertEqual((rc, text, log[-1]), (0, "SUBMITTED 13 jobs, 701 to 713\n", "scontrol release 701"))
+        self.assertEqual((rc, text, log[-1]), (0, "SUBMITTED 14 jobs, 701 to 714\n", "scontrol release 701"))
         self.assertIn(" --hold ", log[0])
         for ln in log[1:-1]:
             self.assertIn("--dependency=afterok:701 --kill-on-invalid-dep=yes" if "j139s-pilot" in ln else "--dependency=afterany:701", ln)
         self.assertEqual([ln for ln in log if " -N2 " in ln], [ln for ln in log if "j139s-pilot-1 " in ln])
         (paths, cells), _ = self.asked.call_args
-        used = {c[c.index(o) + 1] for _, nodes in self.s.slots().values() for n in nodes for s in n for c in [s["command"]] for o in ("--hypothesis", "--ratio") if o in c}
+        used = {c[c.index(o) + 1] for _, nodes in self.s.slots().values() for n in nodes for s in n for c in [s["command"]] for o in ("--hypothesis", "--ratio") if o in c and "--for-r" not in c}
+        rr = [(c.args[0], c.args[1].name, c.args[3]) for c in self.checked.call_args_list]
+        self.assertEqual(rr, [(self.d / "rr" / f"{k}-{g}-for-r-139.json", f"{k}-{g}-139.json", list(range(n))) for g, n in (("genie_mec", 3), ("gibuu_cv", 1)) for k in ("F", "M2", "M4")])
         self.assertEqual((sorted(paths), len(used), cells), (sorted(used), 13, Path("cells.json")))
-        with mock.patch.object(P.ratios139, "one_list"):
+        with mock.patch.object(P.ratios139, "one_list"), self.counts(), mock.patch.object(P.rfiles139, "check"):
             self.assertRaises(FileExistsError, P.submit, self.s, Path("job.sh"))
 
     def test_another_cell_list_submits_nothing(self):
@@ -132,9 +148,9 @@ class Jobs(unittest.TestCase):
 
     def test_the_report(self):
         self.submit()
-        self.tool("sacct", "case \"$*\" in *' -X '*) for i in $(seq 701 713); do echo \"$i|COMPLETED|3600|1|regular\"; done;; *) echo '702|'; echo '702.batch|999999999K'; echo '702.0|40000000K'; echo '702.1|30000M';; esac\n")
+        self.tool("sacct", "case \"$*\" in *' -X '*) for i in $(seq 701 714); do echo \"$i|COMPLETED|3600|1|regular\"; done;; *) echo '702|'; echo '702.batch|999999999K'; echo '702.0|40000000K'; echo '702.1|30000M';; esac\n")
         rc, text = self.say(P.report, self.s)
-        self.assertIn("charged 13.000 of 12.0 node-hours", text)
+        self.assertIn("charged 14.000 of 12.0 node-hours", text)
         self.assertIn("pilot 41.0", text)
         self.assertIn("eight steps with a 25% margin need 410 of 512 GB", text)
         self.assertIn("pilot-1\t702\tCOMPLETED\t1.000 node-hours\t80 products missing", text)

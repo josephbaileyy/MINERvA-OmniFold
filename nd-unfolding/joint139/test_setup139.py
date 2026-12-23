@@ -190,13 +190,14 @@ for _n in [n for n in dir(X.Run) if n.startswith("test_")]:
 
 class Shifts(J.Grids):
     """Products written by hand with known cell integrals, so S, d1, d2, r and F can be worked out here a second time."""
-    G = "nuwro_cv"
+    G, for_r = "nuwro_cv", None
 
     def setUp(self):
         super().setUp()
-        rule = mock.patch.dict(T.R_RULE, {"sha256": "a" * 64})
-        rule.start()
-        self.addCleanup(rule.stop)
+        self.prepare()
+        allowed = mock.patch.object(T, "R_ALLOWED", "director, 2026-12-31T00:00Z (made up)")
+        allowed.start()
+        self.addCleanup(allowed.stop)
         self.sup = json.loads(self.cells.read_text())["supported_cells"]
         self.U, self.names, self.pz = sj.j_matrix({}, self.sup)
         self.n = len(self.sup)
@@ -220,6 +221,9 @@ class Shifts(J.Grids):
         self.d2, self.d1 = r.normal(size=self.n) * s * 0.2, r.normal(size=self.n) * s * 0.15
         self.steps(self.d1, self.d2)
 
+    def prepare(self):
+        """For Affected: a change of the grids before anything is built."""
+
     def flat(self, f):
         """A fine result with these cell integrals."""
         x = np.zeros(FINE)
@@ -235,23 +239,23 @@ class Shifts(J.Grids):
              "code_sha256": {"s5p_nullexp.py": J.sha(T.ND / "s5p_nullexp.py")}, "joint139": {"eavail_definition": R.MASS, "code_sha256": self.table}} | change
         np.savez(self.d / size / f"p_s{seed}.npz", xsec_flat=self.flat(f), meta=json.dumps(m))
 
-    def steps(self, d1, d2, only=None, bad=False, **change):
+    def steps(self, d1, d2, only=None, bad=False, ratiofile=None, folder="fits", **change):
         x = {"F": self.mu + d1 + d2, "M2": self.mu + d2, "M4": self.mu}
         for t, f in x.items():
             if only and t != only:
                 continue
             m = T.fit139.SETTINGS | {"schema": "s5e-trace/1", "pseudo_seed": None, "no_background": False, "capacity": None, "missed": "regress", "seed_per_estimator": False,
                                      "coords": "float32", "jitter_f32": None, "sentinel_rows_dropped": 0, "refine_override": None, "expectation_template": False,
-                                     "eavail_ratio_sha256": J.sha(self.ratiofile[t]), "input_npz_sha256": R.EVENTS_SHA, "bkg_dump_sha256": "b" * 64, "code_sha256": {},
-                                     "joint139": {"eavail_definition": R.MASS, "ratio": f"{t}-{self.G}", "code_sha256": self.table}} | change
+                                     "eavail_ratio_sha256": J.sha((ratiofile or self.ratiofile)[t]), "input_npz_sha256": R.EVENTS_SHA, "bkg_dump_sha256": "b" * 64, "code_sha256": {},
+                                     "joint139": {"eavail_definition": R.MASS, "ratio": f"{t}-{self.G}", "for_r": ratiofile is not None, "code_sha256": self.table}} | change
             flat = self.flat(f)
             if bad:
                 flat[np.flatnonzero(~self.U.any(0))[0]] = np.nan                  # outside every test cell
-            np.savez(self.d / "fits" / f"{t}-{self.G}.npz", xsec_flat=flat, meta=json.dumps(m))
+            np.savez(self.d / folder / f"{t}-{self.G}{'-for-r' if ratiofile else ''}.npz", xsec_flat=flat, meta=json.dumps(m))
 
     def go(self, sub="res", v_sha=None):
         a = types.SimpleNamespace(cells=self.cells, v=self.v, v_sha256=v_sha or J.sha(self.v), grids=self.grids, ratios=self.out, half=self.d / "half", quarter=self.d / "quarter",
-                                  fits=self.d / "fits", expect_bkg_sha256="b" * 64, out_dir=self.d / sub)
+                                  fits=self.d / "fits", expect_bkg_sha256="b" * 64, out_dir=self.d / sub, ratios_for_r=self.for_r and self.d / "ratios-r", fits_for_r=self.for_r and self.d / "fits-r")
         (self.d / sub).mkdir(exist_ok=True)
         res = T.shifts(self.G, a)
         with np.load(self.d / sub / f"shifts-{self.G}.npz") as z:
@@ -279,13 +283,14 @@ class Shifts(J.Grids):
         self.assertAlmostEqual(res["factor"], max(2, res["r"] / (1 - res["r"])), places=12)
         self.assertEqual((res["outcome"], res["test_cells"]), ("a factor", self.n))
 
-    def test_no_r_before_its_rule_is_bound(self):
-        for n, bad in enumerate((None, "", "a" * 63, "TBD")):
-            with mock.patch.dict(T.R_RULE, {"sha256": bad}), mock.patch.object(T, "fit", side_effect=AssertionError("a fit was opened")), \
-                    mock.patch.object(T, "factor", side_effect=AssertionError("r was computed")), self.assertRaisesRegex(T.Stop, "JOINT139-R-FALLBACK-1223 is bound"):
+    def test_no_r_before_the_director_allows_it(self):
+        for n, bad in enumerate((None, "", "yes", "director")):
+            with mock.patch.object(T, "R_ALLOWED", bad), mock.patch.object(T, "fit", side_effect=AssertionError("a fit was opened")), \
+                    mock.patch.object(T, "factor", side_effect=AssertionError("r was computed")), self.assertRaisesRegex(T.Stop, "before the director allows it"):
                 self.go(f"no{n}")
             self.assertEqual(list((self.d / f"no{n}").iterdir()), [])
-        self.assertEqual(self.go()[0]["r_rule"], {"name": "JOINT139-R-FALLBACK-1223", "sha256": "a" * 64})
+        res = self.go()[0]
+        self.assertEqual((res["r_allowed"], res["one_value"]["count"], "not_used" in res), (T.R_ALLOWED, 0, False))
 
     def test_the_evaluation_reads_the_file(self):
         res, z = self.go()
@@ -345,6 +350,59 @@ class Shifts(J.Grids):
         self.assertRaises(T.Stop, self.go)
         np.savez(self.v, V=-self.V - np.diag(self.var) * 2, names=np.array(self.names))
         self.assertRaises(np.linalg.LinAlgError, self.go)
+
+
+class Affected(Shifts):
+    """Amendment 2: 16 of the 81 cells have one value in all three files (NuWro has no simulated events there), so r comes from the changed files."""
+    CELLS = range(0, 48, 3)
+
+    def prepare(self):
+        p = self.grids / R.FULL[self.G]
+        with np.load(p) as z:
+            a = {k: z[k] for k in z.files}
+        a["nevt_flat"] = np.where(np.isin(R.s5p_truths.fine_cell_of_fine_grid(J.EDGES, R.CEDGES), self.CELLS), 0.0, a["nevt_flat"])
+        np.savez(p, **a)
+        self.bind()
+
+    def test_r_comes_from_the_changed_files(self):
+        with self.assertRaisesRegex(T.Stop, "16 cells are affected, so r needs"):
+            self.go("none")
+        self.for_r = True
+        (self.d / "ratios-r").mkdir(), (self.d / "fits-r").mkdir()
+        new = dict(zip(("F", "M2", "M4"), T.rfiles139.build(self.G, self.cells, self.grids, self.out, self.d / "ratios-r")))
+        e1, e2 = self.d1 * 0.5 + self.d2 * 0.1, self.d2 * 0.9
+        self.steps(e1, e2, ratiofile=new, folder="fits-r")
+        res, z = self.go()
+        _, n1, n2 = self.expected(np.ones(self.n, bool))
+        W = self.V + np.diag(self.var)
+        m1, m2 = (np.sqrt(e @ np.linalg.solve(W, e)) for e in (e1, e2))
+        self.assertAlmostEqual(res["r"], m1 / m2, places=9)
+        self.assertAlmostEqual(res["factor"], max(2, res["r"] / (1 - res["r"])), places=12)
+        self.assertAlmostEqual(res["not_used"]["r"], n1 / n2, places=9)
+        np.testing.assert_allclose(z["D_J"], self.d1, rtol=1e-7, atol=1e-12 * self.mu.max())      # the shift keeps the step of the unchanged files
+        self.assertEqual((res["one_value"]["affected"], res["ratios_for_r_sha256"]), (list(self.CELLS), {f"{t}-{self.G}": J.sha(p) for t, p in new.items()}))
+        for n, spoil in enumerate((lambda: self.steps(e1, e2, folder="fits-r", ratiofile=self.ratiofile), lambda: self.steps(e1, e2, ratiofile=new, folder="fits-r", joint139={}),
+                                   lambda: self.steps(e1, e2, ratiofile=new, folder="fits-r", code_sha256={"s5e_trace.py": J.sha(T.ND / "s5e_trace.py")}),
+                                   lambda: (self.steps(e1, e2, ratiofile=new, folder="fits-r"), new["F"].write_bytes(new["M2"].read_bytes())))):
+            spoil()
+            with self.assertRaises((T.Stop, ValueError), msg=f"case {n}"):
+                self.go(f"bad{n}")
+
+    test_the_numbers = test_the_evaluation_reads_the_file = test_the_factor = test_no_claim_when_the_last_step_is_not_smaller = None
+    test_a_negative_upper_end_gives_no_shift = test_other_products_are_refused = test_another_v_is_refused = test_no_r_before_the_director_allows_it = None
+
+
+class TooMany(Affected):
+    """17 of 81: more than one fifth."""
+    CELLS = range(0, 51, 3)
+
+    def test_no_claim_and_no_fit_is_opened(self):
+        with mock.patch.object(T, "fit", side_effect=AssertionError("a fit was opened")), mock.patch.object(T, "factor", side_effect=AssertionError("r was computed")):
+            res, z = self.go()
+        self.assertEqual((res["outcome"], res["factor"], res["r"], res["why"]), ("no claim", None, None, "17 of 81 test cells are affected, more than one fifth"))
+        self.assertNotIn("D_J", z)
+
+    test_r_comes_from_the_changed_files = None
 
 
 class Gibuu(Shifts):
