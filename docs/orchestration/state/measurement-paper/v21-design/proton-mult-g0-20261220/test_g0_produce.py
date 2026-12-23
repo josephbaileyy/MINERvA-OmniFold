@@ -38,7 +38,13 @@ def scalar_values(n, seed):
     return out
 
 
-def write_anatuple(path, sample, run, rows=ROWS, drop=(), override=None, fixed=False, dup_last=False):
+def vertex(run, rows=ROWS):
+    """x, y, z and t of each row of a data file: different numbers in every row"""
+    return np.random.default_rng([run, 7]).normal(size=(rows, 4)) * 1000.0
+
+
+def write_anatuple(path, sample, run, rows=ROWS, drop=(), override=None, fixed=False, dup_last=False, gates=None,
+                   vtx=None):
     ident = P.IDENTITY[sample]
     cols = {ident[0]: np.full(rows, run, np.int32), ident[1]: np.full(rows, 1, np.int32),
             ident[2]: np.arange(rows, dtype=np.int32)}
@@ -48,7 +54,12 @@ def write_anatuple(path, sample, run, rows=ROWS, drop=(), override=None, fixed=F
     if sample == "data":
         cols.pop("truth_N_proton")
     sz = (np.arange(rows) % 4).astype(np.int32)
+    if gates is not None:
+        cols[ident[2]] = np.asarray(gates, np.int32)
     types = {k: v.dtype for k, v in cols.items()}
+    if sample == "data":
+        cols["vtx"] = vertex(run, rows) if vtx is None else vtx
+        types["vtx"] = (np.float64, (4,))
     for a in P.ARRAYS:
         dt = np.int32 if a.endswith("prongType") else np.float64
         if fixed:
@@ -70,7 +81,8 @@ def write_anatuple(path, sample, run, rows=ROWS, drop=(), override=None, fixed=F
         f[P.TREE].extend(cols)
 
 
-def write_selset(path, mc_ids, data_ids, mc_fail=(), extra_run_mc=(), bkg_ids=()):
+def write_selset(path, mc_ids, data_ids, mc_fail=(), extra_run_mc=(), bkg_ids=(), data_vtx=None):
+    """data_vtx: one x, y, z per data row; without it, the vertex of the AnaTuple row whose number is the gate"""
     def tree(ids, names):
         a = np.asarray(ids, np.int32).reshape(-1, 3)
         return {names[i]: a[:, i] for i in range(3)}
@@ -79,7 +91,10 @@ def write_selset(path, mc_ids, data_ids, mc_fail=(), extra_run_mc=(), bkg_ids=()
     with uproot.recreate(path) as f:
         f["mc_signal_reco"] = sig
         f["mc_background"] = tree(bkg_ids, P.IDENTITY["mc"])
-        f["data"] = tree(data_ids, P.IDENTITY["data"])
+        if data_vtx is None:
+            data_vtx = [vertex(r[0], max(ROWS, r[2] + 1))[r[2], :3] for r in data_ids]
+        xyz = np.asarray(data_vtx, np.float64).reshape(-1, 3)
+        f["data"] = dict(tree(data_ids, P.IDENTITY["data"]), **{k: xyz[:, i] for i, k in enumerate(P.SEL_VERTEX)})
 
 
 def write_bkgaware(path, n_data, n_sig, n_fail=3, n_bkg=0):
@@ -287,7 +302,8 @@ class StopCases(Base):
         _, out = self.produce()
         _, v, stdout = self.grade(out)
         self.assertEqual(v["G0-U"][0], "PASS", stdout)
-        self.assertIn("G0-U-REPORT REPORT FPS - bkgaware sim_pass signal-reco rows = +2; "
+        self.assertIn("G0-U-REPORT REPORT data rows graded 1 of 1 (100.0%): alone in their gate 1 (another vertex in 0), "
+                      "by vertex 0; left out: no equal vertex 0, vertex not unique 0; FPS - bkgaware sim_pass signal-reco rows = +2; "
                       "FPS - plain background rows = -2; union FPS (sig+bkg) - (bkgaware sig + plain bkg) = +0", stdout)
 
     def test_constant_branch_b2(self):
@@ -332,6 +348,125 @@ class StopCases(Base):
         _, v, _ = self.grade(out)
         self.assertEqual(v["G0-C"][0], "STOP")
         self.assertIn("C1", v["G0-C"][1])
+
+
+class RepeatedGates(Base):
+    """a data identity names a beam gate, which may hold several events, selected or not"""
+    # the first 1B data file: gates 0 to 3 hold 2, 3, 2 and 3 events, every later gate holds one
+    GATES = [0, 0, 1, 1, 1, 2, 2, 3, 3, 3] + list(range(4, 4 + ROWS - 10))
+    SELECTED = [0, 1, 2, 3, 4, 6, 8] + list(range(10, ROWS))  # rows: all of gates 0 and 1, one event of gates 2 and 3
+    MC = [(MC_RUN0, 1, k) for k in range(0, ROWS, 2)]
+
+    def gated(self, rows=None, gates=None, shift=(), vtx=None, override=None):
+        """build and produce with these selected rows of the first file; shift: selected rows whose vertex is changed"""
+        rows, gates = self.SELECTED if rows is None else rows, self.GATES if gates is None else gates
+        xyz = (vertex(DATA_RUN0) if vtx is None else vtx)[:, :3].copy()
+        for r in shift:
+            xyz[r, 2] = np.nextafter(xyz[r, 2], np.inf)
+        self.build(data_kw={0: {"gates": gates, "vtx": vtx, "override": override}},
+                   sel={"mc_ids": self.MC,  # the first data row is of a run outside 1B, with its own vertex
+                        "data_ids": [(99999, 1, 0)] + [(DATA_RUN0, 1, gates[r]) for r in rows],
+                        "data_vtx": np.vstack([[[7.0, 8.0, 9.0]], xyz[rows]])})
+        self.bkgaware.unlink()
+        write_bkgaware(self.bkgaware, len(rows), self.n_mc)  # the reference holds 1B's rows only
+        _, out = self.produce()
+        g = [l for l in out.read_text().splitlines() if l.startswith("G\t")]
+        self.assertEqual(len(g), 1)
+        self.g = dict(kv.split("=") for kv in g[0].split("\t")[3:])
+        self.g = {k: int(v) for k, v in self.g.items()}
+        return self.grade(out)[1], out
+
+    def test_events_of_one_gate_are_told_apart_by_their_vertex(self):
+        v, out = self.gated()
+        self.assertEqual(self.g, {"n_alone": 30, "n_by_vertex": 7, "n_out_no_vertex": 0, "n_out_same_vertex": 0,
+                                  "n_alone_vtx_differs": 0})
+        text = out.read_text()
+        self.assertIn("U\t1B\tdata\tn_sel=37\tn_dup_sel=3\tn_dup_anatuple=6\tn_unmatched=0\t", text)
+        for c in ("G0-A", "G0-U", "G0-B", "G0-C"):
+            self.assertEqual(v[c][0], "PASS", v)
+
+    def test_the_selected_event_of_a_gate_is_graded_and_the_other_is_not(self):
+        for row, state in ((5, "PASS"), (6, "STOP"), (7, "PASS"), (8, "STOP"), (0, "STOP"), (12, "STOP")):
+            with self.subTest(row=row):  # 5 and 7 are events of gates 2 and 3 that were not selected
+                vals = np.linspace(0, 1, ROWS)
+                vals[row] = np.nan
+                v, _ = self.gated(override={"MasterAnaDev_proton_theta": vals})
+                self.assertEqual(v["G0-B"][0], state, v)
+                self.tearDown()
+                self.setUp()
+
+    def test_one_vertex_twice_in_a_gate_is_left_out(self):
+        vtx = vertex(DATA_RUN0)
+        vtx[1, :3] = vtx[0, :3]    # gate 0: both events selected
+        vtx[5, :3] = vtx[6, :3]    # gate 2: only one of the two selected
+        v, _ = self.gated(vtx=vtx)
+        self.assertEqual((self.g["n_by_vertex"], self.g["n_out_same_vertex"], self.g["n_out_no_vertex"]), (4, 3, 0))
+        self.assertEqual(v["G0-U"][0], "PASS", v)
+
+    def test_two_selected_rows_with_the_vertex_of_one_event_are_left_out(self):
+        rows = self.SELECTED + [6]
+        self.gated(rows=rows)
+        self.assertEqual((self.g["n_by_vertex"], self.g["n_out_same_vertex"]), (6, 2))
+
+    def test_one_event_selected_twice_is_not_alone_in_its_gate(self):
+        self.gated(rows=self.SELECTED + [20])
+        self.assertEqual((self.g["n_alone"], self.g["n_out_same_vertex"]), (29, 2))
+
+    def test_a_vertex_that_no_event_of_the_gate_has_is_left_out(self):
+        v, _ = self.gated(shift=(3, 8))
+        self.assertEqual((self.g["n_by_vertex"], self.g["n_out_no_vertex"]), (5, 2))
+        self.assertEqual(v["G0-U"][0], "PASS", v)
+
+    def test_each_coordinate_of_the_vertex_counts(self):
+        for c in range(3):
+            vtx = vertex(DATA_RUN0)
+            vtx[5, :3] = vtx[6, :3]
+            vtx[5, c] += 1.0  # the two events of gate 2 differ only here
+            self.gated(vtx=vtx)
+            self.assertEqual((self.g["n_by_vertex"], self.g["n_out_same_vertex"]), (7, 0), c)
+            self.tearDown()
+            self.setUp()
+
+    def test_some_alone_rows_with_another_vertex_stop_u7(self):
+        v, _ = self.gated(shift=(20,))
+        self.assertEqual((self.g["n_alone"], self.g["n_alone_vtx_differs"]), (30, 1))
+        self.assertEqual(v["G0-U"][0], "STOP")
+        self.assertIn("U7", v["G0-U"][1])
+
+    def test_no_vertex_agrees_falls_back_to_the_gate_rule(self):
+        # row 6 alone keeps its vertex: with no alone row to confirm the comparison, it is not used either
+        v, out = self.gated(shift=[r for r in range(ROWS) if r != 6])
+        self.assertEqual(self.g, {"n_alone": 30, "n_by_vertex": 0, "n_out_no_vertex": 7, "n_out_same_vertex": 0,
+                                  "n_alone_vtx_differs": 30})
+        self.assertIn("B\t1B\tdata\tmultiplicity\tn_sel=30\t", out.read_text())
+        self.assertEqual(v["G0-U"][0], "PASS", v)
+
+    def test_too_few_graded_rows_stop_u6(self):
+        gates = [r // 2 for r in range(34)] + list(range(17, 23))  # 6 of 40 rows alone, and only they agree
+        v, _ = self.gated(rows=list(range(ROWS)), gates=gates, shift=range(34))
+        self.assertEqual((self.g["n_alone"], self.g["n_out_no_vertex"]), (6, 34))
+        self.assertEqual(v["G0-U"][0], "STOP")
+        self.assertIn("U6", v["G0-U"][1])
+
+    def test_a_gate_that_the_anatuple_lacks_stops_u4(self):
+        gates = list(self.GATES)
+        self.build(data_kw={0: {"gates": gates}},
+                   sel={"mc_ids": self.MC,
+                        "data_ids": [(DATA_RUN0, 1, gates[r]) for r in self.SELECTED] + [(DATA_RUN0, 1, 900)],
+                        "data_vtx": np.vstack([vertex(DATA_RUN0)[self.SELECTED, :3], [[1.0, 2.0, 3.0]]])})
+        _, out = self.produce()
+        v = self.grade(out)[1]
+        self.assertEqual(v["G0-U"][0], "STOP")
+        self.assertIn("U4 data n_unmatched=1", v["G0-U"][1])
+        self.assertNotIn("INCOMPLETE", v["G0-U"][1])
+
+    def test_match_data_returns_the_right_rows_in_any_order(self):
+        rng = np.random.default_rng(5)
+        gate, vtx = np.array(self.GATES), vertex(DATA_RUN0)[:, :3]
+        ana, pick = rng.permutation(ROWS), rng.permutation(self.SELECTED)
+        rows, n = P.match_data(gate[pick], vtx[pick], gate[ana], vtx[ana])
+        self.assertEqual(sorted(ana[rows].tolist()), sorted(self.SELECTED))
+        self.assertEqual(sum(n.values()), len(self.SELECTED))
 
 
 class References(Base):

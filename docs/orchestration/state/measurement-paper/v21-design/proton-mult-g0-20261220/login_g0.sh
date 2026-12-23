@@ -37,7 +37,7 @@ case "$MODE" in deploy|submit) ;; *) stop 2 "unknown mode [$MODE]" ;; esac
 T=$(mktemp -d "${TMPDIR:-/tmp}/g0.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
-790afdd337eee7592eaf9b31bac2db22650451d61e634dddf3b1710f75ff2974  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/g0_produce.py
+459044eefe01a7fbde7d91892684025cd499364b3140452b15c152c42dbc2906  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/g0_produce.py
 276fc72f2d17a79d39d24b3a25cd86c6a1071eef3540009a4803f9efcf2b1b92  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/generators.tsv
 26bb915efdb6266f2978bcd3fcda1024c0048acfe23631cad81df76f6575784e  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/sbatch_g0.sh
 4100dca453de1beef0213a0feac1fe4faa77d769f2dd5f36f4e11c6cea4894f8  2d-unfolding/playlist_manifests/1A_MC.txt

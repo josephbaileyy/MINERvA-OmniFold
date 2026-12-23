@@ -1,6 +1,6 @@
 # G0 declaration: AnaTuple proton-branch fill and generator inputs (tier3-design, 2026-12-20; package 2026-12-21)
 
-**Status: the G0 package, for the director's sha review (due 2026-12-23T18Z). It is not a GO.** Gate G0 of the v2.1
+**Status: the G0 package, for the director's sha review (due 2026-12-26T18Z). It is not a GO.** Gate G0 of the v2.1
 proton-multiplicity program (`../proton-multiplicity-scope-20261219/SCOPE.md`, #2386, the #2393 addendum and the
 2026-12-21 PROTON-G3-CONDITIONAL addendum). The director has ruled O1–O5 (section 6). The STOP rules in section 3a
 freeze when the director accepts the package sha. Nothing here starts a job: the three NERSC steps (deploy, submit,
@@ -49,7 +49,28 @@ would only double its own output to cover them. **Ruled (O3):** G3's declaration
   about one connect, not 12 playlist passes.
 - STOP: any file is absent, any branch is missing, or any type differs. The output names the playlist and the branch.
 
-**G0-B. Fill on selected events, playlist 1B, MC and data.** For each scalar branch, over the selected events, record:
+**Which data rows are graded (director, 2026-12-23).** The data identity (`ev_run`, `ev_subrun`, `ev_gate`) names a
+beam gate, not an event. In the selected file, 212,677 gates hold 433,304 of the 4,119,797 data rows, up to 5 each.
+In 1B it is 6,428 of 75,192 rows (`EVENT_IDENTITY_JOIN_CONTRACT.md` section 8; `EVENT_IDENTITY_AUDIT_PLAYLISTS.json`).
+MC identities have no repeats. So G0-B and G0-C grade a selected data row only in these two cases:
+1. **Alone in its gate:** the gate has exactly one selected row and exactly one AnaTuple row.
+2. **By vertex:** exactly one AnaTuple row of the gate has exactly the row's reconstructed vertex (x, y and z, compared
+   as stored), and no other selected row of the gate has it. The event loop copies the vertex from the AnaTuple's `vtx`
+   without changing it (`CVUniverse.h:117-122`, `runEventLoopOmniFold.cpp:1605-1606`).
+
+Every other selected data row is left out. The reader prints how many were graded, as a number and a percentage, and how
+many were left out for each reason.
+- **Check on the match:** rows alone in their gate should have their AnaTuple row's vertex. If some do and more than 1%
+  do not, G0 stops (U7). If none does, the two files don't store the vertex alike. Then case 2 is not used, and only
+  rows alone in their gate are graded.
+- **Floor:** G0 stops if fewer than a quarter of the selected data rows can be graded (U6).
+- **Limit:** the graded data rows lean towards gates with fewer events. With case 1 alone, about half of the 1B rows
+  would be graded. That is an estimate: it takes 7.8 AnaTuple rows per selected row, from one data run of 1A, and
+  independent events in a gate. G0-B and G0-C therefore say that the branches are filled for the graded rows. They
+  say nothing about the rows left out.
+
+**G0-B. Fill on selected events, playlist 1B, MC and data.** For each scalar branch, over the selected events (data: the
+graded rows), record:
 - n_selected;
 - n_nonfinite;
 - the number of distinct values;
@@ -64,7 +85,7 @@ The fraction of events at the most frequent value is **reported, not graded**. M
 proton candidate, so a default value is expected. Phase 1's declaration decides how defaults are handled, using this
 number.
 
-**G0-C. Array lengths, playlist 1B, MC and data.** On every selected event:
+**G0-C. Array lengths, playlist 1B, MC and data.** On every selected event (data: every graded row):
 - for each array branch stored as a leaf-count array, the stored length equals its `_sz` value;
 - for an array stored with a fixed size, its `_sz` lies in 0..capacity (the stored length is the capacity, so `_sz` is
   the only length the file holds);
@@ -106,24 +127,26 @@ or in the reader, without the other and without a planted case fails the test.
 | A3 | G0-A | a branch's type differs from the survey |
 | A4 | G0-A | a branch row that §2 does not list for that sample (e.g. `truth_N_proton` in data) |
 | U1 | G0-U | no selected events for a sample (§4 (a): the dump product is absent or empty) |
-| U2 | G0-U | a duplicate identity among the selected events (§4 (b)) |
-| U3 | G0-U | a duplicate identity in the AnaTuple (§4 (b)) |
-| U4 | G0-U | a selected identity not found in the AnaTuple |
+| U2 | G0-U | a duplicate identity among the selected MC events (§4 (b)); in data, repeats are counted, not graded |
+| U3 | G0-U | a duplicate identity in the MC AnaTuple (§4 (b)); in data, repeats are counted, not graded |
+| U4 | G0-U | a selected identity (data: a gate) not found in the AnaTuple |
 | U5a | G0-U | the selected set's 1B data rows differ from the bkgaware 1B event loop's data rows (EXACT; PROTON-G0-O5-AMEND) |
 | U5b | G0-U | the selected set's 1B signal-reco rows with sim_pass != 0 are FEWER than the bkgaware 1B ones (inclusion; PROTON-G0-O5-AMEND-2) |
 | U5c | G0-U | the selected set's 1B background rows EXCEED the merge-completeness JSON's plain 1B count (inclusion; -AMEND-2); NOT CHECKABLE (reported, a declared limit) when the JSON is absent or ambiguous |
+| U6 | G0-U | fewer than a quarter of the selected data rows can be graded |
+| U7 | G0-U | some data rows alone in their gate have their AnaTuple row's vertex, and more than 1% of them do not |
 | B1 | G0-B | a non-finite value |
-| B2 | G0-B | one value on every selected event (n_distinct ≤ 1, or the mode's count equals n_sel) |
-| B3 | G0-B | a row inconsistent with itself or with G0-U (n_sel differs, or top counts exceed n_sel) |
+| B2 | G0-B | one value on every graded event (n_distinct ≤ 1, or the mode's count equals n_sel) |
+| B3 | G0-B | a row inconsistent with itself or with G0-U (n_sel is not the number of graded rows, or top counts exceed n_sel) |
 | C1 | G0-C | a leaf-count array's stored length differs from its `_sz`, or a fixed-size array's `_sz` is outside 0..capacity |
 | C2 | G0-C | the four secondary-candidate arrays differ in length |
-| C3 | G0-C | a row inconsistent with itself or with G0-U (sz_hist does not sum to n_sel, or n_sel differs) |
+| C3 | G0-C | a row inconsistent with itself or with G0-U (sz_hist does not sum to n_sel, or n_sel is not the number of graded rows) |
 | D1 | G0-D | the rows do not match limitation-resolver's list (a wrong path or an extra label) |
 
 These are not STOPs:
 - an absent generator input, which is CARRY to G3 (O2);
-- a missing row, a nonzero producer rc, an absent bkgaware reference, or R rows inconsistent with U, which make G0
-  INCOMPLETE, not PASS;
+- a missing row, a nonzero producer rc, an absent bkgaware reference, R rows inconsistent with U, or a G row inconsistent
+  with U, which make G0 INCOMPLETE, not PASS;
 - the G0-U-REPORT row (section 4), which is reported and never gates.
 
 **What a STOP means for the design.** A U5a, U5b or U5c STOP sends G0 to design (i), as ruled (section 4). Any other
@@ -142,8 +165,9 @@ reco-signal loop, the same call in the MC background loop, and `michelcuts.isDat
   - data: `ev_run`, `ev_subrun`, `ev_gate` (`:1573`, filled at `:1608-1610`).
 - The AnaTuples carry the same identity branches (`branches_fhc_mc_1B.json:20270,20275,20310`;
   `branches_fhc_data_1B.json:18205,18210,18225`).
-- `g0_produce.py` reads only the §2 branches and the identity branches from the 1B AnaTuples. It keeps the entries
-  whose identity is in the selected set. The event selection is never re-implemented.
+- `g0_produce.py` reads only the §2 branches, the identity branches and, for data, `vtx` from the 1B AnaTuples. It
+  keeps the MC entries whose identity is in the selected set, and the data entries that section 3 says are graded. The
+  event selection is never re-implemented.
 - The selected set's MC rows are `mc_signal_reco` rows with `sim_pass != 0` (`sim_pass = passesReco`, `:1175`), plus
   every `mc_background` row (written only for selected events, `:1447`). Data rows are every `data` row. Each tree is
   restricted to the runs named in 1B's committed manifests.
@@ -159,15 +183,15 @@ reco-signal loop, the same call in the MC background loop, and `michelcuts.isDat
   - (a) the product still exists after the 12-17/18 purges. If it is absent, the producer's A–C part stops and G0 reads
     INCOMPLETE. U records its full sha256, which can be compared with the receipt's. The comparison is reported, not
     graded.
-  - (b) the identity is unique among the selected events and in the AnaTuple (U2, U3). A data gate can hold several
-    slices, so (`ev_run`, `ev_subrun`, `ev_gate`) may not be unique.
+  - (b) the MC identity is unique among the selected events and in the AnaTuple (U2, U3). The data identity is not:
+    a gate can hold several events. Section 3 says which data rows are graded.
 
 **U5: the selected set against v2's selection (PROTON-G0-O5-AMEND and -AMEND-2, 2026-12-21).** No v2 1B count was ever
 committed (LR, `V2-1B-SOURCE.md`). So the job measures its references itself:
 - **the bkgaware 1B event loop on CFS**, `/global/cfs/cdirs/m3246/josephrb/eventloop-5d-bkgaware-preservation-20261101/
   runEventLoopOmniFold_5D_1B_universes_full_bkgaware.root`: its `data` rows and its `mc_signal_reco` rows with
   `sim_pass != 0`. In 1A the plain and bkgaware files agree on both (LR, `V2-1B-SOURCE.md`). It is read on the compute
-  node, inside the job, counts only.
+  node, inside the job. G0 uses only its counts, and reads it once in full for its sha256.
 - **the merge-completeness JSON**, the one `.json` in `/pscratch/sd/j/josephrb/mnv-5d-merge-completeness`, if it
   survived: its single integer under a key path naming `1B` and `mc_background`, the plain 1B background count.
 
@@ -208,8 +232,8 @@ All files are in this directory, on PR #2411.
 
 | file | what it is | checked by |
 |---|---|---|
-| `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (39 tests on uproot-written fixtures); `mutants_g0_produce.py` (40/40 killed at cb0e697a, `mutants-produce-out.txt`) |
-| `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (32 tests, one table-driven case per rule); `mutants_read_g0.py` (47/47 killed at 2322f26c, `mutants-read-out.txt`) |
+| `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (51 tests on uproot-written fixtures); `mutants_g0_produce.py` (54 mutants; result and head in `mutants-produce-out.txt`) |
+| `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (38 tests, at least one planted case per rule); `mutants_read_g0.py` (64 mutants; result and head in `mutants-read-out.txt`) |
 | `generators.tsv` | LR's G0-D list, 15 rows with source lines | each source line re-read at origin/main |
 | `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (59 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; `--validate` 93/93 at cb0e697a, pins-only change since; `mutants-fleet-out.txt`) |
 | `login_g0.sh`, `sbatch_g0.sh`, `fetch_g0.sh` | the login, job and fetch scripts | the same |
@@ -238,6 +262,11 @@ The 12 playlists are 1A–1G and 1L–1P (`3d-unfolding/sbatch_evloop_array_3d.s
   - **PROTON-G0-O5-AMEND-2** (option B′): U5a EXACT; U5b and U5c the inclusions of section 4; any violation means (i);
     the differences and the union difference reported; the wider-split limit declared with the `:1722-1741` citation.
 
+- **The data gates (2026-12-23):** the director's review of db465bdd found that U2 and U3 would stop on every data
+  sample, because a data identity names a gate. Ruled: grade data only where the event is certain, print what is left out, keep
+  the stop on a missing gate. The match by vertex is tier3-design's addition. The director accepted it with the floor of
+  a quarter (U6) and the 1% check (U7).
+
 ## 7. NERSC steps, the cov2d fence and the cost
 
 **M** is a commit on origin/main that carries this package: the login refuses an M that is not on origin/main. So
@@ -260,9 +289,11 @@ Reads, by the job on the compute node unless marked:
   `/pscratch/sd/j/josephrb/minerva/minerva_large_files/`, as the committed manifests in
   `2d-unfolding/playlist_manifests/` name them;
 - the selected set, `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root`,
-  the identity and `sim_pass` branches, plus one full read for its sha256;
-- the bkgaware 1B file on CFS (section 4), counts only. **The director asked for this path to be in the fence's bound
-  set: cov2d decides whether it is protected;**
+  the identity and `sim_pass` branches and, for data, `vtx_reco_x`, `vtx_reco_y` and `vtx_reco_z`, plus one full read
+  for its sha256;
+- the bkgaware 1B file on CFS (section 4; 3.75 GB, the size of its scratch copy in `step0-stat-transcript.txt:8`). G0
+  uses only its counts, but it also reads the file once in full, for its sha256. **The director asked for this path to
+  be in the fence's bound set: cov2d decides whether it is protected;**
 - `/pscratch/sd/j/josephrb/mnv-5d-merge-completeness` (a listing, and the one JSON if it is alone);
 - the 15 generator paths in `generators.tsv`, one `os.lstat` each (`g0_produce.py` `g0_d`), nothing else;
 - (login node, submit) the HPSS directory `/home/j/josephrb/mnv-eav139-a9-hpss-20261206`, one `hsi ls -l`.

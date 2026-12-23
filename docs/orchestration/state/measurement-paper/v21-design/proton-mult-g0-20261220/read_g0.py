@@ -8,6 +8,7 @@ Fields are tab-separated. Line order is free, except that BEGIN comes first and 
   A  <pl> <mc|data> file  <present|absent>
   A  <pl> <mc|data> br    <branch> <type|MISSING>
   U  <pl> <mc|data> n_sel=<int> n_dup_sel=<int> n_dup_anatuple=<int> n_unmatched=<int> dump_sha256=<64 hex>
+  G  <pl> data n_alone=<int> n_by_vertex=<int> n_out_no_vertex=<int> n_out_same_vertex=<int> n_alone_vtx_differs=<int>
   B  <pl> <mc|data> <branch> n_sel=<int> n_nonfinite=<int> n_distinct=<int> top=<v:c,...> min=<num|NA> max=<num|NA>
   L  <pl> <mc|data> <array>  kind=<var|fixed> cap=<int|NA> count=<branch|NA>          (reported, not graded)
   C  <pl> <mc|data> <array>  n_sel=<int> n_len_mismatch=<int> n_cross_mismatch=<int> sz_hist=0:<i>,1:<i>,2:<i>,3+:<i>
@@ -18,6 +19,8 @@ Fields are tab-separated. Line order is free, except that BEGIN comes first and 
   R  1B mergejson   state=<found|absent|ambiguous:...> sha256=<hex|NA> bkg=<int|NA> file=<path|NA>
   H  <hpss tar path> <present|absent> size=<int|NA>                (one line: `hsi -q ls -l` of HPSS_TAR)
   == G0-END rc=<int>
+
+In B and C lines n_sel is the number of graded rows: U's n_sel for MC, G's n_alone + n_by_vertex for data.
 
 Verdict lines are printed one per check: "G0-A PASS|STOP <reason>". The final line is
 "G0 VERDICT PASS|STOP|INCOMPLETE". The process exits 0 on PASS, 1 on STOP and 2 on INCOMPLETE or a malformed file.
@@ -37,6 +40,7 @@ import sys
 # The R lines g0_produce.py writes, each with exactly these keys in this order.
 R_NAMES = {"selset_mc": ("bkg", "sig_pass"), "selset_data": ("data",),
            "bkgaware": ("state", "sha256", "data", "sig_pass"), "mergejson": ("state", "sha256", "bkg", "file")}
+G_KEYS = ("n_alone", "n_by_vertex", "n_out_no_vertex", "n_out_same_vertex", "n_alone_vtx_differs")
 HPSS_TAR = "/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar"
 HPSS_TAR_SIZE = 7463485440
 
@@ -124,7 +128,8 @@ def parse(text):
     m = re.match(r"^== G0-END rc=(-?[0-9]+)$", lines[-1]) if len(lines) > 1 else None
     if not m:
         raise Malformed("last line is not '== G0-END rc=<int>'")
-    rec = {"rc": int(m.group(1)), "A_file": {}, "A_br": {}, "L": {}, "U": {}, "B": {}, "C": {}, "D": {}, "H": None, "R": {}}
+    rec = {"rc": int(m.group(1)), "A_file": {}, "A_br": {}, "L": {}, "U": {}, "G": None, "B": {}, "C": {}, "D": {},
+           "H": None, "R": {}}
     for n, line in enumerate(lines[1:-1], 2):
         if line.startswith("#"):  # the producer's own note (e.g. why it stopped); never graded
             continue
@@ -151,6 +156,10 @@ def parse(text):
                 if not HEX64.match(d["dump_sha256"]):
                     raise Malformed("dump_sha256")
                 put(rec["U"], key, {k: (d[k] if k == "dump_sha256" else nat(d[k], k)) for k in d})
+            elif tag == "G":  # how the data rows were matched; one line, data only
+                if f[1:3] != [FILL_PLAYLIST, "data"] or rec["G"] is not None:
+                    raise Malformed("G playlist or sample, or a second G line")
+                rec["G"] = {k: nat(v, k) for k, v in kv(f[3:], G_KEYS).items()}
             elif tag == "B":
                 d = kv(f[4:], ("n_sel", "n_nonfinite", "n_distinct", "top", "min", "max"))
                 top = []
@@ -206,12 +215,14 @@ STOP_RULES = {
     "A3": ("G0-A", "a branch's type differs from the survey"),
     "A4": ("G0-A", "a branch row that section 2 does not list for that sample"),
     "U1": ("G0-U", "no selected events for a sample"),
-    "U2": ("G0-U", "a duplicate identity among the selected events"),
-    "U3": ("G0-U", "a duplicate identity in the AnaTuple"),
+    "U2": ("G0-U", "a duplicate identity among the selected MC events"),
+    "U3": ("G0-U", "a duplicate identity in the MC AnaTuple"),
     "U4": ("G0-U", "a selected identity not found in the AnaTuple"),
     "U5a": ("G0-U", "the selected set's 1B data rows differ from the bkgaware 1B data rows"),
     "U5b": ("G0-U", "the selected set's 1B sim_pass signal-reco rows are fewer than the bkgaware 1B ones"),
     "U5c": ("G0-U", "the selected set's 1B background rows exceed the merge-completeness JSON's 1B count"),
+    "U6": ("G0-U", "fewer than a quarter of the selected data rows can be graded"),
+    "U7": ("G0-U", "some data rows alone in their gate have their AnaTuple row's vertex, and more than 1% do not"),
     "B1": ("G0-B", "a non-finite value"),
     "B2": ("G0-B", "one value on every selected event"),
     "B3": ("G0-B", "a row inconsistent with itself or with G0-U"),
@@ -263,7 +274,7 @@ def grade(rec, generators):
         if u["n_sel"] == 0:
             probs.append("U1 %s n_sel=0" % s)
         for rid, k in (("U2", "n_dup_sel"), ("U3", "n_dup_anatuple"), ("U4", "n_unmatched")):
-            if u[k]:
+            if u[k] and (rid == "U4" or s == "mc"):  # a data identity names a gate, which may hold several events
                 probs.append("%s %s %s=%d" % (rid, s, k, u[k]))
     # U5 (PROTON-G0-O5-AMEND, as amended by -AMEND-2 on 2026-12-21): references measured in the same job.
     # U5a data rows EXACT. The selected set is the FPS product, whose truth phase space drops the muon cuts
@@ -272,6 +283,28 @@ def grade(rec, generators):
     # FPS's and FPS's background rows a subset of v2's: U5b FPS sig >= bkgaware sig, U5c FPS bkg <= plain bkg. Both
     # differences, and the union difference FPS (sig+bkg) - (bkgaware sig + plain bkg), are reported, never graded.
     notes, reports = [], []
+    g, ud = rec["G"], rec["U"].get((FILL_PLAYLIST, "data"))
+    graded = {s: rec["U"][(FILL_PLAYLIST, s)]["n_sel"] for s in SAMPLES if (FILL_PLAYLIST, s) in rec["U"]}
+    if g is None:
+        missing.append("G data")
+        graded.pop("data", None)
+    elif ud is not None:
+        graded["data"] = g["n_alone"] + g["n_by_vertex"]
+        left_out = g["n_out_no_vertex"] + g["n_out_same_vertex"]
+        if graded["data"] + left_out + ud["n_unmatched"] != ud["n_sel"] or g["n_alone_vtx_differs"] > g["n_alone"] or \
+                (ud["n_dup_sel"] and g["n_alone"] >= ud["n_sel"] - ud["n_dup_sel"]):
+            missing.append("G data does not add up with U data (inconsistent rows)")
+        if g["n_alone"] and g["n_alone_vtx_differs"] == g["n_alone"] and g["n_by_vertex"]:
+            missing.append("G data has rows matched by vertex although no vertex agrees (inconsistent rows)")
+        if g["n_alone_vtx_differs"] < g["n_alone"] and 100 * g["n_alone_vtx_differs"] > g["n_alone"]:
+            probs.append("U7 data %d of %d rows alone in their gate have another vertex"
+                         % (g["n_alone_vtx_differs"], g["n_alone"]))
+        if 4 * graded["data"] < ud["n_sel"]:
+            probs.append("U6 data %d of %d selected rows can be graded" % (graded["data"], ud["n_sel"]))
+        reports.append("data rows graded %d of %d (%.1f%%): alone in their gate %d (another vertex in %d), "
+                       "by vertex %d; left out: no equal vertex %d, vertex not unique %d" % (
+                           graded["data"], ud["n_sel"], 100.0 * graded["data"] / max(ud["n_sel"], 1), g["n_alone"],
+                           g["n_alone_vtx_differs"], g["n_by_vertex"], g["n_out_no_vertex"], g["n_out_same_vertex"]))
     sm, sd, bk, mj = (rec["R"].get(k) for k in ("selset_mc", "selset_data", "bkgaware", "mergejson"))
     if sm is None or sd is None or bk is None or mj is None:
         missing.append("U5: an R line (selset_mc, selset_data, bkgaware, mergejson)")
@@ -309,7 +342,6 @@ def grade(rec, generators):
         out[-1] = ("G0-U", "PASS", "; ".join(notes))
     if reports:  # REPORT rows never gate: overall() reads only STOP and INCOMPLETE
         out.append(("G0-U-REPORT", "REPORT", "; ".join(reports)))
-    n_sel = {s: rec["U"][(FILL_PLAYLIST, s)]["n_sel"] for s in SAMPLES if (FILL_PLAYLIST, s) in rec["U"]}
 
     # G0-B: scalar fill
     probs, missing = [], []
@@ -319,8 +351,8 @@ def grade(rec, generators):
             if r is None:
                 missing.append("B %s %s" % (s, b))
                 continue
-            if s in n_sel and r["n_sel"] != n_sel[s]:
-                probs.append("B3 %s %s n_sel=%d != U %d" % (s, b, r["n_sel"], n_sel[s]))
+            if s in graded and r["n_sel"] != graded[s]:
+                probs.append("B3 %s %s n_sel=%d, graded rows %d" % (s, b, r["n_sel"], graded[s]))
             if r["n_nonfinite"]:
                 probs.append("B1 %s %s n_nonfinite=%d" % (s, b, r["n_nonfinite"]))
             if r["n_distinct"] <= 1:
@@ -339,8 +371,8 @@ def grade(rec, generators):
             if r is None:
                 missing.append("C %s %s" % (s, a))
                 continue
-            if s in n_sel and r["n_sel"] != n_sel[s]:
-                probs.append("C3 %s %s n_sel=%d != U %d" % (s, a, r["n_sel"], n_sel[s]))
+            if s in graded and r["n_sel"] != graded[s]:
+                probs.append("C3 %s %s n_sel=%d, graded rows %d" % (s, a, r["n_sel"], graded[s]))
             if sum(r["sz_hist"]) != r["n_sel"]:
                 probs.append("C3 %s %s sz_hist sums to %d, n_sel %d" % (s, a, sum(r["sz_hist"]), r["n_sel"]))
             for rid, k in (("C1", "n_len_mismatch"), ("C2", "n_cross_mismatch")):

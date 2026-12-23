@@ -21,10 +21,12 @@ What it writes (the format is read_g0.py's docstring; the L lines are new and re
       The MC selected set is mc_signal_reco rows with sim_pass != 0, plus every mc_background row
       (runEventLoopOmniFold.cpp:1175, :1447). dump_sha256 is FILE's sha256. uproot reads each tree's highest
       cycle, as ROOT does (these event-loop files carry AutoSave cycles: AUDIT-FINDINGS-20260820.md:264-270).
-  B   per section-2 scalar, over the matched selected rows.
+  G   data only: how the selected rows were matched. (ev_run, ev_subrun, ev_gate) names a beam gate, and a gate can hold
+      several events (EVENT_IDENTITY_JOIN_CONTRACT.md section 8), so match_data() decides which rows are graded.
+  B   per section-2 scalar, over the graded rows: MC, the matched selected rows; data, the rows of match_data().
   R   the selected set's 1B counts by tree, and the references they must equal (PROTON-G0-O5-AMEND): the bkgaware 1B
       event loop's data and sim_pass != 0 signal-reco counts, and the merge-completeness JSON's 1B background count.
-  C   per section-2 array, over the matched selected rows. A var array mismatches when its stored length differs
+  C   per section-2 array, over the same rows. A var array mismatches when its stored length differs
       from its _sz; a fixed array mismatches when its _sz is negative or above its capacity.
   D   per LIST row: present or absent, size and mtime (one os.lstat per path; nothing opened, no symlink followed).
   H   the HPSS tar's presence and size, from HSI.
@@ -59,6 +61,10 @@ ARRAYS = (
     "MasterAnaDev_sec_protons_T_fromdEdx", "MasterAnaDev_sec_protons_prongType",
 )
 IDENTITY = {"mc": ("mc_run", "mc_subrun", "mc_nthEvtInFile"), "data": ("ev_run", "ev_subrun", "ev_gate")}
+# The selected data rows carry the AnaTuple's own vertex, copied without a change (CVUniverse.h:117-122;
+# runEventLoopOmniFold.cpp:1605-1606), so an exact comparison tells the events of one gate apart.
+SEL_VERTEX = ("vtx_reco_x", "vtx_reco_y", "vtx_reco_z")
+ANA_VERTEX = "vtx"
 MANIFEST = {"mc": "{}_MC.txt", "data": "{}_Data.txt"}
 # ROOT's TLeaf::GetTypeName for the leaf classes uproot reports (the survey listed types with GetTypeName).
 LEAF_TYPES = {"TLeafD": "Double_t", "TLeafI": "Int_t", "TLeafF": "Float_t", "TLeafL": "Long64_t",
@@ -141,7 +147,7 @@ def ids(cols):
 
 
 def selected(open_file, selset, sample, runs):
-    """the selected identities in the given runs, and their counts by tree (data; sig_pass and bkg)"""
+    """the selected identities in the given runs, their counts by tree (data; sig_pass and bkg), and the data vertices"""
     wanted = np.asarray(sorted(runs), dtype=np.int64)
     inrun = lambda tab, k: np.isin(np.asarray(tab[k], dtype=np.int64), wanted)  # noqa: E731
     with open_file(selset) as fh:
@@ -152,12 +158,47 @@ def selected(open_file, selset, sample, runs):
             kb = inrun(bkg, "mc_run")
             cols = [np.concatenate([sig[k][ks], bkg[k][kb]]) for k in IDENTITY["mc"]]
             counts = {"sig_pass": int(ks.sum()), "bkg": int(kb.sum())}
+            vertex = None
         else:
-            d = fh["data"].arrays(list(IDENTITY["data"]), library="np")
+            d = fh["data"].arrays(list(IDENTITY["data"] + SEL_VERTEX), library="np")
             kd = inrun(d, "ev_run")
             cols = [d[k][kd] for k in IDENTITY["data"]]
             counts = {"data": int(kd.sum())}
-    return ids(cols), counts
+            vertex = np.column_stack([d[k][kd] for k in SEL_VERTEX])
+    return ids(cols), counts, vertex
+
+
+def match_data(sel, sel_vtx, ana, ana_vtx):
+    """(the AnaTuple row of each graded selected row, the G counts). A selected row is graded if
+    (alone)     its gate has exactly one selected row and exactly one AnaTuple row, or
+    (by_vertex) exactly one AnaTuple row of its gate has exactly its vertex, and no other selected row of the gate does.
+    A row whose gate the AnaTuple lacks is in U's n_unmatched. Every other row is left out, and counted.
+    If no alone row has its AnaTuple row's vertex, the two are not stored alike, and only the alone rows are graded."""
+    order = np.argsort(ana, kind="stable")
+    lo, hi = (np.searchsorted(ana[order], sel, side=s) for s in ("left", "right"))
+    _, inv, per_gate = np.unique(sel, return_inverse=True, return_counts=True)
+    in_gate = per_gate[inv]
+    same = Counter((k, *v) for k, v in zip(sel.tolist(), sel_vtx.tolist()))
+    n = dict.fromkeys(("n_alone", "n_by_vertex", "n_out_no_vertex", "n_out_same_vertex", "n_alone_vtx_differs"), 0)
+    alone, by_vertex = [], []
+    for i in np.flatnonzero(hi > lo):
+        near = order[lo[i]:hi[i]]
+        hits = near[(ana_vtx[near] == sel_vtx[i]).all(axis=1)]
+        if in_gate[i] == 1 and near.size == 1:
+            n["n_alone"] += 1
+            n["n_alone_vtx_differs"] += hits.size == 0
+            alone.append(near[0])
+        elif hits.size == 0:
+            n["n_out_no_vertex"] += 1
+        elif hits.size > 1 or same[(int(sel[i]), *sel_vtx[i].tolist())] > 1:
+            n["n_out_same_vertex"] += 1
+        else:
+            n["n_by_vertex"] += 1
+            by_vertex.append(hits[0])
+    if n["n_alone"] and n["n_alone_vtx_differs"] == n["n_alone"]:
+        n["n_out_no_vertex"] += n["n_by_vertex"]
+        n["n_by_vertex"], by_vertex = 0, []
+    return np.asarray(alone + by_vertex, dtype=np.int64), {k: int(v) for k, v in n.items()}
 
 
 JSON_CAP = 1 << 24  # bytes; a larger merge JSON reads too_large (U5c NOT CHECKABLE)
@@ -285,10 +326,10 @@ def g0_fill(emit, open_file, mdir, selset, selset_sha, shapes):
             if not m:
                 raise ValueError("no run number in %s" % p)
             runs.add(int(m.group(1)))
-        sel, counts = selected(open_file, selset, sample, runs)
+        sel, counts, sel_vtx = selected(open_file, selset, sample, runs)
         emit("R", FILL_PLAYLIST, "selset_" + sample, *("%s=%d" % kv for kv in sorted(counts.items())))
         want = list(IDENTITY[sample]) + [b for b in branches(sample) if not b.endswith("_sz")] + \
-            [a + "_sz" for a in ARRAYS]
+            [a + "_sz" for a in ARRAYS] + ([ANA_VERTEX] if sample == "data" else [])
         parts = {k: [] for k in want}
         for p in paths:
             with open_file(p) as fh:
@@ -307,6 +348,10 @@ def g0_fill(emit, open_file, mdir, selset, selset_sha, shapes):
         rows = order[pos[hit]]
         emit("U", FILL_PLAYLIST, sample, "n_sel=%d" % sel.size, "n_dup_sel=%d" % n_dup_sel,
              "n_dup_anatuple=%d" % n_dup_ana, "n_unmatched=%d" % int((~hit).sum()), "dump_sha256=" + selset_sha)
+        if sample == "data":
+            ana_vtx = ak.to_numpy(ak.to_regular(col[ANA_VERTEX], axis=1))[:, :3]
+            rows, how = match_data(sel, sel_vtx, key, ana_vtx)
+            emit("G", FILL_PLAYLIST, sample, *("%s=%d" % kv for kv in how.items()))
         for b in SCALARS + (MC_ONLY_SCALARS if sample == "mc" else ()):
             emit("B", FILL_PLAYLIST, sample, b, *scalar_row(ak.to_numpy(col[b])[rows]))
         lens = {}

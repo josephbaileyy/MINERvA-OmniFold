@@ -26,6 +26,10 @@ def good_lines():
     n = {"mc": 1000, "data": 400}
     for s in R.SAMPLES:
         L.append("U\t1B\t%s\tn_sel=%d\tn_dup_sel=0\tn_dup_anatuple=0\tn_unmatched=0\tdump_sha256=%s" % (s, n[s], SHA))
+        if s == "data":  # 400 selected rows, 380 graded
+            L.append("G\t1B\tdata\tn_alone=200\tn_by_vertex=180\tn_out_no_vertex=12\tn_out_same_vertex=8\t"
+                     "n_alone_vtx_differs=2")
+            n[s] = 380
         for b in R.scalars_for(s):
             L.append("B\t1B\t%s\t%s\tn_sel=%d\tn_nonfinite=0\tn_distinct=37\ttop=-9999:%d,1:10,2:5\tmin=0\tmax=3.5"
                      % (s, b, n[s], n[s] // 2))
@@ -47,6 +51,8 @@ def text(lines):
     return "\n".join(lines) + "\n"
 
 
+GRADED = ("data rows graded 380 of 400 (95.0%): alone in their gate 200 (another vertex in 2), by vertex 180; left out: "
+          "no equal vertex 12, vertex not unique 8; ")
 DECL = HERE / "G0-DECLARATION-DRAFT.md"
 
 
@@ -81,6 +87,13 @@ class Good(unittest.TestCase):
         self.assertEqual(len(R.expected_branches("data")), 19)
         self.assertEqual(len(R.PLAYLISTS), 12)
 
+    def test_repeated_data_gates_pass_and_the_edges_of_u6_and_u7(self):
+        lines = rep("U\t1B\tdata\t", "n_dup_sel=0\tn_dup_anatuple=0", "n_dup_sel=30\tn_dup_anatuple=900")(good_lines())
+        self.assertEqual(run(lines)[1], "PASS")  # n_alone_vtx_differs=2 of 200 is exactly 1%
+        self.assertEqual(run(regrade(good_lines(), 60, 40))[1], "PASS")  # exactly a quarter of 400
+        fallback = rep("G\t1B\tdata\t", "n_alone_vtx_differs=0", "n_alone_vtx_differs=150")(regrade(good_lines(), 150, 0))
+        self.assertEqual(run(fallback)[1], "PASS")  # no vertex agrees: the gate rule alone
+
     def test_no_generators_incomplete(self):
         res, v = run(good_lines(), gens=None)
         self.assertEqual(res["G0-D"][0], "INCOMPLETE")
@@ -101,6 +114,23 @@ def add_line(line):
     return lambda L: L[:1] + [line] + L[1:]
 
 
+def regrade(L, alone, by_vertex):
+    """the same file with other numbers of graded data rows, in its G, B and C lines; the rest is left out"""
+    n = alone + by_vertex
+    out = []
+    for l in L:
+        f = l.split("\t")
+        if f[:3] == ["G", "1B", "data"]:
+            l = "G\t1B\tdata\tn_alone=%d\tn_by_vertex=%d\tn_out_no_vertex=%d\tn_out_same_vertex=0\t" \
+                "n_alone_vtx_differs=0" % (alone, by_vertex, 400 - n)
+        elif f[:3] == ["B", "1B", "data"]:
+            l = "\t".join(f[:4] + ["n_sel=%d" % n] + f[5:7] + ["top=-9999:9,1:5"] + f[8:])
+        elif f[:3] == ["C", "1B", "data"]:
+            l = "\t".join(f[:4] + ["n_sel=%d" % n] + f[5:7] + ["sz_hist=0:%d,1:0,2:0,3+:0" % n])
+        out.append(l)
+    return out
+
+
 # One row per planted case: (rule ID of the declaration's section 3a table, check, plant).
 # Every ID of the table has at least one row. Two-plant rules (B2, B3, C3, D1) have one row per way the rule fires.
 # A case stops only its own check, except where CASCADE names the downstream checks it also stops, and why.
@@ -111,22 +141,30 @@ STOP_CASES = [
     ("A3", "G0-A", put_line("A\t1C\tdata\tbr\tmultiplicity\t", "A\t1C\tdata\tbr\tmultiplicity\tDouble_t")),
     ("A4", "G0-A", add_line("A\t1A\tdata\tbr\ttruth_N_proton\tInt_t")),
     ("U1", "G0-U", rep("U\t1B\tmc\t", "n_sel=1000", "n_sel=0")),
-    ("U2", "G0-U", rep("U\t1B\tdata\t", "n_dup_sel=0", "n_dup_sel=3")),
+    ("U2", "G0-U", rep("U\t1B\tmc\t", "n_dup_sel=0", "n_dup_sel=3")),
     ("U3", "G0-U", rep("U\t1B\tmc\t", "n_dup_anatuple=0", "n_dup_anatuple=2")),
     ("U4", "G0-U", rep("U\t1B\tmc\t", "n_unmatched=0", "n_unmatched=1")),
     ("U5a", "G0-U", rep("R\t1B\tbkgaware\t", "data=400", "data=401")),
     ("U5a", "G0-U", rep("R\t1B\tselset_data\t", "data=400", "data=399")),
     ("U5b", "G0-U", rep("R\t1B\tbkgaware\t", "sig_pass=980", "sig_pass=981")),
     ("U5c", "G0-U", rep("R\t1B\tmergejson\t", "bkg=20", "bkg=19")),
+    ("U4", "G0-U", lambda L: rep("U\t1B\tdata\t", "n_unmatched=0", "n_unmatched=1")(
+        rep("G\t1B\tdata\t", "n_out_no_vertex=12", "n_out_no_vertex=11")(L))),
+    ("U6", "G0-U", lambda L: regrade(L, 60, 39)),
+    ("U7", "G0-U", rep("G\t1B\tdata\t", "n_alone_vtx_differs=2", "n_alone_vtx_differs=3")),
+    ("U7", "G0-U", rep("G\t1B\tdata\t", "n_alone_vtx_differs=2", "n_alone_vtx_differs=199")),
     ("B1", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_theta\t", "n_nonfinite=0", "n_nonfinite=2")),
     ("B2", "G0-B", rep("B\t1B\tdata\tVertexTrackMultiplicity\t", "n_distinct=37", "n_distinct=1")),
-    ("B2", "G0-B", rep("B\t1B\tdata\tmultiplicity\t", "top=-9999:200,1:10,2:5", "top=-9999:400")),
+    ("B2", "G0-B", rep("B\t1B\tdata\tmultiplicity\t", "top=-9999:190,1:10,2:5", "top=-9999:380")),
     ("B3", "G0-B", rep("B\t1B\tmc\tmultiplicity\t", "n_sel=1000", "n_sel=999")),
+    ("B3", "G0-B", rep("B\t1B\tdata\tmultiplicity\t", "n_sel=380", "n_sel=400")),
     ("B3", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_score\t", "1:10,2:5", "1:600,2:5")),
     ("C1", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_prongType\t", "n_len_mismatch=0", "n_len_mismatch=4")),
     ("C2", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_T_fromdEdx\t", "n_cross_mismatch=0",
                        "n_cross_mismatch=1")),
     ("C3", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_proton_scores\t", "1:200", "1:201")),
+    ("C3", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_proton_scores\t", "n_sel=380\tn_len_mismatch=0\t"
+                       "n_cross_mismatch=0\tsz_hist=0:80", "n_sel=400\tn_len_mismatch=0\tn_cross_mismatch=0\tsz_hist=0:100")),
     ("C3", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_proton_scores1\t", "n_sel=1000\t", "n_sel=1001\t")),
     ("D1", "G0-D", put_line("D\tnuwro\t", "D\tnuwro\t/y/nuwro.root\tpresent\tsize=11\tmtime=6")),
     ("D1", "G0-D", lambda L: L[:-1] + ["D\tgibuu\t/x/gibuu.root\tpresent\tsize=1\tmtime=1", L[-1]]),
@@ -150,7 +188,7 @@ def declaration_rules():
 class StopRules(unittest.TestCase):
     def test_declaration_reader_and_cases_name_the_same_rules(self):
         decl = declaration_rules()
-        self.assertEqual(len(decl), 18)
+        self.assertEqual(len(decl), 20)
         self.assertEqual(decl, {k: v[0] for k, v in R.STOP_RULES.items()})
         self.assertEqual(decl, {rid: chk for rid, chk, _ in STOP_CASES})
 
@@ -192,6 +230,27 @@ class Incomplete(unittest.TestCase):
     def test_u_row_missing(self):
         self.inc(sub(good_lines(), lambda l: l.startswith("U\t1B\tdata\t"), None), "G0-U")
 
+    def test_g_row_missing(self):
+        self.inc(sub(good_lines(), lambda l: l.startswith("G\t"), None), "G0-U")
+
+    def test_g_rows_that_do_not_add_up(self):
+        for old, new in (("n_out_same_vertex=8", "n_out_same_vertex=7"), ("n_by_vertex=180", "n_by_vertex=181"),
+                         ("n_out_no_vertex=12", "n_out_no_vertex=13")):
+            with self.subTest(new=new):
+                res, _ = run(rep("G\t1B\tdata\t", old, new)(good_lines()))
+                self.assertEqual(res["G0-U"][0], "INCOMPLETE", res)
+        res, _ = run(rep("G\t1B\tdata\t", "n_alone_vtx_differs=2", "n_alone_vtx_differs=201")(good_lines()))
+        self.assertEqual(res["G0-U"][0], "INCOMPLETE", res)
+
+    def test_more_alone_rows_than_the_repeated_gates_allow(self):
+        # 200 repeats: at least 201 rows share a gate, so at most 199 can be alone
+        self.inc(rep("U\t1B\tdata\t", "n_dup_sel=0", "n_dup_sel=200")(good_lines()), "G0-U")
+        res, v = run(rep("U\t1B\tdata\t", "n_dup_sel=0", "n_dup_sel=199")(good_lines()))
+        self.assertEqual(v, "PASS", res)
+
+    def test_rows_by_vertex_although_no_vertex_agrees(self):
+        self.inc(rep("G\t1B\tdata\t", "n_alone_vtx_differs=2", "n_alone_vtx_differs=200")(good_lines()), "G0-U")
+
     def test_generator_row_missing(self):
         self.inc(sub(good_lines(), lambda l: l.startswith("D\tnuwro\t"), None), "G0-D")
 
@@ -214,7 +273,7 @@ class Incomplete(unittest.TestCase):
         lines = rep("R\t1B\tmergejson\t", "bkg=20", "bkg=25")(lines)
         res, v = run(lines)
         self.assertEqual(res["G0-U"][0], "PASS", res["G0-U"])
-        self.assertEqual(res["G0-U-REPORT"], ("REPORT", "FPS - bkgaware sim_pass signal-reco rows = +10; "
+        self.assertEqual(res["G0-U-REPORT"], ("REPORT", GRADED + "FPS - bkgaware sim_pass signal-reco rows = +10; "
                                               "FPS - plain background rows = -15; "
                                               "union FPS (sig+bkg) - (bkgaware sig + plain bkg) = -5"))
 
@@ -223,7 +282,7 @@ class Incomplete(unittest.TestCase):
                     "R\t1B\tmergejson\tstate=absent\tsha256=NA\tbkg=NA\tfile=NA")
         res, v = run(lines)
         self.assertEqual(v, "PASS")
-        self.assertEqual(res["G0-U-REPORT"], ("REPORT", "FPS - bkgaware sim_pass signal-reco rows = +0"))
+        self.assertEqual(res["G0-U-REPORT"], ("REPORT", GRADED + "FPS - bkgaware sim_pass signal-reco rows = +0"))
 
     def test_r_data_rows_inconsistent_with_u_are_incomplete(self):
         # selset_data and bkgaware agree (no U5a), but neither is U's data n_sel
@@ -306,6 +365,12 @@ class Malformed(unittest.TestCase):
     def test_key_order(self):
         self.bad(sub(good_lines(), lambda l: l.startswith("B\t1B\tmc\tmultiplicity\t"),
                      lambda l: l.replace("n_nonfinite=0\tn_distinct=37", "n_distinct=37\tn_nonfinite=0")))
+
+    def test_second_g_line_or_mc_g_line(self):
+        L = good_lines()
+        g = [l for l in L if l.startswith("G\t")][0]
+        self.bad(L[:-1] + [g, L[-1]])
+        self.bad(sub(L, lambda l: l == g, g.replace("\tdata\t", "\tmc\t")))
 
     def test_nonfinite_min(self):
         self.bad(sub(good_lines(), lambda l: l.startswith("B\t1B\tmc\tmultiplicity\t"),

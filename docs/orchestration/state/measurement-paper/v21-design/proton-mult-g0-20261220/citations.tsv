@@ -50,3 +50,10 @@ nd-unfolding/g2_fullevent/merged/G2_MEFHC_MERGE_RECEIPT.json	27	9a16331f1c02103e
 nd-unfolding/g2_fullevent/merged/G2_MEFHC_MERGE_RECEIPT.json	28	113496440965
 docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/eavail139_a9_hpss.sh	156	hsi -q "ls -l $H"
 docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt	84	7463485440
+MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h	120	GetVec<double>("vtx")
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1605	dataCV->GetVertex()
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1606	vtx_reco_x = rv.X(); vtx_reco_y = rv.Y(); vtx_reco_z = rv.Z();
+nd-unfolding/pet/EVENT_IDENTITY_JOIN_CONTRACT.md	259	4,119,797 | **212,677** | **433,304** | **5**
+nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json	627	6428
+nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json	628	75192
+docs/orchestration/state/eavail-switch-pricing-20261031/step0/step0-stat-transcript.txt	8	size=3754803912
