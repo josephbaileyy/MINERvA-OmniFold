@@ -48957,11 +48957,13 @@ docs/orchestration/state/v2-20261130/v2-covcmp-20261222/FILE-LIST.md	tracked	MAC
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/NAMING-BINS.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/O4-CLOSER-TO-TRUTH.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/FILE-LIST.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/ORIGINALS-20261223.md	tracked	MACHINE	state-artifact	v2-20261130	20261223	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/check_estimator.out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/check_estimator.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/covcmp_2d.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/covcmp_stats.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/rebuild_bins.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/record.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/test_covcmp_2d.out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/half2d/test_covcmp_2d.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
