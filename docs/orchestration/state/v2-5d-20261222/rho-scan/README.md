@@ -2,7 +2,7 @@
 
 **PRELIMINARY.** The scan was run after version 2's values were opened, under rules set by a reader who had seen no version 2 value ([`DECLARATION.md`](DECLARATION.md)). Nothing in it is a significance, and "not above the bar" is not agreement.
 **State:** run once on 2026-12-23, exit code 0, valid. limitation-resolver recomputed B, C, C at 10·τ_205 and C⁺ at both cutoffs from the declarations with separate code, before opening this output: the ranks, D, N and ρ* are the same,
-and the distances agree to 1e-5 or better. Not covered by that check: B′, the comparisons on the old inputs and the writing-out of the blocks. The two follow-up calculations below are open.
+and the distances agree to 1e-5 or better. Not covered by that check: B′, the comparisons on the old inputs and the writing-out of the blocks. The follow-up calculations below have run once and are valid; limitation-resolver's comparison of them is open.
 
 ## Result
 
@@ -32,11 +32,29 @@ Primary cutoff 1e-15, families B and C together, ρ = 0.000 to 1.000 in steps of
 At ρ = 0 the verdict depends on the placement: the bar is at 238.3 for rank 204, and the two alternatives are below it. At ρ = 1 all three are above it. "Above the bar for every ρ" may therefore not stand alone.
 - **The director's rule for the note** (2026-12-23, after the result was known): the strongest shape sentence covers only the range of ρ that lies above the bar under all three placements. The declared sets stand beside it, and the
   placement is named, with the values of both alternatives.
-- **Follow-up, exploratory:** `placement.py` computes both alternatives over the same ρ. This was decided after the result was known and changes no declared set.
+- **Follow-up, exploratory:** `placement.py` computed both alternatives over the same ρ. This was decided after the result was known and changes no declared set. The next section has the result.
 - **Version 1's scan had the same dependence.** At its ρ* of 0.112 both alternatives were below the bar: 190.11 and 169.19 for family B, 187.10 and 167.02 for C (`run.txt` of its receipt).
 
 **2. Every row at the cutoff 1e-15 is a weak row** in the sense of section 4, for the shape and for the full distance. At 1e-10 no row is, and the sets are the same. The runs' edges are the ends of the grid, 0.000 and 1.000.
-The declaration asks for 50 digits if an edge lies on a weak row. The scan's printed "none" left the ends of the grid out. That was the program's choice; the declaration makes no exception for them. `placement.py` computes ρ = 0, 0.001, 0.999 and 1 with 50 digits.
+The declaration asks for 50 digits if an edge lies on a weak row. The scan's printed "none" left the ends of the grid out. That was the program's choice; the declaration makes no exception for them. `placement.py` computed ρ = 0, 0.001, 0.999 and 1 with 50 digits, and all four are confirmed for B and C.
+
+## Follow-up: all three placements over ρ (exploratory)
+
+Where families B and C are both above the bar for the shape (D), and where neither is (N):
+
+| Placement of the Jacobians | D, cutoff 1e-15 | N, cutoff 1e-15 | D, cutoff 1e-10 |
+|---|---|---|---|
+| Declared: each at its own result | [0.000, 1.000] | none | [0.000, 1.000] |
+| Both at Ref. [7]'s values | [0.560, 1.000] | [0.000, 0.360] | [0.548, 1.000] |
+| Both at ours | [0.608, 1.000] | [0.000, 0.425] | [0.601, 1.000] |
+| **Above the bar under all three** | **[0.608, 1.000]** | | [0.601, 1.000] |
+
+- **So the strongest shape sentence** that the director's rule allows covers ρ from 0.608 to 1. Between N and D the two families disagree: B is above the bar and C is not.
+- **Control:** the program first reproduced the committed scan, 0 of 4,004 rows different, and the printed values of all placements at ρ = 0 and 1.
+- **50 digits, cutoff 1e-15:** every edge in the table's second and third columns and its neighbour, 44 values in all. Rank and side of the bar are the scan's at each one. The largest relative difference is 1.7e-5, for B at ρ = 1.
+  The two 50-digit forms differ by up to 2e-10, because one of them symmetrizes the stored matrices and the other doesn't. The stored matrices are asymmetric at 4e-16. Symmetrized first, the forms agree to 2e-47 (checked for the
+  declared placement at ρ = 0).
+- **Family C's output check** is 1.6e-8 or better for both alternatives (limit 1e-6), and its sets are the same at 10·τ_205.
 
 ## Order of work and checks
 
@@ -49,6 +67,8 @@ The declaration asks for 50 digits if an edge lies on a weak row. The scan's pri
 | limitation-resolver's value at ρ = 0, bound by the director, copied unread | 937c98d9f151717ad70d8b975078ba7a5aed3a90 | the scan agrees to 3 decimals per bin, rank 205 in both |
 | `scan` ran at | 937c98d9f151717ad70d8b975078ba7a5aed3a90 | exit code 0; every shared control PASS; all 10,010 rows valid |
 | its output committed, unread | ce2311eda7d3728624cfd90ba642838e4f0b5cf1 | |
+| `run_placement.sh` ran at | 7da178aa5aeb9553d35237f50efd39de4b0b1d16 | exit code 0; the scan reproduced; every edge confirmed |
+| its output committed, unread | a4cf095d182d63ce5e7c82964bd9d4e0408c30f4 | |
 
 - **Comparison II:** the largest relative difference in a distance is 2.3e-7 on ordinary rows (limit 1e-3) and 1.3e-3 on weak rows (limit 1e-2).
 - **Old 2D covariance:** `cov2d_Q_205.npz`, sha256 ff66b91d6d2c574a1786b057ce7566e8ed7184700a45b989fa41ae0eb8cb0295.
