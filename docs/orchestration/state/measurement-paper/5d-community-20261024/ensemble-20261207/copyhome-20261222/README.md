@@ -1,6 +1,6 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher and twenty-three sets of files from scratch, and a second launcher for two archives on tape (last section). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+One launcher and twenty-three sets of files from scratch, a second launcher for two archives on tape, and a third for the results of small139 and purity139 (last two sections). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
 only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
@@ -137,3 +137,29 @@ python3 -I -B unpack_covcmptape.py <OUT>/s.out <new directory>
 - **Not tried yet on NERSC:** `hsi -q "get - : ..."` has streamed archives there before, but not from a login node into an ssh connection. If
   `hsi` printed anything into the stream, the size or md5 check at home would refuse it.
 - **Local checks:** the tests use a made-up `hsi` and made-up archives.
+
+## The results of small139 and purity139: `connect_results139.sh` (note-exec, 2026-12-23)
+
+**State:** written and tested before the two jobs finished; not run. Each copy needs its job's END fetch first, then cov2d's fence and window, a plan line and its own GO.
+
+| Mode | Files | What |
+|---|---|---|
+| `small139` | 81 and `products.sha256` | 20 rounding repeats, the control, 40 nominal and 20 hidden-q3 closure runs (`../small139-20261222/`) |
+| `purity139` | 14, `products.sha256` and `background_share.json` | 13 pseudo-experiments, the data fit and the background share (`../purity139-20261222/`) |
+
+```
+connect_results139.sh <sha256 of this file> <cov2d window token> small139 <PW name> <sha256 of products.sha256> [--check-only]
+connect_results139.sh <sha256 of this file> <cov2d window token> purity139 <PW name> <sha256 of products.sha256> <sha256 of background_share.json, or none> [--check-only]
+python3 -I -B unpack_results139.py small139 <OUT>/s.out <new directory> <PW name> <sha256 of products.sha256>
+python3 -I -B unpack_results139.py purity139 <OUT>/s.out <new directory> <PW name> <sha256 of products.sha256> <sha256 of background_share.json, or none>
+```
+
+- **Where the digests come from:** the job's END fetch prints them, as `== FILE products.sha256 sha256=…` and `== SHARE out/background_share.json sha256=…`. They go
+  into the GO and on the command line, so the script needs no change once the job has ended.
+- **All or nothing:** the results' names are fixed in `fetch_results139.sh`. It sends nothing unless `products.sha256` lists exactly those names, and every file is there at its
+  digest. A test compares the names with those that each job's own check expects. A job with a failed fit therefore needs a new decision, not this copy.
+- **`none`** copies the 14 fits without the background share, for a job whose share step failed.
+- **Size:** over 500 MB in all, it stops before it reads a result. The END fetch lists every size, so add them up before asking for the GO.
+- **Copied is not opened.** Both programs hash the files and show no content. Who may open what, and when, stays as declared:
+  `docs/orchestration/state/v2-20261130/closure139-20261222/DECLARATION.md` and `docs/orchestration/state/v2-20261130/purity139-20261222/RULES.md`.
+  `out/data/data.npz` holds the total cross section in its record, so nobody opens it before "V2-PROJ FIRST NUMBER GO" and the director's OK. The files stay out of git.
