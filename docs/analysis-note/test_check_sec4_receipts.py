@@ -51,7 +51,10 @@ ALSO_FAILS: dict[str, set[str]] = {}  # perturbed label -> other rows that read 
      "other fixed shapes, most affected cell (VL154)"),
     ("records_r11_trim.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose
      "negative-weight residual, other (E_avail, W) cells (VL151)"),
-    ("sec3_strategy.tex", r"purity result is $3.5\%$ to $4.1\%$ low", r"purity result is $3.5\%$ to $4.3\%$ low",
+    # Version 2 (2026-12-23): Sec. 3.2 prints the 139.57 MeV value, and VL149's row reads the records' copy
+    ("sec3_strategy.tex", r"purity result is $3.6\%$ to $4.0\%$ low", r"purity result is $3.6\%$ to $4.2\%$ low",
+     "Sec. 3.2 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)"),
+    ("records_r11_trim.tex", r"plane is $3.5\%$ to $4.1\%$ low", r"plane is $3.5\%$ to $4.3\%$ low",
      "purity bias, highest-W cells (VL149)"),
     # Version 2 (2026-12-23): Sec. 5.1's comparison over an assumed correlation and Sec. 5.2's definition ratio
     ("sec5_xsec.tex", r"from $0.560$ and from $0.608$ up to 1.", r"from $0.560$ and from $0.609$ up to 1.",
@@ -86,10 +89,11 @@ def test_a_wrong_printed_value_fails(name, old, new, label):
         "only the perturbed value's check fails"
 
 
-# The value these tests remove: Sec. 3.2's purity bias, "purity result is $3.5\%$ to $4.1\%$ low" (VL149). Until 2026-12-22
+# The value these tests remove: Sec. 3.2's purity bias, "purity result is $3.6\%$ to $4.0\%$ low" (VL149's until 2026-12-23,
+# when Sec. 3.2 moved to 139.57 MeV). Until 2026-12-22
 # it was the treatments-on-data value (VL152), whose sentence and row left with the 139.57 MeV text.
 NOTE = "sec3_strategy.tex"
-LABEL = "purity bias, highest-W cells (VL149)"
+LABEL = "Sec. 3.2 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)"
 PHRASE = r"purity\s+result\s+is"  # the printed phrase before it, across any line wrap
 
 
@@ -97,7 +101,7 @@ PHRASE = r"purity\s+result\s+is"  # the printed phrase before it, across any lin
 def test_a_missing_value_fails():
     src = chk.load()
     # The phrase may wrap across a source line (it does since register round r12), so match any whitespace.
-    src[NOTE] = re.sub(PHRASE + r"\s+\$3\.5\\%\$", "purity result is a little", src[NOTE])
+    src[NOTE] = re.sub(PHRASE + r"\s+\$3\.6\\%\$", "purity result is a little", src[NOTE])
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
     assert rows[LABEL] is False
 
@@ -105,7 +109,7 @@ def test_a_missing_value_fails():
 @needs_receipts
 def test_a_value_kept_only_in_a_latex_comment_is_not_found():
     src = chk.load()
-    anchored = PHRASE + r"(?=\s+\$3\.5\\%\$)"
+    anchored = PHRASE + r"(?=\s+\$3\.6\\%\$)"
     assert len(re.findall(anchored, src[NOTE])) == 1
     src[NOTE] = re.sub(anchored, "\n% purity result is", src[NOTE])
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
@@ -138,7 +142,7 @@ def test_a_standalone_layout_skips():
 def test_the_self_test_fails_cleanly_when_a_printed_value_is_missing(monkeypatch, capsys):
     """Review cycle 2: it crashed (AttributeError) on a missing value; it must report it and fail."""
     original = chk.load()
-    original[NOTE] = re.sub(PHRASE + r"(?=\s+\$3\.5\\%\$)", "purity result is roughly", original[NOTE])
+    original[NOTE] = re.sub(PHRASE + r"(?=\s+\$3\.6\\%\$)", "purity result is roughly", original[NOTE])
     monkeypatch.setattr(chk, "load", lambda: dict(original))
     assert chk.self_test() == 1
     assert f"NOT FOUND   {LABEL}" in capsys.readouterr().out
@@ -177,18 +181,18 @@ def test_a_wrong_integral_macro_fails():
 
 
 # 2026-12-23 (version 2): Sec. 6 no longer prints the separate unfolding's integral, so S6-INT and its tests are gone. Sec. 1
-# still rounds \ratioTot, now checked against the five-observable result (V2F-6).
-RATIO_RE = r"(\\newcommand\{\\ratioTot\}\{)[0-9.]+(\})"
+# prints the five-observable result's difference, rounded to a whole percent (V2F-6).
+WHOLE_RE = r"(\\@namedef\{fv@vp-int-dpct-whole\}\{)[0-9.]+(\})"
 
 
 @needs_receipts
-@pytest.mark.parametrize("ratio", ["1.020", "1.015", "0.990"])
-def test_the_introductions_integral_percentage_is_bound(ratio):
+@pytest.mark.parametrize("printed", ["2", "0", "0.9"])
+def test_the_introductions_integral_percentage_is_bound(printed):
     lab = next(r[0] for r in chk.V2_FRONT_CLAIMS if r[0].startswith("V2F-6 "))
     src = chk.load()
     assert dict((x, good) for x, good, _ in chk.v2_front_claims(src))[lab] is True, "control"
-    assert len(re.findall(RATIO_RE, src["values.tex"])) == 1
-    src["values.tex"] = re.sub(RATIO_RE, lambda m: m.group(1) + ratio + m.group(2), src["values.tex"])
+    assert len(re.findall(WHOLE_RE, src["values_note.tex"])) == 1
+    src["values_note.tex"] = re.sub(WHOLE_RE, lambda m: m.group(1) + printed + m.group(2), src["values_note.tex"])
     assert dict((x, good) for x, good, _ in chk.v2_front_claims(src))[lab] is False
 
 

@@ -414,6 +414,7 @@ def values(proj: dict, agr: dict, comp: dict, choices: dict = CHOICES, flux_rati
     f, s, prior, ratio = tot["f_B"][0], tot["sigma"][0], tot["prior_tune_v1"][0], m["integral_ratio"]
     v["vp-int"], v["vp-int-unc"] = power(f), f"{100 * s / f:.2f}"
     v["vp-int-dpct"], v["vp-int-dpct-within"] = f"{100 * abs(ratio - 1):.1f}", up(100 * abs(ratio - 1), 1)
+    v["vp-int-dpct-whole"] = f"{100 * abs(ratio - 1):.0f}"                                    # Sec. 1's "to about N%"
     if flux_ratio is not None:
         v["vp-int-ratio-fluxcorr"] = f"{ratio * flux_ratio:.3f}"
     assert f / ratio > prior, "Ref. [7]'s total is not above the prior, and both are published inputs"
@@ -799,7 +800,7 @@ def self_test() -> int:
         print(f"  {'ok  ' if good else 'FAIL'} {what}")
     text = {k: "x" for k in CHOICES}
     v = values(*made_up(), choices=text, flux_ratio=0.988)
-    want = {"vp-int": r"2.993\times10^{-38}", "vp-int-unc": "5.00", "vp-int-dpct": "1.0", "vp-int-dpct-within": "1.1", "vp-int-ratio-fluxcorr": "0.998",
+    want = {"vp-int": r"2.993\times10^{-38}", "vp-int-unc": "5.00", "vp-int-dpct": "1.0", "vp-int-dpct-within": "1.1", "vp-int-dpct-whole": "1", "vp-int-ratio-fluxcorr": "0.998",
             "vp-PASSAGE-over-prior": r"exceeds the prior by $10.0\%$", "vp-WORD-prior-gap": "the excess", "vp-pub-over-prior-pct": "8.9", "vp-proj-peak-max": "4.0", "vp-proj-edge-max": "7.0", "vp-proj-edge-bin": r"p_T<0.075~\mathrm{GeV}/c", "vp-slices-closer": "28",
             "vp-bins10": "95", "vp-pull-mean": "0.12", "vp-pull-sd": "0.46", "vp-dist-pub": "2.35", "vp-shape-chi2-pub": "432", "vp-shape-ndf": "204", "vp-prior-control": "passed", "vp-asc-lo-ref": "7.0", "vp-asc-hi-ref": "4.0",
             "vp-PASSAGE-asc": r"$8.0\pm6.0\%$ and $5.0\pm5.0\%$ higher", "vp-eav-below08": "50.0",
@@ -814,6 +815,9 @@ def self_test() -> int:
     say("agrees with the separate" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
         and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, "
             "which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
+    far = made_up()
+    far[2]["with_minerva_M205"].update(integral_ratio=0.976)
+    say(values(*far, choices=text, flux_ratio=0.988)["vp-int-dpct-whole"] == "2", "an integral 2.4% below Ref. [7]'s: about 2%")
     say("We give no value with our own" in v["vp-PASSAGE-shape-ours"] and "never covers" not in v["vp-PASSAGE-shape-ours"], "no chi2 with our covariance, and no caution, when its test failed")
 
     def differ(p, a, d1, d2):
