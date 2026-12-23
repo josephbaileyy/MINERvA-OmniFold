@@ -1,4 +1,4 @@
-base commit b23fdd1856dd378e6a36d94195b360fe4b6e8042
+base commit 5e7276171dab9867c9a43a85e7b40f0fd2fb9495
 1, 2. the given files
 001 v2_place: rc 0, 0 s, output in out/001-v2_place.txt, sha256 0aa8965e2bfa1acde6d20b973818fd72bcb77e2f944c230622dc1bbd1d052627
 committed: assembly in its place
@@ -17,89 +17,89 @@ committed: audit in its place
 008 v2_place: rc 0, 0 s, output in out/008-v2_place.txt, sha256 5ac1890bad7473e86b5f5c93b970966c5e65e920974b7d9b84a9e423964ee1af
 committed: flux in its place
 4. the run-period block alone, R.npz, the generator comparisons that need no Stage G, the predictions
-009 v2_profile: rc 0, 0 s, output in out/009-v2_profile.txt, sha256 9257ebebf934ba06c8ec56fa311d9ab738c02db742fcf4b36490241a5d6a3a4f
-010 v2_period_labels: rc 0, 0 s, output in out/010-v2_period_labels.txt, sha256 a1a72d157a5341553e8dd65fb5de805580716b664a52f2276a1048bf1096023b
-011 fd_chain_profile: rc 0, 0 s, output in out/011-fd_chain_profile.txt, sha256 d1656a937b25c5cdf1b17244a251e56900d27c36291f70b59a97ef26f271b7c8
+009 v2_profile: rc 0, 0 s, output in out/009-v2_profile.txt, sha256 1bef33f54a559601e459c05ee98d1d44985aa27ce9baa674c930d5fda3638c91
+010 v2_period_labels: rc 0, 0 s, output in out/010-v2_period_labels.txt, sha256 80ac247ef78dcd25586c2f25d6f97ab2aa2b1d0a36bab05c8f29508613b09c84
+011 fd_chain_profile: rc 0, 0 s, output in out/011-fd_chain_profile.txt, sha256 167236c28db48170ba87a946bb5ae98dbb7c2371ed2c19872d544d07b39a434e
 committed: the profile
      profile 3b1faaad90f3, 89 digests still to come
-012 fd_chain_profile: rc 0, 0 s, output in out/012-fd_chain_profile.txt, sha256 8158a4b8dfeeb22f995763a2d9d906ae8bf2cf289f584402c64dcb6945063820
-013 v2_result: rc 0, 0 s, output in out/013-v2_result.txt, sha256 93e91e0c92f8bfa32a7970f965c9ed1c9dcff3bfc9cd0a19db4c4fb0dbcd81c7
+012 fd_chain_profile: rc 0, 0 s, output in out/012-fd_chain_profile.txt, sha256 4013706b4cc8e773796dff9019de0906db4eadb243fc59eee65a8e6502bea96e
+013 v2_result: rc 0, 0 s, output in out/013-v2_result.txt, sha256 075dd3dc997a518b090f8cd6e81f19a1d0f0d94e8410044f0fdf52a134ece81a
 014 fd_gencmp139: rc 0, 0 s, output in out/014-fd_gencmp139.txt, sha256 3f8bc0232e68c763660413820e1e5697c44410d5f6055459ff41b63419a07018
-015 fd_gencmp139: rc 0, 0 s, output in out/015-fd_gencmp139.txt, sha256 c2674781f3799ce812d4140ff4b6770410e966be651e5fc6ee513d441f6b0fb7
-016 v2_place: rc 0, 0 s, output in out/016-v2_place.txt, sha256 cce12662e040315252ca9706648a9c0585ef50aa17241b4f2a4ac75c74888301
+015 fd_gencmp139: rc 0, 0 s, output in out/015-fd_gencmp139.txt, sha256 f440773bfb47b88933a08743174d17f6b6c6c6b9e9263ca330a156ff65656c01
+016 v2_place: rc 0, 0 s, output in out/016-v2_place.txt, sha256 ee9886eac670567a28b231b5ae2cfb7baa0ee3a9066dbdcacf11adc0a6bc7216
 committed: defs in its place
-017 fd_gencmp139: rc 0, 0 s, output in out/017-fd_gencmp139.txt, sha256 260b805ab1bf839d10d953b52c5779dfc2af30f2b9254c6e03aec91c0bc51644
-018 v2_place: rc 0, 0 s, output in out/018-v2_place.txt, sha256 bb993a1bfb25218e869709d24b4927c272ca9ba465af80b6d2978bcaf8a57b77
+017 fd_gencmp139: rc 0, 0 s, output in out/017-fd_gencmp139.txt, sha256 27d0032b442b51799f969bbd443ed53c084f4feb16d6dd6090e904c053eb1ad8
+018 v2_place: rc 0, 0 s, output in out/018-v2_place.txt, sha256 8fafd33a1b70abb21e37895dcfc854cdbb13808692ae12d2a7588db14a06bf45
 committed: native in its place
-019 fd_g_predictions139: rc 0, 0 s, output in out/019-fd_g_predictions139.txt, sha256 86661ad92252fca043a475f4921473bfcca8be966848befef3de66e9a595cbcc
-020 v2_place: rc 0, 0 s, output in out/020-v2_place.txt, sha256 bdcd6eee44fd7a3ef7b34eb1bb626b4080b36f023bb243b585868acde829a619
+019 fd_g_predictions139: rc 0, 0 s, output in out/019-fd_g_predictions139.txt, sha256 f66fbbb3acbed9c1c433163d05d468caf67260687d51cdf199b4195b5fa51272
+020 v2_place: rc 0, 0 s, output in out/020-v2_place.txt, sha256 95656925a9a8cedd9b2232ebf6a0935e6132191eae6a4de45d67d3d88d81e4a9
 committed: fig10 in its place
-021 v2_place: rc 0, 0 s, output in out/021-v2_place.txt, sha256 d50dfe4b631b8f6fb45922324719f8800c9ca22b1cf7ef9a9a330ce6514b1aee
+021 v2_place: rc 0, 0 s, output in out/021-v2_place.txt, sha256 4ee78002667f024aa0af7611f6737fe70e6ba9fb251a84235d1ef2764643c286
 committed: ch-set in its place
 5. first-without, cpl-chain
 022 v2_profile: rc 0, 0 s, output in out/022-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
-023 v2_period_labels: rc 0, 0 s, output in out/023-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
-024 fd_chain_profile: rc 0, 0 s, output in out/024-fd_chain_profile.txt, sha256 b9775c19ba868fae785e3236260319a11e0fafb40a952684a3eda466d4155df0
+023 v2_period_labels: rc 0, 0 s, output in out/023-v2_period_labels.txt, sha256 0dcf5dab4ff5d71b37b612a84db4f64f3c3fc053b90c63a75b2624d3b26298c4
+024 fd_chain_profile: rc 0, 0 s, output in out/024-fd_chain_profile.txt, sha256 972ae8820f39450931df23c502b305de73d74972147a4ea14f05aa4ea517236a
 committed: the profile
-     profile 7725f91c314b, 75 digests still to come
-025 fd_chain_profile: rc 0, 11 s, output in out/025-fd_chain_profile.txt, sha256 13a3010f512e6de70356a71e1fa3b41ccc66107f2c16b5dd30567a99571fc322
-026 v2_place: rc 0, 0 s, output in out/026-v2_place.txt, sha256 1343fe98f275897542a1acbf6bb6c12361a0d6ec62d4e20e784d2b0aeaee4953
+     profile 0e490212b53a, 75 digests still to come
+025 fd_chain_profile: rc 0, 9 s, output in out/025-fd_chain_profile.txt, sha256 418802550f9216a36d5f5dccf394afdb4afdeaf71877317639f7107ade697a94
+026 v2_place: rc 0, 0 s, output in out/026-v2_place.txt, sha256 291df4c52da5a82693a0a3473c15a1aaa5bdae6c365cf7048b9f3023ef8fffd8
 committed: first-without in its place
-027 v2_profile: rc 0, 1 s, output in out/027-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
-028 v2_period_labels: rc 0, 0 s, output in out/028-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
-029 fd_chain_profile: rc 0, 0 s, output in out/029-fd_chain_profile.txt, sha256 12ad39de29384440e9bc65174e02f768afea2dad508c235921b8f6dd44fdaa2c
+027 v2_profile: rc 0, 0 s, output in out/027-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+028 v2_period_labels: rc 0, 0 s, output in out/028-v2_period_labels.txt, sha256 0dcf5dab4ff5d71b37b612a84db4f64f3c3fc053b90c63a75b2624d3b26298c4
+029 fd_chain_profile: rc 0, 0 s, output in out/029-fd_chain_profile.txt, sha256 e7fc2a07340e6d529724b615e8b3fe4b439541f8725762b971dec0b69c7d1d84
 committed: the profile
-     profile 2dcd2e90c905, 46 digests still to come
-030 fd_chain_profile: rc 0, 16 s, output in out/030-fd_chain_profile.txt, sha256 53e903b9644b04234338cada8d5a957ebf4fb4681ea10076885244dc1c7619a3
-031 v2_place: rc 0, 0 s, output in out/031-v2_place.txt, sha256 ee2916cebd2d73730c0b78709ab190a271c59c9e6e065ac256e076219c4fd69b
+     profile ff367ba4ea35, 46 digests still to come
+030 fd_chain_profile: rc 0, 19 s, output in out/030-fd_chain_profile.txt, sha256 812ceb8705054928d1265374a68a77b7909421d7069e3ac005efe212139c18c4
+031 v2_place: rc 0, 0 s, output in out/031-v2_place.txt, sha256 6a97d60db5116b675ab0bc9cbaeeda31667b9ea2b32aa92a3a987c39aca92758
 committed: cpl-chain in its place
 6. ch
-032 fd_gencmp139: rc 0, 0 s, output in out/032-fd_gencmp139.txt, sha256 f600c58b1cc060c0b2048444d3a870be133a55520a5630b46e60dd85b82d0879
-033 v2_place: rc 0, 0 s, output in out/033-v2_place.txt, sha256 24d4107d894c43249a242f1f58ac700b6f26109ac68fcbd26ead532d4c561736
+032 fd_gencmp139: rc 0, 0 s, output in out/032-fd_gencmp139.txt, sha256 9910c6a78720e97f7be3726e870050fbb27b24b0a4f16e0a45f90789aa9fc6d9
+033 v2_place: rc 0, 0 s, output in out/033-v2_place.txt, sha256 7ac5f76be044f35236f7b09aab14519370b738fd554d2177f1cdf1e9684b271a
 committed: ch in its place
 7. V_F
-034 v2_vf_inputs: rc 0, 0 s, output in out/034-v2_vf_inputs.txt, sha256 c91122a2cf2a91b9ad04e992c82176ad5b58b7adb494e481298abb5d1e9ffad0
-035 v2_place: rc 0, 0 s, output in out/035-v2_place.txt, sha256 8ba556033e0513d17994a1ce349297c65bbf4ada24d71a069bd386fb4384e36a
+034 v2_vf_inputs: rc 0, 0 s, output in out/034-v2_vf_inputs.txt, sha256 1349463e0dacaa7c2f61dda1ac4fbf5cda3d6b250356e12c2dcb232d39c14140
+035 v2_place: rc 0, 0 s, output in out/035-v2_place.txt, sha256 6b3f3024bfb66226b22f887b43e93ea72df1184946d35892752a08c8cbba2ab3
 committed: vf-inputs in its place
 036 v2_profile: rc 0, 0 s, output in out/036-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
-037 v2_period_labels: rc 0, 0 s, output in out/037-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
-038 fd_chain_profile: rc 0, 0 s, output in out/038-fd_chain_profile.txt, sha256 b24c6ae02ac2d4ee71bb873118a2405b2574d97e176af39722f56681cdabb86b
+037 v2_period_labels: rc 0, 0 s, output in out/037-v2_period_labels.txt, sha256 0dcf5dab4ff5d71b37b612a84db4f64f3c3fc053b90c63a75b2624d3b26298c4
+038 fd_chain_profile: rc 0, 0 s, output in out/038-fd_chain_profile.txt, sha256 8840a6efd334d312f353f0a85157863e5a5960f96eb4592260adbfed3aa4211c
 committed: the profile
-     profile c38971bc04c1, 18 digests still to come
-039 fd_chain_profile: rc 0, 0 s, output in out/039-fd_chain_profile.txt, sha256 34679fc1fe3de4b782f9ac0a76ae51125f91ac919d6a276846bbab096c041118
-040 v2_place: rc 0, 0 s, output in out/040-v2_place.txt, sha256 b3d0bd88b41763ae33adbea72cf502f154e49499716f333bfb394f4eed012bf0
+     profile a88fcd861479, 18 digests still to come
+039 fd_chain_profile: rc 0, 0 s, output in out/039-fd_chain_profile.txt, sha256 69e0695aa22d42122b1f62a5d555ebb12418669d976c3a2fa77742ea6cebc8b4
+040 v2_place: rc 0, 0 s, output in out/040-v2_place.txt, sha256 2233e0bdd9a3f7b6b9e83ff809897a9c58cb53bf4a9aaf5035d247d4b82ea4bf
 committed: vf-block in its place
 041 v2_profile: rc 0, 0 s, output in out/041-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
-042 v2_period_labels: rc 0, 0 s, output in out/042-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
-043 fd_chain_profile: rc 0, 0 s, output in out/043-fd_chain_profile.txt, sha256 ee341b0b65224756a05f7a3b8ba54695f54d555b9f16d23d7080d785e97cdba8
+042 v2_period_labels: rc 0, 0 s, output in out/042-v2_period_labels.txt, sha256 0dcf5dab4ff5d71b37b612a84db4f64f3c3fc053b90c63a75b2624d3b26298c4
+043 fd_chain_profile: rc 0, 0 s, output in out/043-fd_chain_profile.txt, sha256 c8889b09ff84c3dcbe0e9fd9b1fb1aea6eff0e2a8f78f8c31bd2682f9b5404bd
 committed: the profile
-     profile 9ef6af9d16ce, 17 digests still to come
-044 fd_chain_profile: rc 0, 11 s, output in out/044-fd_chain_profile.txt, sha256 b966d7329a4cb0ce6f27d887af1efae628d5341f6be65e4475b5ffd4f90ab399
-045 v2_place: rc 0, 0 s, output in out/045-v2_place.txt, sha256 a7f76fdf76ff9c9341c921e7ea9181a92b02a8a5cb51d4872dd02e15afb6e852
+     profile f7d38828c6ca, 17 digests still to come
+044 fd_chain_profile: rc 0, 11 s, output in out/044-fd_chain_profile.txt, sha256 6017295e91dec8c0131722f3ed82b158635891a7a74c218540407eefe82b4ee9
+045 v2_place: rc 0, 0 s, output in out/045-v2_place.txt, sha256 72cfde4d8837b1543a2daec1927acb4eac102e5d80e9b4db3dc8275a2c7d502a
 committed: first-ch in its place
 046 v2_profile: rc 0, 0 s, output in out/046-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
-047 v2_period_labels: rc 0, 0 s, output in out/047-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
-048 fd_chain_profile: rc 0, 0 s, output in out/048-fd_chain_profile.txt, sha256 930af1e3c4e8f7fa1e6eb2b41258865b65b4e3bba926ea9eff8d83e059ba2a7e
+047 v2_period_labels: rc 0, 0 s, output in out/047-v2_period_labels.txt, sha256 0dcf5dab4ff5d71b37b612a84db4f64f3c3fc053b90c63a75b2624d3b26298c4
+048 fd_chain_profile: rc 0, 0 s, output in out/048-fd_chain_profile.txt, sha256 a18450968f41d9dadd7fabf40e6ec23374cd5b8d3178813969de43b0442f1c4c
 committed: the profile
-     profile 5a2912543bc3, 3 digests still to come
-049 fd_chain_profile: rc 0, 25 s, output in out/049-fd_chain_profile.txt, sha256 4e3539183b37f12dabed5e189b9a7d8095ebb0b8bc139c1574d3c2f4666fa295
-050 v2_place: rc 0, 0 s, output in out/050-v2_place.txt, sha256 760ea8fcd2bbb9bc5bb54f3f6243650853b22cfb3d3c1f4f348375e5d22f4c92
+     profile 5f8d8d166e00, 3 digests still to come
+049 fd_chain_profile: rc 0, 28 s, output in out/049-fd_chain_profile.txt, sha256 47cd5733d4e8e62b379a5b49d928e1a12f0aad618ab2725a1a46481822b36945
+050 v2_place: rc 0, 0 s, output in out/050-v2_place.txt, sha256 7e7089674404806c5e0f0a8b5a2a16faab404295b578a45ada5962e2008075dd
 committed: vf-chain in its place
 051 v2_profile: rc 0, 0 s, output in out/051-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
-052 v2_period_labels: rc 0, 0 s, output in out/052-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+052 v2_period_labels: rc 0, 0 s, output in out/052-v2_period_labels.txt, sha256 0dcf5dab4ff5d71b37b612a84db4f64f3c3fc053b90c63a75b2624d3b26298c4
 053 fd_chain_profile: rc 0, 0 s, output in out/053-fd_chain_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
 committed: the profile
-     profile 854ba1dabeb8, 0 digests still to come
-054 fd_chain_profile: rc 0, 0 s, output in out/054-fd_chain_profile.txt, sha256 2bb2bfe419f047fd420f7ad4fcab3e7119f6bf834771871812a2f742aceea05a
-055 v2_place: rc 0, 0 s, output in out/055-v2_place.txt, sha256 d65c39d57dc053ded975e6df57cbf59bf83c67c8755fb374602195cc6eb5d7bc
+     profile dac9dc993d3a, 0 digests still to come
+054 fd_chain_profile: rc 0, 0 s, output in out/054-fd_chain_profile.txt, sha256 54ef7b0e94962ce8f092ec838609890f08941053a448a2ef143068d096616fb8
+055 v2_place: rc 0, 0 s, output in out/055-v2_place.txt, sha256 23c5c678397bdc1184dd15ca451cd147e908894707dbf98879f3b93c53a6e02c
 committed: p2 in its place
 056 v2_profile: rc 0, 0 s, output in out/056-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
-057 v2_period_labels: rc 0, 0 s, output in out/057-v2_period_labels.txt, sha256 0ad2a897c2330d57d4fe714f8198e35c7e03e725a66dea43b4f73c72e226ed76
+057 v2_period_labels: rc 0, 0 s, output in out/057-v2_period_labels.txt, sha256 0dcf5dab4ff5d71b37b612a84db4f64f3c3fc053b90c63a75b2624d3b26298c4
 058 fd_chain_profile: rc 0, 0 s, output in out/058-fd_chain_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
 committed: the profile
-     profile 854ba1dabeb8, 0 digests still to come
+     profile dac9dc993d3a, 0 digests still to come
 059 v2_place: rc 0, 0 s, output in out/059-v2_place.txt, sha256 c1c92b9157d6c64adfb556aa3646e3bdfae5297d719d18bdbd0bd9be5132939d
-060 v2_cr: rc 0, 0 s, output in out/060-v2_cr.txt, sha256 ae9c19c71fb66a3d7feeb622649f40b18f37911fdb66dc165a0c98080979244e
+060 v2_cr: rc 0, 0 s, output in out/060-v2_cr.txt, sha256 dd7fe73cc358c369ca1455cc4ad3887f0a7837504a7a206e0bd956c73570748c
   fd/data-product/fd_data_product.json: 1024 4, 16 2, 535 1, 42 zero; 0 new, 0 gone
   fd/data-product/fd_data_product_C_e.csv: 256 4, 16 1; 0 new, 0 gone
   fd/data-product/fd_data_product_C_model_abs.csv: 256 4, 16 1; 0 new, 0 gone

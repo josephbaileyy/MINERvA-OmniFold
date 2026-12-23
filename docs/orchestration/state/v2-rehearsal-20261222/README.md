@@ -15,6 +15,31 @@ Nothing is replayed or handed in. Each step reads what the steps before it wrote
 After each one the profile is made again. It all happens in a closed folder, made and used exactly as for the real run (next section). Three
 things are edited and committed in its clone first: the C_model record and, in two programs, the sha256 of the tune file.
 
+## The real run: `real_run.py`
+
+**It holds the real run's commands, in order, and stops at the first one that fails.** Both rehearsals call this same program, so what is approved is what was
+rehearsed. `real-inputs.json` pins the files that exist already, by path and sha256; the rest is given on the command line. `commands.txt` lists every
+command of a rehearsal with its arguments (`$C` is the closed folder).
+
+    export OPENBLAS_CORETYPE=Zen OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+    python3 -B nd-unfolding/v2_closed.py make DIR COMMIT --source REPO --sparse FILE           # a new folder, at a commit of main
+    cd DIR/repo/docs/orchestration/state/v2-rehearsal-20261222
+    python3 -B real_run.py take    --inputs real-inputs.json --set assembly P SHA --set assembly-readout P SHA --set assembly-inputs P SHA --set converted P SHA
+    python3 -B real_run.py 5a      --inputs real-inputs.json --set cresp P SHA --set cresp-readout P SHA --set cresp-table P SHA
+    python3 -B real_run.py audit   --inputs real-inputs.json --set periods P SHA --set periods-inputs P SHA
+    python3 -B real_run.py numbers --inputs real-inputs.json --go FILE
+
+| stage | before it | what it does |
+|---|---|---|
+| `take` | ens-build's assembly and its conversion are accepted | checks the converted pair against its source (`v2_to_s1_layout.py check`), copies the 100 flux universes at the digests that the assembly recorded |
+| `5a` | ens-build's C_resp is accepted | writes 5A's inputs file, commits it, runs 5A, commits the readout |
+| `audit` | ens-build's run-period block (5B) | the same for the audit. If the audit's stop condition fires, it stops |
+| `numbers` | **the director's GO for the first number** | everything else, from the run-period block to `v2_cr.py` |
+
+- **The GO is checked:** FILE must hold exactly one line with the words `V2-PROJ FIRST NUMBER GO`, the sha256 of `real_run.py` and that of `real-inputs.json`.
+- **Each stage runs once.** A wrong path, sha256 or GO line stops it before it counts as started. Once a command has failed, only the director decides how to go on.
+- If 5A ends with 3 and no words, the old guard against leaked values refused its readout: `v2_period_offsets.py` doesn't repeat that message.
+
 ## The closed folder: `nd-unfolding/v2_closed.py`
 
 **Until the director's V2-OPEN line, no output of a real version 2 step may be pushed, or fetched into the shared repository** (director, 2026-12-23).
@@ -52,10 +77,60 @@ The steps still need commits, because `fill` takes each sha256 from the last com
   (`fd_supplement_covariances.py` made version 1's), and `fd/deposit-candidate/README.md`.
 - **The comparison itself was tested** on five files made wrong, each put back afterwards: it noticed all five.
 - **An open question is answered:** the flux bootstrap's control B1 holds when the universes are fine-grid files and the block is the assembly's.
-  This says nothing yet about a block made on the union grid: that depends on ens-build's files.
+  A block made on the union grid is a separate question, answered below.
 
 - **The table of the C_PL step** names a generator's numbers by their place in Stage G's readout, not by its name. The comparison looks up whose they are
   in the readout with the sha256 that the table gives.
+
+## The second rehearsal: version 2's real format (`rehearse_format.py`, `format.txt`)
+
+`rehearse.py` starts from version 1's files. This one starts from ens-build's made-up members (`/home/agent/ens-build-data/made-up/assembly-20261223/`) and runs
+everything with the real programs: assembler, converter, C_resp, 5A, the run-period block, the audit, and then all the steps. **PASS: every program ended with 0.**
+There is nothing to compare its numbers with.
+
+**The real files' form.** A made-up file can share its reader's wrong idea of the real one; #2716 found two such cases. So here only the numbers are made up:
+
+| file | what is real in it |
+|---|---|
+| central value, 100 flux universes, 11 C_resp members, 33 run-period members, 4 truths | the arrays' names, types and shapes, and the metadata. In the central and the universes, the digests of the made-up inputs replace the real ones |
+| the three generator jobs' folders | every file name, record and list; the digests in the lists follow the made-up arrays |
+| the C_model record | the fields that only version 2's record has |
+| the two job logs, the members' tables, the roster, the 2D run-period files, the flux constraint | the whole file |
+
+**On the real files themselves:** `form_check.py` calls the programs' own readers on them and prints yes or no (`form_check.txt`: 20 of 20 yes). It computes nothing. With a
+deliberately wrong inputs file it refused 10 of 20, each for the entry that was wrong.
+
+**From one program to the next.** No file in this table is replaced on the way: the program that reads it gets what the real program wrote.
+
+| file | written by | read by |
+|---|---|---|
+| assembly in version 1's layout, and its readout | `v2_s1_assemble.py`, then `v2_to_s1_layout.py` | C_resp, 5A, 5B, the audit, `cpl-block`, Stage G, the flux bootstrap, `v2_vf_inputs.py` |
+| C_resp, its readout and its table | `v2_cresp.py` | 5A, 5B, the audit, `cpl-block`, `v2_result.py`, Stage G |
+| 5A's readout | `v2_period_offsets.py` | 5B, the audit |
+| the run-period readout (5B) | `v2_run_periods.py` | the audit, `cpl-block`, the profile |
+| the audit's readout | `v2_period_audit.py` | `v2_period_labels.py`, `cpl-block`, the chains |
+
+**Eleven controls** of `real_run.py` ran too: a stage out of order, one started twice, a missing `--set`, a wrong sha256, a changed inputs file, no GO, and five wrong GO lines. Each
+was refused for its own reason and left nothing behind.
+
+### The flux bootstrap's control B1 with the union grid
+
+B1 rebuilds the assembly's Flux block from the 100 fine-grid files and allows 1e-12 of its largest entry. The assembler sums the union grid, whose values differ from
+the fine grid's by rounding. **How far, per fine cell:** at most 7e-16 in the made-up members, and 3.6e-14 in the real universes (`v2-plumbing-20261222/run-316/plumbing.json`).
+So this rehearsal puts differences of up to 3.6e-14 into the universes before the assembler reads them.
+
+| | B1's result | limit |
+|---|---|---|
+| this rehearsal, every union cell off by a random amount up to 3.6e-14 | 6.4e-14 | 1e-12 |
+| version 1's flux universes, the same, largest of 20 draws (`b1_bound.py`) | 8.5e-14 | 1e-12 |
+| version 1's, each of the 16 cells off by the full 3.6e-14 as a whole, random signs, largest of 200 | 8.4e-13 | 1e-12 |
+| version 1's, the worst case that is possible: 40 times the difference | 1.5e-12 | 1e-12 |
+
+- **Why 40:** a relative error in the cross section counts about 2/σ times in the covariance, and the relative flux uncertainty σ is about 4% per cell.
+- **So B1 should pass with about a factor of 10 to spare, but it isn't guaranteed.** It would fail only if the rounding of hundreds of fine cells added up instead of averaging out.
+- **If it does fail in the real run,** the run stops in `first-without`, before anything uses the block. A value just above 1e-12 would then be rounding, not a fault,
+  and what to do is the director's decision.
+- **B2**, which compares chi2 made with the rebuilt block, came out at 4e-12 or less; its limit is 1e-10.
 
 ## What it found
 
@@ -96,8 +171,9 @@ It never writes over a file, and it copies all or nothing. The list of what it p
 
 ## What this doesn't show
 
-Version 2's real inputs may still fail a control: they aren't version 1's times 2. 5A, the run-period block and the audit weren't run here, and neither
-was the converter `v2_to_s1_layout.py`: they come before this order starts.
+- **Version 2's own numbers may still fail a control:** they aren't version 1's times 2, and not these made-up ones.
+- **ens-build's real inputs file** is only read here through its form in the made-up folder.
 
     python3 -B nd-unfolding/v2_closed.py make DIR COMMIT --source REPO --sparse FILE
     python3 -B DIR/repo/docs/orchestration/state/v2-rehearsal-20261222/rehearse.py --home V1HOME --central NPZ      with OPENBLAS_CORETYPE=Zen and one thread
+    python3 -B DIR2/repo/docs/orchestration/state/v2-rehearsal-20261222/rehearse_format.py --members FOLDER --home V1HOME      in another new closed folder
