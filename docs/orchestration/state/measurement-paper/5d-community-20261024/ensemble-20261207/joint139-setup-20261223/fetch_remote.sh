@@ -2,7 +2,8 @@
 # The setup runs of JOINT-139 (joint139-setup-20261223): read-only, sent on stdin as
 #   bash -s fetch <PW name>          prints the report, each job's log and the digest and size of every product. It copies none.
 #   bash -s copy <PW name> <sum>     writes one tar with the products and the records to stdout, if their list still has the sum that fetch printed
-# The log goes to stderr in copy mode. No product is opened here. It writes, submits, changes and deletes nothing.
+# The log goes to stderr in copy mode. No product is opened here. copy needs all 80 half-simulation files
+# (16 for each of five generators), which are for the closure tests too; unpack_setup139.py puts them into their own closed folder at home. It writes, submits, changes and deletes nothing.
 P=/pscratch/sd/j/josephrb
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 MAX=2000000000                                     # bytes; the products are simulation, about 430 arrays
@@ -20,12 +21,19 @@ total=$(set -o pipefail; files | (cd "$PW" && tr '\n' '\0' | xargs -0 -r stat -c
 links=$(find "$PW/run" -path "$PW/run/tmp" -prune -o ! -type f ! -type d -print) || links=unreadable
 [ -z "$links" ] || { echo "STOP not plain files: $links"; exit 2; }
 echo "LIST files=$(wc -l <<< "$rows") bytes=$total sha256=$sum"
+i=0; half=0
+for g in mnvtune_v1 genie_cv genie_mec nuwro_cv gibuu_cv; do
+  n=0; for s in $(seq $((2170000 + 100 * i)) $((2170015 + 100 * i))); do [[ $rows == *"  run/pairs/$g-half/pair_${g}_half_s$s.npz"* ]] && n=$((n + 1)); done
+  echo "HALF $g $n of 16"; half=$((half + n)); i=$((i + 1))
+done
 if [ "$MODE" = copy ]; then
+  [ "$half" -eq 80 ] || { echo "STOP $half of the 80 half-simulation files are there"; exit 3; }
   [ "$sum" = "$3" ] || { echo "STOP the list is not the one that was fetched"; exit 3; }
   [ "$total" -le "$MAX" ] || { echo "STOP $total bytes is over $MAX"; exit 3; }
-  ( set -o pipefail; files | tar --create --file=- --format=ustar --atime-preserve=system --no-recursion -C "$PW" --files-from=- >&3 ) || { echo "FETCH-ERROR tar"; RC=3; }
+  ( set -o pipefail; cut -c67- <<< "$rows" | tar --create --file=- --format=ustar --atime-preserve=system --no-recursion -C "$PW" --files-from=- >&3 ) || { echo "FETCH-ERROR tar"; RC=3; }
   echo "end=$(date -u +%FT%TZ) rc=$RC"; exit "$RC"
 fi
+[ ! -f "$PW/stopped.txt" ] || { echo "== STOPPED at the submission"; head -c 4000 "$PW/stopped.txt"; }
 echo "== REPORT"; "$PY" -B "$PW/code/nd-unfolding/joint139/setupjobs139.py" report --run "$PW/setup.json" || { echo "FETCH-ERROR report"; RC=3; }
 for f in "$R"/logs/*; do
   [ -f "$f" ] && [ ! -L "$f" ] || { echo "FETCH-ERROR $f: not a plain file"; RC=3; continue; }

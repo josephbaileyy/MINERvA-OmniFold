@@ -37,6 +37,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -133,18 +134,26 @@ def ended(row: dict) -> bool:
     return row["state"].split()[0] in rounds.OVER
 
 
+def late(ids: dict, rows: dict, name: str) -> str:
+    """What Slurm's records should say by now but don't, or ''. A last pilot job starts when all others have ended, so their ends and charges are due."""
+    if set(rows) != set(ids.values()):
+        return "Slurm's records don't have every job"
+    if name in LAST:
+        for n in ids:
+            row = rows[ids[n]]
+            if n not in LAST and not ended(row):
+                return f"{n} has not ended"
+            if ended(row) and (row["elapsed"] is None or row["elapsed"] and not row["nodes"]):
+                return f"the charge of {n}, which has ended, is not known yet"
+    return ""
+
+
 def estimate(setup: Setup, ids: dict, rows: dict) -> str:
     """Why a last pilot job may not start, or ''. The charges of all jobs that have ended, and for each last pilot job that hasn't, MARGIN x pilot-1's charge per
     node, or its own charge so far if that is higher, must be at most LIMIT (amendment 1, clarification 1, section 3). The 1e-9 is for the rounding of the sum."""
     first = rows[ids["pilot-1"]]
     if first["state"].split()[0] != "COMPLETED" or not first["elapsed"]:
         return "pilot-1 has not passed"
-    late = [n for n in ids if n not in LAST and not ended(rows[ids[n]])]
-    if late:
-        return f"{late[0]} has not ended"
-    blank = [n for n in ids if ended(rows[ids[n]]) and (rows[ids[n]]["elapsed"] is None or not rows[ids[n]]["nodes"])]
-    if blank:
-        return f"the charge of {blank[0]}, which has ended, is not known yet"
     node = charged(setup, {"pilot-1": first}) / first["nodes"]
     todo = [charged(setup, {n: rows[ids[n]]}) for n in LAST if not ended(rows[ids[n]])]
     total = charged(setup, rows) - sum(todo) + sum(max(MARGIN * node, x) for x in todo)
@@ -164,9 +173,14 @@ def gate(setup: Setup, name: str) -> str:
         bad = rounds.changed_files(setup.c["pinned"], seen)
         if bad:
             return f"{len(bad)} inputs are not the frozen ones: {', '.join(bad[:5])}"
-    rows = rounds.Slurm().jobs(list(ids.values()))
-    if set(rows) != set(ids.values()):
-        return "Slurm's records don't have every job"
+    for wait in rounds.ASK:
+        time.sleep(wait)
+        rows = rounds.Slurm().jobs(list(ids.values()))
+        why = late(ids, rows, name)
+        if not why:
+            break
+    else:
+        return f"{why}, after {sum(rounds.ASK)} seconds"
     spent = charged(setup, rows)
     if spent >= LIMIT:
         return f"{spent:.3f} node-hours are charged, the limit is {LIMIT}"
@@ -250,6 +264,7 @@ def submit(setup: Setup, script: Path) -> int:
     if wrong:
         print(f"STOP: {len(ids)} jobs submitted and all of them wait for a job on hold: {wrong}")
         return 6
+    print(f"all {len(ids)} jobs are listed as they were meant", flush=True)        # this fails if the connection is gone, and then nothing is released
     p = subprocess.run(["scontrol", "release", ids["start"]], capture_output=True, text=True)
     if p.returncode:
         print(f"STOP: {len(ids)} jobs submitted, but the first is still on hold: {p.stderr.strip()[:300]}")
@@ -266,14 +281,16 @@ def gigabytes(text: str) -> float:
 def report(setup: Setup) -> int:
     ids, slurm = listed(setup), rounds.Slurm()
     rows = slurm.jobs(list(ids.values()))
+    unknown = [n for n, j in ids.items() if rounds.no_charge(rows.get(j))]
+    rows = {j: {"state": "NO RECORD", "elapsed": None, "nodes": 0, "qos": ""} for j in ids.values()} | rows
     charge = charged(setup, rows)
     peak = {}
     for name, job in ids.items():
         got = [gigabytes(m) for j, m in slurm._rows("-j", job, "-o", "JobIDRaw,MaxRSS") if re.fullmatch(r"\d+\.\d+", j)]
         peak[name.split("-")[0]] = max([peak.get(name.split("-")[0], 0.0), *got])
         gone = [f for steps in setup.slots()[name][1] for s in steps for f in s["products"] if not (setup.root / f).exists()]
-        print(f"{name}\t{job}\t{rows[job]['state']}\t{(rows[job]['elapsed'] or 0) * rows[job]['nodes'] / 3600:.3f} node-hours{' (not known yet)' if rows[job]['elapsed'] is None else ''}\t{len(gone)} products missing")
-    print(f"charged {charge:.3f} of {LIMIT} node-hours; {max(charge - LIMIT, 0):.3f} above the limit")
+        print(f"{name}\t{job}\t{rows[job]['state']}\t{(rows[job]['elapsed'] or 0) * rows[job]['nodes'] / 3600:.3f} node-hours{' (not known yet)' if name in unknown else ''}\t{len(gone)} products missing")
+    print(f"charged {charge:.3f} of {LIMIT} node-hours; {max(charge - LIMIT, 0):.3f} above the limit{rounds.missing(unknown)}")
     print("peak memory of a step, GB: " + ", ".join(f"{k} {v:.1f}" for k, v in peak.items()))
     print(f"eight steps with a 25% margin need {STEPS * SPARE * peak['pilot']:.0f} of {NODE_GB} GB")
     return 0

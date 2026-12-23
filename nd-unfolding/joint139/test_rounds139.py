@@ -487,8 +487,27 @@ class Rounds(unittest.TestCase):
         for limit, over in ((total + 1, 0), (total - 0.25, 0.25)):
             with mock.patch.object(Q, "LIMIT", limit), contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(Q.report(Q.Run(w.d / "run.json", w)), 0)
-            self.assertIn(f"{over:.3f} above the limit", out.getvalue())
+            self.assertIn(f"{over:.3f} above the limit; no charge is missing\n", out.getvalue())
         self.assertIn(f"{len(w.names)} COMPLETED", out.getvalue())
+        a, b, c = (w.id[f"round1-gibuu_cv-{k}"] for k in (1, 2)), w.id["power-finish-3"], w.jobs
+        for j in a:
+            w.row[j]["elapsed"] = None
+        w.row[w.id["start"]].update(state="PENDING", elapsed=None)               # has cost nothing yet
+        with mock.patch.object(w, "jobs", lambda ids: {j: r for j, r in c(ids).items() if j != b}), contextlib.redirect_stdout(io.StringIO()) as out:
+            Q.report(Q.Run(w.d / "run.json", w))
+        self.assertIn("the charges of 3 jobs (power-finish-3, round1-gibuu_cv-1, round1-gibuu_cv-2)\n", out.getvalue())
+
+    def test_a_late_record_is_asked_for_again(self):
+        w = World(self)
+        run, asked = Q.Run(w.d / "run.json", w), []
+
+        def late(ids, real=w.jobs):
+            asked.append(1)
+            return {j: r for j, r in real(ids).items() if len(asked) > 2 or j != w.id["power-finish-3"]}
+        w.jobs = late
+        self.assertEqual((len(run.account()[0]), len(asked)), (len(w.id), 3))
+        w.jobs = lambda ids: {}
+        self.assertRaisesRegex(RuntimeError, "doesn't list every job", run.account)
 
     def test_the_estimate_before_a_round(self):
         """The limit is put just above and just below what the declaration's formula gives for round 3."""

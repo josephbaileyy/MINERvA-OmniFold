@@ -27,9 +27,18 @@ the sha256 of the frozen V: `GO-JOINT139-R <date>T<time>Z V <sha256>`.
    read back from Slurm, then released.
 2. `bash connect_joint139setup.sh <sha> <token> fetch <folder name>`: the report (what is missing, the charge, the peak memory), the end of each
    job's log, and the digest of every file with one sum over that list. Read-only.
-3. `bash connect_joint139setup.sh <sha> <token> copy <folder name> <sum>`: one tar with the products to `s.out`, only if the list still has that sum. Read-only.
+   Go on only after the last job has ended: a job that still runs can add files.
+3. `bash connect_joint139setup.sh <sha> <token> copy <folder name> <sum>`: one tar with the products to `s.out`, only if the list still has that sum and holds
+   all 80 half-simulation files. Read-only. The launcher refuses unless `ibu-chi-data` and the closed folder below are on Codex's closed list.
+4. At home, no connection: `python3 -I -B unpack_setup139.py <s.out> <new directory> <sum>`. It compares every file in the tar with fetch's list by that sum, so a cut or
+   changed copy is refused, and then unpacks.
 
-**If the submission stops,** the login step cancels every job of the list by name. **If the connection breaks** (ssh returns 255, or no `SUBMITTED` line comes
+**The 80 half-simulation files** (16 for each of the five generators) also serve the closure tests. They go into a folder of their own,
+`/home/agent/ibu-chi-data/joint139-half-closed`. Nobody opens them before `FREEZE.json` is bound and the director says so. The one exception is `setup139.py shifts`, which has to
+read them for the shifts that `FREEZE.json` names. It prints nothing about a closure test. `s.out` holds them too and stays closed.
+
+**If the submission stops,** the login step cancels every job of the list: by the numbers in `run/jobs.tsv`, then by each name, then whatever `squeue` still lists. It says
+"cancelled" only if `squeue` lists none any more, and prints the job numbers. The same text is in `stopped.txt` in the run's folder, and `fetch` prints it. **If the connection breaks** (ssh returns 255, or no `SUBMITTED` line comes
 back), jobs may be queued. The login step can go on for up to 16 minutes after its start, so wait until then, and then look for jobs named `j139s-…` on
 their own GO. The submission refuses while such a job is queued, and after one has started. **A failed job** is not repeated by any program; it needs its own GO.
 
@@ -39,7 +48,7 @@ their own GO. The submission refuses while such a job is queued, and after one h
 - **The clone** holds 2,112 files and folders, 57 MB (measured here at f08a1faf, before the twelve step files). More than 3,500 stops the login step.
 - **The scripts:** the first part of the login step and the launcher are small139's with the edits in `mk_joint139_setup.py`. `../small139-20261222/README.md`
   explains the environment check and the code copy.
-- **The environment** is version 2's central fits' (Python 3.11.14, NumPy 1.26.4, LightGBM 4.6.0). Each job checks it.
+- **The environment** is version 2's central fits' (Python 3.11.14, NumPy 1.26.4, LightGBM 4.6.0). Each job checks it. `job139.sh` sets 32 OpenMP threads and 4 for OpenBLAS.
 
 **Generated files:** `python3 -B mk_joint139_setup.py [--check]`. **Tests:** `python3 -B tests/test_joint139_setup.py`. The login step runs for real on stub Slurm commands, with a
 real sparse clone. **Replaced in the tests:** the input files, the checks of the committed ratio files, the clone from GitHub, and Slurm. The jobs themselves are tested in `nd-unfolding/joint139`.

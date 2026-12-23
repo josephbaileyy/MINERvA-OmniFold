@@ -1,10 +1,27 @@
-# From here on a stop also cancels every job of this list: by number, and by name where sbatch gave none. The first job is on hold until all are read back.
+# From here on a stop also cancels every job of this list. The first job is on hold until all are read back.
 NAMES=
+# scancel takes one name per call, so: the numbers that the submission wrote down, then each name (a job whose number got lost), then what squeue still
+# lists. Every signal is ignored by now, also by these commands, so their time limits use KILL. The caller prints this; nothing here waits for the output.
+cancel() {
+  local n ids rows
+  echo "submitted: $(tr '\t\n' '= ' < "$PW/run/jobs.tsv")"
+  ids=$(cut -f2 "$PW/run/jobs.tsv" | grep -xE '[0-9]+')
+  [ -z "$ids" ] || timeout -s KILL 20 scancel -u josephrb $ids
+  for n in $NAMES; do timeout -s KILL 10 scancel -u josephrb -n "$n"; done
+  for n in 0 3 6; do
+    sleep "$n"
+    rows=$(set -o pipefail; timeout -s KILL 15 squeue --me -h -o '%i %j %T' | awk -v j="$JP" 'index($2, j) == 1 && $3 != "COMPLETING"') || { rows="squeue failed"; continue; }
+    [ -n "$rows" ] || { echo "cancelled: squeue lists no $JP job; look once more before anything else"; return; }
+    timeout -s KILL 10 scancel -u josephrb $(cut -d' ' -f1 <<< "$rows")
+  done
+  echo "NOT ALL CANCELLED, tell cov2d and the director: $rows"
+}
 stop() { trap '' PIPE TERM INT HUP
-  if [ -n "$NAMES" ]; then
-    timeout 60 scancel -u josephrb -n "$NAMES" && echo "cancelled every job named $NAMES; look for one before anything else" \
-      || echo "CANCEL FAILED for $NAMES: tell cov2d and the director"; fi
-  echo "STOP $*"; echo "end=$(date -u +%FT%TZ) rc=2"; exit 2; }
+  local said=
+  [ -z "$NAMES" ] || said=$(cancel 2>&1)
+  [ -z "$said" ] || printf '%s\n' "STOP $*" "$said" > "$PW/stopped.txt"          # fetch prints it, for a connection that broke
+  echo "STOP $*"; [ -z "$said" ] || echo "$said"
+  echo "end=$(date -u +%FT%TZ) rc=2"; exit 2; }
 # The code copy: one sparse clone, only cone.txt's directories, no user or system git config, no hooks (small139's form).
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 gv=$(git --version) || stop "git --version"
@@ -33,7 +50,7 @@ echo "$plan"
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 awk -v j="$JP" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $JP job was submitted meanwhile"
 old=$(compgen -G "$P/$J-*/run/logs/*") && stop "a $J run has started meanwhile: $old"
-NAMES=$(cut -f1 <<< "$plan" | sed "s/^/$JP/" | paste -sd,)
+NAMES=$(cut -f1 <<< "$plan" | sed "s/^/$JP/")
 "$PY" -B "$PROG" submit --run "$PW/setup.json" --script "$W/nd-unfolding/joint139/job139.sh" || stop "submit"
 trap '' PIPE TERM INT HUP
 awk -F'\t' -v j="$JP" '{print $2 "|" j $1 "|PENDING"}' "$PW/run/jobs.tsv"      # sacct's form, for cov2d's register step

@@ -22,7 +22,7 @@ export HOME=/global/homes/j/josephrb
 hook=$("$CONDA" shell.bash hook) && eval "$hook" && conda activate "$ENVP" || { echo "refusing: conda"; exit 2; }
 unset PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE
 mkdir -p "$ROOT/tmp" || exit 2
-export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=32 TMPDIR=$ROOT/tmp
+export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=32 OPENBLAS_NUM_THREADS=4 TMPDIR=$ROOT/tmp
 have=$(python3 -I -c 'import sys, numpy, lightgbm; print(sys.prefix, "python", sys.version.split()[0], "numpy", numpy.__version__, "lightgbm", lightgbm.__version__)')
 if [ "$have" != "$ENVP $WANT" ]; then
     echo "refusing: the environment is [$have], not [$ENVP $WANT]"

@@ -32,6 +32,8 @@ def load(p):
 S = load(SMALL / "mk_small139.py")
 sha, once, END = S.sha, S.once, S.M.END
 INPUTS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211"
+OUTROOT = b"OUTROOT=/Users/josephbailey/ibu-chi-data/joint139setup\n"
+UNPACK = load(HERE / "unpack_setup139.py")
 NAMES = [(b"small139", b"joint139setup")]
 TITLE = (b"The rounding repeats and the closure runs at 139.57 MeV", b"The setup runs of the joint generator tests at 139.57 MeV")
 
@@ -101,7 +103,11 @@ def connect(sub, fetch):
     copy = once(copy, b"FLAG=${5:-};", b"LSUM=$5; FLAG=${6:-};")
     copy = once(copy, b"\"; exit 2; }\n          RCMD=", b"\"; exit 2; }\n          [[ \"$LSUM\" =~ ^[0-9a-f]{64}$ ]] || { echo \"REFUSED: the list's sum is not 64 hex\"; exit 2; }\n          RCMD=")
     copy = once(copy, b"bash -s fetch $PWN\"", b"bash -s copy $PWN $LSUM\"")
-    b = b[:z] + copy + b[z:]
+    copy = once(copy, b"          RCMD=", b"          grep -qx $'must\\t/home/agent/ibu-chi-data' \"$CLOSED\" && grep -qxE $'(must|if-there)\\t'\"$HALF\" \"$CLOSED\" \\\n"
+                b"            || { echo \"REFUSED: $HALF is not on the closed list $CLOSED\"; exit 3; }\n          RCMD=")
+    b = once(b, OUTROOT, OUTROOT + f"CLOSED=/home/agent/director-tools/hub/codex-closed.tsv\nHALF={UNPACK.HALF}\n".encode())
+    a = b.index(b"  *) echo \"REFUSED: usage:")
+    b = b[:a] + copy + b[a:]
     return b.replace(b"submit | fetch <PW name> [--check-only]", b"submit | fetch <PW name> | copy <PW name> <sum> [--check-only]")
 
 

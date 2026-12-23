@@ -73,6 +73,7 @@ READ_BACK = (0, 30, 60)                             # seconds before each look a
 ALLOWED = ("TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "BOOT_FAIL")
 OVER = ALLOWED + ("COMPLETED", "FAILED", "CANCELLED")
 SCHEMA = "joint139-run/1"
+ASK = (0, 30, 60, 120)                                                         # seconds before each question to Slurm, whose records may come a little late
 REFUSES = 4, "a calibration experiment gives a number that is not finite"     # how s5p_seqstop.py says so: its exit code and its last line
 
 
@@ -145,6 +146,15 @@ class Slurm:
         return {j.split(".", 1)[1]: {"state": s, "exit": x} for j, s, x in rows if "." in j}
 
 
+def no_charge(row: dict | None) -> bool:
+    return row is None or row["state"].split()[0] != "PENDING" and (row["elapsed"] is None or bool(row["elapsed"]) and not row["nodes"])
+
+
+def missing(names: list) -> str:
+    """What a report says beside the total."""
+    return f"; NOT IN IT, because Slurm doesn't know them yet: the charges of {len(names)} jobs ({', '.join(names)})" if names else "; no charge is missing"
+
+
 def stat_of(path) -> list:
     """Size, times and number of a file. Writing to it, or putting another in its place, changes this; nobody can set the last change time back."""
     s = os.stat(path)
@@ -209,8 +219,12 @@ class Run:
     def account(self) -> tuple[dict, dict]:
         """(job id: Slurm's record, slot: job id) for all jobs, after the check for a cancellation from our own account."""
         ids = self.ids()
-        rows = self.slurm.jobs(list(ids.values()))
-        if set(rows) != set(ids.values()):
+        for wait in ASK:
+            time.sleep(wait * self.c.get("wait", 1))
+            rows = self.slurm.jobs(list(ids.values()))
+            if set(rows) == set(ids.values()):
+                break
+        else:
             raise RuntimeError("sacct doesn't list every job")
         for name, j in ids.items():
             s = rows[j]["state"]
@@ -220,14 +234,18 @@ class Run:
         return rows, ids
 
     def charge(self, rows: dict, ids: dict, phases=None) -> float:
-        """Node-hours. A charge that Slurm doesn't know yet counts as 0 here, until Slurm has it."""
+        """Node-hours. A charge that Slurm doesn't know yet counts as 0 here, until Slurm has it; ``not_known`` names it."""
         total = 0.0
         for name, j in ids.items():
             if phases is None or name.split("-")[0] in phases:
-                r = rows[j]
-                if r["elapsed"]:
+                r = rows.get(j)
+                if r and r["elapsed"]:
                     total += r["elapsed"] / 3600 * r["nodes"] * self.c["queue_factor"][r["qos"]]
         return total
+
+    def not_known(self, rows: dict, ids: dict) -> list:
+        """The jobs whose charge Slurm doesn't know: no record, or a job that has started and has no time or no nodes."""
+        return [name for name, j in ids.items() if no_charge(rows.get(j))]
 
     # -- experiments
     def folder(self, g: dict) -> tuple[Path, Path, str]:
@@ -451,7 +469,7 @@ def estimate(run: Run, phase: str, on: list, n: int, passed: int) -> dict:
     rows, ids = run.account()
     mean, so_far = run.charge(rows, ids, used) / passed, run.charge(rows, ids)
     need = len(on) * BATCHES[n - 1] * MARGIN * mean
-    return {"so_far": so_far, "mean": mean, "passed": passed, "next_round": need, "with_next_round": so_far + need}
+    return {"so_far": so_far, "mean": mean, "passed": passed, "next_round": need, "with_next_round": so_far + need, "charges_not_known": run.not_known(rows, ids)}
 
 
 def finish(run: Run, phase: str, k: int, why: str | None, go: list) -> None:
@@ -561,7 +579,7 @@ def report(run: Run) -> int:
     states = collections.Counter(r["state"].split()[0] for r in rows.values())
     print(f"{len(ids)} jobs: " + ", ".join(f"{n} {s}" for s, n in sorted(states.items())))
     total = run.charge(rows, ids)
-    print(f"charged {total:.3f} of {LIMIT:.0f} node-hours; {max(total - LIMIT, 0):.3f} above the limit")
+    print(f"charged {total:.3f} of {LIMIT:.0f} node-hours; {max(total - LIMIT, 0):.3f} above the limit{missing(run.not_known(rows, ids))}")
     return 0
 
 
@@ -650,6 +668,7 @@ def submit(run: Run, script: Path) -> int:
     if wrong:
         print(f"STOP: {len(ids)} jobs submitted and all of them wait for a job on hold: {wrong}")
         return 6
+    print(f"all {len(ids)} jobs are listed as they were meant", flush=True)        # this fails if the connection is gone, and then nothing is released
     p = subprocess.run(["scontrol", "release", ids["start"]], capture_output=True, text=True)
     if p.returncode:
         print(f"STOP: {len(ids)} jobs submitted, but the first is still on hold: {p.stderr.strip()[:300]}")

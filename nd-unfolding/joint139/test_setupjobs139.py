@@ -37,6 +37,9 @@ class Jobs(unittest.TestCase):
         m = mock.patch.dict(os.environ, {"PATH": f"{self.b}:{os.environ['PATH']}"})
         m.start()
         self.addCleanup(m.stop)
+        m = mock.patch.object(P.rounds, "ASK", (0, 0))
+        m.start()
+        self.addCleanup(m.stop)
 
     def tool(self, name, body):
         (self.b / name).write_text("#!/bin/sh\n" + body)
@@ -81,7 +84,7 @@ class Jobs(unittest.TestCase):
                     first, last = map(int, c[c.index("--pseudo-seeds") + 1].split(":"))
                     self.assertEqual([int(re.search(r"_s(\d+)\.npz", f)[1]) for f in s["products"]], list(range(first, last + 1)))
 
-    def listed(self, hours=0.1, state="RUNNING", jobs=None):
+    def listed(self, hours=0.1, state="COMPLETED", jobs=None):
         """jobs.tsv, what the first job left, and Slurm's records for this list."""
         ids = {n: str(701 + i) for i, n in enumerate(self.s.slots())} if jobs is None else jobs
         self.s.root.mkdir(exist_ok=True)
@@ -145,10 +148,11 @@ class Jobs(unittest.TestCase):
         self.assertIn("with the 3 pilot jobs", ask(5.7, ("COMPLETED", 0.9), run(0), wait, wait))
         self.assertIn("4 pilot jobs", ask(4.0, wait, run(0), wait, wait, first=("COMPLETED", 1.4)))         # 4 + 2.8 + 6.44
         self.assertEqual(ask(4.0, wait, run(0), wait, wait, first=("COMPLETED", 1.2)), "")
-        for first in (("FAILED", 0.5), ("RUNNING", 0.5), ("COMPLETED", 0.0)):
+        for first in (("FAILED", 0.5), ("COMPLETED", 0.0)):
             self.assertEqual(ask(1, wait, run(0), wait, wait, first=first), "pilot-1 has not passed")
+        self.assertEqual(ask(1, wait, run(0), wait, wait, first=("RUNNING", 0.5)), "pilot-1 has not ended, after 0 seconds")
         for late in ("flux", "pairs-3", "rfits-1"):
-            self.assertEqual(ask(1, wait, run(0), wait, wait, late=late), f"{late} has not ended")
+            self.assertEqual(ask(1, wait, run(0), wait, wait, late=late), f"{late} has not ended, after 0 seconds")
         self.assertIn("are charged, the limit", ask(10, wait, run(0), wait, wait))
         self.assertEqual(ask(9.9, wait, wait, wait, wait, name="pairs-3"), "")    # only the last four ask this
 
@@ -166,8 +170,25 @@ class Jobs(unittest.TestCase):
         self.assertEqual(ask(), "")                                               # the computed sum is 12.000000000000002, also if Python (from 3.12 on) adds more exactly
         self.assertIn("the limit is 12", ask(flux="COMPLETED|61|1"))
         for name, row in (("fits_1", "FAILED||1"), ("fits_1", "FAILED|3945|"), ("pilot_2", "COMPLETED||1")):
-            self.assertEqual(ask(**{name: row}), f"the charge of {name.replace('_', '-')}, which has ended, is not known yet")
+            self.assertEqual(ask(**{name: row}), f"the charge of {name.replace('_', '-')}, which has ended, is not known yet, after 0 seconds")
         self.assertEqual(ask(pilot_2="RUNNING||1"), "")                           # it has not ended, and counts with the estimate
+
+    def test_the_gate_asks_again_while_slurms_records_are_late(self):
+        """No row, a job that still shows as running, and an empty charge: each is there at the third question. A plain refusal isn't asked again."""
+        ids, times = self.listed(), self.d / "times"
+        good = {n: "COMPLETED|360|1" for n in ids} | {"pilot-1": "COMPLETED|360|2"} | {n: "PENDING|0|1" for n in P.LAST}
+        rows = lambda r: "".join(f"echo '{ids[n]}|{x}|regular'\n" for n, x in r.items())  # noqa: E731
+        for name, early in (("pairs-2", {n: r for n, r in good.items() if n != "pilot-5"}), ("pilot-3", good | {"fits-2": "RUNNING|300|1"}), ("pilot-3", good | {"fits-2": "FAILED||1"})):
+            times.write_text("")
+            self.tool("sacct", f"echo x >> {times}\nif [ $(wc -l < {times}) -lt 3 ]; then\n{rows(early)}else\n{rows(good)}fi\n")
+            with self.subTest(name), mock.patch.dict(os.environ, {"SLURM_JOB_ID": ids[name]}), mock.patch.object(P.time, "sleep") as sleep:
+                with mock.patch.object(P.rounds, "ASK", (0, 30, 60, 120)):
+                    self.assertEqual(P.gate(self.s, name), "")
+                self.assertEqual([c.args[0] for c in sleep.call_args_list if c.args[0]], [30, 60])
+        times.write_text("")
+        self.tool("sacct", f"echo x >> {times}\n{rows(good | {'pilot-1': 'FAILED|360|2'})}")
+        with mock.patch.dict(os.environ, {"SLURM_JOB_ID": ids["pilot-3"]}):
+            self.assertEqual((P.gate(self.s, "pilot-3"), times.read_text()), ("pilot-1 has not passed", "x\n"))
 
     def test_a_job_that_its_gate_stops_runs_no_step(self):
         self.tool("scontrol", "echo n1\n")
@@ -254,7 +275,7 @@ class Jobs(unittest.TestCase):
 
     def test_the_submission(self):
         rc, text, log = self.submit()
-        self.assertEqual((rc, text, log[-1]), (0, "SUBMITTED 15 jobs, 701 to 715\n", "scontrol release 701"))
+        self.assertEqual((rc, text, log[-1]), (0, "all 15 jobs are listed as they were meant\nSUBMITTED 15 jobs, 701 to 715\n", "scontrol release 701"))
         self.assertIn(" --hold ", log[0])
         for ln in log[1:-1]:
             what = "afterok:703,afterany:704:705:706:707:708:709:710:711" if re.search("j139s-pilot-[2-5]", ln) else "afterok:702" if "j139s-pilot" in ln else "afterok:701"
@@ -317,10 +338,14 @@ class Jobs(unittest.TestCase):
         self.submit()
         self.tool("sacct", "case \"$*\" in *' -X '*) for i in $(seq 701 715); do echo \"$i|COMPLETED|3600|1|regular\"; done;; *) echo '703|'; echo '703.batch|999999999K'; echo '703.0|40000000K'; echo '703.1|30000M';; esac\n")
         rc, text = self.say(P.report, self.s)
-        self.assertIn("charged 15.000 of 12.0 node-hours; 3.000 above the limit", text)
+        self.assertIn("charged 15.000 of 12.0 node-hours; 3.000 above the limit; no charge is missing\n", text)
         self.assertIn("pilot 41.0", text)
         self.assertIn("eight steps with a 25% margin need 410 of 512 GB", text)
         self.assertIn("pilot-1\t703\tCOMPLETED\t1.000 node-hours\t80 products missing", text)
+        self.tool("sacct", "case \"$*\" in *' -X '*) for i in $(seq 703 713); do echo \"$i|COMPLETED|3600|1|regular\"; done; echo '702|FAILED||1|regular'; echo '714|RUNNING||1|regular'; echo '715|PENDING||1|regular';; *) echo '703.0|1M';; esac\n")
+        rc, text = self.say(P.report, self.s)
+        self.assertIn("charged 11.000 of 12.0 node-hours; 0.000 above the limit; NOT IN IT, because Slurm doesn't know them yet: the charges of 3 jobs (start, flux, pilot-4)\n", text)
+        self.assertIn("start\t701\tNO RECORD\t0.000 node-hours (not known yet)\t1 products missing", text)
 
     def test_the_job_script(self):
         """It runs the program that the run file's format names, from the frozen commit and in the declared environment only."""

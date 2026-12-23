@@ -3,8 +3,10 @@
 
 The login script runs for real on a fake pscratch, with stub Slurm commands and a real sparse clone of this checkout's HEAD with cone.txt's directories. The
 setup file is runfile139.py's, with made-up input paths and without the generators' ratio files (test_runfile139.py and test_rfiles139.py test those)."""
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -13,6 +15,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -27,6 +31,7 @@ def load(name, p):
     return m
 
 
+UNPACK = load("unpack_setup139", PKG / "unpack_setup139.py")
 MK = load("mk_joint139_setup", PKG / "mk_joint139_setup.py")
 REPO = MK.S.REPO
 sys.path[:0] = [str(REPO / "docs/orchestration/fleet-power"), str(REPO / "nd-unfolding/joint139")]
@@ -69,11 +74,15 @@ class Remote(unittest.TestCase):
         listed = r'''i=701; while read -r l; do n=$(sed 's/.* -J \([^ ]*\).*/\1/' <<< "$l"); N=$(sed 's/.* -N\([0-9]\).*/\1/' <<< "$l"); t=$(sed 's/.* -t \([^ ]*\).*/\1/' <<< "$l")
 r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)"; [[ $l == *--hold* ]] && r=JobHeldUser e='(null)'
 [ "${T_DEP:-0}" != "$i" ] || e='afterok:699(unfulfilled)'; echo "$i|$n|PENDING|${T_ACC:-m5425}|regular_1|$N|$t|$r|$e"; i=$((i + 1)); done < <(grep ^sbatch "$T/calls")'''
-        for n, b in {"squeue": f'case "$*" in *" -j "*) {listed}; exit 0 ;; esac; printf x >> "$T/sq"; [ "$(wc -c < "$T/sq")" -lt "${{SQ_FROM:-1}}" ] || printf "%s" "${{SQ:-}}"',
+        for n, b in {"squeue": f'case "$*" in *" -j "*) {listed}; exit 0 ;; esac; printf x >> "$T/sq"; [ "$(wc -c < "$T/sq")" -lt "${{SQ_FROM:-1}}" ] || printf "%s" "${{SQ:-}}"; [ ! -f "$T/queue" ] || cat "$T/queue"',
                      "sacct": 'case "$*" in *" -j "*) : ;; *) printf "%s" "${SA:-}" ;; esac', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                      "lfs": 'echo "      /pscratch 19283522952  21474836480 32212254720       - ${FILES:-9021743}  10000000 11000000       -"',
-                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; n=$(grep -c ^sbatch "$T/calls"); [ "${SIG:-0}" != "$n" ] || kill -TERM "$(cat "$T/pid")"; [ "${SBFAIL:-0}" != "$n" ] || exit 1; echo $((700 + n))',
-                     "scancel": 'echo "scancel $*" >> "$T/calls"', "scontrol": 'echo "scontrol $*" >> "$T/calls"; exit "${REL:-0}"',
+                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; n=$(grep -c ^sbatch "$T/calls"); [ "${SIG:-0}" != "$n" ] || kill -TERM "$(cat "$T/pid")"; [ "${SBFAIL:-0}" != "$n" ] || exit 1; '
+                               'echo "$((700 + n)) $(sed "s/.* -J \\([^ ]*\\).*/\\1/" <<< "$*") PENDING" >> "$T/queue"; [ "${SBLOST:-0}" != "$n" ] || exit 1; echo $((700 + n))',
+                     "sleep": ":",
+                     # as Slurm does it: one name, compared as a whole; it ends with 0 also if no job has that name
+                     "scancel": 'echo "scancel $*" >> "$T/calls"; [ -z "${NOCANCEL:-}" ] || exit 1; shift 2; k=1; [ "$1" != -n ] || { k=2; shift; }\n'
+                                'for x in "$@"; do awk -v k="$k" -v x="$x" \'$k != x\' "$T/queue" > "$T/q2"; cp "$T/q2" "$T/queue"; done', "scontrol": 'echo "scontrol $*" >> "$T/calls"; exit "${REL:-0}"',
                      "git": f'[ "$3" = clone ] && set -- "$1" "$2" clone --shared "${{@:4}}"; exec {GIT} "$@"',
                      "python": f'case "$3" in submit) shift; exec {sys.executable} -B {PKG}/tests/fake_setupjobs.py "$@" ;; esac; exec {sys.executable} "$@"'}.items():
             fake_bin(self.d, n, b)
@@ -95,9 +104,9 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         out = "" if "status" in cmd else HEAD + "\n"
         return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
 
-    def sh(self, src, *argv, **env):
+    def sh(self, src, *argv, out=subprocess.PIPE, **env):
         clean = {k: v for k, v in os.environ.items() if not k.startswith(("SLURM_", "SBATCH_", "GIT_"))}
-        return subprocess.run(["bash", "-c", 'echo $$ > "$T/pid"; exec bash -s "$@"', "x", *argv], input=src, capture_output=True, timeout=300,
+        return subprocess.run(["bash", "-c", 'echo $$ > "$T/pid"; exec bash -s "$@"', "x", *argv], input=src, stdout=out, stderr=subprocess.PIPE, timeout=300,
                               env={**clean, "PATH": f"{self.d}/bin:{os.environ['PATH']}", "T": str(self.d), **env}, text=True)
 
     def submit(self, edit=(), **env):
@@ -116,7 +125,7 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
     def clear(self):
         for x in self.ps.iterdir():
             shutil.rmtree(x)
-        for f in ("calls", "sq"):
+        for f in ("calls", "sq", "queue"):
             (self.d / f).unlink(missing_ok=True)
 
     def test_the_submission(self):
@@ -158,15 +167,55 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         self.assertEqual((r.returncode, "1 missing" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
 
     def test_a_broken_submission_is_cancelled(self):
-        names = ",".join("j139s-" + n.split()[0] for n in self.plan)
-        for env in ({"SBFAIL": "1"}, {"SBFAIL": "5"}, {"SIG": "3"}, {"T_ACC": "m3246"}, {"T_DEP": "703"}, {"REL": "1"}):
-            r = self.submit(**env)
-            self.assertEqual((r.returncode, self.calls()[-1], "SUBMITTED jobs" in r.stdout), (2, f"scancel -u josephrb -n {names}", False), (env, r.stdout[-600:]))
+        """No job is left, whether the submission wrote down its number or not."""
+        names = ["j139s-" + n.split()[0] for n in self.plan]
+        for env, made in (({"SBFAIL": "1"}, 0), ({"SBFAIL": "5"}, 4), ({"SBLOST": "5"}, 5), ({"SIG": "3"}, 14), ({"T_ACC": "m3246"}, 14), ({"T_DEP": "703"}, 14), ({"REL": "1"}, 14)):
+            with self.subTest(env):
+                r = self.submit(**env)
+                stop = [c for c in self.calls() if c.startswith("scancel")]
+                known = [str(701 + i) for i in range(made - ("SBLOST" in env))]
+                self.assertEqual((r.returncode, "SUBMITTED jobs" in r.stdout, "cancelled: squeue lists no j139s- job" in r.stdout), (2, False, True), r.stdout[-900:])
+                self.assertEqual(stop, [f"scancel -u josephrb {' '.join(known)}"] * bool(known) + [f"scancel -u josephrb -n {n}" for n in names])
+                self.assertEqual((self.d / "queue").read_text() if made else "", "")
+                for n, j in zip(names, known):
+                    self.assertIn(f"{n[6:]}={j} ", r.stdout)                   # the numbers, for a clean-up by hand
+                self.assertIn("cancelled: ", (self.pw() / "stopped.txt").read_text())
+            self.clear()
+
+    def test_a_cancel_that_fails_says_so(self):
+        r = self.submit(SBFAIL="3", NOCANCEL="1")
+        self.assertEqual((r.returncode, "NOT ALL CANCELLED, tell cov2d and the director: 701 j139s-start PENDING\n702 j139s-flux PENDING\n" in r.stdout, "cancelled: " in r.stdout), (2, True, False), r.stdout[-900:])
+
+    def test_a_connection_that_breaks_during_the_submission(self):
+        """Nobody reads the output any more after the third sbatch. Nothing is released, and no job is left."""
+        r, w = os.pipe()
+
+        def close_later():
+            while len(self.calls()) < 3:
+                time.sleep(0.02)
+            os.close(r)
+        t = threading.Thread(target=close_later)
+        t.start()
+        p = self.submit(out=w)
+        os.close(w)
+        t.join()
+        self.assertEqual((p.returncode, (self.d / "queue").read_text(), [c for c in self.calls() if c.startswith("scontrol")]), (2, "", []))
+        self.assertIn("cancelled: ", (self.pw() / "stopped.txt").read_text())
+
+    def test_a_clone_that_is_not_the_frozen_commit_is_refused(self):
+        real = "case \"$*\" in *'rev-parse HEAD'*) echo " + "1" * 40 + "; exit 0 ;; esac\n"
+        for body in (real, "case \"$*\" in *'status --porcelain'*) echo ' M x'; exit 0 ;; esac\n", "case \"$*\" in *'sparse-checkout list'*) echo docs; exit 0 ;; esac\n"):
+            fake_bin(self.d, "git", body + f'[ "$3" = clone ] && set -- "$1" "$2" clone --shared "${{@:4}}"; exec {GIT} "$@"')
+            r = self.submit()
+            self.assertEqual((r.returncode, "is not clean at" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
             self.clear()
 
     def run_folder(self):
         pw = self.ps / PW
         (pw / "run/pilot").mkdir(parents=True), (pw / "run/logs").mkdir(), (pw / "run/tmp").mkdir()
+        for f in UNPACK.NAMES:
+            (pw / f).parent.mkdir(parents=True, exist_ok=True)
+            (pw / f).write_text(f[-9:])
         (pw / "code/nd-unfolding/joint139").mkdir(parents=True)
         (pw / "code/nd-unfolding/joint139/setupjobs139.py").write_text("print('the report')\n")
         for f, t in (("setup.json", "{}"), ("run/pilot/a.npz", "abc"), ("run/start.json", "{}"), ("run/logs/x-1.out", "said\n"), ("run/tmp/t", "t")):
@@ -181,9 +230,9 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         pw = self.run_folder()
         r = self.fetch("fetch", PW)
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
-        want = {f: sha(pw / f) for f in ("run/pilot/a.npz", "run/start.json", "setup.json")}
+        want = {f: sha(pw / f) for f in ("run/pilot/a.npz", "run/start.json", "setup.json", *UNPACK.NAMES)}
         self.assertEqual(dict(reversed(ln.split("  ")) for ln in r.stdout.splitlines() if re.match(r"[0-9a-f]{64}  ", ln)), want)
-        for text in ("the report", "== LOG x-1.out bytes=5\nsaid", "files=3 bytes=7 "):
+        for text in ("the report", "== LOG x-1.out bytes=5\nsaid", "files=83 bytes=727 ", *(f"HALF {g} 16 of 16" for g in J.G5)):
             self.assertIn(text, r.stdout)
         total = re.search(r"sha256=([0-9a-f]{64})", r.stdout)[1]
         self.assertEqual(total, hashlib.sha256("".join(f"{want[f]}  {f}\n" for f in sorted(want)).encode()).hexdigest())
@@ -194,9 +243,47 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         self.assertEqual(p.returncode, 0, p.stderr)
         with tarfile.open(tar) as t:
             self.assertEqual({m.name: hashlib.sha256(t.extractfile(m).read()).hexdigest() for m in t}, want)
+        closed, half = self.d / "closed.tsv", self.d / "half"
+
+        def unpack(tar, name, total=total):
+            with mock.patch.object(UNPACK, "CLOSED", str(closed)), mock.patch.object(UNPACK, "HALF", str(half)), contextlib.redirect_stdout(io.StringIO()) as said:
+                return UNPACK.main([str(tar), str(self.d / name), total]), said.getvalue()
+        closed.write_text(f"must\t{half}-other\n")
+        self.assertEqual((unpack(tar, "new")[0], half.exists()), (2, False))
+        closed.write_text(f"if-there\t{half}\n")
+        cut, body = self.d / "cut", tar.read_bytes()
+        cut.write_bytes(body[:512 * 40])                                       # between two files: tar lists it without an error
+        for bad, sum_ in ((cut, total), (tar, "0" * 64)):
+            rc, said = unpack(bad, "new", sum_)
+            self.assertEqual((rc, "not the list that was fetched" in said, half.exists(), (self.d / "new").exists()), (2, True, False, False), said)
+        self.assertEqual(unpack(tar, "new")[0], 0)
+        there = lambda d: {str(f.relative_to(d)): sha(f) for f in d.rglob("*") if f.is_file()}  # noqa: E731
+        self.assertEqual((there(half), there(self.d / "new")), ({f: want[f] for f in UNPACK.NAMES}, {f: h for f, h in want.items() if f not in UNPACK.NAMES}))
+        self.assertEqual(unpack(tar, "new2")[0], 2)                            # the closed folder is there already
+        fake_bin(self.d, "tar", "exit 1")
+        r = self.fetch("copy", PW, total)
+        self.assertEqual((r.returncode, "FETCH-ERROR tar" in r.stderr), (3, True))
+        (self.d / "bin/tar").unlink()
         (pw / "run/pilot/a.npz").write_text("abd")
         r = self.fetch("copy", PW, total)
         self.assertEqual((r.returncode, r.stdout, "not the one that was fetched" in r.stderr), (3, "", True))
+
+    def test_a_copy_needs_all_half_files_and_a_stop_is_shown(self):
+        pw = self.run_folder()
+        (pw / UNPACK.NAMES[17]).unlink()
+        (pw / "stopped.txt").write_text("STOP submit\nsubmitted: start=701\n")
+        r = self.fetch("fetch", PW)
+        for text in ("HALF genie_cv 15 of 16", "HALF gibuu_cv 16 of 16", "== STOPPED at the submission\nSTOP submit\nsubmitted: start=701\n"):
+            self.assertIn(text, r.stdout)
+        r = self.fetch("copy", PW, re.search(r"LIST .*sha256=([0-9a-f]{64})", r.stdout)[1])
+        self.assertEqual((r.returncode, r.stdout, "79 of the 80" in r.stderr), (3, "", True))
+        (pw / "code/nd-unfolding/joint139/setupjobs139.py").write_text("raise SystemExit(1)\n")
+        r = self.fetch("fetch", PW)
+        self.assertEqual((r.returncode, "FETCH-ERROR report" in r.stdout), (3, True))
+
+    def test_the_half_files_are_the_lists(self):
+        made = [f"run/{f}" for _, nodes in J.Setup(self.d / "s.json").slots().values() for steps in nodes for s in steps for f in s["products"] if "-half/" in f]
+        self.assertEqual((sorted(made), len(made)), (sorted(UNPACK.NAMES), 80))
 
     def test_what_the_fetch_refuses(self):
         self.run_folder()
@@ -237,12 +324,13 @@ class Launcher(unittest.TestCase):
         b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
         blk = src[b0:b1]
         for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock", CERT=f"{self.d}/cert.pub",
-                         OUTROOT=f"{self.d}/out", CAFF='""', SNAPROOT=f"{self.d}/priv/snap").items():
+                         OUTROOT=f"{self.d}/out", CLOSED=f"{self.d}/closed.tsv", CAFF='""', SNAPROOT=f"{self.d}/priv/snap").items():
             blk, n = re.subn(rf"^{k}=.*$", lambda _: f"{k}={v}", blk, flags=re.M)
             assert n == 1, k
         (self.pkg / self.NAME).write_text(src[:b0] + blk + src[b1:])
         self.sha = sha(self.pkg / self.NAME)
         (self.d / "priv").mkdir(mode=0o700)
+        (self.d / "closed.tsv").write_text(f"must\t/home/agent/ibu-chi-data\nif-there\t{UNPACK.HALF}\n")
         (self.d / "window.lock").write_text(f"token={TOKEN}\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
         fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC /bin/date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S 2>/dev/null || '
@@ -263,6 +351,10 @@ class Launcher(unittest.TestCase):
                 r = self.go(*args)
                 self.assertEqual(r.returncode, rc, r.stdout + r.stderr)
         self.assertEqual(self.go(self.sha, TOKEN, "submit", T_CERT="1000").returncode, 4)
+        for rows in (f"must\t{UNPACK.HALF}\n", "must\t/home/agent/ibu-chi-data\n", f"must\t/home/agent/ibu-chi-data\n# if-there\t{UNPACK.HALF}\n"):
+            (self.d / "closed.tsv").write_text(rows)
+            r = self.go(self.sha, TOKEN, "copy", PW, s)
+            self.assertEqual((r.returncode, "is not on the closed list" in r.stdout), (3, True), r.stdout)
         (self.pkg / "submit_remote.sh").write_text("changed\n")
         self.assertEqual(self.go(self.sha, TOKEN, "submit").returncode, 3)
         self.assertFalse((self.d / "ssh.log").exists(), "it connected")
