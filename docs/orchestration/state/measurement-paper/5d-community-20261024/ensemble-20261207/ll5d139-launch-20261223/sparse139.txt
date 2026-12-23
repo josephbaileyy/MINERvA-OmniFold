@@ -1,0 +1,3 @@
+# LL5D-139: what the deploy holds besides the 135 package's three lists (../ll5d-launch-20261209/sparse-*.txt), one repository path per line. The three files
+# that world139.json names (pins, manifest, inputs) are added here in the commit that fills them; test_scripts139.py fails if one is missing.
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/job139.sh

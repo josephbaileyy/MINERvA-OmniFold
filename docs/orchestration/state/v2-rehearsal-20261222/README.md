@@ -60,7 +60,14 @@ The steps still need commits, because `fill` takes each sha256 from the last com
   what was committed, and how many digests of the profile are still open. No program's own words, not even when it fails, because a STOP line
   can hold a value. `DIR/out/steps.tsv` keeps every command.
 - **After V2-OPEN** the hook and the settings are taken away by hand and the branch is pushed as it is, so its history shows the order of the
-  steps. The repository's own commit checks don't run in the clone. They run then, and `MANIFEST.tsv` is made in one more commit.
+  steps. `MANIFEST.tsv` is made in one more commit.
+- **Before that first push, run CI's "records" checks against main,** in a full checkout of the branch, and correct what they find:
+
+      git fetch origin main
+      python3 tools/records_checks_local.py --base origin/main
+
+  The repository's commit hook doesn't run in the clone, and **it doesn't catch up later:** it judges only the lines of the commit that is being made. An
+  earlier version of this page said that these checks run after V2-OPEN. For what the closed run had committed they didn't, and CI found one such line (#2738).
 
 ## The result: PASS (`rehearsal.txt`)
 
@@ -78,7 +85,7 @@ The steps still need commits, because `fill` takes each sha256 from the last com
     deposit, `fd/with-vf/deposit-candidate`,** with `v2_supplement_covariances.py`, after the last step. Version 1's program (`fd_supplement_covariances.py`)
     calls the total without the added fluctuation term the reported one; since DECISION-20261125 that isn't so. The new program was tried on version 1's
     files and on the output of the second rehearsal, where it also refused the outdated total.
-  - `fd/deposit-candidate/README.md`: still to be written.
+  - The deposit's README. Version 2's is `../v2-5d-20261222/fd/with-vf/deposit-candidate/README.md`.
 - **The comparison itself was tested** on five files made wrong, each put back afterwards: it noticed all five.
 - **An open question is answered:** the flux bootstrap's control B1 holds when the universes are fine-grid files and the block is the assembly's.
   A block made on the union grid is a separate question, answered below.

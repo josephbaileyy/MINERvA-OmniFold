@@ -93,6 +93,9 @@ EXTRA_PACKAGES = {
     # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222":
         "Copy pinned files home, read-only (login route)",
+    # 2026-12-23, coverage-139: the coverage test at 139.57 MeV (declaration LL5D-139)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223":
+        "The coverage test at 139.57 (login route, CPU and GPU jobs)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
