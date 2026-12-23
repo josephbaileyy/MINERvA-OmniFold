@@ -373,7 +373,7 @@ for k in config.worktree commondir; do
 done
 # --- BOUND (written by fill_verify_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$VDIR/bound.sha256" <<'SUMS'
-2c722af57f90ed4081ae7086e165c27470985928bce8bee3c566314ff8e811cd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
+54786f51e6b2d1991a67120652f962b14d3db79169f000fce72e168a8ab89d05  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 a3a8e0601d7f9908917ae26842d7acf6474cbb82b885bd9c64a82f079ba1546e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
 ea53545c5de5fa07acb36000b9c2dea57a6a6da5710aa6a7dc0c87a9a13dec8e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
 b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py

@@ -53,7 +53,6 @@ KEPT = {
     r"\\lrval\{rg1-(T|bar1|lev1)\}": "OmniFold against the binned unfolding, on the 135 MeV version, which the text has to name",
     r"\\jt(Alpha|Ncells|NcellsGiBUU|Ntests)": "the coarse-grid generator tests, on the 135 MeV version, which the text names",
     r"\\nw(Stat|Syst)Ratio": "the refined weights' effect on the separate 2D result's covariance",
-    r"\\ratioTot": "the separate 2D result's integral over that of the published measurement",
     r"\\sigTwoDpaper|\\uqPaper(Integral)?|\\tuneVoneTot": "the published measurement and its prediction",
 }
 READERS = {"fvval", "lrval", "fpeval"}                                   # these print a value by its name, or compute with one
@@ -206,7 +205,7 @@ def self_test() -> int:
         say(prints("\\lrval{q-ncells} and \\lrval{q-new}") == ["\\lrval{q-new}"], "an \\lrval name without a reason is reported, one with a reason is not")
         say(prints("\\fpeval{100*\\lrval{rg1-lev1}+\\lrval{rg1-lev9}}") == ["\\lrval{rg1-lev9}"], "also inside a computation")
         for how in ("\\newcommand{\\sigNew}{1}", "\\newcommand*\\sigNew{1}", "\\providecommand{\\sigNew}{1}", "\\def\\sigNew{1}"):
-            say(prints("\\ratioTot{} \\sigNew{} \\alpha", "\\newcommand{\\ratioTot}{1}\n" + how) == ["\\sigNew"], f"a new command is reported, one with a reason is not: {how}")
+            say(prints("\\tuneVoneTot{} \\sigNew{} \\alpha", "\\newcommand{\\tuneVoneTot}{1}\n" + how) == ["\\sigNew"], f"a new command is reported, one with a reason is not: {how}")
         say(prints("\\sigNewer", "\\newcommand{\\sigNew}{1}") == [] and prints("% \\sigNew \\lrval{x}", "\\newcommand{\\sigNew}{1}") == [], "a longer command name and a comment are not taken for it")
     say(unaccounted(["f-R00", "vf-phi-1", "vf-phi-2", "box-R03-W", "h2-new"], {"f-R00": "1"}) == ["h2-new", "vf-phi-2"], "a name neither made here nor kept is reported")
     say(order_problem("\\input{values}\n\\input{values_note}\n") is None, "values_note last")

@@ -372,18 +372,12 @@ EVW5D_CODE = {"u2d": "2d-unfolding/unfold_2d_omnifold_unbinned.py", "dump": "nd-
 
 
 def evw5d() -> dict:
-    """run.json, constants.json, step0b.json, and the lane's readings of constants.npz (c32.txt, c1effect.txt)."""
+    """run.json, constants.json and step0b.json. Until 2026-12-23 also the lane's readings of constants.npz, whose numbers App. D no longer
+    prints: the note gives the 139.57 MeV weights' (weights139.json, _weights139)."""
     if EVW5D_OVERRIDE is not None:
         return EVW5D_OVERRIDE
-    lane = STATE / EVW5D / "lane"
-    cells = re.findall(r"^\((\d+(?:, \d+){4})\) denom=\S+ ofin=\S+ diff=([+-][0-9.e+-]+) ", (lane / "c32.txt").read_text(),
-                       re.M)
-    c1 = re.findall(r"^f max rel change if c:=1 ([0-9.e+-]+) per cell", (lane / "c1effect.txt").read_text(), re.M)
-    if len(c1) != 1:
-        raise ValueError(f"{EVW5D}/lane/c1effect.txt: the c := 1 line matched {len(c1)} times (expected 1)")
     return {"run": receipt(f"{EVW5D}/post/evw5d/run.json"), "constants": receipt(f"{EVW5D}/post/evw5d/constants.json"),
             "step0b": receipt("eavail-switch-pricing-20261031/step0/step0b.json"),
-            "cells": [(tuple(int(i) for i in idx.split(", ")), float(d)) for idx, d in cells], "c1": float(c1[0]),
             "code": {k: (HERE.parents[1] / v).read_text() for k, v in EVW5D_CODE.items()}, "sentinel": evw5d_sentinel()}
 
 
@@ -479,34 +473,18 @@ def evw5d_phase_space(d: dict, sources: dict[str, str]) -> bool:
             and eq and (c["edges"]["pz"][0], c["edges"]["pz"][-1], c["edges"]["pt"][-1]) == (1.5, 60.0, 4.5))
 
 
-def evw5d_pairs() -> int:
-    """C-COMPLETE's cells (lane/c32.txt) in pairs adjacent along one axis with equal and opposite ofin - denom. Raises
-    unless there are as many cells as run.json counts and each is in exactly one such pair."""
-    d = evw5d()
-    cells = d["cells"]
-    if len(cells) != d["run"]["controls"]["C-COMPLETE"]["n_cells_beyond_atol"]:
-        raise ValueError(f"c32.txt lists {len(cells)} cells, run.json C-COMPLETE counts "
-                         f"{d['run']['controls']['C-COMPLETE']['n_cells_beyond_atol']}")
-    left, pairs = list(range(len(cells))), 0
-    while left:
-        i = left.pop(0)
-        match = [j for j in left if cells[j][1] == -cells[i][1]
-                 and sum(abs(a - b) for a, b in zip(cells[i][0], cells[j][0])) == 1]
-        if len(match) != 1:
-            raise ValueError(f"c32.txt cell {cells[i][0]} has {len(match)} adjacent equal-and-opposite partners")
-        left.remove(match[0])
-        pairs += 1
-    return pairs
-
-
 EVW5D_CLAIMS = (
-    ("EVW5D: byte for byte (run.json C-BIND, controls PASS)",
-     "The run that wrote the weights reproduced the reported cross section byte for byte.",
-     lambda d, s: d["run"]["controls"]["C-BIND"]["pass"] is True and d["run"]["controls_verdict"] == "PASS"
-     and d["run"]["controls"]["C-BIND"]["xsec_flat_bytes_equal"] is True),
-    ("EVW5D: sixteen integrals from the rows to double-precision rounding (C-F, below 1e-14)",
-     "Summed with the normalization, the weights reproduce the sixteen cell integrals to double-precision rounding.",
-     lambda d, s: d["run"]["controls"]["C-F"]["pass"] is True and d["run"]["controls"]["C-F"]["f_from_rows_max_rel"] < 1e-14),
+    ("WEIGHTS139: bit for bit (weights139.json abda7890, the run that wrote the weights and its control)",
+     "The run that wrote the weights reproduced the reported cross section bit for bit.", lambda d, s: bool(w := _weights139()) and w["bit_for_bit"]),
+    ("WEIGHTS139: sixteen integrals from the float32 weights to single-precision rounding, below 2^-24 (weights139.json abda7890)",
+     "Summed with the normalization, the weights reproduce the sixteen cell integrals to single-precision rounding.",
+     lambda d, s: bool(w := _weights139()) and w["single"]),
+    # The program that wrote the record stops unless each pair has exactly one event, in the cell with too much weight, whose true
+    # variable equals the edge between the two cells in single precision (measure_weights.py, pairs()). So the record's sha256 of its
+    # program, equal to the committed file's, supports the sentence for all 17 pairs.
+    ("WEIGHTS139: one event for each of the 17 pairs, at the edge in single precision (weights139.json abda7890, measure_weights.py 067859fc)",
+     "Each pair comes from one event whose true variable equals the cell edge in single precision.",
+     lambda d, s: bool(w := _weights139()) and w["program"] and w["pairs"] == 17),
     ("EVW5D: completeness 1 in any binning (step0b tuple multisets equal; no unmatched fine cell)",
      "The completeness denominator is the deposited events themselves, so the completeness is 1 in any binning.",
      lambda d, s: d["step0b"]["c_tuple_multiset_equal"] is True
@@ -4118,10 +4096,11 @@ READABILITY_CLAIMS = [
      "0.5 sigma_rep (fived16_combined_values.json, as Sec. 5.4)", "main_note.tex",
      "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell, in several by "
      "less than the reported uncertainty.", _highpt_margins),
-    ("Q12: Fig. bkg-residual-note's caption, no final-estimator cell beyond 3.6 standard errors (s5e assess_receipt "
-     "84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "sec3_strategy.tex",
-     "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of "
-     "the nominal closure criterion.", _q12_final_meets),
+    # Re-bound 2026-12-23 (version 2, #2775): the caption's test at 139.57 MeV. The 135 MeV test's row is below, on its records copy.
+    ("Fig. 2 caption: at 139.57 MeV no cell in (b) beyond 3.6 standard errors, the largest offset 3.57 (closure139 153 quantities, "
+     "result.json 1517766f, n = 40)", "sec3_strategy.tex",
+     "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of the nominal closure "
+     "criterion; the largest offset is 3.57.", lambda s: _closure153_meets(s)),
     # Retired 2026-12-23 (version 2): Sec. 6 (F), the quadrant sums against the separate 2D result. The sentence is gone.
     ("Sec. 4.3 (E2): W within its recovery criterion, residual 0.180 of the injected feature against the limit 0.20 "
      "(closure_5d_w_bottom_line.json sha256 5141558b, primary_bottom_line, PASS)", "sec4_closure.tex",
@@ -4133,6 +4112,27 @@ READABILITY_CLAIMS = [
      "When the truth is the prior, the sixteen cells of the reported version, at \\SI{139.57}{MeV}, meet the closure criterion (no "
      "mean residual beyond 3.6 standard errors) with the negative-weight background subtraction. The largest mean residual is "
      "$0.09\\%$, at 2.9 standard errors.", lambda s: _nominal139(s)),
+    # 2026-12-23 (version 2): Sec. 3.2, Fig. 2 and Sec. 6 at 139.57 MeV. The words are tier3-design's (NOTE-SENTENCES-FIG2-139.md
+    # 34afe1a4) and the director's. Their conditions are RULES.md's, section 2. The numbers are in CHECKS ("Sec. 3.2 (139.57 MeV)").
+    ("Fig. 2 (139.57 MeV): the background causes the purity bias, less than a tenth of it is left without background "
+     "(purity139 bias-139.json e8af6486, 9 and 4 pseudo-experiments)", "sec3_strategy.tex",
+     "In five dimensions, the purity bias disappears when the background is removed, so the background causes it.", lambda s: _purity139_cause(s)),
+    ("Fig. 2 (139.57 MeV): Sec. 3.2's largest offset is below the limit by less than 0.05 standard errors (result.json 1517766f)",
+     "sec3_strategy.tex", "standard errors, just under the closure criterion's limit of", lambda s: _closure153_just_under(s)),
+    ("Fig. 2 (139.57 MeV): the caption's title, both conditions of RULES.md section 2 (bias-139.json e8af6486, result.json 1517766f)",
+     "sec3_strategy.tex", "At nominal truth, negative-weight subtraction removes the background bias that binned purity subtraction leaves at "
+     "high $W$.", lambda s: _fig2_139_removed(s)),
+    ("Fig. 2 (139.57 MeV): Sec. 6 on the test with all five observables (bias-139.json e8af6486, result.json 1517766f)",
+     "sec6_conclusions.tex", "At nominal truth, the negative-weight background subtraction removes most of the bias of purity subtraction in the "
+     "affected muon bins and, in a separate test with all five observables, at high $W$", lambda s: _fig2_139_removed(s)),
+    # The director's sentence of 2026-12-23: the note's first use of "the 135 MeV version" says what that version is.
+    ("Sec. 3.1.1: the 135 MeV version subtracted 135 MeV for each charged pion, this one 139.57 MeV (DECISION-20261222-joseph-sec2-pion-mass.md; "
+     "Eq. (1))", "sec3_strategy.tex", "That version subtracted \\SI{135}{MeV} for each charged pion in the true available energy instead of "
+     "\\SI{139.57}{MeV}.", lambda s: _pion_constants(s)),
+    # The 135 MeV test, no longer in the note: its records copy (the row Q12, 2026-12-12, moved)
+    ("Q12: records, no final-estimator quantity beyond 3.6 standard errors in the 135 MeV version, some low-capacity ones are (s5e "
+     "assess_receipt 84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "records_r11_trim.tex",
+     "The sixteen-cell estimator passes the same criterion in 40 fresh pseudo-experiments,", _q12_final_meets),
 ]
 
 
@@ -4178,7 +4178,9 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-23 (Joseph's own edit, DECISION-20261223-joseph-abstract-intro-v2.md): Sec. 1's 2p2h sentence reads
     # "more than half" for version 2 and cites MINERvA's 2016 low-recoil measurement, and the shape difference is given as
     # 42 of the 205 bins. Was dbc2fa7c....
-    "sec_intro.tex": "f38b47d4372b1621e4ca05c61f5adbf8a018950c10b3bfb4c0cfa91118ef79e8",
+    # Re-pinned 2026-12-23 again (the director's instruction of 2026-12-23): "to about 1%" takes the five-observable result's number,
+    # \\fvval{vp-int-dpct-whole}, instead of the separate 2D unfolding's \\ratioTot. The printed sentence is the same. Was f38b47d4....
+    "sec_intro.tex": "93a357a7c9456713be682c9612ff74c1a5783270cabcc3c79479898e13bc6d68",
     # Re-pinned 2026-12-18 (Ben's review round: Ben 68f0720, Codex 2e52bc6/bcdd194/cbc965cf, Joseph's \\jrb replies;
     # Joseph approved integration 2026-12-15). Was f3bc2b9f (sec2) and 7da12fee (main_note).
     # Re-pinned 2026-12-22 (Ben's edits, Overleaf 3f39f14): was 734442ef..., the span through the old marker.
@@ -4375,6 +4377,206 @@ def _nominal139_self_test(base: dict[str, str]) -> tuple[int, bool]:
             judge(f"record: {what}", not _nominal139(base))
         finally:
             V2_OVERRIDE.pop("closure", None)
+    return caught, ok
+
+
+def _fig2_139_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Sec. 3.2, Fig. 2 and Sec. 6 at 139.57 MeV: changed words, and records that no longer support them. The printed numbers in CHECKS
+    are also moved by the general sweep. Returns (caught, ok)."""
+    import copy
+    caught, ok = 0, True
+    S3, S6 = "sec3_strategy.tex", "sec6_conclusions.tex"
+    names = [r[0] for r in evaluate(base)]
+    key = {"low": "Sec. 3.2 (139.57 MeV): purity bias", "bkg": "Sec. 3.2 (139.57 MeV): background over", "plane": "Sec. 3.2 (139.57 MeV): largest residual in",
+           "all": "Sec. 3.2 (139.57 MeV): largest residual over", "t": "Sec. 3.2 (139.57 MeV): the largest offset", "cells": "Fig. 2 caption (139.57 MeV): the cells",
+           "a": "Fig. 2 caption (139.57 MeV): the pseudo-experiments of (a)", "b": "Fig. 2 caption (139.57 MeV): the pseudo-experiments of (b)",
+           "caption": "Fig. 2 caption: at 139.57 MeV", "cause": "Fig. 2 (139.57 MeV): the background", "under": "Fig. 2 (139.57 MeV): Sec. 3.2's",
+           "title": "Fig. 2 (139.57 MeV): the caption's title", "pion": "Sec. 3.1.1: the 135 MeV version",
+           "sec6": "Fig. 2 (139.57 MeV): Sec. 6"}
+    lab = {}
+    for k, start in key.items():
+        got = [x for x in names if x.startswith(start)]
+        if len(got) != 1:
+            print(f"  NOT FOUND   fig2-139 row {start!r}: {len(got)}"); return 0, False
+        lab[k] = got[0]
+
+    def judge(what: str, rows: list, must_fail: str) -> None:
+        nonlocal caught, ok
+        r = dict((x[0], x[1]) for x in rows)
+        for k in must_fail.split():
+            if r[lab[k]]:
+                ok = False; print(f"  NOT CAUGHT  fig2-139 [{k}]: {what}")
+            else:
+                caught += 1; print(f"  caught      fig2-139 [{k}]: {what}")
+    S2 = "sec2_datasets.tex"
+    for f, old, new, fails in (
+            (S3, "That version subtracted \\SI{135}{MeV}", "That version subtracted \\SI{139.57}{MeV}", "pion"),
+            (S3, "energy instead of \\SI{139.57}{MeV}.", "energy instead of \\SI{134.98}{MeV}.", "pion"),
+            (S3, "for each charged pion in the true", "for each neutral pion in the true", "pion"),
+            (S2, "(E_{\\pi^\\pm}-139.57\\,\\mathrm{MeV})", "(E_{\\pi^\\pm}-135\\,\\mathrm{MeV})", "pion"),
+            (S3, "so the background causes it. With", "so the background causes most of it. With", "cause"),
+            (S3, "low in most of the highest-$W$ column", "low in all of the highest-$W$ column", "low"),
+            (S3, "of the truth in every cell of the plane", "of the truth in most cells of the plane", "plane"),
+            (S3, "no tested quantity, the joint cells included, is", "no tested quantity, the joint cells excepted, is", "all"),
+            (S3, "standard errors, just under the closure", "standard errors, well under the closure", "t under"),
+            (S3, "limit of 3.6 (Fig", "limit of 4.6 (Fig", "t"),
+            (S3, "criterion; the largest offset is 3.57.", "criterion; the largest offset is 3.47.", "caption"),
+            (S3, "No cell in (b) differs", "One cell in (b) differs", "caption"),
+            (S3, "subtraction removes the background bias", "subtraction reduces the background bias", "title"),
+            (S6, "in a separate test with all five observables, at high $W$", "in a separate test on the \\SI{135}{MeV} version of this analysis, at high $W$", "sec6"),
+            (S6, "removes most of the bias of purity", "removes all of the bias of purity", "sec6")):
+        t = text(f, base)
+        if t.count(old) != 1:
+            ok = False; print(f"  NOT FOUND   fig2-139 plant {old!r}"); continue
+        judge(f"{old} -> {new}", evaluate(dict(base, **{f: t.replace(old, new)})), fails)
+
+    def fits(arm, cell, shift=0.0, spread=1.0):
+        """Move one cell's mean in every pseudo-experiment, or widen its spread, and keep the record's summaries consistent."""
+        def plant(d):
+            e = d[arm]["each_percent"]
+            m = sum(x[cell] for x in e) / len(e)
+            for x in e:
+                x[cell] = m + shift + spread * (x[cell] - m)
+            d[arm]["mean_percent"][cell] = m + shift
+            d[arm]["standard_error_percent"][cell] *= spread
+        return plant
+
+    def quantity(name, **kw):
+        def plant(d):
+            x = next(x for x in d["quantities"] if x["name"] == name)
+            x.update(kw)
+            x["t"] = x["mean"] / x["standard_error"]
+            d["misses"]["number"] = sum(abs(y["t"]) > d["limit"] for y in d["quantities"])
+        return plant
+    for rec, what, plant, fails in (
+            ("purity139", "EW17 only 2.9% low", fits("bkg", 17, shift=1.0), "low"),
+            ("purity139", "EW29 is 4.3% low", fits("bkg", 29, shift=-0.3), "low"),
+            ("purity139", "EW23 low by less than 3 standard errors", fits("bkg", 23, spread=10.0), "low cause title sec6"),
+            ("purity139", "EW5 still 0.6% low without background", fits("nobkg", 5, shift=-0.5), "cause"),
+            ("purity139", "a stored mean that is not the nine fits'", lambda d: d["bkg"]["mean_percent"].__setitem__(11, -3.8), "low bkg a cause title sec6"),
+            ("purity139", "eight pseudo-experiments", lambda d: (d["bkg"].update(n=8), d["bkg"]["each_percent"].pop()), "low a cause"),
+            ("purity139", "other seeds", lambda d: d["seeds"]["bkg"].__setitem__(0, 72999), "low cause"),
+            ("purity139", "the 135 MeV definition", lambda d: d.update(definition="135"), "low bkg cause title sec6"),
+            ("purity139", "background 14.6% of the signal", lambda d: d.update(background_over_signal_high_W=0.146), "bkg"),
+            ("closure153", "EW37 off by 0.16%", quantity("EW37", mean=-0.0016), "plane all"),
+            ("closure153", "a joint cell off by 0.2%", quantity("J40", mean=0.002, standard_error=0.001), "all"),
+            ("closure153", "the plane's largest residual 0.13%", quantity("EW37", mean=-0.0012), "plane all"),
+            ("closure153", "EW21 beyond the limit", quantity("EW21", mean=0.00058), "t caption under title sec6"),
+            ("closure153", "J40 beyond the limit, no cell of the plane", quantity("J40", mean=0.002, standard_error=0.0005), "t caption under title sec6"),
+            ("closure153", "EW21 at 3.42 standard errors", quantity("EW21", mean=0.00054), "t caption under"),
+            ("closure153", "EW35 1% low", quantity("EW35", mean=-0.01, standard_error=0.004), "plane all title sec6"),
+            ("closure153", "the limit 3.0", lambda d: d.update(limit=3.0), "t caption under"),
+            ("closure153", "a stored t that is not mean over error", lambda d: d["quantities"][3].update(t=1.0), "plane all t cells b caption"),
+            ("closure153", "39 pseudo-experiments", lambda d: d.update(n=39), "b caption"),
+            ("closure153", "152 quantities", lambda d: d["quantities"].pop(), "plane all t caption"),
+            ("closure153", "a miss that the record counts and the quantities do not show", lambda d: d["misses"].update(number=1), "caption title"),
+            ("closure153", "another declaration", lambda d: d["inputs_sha256"].update({"DECLARATION.md": "0" * 64}), "caption all")):
+        d = copy.deepcopy(v2rec(rec))
+        plant(d)
+        if d == v2rec(rec):
+            ok = False; print(f"  NOT FOUND   fig2-139 record plant {what}"); continue
+        try:
+            V2_OVERRIDE[rec] = d
+            judge(f"record: {what}", evaluate(dict(base)), fails)
+        finally:
+            V2_OVERRIDE.pop(rec, None)
+    d = v2rec("pion-mass")
+    for old, new in (("1. 135 becomes 139.57 in the", "1. 135 stays in the"), ("we subtract \\SI{135}{MeV}, the", "we subtract \\SI{139.57}{MeV}, the")):
+        if d.count(old) != 1:
+            ok = False; print(f"  NOT FOUND   pion-mass decision plant {old!r}"); continue
+        try:
+            V2_OVERRIDE["pion-mass"] = d.replace(old, new)
+            judge(f"decision: {old} -> {new}", evaluate(dict(base)), "pion")
+        finally:
+            V2_OVERRIDE.pop("pion-mass", None)
+    return caught, ok
+
+
+def _weights139_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """App. D's weight numbers at 139.57 MeV: a record that no longer supports them, one fault or more for each number. The printed numbers
+    are moved by the general sweep, and the three sentences by the EVW5D mutations. Returns (caught, ok)."""
+    import copy
+    caught, ok = 0, True
+    names = [r[0] for r in evaluate(base)]
+    key = {"rows": "WEIGHTS139 rows in", "undefined": "WEIGHTS139 rows with", "completeness": "WEIGHTS139 stored completeness: the cells", "largest": "WEIGHTS139 stored completeness: the largest",
+           "pairs": "WEIGHTS139 adjacent",
+           "flux": "WEIGHTS139 flux", "c1": "WEIGHTS139 sixteen", "bit": "WEIGHTS139: bit", "single": "WEIGHTS139: sixteen", "one": "WEIGHTS139: one"}
+    lab = {k: [x for x in names if x.startswith(v)] for k, v in key.items()}
+    if any(len(v) != 1 for v in lab.values()):
+        print(f"  NOT FOUND   weights139 rows {({k: len(v) for k, v in lab.items()})}"); return 0, False
+    pair = {"cells": [[0, 0, 0, 0, 0], [0, 1, 0, 0, 0]], "variable": "pz", "edge": 2.0, "c_minus_1": [-1e-5, 1e-5], "prior_weight_of_the_event": 0.1}
+
+    def largest(k, cell, value):
+        def plant(d):
+            x = d["sixteen_cells"][k]
+            x["per_cell"][cell] = value
+            x["largest"] = max(x["per_cell"])
+        return plant
+
+    def flux(ours, ref):
+        return lambda d: d["flux"].update({"cm-2_per_POT": ours, "ref_7_cm-2_per_POT": ref, "below_ref_7_percent": 100 * (1 - ours / ref)})
+
+    def off(value):
+        def plant(d):
+            d["completeness"]["each_pair"][0]["c_minus_1"][0] = -value
+            d["completeness"]["largest_difference"] = value
+        return plant
+
+    def smaller(d):
+        for p in d["completeness"]["each_pair"]:
+            p["c_minus_1"] = [0.9 * x for x in p["c_minus_1"]]
+        d["completeness"]["largest_difference"] = max(abs(x) for p in d["completeness"]["each_pair"] for x in p["c_minus_1"])
+    AD = "appD_reproducibility.tex"
+    for old, new, k in (("fine cells, by at most \\num{4.4e-4}.", "fine cells, by at most \\num{4.5e-4}.", "largest"),
+                        ("fine cells, by at most \\num{4.4e-4}.", "fine cells, by at most \\num{4.3e-4}.", "largest"),
+                        ("fine cells, by at most \\num{4.4e-4}.", "fine cells, by about \\num{4.4e-4}.", "largest"),
+                        ("adjacent pairs, with differences of opposite sign.", "adjacent pairs, with differences of the same sign.", "pairs"),
+                        ("equals the cell edge in single precision.", "equals the cell edge.", "one")):
+        t = text(AD, base)
+        if t.count(old) != 1:
+            ok = False; print(f"  NOT FOUND   weights139 text plant {old!r}"); continue
+        if dict((x[0], x[1]) for x in evaluate(dict(base, **{AD: t.replace(old, new)})))[lab[k][0]]:
+            ok = False; print(f"  NOT CAUGHT  weights139 [{k}]: {old} -> {new}")
+        else:
+            caught += 1; print(f"  caught      weights139 [{k}]: {old} -> {new}")
+    ours, ref = (v2rec("weights139")["flux"][k] for k in ("cm-2_per_POT", "ref_7_cm-2_per_POT"))
+    for what, plant, fails in (
+            ("one row more", lambda d: d["events"].update(in_the_file=32849104), "rows"),
+            ("one row more without a true q3", lambda d: d["events"].update(without_a_true_q3=1328, without_either_or_both=2802), "undefined"),
+            ("a count that is not q3 plus W", lambda d: d["events"].update(without_a_true_q3=1328), "undefined rows"),
+            ("an eighteenth pair", lambda d: (d["completeness"]["each_pair"].append(pair), d["completeness"].update(pairs=18, fine_cells_that_differ_from_1=36)), "completeness pairs one"),
+            ("one pair fewer than counted", lambda d: d["completeness"]["each_pair"].pop(), "completeness largest pairs one"),
+            ("the largest difference 4.4e-4, not below the bound", off(4.4e-4), "largest"), ("the largest difference 4.5e-4", off(4.5e-4), "largest"),
+            ("every difference below 4.3e-4, so the bound is too loose", smaller, "largest"),
+            ("a pair with differences of one sign", lambda d: d["completeness"]["each_pair"][2].update(c_minus_1=[1e-4, 1e-4]), "pairs one"),
+            ("the last pair with differences of one sign", lambda d: d["completeness"]["each_pair"][16].update(c_minus_1=[-1e-4, -1e-4]), "pairs one"),
+            ("written by another program", lambda d: d.update(program_sha256="0" * 64), "one"),
+            ("sixteen pairs, consistently counted", lambda d: (d["completeness"]["each_pair"].pop(), d["completeness"].update(pairs=16, fine_cells_that_differ_from_1=32,
+             largest_difference=max(abs(x) for p in d["completeness"]["each_pair"] for x in p["c_minus_1"]))), "completeness pairs one"),
+            ("a pair whose cells are not neighbors", lambda d: d["completeness"]["each_pair"][2]["cells"].__setitem__(1, [3, 7, 4, 5, 3]), "pairs one"),
+            ("a pair whose edge is not between its cells", lambda d: d["completeness"]["each_pair"][2].update(edge=5.0), "pairs one"),
+            ("the integrals change by 3.4e-6 with completeness 1", largest("relative_difference_with_completeness_1", 7, 3.4e-6), "c1"),
+            ("our flux 6.253e-8", flux(6.253e-8, ref), "flux"), ("Ref. [7]'s flux 6.33e-8", flux(ours, 6.33e-8), "flux"),
+            ("R05 off by 1e-7 from the reported integral", largest("relative_difference_from_the_reported", 5, 1e-7), "single"),
+            ("double-precision weights", lambda d: d["sixteen_cells"].update(weights_type="float64"), "single"),
+            ("a run that is not bit for bit", lambda d: d["the_run_that_wrote_the_weights"].update(bit_for_bit=False), "bit"),
+            ("a control that failed", lambda d: d["the_run_that_wrote_the_weights"]["control"].update({"pass": False}), "bit"),
+            ("another cross-section array", lambda d: d["the_run_that_wrote_the_weights"]["control"]["arrays"].update(xsec_flat=False), "bit"),
+            ("the 135 MeV definition", lambda d: d.update(definition="135 MeV"), "rows undefined completeness largest pairs flux c1 bit single one")):
+        d = copy.deepcopy(v2rec("weights139"))
+        plant(d)
+        if d == v2rec("weights139"):
+            ok = False; print(f"  NOT FOUND   weights139 record plant {what}"); continue
+        try:
+            V2_OVERRIDE["weights139"] = d
+            r = dict((x[0], x[1]) for x in evaluate(dict(base)))
+        finally:
+            V2_OVERRIDE.pop("weights139", None)
+        for k in fails.split():
+            if r[lab[k][0]]:
+                ok = False; print(f"  NOT CAUGHT  weights139 [{k}]: {what}")
+            else:
+                caught += 1; print(f"  caught      weights139 [{k}]: {what}")
     return caught, ok
 
 
@@ -4973,8 +5175,10 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Re-pinned 2026-12-23 (version 2): values_note.tex is the builder's third source, with the disposition VERSION-2 and
 # the note: items; the anchors of the version 2 text follow their sentences: 2509 -> 2523 sites, 241 -> 275 rows
 # (build_manifest.py --strict). Was ad383a63, 2509.
-CPUB_SHA = "bf0512aaf3ea04067009b98d2478c26155bd456482b4105d7c86885ddd84363e"
-CPUB_NSITES = 2523
+# Re-pinned 2026-12-23 (Fig. 2 and App. D at 139.57 MeV): 275 -> 276 rows, 2523 -> 2526 sites (build_manifest.py --strict).
+# Was bf0512aa, 2523.
+CPUB_SHA = "2534a16c698bca398d718881b6b17c075a33a81458517c66b731669250cc66e2"
+CPUB_NSITES = 2526
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -5156,8 +5360,28 @@ CHECKS = [
     # the restructure (PR #2), in sec3_strategy.tex.
     # Trim round 2026-12-08: the rewritten Sec. 3.2 prints VL149, the VL151 highest-W and joint values and VL152 in new
     # sentences (bound there); the VL151 "other cells" value left the note and is bound to its verbatim records copy.
-    ("purity bias, highest-W cells (VL149)", "sec3_strategy.tex",
+    # 2026-12-23 (version 2): Sec. 3.2 and Fig. 2 give the tests at 139.57 MeV (#2767, #2775), recomputed from each pseudo-experiment or
+    # quantity. "Within" and "no more than" are bounds, so their mode is "below". The 135 MeV rows read the records' copies.
+    ("Sec. 3.2 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)", "sec3_strategy.tex",
      r"the purity result is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low in most of the highest-\$W\$ column",
+     lambda: _of(_purity139() if _purity139_low() else None, "low", "high"), "round"),
+    ("Sec. 3.2 (139.57 MeV): background over signal at reconstructed W of 3 GeV or more (bias-139.json e8af6486)", "sec3_strategy.tex",
+     r"where background is about \$([0-9.]+)\\%\$ of the signal", lambda: _of(_purity139(), "background_percent"), "round"),
+    ("Sec. 3.2 (139.57 MeV): largest residual in the (E_avail, W) plane (result.json 1517766f)", "sec3_strategy.tex",
+     r"comes within \$([0-9.]+)\\%\$ of the truth in every cell of the plane", lambda: _of(_closure153(), "plane_percent"), "below"),
+    ("Sec. 3.2 (139.57 MeV): largest residual over the 153 quantities (result.json 1517766f)", "sec3_strategy.tex",
+     r"no tested quantity, the joint cells included, is off by more than \$([0-9.]+)\\%\$\.", lambda: _of(_closure153(), "all_percent"), "below"),
+    ("Sec. 3.2 (139.57 MeV): the largest offset in standard errors, and the limit (result.json 1517766f)", "sec3_strategy.tex",
+     r"the largest offset is ([0-9.]+) standard errors, just under the closure criterion's limit of ([0-9.]+) \(Fig",
+     lambda: _of(_closure153(), "all_t", "limit"), "round"),
+    ("Fig. 2 caption (139.57 MeV): the cells (result.json 1517766f)", "sec3_strategy.tex",
+     r"with simulated backgrounds in the ([0-9]+) \$\(E_\{\\mathrm\{avail\}\},W\)\$ cells", lambda: _of(_closure153(), "cells"), "round"),
+    ("Fig. 2 caption (139.57 MeV): the pseudo-experiments of (a) (bias-139.json e8af6486)", "sec3_strategy.tex",
+     r"\(a, ([0-9]+) pseudo-experiments\)", lambda: _of(_purity139(), "n"), "round"),
+    ("Fig. 2 caption (139.57 MeV): the pseudo-experiments of (b) (result.json 1517766f)", "sec3_strategy.tex",
+     r"\(b, ([0-9]+)\), on one color scale", lambda: _of(_closure153(), "n"), "round"),
+    ("purity bias, highest-W cells (VL149)", "records_r11_trim.tex",
+     r"the highest-\$W\$ column of the \$E_\{\\mathrm\{avail\}\}\$--\$W\$ plane is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low",
      purity_bias_range, "round"),
     # Q12 (2026-12-12): Fig. bkg-residual-note shows the final estimator; the low-capacity control's highest-W range moved
     # with its joint cells to the appendix figure (app_bkg_closure.tex), and Sec. 3.2 prints the final estimator's.
@@ -5165,13 +5389,11 @@ CHECKS = [
     ("negative-weight residual, highest-W cells, low-capacity refinement control (VL151)", "records_r11_trim.tex",
      r"reduces the absolute residuals to \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$ in that column", negweight_highw_range,
      "round"),
-    ("final estimator: largest (E_avail, W) residual (s5e assess_receipt 84266e30 points.nominal ew_max_abs_pct)",
-     "sec3_strategy.tex", r"comes within \$([0-9.]+)\\%\$ of the truth in every cell of the plane",
-     lambda: s5e_nominal("ew_max_abs_pct"), "round"),
-    ("final estimator: largest residual and |t| over the 153 quantities (s5e assess_receipt 84266e30 points.nominal "
-     "all_max_abs_pct, max_abs_t)", "sec3_strategy.tex",
-     r"is off by more than \$([0-9.]+)\\%\$ or by more than ([0-9.]+) standard errors of its mean",
-     lambda: (s5e_nominal("all_max_abs_pct"), s5e_nominal("max_abs_t")), "round"),
+    # Retired 2026-12-23 (version 2): the final estimator's largest residuals in the 135 MeV version, 0.09% and 0.10%. No document
+    # prints them any more. Its largest offset, 2.7 standard errors, is still in the records.
+    ("final estimator: largest |t| over the 153 quantities in the 135 MeV version (s5e assess_receipt 84266e30 points.nominal max_abs_t)",
+     "records_r11_trim.tex", r"in 40 fresh pseudo-experiments, with a largest deviation of ([0-9.]+) standard errors",
+     lambda: s5e_nominal("max_abs_t"), "round"),
     ("negative-weight residual, other (E_avail, W) cells (VL151)", "records_r11_trim.tex",
      r"in that column and to at most \$([0-9.]+)\\%\$", negweight_other_ew_max, "round"),
     # Q12b (2026-12-13): Sec. 3.2's low-capacity sentence is withdrawn; the value binds its verbatim records copy.
@@ -5187,22 +5409,22 @@ CHECKS = [
     ("other fixed shapes, most affected cell (VL154)", "primer_body.tex",
      r"the effect is \\SIrange\{([0-9.]+)\}\{([0-9.]+)\}\{\\percent\} in the worst cell", shapes_range, "round"),
     # EVW5D, App. D. The exponents are fixed in the patterns, so a changed exponent is not found and fails.
-    ("EVW5D rows in weights.npz (run.json C-KEY n_rows)", "appD_reproducibility.tex",
+    # Re-bound 2026-12-23 (version 2, #2776): the deposit holds version 2's weights, measured again in weights139.json.
+    ("WEIGHTS139 rows in the weights file (weights139.json abda7890)", "appD_reproducibility.tex",
      r"per-event OmniFold weights on the \\num\{([0-9]+)\} simulated events that pass the truth selection",
-     lambda: float(evw5d()["run"]["controls"]["C-KEY"]["n_rows"]), "round"),
-    ("EVW5D rows outside the fine grid (run.json C-FLOW n_outside_grid)", "appD_reproducibility.tex",
-     r"Of these, \\num\{([0-9]+)\} have an undefined true",
-     lambda: float(evw5d()["run"]["controls"]["C-FLOW"]["n_outside_grid"]), "round"),
-    ("EVW5D stored completeness: cells off 1, and the largest |c - 1| (run.json C-COMPLETE)", "appD_reproducibility.tex",
-     r"The stored completeness differs from 1 in ([0-9]+) fine cells, by at most \\num\{([0-9.]+)e-4\}\.",
-     lambda: (float(evw5d()["run"]["controls"]["C-COMPLETE"]["n_cells_beyond_atol"]),
-              1e4 * evw5d()["run"]["controls"]["C-COMPLETE"]["max_abs_c_minus_1"]), "round"),
-    # One event per pair is a reading ("consistent with", DECISION-20261126 sec. 1), not a count: both 16s bind to the pairs.
-    ("EVW5D adjacent equal-and-opposite pairs, and the events they are consistent with (lane/c32.txt)",
-     "appD_reproducibility.tex",
-     r"These cells form ([0-9]+) adjacent pairs with equal and opposite differences\. This pattern is consistent with "
-     r"([0-9]+) events that lie within single-precision rounding of a cell edge\.",
-     lambda: (float(evw5d_pairs()), float(evw5d_pairs())), "round"),
+     lambda: _of(_weights139(), "rows"), "round"),
+    ("WEIGHTS139 rows with an undefined true q3 or W, 1327 + 1474 (weights139.json abda7890)", "appD_reproducibility.tex",
+     r"Of these, \\num\{([0-9]+)\} have an undefined true", lambda: _of(_weights139(), "undefined"), "round"),
+    ("WEIGHTS139 stored completeness: the cells off 1 (weights139.json abda7890)", "appD_reproducibility.tex",
+     r"The stored completeness differs from 1 in ([0-9]+) fine cells, by at most", lambda: _of(_weights139(), "cells"), "round"),
+    # "By at most" is a bound: the largest |c - 1| is 4.333e-4, so 4.3 fails, and so does the looser 4.5.
+    ("WEIGHTS139 stored completeness: the largest |c - 1|, a bound (weights139.json abda7890)", "appD_reproducibility.tex",
+     r"fine cells, by at most \\num\{([0-9.]+)e-4\}\. These cells form", lambda: _of(_weights139(), "largest_e4"), "below"),
+    ("WEIGHTS139 adjacent pairs, the two differences of opposite sign in every one (weights139.json abda7890)", "appD_reproducibility.tex",
+     r"These cells form ([0-9]+) adjacent pairs, with differences of opposite sign\. Each pair comes", lambda: _of(_weights139(), "pairs"), "round"),
+    ("WEIGHTS139 flux and its difference from Ref. [7]'s (weights139.json abda7890)", "appD_reproducibility.tex",
+     r"The flux enters as a single integrated value, \$([0-9.]+)\\times10\^\{-8\}\\,\\mathrm\{cm\}\^\{-2\}\$ per POT, which is \$([0-9.]+)\\%\$ below",
+     lambda: _of(_weights139(), "flux_e8", "below_percent"), "round"),
     # EVW2D, App. D. The exponents are fixed in the patterns, so a changed exponent is not found and fails.
     ("EVW2D rows in weights.npz (run.json C-KEY rows, = rows = constants.json rows)", "appD_reproducibility.tex",
      r"The weights cover the \\num\{([0-9]+)\} simulated events that pass the truth selection\.",
@@ -5252,8 +5474,8 @@ CHECKS = [
     ("H07 in Table 7: the sixteen cells' R4 max (KI-113-fixed, item1_a3.json)", "records_noteapp_statmethods.tex",
      r"The sixteen reported cells also fail, with shifts up to ([0-9.]+) statistical standard deviations\.",
      lambda: _ki113_r4_max(), "round"),
-    ("EVW5D sixteen integrals, change if c := 1 (lane/c1effect.txt)", "appD_reproducibility.tex",
-     r"changes the sixteen cell integrals by at most \\num\{([0-9.]+)e-6\} of their values", lambda: 1e6 * evw5d()["c1"],
+    ("WEIGHTS139 sixteen integrals, change if c := 1 (weights139.json abda7890)", "appD_reproducibility.tex",
+     r"changes the sixteen cell integrals by at most \\num\{([0-9.]+)e-6\} of their values", lambda: _of(_weights139(), "completeness_1_e6"),
      "round"),
     # The 3D spectrum and anchor (RE-1 P3; RE-2 part C refined arm against E_R). The exponents are fixed in the patterns.
     ("3D spectrum: lowest bin and [3, 100] GeV bin (RE1-REPORT-2.md:328-329, run2/f/numbers.json p3)",
@@ -5993,6 +6215,11 @@ V2_PINS = {
                  "c7fcd77cf556898976ab23f2e7558c68631b95003f822c9d59c3165a17c352a4"),
     "closure": ("v2-20261130/closure139-20261222/nominal-result-20261223/result.json",
                 "f6cda105cb19147c0739cb9e0f4194cb4b6db51580b915c7a94d45f051adf07f"),
+    "purity139": ("v2-20261130/purity139-20261222/bias-139.json", "e8af6486bbd78cb8ac424921b05bc47767763af791707da0eebd1fa5a011cd71"),
+    "closure153": ("v2-20261130/closure139-20261222/nominal-153-result-20261223/result.json",
+                   "1517766faaea34ffe52ca658579f130f3704ffe375b7a59a6290c9f35bee1117"),
+    "weights139": ("v2-20261130/weights139-20261223/weights139.json", "abda789013e5f32421e764e1a413d387460629b3952ff85118459c3190248101"),
+    "pion-mass": ("../DECISION-20261222-joseph-sec2-pion-mass.md", "56b7b2aff759222c9b0f86fde08e4ec5bdcd6e5d9132f0d973674906dc8fbd37"),
     "placement": (V2_RHO + "placement/placement.tsv", "6de0213fa5e4721477ebe4859a6825bf3d7352fb5a8eaf536464d543e3c54a2f"),
     "placement-log": (V2_RHO + "placement/run.txt", "ffbb4b8f3c0b6bbeef09f2c95ebb9f5c29c8c85f0cc7cf1d3e102a68799cef26"),
     "scan": (V2_RHO + "scan/out/scan.tsv", "26f3a181970ed9256b52e3f0811a65d443c2d9ce69f9deed09d9f01f19acdb01"),
@@ -6047,6 +6274,153 @@ def _nominal139(s: dict[str, str]) -> bool:
     return (all(abs(a - x["t"]) < 1e-9 for a, x in zip(t, c)) and max(map(abs, t)) <= d["limit"]
             and d["verdict"] == "meets" and d["cells_that_miss"]["number"] == 0
             and m.groups() == (f"{d['limit']:.1f}", f"{100 * abs(c[top]['mean']):.2f}", f"{abs(t[top]):.1f}"))
+
+
+def _purity139() -> dict | None:
+    """Sec. 3.2 and Fig. 2(a), purity subtraction at 139.57 MeV, recomputed from each pseudo-experiment's residuals (9 with background, 4
+    without, the same first 4 seeds). None unless the record's own means and errors are these. The six cells are the highest-W cells
+    without the corner EW41 (RULES.md, section 2, fixed before the results)."""
+    try:
+        d = v2rec("purity139")
+        if (d["schema"] != "purity139-bias/1" or d["definition"] != "139" or d["cells"] != [f"EW{i}" for i in range(42)]
+                or not d["rules_sha256"].startswith("2af27cfb8d6ca23d")):
+            return None
+        mean, err = {}, {}
+        for arm, n in (("bkg", 9), ("nobkg", 4)):
+            e = d[arm]["each_percent"]
+            if d[arm]["n"] != n or d["seeds"][arm] != list(range(73001, 73001 + n)) or [len(x) for x in e] != [42] * n:
+                return None
+            mean[arm] = [sum(x[i] for x in e) / n for i in range(42)]
+            err[arm] = [math.sqrt(sum((x[i] - mean[arm][i]) ** 2 for x in e) / (n - 1) / n) for i in range(42)]
+            if any(abs(a - b) > 1e-9 for ours, theirs in ((mean[arm], d[arm]["mean_percent"]), (err[arm], d[arm]["standard_error_percent"]))
+                   for a, b in zip(ours, theirs, strict=True)):
+                return None
+        six = [5, 11, 17, 23, 29, 35]
+        paired = {i: sum(x[i] for x in d["bkg"]["each_percent"][:4]) / 4 for i in six}
+        return {"n": 9, "low": min(-mean["bkg"][i] for i in six), "high": max(-mean["bkg"][i] for i in six), "corner": mean["bkg"][41],
+                "all_low": all(mean["bkg"][i] < -3 * err["bkg"][i] for i in six), "mean": {i: mean["bkg"][i] for i in six},
+                "left_without_background": max(abs(mean["nobkg"][i] / paired[i]) for i in six),
+                "background_percent": 100 * d["background_over_signal_high_W"]}
+    except (KeyError, TypeError, ValueError, OSError, ZeroDivisionError):
+        return None
+
+
+def _closure153() -> dict | None:
+    """Sec. 3.2 and Fig. 2(b), the sixteen-cell estimator at nominal truth at 139.57 MeV: the largest offsets over the 42 (E_avail, W)
+    cells and over all 153 quantities, recomputed from each quantity's mean and standard error. None unless the record agrees."""
+    try:
+        d = v2rec("closure153")
+        q = d["quantities"]
+        names = [x["name"] for x in q]
+        joint = [x for x in names if re.fullmatch(r"J[0-9]+", x)]
+        t = [x["mean"] / x["standard_error"] for x in q]
+        if (d["schema"] != "closure139-nominal-153/1" or d["n"] != 40 or len(set(names)) != 153 or len(joint) != 109
+                or names[:42] != [f"EW{i}" for i in range(42)] or set(names[42:]) - set(joint) != {"EW_all_ones", "total_integrated"}
+                or not d["inputs_sha256"]["DECLARATION.md"].startswith("534643a6ecf5b1cf") or any(abs(a - x["t"]) > 1e-9 for a, x in zip(t, q))
+                or d["misses"]["number"] != sum(abs(x) > d["limit"] for x in t)):
+            return None
+        pct = [100 * abs(x["mean"]) for x in q]
+        return {"n": d["n"], "cells": 42, "limit": d["limit"], "plane_percent": max(pct[:42]), "all_percent": max(pct),
+                "plane_t": max(map(abs, t[:42])), "all_t": max(map(abs, t)), "mean": [100 * x["mean"] for x in q[:42]]}
+    except (KeyError, TypeError, ValueError, OSError, ZeroDivisionError):
+        return None
+
+
+def _of(d: dict | None, *keys: str) -> tuple[float, ...]:
+    """These numbers of a recomputed record, or -1.0, which no printed value matches."""
+    return tuple(float(d[k]) if d else -1.0 for k in keys)
+
+
+def _purity139_low(s: dict[str, str] | None = None) -> bool:
+    """RULES.md's condition for "low in most of the highest-W column": all six cells low by more than 3 standard errors."""
+    p = _purity139()
+    return bool(p) and p["all_low"]
+
+
+def _purity139_cause(s: dict[str, str]) -> bool:
+    """RULES.md's condition for the cause: also, without background less than a tenth of the bias is left in each of the six cells."""
+    return _purity139_low() and _purity139()["left_without_background"] < 0.1
+
+
+def _closure153_meets(s: dict[str, str]) -> bool:
+    """No quantity beyond the limit 3.6, and the largest offset in Fig. 2(b)'s 42 cells is 3.57 standard errors, as the caption says."""
+    c = _closure153()
+    return bool(c) and c["limit"] == 3.6 and c["all_t"] <= c["limit"] and f"{c['plane_t']:.2f}" == "3.57"
+
+
+def _closure153_just_under(s: dict[str, str]) -> bool:
+    """The largest of all 153 offsets is below the limit, by less than 0.05 standard errors ("just under")."""
+    c = _closure153()
+    return bool(c) and 0 < c["limit"] - c["all_t"] < 0.05
+
+
+def _pion_constants(s: dict[str, str]) -> bool:
+    """The decision that changed the constant of each charged pion from 135 to 139.57 MeV in Eq. (1), and Eq. (1) as printed."""
+    d = v2rec("pion-mass")
+    return (d.count("1. 135 becomes 139.57 in the available-energy equation and in the sentence that introduces it.") == 1
+            and d.count("we subtract \\SI{135}{MeV}, the neutral-pion mass, from each charged pion's energy.") == 1
+            and text("sec2_datasets.tex", s).count("\\sum_{\\pi^\\pm}(E_{\\pi^\\pm}-139.57\\,\\mathrm{MeV})") == 1)
+
+
+def _scan_end(s: dict[str, str]) -> bool:
+    """tier3-design's condition for the short end of Sec. 5.1's scan paragraph (NOTE-SENTENCES-ADDITION-3.md 8a752037): the paragraph before
+    prints the full statement on our covariance. Without it, the longer end of NOTE-SENTENCES-ADDITION-2.md has to come back."""
+    t = text("sec5_xsec.tex", s)
+    full, scan = "\\fvval{vp-PASSAGE-shape-ours}", "We also compared them with both covariances, for assumed correlations"
+    # the whole line: _note_macro's value ends at the first closing brace, which here is that of \\SI{135}
+    line = [x for x in s["values_note.tex"].splitlines() if x.startswith("\\@namedef{fv@vp-PASSAGE-shape-ours}{")]
+    return (t.count(full) == t.count(scan) == 1 and t.index(full) < t.index(scan) and _rho_setup(s)
+            and len(line) == 1 and line[0].count(SCAN_FULL) == 1)
+
+
+SCAN_FULL = ("In pseudo-experiments made with the \\SI{135}{MeV} version, at two GENIE tunes and with one simulated sample, the joint region of our "
+             "covariance never covers the truth, so a large value with ours need not mean that the two results disagree.")
+
+
+def _fig2_139_removed(s: dict[str, str]) -> bool:
+    """RULES.md's condition for Fig. 2's title: the purity result is low in the six cells and the estimator meets its limit in every
+    quantity. In each of the six cells, its mean residual is also less than a tenth of purity subtraction's."""
+    p, c = _purity139(), _closure153()
+    return _purity139_low() and _closure153_meets(s) and all(abs(c["mean"][i]) < 0.1 * abs(m) for i, m in p["mean"].items())
+
+
+WEIGHTS139_PROGRAM = "nd-unfolding/weights139/measure_weights.py"  # wrote weights139.json (#2776)
+
+
+def _weights139() -> dict | None:
+    """App. D's numbers for the 139.57 MeV weights, recomputed from weights139.json's parts where it has them: the rows with an undefined
+    true q3 or W, the pairs of fine cells (each cell once, neighbors along the named variable, the named edge between them, opposite
+    signs in every pair, one event weight), the largest |c - 1|, the sixteen integrals' largest changes, and the flux against Ref. [7]'s.
+    "program": the record was written by the committed program. None unless its summaries agree with them."""
+    try:
+        d = v2rec("weights139")
+        ev, c, r, run = d["events"], d["completeness"], d["sixteen_cells"], d["the_run_that_wrote_the_weights"]
+        edges = evw5d()["constants"]["edges"]                                 # the fine grid's: the same in both versions
+        pairs, cells, off = c["each_pair"], [], []
+        for p in pairs:
+            a, b = p["cells"]
+            k = ("pt", "pz", "eavail", "q3", "W").index(p["variable"])
+            if ([y - x for x, y in zip(a, b, strict=True)] != [int(i == k) for i in range(5)] or edges[p["variable"]][b[k]] != p["edge"]
+                    or p["c_minus_1"][0] * p["c_minus_1"][1] >= 0 or not p["prior_weight_of_the_event"] > 0):
+                return None
+            cells += [tuple(a), tuple(b)]
+            off += [abs(x) for x in p["c_minus_1"]]
+        kept, one = r["relative_difference_from_the_reported"], r["relative_difference_with_completeness_1"]
+        flux, below = d["flux"]["cm-2_per_POT"], 100 * (1 - d["flux"]["cm-2_per_POT"] / d["flux"]["ref_7_cm-2_per_POT"])
+        if (d["schema"] != "weights139/1" or d["definition"] != "139.57 MeV" or len(set(cells)) != len(cells)
+                or len(cells) != c["fine_cells_that_differ_from_1"] or c["pairs"] != len(pairs) or max(off) != c["largest_difference"]
+                or ev["without_a_true_q3"] + ev["without_a_true_W"] != ev["without_either_or_both"]
+                or any(len(x["per_cell"]) != 16 or max(x["per_cell"]) != x["largest"] for x in (kept, one))
+                or abs(below - d["flux"]["below_ref_7_percent"]) > 1e-9):
+            return None
+        return {"rows": ev["in_the_file"], "undefined": ev["without_either_or_both"], "cells": len(cells), "largest_e4": 1e4 * max(off),
+                "pairs": len(pairs), "completeness_1_e6": 1e6 * one["largest"], "flux_e8": 1e8 * flux, "below_percent": below,
+                "program": hashlib.sha256((HERE.parents[1] / WEIGHTS139_PROGRAM).read_bytes()).hexdigest() == d["program_sha256"],
+                "single": r["weights_type"] == "float32" and kept["largest"] < 2 ** -24,
+                "bit_for_bit": run["bit_for_bit"] is True and run["control"]["pass"] is True and run["control"]["arrays"] == {"shape": True, "xsec_flat": True}
+                and run["control"]["members_equal"] is True and run["control"]["captured_equals_remade"] is True}
+    except (KeyError, TypeError, ValueError, IndexError, OSError, ZeroDivisionError):
+        return None
 
 
 def _note_macro(s: dict[str, str], name: str) -> str:
@@ -6249,8 +6623,7 @@ Q8_CAPTION = ("in units of $10^{-38}\\,\\mathrm{cm}^2$ per GeV per nucleon.",
               "Lower panel: our result and its uncertainty, divided by each prediction.")
 Q8_CODE = ("show, k = slice(0, 6), 1e38", "top.errorbar(c[show], (f / w * k)[show], (s / w * k)[show],",
            "low.errorbar(c[show], (f / p)[show], (s / p)[show],")
-Q8_PULL_BODY = ("The correlation between the two results is not known, so we also compared them with both covariances for assumed "
-                "correlations $\\rho$ from 0 to 1.")
+Q8_PULL_WHY = "The two results share data and much of the flux model, and their correlation is not known, so"  # in vp-PASSAGE-shape-ours
 
 
 def _q8_fig8(s: dict[str, str]) -> bool:
@@ -6264,8 +6637,11 @@ def _q8_fig8(s: dict[str, str]) -> bool:
 
 
 def _q8_pulls(s: dict[str, str]) -> bool:
-    """Sec. 5.1 states the reason once, and the records' design says the cross covariance cannot be formed."""
-    return text("sec5_xsec.tex", s).count(Q8_PULL_BODY) == 1 and _r10_nojoint(s)
+    """Sec. 5.1 (sec:results-compare) states the reason once, since 2026-12-23 only in the generated vp-PASSAGE-shape-ours, and the
+    records' design says the cross covariance cannot be formed."""
+    t = text("sec5_xsec.tex", s)
+    return (t.count("\\fvval{vp-PASSAGE-shape-ours}") == 1 and _note_macro(s, "vp-PASSAGE-shape-ours").count(Q8_PULL_WHY) == 1
+            and _r10_nojoint(s))
 
 
 # Q9 (note-exec, 2026-12-11; Joseph via director-note): Sec. 5.3's joint generator tests set their own thresholds.
@@ -6431,13 +6807,17 @@ S5R_CLAIMS = (
      "is generated)", "\\fvval{vp-PASSAGE-r16-below}", _s5r_below),
     ("S5R-47 Sec. 5.1: the comparison over an assumed correlation, two families, every rho from 0 to 1, the 95% limit "
      "(rho-scan placement.tsv, run.txt)",
-     "The correlation between the two results is not known, so we also compared them with both covariances for assumed correlations "
+     "We also compared them with both covariances, for assumed correlations "
      "$\\rho$ from 0 to 1. We modeled the correlation in two ways and report where both give a distance above the $95\\%$ limit of "
      "the test.", _rho_setup),
     ("S5R-29 Sec. 5.1: each covariance converted at its own result, the shapes are above the limit for every rho (rho-scan, "
      "declared: D [0, 1])",
      "With each covariance converted at its own result, the choice we had fixed in advance, the shapes differ by more than the limit "
      "for every $\\rho$. After seeing this, we also converted both covariances at the values of", _rho_declared),
+    ("S5R-50 Sec. 5.1: the end of the scan paragraph, only while the paragraph before prints the full statement on our covariance "
+     "(tier3-design, NOTE-SENTENCES-ADDITION-3.md 8a752037; vp-PASSAGE-shape-ours)",
+     "The scan also uses our covariance, which we have not tested together with that of Ref.~\\cite{MINERvA:2021owq}, so here too a distance "
+     "above the limit need not mean that the two results disagree.", lambda s: _scan_end(s)),
     ("S5R-28 Sec. 5.1: the rates are never above their limit (rho-scan scan.tsv: rate JOINT D none, N [0, 1])",
      "The total rates do not differ by more than their limit for any $\\rho$.", _rho_rate),
     ("S5R-31 Sec. 5.2: the two definitions of E_avail give the same prior population in the first cell and 0.15% more in the second, "
@@ -6562,9 +6942,9 @@ def _whole_percent(ratio) -> int | None:
 
 
 def _v2_intro_pct(s: dict[str, str]) -> bool:
-    """Sec. 1 rounds \\ratioTot, which is the separate 2D unfolding's. The five-observable result must round to the same integer."""
-    r = re.findall(r"\\newcommand\{\\ratioTot\}\{([0-9.]+)\}", text("values.tex", s))
-    return len(r) == 1 and _whole_percent(r[0]) == _whole_percent(v2rec("comparison")["with_minerva_M205"]["integral_ratio"]) == 1
+    """Sec. 1's "to about 1%" is the five-observable result's difference from Ref. [7], rounded to a whole percent."""
+    n = _whole_percent(v2rec("comparison")["with_minerva_M205"]["integral_ratio"])
+    return n == 1 and _note_macro(s, "vp-int-dpct-whole") == str(n)
 
 
 V2_FRONT_CLAIMS = (
@@ -6581,9 +6961,9 @@ V2_FRONT_CLAIMS = (
     ("V2F-5 Sec. 1: 2p2h closes more than half of the gap below 0.4 GeV (figures.json two_p_two_h, recomputed)", "sec_intro.tex",
      "Adding the Valencia two-particle--two-hole contribution to GENIE 2.12.10 closes more than half of the gap to our result below "
      "$E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$,", _v2_mec_share),
-    ("V2F-6 Sec. 1: the integral's rounded percentage, from the separate unfolding's ratioTot, is also the five-observable result's",
+    ("V2F-6 Sec. 1: the integrated cross section to about 1%, the five-observable result's (comparison.json integral_ratio 1.0087)",
      "sec_intro.tex", "reproduces the integrated cross section of Ref.~\\cite{MINERvA:2021owq} to about "
-     "$\\fpeval{round(100*(\\ratioTot-1),0)}\\%$,", _v2_intro_pct),
+     "$\\fvval{vp-int-dpct-whole}\\%$,", _v2_intro_pct),
     ("V2F-7 Sec. 1: the three hydrocarbon predictions below the result in every high-pT cell (fived16_combined_values.json)",
      "sec_intro.tex", "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell,", _v2_below),
 )
@@ -7849,7 +8229,18 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-49", S5, "Open triangles mark where the summed result is less accurate", "Open triangles mark where the summed result is more accurate"),
               ("S5R-42", S5, "These are not statistical pulls (", "These are statistical pulls ("),
               ("S5R-42", S5, "pulls (Sec.~\\ref{sec:results-compare}).}", "pulls (Sec.~\\ref{sec:results-tension}).}"),
-              ("S5R-42", S5, "The correlation between the two results is not known, so", "The correlation between the two results is known, so"),
+              ("S5R-42", VN, "and their correlation is not known, so", "and their correlation is known, so"),
+              ("S5R-42", S5, "degrees of freedom. \\fvval{vp-PASSAGE-shape-ours}", "degrees of freedom."),
+              ("S5R-47", S5, "We also compared them with both covariances, for assumed", "We also compared them with one covariance, for assumed"),
+              ("S5R-47", S5, "assumed correlations $\\rho$ from 0 to 1.", "assumed correlations $\\rho$ from 0 to 0.5."),
+              # the short end of the scan paragraph without the full statement in the paragraph before, in four ways
+              ("S5R-50", S5, "degrees of freedom. \\fvval{vp-PASSAGE-shape-ours}", "degrees of freedom."),
+              ("S5R-50", VN, " In pseudo-experiments made with the \\SI{135}{MeV} version, at two GENIE tunes and with one simulated sample, the joint "
+               "region of our covariance never covers the truth, so a large value with ours need not mean that the two results disagree.", ""),
+              ("S5R-50", VN, "joint region of our covariance never covers the truth", "joint region of our covariance rarely covers the truth"),
+              ("S5R-50", VN, "a large value with ours need not mean", "a large value with ours means"),
+              ("S5R-50", S5, "which we have not tested together with that of", "which we have tested together with that of"),
+              ("S5R-50", S5, "above the limit need not mean", "above the limit means"),
               ("S5R-43", S5, "set their own thresholds with simulated pseudo-experiments",
                "set their thresholds from the nominal $\\chi^2$ distribution"),
               ("S5R-43", S5, "their decisions do not rely on the coverage", "their decisions rely on the coverage"),
@@ -8037,9 +8428,9 @@ def _v2_front_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("V2F-3", MN, "predictions lie below our central values", "predictions lie above our central values"),
             ("V2F-4", SI, "42 of the 205 bins differ", "43 of the 205 bins differ"),
             ("V2F-5", SI, "closes more than half of the gap", "closes about half of the gap"),
-            ("V2F-6", SI, "\\fpeval{round(100*(\\ratioTot-1),0)}", "\\fpeval{round(100*(\\ratioTot-1),1)}"),
-            ("V2F-6", "values.tex", "\\newcommand{\\ratioTot}{1.010}", "\\newcommand{\\ratioTot}{1.020}"),
-            ("V2F-6", "values.tex", "\\newcommand{\\ratioTot}{1.010}", "\\newcommand{\\ratioTot}{1.015}"),
+            ("V2F-6", SI, "\\fvval{vp-int-dpct-whole}", "\\fvval{vp-int-dpct-within}"),
+            ("V2F-6", "values_note.tex", "\\@namedef{fv@vp-int-dpct-whole}{1}", "\\@namedef{fv@vp-int-dpct-whole}{2}"),
+            ("V2F-6", "values_note.tex", "\\@namedef{fv@vp-int-dpct-whole}{1}", "\\@namedef{fv@vp-int-dpct-whole}{0.9}"),
             ("V2F-7", SI, "in every high-$p_T$ cell,", "in most high-$p_T$ cells,")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   V2F mutation {old!r}"); continue
@@ -8467,8 +8858,9 @@ def self_test() -> int:
         finally:
             STATE = saved
     # The EVW5D claims (not in CHECKS): each sentence reworded, and each planted receipt, must be rejected.
-    for old_s, new_s in (("cross section byte for byte.", "cross section to rounding."),
-                         ("to double-precision rounding.", "to single-precision rounding."),
+    for old_s, new_s in (("cross section bit for bit.", "cross section to rounding."),
+                         ("to single-precision rounding.", "to double-precision rounding."),
+                         ("Each pair comes from one event whose", "Each pair comes from two events whose"),
                          ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
                          ("The flux enters as a single integrated value,", "The flux enters as a binned value,"),
                          ("undefined true $q_3$ or $W$ and enter", "undefined true $q_3$, $W$, or $E_{\\mathrm{avail}}$ and enter"),
@@ -8501,18 +8893,11 @@ def self_test() -> int:
             print(f"  NOT CAUGHT  EVW5D planted: {what}"); ok = False
         else:
             caught += 1; print(f"  caught      EVW5D planted: {what}")
-    plant5("C-BIND xsec_flat bytes differ", lambda d: d["run"]["controls"]["C-BIND"].__setitem__("xsec_flat_bytes_equal", False))
-    plant5("controls verdict FAIL", lambda d: d["run"].__setitem__("controls_verdict", "FAIL"))
-    plant5("C-F from the rows 1e-12", lambda d: d["run"]["controls"]["C-F"].__setitem__("f_from_rows_max_rel", 1e-12))
     plant5("step0b tuple multisets differ", lambda d: d["step0b"].__setitem__("c_tuple_multiset_equal", False))
     plant5("a signal cell without denominator",
            lambda d: d["run"]["controls"]["C-COMPLETE"].__setitem__("n_signal_without_denominator", 1))
     plant5("one pT bin's flux 0.1% high",
            lambda d: d["constants"]["flux_per_m2_per_POT_by_pt_bin"].__setitem__(3, 1.001 * d["constants"]["flux_per_m2_per_POT_by_pt_bin"][3]))
-    plant5("a c32 cell's difference sign flipped", lambda d: d["cells"].__setitem__(0, (d["cells"][0][0], -d["cells"][0][1])))
-    plant5("a c32 cell dropped", lambda d: d["cells"].pop())
-    plant5("c := 1 effect 4.0e-6", lambda d: d.__setitem__("c1", 4.0e-6))
-    plant5("max |c - 1| 4.2e-4", lambda d: d["run"]["controls"]["C-COMPLETE"].__setitem__("max_abs_c_minus_1", 4.2e-4))
     # Joseph's two sentences of 2026-11-26: the outside-grid count, the code argument for its axes, and the phase space
     plant5("n_outside_grid 2802", lambda d: d["run"]["controls"]["C-FLOW"].__setitem__("n_outside_grid", 2802))
     plant5("C-FLOW rows not the truth-selected set",
@@ -9411,6 +9796,10 @@ def self_test() -> int:
     c, o = _rounding139_self_test(base)  # App. D.1's rounding paragraph, version 2
     caught += c; ok = ok and o
     c, o = _nominal139_self_test(base)  # Sec. 4.3's nominal closure test, version 2
+    caught += c; ok = ok and o
+    c, o = _fig2_139_self_test(base)  # Sec. 3.2, Fig. 2 and Sec. 6 at 139.57 MeV
+    caught += c; ok = ok and o
+    c, o = _weights139_self_test(base)  # App. D's weight numbers at 139.57 MeV
     caught += c; ok = ok and o
     c, o = _r11_self_test(base)
     caught += c; ok = ok and o

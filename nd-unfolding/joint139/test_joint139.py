@@ -289,6 +289,127 @@ class OneValue(Grids):
         R.read_ratio(p)
 
 
+class NothingLeft(Grids):
+    """Amendment 2, clarification 2. In cell 36, one of the real ones, a third of the merged-by-4 bins has too few generator events, and the generator has no cross section there, so nothing is left for them."""
+    CELL = 36
+
+    def setUp(self):
+        super().setUp()
+        where = R.s5p_truths.fine_cell_of_fine_grid(EDGES, R.CEDGES)
+        merged = R.s5p_truths.fine_cell_of_fine_grid(EDGES, R.s5p_truths.merged_edges(EDGES, R.CEDGES, 4))
+        self.here = where == self.CELL
+        ids = np.unique(merged[self.here])
+        self.assertGreater(len(ids), 3)
+        self.few = self.here & np.isin(merged, ids[::3])
+        self.vol = R.s5p_truths.volumes(EDGES).ravel()
+        self.only = np.zeros(243, bool)
+        self.only[[self.CELL, 9]] = True
+        self.n = np.where(self.few, 5.0, 1000.0)
+
+    def grids_with(self, left, share=1.0, seed=0):
+        """The two predictions and their counts; ``left``: what one bin of the few has, as a part of the cell. ``share``: a factor on the simulation in the few bins."""
+        x, y = self.x[R.FULL["nuwro_cv"]].ravel() * np.random.default_rng(seed).uniform(0.9, 1.1, self.few.size), self.x[R.MNVTUNE].ravel().copy()
+        x[self.few] = 0
+        y[self.few] *= share
+        i = np.flatnonzero(self.few)[0]
+        x[i] = left * (x * self.vol)[self.here].sum() / self.vol[i]
+        return x.reshape(SHAPE), y.reshape(SHAPE), self.n.reshape(SHAPE), np.full(SHAPE, 1000.0), EDGES, R.CEDGES, self.only
+
+    def both(self, merge, args):
+        """(this program's, s5p_truths' own) ratio and statistics."""
+        run = lambda: R.s5p_truths.fine_ratio(*args) if merge == 1 else R.s5p_truths.mid_ratio(*args, merge)  # noqa: E731
+        old = run()
+        with R.nothing_left_is_zero():
+            return run(), old
+
+    def shape_is_kept(self, rho, args):
+        self.assertTrue((rho[self.few] == 0).all())
+        self.assertGreater(np.ptp(rho[self.here & ~self.few]), 0.01)
+        got, want = ((v * self.vol)[self.here].sum() for v in (rho * args[1].ravel(), args[0].ravel()))
+        self.assertLess(abs(got / want - 1), 2e-12)
+
+    def test_inside_and_outside_the_tolerance_on_both_sides(self):
+        for merge in (1, 2, 4):
+            for left in (0.9e-12, -0.9e-12, 1.1e-12, -1.1e-12):
+                with self.subTest(merge=merge, left=left):
+                    args = self.grids_with(left)
+                    (rho, acc), (old, was) = self.both(merge, args)
+                    if abs(left) < 1e-12:
+                        self.shape_is_kept(rho, args)
+                        self.assertEqual((acc["coarse_cells_reverted_to_coarse"], acc["remainder_counted_as_0"]), (0, [self.CELL]))
+                        self.assertEqual(acc["changed_by_the_remainder_rule"], [self.CELL] if left < 0 else [])
+                        np.testing.assert_array_equal(rho[~self.here], old[~self.here])
+                        self.assertEqual(acc["coarse_cells_carrying"], was["coarse_cells_carrying"])
+                        self.assertEqual((acc["rho_min"], acc["rho_max"]), (0, rho.max()))
+                        self.assertEqual(acc["fraction_of_N_in_resolved_fine_cells"], acc["N_in_resolved_fine_cells"] / acc["N_in_carrying_cells"])
+                        self.assertAlmostEqual(acc["fraction_of_N_in_resolved_fine_cells"], 1, places=11)
+                    else:
+                        np.testing.assert_array_equal(rho, old)
+                        self.assertEqual(acc, was | {"remainder_counted_as_0": [], "changed_by_the_remainder_rule": []})
+                    self.assertEqual(was["coarse_cells_reverted_to_coarse"], int(left < 0))
+
+    def test_a_difference_that_is_only_rounding(self):
+        """As in the real files: exactly nothing is left, and the two sums differ in their last digit. On every grid some cells come out below 0."""
+        for merge in (1, 2, 4):
+            below = 0
+            for seed in range(40):
+                args = self.grids_with(0.0, seed=seed)
+                (rho, acc), (old, was) = self.both(merge, args)
+                self.shape_is_kept(rho, args)
+                self.assertEqual((acc["coarse_cells_reverted_to_coarse"], acc["remainder_counted_as_0"]), (0, [self.CELL]))
+                self.assertEqual(acc["changed_by_the_remainder_rule"], [self.CELL] * was["coarse_cells_reverted_to_coarse"])
+                if was["coarse_cells_reverted_to_coarse"]:
+                    below += 1
+                    self.assertLess(np.ptp(old[self.here]), 1e-12)
+                else:
+                    np.testing.assert_allclose(rho, old, rtol=0, atol=1e-9)
+            self.assertTrue(0 < below < 40, (merge, below))
+
+    def test_the_statistics_are_of_both_parts(self):
+        """s5p_truths runs once on the cells with nothing left and once on the others."""
+        for cell, top in ((self.CELL, 9.0), (9, 9.0)):
+            args = list(self.grids_with(0.0))
+            i = np.flatnonzero((R.s5p_truths.fine_cell_of_fine_grid(EDGES, R.CEDGES) == cell) & ~self.few)[0]
+            args[0] = args[0].copy()
+            args[0].ravel()[i] = top * args[1].ravel()[i]
+            (rho, acc), _ = self.both(1, args)
+            self.assertEqual((acc["rho_max"], acc["coarse_cells_carrying"]), (rho.max(), 2))
+            self.assertAlmostEqual(acc["rho_max"], top)
+
+    def test_the_two_programs_must_agree_on_the_bins(self):
+        real = R.s5p_truths.fine_ratio
+        for wrong in ({"fine_cells_resolved": 1}, {"coarse_cells_reverted_to_coarse": 1}):
+            def other(*a, wrong=wrong, **k):
+                rho, acc = real(*a, **k)
+                return rho, acc | wrong
+            self.assertRaisesRegex(R.Stop, "not s5p_truths' own", R.fine_ratio, *self.grids_with(0.0), real=other)
+
+    def test_a_remainder_of_0_over_almost_no_simulation(self):
+        (rho, acc), (_, was) = self.both(1, args := self.grids_with(0.5e-12, share=1e-15))
+        self.shape_is_kept(rho, args)
+        self.assertEqual((acc["changed_by_the_remainder_rule"], was["coarse_cells_reverted_to_coarse"]), ([self.CELL], 1))      # the shared ratio was above 10
+
+    def test_the_file(self):
+        """The whole way: the ratio, the count and the lists of a file, and s5p_truths is itself again afterwards."""
+        real, name, rel = R.s5p_truths.fine_ratio, "M2-nuwro_cv", R.FULL["nuwro_cv"]
+        seed = next(s for s in range(40) if self.both(2, self.grids_with(0.0, seed=s))[1][1]["coarse_cells_reverted_to_coarse"])
+        self.x[rel] = self.grids_with(0.0, seed=seed)[0]
+        self.write(rel, {"definitions": {"eavail": LABEL % "0.13957"}})
+        with np.load(self.grids / rel) as z:
+            a = {k: z[k] for k in z.files} | {"nevt_flat": self.n}
+        np.savez(self.grids / rel, **a)
+        self.bind()
+        p = self.build(name)
+        r = json.loads(p.read_text())
+        self.assertEqual((r["stats"]["coarse_cells_reverted_to_coarse"], r["stats"]["remainder_counted_as_0"], r["stats"]["changed_by_the_remainder_rule"]), (0, [36], [36]))
+        self.assertEqual(r["one_value_cells"], {"set_back": [], "none_resolved": [], "set_back_one_bin": []})
+        self.assertTrue((R.s5p_truths.load_fine_rho(R.read_ratio(p))[self.few] == 0).all())
+        self.assertIs(R.s5p_truths.fine_ratio, real)
+        for k in ("remainder_counted_as_0", "changed_by_the_remainder_rule"):
+            p.write_text(json.dumps(r | {"stats": {x: v for x, v in r["stats"].items() if x != k}}))
+            self.assertRaisesRegex(ValueError, "made before a remainder", R.read_ratio, p)
+
+
 class OneList(Grids):
     def test_every_hypothesis_must_have_this_cell_list(self):
         other = self.d / "other.json"
