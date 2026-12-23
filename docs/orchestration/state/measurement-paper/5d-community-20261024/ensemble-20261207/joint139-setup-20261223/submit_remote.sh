@@ -6,8 +6,8 @@
 # waiting for it, read back, and the first released. Any failure from sbatch on cancels them all by name. Nothing is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=e0df8e6ef67f5fea40d2205b4ea82d170af12e3c
-J=joint139setup; JP=j139s-; NJOBS=16; ACC=m5425
+C=c7e36f6f3a76a18345505f3be35b66620c3d7233
+J=joint139setup; JP=j139s_; NJOBS=16; ACC=m5425
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 NODE_H=12                                          # the declaration's limit for the setup; about 8.8 expected
 NEED_KIB=5242880; NEED_INODES=6000                 # 5 GiB: 0.75 GiB of clone, about 440 products and the logs
@@ -51,11 +51,11 @@ put() {   # put <name> <sha256>: one sent file from stdin, an exclusive create, 
   s=$(sha256sum < "$f") && [ "${s%% *}" = "$2" ] || stop "$1 is ${s%% *}, not $2"
   printf '%s  %s\n' "$2" "$1" >> "$PW/sent.sha256" || stop "sent.sha256"
 }
-put setup.in.json aabe0549bae4d98c97a84be36002d6fd594e9dfdc15cf9a3a333597eb41ba571 <<'@@END-OF-SENT-FILE@@'
+put setup.in.json e3a81a39251e3de033fb03d4d5ef6f4939ec311b0391eef1a41f6160a0f072d7 <<'@@END-OF-SENT-FILE@@'
 {
  "schema": "joint139-setup/1",
  "repo": "@PW@/code",
- "commit": "e0df8e6ef67f5fea40d2205b4ea82d170af12e3c",
+ "commit": "c7e36f6f3a76a18345505f3be35b66620c3d7233",
  "root": "@PW@/run",
  "cells": "@PW@/code/docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139.json",
  "ratios": "@PW@/code/docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios",
@@ -897,13 +897,16 @@ echo "clone head=$h porcelain=[$st] cone=[$(tr '\n' ' ' <<< "$sl")]"
 ni=$(set -o pipefail; find "$W" -xdev | wc -l) || stop "count the clone's files"
 echo "clone files=$ni cap=$INODE_CAP"
 [ "$ni" -le "$INODE_CAP" ] || stop "the clone holds $ni files, over $INODE_CAP"
-# The setup file, with this PW's paths. The first job hashes every input that it names, so here each one only has to be there.
+# The setup file, with this PW's paths. The first job hashes every input that it names, so here each one only has to be there and be
+# ours: the jobs open them with O_NOATIME, which Linux allows for one's own files only. Looking at the owner moves no access time.
 ( set -C; sed "s#@PW@#$PW#g" "$PW/setup.in.json" > "$PW/setup.json" ) || stop "setup.json"
 unset PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
 "$PY" -I -c 'import json, os, sys
 d = json.load(open(sys.argv[1])); gone = [p for p in d["pinned"] if not os.path.isfile(p)]
-print("pinned inputs:", len(d["pinned"]), "listed,", len(gone), "missing", *gone[:5]); sys.exit(bool(gone))' "$PW/setup.json" || stop "an input is missing"
+foreign = [p for p in d["pinned"] if p not in gone and os.stat(p).st_uid != os.getuid()]
+print("pinned inputs:", len(d["pinned"]), "listed,", len(gone), "missing", *gone[:5], len(foreign), "of another owner", *foreign[:5])
+sys.exit(bool(gone or foreign))' "$PW/setup.json" || stop "an input is missing or not ours"
 PROG=$W/nd-unfolding/joint139/setupjobs139.py
 plan=$("$PY" -B "$PROG" plan --run "$PW/setup.json") || stop "plan"
 echo "$plan"
@@ -912,10 +915,10 @@ echo "$plan"
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 awk -v j="$JP" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $JP job was submitted meanwhile"
 old=$(compgen -G "$P/$J-*/run/logs/*") && stop "a $J run has started meanwhile: $old"
-NAMES=$(cut -f1 <<< "$plan" | sed "s/^/$JP/")
+NAMES=$(cut -f1 <<< "$plan" | sed "s/^/$JP/; s/-/_/g")         # as slurm_name in rounds139.py
 "$PY" -B "$PROG" submit --run "$PW/setup.json" --script "$W/nd-unfolding/joint139/job139.sh" || stop "submit"
 trap '' PIPE TERM INT HUP
-awk -F'\t' -v j="$JP" '{print $2 "|" j $1 "|PENDING"}' "$PW/run/jobs.tsv"      # sacct's form, for cov2d's register step
+awk -F'\t' -v j="$JP" '{gsub("-", "_", $1); print $2 "|" j $1 "|PENDING"}' "$PW/run/jobs.tsv"      # sacct's form, for cov2d's register step
 echo "SUBMITTED jobs=$(wc -l < "$PW/run/jobs.tsv") PW=$PW"
 echo "end=$(date -u +%FT%TZ) rc=0"
 exit 0

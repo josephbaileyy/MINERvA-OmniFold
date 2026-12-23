@@ -1,6 +1,6 @@
 # The setup runs of the joint generator tests at 139.57 MeV
 
-**State:** ready, not run. `C`, the frozen commit, is e0df8e6ef67f5fea40d2205b4ea82d170af12e3c, the merge of #2800, which brought the last ratio files to main.
+**State:** ready, not run. `C`, the frozen commit, is c7e36f6f3a76a18345505f3be35b66620c3d7233, the merge of #2809, the last change to the programs.
 `submit_remote.sh`, `connect_joint139setup.sh` and `setup.in.json` are generated from it. The list has 16 jobs on 17 nodes.
 
 **What runs** (declaration, sections 4 and 8; the list is `nd-unfolding/joint139/setupjobs139.py`'s): simulation only, about 8.8 node-hours expected, limit 12, on m5425.
@@ -46,11 +46,11 @@ their own GO. The submission refuses while such a job is queued, and after one h
 ## What it is made from
 - **The setup file** (`setup.in.json`) is written by `runfile139.py` in a clone of C with `cone.txt`'s directories, the same clone that the login step makes. The input
   sums come from `../inputs-139-20261211/inputs-139.json` and from order 3's receipt.
-- **The clone** holds 2,169 files and folders, 47 MB without `.git` (measured here at C). More than 3,500 stops the login step.
+- **The clone** holds about 2,170 files and folders, 47 MB without `.git` (measured here at C). More than 3,500 stops the login step.
 - **The scripts:** the first part of the login step and the launcher are small139's with the edits in `mk_joint139_setup.py`. `../small139-20261222/README.md`
   explains the environment check and the code copy.
 - **Access times:** the jobs read the shared input files without moving their access times, because other jobs watch them (`nd-unfolding/joint139/noatime139.py`).
-  A file that can't be opened that way stops the job.
+  A file that can't be opened that way stops the job. That works only for our own files, so the login step first looks at the owner of each and submits nothing if one isn't ours.
 - **The environment** is version 2's central fits' (Python 3.11.14, NumPy 1.26.4, LightGBM 4.6.0). Each job checks it. `job139.sh` sets 32 OpenMP threads and 4 for OpenBLAS.
 
 **Generated files:** `python3 -B mk_joint139_setup.py [--check]`. **Tests:** `python3 -B tests/test_joint139_setup.py`. The login step runs for real on stub Slurm commands, with a
