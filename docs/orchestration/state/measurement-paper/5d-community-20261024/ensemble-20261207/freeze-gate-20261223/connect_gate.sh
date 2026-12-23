@@ -96,7 +96,7 @@ esac
 # <<< fleet portability
 SL=/home/agent/estimators-private/gate-7d38970e5/submit_remote.sh   # private: it carries the gate's configurations
 SF=$HERE/fetch_remote.sh
-SL_SHA=afda8ac0250275da9c3155c264917d18791716de0d398bb7ad3b981d492c95ff
+SL_SHA=eacdebeee166f45385b75010956731f6929a387ab631df5256ef50add06032c3
 SF_SHA=8e927bba11d2e3a65d91522c9961bd8e8619e5de6cc0425146a63836d630409e
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb

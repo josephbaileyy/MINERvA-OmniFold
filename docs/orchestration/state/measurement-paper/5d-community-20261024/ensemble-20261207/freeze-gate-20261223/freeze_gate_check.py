@@ -74,7 +74,8 @@ def check_run(name: str, run: Path, cfg: dict, cfg_sha: str, code: dict) -> list
         if not ok:
             bad.append(what)
 
-    need(x.shape == (N_FINE,) and bool(np.all(np.isfinite(x))), "xsec_flat has the wrong length or a value that is not finite")
+    need(x.shape == (N_FINE,) and bool(np.all(np.isfinite(x))) and bool(np.any(x > 0)),
+         "xsec_flat has the wrong length, a value that is not finite, or none above zero")
     digests = meta.get("code_sha256") or {}
     for k, v in {"candidate": cand, "config_sha256": cfg_sha, **{k: code[k] for k in ("smooth_candidate.py", module)}}.items():
         need(digests.get(k) == v, f"code_sha256.{k}")
@@ -88,6 +89,8 @@ def check_run(name: str, run: Path, cfg: dict, cfg_sha: str, code: dict) -> list
         want = {"candidate": cand, "config_sha256": cfg_sha, "module": module, "module_sha256": code[module], **identity(cand, cfg)}
         for k, v in want.items():
             need(got.get(k) == v, f"identity.{k} is {got.get(k)!r}")
+        fit = got.get("n_rows_fit")
+        need(type(fit) is int and 0 < fit <= N_ROWS, "identity.n_rows_fit is not a number of rows")
         need(cand != "C4" or not any(k in got for k in OVERLAP), "C4's identity has an overlap value")
     block = meta.get("fs4")
     if kind is None:

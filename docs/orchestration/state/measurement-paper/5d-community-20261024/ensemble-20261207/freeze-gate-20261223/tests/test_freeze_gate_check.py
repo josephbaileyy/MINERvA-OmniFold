@@ -33,7 +33,7 @@ class Gate(unittest.TestCase):
 
     def meta(self, n):
         kind, so, c = fg.RUNS[n]; sha = self.configs[c][1]; module = fg.MODULE[c]
-        ident = {"candidate": c, "config_sha256": sha, "module": module, "module_sha256": CODE[module], "threads": 32, "n_rows_pinned": 3289238, **OWN[c]}
+        ident = {"candidate": c, "config_sha256": sha, "module": module, "module_sha256": CODE[module], "threads": 32, "n_rows_pinned": 3289238, "n_rows_fit": 3289000, **OWN[c]}
         m = {"code_sha256": {"candidate": c, "config_sha256": sha, "smooth_candidate.py": "a" * 64, module: CODE[module]},
              "refinement": {"ran": False, "n_template_rows": 0} if so else {"ran": True, "identity": ident},
              "experiment": {"pseudo_background_events": 0.0 if so else 5.0}}
@@ -100,6 +100,7 @@ class Gate(unittest.TestCase):
                 cases += [(n, ("refinement", "identity", k), v, f"identity.{k}") for k in ("candidate", "config_sha256", "module", "module_sha256", "threads",
                           "n_rows_pinned", *OWN[c]) if k != "torch_num_interop_threads" for v in ("z", None)]
                 cases.append((n, ("refinement", "ran"), False, "did not run"))
+                cases += [(n, ("refinement", "identity", "n_rows_fit"), v, "n_rows_fit") for v in (None, 0, True, 5.0, 3289239)]
             if kind:
                 cases += [(n, ("fs4", k), v, f"fs4.{k}") for k, v in (("schema", "z"), ("install", "B0"), ("candidate", "B0"), ("install_calls", 2),
                           ("install_calls", True), ("refine_fits", [{}]), ("signal_only", not so), ("signal_only", int(so)), ("entry", "z"),
@@ -116,7 +117,7 @@ class Gate(unittest.TestCase):
     def test_products_and_values(self):
         bad = self.x.copy(); bad[7] = np.nan
         for n in ("G1", "G6", "G7"):
-            for x in (bad, self.x[:-1]): self.put(n, x=x); self.fails(n, "xsec_flat")
+            for x in (bad, self.x[:-1], 0 * self.x): self.put(n, x=x); self.fails(n, "xsec_flat")
             self.put(n, name="second.npz"); self.fails(n, "2 files"); (self.root / n / "out/second.npz").unlink()
             (self.root / n / "out/p.npz").unlink(); self.fails(n, "0 files")
             self.files(n, 4); self.fails(n, "exit code 4")
@@ -162,7 +163,7 @@ class Gate(unittest.TestCase):
         with self.assertRaises(smooth_candidate.SmoothRefusal) as e: smooth_candidate.load_manifest(self.configs["C2"][0], "0" * 64)
         self.assertIn(fg.REFUSED["R2-config"][1], str(e.exception))
         source = (ND / "smooth_candidate.py").read_text()
-        for k in ("candidate", "module", "module_sha256", "config_sha256", "seed", "threads", "lam", "n_rows_pinned", "torch_num_threads", *fg.OVERLAP):
+        for k in ("candidate", "module", "module_sha256", "config_sha256", "seed", "threads", "lam", "n_rows_pinned", "n_rows_fit", "torch_num_threads", *fg.OVERLAP):
             self.assertRegex(source, rf"\b{k}=")
 
 

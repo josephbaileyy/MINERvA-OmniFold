@@ -17,6 +17,7 @@ if [ -n "$ONE" ]; then
     || { echo "STOP [$ONE] is not a run"; exit 2; }
   [ "${a[2]}" = - ] || export "${a[2]}"
   r=$PW/runs/$ONE; cd "$PW/repo" || exit 2
+  env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc > "$r/cpus"     # nproc answers OMP_NUM_THREADS if that is set
   FS4_TASK_ID=gate_$ONE /usr/bin/time -v -o "$r/time" timeout -k 30 "${a[1]}" python3 -B "nd-unfolding/${a[3]}" "${a[@]:4}" > "$r/stdout" 2> "$r/stderr"
   echo $? > "$r/rc"
   exit 0
@@ -43,6 +44,7 @@ launch() { srun --exact --nodes=1 --ntasks=1 --cpus-per-task=32 --mem=64G bash "
 for n in $(grep '^G' <<< "$names"); do launch "$n" & done; wait
 echo "runs ended $(date -u +%FT%TZ)"
 for n in $(grep '^R' <<< "$names"); do launch "$n" & done; wait
+for n in $names; do echo "$n: $(cat "runs/$n/cpus") CPUs allowed"; done
 sha256sum -c --quiet --strict sent.sha256 || { echo "STOP a sent file changed during the job"; exit 2; }
 find runs -type f -name '*.npz' -print0 | sort -z | xargs -0 -r sha256sum > products.sha256
 IFS=$'\t' read -r -a c < configs.tsv

@@ -9,6 +9,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -211,6 +212,7 @@ class Job(unittest.TestCase):
         self.assertFalse(list(here.rglob("__pycache__")))
         out = self.fetch(pw)
         self.assertEqual(out.returncode, 0, out.stdout[-1500:] + out.stderr)
+        self.assertEqual(len(re.findall(r"^(?:G[1-7]|R1-data|R2-config): \d+ CPUs allowed$", got.stdout, re.M)), 9)
         numbers = "refined_over_signed", "clipped_fraction"
         self.assertTrue(all(n in (here / "runs/G4/stdout").read_text() for n in numbers))
         for text in (got.stdout, got.stderr, out.stdout, out.stderr):
