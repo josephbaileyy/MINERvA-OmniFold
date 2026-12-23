@@ -48631,6 +48631,8 @@ docs/orchestration/state/v2-5d-20261222/rho-scan-check/bound.py	tracked	MACHINE	
 docs/orchestration/state/v2-5d-20261222/rho-scan-check/bound.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan-check/cmp.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan-check/cmp.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan-check/cmp_placement.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan-check/cmp_placement.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan-check/mine.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan-check/mine.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan-check/values.tsv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
