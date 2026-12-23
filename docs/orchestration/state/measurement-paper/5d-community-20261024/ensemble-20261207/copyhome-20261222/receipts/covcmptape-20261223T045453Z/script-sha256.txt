@@ -1,0 +1,1 @@
+f495aedee93754b2b7d9de58c777f22e771bab9a4faf6bf0d8d67fe592dc7f65  /tmp/claude-1000/s/838737877819/scratchpad/ch/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/fetch_covcmptape.sh (sent as its verified snapshot)
