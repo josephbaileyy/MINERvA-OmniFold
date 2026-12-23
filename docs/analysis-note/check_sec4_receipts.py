@@ -2397,10 +2397,11 @@ _B3_PTMC_R = "We also ran the paired test at ten iterations with this reclassifi
 _B3_PTMC_B = "With the production convention and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test, the paired test"
 # Sec. 5 rewrite 2026-12-08: the benchmarks paragraph now names the released code's convention and its effect in two
 # sentences (S5R-6, S5R-7 bind them to OOFVC's record); the earlier pair is kept verbatim in records_r13_sec5.tex.
-_B3_OOFVC_SIG = "MINERvA's released comparison code counts out-of-phase-space events as signal."
+_B3_OOFVC_SIG = "Our results instead subtract events outside the phase space as background."
+# 2026-12-23: the note names what the published efficiency shows (S5R-6) instead of the released code; the records keep the latter.
 # 2026-12-23 (version 2): the sentence names the separate 2D unfolding, because the main result is now the five-observable one.
-_B3_OOFVC_BKG = ("Doing the same brings IBU closer still but moves our separate 2D unfolding further away, so this convention "
-                 "does not explain the difference between them.")
+_B3_OOFVC_BKG = ("Counting the out-of-phase-space events as signal brings IBU closer still but moves our separate 2D unfolding further "
+                 "away, so that choice does not explain the difference between them.")
 # Sec. 4 rewrite 2026-12-08; "that version's" since 2026-12-22, because the tested covariance is the 135 MeV version's.
 _B3_CT4 = "the joint regions built from that version's uninflated covariance cover the truth in only"
 _B3_CT = "This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune"
@@ -4180,18 +4181,24 @@ BEN_FREEZE_PINS = {
     # 42 of the 205 bins. Was dbc2fa7c....
     # Re-pinned 2026-12-23 again (the director's instruction of 2026-12-23): "to about 1%" takes the five-observable result's number,
     # \\fvval{vp-int-dpct-whole}, instead of the separate 2D unfolding's \\ratioTot. The printed sentence is the same. Was f38b47d4....
-    "sec_intro.tex": "93a357a7c9456713be682c9612ff74c1a5783270cabcc3c79479898e13bc6d68",
+    # Re-pinned 2026-12-23, third time (Joseph's yes, DECISION-20261223-joseph-fig10-nuwro-ch.md): NuWro runs directly on hydrocarbon, so Sec. 1
+    # lists only GiBUU on carbon and says "All four". Was 93a357a7....
+    "sec_intro.tex": "d3ee14dc1e962c5fd899575bada33a3a8a88d620e6e8c9c3cb3ac546497971b7",
     # Re-pinned 2026-12-18 (Ben's review round: Ben 68f0720, Codex 2e52bc6/bcdd194/cbc965cf, Joseph's \\jrb replies;
     # Joseph approved integration 2026-12-15). Was f3bc2b9f (sec2) and 7da12fee (main_note).
     # Re-pinned 2026-12-22 (Ben's edits, Overleaf 3f39f14): was 734442ef..., the span through the old marker.
     # Re-pinned 2026-12-22 again (Joseph's own edit, DECISION-20261222-joseph-sec2-pion-mass.md): the charged-pion constant
     # is 139.57 MeV, the two estimate sentences are deleted and both software sentences say "public", for the version with
     # the 139 results. Was 1580adde....
-    "sec2_datasets.tex": "9bcfc75489818eae34fce61f5534af38772f16e2c28329cb80dfae1b3929f50a",
+    # Re-pinned 2026-12-23 (the same decision): three sentences say what NuWro and GiBUU are generated on, and that the closure
+    # tests used a separate NuWro sample on carbon. Was 9bcfc754....
+    "sec2_datasets.tex": "b15e2615c579d8e209911f967a3638387fb20c1ad7217bdfc83ec8693809a634",
     "sec3_strategy.tex": "177f69bd60e76a6e31227baa040c6a1c63966313516bb2a87fcf819e06cee023",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
     # generators. Was ee9fdd62....
-    "main_note.tex": "c545403c039921bac56ccb43e7538074574559dd1b04c2b9ce187de9fbdb2f04",
+    # Re-pinned 2026-12-23 again (DECISION-20261223-joseph-fig10-nuwro-ch.md): the abstract says "all four hydrocarbon
+    # predictions". Was c545403c....
+    "main_note.tex": "cf7ae2f6b7174558a597aa451c9ed0b9f89e71688429aec09da8ef3dcc6abc83",
 }
 
 
@@ -5177,8 +5184,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # (build_manifest.py --strict). Was ad383a63, 2509.
 # Re-pinned 2026-12-23 (Fig. 2 and App. D at 139.57 MeV): 275 -> 276 rows, 2523 -> 2526 sites (build_manifest.py --strict).
 # Was bf0512aa, 2523.
-CPUB_SHA = "2534a16c698bca398d718881b6b17c075a33a81458517c66b731669250cc66e2"
-CPUB_NSITES = 2526
+# Re-pinned 2026-12-23 (NuWro on hydrocarbon, the shares at 139.57 MeV): 276 -> 278 rows, 2526 -> 2527 sites (build_manifest.py --strict).
+CPUB_SHA = "0ee68284e6e29c0e447c612d176f97f9f539252e00fae8718a564c8aa8d24b04"
+CPUB_NSITES = 2527
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6207,8 +6215,12 @@ V2_PINS = {
     "comparison": (V2_PROJ + "comparison/comparison.json", "ada1ceeb23b625bc3400cc74ce1ef778efe2cfa55ff58a949f887b9afea55d78"),
     "four": (V2_PROJ + "comparison/four-results.json", "17b405c0ddd560e9fa2caab525e6d245b0c584b9ecbac1c2a909f702a05ca52d"),
     "figs": (V2_PROJ + "note-figures/figures.json.txt", "e5c9a29b832f1935e6babfd57ebae9f3fee5827829ebc317700c63f4647b1d4b"),
-    "cells16": (V2_WORDS + "fig10-20261223/fived16_combined_values.json",
-                "84e43dd8f9a609bb95fa1ada8a3d384e72bfe794d0c6d666d2868a5d09b17dd9"),
+    "cells16": (V2_WORDS + "fig10-nuwroch-20261223/fived16_combined_values.json",
+                "a71d0ce72c86503bb6976751d7276880eb440863603aef272abb2fd5d28c126b"),
+    "nuwroch": ("v2-5d-20261222/fd/nuwro-ch-20261223/nuwro_ch_values.json", "40a3206d9add7bbde2b4c5cd3cb1b81902b725017695ed61b417e1ed89253508"),
+    "shares": ("v2-5d-20261222/shares/shares.json.txt", "dd5179a866728cf7f2db590846a8a799dd11ccd1add20510b0935469985d4dc9"),
+    "sec2": ("v2-20261130/sec2-139-20261223/sec2_counts_139.json", "47adc862e787425e9866d29561cb94f254179f59826302a5f9223f11fdfd5157"),
+    "merge139": ("v2-20261130/sec2-merge139-20261223/sec2_merge_139.json", "85658b2f30dcb418b7a2e361b66663a89dbbb9676ddea0838010f135a4ca8e6e"),
     "defratio": ("v2-20261130/eavail139/defratio-20261208/receipts/fetch-20261209/defratio.json",
                  "9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d"),
     "rounding": ("v2-20261130/rounding139-20261223/rounding-139.json",
@@ -6219,6 +6231,7 @@ V2_PINS = {
     "closure153": ("v2-20261130/closure139-20261222/nominal-153-result-20261223/result.json",
                    "1517766faaea34ffe52ca658579f130f3704ffe375b7a59a6290c9f35bee1117"),
     "weights139": ("v2-20261130/weights139-20261223/weights139.json", "abda789013e5f32421e764e1a413d387460629b3952ff85118459c3190248101"),
+    "fig5": ("ibu-trace-20261223/fig5/run/fig5.json", "da28144943bc6ff4e6e30b3072c0c8a96acca0cc8d1f2f60474139f347506366"),
     "pion-mass": ("../DECISION-20261222-joseph-sec2-pion-mass.md", "56b7b2aff759222c9b0f86fde08e4ec5bdcd6e5d9132f0d973674906dc8fbd37"),
     "placement": (V2_RHO + "placement/placement.tsv", "6de0213fa5e4721477ebe4859a6825bf3d7352fb5a8eaf536464d543e3c54a2f"),
     "placement-log": (V2_RHO + "placement/run.txt", "ffbb4b8f3c0b6bbeef09f2c95ebb9f5c29c8c85f0cc7cf1d3e102a68799cef26"),
@@ -6528,6 +6541,19 @@ def _s5r_flux(s: dict[str, str]) -> bool:
     return f"{100 * (1 - float(ours) * 1e-4 / (float(ref7) * 1e-8)):.1f}" == "1.2"
 
 
+def _s5r_fig5(s: dict[str, str]) -> bool:
+    """With every selected nu_mu CC event counted, wherever it is reconstructed and also outside the phase space ("both"), our efficiency is
+    within the plan's 0.0075 of Fig. 5 in every one of the 205 bins but one. No other counting agrees, and both rules' tests support them."""
+    d = v2rec("fig5")
+    b = d["bins"]
+    out = [x["bin"] for x in b if abs(x["both"] - x["fig5"]) > 0.0075]
+    return (d["schema"] == "ibu-fig5-compare/1" and d["controls_pass"] is True and all(v is True for v in d["controls"].values())
+            and len(b) == len({x["bin"] for x in b}) == 205 and len(out) == 1
+            and {k: v["verdict"] for k, v in d["countings"].items()}
+            == {"neither": "DOESN'T AGREE", "R": "DOESN'T AGREE", "N": "DOESN'T AGREE", "both": "AGREES"}
+            and d["test_N"]["reading"] == d["test_R"]["reading"] == "SUPPORTED")
+
+
 def _s5r_oofvc_moves(d: dict, s: dict[str, str]) -> bool:
     o = d["score"]["operands"]
     return (oofvc_before(d, s) and o["D_IBU_R"] < o["D_IBU_0"] and o["D_ER_R"] > o["D_ER_0"]
@@ -6542,9 +6568,70 @@ def _s5r_low_recoil(s: dict[str, str]) -> bool:
             and code.count('out["LR"] = one({"eavail": [0.0, 0.4], "q3": [0.4, 0.6, 1.2]}, {"edges": {"pz": [1.5, 20.0]}})') == 1)
 
 
-def _s5r_closest_b(s: dict[str, str]) -> bool:
-    z = {r: abs(_r11_rp(r)["z_shape_combined_tune"]) for r in R11_REG}
-    return _r11_b(s) and _r11_near(s) and max(z, key=z.get) == "b"
+def _v2_nuwro_chi2(s: dict[str, str]) -> bool:
+    """NuWro's two chi2 are the record's, for 16 cells and the reported covariance, and the carbon sample is another prediction."""
+    d, m, c = v2rec("nuwroch"), v2rec("nuwroch")["main"], v2rec("nuwroch")["carbon"]
+    x, y = m["chi2"]["total"], c["chi2"]["total"]
+    ser = {q["name"]: q for q in v2rec("cells16")["series"]}["nuwro"]["residual_pct"]
+    return (d["cells"] == CELLS16 and d["covariance"] == "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
+            and x["matrix"] == y["matrix"] == "C_total + C_resp + C_PL5D + DeltaC_e + V_g" and x["ndf"] == y["ndf"] == 16
+            and m["hydrocarbon"] is True and c["hydrocarbon"] is False and "; CH, run directly on hydrocarbon;" in m["label"]
+            and "; C12 target;" in c["label"] and (f"{x['chi2']:.1f}", f"{y['chi2']:.1f}") == ("88.3", "83.5")
+            and all(abs(m["residual_pct"][k] - ser[k]) < 1e-9 for k in CELLS16))
+
+
+def _v2_carbon_term(s: dict[str, str]) -> bool:
+    return v2rec("nuwroch")["limit"].startswith("the covariance's generator term (C_model_abs) was made with generator ratios on carbon")
+
+
+# Sec. 5.3's shares at 139.57 MeV (shares.json.txt, #2798): each share, prior share, z and ratio is tied to the others here.
+SHARE_DEFS = {"a": ("J-Eav-q3", [0, 0.4], {"q3": [0.4, 1.2]}), "a1": ("J-Eav-q3", [0, 0.4], {"q3": [0.4, 0.6]}),
+              "a2": ("J-Eav-q3", [0, 0.4], {"q3": [0.6, 1.2]}), "b": ("J-Eav-W", [1.5, 100], {"W": [1.8, 100]})}
+
+
+def _sh139() -> dict:
+    """The record's four regions; ValueError unless it is the 139.57 MeV one of the pinned projection and consistent in itself."""
+    d = v2rec("shares")
+    r = d["regions"]
+    if ((d["schema"], d["definition"], d["threshold"]) != ("v2-regional-shares/1", "139", 2.0) or set(r) != set(SHARE_DEFS)
+            or d["inputs_sha256"]["projection.json"] != V2_PINS["projection"][1]
+            or not d["notes"]["uncertainty"].startswith("the reported covariance, with the inflation")
+            or d["notes"]["z"] != "not a calibrated significance"):
+        raise ValueError("shares: another record")
+    for k, (view, e, other) in SHARE_DEFS.items():
+        x, w = r[k], d["notes"]["definitions"][k]
+        if (w != {"view": view, "E_avail_GeV": e, **other} or x["view"] != view
+                or abs((x["share"] - x["share_tune_v1"]) / x["sigma"] - x["z"]) > 1e-9
+                or abs(x["share"] / x["share_tune_v1"] - x["ratio_to_tune_v1"]) > 1e-12):
+            raise ValueError(f"shares: region {k}")
+    if abs(r["a1"]["share"] + r["a2"]["share"] - r["a"]["share"]) > 1e-12:
+        raise ValueError("shares: the two parts do not add up to the low-recoil region")
+    return r
+
+
+def _sh_prints(k: str, ours: str, prior: str, z: str) -> bool:
+    x = _sh139()[k]
+    return (f"{x['share']:.3f}", f"{x['share_tune_v1']:.3f}", f"{x['z']:.2f}") == (ours, prior, z)
+
+
+def _sh_total(s: dict[str, str]) -> bool:
+    t = v2rec("shares")["total_over_tune_v1"]
+    return bool(_sh139()) and (f"{t['ratio']:.3f}", f"{t['sigma']:.3f}", t["where"]) == ("1.133", "0.055", "the 205 reported muon bins")
+
+
+def _sh_norm(s: dict[str, str]) -> bool:
+    """A share is a part of its own spectrum's total: in both spectra the parts add up to one, so a common factor cancels."""
+    c = v2rec("shares")["checks"]
+    return bool(_sh139()) and set(c) == {"J-Eav-q3", "J-Eav-W"} and all(abs(x["sum_over_total_minus_1"]) < 1e-12 for x in c.values())
+
+
+def _sh_within(s: dict[str, str]) -> bool:
+    return all(abs(x["z"]) < 2 and x["at_or_beyond_threshold"] is False for x in _sh139().values())
+
+
+def _sh_b(s: dict[str, str]) -> bool:
+    r = _sh139()
+    return max(r, key=lambda k: abs(r[k]["z"])) == "b" and _sh_prints("b", "0.380", "0.360", "1.37")
 
 
 # Q2 (note-exec, 2026-12-09): of the carried 4D numbers of Sec. 5.2, version 2 (2026-12-23) keeps one, the pion-FSI variations
@@ -6672,13 +6759,14 @@ def _q9_calib(s: dict[str, str]) -> bool:
 # against its pinned inputs and values_fived16.tex, and to the figure as installed: make_figures.sh's last pin for
 # fived16_combined.pdf, the file in figures/ and the values file's pdf_sha256 are one sha256, and neither retired
 # figure has an active install line. TEXT == FIGURE AS INSTALLED: a redraw changes the sha256 and these rows fail.
-# 2026-12-23 (version 2): the figure and its values file are those of v2-note-words-20261222/fig10-20261223 (v2rec("cells16")).
+# 2026-12-23 (version 2): the figure and its values file are those of v2-note-words-20261222/fig10-nuwroch-20261223 (v2rec("cells16")),
+# with NuWro run directly on hydrocarbon (Joseph, 2026-12-23).
 # GENRESID_REL stays version 1's, for the rows on records_r13_sec5.tex.
 Q10_FIG = "fived16_combined.pdf"
-Q10_FIG_SHA = "21f9f93999a58a26e094228de1aa304f12424b5e54e1f06fd6332a467c328494"
+Q10_FIG_SHA = "f50103b151c8c9856b3a610bd8c089ca488f46f5cb378b9602159c3567b25b20"
 Q10_MF_OVERRIDE = None  # the self-test plants an altered make_figures.sh text here
 Q10_RETIRED = ("fived16_headline.pdf", "fived16_genresidual.pdf")
-Q10_HC, Q10_C = ("genie_cv", "genie_mec", "mnvtune_v1"), ("nuwro", "gibuu")
+Q10_HC, Q10_C = (*HYDROCARBON, "nuwro"), ("gibuu",)  # version 2; HYDROCARBON stays version 1's three
 Q10_GIBUU = CELLS16[0:4] + CELLS16[8:12]
 Q10_NOSIG = "The covariance gives no calibrated significance for generator comparisons."
 
@@ -6687,7 +6775,7 @@ def _q10_installed() -> bool:
     """The installed figure is the pinned one, the values file describes it, and the retired figures stay retired."""
     mf = Q10_MF_OVERRIDE if Q10_MF_OVERRIDE is not None else (HERE / "make_figures.sh").read_text()
     live = re.findall(r"^install_\w+ (?:fived16_headline|fived16_genresidual)\.pdf\s", mf, re.M)
-    return (_fig_installed(Q10_FIG, Q10_FIG_SHA, V2_WORDS + "fig10-20261223") and not live
+    return (_fig_installed(Q10_FIG, Q10_FIG_SHA, V2_WORDS + "fig10-nuwroch-20261223") and not live
             and v2rec("cells16").get("pdf_sha256") == Q10_FIG_SHA)
 
 
@@ -6721,7 +6809,7 @@ def _slices_closer(s: dict[str, str]) -> bool:
 
 
 def _q10_markers(s: dict[str, str]) -> bool:
-    """(b)'s filled markers are the three hydrocarbon predictions and its open ones the two carbon ones; GiBUU is drawn
+    """(b)'s filled markers are the four hydrocarbon predictions and its open ones GiBUU, on carbon; GiBUU is drawn
     on R00-R03 and R08-R11 only, every other prediction on all sixteen cells."""
     d = v2rec("cells16")
     try:
@@ -6764,13 +6852,18 @@ S5R_CLAIMS = (
      "Ten-iteration binned IBU, as used in Ref.~\\cite{MINERvA:2021owq}, on the inputs of our separate 2D unfolding, has a distance "
      "per bin of $\\fvval{c2c1-dibu}$ from Ref.~\\cite{MINERvA:2021owq} under its full covariance. The separate 2D unfolding has "
      "$\\fvval{c2c1-der}$ and the summed five-observable result $\\fvval{vp-dist-pub}$.", lambda s: oofvc_before(oofvc(), s)),
-    ("S5R-6 Sec. 5.1: MINERvA's released comparison code counts out-of-phase-space events as signal (OOFVC decl. 1.1)",
-     "MINERvA's released comparison code counts out-of-phase-space events as signal.",
-     lambda s: OOFVC_CLAIMS[1][3](oofvc(), s)),
-    ("S5R-7 Sec. 5.1: the convention moves IBU closer (D_IBU_R < D_IBU_0, LOWER) and the separate 2D unfolding further (D_ER_R > "
+    ("S5R-6 Sec. 5.1: our efficiency agrees with Fig. 5 of Ref. [7] in 204 of 205 bins when both counting rules are applied, and not "
+     "with either alone (fig5.json, recounted; the reviewer's wording)",
+     "Our efficiency agrees with Fig.~5 of Ref.~\\cite{MINERvA:2021owq} in all but one bin when we count every selected "
+     "$\\nu_\\mu$ charged-current event wherever its muon is reconstructed, including events outside the phase space (for "
+     "example, with a true vertex outside the fiducial volume or a true muon angle above $20^\\circ$). The published "
+     "measurement therefore appears to count events this way.", _s5r_fig5),
+    ("S5R-61 Sec. 5.1: our production convention subtracts those events (OOFVC decl. 1.1)",
+     "Our results instead subtract events outside the phase space as background.", lambda s: OOFVC_CLAIMS[2][3](oofvc(), s)),
+    ("S5R-7 Sec. 5.1: counting them as signal moves IBU closer (D_IBU_R < D_IBU_0, LOWER) and the separate 2D unfolding further (D_ER_R > "
      "D_ER_0, LITTLE CHANGE), so it does not explain their difference (OOFVC score.json)",
-     "Doing the same brings IBU closer still but moves our separate 2D unfolding further away, so this convention does not explain "
-     "the difference between them.", lambda s: _s5r_oofvc_moves(oofvc(), s)),
+     "Counting the out-of-phase-space events as signal brings IBU closer still but moves our separate 2D unfolding further "
+     "away, so that choice does not explain the difference between them.", lambda s: _s5r_oofvc_moves(oofvc(), s)),
     ("S5R-9 Sec. 5.1: about 70% of the deficit at 0.55 <= pT < 1.25 GeV/c; the prior above the data below 0.15 GeV/c "
      "(B3-2b's pt_profile record)",
      "About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, "
@@ -6783,26 +6876,37 @@ S5R_CLAIMS = (
     # Retired 2026-12-22 (the 139.57 MeV text; tier3-design's V2-GROUPD-1222 rulings):
     # S5R-18, the quadrant differences against a combined uncertainty for any correlation below 0.98. The sentence is cut;
     # R10-2 and R10-3 still bind the records' copy of the same comparison.
-    ("S5R-19 Sec. 5.3: in the 135 MeV version, each share within two standard uncertainties of the prior's (R11-6's record)",
-     "In the \\SI{135}{MeV} version of this analysis, once the overall normalization is divided out, the result's shares are within "
-     "two standard uncertainties of the prior's.", _r11_none2),
-    ("S5R-20 Sec. 5.3: that version's five-dimensional total is 1.13 times the prior's (R11-1's record)",
-     "Over the full phase space, that version's five-dimensional result is 1.13 times the prior, MINERvA Tune~v1.", _r11_total),
-    ("S5R-21 Sec. 5.3: a share removes the common normalization and the common flux part (R11-2's record)",
-     "Dividing each region's integral by its own spectrum's total removes the common normalization, and with it the "
-     "common part of the flux uncertainty.", _r11_share),
-    ("S5R-22 Sec. 5.3: the four regions tested are the records' four (R11-17's record)",
-     "We test four regions: low recoil, its two subregions, and high available energy with high mass.", _r11_four),
-    ("S5R-23 Sec. 5.3: region b the closest to the threshold, 0.380 against 0.361, z 1.95 (R11-11, R11-13's record)",
-     "The closest to the threshold is the high-energy, high-mass region, at 0.380 against 0.361 ($z=1.95$).",
-     _s5r_closest_b),
-    ("S5R-24 Sec. 5.3: region a's definition, 0.181 against 0.183 (R11-7's record)",
-     "The low-recoil region, $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$, at 0.181 "
-     "against 0.183, spans all $W$", _r11_a),
-    ("S5R-25 Sec. 5.3: no inflation and no coverage test, so the z values are not calibrated (R11-4, R11-5's record)",
-     "The uncertainty on each share omits the inflation of Sec.~\\ref{sec:closure-interval-diagnostics} and has no "
-     "coverage test of its own, so these $z$ values are not calibrated significances.",
-     lambda s: _r11_omits(s) and _r11_nocov(s)),
+    # Retired 2026-12-23: S5R-19 to S5R-25, the 135 MeV version's shares. The note prints them at 139.57 MeV now (S5R-51 to S5R-58);
+    # the R11 rows still bind the records' copy of the older ones.
+    ("S5R-51 Sec. 5.3: the five-dimensional total over the 205 bins is 1.133 +- 0.055 times the prior's (shares.json)",
+     "Over the 205 reported muon bins, the total cross section of the five-dimensional result is $1.133\\pm0.055$ times that of the "
+     "prior, MINERvA Tune~v1.", _sh_total),
+    ("S5R-52 Sec. 5.3: a share removes the common normalization and the common flux part (shares.json: the parts add up to the total)",
+     "Dividing each region's integral by its own spectrum's total removes this common normalization, and with it the common part of "
+     "the flux uncertainty.", _sh_norm),
+    ("S5R-53 Sec. 5.3: the record's four regions, all within two standard uncertainties of the prior's (shares.json)",
+     "We compare these shares in the low-recoil region, its two parts, and one high-$W$ region, and all are within two standard "
+     "uncertainties of the prior's.", _sh_within),
+    ("S5R-54 Sec. 5.3: region b's definition and numbers, and it has the largest difference (shares.json)",
+     "The largest difference is in the region with $E_{\\mathrm{avail}}\\geq1.5~\\mathrm{GeV}$ and $W\\geq1.8~\\mathrm{GeV}$, at 0.380 "
+     "against 0.360 ($z=1.37$).", _sh_b),
+    ("S5R-55 Sec. 5.3: region a's definition and numbers (shares.json)",
+     "The low-recoil region, $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$, is at 0.182 against 0.184 "
+     "($z=-0.19$).", lambda s: _sh_prints("a", "0.182", "0.184", "-0.19")),
+    ("S5R-56 Sec. 5.3: its two parts, below and above q3 = 0.6 (shares.json)",
+     "Its two parts, below and above $q_3=0.6~\\mathrm{GeV}/c$, are at 0.069 against 0.071 ($z=-1.31$) and at 0.114 against 0.113 "
+     "($z=0.10$).", lambda s: _sh_prints("a1", "0.069", "0.071", "-1.31") and _sh_prints("a2", "0.114", "0.113", "0.10")),
+    ("S5R-57 Sec. 5.3: the low-recoil region and its parts have no bounds in W (shares.json)",
+     "The low-recoil region and its parts span all $W$, so they do not test its $W$ intervals separately.",
+     lambda s: bool(_sh139()) and not any("W" in v2rec("shares")["notes"]["definitions"][k] for k in ("a", "a1", "a2"))),
+    ("S5R-58 Sec. 5.3: the reported covariance, and z is not calibrated (shares.json's notes; tier3-design's wording)",
+     "The uncertainty on each share comes from the reported covariance and has no coverage test of its own, so these $z$ values are "
+     "not calibrated significances.", lambda s: bool(_sh139())),
+    ("S5R-59 Sec. 5.3: NuWro's chi2 on hydrocarbon and on carbon, both printed (nuwro_ch_values.json; NUWRO-CH-1223)",
+     "For the sixteen cells, NuWro's $\\chi^2$ with the reported covariance and its own statistical uncertainty is $88.3$ on hydrocarbon "
+     "and $83.5$ for a separate sample on carbon. Neither is a calibrated significance (Sec.~\\ref{sec:result-uses}).", _v2_nuwro_chi2),
+    ("S5R-60 Sec. 5.3: the generator term of the covariance was made on carbon (nuwro_ch_values.json, limit)",
+     "The part of our uncertainty that comes from the generator models still uses predictions on carbon.", _v2_carbon_term),
     ("S5R-26 Sec. 5.3: every hydrocarbon prediction below the data in every high-pT cell (fived16_combined_values.json; the sentence "
      "is generated)", "\\fvval{vp-PASSAGE-r16-below}", _s5r_below),
     ("S5R-47 Sec. 5.1: the comparison over an assumed correlation, two families, every rho from 0 to 1, the 95% limit "
@@ -6840,10 +6944,10 @@ S5R_CLAIMS = (
      "not rely on the released covariance's coverage (records_r07 calibration and metric; s5p_inference.py p = (k+1)/(B+1))",
      "These tests set their own thresholds with simulated pseudo-experiments, so their decisions do not rely on the "
      "coverage of the released covariance.", _q9_calib),
-    ("S5R-45 Fig. sixteen-cell-generator-residuals (b) caption: filled markers are the three hydrocarbon predictions, "
-     "open the two carbon ones; GiBUU covers only R00-R03 and R08-R11 (fived16_combined_values.json; installed figure)",
-     "Filled markers, on hydrocarbon: GENIE 2.12.10 without and with the Valencia MEC contribution and MINERvA Tune v1. Open markers, "
-     "on carbon: NuWro 21.09 and GiBUU 2019 (only R00--R03 and R08--R11).", _q10_markers),
+    ("S5R-45 Fig. sixteen-cell-generator-residuals (b) caption: filled markers are the four hydrocarbon predictions, "
+     "open GiBUU, on carbon; GiBUU covers only R00-R03 and R08-R11 (fived16_combined_values.json; installed figure)",
+     "Filled markers, on hydrocarbon: GENIE 2.12.10 without and with the Valencia MEC contribution, MINERvA Tune v1 and NuWro 21.09. Open markers, "
+     "on carbon: GiBUU 2019 (only R00--R03 and R08--R11).", _q10_markers),
     ("S5R-46 Fig. sixteen-cell-generator-residuals (b) caption: the gray bands are +-sqrt(V_ii)/f_i and give no "
      "calibrated significance (fived16_combined_values.json; Sec. 3's S1c sentence; installed figure)",
      "Gray bands: $\\pm\\sqrt{(\\CrepFiveD)_{ii}}/f_i$, not a calibrated significance (Sec.~\\ref{sec:result-uses}).", _q10_band),
@@ -6913,8 +7017,8 @@ def _v2_below(s: dict[str, str]) -> bool:
     """Every hydrocarbon prediction is below our central value in each of the eight high-pT cells."""
     d = v2rec("cells16")
     ser = {x["name"]: x for x in d["series"]}
-    return (len(HIGH_PT_CELLS) == 8 and {n for n, x in ser.items() if x["hydrocarbon"]} == set(HYDROCARBON)
-            and all(ser[p]["residual_pct"][c] < 0 for p in HYDROCARBON for c in HIGH_PT_CELLS))
+    return (len(HIGH_PT_CELLS) == 8 and {n for n, x in ser.items() if x["hydrocarbon"]} == set(Q10_HC)
+            and all(ser[p]["residual_pct"][c] < 0 for p in Q10_HC for c in HIGH_PT_CELLS))
 
 
 def _v2_beyond(s: dict[str, str]) -> bool:
@@ -6947,14 +7051,57 @@ def _v2_intro_pct(s: dict[str, str]) -> bool:
     return n == 1 and _note_macro(s, "vp-int-dpct-whole") == str(n)
 
 
+def _sec2_139() -> dict | None:
+    """Sec. 2's counts at both masses, recounted from the record's 32 boxes and sixteen cells (sec2_counts_139.json, #2781). None unless the
+    record is the simulation-only recount on the committed cells, with its 135 MeV control passed."""
+    d = v2rec("sec2")
+    if (d["schema"], d["simulation_only"], d["control_135"], d["support_min"], d["tau"]) != ("h2-counts-139/1", True, "PASS", 1000.0, 0.1):
+        return None
+    if [b["box"] for b in d["boxes"]] != list(range(32)) or [c["cell"] for c in d["cells"]] != [f"R{i:02d}" for i in range(16)]:
+        return None
+    return {m: {"supported": [b["box"] for b in d["boxes"] if min(b[f"expected_reco_signal_{m}"], b[f"truth_selected_{m}"]) >= d["support_min"]],
+                "purity": [c[f"purity_{m}"] for c in d["cells"]], "kept": {c["cell"]: c[f"stability_{m}"] for c in d["cells"]}} for m in ("135", "139")}
+
+
+def _sec2_supported(s: dict[str, str]) -> bool:
+    """At 139.57 MeV the same boxes are supported, as many as the note prints."""
+    r = _sec2_139()
+    return bool(r) and r["139"]["supported"] == r["135"]["supported"] and str(len(r["139"]["supported"])) == _fv(s, "h2-nsupported")
+
+
+def _sec2_merged(s: dict[str, str]) -> bool:
+    """The merge rule, run again on the 139.57 MeV simulation, gives the committed sixteen regions by the printed number of merges
+    (sec2_merge_139.json, #2789), and each region meets the purity threshold."""
+    d, r = v2rec("merge139"), _sec2_139()
+    x, y = d["against_the_committed_cells"], d["definition"]
+    return ((d["schema"], d["simulation_only"], d["pion_mass_MeV"], d["tau"], d["support_min"]) == ("h2-merge-139/1", True, "139.57", 0.1, 1000.0)
+            and all(x[k] is True for k in ("same_regions", "same_boxes_not_reported", "same_merges", "same_order", "same_fine_map"))
+            and x["n_regions"] == [16, 16] and len(y["reporting_cells"]) == 16 and x["n_merges"] == [y["n_merges"]] * 2 and len(y["steps"]) == y["n_merges"]
+            and str(y["n_merges"]) == _fv(s, "h2-nmerge") and len(y["unreported_boxes"]) == 4
+            and bool(r) and min(*r["139"]["purity"], *(c["purity"] for c in y["reporting_cells"])) >= d["tau"])
+
+
+def _sec2_kept(s: dict[str, str]) -> bool:
+    """The same four cells keep least of their own signal at 139.57 MeV, and both printed ranges are the 139.57 MeV ones too."""
+    r = _sec2_139()
+    if not r:
+        return False
+    kept = r["139"]["kept"]
+    four = sorted(sorted(kept, key=kept.get)[:4])
+    low, rest = [kept[c] for c in four], [v for c, v in kept.items() if c not in four]
+    return (four == sorted(_fv(s, "h2-lowstab-cells").replace(" and ", ", ").split(", "))
+            and [f"{x:.2f}" for x in (min(low), max(low), min(rest), max(rest))]
+            == [_fv(s, k) for k in ("h2-lowstab-min", "h2-lowstab-max", "h2-stab-rest-min", "h2-stab-rest-max")])
+
+
 V2_FRONT_CLAIMS = (
     ("V2F-1 abstract: the integrated cross section within 1% of MINERvA's (comparison.json integral_ratio 1.0087)", "main_note.tex",
      "Summed over the hadronic observables, our integrated cross section is within 1\\% of MINERvA's published value,", _v2_integral),
     ("V2F-2 abstract: the shape differs by more than MINERvA's uncertainty (comparison.json shape_only, their covariance)", "main_note.tex",
      "but its shape differs by more than their uncertainty.", _v2_shape),
-    ("V2F-3 abstract: the three hydrocarbon predictions below our central values in each of the eight high-pT cells "
+    ("V2F-3 abstract: the four hydrocarbon predictions below our central values in each of the eight high-pT cells "
      "(fived16_combined_values.json)", "main_note.tex",
-     "all three hydrocarbon predictions lie below our central values at high muon transverse momentum in each of the eight regions "
+     "all four hydrocarbon predictions lie below our central values at high muon transverse momentum in each of the eight regions "
      "studied there.", _v2_below),
     ("V2F-4 Sec. 1: 42 of the 205 bins beyond MINERvA's uncertainty (four-results.json, recounted)", "sec_intro.tex",
      "with a correlated shape difference of undetermined origin: 42 of the 205 bins differ by more than MINERvA's uncertainty.", _v2_beyond),
@@ -6964,8 +7111,15 @@ V2_FRONT_CLAIMS = (
     ("V2F-6 Sec. 1: the integrated cross section to about 1%, the five-observable result's (comparison.json integral_ratio 1.0087)",
      "sec_intro.tex", "reproduces the integrated cross section of Ref.~\\cite{MINERvA:2021owq} to about "
      "$\\fvval{vp-int-dpct-whole}\\%$,", _v2_intro_pct),
-    ("V2F-7 Sec. 1: the three hydrocarbon predictions below the result in every high-pT cell (fived16_combined_values.json)",
-     "sec_intro.tex", "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell,", _v2_below),
+    ("V2F-7 Sec. 1: the four hydrocarbon predictions below the result in every high-pT cell (fived16_combined_values.json)",
+     "sec_intro.tex", "All four hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell,", _v2_below),
+    ("V2F-8 Sec. 2: at 139.57 MeV the merge rule gives the same sixteen regions by the same merges (sec2_merge_139.json)", "sec2_datasets.tex",
+     "After \\fvval{h2-nmerge} merges, the supported boxes and one unsupported box, absorbed into R09, form sixteen supported regions "
+     "(R00--R15), all meeting the bin-purity threshold.", _sec2_merged),
+    ("V2F-9 Sec. 2: as many boxes supported at 139.57 MeV (sec2_counts_139.json, recounted)", "sec2_datasets.tex",
+     "Of the \\fvval{h2-nboxes} boxes, \\fvval{h2-nsupported} are supported:", _sec2_supported),
+    ("V2F-10 Sec. 2: the four cells and both ranges are the same at 139.57 MeV (sec2_counts_139.json)", "sec2_datasets.tex",
+     "is reconstructed in the same cell, against \\fvval{h2-stab-rest-min}--\\fvval{h2-stab-rest-max} in the other twelve.", _sec2_kept),
 )
 
 
@@ -8182,22 +8336,28 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-4", S5, "The origin of the $1.2\\%$ difference remains unclear", "The origin of the $1.2\\%$ difference is clear"),
               ("S5R-5", S5, "Ten-iteration binned IBU, as used in", "Four-iteration binned IBU, as used in"),
               ("S5R-5", S5, "The separate 2D unfolding has $\\fvval{c2c1-der}$", "The separate 2D unfolding has $\\fvval{c2c1-dibu}$"),
-              ("S5R-6", S5, "events as signal.", "events as background."),
+              ("S5R-6", S5, "in all but one bin when we count every selected", "in every bin when we count every selected"),
+              ("S5R-6", S5, "therefore appears to count events this way", "therefore counts events this way"),
+              ("S5R-6", S5, "a true vertex outside the fiducial volume or a true muon", "a true muon"),
+              ("S5R-61", S5, "instead subtract events outside the phase space as background", "instead count events outside the phase space as signal"),
               ("S5R-7", S5, "brings IBU closer still but moves our separate 2D unfolding further away",
                "brings IBU further away but moves our separate 2D unfolding closer"),
-              ("S5R-7", S5, "does not explain the difference between them.", "explains the difference between them."),
+              ("S5R-7", S5, "that choice does not explain the difference between them.", "that choice explains the difference between them."),
               ("S5R-9", S5, "About $70\\%$ of the deficit lies at", "About $80\\%$ of the deficit lies at"),
               ("S5R-10", S5, "$[0.4,0.6)$ and $[0.6,1.2)~\\mathrm{GeV}/c$, for", "$[0.4,0.6)$ and $[0.6,0.9)~\\mathrm{GeV}/c$, for"),
               ("S5R-10", S5, "for $p_\\parallel<\\SI{20}{GeV/c}$.", "for $p_\\parallel<\\SI{40}{GeV/c}$."),
               ("S5R-11", S5, "define true available energy slightly differently", "define true available energy the same way"),
-              ("S5R-19", S5, "within two standard uncertainties of the prior's", "within one standard uncertainty of the prior's"),
-              ("S5R-19", S5, "In the \\SI{135}{MeV} version of this analysis, once the overall", "Once the overall"),
-              ("S5R-20", S5, "result is 1.13 times the prior", "result is 1.12 times the prior"),
-              ("S5R-20", S5, "that version's five-dimensional result", "the five-dimensional result"),
-              ("S5R-22", S5, "We test four regions", "We test five regions"),
-              ("S5R-23", S5, "at 0.380 against 0.361 ($z=1.95$)", "at 0.380 against 0.361 ($z=1.85$)"),
-              ("S5R-24", S5, "at 0.181 against 0.183", "at 0.181 against 0.193"),
-              ("S5R-25", S5, "these $z$ values are not calibrated significances", "these $z$ values are calibrated significances"),
+              ("S5R-51", S5, "is $1.133\\pm0.055$ times", "is $1.123\\pm0.055$ times"),
+              ("S5R-52", S5, "removes this common normalization", "keeps this common normalization"),
+              ("S5R-53", S5, "within two standard uncertainties of the prior's", "within one standard uncertainty of the prior's"),
+              ("S5R-54", S5, "against 0.360 ($z=1.37$)", "against 0.361 ($z=1.95$)"),
+              ("S5R-55", S5, "is at 0.182 against 0.184", "is at 0.181 against 0.183"),
+              ("S5R-56", S5, "($z=-1.31$) and at 0.114", "($z=1.31$) and at 0.114"),
+              ("S5R-57", S5, "so they do not test its $W$ intervals separately", "so they test its $W$ intervals separately"),
+              ("S5R-58", S5, "these $z$ values are not calibrated significances", "these $z$ values are calibrated significances"),
+              ("S5R-59", S5, "is $88.3$ on hydrocarbon", "is $83.8$ on hydrocarbon"),
+              ("S5R-59", S5, "Neither is a calibrated significance", "Both are calibrated significances"),
+              ("S5R-60", S5, "still uses predictions on carbon", "uses predictions on hydrocarbon"),
               ("S5R-26", S5, "\\fvval{vp-PASSAGE-r16-below}", "\\fvval{vp-PASSAGE-r16-far}"),
               ("S5R-26", VN, "every hydrocarbon prediction falls below the data in every", "every hydrocarbon prediction falls below the data in most"),
               ("S5R-47", S5, "We modeled the correlation in two ways", "We modeled the correlation in three ways"),
@@ -8301,6 +8461,11 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
         return lambda d: [fn(x) for x in d["series"] if x["name"] == name]
     rate_line = "rate  JOINT D none | N [0.000, 1.000] | rho* none"
     for key, desc, rec, plant in (
+            ("S5R-6", "a second bin that disagrees", "fig5", lambda d: d["bins"][100].update(both=d["bins"][100]["fig5"] + 0.01)),
+            ("S5R-6", "one bin missing", "fig5", lambda d: d["bins"].pop()),
+            ("S5R-6", "the out-of-phase-space rule alone agrees too", "fig5", _put("countings", "R", "verdict", "AGREES")),
+            ("S5R-6", "the test of the other rule not supported", "fig5", _put("test_N", "reading", "NOT SUPPORTED")),
+            ("S5R-6", "a control failed", "fig5", _put("controls", "same_denominator", False)),
             ("S5R-10", "the low-recoil comparison with one cell", "comparison", _put("with_low_recoil", "cells", [0])),
             ("S5R-28", "a rate above its limit, family B at rho 0.500", "rho", _put("rate", "B", "0.500", 2.1)),
             ("S5R-28", "the run's rate set not empty", "rho", _txt("scan-log", rate_line, "rate  JOINT D [0.900, 1.000] | N [0.000, 0.899] | rho* 0.900")),
@@ -8319,7 +8484,32 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5R-41", "a figure without our uncertainty", "figs", _put("two_p_two_h", "sigma", [0.0] * 7)),
             ("S5R-45", "the values file describes another PDF", "cells16", _put("pdf_sha256", "0" * 64)),
             ("S5R-45", "GiBUU drawn on R04 too", "cells16", _ser("gibuu", lambda x: x["residual_pct"].__setitem__("R04", -1.0))),
-            ("S5R-45", "NuWro drawn filled", "cells16", _ser("nuwro", lambda x: x.__setitem__("hydrocarbon", True))),
+            ("S5R-45", "NuWro drawn open", "cells16", _ser("nuwro", lambda x: x.__setitem__("hydrocarbon", False))),
+            ("S5R-26", "NuWro above the result in R08", "cells16", _ser("nuwro", lambda x: x["residual_pct"].__setitem__("R08", 0.1))),
+            ("S5R-26", "NuWro drawn as a carbon prediction", "cells16", _ser("nuwro", lambda x: x.__setitem__("hydrocarbon", False))),
+            ("S5R-51", "the total 1.12 times the prior's", "shares", _put("total_over_tune_v1", "ratio", 1.12)),
+            ("S5R-51", "a total over another phase space", "shares", _put("total_over_tune_v1", "where", "the full phase space")),
+            ("S5R-51", "the 135 MeV shares", "shares", _put("definition", "135")),
+            ("S5R-51", "shares of another projection", "shares", _put("inputs_sha256", "projection.json", "0" * 64)),
+            ("S5R-52", "parts that do not add up to the total", "shares", _put("checks", "J-Eav-W", "sum_over_total_minus_1", 0.01)),
+            ("S5R-53", "a region at two standard uncertainties", "shares", _put("regions", "b", "z", 2.0)),
+            ("S5R-53", "a region marked at the threshold", "shares", _put("regions", "b", "at_or_beyond_threshold", True)),
+            ("S5R-54", "a1 with the largest difference", "shares",
+             lambda d: d["regions"]["a1"].update(sigma=0.0012, z=(d["regions"]["a1"]["share"] - d["regions"]["a1"]["share_tune_v1"]) / 0.0012)),
+            ("S5R-55", "the prior's share moved without its z", "shares", _put("regions", "a", "share_tune_v1", 0.1840)),
+            ("S5R-56", "the parts split at 0.5", "shares", _put("notes", "definitions", "a1", "q3", [0.4, 0.5])),
+            ("S5R-56", "parts that do not add up to region a", "shares",
+             lambda d: d["regions"]["a2"].update(share=0.1140, ratio_to_tune_v1=0.1140 / d["regions"]["a2"]["share_tune_v1"],
+                                                 z=(0.1140 - d["regions"]["a2"]["share_tune_v1"]) / d["regions"]["a2"]["sigma"])),
+            ("S5R-57", "a low-recoil region with a bound in W", "shares", _put("notes", "definitions", "a", "W", [0.0, 1.8])),
+            ("S5R-58", "an uncertainty without the inflation", "shares", _put("notes", "uncertainty", "without the inflation")),
+            ("S5R-59", "chi2 on hydrocarbon 88.4", "nuwroch", _put("main", "chi2", "total", "chi2", 88.4)),
+            ("S5R-59", "chi2 on carbon 83.8", "nuwroch", _put("carbon", "chi2", "total", "chi2", 83.8)),
+            ("S5R-59", "the covariance before the last term", "nuwroch", _put("main", "chi2", "total", "matrix", "C_total + C_resp + C_PL5D + V_g")),
+            ("S5R-59", "shape-only, 15 degrees of freedom", "nuwroch", _put("main", "chi2", "total", "ndf", 15)),
+            ("S5R-59", "carbon and hydrocarbon exchanged", "nuwroch", lambda d: d.update(main=d["carbon"], carbon=d["main"])),
+            ("S5R-59", "another prediction than the figure's", "nuwroch", _put("main", "residual_pct", "R08", -27.0)),
+            ("S5R-60", "the generator term on hydrocarbon", "nuwroch", _put("limit", "the covariance's generator term was made on hydrocarbon")),
             ("S5R-26", "MINERvA Tune v1 above the result in R14", "cells16", _ser("mnvtune_v1", lambda x: x["residual_pct"].__setitem__("R14", 0.1))),
             ("S5R-46", "the bands under another covariance", "cells16", _put("covariance", "C_total")),
             ("S5R-46", "R05's band 10% wider", "cells16",
@@ -8412,7 +8602,7 @@ def _v2_front_self_test(base: dict[str, str]) -> tuple[int, bool]:
     Returns (caught, ok)."""
     import copy
     caught, ok = 0, True
-    MN, SI = "main_note.tex", "sec_intro.tex"
+    MN, SI, S2 = "main_note.tex", "sec_intro.tex", "sec2_datasets.tex"
     labs = {r[0].split(" ")[0]: r[0] for r in v2_front_claims(base)}
 
     def judge(key: str, desc: str, trial) -> None:
@@ -8431,7 +8621,12 @@ def _v2_front_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("V2F-6", SI, "\\fvval{vp-int-dpct-whole}", "\\fvval{vp-int-dpct-within}"),
             ("V2F-6", "values_note.tex", "\\@namedef{fv@vp-int-dpct-whole}{1}", "\\@namedef{fv@vp-int-dpct-whole}{2}"),
             ("V2F-6", "values_note.tex", "\\@namedef{fv@vp-int-dpct-whole}{1}", "\\@namedef{fv@vp-int-dpct-whole}{0.9}"),
-            ("V2F-7", SI, "in every high-$p_T$ cell,", "in most high-$p_T$ cells,")):
+            ("V2F-3", MN, "all four hydrocarbon predictions", "all three hydrocarbon predictions"),
+            ("V2F-7", SI, "in every high-$p_T$ cell,", "in most high-$p_T$ cells,"),
+            ("V2F-7", SI, "All four hydrocarbon generator", "All three hydrocarbon generator"),
+            ("V2F-8", S2, "form sixteen supported regions", "form fifteen supported regions"),
+            ("V2F-9", S2, "\\fvval{h2-nsupported} are supported:", "\\fvval{h2-nmerge} are supported:"),
+            ("V2F-10", S2, "is reconstructed in the same cell, against", "is reconstructed in another cell, against")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   V2F mutation {old!r}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -8452,6 +8647,24 @@ def _v2_front_self_test(base: dict[str, str]) -> tuple[int, bool]:
             (("V2F-2",), "a shape-only chi2 below its limit", "comparison", at("shape_only", "primary", "chi2", 238.0)),
             (("V2F-2",), "the shape-only chi2 under our covariance", "comparison", at("shape_only", "primary", "covariance", "ours")),
             (("V2F-3", "V2F-7"), "GENIE with 2p2h above the result in R11", "cells16", above),
+            (("V2F-3", "V2F-7"), "NuWro above the result in R14", "cells16",
+             lambda d: next(x for x in d["series"] if x["name"] == "nuwro")["residual_pct"].update(R14=0.1)),
+            (("V2F-8",), "other regions at 139.57 MeV", "merge139", at("against_the_committed_cells", "same_regions", False)),
+            (("V2F-8",), "another order of the merges", "merge139", at("against_the_committed_cells", "same_order", False)),
+            (("V2F-8",), "11 merges", "merge139", lambda d: (d["definition"].update(n_merges=11, steps=d["definition"]["steps"][:11]),
+                                                            d["against_the_committed_cells"].update(n_merges=[11, 11]))),
+            (("V2F-8",), "the merge rule at 135 MeV", "merge139", at("pion_mass_MeV", "135")),
+            (("V2F-8",), "R10 below the threshold", "sec2", at("cells", 10, "purity_139", 0.0999)),
+            (("V2F-8", "V2F-9", "V2F-10"), "the 135 MeV control failed", "sec2", at("control_135", "FAIL")),
+            (("V2F-9",), "a supported box below 1000 expected events", "sec2", at("boxes", 5, "expected_reco_signal_139", 999.0)),
+            (("V2F-9",), "a supported box below 1000 selected truth weight", "sec2", at("boxes", 5, "truth_selected_139", 999.0)),
+            (("V2F-9",), "one more box supported", "sec2", lambda d: d["boxes"][2].update(expected_reco_signal_139=2000.0, truth_selected_139=2000.0)),
+            (("V2F-9",), "one box fewer at both masses", "sec2", lambda d: d["boxes"][5].update(expected_reco_signal_135=999.0, expected_reco_signal_139=999.0)),
+            (("V2F-10",), "the smallest of the four 0.154", "sec2",
+             lambda d: (d["cells"][2].update(stability_139=0.17), d["cells"][6].update(stability_139=0.154))),
+            (("V2F-10",), "R00 among the four", "sec2", at("cells", 0, "stability_139", 0.2)),
+            (("V2F-10",), "the largest of the other twelve 0.82", "sec2",
+             lambda d: max(d["cells"], key=lambda c: c["stability_139"]).update(stability_139=0.82)),
             (("V2F-4",), "one bin fewer beyond MINERvA's uncertainty", "four",
              lambda d: d["projection"].__setitem__(next(i for i, (r, u) in enumerate(zip(d["projection"], d["minerva_sigma"])) if abs(r - 1) > u), 1.0)),
             (("V2F-5",), "2p2h closes 48% of the gap", "figs",
