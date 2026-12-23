@@ -62,7 +62,8 @@ Every other selected data row is left out. The reader prints how many were grade
 many were left out for each reason.
 - **Check on the match:** rows alone in their gate should have their AnaTuple row's vertex. If some do and more than 1%
   do not, G0 stops (U7). If none does, the two files don't store the vertex alike. Then case 2 is not used, and only
-  rows alone in their gate are graded.
+  rows alone in their gate are graded. If no row at all is alone in its gate, this check has nothing to compare. Case 2 is
+  then used without it, and U7 can't stop. The reader's count of rows alone in their gate is then 0.
 - **Floor:** G0 stops if fewer than a quarter of the selected data rows can be graded (U6).
 - **Limit:** the graded data rows lean towards gates with fewer events. With case 1 alone, about half of the 1B rows
   would be graded. That is an estimate: it takes 7.8 AnaTuple rows per selected row, from one data run of 1A, and
@@ -146,7 +147,7 @@ or in the reader, without the other and without a planted case fails the test.
 These are not STOPs:
 - an absent generator input, which is CARRY to G3 (O2);
 - a missing row, a nonzero producer rc, an absent bkgaware reference, R rows inconsistent with U, or a G row inconsistent
-  with U, which make G0 INCOMPLETE, not PASS;
+  with U, which make G0 INCOMPLETE, not PASS (if a STOP rule of the table applies as well, the verdict is STOP);
 - the G0-U-REPORT row (section 4), which is reported and never gates.
 
 **What a STOP means for the design.** A U5a, U5b or U5c STOP sends G0 to design (i), as ruled (section 4). Any other
