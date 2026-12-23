@@ -103,9 +103,9 @@ class Base(unittest.TestCase):
             meta["bootstrap_seed"] = int(args["--bootstrap-seeds"].split(":")[0])
         return meta
 
-    def product(self, path, row, x, t, **change):
+    def product(self, path, row, x, t, shape=None, **change):
         path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(path, xsec_flat=x, xtrue_flat=t, shape=np.array([1]), meta=json.dumps({**self.meta(row), **change}))
+        np.savez_compressed(path, xsec_flat=x, xtrue_flat=t, shape=np.array(shape or [len(t)]), meta=json.dumps({**self.meta(row), **change}))
 
     def fill(self, queue, rel, scale=1.0):
         """Products for every row of a queue; rel(row id, i) is the relative residual (a number or one per cell)."""
@@ -129,7 +129,7 @@ class Base(unittest.TestCase):
         path.unlink(missing_ok=True)
         doc = {"schema": "smooth-dev-refused/1", "row": row, "queue_sha256": sha(queue / "queue.tsv"), "exit_code": 1,
                "refusal": "L-BFGS-B reached max_iter", "config_sha256": row[6].rpartition(":")[2], "code_sha256": self.code,
-               "slurm_job": None, "stderr": "Traceback\nSmoothRefusal: L-BFGS-B reached max_iter\n", **change}
+               "slurm_job": "123", "stderr": "Traceback\nSmoothRefusal: L-BFGS-B reached max_iter\n", **change}
         Path(f"{path}.refused.json").write_text(json.dumps(doc))
         return self.sums(products)
 
@@ -228,9 +228,10 @@ class K1Test(Base):
     def test_nobody_passes(self):
         q = self.queue()
         p = self.fill(q, lambda r, i: 0.001 * (Z[i] + 1))
-        _, got, _ = self.k1(p)
+        out, got, _ = self.k1(p)
         self.assertEqual(sorted(got), ["selection.json", "table.json"])
         self.assertEqual((got["selection.json"]["verdict"], got["selection.json"]["selected"], got["selection.json"]["decided_at"]), ("STOP", None, "K1"))
+        self.assertEqual((got["selection.json"]["table_sha256"], got["selection.json"]["k1_products_sha256sums"]), (sha(out / "table.json"), sha(p / "SHA256SUMS")))
         for n in sd.NAMES:  # all nine ineligible, each by one refused fit
             self.refuse_row(p, q, f"{n}_k1_s700000")
         _, got, _ = self.k1(p)
@@ -253,7 +254,8 @@ class K1Test(Base):
                         "C3P's text": {"stderr": "SmoothRefusal: L-BFGS-B stopped at max_iter\n"}, "no log": {"stderr": None},
                         "inside a line": {"stderr": "note: SmoothRefusal: L-BFGS-B reached max_iter\n"},
                         "exit code": {"exit_code": 137}, "queue": {"queue_sha256": "0" * 64}, "config": {"config_sha256": "0" * 64},
-                        "code": {"code_sha256": {**self.code, "srff_refine.py": "0" * 64}}, "row": {"row": ["x"]}, "extra": {"note": 1}}
+                        "code": {"code_sha256": {**self.code, "srff_refine.py": "0" * 64}}, "row": {"row": ["x"]}, "extra": {"note": 1},
+                        "no job": {"slurm_job": None}, "not a job": {"slurm_job": "none"}, "true is not 1": {"exit_code": True}, "nor is 1.0": {"exit_code": 1.0}}
         for label, change in not_max_iter.items():
             self.refuse_row(p, q, row, **change)
             with self.subTest(label):
@@ -320,6 +322,17 @@ class K1Test(Base):
         path = p / sd.row_product(c2)[len(ROOT) + 1:]
         self.product(path, c2, np.append(t, 0.0), t)
         self.refuses(self.sums(p), "in shape")
+        self.product(path, c2, t, t, shape=[len(t) + 1])
+        self.refuses(self.sums(p), "in shape")
+        self.product(path, c2, t.astype(np.float32), t)
+        self.refuses(self.sums(p), "number type")
+        self.product(path, c2, t + 1j * np.nan, t)
+        self.refuses(self.sums(p), "number type")
+        self.product(path, c2, t * 1.001, t)
+        swapped = path.read_bytes()
+        self.product(path, c2, t, t)
+        with mock.patch.object(ss, "checked", side_effect=lambda *a, _c=ss.checked: (_c(*a), path.write_bytes(swapped))[0]):
+            self.refuses(self.sums(p), "changed while it was being read")
         other = t.copy()
         other[0] *= 1 + 1e-12
         self.product(path, c2, t, other)
@@ -397,10 +410,20 @@ class K23Test(Base):
     def test_refused_and_broken_rows(self):
         p = self.fill(self.q2, self.rel({}), SMALL)
         self.refuse_row(p, self.q2, "D64_c0.01_k3_s702005")
-        got = self.k23(self.out1, self.p1, p)[1]
+        out, got, _ = self.k23(self.out1, self.p1, p)
+        record = next(p.glob("dev/D64_c0.01/k3/*.refused.json"))
+        want = {"products_sha256sums": sha(p / "SHA256SUMS"), "sha256sums": sha(self.q2 / "SHA256SUMS"),
+                "refused": {"D64_c0.01_k3_s702005": sha(record)}}
+        self.assertEqual(got["table.json"]["k23_record"], want)
+        self.assertEqual((got["selection.json"]["table_sha256"], got["selection.json"]["k1_products_sha256sums"]),
+                         (sha(out / "table.json"), sha(self.p1 / "SHA256SUMS")))
         entry = got["table.json"]["settings"]["D64_c0.01"]
         self.assertEqual((entry["K2"], entry["K3"], entry["refused_rows"], entry["eligible"]), ("pass", "fit refused at max_iter", ["D64_c0.01_k3_s702005"], False))
         self.assertEqual(got["selection.json"]["selected"], "D64_c0.001")
+        self.refuse_row(p, self.q2, "D64_c0.001_k2_s701004")  # and one in K2
+        got = self.k23(self.out1, self.p1, p)[1]
+        self.assertEqual((got["table.json"]["settings"]["D64_c0.001"]["K2"], got["selection.json"]["selected"]), ("fit refused at max_iter", "D128_c0.01"))
+        p = self.fill(self.q2, self.rel({}), SMALL)
         run = lambda x: self.k23(self.out1, self.p1, x)  # noqa: E731
         path = p / "dev/D64_c0.001/k2/eavail_shape_a1_s701002.npz"
         row = next(r for r in ss.rows_of({"queue.tsv": (self.q2 / "queue.tsv").read_bytes()}) if r[0] == "D64_c0.001_k2_s701002")
@@ -474,11 +497,48 @@ class ProbesTest(Base):
         self.refuses(run({r: base for r in boot})[0], "a sigma is 0", go)
         self.refuses(run({"D64_c0.01_k5_b7": np.nan})[0], "not finite", go)
         self.refuses(run({"D64_c0.01_k4_perm2": np.nan})[0], "not finite", go)
+        near = go(run({"D64_c0.01_k4_seed43": base, "D64_c0.01_k4_perm1": base + 0.00009})[0])[1]["probes.json"]["K4"]
+        self.assertTrue(near["within_limit"])
+        self.refuses(run({r: base + 1e-13 * (-1) ** i for i, r in enumerate(boot)} | {"D64_c0.01_k4_seed43": 1e300})[0], "not finite", go)
+        off = run()[0]
+        row = next(r for r in rows if r[0] == "D64_c0.01_k5_b7")
+        t = truth(1e-42)
+        self.product(off / sd.row_product(row)[len(ROOT) + 1:], row, t, t * (1 + 1e-9))
+        self.refuses(self.sums(off), "different experiment", go)
         stop = json.loads((out2 / "selection.json").read_text())
-        for change in ({"selected": None}, {"config_sha256": "0" * 64}, {"account": "m5425"}):
+        path = self.dir / "sel.json"
+        path.write_text(json.dumps({**stop, "k1_products_sha256sums": "0" * 64}))  # selected from other K1 products
+        self.refuses(p, "K1 products' SHA256SUMS does not hash", lambda x: self.run_select(
+            "probes", "--products", p1, "--selection", f"{path}:{sha(path)}", "--probe-products", x, "--probe-sums", sha(x / "SHA256SUMS")))
+        less = Path(shutil.copytree(p1, self.dir / "less"))
+        self.refuse_row(less, q1, "D64_c0.01_k1_s700007")
+        path.write_text(json.dumps({**stop, "k1_products_sha256sums": sha(less / "SHA256SUMS")}))
+        self.refuses(p, "has a refused K1 row", lambda x: self.run_select(
+            "probes", "--products", less, "--selection", f"{path}:{sha(path)}", "--probe-products", x, "--probe-sums", sha(x / "SHA256SUMS")))
+        for change in ({"selected": None}, {"config_sha256": "0" * 64}, {"account": "m5425"}, {"note": 1}):
             path = self.dir / "sel.json"
             path.write_text(json.dumps({**stop, **change}))
             self.refuses(p, "selects no setting", lambda x: self.run_select("probes-queue", "--selection", f"{path}:{sha(path)}"))
+
+
+class SmallRulesTest(unittest.TestCase):
+    def test_b0_edge(self):
+        """The tolerance is relative to the committed number."""
+        old = {"n_abs_t_gt_3.6": 0, **{k: 1.0 for k in ss.B0_COMPARED}}
+        receipt = {"K1": {"B0_same_seeds": old}}
+        for k in ss.B0_COMPARED:
+            for v, want in ((1.0000009999, True), (0.9999990001, True), (1.0000010000005, False), (0.9999989999, False)):
+                with self.subTest(k, v=v):
+                    self.assertIs(ss.b0_is_the_old_one({**old, k: v}, receipt), want)
+        self.assertFalse(ss.b0_is_the_old_one({**old, "n_abs_t_gt_3.6": 1}, receipt))
+
+    def test_two_rows_with_one_output(self):
+        with tempfile.TemporaryDirectory() as d:
+            sums = Path(d) / "SHA256SUMS"
+            sums.write_text(f"{'0' * 64}  a.npz\n")
+            tsv = b"r1\t1\tx.py\t--out\t/r/a.npz\nr2\t1\tx.py\t--out\t/r/a.npz\n"
+            with self.assertRaisesRegex(sd.DevRefusal, "two K1 rows name one output"):
+                sd.k1_products_check(Path(d), sha(sums), tsv, "/r")
 
 
 class RunRowTest(unittest.TestCase):
@@ -509,9 +569,9 @@ def main(argv=None):
         self.program = self.dir / "nd-unfolding/smooth_candidate.py"
         self.source = self.program.read_text()
         self.out = self.dir / "root/dev/x/k1/p.npz"
-        self.row = ["x_k1_s1", "1", "smooth_candidate.py", "--candidate", "C2", "--config", f"/c.json:{'d' * 64}", "--", "--out", str(self.out)]
+        self.row = ["x_k1_s1", "1", "smooth_candidate.py", "--candidate", "C2", "--config", f"/c.json:{'d' * 64}", "--", "--pseudo-seed", "1", "--out", str(self.out)]
         for patcher in (mock.patch.object(sd, "_ND", self.dir / "nd-unfolding"), mock.patch.dict(
-                os.environ, {v: "1" for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")})):
+                os.environ, {**{v: "1" for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}, "SLURM_JOB_ID": "123"})):
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -538,7 +598,7 @@ def main(argv=None):
                 self.assertEqual(self.run_row(main)[0], want, self.said)
                 self.assertFalse(record.exists())
         shutil.rmtree(self.dir / "root")
-        self.assertEqual(self.run_row(fit(1), [*self.row[:8], "--bootstrap-seeds", "1:1", "--out", str(self.out)])[0], 1)
+        self.assertEqual(self.run_row(fit(1), [*self.row[:10], "--bootstrap-seeds", "1:1", "--out", str(self.out)])[0], 1)
         self.assertFalse((self.dir / "root").exists())
         rc, queue = self.run_row(fit(1))
         self.assertEqual(rc, 1, self.said)
@@ -558,6 +618,18 @@ def main(argv=None):
             self.run_row(fit(3000))
         with self.assertRaisesRegex(sd.DevRefusal, "not one runnable row"):
             self.run_row(fit(1), ["other", *self.row[1:]])
+        for extra in (["--data"], ["--data", "1"], ["--da", "1"], ["--truth=nominal", "1"], ["--construction", "data"], ["--threads", "--data"], ["--permute-seed"],
+                      ["--pseudo-seed", "2"], ["--", "x"]):
+            for program in ("smooth_candidate.py", "s5e_candidate.py"):
+                with self.subTest(extra), self.assertRaisesRegex(sd.DevRefusal, "observed data is refused"):
+                    self.run_row(fit(1), [*self.row[:2], program, *self.row[3:], *extra])
+        with self.assertRaisesRegex(sd.DevRefusal, "observed data is refused"):
+            self.run_row(fit(1), [*self.row[:8], "--out", str(self.out)])
+        with self.assertRaisesRegex(sd.DevRefusal, "observed data is refused"):
+            self.run_row(fit(1), [x for x in self.row if x != "--"])
+        smoke = shutil.copy(queue, self.dir / "smoke.tsv")
+        with self.assertRaisesRegex(sd.DevRefusal, "takes queue.tsv"):
+            sd.run_row(f"{smoke}:{sha(smoke)}", "other")
 
 
 class RealProgramTest(unittest.TestCase):

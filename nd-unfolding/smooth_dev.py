@@ -76,6 +76,8 @@ PREP_SCHEMA = "smooth-dev-prep/1"
 QUEUE_SCHEMA = "smooth-dev-queue/1"
 CANDIDATE = "C2"
 REFUSED_SCHEMA = "smooth-dev-refused/1"
+ROW_OPTIONS = {"--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--bkg-mode", "--truth", "--amplitude", "--eavail-ratio",
+               "--pseudo-seed", "--threads", "--out", "--estimator-seed", "--permute-seed", "--bootstrap-seeds"}  # all that s5n_args and probes give
 MAX_ITER_REFUSAL = "L-BFGS-B reached max_iter"  # srff_refine's text; smooth_candidate passes it on
 CODE_FILES = ("nd-unfolding/s5n_pseudo.py", "nd-unfolding/s5c_pseudo.py", "nd-unfolding/s5c_unfold.py",
               "nd-unfolding/omnifold_nn_core.py", "nd-unfolding/xsec_nd.py", "2d-unfolding/unfold_2d_omnifold_unbinned.py",
@@ -298,13 +300,27 @@ def refused_record(row: list, queue_sha: str, code: dict) -> dict:
             "config_sha256": row[row.index("--config") + 1].rpartition(":")[2], "code_sha256": code}
 
 
+def pseudo_only(row: list) -> bool:
+    """The program's arguments are pairs of a known option, spelled out, and a value, with one pseudo-experiment seed; so never observed data."""
+    if row.count("--") != 1:
+        return False
+    args = row[row.index("--") + 1:]
+    names = args[::2]
+    return len(args) % 2 == 0 and set(names) <= ROW_OPTIONS and len(set(names)) == len(names) \
+        and {"--pseudo-seed", "--out"} <= set(names) and not any(v.startswith("-") for v in args[1::2])
+
+
 def run_row(queue_spec: str, row_id: str) -> int:
     """Run one row of a pinned queue. If the fit refuses at max_iter, record that; its exit code is passed on."""
     path, queue_sha = pinned(queue_spec)
+    if path.name != "queue.tsv":  # a refusal names its queue, and the readout knows only this one
+        raise DevRefusal("run-row takes queue.tsv, also for the smoke's rows")
     rows = [row for row in (line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()) if row[0] == row_id]
     if len(rows) != 1 or rows[0][2] not in ("smooth_candidate.py", "s5e_candidate.py"):
         raise DevRefusal(f"{row_id!r} is not one runnable row of the queue")
     row = rows[0]
+    if not pseudo_only(row):
+        raise DevRefusal(f"{row_id} has an option that no development row has; observed data is refused")
     product = Path(row_product(row))
     record = Path(f"{product}.refused.json")
     if product.exists() or record.exists():
@@ -335,6 +351,8 @@ def k1_products_check(products: Path, want_sha: str, k1_tsv: bytes, root: str, s
     outs = [row_product(row) for row in rows]
     if not all(out.startswith(f"{root}/") for out in outs):
         raise DevRefusal(f"a {stage} output lies outside the root")
+    if len(set(outs)) != len(outs):
+        raise DevRefusal(f"two {stage} rows name one output")
     listed = {}
     for line in sums.read_text(encoding="utf-8").splitlines():
         digest, sep, rel = line.partition("  ")
@@ -368,9 +386,10 @@ def k1_products_check(products: Path, want_sha: str, k1_tsv: bytes, root: str, s
         except ValueError as exc:
             raise DevRefusal(f"{path} is not JSON") from exc
         job, log = (doc.pop("slurm_job", 0), doc.pop("stderr", 0)) if isinstance(doc, dict) else (0, 0)
-        if not isinstance(log, str) or not said_max_iter(log) or row[2] != "smooth_candidate.py" or "--bootstrap-seeds" in row or not (job is None or isinstance(job, str)) \
-                or doc != refused_record(row, hashlib.sha256(k1_tsv).hexdigest(), code_sha256()):
-            raise DevRefusal(f"{path} is not this row's record of a max_iter refusal at this queue, configuration and code")
+        if not isinstance(log, str) or not said_max_iter(log) or row[2] != "smooth_candidate.py" or "--bootstrap-seeds" in row \
+                or not isinstance(job, str) or re.fullmatch(r"[0-9]+", job) is None \
+                or dump(doc) != dump(refused_record(row, hashlib.sha256(k1_tsv).hexdigest(), code_sha256())):  # as text: true is not 1
+            raise DevRefusal(f"{path} is not this row's record of a max_iter refusal at this queue, configuration and code, from a Slurm job")
     return found, {row[0]: listed[f"{row_product(row)[len(root) + 1:]}.refused.json"] for row in refused}
 
 
