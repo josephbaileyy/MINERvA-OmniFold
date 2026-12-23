@@ -1,0 +1,98 @@
+The mutation run, in five calls (parts 1-4 of 4, then one mutant again as part 38 of 48).
+
+== call 1, exit 0
+aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61  nd-unfolding/v2_cresp.py
+3bed1bc674d034c2979ef91987f0ceffacb6719ad1508a8e7fc37891df5cd31d  nd-unfolding/tests/test_v2_cresp.py
+BASELINE v2_cresp.py rc 0: Ran 8 tests in 3.379s | OK
+518c3c2d047f61fcfca2480bb7520f4e8a728c3b40ff6c37ea611b7d59446d21  nd-unfolding/v2_run_periods.py
+f90191c10471d5eb43209e4e995bb15bfcf49231fb9b6b6bfa6e421150a01c69  nd-unfolding/tests/test_v2_run_periods.py
+BASELINE v2_run_periods.py rc 0: Ran 9 tests in 3.925s | OK
+KILLED manifest bytes unchecked: FAIL: test_the_record (__main__.World.test_the_record) | Ran 7 tests in 3.483s | FAILED (failures=1)
+KILLED certificate of another class: FAIL: test_the_record (__main__.World.test_the_record) | Ran 7 tests in 3.290s | FAILED (failures=1)
+KILLED a member twice in the table: FAIL: test_the_members (__main__.World.test_the_members) | Ran 4 tests in 2.470s | FAILED (failures=1)
+KILLED product under another name: FAIL: test_the_members (__main__.World.test_the_members) | Ran 4 tests in 2.366s | FAILED (failures=1)
+KILLED assembly source: FAIL: test_the_assembly (__main__.World.test_the_assembly) | Ran 2 tests in 1.538s | FAILED (failures=1)
+KILLED table not in percent: FAIL: test_the_table_is_the_one_the_data_product_reads (__main__.World.test_the_table_is_the_one_the_data_product_reads) | Ran 8 tests in 2.870s | FAILED (failures=1)
+KILLED periods: members unchecked: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.134s | FAILED (failures=1)
+KILLED periods: replica number unchecked: FAIL: test_a_replica_under_another_name (__main__.World.test_a_replica_under_another_name) | Ran 1 test in 0.813s | FAILED (failures=1)
+KILLED periods: truth schema: FAIL: test_the_truths (__main__.World.test_the_truths) | Ran 8 tests in 3.325s | FAILED (failures=1)
+KILLED periods: shares need not sum to 1: FAIL: test_the_exposure (__main__.World.test_the_exposure) | Ran 4 tests in 1.730s | FAILED (failures=1)
+KILLED periods: noise about another mean: FAIL: test_it_is_version_1s_readout (__main__.World.test_it_is_version_1s_readout) | Ran 2 tests in 1.569s | FAILED (failures=1)
+KILLED periods: assembly unchecked: FAIL: test_the_inputs_file (__main__.World.test_the_inputs_file) | Ran 5 tests in 2.067s | FAILED (failures=1)
+part 1 of 4: 12 of 12 mutants killed
+
+== call 2, exit 1
+aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61  nd-unfolding/v2_cresp.py
+3bed1bc674d034c2979ef91987f0ceffacb6719ad1508a8e7fc37891df5cd31d  nd-unfolding/tests/test_v2_cresp.py
+BASELINE v2_cresp.py rc 0: Ran 8 tests in 3.811s | OK
+518c3c2d047f61fcfca2480bb7520f4e8a728c3b40ff6c37ea611b7d59446d21  nd-unfolding/v2_run_periods.py
+f90191c10471d5eb43209e4e995bb15bfcf49231fb9b6b6bfa6e421150a01c69  nd-unfolding/tests/test_v2_run_periods.py
+BASELINE v2_run_periods.py rc 0: Ran 9 tests in 5.059s | OK
+KILLED two manifests accepted: FAIL: test_the_record (__main__.World.test_the_record) | Ran 7 tests in 3.508s | FAILED (failures=1)
+KILLED certificate of another manifest: FAIL: test_the_record (__main__.World.test_the_record) | Ran 7 tests in 2.846s | FAILED (failures=1)
+KILLED input digests missing: FAIL: test_the_members (__main__.World.test_the_members) | Ran 4 tests in 1.860s | FAILED (failures=1)
+KILLED shared products allowed: FAIL: test_the_members (__main__.World.test_the_members) | Ran 4 tests in 3.503s | FAILED (failures=1)
+KILLED assembly source schema: FAIL: test_the_assembly (__main__.World.test_the_assembly) | Ran 2 tests in 1.371s | FAILED (failures=1)
+KILLED overwrite: ERROR: test_the_inputs_file (__main__.World.test_the_inputs_file) | Ran 3 tests in 2.915s | FAILED (errors=1)
+KILLED periods: roster unchecked: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.508s | FAILED (failures=1)
+KILLED periods: input npz unchecked: FAIL: test_the_inputs_of_the_members (__main__.World.test_the_inputs_of_the_members) | Ran 6 tests in 2.904s | FAILED (failures=1)
+KILLED periods: truth by another tool: FAIL: test_the_truths (__main__.World.test_the_truths) | Ran 8 tests in 3.455s | FAILED (failures=1)
+SURVIVED periods: share names: Ran 9 tests in 3.928s | OK
+KILLED periods: metric without C_resp: FAIL: test_it_is_version_1s_readout (__main__.World.test_it_is_version_1s_readout) | Ran 2 tests in 0.967s | FAILED (failures=1)
+KILLED periods: H2 definition unchecked: FAIL: test_the_inputs_file (__main__.World.test_the_inputs_file) | Ran 5 tests in 2.088s | FAILED (failures=1)
+part 2 of 4: 11 of 12 mutants killed
+
+== call 3, exit 0
+aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61  nd-unfolding/v2_cresp.py
+3bed1bc674d034c2979ef91987f0ceffacb6719ad1508a8e7fc37891df5cd31d  nd-unfolding/tests/test_v2_cresp.py
+BASELINE v2_cresp.py rc 0: Ran 8 tests in 2.332s | OK
+518c3c2d047f61fcfca2480bb7520f4e8a728c3b40ff6c37ea611b7d59446d21  nd-unfolding/v2_run_periods.py
+c895f2491cdef92293819202560a75216ea1a79bfb8de97dfcb865204d3fa742  nd-unfolding/tests/test_v2_run_periods.py
+BASELINE v2_run_periods.py rc 0: Ran 9 tests in 5.727s | OK
+KILLED certificate not needed: FAIL: test_the_record (__main__.World.test_the_record) | Ran 7 tests in 3.243s | FAILED (failures=1)
+KILLED certificate's member count: FAIL: test_the_record (__main__.World.test_the_record) | Ran 7 tests in 4.108s | FAILED (failures=1)
+KILLED table members unchecked: ERROR: test_the_members (__main__.World.test_the_members) | Ran 4 tests in 1.925s | FAILED (errors=1)
+KILLED npz and bkg digests swapped: ERROR: test_it_is_version_1s_result (__main__.World.test_it_is_version_1s_result) | Ran 1 test in 0.848s | FAILED (errors=1)
+KILLED H2 definition unchecked: FAIL: test_the_inputs_file (__main__.World.test_the_inputs_file) | Ran 3 tests in 2.436s | FAILED (failures=1)
+KILLED temporary directory left: FAIL: test_the_assembly (__main__.World.test_the_assembly) | Ran 2 tests in 1.648s | FAILED (failures=1)
+KILLED periods: shared products allowed: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.934s | FAILED (failures=1)
+KILLED periods: background unchecked: FAIL: test_the_inputs_of_the_members (__main__.World.test_the_inputs_of_the_members) | Ran 6 tests in 2.201s | FAILED (failures=1)
+KILLED periods: a truth may be missing: ERROR: test_the_truths (__main__.World.test_the_truths) | Ran 8 tests in 3.558s | FAILED (errors=1)
+KILLED periods: negative integrals: FAIL: test_the_truths (__main__.World.test_the_truths) | Ran 8 tests in 5.782s | FAILED (failures=1)
+KILLED periods: replica over the truth: FAIL: test_it_is_version_1s_readout (__main__.World.test_it_is_version_1s_readout) | Ran 2 tests in 1.280s | FAILED (failures=1)
+KILLED periods: definition 135 accepted: FAIL: test_the_inputs_file (__main__.World.test_the_inputs_file) | Ran 5 tests in 3.681s | FAILED (failures=1)
+part 3 of 4: 12 of 12 mutants killed
+
+== call 4, exit 0
+aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61  nd-unfolding/v2_cresp.py
+3bed1bc674d034c2979ef91987f0ceffacb6719ad1508a8e7fc37891df5cd31d  nd-unfolding/tests/test_v2_cresp.py
+BASELINE v2_cresp.py rc 0: Ran 8 tests in 5.183s | OK
+518c3c2d047f61fcfca2480bb7520f4e8a728c3b40ff6c37ea611b7d59446d21  nd-unfolding/v2_run_periods.py
+c895f2491cdef92293819202560a75216ea1a79bfb8de97dfcb865204d3fa742  nd-unfolding/tests/test_v2_run_periods.py
+BASELINE v2_run_periods.py rc 0: Ran 9 tests in 4.205s | OK
+KILLED hook exit code ignored: FAIL: test_the_record (__main__.World.test_the_record) | Ran 7 tests in 3.032s | FAILED (failures=1)
+KILLED table of another class: FAIL: test_the_members (__main__.World.test_the_members) | Ran 4 tests in 4.004s | FAILED (failures=1)
+KILLED manifest members unchecked: ERROR: test_the_members (__main__.World.test_the_members) | Ran 4 tests in 2.834s | FAILED (errors=1)
+KILLED assembly definition: FAIL: test_the_assembly (__main__.World.test_the_assembly) | Ran 2 tests in 0.772s | FAILED (failures=1)
+KILLED table column: FAIL: test_the_table_is_the_one_the_data_product_reads (__main__.World.test_the_table_is_the_one_the_data_product_reads) | Ran 8 tests in 3.569s | FAILED (failures=1)
+KILLED not labelled preliminary: FAIL: test_it_is_version_1s_result (__main__.World.test_it_is_version_1s_result) | Ran 1 test in 0.537s | FAILED (failures=1)
+KILLED periods: two inputs in one period: FAIL: test_the_inputs_of_the_members (__main__.World.test_the_inputs_of_the_members) | Ran 6 tests in 3.338s | FAILED (failures=1)
+KILLED periods: truth of another period: FAIL: test_the_truths (__main__.World.test_the_truths) | Ran 8 tests in 4.166s | FAILED (failures=1)
+KILLED periods: non-finite values: FAIL: test_the_truths (__main__.World.test_the_truths) | Ran 8 tests in 4.018s | FAILED (failures=1)
+KILLED periods: truth not divided out: FAIL: test_it_is_version_1s_readout (__main__.World.test_it_is_version_1s_readout) | Ran 2 tests in 1.533s | FAILED (failures=1)
+KILLED periods: k: FAIL: test_it_is_version_1s_readout (__main__.World.test_it_is_version_1s_readout) | Ran 2 tests in 0.862s | FAILED (failures=1)
+KILLED periods: not labelled preliminary: FAIL: test_it_is_version_1s_readout (__main__.World.test_it_is_version_1s_readout) | Ran 2 tests in 1.103s | FAILED (failures=1)
+part 4 of 4: 12 of 12 mutants killed
+
+== call 5, exit 0
+aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61  nd-unfolding/v2_cresp.py
+3bed1bc674d034c2979ef91987f0ceffacb6719ad1508a8e7fc37891df5cd31d  nd-unfolding/tests/test_v2_cresp.py
+BASELINE v2_cresp.py rc 0: Ran 8 tests in 3.018s | OK
+518c3c2d047f61fcfca2480bb7520f4e8a728c3b40ff6c37ea611b7d59446d21  nd-unfolding/v2_run_periods.py
+c895f2491cdef92293819202560a75216ea1a79bfb8de97dfcb865204d3fa742  nd-unfolding/tests/test_v2_run_periods.py
+BASELINE v2_run_periods.py rc 0: Ran 9 tests in 4.860s | OK
+KILLED periods: share names: ERROR: test_the_exposure (__main__.World.test_the_exposure) | Ran 4 tests in 2.564s | FAILED (errors=1)
+part 38 of 48: 1 of 1 mutants killed
+
+'periods: share names' survived call 2. Its test was extended (new test sha256 from call 3 on) and it is killed in call 5.
+The two modules are the same bytes in all five calls.

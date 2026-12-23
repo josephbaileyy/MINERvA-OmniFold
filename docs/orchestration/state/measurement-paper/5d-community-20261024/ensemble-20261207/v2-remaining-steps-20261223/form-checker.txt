@@ -1,0 +1,8 @@
+report kinds: {'central': {'ensemble-class-verify/1': 1}, 'lateral': {'ensemble-class-verify/1': 1}, 'seed': {'ensemble-class-verify/1': 1}, 'stat': {'ensemble-class-verify/1': 4}, 'universe': {'ensemble-class-verify/1': 1}} | keys of the first stat manifest: ['path', 'report', 'root', 'sha256']
+the five classes: {'central': 1, 'lateral': 10, 'seed': 80, 'stat': 2000, 'universe': 175}
+members of the five classes: 2266 members accepted, refused: {}
+C_resp: 8 members accepted
+period centrals: 3 members accepted
+model pins: 4 models
+H2 map: 79968 cells
+21.23s 56240kB

@@ -1,0 +1,1 @@
+the queue is not checked against the committed sums	KILLED	FAIL	test_a_queue_that_is_not_the_committed_one_is_refused	AssertionError: 0 != 2 : 2 prep files, members.json and set S's 5 files are at their sha256s

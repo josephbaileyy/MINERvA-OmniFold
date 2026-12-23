@@ -1,0 +1,6 @@
+unmutated test_fd_chain_profile.py Omit: rc 0, Ran 8 tests in 22.720s | OK, 23 s
+101 KILLED   cr can't be left out: FAIL: test_a_phase_2_run_makes_exactly_what_is_left_in (__main__.Omit.test_a_phase_2_run_makes_exactly_what_is_left_in) | Ran 3 tests in 11.477s, 12 s
+102 KILLED   cr goes and xk still makes it: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'cr': '135 MeV pseudo-data'}) | Ran 5 tests in 21.103s, 21 s
+103 KILLED   cr goes and its verdict is left out too: FAIL: test_only_known_steps_with_a_reason (__main__.Omit.test_only_known_steps_with_a_reason) (omit={'cr': '135 MeV pseudo-data', 'xk': '135 MeV pseudo-data', 'cr-verdict': '135 MeV pseudo-data'}) | R, 19 s
+unmutated again test_fd_chain_profile.py Omit: rc 0, Ran 8 tests in 20.455s | OK, 21 s
+3 of 3 killed: 101 102 103

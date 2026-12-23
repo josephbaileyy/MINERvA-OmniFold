@@ -39,12 +39,12 @@ END = "SUMS\n# --- end BOUND\n"
 CONES = ("deploy-cone-wrapper.txt", "deploy-cone-producer.txt")
 CBEGIN = ("cat > \"$PW/cone-wrapper.txt\" <<'CONE'\n", "cat > \"$PW/cone-producer.txt\" <<'CONE'\n")
 CEND = "CONE\n"
-CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139", "seeds139")
+CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "setA139b2", "setA139b3", "setA139b4", "laterals139", "periods139", "periods139r", "periodsfix", "seeds139")
 #: classes whose real table is not built yet, so not bound: the login then stops at "copy the class table" (setA139:
 #: its table waits on the COMMITTED fetch of the setA fix validation's PASS; the director, 2026-12-15; seeds139: on
 #: the committed read-only (re-)fetch of the seeds135 production PW, DIR-RULING-SEEDS135-FETCH-B-1218). A PENDING
 #: class whose table exists refuses here, so it cannot be left out of the pins once its table lands
-PENDING = ("setA139",)   # the rebind classes: their tables wait on
+PENDING = ()   # setA139, its three batches and periods139r LANDED 2026-12-22; the rebind classes: their tables waited on
 #: the committed stage-1 fetch (both) and P's p-only fetch (periods139; DIR-RULING-INPUTS-139-REBIND-20261216)
 
 
@@ -60,6 +60,8 @@ def bound_files() -> list[str]:
     # the KI-113 fix validation the seeds run through (the director's ruling (5), 2026-12-12) and its fix record
     wrappers += sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble/fixval").glob("*.py")
                        if not p.name.startswith("test_"))
+    # the run periods' fix route: ens_data_fix with one lookup replaced (DIR-RULING PERIODFIX-WRAPPER-1222)
+    wrappers.append("nd-unfolding/ensemble/periodfix/ens_period_fix.py")
     own.append(f"{PKG}/fix-files-ki113.json")
     rest = ["nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh"]
     files = sorted({*own, *pilot, *wrappers, *rest})

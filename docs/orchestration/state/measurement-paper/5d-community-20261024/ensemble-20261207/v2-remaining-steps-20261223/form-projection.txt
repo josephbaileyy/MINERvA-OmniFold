@@ -1,0 +1,14 @@
+replay record: accepted, sha256 e866e40ac9b2babd23e68914043324083ab0a9902961b8c5f1579bc5be736ce8
+the assembly's inputs file: accepted, 2266 members named, 2000 replicas
+empty bins: 10 binnings accepted, the table has the same empty bins True
+period centrals: 3 of 3 products and side files accepted
+C_resp members: 8 of 8 products and side files accepted
+  tune_v1: /home/agent/ens-build-data/models139-20261223/L-5D-PV_e_tune_v1.npz | /home/agent/ibu-chi-data/copyhome/ms139-20261222T045637Z/unpacked/ensemble-ms139-20261218/main/ms139_tune_v1/ensemble-union/L-5D-PV_e_tune_v1.union.npz
+  genie_mec: /home/agent/ens-build-data/models139-20261223/L-5D-PV_e_genie_mec.npz | /home/agent/ibu-chi-data/copyhome/ms139-20261222T045637Z/unpacked/ensemble-ms139-20261218/main/ms139_genie_mec/ensemble-union/L-5D-PV_e_genie_mec.union.npz
+  nuwro: /home/agent/ens-build-data/models139-20261223/L-5D-PV_e_nuwro.npz | /home/agent/ibu-chi-data/copyhome/ms139-20261222T045637Z/unpacked/ensemble-ms139-20261218/main/ms139_nuwro/ensemble-union/L-5D-PV_e_nuwro.union.npz
+  gibuu: /home/agent/ens-build-data/models139-20261223/L-5D-PV_e_gibuu.npz | /home/agent/ibu-chi-data/copyhome/ms139-20261222T045637Z/unpacked/ensemble-ms139-20261218/main/ms139_gibuu/ensemble-union/L-5D-PV_e_gibuu.union.npz
+model unfolds: 4 of 4 accepted
+model label: has a verdict True, names these four unfolds True
+period truths: 3 of 3 accepted; control 4 failed classes: []
+central weights and table: /home/agent/ibu-chi-data/copyhome/central-20261222T053427Z/unpacked/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz: row check passed, same product as the side file True, length equal True
+88.08s 2862140kB

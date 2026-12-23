@@ -1,0 +1,1664 @@
+{
+ "schema": "fd-chain-profile/1",
+ "name": "v1",
+ "modules": {
+  "s1_assemble": {
+   "DEFINITION_SHA256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+   "FINE_MAP_SHA256": "930326a3a7c0852d4047b5468d8ea3b63d046b896e4a4de1557e29f95102e18c",
+   "X01_SHA256": "8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d",
+   "CONSTRAINT_SHA256": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2",
+   "INPUT_NPZ_SHA256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+   "BKG_SHA256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+   "CENTRAL_SHA256": "fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c"
+  },
+  "fd_data_product": {
+   "PINS": {
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "s1_json": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+    "cresp_npz": "4d8b579732b79cbbb8e6c9a4f6335c4bda4eae6dd4194241a0d8cd6e7ea8a20a",
+    "cresp_json": "19bb2ee12827207fa346242ac901af48f6c80785eff5a14ff54133dff1ea01f0",
+    "cresp_report": "f41e5f0c607ecf1499b576d89688249a6bc025ca3ed29803b29a1a9dcd95d5a2",
+    "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee",
+    "definition": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+    "stage1": "def4c67cfb59f5ae917f86d2745416b172be6aca3764eba11f3d116db4621d9d"
+   }
+  },
+  "fd_deposit_candidate": {
+   "REFERENCE_LABEL": "reference predictions used for the paper's chi2; not part of the measurement",
+   "STATUS": "candidate, not deposited: nothing is uploaded and no DOI is minted until Joseph releases it",
+   "LABELS": {
+    "what": "the 5D result on its sixteen reporting cells R00-R15: cell definitions, the measured vector f, the reported covariance C_total + C_resp and its correlation matrix",
+    "status": "candidate, not deposited: nothing is uploaded and no DOI is minted until Joseph releases it",
+    "order": "every vector and matrix is in the cell order R00, R01, ..., R15 (cells.csv's row order)",
+    "units": "f: each cell's integrated cross section, cm^2/nucleon (a cell integral, not a differential density); covariance: (cm^2/nucleon)^2; sigma = sqrt(diag(covariance)), cm^2/nucleon; box edges: p_T and p_parallel in GeV/c, E_avail, q3 and W in GeV",
+    "edges": "the upper edge 100 GeV on E_avail, q3 and W is the analysis grid's last edge: the last bin on those axes is a catch bin to 100 GeV; 4.5 GeV/c on p_T and 60 GeV/c on p_parallel are the grid's outer edges too. A cell's integral covers only its box inside the grid; no edge is infinity",
+    "covariance": "C_total + C_resp = C_e + C_model_abs + C_resp, the data's reported covariance (the data product's C_total_plus_C_resp). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement",
+    "gibuu": "GiBUU is compared on the eight cells with p_parallel < 4.5 GeV/c only (gibuu_subset = 1)",
+    "unreported": "the sixteen cells cover 28 of the 32 H2 boxes; the four unreported boxes are listed with their bounds and are in no cell",
+    "not_citable_for": "coverage; any reading, claim or release text"
+   },
+   "PINS": {
+    "data_product": "b79556f0538c81942c0ddd3770ae55e5c6fe9ad53df47e470d306f727d7e7072",
+    "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee"
+   },
+   "DEFAULT": {
+    "$fields": {
+     "pins": {
+      "data_product": "b79556f0538c81942c0ddd3770ae55e5c6fe9ad53df47e470d306f727d7e7072",
+      "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee"
+     },
+     "sources": {
+      "data_product": "fd/data-product/fd_data_product.json",
+      "g_readout": "fd/readout/fd_g_readout.json"
+     }
+    }
+   }
+  },
+  "fd_cpl_addition": {
+   "LABELS": {
+    "block": "C_PL,5D: the 5B run-period block (FD-CT-5B-REPORT.md), audited (FD-CT-5B-AUDIT-REPORT.md); added after the data were seen; published with and without. Its sigma rests on three periods: the 68% interval on sigma_true/sigma_hat is [0.73, 2.56]. Noise-dominated cells: R00, R08. Rank 2; undebiased",
+    "decision": "added under DECISION-20261030 item 2 after the audit's stop condition did not fire (FD-CT-5B-AUDIT-REPORT.md); the decision followed the data; published with and without",
+    "context_dr_pair": "descriptive; not a reason for the addition: the best detector-response pair (GEANT_Pion#1 with C_resp:meson#1) explains 0.853, 0.560 and 0.617 of PA's, PB's and PC's noise-weighted offset patterns at |a| <= 1.51, reproducing PA's to within noise and not PB's or PC's; pairs have no stop role (FD-CT-5B-AUDIT-REPORT.md section 4)",
+    "context_5a_5b": "descriptive; not a reason for the addition: 5A's and 5B's mean period offsets agree, PB -2.724% against -2.699% and PC +4.671% against +4.806%, while their patterns about the mean differ beyond the combined noise, with sum (Delta/sigma)^2 of 81.6 and 192.8 over 16 cells (FD-CT-5B-AUDIT-REPORT.md section 6)",
+    "not_citable_for": [
+     "a validated size for C_PL,5D: a block built from the observed differences contains them by construction",
+     "the cause of a period difference, or which period is right",
+     "a coverage or calibration statement"
+    ]
+   },
+   "FD": "docs/orchestration/state/measurement-paper/5d-community-20261024",
+   "PINS": {
+    "audit": "6d34d7f8034ea956cf22c092fb31d608f330daabdd721285302868806d50692c",
+    "periods": "a5b17895b1189543d773e94717e14cd9b1409535e366c96788f94bf6f40759db",
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "cresp_npz": "4d8b579732b79cbbb8e6c9a4f6335c4bda4eae6dd4194241a0d8cd6e7ea8a20a",
+    "data_product": "b79556f0538c81942c0ddd3770ae55e5c6fe9ad53df47e470d306f727d7e7072"
+   },
+   "COMMITTED": {
+    "f0b": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0b_readout.json",
+      "b9db935a3187646ba2accaf3865cf4aa26ad72676063c58e7f5e6220224ef17b"
+     ]
+    },
+    "f1": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f1_readout.json",
+      "cbe411a926a7392e4aa085c7beba6e1bda45aff55d937998c53e49f27e3516c7"
+     ]
+    },
+    "g": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_readout.json",
+      "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee"
+     ]
+    },
+    "g_diag": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_diag_readout.json",
+      "680dc5ef9c40b1ab006657ce020c6acac7e891c68ce36850cf7a7dd2df278d88"
+     ]
+    },
+    "g_followup": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_followup_readout.json",
+      "cd82517afdfb1dc8383580c8a4c57e82d9b87864e75d28528cb35c4455f6e379"
+     ]
+    },
+    "g_sens2": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_sens2_readout.json",
+      "0f6568aba032e5d9a85f945048494d8fccde3525bb45a1762d6f5d5aaf15b77f"
+     ]
+    },
+    "flux_boot": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_flux_boot_readout.json",
+      "b7b5652cbd163b6830655250c18bbcfd65f87bb199821c97c7abdbd671e70001"
+     ]
+    },
+    "data_product": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/data-product/fd_data_product.json",
+      "b79556f0538c81942c0ddd3770ae55e5c6fe9ad53df47e470d306f727d7e7072"
+     ]
+    }
+   }
+  },
+  "fd_gencmp_e": {
+   "FD": "docs/orchestration/state/measurement-paper/5d-community-20261024",
+   "INPUTS": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/INPUTS.sha256"
+   },
+   "DEFS": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/defs.json"
+   },
+   "DEFS_SHA256": "544f4f4343095b5e78b59e0782ac3ce5ef5974b2e24dbb59be3708b5937556f8",
+   "SCRATCH": {
+    "$path": "/pscratch/sd/j/josephrb"
+   },
+   "REBUILD": "gencmp-20261101/b/out",
+   "TUNE": {
+    "name": "mnvtune_v1",
+    "path": "gen5d/mnvtune_v1_xsec5d.npz",
+    "sha256": "bf7bd27873427d4b1ff9864403b895529931f113440acec3daa28479f958466c",
+    "meta": {
+     "$tuple": [
+      "schema",
+      "s5p-mc-truth-pred/1"
+     ]
+    },
+    "cells": "all",
+    "label": "MINERvA Tune v1, the analysis MC truth: prior (not an independent prediction)"
+   },
+   "BLOCK_SHA256": "d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f",
+   "COMMITTED_WITH": {
+    "g": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_readout.json",
+      "b55366b3fd2d35a5426351531a9aa002a4d6be4b1048bd27339491e8c400a6fd"
+     ]
+    },
+    "g_diag": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_diag_readout.json",
+      "bfd529ab67ddf6e9d72de5ddda9d6318fe5b055b008b9af1bbd0af5d45a64de2"
+     ]
+    },
+    "g_followup": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_followup_readout.json",
+      "5c95c6d0f43ba0288d293e6b21f97c082f4a090adf22ca97fec1396df30f0633"
+     ]
+    },
+    "g_sens2": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_sens2_readout.json",
+      "cff60b63a951834df1793e7785da7314bf675696e888c1ff3fda58e5df604c20"
+     ]
+    },
+    "flux_boot": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_flux_boot_readout.json",
+      "7d11751577d4b2dbdac92ec576ee9d1f46d684ccc08fc419196996dcbd175f9d"
+     ]
+    },
+    "f0b": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json",
+      "5f542830561731b567f2b97d78e5e9677a9802a35ef9c21855828bf184e6f3d6"
+     ]
+    }
+   },
+   "COMMITTED": {
+    "nopl": {
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_readout.json",
+       "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee"
+      ]
+     },
+     "g_diag": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_diag_readout.json",
+       "680dc5ef9c40b1ab006657ce020c6acac7e891c68ce36850cf7a7dd2df278d88"
+      ]
+     },
+     "g_followup": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_followup_readout.json",
+       "cd82517afdfb1dc8383580c8a4c57e82d9b87864e75d28528cb35c4455f6e379"
+      ]
+     },
+     "g_sens2": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_sens2_readout.json",
+       "0f6568aba032e5d9a85f945048494d8fccde3525bb45a1762d6f5d5aaf15b77f"
+      ]
+     },
+     "flux_boot": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_flux_boot_readout.json",
+       "b7b5652cbd163b6830655250c18bbcfd65f87bb199821c97c7abdbd671e70001"
+      ]
+     },
+     "f0b": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0b_readout.json",
+       "b9db935a3187646ba2accaf3865cf4aa26ad72676063c58e7f5e6220224ef17b"
+      ]
+     }
+    },
+    "with": {
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_readout.json",
+       "b55366b3fd2d35a5426351531a9aa002a4d6be4b1048bd27339491e8c400a6fd"
+      ]
+     },
+     "g_diag": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_diag_readout.json",
+       "bfd529ab67ddf6e9d72de5ddda9d6318fe5b055b008b9af1bbd0af5d45a64de2"
+      ]
+     },
+     "g_followup": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_followup_readout.json",
+       "5c95c6d0f43ba0288d293e6b21f97c082f4a090adf22ca97fec1396df30f0633"
+      ]
+     },
+     "g_sens2": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_sens2_readout.json",
+       "cff60b63a951834df1793e7785da7314bf675696e888c1ff3fda58e5df604c20"
+      ]
+     },
+     "flux_boot": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_flux_boot_readout.json",
+       "7d11751577d4b2dbdac92ec576ee9d1f46d684ccc08fc419196996dcbd175f9d"
+      ]
+     },
+     "f0b": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json",
+       "5f542830561731b567f2b97d78e5e9677a9802a35ef9c21855828bf184e6f3d6"
+      ]
+     }
+    }
+   },
+   "FIGURES": {
+    "nopl": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/figures",
+    "with": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/figures"
+   }
+  },
+  "fd_g_compare": {
+   "PINS": {
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "s1_json": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+    "cmodel_json": "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60",
+    "s5p_sums": "1a72cb439120d910ee509fa0be7915924eb36b6a42fda8bda8006a0a92609935"
+   },
+   "PREDICTIONS": {
+    "$tuple": [
+     {
+      "name": "genie_cv",
+      "path": "gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+      "sha256": "cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2",
+      "meta": {
+       "$tuple": [
+        "generator",
+        "genie_cv"
+       ]
+      },
+      "cells": "all",
+      "label": "GENIE 2.12.10 CV, no MEC; CH"
+     },
+     {
+      "name": "genie_mec",
+      "path": "gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+      "sha256": "c179855df6e42a5b8bab1f839aae675c53a5150f132649c855356ad75f26790f",
+      "meta": {
+       "$tuple": [
+        "generator",
+        "genie_mec"
+       ]
+      },
+      "cells": "all",
+      "label": "GENIE 2.12.10 + Valencia MEC; CH"
+     },
+     {
+      "name": "nuwro",
+      "path": "gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+      "sha256": "475a2871304db23efedbd5ab42a32d91c7f1d295b6dd0c907c46aa6d81c48070",
+      "meta": {
+       "$tuple": [
+        "generator",
+        "nuwro_cv"
+       ]
+      },
+      "cells": "all",
+      "label": "NuWro 21.09; C12 target; no correction to CH applied"
+     },
+     {
+      "name": "gibuu",
+      "path": "gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz",
+      "sha256": "48917692ee1295902db3bec34d6c80e368f020ae7924dabbda7e996c461cca18",
+      "meta": {
+       "$tuple": [
+        "generator",
+        "gibuu_cv"
+       ]
+      },
+      "cells": "gibuu",
+      "label": "GiBUU 2019; C12 target; no correction to CH applied; no events above E_nu = 20 GeV (KNOWN_ISSUES 82), so it is compared on the eight p_parallel < 4.5 cells only and not shown above p_parallel 4.5 (FD-DIRECTOR-RULINGS.md section 5)"
+     },
+     {
+      "name": "mnvtune_v1",
+      "path": "gen5d/mnvtune_v1_xsec5d.npz",
+      "sha256": "bf7bd27873427d4b1ff9864403b895529931f113440acec3daa28479f958466c",
+      "meta": {
+       "$tuple": [
+        "schema",
+        "s5p-mc-truth-pred/1"
+       ]
+      },
+      "cells": "all",
+      "label": "MINERvA Tune v1, the analysis MC truth: prior (not an independent prediction)"
+     }
+    ]
+   }
+  },
+  "fd_g_diag": {
+   "PINS": {
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "s1_json": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+    "cmodel_json": "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60",
+    "s5p_sums": "1a72cb439120d910ee509fa0be7915924eb36b6a42fda8bda8006a0a92609935",
+    "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee"
+   }
+  },
+  "fd_g_followup": {
+   "PINS": {
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "s1_json": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+    "cmodel_json": "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60",
+    "s5p_sums": "1a72cb439120d910ee509fa0be7915924eb36b6a42fda8bda8006a0a92609935",
+    "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee",
+    "g_diag_readout": "680dc5ef9c40b1ab006657ce020c6acac7e891c68ce36850cf7a7dd2df278d88"
+   },
+   "SENS2_PINS": {
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "s1_json": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+    "cmodel_json": "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60",
+    "s5p_sums": "1a72cb439120d910ee509fa0be7915924eb36b6a42fda8bda8006a0a92609935",
+    "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee",
+    "g_followup_readout": "cd82517afdfb1dc8383580c8a4c57e82d9b87864e75d28528cb35c4455f6e379"
+   }
+  },
+  "fd_flux_boot": {
+   "INDEX_SHA256": "23e2e37426ff85ef6d17a73d1f6740e9f6c26655485988b51efd934ee0862e7f",
+   "PINS": {
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "s1_json": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+    "cmodel_json": "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60",
+    "s5p_sums": "1a72cb439120d910ee509fa0be7915924eb36b6a42fda8bda8006a0a92609935",
+    "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee",
+    "constraint": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+   }
+  },
+  "fd_f0_regrade": {
+   "INPUT_NPZ_SHA256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+   "BKG_SHA256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+   "PINS": {
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "s1_json": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+    "cmodel_npz": "3008d8f6b1f295cdd648f14e1ab2c20d864ce054a19f97e90e1620d22484e882",
+    "cmodel_json": "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60",
+    "stage0_inventory": "267c6c7cd2ad22bb857e024c382a75b29d1079845cbf692c97ff6e315ab85666",
+    "stage0c_sums": "e7148c9ddff22ec60a1c0d5910ca8d319b79eaddeb7236c0c5d65e1d2ef68049",
+    "s5p_sums": "1a72cb439120d910ee509fa0be7915924eb36b6a42fda8bda8006a0a92609935",
+    "d16": {
+     "mnvtune_v1": "0a618cf8f1cd28a9f77805a9f452a3e258697d857651faafe7790dd4c1e859ac",
+     "genie_cv": "bf6e34f206752431ae060fd6ff5a818e4a354c3e8a458aa3740661eab73f1d3f",
+     "genie_mec": "1826df9fbf699194594c49463c7b4572a941f8594545af48bc7b782279177709",
+     "nuwro_cv": "08a0e46d7015446dbc3ecbe65eca06a017c5ec518ebd00a6b99e6d536b4236eb",
+     "gibuu_cv": "683cd4f1811e7c9894f9814563a7613aefeed0187f268eecc2ffb4de238e6247"
+    },
+    "closure": "fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182",
+    "floor": "eb3e218866dd36e093c85e85a791f8dd8de1491f4ad0694924644b01c8e55f08",
+    "floor_max_abs": 3.2179640496732276e-05,
+    "table_2_1": {
+     "C_e": {
+      "$tuple": [
+       6.45,
+       4.05,
+       8.47
+      ]
+     },
+     "C_total": {
+      "$tuple": [
+       6.74,
+       4.14,
+       13.69
+      ]
+     },
+     "minus_genie_mec": {
+      "$tuple": [
+       6.74,
+       4.14,
+       13.69
+      ]
+     },
+     "minus_nuwro": {
+      "$tuple": [
+       6.74,
+       4.09,
+       13.49
+      ]
+     },
+     "minus_gibuu": {
+      "$tuple": [
+       6.46,
+       4.11,
+       8.78
+      ]
+     }
+    }
+   },
+   "NULLEXP_F4": {
+    "$tuple": [
+     "ac929ea7866fbbfee0b59375633e5ef41f39d3f40826e0121ea71ca241a60012",
+     "4cfed582b3acc7137fd1e8dd91448f06fa2c8f0bc6e681853bceebf6236e6b1c"
+    ]
+   },
+   "NULLEXP_PROD": {
+    "$tuple": [
+     "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab"
+    ]
+   },
+   "HYP": {
+    "mnvtune_v1": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76",
+    "genie_cv": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0",
+    "genie_mec": "9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563",
+    "nuwro_cv": "9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601",
+    "gibuu_cv": "0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77"
+   },
+   "ALT": {
+    "P1": {
+     "$tuple": [
+      "ratio_nd",
+      "9240e4b3e419bbf5d62093bd246964ba8c507816d64d50db645acacf35ede19f"
+     ]
+    },
+    "P2": {
+     "$tuple": [
+      "cond_ratio",
+      "6a36c9bc0320339f7fe2c5a0c421ca8b3f4a0374f9e27d57952bcd6bf8729737"
+     ]
+    },
+    "P3": {
+     "$tuple": [
+      "ratio_nd",
+      "b3108969ced1fe552d5e1af5943da068214bdbd5738488562a5d8cc5cfd1efba"
+     ]
+    }
+   },
+   "RATIO": {
+    "W1": "2a208df97fcd63937587d67098feb542c5e7e6759693bcc0609f0eb5fa0ff767",
+    "W2": "80e16f95702266d0e61b7529c8b5d36a5e4b140cfcde04640606b408c2b1e19b",
+    "W3": "3455daf3ab5321a33314ca9ab51644c34134443cc49168c3be5c06a41d0e87bb",
+    "gibuu": "c001dce873f2a758b0f62c1a8abc5c39a7bafdab4025429e350dbadd1bd8638b",
+    "closure_nuwro": "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+    "floor": "13bb1eae4ce0db4023bb29a5b98ca8b7e1e22288a1547f6a31a735fa1445435b"
+   },
+   "TRUTHS": {
+    "$tuple": [
+     {
+      "name": "nominal",
+      "row": 1,
+      "group": "prior",
+      "own": null,
+      "set": "nominal",
+      "seeds": {
+       "$tuple": [
+        800000,
+        40
+       ]
+      },
+      "ident": {
+       "truth": "nominal",
+       "amplitude": 0.0,
+       "eavail_ratio_sha256": null
+      }
+     },
+     {
+      "name": "W1",
+      "row": 1,
+      "group": "vertex-family",
+      "own": "nuwro",
+      "set": "W1",
+      "seeds": {
+       "$tuple": [
+        803000,
+        20
+       ]
+      },
+      "ident": {
+       "truth": "eavail_shape",
+       "amplitude": 1.0,
+       "eavail_ratio_sha256": "2a208df97fcd63937587d67098feb542c5e7e6759693bcc0609f0eb5fa0ff767"
+      }
+     },
+     {
+      "name": "W2",
+      "row": 1,
+      "group": "vertex-family",
+      "own": "genie_mec",
+      "set": "W2",
+      "seeds": {
+       "$tuple": [
+        804000,
+        20
+       ]
+      },
+      "ident": {
+       "truth": "ratio_nd",
+       "amplitude": 1.0,
+       "eavail_ratio_sha256": "80e16f95702266d0e61b7529c8b5d36a5e4b140cfcde04640606b408c2b1e19b"
+      }
+     },
+     {
+      "name": "W3",
+      "row": 1,
+      "group": "vertex-family",
+      "own": "nuwro",
+      "set": "W3",
+      "seeds": {
+       "$tuple": [
+        805000,
+        20
+       ]
+      },
+      "ident": {
+       "truth": "ratio_nd",
+       "amplitude": 1.0,
+       "eavail_ratio_sha256": "3455daf3ab5321a33314ca9ab51644c34134443cc49168c3be5c06a41d0e87bb"
+      }
+     },
+     {
+      "name": "q3",
+      "row": 1,
+      "group": "non-vertex",
+      "own": null,
+      "sens": "nuwro",
+      "set": "q3",
+      "seeds": {
+       "$tuple": [
+        802000,
+        20
+       ]
+      },
+      "ident": {
+       "truth": "q3_given_eavail_w",
+       "amplitude": 0.3,
+       "eavail_ratio_sha256": null
+      }
+     },
+     {
+      "name": "stage0c_gibuu",
+      "row": 2,
+      "group": "vertex-family",
+      "own": "gibuu",
+      "set": "new_gibuu",
+      "seeds": {
+       "$tuple": [
+        801000,
+        20
+       ]
+      },
+      "ident": {
+       "truth": "eavail_shape",
+       "amplitude": 1.0,
+       "eavail_ratio_sha256": "c001dce873f2a758b0f62c1a8abc5c39a7bafdab4025429e350dbadd1bd8638b"
+      }
+     },
+     {
+      "name": "closure_nuwro",
+      "row": 3,
+      "group": "vertex-family",
+      "own": "nuwro",
+      "product": "L-5D-PV_e_closure_nuwro"
+     },
+     {
+      "name": "A7_mnvtune",
+      "row": 4,
+      "group": "prior",
+      "own": null,
+      "f4": "mnvtune",
+      "d16": "mnvtune_v1",
+      "cal": "MnvTune_v1"
+     },
+     {
+      "name": "A7_genie_cv",
+      "row": 4,
+      "group": "non-vertex",
+      "own": null,
+      "sens": "genie_mec",
+      "f4": "genie_cv",
+      "d16": "genie_cv",
+      "cal": "GENIE_2_12_10_CV"
+     },
+     {
+      "name": "A7_genie_mec",
+      "row": 4,
+      "group": "vertex-family",
+      "own": "genie_mec",
+      "f4": "genie_mec",
+      "d16": "genie_mec",
+      "cal": "GENIE_2_12_10_MEC"
+     },
+     {
+      "name": "A7_nuwro",
+      "row": 4,
+      "group": "vertex-family",
+      "own": "nuwro",
+      "f4": "nuwro_cv",
+      "d16": "nuwro_cv",
+      "cal": "NuWro_21_09"
+     },
+     {
+      "name": "A7_gibuu",
+      "row": 4,
+      "group": "vertex-family",
+      "own": "gibuu",
+      "f4": "gibuu_cv",
+      "d16": "gibuu_cv",
+      "cal": "GiBUU_2019"
+     },
+     {
+      "name": "P1r",
+      "row": 6,
+      "group": "vertex-family",
+      "own": "nuwro",
+      "pow": "P1_a1.0",
+      "alt": "P1",
+      "ref": "A7_mnvtune"
+     },
+     {
+      "name": "P2r",
+      "row": 6,
+      "group": "vertex-family",
+      "own": "nuwro",
+      "pow": "P2_a1.0",
+      "alt": "P2",
+      "ref": "A7_mnvtune"
+     },
+     {
+      "name": "P3r",
+      "row": 6,
+      "group": "vertex-family",
+      "own": "genie_mec",
+      "pow": "P3_a1.0",
+      "alt": "P3",
+      "ref": "A7_mnvtune"
+     },
+     {
+      "name": "P1g",
+      "row": 6,
+      "group": "vertex-family",
+      "own": "nuwro",
+      "pow": "P1g_a1.0",
+      "alt": "P1",
+      "ref": "A7_genie_cv"
+     },
+     {
+      "name": "P2g",
+      "row": 6,
+      "group": "vertex-family",
+      "own": "nuwro",
+      "pow": "P2g_a1.0",
+      "alt": "P2",
+      "ref": "A7_genie_cv"
+     },
+     {
+      "name": "P3g",
+      "row": 6,
+      "group": "vertex-family",
+      "own": "genie_mec",
+      "pow": "P3g_a1.0",
+      "alt": "P3",
+      "ref": "A7_genie_cv"
+     }
+    ]
+   }
+  },
+  "fd_g_figures": {
+   "PINS": {
+    "g_readout": "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee",
+    "g_diag_readout": "680dc5ef9c40b1ab006657ce020c6acac7e891c68ce36850cf7a7dd2df278d88",
+    "g_followup_readout": "cd82517afdfb1dc8383580c8a4c57e82d9b87864e75d28528cb35c4455f6e379",
+    "g_sens2_readout": "0f6568aba032e5d9a85f945048494d8fccde3525bb45a1762d6f5d5aaf15b77f",
+    "f0b_readout": "b9db935a3187646ba2accaf3865cf4aa26ad72676063c58e7f5e6220224ef17b",
+    "definition": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+   },
+   "AXIS_UNIT": {
+    "pt": "GeV/$c$",
+    "pz": "GeV/$c$",
+    "eavail": "GeV",
+    "q3": "GeV/$c$",
+    "W": "GeV"
+   }
+  },
+  "fd_g_figures_check": {},
+  "fd_vf_addition": {
+   "LABELS": {
+    "block": "DeltaC_e = C_e^infl - C_e, the covariance increment; C_e^infl = L C_e L^T is C_e with its eigenvalue ranks 1-4, 5-8 and 9-16 rescaled by the applied variance multipliers phi_j (B5D's fluctuation block, V_F in its build records: blocks5d-20261124/RECEIPT.md), adopted into the reported covariance C_rep = C_e^infl + C_model + C_resp + C_PL,5D by DECISION-20261125 section 3, with A1 section 4's caveat: the estimated band ratio r_hat_j, which sets phi_j, measures the toy spread relative to LL5D's rebuilt reference block",
+    "not_citable_for": [
+     "a validated size for C_e^infl",
+     "a coverage or calibration statement"
+    ]
+   },
+   "FD": "docs/orchestration/state/measurement-paper/5d-community-20261024",
+   "B5D": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124",
+   "SCRATCH": {
+    "$path": "/pscratch/sd/j/josephrb"
+   },
+   "RUN_E": {
+    "$path": "/pscratch/sd/j/josephrb/gencmp-e-20261101/rerun1"
+   },
+   "VF_BLOCK_NPZ": "cef8460a1dcc0db64f536af0099db1e1523ed2601d5c8ecc682afc0f9440c99b",
+   "PINS": {
+    "v_f_csv": "763f14c6ace6e69109fc11ded75d8654615fe55d5e53281e9911bc5318a03e93",
+    "blocks5d_json": "c465768b490acc96515c5340585b8ff1f14735254f269af605ffaf182ae521f9",
+    "c_e_csv": "222c4dd4efef0780c408b82caa8d360723bc8b73b784885789f374a624e6c715",
+    "data_product_cpl": "d6752d2c64aad4426375c03a3171a7015f031e2027928cf89aea6cd3bbb84d50",
+    "cpl_block_npz": "d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f"
+   },
+   "SOURCES": {
+    "v_f_csv": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/record/V_F.csv",
+    "blocks5d_json": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/record/blocks5d.json",
+    "c_e_csv": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl_C_e.csv",
+    "data_product_cpl": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "cpl_block_npz": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.npz"
+   },
+   "OLD_F0": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0_readout.json",
+     "6e7d718bd393dd0600e974d0ce9b5c389486890cb7112550b22289008d6d312b"
+    ]
+   },
+   "OLD_S": {
+    "with": {
+     "f0b": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json",
+       "5f542830561731b567f2b97d78e5e9677a9802a35ef9c21855828bf184e6f3d6"
+      ]
+     },
+     "f1": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f1_readout.json",
+       "5ccc89e58096a14ab8dc0e3e6f508ca4b2b546b629077560a09a4596cde40395"
+      ]
+     },
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_readout.json",
+       "b55366b3fd2d35a5426351531a9aa002a4d6be4b1048bd27339491e8c400a6fd"
+      ]
+     }
+    },
+    "nopl": {
+     "f0b": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0b_readout.json",
+       "b9db935a3187646ba2accaf3865cf4aa26ad72676063c58e7f5e6220224ef17b"
+      ]
+     },
+     "f1": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f1_readout.json",
+       "cbe411a926a7392e4aa085c7beba6e1bda45aff55d937998c53e49f27e3516c7"
+      ]
+     },
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_readout.json",
+       "75a9ddee19a7affe7e3bc10bf0cba8e5ebaa71132686e5ae116f1454d7bafcee"
+      ]
+     }
+    }
+   },
+   "_CE": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain",
+   "OLD_E": {
+    "with": {
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+       "a19009e0bd83b9bb8f9ad65fb65804e6f62c8953310103fbfe6fce5f84995875"
+      ]
+     },
+     "g_diag": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json",
+       "522bfafa3016fadbd62c72f9f34153e17cd514a3b06acf282030d550f5dc1855"
+      ]
+     },
+     "g_followup": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json",
+       "586cd74105d0837c69290d0370f6327cda75a92ee31f2d437658c626b4ab1e8f"
+      ]
+     },
+     "g_sens2": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json",
+       "4bc21dfda9c49762227fc4c486ee9decc349863aaea095f94347ad4b963d4513"
+      ]
+     },
+     "flux_boot": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json",
+       "5bb475eada29d270f93bf124251b98152a437280fa684429fe20e15d940f2e5d"
+      ]
+     }
+    },
+    "nopl": {
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+       "d9a1ce38040b8cd3c2a6deb787f8a7dc90aca5c4d3a5a8d25a60b7f8ab582ed9"
+      ]
+     },
+     "g_diag": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json",
+       "4e77966e93bd21d53ae777f2af02f00963d9eec45372997fc7af5fd45d2a099f"
+      ]
+     },
+     "g_followup": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json",
+       "748f3af6e7fa54f916d73295b078e5b8a768a8abe024e848a55d9b90f9a806ac"
+      ]
+     },
+     "g_sens2": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json",
+       "6626cb7347793b50a4431307244d50e3e863202c6ac920d659d10ec691e7f7e9"
+      ]
+     },
+     "flux_boot": {
+      "$tuple": [
+       "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json",
+       "24ff27f90067864292ef93bd018f5040548f90118368b3cf03fc3760377661ed"
+      ]
+     }
+    }
+   },
+   "OLD_E_FIG": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2",
+   "OLD_E_FIG_SUMS": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/a2/run/receipts/figures-a2.sha256",
+   "CHDEFS_SPEC": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/pins/predictions-chdefs.json",
+   "CHDEFS_SUMS": "a45438fa06565d647bf496b4c2a8333a2e0dc011dd71afd4bb63f377732c9aa0",
+   "OLD_DEP": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/deposit-candidate",
+   "CPL_BLOCK_JSON": "4023746e3a819e8cc8348c457d7dc1ee55df66eaa5f5f68082824b9df27cabd6"
+  },
+  "fd_vf_p2": {
+   "N_ROWS": 402,
+   "N_BYTES": 1595625533,
+   "FD": {
+    "$path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd"
+   },
+   "XK": {
+    "$path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/xk"
+   },
+   "CHECK": {
+    "$path": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/vf-input-check-20261125/run/vf_inputs_check.tsv"
+   },
+   "PS": "/pscratch/sd/j/josephrb/",
+   "ORIGINAL": "/pscratch/sd/j/josephrb/gencmp-x-20261102/",
+   "RUN": "/pscratch/sd/j/josephrb/cov2d-xk-g2r-20261116/run/",
+   "STEPS": "nd-unfolding/fd_xcov_steps.py:",
+   "NUE_PATH": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+   "NUE_LOCAL": {
+    "$tuple": [
+     "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+     "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+    ]
+   },
+   "MINOS_PATH": "/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz",
+   "MINOS_LOCAL": {
+    "$tuple": [
+     "docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz",
+     "8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d"
+    ]
+   },
+   "LOCAL_COPIES": {
+    "$dict": [
+     [
+      "/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+      {
+       "$tuple": [
+        "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+        "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+       ]
+      }
+     ],
+     [
+      "/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz",
+      {
+       "$tuple": [
+        "docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz",
+        "8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d"
+       ]
+      }
+     ]
+    ]
+   },
+   "D5": "docs/orchestration/state/measurement-paper/5d-community-20261024",
+   "P2_OUT": {
+    "$path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/p2"
+   },
+   "VF_DP": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json",
+     "1a37b0820017f9e5"
+    ]
+   },
+   "OLD_DP_NOPL": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/data-product/fd_data_product.json",
+     "b79556f0"
+    ]
+   },
+   "OLD_DP_CPL": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json",
+     "d6752d2c"
+    ]
+   },
+   "EAV_DIR": "docs/orchestration/state/eavail-switch-pricing-20261031/step0",
+   "EAV_OUT": {
+    "$tuple": [
+     "docs/orchestration/state/eavail-switch-pricing-20261031/step0/step0_metric.txt",
+     "3e8bd546"
+    ]
+   },
+   "EAV_STEP0": {
+    "$tuple": [
+     "docs/orchestration/state/eavail-switch-pricing-20261031/step0/step0.json",
+     "c284a6b3"
+    ]
+   },
+   "EAV_STEP0B": {
+    "$tuple": [
+     "docs/orchestration/state/eavail-switch-pricing-20261031/step0/step0b.json",
+     "d0ea2797"
+    ]
+   },
+   "E2": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/rerun1/chi2/e2.json",
+     "0aa73ebf"
+    ]
+   },
+   "E1_OLD": {
+    "with": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+      "a19009e0"
+     ]
+    },
+    "nopl": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+      "d9a1ce38"
+     ]
+    }
+   },
+   "E1_VF": {
+    "with": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/readout/vf-with-E/fd_g_readout.json",
+      "7034a08e"
+     ]
+    },
+    "nopl": {
+     "$tuple": [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/readout/vf-nopl-E/fd_g_readout.json",
+      "eefe1c6d"
+     ]
+    }
+   },
+   "CPL_BLOCK": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.npz",
+     "d9aa32fd"
+    ]
+   },
+   "GOVER": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/overlap.json",
+     "82b3528a"
+    ]
+   },
+   "CR": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/cr/run/node/g2r/overlap_refined.json",
+     "0734cf4a"
+    ]
+   },
+   "GDEFS": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/defs.json",
+     "544f4f43"
+    ]
+   },
+   "GCH": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/ch.json",
+     "cd111b8e"
+    ]
+   },
+   "GNAT": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/native.json",
+     "df48fbeb"
+    ]
+   },
+   "E2SENS": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/rerun1/sens/x_e2_sens.out.txt",
+     "223f3f88"
+    ]
+   },
+   "VR_DIR": "docs/orchestration/state/2d-closeout/valid-region-20261107",
+   "VATLAS": {
+    "$tuple": [
+     "docs/orchestration/state/2d-closeout/valid-region-20261107/receipts/read/readout.json",
+     "91bb604e"
+    ]
+   },
+   "VF_F0B_WITH": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/readout/vf-with-S/fd_f0b_readout.json",
+     "432243e1"
+    ]
+   },
+   "PRR": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-prr/read/cluster/readout.json",
+     "9238f22b"
+    ]
+   },
+   "FETCHED": {
+    "route2.json": {
+     "$tuple": [
+      "fd-prr-20261108/route2/route2.json",
+      "ac6b1940659c6ae4"
+     ]
+    },
+    "route2.npz": {
+     "$tuple": [
+      "fd-prr-20261108/route2/route2.npz",
+      "759be4ab28cc1095"
+     ]
+    },
+    "s1_assembly.npz": {
+     "$tuple": [
+      "s1-20261024/s1_assembly.npz",
+      "db000707780d4d6d"
+     ]
+    }
+   },
+   "RSN_DIR": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111",
+   "RSN_REGRADE": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111/connect-post/run-20261112/regrade.json",
+     "cb5f5d17"
+    ]
+   },
+   "RSN_READOUT": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111/connect-post/run-20261112/rsn_readout.json",
+     "6291f48d"
+    ]
+   },
+   "RSN_CMODEL_NPZ": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111/connect-post/run-20261112/cmodel/rsn_cmodel.npz",
+     "faa9d01f"
+    ]
+   },
+   "RSN_CMODEL_JSON": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111/connect-post/run-20261112/cmodel/rsn_cmodel.json",
+     "9d2d315f"
+    ]
+   },
+   "RSN_PREP": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111/connect1/run-20261112/prep.json",
+     "db61ae8c"
+    ]
+   },
+   "F1_TABLE": {
+    "$tuple": [
+     "docs/orchestration/state/ben-b-20261124/selection-20261124/record/selection/fd_f1_experiments.npz",
+     "997c7dae"
+    ]
+   },
+   "NUE": {
+    "$tuple": [
+     "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+     "e38ad7d28354d071"
+    ]
+   },
+   "VF_F1_WITH": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/readout/vf-with-S/fd_f1_readout.json",
+     "bd36a2aa"
+    ]
+   },
+   "OLD_F1_WITH": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f1_readout.json",
+     "5ccc89e5"
+    ]
+   },
+   "XK_K": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/xk/run/node/run/k/k.json",
+     "204e4c89"
+    ]
+   },
+   "XK_V0": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/xcov/run/v0-a1/v0.json",
+     null
+    ]
+   },
+   "XK_V1": {
+    "$tuple": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/xcov/run/v1-a2/v1.json",
+     null
+    ]
+   },
+   "PS_PREFIX": "/pscratch/sd/j/josephrb/",
+   "REMOTE_PY": {
+    "$path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/fetch_vfp2_remote.py"
+   }
+  },
+  "valid_region": {
+   "DECL_DIR": "docs/orchestration/state/2d-closeout/valid-region-20261107",
+   "FD": "docs/orchestration/state/measurement-paper/5d-community-20261024",
+   "INPUTS": {
+    "I1": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json",
+    "I2": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0b_readout.json",
+    "I3": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "I4": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "I5": "nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "I6": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly.json"
+   }
+  },
+  "prr_read": {
+   "FD": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd",
+   "INPUT_PINS": {
+    "$dict": [
+     [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.npz",
+      "d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f"
+     ],
+     [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json",
+      "d6752d2c64aad4426375c03a3171a7015f031e2027928cf89aea6cd3bbb84d50"
+     ],
+     [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json",
+      "5f542830561731b567f2b97d78e5e9677a9802a35ef9c21855828bf184e6f3d6"
+     ],
+     [
+      "nd-unfolding/pv-ladder/readouts/cmodel_5d.json",
+      "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60"
+     ],
+     [
+      "nd-unfolding/pv-ladder/readouts/h2_definition.json",
+      "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+     ],
+     [
+      "nd-unfolding/fd_f0_regrade.py",
+      "0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2"
+     ],
+     [
+      "nd-unfolding/s1_assemble.py",
+      "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7"
+     ]
+    ]
+   }
+  },
+  "prr_ibu": {
+   "CIBU": {
+    "readout": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/a1-read/readout.json",
+    "readout_sha256": "4db170d36cffa0be2aeb53926e94158ef4e5e2e1d88fa50dd29baeace8ed6fd7",
+    "key": {
+     "$tuple": [
+      "R2",
+      "nuwro",
+      "median_abs_residual_ibu"
+     ]
+    },
+    "tol": 1e-12,
+    "ratio": "nuwro"
+   },
+   "CODE_PINS": {
+    "$dict": [
+     [
+      "nd-unfolding/ref_g1/ref_g1.py",
+      "8e34c48552857f5eec55e1067f70f4d26b2a6de0eaae46c57983fd91fbc6e7b1"
+     ],
+     [
+      "nd-unfolding/ref_g1/ref_g1_read.py",
+      "46deacb6dd6034cd9a0ff8c3385c0a6b1a7754e99674889bd93111bea3a40e8b"
+     ],
+     [
+      "nd-unfolding/ref_g1/config.json",
+      "2ac94c1d0bfc47958276be024cfe038177d777c3eeb7dc8b4e7aaaeb699b1436"
+     ],
+     [
+      "nd-unfolding/ibu1/ibu1.py",
+      "f862a953425c006f6c73f2190bd65172eb9295f0f6c181d3d2247d4de881cf12"
+     ],
+     [
+      "nd-unfolding/ibu1/config.json",
+      "82a24f419d4e738dec025840c92b66a163c34737528ed554fd5017424842e67f"
+     ]
+    ]
+   }
+  },
+  "rsn_regrade": {
+   "FD": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd"
+   },
+   "F1_READOUT": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f1_readout.json"
+   },
+   "F1_PREP_SUMS": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1b3/prep/f1-prep-SHA256SUMS"
+   },
+   "CMODEL_JSON": {
+    "$repo": "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
+   },
+   "PINS": {
+    "table": "997c7dae34ef9703291baece51eed05f3dd7d38a043630cac9667efaad2775bc",
+    "f1_readout": "5ccc89e58096a14ab8dc0e3e6f508ca4b2b546b629077560a09a4596cde40395",
+    "f1_prep_sums": "981b188b03a7e75b904489fa1bf15bd818ef4b72f93a8beba4a906eb3122a480",
+    "s1_npz": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+    "extra_block": "d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f",
+    "cmodel_json": "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60"
+   }
+  },
+  "rsn_read": {
+   "FD": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd"
+   },
+   "I0": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/inv/i0/i0.json"
+   },
+   "F1_READOUT": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f1_readout.json"
+   },
+   "CMODEL_JSON": {
+    "$repo": "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
+   }
+  },
+  "fd_gencmp": {
+   "FROZEN_NUWRO": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+   "FROZEN_GIBUU": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz",
+   "FD": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024"
+   },
+   "P1": {
+    "$repo": "docs/orchestration/state/measurement-paper/phase1"
+   },
+   "INPUTS": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/INPUTS.sha256"
+   },
+   "OVERLAP_C": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/overlap.json"
+   },
+   "OVERLAP_C_SHA256": "82b3528a452e423a06ab5d9c2566dd99aa8636c83ce04ebc25c31c01fda714f9",
+   "DEFINITION": {
+    "$repo": "nd-unfolding/pv-ladder/readouts/h2_definition.json"
+   },
+   "CMODEL": {
+    "$repo": "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
+   },
+   "BLOCK": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.npz"
+   },
+   "DATA_PRODUCT": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json"
+   },
+   "READOUT_REPORTED": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_readout.json"
+   },
+   "READOUT_NOPL": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_readout.json"
+   },
+   "NUWRO_NPZ": {
+    "$repo": "docs/orchestration/state/measurement-paper/phase1/mp3b/runA/out_r2/build_k1/mp3b_fine_nuwro.npz"
+   },
+   "GIBUU_NPZ": {
+    "$repo": "docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/eval_frozen/mp3c_fine_gibuu_frozen.npz"
+   },
+   "GIBUU_ALT_NPZ": {
+    "$repo": "docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/eval_alt/mp3c_fine_gibuu_alt.npz"
+   },
+   "GENIE_H_NPZ": {
+    "$repo": "docs/orchestration/state/measurement-paper/phase1/mp3a/out/build/mp3a_fine_genie_cv.npz"
+   }
+  },
+  "fd_gencmp_e2": {
+   "FD": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024"
+   },
+   "INPUTS": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/INPUTS.sha256"
+   },
+   "PVL": {
+    "$repo": "nd-unfolding/pv-ladder"
+   },
+   "CONFIG": {
+    "$repo": "nd-unfolding/pv-ladder/config.json"
+   },
+   "CMODEL5": {
+    "$repo": "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
+   },
+   "CMODEL5_SHA256": "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60",
+   "SCRATCH": {
+    "$path": "/pscratch/sd/j/josephrb"
+   },
+   "PRODUCTS": "pv-ladder-20261024/products",
+   "PREP": "pv-ladder-20261024/prep/ratios/L-5D-PV",
+   "CH_VERTICES": {
+    "nuwro": {
+     "$repo": "docs/orchestration/state/measurement-paper/phase1/mp3b/runA/out_r2/build_k1/mp3b_fine_nuwro.npz"
+    },
+    "gibuu": {
+     "$repo": "docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/eval_frozen/mp3c_fine_gibuu_frozen.npz"
+    }
+   },
+   "STEP_A_SHA256": {
+    "nuwro": "63dbfa4096aa338da078fd74c1d6e477b17f8836764cbd08536b9f005c05fb04",
+    "gibuu": "f9244ebc66909abda82de9237f1c3aa86792d20f129ceff72ff53b562d302cd6"
+   },
+   "E1": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs"
+   },
+   "E1_SHA256": {
+    "with": "a19009e0bd83b9bb8f9ad65fb65804e6f62c8953310103fbfe6fce5f84995875",
+    "nopl": "d9a1ce38040b8cd3c2a6deb787f8a7dc90aca5c4d3a5a8d25a60b7f8ab582ed9"
+   },
+   "DP": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json"
+   },
+   "DP_SHA256": "d6752d2c64aad4426375c03a3171a7015f031e2027928cf89aea6cd3bbb84d50",
+   "BLOCK": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.npz"
+   },
+   "BLOCK_SHA256": "d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f"
+  },
+  "fd_xcov_steps": {
+   "P": {
+    "$path": "/pscratch/sd/j/josephrb"
+   },
+   "RE2": {
+    "$path": "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023"
+   },
+   "CV_OMNI": {
+    "$path": "/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root"
+   },
+   "UNI_OMNI": {
+    "$path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root"
+   },
+   "NPZ_5D": {
+    "$path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
+   },
+   "BKG_5D": {
+    "$path": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz"
+   },
+   "Q_R": {
+    "$path": "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partc-r2/combination/s5_plus_playlist.npz"
+   },
+   "CPL_R": {
+    "$path": "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partc-r2/playlist/playlist_term.npz"
+   },
+   "S5_R": {
+    "$path": "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partc-r2/s5/production_cov.npz"
+   },
+   "X01": {
+    "$path": "/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz"
+   },
+   "CONSTRAINT": {
+    "$path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt"
+   },
+   "S1_NPZ": {
+    "$path": "/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz"
+   },
+   "DET_RECEIPT": {
+    "$path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/detector-dump.json"
+   },
+   "FD": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024"
+   },
+   "S1DIR": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly"
+   },
+   "S1_JSON": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly.json"
+   },
+   "SF1": {
+    "$repo": "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt"
+   },
+   "CR": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/c-r/overlap_refined.json"
+   },
+   "CPL_BLOCK": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.npz"
+   },
+   "DP": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json"
+   },
+   "CMODEL5": {
+    "$repo": "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
+   },
+   "CMODEL2": {
+    "$repo": "2d-unfolding/pv2d/cmodel/cmodel_2d.json"
+   },
+   "PERIODS5": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_periods.json"
+   },
+   "PL_JSON": {
+    "$repo": "docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partc_r2/partc-r2/playlist/playlist_term.json"
+   },
+   "DEFINITION": {
+    "$repo": "nd-unfolding/pv-ladder/readouts/h2_definition.json"
+   },
+   "COMMITTED": {
+    "$dict": [
+     [
+      {
+       "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/c-r/overlap_refined.json"
+      },
+      "f1f2fb7813e7f4904f5a6bcfc897a8f0a8e19b001809ebecb4975ec8bcd3c906"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.npz"
+      },
+      "d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json"
+      },
+      "d6752d2c64aad4426375c03a3171a7015f031e2027928cf89aea6cd3bbb84d50"
+     ],
+     [
+      {
+       "$repo": "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
+      },
+      "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60"
+     ],
+     [
+      {
+       "$repo": "2d-unfolding/pv2d/cmodel/cmodel_2d.json"
+      },
+      "aabc66d106a49484d486fb055bfb4280187898f98ca406e010f153af57702dd0"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_periods.json"
+      },
+      "a5b17895b1189543d773e94717e14cd9b1409535e366c96788f94bf6f40759db"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partc_r2/partc-r2/playlist/playlist_term.json"
+      },
+      "a952adda441e1fa7d29eb44e064b11991a09ded3682c2530193222e45164ed26"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly.json"
+      },
+      "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partc_r2/partc-r2/cmodel/cmodel_R.json"
+      },
+      "571b1e8bd9fe1de6ebf18d70bd1311aec63d2470a7c8daa01cb2b3303d5c0569"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/cr/run/node/g2r/overlap_refined.json"
+      },
+      "0734cf4afa1fce4459c836f02e6362f928affac9a9f7bfcb74c76b291e80a1a0"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/re2shapes/run2/g2r/cmodel/cmodel_R.json"
+      },
+      "0525217d140f44cc1aeb5ad5409b21f4ad4108c4ec8dcb0b933737cd70097efb"
+     ]
+    ]
+   },
+   "CMODEL_R": {
+    "$repo": "docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partc_r2/partc-r2/cmodel/cmodel_R.json"
+   },
+   "G2R_OUT": {
+    "$path": "/pscratch/sd/j/josephrb/cov2d-g2r-20261112/out"
+   },
+   "ROUTE_A": {
+    "$path": "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261115/g2r"
+   },
+   "CR_G2R": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/cr/run/node/g2r/overlap_refined.json"
+   },
+   "CMODEL_R_G2R": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/re2shapes/run2/g2r/cmodel/cmodel_R.json"
+   },
+   "INPUTS_G2R": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/xk/INPUTS-g2r.sha256"
+   },
+   "PRODUCTS": {
+    "re2": {
+     "q_r": {
+      "$path": "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partc-r2/combination/s5_plus_playlist.npz"
+     },
+     "s5_r": {
+      "$path": "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partc-r2/s5/production_cov.npz"
+     },
+     "cr": {
+      "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/c-r/overlap_refined.json"
+     },
+     "cmodel_r": {
+      "$repo": "docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partc_r2/partc-r2/cmodel/cmodel_R.json"
+     },
+     "pins": {
+      "$tuple": []
+     },
+     "uni2d": "$code"
+    },
+    "g2r": {
+     "q_r": {
+      "$path": "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261115/g2r/combination/s5_plus_playlist.npz"
+     },
+     "s5_r": {
+      "$path": "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261115/g2r/s5/production_cov.npz"
+     },
+     "cr": {
+      "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/cr/run/node/g2r/overlap_refined.json"
+     },
+     "cmodel_r": {
+      "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/re2shapes/run2/g2r/cmodel/cmodel_R.json"
+     },
+     "pins": {
+      "$tuple": [
+       {
+        "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/xk/INPUTS-g2r.sha256"
+       }
+      ]
+     },
+     "uni2d": "$code"
+    }
+   }
+  }
+ },
+ "paths": {
+  "definition": "$D/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "s1_npz": "$P/s1-20261024/s1_assembly.npz",
+  "s1_json": "$D/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly.json",
+  "cmodel_json": "$D/nd-unfolding/pv-ladder/readouts/cmodel_5d.json",
+  "cmodel_npz": "$P/cmodel5d-20261024/out/cmodel_5d.npz",
+  "s5p_sums": "$D/docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt",
+  "s5p_root": "$P/s5p-20260926",
+  "cresp": "$P/cresp-20261026/out/cresp.npz",
+  "cresp_json": "$D/docs/orchestration/state/measurement-scoping/assigned-uncertainties/cresp/cresp.json",
+  "cresp_report": "$D/docs/orchestration/state/measurement-scoping/assigned-uncertainties/cresp/CRESP-REPORT.md",
+  "stage1": "$D/docs/orchestration/state/s5p/stage1/stage1_inspect.json",
+  "constraint": "$P/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "audit": "$D/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_audit.json",
+  "periods": "$D/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_periods.json"
+ },
+ "flags": {
+  "--d16-dir": "$D/docs/orchestration/state/s5p/stage3/f4",
+  "--f4-root": "$P/s5p-20260926/runs/s3r/f4",
+  "--stage0-inventory": "$D/docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256",
+  "--s5e-assess": "$P/s5e-20260925/runs/cand/assess",
+  "--stage0c-sums": "$D/docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/receipts-A/products.sha256",
+  "--stage0c-root": "$P/5d-stage0-20261023",
+  "--pvl-products": "$P/pv-ladder-20261024/products",
+  "--f1-prep-sums": "$D/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1b3/prep/f1-prep-SHA256SUMS",
+  "--f1-prep-sums-sha256": "981b188b03a7e75b904489fa1bf15bd818ef4b72f93a8beba4a906eb3122a480",
+  "--f1-products-sums": "$D/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/manifest/f1-products-SHA256SUMS",
+  "--f1-products-sums-sha256": "fdb0274053e9946177376913f6145c024c24582f94607d1f5fd05271642fec09",
+  "--f1-root": "$P/fd-f1-20261027/f1c"
+ },
+ "inline": {
+  "fd_cpl_addition.deposit_variant": {
+   "fd/with-cpl/data-product/": "fd/with-cpl/data-product/",
+   "fd/with-cpl/readout/fd_g_readout.json": "fd/with-cpl/readout/fd_g_readout.json",
+   "C_total + C_resp + C_PL5D = C_e + C_model_abs + C_resp + C_PL5D, the revised reported covariance (the with-block data product's C_total_plus_C_resp_plus_C_PL5D). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement": "C_total + C_resp + C_PL5D = C_e + C_model_abs + C_resp + C_PL5D, the revised reported covariance (the with-block data product's C_total_plus_C_resp_plus_C_PL5D). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement"
+  },
+  "fd_vf_addition.deposit_variant": {
+   "fd/with-vf/data-product/": "fd/with-vf/data-product/",
+   "fd/with-vf/readout/S/vf-with/fd_g_readout.json": "fd/with-vf/readout/S/vf-with/fd_g_readout.json",
+   "). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement": "). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement"
+  },
+  "fd_vf_p2.fetch_rows": {
+   "run/node/NODE-SHA256.txt": "run/node/NODE-SHA256.txt",
+   "xcov/run/hpss/files.sha256": "xcov/run/hpss/files.sha256",
+   "INPUTS-g2r.sha256": "INPUTS-g2r.sha256",
+   "gencmp-e/INPUTS.sha256": "gencmp-e/INPUTS.sha256",
+   "xcov/INPUTS.sha256": "xcov/INPUTS.sha256",
+   "receipts-prr/ibu/attempt3/cluster/log-ibu/SHA256SUMS": "receipts-prr/ibu/attempt3/cluster/log-ibu/SHA256SUMS",
+   "fd-prr-20261108/": "fd-prr-20261108/"
+  },
+  "fd_vf_p2.p2_xk": {
+   "run/node/NODE-SHA256.txt": "run/node/NODE-SHA256.txt"
+  },
+  "fd_vf_p2.xk_run_dir": {
+   "cov2d-xk-g2r-20261116/run": "cov2d-xk-g2r-20261116/run"
+  },
+  "prr_read.grade_matrices": {
+   "/with-cpl/data-product/fd_data_product_cpl.json": "/with-cpl/data-product/fd_data_product_cpl.json",
+   "/with-cpl/block/cpl_block.npz": "/with-cpl/block/cpl_block.npz",
+   "nd-unfolding/pv-ladder/readouts/cmodel_5d.json": "nd-unfolding/pv-ladder/readouts/cmodel_5d.json",
+   "/with-cpl/readout/fd_f0b_readout.json": "/with-cpl/readout/fd_f0b_readout.json"
+  }
+ }
+}

@@ -1,0 +1,16 @@
+eav139 confirms: the code copy of its verify job on periods139r may be deleted. Written by eav139, 2026-12-22T23:44:19Z, for ibu-chi's cleanup list.
+
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z
+
+What this line covers: only the wrapper clone, deploy/wrapper, inside that verify folder. Nothing else.
+- commit of deploy/wrapper: 40c151662733d3b0faab4bcc173e641729fbad3a, recorded clean by the login
+- inodes under deploy at launch: 11099
+- job: 63717154, COMPLETED 0:0
+- committed fetch: arrays-a-run-20261211/P39R-fetch-20261222T231246Z, f1d841081cc8f1c35aa644509a52dd08d38558e5, on main with #2705 (merge 6bd3d1878a000a9bf6a7676b3c7f1565bf0cf126)
+
+What stays: out/, job/, login.log, bound.sha256 and everything else outside deploy in the verify folder.
+
+Why it can go: the job passed, the director accepted it, and the fetch brought home its log, login log, bound list, guard record, member list, repeats and report. No program of eav139 reads the code copy again.
+
+Write lock: the verify locked its run folder but not its own verify folder. By the guard's code this deploy should still be writable; the LIST will show it.
+eav139 speaks for its own programs only.

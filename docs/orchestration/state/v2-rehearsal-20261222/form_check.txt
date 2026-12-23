@@ -1,0 +1,22 @@
+inputs file 48125fe54508ffd3eff954af24ad9a3e04ee7646a5a77df4971563d047ed0c53
+yes            every file and every job's list at the sha256 in the inputs file
+yes            hydrogen's log, by fd_gencmp139.caveats: nothing was left uncompared
+yes            the native job's log, by fd_gencmp139.native_checks
+yes            carbon: record, status and order 3's two digests, by fd_gencmp139.carbon_job
+yes, all 33    carbon: each variant is the one its job recorded (fd_gencmp139.outputs), on the fine grid, sound
+yes, all 16    hydrogen: each variant is the one its job recorded (fd_gencmp139.outputs), on the fine grid, sound
+yes, all 8     native: each variant is the one its job recorded (fd_gencmp139.outputs), on the fine grid, sound
+yes            hydrogen's gibuu_H_alt_139.npz: in the job's list, sound
+yes            hydrogen's genie139/mp3a_fine_genie_cv.npz: in the job's list, sound
+yes            the tune file, by Stage G's own reader (fd_g_compare.prediction_problems)
+yes            the tune file as 5A's prior (v2_period_offsets.check_prior), not made from the central's input
+yes            the tune file is the one that fd_g_predictions139.py and v2_profile.py pin
+yes            the central value: 5A's demands on its metadata (s1_assemble.check_meta), and v2_cr.py's reader
+yes            the C_model record at 139: the vertices, x and S that Stage G and the audit read
+yes, all 100   the flux universes: fd_flux_boot.universes' demands
+yes, all 3     the 3 period centrals: the audit's demands on each unfold
+yes, all 30    the 30 period replicas: the same, and the code with the fix of KNOWN_ISSUES 113
+yes, all 3     the 3 period truths: made from their period's own input, by this checkout's tool
+yes            the 2D run-period files are the audit's (v2_period_audit.FIXED)
+yes, all 36    the 2D unfolds: at home under the audit's paths, at their recorded sha256
+FORM OK

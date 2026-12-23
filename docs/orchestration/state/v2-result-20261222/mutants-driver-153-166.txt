@@ -1,0 +1,19 @@
+unmutated test_fd_chain_profile.py First.test_it_asks_only_for_the_machine_it_runs_on First.test_the_run_period_block_alone: rc 0, Ran 2 tests in 0.931s | OK, 1 s
+unmutated test_fd_chain_profile.py Set.test_the_data_products_can_carry_dated_notes_beside_two_texts Set.test_a_tool_that_writes_a_note_itself_stops: rc 0, Ran 2 tests in 0.609s | OK, 1 s
+153 KILLED   the run-period block alone asks for the machine of readouts it doesn't reproduce: ERROR: test_it_asks_only_for_the_machine_it_runs_on (__main__.First.test_it_asks_only_for_the_machine_it_runs_on) | Ran 1 test in 0.150s, 0 s
+154 KILLED   the template asks for it too: FAIL: test_it_asks_only_for_the_machine_it_runs_on (__main__.First.test_it_asks_only_for_the_machine_it_runs_on) | Ran 1 test in 0.111s, 0 s
+155 KILLED   its output directory isn't found: FAIL: test_the_run_period_block_alone (__main__.First.test_the_run_period_block_alone) | Ran 2 tests in 0.271s, 0 s
+156 KILLED   the C_PL chain is started for it: FAIL: test_the_run_period_block_alone (__main__.First.test_the_run_period_block_alone) | Ran 2 tests in 0.326s, 0 s
+157 KILLED   a shortened option names another directory: FAIL: test_the_run_period_block_alone (__main__.First.test_the_run_period_block_alone) | Ran 2 tests in 0.944s, 1 s
+158 KILLED   the notes aren't set: FAIL: test_the_data_products_can_carry_dated_notes_beside_two_texts (__main__.Set.test_the_data_products_can_carry_dated_notes_beside_two_texts) | Ran 1 test in 0.539s, 1 s
+159 KILLED   the V_F product gets no note: FAIL: test_the_data_products_can_carry_dated_notes_beside_two_texts (__main__.Set.test_the_data_products_can_carry_dated_notes_beside_two_texts) | Ran 1 test in 0.542s, 1 s
+160 KILLED   the first product gets one note: FAIL: test_the_data_products_can_carry_dated_notes_beside_two_texts (__main__.Set.test_the_data_products_can_carry_dated_notes_beside_two_texts) | Ran 1 test in 0.548s, 1 s
+161 KILLED   the later products get both: FAIL: test_the_data_products_can_carry_dated_notes_beside_two_texts (__main__.Set.test_the_data_products_can_carry_dated_notes_beside_two_texts) | Ran 1 test in 0.510s, 1 s
+162 KILLED   another file of notes passes: FAIL: test_the_data_products_can_carry_dated_notes_beside_two_texts (__main__.Set.test_the_data_products_can_carry_dated_notes_beside_two_texts) | Ran 1 test in 0.529s, 1 s
+163 KILLED   a third text passes: FAIL: test_the_data_products_can_carry_dated_notes_beside_two_texts (__main__.Set.test_the_data_products_can_carry_dated_notes_beside_two_texts) | Ran 1 test in 0.550s, 1 s
+164 KILLED   an empty note passes: FAIL: test_the_data_products_can_carry_dated_notes_beside_two_texts (__main__.Set.test_the_data_products_can_carry_dated_notes_beside_two_texts) | Ran 1 test in 0.560s, 1 s
+165 KILLED   a note the tool wrote itself is written over: FAIL: test_a_tool_that_writes_a_note_itself_stops (__main__.Set.test_a_tool_that_writes_a_note_itself_stops) | Ran 2 tests in 0.496s, 1 s
+166 KILLED   what is wrong with the file isn't said: FAIL: test_the_data_products_can_carry_dated_notes_beside_two_texts (__main__.Set.test_the_data_products_can_carry_dated_notes_beside_two_texts) | Ran 1 test in 0.483s, 1 s
+unmutated again test_fd_chain_profile.py First.test_it_asks_only_for_the_machine_it_runs_on First.test_the_run_period_block_alone: rc 0, Ran 2 tests in 1.030s | OK, 1 s
+unmutated again test_fd_chain_profile.py Set.test_the_data_products_can_carry_dated_notes_beside_two_texts Set.test_a_tool_that_writes_a_note_itself_stops: rc 0, Ran 2 tests in 0.551s | OK, 1 s
+14 of 14 killed: 153 154 155 156 157 158 159 160 161 162 163 164 165 166

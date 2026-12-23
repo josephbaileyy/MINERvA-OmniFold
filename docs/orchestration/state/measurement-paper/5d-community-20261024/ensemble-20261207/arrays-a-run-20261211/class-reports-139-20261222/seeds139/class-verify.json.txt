@@ -1,0 +1,2520 @@
+{
+ "C-COMPLETE": {
+  "n_failed": 0,
+  "n_missing": 0,
+  "n_roster": 80,
+  "n_verified": 80,
+  "pass": true
+ },
+ "C-REPEAT": {
+  "failed": {},
+  "missing_nodes": [],
+  "missing_writers": [],
+  "n_reference_free": 80,
+  "pass": true,
+  "repeats": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-20261219T223544Z/verify-20261222T111841Z/out/class-repeats.tsv",
+   "rows": 5,
+   "sha256": "882a2614f359a21f6471a649dd2a5c0e9e408bd8fd21d6650dc7ede3a0e997df"
+  },
+  "witnesses": [
+   {
+    "attempt": "repeat/task-0/S1seed45_b1_j101",
+    "member": "S1seed45_b1_j101.npz",
+    "node": "nid003936",
+    "witness_node": "nid008628"
+   },
+   {
+    "attempt": "repeat/task-1/S1seed45_b17_j117",
+    "member": "S1seed45_b17_j117.npz",
+    "node": "nid003065",
+    "witness_node": "nid008541"
+   },
+   {
+    "attempt": "repeat/task-2/S1seed48_b13_j113",
+    "member": "S1seed48_b13_j113.npz",
+    "node": "nid003085",
+    "witness_node": "nid008413"
+   },
+   {
+    "attempt": "repeat/task-3/S1seed51_b9_j109",
+    "member": "S1seed51_b9_j109.npz",
+    "node": "nid003805",
+    "witness_node": "nid008313"
+   },
+   {
+    "attempt": "repeat/task-4/S1seed54_b5_j105",
+    "member": "S1seed54_b5_j105.npz",
+    "node": "nid003000",
+    "witness_node": "nid008664"
+   }
+  ]
+ },
+ "class": "C_seed",
+ "code_sha256": {
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+ },
+ "code_uniform": true,
+ "failed": {},
+ "input_manifest_sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77",
+ "kind": "A",
+ "manifest": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-20261219T223544Z/verify-20261222T111841Z/out/class-manifest.tsv",
+  "rows": 80,
+  "sha256": "e6ce26342d5769521c0b872c991ba23be279817a4edea6984cd97e814e34ea65"
+ },
+ "members": {
+  "S1seed45_b10_j110.npz": {
+   "attempt": "main/task-0/S1seed45_b10_j110",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "5c98aaba0dd7a2339321361cfb31a8e63c513c8ceb95000d664dc2c368ec17d3",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b10_j110",
+    "task_argv_sha256": "2f61eefa2fc972310f009b56967fc5e4a2f7946e5fc11dc42ad832d63d47d3fa",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "0a18278ed3191cd9cc7c57cc34f5c9a3ea073f3aa555591135e46d59415ed5b2",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b11_j111.npz": {
+   "attempt": "main/task-0/S1seed45_b11_j111",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "f59d5e237e01725239973865ee060db0589e00c31410751b324a060c93966716",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b11_j111",
+    "task_argv_sha256": "5c5d22d8a78f3a488454f977e86542d55c30bdbd8616694f82c83034b69982ce",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "14ddb79feeecf6f7e5cb045612dd1897fb61883bc6440414474a7c2d55cb656b",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b12_j112.npz": {
+   "attempt": "main/task-0/S1seed45_b12_j112",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "cd846cc49ee705e5aa6b2628059f87910ec7aee55e25f2cd73dec0ff6d4f89e1",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b12_j112",
+    "task_argv_sha256": "d14319dddb505dd077cd7089db2282990bf5b34479996f3add7cf084615dc0ff",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "d06d193a4bdcc155de99a680ec638f099fef04d247827c6c452bffbcbd108af8",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b13_j113.npz": {
+   "attempt": "main/task-0/S1seed45_b13_j113",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "c8b40c2369dd86a0c5101e818cfb85a7970f494f97539c4d424a8a1f8e0832f7",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b13_j113",
+    "task_argv_sha256": "b12d28c33883ab59f0f6bfa30d48bbdc0e0c728fe7b114bfd11fa0f22711af28",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "a2b4e05d6588cb67aba4cdc57319e9578819220b9a3f3f6d08c453e34607d893",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b14_j114.npz": {
+   "attempt": "main/task-0/S1seed45_b14_j114",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "98541f2aacae3e50520b5b1795a250c3fea5fe076bf55bde0eb67e75afed52c8",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b14_j114",
+    "task_argv_sha256": "cfc16d2bb6a5dec0ebeb3ca048b1c8e51ca59203f7d3a227dbe42e3aec9b99b1",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "70edee4e2a1ac1bd06f5e77982836a849948be76593911b47487b1321c8852b2",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b15_j115.npz": {
+   "attempt": "main/task-0/S1seed45_b15_j115",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "9ea8a1a84817f6383ef62b9e9612325a4a071fa27714d2bbd4b8b262320feb58",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b15_j115",
+    "task_argv_sha256": "1a7e62e5bb3ce38be3bc9763b7c3142065e4f986aa7f1339f35c764a84c2c06b",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "b89ba482fed3c1e1363e9c82352397d4fe61ee6d86671d396299a148fd4f6faf",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b16_j116.npz": {
+   "attempt": "main/task-0/S1seed45_b16_j116",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "9bb65c22ca8b341a783bf194fe6d5d5a4d2d66228de5d2c80063a30c07cd2a38",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b16_j116",
+    "task_argv_sha256": "b8f22db1f585407a4915e54a5bdf2b4ef69da4d21b4b3ddf8e77270778554301",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "de06bf3b97f8393e18be38ae431e39df95fd30c93c0ed18769d3e7119abf3768",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b17_j117.npz": {
+   "attempt": "main/task-1/S1seed45_b17_j117",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "6c85162df8777f3604032f6b372c0bf64a01eca71c17bfeaf0ccde762d1b8eb0",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b17_j117",
+    "task_argv_sha256": "ee7e0208076d84082a2d91d573143d7dd2562b67de9eb4b04cad511453eed12d",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "82507f30cf8ee0cfbd85670bfdeaa991b6edb407fe6ce50b3ce9ffb9719e096f",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b18_j118.npz": {
+   "attempt": "main/task-1/S1seed45_b18_j118",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "fb10837b8bc70b681955d9f60a20b5168a8de888ad0da7b58ad2b02dec744273",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b18_j118",
+    "task_argv_sha256": "9cb99e3b20ef23709f480129f2ce8bfd0dacc380b3973f5c6f35a2ca18371093",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "f5443ff211af771a31d89b4f00e608d15b262a27db1f931853f12f49e3e78e5d",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b19_j119.npz": {
+   "attempt": "main/task-1/S1seed45_b19_j119",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "7f6b067dadc02c24ad2d43839d1fac141b9cd7e161dc6ed2ee9f18fc6a69a967",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b19_j119",
+    "task_argv_sha256": "6631756928429d890d4b9d0637e7a7eea45068a06b626311b176bf0b8887d521",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "3acbb2f845ca5aa427b925dc5ac352cd8cd83c45a8cb7cf77a3c0701815f0ab3",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b1_j101.npz": {
+   "attempt": "main/task-0/S1seed45_b1_j101",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "4389d59abad2e38d4f95db6b7d7b18abb20e40f6f69aa2a09d4b1f0066673411",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b1_j101",
+    "task_argv_sha256": "33de0d63ec18618f389597f7932b0cd608831c95d913a1eefd0290d8a3b8ce35",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "2a5b6e682409fb87270c3ec0c382ac233c3e257e6dbccbd376ffee2ba1f5b195",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b20_j120.npz": {
+   "attempt": "main/task-1/S1seed45_b20_j120",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "7adef8896fdf5c904793d7940f128b1d8a8bf1495d4e457ad7725c9774dab978",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b20_j120",
+    "task_argv_sha256": "d85a5ad7b93491bffe7eda023f13aaf94fb4467915c4c983a4ba5f8dd66fbf64",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "2265ce3580d09e15482dd60bb7b20509c9a1ad6bfe3bf763defe4260128a38b9",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b2_j102.npz": {
+   "attempt": "main/task-0/S1seed45_b2_j102",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "e2c1d55bae5a54895671657dcc17d8da971f7c22b4639765c40811dcd3c54628",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b2_j102",
+    "task_argv_sha256": "f5ac4c525b22e6f7bf8a4db436019446367d7fe63d9ac1577bec6cfa0c617160",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "d2547927bd6fcab184a18e0a5e1ad9ff1209cc268777497dda383ce7d00e59fd",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b3_j103.npz": {
+   "attempt": "main/task-0/S1seed45_b3_j103",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "949a5766e826d36d74986053a40216cc12519bad1d20ee6e52585bc777efa757",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b3_j103",
+    "task_argv_sha256": "c60d47e3538c353d0165180e7ad81fe6dee6f6723253e3960a26cde38cb7c7cb",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "73027f7893f32e5eb6763430102bf0ef63ca36f53575d4ca493c53fb30d84452",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b4_j104.npz": {
+   "attempt": "main/task-0/S1seed45_b4_j104",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "4a46a56a4df7851aeceb4546a0e2a29bac63da7da4c3385be795960dcfca8cd8",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b4_j104",
+    "task_argv_sha256": "4c658aca85511b01ef376d6241d0ceebb97109509c72c7986db675d604ec71a6",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "1c279aea2704a437336216e34a599cdac97b191d0c437c00eed3f0f1fe25afb1",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b5_j105.npz": {
+   "attempt": "main/task-0/S1seed45_b5_j105",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "5753526f16a0b266154ec4c359b6112e065824cad79b2d27e628139d871f7e61",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b5_j105",
+    "task_argv_sha256": "d6d33f4b54511b9f6a2b6682409b71aada10e7133cbb00edf4cf2a51bc239a07",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "b40ffa0b5b8d5d83063d7095e622db8bf38c046889f398df6448ba161f1fc4da",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b6_j106.npz": {
+   "attempt": "main/task-0/S1seed45_b6_j106",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "1b85b3de030639d179b285e9d848621db09b3b897f6b155e3e976e7d01ef958f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b6_j106",
+    "task_argv_sha256": "7d82d55b5a9b2c3e4a389c710bbb6ab7c770485a10d2bfcc3ad742078bd2884e",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "9d0dd8a8b9d20bf9ef91074dd6cf52b25be0c3c9a10c92a416921dc5021ccab0",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b7_j107.npz": {
+   "attempt": "main/task-0/S1seed45_b7_j107",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "c1f4b0e91496c9e8c9f60e5533c6ab2c812d7247bd8c5f81eada2f3a7e74fa0f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b7_j107",
+    "task_argv_sha256": "dd611c7d13cd01378230b67370c37af6c87f90ba9fa9518cd360e245bfb29d9d",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "545e5a61efefa799b92b62324b98827326c85a87006caa12fc3de127f5fbf8c4",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b8_j108.npz": {
+   "attempt": "main/task-0/S1seed45_b8_j108",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "e1c74b83e669cde70ee0ecf9de1c5aa2fd97786b8202efac928792b3ccc2417e",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b8_j108",
+    "task_argv_sha256": "d88aa1066e5884848ecd89a3a281db67836665487557599dde7dea8891839d07",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "7931c4156e3890e86d63ebb0e5f2cc170f8ba369bdaddc7a9945dcadd2c61982",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed45_b9_j109.npz": {
+   "attempt": "main/task-0/S1seed45_b9_j109",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003936",
+   "product_identity_sha256": "6c4e86037d8a31ab942c83dcaf66f4426669eb148882fe5390caf2b4af5b1e0a",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed45_b9_j109",
+    "task_argv_sha256": "38ab15e8e06010903a0e495464d02975c65683966bae6a6ac92cfd8586ecc4b3",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "66ecf4d88348646a4e66f3ac5a18d2245bbe96e974a0202fd6ea568b3b86dbd5",
+   "slurm_job": "63504135",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b10_j110.npz": {
+   "attempt": "main/task-1/S1seed48_b10_j110",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "dd4648c2fa8f23c232402ba33ceebd96ac838b01f5a10dfeecb30d3ec8e1fd55",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b10_j110",
+    "task_argv_sha256": "6db72a97795a67c2a9286d65c6c152bbd897f6d05cbf107368e2ab04c64195df",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "7915f4f09d956ba62373ea10d214bd8ede42de9b5e8eb7944f9145345895c425",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b11_j111.npz": {
+   "attempt": "main/task-1/S1seed48_b11_j111",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "821278a43fb320a8e65bdea74c8174eeb3e10df7b70de1e6e2283cfa2b394e5a",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b11_j111",
+    "task_argv_sha256": "74f2e5ede0bfeb7f0a010473d102ec87b87a633065927105d1511065ea1b9145",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "aded287ba18e28fbad9aea7d2526656efe30448bd5b05a861f92d0e72f72f194",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b12_j112.npz": {
+   "attempt": "main/task-1/S1seed48_b12_j112",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "8fdc2aea4dec83f3e1d3eba623093b3f58cabefc1685ccede348ef70d3d60db8",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b12_j112",
+    "task_argv_sha256": "461d9dff2a69b32af30a184797008821dc4f8415b5a8dbabaa98ff6aefed13ce",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "f0848ad830006a1115b493ccfcf72bf374dc862a540647d48cfda348c2371f8a",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b13_j113.npz": {
+   "attempt": "main/task-2/S1seed48_b13_j113",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "1ef3342e7a57d465d91ff3e159447e52daa3e269c58cfeeedad1da68f7033fa5",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b13_j113",
+    "task_argv_sha256": "8e59ff81b1b68a9c304f1702a9b74d49611bd1eb8efb40482eee5e4636e9f127",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "e0271db645661e1e7e11cedd50a1c606995e4d9c7bb22210f5bc8543554558b9",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b14_j114.npz": {
+   "attempt": "main/task-2/S1seed48_b14_j114",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "ad59175703397febce71593b46a740f7bb9213b57613e2981e1e7b6429d2b6b4",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b14_j114",
+    "task_argv_sha256": "80c2582f53501fd2c2725af7877eb862f340639e652bbde3f75e060e683bd2d7",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "1494c8345ac75c08a3fdf6fcede54a30200774355234a34ed60c9b10c90fadca",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b15_j115.npz": {
+   "attempt": "main/task-2/S1seed48_b15_j115",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "8d5aec547aabecd57783fdaab52317729440cfad94d9e953cf576ecf1cd7e303",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b15_j115",
+    "task_argv_sha256": "91a27afb1c9b762855182179a3a3b5e87e4eedcd5b96f42207e2c4b2a573077c",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "bc37a444fb3adb7b5fc49c64704b96af51535245698ed640529fea1154b7f36d",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b16_j116.npz": {
+   "attempt": "main/task-2/S1seed48_b16_j116",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "19c9e3a957727d8054257bfb1ecc5cb0105c30f3306d35a14e0a3cf74c9ef060",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b16_j116",
+    "task_argv_sha256": "6294e6d83af471680acb28028a2d86a86f2fabdb58e79ea98d05ca53119ae5b3",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "ac27eed5c0953e4ad4cec569654f6cf8372140d5e68547df3a9fb309c8a0fb5d",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b17_j117.npz": {
+   "attempt": "main/task-2/S1seed48_b17_j117",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "497549c7f054b5a5d7967c2ea7043c72953b0d8c38b10285d277b4d881641cc2",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b17_j117",
+    "task_argv_sha256": "98ec384d4887780cb5dd096ba29b3e655b0f52aa1c7eb74f178059769855c3f9",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "2da315afb7e98510dc2371870001760bda475f874b502af65b18c2bc0cc37db7",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b18_j118.npz": {
+   "attempt": "main/task-2/S1seed48_b18_j118",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "4915b0880dce58a34ec5f0a456dbddeaefb7e5bc87cbb585b72c0195f774e1a5",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b18_j118",
+    "task_argv_sha256": "f2f9764dd825f3e91279306612c9c9278501fa98e0da501f6c5d3c86237b1b3c",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "032be5eef694a109264ea32d05fb267a23651cbcc663b8ae786302885fe0053e",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b19_j119.npz": {
+   "attempt": "main/task-2/S1seed48_b19_j119",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "ebe2294db7f41f685d22a26f539ddeff1d629aa56ef2dfdc9e7078a9f37c7165",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b19_j119",
+    "task_argv_sha256": "d5a9312385114a1170f50766a1369656e446af3b392f3a45ac6bfa7835ed611f",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "f284babe6dcadadf031ea81bbf79b59f113139cd63ad6fd0489bcb9b0527884f",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b1_j101.npz": {
+   "attempt": "main/task-1/S1seed48_b1_j101",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "269bd6f60908bc88b8b292c7162104b20ace5a86aca0c38490d0f38962a4a56a",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b1_j101",
+    "task_argv_sha256": "349d38cf7161f72d4fb9a4693b34c9aad7f32d6e1b7e4d939b4efd444952385e",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "1b9e2d8d072c0439524cef7e0d4c258fa8107bf9813930246f895eb5b79d0250",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b20_j120.npz": {
+   "attempt": "main/task-2/S1seed48_b20_j120",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "13b6016d71b7c131d5eb8b5d2c9537e2d9f2aae8db1b844e91203bb7115f17ed",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b20_j120",
+    "task_argv_sha256": "cb4c6cf8724ec18ba5d7d9b0b2a1c3ece70e4717639d72a1e517ee10e4d0341f",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "af85dcc504f03880857daa03838609fa69e92231e79486ab106f7ccb1219d035",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b2_j102.npz": {
+   "attempt": "main/task-1/S1seed48_b2_j102",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "f303ce9ed95e5b603dfd5c9b951d592a22adbd2e3dacf96cc1b9e1990cd48203",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b2_j102",
+    "task_argv_sha256": "f056c8bf2fdd529be83245c03871ee72daef5417fe1043fba78b2ab9d1f38e17",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "db52b6932e62f6e97eb4e888eefb44d9cf1a0b08c255895d6537af1565f9c600",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b3_j103.npz": {
+   "attempt": "main/task-1/S1seed48_b3_j103",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "d6979026fb7608b6d6923dc360a2a4ce2d43a9550162acd8e67ef565ec071ab4",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b3_j103",
+    "task_argv_sha256": "982a3cde7206bcf48afc925d066dd0f91feacc64101ce036c98440570be25239",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "dd85db9c1929bd9229fa9d801204f410d59e8b31949f415190dc9873546d571f",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b4_j104.npz": {
+   "attempt": "main/task-1/S1seed48_b4_j104",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "370081a57d0811f5be3a510c820098eabcae25b7d7cf1a95c8bb0f2df9e0c172",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b4_j104",
+    "task_argv_sha256": "031189c75eb79eed44df2b5abbb9a5e0585a57940dde66225563be59df02c98f",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "247d9fe601ead9022cbd175dffec2c7e59316a5319b7382425f1a7567cd6c886",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b5_j105.npz": {
+   "attempt": "main/task-1/S1seed48_b5_j105",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "4521d065226f85a67ac3afad110005d972bfef711bbdcd5567577dfa0a462d65",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b5_j105",
+    "task_argv_sha256": "d4bcab2ecc6ff8c36a1d4c45d9157b93b8971fd68cb3f46135b0cb6013ae3377",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "d60feeaeeda34111cc2563788fceac0d240fff969d9224196473961d3a7eccb1",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b6_j106.npz": {
+   "attempt": "main/task-1/S1seed48_b6_j106",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "6147cd3d445975f4b7dad85d2ecfc74144179d463131b5d1a0a1c1c6691ea12e",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b6_j106",
+    "task_argv_sha256": "550157e6decff74824f708213ce53c893d1f4d70867028cc4c9cfb3a78c1cc63",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "d593643d4193bd6f3dbdf878cf27f39704d91d006dcd62fe8da025199793ee5e",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b7_j107.npz": {
+   "attempt": "main/task-1/S1seed48_b7_j107",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "9b49519f6368bf5022bfe9b14e38970f6e14efed35a8ecdf1a7196b60519b501",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b7_j107",
+    "task_argv_sha256": "3ffed22f2dcc9f0dab42466192baae91e52ee6f094c60df791ac14c0ca15f888",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "86feb67264a97b7d4b381c84e0fbf47c5db41f50092e9d7b4f94fe515457d32a",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b8_j108.npz": {
+   "attempt": "main/task-1/S1seed48_b8_j108",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "8029f793540d592914c4bcb73e3fa4fe3a28ca39794f0b51a9e09e8f078f42ec",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b8_j108",
+    "task_argv_sha256": "dc3f2c83beb9fae3386db6958a141e95a3eff66b449e5237afa138ab65e2c4b0",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "361d8af09d0c95743c4a393a1946cf6d2727ef2ed14adb1ddcd716bb0859c1f5",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed48_b9_j109.npz": {
+   "attempt": "main/task-1/S1seed48_b9_j109",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003065",
+   "product_identity_sha256": "5f7ee2901257bc72c4c47c7284c0f8eac4747e46a9c2deee3bf6910ce039afa6",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed48_b9_j109",
+    "task_argv_sha256": "4a865e37599e0e65184216159ec98c472bee84abeb74c57c77a94f1af8d88bae",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "f91d7ca44e8ccb3fde22835162530097bc3eba1518e3df5d779598424dde6628",
+   "slurm_job": "63504136",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b10_j110.npz": {
+   "attempt": "main/task-3/S1seed51_b10_j110",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "c34b8a4056606642e922ea130a67b263aede9ea7bfb29f66ac33a85ab88dbb38",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b10_j110",
+    "task_argv_sha256": "d614c038832fd47872dec9e7f3663cb622d85c58f9d88e5056721e2f17ccc2d8",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "2a30d408fe28a1078c8ccc46a554b4892b62e0c63579a35a92a8c97e343e2795",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b11_j111.npz": {
+   "attempt": "main/task-3/S1seed51_b11_j111",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "ad040964e42b19ad148c7234d7ad96dd6c98972ad4ba9fe5beb31d1fce940e52",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b11_j111",
+    "task_argv_sha256": "f0eefd087a22418174f531d0f8842267eaecba67475518012bd3ae749c79accd",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "01cadc3ac891ca14d2417c6bcd3bee5297536e0e3164f21c86270eab89dd7468",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b12_j112.npz": {
+   "attempt": "main/task-3/S1seed51_b12_j112",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "6d494f7e507c7f40cfc34a479f7abacb3d178492bb58b95d8a5a129f3e7fd5dc",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b12_j112",
+    "task_argv_sha256": "37e430b9ef26a5fa0d3d216844e543dc0386e2a7f271805736a0f4e63a345f04",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "52090519965cee481cee6bb8d51239037339dfdc9f9578c44e82037284d1fe3c",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b13_j113.npz": {
+   "attempt": "main/task-3/S1seed51_b13_j113",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "24605e89187868de742d0dad56b7a01e648595e393c3e5895b6e8f3e94cc3040",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b13_j113",
+    "task_argv_sha256": "00635f79a47cba62ca15f3c2ab75ea3b868ddb7c2a0677d3933e5947d73680ab",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "837a58241504545a26e4bc098e691d8b1c1ec02a89accfaa84b05c1c3da80483",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b14_j114.npz": {
+   "attempt": "main/task-3/S1seed51_b14_j114",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "e5b4b2ef5838c86bcc52d542aa87dabba41b4389779cd89b32867bc6c0656ee2",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b14_j114",
+    "task_argv_sha256": "8edc1ff9c782666d4a3b12ba87342ca08c0a014f26533385ce56009666be7cf1",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "738285a722cd44a7c5b6f6542f7362868e78859a48e003b975a2b83ba9394eb9",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b15_j115.npz": {
+   "attempt": "main/task-3/S1seed51_b15_j115",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "44ad71e17d2ddd1295117000ac38506e370d3069f4868980548a4a603b91fff3",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b15_j115",
+    "task_argv_sha256": "c6ad6de5a84548a9c9039bdc67aa0b5c69a8a36d505a8a9c37cd178357bbccab",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "3ff1aaed38dfe96cedb5411e6b4826e383310282b15095f16d223dec9c3c9a7e",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b16_j116.npz": {
+   "attempt": "main/task-3/S1seed51_b16_j116",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "7d34b72fe7db9d3241c6c58171a761676434a82e26b4cc2a96cdc583a6187653",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b16_j116",
+    "task_argv_sha256": "07de294cf05c7ae1e6c2c581ef1160b62d1e7b6b276ddc47edeb005aef478b40",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "6a9d0c3832092d9071d271348ccd8808883a375ebe1c77052b715535b826a086",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b17_j117.npz": {
+   "attempt": "main/task-3/S1seed51_b17_j117",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "3b73f660d7b6c6ae282d70d6df2ee1faea327d154e535251c972d699204404a9",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b17_j117",
+    "task_argv_sha256": "e6d9e6305011a2084801263fa8dc7c0e2731c31ee923502f40b367173c12b09a",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "4eca6023e82d8c68089549801fddd514a02e46500f4b8dc8019b8283ce749ded",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b18_j118.npz": {
+   "attempt": "main/task-3/S1seed51_b18_j118",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "e854aac55be885629e3f66f0d92d8327d50d9d529da006489eda80b8b7ddb095",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b18_j118",
+    "task_argv_sha256": "01b4e5f8fb4eadb1995aa24c45de4181dd00e6d25050d319fbb7d2410d40923f",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "fd00450e41829855d048e521351b5fb6efd046cabb88750a029eb9045bf1b061",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b19_j119.npz": {
+   "attempt": "main/task-3/S1seed51_b19_j119",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "87af4d6ca613f216cd88a9dee59bf21f50fc3a6e4fa6fc6d18367782815c59b3",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b19_j119",
+    "task_argv_sha256": "09590a430c8b1c86eef4ef9135e454c8cd34ca78ca6298c479b20e462c060de6",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "513a5b4291366718dd09a37a172b795c60fe33a9ed6ec6f23e8e0b3f8de9aa86",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b1_j101.npz": {
+   "attempt": "main/task-2/S1seed51_b1_j101",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "29aeb11dfa8ddf02c328dc0b6a03480c61e5640c2cf317da26158a17d8b157b3",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b1_j101",
+    "task_argv_sha256": "651ced7bb84310470b4463c82c21fc3915d5a724d742f162d11a525ad6e7cbc3",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "71893d10fd62aafd95d637faf842dd53f4f97126fb90e8248b40c868e62eb328",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b20_j120.npz": {
+   "attempt": "main/task-3/S1seed51_b20_j120",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "e4e3ddc547bf3ca9de1e3b2c05f91ffebb6db1904795720940123b6d26606d26",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b20_j120",
+    "task_argv_sha256": "9a047cc0727646a1defe1e7bf290240ae6396af373486a9609a98fc297cd3485",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "439346f1e5023b5f8effbad21c4be68871248d14bdd94b6e5f7e080bd155316d",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b2_j102.npz": {
+   "attempt": "main/task-2/S1seed51_b2_j102",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "4c94c514a46f82d50746501c1b457c1120a74ef760affcea66dfc8b69e4a9b77",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b2_j102",
+    "task_argv_sha256": "60335f056df2e8387f3877797b4620ed5dadd9df0895543166b72d00d132923b",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "ec2b8b850bd7e93269c5ed1c921e47910ac5b5a3cce804504738a14568f554b5",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b3_j103.npz": {
+   "attempt": "main/task-2/S1seed51_b3_j103",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "837f2e3fbcad3c20684e7bfe47987a0439afbd1358a776e030925d8938d9692b",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b3_j103",
+    "task_argv_sha256": "515d235933f39fd9c103cd62ab72c58558067b88d32049ebaa959644c6c5add7",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "d1322d42190d5da93c262d598d3d2e520ab62d940a39fac4dea685062c403fef",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b4_j104.npz": {
+   "attempt": "main/task-2/S1seed51_b4_j104",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "9039309b464abbf720c8626e6dba92162d931ae9f7374ce682e9e248a4238749",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b4_j104",
+    "task_argv_sha256": "cc1a88d48bb09148b0846a57cc96d74a710cc1a9fafb5ce4832699112dfb3491",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "e966e2c9d54d4384426faf41fbe793d77a4bf2bfa2381a59d56e175549d51061",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b5_j105.npz": {
+   "attempt": "main/task-2/S1seed51_b5_j105",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "60abff9b369a225cde9fa9083c7fb69f88ca60bb1af3acdaca9828391c07d362",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b5_j105",
+    "task_argv_sha256": "717e66036df7fd2dace2919664d80da10d59334152e5681070a3d40ae8f6cc6a",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "4fe5407a99622c53e90b5e20db3219c01d3a932e1aa96903a1e357b2219f34e4",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b6_j106.npz": {
+   "attempt": "main/task-2/S1seed51_b6_j106",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "5edb7b12b9231b1d9965265e7c4a88cfbb505bcd3ecf66e8a7057d12cf7523e1",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b6_j106",
+    "task_argv_sha256": "bdf88f340e6e63d25103c4469ba9e1d8c548930a0ebbf3377acee7330b507fca",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "97e147ab9f6606d33bf51553cbf4f03dd2713360cc8727845c93ec4f912cc370",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b7_j107.npz": {
+   "attempt": "main/task-2/S1seed51_b7_j107",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "186c180e07218691ad42611c38eac2698d1afc73e8215ea2eb1d033cace56624",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b7_j107",
+    "task_argv_sha256": "0215c3ad45e977a08bc25c914e6788d2a75997029aa125d7b4aa414c1a23d2fd",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "844acfd86c7d7aec620b575c2a2770857b912dd60f760179e14e8b09166053a1",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b8_j108.npz": {
+   "attempt": "main/task-2/S1seed51_b8_j108",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003085",
+   "product_identity_sha256": "a422d6c5917134592f32d4d6305f042039142d692094d73f674a064739cc8a48",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b8_j108",
+    "task_argv_sha256": "bf4280fc02efd75188455c47ee05c149f2053814fb260876c41fa30fe98bdf55",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "a465e9fde0ec0d8887617458c2fdac4bc08db0e229f112d3014bfec59f42e880",
+   "slurm_job": "63505182",
+   "writer": "s5p_numerics"
+  },
+  "S1seed51_b9_j109.npz": {
+   "attempt": "main/task-3/S1seed51_b9_j109",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "85f4d071361bad184e387e538b59468e73f9c1c1237e6a9a4c53e97c5927bce8",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed51_b9_j109",
+    "task_argv_sha256": "37071c715259ab98094b7b68c00064a502f05700de79c59b228521480171e858",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "6570972ab6b78a3c1d7cd8b6fd48fb6acf94eb95670defe1f021d5887f82a8f9",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b10_j110.npz": {
+   "attempt": "main/task-4/S1seed54_b10_j110",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "f801d858d665506ff88f868fbed4e84737a8187aa678a20cea757a4025ee0b40",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b10_j110",
+    "task_argv_sha256": "9a657f32adc95e80fe5ac310e8837f096ab49bba2317e0b9296ad3884e8a4195",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "18261398e58e30c1cafe3eae2b22f46017eaa3dd091bbff3e7373f1cd56d08a3",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b11_j111.npz": {
+   "attempt": "main/task-4/S1seed54_b11_j111",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "2695cd20a98da7c133e00d46d9091abfb58a0fdcf581ca76f7578f1f3aeb936f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b11_j111",
+    "task_argv_sha256": "9128bd3f17e52ab17deaa885f97970f9533b1aedaa37bbcf4987d0697da1eef8",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "96aacaad7accd25334125df16d1d41c7b5a163ffe06e3cbbffef3ea1a3b19c4f",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b12_j112.npz": {
+   "attempt": "main/task-4/S1seed54_b12_j112",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "e0ee4444a08c8d7c696e39e36db210905864beb00e49d19338cc75276304c800",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b12_j112",
+    "task_argv_sha256": "37d76cfb3cd402c45a8a2845438ef3f899809f8505e90b9123e7c18cdcaaada5",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "83726f607e3b1f4af2ba68c7d60c2afb2d1ba4f1748510c8e7411af1a2e2289d",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b13_j113.npz": {
+   "attempt": "main/task-4/S1seed54_b13_j113",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "fbfba3a3ee8f2c81ade5d5cf4f5b8599ff26760d8dd14e5ea372a17933de0825",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b13_j113",
+    "task_argv_sha256": "fa664557c100ef23cda9ca424bf310a8f6f177475f769df032701d829dc766f6",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "26591f0eae5846bf264e266657c93e4d401912f9f8aefd08c98a9e6eab10be9e",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b14_j114.npz": {
+   "attempt": "main/task-4/S1seed54_b14_j114",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "d5d2ee7729288421be61faefe3d67b9f19c2eee6977d5fc502b8e282cd32fbcb",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b14_j114",
+    "task_argv_sha256": "f5c8c8addb7b934a33133b9d79017946aeaea63e5bb80534337a97aa2ac1364d",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "4b4ed3d308301ce3b3ea67b83fba46021cc25d6484887ac1b0ce8a4e98362f0b",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b15_j115.npz": {
+   "attempt": "main/task-4/S1seed54_b15_j115",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "69700ac971fa0b071de1140e78f71cd975ef142780cb7cb1337bf4b7064ad169",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b15_j115",
+    "task_argv_sha256": "d121fad6136f48bcd0301542bea74c4fe1e5092bdde0096eb8a23cc1baf4ad44",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "0f0752feaa974df6720ddff6f5fbe8d970453b5abf91835810282915c4d39cbb",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b16_j116.npz": {
+   "attempt": "main/task-4/S1seed54_b16_j116",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "8cc2d15c7ae3ce0f78c9f995e2d7eee73f52d1bda98042f52e2b745130f590a6",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b16_j116",
+    "task_argv_sha256": "d8797213328062d94773daea3a54b1df23eb2839e8fa351df1b293f650819e54",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "0d30f3a61cdffeee52cd2b2409cf2e7eba9dfb0d0fd5a0379d8302a5e1267a44",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b17_j117.npz": {
+   "attempt": "main/task-4/S1seed54_b17_j117",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "25ae40985f2a137261baa91cef582640e7ae131dd231744571d3066306dd25ea",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b17_j117",
+    "task_argv_sha256": "9caf62adc0603291f195cbf5bd4b21f9497125d429e39a12cf7585a991c93161",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "3c58468fbd418f9cb25743d6f580d7c035f0d89fa581d7699a96ceb9288c5654",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b18_j118.npz": {
+   "attempt": "main/task-4/S1seed54_b18_j118",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "2b865ce05f34dc619bdca1c9350d4ca27b8e78d56db5a317b54d72f67574478b",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b18_j118",
+    "task_argv_sha256": "dd8aa023187470c6a899ec18aede40239e5b5f3e3185f8743b45159251a15388",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "536ef72e23592286c5e82fb8997063f9cb9fe13ec663ffa2763db5b740a77436",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b19_j119.npz": {
+   "attempt": "main/task-4/S1seed54_b19_j119",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "0be918084a70aaa4741c29f6540e73a6594e93f47761f0adef3a2d55ee3a350d",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b19_j119",
+    "task_argv_sha256": "6e489f8e1304a487075d8a8df08f4f867845d2aa67c1c2d7e26649247cbcac35",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "7bd4c9d774c5f379871a83ab2586d49f7929712c44a40c851115f09d31c58f0b",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b1_j101.npz": {
+   "attempt": "main/task-3/S1seed54_b1_j101",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "419c102108eccd694ee83a7467bce2c1de923c52e3b4ce72b1b03556a7b0e2d6",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b1_j101",
+    "task_argv_sha256": "c769e162f1fc6abf7ce377924901d1bb4805b7d353af2a54509733a2cffba4e9",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "185d72f426afe783a688408968ae0608459c4400a1af6c2e12c35cbe79c129a9",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b20_j120.npz": {
+   "attempt": "main/task-4/S1seed54_b20_j120",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "1f9573486b331fd5f8008d319e8c5f08894e5f2c63627dc139028c4db0e3fba9",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b20_j120",
+    "task_argv_sha256": "25762165b098e92869ff340e6540a10c8336e0f7748de67b1f32944bc4fc2415",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "8a68cb033a29b2fdda15ad4223a35454e8d3bfa082ac357534f43dd8c80f1179",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b2_j102.npz": {
+   "attempt": "main/task-3/S1seed54_b2_j102",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "efa26b65f690e3a8c9fcf7cb49914048fa775b8c9338f3606a21600e9e082387",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b2_j102",
+    "task_argv_sha256": "2840dac5159cc68b32092d9414575a8bb50aabda7d7919b04c92270f0ce1516b",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "7fec6429873e67d4d3de214c01fbbd3ac4becd06553515ee5d76cb2be2c0f438",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b3_j103.npz": {
+   "attempt": "main/task-3/S1seed54_b3_j103",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "1a2a02a4a56cc025862a7681a0d58a47151b9841de7a51f143e37c86f74332d5",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b3_j103",
+    "task_argv_sha256": "fdac86b005213121e3e4582766ee799158f2c3a61b74dbfa1f5ecf7aadf1711d",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "fd4b6b0eabadd064779368373faed6f0c3c04d6a755880a660794619648b6690",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b4_j104.npz": {
+   "attempt": "main/task-3/S1seed54_b4_j104",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003805",
+   "product_identity_sha256": "74e0af444c7ec3d3bf507fcfcb76017add22982f9e2e6d6433c76bc74e9eac2d",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b4_j104",
+    "task_argv_sha256": "d09ac8575171008e0b284d9a109614a91421c805b5d5474577356ca19d3b2c50",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "0566510b0fafa1522c2f842de7d35a731e11e3ce5d9cf72fa72d5491d950a4ee",
+   "slurm_job": "63505229",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b5_j105.npz": {
+   "attempt": "main/task-4/S1seed54_b5_j105",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "b7033670fb514552819638cb437e5638a19eabf2f477431bf3007fbad9b2538a",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b5_j105",
+    "task_argv_sha256": "a7eea25600e1cba4ceefc0a924218cb535c3758f92494fc18c6c4c03a2dc15c8",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "662f6a74b3c5ae3596735ddac3ec882a8ffe883867eb2d82b52db1c5f567b46f",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b6_j106.npz": {
+   "attempt": "main/task-4/S1seed54_b6_j106",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "392681980ccf276ca89fe46620030583c4eb1d0a58af899558c32ec23844644e",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b6_j106",
+    "task_argv_sha256": "8f9027b2f139cfaf59af211944b10878a46ac15cf2a6c18ae8a8b6820e39ddc6",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "d138c11d214a0286506385207bdae1d862558196d4edbcbc5ce4347b54bafa4b",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b7_j107.npz": {
+   "attempt": "main/task-4/S1seed54_b7_j107",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "7c0c13b41acfa0ca857d7e2df000066c1d20bcead3dbaee22c6edfdc1d8d2bc0",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b7_j107",
+    "task_argv_sha256": "0a3ba684d7b02bcc79969bb63a356e2ef7920004a457bcd42fce703d753c0f69",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "c0a365e4b74d194575569da0d53d3e24c5cefaba4a181e93bc34896e92c725dc",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b8_j108.npz": {
+   "attempt": "main/task-4/S1seed54_b8_j108",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "9f793e2b27f46f8fb5b2ae420cfacbcaaaa0d4e0f574d4f7097d1b7126544811",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b8_j108",
+    "task_argv_sha256": "2bc86e2cb1e7630883ba8d97a339d972c0ed6234174dfa8fdfe18425b3419ddd",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "2289382da1f0fb05c060c9655aae0be5681e35609d49a0948eb0acada7db8325",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  },
+  "S1seed54_b9_j109.npz": {
+   "attempt": "main/task-4/S1seed54_b9_j109",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+    "fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "dtype": "float32",
+   "mode": "reference-free",
+   "node": "nid003000",
+   "product_identity_sha256": "f55dd2c3dbed8d63ef00603810550d8765f40e0e6e3459ece61676fd49d6eb1f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "C_seed",
+    "definition": "139",
+    "stem": "S1seed54_b9_j109",
+    "task_argv_sha256": "e2145605a8cf5b5dd24ce58afc0d61683147fa550d004f71847fb40582eafc20",
+    "writer": "s5p_numerics"
+   },
+   "run_record_sha256": "2ae5551412cc5eab435765c96258d0847e1600cb0160757f4603dad43aa91872",
+   "slurm_job": "63503188",
+   "writer": "s5p_numerics"
+  }
+ },
+ "missing": [],
+ "mode": "roster-139",
+ "release_roster": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-20261219T223544Z/verify-20261222T111841Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+  "sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"
+ },
+ "repeats": [
+  {
+   "attempt": "repeat/task-0/S1seed45_b1_j101",
+   "member": "S1seed45_b1_j101.npz",
+   "node": "nid003936",
+   "witness_node": "nid008628"
+  },
+  {
+   "attempt": "repeat/task-1/S1seed45_b17_j117",
+   "member": "S1seed45_b17_j117.npz",
+   "node": "nid003065",
+   "witness_node": "nid008541"
+  },
+  {
+   "attempt": "repeat/task-2/S1seed48_b13_j113",
+   "member": "S1seed48_b13_j113.npz",
+   "node": "nid003085",
+   "witness_node": "nid008413"
+  },
+  {
+   "attempt": "repeat/task-3/S1seed51_b9_j109",
+   "member": "S1seed51_b9_j109.npz",
+   "node": "nid003805",
+   "witness_node": "nid008313"
+  },
+  {
+   "attempt": "repeat/task-4/S1seed54_b5_j105",
+   "member": "S1seed54_b5_j105.npz",
+   "node": "nid003000",
+   "witness_node": "nid008664"
+  }
+ ],
+ "roster": {
+  "definition": "139",
+  "members": 80,
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-20261219T223544Z/verify-20261222T111841Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/seeds-139.tsv",
+  "schema": "ensemble-roster/1",
+  "sha256": "ba62ffbb85c064297fca0bbe746ae6cb63cdcb5c117244b1d76ea6644ab4a22c"
+ },
+ "schema": "ensemble-class-verify/1"
+}

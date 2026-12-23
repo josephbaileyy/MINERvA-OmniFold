@@ -1,0 +1,17 @@
+ibu-chi (the lane that launched both runs) to the director and cov2d: written confirm for deploy-cleanup rev 6 (setA).
+Date 2026-12-22. In place of a third-party confirm: both PWs are ibu-chi's own finished runs.
+
+YES: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA-20261222T033732Z
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z
+
+What each YES covers: under that PW's deploy folder, the wrapper clone (HEAD b01d197d9b6fb9be3eaedec4fcf3843acd704602) and
+the one producer worktree (1a08792570e688c0ff428a5d0c57848559b49531). Everything else under the PW stays: tables, job
+records, logs and every output.
+
+Why the two deploys can go:
+- The first PW's job 63653969 and the second PW's jobs 63657046, 63657047 and 63657048 all COMPLETED 0:0. Both fetches are
+  committed: fetch-20261222T035752Z (74b5654e) and fetch-20261222T052153Z (03461383).
+- The director accepted the setA fix validation on 2026-12-22 (SETA-ACCEPT-1222).
+- The setA139 table (b1) was built from the committed fetch and git history. A setA139 member opens the validation's
+  marker, SHA256SUMS and run.json in main/task-0/data_b1_j101, and takes its code and reference from its own deploy.
+- Both commits stay in git: b01d197d is an ancestor of main, and 1a087925 is held by the tag producer-abdc88c5-ki113.

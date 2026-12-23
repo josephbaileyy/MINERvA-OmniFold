@@ -1,0 +1,22 @@
+eav139 confirms: the deploys of its two verify jobs on set A's batch 1 may be deleted. Written by eav139, 2026-12-22T15:34:36Z, for ibu-chi's cleanup list.
+
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T113648Z
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/verify-20261222T145133Z
+
+What each line covers: only the wrapper clone, deploy/wrapper, inside that verify folder. Nothing else.
+
+| verify folder | commit of its deploy/wrapper | inodes under deploy at launch | job | committed fetch (in arrays-a-run-20261211/ on main) |
+|---|---|---|---|---|
+| verify-20261222T113648Z | 39656d737bbf91bafa0adf2a13f0b7f2a3b4f337 | 9652 | 63681831, COMPLETED 0:0 | a39-fetch-20261222T114423Z |
+| verify-20261222T145133Z | 7bbaf911d8593371b9a1f4b1a0c47843f722b312 | 10558 | 63690554, COMPLETED 0:0 | A39R-fetch-20261222T150149Z |
+
+What stays:
+- In both verify folders: out/, job/, login.log, bound.sha256 and everything else outside deploy.
+- In batch 1's run folder: everything outside these two deploys. Its own production deploy stays too, until set A's join has passed (the director, 2026-12-22).
+
+Why the two deploys can go:
+- Both jobs have ended. The fetches brought home each job's log, login log, bound list, guard record, member list, repeats and report, and all of it is on main.
+- Each deploy/wrapper is a clone of the public repo. The login recorded it clean at the commit above, and both commits are on main.
+- No program of eav139 reads these deploys again. Set A's join reads only files committed in the repo. The two reports name a roster and a release list inside their deploy as paths, for the record; the join compares their sha256s and does not open them there.
+
+eav139 speaks for its own programs only.

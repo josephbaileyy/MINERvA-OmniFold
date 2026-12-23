@@ -1,0 +1,8 @@
+out.tar, listed in SHA256SUMS.txt, is not in this folder on main. It was left out on 2026-12-22, because the merge check treats any tar file as a data product.
+
+sha256  839cc7a9a0240a39cb569ed42c6798a13a2b8d0ed46bf5e8010f10fa3cdd0626
+size    102400 bytes
+kept in commit db0ffb726d1c786ff362794da1b532024bce7252 (branch receipts/order3-diagfetch-r6-20261213), at this same path
+
+The files in out/ are its contents: all 11 were compared byte for byte with the tar's before it was removed. Names that git ignores (*.log) have .txt appended.
+SHA256SUMS.txt is the original record and is unchanged.

@@ -1,0 +1,6 @@
+host=login35 start=2026-12-22T09:05:40Z set=ptruth
+OK 31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121 224605 eav139-u1b/lane0/out/check_ALL/truth_ALL.npz
+OK 6db8c577535755b75cb5f8b0197d5f78874d9f1471a23a75f3ec9cff4d739322 217872 eav139-u1b/lane0/out/check_PA/truth_PA.npz
+OK 29db53754de4d998dc982696a7bef1a5ff3a68b7b21629cf72014cd83a7f083b 212053 eav139-u1b/lane0/out/check_PB/truth_PB.npz
+OK 80a9412f87757fa80287d17ee2640cfac95903865d5f3e7f070d6ee42a900820 205048 eav139-u1b/lane0/out/check_PC/truth_PC.npz
+end=2026-12-22T09:05:41Z files=4 rc=0

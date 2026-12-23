@@ -1234,10 +1234,14 @@ def main(argv=None):
             "--expect-manifest-sha256", ms, "--root", pw, "--roster-139", str(REPO / r["rel"]),
             "--expect-roster-sha256", r["sha256"], "--definition", "139", "--expect-input-manifest-sha256",
             r["inputs"], "--repeats", str(rep), "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
+    if "--part" in a and not pr.get("part_argv_dropped"):
+        want += ["--part", a["--part"], "--expect-part-sha256", a["--expect-part-sha256"]]
     if "argv_edit" in pr:
         i, v = pr["argv_edit"]
         want[i] = v
-    print(json.dumps({"members": 1, "witnesses": 1, "manifest": f"{man}:{ms}", "repeats": f"{rep}:{rs}"}))
+    said = {"part_sha256": pr.get("part_said", a.get("--expect-part-sha256"))}
+    print(json.dumps({"members": 1, "witnesses": 1, "manifest": f"{man}:{ms}", "repeats": f"{rep}:{rs}",
+                      **{k: v for k, v in said.items() if v is not None}}))
     print(" ".join(want) if pr.get("plain_join") else shlex.join(want))
     return 0
 '''
@@ -1854,6 +1858,80 @@ class RosterSandboxSpacedKey(RosterSandbox):
     def test_the_line_is_shell_quoted(self):
         self.assertEqual(self.go(), 0, self.so + self.se)
         self.assertIn("--class 'C_stat set A'", self.so)
+
+
+class PartSandbox(RosterSandbox):
+    """PERIODS-PARTS-1222: a run-period class is verified as one part, with the part file committed beside the guard, or
+    not at all. The refusals come before the write lock."""
+    CLS, KEY, OTHER = "periods139", "C_PL,5D", "periods139r"
+    locals().update({n: None for n in dir(RosterSandbox) if n.startswith("test_")})
+
+    def setUp(self):
+        super().setUp()
+        self.part = self.guard.parent / "parts" / f"{self.CLS}.json"
+        self.part.parent.mkdir()
+        (self.part.parent / f"{self.OTHER}.json").write_bytes(b'{"the other": "part"}\n')
+        self.part.write_bytes(b'{"a": "part"}\n')
+
+    def stopped_before_the_lock(self, said):
+        self.assertEqual(self.go(), 2, self.so + self.se)
+        self.assertIn(said, self.so + self.se)
+        self.assertFalse(self.out.exists())
+        self.assertTrue(os.stat(self.pw / "main" / "task-0" / "x.npz").st_mode & 0o200)
+
+    def test_both_programs_get_the_committed_part_and_the_record_names_it(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        want = {"path": str(self.part), "sha256": sha256b(self.part.read_bytes())}
+        self.assertEqual(self.rec["part"], want)
+        self.assertIn(f"--part {want['path']} --expect-part-sha256 {want['sha256']}", self.so)
+
+    def test_no_part_file_or_a_linked_one_refuses(self):
+        real = self.t / "elsewhere.json"
+        self.part.rename(real)
+        self.stopped_before_the_lock("the part file ")
+        self.part.symlink_to(real)
+        self.stopped_before_the_lock("the part file ")
+
+    def test_a_hook_that_leaves_the_part_out_is_a_mismatch(self):
+        self.assertEqual(self.go(cm={"part_argv_dropped": True}), 2, self.so + self.se)
+        self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
+
+    def test_a_hook_that_names_another_part_is_a_mismatch(self):
+        self.assertEqual(self.go(cm={"part_said": "0" * 64}), 2, self.so + self.se)
+        self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
+
+
+class PartSandboxRerun(PartSandbox):
+    """The same with the rerun, whose part is its own file, never the centrals'."""
+    CLS, OTHER = "periods139r", "periods139"
+
+
+class PartlessSandbox(RosterSandbox):
+    """A part class without an entry in PART_FILES refuses. Both have one now, so the sandbox's guard drops the rerun's."""
+    CLS, KEY = "periods139r", "C_PL,5D"
+    locals().update({n: None for n in dir(RosterSandbox) if n.startswith("test_")})
+    stopped_before_the_lock = PartSandbox.stopped_before_the_lock
+
+    def setUp(self):
+        super().setUp()
+        src, own = self.guard.read_text(), ', "periods139r": "parts/periods139r.json"}'
+        self.assertEqual(src.count(own), 1)
+        self.guard.write_text(src.replace(own, "}"))
+
+    def test_a_part_class_without_a_part_file_refuses(self):
+        self.stopped_before_the_lock("periods139r is verified only as a part of its class, and it has no part file yet")
+
+
+class WholeClassTakesNoPart(RosterSandbox):
+    locals().update({n: None for n in dir(RosterSandbox) if n.startswith("test_")})
+
+    def test_a_whole_class_run_names_no_part(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        self.assertNotIn("part", self.rec)
+
+    def test_a_part_said_for_a_whole_class(self):
+        self.assertEqual(self.go(cm={"part_said": "0" * 64}), 2, self.so + self.se)
+        self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
 
 
 class RealRosterLaunch(RosterSandbox):

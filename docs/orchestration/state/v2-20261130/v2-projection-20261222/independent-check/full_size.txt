@@ -1,0 +1,4 @@
+start 2026-12-22T13:45:20Z, load 7.31 10.81 29.67
+2000 replicas, 32849103 events; made-up arrays ready after 18 s, 2.79 GB
+193 arrays in 213 s; peak memory 5.6 GB
+end 2026-12-22T13:49:12Z, load 16.73 13.65 26.64, rc 0

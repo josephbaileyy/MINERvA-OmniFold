@@ -1,0 +1,33 @@
+setA139b2 DEBUG (batch 2 of the DEF 139 data bootstrap, b51-b690) at M 9a61ac61: VERDICT by the stated rule (ibu-chi,
+2026-12-22). The ruling is the director's. Under GO-SETA139B2-DEBUG-1222 and GO-SETA139B2-DEBUGFETCH-1222 (form sha256 398c2ff8).
+
+Inputs, both committed unread before they were read:
+- the debug OUT  setA139b2-debug-20261222T140447Z/  (commit 08f22fb2): SUBMITTED debug=63687913 (ensarradbg_a39b2, QOS
+  gpu_debug, TimeLimit 00:30:00), PW /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z
+- the fetch OUT  setA139b2-fetch-20261222T144221Z/  (commit e5f503c0, s.out adc8bbfc, 360 lines, last line
+  "end=2026-12-22T14:42:25Z rc=0")
+- debug/debug-run.json as the fetch prints it: 8,675 bytes, sha256
+  c5bd3acf8f8b196344e36e0845ad9a837fddc8148fb0294db7f904a519bbb5dc (all 7 printed files reproduce their headers' sha256)
+
+Checks:
+1. Job: COMPLETED 0:0 (cov2d STATUS c53d6e1a, and the fetch's own sacct), 14:07:14-14:24:45Z, 1,051 s of the 0:30 limit,
+   node nid001337. Steps: one make-table (27 s), then data_b51_j151 (903 s), both COMPLETED 0:0.
+2. deploy_commit == M: 9a61ac61e52052be80f1fa7af31ea56bcf5b5864. class setA139b2; pass "debug"; pass_all true;
+   producer_commit 1a08792570e688c0ff428a5d0c57848559b49531. Both checkouts porcelain=[] at their commits.
+3. Member (1): data_b51_j151, verdict PASS, rc 0, wave 1, 904.208 s (budget 999 s), all 10 checks True
+   (column, digests, done, exact_product, listing, pass, reads, run_json, sums, union).
+4. Controls: every control in the member's record passed. ensemble_data.py writes verdict PASS only if all of them do, and
+   "done" and "run_json" both require that verdict. The values are not in this fetch: a debug fetch prints no member
+   run.json (its sha256 is 578ecb95). This class has no reference product, so C-BIND does not apply; C-CAPTURE, C-SAMECODE
+   and C-INPUT stand in its place.
+5. Table: arrays-a-setA139b2.json sha256 32fb996a... == tables/ at M. Table step rc 0, 27.539 s, of_inputs_5d_v2.table.npz
+   a207d63b..., the same bytes as batch 1's.
+6. check_packing_arrays_a.py at M on the fetch s.out: rc 0, "PACKING PASS"
+   (setA139b2-fetch-20261222T144221Z-check-packing.txt). With one member it says nothing about four at once.
+7. committed_plan sha256 32cc8ef3... (= plan.json at M); held 70.25 node-h, 40 tasks.
+8. Fit: this member took 904 s; batch 1's debug member took 733 s. At 904 s a full task (4 waves) needs about 3,720 s of the
+   main job's 4,500 s, and a repeat about 1,050 s of 1,800 s. Batch 1's full tasks, four members at once, took 3,098-3,180 s.
+9. Inodes: the deploy used 19,996 (cap 30,000).
+
+VERDICT by the rule: PASS. The submit receipt argument, for setA139b2, setA139b3 and setA139b4 at this M, is
+  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/debug/debug-run.json:c5bd3acf8f8b196344e36e0845ad9a837fddc8148fb0294db7f904a519bbb5dc

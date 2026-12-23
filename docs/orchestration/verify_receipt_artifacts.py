@@ -254,6 +254,16 @@ ENSEMBLE_MS139_TOKENS = (".union.npz",)
 #: products under the job's $PW, not deliverables. Pinned at the table's bytes only. Re-pinned 2026-12-20
 #: (DIR-RULING-F0-ROLE-1220; submitted for the director's OK with its sha): the table adds m4e, F0 row 4's
 #: s5p_nullexp member in role expectation (make_final_c.row4()); the same two tokens.
+#: 2026-12-22, the run periods' part file (eav139; PERIODS-PARTS-1222; the director approved the three triples with the
+#: file's sha256): verify-arrays-20261211/parts/periods139.json, an input that lists which members of the periods139 run
+#: the class verifier takes, names the three centrals' products. They are cluster products under that run's $PW, not
+#: deliverables. Pinned at the file's bytes only.
+PERIODS139_PART_TOKENS = ("5b_PA_b-_j-.npz", "5b_PB_b-_j-.npz", "5b_PC_b-_j-.npz")
+#: 2026-12-22, its other half (eav139; PERIODS-PARTS-1222; submitted for the director's OK with the file's sha256):
+#: parts/periods139r.json names the 30 replicas of the rerun at the KNOWN_ISSUES 113 fix. The same kind of input, pinned
+#: the same way.
+PERIODS139R_PART_TOKENS = tuple(f"5b_P{p}_b{b}_j-.npz" for p, b0 in (("A", 1001), ("B", 2001), ("C", 3001))
+                                for b in range(b0, b0 + 10))
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -315,6 +325,14 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
      "rebuild/out-20261221/item4_cz.json", "9b39659c4179bda9d9591c1163fe3203c56e3fe9e1bf7414daab66ccf624a397", tok)
     for tok in KI113_ITEM4_RB_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/"
+     "parts/periods139.json", "fa82ebdcc0a16ee88c4739a20ca0040328e4abe47d35bee2046a4f34dd7878e0", tok)
+    for tok in PERIODS139_PART_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/"
+     "parts/periods139r.json", "a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e", tok)
+    for tok in PERIODS139R_PART_TOKENS
 })
 
 

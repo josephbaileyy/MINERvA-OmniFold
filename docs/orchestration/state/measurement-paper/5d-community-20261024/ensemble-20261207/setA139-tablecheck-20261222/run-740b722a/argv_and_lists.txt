@@ -1,0 +1,3 @@
+argv template filled in for b1-b50 against the first batch's 50 argv files: differing []
+row differences at the same fields in all three batches: True [('setA139b2', 13), ('setA139b3', 13), ('setA139b4', 13)]
+table differences at the same fields in all three batches: True [('setA139b2', 6), ('setA139b3', 6), ('setA139b4', 6)]

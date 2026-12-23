@@ -1,0 +1,46 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 74beabe1d6e8d3b932fe5611bbddffe8b3a55ae4 :: mirror committed :: copy skips 0 :: live skips 0
+rev 74beabe1d6e8d3b932fe5611bbddffe8b3a55ae4
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED L2-fill-setA-table-unbound [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_both_validation_classes_survive_the_union_and_are_bound (__main__.Pins.test_both_validation_classes_survive_the_union_and_are_bound)
+KILLED CR-bound-no-table [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_both_validation_classes_survive_the_union_and_are_bound (__main__.Pins.test_both_validation_classes_survive_the_union_and_are_bound)
+KILLED SA139-fill-pending-dropped [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: ERROR: test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login (__main__.Pins.test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login)
+KILLED L139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED SD139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED P139R-fill-route-unbound [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_fill_check_is_clean (__main__.Pins.test_fill_check_is_clean)
+KILLED SB-seeds-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds_class_runs_every_pass (__main__.JobScript.test_the_seeds_class_runs_every_pass)
+KILLED LG-seeds-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [a one-space separator]
+KILLED CN-debug-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-fetch-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED FT-seeds-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_seeds_pw_is_fetched (__main__.Fetch.test_a_seeds_pw_is_fetched)
+KILLED L2-sb-setA-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA_class_runs_every_pass (__main__.JobScript.test_the_setA_class_runs_every_pass)
+KILLED L2-ft-setA-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_setA_pw_is_fetched (__main__.Fetch.test_a_setA_pw_is_fetched)
+KILLED L2-cn-submit-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED LG-u39-tag-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_universes139_class_debug_then_submit (__main__.Login.test_the_universes139_class_debug_then_submit)
+KILLED LG-u39-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_universes139_class_debug_then_submit (__main__.Login.test_the_universes139_class_debug_then_submit)
+KILLED CR-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_cresp135_pw_is_fetched (__main__.Fetch.test_a_cresp135_pw_is_fetched)
+KILLED CR-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='cresp139', name='ensarra_rep_set')
+KILLED CR139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp139_class_runs_every_pass (__main__.JobScript.test_the_cresp139_class_runs_every_pass)
+KILLED SA139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA139_batches_run_every_pass (__main__.JobScript.test_the_setA139_batches_run_every_pass) (cls='setA139b2', which='debug')
+KILLED SA139-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_setA139_pw_is_fetched (__main__.Fetch.test_a_setA139_pw_is_fetched)
+KILLED SA139-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SD139-ft-class-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds139-20261210T120000Z]
+KILLED P139R-lg-superseded-runs [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_superseded_periods139_is_never_submitted (__main__.Login.test_the_superseded_periods139_is_never_submitted) [debug]
+KILLED P139R-lg-tag-fix-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_live_job_of_the_same_class_stops_in_any_mode (__main__.Login.test_a_live_job_of_the_same_class_stops_in_any_mode) (cls='periodsfix', name='ensarra_first_pfx', mode='debug')
+controls survived 3 of 3; killed 27 of 27; expected survivors 0
+mutfast: 30 of 30 mutant calls (an INVALID pattern makes none); UNDECIDED none

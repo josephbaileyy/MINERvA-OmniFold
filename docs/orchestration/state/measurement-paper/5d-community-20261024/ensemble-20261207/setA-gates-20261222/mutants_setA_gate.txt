@@ -1,0 +1,48 @@
+BASELINE PASS
+KILLED :57 len(got) == 1
+KILLED :62 (d / "s-rc.txt").is_file()
+KILLED :64 rc.strip() == b"0"
+KILLED :71 len(lines) == 1 and text.rstrip("\n").splitlines()[-1] == lines[0]
+KILLED :72 not re.search(r"(?m)^(STOP|AFTER SUBMITTED)", text)
+KILLED :76 m and m[3] == f"{m[2]}/debug/debug-run.json"
+KILLED :81 m
+KILLED :83 len(set(ids)) == 3
+KILLED :88 re.fullmatch(r"[0-9]+(,[0-9]+)*", ids)
+KILLED :91 lines.count("== sacct") == 1 and lines.count("== end") == 1
+KILLED :93 lines[i + 1:i + 2] == [STATUS_HEAD]
+KILLED :97 ln == "== rc 0"
+KILLED :103 mine
+KILLED :105 len(r) == 12 and r[4].split(" ")[0] in TERMINAL
+KILLED :118 m
+KILLED :119 not re.search(rb"(?m)^FETCH-ERROR ", raw[:end]) and all(not ln.startswith(b"FETCH-ERROR") for ln in pre)
+KILLED :123 len(heads) == 1 and tail[-1] == b"" and re.fullmatch(rb"end=\S+ rc=0", tail[-2])
+KILLED :128 len(f) == 3 and f[1].isdigit() and f[2] not in listed
+KILLED :130 listed
+KILLED :132 listed.get(p.encode()) == hashlib.sha256(body).hexdigest()
+KILLED :137 ok and checked
+KILLED :144 len(head) == 1
+KILLED :146 rows and all(len(r) == 10 for r in rows)
+KILLED :148 not bad
+KILLED :150 sorted(r[1] for r in alloc.values()) == sorted(want) and len(alloc) == len(want)
+KILLED :161 isinstance(att, dict) and list(att) == [MEMBER] and isinstance(att[MEMBER], dict)
+KILLED :164 r.get("rc") == 0 and not isinstance(r.get("rc"), bool) and r.get("verdict") == "PASS" and r.get("error") is No
+KILLED :167 isinstance(r.get("node"), str) and r["node"] == node
+KILLED :169 isinstance(s, (int, float)) and not isinstance(s, bool) and 0 < s
+KILLED :174 rec.get("schema") == schema and rec.get("class") == CLS and rec.get("pass_all") is True
+KILLED :175 rec.get("table") == {"path": f"{pw}/tables/arrays-a-setA.json", "sha256": TABLE}
+KILLED :176 rec.get("producer_commit") == PRODUCER
+KILLED :177 rec.get("deploy_commit") == M
+KILLED :184 jobids(pre) == {"debug": jid}
+KILLED :185 "debug/debug-run.json" in blocks and "ENS-DEBUG-PW.json" in blocks
+KILLED :189 rec.get("pass") == "debug" and rec.get("slurm_job") == jid
+KILLED :190 (rec.get("committed_plan") or {}).get("sha256") == PLAN
+KILLED :191 (rec.get("table_step") or {}).get("rc") == 0
+KILLED :193 r["seconds"] < BUDGET_S
+KILLED :203 set(ids) == set(names) and jobs[names["first"]][0] == ids["first"]
+KILLED :205 jobs[names["main"]][1] != jobs[names["repeat"]][1]
+KILLED :209 want <= set(blocks)
+KILLED :215 rec.get("pass") == k and rec.get("task") == 0 and rec.get("plan") == plan
+KILLED :220 c.get("pass") is True and one.get("pass") is True
+KILLED :224 run.get("verdict") == "PASS" and isinstance(ctl, dict) and ctl
+KILLED :226 "C-BIND" in ctl and ctl["C-BIND"].get("kind") == "fix-validation"
+46 of 46 killed
