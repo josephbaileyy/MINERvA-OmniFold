@@ -208,9 +208,14 @@ class Rest(T.Launch):
             self.assertEqual(a, b, k)
         self.assertEqual((PKG / MR.OUT).read_bytes(), MR.generate(T.REPO))
         # each call reaches the check of the token, and no further: there is no window here
-        sha = MR.sha((PKG / MR.OUT).read_bytes())
+        # (a copy, whose folder for snapshots is made up: it is in the block that a test may rewrite)
+        con = self.d / MR.OUT
+        con.write_text(re.sub(r"\nSNAPROOT=/private/\S+\n", f"\nSNAPROOT={self.d}/snap\n", (PKG / MR.OUT).read_text(), count=1))
+        self.assertIn(f"\nSNAPROOT={self.d}/snap\n", con.read_text())
+        sha = MR.sha(con.read_bytes())
+
         def call(*a):
-            r = subprocess.run(["bash", str(PKG / MR.OUT), sha, "NO-TOKEN", *a], capture_output=True, text=True, timeout=60)
+            r = subprocess.run(["bash", str(con), sha, "NO-TOKEN", *a], capture_output=True, text=True, timeout=60)
             return r.returncode, r.stdout
         good = "met139-20261223T080000Z"
         for step in ("submit", "fetch"):
