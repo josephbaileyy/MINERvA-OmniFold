@@ -1,0 +1,48 @@
+{
+ "node_hours": 0.114,
+ "rows": {
+  "B0_k1_s700000": {
+   "cpus": "nid003728 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 364,
+   "started": true
+  },
+  "D128_c0.001_k1_s700000": {
+   "cpus": "nid003728 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 363,
+   "started": true
+  },
+  "D256_c0.001_k1_s700000": {
+   "cpus": "nid003728 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 16.8,
+   "result": "product",
+   "seconds": 371,
+   "started": true
+  },
+  "D64_c0.001_k1_s700000": {
+   "cpus": "nid003728 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 380,
+   "started": true
+  }
+ },
+ "schema": "c2-dev-records/1",
+ "stage": "smoke",
+ "stop": []
+}
