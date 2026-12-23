@@ -6,9 +6,10 @@
 
 In some test cells a ratio file has one value (``one_value_cells``, written by ratios139.py). A cell that is on the list ``set_back`` or
 ``none_resolved`` of the generator's fine, merged-by-2 or merged-by-4 file, and that the generator is tested on, is AFFECTED. A cell that is only on
-``set_back_one_bin`` is not (clarification 1). ``build`` writes the three files again, with the cell's overall ratio
-in every affected cell and every other value unchanged. Only the noise-free fits for r use them (fit139.py --for-r); every other program refuses them,
-because ratios139.read_ratio does.
+``set_back_one_bin`` is not (clarification 1).
+
+``build`` writes the three files again, with the cell's overall ratio in every affected cell and every other value unchanged. Only the noise-free fits
+for r use them (fit139.py --for-r); every other program refuses them, because ratios139.read_ratio does.
 
 ``count`` says how many cells are affected. More than one fifth of the generator's tested cells: no claim, and no file is built.
 
@@ -53,7 +54,8 @@ def affected(G: str, ratios: Path, cells_file: Path) -> dict:
         digests[k] = R.sha(path.read_bytes())
     in_file = {k: set(v["set_back"]) | set(v["none_resolved"]) for k, v in by.items()}
     out = sorted(set().union(*in_file.values()))
-    return {"rule": RULE, "clarification": CLARIFICATION, "generator": G, "cells": rec, "tested_cells": len(mine), "affected": out, "count": len(out), "one_value_cells": by, "ratio_sha256": digests,
+    return {"rule": RULE, "clarification": CLARIFICATION, "generator": G, "cells": rec, "tested_cells": len(mine), "affected": out,
+            "count": len(out), "one_value_cells": by, "ratio_sha256": digests,
             "fine_has_one_value": sorted(in_file["F"]), "fine_and_merged_by_2": sorted(in_file["F"] & in_file["M2"]),
             "no_claim": 5 * len(out) > len(mine)}
 

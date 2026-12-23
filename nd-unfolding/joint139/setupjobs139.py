@@ -5,7 +5,12 @@
     python3 -B joint139/setupjobs139.py submit --run setup.json --script FILE   (on the login node, once)
     python3 -B joint139/setupjobs139.py slot NAME --run setup.json              (what a job runs)
     python3 -B joint139/setupjobs139.py report --run setup.json                 (after the jobs: what is missing, the charge, the peak memory)
+    python3 -B joint139/setupjobs139.py start  --run setup.json                 (the first job's program)
 
+setup.json is written by runfile139.py.
+
+  start        checks every input by its sha256, and that the two folders of universes hold no other arrays. Every other job waits for it
+               and is not started if it fails. start.json holds the sizes for the main run
   flux         control 2. Every pilot job waits for it and is not started if it fails
   pilot-1      experiments 1 to 40 of the spread pilot on one node, and the same 40 again on a second node into pilot-copy/. Nothing reads the copy
                but the comparison (setup139.py repeat)
@@ -22,6 +27,7 @@ MEASURES: nothing by itself. CANNOT AUTHORIZE: a submission.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import os
 import re
@@ -32,6 +38,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
+import cells139  # noqa: E402
 import ratios139  # noqa: E402
 import rfiles139  # noqa: E402
 import rounds139 as rounds  # noqa: E402
@@ -70,7 +77,8 @@ class Setup:
     def slots(self) -> dict:
         """{name: (the job that must pass before it, [for each node, its steps])}. A step makes the products it names."""
         c = self.c["inputs"]
-        out = {"flux": (None, [[{"products": ["flux.json"], "command": [sys.executable, "-B", str(HERE / "setup139.py"), "flux", "--npz", c["npz"], "--bank", c["bank"], "--cells", self.c["cells"],
+        out = {"start": (None, [[{"products": ["start.json"], "command": [sys.executable, "-B", str(HERE / "setupjobs139.py"), "start", "--run", str(self.path.resolve())]}]]),
+               "flux": ("start", [[{"products": ["flux.json"], "command": [sys.executable, "-B", str(HERE / "setup139.py"), "flux", "--npz", c["npz"], "--bank", c["bank"], "--cells", self.c["cells"],
                                                                       "--flux-weights", c["flux_weights"], "--out", str(self.root / "flux.json")]}]])}
         n, each = rounds.PER_JOB, rounds.PER_JOB // STEPS
         for k in range(PILOT_N // n):
@@ -80,17 +88,37 @@ class Setup:
         steps = [self.experiments(ratio_name(g), s, s + 3, f"pair_{g}_{size}", f"pairs/{g}-{size}", "--development", size)
                  for i, g in enumerate(G5) for size in ("half", "quarter") for s in range(setup139.PAIR_SEED + 100 * i, setup139.PAIR_SEED + 100 * i + setup139.PAIRS, 4)]
         for k in range(0, len(steps), STEPS):
-            out[f"pairs-{k // STEPS + 1}"] = (None, [steps[k:k + STEPS]])
+            out[f"pairs-{k // STEPS + 1}"] = ("start", [steps[k:k + STEPS]])
         fits = [f"{kind}-{g}" for g in G5[1:] for kind in ("F", "M2", "M4")]
         steps = [{"products": [f"fits/{f}.npz"], "command": self.common("fit139.py") + ["--ratio", self.ratio(f), "--out", str(self.root / "fits" / f"{f}.npz")]} for f in fits]
         for k in range(0, len(steps), 6):
-            out[f"fits-{k // 6 + 1}"] = (None, [steps[k:k + 6]])
+            out[f"fits-{k // 6 + 1}"] = ("start", [steps[k:k + 6]])
         fits = [f"{kind}-{g}-for-r" for g in G5[1:] if g in self.c["for_r"] for kind in ("F", "M2", "M4")]
         steps = [{"products": [f"fits-for-r/{f}.npz"], "command": self.common("fit139.py") + ["--for-r", "--ratio", str(Path(self.c["ratios_for_r"]) / f"{f}-139.json"),
                                                                                               "--out", str(self.root / "fits-for-r" / f"{f}.npz")]} for f in fits]
         for k in range(0, len(steps), 6):
-            out[f"rfits-{k // 6 + 1}"] = (None, [steps[k:k + 6]])
+            out[f"rfits-{k // 6 + 1}"] = ("start", [steps[k:k + 6]])
         return out
+
+
+def start(setup: Setup) -> int:
+    """Every pinned file has its sha256, and the folders of universes hold no other array (the experiments take what is there); then start.json with each file's sha256 and size."""
+    pinned = setup.c["pinned"]
+    for folder in setup.c["folders"]:
+        have, want = {str(p) for p in Path(folder).iterdir() if p.suffix in (".npy", ".npz")}, {p for p in pinned if str(Path(p).parent) == folder}
+        if have != want:
+            print(f"STOP {folder}: {len(have - want)} arrays that are not in the list, {len(want - have)} missing")
+            return 5
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:
+        got = dict(zip(pinned, pool.map(cells139.file_sha, pinned)))
+    bad = [p for p in pinned if got[p] != pinned[p]]
+    if bad:
+        print(f"STOP {len(bad)} of {len(pinned)} inputs have another sha256: {', '.join(bad[:5])}")
+        return 5
+    with open(setup.root / "start.json", "x") as f:
+        json.dump({p: {"sha256": h, "bytes": Path(p).stat().st_size} for p, h in got.items()}, f, indent=1)
+    print(f"OK {len(pinned)} inputs")
+    return 0
 
 
 def slot(setup: Setup, name: str) -> int:
@@ -109,7 +137,8 @@ def slot(setup: Setup, name: str) -> int:
 
 
 def submit(setup: Setup, script: Path) -> int:
-    """Each job once. The first goes in on hold with all others behind it, and is released when the list is whole."""
+    """Each job once. The first goes in on hold with all others behind it, and is released when the list is whole and Slurm lists every job as
+    it was meant."""
     ratios139.one_list([setup.ratio("J-mnvtune_v1"), *(setup.ratio(f"{kind}-{g}") for g in G5[1:] for kind in ("F", "M2", "M4"))], Path(setup.c["cells"]))
     need = {g: rfiles139.affected(g, Path(setup.c["ratios"]), Path(setup.c["cells"])) for g in G5[1:]}
     want = [g for g, n in need.items() if n["affected"] and not n["no_claim"]]
@@ -121,24 +150,27 @@ def submit(setup: Setup, script: Path) -> int:
             rfiles139.check(Path(setup.c["ratios_for_r"]) / f"{name}-for-r-139.json", Path(setup.ratio(name)), Path(setup.c["grids"]), need[g]["affected"])
     setup.root.mkdir(parents=True, exist_ok=True)
     (setup.root / "logs").mkdir(exist_ok=True)
-    q, ids = setup.c["queue"], {}
+    q, ids, want = setup.c["queue"], {}, {}
     with open(setup.root / "jobs.tsv", "x") as f:
         for name, (needs, nodes) in setup.slots().items():
-            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139s-{name}", f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "-A", q["account"], "-q", q["qos"], "-t", q["limit"],
+            limit = q["short" if name in ("start", "flux") else "limit"]
+            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139s-{name}", f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", limit,
                    "-o", str(setup.root / "logs" / "%x-%j.out")]
-            cmd += [f"--dependency={'afterok' if needs else 'afterany'}:{ids['flux']}"] if ids else ["--hold"]
-            if needs:
-                cmd.append("--kill-on-invalid-dep=yes")
+            cmd += [f"--dependency=afterok:{ids[needs]}", "--kill-on-invalid-dep=yes"] if needs else ["--hold"]
             p = subprocess.run(cmd + [str(script), name, str(setup.path.resolve())], capture_output=True, text=True)
             job = p.stdout.strip().split(";")[0]
             if p.returncode or not job.isdigit():
                 print(f"STOP at {name}, {len(ids)} jobs submitted and all of them wait for a job on hold: {p.stderr.strip()[:300]}")
                 return 6
-            ids[name] = job
+            ids[name], want[job] = job, (f"j139s-{name}", len(nodes), limit, not needs)
             f.write(f"{name}\t{job}\n")
             f.flush()
             os.fsync(f.fileno())
-    p = subprocess.run(["scontrol", "release", ids["flux"]], capture_output=True, text=True)
+    wrong = rounds.read_back(want, q)
+    if wrong:
+        print(f"STOP: {len(ids)} jobs submitted and all of them wait for a job on hold: {wrong}")
+        return 6
+    p = subprocess.run(["scontrol", "release", ids["start"]], capture_output=True, text=True)
     if p.returncode:
         print(f"STOP: {len(ids)} jobs submitted, but the first is still on hold: {p.stderr.strip()[:300]}")
         return 6
@@ -171,7 +203,7 @@ def report(setup: Setup) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for cmd in ("plan", "submit", "slot", "report"):
+    for cmd in ("plan", "submit", "slot", "report", "start"):
         p = sub.add_parser(cmd, allow_abbrev=False)
         p.add_argument("--run", type=Path, required=True)
         if cmd == "slot":
@@ -184,6 +216,8 @@ def main(argv=None) -> int:
         for name, (needs, nodes) in setup.slots().items():
             print(f"{name}\t{len(nodes)} node{'s' * (len(nodes) > 1)}\t{sum(map(len, nodes))} steps\t{sum(len(s['products']) for steps in nodes for s in steps)} products\tafter {needs or 'the release'}")
         return 0
+    if a.cmd == "start":
+        return start(setup)
     return submit(setup, a.script) if a.cmd == "submit" else report(setup) if a.cmd == "report" else slot(setup, a.name)
 
 

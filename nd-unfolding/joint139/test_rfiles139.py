@@ -63,6 +63,39 @@ class Changed(J.OneValue):
                     self.assertRaisesRegex(R.Stop, "more than one fifth", self.make)
         self.assertEqual(list(self.new.iterdir()), [])
 
+    def listed(self, **by_kind):
+        """The files as they are, but with these cells on the list ``set_back`` of each kind."""
+        real = R.read_ratio
+        return mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": by_kind.get(Path(p).name.split("-")[0], []), "none_resolved": [], "set_back_one_bin": []}})
+
+    def test_the_limit_counts_the_tested_cells(self):
+        cells, rec = R.load_cells(self.cells)
+        for n, over in ((16, False), (17, True)):                              # exactly one fifth of 80 cells is not above it
+            with mock.patch.object(B.R, "load_cells", lambda p: (cells[:80], rec)), mock.patch.object(B.R, "one_list"), self.listed(F=cells[:n]):
+                a = B.affected(self.G, self.out, self.cells)
+            self.assertEqual((a["count"], a["tested_cells"], a["no_claim"]), (n, 80, over))
+        for k in B.KINDS:
+            self.build(f"{k}-gibuu_cv")
+        own = B.tested("gibuu_cv", cells)
+        self.assertEqual(len(own), 54)
+        for n, over in ((10, False), (11, True)):                              # GiBUU's limit is a fifth of its own cells
+            with self.listed(F=own[:n]):
+                self.assertIs(B.affected("gibuu_cv", self.out, self.cells)["no_claim"], over)
+
+    def test_a_cell_in_any_of_the_three_files_counts(self):
+        cells = self.cell_doc["supported_cells"]
+        for k in B.KINDS:
+            with self.listed(**{k: cells[5:7]}):
+                self.assertEqual(B.affected(self.G, self.out, self.cells)["affected"], cells[5:7], k)
+
+    def test_other_files_are_refused(self):
+        with mock.patch.object(B.R, "one_list", side_effect=R.Stop("another list")) as asked:
+            self.assertRaises(R.Stop, B.affected, self.G, self.out, self.cells)
+        asked.assert_called_once_with([self.out / f"F-{self.G}-139.json"], self.cells)
+        p = self.out / f"M4-{self.G}-139.json"
+        p.write_bytes((self.out / f"M2-{self.G}-139.json").read_bytes())
+        self.assertRaisesRegex(R.Stop, f"is M2-{self.G}", B.affected, self.G, self.out, self.cells)
+
     def test_a_cell_set_back_with_one_bin_does_not_count(self):
         real = R.read_ratio
         with mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": [], "none_resolved": [6], "set_back_one_bin": [18]}}):

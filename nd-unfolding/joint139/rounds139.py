@@ -61,6 +61,7 @@ POWER_N = 200
 POWER = [(p, g) for g in ("mnvtune_v1", "genie_cv") for p in ("P1", "P2", "P3")]      # j = 0 to 5
 PER_JOB, STEPS, THREADS = 40, 8, 32
 FINISH = (1, 2, 3)
+READ_BACK = (0, 30, 60)                             # seconds before each look at the queue after the submission
 ALLOWED = ("TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "BOOT_FAIL")
 OVER = ALLOWED + ("COMPLETED", "FAILED", "CANCELLED")
 SCHEMA = "joint139-run/1"
@@ -440,15 +441,49 @@ def end(run: Run) -> int:
     return 0
 
 
+def seconds(limit: str) -> int:
+    """A Slurm time limit [days-]hours:minutes:seconds."""
+    m = re.fullmatch(r"(?:(\d+)-)?(\d+):(\d\d):(\d\d)", limit)
+    return sum(int(x or 0) * f for x, f in zip(m.groups(), (86400, 3600, 60, 1))) if m else -1
+
+
+def read_back(want: dict, q: dict) -> str:
+    """'' if Slurm lists every job as it was meant, still waiting; else the first difference. ``want``: {job id: (job name, nodes, time limit, on hold)}.
+    Slurm may take a moment to fill in the reason, so it is asked up to three times."""
+    for wait in READ_BACK:
+        time.sleep(wait)
+        wrong = listed_otherwise(want, q)
+        if not wrong:
+            break
+    return wrong
+
+
+def listed_otherwise(want: dict, q: dict) -> str:
+    p = subprocess.run(["squeue", "--me", "-h", "-j", ",".join(want), "-o", "%i|%j|%T|%a|%q|%D|%l|%r"], capture_output=True, text=True)
+    if p.returncode:
+        return f"squeue: {p.stderr.strip()[:200]}"
+    rows = {ln.split("|")[0]: ln.split("|")[1:] for ln in p.stdout.splitlines() if ln}
+    if set(rows) != set(want):
+        return f"{len(want)} jobs submitted, {len(set(rows) & set(want))} of them listed"
+    for job, (name, nodes, limit, held) in want.items():
+        got = rows[job]
+        if got[:3] != [name, "PENDING", q["account"]] or not re.fullmatch(re.escape(q["qos"]) + r"(_\d)?", got[3]) or got[4] != str(nodes) \
+                or seconds(got[5]) != seconds(limit) or got[6] != ("JobHeldUser" if held else "Dependency"):
+            return f"{name} ({job}) is listed as {'|'.join(got)}"
+    return ""
+
+
 def submit(run: Run, script: Path) -> int:
-    """Every job once, in order, with the first on hold; the list is written line by line; the first is released when the list is whole."""
+    """Every job once, in order, with the first on hold; the list is written line by line; the first is released when the list is whole
+    and Slurm lists every job as it was meant."""
     ratios139.one_list(run.c["hypotheses"].values(), Path(run.design["cells"]["path"]))
     todo, tsv, q = slots(run.c["no_claim"]), run.root / "jobs.tsv", run.c["queue"]
     (run.root / "logs").mkdir(parents=True, exist_ok=True)
-    ids: dict = {}
+    ids, want = {}, {}
     with open(tsv, "x") as f:
         for name, before in todo:
-            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139-{name}", "-N1", "--exclusive", "-C", "cpu", "-A", q["account"], "-q", q["qos"], "-t", q["finish_limit" if "finish" in name else "limit"],
+            limit = q["finish_limit" if "finish" in name else "limit"]
+            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139-{name}", "-N1", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", limit,
                    "-o", str(run.root / "logs" / "%x-%j.out")]
             cmd += [f"--dependency=afterany:{':'.join(ids[b] for b in before)}"] if before else ["--hold"]
             p = subprocess.run(cmd + [str(script), name, str(run.path.resolve())], capture_output=True, text=True)
@@ -456,11 +491,15 @@ def submit(run: Run, script: Path) -> int:
             if p.returncode or not job.isdigit():
                 print(f"STOP at {name}, {len(ids)} jobs submitted and all of them wait for a job on hold: {p.stderr.strip()[:300]}")
                 return 6
-            ids[name] = job
+            ids[name], want[job] = job, (f"j139-{name}", 1, limit, not before)
             f.write(f"{name}\t{job}\n")
             f.flush()
             os.fsync(f.fileno())
     run.ids()
+    wrong = read_back(want, q)
+    if wrong:
+        print(f"STOP: {len(ids)} jobs submitted and all of them wait for a job on hold: {wrong}")
+        return 6
     p = subprocess.run(["scontrol", "release", ids["start"]], capture_output=True, text=True)
     if p.returncode:
         print(f"STOP: {len(ids)} jobs submitted, but the first is still on hold: {p.stderr.strip()[:300]}")

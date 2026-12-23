@@ -25,6 +25,15 @@ UID, SIZE = 4321, 4
 G5 = Q.GENERATORS
 
 
+FAKE_SQUEUE = """#!{python} -S
+import re, sys
+for i, ln in enumerate(open({log!r}).read().splitlines(), {first}):
+    o = lambda x: re.search(x + r"\\s*(\\S+)", ln)[1]
+    row = [str(i), o(" -J"), "PENDING", o(" -A"), o(" -q") + "_1", o(" -N"), o(" -t").replace("24:", "1-00:"), "JobHeldUser" if "--hold" in ln else "Dependency"]
+    print("|".join(row){change})
+"""
+
+
 class Died(BaseException):
     """The job ends here, whatever the program was doing."""
 
@@ -435,17 +444,18 @@ class Programs(unittest.TestCase):
             self.assertEqual(s.jobs(["10", "11"])["10"], {"state": "CANCELLED by 5", "elapsed": 60, "nodes": 1, "qos": "regular"})
             self.assertEqual(s.steps("10"), {"batch": {"state": "RUNNING", "exit": "0:0"}, "0": {"state": "OUT_OF_MEMORY", "exit": "0:125"}})
 
-    def submit(self, fail_at=None):
+    def submit(self, fail_at=None, change=""):
         b = self.w.d / "bin"
         b.mkdir(exist_ok=True)
         log = self.w.d / "log"
         (b / "sbatch").write_text(f"#!/bin/sh\necho \"sbatch $*\" >> {log}\nn=$(wc -l < {log})\n[ \"$n\" = \"{fail_at}\" ] && {{ echo no >&2; exit 1; }}\necho $((500 + n))\n")
         (b / "scontrol").write_text(f"#!/bin/sh\necho \"scontrol $*\" >> {log}\n")
-        for f in ("sbatch", "scontrol"):
+        (b / "squeue").write_text(FAKE_SQUEUE.format(python=sys.executable, log=str(log), first=501, change=change))
+        for f in ("sbatch", "scontrol", "squeue"):
             (b / f).chmod(0o755)
         (self.w.d / "r/jobs.tsv").unlink()
         with mock.patch.dict(os.environ, {"PATH": f"{b}:{os.environ['PATH']}"}), contextlib.redirect_stdout(io.StringIO()) as out, \
-                mock.patch.object(Q.ratios139, "one_list") as self.asked:
+                mock.patch.object(Q.ratios139, "one_list") as self.asked, mock.patch.object(Q, "READ_BACK", (0, 0)):
             rc = Q.submit(self.run_, Path("job.sh"))
         return rc, out.getvalue(), log.read_text().splitlines()
 
@@ -462,6 +472,14 @@ class Programs(unittest.TestCase):
         self.assertEqual((sorted(paths), cells), (sorted(f"h-{g}" for g in G5), Path("cells.json")))
         with mock.patch.object(Q.ratios139, "one_list"):
             self.assertRaises(FileExistsError, Q.submit, self.run_, Path("job.sh"))  # never twice
+
+    def test_a_job_that_slurm_lists_otherwise_starts_nothing(self):
+        for old, new in (("|a|", "|other|"), ("PENDING", "RUNNING"), ("Dependency", "Priority"), ("JobHeldUser", "None"), ("|1|", "|2|"), ("j139-round3-gibuu_cv-2|", "j139-x|"),
+                         ("501|j", "9501|j"), ("regular_1", "debug"), ("1-00:00:00", "1-00:00:01"), ("|8:00:00", "|UNLIMITED")):
+            rc, text, log = self.submit(change=f".replace({old!r}, {new!r})")
+            self.assertEqual((rc, len(log)), (6, 314), text)
+            self.assertIn("all of them wait for a job on hold", text)
+            (self.w.d / "log").unlink()
 
     def test_another_cell_list_submits_nothing(self):
         (self.w.d / "r/jobs.tsv").unlink()
