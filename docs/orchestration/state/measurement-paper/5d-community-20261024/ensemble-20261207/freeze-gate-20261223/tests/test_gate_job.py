@@ -22,6 +22,7 @@ import numpy as np
 PKG = Path(__file__).resolve().parents[1]
 REPO = PKG.parents[6]
 REL = PKG.relative_to(REPO)
+SENT_AT = "eb118729e8fad9e73b285cf49e9a31b9f131e084"      # the commit whose files the gate's job 63742593 got
 P = "pscratch/sd/j/josephrb"
 ENVP = "global/homes/j/josephrb/.conda/envs/root_6_28"
 CONDA = "global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda"
@@ -58,6 +59,11 @@ def subst(path, *edits):
         assert text.count(a) >= 1, (path.name, a)
         text = text.replace(a, b)
     path.write_text(text)
+
+
+def sent_file(commit, path):
+    """The sha256 of a repository file as that commit has it. No git or no such commit: an error, not a skip."""
+    return hashlib.sha256(subprocess.run(["git", "--no-replace-objects", "-C", REPO, "show", f"{commit}:{path}"], capture_output=True, check=True).stdout).hexdigest()
 
 
 @unittest.skipUnless(shutil.which("bwrap") and importlib.util.find_spec("torch"), "needs bwrap and torch: run it on the fleet VM")
@@ -285,12 +291,13 @@ class Package(unittest.TestCase):
         self.assertEqual(subprocess.run(["bash", "-n", PKG / "connect_gate.sh"]).returncode, 0)
 
     def test_the_sent_files_are_the_repositorys(self):
-        """The submit script is private, so --check can't run everywhere. This fails if a file it carries, or a pin of the launcher, changes."""
+        """The submit script is private, so --check can't run everywhere. The gate has run: the programs it carried are compared as SENT_AT has them,
+        because they may change afterwards. The package's own files and the launcher's pins must still be the sent ones."""
         sent = dict(line.split("  ")[::-1] for line in (PKG / "SENT.sha256").read_text().splitlines())
         for name, want in sent.items():
             if not name.startswith("config/"):
-                path = REPO / name[5:] if name.startswith("repo/") else PKG / name.removeprefix("gate/")
-                self.assertEqual(sha(path), want, name)
+                got = sent_file(SENT_AT, name[5:]) if name.startswith("repo/") else sha(PKG / name.removeprefix("gate/"))
+                self.assertEqual(got, want, name)
         configs = dict(line.split("  ")[::-1] for line in (PKG / "GATE-CONFIGS.sha256").read_text().splitlines())
         self.assertEqual({n[7:]: h for n, h in sent.items() if n.startswith("config/")}, {n: configs[n] for n in ("c2.json", "c3p.json")})
         con = (PKG / "connect_gate.sh").read_text()

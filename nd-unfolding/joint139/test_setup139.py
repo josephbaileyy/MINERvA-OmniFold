@@ -474,6 +474,17 @@ class Shifts(J.Grids):
         self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric", self.go)
 
 
+class ClosureLine(unittest.TestCase):
+    def test_the_committed_line_is_the_one_that_counts(self):
+        """The real file, sha256 and line; and the line is about the setup file that the runs are submitted with."""
+        given = T.half_allowed()
+        self.assertEqual(given["path"], "docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS.md")
+        self.assertEqual((T.REPO / given["path"]).read_text().splitlines()[-1], given["line"])
+        setup = T.REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223/setup.in.json"
+        self.assertEqual(given["line"], f"TRUTHS-FIVE BOUND setup.in.json {J.sha(setup)} opens the 80 half-simulation files to setup139.py shifts only")
+        self.assertIsNone(T.R_ALLOWED)                                           # r stays closed
+
+
 class Affected(Shifts):
     """Amendment 2: 16 of the 81 cells have one value in all three files (NuWro has no simulated events there), so r comes from the changed files."""
     CELLS = range(0, 48, 3)

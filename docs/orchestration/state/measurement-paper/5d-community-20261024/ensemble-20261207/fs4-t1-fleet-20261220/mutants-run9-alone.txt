@@ -1,0 +1,16 @@
+asked for 2 found 2 of 96
+unmutated suite: 58 tests OK, none skipped, in the mirrored tree
+KILLED    the queue files are not checked                  by test_queue_files_other_than_the_committed_sums_refuse
+KILLED    a run job's task count is not read               by test_the_readout_refuses_a_run_done_that_does_not_count_its_tasks
+MUTATION CHECK :: PASS (2 mutations)
+asked for 8 found 8 of 73
+unmutated suite: 31 tests OK, none skipped, in the mirrored tree
+KILLED    a missing row, or one there twice, passes        by test_a_run_file_that_is_not_the_committed_one_is_refused
+KILLED    a directory in the stopped root                  by test_the_pilots_directory_is_new_and_its_own
+KILLED    a directory in the fresh root                    by test_the_pilots_directory_is_new_and_its_own
+KILLED    a directory in set S's folder                    by test_the_pilots_directory_is_new_and_its_own
+KILLED    a link into a root                               by test_the_pilots_directory_is_new_and_its_own
+KILLED    a .. in the directory                            by test_the_pilots_directory_is_new_and_its_own
+KILLED    an existing directory is reused                  by test_the_pilots_directory_is_new_and_its_own
+KILLED    any directory                                    by test_the_pilots_directory_is_new_and_its_own
+MUTATION CHECK :: PASS (8 mutations)
