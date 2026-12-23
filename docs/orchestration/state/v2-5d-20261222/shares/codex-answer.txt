@@ -1,0 +1,63 @@
+The total cross section is **1.132890841797 ± 0.055440897416** times Tune v1’s. All four regions have \(|z|<2\). The shares and uncertainties below are fractions.
+
+```text
+Region        Our share    Tune v1 share      Uncertainty                z
+a        0.182330513084   0.183904512312   0.008380464636  -0.187817656440
+a1       0.068603614272   0.070967652548   0.001808818698  -1.306951481011
+a2       0.113726898813   0.112936859764   0.007657141629   0.103176757935
+b        0.379713579887   0.360170102308   0.014299589401   1.366715996547
+TOT / Tune v1 = 1.132890841797 +/- 0.055440897416
+```
+
+### Method review
+
+- The first-order propagation is correct. For share \(s\), view total \(T\), and region indicator \(m_i\), the gradient is \((m_i-s)/T\). Contracting that gradient with the full covariance accounts for the fluctuating denominator and its covariance with the numerator. Region `a` is the union of `a1` and `a2`, so their uncertainties must account for their covariance. [METHOD.md](/home/agent/director-tools/hub/school1-ro-tasks/ops-shares139-1/packet/METHOD.md:19)
+- The field naming could be clearer. The method introduces NPZ `X/g` and later calls the total numerator `f`. The JSON has distinct `TOT.f_B` and `TOT.g_B` values. I used `TOT.f_B` as you specified, and the result matches the JSON’s stored total ratio and uncertainty. The JSON hash matches the method. The NPZ was unavailable for a direct comparison. [METHOD.md](/home/agent/director-tools/hub/school1-ro-tasks/ops-shares139-1/packet/METHOD.md:5) · [projection.json](/home/agent/director-tools/hub/school1-ro-tasks/ops-shares139-1/packet/projection.json)
+- “Reporting threshold” is ambiguous because the next instruction requires reporting all four rows. “Flagging threshold” would clarify that \(|z|\ge2\) flags a row. The covariance includes inflation as supplied, and the JSON says coverage at these binnings is untested. [METHOD.md](/home/agent/director-tools/hub/school1-ro-tasks/ops-shares139-1/packet/METHOD.md:22) · [projection.json](/home/agent/director-tools/hub/school1-ro-tasks/ops-shares139-1/packet/projection.json)
+
+### Program
+
+Run with Python 3 from the directory containing `projection.json`, or pass its path as the first argument.
+
+```python
+import json
+import sys
+from math import fsum, sqrt
+
+with open(sys.argv[1] if len(sys.argv) > 1 else "projection.json") as source:
+    views = json.load(source)["views"]
+
+# Each range contains zero-based bin indices from METHOD.md.
+regions = [
+    ("a",  "J-Eav-q3", "q3", range(0, 3), range(2, 5)),
+    ("a1", "J-Eav-q3", "q3", range(0, 3), range(2, 3)),
+    ("a2", "J-Eav-q3", "q3", range(0, 3), range(3, 5)),
+    ("b",  "J-Eav-W",  "W",  range(5, 7), range(3, 6)),
+]
+
+print(f"{'Region':<6} {'Our share':>16} {'Tune v1 share':>16} {'Uncertainty':>16} {'z':>16}")
+for name, view_name, axis, e_bins, other_bins in regions:
+    view = views[view_name]
+    labels = {f"eavail{i}/{axis}{j}" for i in e_bins for j in other_bins}
+    mask = [label in labels for label in view["labels"]]
+    result, prior = view["f_B"], view["prior_tune_v1"]
+    total = fsum(result)
+    share = fsum(value for value, inside in zip(result, mask) if inside) / total
+    tune = fsum(value for value, inside in zip(prior, mask) if inside) / fsum(prior)
+
+    # Scale the share gradient by the bin sigmas before contracting with correlation.
+    scaled = [(inside - share) * sigma / total
+              for inside, sigma in zip(mask, view["sigma"])]
+    variance = fsum(scaled[i] * corr * scaled[j]
+                    for i, row in enumerate(view["correlation"])
+                    for j, corr in enumerate(row))
+    uncertainty = sqrt(variance)
+    z = (share - tune) / uncertainty
+    print(f"{name:<6} {share:16.12f} {tune:16.12f} {uncertainty:16.12f} {z:16.12f}")
+
+tot = views["TOT"]
+prior_total = tot["prior_tune_v1"][0]
+ratio = tot["f_B"][0] / prior_total
+uncertainty = tot["sigma"][0] * sqrt(tot["correlation"][0][0]) / abs(prior_total)
+print(f"TOT / Tune v1 = {ratio:.12f} +/- {uncertainty:.12f}")
+```
