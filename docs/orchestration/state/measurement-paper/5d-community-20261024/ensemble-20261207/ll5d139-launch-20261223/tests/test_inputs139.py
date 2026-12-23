@@ -1,0 +1,150 @@
+"""The 139 input files (make_inputs139.py), read by the programs that use them. No input file is opened: only committed records are.
+
+    python3 -B docs/.../ll5d139-launch-20261223/tests/test_inputs139.py
+"""
+import json
+import sys
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+PKG = Path(__file__).resolve().parents[1]
+REPO = PKG.parents[6]
+for _p in (PKG, REPO / "nd-unfolding/ensemble/ll5d139", REPO / "nd-unfolding/ensemble", REPO / "nd-unfolding"):
+    sys.path.insert(1, str(_p))
+import bind139 as bd  # noqa: E402
+import drive139 as d139  # noqa: E402
+import ens_capture as cap  # noqa: E402
+import ensemble_common as ec  # noqa: E402
+import make_inputs139 as mk  # noqa: E402
+import table139 as t139  # noqa: E402
+
+OLD = PKG.parent / "ll5d-launch-20261209"
+
+
+def rows(f: Path) -> set:
+    return {x for x in f.read_text().splitlines() if x and not x.startswith("#")}
+
+
+def entry(d, name: str) -> dict:
+    """The one entry of this name in a nested record."""
+    found, todo = [], [d]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, dict):
+            found += [x[name]] if name in x else []
+            todo += [v for k, v in x.items() if k != name]
+        elif isinstance(x, list):
+            todo += x
+    if len(found) != 1:
+        raise ValueError(f"{name} is there {len(found)} times")
+    return found[0]
+
+
+class Inputs(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.made = mk.build()
+        cls.pins = bd.read_pins(bd.PINS)
+        cls.w = t139.load_world(t139.WORLD, cls.pins, clip_prep=False)
+        cls.entries = ec.input_manifest((REPO / cls.w["inputs"]["path"]).read_bytes(), "139")
+        cls.weights = json.loads((REPO / cls.w["pins"]["path"]).read_text())
+        cls.ll5d = bd.modules()["ll5d"]
+
+    def test_the_committed_files_are_the_builders(self):
+        for p, b in self.made.items():
+            self.assertEqual((REPO / p).read_bytes(), b, p)
+
+    def test_every_file_a_call_reads_has_one_entry_at_its_digest(self):
+        self.assertEqual(t139.check_inputs({**self.w, "clip_prep": {}}, REPO), len(self.entries))
+        self.assertEqual(len(self.entries), 736 + 4 + 10 + 2)
+        for p, r in self.weights["files"].items():
+            self.assertEqual(ec.match_input(p, self.entries)["sha256"], r["sha256"])
+
+    def test_each_folder_is_listed_whole(self):
+        have = {k: set(cap.dir_entries(Path(self.w[k]), self.entries)) for k in t139.DIRS}
+        self.assertEqual({k: len(v) for k, v in have.items()}, {"bank": 702, "detector_dir": 34, "prep": 10})
+        self.assertIn("cv.npz.eavail139.json", have["bank"])
+        self.assertIn("detector-dump.json", have["detector_dir"])
+
+    def test_every_receipt_is_committed_holds_the_digest_and_is_deployed(self):
+        got = ec.check_receipts(self.entries, REPO)
+        self.assertEqual(len(got), len(self.entries))
+        deployed = rows(PKG / "sparse139.txt") | rows(OLD / "sparse-wrapper.txt") | rows(OLD / "sparse-required.txt")
+        self.assertLessEqual(set(got.values()), deployed)
+
+    def test_the_calibrations_list_is_whole_and_at_the_manifests_digests(self):
+        lines = (PKG / "inputs/calib-reads139.txt").read_text().splitlines()
+        got = dict(reversed(x.split("  ")) for x in lines if not x.startswith("#"))
+        self.assertEqual(len(got), 701 + 6 + 4 + 2)
+        for p, s in got.items():
+            self.assertEqual(ec.match_input(p, self.entries)["sha256"], s)
+
+    def test_ll5d_reads_the_six_geant_digests(self):
+        listed = self.ll5d._read_manifest(REPO / self.w["manifest"]["path"])
+        self.assertEqual(len(listed), 736)
+        for tag in self.ll5d.GEANT_BANK_TAGS:
+            self.assertEqual(listed[f"{self.w['bank']}/{tag}_tdw.npy"], self.ll5d.TDW_REF_SHA256)
+
+    def test_ll5ds_own_check_takes_the_weights_and_refuses_a_changed_file(self):
+        toys, bank, det = self.ll5d.toys, Path(self.w["bank"]), Path(self.w["detector_dir"])
+        files = self.weights["files"]
+        exists = lambda p: str(p) in files                                             # noqa: E731
+        stat = lambda late: lambda p, **k: types.SimpleNamespace(                      # noqa: E731
+            st_size=files[str(p)]["size"], st_mtime_ns=files[str(p)]["mtime_ns"] + (late and str(p).endswith("cv.npz")))
+        with mock.patch.object(Path, "exists", exists), mock.patch.object(Path, "stat", stat(0)):
+            toys.check_pins(self.weights, bank, det)
+        with mock.patch.object(Path, "exists", exists), mock.patch.object(Path, "stat", stat(1)), self.assertRaisesRegex(Exception, "changed after it was pinned"):
+            toys.check_pins(self.weights, bank, det)
+
+    def test_the_calibration_is_bound_and_names_no_fenced_path(self):
+        bd.require(self.pins, bd.NEEDS["calib"])
+        cmd = t139.step_cmd(self.w, {"path": "nd-unfolding/ensemble/ll5d139/pins139.json", "sha256": self.pins["sha256"]}, "calib", REPO, Path("/producer"), Path("/pw/calib.json"))
+        d139.no_blinded({"calib": cmd}, d139.reads_of(self.w), {"path": t139.FENCE, "sha256": ec.sha256_file(REPO / t139.FENCE)}, REPO)
+        for x in ("vicheck", "gate-g18"):
+            with self.subTest(x), self.assertRaisesRegex(t139.Refusal, "UNBOUND"):
+                t139.step_cmd({**self.w, "cresp": None, "staged": None}, {"path": "p", "sha256": "0" * 64}, x, REPO, Path("/producer"), Path("/o"), ("a", "b", "c") if x != "vicheck" else None)
+
+    def test_the_control_pins_are_the_accepted_class_manifests_rows(self):
+        names = {"control_setA_b1": "data_b1_j101.npz", "control_MaRES_0": "S1_MaRES_0.npz", "control_Flux_0": "S1_Flux_0.npz", "control_GEANT_Pion_0": "S1_GEANT_Pion_0.npz"}
+        for pin, name in names.items():
+            p = self.pins["pins"][pin]
+            f = REPO / p["source"]
+            verify = json.loads((f.parent / "class-verify.json.txt").read_text())
+            self.assertTrue(verify["C-COMPLETE"]["pass"] and verify["C-REPEAT"]["pass"] and not verify["failed"] and not verify["missing"], pin)
+            row, = [x.split("\t") for x in f.read_text().splitlines() if x.startswith(name + "\t")]
+            self.assertEqual(row[row.index(p["path"]) + 1], p["sha256"], pin)
+            self.assertTrue(p["path"].endswith("/product/" + name), pin)
+
+    def test_version_2s_three_pins_are_its_own_input_list(self):
+        """Only the names, paths and digests of three entries are read."""
+        listed = json.loads((REPO / "docs/orchestration/state/v2-5d-20261222/run-inputs/audit-inputs.json").read_text())
+        for pin in ("assembly", "cresp", "cmodel_json"):
+            p, e = self.pins["pins"][pin], entry(listed, pin)
+            self.assertTrue(p["sha256"] == e["sha256"] and e["path"].endswith(p["path"]), pin)
+        self.assertEqual(ec.sha256_file(REPO / self.pins["pins"]["cmodel_json"]["path"]), self.pins["pins"]["cmodel_json"]["sha256"])      # the repository's own copy
+
+    def test_records_that_disagree_or_miss_a_file_refuse(self):
+        good = {k: mk.text(v) for k, v in mk.RECORDS.items()}
+        cv, tdw = f"{mk.BANK}/cv.npz", "bank/GEANT_Pion_0_tdw.npy"
+        cv_sha, ratio = mk.census(good["census"])[cv]["sha256"], self.pins["pins"]["ratio_g18"]["sha256"]
+        flux = self.w["files"]["--flux-table"]["sha256"]
+        for what, k, a, b in (("another CV", "census", cv_sha, "0" * 64), ("a weight file less", "census", '"' + cv + '"', '"' + cv + 'x"'),
+                              ("another ratio", "tunes", f"{ratio}  prep/", f"{'0' * 64}  prep/"), ("an unpinned file less", "staging", f"RECEIPT\t{mk.STAGE}{tdw}", "x"),
+                              ("no flux table", "staging", f"RECEIPT\t{self.w['files']['--flux-table']['path']}", "x"),
+                              ("a bank record less", "binding1", "out/bank_v2/cv.npz.eavail139.json", "out/x/cv.npz.eavail139.json")):
+            with self.subTest(what):
+                self.assertIn(a, good[k])
+                with self.assertRaises(mk.Refused):
+                    mk.build({**good, k: good[k].replace(a, b)})
+        self.assertIn(flux, good["staging"])
+
+    def test_nothing_of_a_later_step_is_filled_here(self):
+        w = json.loads(self.made[mk.WORLD])
+        now = json.loads((REPO / mk.WORLD).read_text())
+        self.assertEqual({k: w[k] for k in ("staged", "cresp", "clip_prep")}, {k: now[k] for k in ("staged", "cresp", "clip_prep")})
+
+
+if __name__ == "__main__":
+    unittest.main()

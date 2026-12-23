@@ -23,39 +23,39 @@
    "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt"
   },
   "assembly": {
-   "sha256": null,
-   "path": null,
-   "source": "null until the director's V2-OPEN: version 2's assembly in version 1's layout (v2_to_s1_layout.py)"
+   "sha256": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+   "path": "/home/agent/ens-build-closed/runs/s1_assembly.npz",
+   "source": "docs/orchestration/state/v2-5d-20261222/run-inputs/audit-inputs.json"
   },
   "cresp": {
-   "sha256": null,
-   "path": null,
-   "source": "null until the director's V2-OPEN: version 2's cresp.npz (v2_cresp.py), built on that assembly"
+   "sha256": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+   "path": "/home/agent/ens-build-closed/runs/cresp/cresp.npz",
+   "source": "docs/orchestration/state/v2-5d-20261222/run-inputs/audit-inputs.json"
   },
   "cmodel_json": {
-   "sha256": null,
-   "path": null,
-   "source": "null until the director's V2-OPEN: the model shift vectors at 139 (cmodel_5d_139.json)"
+   "sha256": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+   "source": "docs/orchestration/state/v2-5d-20261222/run-inputs/audit-inputs.json"
   },
   "control_setA_b1": {
-   "sha256": null,
-   "path": null,
-   "source": "null until setA139's class manifest: data_b1_j101.npz"
+   "sha256": "143b99a5a3e4f55f275b1ab0d520f8407e0b69684e726120094793673367a133",
+   "path": "main/task-0/data_b1_j101/product/data_b1_j101.npz",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b1/class-manifest.tsv"
   },
   "control_MaRES_0": {
-   "sha256": null,
-   "path": null,
-   "source": "null until bound from universes139's class manifest: S1_MaRES_0.npz"
+   "sha256": "605b5142d49dad2818c4394c3de482a886c0a0f9a0cfcadc4be8a1084180d121",
+   "path": "main/task-9/S1_MaRES_0/product/S1_MaRES_0.npz",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-manifest.tsv"
   },
   "control_Flux_0": {
-   "sha256": null,
-   "path": null,
-   "source": "null until bound from universes139's class manifest: S1_Flux_0.npz"
+   "sha256": "538799c633917414f9715ae9de8f0b6cadd1a9ef48f05e7a570282cf68dbeead",
+   "path": "main/task-0/S1_Flux_0/product/S1_Flux_0.npz",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-manifest.tsv"
   },
   "control_GEANT_Pion_0": {
-   "sha256": null,
-   "path": null,
-   "source": "null until bound from universes139's class manifest: S1_GEANT_Pion_0.npz"
+   "sha256": "fa35daec617883aa296e3dee63a4ea1d8ea298192141bb65819d7cb6450cf761",
+   "path": "main/task-10/S1_GEANT_Pion_0/product/S1_GEANT_Pion_0.npz",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-manifest.tsv"
   }
  }
 }

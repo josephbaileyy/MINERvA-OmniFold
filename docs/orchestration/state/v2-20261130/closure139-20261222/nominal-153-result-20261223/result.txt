@@ -1,0 +1,232 @@
+CLOSURE-139, nominal truth, 139.57 MeV, 153 quantities, n = 40, limit |t| = 3.6. PRELIMINARY
+case: none beyond 3.6
+the director hears first: no
+
+quantities that miss: 0
+largest mean in the 42 cells: EW37, -0.1496 %, t = -1.54
+largest mean in all: EW37, -0.1496 %, t = -1.54
+largest |t| in all: EW21, 0.0564 %, t = 3.57
+3 < |t| <= 3.6 (named only, no rule): EW20 EW21 J40
+135 MeV check: largest |t| 2.69, largest mean 0.09 % in the 42 cells and 0.10 % in all, none beyond 3.6
+the sixteen cells: as in the committed result.json
+
+quantity           mean (%)   std. error (%)        t
+EW0                 -0.0524           0.0443    -1.18
+EW1                  0.0109           0.0342     0.32
+EW2                  0.0253           0.0310     0.82
+EW3                  0.0115           0.0296     0.39
+EW4                  0.0017           0.0333     0.05
+EW5                 -0.0004           0.0531    -0.01
+EW6                 -0.0678           0.0323    -2.10
+EW7                 -0.0426           0.0311    -1.37
+EW8                  0.0375           0.0223     1.68
+EW9                  0.0365           0.0219     1.67
+EW10                 0.0256           0.0273     0.94
+EW11                 0.0162           0.0506     0.32
+EW12                -0.0594           0.0286    -2.08
+EW13                -0.0186           0.0169    -1.10
+EW14                 0.0449           0.0164     2.74
+EW15                 0.0432           0.0164     2.63
+EW16                 0.0317           0.0224     1.42
+EW17                -0.0166           0.0366    -0.45
+EW18                 0.0035           0.0368     0.10
+EW19                 0.0317           0.0189     1.68
+EW20                 0.0619           0.0201     3.08
+EW21                 0.0564           0.0158     3.57
+EW22                 0.0416           0.0226     1.84
+EW23                -0.0050           0.0376    -0.13
+EW24                 0.0285           0.0552     0.52
+EW25                 0.0531           0.0284     1.86
+EW26                 0.0474           0.0168     2.82
+EW27                 0.0488           0.0170     2.87
+EW28                 0.0332           0.0229     1.45
+EW29                -0.0088           0.0373    -0.24
+EW30                -0.0926           0.0801    -1.16
+EW31                 0.0147           0.0525     0.28
+EW32                 0.0329           0.0315     1.05
+EW33                 0.0344           0.0199     1.73
+EW34                 0.0262           0.0237     1.11
+EW35                -0.0167           0.0374    -0.45
+EW36                -0.1205           0.1159    -1.04
+EW37                -0.1496           0.0974    -1.54
+EW38                -0.1289           0.0823    -1.57
+EW39                -0.0191           0.0475    -0.40
+EW40                 0.0045           0.0294     0.15
+EW41                 0.0112           0.0403     0.28
+EW_all_ones         -0.0119           0.0178    -0.67
+J0                  -0.0439           0.0453    -0.97
+J1                   0.0817           0.0414     1.97
+J4                   0.0894           0.0430     2.08
+J7                   0.0719           0.0470     1.53
+J8                   0.0608           0.0539     1.13
+J9                   0.0799           0.0425     1.88
+J10                  0.1054           0.0476     2.22
+J13                  0.1134           0.0453     2.50
+J16                  0.0951           0.0476     2.00
+J17                  0.0611           0.0552     1.11
+J25                  0.0809           0.0472     1.72
+J26                  0.0633           0.0626     1.01
+J27                 -0.0173           0.0254    -0.68
+J28                  0.0497           0.0242     2.05
+J31                  0.0552           0.0204     2.71
+J34                  0.0419           0.0248     1.69
+J35                  0.0400           0.0267     1.50
+J36                  0.0321           0.0260     1.24
+J37                  0.0718           0.0283     2.54
+J40                  0.0729           0.0213     3.42
+J43                  0.0601           0.0245     2.46
+J44                  0.0529           0.0274     1.93
+J52                  0.0502           0.0258     1.94
+J53                  0.0183           0.0304     0.60
+J54                 -0.0749           0.0319    -2.34
+J55                  0.0151           0.0277     0.54
+J58                  0.0269           0.0235     1.15
+J63                  0.0059           0.0264     0.22
+J64                  0.0441           0.0319     1.38
+J67                  0.0581           0.0283     2.05
+J70                  0.0374           0.0336     1.11
+J71                  0.0168           0.0355     0.47
+J80                 -0.0401           0.0541    -0.74
+J81                 -0.0348           0.0423    -0.82
+J85                  0.0645           0.0330     1.95
+J88                  0.0466           0.0337     1.38
+J89                  0.0486           0.0392     1.24
+J90                  0.0562           0.0406     1.39
+J91                  0.0824           0.0431     1.91
+J93                  0.0815           0.0385     2.11
+J94                  0.0781           0.0336     2.33
+J97                  0.0652           0.0338     1.93
+J98                  0.0624           0.0394     1.58
+J106                 0.0546           0.0343     1.59
+J107                 0.0561           0.0449     1.25
+J108                -0.0486           0.0315    -1.54
+J109                 0.0259           0.0257     1.01
+J111                 0.0160           0.0247     0.65
+J112                 0.0170           0.0198     0.86
+J115                 0.0046           0.0230     0.20
+J116                -0.0042           0.0265    -0.16
+J117                 0.0073           0.0272     0.27
+J118                 0.0339           0.0264     1.29
+J120                 0.0243           0.0239     1.02
+J121                 0.0221           0.0191     1.16
+J124                 0.0130           0.0228     0.57
+J125                 0.0001           0.0265     0.00
+J133                 0.0016           0.0247     0.06
+J134                -0.0252           0.0304    -0.83
+J135                -0.0424           0.0263    -1.61
+J136                 0.0281           0.0223     1.26
+J139                 0.0195           0.0203     0.96
+J142                 0.0061           0.0255     0.24
+J143                -0.0126           0.0314    -0.40
+J144                 0.0162           0.0227     0.72
+J145                 0.0365           0.0238     1.53
+J147                 0.0334           0.0221     1.51
+J148                 0.0318           0.0217     1.47
+J151                 0.0256           0.0253     1.01
+J152                 0.0032           0.0309     0.10
+J160                 0.0150           0.0265     0.57
+J161                -0.0242           0.0467    -0.52
+J162                -0.0875           0.0691    -1.27
+J165                 0.0491           0.0417     1.18
+J174                 0.0817           0.0393     2.08
+J175                 0.0584           0.0323     1.81
+J178                 0.0778           0.0339     2.30
+J179                 0.0530           0.0408     1.30
+J187                 0.0719           0.0337     2.13
+J188                 0.0462           0.0417     1.11
+J189                -0.0915           0.0556    -1.65
+J192                 0.0132           0.0348     0.38
+J193                 0.0116           0.0206     0.56
+J195                 0.0337           0.0530     0.64
+J196                 0.0239           0.0328     0.73
+J197                -0.0039           0.0358    -0.11
+J198                -0.0279           0.0375    -0.74
+J201                 0.0368           0.0318     1.16
+J202                 0.0141           0.0206     0.68
+J204                 0.0493           0.0511     0.96
+J205                 0.0357           0.0288     1.24
+J206                 0.0039           0.0319     0.12
+J214                 0.0265           0.0313     0.85
+J215                -0.0080           0.0350    -0.23
+J216                -0.0752           0.0519    -1.45
+J219                 0.0199           0.0370     0.54
+J220                 0.0122           0.0257     0.48
+J222                -0.0527           0.0616    -0.86
+J223                -0.0084           0.0346    -0.24
+J224                -0.0566           0.0328    -1.73
+J225                -0.0096           0.0350    -0.28
+J228                 0.0438           0.0371     1.18
+J229                 0.0237           0.0277     0.86
+J231                -0.0032           0.0521    -0.06
+J232                 0.0249           0.0350     0.71
+J233                -0.0369           0.0306    -1.21
+J240                -0.0670           0.0655    -1.02
+J241                -0.0107           0.0365    -0.29
+J242                -0.0213           0.0329    -0.65
+total_integrated     0.0147           0.0128     1.15
+
+sha256 of the inputs:
+534643a6ecf5b1cfacd25fcf76712473ce7ea18cb01b0ef17f06174b0717ea04  DECLARATION.md
+853f0a1f32964063f6f316923b7d40da86fb60ba434d79e8b4806910807f168e  tasks-139.tsv
+cac9a8e9a5c9a3e9614b329cfaa7d0817a509db21a168a31043ec571e46689f7  code.sha256
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  h2_definition.json
+6e7d718bd393dd0600e974d0ce9b5c389486890cb7112550b22289008d6d312b  fd_f0_readout.json
+508654cf889d0381de29090691af30fcc4417c7c2151ac8ece113e8d74141595  ADDITION-NOMINAL-153.md
+f6cda105cb19147c0739cb9e0f4194cb4b6db51580b915c7a94d45f051adf07f  result.json
+681d4b70bff9137ef5e316088f8cf8147f69134b94b75f8713c917b779576b33  result.txt
+84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c  assess_receipt.json
+d54fd7c9641901736e58430e666db1ee782a54d9c95bf4439541872567c39c93  contract.json
+f305b7f39e462522a6d460eb0f860b361e21a06e7712205184190f99bc5320b8  out/closure/nominal/nominal_a0_s816000.npz
+9743bfd8a2d0816a3a820e14f1c2f68dbac6dd50d1bdbc43995446d0f67f26a7  out/closure/nominal/nominal_a0_s816001.npz
+07159bd5b894d00870966472fa0114b241941f0ffaef29bfd28d42e2e0270e5a  out/closure/nominal/nominal_a0_s816002.npz
+2380929d809c5efd067850e349bfe13070ad1307791336cd17aa77c917e7b985  out/closure/nominal/nominal_a0_s816003.npz
+36fe448292107591662c2ddce09f7962d34a7b738164b1095b2acffa32c1e463  out/closure/nominal/nominal_a0_s816004.npz
+5d85e8c9d1defa9b587d10ab5cc02c0de81b577d0d411baaeceed38d5bcbc6d5  out/closure/nominal/nominal_a0_s816005.npz
+54106caf8b3c4334740d47ef7b9a23a2ae30fd7cb24e9ea8ee6809c5a0bfa59f  out/closure/nominal/nominal_a0_s816006.npz
+0ed58a528a123742bae92be68504bb3f5253e4ddaa4f1eda9c5c1909adec2918  out/closure/nominal/nominal_a0_s816007.npz
+01c7be7eb487b54dfffa298dbf37533ef502c9aa2f72746e5b95f8629a902c08  out/closure/nominal/nominal_a0_s816008.npz
+bb0bc3d58295f4a997dddbe0d50a572ee354da34e496e83e8369814edf4c7907  out/closure/nominal/nominal_a0_s816009.npz
+eb9c5c856bb05207d1f209352c08ac1818ccb0bd753499f9a68591ccb379d974  out/closure/nominal/nominal_a0_s816010.npz
+bba59f2473fc29b03ef9dc97a999372968737593a2d2ea53d592d55acdd73fd3  out/closure/nominal/nominal_a0_s816011.npz
+a0600b0d773af74d4950c7568145a1fc40d110ba222af06bcb28210733f6cf26  out/closure/nominal/nominal_a0_s816012.npz
+9c87fc6381dde4e45d9a35452c8b007287d81c8bd8f2a5977c3471312d8217a4  out/closure/nominal/nominal_a0_s816013.npz
+6fbc51172bcb9352279d42226d1815bc596f1233c763bcbffed0548d880e40e1  out/closure/nominal/nominal_a0_s816014.npz
+47ffd70b3b2fddd02ce5d74d9674983d29203814c2194122b92247166ea81583  out/closure/nominal/nominal_a0_s816015.npz
+639f2673e8410dc4e4b45783d33894762fb98c963d0af7702e64b95a0c5d9c00  out/closure/nominal/nominal_a0_s816016.npz
+1b6b2500305a0e0ef489bca9e32ae291fbacfbbb086c9b414ddf585b10a7e942  out/closure/nominal/nominal_a0_s816017.npz
+91f1d610fc5e2982af3c7469bd442c6f29f911b061518e55f4e48d6da105106c  out/closure/nominal/nominal_a0_s816018.npz
+25e2613b43a6f19ad1cc863506524c0b4a210c1514626c3fa55970bed0a3da30  out/closure/nominal/nominal_a0_s816019.npz
+0acc21ddbf32672d505c78c27384724446ce2fac6636d8f295f59c9ae155d45c  out/closure/nominal/nominal_a0_s816020.npz
+2b6c981cdc1adb1f82ac84fbae13b129b6751e979fe6c99300509f0d1df9f356  out/closure/nominal/nominal_a0_s816021.npz
+58eed4562f9cb812c837add6e370d0d01b7a4820c8161c8e5bfc0427cd6eeb80  out/closure/nominal/nominal_a0_s816022.npz
+45c7e4e99af29907a6a675394a1fb071ba6917132a98320a9951507c5691e509  out/closure/nominal/nominal_a0_s816023.npz
+37ef49130d95ded2d55dc97f57915ddbc672722836367da361fddf296d83d00a  out/closure/nominal/nominal_a0_s816024.npz
+ca79c10bda1170de05c79c5c4eb1a996d6b4465471e5ad4c0d13608c7a8c4adb  out/closure/nominal/nominal_a0_s816025.npz
+b28f745c4f1e3e68b8eb1311a8d0107c29b1ced4122fbabef766de8ee4a943c3  out/closure/nominal/nominal_a0_s816026.npz
+a63b29b8a7dd6eb4dae3e6a01a4ae9d9afb26e02a1fc8b99896cf2980864f482  out/closure/nominal/nominal_a0_s816027.npz
+d19641762d62a21ebadae8761aba840a2ded0e8482915791cbea7a26a1511983  out/closure/nominal/nominal_a0_s816028.npz
+0a5bb3b1fbf25af17e824d5cfb13a87ad29fe316a02305abb33536a9d47c8b36  out/closure/nominal/nominal_a0_s816029.npz
+97130f44fbb51b6330e5ff6d3dc015a0b29b8c01dcac2daef314bf72a268352d  out/closure/nominal/nominal_a0_s816030.npz
+31f6f751ded24b7c1461e3241c1d4d87e11795ed996bae5afcc8ba48915cb0ca  out/closure/nominal/nominal_a0_s816031.npz
+1164c669b800546f2f1e29646ec418d62e09cbff8c21725a59c4b3e320857836  out/closure/nominal/nominal_a0_s816032.npz
+a4ec434f225728dab0d8a94dad0b69d3bd96b69029bf31c6ef0c6004336d442c  out/closure/nominal/nominal_a0_s816033.npz
+bad51e60bc9a6cc1882bfbefe20c48e44262e6ed3f43ac24f1f2a07c36118276  out/closure/nominal/nominal_a0_s816034.npz
+e4f18baf981550058b671f4c9cab48c542dfb21c9ddf18316c27c9501499635b  out/closure/nominal/nominal_a0_s816035.npz
+47215f460138ecf8df2a2f655ba00eda59550c6dd8a51ee5020de0d71124cc54  out/closure/nominal/nominal_a0_s816036.npz
+55d905933e8af9a5dfc8c09e1668742f13b6b8ab23dbd8ee8bf1bc2c2e304cf3  out/closure/nominal/nominal_a0_s816037.npz
+5ad2cbb7a683ebd068a9314eca24266f5a07378c67ad67b359a8a851b50c8f5e  out/closure/nominal/nominal_a0_s816038.npz
+2f6a5bf41469c0438408a13639e68fbe094502a01897b30516ac34ad4584e5e2  out/closure/nominal/nominal_a0_s816039.npz
+
+sha256 of the code:
+26f0937c0951e24c0e295ec6ad8dcfc8fc8580fc98e8f4e3c5d75b4c0d91c07c  nd-unfolding/closure139/read_nominal.py
+bbd24ee781a38760e9c8bf6ee05632bbcc05c60f7b769a2097c924ed25d38d95  nd-unfolding/closure139/read_nominal_153.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  nd-unfolding/omnifold_nn_core.py
+c70319c06907d2e099cca908b012025b6343b5d52cf380444a2fcacb594ab976  nd-unfolding/project_cov_nd.py
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  nd-unfolding/s1_assemble.py
+e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  nd-unfolding/s5c_coverage.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  nd-unfolding/s5c_pseudo.py
+3e0b3975c0893f1e7506359b1ea956d2beadc0025bc494afca4b4ba8d4c0b6df  nd-unfolding/s5c_samplesize.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  nd-unfolding/s5c_unfold.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  nd-unfolding/s5p_stage1_inspect.py
+dde84d0a36b9bb7b2b747b27f3d6b3aa86e9bc004003d20a9f3ac0c0d6bb4977  nd-unfolding/uq_math.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  nd-unfolding/xsec_nd.py
