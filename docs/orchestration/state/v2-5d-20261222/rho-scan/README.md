@@ -51,7 +51,7 @@ Where families B and C are both above the bar for the shape (D), and where neith
 
 - **So the strongest shape sentence** that the director's rule allows covers ρ from 0.608 to 1. Between N and D the two families disagree: B is above the bar and C is not.
 - **Control:** the program first reproduced the committed scan, 0 of 4,004 rows different, and the printed values of all placements at ρ = 0 and 1.
-- **50 digits, cutoff 1e-15:** every edge in the table's second and third columns and its neighbour, 44 values in all. Rank and side of the bar are the scan's at each one. The largest relative difference is 1.7e-5, for B at ρ = 1.
+- **50 digits, cutoff 1e-15:** every edge in the table's second and third columns and its neighbour, 40 values in all (B and C at 20 points). Rank and side of the bar are the scan's at each one. The largest relative difference is 1.7e-5, for B at ρ = 1.
   The two 50-digit forms differ by up to 2e-10, because one of them symmetrizes the stored matrices and the other doesn't. The stored matrices are asymmetric at 4e-16. Symmetrized first, the forms agree to 2e-47 (checked for the
   declared placement at ρ = 0).
 - **Family C's output check** is 1.6e-8 or better for both alternatives (limit 1e-6), and its sets are the same at 10·τ_205.
