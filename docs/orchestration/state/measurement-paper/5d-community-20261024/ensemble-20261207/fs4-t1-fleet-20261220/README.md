@@ -71,8 +71,8 @@ is `/pscratch/sd/j/josephrb/fs4-t1-20261223-deploy`; the second pilot's director
 | putback | `putback <M>` | `…FS4T1PUTBACK-…` | `-` | only if a check named missing at-risk files: writes back the ones that are gone |
 | submit | `submit <M>` | `…FS4T1SUBMIT-…` | names all six: `fs4t1_prep`, `fs4t1_run_0` … `_3`, `fs4t1_readout_main` | the main chain, one connect, six sbatch lines (below); needs a committed `t1-go.txt` |
 | submit-fallback | `submit-fallback <M>` | `…FS4T1SUBMITFB-…` | names `fs4t1_run_fallback` and `fs4t1_readout_fallback` | the fallback pair; needs `t1-go.txt` with the fallback lines |
-| fetch main | `fetch main <readout job>` | `…FS4T1FETCHMAIN-…` | `-` | sacct of the readout job and of every job in the charge ledger, then the fixed list's tar |
-| fetch fallback | `fetch fallback <readout job>` | `…FS4T1FETCHFB-…` | `-` | the same for the fallback set (its ledger may hold the main set's jobs too) |
+| fetch main | `fetch main <the six ids> <since>` | `…FS4T1FETCHMAIN-…` | `-` | sacct of the named jobs and of every job in the charge ledger, then the fixed list's tar |
+| fetch fallback | `fetch fallback <the two ids> <since>` | `…FS4T1FETCHFB-…` | `-` | the same for the fallback set (its ledger may hold the main set's jobs too) |
 
 Each NERSC step needs its own GO line (the director, 2026-12-20). `--check-only` runs every gate and connects nothing.
 

@@ -41,7 +41,7 @@ CEND = "CONE\n\ncone_ok() {"
 #: the deploy commit: erratum 8's queue and pilot. The deploy mode requires it on origin/main, so it works only once this
 #: package's pull request is merged, with a merge commit. The first pilot's was f29eab3b (erratum 7), the first T1 run's
 #: ceed9166 (erratum 6)
-DEPLOY_M = "768b3b6f7034a11d862d96b9fad791e60a451740"
+DEPLOY_M = "391e1176719eacf0de3b286e0ecfe979cd507289"
 #: the T1 job's sha256 the GO expects: erratum 7's (PR #2620), unchanged by erratum 8. The Bound
 #: tests require the job at DEPLOY_M to be these bytes and its per-mode QOS/TimeLimit to be the login's
 JOB_SHA256 = "33962234292798d9062ecc7eba16f0de4daa07f28f3dbdeed9b62fe0ead9b437"

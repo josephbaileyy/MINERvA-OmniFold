@@ -56,7 +56,8 @@ reserved; cov2d's room sum does that.
 **Step 4 changes files at NERSC and submits nothing.** Its GO line says so. It deletes
 `/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223/products`, unread, and nothing else. It refuses unless sacct shows one
 pilot job, ended, besides the first pilot's (63735228). Logs of rows that
-didn't end with exit status 0 stay there, unopened.
+didn't end with exit status 0 stay there, unopened. If a pilot is cancelled at the readback and submitted again under a new GO,
+sacct shows two and step 4 refuses: its products then need a changed script.
 
 **This is the one second pilot the ceiling covers.** If it fails, at most 1.25 node-h are lost, and there is no third without the
 director.
@@ -79,6 +80,10 @@ left, also unread. Nobody opens a pilot product.
 | 6 | **only if** a check named missing at-risk files | `putback <M>` | `ACK-COV2D-FS4T1PUTBACK-…` | `-` |
 | 7 | t1-go.txt committed, then the six jobs | `submit <M>` | `ACK-COV2D-FS4T1SUBMIT-…` | the six job names |
 | 8 | the results | `fetch main <six ids> <since>` | `ACK-COV2D-FS4T1FETCHMAIN-…` | `-` |
+
+**Step 7's GO line shows the sum behind `step_left`:** 40, less what sacct charged to the stopped root (5.10), the first pilot (0.29)
+and the second pilot, each named. The launcher only checks that it's above 0 and at most 40; a value too high could let the
+fallback go over the ceiling.
 
 The submit checks the 121 at-risk files itself, before any job. If it names missing ones, nothing was submitted: step 6,
 then step 7 again under a new GO line.
