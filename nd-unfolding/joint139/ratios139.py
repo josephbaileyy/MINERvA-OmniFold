@@ -17,8 +17,8 @@ Those two programs do not look at a grid's pion mass, and they write the 135 MeV
   135 MeV programs that weight events refuse it (s5p_recompute_inputcheck.py, an old check run by hand, doesn't look at the format). ``read_ratio``
   is the reader for a 139.57 run: it refuses every other file, so a file that s5p_truths.py or s5p_alt_ratios.py wrote without this check can't be
   used there either.
-* Each F, M2 and M4 file lists the test cells in which it has one value although its grid has more than one bin with simulated events there
-  (amendment 2, part 1; ``one_value_cells``).
+* Each F, M2 and M4 file lists the test cells in which it has one value although its grid has more than one filled bin there, and those that were set
+  back with only one filled bin (amendment 2, part 1, and its clarification 1; ``one_value_cells``).
 * Each hypothesis file (J, F, M2, M4) must give back the generator's own integral in every test cell, to 1e-9 relative.
 
 MEASURES: ratios between fixed predictions. CANNOT AUTHORIZE: a job, or any statement about which prediction describes nature.
@@ -66,6 +66,7 @@ CELLS_SCHEMA = "joint139-cells/1"
 SCHEMA_OF = {"coarse": "s5p-coarse-ratio", "fine": "s5p-fine-ratio", "cond": "s5p-cond-ratio", "pt_pz_eavail": "s5e-shape-ratio", "eavailW": "s5e-shape-ratio"}
 KEYS = {"s5p-coarse-ratio": "rho", "s5p-cond-ratio": "rho", "s5p-fine-ratio": "rho_npz", "s5e-shape-ratio": "shape_ratio"}
 MARK = "joint139_reader"
+WAYS = ("set_back", "none_resolved", "set_back_one_bin")                    # one_value_cells: the first two are the affected cells of a file
 
 
 class Stop(Exception):
@@ -145,28 +146,33 @@ def integral_error(num: np.ndarray, den: np.ndarray, rho: np.ndarray, edges: lis
 
 
 def one_value_cells(name: str, num: Path, den: Path, rho: np.ndarray, cells: list, reverted: int) -> dict:
-    """The test cells in which more than one bin of this file's grid has simulated (MnvTune) events and all of those bins have the same ratio, by the way
-    it happened (JOINT-139, amendment 2, part 1). ``set_back``: the program gave the cell its overall ratio. ``none_resolved``: no bin has a ratio of its
-    own. s5p_truths only counts the first way, so its unchanged function is asked for one cell at a time; the number must be the one it counted."""
+    """The test cells in which more than one bin of this file's grid is filled and all of those bins have the same ratio, by the way it happened (JOINT-139,
+    amendment 2, part 1). ``set_back``: the program gave the cell its overall ratio. ``none_resolved``: no bin has a ratio of its own. A third list,
+    ``set_back_one_bin``, has the cells that were set back with exactly one filled bin (the generator has cross section where MnvTune has none); they are
+    not affected cells (clarification 1). Filled: MnvTune's cross section in the bin is above zero. s5p_truths only counts the cells it set back, so its
+    unchanged function is asked for one cell at a time; the two set-back lists together must have the number that it counted."""
     (x, edges), (y, _), merge = s5p_truths.load_pred(num), s5p_truths.load_pred(den), FILES[name][3]
     counts = s5p_truths.load_counts(num), s5p_truths.load_counts(den)
     own = s5p_truths.merged_edges(edges, CEDGES, merge) if merge > 1 else edges
     where, bin_of = s5p_truths.fine_cell_of_fine_grid(edges, CEDGES), s5p_truths.fine_cell_of_fine_grid(edges, own)
-    events = counts[1].ravel() > 0
-    out = {"set_back": [], "none_resolved": []}
+    filled = y.ravel() > 0
+    out = {way: [] for way in WAYS}
     for c in cells:
         only = np.zeros(243, bool)
         only[c] = True
         args = (x, y, *counts, edges, CEDGES, only)
         acc = (s5p_truths.fine_ratio(*args) if merge == 1 else s5p_truths.mid_ratio(*args, merge))[1]
-        here = (where == c) & events
-        if len(np.unique(bin_of[here])) > 1 and np.ptp(rho[here]) == 0:
-            way = "set_back" if acc["coarse_cells_reverted_to_coarse"] else "none_resolved" if acc["fine_cells_resolved"] == 0 else None
+        here, back = (where == c) & filled, acc["coarse_cells_reverted_to_coarse"]
+        if len(np.unique(bin_of[here])) == 1:
+            if back:
+                out["set_back_one_bin"].append(int(c))
+        elif np.ptp(rho[here]) == 0:
+            way = "set_back" if back else "none_resolved" if acc["fine_cells_resolved"] == 0 else None
             if way is None:
                 raise Stop(f"{name}: cell {c} has one value, and neither way explains it")
             out[way].append(int(c))
-    if len(out["set_back"]) != reverted:
-        raise Stop(f"{name}: {len(out['set_back'])} cells were set back to their overall ratio, but s5p_truths counted {reverted}")
+    if len(out["set_back"]) + len(out["set_back_one_bin"]) != reverted:
+        raise Stop(f"{name}: {len(out['set_back'])} + {len(out['set_back_one_bin'])} cells were set back to their overall ratio, but s5p_truths counted {reverted}")
     return out
 
 
@@ -254,9 +260,10 @@ def read_ratio(path: Path) -> dict:
     if name not in FILES or (kind, merge) != (FILES[name][0], FILES[name][3]) or schema != SCHEMA_OF[kind] or r["stats"].get("resolution") != resolution \
             or [(r.get(s) or {}).get("sha256") for s in ("numerator", "denominator")] != [products[p] for p in FILES[name][1:3]]:
         raise ValueError(f"{path}: its name {name!r} does not belong to its grids or to what was built")
-    if kind == "fine" and (set(r.get("one_value_cells") or {}) != {"set_back", "none_resolved"}
-                           or len(r["one_value_cells"]["set_back"]) != r["stats"]["coarse_cells_reverted_to_coarse"]):
-        raise ValueError(f"{path}: no list of the cells with one value, or not as many as it counted")
+    if kind == "fine":
+        lists = r.get("one_value_cells") or {}
+        if set(lists) != set(WAYS) or len(lists["set_back"]) + len(lists["set_back_one_bin"]) != r["stats"]["coarse_cells_reverted_to_coarse"]:
+            raise ValueError(f"{path}: no lists of the cells with one value, or not as many as it counted")
     out = {k: v for k, v in r.items() if k != f"{key}_def139"} | {"schema": f"{schema}/1", MARK: {"sha256": sha(path.read_bytes())}}
     value = r[f"{key}_def139"]
     if key == "rho_npz":
@@ -297,7 +304,8 @@ def main(argv=None) -> int:
     except (Stop, ValueError) as e:
         print(f"STOP {e}")
         return 3
-    print(f"OK {out.name} {sha(out.read_bytes())}")
+    lists = json.loads(out.read_text()).get("one_value_cells")
+    print(f"OK {out.name} {sha(out.read_bytes())}" + (f"; cells with one value: {', '.join(f'{way} {len(lists[way])}' for way in WAYS)}" if lists else ""))
     return 0
 
 
