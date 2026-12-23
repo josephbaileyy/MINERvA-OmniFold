@@ -48892,6 +48892,15 @@ docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T22
 docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T223412Z/script-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T223412Z/utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T223412Z/window.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/LABEL.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/remote-commands.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/s-rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/s.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/s.out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/script-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/range-q0-20261223/receipts/look-20261223T233430Z/window.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ref-g1-139-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ref-g1-139-20261222/REPLAY-INPUTS-135.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/rounding139-20261223/rounding-139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
