@@ -5,7 +5,8 @@
 # fix-study-20261209/step4/t1-code/README.md ("The sbatch lines the chain plan must carry") at the shapes of errata 6 and
 # 7 (STEP4-T1-INTERFACE-SPEC-ERRATUM-6.md, -7.md): run jobs GPU regular, RUN_TL = 00:45:00 or 01:00:00; prep and the
 # readouts GPU debug, 00:30:00; all -A m3246_g -C gpu, 8 lanes per node, one row per lane. Modes:
-#   deploy:          clone at M into the NEW root's deploy and check the bound files;
+#   deploy:          a sparse clone at M (the CONE block's folders only, at most DEPLOY_CAP files) as the NEW root's deploy;
+#                    checks the folders, the count and the bound files;
 #   queue:           fs4_t1_queue.py writes the queue at the root; its 48 committed sums; the input pins;
 #   pilot:           (erratum 7 section 4) the one-node pilot, fs4t1_pilot, GPU regular 01:15:00, in its own directory;
 #                    it needs the deploy only, not the queue at the root
@@ -18,7 +19,7 @@
 # 2026-12-20). Job names are cov2d's FAMILIES (fence_t1_fleet r0.1). STEP_LEFT (submit modes) is t1-go.txt's
 # step_left, checked by the launcher; the same value goes to every job under the root (t1-code README).
 # Any failed check prints "STOP: <why>" and exits nonzero; a pass ends "<MODE>-OK ...".
-# The SUMS block and T0M_SHA/T0R_SHA below are GENERATED (make_t1_fleet.py): the deploy's bound files' blobs at M,
+# The SUMS and CONE blocks and T0M_SHA/T0R_SHA below are GENERATED (make_t1_fleet.py): the deploy's bound files' blobs at M,
 # checked against M by the launcher before it connects and against the clone here, in every mode; and the sha256 of
 # T0 FULL's two read/ files as committed in its fetch receipt.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
@@ -71,7 +72,12 @@ esac
 # pscratch NEED per set (LR's ruling 5): main 3 GiB / 12000 inodes, fallback 0.5 GiB / 1500. The pilot leaves records only; the fallback's
 # figures cover its 7 products while it runs.
 MAIN_NEED_B=3221225472; MAIN_NEED_I=12000; FB_NEED_B=536870912; FB_NEED_I=1500
-QUOTA_PCT=90              # pscratch stays <= 90% of quota after the job (the director, 2026-12-04; eav139 order3's rule)
+# The deploy's NEED: its inode cap (a sparse clone, about 3,700; a full one is about 66,000) and 1.5 GiB (.git about 0.8).
+DEPLOY_NEED_B=1610612736; DEPLOY_CAP=3750
+# The limits are ABSOLUTE (the director, 2026-12-23): deploy, pilot and the main chain stay at or under 18.4 TiB and
+# 9,200,000 files with 30,000 files kept spare below that. The fallback is not in that ruling: it keeps the 90% rule's
+# own edge on a 20.00TiB / 10.00M quota (90% of one display unit less: 17.991 TiB, 8,991,000 files).
+T1_LIM=(20231013951078 9200000 30000); FB_LIM=(19781313695318 8991000 0)   # bytes, files, spare files
 stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
 echo "fs4-t1 login: mode=$MODE M=$M host=$(hostname) start=$(date -u +%FT%TZ)"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop 2 "M is not 40 hex"
@@ -162,12 +168,48 @@ b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/p
 SUMS
 NB=$(awk 'END { print NR }' "$T/bound.sha256")
 [ "$NB" -gt 0 ] || stop 9 "the bound list is empty"
+# The deploy's folders (GENERATED, make_t1_fleet.CONE): a cone-mode sparse checkout holds each one whole, and the files
+# directly in each of its parents. cone_check.py shows it holds every repo file the pilot and the main chain import or open.
+cat > "$T/cone.txt" <<'CONE'
+2d-unfolding
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step3/rerun/receipts/fetch-62950872
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/t1-atrisk-copy-20261222/receipts/files-20261222
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/connect
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/full
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/readout/readout-2
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rounding-stability-20261106/pilot-fb/code7
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/stab
+docs/orchestration/state/measurement-paper/5d-design-20261023/stage0
+docs/orchestration/state/s5c
+docs/orchestration/state/s5e
+docs/orchestration/state/s5n
+docs/orchestration/state/s5p/ratios/altR
+docs/orchestration/state/s5p/ratios/nullsF
+docs/orchestration/state/s5p/ratios/nullsJ
+lib
+nd-unfolding/pv-ladder/readouts
+nd-unfolding/uq_4d
+unbinned_unfolding/python
+CONE
+
+cone_ok() {   # the deploy's sparse checkout is the CONE block, not one folder more or less, with a full index
+  local sl si
+  sl=$(git -C "$D" sparse-checkout list) || stop 9 "git sparse-checkout list in the deploy"
+  [ "$sl" = "$(cat "$T/cone.txt")" ] || stop 9 "the deploy's folders are not the CONE list"
+  si=$(git -C "$D" config --get index.sparse) || stop 9 "git config index.sparse in the deploy"
+  [ "$si" = false ] || stop 9 "the deploy has a sparse index [$si]"
+  echo "cone: the deploy holds the $(awk 'END { print NR }' "$T/cone.txt") folders of the CONE list"
+}
 
 bound_ok() {   # the deploy is at M, clean, and holds the bound files' bytes
   local h st ok n
   [ -d "$D" ] && [ ! -L "$D" ] || stop 9 "no deploy $D"
   h=$(git -C "$D" rev-parse HEAD) || stop 9 "git rev-parse in the deploy"
   [ "$h" = "$M" ] || stop 9 "the deploy is at $h, not M"
+  cone_ok
   st=$(git -C "$D" --no-optional-locks status --porcelain) || stop 9 "git status in the deploy"
   [ -z "$st" ] || stop 9 "the deploy is not clean: ${st:0:300}"
   ok=$(cd "$D" && sha256sum --strict -c "$T/bound.sha256" 2>&1) || stop 9 "the bound files differ: ${ok:0:600}"
@@ -297,9 +339,10 @@ with open(sys.argv[2], "w") as fh:
   fi
   cancel_all "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl / dependency $dep, one of each (rc $rc, scontrol $src, parse $prc)"
 }
-quota_ok() {   # quota_ok <need bytes> <need inodes>: showquota's one pscratch row; after the job, used + NEED stays
-  # <= QUOTA_PCT% of quota in space AND inodes. Each printed figure may be rounded, so used counts one display unit more
-  # and quota one less (eav139 order3, read b3-p-r2). Read4-6 (A2): stdout and stderr each to its own file (no byte
+quota_ok() {   # quota_ok <need bytes> <need inodes> <limit bytes> <limit inodes> <spare inodes>: showquota's one pscratch
+  # row, read afresh by each step; used + NEED (+ the spare files) stays <= the ABSOLUTE limit in space AND inodes. The
+  # limits were set on a quota of 20 TiB and 10,000,000 files, so a smaller printed quota STOPs. Each printed figure may
+  # be rounded, so used counts one display unit more (eav139 order3, read b3-p-r2). Read4-6 (A2): stdout and stderr each to its own file (no byte
   # dropped by a command substitution, and never merged, so one stream cannot splice into a line of the other: read6);
   # the table may be on either (the receipts were captured 2>&1, so either is accepted: the director, 2026-12-17) but on
   # exactly one; each stream at most 64 KiB of printable ASCII. That stream must hold ONE table: a border, the header,
@@ -317,9 +360,9 @@ quota_ok() {   # quota_ok <need bytes> <need inodes>: showquota's one pscratch r
 from fractions import Fraction as F
 def no(why):
     print(why); sys.exit(1)
-opath, epath, nb, ni, pct = sys.argv[1:6]
-if not all(re.match(r"^[0-9]{1,12}\Z", x) for x in (nb, ni, pct)): no("quota_ok arguments are not small integers")
-nb, ni, pct = int(nb), int(ni), int(pct)
+opath, epath = sys.argv[1:3]
+if len(sys.argv) != 8 or not all(re.match(r"^[0-9]{1,14}\Z", x) for x in sys.argv[3:]): no("quota_ok arguments are not five small integers")
+nb, ni, lb, li, sp = map(int, sys.argv[3:])
 def stream(path, name):
     with open(path, "rb") as fh:
         raw = fh.read(65537)
@@ -375,14 +418,15 @@ def agrees(u, q, p):   # the printed percent, +- one printed unit, meets used/qu
 g = m.groups()
 su, sq = fig(g[1], g[2], g[3], BU), fig(g[4], g[5], g[6], BU)
 iu, iq = fig(g[9], g[10], g[11], IU), fig(g[12], g[13], g[14], IU)
-ub, qb, ui, qi = su[0] + su[1], sq[0] - sq[1], iu[0] + iu[1], iq[0] - iq[1]
-if qb <= 0 or qi <= 0: no("showquota pscratch quota is not above one display unit: " + m.group(0)[:200])
+ub, ui = su[0] + su[1], iu[0] + iu[1]
+if sq[0] < 20 * 2**40 or iq[0] < 10**7: no("showquota pscratch quota is under 20 TiB or 10,000,000 files, which the limits were set on: " + m.group(0)[:200])
 spc = (pcf(g[7], g[8]), F(1, 10) if g[8] else F(1)); ipc = (pcf(g[15], g[16]), F(1, 10) if g[16] else F(1))
 if not (agrees(su, sq, spc) and agrees(iu, iq, ipc)): no("showquota pscratch percents disagree with its figures: " + m.group(0)[:200])
-ok = 100 * (ub + nb) <= pct * qb and 100 * (ui + ni) <= pct * qi
-print("pscratch after +%d bytes and +%d inodes (one display unit each side): space %.2f%%, inodes %.2f%% of quota (limit %d%%): %s"
-      % (nb, ni, float(100 * (ub + nb) / qb), float(100 * (ui + ni) / qi), pct, "ok" if ok else "over"))
-sys.exit(0 if ok else 1)' "$T/showquota.out" "$T/showquota.err" "$1" "$2" "$QUOTA_PCT" 2>&1); then rc=0; else rc=$?; fi
+ab, ai = ub + nb, ui + ni + sp
+ok = ab <= lb and ai <= li
+print("pscratch after +%d bytes and +%d inodes, %d spare (one display unit added): space %.3f of %.3f TiB, inodes %d of %d: %s"
+      % (nb, ni, sp, float(ab / 2**40), lb / 2.0**40, int(ai), li, "ok" if ok else "over"))
+sys.exit(0 if ok else 1)' "$T/showquota.out" "$T/showquota.err" "$@" 2>&1); then rc=0; else rc=$?; fi
   printf '%s\n' "$v"
   [ "$rc" = 0 ] || stop 6 "pscratch quota: $(printf '%s\n' "$v" | tail -n 1)"
 }
@@ -405,9 +449,17 @@ PJOB="$D/nd-unfolding/sbatch_fs4_t1_pilot.sh"
 case "$MODE" in
 deploy)
   for p in "$OUT" "$D"; do [ ! -e "$p" ] && [ ! -L "$p" ] || stop 3 "$p exists"; done
-  git clone -q "$URL" "$D" || stop 3 "git clone"
-  git -C "$D" -c advice.detachedHead=false checkout -q --detach "$M" || stop 3 "git checkout M"
+  gv=$(git --version) || stop 3 "git --version"
+  [[ $gv =~ ^git\ version\ ([0-9]+)\.([0-9]+) ]] && [ $(( 10#${BASH_REMATCH[1]} * 1000 + 10#${BASH_REMATCH[2]} )) -ge 2036 ] \
+    || stop 3 "git [$gv] is not 2.36 or later (the sparse deploy needs it)"
+  quota_ok "$DEPLOY_NEED_B" "$DEPLOY_CAP" "${T1_LIM[@]}"
+  git -c core.hooksPath=/dev/null clone -q --no-checkout "$URL" "$D" || stop 3 "git clone"
   git -C "$D" merge-base --is-ancestor "$M" origin/main || stop 9 "M is not on origin/main"
+  git -C "$D" sparse-checkout set --cone --no-sparse-index --stdin < "$T/cone.txt" || stop 3 "git sparse-checkout set"
+  git -C "$D" -c core.hooksPath=/dev/null -c advice.detachedHead=false checkout -q --detach "$M" || stop 3 "git checkout M"
+  ni=$(set -o pipefail; find "$D" -xdev | wc -l) || stop 9 "count the deploy's files"
+  echo "deploy_inodes=$ni cap=$DEPLOY_CAP"
+  [ "$ni" -le "$DEPLOY_CAP" ] || stop 9 "the deploy holds $ni files, over $DEPLOY_CAP"
   bound_ok
   # git's status is captured before the count: the piped form took awk's status, so a failed git status printed 0
   pi=$(git -C "$D" --no-optional-locks status --porcelain --ignored) || stop 9 "git status --ignored in the deploy"
@@ -429,7 +481,7 @@ pilot)
   bound_ok
   for p in "$PILOT" "$PILOT"_*.out; do [ ! -e "$p" ] && [ ! -L "$p" ] || stop 3 "$p exists: the pilot runs once"; done
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA"
-  quota_ok "$FB_NEED_B" "$FB_NEED_I"
+  quota_ok "$FB_NEED_B" "$FB_NEED_I" "${T1_LIM[@]}"
   none_queued
   submit fs4t1_pilot "$RUN_QRE" 1 "$PILOT_TL" - "${SB[@]}" -N 1 -q "$RUN_Q" --time="$PILOT_TL" --job-name=fs4t1_pilot \
     --output="${PILOT}_%j.out" "$PJOB" "$D" "$M" "$PILOT"
@@ -455,7 +507,7 @@ submit)
   done
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA" "$T0OUT/read/fs4-manifest-full.json" "$T0M_SHA" "$T0OUT/read/fs4-readout-full.json" "$T0R_SHA"
   atrisk_ok
-  quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I"
+  quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I" "${T1_LIM[@]}"
   none_queued
   submit fs4t1_prep "$DBG_QRE" 8 "$DBG_TL" - "${SB[@]}" -N 8 -q "$DBG_Q" --time="$DBG_TL" --job-name=fs4t1_prep \
     --output="$OUT/%x_%j.out" "$JOB" prep "$D" "$M" "$OUT" "$CAP_PREP" "$STEP"
@@ -481,7 +533,7 @@ submit-fallback)
   for p in log-run-fallback log-readout-fallback; do [ ! -e "$OUT/$p" ] && [ ! -L "$OUT/$p" ] || stop 3 "$OUT/$p exists"; done
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA" "$T0OUT/read/fs4-manifest-full.json" "$T0M_SHA" "$T0OUT/read/fs4-readout-full.json" "$T0R_SHA"
   atrisk_ok
-  quota_ok "$FB_NEED_B" "$FB_NEED_I"
+  quota_ok "$FB_NEED_B" "$FB_NEED_I" "${FB_LIM[@]}"
   none_queued
   submit fs4t1_run_fallback "$RUN_QRE" 5 "$RUN_TL" - "${SB[@]}" -N 5 -q "$RUN_Q" --time="$RUN_TL" \
     --job-name=fs4t1_run_fallback --output="$OUT/%x_%j.out" "$JOB" run "$D" "$M" "$OUT" "$CAP_FB" "$STEP" fallback "$RUN_TL"
