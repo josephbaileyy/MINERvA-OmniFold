@@ -1,0 +1,29 @@
+sum of blocks vs total, max |diff|/sqrt(CiiCjj) 7.029061439663734e-16 C_seed all zero True C_stat==V_stat True max rel 0.0
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 63, 63]
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 63, 64]
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 41, 63]
+joint at rho=1 B min/max eigenvalue -2.067987126236297e-16 passes True
+joint at rho=1 C min/max eigenvalue 1.534270950517657e-17 passes True
+joint at rho=1 C10 min/max eigenvalue 1.535382356814782e-17 passes True
+joint at rho=1 C+ min/max eigenvalue 1.583444023693579e-18 passes True
+both at Ref.7 B 1e-15 D [(0.361, 1.0)] ranks [204] T_s at 0, .25, .5, .75, .9, 1: [  191.866   220.569   268.367   375.355   589.804 30448.913] p at 0 0.719
+    first point above: rho 0.361 p 0.04986, before it p 0.05070
+both at Ref.7 B 1e-10 D [(0.352, 1.0)] ranks [193, 194, 195, 196, 197, 198, 199, 200, 201, 202] T_s at 0, .25, .5, .75, .9, 1: [ 191.538  220.134  267.735  374.225  580.966 3674.476] p at 0 0.690
+    first point above: rho 0.352 p 0.04960, before it p 0.05041
+both at Ref.7 C 1e-15 D [(0.56, 1.0)] ranks [204] T_s at 0, .25, .5, .75, .9, 1: [191.866 207.874 231.077 270.207 317.17  409.392] p at 0 0.719
+    first point above: rho 0.560 p 0.04960, before it p 0.05019
+both at Ref.7 C 1e-10 D [(0.548, 1.0)] ranks [201, 202] T_s at 0, .25, .5, .75, .9, 1: [191.538 207.45  230.478 269.283 315.996 384.082] p at 0 0.690
+    first point above: rho 0.548 p 0.04971, before it p 0.05029
+  JOINT both at Ref.7 1e-15 D [(0.56, 1.0)] N [(0.0, 0.36)]
+  JOINT both at Ref.7 1e-10 D [(0.548, 1.0)] N [(0.0, 0.351)]
+both at ours B 1e-15 D [(0.426, 1.0)] ranks [204] T_s at 0, .25, .5, .75, .9, 1: [  188.211   212.153   253.578   350.05    549.62  31161.152] p at 0 0.779
+    first point above: rho 0.426 p 0.04967, before it p 0.05051
+both at ours B 1e-10 D [(0.418, 1.0)] ranks [193, 194, 195, 196, 197, 198, 199, 200, 201, 202] T_s at 0, .25, .5, .75, .9, 1: [ 187.695  211.556  252.852  349.075  545.961 3337.278] p at 0 0.757
+    first point above: rho 0.418 p 0.04953, before it p 0.05036
+both at ours C 1e-15 D [(0.608, 1.0)] ranks [204] T_s at 0, .25, .5, .75, .9, 1: [188.211 202.16  224.299 264.683 316.137 420.631] p at 0 0.779
+    first point above: rho 0.608 p 0.04998, before it p 0.05067
+both at ours C 1e-10 D [(0.601, 1.0)] ranks [201, 202] T_s at 0, .25, .5, .75, .9, 1: [187.695 201.506 223.431 263.423 314.484 394.743] p at 0 0.757
+    first point above: rho 0.601 p 0.04934, before it p 0.05001
+  JOINT both at ours 1e-15 D [(0.608, 1.0)] N [(0.0, 0.425)]
+  JOINT both at ours 1e-10 D [(0.601, 1.0)] N [(0.0, 0.417)]
+s 42.29865336418152

@@ -1,0 +1,62 @@
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1; scipy.libs/libscipy_openblas-68440149.so 0.3.28 core Haswell threads 1
+sum of blocks vs total, max |diff|/sqrt(CiiCjj) 7.029061439663734e-16 C_seed all zero True C_stat==V_stat True max rel 0.0
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 63, 63]
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 63, 64]
+  zeroed eigenvalues stat ours/theirs, syst ours/theirs [0, 0, 41, 63]
+joint at rho=1 B min/max eigenvalue -2.067987126236297e-16 passes True
+joint at rho=1 C min/max eigenvalue 1.534270950517657e-17 passes True
+joint at rho=1 C10 min/max eigenvalue 1.535382356814782e-17 passes True
+joint at rho=1 C+ min/max eigenvalue 1.583444023693579e-18 passes True
+d 2.657139060283029e-40 v0 4.2144596017458023e-78
+B a K0 a 2.0230331353179832e-78 implied corr of integrals 0.9623234011368142 per bin med/min/max [0.7337 0.3427 0.9038]
+  rho 0.000  T_s 288.311021 rank 204 p 9.23e-05 minkept 2.64e-12 | 1e-10: 287.504492 rank 202 p 7.205e-05 | z 0.129432
+  rho 0.250  T_s 346.607774 rank 204 p 1.787e-09 minkept 2.67e-12 | 1e-10: 345.437509 rank 202 p 1.322e-09 | z 0.148470
+  rho 0.500  T_s 445.581282 rank 204 p 4.634e-20 minkept 2.68e-12 | 1e-10: 443.642516 rank 202 p 3.565e-20 | z 0.179494
+  rho 0.750  T_s 671.763309 rank 204 p 2.841e-51 minkept 2.52e-12 | 1e-10: 667.446568 rank 202 p 3.876e-51 | z 0.244619
+  rho 0.900  T_s 1130.955954 rank 204 p 3.319e-128 minkept 1.80e-12 | 1e-10: 1120.092399 rank 201 p 2.181e-127 | z 0.351024
+  rho 0.950  T_s 1665.545120 rank 204 p 2.434e-227 minkept 1.34e-12 | 1e-10: 1625.990495 rank 200 p 1.275e-221 | z 0.436420
+  rho 0.990  T_s 4047.346874 rank 204 p 0 minkept 7.08e-13 | 1e-10: 3277.678911 rank 196 p 0 | z 0.581424
+  rho 1.000  T_s 42188.414351 rank 204 p 0 minkept 1.51e-13 | 1e-10: 6524.050251 rank 193 p 0 | z 0.647518
+  placement both at Ref.7 ['191.865530', '30448.913397']
+  placement both at ours ['188.211482', '31161.151945']
+C a K0 a 1.7902898976848195e-78 implied corr of integrals 0.8516112926099634 per bin med/min/max [0.6167 0.3169 0.8877]
+  rho 0.000  T_s 288.311021 rank 204 p 9.23e-05 minkept 2.64e-12 | 1e-10: 287.504492 rank 202 p 7.205e-05 | z 0.129432
+  rho 0.250  T_s 323.447017 rank 204 p 1.953e-07 minkept 2.68e-12 | 1e-10: 322.291452 rank 202 p 1.505e-07 | z 0.145845
+  rho 0.500  T_s 375.071187 rank 204 p 3.103e-12 minkept 2.71e-12 | 1e-10: 373.295991 rank 202 p 2.511e-12 | z 0.170660
+  rho 0.750  T_s 464.219450 rank 204 p 2.525e-22 minkept 2.61e-12 | 1e-10: 461.097894 rank 202 p 2.659e-22 | z 0.214885
+  rho 0.900  T_s 573.004167 rank 204 p 9.054e-37 minkept 2.15e-12 | 1e-10: 567.910306 rank 202 p 1.668e-36 | z 0.266792
+  rho 0.950  T_s 641.920552 rank 204 p 8.896e-47 minkept 1.87e-12 | 1e-10: 635.734429 rank 202 p 2.343e-46 | z 0.294709
+  rho 0.990  T_s 743.071777 rank 204 p 2.382e-62 minkept 1.61e-12 | 1e-10: 736.533530 rank 202 p 7.031e-62 | z 0.324697
+  rho 1.000  T_s 787.496469 rank 204 p 1.855e-69 minkept 1.54e-12 | 1e-10: 781.422025 rank 202 p 4.569e-69 | z 0.333742
+  placement both at Ref.7 ['191.865530', '409.392171']
+  placement both at ours ['188.211482', '420.630665']
+C10 a K0 a 1.790289897719184e-78 implied corr of integrals 0.85161129262631 per bin med/min/max [0.6167 0.3169 0.8877]
+  rho 0.000  T_s 288.311021 rank 204 p 9.23e-05 minkept 2.64e-12 | 1e-10: 287.504492 rank 202 p 7.205e-05 | z 0.129432
+  rho 0.250  T_s 323.446986 rank 204 p 1.953e-07 minkept 2.68e-12 | 1e-10: 322.291422 rank 202 p 1.505e-07 | z 0.145845
+  rho 0.500  T_s 375.071114 rank 204 p 3.103e-12 minkept 2.71e-12 | 1e-10: 373.295921 rank 202 p 2.511e-12 | z 0.170660
+  rho 0.750  T_s 464.219324 rank 204 p 2.525e-22 minkept 2.61e-12 | 1e-10: 461.097771 rank 202 p 2.659e-22 | z 0.214885
+  rho 0.900  T_s 573.004008 rank 204 p 9.054e-37 minkept 2.15e-12 | 1e-10: 567.910155 rank 202 p 1.668e-36 | z 0.266792
+  rho 0.950  T_s 641.920388 rank 204 p 8.896e-47 minkept 1.87e-12 | 1e-10: 635.734280 rank 202 p 2.343e-46 | z 0.294709
+  rho 0.990  T_s 743.071644 rank 204 p 2.382e-62 minkept 1.61e-12 | 1e-10: 736.533414 rank 202 p 7.031e-62 | z 0.324697
+  rho 1.000  T_s 787.496370 rank 204 p 1.855e-69 minkept 1.54e-12 | 1e-10: 781.421944 rank 202 p 4.569e-69 | z 0.333742
+  placement both at Ref.7 ['191.865530', '409.392288']
+  placement both at ours ['188.211482', '420.630819']
+C+ a K0 a 1.8496653649956965e-78 implied corr of integrals 0.8798552203287795 per bin med/min/max [0.6538 0.2618 0.883 ]
+  rho 0.000  T_s 288.311021 rank 204 p 9.23e-05 minkept 2.64e-12 | 1e-10: 287.504492 rank 202 p 7.205e-05 | z 0.129432
+  rho 0.250  T_s 324.104101 rank 204 p 1.721e-07 minkept 2.71e-12 | 1e-10: 322.946146 rank 202 p 1.324e-07 | z 0.146501
+  rho 0.500  T_s 377.415249 rank 204 p 1.791e-12 minkept 2.80e-12 | 1e-10: 375.620847 rank 202 p 1.451e-12 | z 0.172790
+  rho 0.750  T_s 472.453111 rank 204 p 2.398e-23 minkept 2.80e-12 | 1e-10: 469.209609 rank 202 p 2.601e-23 | z 0.221431
+  rho 0.900  T_s 597.725161 rank 204 p 2.704e-40 minkept 2.27e-12 | 1e-10: 592.121520 rank 202 p 5.867e-40 | z 0.282441
+  rho 0.950  T_s 686.846658 rank 204 p 1.407e-53 minkept 1.96e-12 | 1e-10: 679.660723 rank 202 p 5.253e-53 | z 0.317567
+  rho 0.990  T_s 842.798187 rank 204 p 1.687e-78 minkept 1.68e-12 | 1e-10: 834.256149 rank 202 p 1.045e-77 | z 0.357599
+  rho 1.000  T_s 925.985613 rank 204 p 1.905e-92 minkept 1.61e-12 | 1e-10: 917.502425 rank 202 p 1.151e-91 | z 0.370217
+  placement both at Ref.7 ['191.865530', '454.521108']
+  placement both at ours ['188.211482', '450.242763']
+cut 1e-15 ('B', 'C') SHAPE D [(0.0, 1.0)] N [] rho* 0.0 each D [[(0.0, 1.0)], [(0.0, 1.0)]] | RATE D [] N [(0.0, 1.0)] rho* None each [[], []]
+cut 1e-15 ('B', 'C10') SHAPE D [(0.0, 1.0)] N [] rho* 0.0 each D [[(0.0, 1.0)], [(0.0, 1.0)]] | RATE D [] N [(0.0, 1.0)] rho* None each [[], []]
+cut 1e-15 ('B', 'C+') SHAPE D [(0.0, 1.0)] N [] rho* 0.0 each D [[(0.0, 1.0)], [(0.0, 1.0)]] | RATE D [] N [(0.0, 1.0)] rho* None each [[], []]
+cut 1e-10 ('B', 'C') SHAPE D [(0.0, 1.0)] N [] rho* 0.0 each D [[(0.0, 1.0)], [(0.0, 1.0)]] | RATE D [] N [(0.0, 1.0)] rho* None each [[], []]
+cut 1e-10 ('B', 'C10') SHAPE D [(0.0, 1.0)] N [] rho* 0.0 each D [[(0.0, 1.0)], [(0.0, 1.0)]] | RATE D [] N [(0.0, 1.0)] rho* None each [[], []]
+cut 1e-10 ('B', 'C+') SHAPE D [(0.0, 1.0)] N [] rho* 0.0 each D [[(0.0, 1.0)], [(0.0, 1.0)]] | RATE D [] N [(0.0, 1.0)] rho* None each [[], []]
+seconds 44.73055148124695
