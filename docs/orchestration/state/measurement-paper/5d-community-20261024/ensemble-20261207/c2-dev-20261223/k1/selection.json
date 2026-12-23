@@ -1,0 +1,14 @@
+{
+ "account": "m3246_g",
+ "candidate": "C2",
+ "config": null,
+ "config_sha256": null,
+ "decided_at": "K1",
+ "eligible": [],
+ "k1_products_sha256sums": "1efe2d6334e422afcc6d054c19fd85bcc147886b390c726279506c334e466198",
+ "prep_sha256": "5cdbaa43471ebe8fa4dd7815d052234c63047c4c81ee845bb9bafa0d5d81849f",
+ "schema": "smooth-select/1",
+ "selected": null,
+ "table_sha256": "f4b9473a6993d1f4a6f3290d5bde637be090573b6124628bfafa6bf2a1c7fa91",
+ "verdict": "STOP"
+}

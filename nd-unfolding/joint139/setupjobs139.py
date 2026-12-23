@@ -44,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import cells139  # noqa: E402
+import noatime139  # noqa: E402
 import ratios139  # noqa: E402
 import rfiles139  # noqa: E402
 import rounds139 as rounds  # noqa: E402
@@ -246,7 +247,7 @@ def submit(setup: Setup, script: Path) -> int:
     q, ids, want, mine = setup.c["queue"], {}, {}, cells139.file_sha(setup.path)    # each job compares the setup file with it before it reads anything
     with open(setup.root / "jobs.tsv", "x") as f:
         for name, (needs, nodes) in setup.slots().items():
-            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139s-{name}", f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", q["limit"],
+            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", rounds.slurm_name("j139s", name), f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", q["limit"],
                    "-o", str(setup.root / "logs" / "%x-%j.out")]
             kinds = {kind: ":".join(ids[n] for n, k in needs.items() if k == kind) for kind in needs.values()}
             cmd += [f"--dependency={','.join(f'{kind}:{jobs}' for kind, jobs in kinds.items())}", "--kill-on-invalid-dep=yes"] if needs else ["--hold"]
@@ -255,7 +256,7 @@ def submit(setup: Setup, script: Path) -> int:
             if p.returncode or not job.isdigit() or job in want:
                 print(f"STOP at {name}, {len(ids)} jobs submitted and all of them wait for a job on hold: {p.stderr.strip()[:300]}")
                 return 6
-            ids[name], want[job] = job, (f"j139s-{name}", len(nodes), q["limit"], {(kind, ids[n]) for n, kind in needs.items()})
+            ids[name], want[job] = job, (rounds.slurm_name("j139s", name), len(nodes), q["limit"], {(kind, ids[n]) for n, kind in needs.items()})
             f.write(f"{name}\t{job}\n")
             f.flush()
             os.fsync(f.fileno())
@@ -322,4 +323,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     raise SystemExit(main())

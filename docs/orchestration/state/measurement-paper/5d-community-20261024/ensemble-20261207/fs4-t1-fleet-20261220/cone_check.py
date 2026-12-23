@@ -58,7 +58,8 @@ NOT_OPENED = {
     f"{mk.STATE}/s5p/stage3/f4": "the help text of fd_f0_regrade's --d16-dir; T1 imports that module and never runs its main",
 }
 #: folders only the tests read (never part of the deploy)
-TEST_ONLY = ("nd-unfolding/tests", f"{mk.ENS}/fs4-t1-fleet-20261220/receipts/fetch-main-20261222T104714Z")
+TEST_ONLY = ("nd-unfolding/tests", f"{mk.ENS}/fs4-t1-fleet-20261220/receipts/fetch-main-20261222T104714Z",
+             f"{mk.ENS}/fs4-t1-fleet-20261220/receipts/fetch-pilot-20261223T052137Z")
 SUITES = ("test_fs4_t1_entry", "test_fs4_t1_members", "test_fs4_t1_pilot", "test_fs4_t1_runner.T2Queue",
           "test_fs4_t1_runner.T2Build", "test_fs4t1_readout.L9Cli", "test_fs4t1_readout.L5Reading")
 

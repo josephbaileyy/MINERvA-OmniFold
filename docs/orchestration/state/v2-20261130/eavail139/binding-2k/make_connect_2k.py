@@ -531,6 +531,25 @@ def blocks(fs: str, need: int, grid):
     ]
 
 
+# RETIRED (the director, STOP-FILE-1223, 2026-12-23): the same line 2 as in order 3's connects (make_connect_order3.py).
+# PARENT_SHA256 and the block spans hold the parent without it; the output gets it again.
+RETIRED = 'echo "REFUSED: retired 2026-12-23, its work is done and nobody starts it again (the director, STOP-FILE-1223)"; exit 2\n'
+SHEBANG = "#!/bin/bash\n"
+
+
+def unretired(parent: bytes) -> bytes:
+    head = (SHEBANG + RETIRED).encode()
+    if not parent.startswith(head) or parent.count(RETIRED.encode()) != 1:
+        raise Stop(f"{PARENT} does not carry the retirement line exactly once, on line 2")
+    return SHEBANG.encode() + parent[len(head):]
+
+
+def retire(text: str) -> str:
+    if not text.startswith(SHEBANG) or RETIRED in text:
+        raise Stop("no bash shebang on line 1, or already retired")
+    return SHEBANG + RETIRED + text[len(SHEBANG):]
+
+
 def derive(parent: bytes, fs: str, need: int, grid):
     """Returns (text, spans): spans = [(name, first index, last index)] in the parent's lines."""
     got = sha256(parent)
@@ -597,12 +616,12 @@ def config_is_derived(repo: Path):
 
 
 def render(repo: Path):
-    parent = (repo / PARENT).read_bytes()
+    parent = unretired((repo / PARENT).read_bytes())
     fs = files_sha(repo)
     vertex_names(json.loads((repo / CONFIG).read_text()))
     config_is_derived(repo)
     need = deploy_bytes(DEPLOY_SIZE.read_text()) + OUT_BYTES
-    return derive(parent, fs, need, rung_grid(repo))[0]
+    return retire(derive(parent, fs, need, rung_grid(repo))[0])
 
 
 def main(argv=None) -> int:

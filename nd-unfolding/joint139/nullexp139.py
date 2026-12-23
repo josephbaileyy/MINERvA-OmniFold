@@ -39,6 +39,7 @@ HERE = Path(__file__).resolve().parent
 for _p in (HERE, HERE.parent):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
+import noatime139  # noqa: E402
 import ratios139  # noqa: E402
 import s1_assemble  # noqa: E402
 import s5p_nullexp as ne  # noqa: E402
@@ -183,4 +184,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     sys.exit(main())

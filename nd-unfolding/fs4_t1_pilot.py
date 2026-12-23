@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""T1's one-node pilot (T1 erratum 7, section 4): the parts of sbatch_fs4_t1_pilot.sh that need more than a line of shell.
+"""T1's second one-node pilot (T1 erratum 8, section 3): the parts of sbatch_fs4_t1_pilot.sh that need more than a line of
+shell.
 
-The pilot runs one node file of T1's rerun queue on one GPU node, to measure how long its rows take and how much memory
-they need, before the 26-node submit. It is no result: its products are the same numbers as rows of the full run, so the
+The pilot runs five named rows of T1's rerun queue on one GPU node, to measure how long they take and how much memory
+they need, before the 38-node submit. The first pilot (erratum 7, job 63735228) ran out of memory. It is no result: its products are the same numbers as rows of the full run, so the
 job deletes them unread. Nothing here opens a product or a task's log.
 
     fs4_t1_pilot.py check                                    every input, by sha256; names each missing or different file
@@ -11,7 +12,7 @@ job deletes them unread. Nothing here opens a product or a task's log.
     fs4_t1_pilot.py clean --out <pilot root>                  delete products/ and logs/, keeping a failed task's log
 
 ``check`` and ``rows`` exit 3 on a refusal, before any task starts. ``report`` exits 0 only if every row ended with exit
-status 0; it states erratum 7's time t and which line of its table t falls on, and it decides nothing.
+status 0; it states the time t over both pilots and the line of erratum 8's section 4, and it decides nothing.
 """
 from __future__ import annotations
 
@@ -26,10 +27,10 @@ from pathlib import Path
 
 NEW_ROOT = "/pscratch/sd/j/josephrb/fs4-t1-20261222"   # fs4_t1_queue.ROOT: the root the rerun's queue is made at
 OLD_ROOT = "/pscratch/sd/j/josephrb/fs4-t1-20261210"   # the stopped root: prep's sets and members.json, read only
-NODE_FILE = "job-1-node-5.tsv"  # the first with 1 R stability, 3 R other and 3 B0 stability rows (erratum 7, section 4)
-NODE_SHA256 = "d5808f21f710125e09e65712b8a9161017611b2029b9560840712c7efa6e6640"  # its line in fs4_t1_queue.sha256
-SHAPE = {"R stability": 1, "R other": 3, "B0 stability": 3, "B0 other": 0}
-PEAKS_GIB = {"R stability": 44.0, "R other": 29.3, "B0 stability": 15.9, "B0 other": 11.6}  # fs4_t1_queue's
+RUN_FILE = "run.tsv"  # the 202 main rows; the pilot takes these five, fixed by erratum 8, section 3
+RUN_SHA256 = "c05bbe1fca9e62324b1918cef4ad3982f3d59e2f6a06e47539879d7eefb21e87"  # its line in fs4_t1_queue.sha256
+PILOT_IDS = ("fs4_T1R_stability_j47", "fs4_T1B0_stability_j16", "fs4_T1B0_stability_j17", "fs4_T1B0_B_P3g", "fs4_T1B0_B_W3")
+PEAKS_GIB = {"stability": 44.0, "other": 29.3}  # fs4_t1_queue's
 # prep's DONE (job 63622415) records both; its fetched copy is in fs4-t1-fleet-20261220's receipts
 PREP_SUMS_SHA256 = "1c865cfa660fdfe0e04375bac0c7304f03c66881c2025b57a657550f18280555"
 PREP_FILES = 354
@@ -41,8 +42,9 @@ SET_S_SHA256 = {"E1_clf1.json": "1433e2e34eece26408e376a98d7179b77762ace593f48c4
                 "E1_ref.json": "292cbff327e89aa01f109d910ae7c02864633838f1e1cbc48eeb9940f4758583",
                 "E1_reg.json": "12ef3d99d923356178522299ec681f89d27d35d8a8da7c7c0470d7ca623bf424",
                 "INDEX.json": "8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927"}
-# erratum 7, section 4: t = (the longest task + PRE_S) x SPREAD, and its table
-PRE_S, SPREAD, T_45, T_60 = 77.0, 1.016, 2160.0, 2970.0
+# erratum 8, section 4: t = (the longest finished task of both pilots + PRE_S) x SPREAD; above T_45 it is a STOP
+PRE_S, SPREAD, T_45 = 77.0, 1.016, 2160.0
+FIRST_PILOT_S = 999.84  # fs4_T1R_stability_j46 of job 63735228: receipts/fetch-pilot-20261223T052137Z/root/records/tasks.tsv
 
 
 class Refusal(Exception):
@@ -86,7 +88,7 @@ def check(old: Path, set_s: Path, sums_sha: str = PREP_SUMS_SHA256, n: int = PRE
 
 
 def pilot_rows(text: str, new: str, old: str, out: str) -> list[list[str]]:
-    """The node file's rows with the value of --root changed to the stopped root and the root of --out to the pilot's
+    """The queue's rows with the value of --root changed to the stopped root and the root of --out to the pilot's
     products directory. Refuses a row where that is not exactly the two places the new root appears."""
     rows = []
     for ln in text.splitlines():
@@ -108,26 +110,20 @@ def row_class(tid: str) -> str:
     m = re.fullmatch(r"fs4_T1(R|B0)_(.+)", tid)
     if not m:
         raise Refusal(f"{tid} is not a T1 row")
-    return f"{m[1]} {'stability' if m[2].startswith('stability_') else 'other'}"
+    return "stability" if m[2].startswith("stability_") else "other"
 
 
-def shape(rows: list) -> dict:
-    got = dict.fromkeys(SHAPE, 0)
-    for r in rows:
-        got[row_class(r[0])] += 1
-    return got
-
-
-def make_rows(queue: Path, sums: Path, out: Path, pin: str = NODE_SHA256) -> str:
-    """records/rows.tsv from the generated node file, which must be at its committed sha256 and of erratum 7's shape."""
-    want = [ln.split()[0] for ln in sums.read_text().splitlines() if ln.split()[1:] == [NODE_FILE]]
-    if want != [pin] or sha256(queue / NODE_FILE) != pin:
-        raise Refusal(f"{NODE_FILE}, or its line in {sums.name}, is not at the sha256 {pin}")
-    rows = pilot_rows((queue / NODE_FILE).read_text(), NEW_ROOT, OLD_ROOT, f"{out}/products")
-    if shape(rows) != SHAPE:
-        raise Refusal(f"{NODE_FILE} holds {shape(rows)}, not {SHAPE}")
+def make_rows(queue: Path, sums: Path, out: Path, pin: str = RUN_SHA256) -> str:
+    """records/rows.tsv: the five rows of erratum 8 from the generated run.tsv, which must be at its committed sha256."""
+    want = [ln.split()[0] for ln in sums.read_text().splitlines() if ln.split()[1:] == [RUN_FILE]]
+    if want != [pin] or sha256(queue / RUN_FILE) != pin:
+        raise Refusal(f"{RUN_FILE}, or its line in {sums.name}, is not at the sha256 {pin}")
+    lines = [ln for ln in (queue / RUN_FILE).read_text().splitlines() if ln.split("\t")[0] in PILOT_IDS]
+    if sorted(ln.split("\t")[0] for ln in lines) != sorted(PILOT_IDS):
+        raise Refusal(f"{RUN_FILE} does not hold each of the pilot's rows once: {', '.join(PILOT_IDS)}")
+    rows = pilot_rows("\n".join(lines), NEW_ROOT, OLD_ROOT, f"{out}/products")
     (out / "records" / "rows.tsv").write_text("".join("\t".join(r) + "\n" for r in rows))
-    return f"{len(rows)} rows of {NODE_FILE}"
+    return f"{len(rows)} rows of {RUN_FILE}"
 
 
 def seconds(text: str) -> float:
@@ -154,23 +150,23 @@ def task(rec: Path, tid: str) -> dict:
 
 
 def verdict(tasks: list[dict]) -> tuple[bool, dict]:
-    """(every task ended with exit status 0 and has its measurements, the report). The table's line, not a decision."""
-    bad = [t["task"] for t in tasks if t["exit"] != 0 or t["elapsed_s"] is None or t["peak_gib"] is None]
-    doc = {"schema": "fs4-t1-pilot/1", "tasks": len(tasks), "not_finished": bad}
+    """(every task ended with exit status 0 and has its measurements, the report). Erratum 8's line, not a decision."""
+    bad = [t["task"] for t in tasks if t["exit"] != 0 or None in (t["elapsed_s"], t["peak_gib"], t["start"], t["end"])]
+    doc = {"schema": "fs4-t1-pilot/2", "tasks": len(tasks), "not_finished": bad}
     if bad or not tasks:
         return False, {**doc, "t_s": None, "line": "STOP to the director: a task failed or did not finish"}
     longest = max(t["elapsed_s"] for t in tasks)
-    t = (longest + PRE_S) * SPREAD
-    line = ("run jobs stay at 0:45" if t <= T_45 else "run jobs of 1:00" if t <= T_60
-            else "STOP to the director: too slow for 1:00")
-    over = sorted({t["class"] for t in tasks if t["peak_gib"] > PEAKS_GIB[t["class"]]})
-    return True, {**doc, "longest_s": longest, "t_s": round(t, 1), "line": line, "classes_over_declared_peak": over}
+    t = (max(longest, FIRST_PILOT_S) + PRE_S) * SPREAD
+    over = sorted(x["task"] for x in tasks if x["peak_gib"] > PEAKS_GIB[x["class"]])
+    line = ("STOP to the director: a task is over its declared peak" if over else "run jobs of 0:45" if t <= T_45
+            else "STOP to the director: too slow for 0:45")
+    return True, {**doc, "longest_s": longest, "first_pilot_longest_s": FIRST_PILOT_S, "t_s": round(t, 5), "line": line,
+                  "tasks_over_declared_peak": over}
 
 
 def report(out: Path) -> int:
     rec = out / "records"
-    ids = [ln.split("\t")[0] for ln in (rec / "rows.tsv").read_text().splitlines()]
-    tasks = [task(rec, i) for i in ids]
+    tasks = [task(rec, i) for i in PILOT_IDS]  # erratum 8's five, whatever rows.tsv holds: one that never ran has no record
     keys = ["task", "class", "exit", "elapsed_s", "peak_gib", "start", "end"]
     text = "\t".join(keys) + "\n" + "".join(
         "\t".join(f"{t[k]:.3f}" if isinstance(t[k], float) else str(t[k]) for k in keys) + "\n" for t in tasks)

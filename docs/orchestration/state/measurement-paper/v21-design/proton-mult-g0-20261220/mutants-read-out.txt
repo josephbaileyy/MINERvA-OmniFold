@@ -1,5 +1,5 @@
-# mutants_read_g0.py (sha256 c17084124c14c75de538baa37bab220ff4811f68b81b6a210b3e72ae225e1cf0) at d61d0c1751697bec66d2635e07920ca2905b1c4e, the same ops slot, start=2026-12-23T10:46:43Z rc=0 end=2026-12-23T10:46:58Z
-# supersedes the 47/47 run at 2322f26c (in this file's history); body below is the run's stdout+stderr, verbatim
+# mutants_read_g0.py (sha256 1c8b867f85764076d6754631f8f533b1568a9c99e95310a19b9036bf2b76f6bd) at cf540e39706c1a34917b7088e89d2f138e84f094, one process at nice 19, start=2026-12-23T17:54:49Z rc=0 end=2026-12-23T17:55:09Z
+# supersedes the run at 2f999f35 (in this file's history); body below is the run's stdout+stderr, verbatim
 BASELINE passes
 MUTANT A1-absent-ignored KILLED
 MUTANT A2-missing-ok KILLED
@@ -28,11 +28,28 @@ MUTANT B1-nonfinite-ignored KILLED
 MUTANT B2-constant-ok KILLED
 MUTANT B2-mode-everywhere-ok KILLED
 MUTANT B3-nsel-unchecked KILLED
+MUTANT B3-list-nsel-unchecked KILLED
 MUTANT B3-top-unchecked KILLED
 MUTANT C1-len-ignored KILLED
 MUTANT C2-cross-ignored KILLED
 MUTANT C3-hist-unchecked KILLED
 MUTANT C3-nsel-unchecked KILLED
+MUTANT C3-list-hist-unchecked KILLED
+MUTANT C1-list-len-ignored KILLED
+MUTANT B4-empty-list-ok KILLED
+MUTANT B3-list-too-few-values-ok KILLED
+MUTANT B3-list-too-many-values-ok KILLED
+MUTANT list-graded-against-events KILLED
+MUTANT list-fill-ungraded KILLED
+MUTANT V-missing-passes-B KILLED
+MUTANT V-missing-passes-C KILLED
+MUTANT S-missing-passes KILLED
+MUTANT S-count-ignored KILLED
+MUTANT S-lines-ignored KILLED
+MUTANT S-nothing-checked-passes KILLED
+MUTANT S-difference-stops KILLED
+MUTANT S-two-summaries-ok KILLED
+MUTANT sz-bins-unchecked KILLED
 MUTANT D1-wrong-path-ok KILLED
 MUTANT D1-extra-ok KILLED
 MUTANT D-absent-hpss-stops KILLED
@@ -65,4 +82,4 @@ MUTANT G-report-unsaid KILLED
 MUTANT decl-row-dropped KILLED
 MUTANT decl-row-added KILLED
 MUTANT decl-check-changed KILLED
-MUTANTS 64/64 killed
+MUTANTS 81/81 killed

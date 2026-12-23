@@ -107,6 +107,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, note-exec: the setup runs of the joint generator tests at 139.57 (declaration JOINT-139, bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223":
         "The joint tests' setup runs at 139.57 (login route, a fixed list of CPU jobs)",
+    # 2026-12-23, note-exec: the injected W shape at 139.57 (declaration bound by the director 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/winj139-20261223":
+        "The injected W shape at 139.57 (login route, one shared CPU job)",
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",
@@ -122,13 +125,13 @@ EXTRA_PACKAGES = {
 _E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 EXCLUDED = {
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py": (
-        "macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, "
-        "pmset, ioreg)')", "limitation-resolver", "2026-12-21"),
+        "its two connects are retired (the director, STOP-FILE-1223, 2026-12-23), so every case is skipped; "
+        "test_retired.py beside it checks that they refuse", "limitation-resolver", "2027-01-31"),
     "docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_produce.py": (
         "needs uproot and awkward, which this runner does not install: it writes its AnaTuple fixtures with uproot "
         "and fails at import ('No module named awkward', record-checks run 50871253252 at cb0e697a). Its receipts "
-        "run on omni-fleet: 39 tests OK and 40/40 mutants at cb0e697a (mutants-produce-out.txt)",
-        "tier3-design", "2026-12-28"),
+        "run on omni-fleet: 75 tests OK at cf540e39 and 96 of 96 mutants killed (tests-out.txt, "
+        "mutants-produce-out.txt)", "tier3-design", "2027-01-31"),
 }
 
 SUITE_TIMEOUT = 900

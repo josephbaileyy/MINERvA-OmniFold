@@ -1,0 +1,98 @@
+unmutated suite: 58 tests OK, none skipped, in the mirrored tree
+KILLED    a line outside the table changed                 by test_the_job_is_its_bound_parent_with_only_the_tables_lines_changed
+KILLED    the bound parent edited                          by test_the_job_is_its_bound_parent_with_only_the_tables_lines_changed
+KILLED    a row's class is not E2's                        by test_every_changed_line_is_in_an_allowlisted_class
+KILLED    the class check accepts any class                by test_a_hunk_outside_the_classes_is_refused
+KILLED    a docs row may change code                       by test_a_hunk_outside_the_classes_is_refused
+KILLED    the lanes' pipeline edited                       by test_the_lanes_are_the_parents_pipeline_byte_for_byte
+KILLED    the header's nodes reverted                      by test_the_header_is_debug_8_nodes_30_minutes
+KILLED    the header's QOS is regular                      by test_the_header_is_debug_8_nodes_30_minutes
+KILLED    the queue sums are T0's                          by test_the_names_are_t1s
+KILLED    rows.json written in another layout              by test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root
+KILLED    a run job of 9 nodes                             by test_the_counts
+KILLED    prep's node shards overlap                       by test_the_node_shards_are_disjoint_and_their_union_is_the_job
+KILLED    E7: the memory rule dropped                      by test_e7_a_node_over_the_rule_is_refused
+KILLED    E7: the factor 1.25 dropped                      by test_e7_a_node_over_the_rule_is_refused
+KILLED    E7: the margin is 1.2                            by test_e7_every_node_is_within_the_memory_rule
+KILLED    E8: B0 rows are back at their T0 peaks           by test_e7_a_node_over_the_rule_is_refused
+KILLED    E8: the stability class is at T0's peak          by test_e7_every_node_is_within_the_memory_rule
+KILLED    E8: the B0 stability rows are classed as other   by test_e7_the_generator_accepts_its_own_layout
+KILLED    E7: 8 rows on a node                             by test_e7_the_generator_accepts_its_own_layout
+KILLED    E8: another layout of 38 nodes                   by test_e7_the_layout_and_the_class_totals
+KILLED    E7: a row dropped                                by test_e7_the_rows_are_the_ones_before_the_layout_changed
+KILLED    E7: rows left over are not refused               by test_e7_a_layout_that_does_not_fit_the_rows_is_refused
+KILLED    E7: missing or repeated rows pass                by test_e7_a_missing_or_repeated_row_is_refused
+KILLED    E7: a copy of a row passes for another           by test_e7_a_missing_or_repeated_row_is_refused
+KILLED    E7: nine rows on a node                          by test_e7_a_node_of_nine_rows_is_refused
+KILLED    E7: a job over 64 rows passes                    by test_e7_a_job_over_64_rows_is_refused
+KILLED    E7: written before it is checked                 by test_e7_a_node_over_the_rule_is_refused
+KILLED    E7: the fallback is not checked                  by test_e7_a_node_over_the_rule_is_refused
+KILLED    S's prep rebuilds its set                        by test_every_row_enters_through_the_t1_entry
+KILLED    the witness keeps the old role name              by test_the_products_and_their_roles
+KILLED    the fallback list keeps the witness              by test_the_readouts_lists
+KILLED    the per-node cap is not divided by n             by test_prep_then_every_run_job_then_the_readout
+KILLED    every node runs the whole job                    by test_prep_then_every_run_job_then_the_readout
+KILLED    a run job's sums list every product              by test_prep_then_every_run_job_then_the_readout
+KILLED    prep's DONE records no members sha256            by test_prep_then_every_run_job_then_the_readout
+KILLED    the lanes keep srun's SLURM_CPUS_PER_TASK        by test_prep_then_every_run_job_then_the_readout
+KILLED    a run job ignores prep's DONE                    by test_a_run_job_refuses_without_preps_done
+KILLED    a run job ignores prep's STOP and FAILED         by test_a_run_job_refuses_after_a_prep_stop_or_failure
+KILLED    members.json's sha256 is not compared            by test_a_run_job_refuses_members_json_off_its_sha
+KILLED    a prep task's end is not read                    by test_a_run_job_refuses_if_a_prep_task_never_ended
+KILLED    prep's DONE task count is not read               by test_a_run_job_refuses_a_prep_done_that_does_not_count_its_tasks
+KILLED    a run job may exceed 64 rows                     by test_a_run_job_holds_at_most_64_rows
+KILLED    the node count is not checked                    by test_the_node_count_is_the_shard_files
+KILLED    a run job may be any queue file                  by test_the_run_and_readout_arguments
+KILLED    the readout takes any set                        by test_the_run_and_readout_arguments
+KILLED    any job name runs                                by test_the_job_must_be_in_the_fs4t1_family
+KILLED    any QOS runs                                     by test_prep_qos_and_timelimit_are_debug_and_0_30
+KILLED    gpu_debug is refused                             by test_e5_gpu_debug_is_the_only_gpu_qos
+KILLED    any GPU QOS runs                                 by test_e5_gpu_debug_is_the_only_gpu_qos
+KILLED    gpu_debug_* runs                                 by test_e5_gpu_debug_is_the_only_gpu_qos
+KILLED    a run job back to debug                          by test_e6_a_run_job_is_regular_and_0_45
+KILLED    a run job accepts any TimeLimit                  by test_e6_a_run_job_is_regular_and_0_45
+KILLED    gpu_regular is refused                           by test_e6_a_run_job_is_regular_and_0_45
+KILLED    prep widened to regular                          by test_e6_prep_and_the_readout_refuse_regular
+KILLED    the readout widened to regular                   by test_e6_prep_and_the_readout_refuse_regular
+KILLED    E7: any named limit runs                         by test_e7_a_run_jobs_limit_is_0_45_or_1_00
+KILLED    E7: 1:00 is refused                              by test_e7_a_run_jobs_limit_is_0_45_or_1_00
+KILLED    E7: the default is 1:00                          by test_e7_a_run_jobs_limit_is_0_45_or_1_00
+KILLED    E7: the argument is ignored                      by test_e7_a_run_jobs_limit_is_0_45_or_1_00
+KILLED    E7: either limit passes whichever is named       by test_e7_a_run_jobs_limit_is_0_45_or_1_00
+KILLED    E7: a 1:00 run job is charged at 0:45            by test_e7_the_charge_guard_counts_a_1_00_run_job_at_1_00
+KILLED    the lane count is not checked                    by test_e5_t0_lanes_is_an_integer_from_1_to_8
+KILLED    T0_LANES is ignored                              by test_e5_t0_lanes_is_an_integer_from_1_to_8
+KILLED    env.log loses the lanes                          by test_e5_t0_lanes_is_an_integer_from_1_to_8
+KILLED    env.log's MemTotal falls back                    by test_e5_t0_lanes_is_an_integer_from_1_to_8
+KILLED    the host check inherits the GPUs                 by test_prep_then_every_run_job_then_the_readout
+KILLED    the lane steps inherit the GPUs                  by test_prep_then_every_run_job_then_the_readout
+KILLED    the TimeLimit is not compared                    by test_prep_qos_and_timelimit_are_debug_and_0_30
+KILLED    a cap that outruns the TimeLimit starts          by test_a_cap_that_does_not_fit_the_mode_reserve_refuses
+KILLED    the readout's reserve is a run job's             by test_a_cap_that_does_not_fit_the_mode_reserve_refuses
+KILLED    the queue files are not checked                  by test_queue_files_other_than_the_committed_sums_refuse
+KILLED    a failed members compose passes                  by test_a_failed_members_compose_fails_prep
+KILLED    a failed products SHA256SUMS passes              by test_a_missing_product_fails_its_run_job
+KILLED    the readout reads only run job 0                 by test_the_readout_refuses_without_every_run_jobs_done
+KILLED    the fallback readout skips the fallback job      by test_the_readout_refuses_without_every_run_jobs_done
+KILLED    a run job's node STOP is not read                by test_the_readout_refuses_a_run_job_stop_or_failure
+KILLED    a run job's products are not checked             by test_the_readout_refuses_a_changed_product
+KILLED    a run job's sums are not DONE's                  by test_the_readout_refuses_sums_other_than_the_done_records
+KILLED    a run job's members sha256 is not read           by test_the_readout_refuses_a_run_done_at_another_members_sha
+KILLED    a run job's task count is not read               by test_the_readout_refuses_a_run_done_that_does_not_count_its_tasks
+KILLED    prep's files are not checked                     by test_the_readout_refuses_changed_prep_files
+KILLED    prep's sums are not DONE's                       by test_the_readout_refuses_changed_prep_files
+KILLED    T0's files are not sha-checked                   by test_the_readout_refuses_t0s_files_off_their_sha
+KILLED    a failed readout exits 0                         by test_a_failed_readout_fails_the_job
+KILLED    the charge guard never refuses                   by test_prep_refuses_unless_its_own_bound_fits_step_left
+KILLED    the job's own bound dropped                      by test_prep_refuses_unless_its_own_bound_fits_step_left
+KILLED    the job charges its own ledger entry             by test_prep_refuses_unless_its_own_bound_fits_step_left
+KILLED    earlier jobs' charge ignored                     by test_a_run_job_adds_the_charge_before_it_to_its_own_bound
+KILLED    only the last earlier job is charged             by test_the_readout_sums_every_earlier_jobs_charge
+KILLED    a job is not recorded in the ledger              by test_a_job_refused_at_start_is_charged_to_the_next
+KILLED    accounting lag is not read again                 by test_accounting_lag_is_read_again_not_refused
+KILLED    sacct's rc ignored                               by test_the_charge_guard_fails_closed
+KILLED    a running job's partial charge accepted          by test_the_charge_guard_fails_closed
+KILLED    a second sacct row accepted                      by test_the_charge_guard_fails_closed
+KILLED    a ledger entry that is not a job id is skipped   by test_the_charge_guard_fails_closed
+KILLED    STEP_LEFT not checked as a decimal               by test_step_left_is_a_positive_decimal
+MUTATION CHECK :: PASS (96 mutations)

@@ -63,7 +63,7 @@ GROUPS = {"flux": ("flux", "the flux"), "interaction": ("model", "the interactio
 OURS_OVER_REF7_FLUX = 6.2433433768512 / 6.32
 # passages that depend on work outside the readouts: tier3-design's wording, set on 2026-12-22. None would leave the key unmade
 # (tier3-design's final words of 2026-12-23, after the pseudo-experiments of PR 2757)
-CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested which of the two is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of the summed result's uncertainty and by more than three standard errors. The summed five-observable result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
+CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of our result's uncertainty and by more than three standard errors. Our result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
            "vp-PASSAGE-summed-closure": r"We have not tested closure or coverage of the hadronic spectra summed from the five-observable result. For the muon cross section summed from it, we ran 300 pseudo-experiments with the \SI{135}{MeV} version at each of two GENIE tunes that the analysis does not use, all with one simulated sample. In 2 of the 198 bins tested ($p_T$ $0.25$--$0.33$ with $p_\parallel$ $6$--$7~\mathrm{GeV}/c$, and $p_T$ $2.5$--$4.5$ with $p_\parallel$ $40$--$60~\mathrm{GeV}/c$), the error bars are too small: at one of the tunes they cover the truth less often than our error model predicts, in the worst case in $55\%$ of the pseudo-experiments. The joint region of all 205 bins covers the truth in none of the pseudo-experiments at either tune, so the covariance gives no calibrated joint significance."}
 
 
@@ -178,14 +178,14 @@ def agreement_passage(agr: dict) -> str:
     i = next((t for t in (f"{100 * abs(agr['integral_difference']):.{n}f}" for n in range(2, 12)) if (float(t) <= 0.5) == agr["holds"]["a"]), None)
     assert i, "the integral difference and its verdict disagree"
     n1, n2 = agr["n_over_1_sigma"], agr["n_over_2_sigma"]
-    head = "Summed over the hadronic observables, the five-observable result "
-    nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins {'differs' if n1 == 1 else 'differ'} by more than the summed result's uncertainty (limit 10), "
+    head = "Our result "
+    nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins {'differs' if n1 == 1 else 'differ'} by more than our result's uncertainty (limit 10), "
     if agr["agree"]:
         return (head + "agrees with the separate 2D unfolding within limits we set in advance. " + nums + "and none by more than twice it. "
-                "This uncertainty includes the flux and normalization, which the two results share, so these limits are easier to meet than limits on the "
+                "This uncertainty includes the flux and normalization, which the two unfoldings share, so these limits are easier to meet than limits on the "
                 "independent parts alone. We set them before computing this result, but after seeing how the two compared in the "
                 rf"\SI{{135}}{{MeV}} version. There, ${V1_BINS}$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{{MINERvA:2021owq}}, "
-                r"which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. "
+                r"which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. "
                 r"They made up as much as $28\%$ of a bin below $p_T=0.075~\mathrm{GeV}/c$, up to $5.7\%$ from $0.075$ to $0.15~\mathrm{GeV}/c$, and at most $0.3\%$ "
                 rf"above that; these three ranges hold $7$, $1$ and $14$ of the ${V1_BINS}$ bins.")
     d = agr["difference_over_sigma"]
@@ -196,7 +196,7 @@ def agreement_passage(agr: dict) -> str:
         where.append(rf"${PT[a]:g}\leq p_T<{PT[a + 1]:g}$, ${PZ[b]:g}\leq p_\parallel<{PZ[b + 1]:g}~\mathrm{{GeV}}/c$"
                      + (f", a bin with only {THIN['M205'][agr['cells'][k]]} simulated events" if agr["cells"][k] in THIN["M205"] else ""))
     places = where[0] if len(where) == 1 else "; ".join(where[:-1]) + "; and " + where[-1] if where else ""
-    verb = "difference, in units of the summed result's uncertainty, is" if len(where) == 1 else "differences, in units of the summed result's uncertainty, are"
+    verb = "difference, in units of our result's uncertainty, is" if len(where) == 1 else "differences, in units of our result's uncertainty, are"
     largest = rf"The largest {verb} at {places} (Fig.~\ref{{fig:muon-four-way}}). " if where else ""
     return (head + "differs from the separate 2D unfolding by more than the limits we set in advance. " + nums
             + rf"and ${n2}$ by more than twice it (limit none). " + largest + r"The two unfoldings use the same data, flux and detector model, so the difference comes from "
@@ -373,11 +373,11 @@ def two_p_two_h(figs: dict, proj: dict, agr: dict) -> dict:
     return {"vp-PASSAGE-2p2h": text, "vp-PASSAGE-2p2h-caption": cap, "vp-mec-overflow": f"{rest:.1f}"}
 
 
-def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, printed: list) -> dict:
-    """The sentences on the sixteen cells (R00 to R15) for any outcome, from their integrals, our uncertainties and the three hydrocarbon predictions:
-    GENIE, GENIE with MEC, the prior. ``printed`` holds the integrals as the table prints them. R00-R03 are the cells at low pT and low
+def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list, printed: list) -> dict:
+    """The sentences on the sixteen cells (R00 to R15) for any outcome, from their integrals, our uncertainties and the four hydrocarbon predictions:
+    GENIE, GENIE with MEC, the prior, NuWro. ``printed`` holds the integrals as the table prints them. R00-R03 are the cells at low pT and low
     p-parallel, R04-R07 low and high, R08-R15 high pT; the first of each four is the low-recoil cell and the second the high-q3, high-W one."""
-    assert all(len(x) == 16 for x in (f, sigma, gcv, gmec, tune, printed)) and all(x > 0 for x in (*f, *sigma, *gcv, *gmec, *tune)), "not sixteen filled cells"
+    assert all(len(x) == 16 for x in (f, sigma, gcv, gmec, tune, nuwro, printed)) and all(x > 0 for x in (*f, *sigma, *gcv, *gmec, *tune, *nuwro)), "not sixteen filled cells"
     name, lo, hi = [f"R{k:02d}" for k in range(16)], f.index(min(f)), f.index(max(f))
     v = {"vp-PASSAGE-r16-span": f"The integrals span a factor of about ${f[hi] / f[lo]:.0f}$, from ${printed[lo]}$ in {name[lo]} to ${printed[hi]}$ in {name[hi]}"}
     even = min(f[0], f[1]) > max(f[2], f[3]) and min(f[0], f[1]) >= 0.8 * max(f[0], f[1])
@@ -387,17 +387,17 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, printed: li
         (even and n >= 1.5, "How the cross section divides among the hadronic cells depends on the muon kinematics."),
         (even, r"At low $p_T$ and low $p_\parallel$, the low-recoil cell R00 and the high-$q_3$, high-$W$ cell R01 are the largest, and about equal."),
         (n >= 1.5, rf"At low $p_T$ and high $p_\parallel$, the low-recoil cell R04 holds about ${times}$ times as much as the next.")) if ok)
-    below = sum(g[k] < f[k] for g in (gcv, gmec, tune) for k in range(8, 16))
-    some = rf"the three hydrocarbon predictions fall below the data in ${below}$ of $24$ comparisons in the eight high-$p_T$ cells"
-    v["vp-PASSAGE-r16-below"] = "In central value, " + (r"every hydrocarbon prediction falls below the data in every high-$p_T$ cell" if below == 24 else some)
+    below = sum(g[k] < f[k] for g in (gcv, gmec, tune, nuwro) for k in range(8, 16))
+    some = rf"the four hydrocarbon predictions fall below the data in ${below}$ of $32$ comparisons in the eight high-$p_T$ cells"
+    v["vp-PASSAGE-r16-below"] = "In central value, " + (r"every hydrocarbon prediction falls below the data in every high-$p_T$ cell" if below == 32 else some)
     v["vp-PASSAGE-r16-below-caption"] = "In central value, " + (
-        r"all three hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell" if below == 24 else some)
+        r"all four hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell" if below == 32 else some)
     v["vp-PASSAGE-r16-below-conclusions"] = (
-        r"All three hydrocarbon generator predictions lie below the unfolded central values in every high-$p_T$ cell" if below == 24 else "In central value, " + some)
-    far = [name[k] for k in range(16) if all(abs(g[k] - f[k]) > 2 * sigma[k] for g in (gcv, gmec, tune))]
-    v["vp-PASSAGE-r16-far"] = ("All three miss " + (far[0] if len(far) == 1 else ", ".join(far[:-1]) + " and " + far[-1])
+        r"All four hydrocarbon generator predictions lie below the unfolded central values in every high-$p_T$ cell" if below == 32 else "In central value, " + some)
+    far = [name[k] for k in range(16) if all(abs(g[k] - f[k]) > 2 * sigma[k] for g in (gcv, gmec, tune, nuwro))]
+    v["vp-PASSAGE-r16-far"] = ("All four miss " + (far[0] if len(far) == 1 else ", ".join(far[:-1]) + " and " + far[-1])
                                + " by more than twice the per-cell uncertainty, used here as a scale rather than a test.") if far else (
-        "In no cell do all three miss by more than twice the per-cell uncertainty, used here as a scale rather than a test.")
+        "In no cell do all four miss by more than twice the per-cell uncertainty, used here as a scale rather than a test.")
     moved = [k for k in range(16) if abs(gmec[k] - gcv[k]) >= 0.1 * sigma[k]]                  # ANSWER.md, C6: less can't matter here
     closer = sum(abs(gmec[k] - f[k]) < abs(gcv[k] - f[k]) for k in moved)
     v["vp-PASSAGE-r16-mec"] = (f"In central value, adding Valencia MEC moves the prediction closer to the data in ${closer}$ of the sixteen cells and farther from it "
@@ -525,11 +525,11 @@ def frozen_claims(proj: dict, comp: dict, figs: dict, dp: dict, g: dict) -> dict
     over, limit = [sum(abs(x) > k for x in each) for k in (1, 2)], chi2_limit(ndf)
     f, C, high = dp["f"], dp["matrices"][REPORTED[0]], range(8, 16)
     pred = {p["name"]: p["g"] for p in g["predictions"]}
-    three = {n: pred[n] for n in ("genie_cv", "genie_mec", "mnvtune_v1")}
-    below = sum(x[k] < f[k] for x in three.values() for k in high)
+    four = {n: pred[n] for n in ("genie_cv", "genie_mec", "mnvtune_v1", "nuwro")}
+    below = sum(x[k] < f[k] for x in four.values() for k in high)
     unc = math.sqrt(sum(C[i][j] for i in high for j in high))
-    summed = {n: sum(f[k] - x[k] for k in high) / unc for n, x in three.items()}
-    least = min((f[k] - x[k]) / math.sqrt(C[k][k]) for x in three.values() for k in high)
+    summed = {n: sum(f[k] - x[k] for k in high) / unc for n, x in four.items()}
+    least = min((f[k] - x[k]) / math.sqrt(C[k][k]) for x in four.values() for k in high)
     off, lag = abs(m["integral_ratio"] - 1), neighbor_differences(comp["cells"], each)
     e = figs["two_p_two_h"]
     (ours, cv, mec), low = (sum(e[k][:3]) for k in ("ours", "genie", "genie_mec")), sum_sigma(proj["views"]["P-Eav"], (0, 1, 2))
@@ -538,16 +538,16 @@ def frozen_claims(proj: dict, comp: dict, figs: dict, dp: dict, g: dict) -> dict
         "1 the integral within 1% of MINERvA's, the shape off by more than their uncertainty": (off < 0.01 and chi2 > limit, {
             "difference of the integrals": off, "shape-only chi2 with MINERvA's covariance": chi2, "ndf": ndf, "95% limit": limit,
             "bins beyond MINERvA's uncertainty": over[0], "beyond twice it": over[1]}),
-        "2 all three hydrocarbon predictions below our central values at high pT, in each of the eight regions": (below == 24, {
-            "comparisons below the data, of 24": below, "summed over R08-R15, in our uncertainty": summed, "smallest of the 24, in our uncertainty": least}),
+        "2 all four hydrocarbon predictions below our central values at high pT, in each of the eight regions": (below == 32, {
+            "comparisons below the data, of 32": below, "summed over R08-R15, in our uncertainty": summed, "smallest of the 32, in our uncertainty": least}),
         "3 the integrated cross section to about N%": (off <= MINERVA_INTEGRAL and f"{100 * off:.0f}" != "0", {
             "difference of the integrals": off, "MINERvA's uncertainty": MINERVA_INTEGRAL, "N": f"{100 * off:.0f}"}),
         "4 a correlated shape difference of undetermined origin": (chi2 > ndf and lag > 0.14, {
             "shape-only chi2": chi2, "ndf": ndf, "correlation of the differences in neighboring bins": lag, "also needed": "no test has found the origin"}),
         "5 2p2h closes more than half of the gap below 0.4 GeV": (bool(e["below_0.4_GeV"]["sentences_hold"]) and 50 < share <= 100 and ours - cv > 2 * low, {
             "share closed, percent": share, "gap in our uncertainty": (ours - cv) / low, "remaining gap in our uncertainty": (ours - mec) / low}),
-        "6 all three below in every high-pT cell, no calibrated significance": (below == 24, {
-            "comparisons below the data, of 24": below, "also needed": "no calibrated test at 139.57 MeV exists"})}
+        "6 all four below in every high-pT cell, no calibrated significance": (below == 32, {
+            "comparisons below the data, of 32": below, "also needed": "no calibrated test at 139.57 MeV exists"})}
 
 
 def sixteen_of(dp: dict, g: dict, comp: dict, printed: dict) -> dict:
@@ -563,12 +563,13 @@ def sixteen_of(dp: dict, g: dict, comp: dict, printed: dict) -> dict:
         there = comp["muon_quadrants"][q]
         assert abs(there["sigma_ours"] / (1 + there["difference"]) / own - 1) < 1e-8, f"{q}: the data product and the projection are not the same measurement"
     pred = {p["name"]: p for p in g["predictions"]}
-    for n, words in (("genie_cv", "; CH, analysis definitions"), ("genie_mec", "; CH, analysis definitions"), ("mnvtune_v1", "the analysis MC truth: prior")):
+    for n, words in (("genie_cv", "; CH, analysis definitions"), ("genie_mec", "; CH, analysis definitions"), ("mnvtune_v1", "the analysis MC truth: prior"),
+                     ("nuwro", "; CH, run directly on hydrocarbon; analysis definitions")):
         p = pred[n]
         assert words in p["label"], f"{n}: the readout's label lacks '{words}'"
         assert p["reported_covariance"] == REPORTED[1] and p["cells"] == name, f"{n}: another covariance, or not the sixteen cells"
         assert all(abs(a / b - 1) < 1e-12 for a, b in zip(p["f"], f, strict=True)), f"{n}: compared with other integrals than the data product's"
-    return sixteen(f, [math.sqrt(C[i][i]) for i in range(16)], *(pred[n]["g"] for n in ("genie_cv", "genie_mec", "mnvtune_v1")),
+    return sixteen(f, [math.sqrt(C[i][i]) for i in range(16)], *(pred[n]["g"] for n in ("genie_cv", "genie_mec", "mnvtune_v1", "nuwro")),
                    [printed[f"f-{n}"] for n in name])
 
 
@@ -679,7 +680,8 @@ def made_up_cells() -> tuple[dict, dict, dict, dict]:
     dp["relative_sigma"] = rel["dp"]
     g = {"predictions": [{"name": n, "label": t, "reported_covariance": REPORTED[1], "cells": name, "f": list(f), "g": [x * q for q in f]} for n, t, x in (
         ("genie_cv", "GENIE 2.12.10 CV, no MEC; CH, analysis definitions", 0.9), ("genie_mec", "GENIE 2.12.10 + Valencia MEC; CH, analysis definitions", 0.95),
-        ("mnvtune_v1", "MINERvA Tune v1, the analysis MC truth: prior (not an independent prediction)", 0.92))]}
+        ("mnvtune_v1", "MINERvA Tune v1, the analysis MC truth: prior (not an independent prediction)", 0.92),
+        ("nuwro", "NuWro 21.09; CH, run directly on hydrocarbon; analysis definitions", 0.93))]}
     return dp, g, {"relative_sigma": rel["s1"]}, {f"f-{n}": f"{q / 1e-40:.2f}" for n, q in zip(name, f)}
 
 
@@ -763,7 +765,7 @@ def hook_test(say) -> None:
             return from_committed(Path(folder), dp, g, s1, printed, pins)
     proj, agr, comp = made_up()
     dp, g, s1, printed = made_up_cells()
-    c = [g["predictions"][k]["g"] for k in (0, 1, 2)]
+    c = [g["predictions"][k]["g"] for k in (0, 1, 2, 3)]
     want = {**values(proj, agr, comp, figs=made_up_figures(proj)),
             **sixteen(dp["f"], [0.05 * q for q in dp["f"]], *c, [printed[f"f-R{k:02d}"] for k in range(16)]), **cell_sources(dp, s1)}
     say(run() == want, "from files: the values of the three readouts, of the figures and of the sixteen cells")
@@ -814,7 +816,7 @@ def self_test() -> int:
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
     say("agrees with the separate" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
         and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, "
-            "which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
+            "which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
     far = made_up()
     far[2]["with_minerva_M205"].update(integral_ratio=0.976)
     say(values(*far, choices=text, flux_ratio=0.988)["vp-int-dpct-whole"] == "2", "an integral 2.4% below Ref. [7]'s: about 2%")
@@ -832,7 +834,7 @@ def self_test() -> int:
     say("is done. We have not added it to the quoted uncertainty. We set these limits before" in t, "the differ passage's end")
     say("The largest" not in t, "no bin over one unit of uncertainty: no sentence on the largest differences")
     t = agreement_passage(differ(made_up(), 0.0, 1, 1)[1])
-    say("The largest difference, in units of the summed result's uncertainty, is at $0" in t and ";" not in t, "one such bin: one is named")
+    say("The largest difference, in units of our result's uncertainty, is at $0" in t and ";" not in t, "one such bin: one is named")
     w = made_up()[0]["views"]
     say(neighbors(w)["vp-PASSAGE-neighbor-correlation"] == "Neighboring bins are strongly correlated in $E_{\\mathrm{avail}}$, $q_3$ and $W$.", "strong neighbors in three of five binnings")
     for name in HADRONIC:
@@ -881,7 +883,7 @@ def self_test() -> int:
     x = values(*made_up())
     say("vp-int-ratio-fluxcorr" not in values(*made_up(), flux_ratio=None), "no flux ratio: no key")
     say(f"{100 * (1 - OURS_OVER_REF7_FLUX):.1f}" == "1.2" and x["vp-int-ratio-fluxcorr"] == "0.998", "our flux is 1.2% below Ref. [7]'s, as the note says")
-    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested which of the two is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("We have not tested closure or coverage of the hadronic spectra"), "the two set passages")
+    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("We have not tested closure or coverage of the hadronic spectra"), "the two set passages")
     y = made_up()
     z = values(*y, figs=made_up_figures(y[0]))
     t = z["vp-PASSAGE-2p2h"]
@@ -984,7 +986,7 @@ def self_test() -> int:
         ("no low-recoil excess at all: the caption", lambda p: prior(p, "J-Eav-W", [x / 0.9 for x in views(p, "J-Eav-W")["f_B"]]), "vp-PASSAGE-w-caption",
          "The five-observable result, summed over the other observables, compared with"),
         ("a difference of 0.503%", lambda p: differ(p, 0.00503, 0, 0), "vp-PASSAGE-agreement",
-         r"Summed over the hadronic observables, the five-observable result differs from the separate 2D unfolding by more than the limits we set in advance. The integrals differ by $0.503\%$"))
+         r"Our result differs from the separate 2D unfolding by more than the limits we set in advance. The integrals differ by $0.503\%$"))
     for what, change, key, start in outcomes:
         p = made_up()
         change(p)
@@ -1003,8 +1005,8 @@ def self_test() -> int:
     f = [2.0, 1.8, 0.3, 0.4, 5.0, 1.0, 0.5, 0.2, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0]
     text16 = [f"{q:.2f}" for q in f]
 
-    def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05):
-        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], text16)
+    def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05, d=0.93):
+        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f], text16)
     t = cells()
     say(t["vp-PASSAGE-r16-span"] == "The integrals span a factor of about $40$, from $0.20$ in R07 to $8.00$ in R14", "sixteen cells: the span")
     say(t["vp-PASSAGE-r16-split"].startswith("How the cross") and "about equal" in t["vp-PASSAGE-r16-split"] and "about $5$ times" in t["vp-PASSAGE-r16-split"], "both sentences on the split")
@@ -1013,12 +1015,14 @@ def self_test() -> int:
     say("R00" not in cells([2.0, 1.8, 1.9, 0.4, *f[4:]])["vp-PASSAGE-r16-split"], "a third cell between them: the same")
     say("about $1.5$ times" in cells([*f[:4], 1.52, *f[5:]])["vp-PASSAGE-r16-split"], "a ratio below 3 keeps one decimal")
     say(cells([2.0, 1.0, 0.3, 0.4, 1.2, *f[5:]])["vp-PASSAGE-r16-split"] == "", "neither: no sentence")
-    say(all("every high-$p_T$ cell" in t[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "all 24 below")
+    say(all("every high-$p_T$ cell" in t[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "all 32 below")
+    say("in $24$ of $32$ comparisons" in cells(d=1.05)["vp-PASSAGE-r16-below"] and "All four" not in cells(d=1.05)["vp-PASSAGE-r16-below-conclusions"], "NuWro alone above the data")
+    say(cells(sig=0.02, d=0.97)["vp-PASSAGE-r16-far"].startswith("In no cell do all four miss"), "NuWro alone within twice our uncertainty")
     u = cells(b=1.05)
-    say(all("fall below the data in $16$ of $24$ comparisons" in u[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "16 of 24 below")
-    say(t["vp-PASSAGE-r16-far"].startswith("In no cell do all three miss") and cells(sig=0.02)["vp-PASSAGE-r16-far"].startswith("All three miss R00, R01"), "cells that all three miss by more than twice our uncertainty")
-    one = sixteen(f, [0.02 * q if k == 8 else q for k, q in enumerate(f)], *([x * q for q in f] for x in (0.9, 0.95, 0.92)), text16)["vp-PASSAGE-r16-far"]
-    say(one.startswith("All three miss R08 by more"), "one such cell")
+    say(all("fall below the data in $24$ of $32$ comparisons" in u[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "24 of 32 below")
+    say(t["vp-PASSAGE-r16-far"].startswith("In no cell do all four miss") and cells(sig=0.02)["vp-PASSAGE-r16-far"].startswith("All four miss R00, R01"), "cells that all four miss by more than twice our uncertainty")
+    one = sixteen(f, [0.02 * q if k == 8 else q for k, q in enumerate(f)], *([x * q for q in f] for x in (0.9, 0.95, 0.92, 0.93)), text16)["vp-PASSAGE-r16-far"]
+    say(one.startswith("All four miss R08 by more"), "one such cell")
     say("in $16$ of the sixteen cells and farther from it in $0$." in t["vp-PASSAGE-r16-mec"] and "in $0$ of the sixteen cells and farther from it in $16$." in cells(b=1.2)["vp-PASSAGE-r16-mec"]
         and "In the other" not in t["vp-PASSAGE-r16-mec"], "MEC closer or farther")
     say(cells(b=0.904)["vp-PASSAGE-r16-mec"].endswith("in $0$. In the other $16$, it changes the prediction by less than a tenth of our uncertainty."), "MEC changes almost nothing")
@@ -1063,7 +1067,7 @@ def main(argv: list[str]) -> int:
         return self_test()
     if argv[:1] == ["--keys"] and argv[1:]:
         y = made_up()
-        made = {**values(*y, flux_ratio=1.0, figs=made_up_figures(y[0])), **sixteen(*([1.0] * 16 for _ in range(5)), ["1"] * 16),
+        made = {**values(*y, flux_ratio=1.0, figs=made_up_figures(y[0])), **sixteen(*([1.0] * 16 for _ in range(6)), ["1"] * 16),
                 **cell_sources(*made_up_cells()[0:3:2])}
         for k in missing([Path(p).read_text(encoding="utf-8") for p in argv[1:]], made):
             print(k)

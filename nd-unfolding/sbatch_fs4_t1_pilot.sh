@@ -9,9 +9,9 @@
 #SBATCH --no-requeue
 #SBATCH --job-name=fs4t1_pilot
 #SBATCH --export=ALL,HOME=/global/homes/j/josephrb
-# Fix study step (iv), T1: the one-node pilot (T1 erratum 7, section 4; STEP4-T1-INTERFACE-SPEC-ERRATUM-7.md).
-# Runs one node file of the rerun's queue, job-1-node-5.tsv (1 R stability, 3 R other, 3 B0 stability rows), to measure
-# each row's time and peak memory. The rows' commands are the node file's with two paths changed: --root names the
+# Fix study step (iv), T1: the second one-node pilot (T1 erratum 8, section 3; STEP4-T1-INTERFACE-SPEC-ERRATUM-8.md).
+# Runs five named rows of the rerun's queue (1 R stability, 2 B0 stability, 2 other B0 rows; fs4_t1_pilot.PILOT_IDS), to
+# measure each row's time and peak memory. The rows' commands are run.tsv's with two paths changed: --root names the
 # stopped root, read only, for prep's sets and members.json; --out goes under this pilot's own directory.
 #   sbatch ... sbatch_fs4_t1_pilot.sh <deploy> <pin> <pilot dir>
 # Refuses (exit 2, before anything is written) unless: Slurm's readback shows QOS gpu_regular, TimeLimit 01:15:00 and one
@@ -56,7 +56,8 @@ python3 -c "import lightgbm, scipy, numpy" >> "$ENVLOG" 2>&1 || fail "the enviro
 H="$D/nd-unfolding/fs4_t1_pilot.py"
 python3 -I -B "$H" check || fail "the inputs are not all there"
 
-mkdir -p "$OUT/records" "$OUT/logs" "$OUT/products" || fail "cannot make $OUT"
+# without -p: it fails if another job made $OUT since the check above, so all that is deleted below is this job's own
+mkdir "$OUT" && mkdir "$OUT/records" "$OUT/logs" "$OUT/products" || fail "cannot make $OUT"
 R="$OUT/records"
 STEP_PID=; MEM_PID=
 finish() {   # however the job ends: stop the lanes and the sampler, report, then delete the products and logs

@@ -1,0 +1,1 @@
+7286b2782bda7c112e50ecdb91d30291c40bc5f6a5c8d1ebee12719a6df3d1fe  /tmp/claude-1000/s/213295055587/scratchpad/sm/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/connect_small139.sh

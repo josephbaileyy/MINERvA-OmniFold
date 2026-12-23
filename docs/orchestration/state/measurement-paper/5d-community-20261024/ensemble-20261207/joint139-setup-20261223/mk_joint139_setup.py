@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 SMALL = ENS / "small139-20261222"
-C = ""                                              # the frozen commit: the merge that brings the last ratio files to main. Filled in before use
+C = "c7e36f6f3a76a18345505f3be35b66620c3d7233"      # the frozen commit: the merge of #2809, the last change to the programs
 
 
 def load(p):
@@ -47,7 +47,7 @@ def head(commit, jobs):
             (b"sparse clone at the producer commit, checked; both inputs and v2's central re-hashed in full; ONE held job on one CPU node, read back,\n# then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted.",
              b"sparse clone at the frozen commit, checked; every input looked for; then the fixed list of jobs, the first one on hold and all others\n# waiting for it, read back, and the first released. Any failure from sbatch on cancels them all by name. Nothing is deleted."),
             (f"C={S.C}; TAG=producer-abdc88c5-ki113\n".encode(), f"C={commit}\n".encode()),
-            (b"J=joint139setup; ACC=m5425\n", f"J=joint139setup; JP=j139s-; NJOBS={jobs}; ACC=m5425\nPY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n".encode()),
+            (b"J=joint139setup; ACC=m5425\n", f"J=joint139setup; JP=j139s_; NJOBS={jobs}; ACC=m5425\nPY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n".encode()),
             (b"TL=02:30:00; NODE_H=2.5                            # one node; the director's cap for both runs is 3 node-hours",
              b"NODE_H=12                                          # the declaration's limit for the setup; about 8.8 expected"),
             (b"NEED_KIB=5242880; NEED_INODES=2000                 # 5 GiB: 0.75 GiB of clone, 81 products and the logs",
