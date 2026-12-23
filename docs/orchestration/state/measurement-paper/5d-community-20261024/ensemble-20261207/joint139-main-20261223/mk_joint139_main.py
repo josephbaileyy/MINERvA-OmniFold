@@ -32,7 +32,9 @@ sha, once, END = M.sha, M.once, M.END
 NAMES = [(b"joint139setup", b"joint139main"), (b"joint139-setup-20261223", b"joint139-main-20261223"), (b"mk_joint139_setup.py", b"mk_joint139_main.py"),
          (b"The setup runs of the joint generator tests at 139.57 MeV", b"The power and calibration run of the joint generator tests at 139.57 MeV"),
          (b"The setup runs of JOINT-139", b"The power and calibration run of JOINT-139")]
-SECONDS = 1800                                                              # the login step's own limit. TO BE SET from the time that the setup runs' submission took
+# The login step's own limit. The setup runs' submission took 72 s before its first job, then 2.0 s per job on average and 4 s at most (Slurm's submit times of 63767953 and
+# 63767983, cov2d, 2026-12-23). For 314 jobs that is about 12 minutes. At 4 s for every job, with all three looks at the queue (90 s of waiting), it is 24 minutes.
+SECONDS = 1800
 
 
 def edited(raw, edits):

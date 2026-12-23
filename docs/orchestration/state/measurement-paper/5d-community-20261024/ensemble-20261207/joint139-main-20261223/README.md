@@ -26,7 +26,9 @@ go over 240 node-hours. The jobs stop by themselves; nobody decides anything dur
 **If the submission stops or the connection breaks,** the setup runs' README holds, with two differences: the jobs are named `j139_…`, and the login step may take SECONDS (in
 `mk_joint139_main.py`) plus three minutes. After a fault in the run, `rounds139.py end` runs only if the director's amendment says so, on its own GO.
 
-**Still to be set, from the setup runs:** SECONDS (their submission's time per job), and the largest size of the copy (their products' sizes) with the time that a copy of that size needs.
+**How long the submission takes:** about 12 minutes for 314 jobs, by the setup runs' 2.0 seconds per job. SECONDS is 30 minutes, which also covers 4 seconds for every job.
+
+**Still to be set, from the setup runs:** the largest size of the copy (their products' sizes), with the time that a copy of that size needs.
 
 **Tests:** `python3 -B tests/test_joint139_main.py`. The login step runs for real on stub Slurm commands, with a real sparse clone of HEAD plus a made-up set of frozen files.
 **Replaced in the tests:** the inputs, the checks of the design and of the committed ratio files, the clone from GitHub, and Slurm. The jobs themselves are tested in `nd-unfolding/joint139`.
