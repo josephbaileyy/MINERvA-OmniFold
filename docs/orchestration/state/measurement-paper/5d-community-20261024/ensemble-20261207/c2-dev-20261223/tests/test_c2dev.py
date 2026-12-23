@@ -34,7 +34,8 @@ STUBS = {
                 'a=($(cat /pscratch/sbatch.args)); g() { local i; for i in "${!a[@]}"; do [ "${a[$i]}" = "$1" ] && echo "${a[$((i + 1))]}"; done; }\n'
                 'echo "JobId=4242 JobName=$(g -J) Account=$(g -A) QOS=gpu_$(g -q) JobState=PENDING Reason=JobHeldUser TimeLimit=$(g -t) NumNodes=$(g -N) Features=gpu&a100 x"',
     "srun": 'while [[ $1 == --* ]]; do echo "$1" >> /pscratch/srun.args; shift; done\nexec "$@"',
-    # Two lanes take a row by mkdir. With GNU's only one can succeed. Ubuntu 26.04's (uutils 0.8 and before) can tell both that they made the folder.
+    # Two lanes take a row by mkdir, so only one may succeed. On GitHub's Ubuntu 26.04 its mkdir (uutils 0.10.0) told both so in 69 of 1500 pairs,
+    # GNU's in none (README, "A row that ran twice on GitHub").
     "mkdir": '[ "$1" = --version ] && [ -e /pscratch/uutils ] && { echo "mkdir (uutils coreutils) 0.8.0"; exit; }\n'
              'p=/usr/bin/gnumkdir; [ -x "$p" ] || p=/usr/bin/mkdir; exec "$p" "$@"',
 }

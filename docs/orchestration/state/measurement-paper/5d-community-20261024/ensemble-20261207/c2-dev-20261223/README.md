@@ -57,6 +57,14 @@ The director:
 
 `tests/test_records.py` (20 tests) and `tests/faults_records.py` (82 planted faults, all caught; it first runs an unchanged copy) check `records.py`. A Codex task wrote them.
 
+## A row that ran twice on GitHub
+On 23 December the rehearsal failed four times on GitHub: "row D256_c0.001_k1_s700000 ended with 1 and no result", although its product was there. In the failure whose error output was kept, both lanes had
+taken the row, and the second run found the product of the first (`FileExistsError`).
+- **Cause:** a lane takes a row by `mkdir`. Measured on GitHub's Ubuntu 26.04 (#2785, run 51301912551): of 1,500 pairs of calls at the same time, both succeeded 69 times with its `mkdir` (uutils 0.10.0), and never with GNU's (9.7).
+- **After the test used GNU's there:** 542 rehearsed smokes in that run, no failure. Before, the same repeats had failed.
+- **Ruled out:** a full `/dev/shm` (at least 6.2 GiB free in all repeats).
+- **For the real jobs:** see "How a job works", point 2.
+
 ## The nine configurations
 Made on 23 December at 07:14Z in one call, on a checkout of main at 9034f66a932726e7db9b5b79509c68d7129e42fb, with `smooth_dev.py`
 56ee13d0f3def649ef01cfee0453daaefde0d9421a7816f7ddd6657dc7c9258c, Python 3.11.14, numpy 1.26.4 and one thread:
