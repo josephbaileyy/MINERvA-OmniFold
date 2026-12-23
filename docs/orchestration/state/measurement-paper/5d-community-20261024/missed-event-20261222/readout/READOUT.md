@@ -4,8 +4,8 @@ PRELIMINARY, not released. COVFIX and tune-generator lanes: do NOT open or read 
 By bias-plan, 2026-12-23, MISSEVT-READ. One start of met_read.py, exit code 0. Simulated data only. No outcome changes a version 2 number. Not note text: tier3-design words any closure claim.
 
 ## Read this first
-**Part A's "doesn't" comes only from OD, an arm built for this test, in which the detected events have their exact true weights.** In the method as used (B0), the transfer from detected to missed events "works" in all 64 readings.
-In B0, most of the error on the missed events is inherited: step 1 already gives the detected events a wrong weight, and the transfer passes it on. The verdict itself is the declared one and stays as it is.
+**Part A's "doesn't" comes only from OD, the declaration's main run for Part A, in which the detected events have their exact true weights.** In the method as used (B0), the transfer from detected to missed events "works" in all 64 readings.
+In B0, most of the error on the missed events is inherited: step 1 already gives the detected events a wrong weight, and the transfer passes it on. Part of that could still come from the transfer in earlier iterations; only S at GiBUU measures this (Part A, below). The verdict itself is the declared one and stays as it is.
 
 ## The two verdicts
 - **Part A, the fit: "doesn't".** With exact weights for the detected events, the regressor doesn't always carry the detected events' weights over to the missed events within 1% of a cell's cross section.
@@ -55,12 +55,15 @@ In every variation, some fine cells (41 to 3,264 of 65,856) use the declared sub
 
 This doesn't affect any cell's "works" or "doesn't": they hold for any smaller noise too. It may have turned other cells into "can't tell".
 
+(Added after the read: here no cell says "can't tell".)
+
 The missed events' sums are differences of two larger sums that agree only to 4.3e-4. In other fine cells the sum may therefore be too small, and the error bar too narrow. This test did not measure by how much.
 
 - For every "works", b_raw + h is under 1%; the largest is 0.43% in R11. That is why the second sentence is the one used.
 - These sentences were fixed before the read: READOUT-WORDING.md 680e99690bc7633e14032d1f9d2a814e8273ade09bd77f25d82cfef0e25ee021.
 
 ## Files
+The two sha256 below are those of the originals. The committed copies have one label line more, so their sha256 differ.
 - readout.json, as met_read.py wrote it: fd7c79707eeec5116be8ba3d43087dfc77194aad3d60252f4c1bb5d765931e01
 - readout.txt, as met_read.py wrote it: 0f687e035c51365f2d182cb06f832366ecd1fd9c12b19b09286f1cee1a68c8e2
 - met_read.py 2d1a8600e5dfef8fd7251fa05de10f6b72d3d2ca4521d4dd8c0992ba1c7854e0, declaration 1fc9f2c603d1f3e2288a26a945ada94275406154f9c177f58cb69d8eeb20ba3c
