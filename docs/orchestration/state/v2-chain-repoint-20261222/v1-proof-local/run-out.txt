@@ -1,0 +1,9 @@
+17 of 17 files are here and match their record; not here or different: rows []
+copied 17 files
+chain rc=0
+[chain] vf-with deposit_check: rc 0, 0.3 s
+[chain] vf table: rc 0, 0.3 s
+[chain] done: 111 records in /home/agent/v1proof-local-20261222/run/chain.json
+left out 62 of version 1's files; {'bit for bit': 78, 'equal after the replacements': 74, 'numbers differ': 0, 'something else differs': 0}; missing []; extra []
+numbers that differ 0; largest absolute None; largest relative None
+results (all but logs/) that differ: []
