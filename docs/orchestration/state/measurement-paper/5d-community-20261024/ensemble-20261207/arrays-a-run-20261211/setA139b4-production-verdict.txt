@@ -1,0 +1,29 @@
+setA139b4 (batch 4 of set A at DEF 139, data bootstrap b1331-b2000) PRODUCTION at M 0cd78f529830eef1c187196006a269a946235f1f:
+VERDICT by the stated rule (ibu-chi, 2026-12-22). The ruling is the director's. Under GO-SETA139B4-SUBMIT-1222 and
+GO-SETA139B4-ENDFETCH-1222 (form sha256 f1af661eca5c45bdcf4097802c6883e2ba9d69861c48d3b04c76510bd3c13132).
+
+Inputs, both committed unread before they were read (prot CLEAN on both):
+- the submit OUT  setA139b4-submit-20261222T200500Z/ (commit 39c39d18): first 63706201, main 63706202_0-41, repeat 63706203_0-41,
+  PW /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b4-20261222T200502Z
+- the end-fetch OUT  setA139b4-fetch-20261222T232917Z/  (commit f1b4691e710c6c88a22937c1040d145b7d914942, s.out
+  c63795cc707f17cfc533b6afd36c08d6fbe06f1026db054ba5d5b5f9e3e6a34d, last line "end=2026-12-22T23:30:09Z rc=0")
+
+Checks:
+1. Jobs: 85 of 85 tasks COMPLETED 0:0, and every step of them, in the fetch's own sacct; cov2d's committed status read
+   b8490732 says the same of the tasks. first 73 s; main 3,172-3,508 s (limit 4,500 s); repeat 794-961 s (limit 1,800 s).
+   The tasks' elapsed times add up to 49.05 h, one node each.
+2. check_packing_arrays_a.py (at M) on the fetch's s.out: rc 0, "PACKING PASS".
+3. Every printed file, 259 of 259, is at its printed sha256. All 85 pass records have class setA139b4, deploy_commit 0cd78f52,
+   producer_commit 1a087925, table f0a429ce (= tables/SHA256SUMS at M), plan 32cc8ef3 (= plan.json at M) and pass_all true.
+4. Main members: 670 of 670 rc 0, verdict PASS, all ten checks true, 740.1-867.2 s. They are exactly data_b1331_j1431 to
+   data_b2000_j2100, each once.
+5. C-REPEAT, one witness a task, 42 of 42, each on another node than its main run: column and union files bitwise equal,
+   product comparison PASS.
+6. Repeat files: for all 42 witnesses the files of both runs are in the fetch's manifest at the recorded sha256, the
+   column present with the same size in both.
+
+The outputs are beside the fetch as setA139b4-fetch-20261222T232917Z-*. The tools are committed already and are unchanged:
+fetch-20261221T172333Z-summarize.py, periods139r-fetch-20261222T224350Z-cverdict.py and -filescheck.py.
+
+VERDICT by the rule: PASS (670 members + 42 repeat witnesses). Class verification is NOT claimed here: it runs under its own GO,
+and the assembly may use the batch only after it passes.
