@@ -20,9 +20,14 @@ mutant harnesses cite it.
   - One rule is new: a list branch without any entry in the graded events is not usable (B4, the director's rule).
   - The program first compares the shape of every branch it will read with the file's own description, and prints all
     differences at once (G0-S).
+  - A branch with another shape than expected gets no graded line, even if it could be read, so it can't cause a STOP
+    (the review of #2827). If the match of the events needs it, the whole sample gets none.
+  - The four secondary-candidate arrays must be lists, in every file (the director). The part of C1 for arrays of a
+    fixed size is gone: such an array is now a difference in shape.
   - A branch that can't be read no longer stops the other branches.
   - The made-up files take their shapes from the survey (`survey_shapes.tsv`), not from the program.
-- **What did not change:** every other STOP rule.
+- **What did not change:** the other STOP rules. Three of them now cover more, because the branch became a list: B3, C1
+  and C3 also apply to it, and A2 to A4 also to its `_sz`.
 
 Every repo citation below is checked by `check_citations.py` (in `../../../cresp-axis-check-20261219/`) against
 `citations.tsv` in this directory. Its output is `citations-check.txt`.
@@ -62,11 +67,15 @@ would only double its own output to cover them. **Ruled (O3):** G3's declaration
 
 **G0-S. Shapes, before anything else (metadata only).**
 - For every 1B AnaTuple, the selected set and the bkgaware reference, the program compares each branch whose entries it
-  reads with the form it expects: one number per event, a list with its own `_sz`, or the vertex's four numbers. The
-  secondary-candidate arrays may be lists or fixed-size arrays, as before.
+  reads with the form it expects: one number per event, a list with its own `_sz` (the list branch and the four
+  secondary-candidate arrays), or the vertex's four numbers.
 - It prints every difference in one go, then one line with the counts. It goes on whatever it finds.
 - A difference makes G0 INCOMPLETE. It is not a STOP: it says that the program or a file is not as expected, and nothing
   about whether a branch is filled. The generator files are not opened for this.
+- **Nothing is graded from a branch with a difference:** it gets no B, V or C line, because a count of it could look like
+  an unfilled branch. If the match of the events needs it (an identity, the vertex, a branch of the selected set), its
+  whole sample gets no line, and without the reference's `sim_pass` there is no reference count. The same holds for a
+  file that couldn't be read for the comparison.
 
 **G0-A. Presence and schema, all 12 playlists (metadata only).**
 - For one MC and one data AnaTuple per playlist, the input file exists. Its tree `MasterAnaDev` lists every branch in §2
@@ -117,13 +126,11 @@ proton candidate, so a default value is expected. Phase 1's declaration decides 
 number.
 
 **G0-C. Array lengths, playlist 1B, MC and data.** On every selected event (data: every graded row):
-- for each array branch stored as a leaf-count array, and for the list branch, the stored length equals its `_sz` value;
-- for an array stored with a fixed size, its `_sz` lies in 0..capacity (the stored length is the capacity, so `_sz` is
-  the only length the file holds);
+- for the list branch and each of the four secondary-candidate arrays, the stored length equals its `_sz` value;
 - the four secondary-candidate arrays have equal lengths.
 
-Which form each array has is read from the file and reported on an L line (kind, capacity, count branch). L lines are
-not graded.
+Which form each array has in the first file of each playlist is reported on an L line (kind, capacity, count branch). L
+lines are not graded. In 1B, an array that is not a list is a difference in shape (G0-S).
 
 STOP: any mismatch, reported with the count of events affected. The distribution of `_sz` over 0/1/2/3+ is reported.
 This settles the survey's third column, which reads 1 for every branch (T3 :59).
@@ -174,7 +181,7 @@ or in the reader, without the other and without a planted case fails the test.
 | B2 | G0-B | one value on every graded event, or for a list branch on every entry (n_distinct ≤ 1, or the mode's count equals the number of events or entries) |
 | B3 | G0-B | a row inconsistent with itself or with G0-U (n_sel is not the number of graded rows, top counts exceed the number of events or entries, or the number of entries does not fit the lengths) |
 | B4 | G0-B | a list branch without any entry in the graded events |
-| C1 | G0-C | a leaf-count array's stored length differs from its `_sz`, or a fixed-size array's `_sz` is outside 0..capacity |
+| C1 | G0-C | the stored length of the list branch or of a secondary-candidate array differs from its `_sz` |
 | C2 | G0-C | the four secondary-candidate arrays differ in length |
 | C3 | G0-C | a row inconsistent with itself or with G0-U (sz_hist does not sum to n_sel, or n_sel is not the number of graded rows) |
 | D1 | G0-D | the rows do not match limitation-resolver's list (a wrong path or an extra label) |
@@ -268,7 +275,7 @@ All files are in this directory, on PR #2411.
 
 | file | what it is | checked by |
 |---|---|---|
-| `g0_produce.py` | the producer (section 4): S, A, L, U, G, B, V, R, C, D and H lines | `test_g0_produce.py` (67 tests on uproot-written files); `mutants_g0_produce.py` (80 mutants; result and head in `mutants-produce-out.txt`) |
+| `g0_produce.py` | the producer (section 4): S, A, L, U, G, B, V, R, C, D and H lines | `test_g0_produce.py` (73 tests on uproot-written files); `mutants_g0_produce.py` (92 mutants; result and head in `mutants-produce-out.txt`) |
 | `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (43 tests, at least one planted case per rule); `mutants_read_g0.py` (81 mutants; result and head in `mutants-read-out.txt`) |
 | `generators.tsv` | LR's G0-D list, 94 rows with source lines (section 3, G0-D) | `test_generators.py` |
 | `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (62 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; since then the pins and, on 2026-12-23, the sparse deploy and the NERSC-STOP gate changed, with three more mutants; `mutants-fleet-out.txt`) |

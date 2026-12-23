@@ -253,7 +253,7 @@ STOP_RULES = {
     "B2": ("G0-B", "one value on every selected event"),
     "B3": ("G0-B", "a row inconsistent with itself or with G0-U"),
     "B4": ("G0-B", "a list branch without any entry in the graded events"),
-    "C1": ("G0-C", "a var array's stored length differs from its _sz, or a fixed array's _sz is outside 0..capacity"),
+    "C1": ("G0-C", "a list's stored length differs from its _sz"),
     "C2": ("G0-C", "the secondary-candidate arrays differ in length"),
     "C3": ("G0-C", "a row inconsistent with itself or with G0-U"),
     "D1": ("G0-D", "the rows do not match limitation-resolver's list"),

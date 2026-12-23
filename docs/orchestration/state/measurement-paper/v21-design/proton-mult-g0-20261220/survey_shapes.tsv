@@ -2,6 +2,8 @@
 # source: docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_{mc,data}_1B.json, tree MasterAnaDev.
 # list: the survey has <branch>_sz as well, which only a list has. fixed:4: vtx, whose leaf title is vtx[4]/D
 # (docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/outputs/probe_out.txt:124). one: every other branch.
+# "one" is not shown by the survey. It says only that the survey has no <branch>_sz: a branch of a fixed size would look the
+# same there, as vtx does. Only part S, on the real files, settles these rows.
 # test_generators.py checks each row against these files.
 # sample	branch	type	shape
 mc	mc_run	Int_t	one

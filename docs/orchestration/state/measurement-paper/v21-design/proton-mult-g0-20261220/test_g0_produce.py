@@ -112,6 +112,41 @@ def write_bkgaware(path, n_data, n_sig, n_fail=3, n_bkg=0):
         f["mc_background"] = {"mc_run": np.zeros(n_bkg, np.int32)}
 
 
+class Altered:
+    """an open file, a tree or a branch whose entries of the named branches go through a function. The file's own
+    description of the branches stays, so the S lines see nothing. change: {branch: function of the array}"""
+    def __init__(self, obj, change, name=None):
+        self.obj, self.change, self.name = obj, change, name
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.obj.close()
+
+    def __contains__(self, k):
+        return k in self.obj
+
+    def __getitem__(self, k):
+        return Altered(self.obj[k], self.change, k)
+
+    def __getattr__(self, k):
+        return getattr(self.obj, k)
+
+    def array(self, **kw):
+        a = self.obj.array(**kw)
+        return self.change[self.name](a) if self.name in self.change else a
+
+
+def altering(file_part, change):
+    """uproot.open, but the entries of the files whose name has file_part are changed"""
+    return lambda path: Altered(uproot.open(path), change) if file_part in str(path) else uproot.open(path)
+
+
+def broken(_):
+    raise OSError("a damaged basket")
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -167,9 +202,9 @@ class Base(unittest.TestCase):
                     P.HPSS_TAR.rsplit("/", 1)[0], size, P.HPSS_TAR.rsplit("/", 1)[1], 0 if rc is None else rc)
         self.hsi.write_text(text)
 
-    def produce(self):
+    def produce(self, open_file=uproot.open):
         out = self.d / "g0.out"
-        rc = P.produce(str(out), str(self.mdir), str(self.selset), uproot.open, now="20261221T000000Z",
+        rc = P.produce(str(out), str(self.mdir), str(self.selset), open_file, now="20261221T000000Z",
                        bkgaware=str(self.bkgaware), merge_dir=str(self.merge_dir),
                        generators=str(self.generators), hsi=str(self.hsi))
         return rc, out
@@ -330,31 +365,16 @@ class StopCases(Base):
         self.assertEqual(v["G0-B"][0], "STOP")
         self.assertIn("B1", v["G0-B"][1])
 
-    def test_fixed_overflow_c1(self):
-        over = (np.arange(ROWS) % 5).astype(np.int32)  # 4 > capacity 3
-        kw = {i: {"fixed": True, "override": {"MasterAnaDev_sec_protons_proton_scores_sz": over}}
-              for i in range(N_MC_FILES)}
-        self.build(mc_kw=kw)
-        _, out = self.produce()
-        text = out.read_text()
-        self.assertIn("kind=fixed\tcap=3\tcount=NA", text)
-        _, v, _ = self.grade(out)
-        self.assertEqual(v["G0-S"][0], "PASS")  # an array may be stored at a fixed length
-        self.assertEqual(v["G0-C"][0], "STOP")
-        self.assertIn("C1", v["G0-C"][1])
-
-
     def test_var_length_differs_from_sz_c1(self):
-        # the first 1B file (which sets the L kind) is var; the second stores every array at fixed length 3,
-        # so on its selected rows (k even: _sz 0 or 2) the stored length 3 differs from _sz
-        self.build(mc_kw={1: {"fixed": True}})
-        _, out = self.produce()
+        # in the second 1B file every _sz of the arrays is read as one more than the stored length
+        self.build()
+        _, out = self.produce(altering("_mc_AnaTuple_run%08d_" % (MC_RUN0 + 1), {a + "_sz": lambda x: x + 1 for a in P.ARRAYS}))
         text = out.read_text()
         self.assertIn("kind=var\tcap=NA", text)
         self.assertIn("n_len_mismatch=%d\t" % (ROWS // 2), text)
         self.assertIn("n_cross_mismatch=0\t", text)
         _, v, _ = self.grade(out)
-        self.assertEqual(v["G0-S"][0], "PASS")  # an array may be stored at a fixed length
+        self.assertEqual(v["G0-S"][0], "PASS")
         self.assertEqual(v["G0-C"][0], "STOP")
         self.assertIn("C1", v["G0-C"][1])
 
@@ -409,7 +429,7 @@ class Shapes(Base):
     """the S lines, and what is left of the output when a branch has another shape than expected"""
     AS_LIST = {"override": {"multiplicity": ak.values_astype(ak.Array([[1] * (k % 3) for k in range(ROWS)]), np.int32)}}
 
-    def fails_only(self, out, sample, branch):
+    def fails_only(self, out, sample, branch, shapes="INCOMPLETE"):
         """every B, V and C line is there, except this branch's"""
         want = {(t, s, b) for s in ("mc", "data") for t, names in (("B", P.scalars(s)), ("V", P.LISTS), ("C", P.ARRAYS))
                 for b in names} - {("BVC"[0 if branch in P.scalars(sample) else 1 if branch in P.LISTS else 2], sample, branch)}
@@ -417,8 +437,15 @@ class Shapes(Base):
         self.assertEqual({(l[0], l[2], l[3]) for l in lines if l[0] in "BVC"}, want)
         _, v, stdout = self.grade(out)
         self.assertIn("G0 VERDICT INCOMPLETE", stdout)
-        self.assertEqual(v["G0-S"][0], "INCOMPLETE")
+        self.assertEqual(v["G0-S"][0], shapes)
+        self.assertNotIn(" STOP", stdout)
         return v
+
+    def notes(self, out):
+        return [l for l in out.read_text().splitlines() if l.startswith("# producer stopped")]
+
+    def refused(self, sample, *names):
+        return ["# producer stopped (%s %s): ValueError: another shape than expected (S lines)" % (sample, b) for b in names]
 
     def test_the_summary_is_the_first_line_and_counts_everything(self):
         self.build()
@@ -461,29 +488,130 @@ class Shapes(Base):
                 rc, out = self.produce()
                 self.assertEqual(rc, 1)
                 self.assertIn("\t%s\twant=%s\tgot=MISSING\n" % (b, P.expected_shapes(sample)[b]), out.read_text())
-                self.assertIn("# producer stopped (%s read %s): " % (sample, b), out.read_text())
-                notes = [l for l in out.read_text().splitlines() if l.startswith("# producer stopped")]
-                self.assertEqual([l for l in notes if " read " not in l], [])  # no line is made from the first file alone
+                # a list or an array takes its _sz along: the made-up file has it only as the count
+                self.assertEqual(self.notes(out), self.refused(sample, *([b] if b in P.scalars(sample) else [b, b + "_sz"])))
                 self.fails_only(out, sample, b)
                 self.tearDown()
                 self.setUp()
 
     def test_a_missing_count_leaves_out_the_line_that_needs_it(self):
-        """the later file has the branch but not its _sz"""
-        a = P.ARRAYS[0]
-        for b, sample, kw in ((BLOB, "mc", {"override": {BLOB: np.arange(ROWS, dtype=np.int32)}}),
-                              (a, "data", {"fixed": True})):
+        """the later file's _sz has another shape: three numbers per event. uproot can't write a list without its count"""
+        three = np.zeros((ROWS, 3), np.int32)
+        real = P.shape_of
+        for b, sample in ((BLOB, "mc"), (P.ARRAYS[0], "data")):
             with self.subTest(branch=b):
-                self.build(**{sample + "_kw": {0: kw if "fixed" in kw else {}, 1: dict(kw, drop=(b + "_sz",))}})
-                rc, out = self.produce()
-                text = out.read_text()
+                self.build(**{sample + "_kw": {1: {"override": {b: three, b + "_sz": three}}}})
+                hide = lambda x: "var:%s_sz" % b if x.name == b else real(x)  # noqa: B023, E731  only the _sz differs
+                with mock.patch.object(P, "shape_of", side_effect=hide):
+                    rc, out = self.produce()
                 self.assertEqual(rc, 1)
-                self.assertIn("\t%s_sz\twant=one\tgot=MISSING\n" % b, text)
-                self.assertIn("# producer stopped (%s read %s_sz): " % (sample, b), text)
-                self.assertEqual(text.count("# producer stopped"), 1)
+                self.assertIn("\t%s_sz\twant=one\tgot=fixed:3\n" % b, out.read_text())
+                self.assertEqual(self.notes(out), self.refused(sample, b + "_sz"))
                 self.fails_only(out, sample, b)
                 self.tearDown()
                 self.setUp()
+
+    def test_a_wrong_shape_that_can_be_read_is_never_a_stop(self):
+        """the review of #2827: a branch of another shape gave a wrong count, and that count a STOP"""
+        rng = np.random.default_rng(1)
+        three = rng.integers(0, 4, (ROWS, 3)).astype(np.int32)
+        two = ak.from_regular(ak.Array(rng.integers(0, 4, (ROWS, 2)).astype(np.int32)))
+        for b, change, got in (("multiplicity", {"multiplicity": three}, "fixed:3"),
+                               ("multiplicity", {"multiplicity": two}, "var:multiplicity_sz"),
+                               (BLOB, {BLOB: three, BLOB + "_sz": (np.arange(ROWS) % 4).astype(np.int32)}, "fixed:3")):
+            for files in (range(N_MC_FILES), (1,)):
+                with self.subTest(branch=b, got=got, files=list(files)):
+                    self.build(mc_kw={i: {"override": change} for i in files})
+                    rc, out = self.produce()
+                    self.assertEqual(rc, 1)
+                    self.assertEqual([(l[3], l[5]) for l in v_s(out.read_text())[:-1]], [(b, "got=" + got)] * len(files))
+                    self.assertEqual(self.notes(out), self.refused("mc", b))
+                    self.fails_only(out, "mc", b)
+                    self.tearDown()
+                    self.setUp()
+
+    def test_the_arrays_must_be_lists_in_every_file(self):
+        for files in ((0,), (1,), (0, 1)):
+            with self.subTest(fixed_in=files):
+                self.build(data_kw={i: {"fixed": True} for i in files})
+                _, out = self.produce()
+                self.assertEqual([l[3:] for l in v_s(out.read_text())[:-1]],
+                                 [[a, "want=var:%s_sz" % a, "got=fixed:3"] for a in P.ARRAYS] * len(files))
+                self.assertEqual(self.notes(out), self.refused("data", *sorted(P.ARRAYS)))
+                self.assertEqual([l for l in out.read_text().splitlines() if l.startswith("C\t1B\tdata")], [])
+                _, v, _ = self.grade(out)
+                self.assertEqual((v["G0-C"][0], v["G0"][1]), ("INCOMPLETE", "INCOMPLETE"))
+                self.tearDown()
+                self.setUp()
+
+    def test_a_wrong_shape_that_the_match_needs_leaves_out_the_whole_sample(self):
+        def sel(tree, branch):
+            """the selected set, or the reference, with one branch as [2]"""
+            path = self.bkgaware if tree == "reference" else self.selset
+            with uproot.open(path) as f:
+                cols = {t: f[t].arrays(library="np") for t in ("mc_signal_reco", "mc_background", "data")}
+            t = "mc_signal_reco" if tree == "reference" else tree
+            cols[t][branch] = np.stack([cols[t][branch]] * 2, axis=1)
+            with uproot.recreate(path) as f:
+                for k, c in cols.items():
+                    f[k] = c
+
+        two = np.zeros((ROWS, 2), np.int32)
+        for name, kw, tree, branch, without in (
+                ("mc run", {"mc_kw": {1: {"override": {"mc_run": two}}}}, None, None, "mc"),
+                ("vertex", {"data_kw": {1: {"override": {"vtx": np.zeros((ROWS, 3))}}}}, None, None, "data"),
+                ("sim_pass", {}, "mc_signal_reco", "sim_pass", "mc"),
+                ("background", {}, "mc_background", "mc_subrun", "mc"),
+                ("selected gate", {}, "data", "ev_gate", "data"),
+                ("reference", {}, "reference", "sim_pass", "bkgaware")):
+            with self.subTest(name):
+                self.build(**kw)
+                if tree:
+                    sel(tree, branch)
+                rc, out = self.produce()
+                self.assertEqual(rc, 1)
+                self.assertEqual(len(v_s(out.read_text())), 2, out.read_text()[:900])
+                self.assertEqual(len(self.notes(out)), 1)
+                lines = [l.split("\t") for l in out.read_text().splitlines()]
+                self.assertEqual({l[2] for l in lines if l[0] in "RUBVC"} & {"mc", "data", "bkgaware"},
+                                 {"mc", "data", "bkgaware"} - {without})
+                _, v, stdout = self.grade(out)
+                self.assertEqual(v["G0"][1], "INCOMPLETE")
+                self.assertNotIn(" STOP", stdout)
+                self.tearDown()
+                self.setUp()
+
+    def test_without_the_comparison_nothing_is_graded(self):
+        self.build()
+        with mock.patch.object(P, "g0_s", side_effect=OSError("no")):
+            rc, out = self.produce()
+        self.assertEqual(rc, 1)
+        self.assertEqual([l for l in out.read_text().splitlines() if l.startswith(("U\t", "B\t", "V\t", "C\t"))], [])
+        self.assertNotIn("state=present", out.read_text())
+        self.assertIn("G0 VERDICT INCOMPLETE", self.grade(out)[2])
+
+    def test_a_branch_that_cannot_be_read_leaves_the_others(self):
+        """its shape is right, but the later file's entries can't be read"""
+        a = P.ARRAYS[0]
+        for b, bad, sample in (("multiplicity", "multiplicity", "mc"), (BLOB, BLOB, "data"), (BLOB, BLOB + "_sz", "mc"),
+                               (a, a + "_sz", "data")):
+            with self.subTest(unreadable=bad):
+                self.build()
+                run = MC_RUN0 + 1 if sample == "mc" else DATA_RUN0 + 1
+                rc, out = self.produce(altering("_%s_AnaTuple_run%08d_" % (sample, run), {bad: broken}))
+                self.assertEqual(rc, 1)
+                self.assertEqual(self.notes(out), ["# producer stopped (%s read %s): OSError: a damaged basket" % (sample, bad)])
+                self.fails_only(out, sample, b, shapes="PASS")
+                self.tearDown()
+                self.setUp()
+
+    def test_a_line_that_cannot_be_made_leaves_the_others(self):
+        self.build()
+        rc, out = self.produce(altering("_mc_AnaTuple_", {"multiplicity": lambda x: ak.Array([[1] * (k % 3) for k in range(ROWS)])}))
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(self.notes(out)), 1)
+        self.assertIn("# producer stopped (mc multiplicity): ", self.notes(out)[0])
+        self.fails_only(out, "mc", "multiplicity", shapes="PASS")
 
     def test_every_difference_is_listed_at_once(self):
         self.build(mc_kw={0: self.AS_LIST, 1: {"drop": ("MasterAnaDev_proton_theta",)}},
@@ -517,6 +645,27 @@ class Shapes(Base):
         self.assertTrue(s[0][5].startswith("got="))
         v = self.grade(out)[1]
         self.assertEqual((v["G0-S"][0], v["G0-A"][0]), ("INCOMPLETE", "PASS"))
+
+    def test_a_file_unreadable_only_at_first_is_not_graded_later(self):
+        """the comparison could not see its branches, so nothing vouches for them"""
+        for part, without in (("_data_AnaTuple_run%08d_" % DATA_RUN0, "data"), ("selset", "both"), ("bkgaware", "bkgaware")):
+            with self.subTest(file=part):
+                self.build()
+                failed = []
+
+                def once(path):
+                    if part in str(path) and not failed:  # noqa: B023
+                        failed.append(path)  # noqa: B023
+                        raise OSError("busy")
+                    return uproot.open(path)
+                rc, out = self.produce(once)
+                self.assertEqual((rc, len(failed)), (1, 1))
+                have = {l.split("\t")[2] for l in out.read_text().splitlines() if l[:2] in ("U\t", "R\t")}
+                self.assertEqual({"mc", "data", "bkgaware"} & have,
+                                 {"data": {"mc", "bkgaware"}, "both": {"bkgaware"}, "bkgaware": {"mc", "data"}}[without])
+                self.assertNotIn(" STOP", self.grade(out)[2])
+                self.tearDown()
+                self.setUp()
 
     def test_a_branch_of_two_leaves_has_no_shape(self):
         leaf = mock.Mock(classname="TLeafI")
