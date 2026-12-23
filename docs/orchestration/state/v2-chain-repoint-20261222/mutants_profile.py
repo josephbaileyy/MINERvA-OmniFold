@@ -198,6 +198,36 @@ MUTANTS += [
     ("the figures' folder is looked for though they are left out", P, 'if rel != "fd/figures" or "figures" not in prof["omit"]]', "]", CHAINS),
 ]
 MUTANTS = [m if len(m) > 4 or m[1] != O else (*m, CHAINS) for m in MUTANTS]          # Omit holds the tests of fd_chain_omit.py
+PERIOD = ("test_fd_chain_profile.py", "Set.test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels", "Set.test_a_tool_that_writes_the_period_blocks_labels_itself_stops")
+MUTANTS += [
+    ("the setting does nothing", P, "            period_labels(M)\n", "            pass\n", PERIOD),
+    ("every new profile gets the labels", P, 'if name == "fd_vf_addition" and self.prof.get("period_labels_in_vf"):', 'if name == "fd_vf_addition" and not self.prof["_base"]:', PERIOD),
+    ("the product doesn't get them", P, "lambda dp: added(product(dp)), deposit_variant\n", "product, deposit_variant\n", PERIOD),
+    ("the deposit doesn't get them", P, "lambda dp: added(product(dp)), deposit_variant\n", "lambda dp: added(product(dp)), variant\n", PERIOD),
+    ("one of the five labels is missing", P, '"context_5a_5b", "not_citable_for")', '"context_5a_5b")', PERIOD),
+    ("a setting that isn't true or false passes", P, 'if type(prof.get("period_labels_in_vf", False)) is not bool:', "if False:", PERIOD),
+    ("a label the tool wrote itself is written over", P, '        if "run_period_block" in labels:\n', "        if False:\n", PERIOD),
+]
+ALONE = ("test_fd_chain_profile.py", "First.test_it_asks_only_for_the_machine_it_runs_on", "First.test_the_run_period_block_alone")
+MUTANTS += [
+    ("the run-period block alone asks for the machine of readouts it doesn't reproduce", P, "if command in FRESH else", "if command in FIRST else", ALONE),
+    ("the template asks for it too", P, "if c in FRESH else", "if c in FIRST else", ALONE),
+    ("its output directory isn't found", P, 'if command in ("cpl-block", "vf-block", "p2") else', 'if command in ("vf-block", "p2") else', ALONE),
+    ("the C_PL chain is started for it", P, '"cpl-block": ("fd_cpl_addition", ["block"])', '"cpl-block": ("fd_cpl_addition", ["chain"])', ALONE),
+]
+MUTANTS += [("a shortened option names another directory", P, "        return None                                         # the tools' parsers", "        pass                                                # the tools' parsers", ALONE)]
+NOTES = ("test_fd_chain_profile.py", "Set.test_the_data_products_can_carry_dated_notes_beside_two_texts", "Set.test_a_tool_that_writes_a_note_itself_stops")
+MUTANTS += [
+    ("the notes aren't set", P, '            product_notes(name, M, self.prof["_notes"])\n', "            pass\n", NOTES),
+    ("the V_F product gets no note", P, 'NOTED = ("fd_data_product", "fd_cpl_addition", "fd_vf_addition")', 'NOTED = ("fd_data_product", "fd_cpl_addition")', NOTES),
+    ("the first product gets one note", P, "added(M.LABELS, PRODUCT_NOTES)", 'added(M.LABELS, ("cells_note",))', NOTES),
+    ("the later products get both", P, 'added(product(dp), ("cells_note",))', "added(product(dp), PRODUCT_NOTES)", NOTES),
+    ("another file of notes passes", P, ' or hashlib.sha256(raw).hexdigest() != named["sha256"]:', ":", NOTES),
+    ("a third text passes", P, "sorted(notes) != sorted(PRODUCT_NOTES)", "not set(PRODUCT_NOTES) <= set(notes)", NOTES),
+    ("an empty note passes", P, "isinstance(x, str) and x.strip() for x in notes", "isinstance(x, str) for x in notes", NOTES),
+    ("a note the tool wrote itself is written over", P, "        if set(keys) & set(labels):\n", "        if False:\n", NOTES),
+    ("what is wrong with the file isn't said", P, '        bad.append(f"product_notes: {type(e).__name__} {e}")\n', "        pass\n", NOTES),
+]
 SECOND = {"digests of different files are replaced too": ("equal, digests, replaced = {}, {}, {}", "equal, digests, replaced = {}, dict(SEED), {}")}
 
 

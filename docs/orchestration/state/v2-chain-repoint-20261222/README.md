@@ -178,7 +178,8 @@ No control or tolerance was changed. These are recorded as they are.
 
 ## Tests
 
-- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 82 tests. They pass on python 3.12 with numpy 1.26.4. The first 53
+- `python3 -B nd-unfolding/tests/test_fd_chain_profile.py`: 87 tests. They pass on python 3.12 with numpy 1.26.4, with `OPENBLAS_CORETYPE` not set:
+  with it set to Zen, three of them compare last digits of another core and one tests that it isn't set. The first 53
   also passed on 3.11.18 (NERSC has python 3.11.14). `test_fd_g_figures.py`: 53 tests.
 - They include v1's own 214-file Phase 1 run rewritten as if it had run in another directory (equal), and the same with
   one chi2 changed by about 1e-13 (different, with every record that quotes the file).
