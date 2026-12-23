@@ -10,7 +10,7 @@ Version 2's central run used one copy of the background file, and our checks her
 | here | `~/ibu-chi-data/ki113-rebuild/stage0/bkg_dump.npz` | `2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955` |
 
 ## What runs
-- `bkg_look.py`: opens one file, once, read only. It prints the file's sha256, then shape, dtype, memory order and sha256 of the arrays `bkg_reco` and `bkg_w`. No value. The same program runs on both files.
+- `bkg_look.py`: opens one file, once, read only. It prints the file's sha256, then shape, dtype, memory order and sha256 of the arrays `bkg_reco` and `bkg_w`. A last line has the number of rows and the sha256 of all rows (event and weight joined) sorted by their bytes, so it doesn't depend on the order of the events. No value. The same program runs on both files.
 - `connect_bkg_look.sh`: sends it to a NERSC login node, one connection, no job, nothing written there. Written by `mk_connect.py` from the coverage test's `connect139.sh`.
 - `tests/test_bkg_look.py`: the program on made-up files, the launcher against a stand-in for ssh.
 
@@ -18,5 +18,6 @@ The NERSC file is one of the inputs whose access times the coverage test's jobs 
 
 ## How to read the result
 - **Both arrays have the same shape, dtype, order and sha256:** the two files hold the same events, bit for bit.
-- **Anything differs:** that is the answer, and it goes to the director. Nobody looks into the arrays.
+- **The arrays differ, the last line is the same:** the same events in another order.
+- **The last line differs too:** that is the answer, and it goes to the director. Nobody looks into the arrays.
 - **STOP:** no answer. The reason is in the output, and there is no second connection without a new GO.

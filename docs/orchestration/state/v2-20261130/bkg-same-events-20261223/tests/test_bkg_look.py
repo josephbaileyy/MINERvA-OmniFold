@@ -53,7 +53,8 @@ class Program(unittest.TestCase):
         self.assertEqual(r.stdout.splitlines(), [
             "during the read: access, modification and change time and size unchanged", f"file sha256={sha(p.read_bytes())} bytes={p.stat().st_size}",
             f"array bkg_reco shape=(7, 5) dtype=<f4 order=C sha256={sha(x.tobytes())}",
-            f"array bkg_w shape=(7,) dtype=<f8 order=C sha256={sha(w.tobytes())}", "DONE"])
+            f"array bkg_w shape=(7,) dtype=<f8 order=C sha256={sha(w.tobytes())}",
+            "joined and sorted: rows=7 sha256=" + sha(b"".join(sorted(x[i].tobytes() + w[i].tobytes() for i in range(7)))), "DONE"])
 
     def test_same_arrays_in_different_files(self):
         """What the step asks: another compression and other members change the file's sha256 and nothing else; one changed event changes its array's."""
@@ -67,6 +68,23 @@ class Program(unittest.TestCase):
             self.assertEqual([a != b for a, b in zip(got, was)], [name == "bkg_reco", name == "bkg_w"])
         f = self.arrays(self.run_on(self.file("h.npz", bkg_reco=np.asfortranarray(self.a["bkg_reco"]))))
         self.assertIn(" order=F ", f[0])
+
+    def test_the_same_events_in_another_order(self):
+        def last(**edit):
+            r = self.run_on(self.file("h.npz", **edit))
+            arrays = self.arrays(r)
+            return arrays, r.stdout.splitlines()[-2]
+        x, w = self.a["bkg_reco"], self.a["bkg_w"]
+        o = np.random.default_rng(2).permutation(7)
+        self.assertFalse((o == np.arange(7)).all())
+        was, now = last(), last(bkg_reco=x[o], bkg_w=w[o])
+        self.assertTrue(was[0][0] != now[0][0] and was[0][1] != now[0][1])
+        self.assertEqual(was[1], now[1])
+        self.assertNotEqual(was[1], last(bkg_w=w[o])[1])                       # the weights belong to other events
+        self.assertNotEqual(was[1], last(bkg_reco=x[:6], bkg_w=w[:6])[1])
+        self.assertNotEqual(was[1], last(bkg_w=np.r_[w[:6], np.nextafter(w[6], 9)])[1])
+        for edit in (dict(bkg_w=w[:6]), dict(bkg_reco=np.asfortranarray(x)), dict(bkg_reco=x[:0], bkg_w=w[:0]), dict(bkg_reco=np.float32(1))):
+            self.assertIn("not computed", last(**edit)[1])
 
     def test_stops(self):
         p = self.file()

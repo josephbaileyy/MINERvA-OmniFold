@@ -4,7 +4,9 @@
     python3 -I -B bkg_look.py <absolute path of the .npz> <its recorded sha256>
 
 Prints the file's sha256, then shape, dtype, memory order and sha256 of the arrays bkg_reco and bkg_w. The sha256 of an array is that of its bytes
-behind the .npy header. The same program runs at NERSC (connect_bkg_look.sh sends it on stdin) and here. It needs only Python's standard library (3.6 or later).
+behind the .npy header. A last line has the number of rows and one sha256 more: each row of bkg_reco joined with its weight, the joined rows sorted by their
+bytes. If the arrays differ and this one is the same, both files hold the same events in another order.
+The same program runs at NERSC (connect_bkg_look.sh sends it on stdin) and here. It needs only Python's standard library (3.6 or later).
 
 It opens one file, once, read only, with O_NOATIME: jobs of the coverage test watch this file's access time. If that is refused, it stops and never reads in
 the ordinary way. It writes nothing. Exit 0: both arrays are described. 3: STOP, with the reason; the file's sha256 is printed first if it could be read.
@@ -53,7 +55,7 @@ def read(path):
 
 
 def describe(npy):
-    """(shape, dtype, order, sha256 of the array's bytes) of one .npy file; ValueError if it isn't a plain array of numbers."""
+    """(shape, dtype, order, the array's bytes) of one .npy file; ValueError if it isn't a plain array of numbers."""
     if npy[:6] != b"\x93NUMPY" or npy[6] not in (1, 2, 3):
         raise ValueError("no .npy header")
     fmt, start = ("<H", 10) if npy[6] == 1 else ("<I", 12)
@@ -68,7 +70,17 @@ def describe(npy):
         size *= n
     if size != len(npy) - end:
         raise ValueError("%d bytes of data, the header says %d" % (len(npy) - end, size))
-    return shape, dtype, "F" if fortran else "C", hashlib.sha256(npy[end:]).hexdigest()
+    return shape, dtype, "F" if fortran else "C", npy[end:]
+
+
+def joined(reco, w):
+    """What the last line says: the rows of both arrays joined and sorted by their bytes, so their order in the file doesn't matter."""
+    n = reco[0][0] if reco[0] else 0
+    if not n or w[0] != (n,) or reco[2] != "C":
+        return "not computed: the arrays aren't n rows (order C) and n weights"
+    a, b = len(reco[3]) // n, len(w[3]) // n
+    rows = sorted(reco[3][i * a:(i + 1) * a] + w[3][i * b:(i + 1) * b] for i in range(n))
+    return "rows=%d sha256=%s" % (n, hashlib.sha256(b"".join(rows)).hexdigest())
 
 
 def main(argv):
@@ -81,11 +93,12 @@ def main(argv):
         stop("this is not the recorded file " + argv[1])
     try:
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            rows = [(n,) + describe(z.read(n + ".npy")) for n in ARRAYS]      # read() checks the zip's own CRC
+            got = [describe(z.read(n + ".npy")) for n in ARRAYS]      # read() checks the zip's own CRC
     except (KeyError, ValueError, SyntaxError, struct.error, zipfile.BadZipFile) as e:
         stop("%s: %s" % (type(e).__name__, e))
-    for row in rows:
-        print("array %s shape=%s dtype=%s order=%s sha256=%s" % row)
+    for name, (shape, dtype, order, data) in zip(ARRAYS, got):
+        print("array %s shape=%s dtype=%s order=%s sha256=%s" % (name, shape, dtype, order, hashlib.sha256(data).hexdigest()))
+    print("joined and sorted: " + joined(*got))
     print("DONE")
 
 

@@ -94,7 +94,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SL=$HERE/bkg_look.py
-SL_SHA=1f1bfd03623e182f76a4f64da3654c388687c0a67ae0c0fe969a3f94a4bbcbb6
+SL_SHA=454999accea69f430d385f00fad13f6244ac9dfb92f5cdb5e7f83598cbfb04a8
 RPY=/usr/bin/python3
 TARGET=/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
 TARGET_SHA=d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
