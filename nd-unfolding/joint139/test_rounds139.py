@@ -801,6 +801,15 @@ class Programs(unittest.TestCase):
         with mock.patch.object(Q.ratios139, "one_list"), mock.patch.object(Q.design139, "check"), mock.patch.object(Q, "the_ratios"):
             self.assertRaises(FileExistsError, Q.submit, self.run_, Path("job.sh"))  # never twice
 
+    def test_the_jobs_names_pass_cov2ds_guard(self):
+        names = [Q.slurm_name("j139", n) for n, _ in Q.slots([])]
+        self.assertEqual((len(set(names)), [n for n in names if not re.fullmatch("[a-z0-9_]+", n)]), (len(names), []))
+        self.assertGreater(len(names), 200)
+        self.assertEqual(Q.slurm_name("j139", "round3-gibuu_cv-2"), "j139_round3_gibuu_cv_2")
+        self.assertEqual(Q.slurm_name("j139", "power-P1-mnvtune_v1-1"), "j139_power_p1_mnvtune_v1_1")
+        for bad in ("a/b", "a b", "a.b", "a:b"):
+            self.assertRaises(SystemExit, Q.slurm_name, "j139", bad)
+
     def test_another_design_or_ratio_submits_nothing(self):
         with mock.patch.object(Q.subprocess, "run") as called:
             self.assertRaisesRegex(SystemExit, "differs from the declaration", Q.submit, self.run_, Path("job.sh"))
@@ -820,7 +829,7 @@ class Programs(unittest.TestCase):
         self.assertEqual((rc, text[:4], len(log)), (6, "STOP", 40))
 
     def test_a_job_that_slurm_lists_otherwise_starts_nothing(self):
-        for old, new in (("|a|", "|other|"), ("PENDING", "RUNNING"), ("Dependency", "Priority"), ("JobHeldUser", "None"), ("|1|", "|2|"), ("j139-round3-gibuu_cv-2|", "j139-x|"),
+        for old, new in (("|a|", "|other|"), ("PENDING", "RUNNING"), ("Dependency", "Priority"), ("JobHeldUser", "None"), ("|1|", "|2|"), ("j139_round3_gibuu_cv_2|", "j139_x|"),
                          ("501|j", "9501|j"), ("regular_1", "debug"), ("1-00:00:00", "1-00:00:01"), ("|8:00:00", "|UNLIMITED"), ("afterany:501", "afterany:502"), ("afterany", "afterok"),
                          (",afterany:530(unfulfilled)", "")):
             rc, text, log = self.submit(change=f".replace({old!r}, {new!r})")
