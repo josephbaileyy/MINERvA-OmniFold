@@ -1,0 +1,23 @@
+login env: PYTHONPATH unset here
+host=login21 start=2026-12-23T06:47:12Z PW=/pscratch/sd/j/josephrb/met139-20261223T064712Z
+squeue: [;]
+m5425                  1.1            10100.0       411.9      10100.0
+scratch: [19575048824 9109701 1899787656 890299] KiB used, files used, KiB free, files free
+clone head=703c9f778904a23216364220fce3546fd636316c clean, files and folders=116 cap=400
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=2163649648 /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz
+input bytes=526131 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json
+input bytes=548970 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/nuwro.json
+input bytes=545333 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/genie_mec.json
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_met_partb rc=0 seconds=11: Ran 38 tests in 7.859s OK
+TEST test_met_probe rc=0 seconds=63: Ran 63 tests in 61.058s OK
+{"queued": {"dry": 8, "main": 81}}
+e87389df58075c77fac882dcbb48d3b25cceae03e200cb3358130a7a5fc0fe01  fence.txt
+29ce0fa0fce79595bb27dbbaee823b9b03855267e64e0d9dcb4e1dad09ecafe8  manifest.json
+2be07aa0915bfb3c2177a666d26cd232d8408d861ca77bd91110dd7bdb652c73  queues/dry.tsv
+bf85a8cc85f20b6b95c65750ea00ea55d14bb5ca631c0d9b0836751ae6f9d96d  queues/main.tsv
+63742214|met_dry|PENDING
+SUBMITTED job=63742214 PW=/pscratch/sd/j/josephrb/met139-20261223T064712Z
+end=2026-12-23T06:49:54Z rc=0
