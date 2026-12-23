@@ -1,6 +1,6 @@
 # The coverage test at 139.57 MeV: code and launch package
 
-**State (2026-12-23, coverage-139): the calibration has run and is good (job 63749249, CALIBRATED). Nothing else has run, and nothing else is approved to run.** Next is the copy step, then the input check and the gates. The test is defined in
+**State (2026-12-23, coverage-139): the calibration (job 63749249), the copy step, the input check (63760165) and the two gates (63767654 for G18, 63767773 for AR23) have run. Their records are in `receipts/`. Nothing else is approved to run.** Next is the debug run, then the pilot. The test is defined in
 `docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md`. This package only carries it out: 1,060 unfolds, 265 repeats, then the readings A, B and C, once.
 
 ## What is where
@@ -25,9 +25,10 @@ The programs are in `nd-unfolding/ensemble/ll5d139/`, the launch scripts here.
 
 - **`pins139.json` is complete.** The assembly, `cresp.npz` and the model shift vectors are version 2's, from the input list of its closed run (PRELIMINARY); the first two are not in the repository.
   The two tune ratios are the *bridged* files of the `tunes139` job (63728341), and the four controls are the products in the accepted class manifests of set A (batch 1) and the universes.
-- **`world139.json`:** `staged` and `cresp` name the folder that the copy step makes. Until it has run they point at nothing, and the gates refuse. The input check needs the `cresp` entry
-  but opens neither file: on made-up files it passes with the file missing. `clip_prep` is null until the gates have run, and the table refuses without it. The calibration ran without any of the three.
-- **The files in `inputs/` and the rest of `world139.json`** are made by `python3 -B make_inputs139.py --write`, and `--check` compares. It types no digest: they come from four committed records
+- **`world139.json` is complete.** `staged` and `cresp` name the folder that the copy step made on 2026-12-23. The input check needs the `cresp` entry but opens neither file: on made-up files it passes with
+  the file missing. `clip_prep` names the clip files that the two gates sealed on 2026-12-23. They lie in the gates' own folders on scratch, so those two folders must stay until the readout is done. Nobody has
+  opened the files: `make_inputs139.py` takes only the digests, from the gates' logs, and refuses unless both gates passed on the accepted calibration. The table refuses without the entries.
+- **The files in `inputs/` and the rest of `world139.json`** are made by `python3 -B make_inputs139.py --write`, and `--check` compares. It types no digest: they come from committed records
   of NERSC steps. The sizes and times of the 701 weight files are those of the universes' preflight of 2026-12-21, which hashed each file in place. If a file has changed since, LL5D refuses.
 - **The input manifest lists the three input folders whole,** because the first job of a main folder compares each with it file by file: 702 files in `bank_v2`, 34 in `bank_detector_v2`, 10 in the
   `tunes139` job's `prep`. The 32 bank files that LL5D doesn't pin are copies of the 135 bank's, made by binding 1. No record has their digests at the new place: the list has the 135 ones, and LL5D checks
@@ -51,8 +52,10 @@ NERSC plan. The form is `bash connect139.sh <sha of connect139.sh> <window token
    Each gate has a CPU node to itself: at 135 it took 11 hours on one core with 285 GB. For these steps the login script refuses only a job of the same name, so both gates can
    wait and run at once, on two nodes. Every other mode refuses while any job of this test is queued or running. The CPU steps are charged to m5425. A gate's record lists `removed: [GEANT_Neutron, GEANT_Proton]`, a fixed line of `ll5d.py`; this test removes nothing.
    A gate's record gives offsets per cell in units of version 2's errors. This repository is public, so its fetch is committed only once version 2 is on main, or on the director's line.
-4. The two gates' sealed clip files go into `world139.json` and the manifest, at the `clip_prep.sha256` of the two gate records. The pull request that does this also commits the two gate
-   records, and a test that compares the digests, because no program does so before the 1,060 unfolds. The readout compares them again at the end. Then `table139.py` gives the table's sha256.
+4. The two gates' sealed clip files are in `world139.json` and in the input manifest (`inputs/inputs139.json`), at the `clip_prep.sha256` of the two gate records. The gate records are in the logs
+   `receipts/fetch-20261223T233739Z/s.out.txt` (G18) and `receipts/fetch-20261223T234009Z/s.out.txt` (AR23), PRELIMINARY. `tests/test_inputs139.py` compares the digests, because no program does so before the
+   1,060 unfolds. The readout compares them again at the end. `python3 -B nd-unfolding/ensemble/ll5d139/table139.py --producer-repo <checkout of the producer commit> --out NEW_DIR` gives the table's sha256.
+   `inputs/manifest139.txt` and `inputs/weights139.json` haven't changed since the calibration, and mustn't: the gates' records name them.
 5. Debug run, no unfolding: *connect* `login debug <M> <table sha>`. It takes the pilot's ten members up to the estimator's first step.
 6. Pilot, ten unfolds: *connect* `login pilot <M> <table sha> <debug folder>:<sha of debug/launch-run.json>`, then `fetch logs` and `fetch products`. At home: `run139.py controls` and `clipcheck`.
    This `clipcheck` decides whether the main run may start; the readout doesn't take it (step 10).
@@ -82,7 +85,7 @@ A repeat that lands on a node of its originals writes nothing and exits with 12;
 | main | 199.25 GPU | 13,000 | 22,000 |
 | repeats | 51 GPU | 3,000 | 5,000 |
 
-The node-hour limits come from the declared price; the declaration expects about 119 GPU and 23 CPU node-hours. The calibration took 0.79 node-hours of its 5.
+The node-hour limits come from the declared price; the declaration expects about 119 GPU and 23 CPU node-hours. The calibration took 0.79 node-hours of its 5, the input check 0.03 of its 1, and the gates 5.69 (G18) and 5.60 (AR23) of 31 each.
 **File counts:** the calibration's folder has 2,293 files and folders, 2,281 of them before the job (measured). The others are estimates (EST) from that and ten per member. The main folder's products come to about 1.2 GB (EST, from
 the 135 members' size). A tar and its unpacked copy need twice that at home.
 
@@ -111,7 +114,7 @@ writes anything. `login139.sh` uses the check of the T1 package, `quota_ok`, unc
 
 - The tests open no real input file and stop before OmniFold. They run the real command line up to the estimator's first step, on made-up files, against a real checkout of `a4fde1d9`.
 - The Slurm, allocation and ssh commands in the tests are stand-ins. The debug run is the first real test of the job script on a node.
-- The time limits are the 135 package's (45 minutes a task). Of the steps at 139 only the calibration has been timed.
+- The time limits are the 135 package's (45 minutes a task). The CPU steps at 139 have been timed, and no unfold has.
 - The stand-in for Slurm prints its real spellings, as committed logs have them (`1-07:00:00`, `regular_1`, `gpu_regular`). No live query was made.
 - `seedcheck139.py` doesn't search the four folders that the search tool leaves out, because they hold version 2 values. It also can't see binary files, or a seed written as hex, with an
   exponent or as a sum.

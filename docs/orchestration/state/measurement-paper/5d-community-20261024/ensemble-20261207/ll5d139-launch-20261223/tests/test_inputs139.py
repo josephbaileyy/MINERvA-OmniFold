@@ -3,6 +3,7 @@
     python3 -B docs/.../ll5d139-launch-20261223/tests/test_inputs139.py
 """
 import json
+import re
 import sys
 import types
 import unittest
@@ -47,7 +48,7 @@ class Inputs(unittest.TestCase):
     def setUpClass(cls):
         cls.made = mk.build()
         cls.pins = bd.read_pins(bd.PINS)
-        cls.w = t139.load_world(t139.WORLD, cls.pins, clip_prep=False)
+        cls.w = t139.load_world(t139.WORLD, cls.pins, clip_prep=True)
         cls.entries = ec.input_manifest((REPO / cls.w["inputs"]["path"]).read_bytes(), "139")
         cls.weights = json.loads((REPO / cls.w["pins"]["path"]).read_text())
         cls.ll5d = bd.modules()["ll5d"]
@@ -57,8 +58,8 @@ class Inputs(unittest.TestCase):
             self.assertEqual((REPO / p).read_bytes(), b, p)
 
     def test_every_file_a_call_reads_has_one_entry_at_its_digest(self):
-        self.assertEqual(t139.check_inputs({**self.w, "clip_prep": {}}, REPO), len(self.entries))
-        self.assertEqual(len(self.entries), 736 + 4 + 10 + 2)
+        self.assertEqual(t139.check_inputs(self.w, REPO), len(self.entries))
+        self.assertEqual(len(self.entries), 736 + 4 + 10 + 2 + 2)
         for p, r in self.weights["files"].items():
             self.assertEqual(ec.match_input(p, self.entries)["sha256"], r["sha256"])
 
@@ -140,10 +141,65 @@ class Inputs(unittest.TestCase):
                     mk.build({**good, k: good[k].replace(a, b)})
         self.assertIn(flux, good["staging"])
 
-    def test_nothing_of_a_later_step_is_filled_here(self):
-        w = json.loads(self.made[mk.WORLD])
-        now = json.loads((REPO / mk.WORLD).read_text())
-        self.assertEqual({k: w[k] for k in ("staged", "cresp", "clip_prep")}, {k: now[k] for k in ("staged", "cresp", "clip_prep")})
+    def test_the_clip_files_are_the_ones_the_two_gates_sealed(self):
+        """world139.json and the input manifest against the gates' own records, read here without the builder. No program does this before the 1,060 unfolds."""
+        calib = re.search(r"^== FILE step/calib/calib\.json sha256=([0-9a-f]{64}) ", mk.text(mk.RECORDS["calib"]), re.M)[1]
+        for t in ("g18", "ar23"):
+            log = mk.text(mk.RECORDS[t])
+            at = re.search(rf"^== FILE step/gate-{t}/gate-{t}\.json sha256=([0-9a-f]{{64}}) bytes=\d+\n", log, re.M)
+            g = json.JSONDecoder().raw_decode(log, at.end())[0]
+            clip, w = g["clip_prep"], self.w["clip_prep"][t]
+            self.assertEqual((g["truth"], g["verdict"], g["calibration_sha256"], g["gate_sample"]["seeds"][0]), (t, "PASS", calib, bd.TOY_SEEDS[t][0]))
+            pw = re.search(r"^host=\S+ start=\S+ PW=(\S+)$", log, re.M)[1]
+            self.assertEqual(w, {"path": f"{pw}/step/gate-{t}/{clip['path']}", "sha256": clip["sha256"]})
+            self.assertEqual(ec.match_input(w["path"], self.entries), {"name": w["path"][len(mk.S):], "sha256": clip["sha256"], "receipt": mk.RECORDS[t]})
+            self.assertIn(f'"{clip["path"]}": "{clip["sha256"]}"', log[log.index(f"== FILE step/gate-{t}/launch-run.json "):])
+
+    def test_the_table_is_made_and_its_commands_name_no_fenced_path(self):
+        """The table of the real entries, and the first member of each role through the driver's own check."""
+        t, _ = t139.build(t139.WORLD, bd.PINS)
+        self.assertEqual((len(t["members"]), len(t["tasks"]), t["inputs"]), (1060, 265, len(self.entries)))
+        one = {(m["truth"], m["role"]): m for m in reversed(t["members"])}
+        cmds = {m["name"]: t139.member_cmd(t, m, REPO, Path("/producer"), Path("/pw/tables"), {"path": "/pw/first/census.json", "sha256": "0" * 64}, Path("/pw/out")) for m in one.values()}
+        for tune in ("g18", "ar23"):
+            clip = self.w["clip_prep"][tune]
+            cmd = cmds[one[tune, "clipmean"]["name"]]
+            self.assertEqual(cmd[cmd.index("--clip-prep") + 1:][:3], [clip["path"], "--expect-clip-prep-sha256", clip["sha256"]])
+        self.assertEqual({k for k, m in one.items() if "--clip-prep" in cmds[m["name"]]}, {("g18", "clipmean"), ("ar23", "clipmean")})
+        d139.no_blinded(cmds, d139.reads_of(t["world"]), t["fence"], REPO)
+
+    def test_a_changed_gate_log_or_another_gate_refuses(self):
+        good = {k: mk.text(v) for k, v in mk.RECORDS.items()}
+        clip = self.w["clip_prep"]["g18"]["sha256"]
+        at = good["g18"].index("== FILE step/gate-g18/launch-run.json ")
+
+        def again(log, name, change):
+            """The log with one of its files changed, and that file's header made right again."""
+            m = re.search(rf"^== FILE {re.escape(name)} sha256=[0-9a-f]{{64}} bytes=(\d+)\n", log, re.M)
+            body = log[m.end():m.end() + int(m[1])]
+            new = change(body)
+            self.assertNotEqual(new, body)
+            return f"{log[:m.start()]}== FILE {name} sha256={mk.sha(new.encode())} bytes={len(new.encode())}\n{new}{log[m.end() + len(body):]}"
+        gate, run = "step/gate-g18/gate-g18.json", "step/gate-g18/launch-run.json"
+
+        def field(k, v):
+            return lambda b: json.dumps({**json.loads(b), k: v})
+        for what, log, why in (("a digest in the gate's record", good["g18"].replace(clip, "0" * 64, 1), "not at its digest"),
+                               ("a digest in the run's record", good["g18"][:at] + good["g18"][at:].replace(clip, "0" * 64), "not at its digest"),
+                               ("the other tune's log", good["ar23"], "lacks one"), ("no folder", good["g18"].replace(" PW=", " XX=", 1), "name the run's folder"),
+                               ("a gate that stopped", again(good["g18"], gate, field("verdict", "STOP")), "did not pass"),
+                               ("a run that failed", again(good["g18"], run, field("verdict", "FAIL")), "did not pass"),
+                               ("another calibration", again(good["g18"], gate, field("calibration_sha256", "0" * 64)), "calibration, code or inputs"),
+                               ("other code", again(good["g18"], gate, field("code_sha256", {})), "calibration, code or inputs"),
+                               ("other inputs", again(good["g18"], gate, field("inputs", {})), "calibration, code or inputs"),
+                               ("two digests", again(good["g18"], run, lambda b: b.replace(clip, "0" * 64)), "one clip file"),
+                               ("another gate record", again(good["g18"], gate, field("n", 3001)), "another digest for the gate's record")):
+            with self.subTest(what), self.assertRaisesRegex(mk.Refused, why):
+                mk.build({**good, "g18": log})
+
+    def test_staged_and_cresp_are_left_as_they_are(self):
+        w, now = json.loads(self.made[mk.WORLD]), json.loads((REPO / mk.WORLD).read_text())
+        self.assertEqual({k: w[k] for k in ("staged", "cresp")}, {k: now[k] for k in ("staged", "cresp")})
 
 
 if __name__ == "__main__":
