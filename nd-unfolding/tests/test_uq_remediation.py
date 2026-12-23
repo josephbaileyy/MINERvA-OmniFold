@@ -3871,12 +3871,14 @@ class SubstitutionFenceS1(unittest.TestCase):
         #                      (fix study step (iv)'s T1 one-node pilot (T1 erratum 7, section 4); row in tests/s1_neither_inventory.tsv)
         #     + 1            = classified OUT-OF-SCOPE on 2026-12-22: missed_event/sbatch_met.sh
         #                      (the missed-event transfer test, declaration 1fc9f2c6; row in tests/s1_neither_inventory.tsv)
-        #     = 361
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-23: joint139/job139.sh
+        #                      (the joint generator tests at 139.57 MeV, JOINT-139; row in tests/s1_neither_inventory.tsv)
+        #     = 362
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
-        CLASSIFIED_AFTER_A4C = 11
+        CLASSIFIED_AFTER_A4C = 12
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
                          REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
                          + CLASSIFIED_AFTER_A4C,
