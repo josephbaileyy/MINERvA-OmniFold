@@ -155,7 +155,7 @@ def self_test():
                     (d / name).parent.mkdir(parents=True, exist_ok=True)
                     (d / name).write_text(text)
                 git(d, "add", "-A")
-                git(d, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x")
+                git(d, "-c", "user.name=t", "-c", "user.email=t", "commit", "-qm", "x")
 
             def go(base="base"):
                 said = io.StringIO()
