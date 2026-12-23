@@ -1,0 +1,11 @@
+ok   other outputs of parts 1 and 2 stop it
+ok   the wrong processor setting stops it
+ok   no GO file on main stops it
+ok   a worktree behind main stops it
+ok   a GO file without the bare line stops it
+ok   nothing was made or run so far
+ok   it runs
+ok   it compares the two measures
+ok   the closed clone is clean and all is committed
+ok   a second time stops
+PASS

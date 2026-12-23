@@ -1,0 +1,10 @@
+worktree 767dc261a064ac1af6a2b4ee7e8fe0b54a28c956; main e559500c5a81c5627a1228eb38ef6fba44ec1af2
+2026-12-23T02:17:12Z
+committed: inputs of the projection
+004 measure: rc 0, 150 s, output in out/004-measure.txt, sha256 e37ed6bf949ff6cf90da934051e759877c7be8609e6249733a8dbfcf1df3f072
+committed: controls of the projection
+005 check: rc 3, 205 s, output in out/005-check.txt, sha256 5861367a7150e01cc48832fa61d693d7ffc0aeaa0f0689696031a88551d90f0d
+STOP check ended with 3. Nothing after it ran. Its output is in the closed folder and stays unread
+Command exited with non-zero status 1
+358.71s 6361176kB
+rc 1 2026-12-23T02:23:11Z

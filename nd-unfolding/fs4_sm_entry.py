@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import hashlib
 import json
 import os
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 _ND = Path(__file__).resolve().parent
@@ -53,8 +55,6 @@ def parse(argv: list[str]):
     _, signal_only, entry, rest = t0.parse(["--install", label, *argv[4:]])
     guard_observed_data(rest[4:] if entry == t0.PROBE else rest[3:])  # SMOOTH-DATA-GUARD-1221
     candidate = argv[1]
-    if candidate != "C2":
-        raise t0.Refusal(f"{candidate} not wired")
     path, sep, sha = argv[3].rpartition(":")
     if not sep or not path or re.fullmatch(r"[0-9a-fA-F]{64}", sha) is None:
         raise t0.Refusal("--config must be PATH:SHA256")
@@ -80,7 +80,7 @@ def nominal_template(args, staged, pseudo, smooth):
             reco = dump["bkg_reco"]
             mask = pseudo.fid_mask(reco, edges)
             template = {"tmpl": reco[mask], "tmpl_w": pseudo.np.asarray(dump["bkg_w"][mask], dtype=float)}
-    except OSError as exc:
+    except (OSError, KeyError, ValueError, EOFError, zipfile.BadZipFile) as exc:
         raise ProductRefusal(f"cannot read the staged inputs: {exc}") from exc
     return smooth.template_rows(template)
 
@@ -89,6 +89,14 @@ def one_product_problem(ns) -> str | None:
     pairs = getattr(ns, "pairs", None)
     if pairs is not None and (not pairs.strip() or "," in pairs):
         return "--pairs must name one pair"
+    if pairs is not None:
+        try:
+            bootstrap, jitter = pairs.split(":")
+            for part in (bootstrap, jitter):
+                if part != "-":
+                    int(part)
+        except ValueError:
+            return "--pairs must be bootstrap:jitter, each '-' or an integer"
     for key in ("pseudo_seeds", "bootstrap_seeds"):
         seeds = getattr(ns, key, None)
         if seeds is not None:
@@ -110,10 +118,19 @@ def check_evidence(evidence, candidate: str, config_sha: str) -> None:
         value = identity.get(key)
         if not isinstance(value, str) or value != expected:
             raise ProductRefusal(f"refinement identity {key} differs from its pin")
+    overlap_ints = ("overlap_k", "overlap_seed", "overlap_n_rows")
+    if candidate == "C4":
+        for key in ("torch_num_threads", "torch_num_interop_threads"):
+            if type(identity.get(key)) is not int:
+                raise ProductRefusal(f"refinement identity {key} must be an int")
+        for key in ("overlap_path", *overlap_ints):
+            if key in identity:
+                raise ProductRefusal(f"refinement identity {key} must be absent for C4")
+        return
     path = identity.get("overlap_path")
     if type(path) is not str or path not in {"subsample", "full"}:
         raise ProductRefusal("refinement identity must name a valid overlap_path")
-    for key in ("overlap_k", "overlap_seed", "overlap_n_rows"):
+    for key in overlap_ints:
         if type(identity.get(key)) is not int:
             raise ProductRefusal(f"refinement identity {key} must be an int")
 
@@ -202,6 +219,8 @@ def run(argv: list[str], repo: Path) -> int:
         writes += 1
         if writes > 1:
             return 0
+        meta = copy.deepcopy(meta)
+        arrays = copy.deepcopy(arrays)
         if not installed or install_calls != 1 or not parsed or audit["forbidden"] or "fs4" in meta:
             raise ProductRefusal("the product failed its install, namespace, audit or fs4 metadata check")
         digests = meta.get("code_sha256")
@@ -224,7 +243,8 @@ def run(argv: list[str], repo: Path) -> int:
                  "opened_roots": t0.opened_roots(staged), "entry": t0.entry_kind(entry, rest), "code_sha256": code_sha256,
                  "cell": f"T0,{candidate}", "task_id": task_id, "config_sha256": config_sha,
                  "candidate": candidate, "n_rows": n_rows}
-        held = out, arrays, {**meta, "fs4": block}
+        meta["fs4"] = block
+        held = out, arrays, meta
         return 0
 
     orig_load_rho = s5p_truths.load_fine_rho
@@ -281,7 +301,13 @@ def run(argv: list[str], repo: Path) -> int:
         held[2]["fs4"]["opened"] = sorted(audit["opened"])
         return orig_write(*held)
     except (ProductRefusal, smooth.SmoothRefusal) as exc:
-        print(f"refusing: {exc}", file=sys.stderr)
+        message = str(exc)
+        cause = exc.__cause__
+        if cause is not None:
+            cause_text = str(cause)
+            if cause_text not in message:
+                message += f" ({type(cause).__name__}: {cause_text})"
+        print(f"refusing: {message}", file=sys.stderr)
         return 4
     finally:
         audit["live"] = False

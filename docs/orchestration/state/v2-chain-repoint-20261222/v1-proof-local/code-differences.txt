@@ -1,0 +1,13 @@
+v1 layout c0fa0d01aa05 + driver from 246e9006d176: 19 files; v2 56c9fa03db5d: 20 files
+the same: 14
+  fd_cpl_addition.py fd_data_product.py fd_deposit_candidate.py fd_f0_regrade.py fd_flux_boot.py fd_g_compare.py fd_g_diag.py fd_g_followup.py fd_gencmp.py fd_gencmp_e.py fd_gencmp_kin.py fd_vf_addition.py s1_assemble.py s5p_stage1_inspect.py
+different or only in one:
+  nd-unfolding/fd_chain_omit.py: b675235b0f -> 448d52f1c3
+  nd-unfolding/fd_chain_profile.py: 95a2d60c5f -> 331484a37b
+  nd-unfolding/fd_g_figures.py: 76d1c5b8b4 -> f76fb88bc3
+  nd-unfolding/fd_g_figures_check.py: 943bb2f229 -> 28254a5086
+  nd-unfolding/v2_run_zen.py: None -> f2f76cfa7d
+  publication/release/figs/make_figs.py: 1746c03beb -> 8a8fd95a1e
+imported, but found in none of the folders:
+  mp5_genie: ['fd_gencmp_kin.py']
+  threadpoolctl: ['v2_run_zen.py']
