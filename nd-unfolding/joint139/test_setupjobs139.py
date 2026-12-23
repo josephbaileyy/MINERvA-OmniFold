@@ -29,7 +29,7 @@ class Jobs(unittest.TestCase):
         self.addCleanup(td.cleanup)
         d = self.d = Path(td.name)
         (d / "s.json").write_text(json.dumps({"schema": P.SCHEMA, "second_lists": "second.json", "pinned": {}, "root": str(d / "r"), "ratios": str(d / "ratios"), "cells": "cells.json", "for_r": ["genie_mec", "gibuu_cv"], "ratios_for_r": str(d / "rr"), "grids": "grids", "step_memory_gb": 56, "queue_factor": {"regular": 1.0},
-                                              "queue": {"account": "a", "qos": "regular", "limit": "8:00:00", "short": "2:00:00"}, "inputs": {k: k for k in ("npz", "bkg", "bkg_sha256", "bank", "detector_dir", "flux_weights")}}))
+                                              "queue": {"account": "a", "qos": "regular", "limit": "2:00:00"}, "inputs": {k: k for k in ("npz", "bkg", "bkg_sha256", "bank", "detector_dir", "flux_weights")}}))
         self.s = P.Setup(d / "s.json")
         self.b = d / "bin"
         self.b.mkdir()
@@ -49,7 +49,7 @@ class Jobs(unittest.TestCase):
 
     def test_the_list_is_the_declaration(self):
         slots = self.s.slots()
-        self.assertEqual(list(slots), ["start", "flux"] + [f"pilot-{k}" for k in range(1, 6)] + [f"pairs-{k}" for k in range(1, 6)] + ["fits-1", "fits-2", "rfits-1"])
+        self.assertEqual(list(slots), ["start", "flux", "pilot-1"] + [f"pairs-{k}" for k in range(1, 6)] + ["fits-1", "fits-2", "rfits-1"] + [f"pilot-{k}" for k in range(2, 6)])
         steps = [s for _, nodes in slots.values() for n in nodes for s in n]
         files = Counter(f for s in steps for f in s["products"])
         self.assertEqual(max(files.values()), 1)
@@ -58,7 +58,8 @@ class Jobs(unittest.TestCase):
         want |= {f"fits/{k}-{g}.npz" for g in P.G5[1:] for k in ("F", "M2", "M4")} | {f"fits-for-r/{k}-{g}-for-r.npz" for g in ("genie_mec", "gibuu_cv") for k in ("F", "M2", "M4")}
         self.assertEqual(set(files), want)
         self.assertLessEqual(max(len(n) for _, nodes in slots.values() for n in nodes), 8)
-        self.assertEqual({k: v[0] for k, v in slots.items()}, {k: None if k == "start" else "flux" if k.startswith("pilot") else "start" for k in slots})
+        self.assertEqual({k: v[0] for k, v in slots.items()}, {k: {} if k == "start" else {"flux": "afterok"} if k == "pilot-1" else {"start": "afterok"} if "pilot" not in k else
+                                                              {"pilot-1": "afterok"} | {n: "afterany" for n in ["pairs-1", "pairs-2", "pairs-3", "pairs-4", "pairs-5", "fits-1", "fits-2", "rfits-1"]} for k in slots})
         a, b = slots["pilot-1"][1]                                               # the copy has the same commands but for its folder
         self.assertEqual([[x.replace("pilot-copy", "pilot") for x in s["command"]] for s in b], [s["command"] for s in a])
 
@@ -96,9 +97,9 @@ class Jobs(unittest.TestCase):
         self.s.c["pinned"] = {str(p): P.cells139.file_sha(p) for p in (one, two)}
         ids = self.listed()
         env = lambda n: mock.patch.dict(os.environ, {"SLURM_JOB_ID": n})  # noqa: E731
-        with env(ids["pilot-2"]):
+        with env(ids["pilot-2"]), mock.patch.object(P, "estimate", lambda *a: ""):
             self.assertEqual(P.gate(self.s, "pilot-2"), "")
-            self.assertIn("pilot-3 is job 705 in the list, not this one", P.gate(self.s, "pilot-3"))
+            self.assertIn("pilot-3 is job 713 in the list, not this one", P.gate(self.s, "pilot-3"))
             for hours, over in ((2879 / 3600, False), (0.8, True)):                   # 15 jobs: just below 12 node-hours, and 12
                 self.listed(hours)
                 self.assertEqual("the limit is 12.0" in P.gate(self.s, "pilot-2"), over)
@@ -122,6 +123,34 @@ class Jobs(unittest.TestCase):
                 self.listed(jobs=jobs)
                 self.assertRaisesRegex(SystemExit, "not the declared list", P.gate, self.s, "pilot-2")
                 self.assertRaisesRegex(SystemExit, "not the declared list", P.report, self.s)
+
+    def test_a_last_pilot_job_asks_whether_it_fits(self):
+        """Clarification 1, section 3, worked out by hand: pilot-1 took 1 hour on two nodes, so each pilot job still to do counts 1.15, or its own charge if higher."""
+        ids = self.listed()
+
+        def ask(others, *pilots, first=("COMPLETED", 1.0), late=None, name="pilot-3"):
+            """``others``: the node-hours of the ten jobs that are no pilot job, all in the first of them. ``pilots``: (state, hours) of pilot-2 to 5."""
+            rows = {n: ("COMPLETED", 0.0) for n in ids} | {"start": ("COMPLETED", others), "pilot-1": first} | dict(zip(P.LAST, pilots)) | ({late: ("RUNNING", 0.0)} if late else {})
+            self.tool("sacct", "".join(f"echo '{ids[n]}|{s}|{round(h * 3600)}|{2 if n == 'pilot-1' else 1}|regular'\n" for n, (s, h) in rows.items()))
+            with mock.patch.dict(os.environ, {"SLURM_JOB_ID": ids[name]}):
+                return P.gate(self.s, name)
+        wait = ("PENDING", 0.0)
+        run = lambda h: ("RUNNING", h)  # noqa: E731
+        self.assertEqual(ask(5.4, wait, run(0), wait, wait), "")                  # 5.4 + 2 + 4 x 1.15 = 12
+        self.assertIn("12.010 node-hours with the 4 pilot jobs still to do", ask(5.41, wait, run(0), wait, wait))
+        self.assertEqual(ask(5.4, run(1.1), run(0), wait, wait), "")              # a running one counts with the estimate
+        self.assertIn("12.050 node-hours", ask(5.4, run(1.2), run(0), wait, wait))              # or with its own charge, which is higher here
+        self.assertEqual(ask(5.4, ("COMPLETED", 1.15), run(0), wait, wait), "")
+        self.assertEqual(ask(5.7, ("FAILED", 0.8), run(0), wait, wait), "")       # one that has ended counts with its charge only
+        self.assertIn("with the 3 pilot jobs", ask(5.7, ("COMPLETED", 0.9), run(0), wait, wait))
+        self.assertIn("4 pilot jobs", ask(4.0, wait, run(0), wait, wait, first=("COMPLETED", 1.4)))         # 4 + 2.8 + 6.44
+        self.assertEqual(ask(4.0, wait, run(0), wait, wait, first=("COMPLETED", 1.2)), "")
+        for first in (("FAILED", 0.5), ("RUNNING", 0.5), ("COMPLETED", 0.0)):
+            self.assertEqual(ask(1, wait, run(0), wait, wait, first=first), "pilot-1 has not passed")
+        for late in ("flux", "pairs-3", "rfits-1"):
+            self.assertEqual(ask(1, wait, run(0), wait, wait, late=late), f"{late} has not ended")
+        self.assertIn("are charged, the limit", ask(10, wait, run(0), wait, wait))
+        self.assertEqual(ask(9.9, wait, wait, wait, wait, name="pairs-3"), "")    # only the last four ask this
 
     def test_a_job_that_its_gate_stops_runs_no_step(self):
         self.tool("scontrol", "echo n1\n")
@@ -211,10 +240,11 @@ class Jobs(unittest.TestCase):
         self.assertEqual((rc, text, log[-1]), (0, "SUBMITTED 15 jobs, 701 to 715\n", "scontrol release 701"))
         self.assertIn(" --hold ", log[0])
         for ln in log[1:-1]:
-            self.assertIn(f"--dependency=afterok:{702 if 'j139s-pilot' in ln else 701} --kill-on-invalid-dep=yes", ln)
+            what = "afterok:703,afterany:704:705:706:707:708:709:710:711" if re.search("j139s-pilot-[2-5]", ln) else "afterok:702" if "j139s-pilot" in ln else "afterok:701"
+            self.assertIn(f"--dependency={what} --kill-on-invalid-dep=yes", ln)
             self.assertNotIn("--hold", ln)
         self.assertTrue(all(" --exclusive -C cpu --licenses=scratch -A " in ln and " --no-requeue " in ln for ln in log[:-1]))
-        self.assertEqual([" -t 2:00:00 " in ln for ln in log[:-1]], [True, True] + [False] * 13)
+        self.assertTrue(all(" -t 2:00:00 " in ln for ln in log[:-1]))
         self.assertEqual([ln for ln in log if " -N2 " in ln], [ln for ln in log if "j139s-pilot-1 " in ln])
         (paths, cells), _ = self.asked.call_args
         used = {c[c.index(o) + 1] for _, nodes in self.s.slots().values() for n in nodes for s in n for c in [s["command"]] for o in ("--hypothesis", "--ratio") if o in c and "--for-r" not in c}
@@ -237,7 +267,7 @@ class Jobs(unittest.TestCase):
         rc, text, log = self.submit(change=".replace('|2|', '|1|')")                 # the pilot's first job has two nodes
         self.assertEqual((rc, len(log)), (6, 15))
         self.assertIn("j139s-pilot-1 (703) is listed as", text)
-        for change, job in ((".replace('afterok:702', 'afterok:701')", "j139s-pilot-1 (703)"), (".replace('afterok', 'afterany')", "j139s-flux (702)")):
+        for change, job in ((".replace('afterok:702', 'afterok:701')", "j139s-pilot-1 (703)"), (".replace('afterok', 'afterany')", "j139s-flux (702)"), (".replace('afterany:706', 'afterok:706')", "j139s-pilot-2 (712)")):
             self.log.unlink(), (self.s.root / "jobs.tsv").unlink()
             rc, text, log = self.submit(change=change)                         # a pilot job behind the wrong job; the wrong kind of wait
             self.assertEqual((rc, len(log)), (6, 15))
@@ -245,7 +275,7 @@ class Jobs(unittest.TestCase):
 
     def test_one_number_for_two_jobs_starts_nothing(self):
         rc, text, log = self.submit(again=5)
-        self.assertEqual((rc, text[:15], len(log)), (6, "STOP at pilot-3", 5))
+        self.assertEqual((rc, text[:15], len(log)), (6, "STOP at pairs-2", 5))
 
     def test_another_cell_list_submits_nothing(self):
         with mock.patch.object(P.ratios139, "one_list", side_effect=P.ratios139.Stop("x")), mock.patch.object(P.subprocess, "run") as called:
@@ -254,15 +284,17 @@ class Jobs(unittest.TestCase):
 
     def test_a_broken_submission_starts_nothing(self):
         rc, text, log = self.submit(fail_at=4)
-        self.assertEqual((rc, text[:15], len(log)), (6, "STOP at pilot-2", 4))
+        self.assertEqual((rc, text[:15], len(log)), (6, "STOP at pairs-1", 4))
 
     def test_the_largest_charge(self):
-        """Every job up to its limit: two of 2 hours; six pilot nodes, five of pairs, two of fits and one of repeated fits, 8 hours each."""
+        """Two hours each: start, flux, two pilot nodes, five of pairs, two of fits and one of repeated fits. The last four pilot jobs then don't start."""
         rc, text = self.say(P.main, ["plan", "--run", str(self.d / "s.json")])
-        self.assertEqual((rc, text.splitlines()[-1]), (0, "largest possible charge: 116.0 node-hours, 104.0 above the limit of 12 (every job runs up to its time limit)"))
+        self.assertEqual((rc, text.splitlines()[-1]), (0, "largest possible charge: 24.0 node-hours, 12.0 above the limit of 12 (every job before the last 4 pilot jobs runs up to its time limit)"))
         self.assertEqual(len(text.splitlines()), 16)
         self.s.c["for_r"] = ["genie_cv", "genie_mec", "gibuu_cv"]                  # as the committed ratio files need it
-        self.assertEqual(P.largest(self.s), 124.0)
+        self.assertEqual(P.largest(self.s), 26.0)
+        self.s.c["queue"]["limit"] = "0:30:00"
+        self.assertEqual(P.largest(self.s), 14.0)                                  # then it is the case in which the four start: under 12, and half an hour each
 
     def test_the_report(self):
         self.submit()

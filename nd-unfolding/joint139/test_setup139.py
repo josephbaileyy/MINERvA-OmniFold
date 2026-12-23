@@ -18,6 +18,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
+import rounds139  # noqa: E402
 import setup139 as T  # noqa: E402
 import test_joint139 as J  # noqa: E402
 import test_nullexp139 as X  # noqa: E402
@@ -110,15 +111,39 @@ class Fit(X.Run):
                 self.assertEqual([Path(f).name for f in files], ["t_s2170300.npz", "t_s2170301.npz"])
             for wrong in (("genie_cv", "half", J.sha(self.hyp), bkg), ("nuwro_cv", "quarter", J.sha(self.hyp), bkg), ("nuwro_cv", "half", "0" * 64, bkg), ("nuwro_cv", "half", J.sha(self.hyp), "0" * 64)):
                 self.assertRaises(SystemExit, T.pairs, self.d / "half", *wrong)
-            form = {"equal": {"iters": 5}, "code_sha256": T.code_of(sj.meta(files[0])),
-                    "nuisance": {"model": list(X.GROUPS), "detector": list(X.ne.DETECTOR_BANDS), "lateral": list(X.ne.LATERAL_BANDS), "flux_versions": 100}}
-            for run in ("a", "b"):                                                 # a pilot experiment, twice
-                self.assertEqual(self.go(run, seeds="10:10"), 0, self.err)
-                self.assertEqual(T.s5p_form.problem(self.d / run / "t_s10.npz", form, FINE), (10, None))
-            with mock.patch.object(T, "node", side_effect="xy"):
-                self.assertEqual(T.repeat(self.d / "a", self.d / "b", "t", [10]), {})
             with mock.patch.dict(T.fit139.SETTINGS, estimator_seed=43), self.assertRaisesRegex(SystemExit, "estimator_params.random_state"):
                 T.pairs(self.d / "half", "nuwro_cv", "half", J.sha(self.hyp), bkg)
+
+    def test_the_real_writers_experiments_pass_the_checks(self):
+        """Pilot, calibration and power products of nullexp139.py with the real unfolding, through the check of the evaluation and that of the rounds."""
+        bkg, alt = J.sha(self.d / "bkg.npz"), self.build("P1", False)
+        with mock.patch.dict(sys.modules, LGBM | ROOT), mock.patch.object(X.ne.s5p_numerics, "unfold_one", UNFOLD_ONE):
+            X.ne.s5n_pseudo.load_u2d()                                              # one process makes them all here, so what the first loads late is loaded now
+            for name, seeds, extra in (("pilot", "10:11", []), ("again", "10:11", []), ("cal", "20:21", []), ("pow", "30:31", ["--alternative", str(alt)])):
+                self.assertEqual(self.go(name, *extra, seeds=seeds), 0, self.err)
+        files = {k: sj.product_files(str(self.d / k / "*.npz")) for k in ("pilot", "cal", "pow")}
+        own = {"pilot": T.own_form(10, J.sha(self.hyp)), "cal": T.own_form(20, J.sha(self.hyp)), "pow": T.own_form(30, J.sha(self.hyp), J.sha(alt))}
+        design = {"product_form": T.product_form(bkg, T.own_code([T.code_of(sj.meta(f)) for fs in files.values() for f in fs], "x"), list(X.GROUPS)),
+                  "nulls": {"g": {"form": own["cal"]}}, "power": {"P1-g": {"form": own["pow"]}}}
+        run = types.SimpleNamespace(design=design)
+        for k, fs in files.items():
+            sj.form_check(design, own[k], fs, FINE, k)
+        for k, g, first in (("cal", {"key": "g", "alternative": None}, 20), ("pow", {"key": "P1-g", "alternative": "P1"}, 30)):
+            form = rounds139.Run.form(run, g)
+            self.assertEqual([T.s5p_form.problem(f, form, FINE) for f in files[k]], [(first, None), (first + 1, None)])
+            self.assertIn("alternative", T.s5p_form.problem(files["cal" if k == "pow" else "pow"][0], form, FINE)[1])
+        with mock.patch.object(T, "node", side_effect="xyxy"):
+            self.assertEqual(T.repeat(self.d / "pilot", self.d / "again", "t", [10, 11]), {})
+        for key in design["product_form"]["equal"]:                                # each declared value is compared with what the writer says
+            other = json.loads(json.dumps(design))
+            other["product_form"]["equal"][key] = "another"
+            with self.assertRaisesRegex(SystemExit, f"{key} is not the declared one"):
+                sj.form_check(other, own["cal"], files["cal"], FINE, "cal")
+        for band in ("model", "detector", "lateral"):
+            other = json.loads(json.dumps(design))
+            other["product_form"]["nuisance"][band].append("X")
+            self.assertRaisesRegex(SystemExit, "other nuisance bands", sj.form_check, other, own["cal"], files["cal"], FINE, "cal")
+        self.assertEqual(sorted(design["product_form"]["nuisance"]["lateral"]), sorted(rounds139.design139.DATA["lateral_endpoints"]))    # the evaluation looks each one up by name
 
 
 for _n in [n for n in dir(X.Run) if n.startswith("test_")]:

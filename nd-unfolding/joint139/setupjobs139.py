@@ -14,16 +14,17 @@ setup.json is written by runfile139.py.
   flux         control 2. Every pilot job waits for it and is not started if it fails
   pilot-1      experiments 1 to 40 of the spread pilot on one node, and the same 40 again on a second node into pilot-copy/. Nothing reads the copy
                but the comparison (setup139.py repeat)
-  pilot-2 to 5 the other 160
   pairs-1 to 5 the 16 noise-free half/quarter pairs of each of the five generators
   fits-1, 2    the twelve noise-free fits: fine, merged by 2, merged by 4, for four generators
   rfits-1, 2   the same three fits with the changed ratio files (rfiles139.py), for each generator with affected cells, up to one fifth (amendment 2).
                "for_r" of the setup file names these generators; ``submit`` compares it with the ratio files
+  pilot-2 to 5 the other 160. They wait until pilot-1 has passed and every other job has ended, passed or not (amendment 1, clarification 1)
 
 No job reads the data events for a comparison with a generator. A job that fails is not repeated by this program: it needs its own GO.
 
 Before its first step each job asks ``gate``: is it the job of this name in jobs.tsv; is every input still the one that the first job read; are the
-charges, running jobs included, under LIMIT; is none of its products there yet. If not, it starts nothing. Running jobs finish.
+charges, running jobs included, under LIMIT; is none of its products there yet. pilot-2 to 5 also ask, each for itself, whether they fit (``estimate``).
+If not, it starts nothing. Running jobs finish.
 
 MEASURES: nothing by itself. CANNOT AUTHORIZE: a submission.
 """
@@ -47,7 +48,8 @@ import rounds139 as rounds  # noqa: E402
 import setup139  # noqa: E402
 
 G5 = setup139.GENERATORS
-PILOT_SEED, PILOT_N, LIMIT = 2150000, 200, 12.0
+PILOT_SEED, PILOT_N, LIMIT, MARGIN = 2150000, 200, 12.0, 1.15
+LAST = [f"pilot-{k}" for k in range(2, PILOT_N // rounds.PER_JOB + 1)]
 STEPS, THREADS, NODE_GB, SPARE = rounds.STEPS, rounds.THREADS, 512, 1.25
 SCHEMA = "joint139-setup/1"
 
@@ -77,30 +79,33 @@ class Setup:
                                                            "--pseudo-seeds", f"{first}:{last}", "--tag", tag, "--out", str(self.root / out), *extra]}
 
     def slots(self) -> dict:
-        """{name: (the job that must pass before it, [for each node, its steps])}. A step makes the products it names."""
+        """{name: ({the job it waits for: "afterok" or "afterany"}, [for each node, its steps])}, in the order of submission. A step makes the products it names."""
         c = self.c["inputs"]
-        out = {"start": (None, [[{"products": ["start.json"], "command": [sys.executable, "-B", str(HERE / "setupjobs139.py"), "start", "--run", str(self.path.resolve())]}]]),
-               "flux": ("start", [[{"products": ["flux.json"], "command": [sys.executable, "-B", str(HERE / "setup139.py"), "flux", "--npz", c["npz"], "--bank", c["bank"], "--cells", self.c["cells"],
+        out = {"start": ({}, [[{"products": ["start.json"], "command": [sys.executable, "-B", str(HERE / "setupjobs139.py"), "start", "--run", str(self.path.resolve())]}]]),
+               "flux": ({"start": "afterok"}, [[{"products": ["flux.json"], "command": [sys.executable, "-B", str(HERE / "setup139.py"), "flux", "--npz", c["npz"], "--bank", c["bank"], "--cells", self.c["cells"],
                                                                       "--flux-weights", c["flux_weights"], "--out", str(self.root / "flux.json")]}]])}
         n, each = rounds.PER_JOB, rounds.PER_JOB // STEPS
+        pilot = {}
         for k in range(PILOT_N // n):
             first = PILOT_SEED + n * k
             node = lambda d: [self.experiments("J-mnvtune_v1", s, s + each - 1, "pilot", d) for s in range(first, first + n, each)]  # noqa: B023,E731
-            out[f"pilot-{k + 1}"] = ("flux", [node("pilot"), node("pilot-copy")] if k == 0 else [node("pilot")])
+            pilot[f"pilot-{k + 1}"] = [node("pilot"), node("pilot-copy")] if k == 0 else [node("pilot")]
+        out["pilot-1"] = ({"flux": "afterok"}, pilot["pilot-1"])
         steps = [self.experiments(ratio_name(g), s, s + 3, f"pair_{g}_{size}", f"pairs/{g}-{size}", "--development", size)
                  for i, g in enumerate(G5) for size in ("half", "quarter") for s in range(setup139.PAIR_SEED + 100 * i, setup139.PAIR_SEED + 100 * i + setup139.PAIRS, 4)]
         for k in range(0, len(steps), STEPS):
-            out[f"pairs-{k // STEPS + 1}"] = ("start", [steps[k:k + STEPS]])
+            out[f"pairs-{k // STEPS + 1}"] = ({"start": "afterok"}, [steps[k:k + STEPS]])
         fits = [f"{kind}-{g}" for g in G5[1:] for kind in ("F", "M2", "M4")]
         steps = [{"products": [f"fits/{f}.npz"], "command": self.common("fit139.py") + ["--ratio", self.ratio(f), "--out", str(self.root / "fits" / f"{f}.npz")]} for f in fits]
         for k in range(0, len(steps), 6):
-            out[f"fits-{k // 6 + 1}"] = ("start", [steps[k:k + 6]])
+            out[f"fits-{k // 6 + 1}"] = ({"start": "afterok"}, [steps[k:k + 6]])
         fits = [f"{kind}-{g}-for-r" for g in G5[1:] if g in self.c["for_r"] for kind in ("F", "M2", "M4")]
         steps = [{"products": [f"fits-for-r/{f}.npz"], "command": self.common("fit139.py") + ["--for-r", "--ratio", str(Path(self.c["ratios_for_r"]) / f"{f}-139.json"),
                                                                                               "--out", str(self.root / "fits-for-r" / f"{f}.npz")]} for f in fits]
         for k in range(0, len(steps), 6):
-            out[f"rfits-{k // 6 + 1}"] = ("start", [steps[k:k + 6]])
-        return out
+            out[f"rfits-{k // 6 + 1}"] = ({"start": "afterok"}, [steps[k:k + 6]])
+        before = {"pilot-1": "afterok"} | {name: "afterany" for name in out if name not in ("start", "flux", "pilot-1")}
+        return out | {name: (before, pilot[name]) for name in LAST}
 
 
 def listed(setup: Setup) -> dict:
@@ -111,18 +116,35 @@ def listed(setup: Setup) -> dict:
     return dict(rows)
 
 
-def time_limit(setup: Setup, name: str) -> str:
-    return setup.c["queue"]["short" if name in ("start", "flux") else "limit"]
-
-
 def largest(setup: Setup) -> float:
-    """The charge if every job starts before the charges reach LIMIT and then runs up to its time limit. ``gate`` can't prevent that: running jobs finish."""
+    """The charge if every job before the last four pilot jobs starts early and runs up to its time limit; running jobs finish, so ``gate`` can't prevent it.
+    The four then don't start. If they do, everything before them was under LIMIT, and they add their own time limits at most."""
     q = setup.c["queue"]
-    return sum(len(nodes) * rounds.seconds(time_limit(setup, name)) / 3600 for name, (_, nodes) in setup.slots().items()) * setup.c["queue_factor"][q["qos"]]
+    node = rounds.seconds(q["limit"]) / 3600 * setup.c["queue_factor"][q["qos"]]
+    return max(node * sum(len(nodes) for name, (_, nodes) in setup.slots().items() if name not in LAST), LIMIT + node * len(LAST))
 
 
 def charged(setup: Setup, rows: dict) -> float:
     return sum(r["elapsed"] / 3600 * r["nodes"] * setup.c["queue_factor"][r["qos"]] for r in rows.values() if r["elapsed"])
+
+
+def ended(row: dict) -> bool:
+    return row["state"].split()[0] in rounds.OVER
+
+
+def estimate(setup: Setup, ids: dict, rows: dict) -> str:
+    """Why a last pilot job may not start, or ''. The charges of all jobs that have ended, and for each last pilot job that hasn't, MARGIN x pilot-1's charge per
+    node, or its own charge so far if that is higher, must be at most LIMIT (amendment 1, clarification 1, section 3)."""
+    first = rows[ids["pilot-1"]]
+    if first["state"].split()[0] != "COMPLETED" or not first["elapsed"]:
+        return "pilot-1 has not passed"
+    late = [n for n in ids if n not in LAST and not ended(rows[ids[n]])]
+    if late:
+        return f"{late[0]} has not ended"
+    node = charged(setup, {"pilot-1": first}) / first["nodes"]
+    todo = [charged(setup, {n: rows[ids[n]]}) for n in LAST if not ended(rows[ids[n]])]
+    total = charged(setup, rows) - sum(todo) + sum(max(MARGIN * node, x) for x in todo)
+    return f"{total:.3f} node-hours with the {len(todo)} pilot jobs still to do, the limit is {LIMIT}" if total > LIMIT else ""
 
 
 def gate(setup: Setup, name: str) -> str:
@@ -142,7 +164,9 @@ def gate(setup: Setup, name: str) -> str:
     if set(rows) != set(ids.values()):
         return "Slurm's records don't have every job"
     spent = charged(setup, rows)
-    return f"{spent:.3f} node-hours are charged, the limit is {LIMIT}" if spent >= LIMIT else ""
+    if spent >= LIMIT:
+        return f"{spent:.3f} node-hours are charged, the limit is {LIMIT}"
+    return estimate(setup, ids, rows) if name in LAST else ""
 
 
 def start(setup: Setup) -> int:
@@ -204,16 +228,16 @@ def submit(setup: Setup, script: Path) -> int:
     q, ids, want, mine = setup.c["queue"], {}, {}, cells139.file_sha(setup.path)    # each job compares the setup file with it before it reads anything
     with open(setup.root / "jobs.tsv", "x") as f:
         for name, (needs, nodes) in setup.slots().items():
-            limit = time_limit(setup, name)
-            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139s-{name}", f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", limit,
+            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139s-{name}", f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", q["limit"],
                    "-o", str(setup.root / "logs" / "%x-%j.out")]
-            cmd += [f"--dependency=afterok:{ids[needs]}", "--kill-on-invalid-dep=yes"] if needs else ["--hold"]
+            kinds = {kind: ":".join(ids[n] for n, k in needs.items() if k == kind) for kind in needs.values()}
+            cmd += [f"--dependency={','.join(f'{kind}:{jobs}' for kind, jobs in kinds.items())}", "--kill-on-invalid-dep=yes"] if needs else ["--hold"]
             p = subprocess.run(cmd + [str(script), name, str(setup.path.resolve()), mine], capture_output=True, text=True)
             job = p.stdout.strip().split(";")[0]
             if p.returncode or not job.isdigit() or job in want:
                 print(f"STOP at {name}, {len(ids)} jobs submitted and all of them wait for a job on hold: {p.stderr.strip()[:300]}")
                 return 6
-            ids[name], want[job] = job, (f"j139s-{name}", len(nodes), limit, {("afterok", ids[needs])} if needs else set())
+            ids[name], want[job] = job, (f"j139s-{name}", len(nodes), q["limit"], {(kind, ids[n]) for n, kind in needs.items()})
             f.write(f"{name}\t{job}\n")
             f.flush()
             os.fsync(f.fileno())
@@ -265,9 +289,9 @@ def main(argv=None) -> int:
     setup = Setup(a.run)
     if a.cmd == "plan":
         for name, (needs, nodes) in setup.slots().items():
-            print(f"{name}\t{len(nodes)} node{'s' * (len(nodes) > 1)}\t{sum(map(len, nodes))} steps\t{sum(len(s['products']) for steps in nodes for s in steps)} products\tafter {needs or 'the release'}")
+            print(f"{name}\t{len(nodes)} node{'s' * (len(nodes) > 1)}\t{sum(map(len, nodes))} steps\t{sum(len(s['products']) for steps in nodes for s in steps)} products\tafter {', '.join(needs) or 'the release'}")
         top = largest(setup)
-        print(f"largest possible charge: {top:.1f} node-hours, {max(top - LIMIT, 0):.1f} above the limit of {LIMIT:.0f} (every job runs up to its time limit)")
+        print(f"largest possible charge: {top:.1f} node-hours, {max(top - LIMIT, 0):.1f} above the limit of {LIMIT:.0f} (every job before the last {len(LAST)} pilot jobs runs up to its time limit)")
         return 0
     if a.cmd == "start":
         return start(setup)

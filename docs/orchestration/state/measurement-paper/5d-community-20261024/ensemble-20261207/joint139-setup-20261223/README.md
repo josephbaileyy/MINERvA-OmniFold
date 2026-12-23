@@ -5,17 +5,19 @@
 
 **What runs** (declaration, sections 4 and 8; the list is `nd-unfolding/joint139/setupjobs139.py`'s): simulation only, about 8.8 node-hours expected, limit 12, on m5425.
 
-**Largest possible charge: 124 node-hours, 112 above the limit.** A job starts only while the charges are below 12, but jobs that have started finish. If all of them start
-early and each runs up to its time limit (2 hours for `start` and `flux`, 8 for the others), this is the sum. `setupjobs139.py plan` prints it for the setup file.
+**Largest possible charge: 26 node-hours, 14 above the limit.** A job starts only while the charges are below 12, but jobs that have started finish. This is the sum if every job
+before the last four pilot jobs runs up to its time limit of 2 hours, on 13 nodes in all. The four then don't start. If they do, the total stays below 20. `setupjobs139.py plan`
+prints the number for the setup file. The rules are in amendment 1, clarification 1 (sha256 efe5cef09bbe835620e9d32533da3500554c255d2ff64512b8d2e9ddb38961be), section 3.
 
 | Jobs | What | Waits for |
 |---|---|---|
 | `start` | the sha256 of every input, about 720 files | the release |
 | `flux` | control 2: the weighted mean of the 100 flux versions, within 1% of the central flux in every test cell | `start` |
-| `pilot-1` to `-5` | the spread pilot, 200 experiments; the first 40 a second time on another node | `flux` |
+| `pilot-1` | the first 40 experiments of the spread pilot, and the same 40 a second time on another node | `flux` |
 | `pairs-1` to `-5` | the 16 half/quarter pairs of each of the five generators | `start` |
 | `fits-1`, `-2` | the 12 noise-free fits | `start` |
 | `rfits-1`, `-2` | the same fits with the changed ratio files (amendment 2), only for generators with affected cells, up to one fifth | `start` |
+| `pilot-2` to `-5` | the other 160 pilot experiments. Each job starts only if the charges plus 1.15 x `pilot-1`'s charge per node for each pilot job still to do are at most 12 | `pilot-1` passed, all others ended |
 
 If `start` or `flux` fails, Slurm drops every job that waits for it. No job compares the data with a generator. **Nobody computes r before the director allows it,** with a line that names
 the sha256 of the frozen V: `GO-JOINT139-R <date>T<time>Z V <sha256>`.

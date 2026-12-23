@@ -30,8 +30,8 @@ import re, sys
 for i, ln in enumerate(open({log!r}).read().splitlines(), {first}):
     o = lambda x: re.search(x + r"\\s*(\\S+)", ln)[1]
     row = [str(i), o(" -J"), "PENDING", o(" -A"), o(" -q") + "_1", o(" -N"), o(" -t").replace("24:", "1-00:"), "JobHeldUser" if "--hold" in ln else "Dependency"]
-    kind, _, ids = (re.search(r"--dependency=(\\S+)", ln) or [0, "::"])[1].partition(":")
-    row.append(",".join(f"{{kind}}:{{j}}(unfulfilled)" for j in ids.split(":")) if kind else "(null)")
+    each = [part.split(":") for part in (re.search(r"--dependency=(\\S+)", ln) or [0, ""])[1].split(",") if part]
+    row.append(",".join(f"{{kind}}:{{j}}(unfulfilled)" for kind, *ids in each for j in ids) or "(null)")
     print("|".join(row){change})
 """
 

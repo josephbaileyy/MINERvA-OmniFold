@@ -148,15 +148,31 @@ def code_of(m: dict) -> dict:
     return {**m.get("code_sha256", {}), **(m.get("joint139") or {}).get("code_sha256", {})}
 
 
+def settings(bkg_sha: str) -> dict:
+    """What the record of every product of nullexp139.py says, by the names that the writer gives (test_setup139.py runs the real one)."""
+    return {"schema": "s5p-null-experiment/1", "config": "R", "iters": 5, "capacity": None, "input_npz_sha256": ratios139.EVENTS_SHA, "bkg_dump_sha256": bkg_sha,
+            "joint139.eavail_definition": ratios139.MASS, "estimator_params.random_state": fit139.SETTINGS["estimator_seed"], **{f"code_sha256.{k}": v for k, v in REFINEMENT.items()}}
+
+
+def product_form(bkg_sha: str, code: dict, model_bands: list) -> dict:
+    """The design's ``product_form``: what every pilot, calibration and power product must say. ``code``: the table of one of them (``code_of``)."""
+    return {"equal": settings(bkg_sha) | {"development": {"expectation": False, "mc_fraction": "half"},
+                                          "joint139.flux_draw": {"rule": "constraint weights", "sha256": nullexp139.s1_assemble.CONSTRAINT_SHA256}},
+            "code_sha256": code, "nuisance": {"model": sorted(model_bands), "detector": list(nullexp139.ne.DETECTOR_BANDS), "lateral": list(nullexp139.ne.LATERAL_BANDS), "flux_versions": 100}}
+
+
+def own_form(seed_base: int, hypothesis: str, alternative: str | None = None) -> dict:
+    """One ensemble's "form": its first seed and its ratio files, by sha256."""
+    more = {"alternative": None} if alternative is None else {"alternative.sha256": alternative, "alternative.amplitude": 1.0}
+    return {"seed_base": seed_base, "equal": {"hypothesis.sha256": hypothesis} | more}
+
+
 def pairs(folder: Path, G: str, size: str, ratio_sha: str, bkg_sha: str) -> tuple[list, dict]:
     """The 16 products of one size in seed order, after the form check."""
     first = PAIR_SEED + 100 * GENERATORS.index(G)
     files = sj.product_files(str(Path(folder) / "*.npz"))
     code = own_code([code_of(sj.meta(f)) for f in files], f"{G}, {size}")
-    equal = {"schema": "s5p-null-experiment/1", "hypothesis.sha256": ratio_sha, "alternative": None, "config": "R", "iters": 5, "capacity": None,
-             "development": {"expectation": True, "mc_fraction": size}, "input_npz_sha256": ratios139.EVENTS_SHA, "bkg_dump_sha256": bkg_sha,
-             "joint139.eavail_definition": ratios139.MASS, "estimator_params.random_state": fit139.SETTINGS["estimator_seed"],
-             **{f"code_sha256.{k}": v for k, v in REFINEMENT.items()}}
+    equal = settings(bkg_sha) | {"hypothesis.sha256": ratio_sha, "alternative": None, "development": {"expectation": True, "mc_fraction": size}}
     s5p_form.check(files, {"seed_base": first, "count": PAIRS, "equal": equal, "code_sha256": code, "nuisance": None})
     for f in files:
         m = sj.meta(f)

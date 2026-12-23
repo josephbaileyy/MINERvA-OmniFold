@@ -38,7 +38,7 @@ RUN2, GRIDS = f"{PSCRATCH}/eav139-b1-run2/out", f"{PSCRATCH}/eav139-order3-20261
 NPZ, BKG = "eav139-b1-run2/out/of_inputs_5d_v2.npz", "eav139-u1a/lane4/out/bkg/bkg_dump.npz"
 FOLDERS = ("bank_v2", "bank_detector_v2")
 # Slurm's records call the queue "regular" regular_1. The factor is 1 for CPU nodes (NERSC, "Queues and Charges")
-QUEUE, FACTOR = {"account": "m5425", "qos": "regular", "limit": "8:00:00", "short": "2:00:00"}, {"regular": 1.0, "regular_1": 1.0}
+QUEUE, FACTOR = {"account": "m5425", "qos": "regular", "limit": "2:00:00"}, {"regular": 1.0, "regular_1": 1.0}
 STEP_GB = 56                                                                # eight steps on a node, as in small139-20261222/job.sh
 ENVIRONMENT = "python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"                  # what version 2's central ran with (small139-20261222/README.md)
 
