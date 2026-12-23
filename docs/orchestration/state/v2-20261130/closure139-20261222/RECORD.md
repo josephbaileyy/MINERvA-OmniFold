@@ -19,3 +19,5 @@
 **One more reading of the 40 nominal files (the director, 2026-12-23).** `ADDITION-NOMINAL-153.md` lets the 153 quantities of the 135 MeV test be read from the same files, once that text is on main. If the reading is not all on main by 26 December 2026, 18:00Z, Sec. 3.2 and Fig. 2 of the note stay at 135 MeV as a whole.
 
 **A wrong word in `ADDITION-NOMINAL-153.md` (2026-12-23, before the reading).** Section 2 describes the quantity after the 42 cells, `EW_all_ones`, as "their sum". It is the sum of the values in all 65,856 fine bins, without bin widths, and not the sum of the 42 cells. The reading does not change: the text fixes the list by the function and the names in the receipt, and this quantity was among the 153 at 135 MeV too. The bound text stays as it is.
+
+**Three quantities lie between 3 and 3.6 standard errors:** EW20 (3.08), EW21 (3.57) and J40 (3.42). No rule covers them. 111 of the 153 means are positive: 27 of the 42 cells, 83 of the 109 joint cells and the total. `EW_all_ones` is negative. The quantities overlap and come from the same 40 pseudo-experiments, so this count is no test, and no conclusion is drawn from it.

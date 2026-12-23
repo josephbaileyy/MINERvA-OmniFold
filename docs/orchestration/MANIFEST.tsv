@@ -48469,6 +48469,14 @@ docs/orchestration/state/v2-20261130/ki105-setup-trees-20261212/README.md	tracke
 docs/orchestration/state/v2-20261130/ll5d-139-20261222/COVERAGE139-PRICE.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECISIONS-20261223.md	tracked	MACHINE	state-artifact	v2-20261130	20261223	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig2-139-20261223/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig2-139-20261223/fig2_heatmaps_data.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig2-139-20261223/figs/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig2-139-20261223/figs/paper_fig_bkg_residual.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig2-139-20261223/runs/CHECKS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig2-139-20261223/tools/check_values.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig2-139-20261223/tools/make_fig2_139.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig2-139-20261223/tools/run.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/out-commit-check-20261220/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/out-commit-check-20261220/out_commit_check.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/out-commit-check-20261220/test_out_commit_check.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
