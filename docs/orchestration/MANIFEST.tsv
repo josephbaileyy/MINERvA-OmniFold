@@ -44535,6 +44535,11 @@ docs/orchestration/state/uncertainty-preparation-20261008/e/review.md	tracked	MA
 docs/orchestration/state/uqpaper-median-20261006/paper_median.json	tracked	MACHINE	state-artifact	uqpaper-median-20261006		generated		exact-path-only	yes
 docs/orchestration/state/uqpaper-median-20261006/paper_median.py	tracked	MACHINE	state-artifact	uqpaper-median-20261006		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/README.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
+docs/orchestration/state/v2-20261130/bkg-same-events-20261223/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/bkg-same-events-20261223/bkg_look.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/bkg-same-events-20261223/connect_bkg_look.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/bkg-same-events-20261223/mk_connect.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/bkg-same-events-20261223/tests/test_bkg_look.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/ADDITION-NOMINAL-153.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
