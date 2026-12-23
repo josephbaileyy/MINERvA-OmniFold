@@ -27,9 +27,16 @@ MF, RD = "fs4t1_manifest.py", "fs4t1_readout.py"
 FILES = (MF, RD)
 T = "test_fs4t1_readout"
 COPIED_TESTS = (f"{T}.py", "test_fs4_readout.py", "fs4t1_readout_mutation.py")
-EXPECTED_TESTS = 97
+EXPECTED_TESTS = 99
 
 MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
+    # the CLI's staged map (2026-12-23): T0's three roots, not the two that failed every new product
+    ("cli: the staged map without the ratios root", RD, "        staged = R.readout_staged(repo, pinned)",
+     "        staged = R.staged_map(pinned(R.RELOCATION, R.RELOCATION_SHA256), pinned(R.PINS, R.PINS_SHA256))",
+     "test_the_cli_checks_opened_files_against_the_roots_the_entry_records"),
+    ("cli: opened files not checked, seen by the whole pass", RD, "        staged = R.readout_staged(repo, pinned)",
+     "        staged = {**R.readout_staged(repo, pinned), 'digest': {}}",
+     "test_a_whole_cli_pass_on_rows_with_the_real_staged_roots"),
     # the list
     ("list: 7 columns accepted", MF, "        if len(cols) != 9:\n", "        if len(cols) < 7:\n",
      "test_a_seven_column_line_refuses"),

@@ -72,7 +72,7 @@ esac
 # pscratch NEED per set (LR's ruling 5): main 3 GiB / 12000 inodes, fallback 0.5 GiB / 1500. The pilot leaves records only; the fallback's
 # figures cover its 7 products while it runs.
 MAIN_NEED_B=3221225472; MAIN_NEED_I=12000; FB_NEED_B=536870912; FB_NEED_I=1500
-# The deploy's NEED: its inode cap (a sparse clone, about 3,675; a full one is about 66,000) and 1.5 GiB (.git about 0.8).
+# The deploy's NEED: its inode cap (a sparse clone, about 3,700; a full one is about 66,000) and 1.5 GiB (.git about 0.8).
 DEPLOY_NEED_B=1610612736; DEPLOY_CAP=3750
 # The limits are ABSOLUTE (the director, 2026-12-23): deploy, pilot and the main chain stay at or under 18.4 TiB and
 # 9,200,000 files with 30,000 files kept spare below that. The fallback is not in that ruling: it keeps the 90% rule's
@@ -110,7 +110,7 @@ b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e  nd-unfolding/s
 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  nd-unfolding/fs4_t1_members.py
 db604f4f59b5a1c481a1541fcbcdf6437384204a4c28179bb1b44d6653623007  nd-unfolding/fs4_t1_queue.py
 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  nd-unfolding/fs4t1_manifest.py
-4e6cd557be1035dd0613558ef0844fa1d673ae106868e17630eb137af5368131  nd-unfolding/fs4t1_readout.py
+53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b  nd-unfolding/fs4t1_readout.py
 18305ad134e23ab0bf06353cd806f0a663de7495a1e567ad9e37510e720e6cf5  nd-unfolding/sbatch_fs4_t1_pilot.sh
 37f28c0048f4b511006abf0ab921c6995c7dcc30f3412abbe189c5bf84b07ed2  nd-unfolding/fs4_t1_pilot.py
 e1260e8dec2d39cb4653a8b4b02a198d04ea103d548a2d90b5f003f0b8044c35  nd-unfolding/adopt_unified_5d.py

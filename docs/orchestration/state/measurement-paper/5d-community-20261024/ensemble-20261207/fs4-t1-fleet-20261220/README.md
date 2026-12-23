@@ -9,18 +9,19 @@ scripts is computed by `make_t1_fleet.py`. Re-measure digests from the files; do
 scripts were pinned to ceed9166 and are in git at 9da08db4; its receipts are in `receipts/`. The rerun uses a new root,
 a new deploy, at most 8 rows a node by declared memory, and a one-node pilot first.
 
-**DEPLOY_M.** One deploy serves the pilot and the rerun. `make_t1_fleet.DEPLOY_M` becomes the merge of #2728 (until then it is ba0346ef). #2728 fixes
-the T1 readout: at the commit used before (ba0346ef) it would have read every new product as INVALID. Of all the files the jobs
-use, only `fs4t1_readout.py` differs between the two commits
-(`receipts/cone-20261223/compare-ba0346ef.tsv`: each file's sha256 at both). The deploy mode requires DEPLOY_M on origin/main.
-If the job, the queue, the pilot or DEPLOY_M changes, run `make_t1_fleet.py`, `cone_check.py`, the tests and the mutants again
-before any GO names this package.
+**DEPLOY_M.** One deploy serves the pilot and the rerun. `make_t1_fleet.DEPLOY_M` is f29eab3b, the commit in #2728 that fixes the T1
+readout: at the commit used before (ba0346ef) it would have read every new product as INVALID. Of all the files the jobs use, only
+`fs4t1_readout.py` differs between the two commits (`receipts/cone-20261223/compare-ba0346ef.tsv`: each file's sha256 at both). The
+deploy mode requires DEPLOY_M on origin/main, so nothing can start before #2728 is merged, with a merge commit. If the job, the queue, the
+pilot, the readout or DEPLOY_M changes, run `make_t1_fleet.py`, `cone_check.py`, the tests and the mutants again before any GO names
+this package.
 
 ## The partial deploy (the director, 2026-12-23)
 
 A full clone holds about 66,000 files, and pscratch had room for about 65,000. So the deploy is a sparse clone: only the 22
 folders of `make_t1_fleet.CONE` (the login's CONE block), each one whole, and the files directly in their parent folders. That is
-about 3,675 files with git's own. All of git's objects are still there.
+about 3,700 files with git's own. All of git's objects are still
+there. A real clone of f29eab3b made this way on 2026-12-23 held 3,698 files and folders, 0.86 GB.
 
 - **The deploy stops** if git is older than 2.36, if the checkout holds other folders than the list, if it has a sparse index, or
   if it holds more than 3,750 files. Every later mode checks the folder list again (`cone_ok`), because `git status` is clean

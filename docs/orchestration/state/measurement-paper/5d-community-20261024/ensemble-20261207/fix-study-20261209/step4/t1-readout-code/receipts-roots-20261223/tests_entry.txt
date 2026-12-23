@@ -1,0 +1,45 @@
+# HEAD f29eab3b4b4f7981f16df51bc48cb423a906b1e4, a clean partial clone, Python 3.12.16, numpy 1.26.4, no lightgbm, 2026-12-23T02:52:27Z
+# 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  fs4t1_manifest.py
+# 53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b  fs4t1_readout.py
+# 5fba18cc764d95d1f61a5847d67f66465bd84ad9e7565f07d94711b1a0c23898  fs4_readout.py
+# 42c8788a76ac4ca6627bc6935d013216a58eb4445eb07b3e30d7d5a3ae924767  tests/test_fs4t1_readout.py
+# 41140980f18918b7d9dedd613a770b83edbe58b1c3c139fa47cede9a16d6f6b9  tests/test_fs4_t1_entry.py
+# ea56f8696c47e56ca95f2c438cb66216cf40711d14d859f68e5faa388563fe95  tests/fs4t1_readout_mutation.py
+# command: /Users/josephbailey/miniconda3/bin/python3 -B -W ignore -m unittest -v nd-unfolding/tests/test_fs4_t1_entry.py
+test_g3_and_identity_hold_on_every_fit_of_a_closure_and_a_c3_row (nd-unfolding.tests.test_fs4_t1_entry.RealLightGBM.test_g3_and_identity_hold_on_every_fit_of_a_closure_and_a_c3_row) ... skipped 'LightGBM 4.6.0 is not importable'
+test_each_chain_trains_every_role_on_its_members_forced_bounds (nd-unfolding.tests.test_fs4_t1_entry.T1EdgesOnEveryChain.test_each_chain_trains_every_role_on_its_members_forced_bounds) ... ok
+test_every_prep_and_row_ran (nd-unfolding.tests.test_fs4_t1_entry.T1EdgesOnEveryChain.test_every_prep_and_row_ran) ... ok
+test_the_product_block_is_t0s_plus_the_t1_keys (nd-unfolding.tests.test_fs4_t1_entry.T1EdgesOnEveryChain.test_the_product_block_is_t0s_plus_the_t1_keys) ... ok
+test_a_built_index_carries_its_member_and_e_sigs_has_no_ref (nd-unfolding.tests.test_fs4_t1_entry.T2Members.test_a_built_index_carries_its_member_and_e_sigs_has_no_ref) ... ok
+test_a_jittered_row_reuses_its_bases_set_and_no_row_builds (nd-unfolding.tests.test_fs4_t1_entry.T2Members.test_a_jittered_row_reuses_its_bases_set_and_no_row_builds) ... ok
+test_a_row_whose_base_is_another_member_refuses (nd-unfolding.tests.test_fs4_t1_entry.T2Members.test_a_row_whose_base_is_another_member_refuses) ... ok
+test_two_keys_with_one_digest_share_one_set_and_unequal_digests_get_two (nd-unfolding.tests.test_fs4_t1_entry.T2Members.test_two_keys_with_one_digest_share_one_set_and_unequal_digests_get_two) ... ok
+test_b0s_refinement_parameters_and_the_fixed_edges_on_every_fit (nd-unfolding.tests.test_fs4_t1_entry.T4B0.test_b0s_refinement_parameters_and_the_fixed_edges_on_every_fit) ... ok
+test_e_sig_is_signal_only_in_both_cells (nd-unfolding.tests.test_fs4_t1_entry.T4B0.test_e_sig_is_signal_only_in_both_cells) ... ok
+test_no_t1_file_names_an_original (nd-unfolding.tests.test_fs4_t1_entry.T7Paths.test_no_t1_file_names_an_original) ... ok
+test_a_failed_signal_only_witness_is_refused (nd-unfolding.tests.test_fs4_t1_entry.TErratumE1.test_a_failed_signal_only_witness_is_refused) ... ok
+test_a_row_that_is_not_e_sig_missing_ref_fails (nd-unfolding.tests.test_fs4_t1_entry.TErratumE1.test_a_row_that_is_not_e_sig_missing_ref_fails) ... ok
+test_an_e_sig_row_missing_another_role_fails (nd-unfolding.tests.test_fs4_t1_entry.TErratumE1.test_an_e_sig_row_missing_another_role_fails) ... ok
+test_an_e_sig_row_passes_with_ref_not_fitted (nd-unfolding.tests.test_fs4_t1_entry.TErratumE1.test_an_e_sig_row_passes_with_ref_not_fitted) ... ok
+test_the_z_witness_sees_the_three_loop_roles_on_e_sig (nd-unfolding.tests.test_fs4_t1_entry.TErratumE1.test_the_z_witness_sees_the_three_loop_roles_on_e_sig) ... ok
+test_the_bound_jitter_ran_with_seeds_1_21_and_51 (nd-unfolding.tests.test_fs4_t1_entry.TJitterSeen.test_the_bound_jitter_ran_with_seeds_1_21_and_51) ... ok
+test_e1_takes_the_base_and_jitters_1_to_51_one_per_invocation (nd-unfolding.tests.test_fs4_t1_entry.TPairs.test_e1_takes_the_base_and_jitters_1_to_51_one_per_invocation) ... ok
+test_every_other_rule_is_the_bound_checks_on_a_base_copy (nd-unfolding.tests.test_fs4_t1_entry.TPairs.test_every_other_rule_is_the_bound_checks_on_a_base_copy) ... ok
+test_jitters_21_to_51_are_the_same_definition_as_1_to_20 (nd-unfolding.tests.test_fs4_t1_entry.TPairs.test_jitters_21_to_51_are_the_same_definition_as_1_to_20)
+The widening touches only the pair list: the S row's argv differs from j1's in its pair alone, and the ... ok
+test_the_manifest_takes_the_entrys_members_file_and_each_row_has_its_members_inputs (nd-unfolding.tests.test_fs4_t1_entry.TReadBack.test_the_manifest_takes_the_entrys_members_file_and_each_row_has_its_members_inputs) ... ok
+test_the_readouts_checks_of_one_row_pass_on_every_row_the_entry_wrote (nd-unfolding.tests.test_fs4_t1_entry.TReadBack.test_the_readouts_checks_of_one_row_pass_on_every_row_the_entry_wrote) ... ok
+test_a_changed_set_refuses_before_any_fit (nd-unfolding.tests.test_fs4_t1_entry.TRefusals.test_a_changed_set_refuses_before_any_fit) ... ok
+test_a_closure_or_c3_row_of_more_than_one_experiment_refuses (nd-unfolding.tests.test_fs4_t1_entry.TRefusals.test_a_closure_or_c3_row_of_more_than_one_experiment_refuses) ... ok
+test_a_members_file_pointing_a_member_at_another_members_set_refuses (nd-unfolding.tests.test_fs4_t1_entry.TRefusals.test_a_members_file_pointing_a_member_at_another_members_set_refuses) ... ok
+test_an_unlisted_row_and_a_missing_members_file_refuse (nd-unfolding.tests.test_fs4_t1_entry.TRefusals.test_an_unlisted_row_and_a_missing_members_file_refuse) ... ok
+test_another_lightgbm_refuses (nd-unfolding.tests.test_fs4_t1_entry.TRefusals.test_another_lightgbm_refuses) ... ok
+test_prep_refuses_an_existing_key_and_reuse_off_the_s_chain (nd-unfolding.tests.test_fs4_t1_entry.TRefusals.test_prep_refuses_an_existing_key_and_reuse_off_the_s_chain) ... ok
+test_a_step_iii_set_at_another_sha_or_input_is_rebuilt_here (nd-unfolding.tests.test_fs4_t1_entry.TReuse.test_a_step_iii_set_at_another_sha_or_input_is_rebuilt_here) ... ok
+test_the_s_member_reuses_step_iiis_set_in_place_when_it_matches (nd-unfolding.tests.test_fs4_t1_entry.TReuse.test_the_s_member_reuses_step_iiis_set_in_place_when_it_matches) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 3.040s
+
+OK (skipped=1)
+# exit 0

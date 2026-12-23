@@ -40,7 +40,7 @@ CBEGIN = "cat > \"$T/cone.txt\" <<'CONE'\n"
 CEND = "CONE\n\ncone_ok() {"
 #: the deploy commit: the parent of PR #2623's head (the commit after it changes only a test), which carries erratum 7's queue (#2620) and the pilot. The deploy mode requires it
 #: on origin/main, so it works only once #2623 is merged. The first T1 run's was ceed9166 (erratum 6)
-DEPLOY_M = "ba0346efda4771662b1e5088f7139e95e1fe9ad3"
+DEPLOY_M = "f29eab3b4b4f7981f16df51bc48cb423a906b1e4"
 #: the T1 job's sha256 the GO expects: erratum 7's (PR #2620). The Bound
 #: tests require the job at DEPLOY_M to be these bytes and its per-mode QOS/TimeLimit to be the login's
 JOB_SHA256 = "33962234292798d9062ecc7eba16f0de4daa07f28f3dbdeed9b62fe0ead9b437"
