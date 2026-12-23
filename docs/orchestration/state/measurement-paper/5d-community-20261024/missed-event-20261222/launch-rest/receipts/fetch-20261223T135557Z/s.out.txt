@@ -1,0 +1,627 @@
+host=login19 start=2026-12-23T13:56:00Z PW=/pscratch/sd/j/josephrb/met139-20261223T064712Z job=met_partb
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63756025|met_partb|m5425|regular_1|COMPLETED|0:0|2026-12-23T05:36:00|2026-12-23T05:38:42|162|nid006809|
+63756025.batch|batch|m5425||COMPLETED|0:0|2026-12-23T05:36:00|2026-12-23T05:38:42|162|nid006809|20860464K
+63756025.extern|extern|m5425||COMPLETED|0:0|2026-12-23T05:36:00|2026-12-23T05:38:42|162|nid006809|
+== FILE logs/job-63756025.out sha256=0088c45af90233154c0e937b822857e0190ad1acc215864577377edae11848ac bytes=184
+[met] mode=partb job=63756025 host=nid006809 pin=703c9f778904a23216364220fce3546fd636316c limit=1:00:00 start=2026-12-23T13:36:28Z
+[met] partb rc=0 end=2026-12-23T13:38:41Z
+[met] done
+
+== END logs/job-63756025.out
+== FILE logs/job-63756025.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63756025.err
+== FILE run/log-partb/DONE sha256=6f8fd6a54b18066a5ecd5ed0b9ad5d09a75c5d0b7da58d6fe84438ac5e069483 bytes=160
+{"mode": "partb", "tasks": 1, "ended": 1, "rc": 0, "job": "63756025", "declaration_sha256": "1fc9f2c603d1f3e2288a26a945ada94275406154f9c177f58cb69d8eeb20ba3c"}
+
+== END run/log-partb/DONE
+== ABSENT run/log-partb/STOP
+== ABSENT run/log-partb/FAILED
+== FILE run/log-partb/env.log sha256=b79591c31cc8b29a5723b892faddc7b53c0ed7f738ac4ebbb81d017159656573 bytes=388
+/pscratch/sd/j/josephrb/met139-20261223T064712Z/code/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/met139-20261223T064712Z/code/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/met139-20261223T064712Z/code/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/met139-20261223T064712Z/code/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== END run/log-partb/env.log
+== FILE run/log-partb/SHA256SUMS sha256=79dd29400d60719f5b95ce2cb0f4afb33ceb00fa5bbb05bf0ae33286608060fe bytes=86
+d5634005702e7eef2478b7969e2afe43533e9e3436f38d039d360ec08d2fc59b  partb/met_partb.npz
+
+== END run/log-partb/SHA256SUMS
+== TASKS
+== FILE run/log-partb/partb.log sha256=5559c58d1120898d8a8a12b2059de65a4323d15a8810d55e6accd199f3ed0662 bytes=8829
+alignment PASS: 32849103 event rows, 2801 sentinel rows, 0 other differences
+off grid: 2801 truth-selected event rows, 2801 truth-array rows
+event completeness PASS: largest deviation 0.000433280733
+central proxy event weights PASS: largest deviation 5.95639818e-08
+central proxy fine totals PASS: largest deviation 0.000433281447
+central proxy grid total PASS: largest deviation 3.54612363e-12
+2p2h_0: 1.73s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2714
+2p2h_1: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2778
+2p2h_2: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2844
+AGKYxF1pi_0: 1.65s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1126
+AGKYxF1pi_1: 1.66s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1147
+AhtBY_0: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2414
+AhtBY_1: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2412
+BhtBY_0: 1.68s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2416
+BhtBY_1: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2414
+CCQEPauliSupViaKF_0: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2662
+CCQEPauliSupViaKF_1: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2571
+CV1uBY_0: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2443
+CV1uBY_1: 1.69s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2440
+CV2uBY_0: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2441
+CV2uBY_1: 1.72s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2441
+EtaNCEL_0: 1.52s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=3264
+EtaNCEL_1: 1.73s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=3264
+FrAbs_N_0: 1.63s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=276
+FrAbs_N_1: 1.62s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=288
+FrAbs_pi_0: 1.63s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=164
+FrAbs_pi_1: 1.61s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=163
+FrCEx_N_0: 1.62s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=276
+FrCEx_N_1: 1.62s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=277
+FrCEx_pi_0: 1.65s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=163
+FrCEx_pi_1: 1.63s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=158
+FrElas_N_0: 1.62s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=278
+FrElas_N_1: 1.62s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=285
+FrElas_pi_0: 1.64s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=174
+FrElas_pi_1: 1.63s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=165
+FrInel_N_0: 1.62s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=287
+FrInel_N_1: 1.61s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=273
+FrPiProd_N_0: 1.66s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=676
+FrPiProd_N_1: 1.67s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=666
+FrPiProd_pi_0: 1.67s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=755
+FrPiProd_pi_1: 1.66s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=750
+HighQ2_0: 1.68s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1974
+HighQ2_1: 1.67s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=99, negative_tdw=117, negative_missed=0, variance_fallback=2054
+LowQ2_0: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2900
+LowQ2_1: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=462, negative_tdw=576, negative_missed=0, variance_fallback=2900
+MFP_N_0: 1.61s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=41
+MFP_N_1: 1.65s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=41
+MFP_pi_0: 1.65s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=127
+MFP_pi_1: 1.63s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=118
+MaCCQE_0: 1.68s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2469
+MaCCQE_1: 1.69s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2469
+MaNCEL_0: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=3264
+MaNCEL_1: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=3264
+MaRES_0: 1.64s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1105
+MaRES_1: 1.66s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1104
+MvRES_0: 1.67s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1110
+MvRES_1: 1.66s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1108
+NormDISCC_0: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=3264
+NormDISCC_1: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=3264
+NormNCRES_0: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=3264
+NormNCRES_1: 1.71s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=3264
+RDecBR1gamma_0: 1.67s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1563
+RDecBR1gamma_1: 1.66s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1558
+Rvn1pi_0: 1.64s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=983
+Rvn1pi_1: 1.66s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=988
+Rvn2pi_0: 1.67s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2412
+Rvn2pi_1: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2397
+Rvp2pi_0: 1.68s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1980
+Rvp2pi_1: 1.69s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1966
+Theta_Delta2Npi_0: 1.67s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1410
+Theta_Delta2Npi_1: 1.67s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=1431
+VecFFCCQEshape_0: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2461
+VecFFCCQEshape_1: 1.70s, nonfinite_wt=0, nonfinite_tdw=0, negative_wt=0, negative_tdw=0, negative_missed=0, variance_fallback=2463
+zero variations PASS: largest deviation 0
+Part B PASS: 67 variations, 16 reporting cells, 131.59s
+
+== END run/log-partb/partb.log
+partb Maximum resident set size (kbytes)=2606872;Exit status=0;
+== SIZES
+4535 code.sha256
+25 fence.txt
+442 inputs.txt
+9 job-main.jobid
+9 job-partb.jobid
+9 job.jobid
+388 logs/env-main-limit.log
+388 logs/env-main-versions.log
+388 logs/env-met-limit.log
+388 logs/env-met-manifest.log
+388 logs/env-met-tasks.log
+388 logs/env-partb-limit.log
+388 logs/env-partb-versions.log
+388 logs/env-test_met_partb.log
+388 logs/env-test_met_probe.log
+388 logs/env-versions.log
+0 logs/job-63742214.err
+190 logs/job-63742214.out
+0 logs/job-63750897.err
+191 logs/job-63750897.out
+0 logs/job-63756025.err
+184 logs/job-63756025.out
+4335 logs/test_met_partb.log
+9741 logs/test_met_probe.log
+25 run/fence.txt
+158 run/log-dry/DONE
+846 run/log-dry/SHA256SUMS
+1081 run/log-dry/controls.json
+854 run/log-dry/controls.log
+388 run/log-dry/env.log
+19 run/log-dry/met_B0_gibuu_s991000.end
+19 run/log-dry/met_B0_gibuu_s991000.start
+18 run/log-dry/met_B0_gibuu_s994001.end
+19 run/log-dry/met_B0_gibuu_s994001.start
+19 run/log-dry/met_B0_nominal_s991000.end
+19 run/log-dry/met_B0_nominal_s991000.start
+19 run/log-dry/met_B0u_gibuu_s991000.end
+19 run/log-dry/met_B0u_gibuu_s991000.start
+19 run/log-dry/met_CA_gibuu_s991000.end
+19 run/log-dry/met_CA_gibuu_s991000.start
+19 run/log-dry/met_OD_gibuu_s991000.end
+19 run/log-dry/met_OD_gibuu_s991000.start
+19 run/log-dry/met_OD_gibuu_s994001.end
+18 run/log-dry/met_OD_gibuu_s994001.start
+18 run/log-dry/met_OP_gibuu_s991000.end
+17 run/log-dry/met_OP_gibuu_s991000.start
+14 run/log-dry/stage.log
+3676 run/log-dry/tasks/met_B0_gibuu_s991000.log
+1889 run/log-dry/tasks/met_B0_gibuu_s991000.time
+3676 run/log-dry/tasks/met_B0_gibuu_s994001.log
+1889 run/log-dry/tasks/met_B0_gibuu_s994001.time
+3678 run/log-dry/tasks/met_B0_nominal_s991000.log
+1749 run/log-dry/tasks/met_B0_nominal_s991000.time
+3677 run/log-dry/tasks/met_B0u_gibuu_s991000.log
+1891 run/log-dry/tasks/met_B0u_gibuu_s991000.time
+3676 run/log-dry/tasks/met_CA_gibuu_s991000.log
+1891 run/log-dry/tasks/met_CA_gibuu_s991000.time
+2546 run/log-dry/tasks/met_OD_gibuu_s991000.log
+1890 run/log-dry/tasks/met_OD_gibuu_s991000.time
+2546 run/log-dry/tasks/met_OD_gibuu_s994001.log
+1889 run/log-dry/tasks/met_OD_gibuu_s994001.time
+1195 run/log-dry/tasks/met_OP_gibuu_s991000.log
+1890 run/log-dry/tasks/met_OP_gibuu_s991000.time
+161 run/log-main/DONE
+9415 run/log-main/SHA256SUMS
+1087 run/log-main/controls.json
+860 run/log-main/controls.log
+388 run/log-main/env.log
+19 run/log-main/met_B0_genie_mec_s991000.end
+18 run/log-main/met_B0_genie_mec_s991000.start
+19 run/log-main/met_B0_genie_mec_s994001.end
+19 run/log-main/met_B0_genie_mec_s994001.start
+18 run/log-main/met_B0_genie_mec_s994002.end
+19 run/log-main/met_B0_genie_mec_s994002.start
+18 run/log-main/met_B0_genie_mec_s994003.end
+19 run/log-main/met_B0_genie_mec_s994003.start
+19 run/log-main/met_B0_genie_mec_s994004.end
+19 run/log-main/met_B0_genie_mec_s994004.start
+19 run/log-main/met_B0_genie_mec_s994005.end
+19 run/log-main/met_B0_genie_mec_s994005.start
+17 run/log-main/met_B0_genie_mec_s994006.end
+19 run/log-main/met_B0_genie_mec_s994006.start
+18 run/log-main/met_B0_genie_mec_s994007.end
+19 run/log-main/met_B0_genie_mec_s994007.start
+19 run/log-main/met_B0_gibuu_s991000.end
+19 run/log-main/met_B0_gibuu_s991000.start
+18 run/log-main/met_B0_gibuu_s994001.end
+19 run/log-main/met_B0_gibuu_s994001.start
+19 run/log-main/met_B0_gibuu_s994002.end
+19 run/log-main/met_B0_gibuu_s994002.start
+19 run/log-main/met_B0_gibuu_s994003.end
+19 run/log-main/met_B0_gibuu_s994003.start
+17 run/log-main/met_B0_gibuu_s994004.end
+18 run/log-main/met_B0_gibuu_s994004.start
+18 run/log-main/met_B0_gibuu_s994005.end
+19 run/log-main/met_B0_gibuu_s994005.start
+19 run/log-main/met_B0_gibuu_s994006.end
+18 run/log-main/met_B0_gibuu_s994006.start
+19 run/log-main/met_B0_gibuu_s994007.end
+19 run/log-main/met_B0_gibuu_s994007.start
+19 run/log-main/met_B0_nominal_s991000.end
+19 run/log-main/met_B0_nominal_s991000.start
+19 run/log-main/met_B0_nominal_s994001.end
+18 run/log-main/met_B0_nominal_s994001.start
+19 run/log-main/met_B0_nominal_s994002.end
+18 run/log-main/met_B0_nominal_s994002.start
+19 run/log-main/met_B0_nominal_s994003.end
+19 run/log-main/met_B0_nominal_s994003.start
+19 run/log-main/met_B0_nominal_s994004.end
+19 run/log-main/met_B0_nominal_s994004.start
+19 run/log-main/met_B0_nominal_s994005.end
+19 run/log-main/met_B0_nominal_s994005.start
+18 run/log-main/met_B0_nominal_s994006.end
+18 run/log-main/met_B0_nominal_s994006.start
+19 run/log-main/met_B0_nominal_s994007.end
+19 run/log-main/met_B0_nominal_s994007.start
+19 run/log-main/met_B0_nuwro_s991000.end
+18 run/log-main/met_B0_nuwro_s991000.start
+19 run/log-main/met_B0_nuwro_s994001.end
+19 run/log-main/met_B0_nuwro_s994001.start
+19 run/log-main/met_B0_nuwro_s994002.end
+19 run/log-main/met_B0_nuwro_s994002.start
+19 run/log-main/met_B0_nuwro_s994003.end
+19 run/log-main/met_B0_nuwro_s994003.start
+19 run/log-main/met_B0_nuwro_s994004.end
+19 run/log-main/met_B0_nuwro_s994004.start
+18 run/log-main/met_B0_nuwro_s994005.end
+19 run/log-main/met_B0_nuwro_s994005.start
+19 run/log-main/met_B0_nuwro_s994006.end
+19 run/log-main/met_B0_nuwro_s994006.start
+19 run/log-main/met_B0_nuwro_s994007.end
+18 run/log-main/met_B0_nuwro_s994007.start
+18 run/log-main/met_B0_q3_s991000.end
+19 run/log-main/met_B0_q3_s991000.start
+19 run/log-main/met_B0_q3_s994001.end
+19 run/log-main/met_B0_q3_s994001.start
+19 run/log-main/met_B0_q3_s994002.end
+19 run/log-main/met_B0_q3_s994002.start
+18 run/log-main/met_B0_q3_s994003.end
+19 run/log-main/met_B0_q3_s994003.start
+19 run/log-main/met_B0_q3_s994004.end
+19 run/log-main/met_B0_q3_s994004.start
+18 run/log-main/met_B0_q3_s994005.end
+19 run/log-main/met_B0_q3_s994005.start
+18 run/log-main/met_B0_q3_s994006.end
+19 run/log-main/met_B0_q3_s994006.start
+18 run/log-main/met_B0_q3_s994007.end
+19 run/log-main/met_B0_q3_s994007.start
+19 run/log-main/met_B0u_gibuu_s991000.end
+19 run/log-main/met_B0u_gibuu_s991000.start
+19 run/log-main/met_CA_gibuu_s991000.end
+19 run/log-main/met_CA_gibuu_s991000.start
+19 run/log-main/met_CA_gibuu_s994001.end
+18 run/log-main/met_CA_gibuu_s994001.start
+19 run/log-main/met_CA_gibuu_s994002.end
+19 run/log-main/met_CA_gibuu_s994002.start
+19 run/log-main/met_CA_gibuu_s994003.end
+18 run/log-main/met_CA_gibuu_s994003.start
+18 run/log-main/met_CA_gibuu_s994004.end
+18 run/log-main/met_CA_gibuu_s994004.start
+19 run/log-main/met_CA_gibuu_s994005.end
+19 run/log-main/met_CA_gibuu_s994005.start
+19 run/log-main/met_CA_gibuu_s994006.end
+19 run/log-main/met_CA_gibuu_s994006.start
+19 run/log-main/met_CA_gibuu_s994007.end
+19 run/log-main/met_CA_gibuu_s994007.start
+18 run/log-main/met_MO_genie_mec_s991000.end
+19 run/log-main/met_MO_genie_mec_s991000.start
+19 run/log-main/met_MO_gibuu_s991000.end
+19 run/log-main/met_MO_gibuu_s991000.start
+19 run/log-main/met_MO_nuwro_s991000.end
+19 run/log-main/met_MO_nuwro_s991000.start
+18 run/log-main/met_MO_q3_s991000.end
+18 run/log-main/met_MO_q3_s991000.start
+17 run/log-main/met_OD_genie_mec_s991000.end
+18 run/log-main/met_OD_genie_mec_s991000.start
+19 run/log-main/met_OD_genie_mec_s994001.end
+19 run/log-main/met_OD_genie_mec_s994001.start
+19 run/log-main/met_OD_genie_mec_s994002.end
+19 run/log-main/met_OD_genie_mec_s994002.start
+19 run/log-main/met_OD_genie_mec_s994003.end
+17 run/log-main/met_OD_genie_mec_s994003.start
+19 run/log-main/met_OD_genie_mec_s994004.end
+19 run/log-main/met_OD_genie_mec_s994004.start
+18 run/log-main/met_OD_genie_mec_s994005.end
+17 run/log-main/met_OD_genie_mec_s994005.start
+18 run/log-main/met_OD_genie_mec_s994006.end
+19 run/log-main/met_OD_genie_mec_s994006.start
+19 run/log-main/met_OD_genie_mec_s994007.end
+19 run/log-main/met_OD_genie_mec_s994007.start
+19 run/log-main/met_OD_gibuu_s991000.end
+19 run/log-main/met_OD_gibuu_s991000.start
+19 run/log-main/met_OD_gibuu_s994001.end
+18 run/log-main/met_OD_gibuu_s994001.start
+18 run/log-main/met_OD_gibuu_s994002.end
+19 run/log-main/met_OD_gibuu_s994002.start
+18 run/log-main/met_OD_gibuu_s994003.end
+19 run/log-main/met_OD_gibuu_s994003.start
+19 run/log-main/met_OD_gibuu_s994004.end
+19 run/log-main/met_OD_gibuu_s994004.start
+19 run/log-main/met_OD_gibuu_s994005.end
+19 run/log-main/met_OD_gibuu_s994005.start
+19 run/log-main/met_OD_gibuu_s994006.end
+19 run/log-main/met_OD_gibuu_s994006.start
+18 run/log-main/met_OD_gibuu_s994007.end
+19 run/log-main/met_OD_gibuu_s994007.start
+19 run/log-main/met_OD_nuwro_s991000.end
+19 run/log-main/met_OD_nuwro_s991000.start
+18 run/log-main/met_OD_nuwro_s994001.end
+18 run/log-main/met_OD_nuwro_s994001.start
+19 run/log-main/met_OD_nuwro_s994002.end
+19 run/log-main/met_OD_nuwro_s994002.start
+19 run/log-main/met_OD_nuwro_s994003.end
+19 run/log-main/met_OD_nuwro_s994003.start
+18 run/log-main/met_OD_nuwro_s994004.end
+19 run/log-main/met_OD_nuwro_s994004.start
+19 run/log-main/met_OD_nuwro_s994005.end
+19 run/log-main/met_OD_nuwro_s994005.start
+19 run/log-main/met_OD_nuwro_s994006.end
+19 run/log-main/met_OD_nuwro_s994006.start
+19 run/log-main/met_OD_nuwro_s994007.end
+17 run/log-main/met_OD_nuwro_s994007.start
+19 run/log-main/met_OD_q3_s991000.end
+19 run/log-main/met_OD_q3_s991000.start
+19 run/log-main/met_OD_q3_s994001.end
+19 run/log-main/met_OD_q3_s994001.start
+19 run/log-main/met_OD_q3_s994002.end
+19 run/log-main/met_OD_q3_s994002.start
+19 run/log-main/met_OD_q3_s994003.end
+19 run/log-main/met_OD_q3_s994003.start
+19 run/log-main/met_OD_q3_s994004.end
+19 run/log-main/met_OD_q3_s994004.start
+19 run/log-main/met_OD_q3_s994005.end
+19 run/log-main/met_OD_q3_s994005.start
+19 run/log-main/met_OD_q3_s994006.end
+19 run/log-main/met_OD_q3_s994006.start
+19 run/log-main/met_OD_q3_s994007.end
+19 run/log-main/met_OD_q3_s994007.start
+19 run/log-main/met_OP_genie_mec_s991000.end
+18 run/log-main/met_OP_genie_mec_s991000.start
+18 run/log-main/met_OP_gibuu_s991000.end
+17 run/log-main/met_OP_gibuu_s991000.start
+18 run/log-main/met_OP_nuwro_s991000.end
+19 run/log-main/met_OP_nuwro_s991000.start
+18 run/log-main/met_OP_q3_s991000.end
+19 run/log-main/met_OP_q3_s991000.start
+3680 run/log-main/tasks/met_B0_genie_mec_s991000.log
+1906 run/log-main/tasks/met_B0_genie_mec_s991000.time
+3680 run/log-main/tasks/met_B0_genie_mec_s994001.log
+1905 run/log-main/tasks/met_B0_genie_mec_s994001.time
+3680 run/log-main/tasks/met_B0_genie_mec_s994002.log
+1907 run/log-main/tasks/met_B0_genie_mec_s994002.time
+3680 run/log-main/tasks/met_B0_genie_mec_s994003.log
+1904 run/log-main/tasks/met_B0_genie_mec_s994003.time
+3680 run/log-main/tasks/met_B0_genie_mec_s994004.log
+1907 run/log-main/tasks/met_B0_genie_mec_s994004.time
+3680 run/log-main/tasks/met_B0_genie_mec_s994005.log
+1906 run/log-main/tasks/met_B0_genie_mec_s994005.time
+3680 run/log-main/tasks/met_B0_genie_mec_s994006.log
+1906 run/log-main/tasks/met_B0_genie_mec_s994006.time
+3680 run/log-main/tasks/met_B0_genie_mec_s994007.log
+1908 run/log-main/tasks/met_B0_genie_mec_s994007.time
+3676 run/log-main/tasks/met_B0_gibuu_s994002.log
+1891 run/log-main/tasks/met_B0_gibuu_s994002.time
+3676 run/log-main/tasks/met_B0_gibuu_s994003.log
+1890 run/log-main/tasks/met_B0_gibuu_s994003.time
+3676 run/log-main/tasks/met_B0_gibuu_s994004.log
+1890 run/log-main/tasks/met_B0_gibuu_s994004.time
+3676 run/log-main/tasks/met_B0_gibuu_s994005.log
+1892 run/log-main/tasks/met_B0_gibuu_s994005.time
+3676 run/log-main/tasks/met_B0_gibuu_s994006.log
+1892 run/log-main/tasks/met_B0_gibuu_s994006.time
+3676 run/log-main/tasks/met_B0_gibuu_s994007.log
+1891 run/log-main/tasks/met_B0_gibuu_s994007.time
+3678 run/log-main/tasks/met_B0_nominal_s994001.log
+1748 run/log-main/tasks/met_B0_nominal_s994001.time
+3678 run/log-main/tasks/met_B0_nominal_s994002.log
+1749 run/log-main/tasks/met_B0_nominal_s994002.time
+3678 run/log-main/tasks/met_B0_nominal_s994003.log
+1748 run/log-main/tasks/met_B0_nominal_s994003.time
+3678 run/log-main/tasks/met_B0_nominal_s994004.log
+1748 run/log-main/tasks/met_B0_nominal_s994004.time
+3678 run/log-main/tasks/met_B0_nominal_s994005.log
+1750 run/log-main/tasks/met_B0_nominal_s994005.time
+3678 run/log-main/tasks/met_B0_nominal_s994006.log
+1748 run/log-main/tasks/met_B0_nominal_s994006.time
+3678 run/log-main/tasks/met_B0_nominal_s994007.log
+1748 run/log-main/tasks/met_B0_nominal_s994007.time
+3676 run/log-main/tasks/met_B0_nuwro_s991000.log
+1890 run/log-main/tasks/met_B0_nuwro_s991000.time
+3675 run/log-main/tasks/met_B0_nuwro_s994001.log
+1890 run/log-main/tasks/met_B0_nuwro_s994001.time
+3676 run/log-main/tasks/met_B0_nuwro_s994002.log
+1891 run/log-main/tasks/met_B0_nuwro_s994002.time
+3675 run/log-main/tasks/met_B0_nuwro_s994003.log
+1892 run/log-main/tasks/met_B0_nuwro_s994003.time
+3676 run/log-main/tasks/met_B0_nuwro_s994004.log
+1891 run/log-main/tasks/met_B0_nuwro_s994004.time
+3676 run/log-main/tasks/met_B0_nuwro_s994005.log
+1891 run/log-main/tasks/met_B0_nuwro_s994005.time
+3676 run/log-main/tasks/met_B0_nuwro_s994006.log
+1891 run/log-main/tasks/met_B0_nuwro_s994006.time
+3676 run/log-main/tasks/met_B0_nuwro_s994007.log
+1891 run/log-main/tasks/met_B0_nuwro_s994007.time
+3673 run/log-main/tasks/met_B0_q3_s991000.log
+1902 run/log-main/tasks/met_B0_q3_s991000.time
+3673 run/log-main/tasks/met_B0_q3_s994001.log
+1901 run/log-main/tasks/met_B0_q3_s994001.time
+3673 run/log-main/tasks/met_B0_q3_s994002.log
+1901 run/log-main/tasks/met_B0_q3_s994002.time
+3673 run/log-main/tasks/met_B0_q3_s994003.log
+1902 run/log-main/tasks/met_B0_q3_s994003.time
+3673 run/log-main/tasks/met_B0_q3_s994004.log
+1902 run/log-main/tasks/met_B0_q3_s994004.time
+3673 run/log-main/tasks/met_B0_q3_s994005.log
+1902 run/log-main/tasks/met_B0_q3_s994005.time
+3672 run/log-main/tasks/met_B0_q3_s994006.log
+1900 run/log-main/tasks/met_B0_q3_s994006.time
+3673 run/log-main/tasks/met_B0_q3_s994007.log
+1900 run/log-main/tasks/met_B0_q3_s994007.time
+3675 run/log-main/tasks/met_CA_gibuu_s994001.log
+1891 run/log-main/tasks/met_CA_gibuu_s994001.time
+3676 run/log-main/tasks/met_CA_gibuu_s994002.log
+1891 run/log-main/tasks/met_CA_gibuu_s994002.time
+3676 run/log-main/tasks/met_CA_gibuu_s994003.log
+1891 run/log-main/tasks/met_CA_gibuu_s994003.time
+3676 run/log-main/tasks/met_CA_gibuu_s994004.log
+1890 run/log-main/tasks/met_CA_gibuu_s994004.time
+3676 run/log-main/tasks/met_CA_gibuu_s994005.log
+1890 run/log-main/tasks/met_CA_gibuu_s994005.time
+3676 run/log-main/tasks/met_CA_gibuu_s994006.log
+1891 run/log-main/tasks/met_CA_gibuu_s994006.time
+3676 run/log-main/tasks/met_CA_gibuu_s994007.log
+1890 run/log-main/tasks/met_CA_gibuu_s994007.time
+2555 run/log-main/tasks/met_MO_genie_mec_s991000.log
+1906 run/log-main/tasks/met_MO_genie_mec_s991000.time
+2551 run/log-main/tasks/met_MO_gibuu_s991000.log
+1892 run/log-main/tasks/met_MO_gibuu_s991000.time
+2551 run/log-main/tasks/met_MO_nuwro_s991000.log
+1891 run/log-main/tasks/met_MO_nuwro_s991000.time
+2548 run/log-main/tasks/met_MO_q3_s991000.log
+1901 run/log-main/tasks/met_MO_q3_s991000.time
+2550 run/log-main/tasks/met_OD_genie_mec_s991000.log
+1906 run/log-main/tasks/met_OD_genie_mec_s991000.time
+2550 run/log-main/tasks/met_OD_genie_mec_s994001.log
+1907 run/log-main/tasks/met_OD_genie_mec_s994001.time
+2550 run/log-main/tasks/met_OD_genie_mec_s994002.log
+1906 run/log-main/tasks/met_OD_genie_mec_s994002.time
+2550 run/log-main/tasks/met_OD_genie_mec_s994003.log
+1906 run/log-main/tasks/met_OD_genie_mec_s994003.time
+2550 run/log-main/tasks/met_OD_genie_mec_s994004.log
+1906 run/log-main/tasks/met_OD_genie_mec_s994004.time
+2550 run/log-main/tasks/met_OD_genie_mec_s994005.log
+1908 run/log-main/tasks/met_OD_genie_mec_s994005.time
+2550 run/log-main/tasks/met_OD_genie_mec_s994006.log
+1907 run/log-main/tasks/met_OD_genie_mec_s994006.time
+2550 run/log-main/tasks/met_OD_genie_mec_s994007.log
+1907 run/log-main/tasks/met_OD_genie_mec_s994007.time
+2546 run/log-main/tasks/met_OD_gibuu_s994002.log
+1891 run/log-main/tasks/met_OD_gibuu_s994002.time
+2546 run/log-main/tasks/met_OD_gibuu_s994003.log
+1891 run/log-main/tasks/met_OD_gibuu_s994003.time
+2546 run/log-main/tasks/met_OD_gibuu_s994004.log
+1891 run/log-main/tasks/met_OD_gibuu_s994004.time
+2546 run/log-main/tasks/met_OD_gibuu_s994005.log
+1891 run/log-main/tasks/met_OD_gibuu_s994005.time
+2546 run/log-main/tasks/met_OD_gibuu_s994006.log
+1891 run/log-main/tasks/met_OD_gibuu_s994006.time
+2546 run/log-main/tasks/met_OD_gibuu_s994007.log
+1893 run/log-main/tasks/met_OD_gibuu_s994007.time
+2546 run/log-main/tasks/met_OD_nuwro_s991000.log
+1892 run/log-main/tasks/met_OD_nuwro_s991000.time
+2546 run/log-main/tasks/met_OD_nuwro_s994001.log
+1891 run/log-main/tasks/met_OD_nuwro_s994001.time
+2546 run/log-main/tasks/met_OD_nuwro_s994002.log
+1890 run/log-main/tasks/met_OD_nuwro_s994002.time
+2546 run/log-main/tasks/met_OD_nuwro_s994003.log
+1890 run/log-main/tasks/met_OD_nuwro_s994003.time
+2546 run/log-main/tasks/met_OD_nuwro_s994004.log
+1890 run/log-main/tasks/met_OD_nuwro_s994004.time
+2546 run/log-main/tasks/met_OD_nuwro_s994005.log
+1890 run/log-main/tasks/met_OD_nuwro_s994005.time
+2546 run/log-main/tasks/met_OD_nuwro_s994006.log
+1890 run/log-main/tasks/met_OD_nuwro_s994006.time
+2546 run/log-main/tasks/met_OD_nuwro_s994007.log
+1889 run/log-main/tasks/met_OD_nuwro_s994007.time
+2543 run/log-main/tasks/met_OD_q3_s991000.log
+1901 run/log-main/tasks/met_OD_q3_s991000.time
+2542 run/log-main/tasks/met_OD_q3_s994001.log
+1901 run/log-main/tasks/met_OD_q3_s994001.time
+2543 run/log-main/tasks/met_OD_q3_s994002.log
+1901 run/log-main/tasks/met_OD_q3_s994002.time
+2543 run/log-main/tasks/met_OD_q3_s994003.log
+1901 run/log-main/tasks/met_OD_q3_s994003.time
+2543 run/log-main/tasks/met_OD_q3_s994004.log
+1901 run/log-main/tasks/met_OD_q3_s994004.time
+2543 run/log-main/tasks/met_OD_q3_s994005.log
+1901 run/log-main/tasks/met_OD_q3_s994005.time
+2543 run/log-main/tasks/met_OD_q3_s994006.log
+1900 run/log-main/tasks/met_OD_q3_s994006.time
+2543 run/log-main/tasks/met_OD_q3_s994007.log
+1901 run/log-main/tasks/met_OD_q3_s994007.time
+1199 run/log-main/tasks/met_OP_genie_mec_s991000.log
+1908 run/log-main/tasks/met_OP_genie_mec_s991000.time
+1195 run/log-main/tasks/met_OP_nuwro_s991000.log
+1889 run/log-main/tasks/met_OP_nuwro_s991000.time
+1192 run/log-main/tasks/met_OP_q3_s991000.log
+1900 run/log-main/tasks/met_OP_q3_s991000.time
+0 run/log-main/verify-stage.log
+160 run/log-partb/DONE
+86 run/log-partb/SHA256SUMS
+388 run/log-partb/env.log
+8829 run/log-partb/partb.log
+1302 run/log-partb/partb.time
+1542 run/manifest.json
+591148 run/partb/met_partb.npz
+9284 run/queues/dry.tsv
+93387 run/queues/main.tsv
+1635267 run/runs/B0/genie_mec/met_B0_genie_mec_s991000.npz
+1635317 run/runs/B0/genie_mec/met_B0_genie_mec_s994001.npz
+1635200 run/runs/B0/genie_mec/met_B0_genie_mec_s994002.npz
+1633882 run/runs/B0/genie_mec/met_B0_genie_mec_s994003.npz
+1633674 run/runs/B0/genie_mec/met_B0_genie_mec_s994004.npz
+1638703 run/runs/B0/genie_mec/met_B0_genie_mec_s994005.npz
+1632312 run/runs/B0/genie_mec/met_B0_genie_mec_s994006.npz
+1633208 run/runs/B0/genie_mec/met_B0_genie_mec_s994007.npz
+1635977 run/runs/B0/gibuu/met_B0_gibuu_s991000.npz
+1635717 run/runs/B0/gibuu/met_B0_gibuu_s994001.npz
+1635966 run/runs/B0/gibuu/met_B0_gibuu_s994002.npz
+1634736 run/runs/B0/gibuu/met_B0_gibuu_s994003.npz
+1634406 run/runs/B0/gibuu/met_B0_gibuu_s994004.npz
+1639348 run/runs/B0/gibuu/met_B0_gibuu_s994005.npz
+1633256 run/runs/B0/gibuu/met_B0_gibuu_s994006.npz
+1634074 run/runs/B0/gibuu/met_B0_gibuu_s994007.npz
+1634947 run/runs/B0/nominal/met_B0_nominal_s991000.npz
+1634381 run/runs/B0/nominal/met_B0_nominal_s994001.npz
+1634744 run/runs/B0/nominal/met_B0_nominal_s994002.npz
+1633582 run/runs/B0/nominal/met_B0_nominal_s994003.npz
+1633361 run/runs/B0/nominal/met_B0_nominal_s994004.npz
+1638225 run/runs/B0/nominal/met_B0_nominal_s994005.npz
+1631723 run/runs/B0/nominal/met_B0_nominal_s994006.npz
+1632735 run/runs/B0/nominal/met_B0_nominal_s994007.npz
+1635491 run/runs/B0/nuwro/met_B0_nuwro_s991000.npz
+1635467 run/runs/B0/nuwro/met_B0_nuwro_s994001.npz
+1635471 run/runs/B0/nuwro/met_B0_nuwro_s994002.npz
+1634623 run/runs/B0/nuwro/met_B0_nuwro_s994003.npz
+1634293 run/runs/B0/nuwro/met_B0_nuwro_s994004.npz
+1639317 run/runs/B0/nuwro/met_B0_nuwro_s994005.npz
+1632822 run/runs/B0/nuwro/met_B0_nuwro_s994006.npz
+1633841 run/runs/B0/nuwro/met_B0_nuwro_s994007.npz
+1635945 run/runs/B0/q3/met_B0_q3_s991000.npz
+1635599 run/runs/B0/q3/met_B0_q3_s994001.npz
+1635534 run/runs/B0/q3/met_B0_q3_s994002.npz
+1634702 run/runs/B0/q3/met_B0_q3_s994003.npz
+1634169 run/runs/B0/q3/met_B0_q3_s994004.npz
+1639154 run/runs/B0/q3/met_B0_q3_s994005.npz
+1632968 run/runs/B0/q3/met_B0_q3_s994006.npz
+1633647 run/runs/B0/q3/met_B0_q3_s994007.npz
+186580 run/runs/B0u/gibuu/met_B0u_gibuu_s991000.npz
+1635984 run/runs/CA/gibuu/met_CA_gibuu_s991000.npz
+1635761 run/runs/CA/gibuu/met_CA_gibuu_s994001.npz
+1635847 run/runs/CA/gibuu/met_CA_gibuu_s994002.npz
+1634650 run/runs/CA/gibuu/met_CA_gibuu_s994003.npz
+1634536 run/runs/CA/gibuu/met_CA_gibuu_s994004.npz
+1639476 run/runs/CA/gibuu/met_CA_gibuu_s994005.npz
+1633125 run/runs/CA/gibuu/met_CA_gibuu_s994006.npz
+1634068 run/runs/CA/gibuu/met_CA_gibuu_s994007.npz
+1635233 run/runs/MO/genie_mec/met_MO_genie_mec_s991000.npz
+1635863 run/runs/MO/gibuu/met_MO_gibuu_s991000.npz
+1635537 run/runs/MO/nuwro/met_MO_nuwro_s991000.npz
+1636218 run/runs/MO/q3/met_MO_q3_s991000.npz
+1634641 run/runs/OD/genie_mec/met_OD_genie_mec_s991000.npz
+1634505 run/runs/OD/genie_mec/met_OD_genie_mec_s994001.npz
+1634634 run/runs/OD/genie_mec/met_OD_genie_mec_s994002.npz
+1633693 run/runs/OD/genie_mec/met_OD_genie_mec_s994003.npz
+1633420 run/runs/OD/genie_mec/met_OD_genie_mec_s994004.npz
+1638415 run/runs/OD/genie_mec/met_OD_genie_mec_s994005.npz
+1631735 run/runs/OD/genie_mec/met_OD_genie_mec_s994006.npz
+1633006 run/runs/OD/genie_mec/met_OD_genie_mec_s994007.npz
+1635054 run/runs/OD/gibuu/met_OD_gibuu_s991000.npz
+1634567 run/runs/OD/gibuu/met_OD_gibuu_s994001.npz
+1635091 run/runs/OD/gibuu/met_OD_gibuu_s994002.npz
+1633902 run/runs/OD/gibuu/met_OD_gibuu_s994003.npz
+1633630 run/runs/OD/gibuu/met_OD_gibuu_s994004.npz
+1638599 run/runs/OD/gibuu/met_OD_gibuu_s994005.npz
+1632617 run/runs/OD/gibuu/met_OD_gibuu_s994006.npz
+1632984 run/runs/OD/gibuu/met_OD_gibuu_s994007.npz
+1634964 run/runs/OD/nuwro/met_OD_nuwro_s991000.npz
+1634640 run/runs/OD/nuwro/met_OD_nuwro_s994001.npz
+1634985 run/runs/OD/nuwro/met_OD_nuwro_s994002.npz
+1633873 run/runs/OD/nuwro/met_OD_nuwro_s994003.npz
+1633359 run/runs/OD/nuwro/met_OD_nuwro_s994004.npz
+1638558 run/runs/OD/nuwro/met_OD_nuwro_s994005.npz
+1632054 run/runs/OD/nuwro/met_OD_nuwro_s994006.npz
+1632732 run/runs/OD/nuwro/met_OD_nuwro_s994007.npz
+1635663 run/runs/OD/q3/met_OD_q3_s991000.npz
+1635848 run/runs/OD/q3/met_OD_q3_s994001.npz
+1635961 run/runs/OD/q3/met_OD_q3_s994002.npz
+1634888 run/runs/OD/q3/met_OD_q3_s994003.npz
+1634334 run/runs/OD/q3/met_OD_q3_s994004.npz
+1639510 run/runs/OD/q3/met_OD_q3_s994005.npz
+1633142 run/runs/OD/q3/met_OD_q3_s994006.npz
+1633976 run/runs/OD/q3/met_OD_q3_s994007.npz
+1027390 run/runs/OP/genie_mec/met_OP_genie_mec_s991000.npz
+1027614 run/runs/OP/gibuu/met_OP_gibuu_s991000.npz
+1027457 run/runs/OP/nuwro/met_OP_nuwro_s991000.npz
+1027920 run/runs/OP/q3/met_OP_q3_s991000.npz
+3949 run/stage.json
+2163649648 run/stage/bank/cv.npz
+16017221 run/stage/bkg_dump.npz
+1548458731 run/stage/of_inputs_5d_v2.npz
+545333 run/stage/ratios/genie_mec.json
+526131 run/stage/ratios/gibuu.json
+548970 run/stage/ratios/nuwro.json
+2890 run_tests.py
+310 sent.sha256
+end=2026-12-23T13:56:02Z rc=0

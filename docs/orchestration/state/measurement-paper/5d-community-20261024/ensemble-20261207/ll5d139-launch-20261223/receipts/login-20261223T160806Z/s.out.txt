@@ -1,0 +1,18 @@
+host=login06 start=2026-12-23T16:08:09Z M=b562b14c7ace75db5d58662758804d90ee5dd592 mode=step PW=/pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z node_h_at_most=31
+squeue: [63767654 ll5d139_gate_g18 PENDING;]
+m5425                  4.6            10100.0       431.2      10100.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.24TiB |    20.00TiB |          91.2% |      9.12M |      10.00M |          91.2% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +5368709120 bytes and +3500 inodes, 30000 spare (one display unit added): space 18.255 of 18.400 TiB, inodes 9163500 of 9200000: ok
+M=b562b14c7ace75db5d58662758804d90ee5dd592 mode=step PW=/pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z
+/pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z/deploy/wrapper head=b562b14c7ace75db5d58662758804d90ee5dd592 changed=0
+/pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+files of /pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z: 2291 (files and folders, before the jobs)
+job 63767773 ll5d139_gate_ar23 regular 31:00:00 array=- -
+files of /pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z: 2293 (files and folders, at the end of this call)
+SUBMITTED mode=step jobs=63767773 PW=/pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z
+end=2026-12-23T16:08:27Z rc=0

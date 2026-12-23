@@ -1,0 +1,542 @@
+host=login33 start=2026-12-23T07:30:56Z PW=/pscratch/sd/j/josephrb/freezegate-20261223T065732Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63742593|freezegate|m5425|debug|COMPLETED|0:0|2026-12-22T22:59:40|2026-12-22T23:06:50|430|nid004753|
+63742593.batch|batch|m5425||COMPLETED|0:0|2026-12-22T22:59:40|2026-12-22T23:06:50|430|nid004753|1398316K
+63742593.extern|extern|m5425||COMPLETED|0:0|2026-12-22T22:59:40|2026-12-22T23:06:52|432|nid004753|
+63742593.0|bash|m5425||COMPLETED|0:0|2026-12-22T23:00:18|2026-12-22T23:02:10|112|nid004753|10657624K
+63742593.1|bash|m5425||COMPLETED|0:0|2026-12-22T23:00:18|2026-12-22T23:02:59|161|nid004753|16990200K
+63742593.2|bash|m5425||COMPLETED|0:0|2026-12-22T23:00:18|2026-12-22T23:02:04|106|nid004753|10295816K
+63742593.3|bash|m5425||COMPLETED|0:0|2026-12-22T23:00:18|2026-12-22T23:02:24|126|nid004753|10704900K
+63742593.4|bash|m5425||COMPLETED|0:0|2026-12-22T23:00:18|2026-12-22T23:03:10|172|nid004753|17249528K
+63742593.5|bash|m5425||COMPLETED|0:0|2026-12-22T23:00:18|2026-12-22T23:06:36|378|nid004753|44051228K
+63742593.6|bash|m5425||COMPLETED|0:0|2026-12-22T23:06:36|2026-12-22T23:06:37|1|nid004753|0
+63742593.7|bash|m5425||COMPLETED|0:0|2026-12-22T23:06:36|2026-12-22T23:06:48|12|nid004753|0
+== FILE logs/job-63742593.out sha256=d571447f7f772494e9b711d64ec97793d99e927f18bfe11e9c3ade08547be5a6 bytes=1367
+host=nid004753 job=63742593 start=2026-12-23T06:59:47Z
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+scipy 1.16.3
+input /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz OK
+input /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz OK
+input /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz OK
+input /pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-genie_cv-F.npz OK
+input /pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-genie_mec-F.npz OK
+input /pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-nuwro_cv-F.npz OK
+input /pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-gibuu_cv-F.npz OK
+configuration c2.json OK
+configuration c3p.json OK
+configuration c4.json not in this gate
+CHEAP-CHECK rc=0 end=2026-12-23T07:00:18Z
+runs ended 2026-12-23T07:06:36Z
+G1: 32 CPUs allowed
+G2: 32 CPUs allowed
+G3: 32 CPUs allowed
+G4: 32 CPUs allowed
+G5: 32 CPUs allowed
+G6: 32 CPUs allowed
+R1-data: 32 CPUs allowed
+R2-config: 32 CPUs allowed
+G1 PASS 124.62 s 10692304 KiB
+G2 PASS 160.32999999999998 s 16956128 KiB
+G3 PASS 110.95 s 10636300 KiB
+G4 PASS 105.00999999999999 s 10271548 KiB
+G5 PASS 170.78 s 17222000 KiB
+G6 PASS 377.29 s 43968872 KiB
+R1-data PASS 0.31 s 16364 KiB
+R2-config PASS 11.68 s 2024868 KiB
+FREEZE GATE C2 PASS
+FREEZE GATE C3P PASS
+FREEZE-GATE rc=0 end=2026-12-23T07:06:49Z
+
+== END logs/job-63742593.out
+== FILE logs/job-63742593.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63742593.err
+== FILE sent.sha256 sha256=8e00ed9167201be2fb149851066aa0d6589900473ba22d9cf5d6a06898c63ef3 bytes=5699
+5592cbb71dcf887761585ca92c2f1a55206861cc1c5f615093a76cbfa0fd8ef9  runs.tsv
+700580c77c13b57a1e7288ebcae8cd7914ce5303cae82b845f42d2a38bda1b05  INPUTS-GATE.sha256
+d6008d10482180d7dd4783ce6ff307c84b47d4269f45484017b733bc51f9e5eb  CODE.json
+5c8399646d31bcd74a6e5ae4b12c04a94f8aabcccf3119618a61581c01eb86cd  configs.tsv
+a49265ff61c0f71cbae7c8e4093e8ab74cda49162aa0f85f20e2f54a93190dcc  job.sh
+b917a363fbb05e14a2d19bb39a9397bacfac049024671a7f3b83513318878bff  GATE-CONFIGS.sha256
+35b26445b451fd899b7903d6e21ee4f299074e4184e2a9b2f2cbcffb9dc00dff  gate/cheap_check.py
+2b95f5b14db657f813cd57d53dc4f38c9849024a26e2a2338c21f0b865a6ad77  gate/gate_configs.py
+21b73d58cc5faa651fad21998e982112b2dc759d7cd02a5efc14f46950aec1be  gate/freeze_gate_check.py
+12b0a529adf87232ad26d226b84c205ddc28dcd8c229bb7ea5ae14ae9ba32e3a  repo/2d-unfolding/mlp_refine.py
+f570fd4c4562fa728416f640ae3a383c1c887bf8549e0126ce4077fd81496dc6  repo/2d-unfolding/spl_refine.py
+d9694c01e26ac2442f07a99aa8fbde41f30c5a9fbc50ba8e643b6dfa3e8cbed4  repo/2d-unfolding/srff_refine.py
+74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56  repo/2d-unfolding/unfold_2d_omnifold_unbinned.py
+f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85  repo/nd-unfolding/eavail_pion_mass.py
+03b85a6fb5d9ee97cb4e489ee69186f208a4d7d8c261b40dd9d64e4e41b81415  repo/nd-unfolding/estimator_stability_probe.py
+0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2  repo/nd-unfolding/fd_f0_regrade.py
+75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c  repo/nd-unfolding/flux_universe.py
+18d1fccb85e45bc00fc93af01488d344eed2ffccbddaf65abf293e0d14b41994  repo/nd-unfolding/fs4_sm_entry.py
+3e2d33e3bd07d6bca62af48ddd7000c883fd15f83a5d43f2ba9a0d5e889fd601  repo/nd-unfolding/fs4_t0_entry.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  repo/nd-unfolding/omnifold_nn_core.py
+c70319c06907d2e099cca908b012025b6343b5d52cf380444a2fcacb594ab976  repo/nd-unfolding/project_cov_nd.py
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  repo/nd-unfolding/s1_assemble.py
+e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  repo/nd-unfolding/s5c_coverage.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  repo/nd-unfolding/s5c_pseudo.py
+3e0b3975c0893f1e7506359b1ea956d2beadc0025bc494afca4b4ba8d4c0b6df  repo/nd-unfolding/s5c_samplesize.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  repo/nd-unfolding/s5c_unfold.py
+bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  repo/nd-unfolding/s5e_candidate.py
+6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f  repo/nd-unfolding/s5e_deform.py
+c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1  repo/nd-unfolding/s5e_trace.py
+029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945  repo/nd-unfolding/s5n_pseudo.py
+789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  repo/nd-unfolding/s5p_nullexp.py
+7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  repo/nd-unfolding/s5p_numerics.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  repo/nd-unfolding/s5p_stage1_inspect.py
+40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913  repo/nd-unfolding/s5p_truths.py
+805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80  repo/nd-unfolding/s5p_universe.py
+2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22  repo/nd-unfolding/seed_offset_policy.py
+c146a4c5bf611553318f4cb489132c6585a0d5ab982fe7b00ab7d50460bfc87f  repo/nd-unfolding/smooth_candidate.py
+c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267  repo/nd-unfolding/unfold_nd_omnifold_unbinned.py
+dde84d0a36b9bb7b2b747b27f3d6b3aa86e9bc004003d20a9f3ac0c0d6bb4977  repo/nd-unfolding/uq_math.py
+6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc  repo/nd-unfolding/writer_temp.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  repo/nd-unfolding/xsec_nd.py
+827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json
+b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json
+d391858c1f5f2655f9fbc9d38beff29d9a4ae830ea7b3cf9365a2d2f4958bfeb  repo/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/connect/queue.tsv
+45cc3e0abfe0dfae985113137e54b1d3f3961e86f4d29c454e08a0aa9f1f08a2  repo/docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json
+6a36c9bc0320339f7fe2c5a0c421ca8b3f4a0374f9e27d57952bcd6bf8729737  repo/docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json
+8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0  repo/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json
+9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563  repo/docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json
+0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77  repo/docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json
+9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601  repo/docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json
+ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76  repo/docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json
+dc942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60  config/c2.json
+6272cb29ffd0e6d97478158e5005abd62dec0eb098ae264856cca12ab89a6666  config/c3p.json
+
+== END sent.sha256
+== FILE verdict.json sha256=32a1b5bb3dc907e277fcb9d545fc6b2896af97fea994a2d69898340cbb6a6ae6 bytes=1535
+{
+ "schema": "freeze-gate/3",
+ "verdict": {
+  "C2": "PASS",
+  "C3P": "PASS"
+ },
+ "config_sha256": {
+  "C2": "dc942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60",
+  "C3P": "6272cb29ffd0e6d97478158e5005abd62dec0eb098ae264856cca12ab89a6666"
+ },
+ "code_sha256": {
+  "smooth_candidate.py": "c146a4c5bf611553318f4cb489132c6585a0d5ab982fe7b00ab7d50460bfc87f",
+  "fs4_sm_entry.py": "18d1fccb85e45bc00fc93af01488d344eed2ffccbddaf65abf293e0d14b41994",
+  "fs4_t0_entry.py": "3e2d33e3bd07d6bca62af48ddd7000c883fd15f83a5d43f2ba9a0d5e889fd601",
+  "srff_refine.py": "d9694c01e26ac2442f07a99aa8fbde41f30c5a9fbc50ba8e643b6dfa3e8cbed4",
+  "spl_refine.py": "f570fd4c4562fa728416f640ae3a383c1c887bf8549e0126ce4077fd81496dc6"
+ },
+ "runs": {
+  "G1": {
+   "pass": true,
+   "problems": [],
+   "wall_s": 124.62,
+   "peak_kib": 10692304
+  },
+  "G2": {
+   "pass": true,
+   "problems": [],
+   "wall_s": 160.32999999999998,
+   "peak_kib": 16956128
+  },
+  "G3": {
+   "pass": true,
+   "problems": [],
+   "wall_s": 110.95,
+   "peak_kib": 10636300
+  },
+  "G4": {
+   "pass": true,
+   "problems": [],
+   "wall_s": 105.00999999999999,
+   "peak_kib": 10271548
+  },
+  "G5": {
+   "pass": true,
+   "problems": [],
+   "wall_s": 170.78,
+   "peak_kib": 17222000
+  },
+  "G6": {
+   "pass": true,
+   "problems": [],
+   "wall_s": 377.29,
+   "peak_kib": 43968872
+  },
+  "R1-data": {
+   "pass": true,
+   "problems": [],
+   "wall_s": 0.31,
+   "peak_kib": 16364
+  },
+  "R2-config": {
+   "pass": true,
+   "problems": [],
+   "wall_s": 11.68,
+   "peak_kib": 2024868
+  }
+ }
+}
+
+== END verdict.json
+== FILE products.sha256 sha256=3abc1abd8ae32727a91968fa9a443480a56455046b696c42ac93fbe91aebace9 bytes=573
+959dd56eda39c20db270c80bc91f64cde6bb81de3d666886ba5c74b45eda50cc  runs/G1/out/gate_G1_b-_j-.npz
+16bbef2ad15644fbc02a235862f49036638175e0bc526aebb8ec3bea68da2462  runs/G2/out/gate_G2_s991000.npz
+2716ced50a12fc5120d491591bba8600594b05f8bc21c743585b778eaea9d496  runs/G3/out/gate_G3_s991000.npz
+06c9e173ffc31099aeba057c568f1f8f3c0ff143dd96e4de8770392bc377375a  runs/G4/out/G4.npz
+93ba47698a9831e44cfb70532c22be2f51230ca6b5147f4de1e38bf61b5da7b0  runs/G5/out/gate_G5_s991000.npz
+6617fdaf493d3a6eb52f5d06f3f36ad078786b7824ee967fc78bfe7709339b75  runs/G6/out/gate_G6_s991000.npz
+
+== END products.sha256
+== FILE runs/G1/rc sha256=9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa bytes=2
+0
+
+== END runs/G1/rc
+== FILE runs/G1/time sha256=8abec13ef1ecf9f0ac027af0091f8aaa883a7a1d703772241bf9f8c0f2e664da bytes=1628
+	Command being timed: "timeout -k 30 1140 python3 -B nd-unfolding/fs4_sm_entry.py --candidate C2 --config /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/config/c2.json:dc942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60 -- estimator_stability_probe.py --candidate control stability -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 1 --threads 32 --construction pseudo --truth eavail_shape --amplitude 1.0 --eavail-ratio docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json --pseudo-seed 990000 --pairs=-:- --tag gate_G1 --out /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/runs/G1/out"
+	User time (seconds): 1471.48
+	System time (seconds): 12.95
+	Percent of CPU this job got: 1191%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:04.62
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 10692304
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 274
+	Minor (reclaiming a frame) page faults: 371603
+	Voluntary context switches: 59256
+	Involuntary context switches: 19037
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 408
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+== END runs/G1/time
+== FILE runs/G2/rc sha256=9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa bytes=2
+0
+
+== END runs/G2/rc
+== FILE runs/G2/time sha256=3c58f51095ed1ed6a67b379ec00eb8a4e1cd4bf980d052fa6259760a4e5d8be4 bytes=1747
+	Command being timed: "timeout -k 30 1140 python3 -B nd-unfolding/fs4_sm_entry.py --candidate C2 --config /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/config/c2.json:dc942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60 -- estimator_stability_probe.py --candidate control closure -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 1 --threads 32 --bank /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank --detector-dir /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector --hypothesis docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json --pseudo-seeds 991000:991000 --no-nuisance --expectation --mc-fraction half --tag gate_G2 --out /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/runs/G2/out"
+	User time (seconds): 1805.24
+	System time (seconds): 25.67
+	Percent of CPU this job got: 1141%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:40.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 16956128
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 284
+	Minor (reclaiming a frame) page faults: 543968
+	Voluntary context switches: 61457
+	Involuntary context switches: 15209
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 408
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+== END runs/G2/time
+== FILE runs/G3/rc sha256=9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa bytes=2
+0
+
+== END runs/G3/rc
+== FILE runs/G3/time sha256=55906468fcbb521b9476af5cd674449f19ab3617fc8d921fa4797bdc45640662 bytes=1761
+	Command being timed: "timeout -k 30 1140 python3 -B nd-unfolding/fs4_sm_entry.py --candidate C2 --config /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/config/c2.json:dc942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60 --signal-only -- estimator_stability_probe.py --candidate control closure -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 1 --threads 32 --bank /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank --detector-dir /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector --hypothesis docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json --pseudo-seeds 991000:991000 --no-nuisance --expectation --mc-fraction half --tag gate_G3 --out /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/runs/G3/out"
+	User time (seconds): 1129.99
+	System time (seconds): 12.91
+	Percent of CPU this job got: 1030%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:50.95
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 10636300
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 299
+	Minor (reclaiming a frame) page faults: 390076
+	Voluntary context switches: 58697
+	Involuntary context switches: 27243
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 408
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+== END runs/G3/time
+== FILE runs/G4/rc sha256=9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa bytes=2
+0
+
+== END runs/G4/rc
+== FILE runs/G4/time sha256=3ee6122bcc389b77f122d03929fa2f92e4aacac5e57c809c51abad610a778f4b bytes=1447
+	Command being timed: "timeout -k 30 1140 python3 -B nd-unfolding/smooth_candidate.py --candidate C2 --config /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/config/c2.json:dc942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60 -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --bkg-mode negweight-refined --truth nominal --pseudo-seed 990000 --threads 32 --iters 1 --out /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/runs/G4/out/G4.npz"
+	User time (seconds): 1308.08
+	System time (seconds): 13.00
+	Percent of CPU this job got: 1258%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:45.01
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 10271548
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 281
+	Minor (reclaiming a frame) page faults: 331987
+	Voluntary context switches: 45997
+	Involuntary context switches: 73473
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 400
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+== END runs/G4/time
+== FILE runs/G5/rc sha256=9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa bytes=2
+0
+
+== END runs/G5/rc
+== FILE runs/G5/time sha256=2abada675f46ad39450832fbc2d7591b1a092ce3f1b59de6b70813f13ed5f3b2 bytes=1906
+	Command being timed: "timeout -k 30 1140 python3 -B nd-unfolding/fs4_sm_entry.py --candidate C2 --config /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/config/c2.json:dc942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60 -- estimator_stability_probe.py --candidate control closure -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 1 --threads 32 --bank /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank --detector-dir /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector --hypothesis docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json --pseudo-seeds 991000:991000 --no-nuisance --expectation --mc-fraction half --tag gate_G5 --out /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/runs/G5/out --alternative docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json --alternative-truth cond_ratio --alternative-amplitude 1.0"
+	User time (seconds): 2003.68
+	System time (seconds): 26.11
+	Percent of CPU this job got: 1188%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:50.78
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 17222000
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 347
+	Minor (reclaiming a frame) page faults: 611909
+	Voluntary context switches: 62331
+	Involuntary context switches: 28024
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 408
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+== END runs/G5/time
+== FILE runs/G6/rc sha256=9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa bytes=2
+0
+
+== END runs/G6/rc
+== FILE runs/G6/time sha256=bc1654df1c2b86e898eba90b84f240912fb8bd40aa81559ab154c4d08e4efcd8 bytes=1750
+	Command being timed: "timeout -k 30 1140 python3 -B nd-unfolding/fs4_sm_entry.py --candidate C3P --config /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/config/c3p.json:6272cb29ffd0e6d97478158e5005abd62dec0eb098ae264856cca12ab89a6666 -- estimator_stability_probe.py --candidate control closure -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 1 --threads 32 --bank /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank --detector-dir /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector --hypothesis docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json --pseudo-seeds 991000:991000 --no-nuisance --expectation --mc-fraction half --tag gate_G6 --out /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/runs/G6/out"
+	User time (seconds): 7627.19
+	System time (seconds): 22.06
+	Percent of CPU this job got: 2027%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:17.29
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 43968872
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 351
+	Minor (reclaiming a frame) page faults: 2420342
+	Voluntary context switches: 65120
+	Involuntary context switches: 37228
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 408
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+== END runs/G6/time
+== FILE runs/R1-data/rc sha256=53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3 bytes=2
+2
+
+== END runs/R1-data/rc
+== FILE runs/R1-data/time sha256=24e3a2387a68f221e8d669bbf370ef8e47c8da3554cdc8f29dc63331ce988bbc bytes=1657
+Command exited with non-zero status 2
+	Command being timed: "timeout -k 30 240 python3 -B nd-unfolding/fs4_sm_entry.py --candidate C2 --config /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/config/c2.json:dc942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60 -- estimator_stability_probe.py --candidate control stability -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 1 --threads 32 --construction pseudo --truth eavail_shape --amplitude 1.0 --eavail-ratio docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json --pseudo-seed 990000 --pairs=-:- --tag gate_R1 --out /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/runs/R1-data/out --data"
+	User time (seconds): 0.03
+	System time (seconds): 0.04
+	Percent of CPU this job got: 24%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.31
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 16364
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 3990
+	Voluntary context switches: 1523
+	Involuntary context switches: 5
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 2
+
+== END runs/R1-data/time
+-- R1-data, last lines of its error output
+refusing: observed data is refused
+== FILE runs/R2-config/rc sha256=7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d bytes=2
+4
+
+== END runs/R2-config/rc
+== FILE runs/R2-config/time sha256=6b80cbb1715fb7b2bd0cce29d9d4574c7ca0ff3af99e62ea96f06aa85447e298 bytes=1660
+Command exited with non-zero status 4
+	Command being timed: "timeout -k 30 240 python3 -B nd-unfolding/fs4_sm_entry.py --candidate C2 --config /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/config/c2.json:0c942a0c07405418e4b1d7e076d28db98ecb767d17fe25eb9d6c013da716ed60 -- estimator_stability_probe.py --candidate control stability -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 1 --threads 32 --construction pseudo --truth eavail_shape --amplitude 1.0 --eavail-ratio docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json --pseudo-seed 990000 --pairs=-:- --tag gate_R2 --out /pscratch/sd/j/josephrb/freezegate-20261223T065732Z/runs/R2-config/out"
+	User time (seconds): 15.62
+	System time (seconds): 0.77
+	Percent of CPU this job got: 140%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:11.68
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2024868
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 36620
+	Voluntary context switches: 13853
+	Involuntary context switches: 271
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 4
+
+== END runs/R2-config/time
+-- R2-config, last lines of its error output
+refusing: manifest SHA-256 differs from the expected digest
+== SIZES
+444 CODE.json
+223 GATE-CONFIGS.sha256
+967 INPUTS-GATE.sha256
+10364 config/c2.json
+1878 config/c3p.json
+196 configs.tsv
+3921 gate/cheap_check.py
+12580 gate/freeze_gate_check.py
+3703 gate/gate_configs.py
+9 job.jobid
+4352 job.sh
+0 logs/job-63742593.err
+1367 logs/job-63742593.out
+573 products.sha256
+12625 repo/2d-unfolding/mlp_refine.py
+12810 repo/2d-unfolding/spl_refine.py
+10877 repo/2d-unfolding/srff_refine.py
+118684 repo/2d-unfolding/unfold_2d_omnifold_unbinned.py
+2428 repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json
+128574 repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json
+106633 repo/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/connect/queue.tsv
+1352 repo/docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json
+4593 repo/docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json
+11450 repo/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json
+11443 repo/docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json
+11523 repo/docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json
+11427 repo/docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json
+11888 repo/docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json
+6534 repo/nd-unfolding/eavail_pion_mass.py
+40364 repo/nd-unfolding/estimator_stability_probe.py
+55521 repo/nd-unfolding/fd_f0_regrade.py
+15682 repo/nd-unfolding/flux_universe.py
+14297 repo/nd-unfolding/fs4_sm_entry.py
+21949 repo/nd-unfolding/fs4_t0_entry.py
+12150 repo/nd-unfolding/omnifold_nn_core.py
+35979 repo/nd-unfolding/project_cov_nd.py
+21212 repo/nd-unfolding/s1_assemble.py
+10092 repo/nd-unfolding/s5c_coverage.py
+17424 repo/nd-unfolding/s5c_pseudo.py
+5409 repo/nd-unfolding/s5c_samplesize.py
+15075 repo/nd-unfolding/s5c_unfold.py
+2643 repo/nd-unfolding/s5e_candidate.py
+7330 repo/nd-unfolding/s5e_deform.py
+29150 repo/nd-unfolding/s5e_trace.py
+25338 repo/nd-unfolding/s5n_pseudo.py
+21107 repo/nd-unfolding/s5p_nullexp.py
+11726 repo/nd-unfolding/s5p_numerics.py
+15071 repo/nd-unfolding/s5p_stage1_inspect.py
+20795 repo/nd-unfolding/s5p_truths.py
+14163 repo/nd-unfolding/s5p_universe.py
+39560 repo/nd-unfolding/seed_offset_policy.py
+17237 repo/nd-unfolding/smooth_candidate.py
+73602 repo/nd-unfolding/unfold_nd_omnifold_unbinned.py
+10229 repo/nd-unfolding/uq_math.py
+1039 repo/nd-unfolding/writer_temp.py
+9810 repo/nd-unfolding/xsec_nd.py
+6611 runs.tsv
+3 runs/G1/cpus
+185051 runs/G1/out/gate_G1_b-_j-.npz
+2 runs/G1/rc
+677 runs/G1/stderr
+64 runs/G1/stdout
+1628 runs/G1/time
+3 runs/G2/cpus
+185433 runs/G2/out/gate_G2_s991000.npz
+2 runs/G2/rc
+677 runs/G2/stderr
+60 runs/G2/stdout
+1747 runs/G2/time
+3 runs/G3/cpus
+184893 runs/G3/out/gate_G3_s991000.npz
+2 runs/G3/rc
+677 runs/G3/stderr
+59 runs/G3/stdout
+1761 runs/G3/time
+3 runs/G4/cpus
+184150 runs/G4/out/G4.npz
+2 runs/G4/rc
+677 runs/G4/stderr
+121 runs/G4/stdout
+1447 runs/G4/time
+3 runs/G5/cpus
+185635 runs/G5/out/gate_G5_s991000.npz
+2 runs/G5/rc
+677 runs/G5/stderr
+60 runs/G5/stdout
+1906 runs/G5/time
+3 runs/G6/cpus
+185445 runs/G6/out/gate_G6_s991000.npz
+2 runs/G6/rc
+677 runs/G6/stderr
+60 runs/G6/stdout
+1750 runs/G6/time
+3 runs/R1-data/cpus
+2 runs/R1-data/rc
+35 runs/R1-data/stderr
+0 runs/R1-data/stdout
+1657 runs/R1-data/time
+3 runs/R2-config/cpus
+2 runs/R2-config/rc
+60 runs/R2-config/stderr
+0 runs/R2-config/stdout
+1660 runs/R2-config/time
+5699 sent.sha256
+1535 verdict.json
+end=2026-12-23T07:30:57Z rc=0
