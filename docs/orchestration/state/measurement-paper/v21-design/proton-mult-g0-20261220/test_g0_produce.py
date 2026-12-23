@@ -571,7 +571,9 @@ class Shapes(Base):
                 rc, out = self.produce()
                 self.assertEqual(rc, 1)
                 self.assertEqual(len(v_s(out.read_text())), 2, out.read_text()[:900])
-                self.assertEqual(len(self.notes(out)), 1)
+                self.assertEqual(self.notes(out), ["# producer stopped (%s): ValueError: %s" % (
+                    ("R bkgaware", "another shape than expected (S lines)") if without == "bkgaware" else
+                    ("fill " + without, "what the match needs has another shape than expected (S lines)"))])
                 lines = [l.split("\t") for l in out.read_text().splitlines()]
                 self.assertEqual({l[2] for l in lines if l[0] in "RUBVC"} & {"mc", "data", "bkgaware"},
                                  {"mc", "data", "bkgaware"} - {without})
