@@ -414,7 +414,7 @@ class Steps139(Chain139):
             self.assertEqual(g["receipt"]["verdict"], "PASS", g["receipt"].get("stop"))
             self.assertEqual(set(g["record"]["b"]), {f"{t}/all"})
             f, pins = self.d139 / f"gate-{t}" / f"gate-{t}.json", {k: p["sha256"] for k, p in self.pins139["pins"].items()}
-            read139.gate_of_this_test(f, digest(f), t, pins)                                   # the final reading takes the real record
+            self.assertEqual(read139.gate_of_this_test(f, digest(f), t, pins), (g["calibration_sha256"], g["clip_prep"]["sha256"]))      # the final reading takes the real record
             with self.assertRaisesRegex(bd.Refusal, "other inputs"):
                 read139.gate_of_this_test(f, digest(f), t, {**pins, "bkg_dump": "0" * 64})
             self.assertEqual(g["verdict"], "PASS")
@@ -487,7 +487,7 @@ class Steps139(Chain139):
         self.assertIn(rc, (0, 3))
         self.assertIn("without the fluctuation", c["sigma"])
         read139.clip_of_this_run(self.d139 / "clip.json", digest(self.d139 / "clip.json"),
-                                 {"products": {p.name: digest(p) for p in out.glob("*.npz")}}, ll5d_b_at_139())
+                                 {"products": {p.name: digest(p) for p in out.glob("*.npz")}}, ll5d_b_at_139(), {t: c[1] for t, c in cps.items()})
         U, sig = self.U, np.sqrt(np.diag(self.C_yard))
         x = {i: U @ np.load(out / ll5d_b.product_name("g18", *i))["xsec_flat"] for i in (("clipmean", "all"), ("central", "T"))}
         cp = np.load(cps["g18"][0])

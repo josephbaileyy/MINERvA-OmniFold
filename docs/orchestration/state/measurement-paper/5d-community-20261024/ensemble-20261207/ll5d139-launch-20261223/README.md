@@ -37,19 +37,21 @@ NERSC plan. The form is `bash connect139.sh <sha of connect139.sh> <window token
 1. `python3 -B nd-unfolding/ensemble/ll5d139/seedcheck139.py --ref <M>`. A person looks at each entry of `new_hits`; only a use as a seed is a STOP. `reviewed` lists the known ones.
 2. Calibration: *connect* `login step <M> calib`, then `fetch logs <folder>`.
 3. Input check and one gate per tune: *connect* `login step <M> vicheck`, then `login step <M> gate-g18 <calibration.json>:<sha>:<npz sha>`, and `gate-ar23`. **A failed gate is a STOP.**
-   Each gate has a CPU node to itself: at 135 it took 11 hours on one core with 285 GB. The login script allows one job of this test at a time, so the two gates run one after
-   the other, at least 22 hours if each takes as long as at 135. A gate's record lists `removed: [GEANT_Neutron, GEANT_Proton]`, a fixed line of `ll5d.py`; this test removes nothing.
-4. The two gates' sealed clip files go into `world139.json` and the manifest. Then `table139.py` gives the table's sha256.
+   Each gate has a CPU node to itself: at 135 it took 11 hours on one core with 285 GB. For these steps the login script refuses only a job of the same name, so both gates can
+   wait and run at once, on two nodes. Every other mode refuses while any job of this test is queued or running. The CPU steps are charged to m5425. A gate's record lists `removed: [GEANT_Neutron, GEANT_Proton]`, a fixed line of `ll5d.py`; this test removes nothing.
+4. The two gates' sealed clip files go into `world139.json` and the manifest, at the `clip_prep.sha256` of the two gate records. The pull request that does this also commits the two gate
+   records, and a test that compares the digests, because no program does so before the 1,060 unfolds. The readout compares them again at the end. Then `table139.py` gives the table's sha256.
 5. Debug run, no unfolding: *connect* `login debug <M> <table sha>`. It takes the pilot's ten members up to the estimator's first step.
 6. Pilot, ten unfolds: *connect* `login pilot <M> <table sha> <debug folder>:<sha of debug/launch-run.json>`, then `fetch logs` and `fetch products`. At home: `run139.py controls` and `clipcheck`.
    This `clipcheck` decides whether the main run may start; the readout doesn't take it (step 10).
 7. The 1,060: *connect* `login main <M> <table sha> <debug folder>:<sha> <pilot folder>`. It refuses unless all pilot tasks passed at the same commit,
    and once an earlier main folder has run production tasks. **It waits until the clean-up of old folders has freed at least 100,000 files, or for a line from the director** (LL5D-ROOM-1223).
+   The code doesn't check this: the director does, before that GO.
 8. The repeats, after all 265 tasks have passed: *connect* `login repeat <M> <table sha> <main folder>`. 68 jobs, each excluding the nodes of its originals.
-9. *connect* `fetch products <main folder>`. The tar is `s.out` in the launcher's output folder. Unpack it into a new folder, then
+9. *connect* `fetch products <main folder>`. Its GO form shows the free space at home: 28 GB must stay free after the tar and its unpacked copy (the director, 2026-12-23). The tar is `s.out` in the launcher's output folder. Unpack it into a new folder, then
    `python3 -B nd-unfolding/ensemble/ll5d139/class139.py --run DIR --table table139.json --expect-table-sha256 H --out class.json --flat NEW_DIR`.
 10. Only after its PASS: `run139.py … clipcheck` on the new folder's `unfolds`, `null` for each tune, `readout` once, `muon` once. The readout takes only a clipping record made from
-    these very products, and only gate records with this test's inputs, seeds and one reading.
+    these very products and the gates' own clip files, and only gate records with this test's inputs, seeds and one reading.
 
 Every `run139.py` command at home needs `--expect-pins-sha256`, the sha256 of the committed `pins139.json`. If a module changed under a step, its output is renamed to `….refused`.
 
@@ -64,7 +66,7 @@ A repeat that lands on a node of its originals writes nothing and exits with 12;
 |---|---|---|---|
 | calibration, input check, two gates | 5 + 1 + 31 + 31 CPU | 2,500 for each of the four folders | 3,500 each |
 | debug, pilot | 0.5 + 2.75 GPU | 2,500 each | 3,500 each |
-| main | 199.25 GPU | 13,000 | 21,500 |
+| main | 199.25 GPU | 13,000 | 22,000 |
 | repeats | 51 GPU | 3,000 | 5,000 |
 
 The node-hour limits come from the declared price; the declaration expects about 119 GPU and 23 CPU node-hours. File counts are estimates (EST): ten per member, and the 2,253 files and
@@ -82,12 +84,14 @@ writes anything. `login139.sh` uses the check of the T1 package, `quota_ok`, unc
   checkout has to change for the 139 inputs, the verdicts no longer prove it, and the question goes to the director before any run.
 - **The yardstick of the checks before the main run** is version 2's total with its response term. Grade A uses each tune's own rebuilt covariance, and the final record recomputes the
   clipping offset with that one. The limit 0.667 stays. tier3-design agreed. tier3-design, who wrote the declaration, has seen 139.57 central values of some of the sixteen cells, and no version 2 uncertainty that they know of.
-- **The joint chi-squared of the mean offset.** The declaration's text left its covariance open. Both numbers printed were chosen before any pseudo-experiment existed: Hotelling's T² with the 300
+- **The joint chi-squared of the mean offset.** The declaration's text left its covariance open. The director chose the two numbers printed (COV139-16DIR-1223, in `DECISIONS-20261223.md`)
+  before any pseudo-experiment existed: Hotelling's T² with the 300
   experiments' own covariance (expected 16.96 without a bias, 95% point 28.3), and the size of the offset in units of C_T, which has no p-value.
 - **The class check hashes the files themselves at home.** It uses no comparison made on a node. "Bit for bit" is LL5D's own rule: every array and the side file are equal in every bit, and
   the header is equal but for the job number, the step, three times and the peak memory.
-- **B leaves a direction unscaled if its eigenvalue is at or below 1e-12 of the largest,** because version 2's own function does. tier3-design confirmed this reading (2026-12-23) and
-  added a stop: if fewer than sixteen would be scaled at a tune, the null step stops, before any pseudo-experiment is read, and the question goes to the director.
+- **B leaves a direction unscaled if its eigenvalue is at or below 1e-12 of the largest,** because version 2's own function does. tier3-design confirmed this reading (2026-12-23).
+- **A stop that the declaration doesn't have:** if fewer than sixteen would be scaled at a tune, the null step stops, before any pseudo-experiment is read, and the question goes to the director.
+  The director decided this (COV139-16DIR-1223); it is in `DECISIONS-20261223.md` beside the declaration.
 - **The last repeat job has three members:** 265 tasks less the two repeated alone leave 263, which is 65 jobs of four and one of three. tier3-design confirmed this too.
 
 ## Not tested

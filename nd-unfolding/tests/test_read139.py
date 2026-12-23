@@ -70,10 +70,10 @@ class Reading(t1.Chain139):
         z = np.zeros(16)
         d["clip"] = self.d139 / "clipcheck.json"
         used = {t: {r: digest(self.unf / ll5d_b.product_name(t, r, i)) for r, i in (("central", "T"), ("clipmean", "all"))} for t in ll5d.TRUTHS}
-        d["clip"].write_text(json.dumps({"step": "clipcheck", "definition": "139", "verdict": "PROCEED", "products_sha256": used, "evaluations": {e: {"unfold_shift": z.tolist(), "truth_shift": z.tolist()} for e in bd.EVALUATIONS}}))
+        d["clip"].write_text(json.dumps({"step": "clipcheck", "definition": "139", "verdict": "PROCEED", "products_sha256": used, "clip_prep_sha256": {t: f"seal {t}" for t in ll5d.TRUTHS}, "evaluations": {e: {"unfold_shift": z.tolist(), "truth_shift": z.tolist()} for e in bd.EVALUATIONS}}))
         for t in ll5d.TRUTHS:
             d[f"gate_{t}"] = self.d139 / f"gate-{t}.json"
-            d[f"gate_{t}"].write_text(json.dumps({"schema": "x", "step": "ll5d-gate", "truth": t, "verdict": "PASS", "calibration_sha256": "c", "inputs": {
+            d[f"gate_{t}"].write_text(json.dumps({"schema": "x", "step": "ll5d-gate", "truth": t, "verdict": "PASS", "calibration_sha256": "c", "clip_prep": {"path": "x", "sha256": f"seal {t}"}, "inputs": {
                 "npz_sha256": digest(self.w.inputs), "bkg_sha256": digest(self.w.bkg)}, "gate_sample": {"n": 3000, "seeds": [bd.TOY_SEEDS[t][0], bd.TOY_SEEDS[t][0] + 2999]},
                 "record": {"b": {
                 f"{t}/all": {"variance_ratio": {"option_1_clipped": [1.0] * 16}}}}}))
@@ -286,10 +286,12 @@ class Reading(t1.Chain139):
             ("other seeds", lambda g: g["gate_sample"].update(seeds=[s - 70_000, s - 70_000 + 2999])), ("other seeds", lambda g: g.pop("gate_sample")),
             ("readings are not", lambda g: g["record"]["b"].update({"g18/minus2": g["record"]["b"]["g18/all"]})),
             ("one calibration", lambda g: g.update(calibration_sha256="d")), ("names no calibration", lambda g: g.pop("calibration_sha256")),
+            ("two gates sealed", lambda g: g["clip_prep"].update(sha256="seal of another run")), ("two gates sealed", lambda g: g.update(clip_prep=None)),
             ("not g18/PASS", lambda g: g.update(verdict="STOP")))]
         faults += [("clipcheck", w, e) for w, e in (
             ("no verdict of its own", lambda c: c.update(verdict="FAIL")), ("no verdict of its own", lambda c: c.pop("verdict")),
             ("no verdict of its own", lambda c: c.pop("definition")), ("other products", lambda c: c["products_sha256"]["ar23"].update(clipmean="0")),
+            ("two gates sealed", lambda c: c["clip_prep_sha256"].update(ar23="seal g18")), ("two gates sealed", lambda c: c.pop("clip_prep_sha256")),
             ("other products", lambda c: c.pop("products_sha256")), ("not the two", lambda c: c["evaluations"].pop("g18/all")))]
         for k, (name, why, edit) in enumerate(faults):
             r = json.loads(Path(d["clip"] if name == "clipcheck" else d["gate_g18"]).read_text())

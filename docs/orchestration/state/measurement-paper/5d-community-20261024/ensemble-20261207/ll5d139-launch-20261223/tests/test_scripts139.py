@@ -112,7 +112,7 @@ class Login(unittest.TestCase):
             fake(self.w, n, SLURM, f"#!{sys.executable}")
         fake(self.w, "squeue", 'printf "%s" "$T_SQ"')
         fake(self.w, "sacct", 'printf "%s" "$T_SA"')
-        fake(self.w, "iris", 'echo "m3246_g x y 10.0 ${T_BAL:-1000.0}"; echo "m3246 x y 10.0 1000.0"')
+        fake(self.w, "iris", 'echo "m3246_g x y 10.0 ${T_BAL:-1000.0}"; echo "m3246 x y 1000.0 1000.0"; echo "m5425 x y 401.9 10100.0"')
         fake(self.w, "showquota", """
 b=+-------------+------------+-------------+----------------+------------+-------------+----------------+
 echo "$b"; echo '| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |'; echo "$b"
@@ -164,10 +164,18 @@ echo "| pscratch | ${T_TIB:-17.00}TiB | ${T_TIBQ:-20.00}TiB | ${T_TIBP:-85.0%} |
         r = self.bash("login139.sh", "step", self.M, "gate-g18", cal)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
         a = self.calls()[-1]
-        self.assertEqual((a[a.index("-A") + 1], a[a.index("-t") + 1], a[-4:]), ("m3246", "31:00:00", ["0", "-", "gate-g18", cal]))
+        self.assertEqual((a[a.index("-A") + 1], a[a.index("-t") + 1], a[-4:]), ("m5425", "31:00:00", ["0", "-", "gate-g18", cal]))
         self.assertEqual((a.count("--exclusive"), a[a.index("-N") + 1], a[a.index("-C") + 1]), (1, "1", "cpu"))
         self.assertEqual(tl.t139.STEP_SECONDS["gate-g18"], 31 * 3600)
-        self.first_and_step_jobs(self.folder(r), pw)
+        step, n = self.folder(r), len(self.calls())
+        busy = {"T_SQ": "1003 ll5d139_gate-g18 RUNNING\n"}
+        for args in (("step", self.M, "gate-g18", cal), ("debug", self.M, self.t_sha)):               # the same gate twice, or any other pass beside a gate
+            r = self.bash("login139.sh", *args, **busy)
+            self.assertEqual((r.returncode, "is queued or running" in r.stdout, len(self.calls())), (2, True, n), r.stdout[-800:])
+        r = self.bash("login139.sh", "step", self.M, "gate-ar23", cal, **busy)                        # the two gates run side by side
+        self.assertEqual((r.returncode, len(self.calls())), (0, n + 1), r.stdout[-3000:] + r.stderr[-2000:])
+        self.assertEqual(self.calls("scancel"), [])
+        self.first_and_step_jobs(step, pw)
 
     def first_and_step_jobs(self, step: Path, dbg: Path):
         """The job script on what the login made: both checkouts pass the driver's own checks, and the driver's exit code comes back."""
@@ -398,11 +406,13 @@ class Committed(unittest.TestCase):
         src = (PKG / "login139.sh").read_text()
         need = lambda mode: int(re.search(rf"^  {mode}\).*NEED_I=([0-9]+)", src, re.M).group(1))  # noqa: E731
         deploy, default, one = (int(re.search(p, src).group(1)) for p in (r"\nDEPLOY_CAP=([0-9]+)", r"NEED_B=5368709120; NEED_I=([0-9]+)", r"NEED_I=\$\(\(([0-9]+) \*"))
-        job = d.FILES_BASE + d.FILES_PER_MEMBER * 4
-        self.assertGreaterEqual(need("main"), deploy + 265 * job + 300)                        # and the 265 job logs
-        self.assertGreaterEqual(need("repeat"), 68 * job + 150)
-        self.assertGreaterEqual(default, deploy + d.FILES_BASE + d.FILES_PER_MEMBER * 10 + 50)
-        self.assertGreaterEqual(one, job + 2)
+        job = d.FILES_BASE + d.FILES_PER_MEMBER * 4 + 1 + 2                                     # its cap, its own folder, Slurm's log and the environment's
+        first = d.FILES_OTHER + 1 + 2
+        call = 3                                                                               # the pass's folder (main/, repeat/, set-aside/), the job script, jobs.txt or this call's log
+        self.assertGreaterEqual(need("main"), deploy + 265 * job + first + call)
+        self.assertGreaterEqual(need("repeat"), 68 * job + call)
+        self.assertGreaterEqual(default, deploy + 3 * job + first + call)                      # the pilot; debug and the steps write less
+        self.assertGreaterEqual(one, job + 2 * call)
 
     def test_the_launcher_is_the_generators(self):
         r = subprocess.run([sys.executable, "-B", str(PKG / "mk_launch139.py"), "--check"], capture_output=True, text=True)

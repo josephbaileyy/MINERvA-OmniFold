@@ -113,7 +113,7 @@ def class_checked(unfolds: Path, path: Path, want: str, b) -> dict:
 
 def scaled(rm: dict, b5d, sa) -> tuple[np.ndarray, np.ndarray]:
     """B's matrix and L: version 2's factors on the tune's own C_e, in absolute units, plus C_model unchanged. Fewer than sixteen directions to scale is a
-    STOP (tier3-design, 2026-12-23): the matrix should have sixteen clearly non-zero ones, so its build would be at fault, and A's with it. The null step
+    STOP (the director, COV139-16DIR-1223): the matrix should have sixteen clearly non-zero ones, so its build would be at fault, and A's with it. The null step
     meets this first, before a pseudo-experiment is read."""
     n = modes_scaled(rm["C_e"], b5d)
     need(n == N_CELLS, f"STOP for the director: only {n} of the {N_CELLS} eigen-directions can be scaled")
@@ -200,8 +200,9 @@ def factors(ens: dict, b5d) -> dict:
 # ------------------------------------------------------------------------------------------------------------ the reading
 
 
-def gate_of_this_test(path: Path, want: str, t: str, pins: dict) -> str:
-    """The gate record is this tune's at 139: its inputs are the pinned ones, its seeds this test's, its one reading ``all``."""
+def gate_of_this_test(path: Path, want: str, t: str, pins: dict) -> tuple[str, str]:
+    """The gate record is this tune's at 139: its inputs are the pinned ones, its seeds this test's, its one reading ``all``. Returns the digests of its
+    calibration and of the clip file that it sealed."""
     g = json.loads(pinned(path, want))
     have, n = g.get("inputs") or {}, (g.get("gate_sample") or {}).get("n")
     need((have.get("npz_sha256"), have.get("bkg_sha256")) == (pins["input_npz"], pins["bkg_dump"]), f"{t}: the gate record was made from other inputs")
@@ -209,16 +210,17 @@ def gate_of_this_test(path: Path, want: str, t: str, pins: dict) -> str:
     need(isinstance(n, int) and g["gate_sample"].get("seeds") == [first, first + n - 1], f"{t}: the gate sample has other seeds")
     need(sorted(g["record"]["b"]) == [f"{t}/{READING}"], f"{t}: the gate record's readings are not this test's")
     need(isinstance(g.get("calibration_sha256"), str), f"{t}: the gate record names no calibration")
-    return g["calibration_sha256"]
+    return g["calibration_sha256"], (g.get("clip_prep") or {}).get("sha256")
 
 
-def clip_of_this_run(path: Path, want: str, verdict: dict, b) -> dict:
-    """clipcheck's record, made from these very products. TO_JOSEPH is a finding and not a fault: the final record names it."""
+def clip_of_this_run(path: Path, want: str, verdict: dict, b, sealed: dict) -> dict:
+    """clipcheck's record, made from these very products and from the clip files that the two gates sealed. TO_JOSEPH is a finding and not a fault: the final record names it."""
     cc = json.loads(pinned(path, want))
     need(sorted(cc.get("evaluations", {})) == sorted(b.EVALUATIONS), "clipcheck's evaluations are not the two of this test")
     need(cc.get("step") == "clipcheck" and cc.get("definition") == "139" and cc.get("verdict") in ("PROCEED", "TO_JOSEPH"), "clipcheck's record has no verdict of its own at 139")
     need(cc.get("products_sha256") == {t: {r: verdict["products"][b.product_name(t, r, i)] for r, i in (("central", "T"), ("clipmean", "all"))} for t in b.TRUTHS},
          "clipcheck's record was made from other products")
+    need(None not in sealed.values() and cc.get("clip_prep_sha256") == sealed, "the clip files are not the ones that the two gates sealed")
     return cc
 
 
@@ -236,8 +238,8 @@ T2_MEAN, T2_95 = 16.96, 28.3
 
 
 def mean_offset(E: np.ndarray, C_T: np.ndarray, predicted) -> dict:
-    """The mean error per cell and its two joint numbers, with no verdict. The declaration names no covariance for "its joint chi2"; both were chosen,
-    with tier3-design, before any pseudo-experiment existed."""
+    """The mean error per cell and its two joint numbers, with no verdict. The declaration names no covariance for "its joint chi2"; the director
+    chose both (COV139-16DIR-1223), before any pseudo-experiment existed."""
     n, k = E.shape
     mean, S = E.mean(axis=0), np.cov(E, rowvar=False, ddof=1)
     need(k == 16 and n == 300, "the printed reference is for 300 errors in 16 cells")
@@ -279,7 +281,7 @@ N_TOYS = 300
 def readout(a, m: dict, verdict: dict, pins: dict) -> dict:
     b, mc, fs, sa = m["ll5d_b"], m["mc"], m["fs"], m["sa"]
     tunes = b.TRUTHS
-    nulls, gates, calibrations = {}, {}, set()
+    nulls, gates, calibrations, sealed = {}, {}, set(), {}
     s1, U, frac, minus, w = b.setup(a)
     for t in tunes:
         nl = json.loads(pinned(getattr(a, f"null_{t}"), getattr(a, f"expect_null_{t}_sha256")))
@@ -290,10 +292,11 @@ def readout(a, m: dict, verdict: dict, pins: dict) -> dict:
         need(nl["nulls"]["C_T"]["seed"] == m["ll5d"].NULL_SEED[f"{t}/{READING}"] and nl["nulls"]["B"]["seed"] == bind139.NULL_SEED_B[f"{t}/{READING}"],
              f"{t}: the null has another seed")
         nulls[t] = nl["nulls"]
-        calibrations.add(gate_of_this_test(getattr(a, f"gate_{t}"), getattr(a, f"expect_gate_{t}_sha256"), t, pins))
+        cal, sealed[t] = gate_of_this_test(getattr(a, f"gate_{t}"), getattr(a, f"expect_gate_{t}_sha256"), t, pins)
+        calibrations.add(cal)
         gates[t] = b.gate_ratios(getattr(a, f"gate_{t}"), getattr(a, f"expect_gate_{t}_sha256"), t)[f"{t}/{READING}"]
     need(len(calibrations) == 1, "the two gates were not made with one calibration")
-    cc = clip_of_this_run(a.clipcheck, a.expect_clipcheck_sha256, verdict, b)
+    cc = clip_of_this_run(a.clipcheck, a.expect_clipcheck_sha256, verdict, b, sealed)
     b5d = load_b5d()
     A, B, beside, ens = {}, {}, {}, {}
     for t in tunes:

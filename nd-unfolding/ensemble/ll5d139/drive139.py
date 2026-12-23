@@ -46,7 +46,7 @@ import table139 as t139  # noqa: E402
 
 RC_SAME_NODE = 12
 #: files and folders that one pass may write: about ten per member are expected (EST), measured in the pilot
-#: login139.sh reserves room for all of them: 3,000 + 265 x 68 for the main run, 68 x 68 for the repeats (a test adds them up)
+#: login139.sh reserves room for all of them, with each pass's folder and logs (a test adds them up)
 FILES_BASE, FILES_PER_MEMBER, FILES_OTHER = 4, 16, 20
 STOPS = (*e139.STOPS, rll.Refused, rp.Refused, *c139.BROKEN)
 

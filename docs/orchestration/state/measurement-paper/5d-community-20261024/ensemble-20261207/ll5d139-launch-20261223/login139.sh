@@ -7,7 +7,7 @@
 #   repeat <M> <table sha> <main folder> [jobs=K,...]                              68 repeat jobs, each excluding its originals' nodes
 #   redo   <M> <table sha> <main folder> tasks=K,...                               tasks that did not finish: old folders moved to set-aside/
 #   redo   <M> <table sha> <main folder> jobs=K,...                                the same for repeat jobs
-# Order: arguments; no unended job of this test or of cov2d; balance; quota (absolute limits); no earlier main run; the deploy (sparse, at M and at the producer M'); the table, made there
+# Order: arguments; no unended job of cov2d or of this test (for a step: of the same name, so that both gates can run at once); balance; quota (absolute limits); no earlier main run; the deploy (sparse, at M and at the producer M'); the table, made there
 # and compared with the sha256 in the GO; the earlier records (login139.py); then sbatch, every job HELD, read back, and released together.
 # From the first sbatch on, any way out but the last line cancels what this call submitted. It deletes no file.
 P=/pscratch/sd/j/josephrb
@@ -29,7 +29,7 @@ cancel() {
   if [ "${#JOBS[@]}" -gt 0 ]; then
     if timeout 60 scancel "${JOBS[@]}"; then echo "cancelled ${JOBS[*]}"; else echo "CANCEL FAILED ${JOBS[*]}: tell cov2d and the director"; fi
   fi
-  if [ -n "$TRY" ]; then   # Slurm may hold a job that sbatch did not report. No job of this test was there when this call began
+  if [ -n "$TRY" ]; then   # Slurm may hold a job that sbatch did not report. No job of this name was there when this call began
     if timeout 60 scancel -u josephrb -n "$TRY"; then echo "cancelled any job named $TRY"; else echo "CANCEL FAILED, name $TRY: tell cov2d and the director"; fi
   fi
   JOBS=(); TRY=
@@ -146,11 +146,11 @@ for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SL
 # each mode's largest node-hours (jobs x time limit), scratch bytes and new files. The file numbers are caps near the estimates in README.md
 ACC=m3246_g; NEED_B=5368709120; NEED_I=3500
 case "$MODE" in
-  step)   ACC=m3246; TL=31:00:00; NODE_H=31
+  step)   ACC=m5425; TL=31:00:00; NODE_H=31
           [ "$3" = calib ] && { TL=05:00:00; NODE_H=5; }; [ "$3" = vicheck ] && { TL=01:00:00; NODE_H=1; } ;;
   debug)  TL=00:30:00; NODE_H=0.5 ;;
   pilot)  TL=00:45:00; NODE_H=2.75 ;;
-  main)   TL=00:45:00; NODE_H=199.25; NEED_B=12884901888; NEED_I=21500 ;;
+  main)   TL=00:45:00; NODE_H=199.25; NEED_B=12884901888; NEED_I=22000 ;;
   repeat) TL=00:45:00; NODE_H=51; NEED_I=5000 ;;
   redo)   TL=00:45:00; n=${5//[^,]/}; NODE_H=$(awk -v n="${#n}" 'BEGIN{print 0.75 * (n + 1)}'); NEED_I=$((110 * (${#n} + 1))) ;;
 esac
@@ -161,7 +161,8 @@ esac
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE PW=$PW node_h_at_most=$NODE_H"
 sq=$(squeue --all --me -h -o '%i %j %T') || stop "squeue failed"
 echo "squeue: [$(tr '\n' ';' <<< "$sq")]"
-awk -v j="$J" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running"
+if [ "$MODE" = step ]; then awk -v j="${J}_$3" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a ${J}_$3 job is queued or running"
+else awk -v j="$J" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running"; fi
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") || stop "could not read sacct's rows"
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
@@ -211,7 +212,7 @@ fi
 JOB=$PW/job139-$TS-$$.sh
 git -C "$W" show "$M:$HERE/job139.sh" > "$JOB" && chmod 0500 "$JOB" || stop "the job script"
 SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue --kill-on-invalid-dep=yes --licenses=scratch --hold)
-[ "$MODE" != step ] || SB=(-A m3246 -C cpu -N 1 --exclusive --no-requeue --kill-on-invalid-dep=yes --licenses=scratch --hold)
+[ "$MODE" != step ] || SB=(-A m5425 -C cpu -N 1 --exclusive --no-requeue --kill-on-invalid-dep=yes --licenses=scratch --hold)
 submit() {   # submit <name> <qos> <time limit> <indices of an array, or -> <more sbatch options, or -> <job script arguments>: sets ID
   local name=$1 qos=$2 tl=$3 arr=$4 more=$5 kv o=() h shown q got; shift 5
   [ "$arr" = - ] || o+=(--array="$arr%$CONC"); [ "$more" = - ] || o+=("$more")
