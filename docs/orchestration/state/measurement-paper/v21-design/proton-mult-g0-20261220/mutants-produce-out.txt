@@ -1,6 +1,5 @@
-# mutants_g0_produce.py (sha256 406d3c8747d88e0834bcfd6ae1328e949b0331b8698f87144f8913e3d2a2d47d) at 2f999f3527745d465b40b4de4374e468300ef77d, ops GO, start=2026-12-23T15:38:28Z rc=1 end=2026-12-23T15:49:46Z
-# 77 of 80 killed. The three survivors were gaps in the tests, not faults of the program. After three test additions they were run once more, below.
-# supersedes the run at d61d0c17 (in this file's history); both bodies are the runs' stdout+stderr, verbatim
+# mutants_g0_produce.py (sha256 9e4094277ebd0b8fc1e75658fcb2b3dd153e488a8bb8591e7d9555ee1c1ac188) at 7bda2646ce8a5c738367ff3ef0c63f631275080d, ops GO, start=2026-12-23T17:38:05Z rc=0 end=2026-12-23T17:46:35Z
+# supersedes the runs at 2f999f35 and 2c08422d (in this file's history); body below is the run's stdout+stderr, verbatim
 BASELINE passes
 MUTANT A-absent-as-present KILLED
 MUTANT A-type-unread KILLED
@@ -35,7 +34,6 @@ MUTANT G-wrong-row KILLED
 MUTANT G-all-rows-graded KILLED
 MUTANT G-vertex-of-other-runs KILLED
 MUTANT C-var-len-unchecked KILLED
-MUTANT C-fixed-cap-unchecked KILLED
 MUTANT B-nonfinite-counted-as-values KILLED
 MUTANT R-bkgaware-counts-failed-reco KILLED
 MUTANT R-bkgaware-absent-unsaid KILLED
@@ -67,26 +65,32 @@ MUTANT S-reference-unchecked KILLED
 MUTANT S-absent-reference-differs KILLED
 MUTANT S-unreadable-file-unsaid KILLED
 MUTANT S-stops-at-the-first-difference KILLED
-MUTANT S-list-any-shape KILLED
-MUTANT S-list-fixed-refused SURVIVED
+MUTANT S-fixed-arrays-ok KILLED
+MUTANT S-other-count-ok KILLED
 MUTANT S-one-any-shape KILLED
+MUTANT S-difference-not-handed-on KILLED
+MUTANT S-unreadable-file-not-handed-on KILLED
+MUTANT S-failed-itself-and-graded KILLED
+MUTANT wrong-shape-gets-a-line KILLED
+MUTANT wrong-shape-unsaid KILLED
+MUTANT wrong-shape-of-the-other-sample KILLED
+MUTANT wrong-match-branch-used KILLED
+MUTANT unreadable-anatuple-used KILLED
+MUTANT wrong-vertex-used KILLED
+MUTANT wrong-selset-tree-used KILLED
+MUTANT unreadable-selset-used KILLED
+MUTANT selset-tree-of-the-other-sample KILLED
+MUTANT wrong-reference-used KILLED
 MUTANT S-vertex-unchecked KILLED
 MUTANT S-two-leaves-ok KILLED
 MUTANT S-fixed-as-one KILLED
 MUTANT S-differences-uncounted KILLED
 MUTANT read-failure-stops-the-sample KILLED
-MUTANT read-failure-forgotten SURVIVED
-MUTANT a-lists-sz-failure-forgotten SURVIVED
+MUTANT read-failure-forgotten KILLED
+MUTANT a-lists-sz-failure-forgotten KILLED
 MUTANT line-failure-stops-the-sample KILLED
 MUTANT V-all-rows KILLED
 MUTANT V-values-uncounted KILLED
 MUTANT V-len-unchecked KILLED
 MUTANT never-overwrites-dropped KILLED
-MUTANTS 77/80 killed
-
-# the three survivors again, at 2c08422d073c76e06b248e7b8782cce4c3854274 (g0_produce.py unchanged), start=2026-12-23T17:06:06Z rc=0 end=2026-12-23T17:07:46Z
-BASELINE passes
-MUTANT S-list-fixed-refused KILLED
-MUTANT read-failure-forgotten KILLED
-MUTANT a-lists-sz-failure-forgotten KILLED
-MUTANTS 3/3 killed
+MUTANTS 92/92 killed

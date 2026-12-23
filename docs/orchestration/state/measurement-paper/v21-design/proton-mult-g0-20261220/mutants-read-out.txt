@@ -1,5 +1,5 @@
-# mutants_read_g0.py (sha256 1c8b867f85764076d6754631f8f533b1568a9c99e95310a19b9036bf2b76f6bd) at 2f999f3527745d465b40b4de4374e468300ef77d, one process at nice 19, 2026-12-23, before 15:18Z; its slot row was written late
-# supersedes the run at d61d0c17 (in this file's history); body below is the run's stdout+stderr, verbatim
+# mutants_read_g0.py (sha256 1c8b867f85764076d6754631f8f533b1568a9c99e95310a19b9036bf2b76f6bd) at 434f8fa21e4ccec089a1782d991cc0a03702d665, one process at nice 19, start=2026-12-23T17:22:30Z rc=0 end=2026-12-23T17:22:57Z
+# supersedes the run at 2f999f35 (in this file's history); body below is the run's stdout+stderr, verbatim
 BASELINE passes
 MUTANT A1-absent-ignored KILLED
 MUTANT A2-missing-ok KILLED
