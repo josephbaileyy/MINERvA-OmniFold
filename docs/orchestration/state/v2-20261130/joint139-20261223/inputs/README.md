@@ -13,8 +13,17 @@ Made by note-exec on the fleet VM on 2026-12-23, by the director's approval afte
 
 ## Ratio files: `ratios/`
 
-- **Program:** `nd-unfolding/joint139/ratios139.py` at the same commit, on order 3's 139.57 MeV generator grids.
-- **Here so far, 4 of 16:** `J-mnvtune_v1` (exactly 1 everywhere, because MnvTune is the simulation itself) and the three alternatives for power, `P1`, `P2` and `P3`.
-  J was built after the cell list had been committed (`06a4619bb64aa45bfd5f2181e0fef1abbd6dc962`).
-- **Still to come:** the fine, merged-by-2 and merged-by-4 files of the four other generators. They wait for amendment 2, part 1 (#2753).
+- **Program:** `nd-unfolding/joint139/ratios139.py`, on order 3's 139.57 MeV generator grids.
+- **`J-mnvtune_v1` and the three alternatives for power, `P1`, `P2` and `P3`:** built at the same commit as the test cells. `J-mnvtune_v1` is exactly 1 everywhere, because MnvTune is the
+  simulation itself. It was built after the cell list had been committed (`06a4619bb64aa45bfd5f2181e0fef1abbd6dc962`).
+- **The fine (F), merged-by-2 (M2) and merged-by-4 (M4) files of the four other generators:** built once each at `8cd30739682df3c5679b534fad4824773a38dbbb`, after #2753 and #2754
+  (`ratios12-build.txt`). They were committed before the second program (`nd-unfolding/joint139_lists_check.py`) read them.
+- **Test cells with only one value** (amendment 2, part 1), as each file lists them in `one_value_cells`:
+
+  | generator | F: set back / none resolved / set back with one bin | M2 | M4 |
+  |---|---|---|---|
+  | GENIE (`genie_cv`) | 0 / 1 / 0 | 2 / 0 / 0 | 1 / 0 / 0 |
+  | GENIE with MEC (`genie_mec`) | 0 / 1 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
+  | NuWro (`nuwro_cv`) | 0 / 0 / 0 | 2 / 0 / 0 | 1 / 0 / 0 |
+  | GiBUU (`gibuu_cv`) | 1 / 3 / 0 | 7 / 0 / 0 | 0 / 0 / 0 |
 - `SHA256SUMS` lists every file here.

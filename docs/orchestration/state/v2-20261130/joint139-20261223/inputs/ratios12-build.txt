@@ -1,0 +1,24 @@
+OK F-genie_cv-139.json e5457673ae67baeff88711cdd9733dd0b38119dc096f0f28ae9e4723940b6dea; cells with one value: set_back 0, none_resolved 1, set_back_one_bin 0
+rc=0
+OK F-genie_mec-139.json b21631a2eef72fb3cec587b4a44d49381ee844188920c5fe8a3ed8778239f999; cells with one value: set_back 0, none_resolved 1, set_back_one_bin 0
+rc=0
+OK F-nuwro_cv-139.json 97cb5c23aa393d2e2958c398c0cb9c83d90239c7d2acea7668074b7a64fb4cf8; cells with one value: set_back 0, none_resolved 0, set_back_one_bin 0
+rc=0
+OK F-gibuu_cv-139.json a59f26585c71cf67a73363ce7c09650ebb9f85022754d720222d977d86dd4849; cells with one value: set_back 1, none_resolved 3, set_back_one_bin 0
+rc=0
+OK M2-genie_cv-139.json 792714026b51ab34c457efd5db417596f737d0f2612c7012374899a145487ec7; cells with one value: set_back 2, none_resolved 0, set_back_one_bin 0
+rc=0
+OK M2-genie_mec-139.json c75a4dd5b16ba245fcf4a50cb14379093a64d0941cd00d70d871972a40bb0e2c; cells with one value: set_back 1, none_resolved 0, set_back_one_bin 0
+rc=0
+OK M2-nuwro_cv-139.json d137d2e42cae3e057eb8bc4465a23e8472d8cced1737f9ed938cd8b2c04badbc; cells with one value: set_back 2, none_resolved 0, set_back_one_bin 0
+rc=0
+OK M2-gibuu_cv-139.json 6a303e034fc1ad868b8278fc7f91e90adc16f78d4ceea21776f0420f56ba7b48; cells with one value: set_back 7, none_resolved 0, set_back_one_bin 0
+rc=0
+OK M4-genie_cv-139.json cf3f159ca9cd77a9aa9b0d2b76194244ac9a6b8f03e1728f66f808de9a53680a; cells with one value: set_back 1, none_resolved 0, set_back_one_bin 0
+rc=0
+OK M4-genie_mec-139.json e4adbc30924d2d359d279ead9f7c5023690eca6411d4f817df742993f94bdb91; cells with one value: set_back 1, none_resolved 0, set_back_one_bin 0
+rc=0
+OK M4-nuwro_cv-139.json 37f54f0ddfd0afd2f2f8ee76810c272f28687b7f38e76b414131d1657b9bb098; cells with one value: set_back 1, none_resolved 0, set_back_one_bin 0
+rc=0
+OK M4-gibuu_cv-139.json aff3d05954f43c364a0bf1fabab2a0f49edd6d42b7a87172f3be8d8617e16dad; cells with one value: set_back 0, none_resolved 0, set_back_one_bin 0
+rc=0
