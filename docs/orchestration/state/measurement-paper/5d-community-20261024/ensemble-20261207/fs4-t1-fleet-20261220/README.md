@@ -282,6 +282,15 @@ FD-STAB-sourced `--alternative` absolute path per cell is opened by estimator_st
 - An empty sacct answer for the readout job counts as one empty record. It is still refused, as a name mismatch
   (exit 3).
 
+## Open points of the readout (Codex on #2728; the director, 2026-12-23)
+
+None of them can change T1's verdict, and a change now would move DEPLOY_M and every hash. So they wait.
+
+- **With the next change of `fs4t1_readout.py`:** D1, the H2 definition is checked by sha256 and then opened a second time; D2, the
+  LightGBM record is used but not listed under `pins`; D3, the same for the T0 manifest.
+- **In a test-only PR:** D5, the staged files' exact digests; D7, the complete list of `pins` for T1's own command line.
+- **The pilot's and the main run's receipts** say which readout was used: the sha256 of `fs4t1_readout.py` at DEPLOY_M.
+
 ## Commands
 
 ```
@@ -309,6 +318,9 @@ mutants run every class.
   `Putback.test_a_link_at_home_is_not_packed`, and a link to the right bytes in
   `Putback.test_a_different_file_on_scratch_stops_it_before_any_write`.
 - `mutants-run6-survivors.txt`: those three at the head with the fix, which its first line names.
+
+**The partial deploy's mutants: 25 of 25 killed.** `mutants-run7-2d9fa5ee-shard0.txt` to `-shard2.txt`: head 2d9fa5ee, 03:40:15Z to 03:59:56Z, three
+parts on CPU threads 5 to 7. These are the 25 that are new or whose text changed; the other 285 are as in run 5 and run 6.
 
 The runs below are of the first T1 package.
 

@@ -1,0 +1,12 @@
+baseline head=2d9fa5eec2f01e45986ea2ec638b1a43eeb7cc9a rc=0 failed=[] seconds=362.8
+baseline census: clone (148, []), live (148, [])
+BASELINE PASS
+qfb	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=26.8	login_t1.sh: the fallback submits without the quota gate
+dquota	KILLED	rc=1 by=test_deploy seconds=15.8	login_t1.sh: the deploy clones without the quota gate
+dfull	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script seconds=3.2	login_t1.sh: a full checkout
+dconeok	KILLED	rc=1 by=test_deploy seconds=14.4	login_t1.sh: no cone check in any mode
+qt1b	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=23.7	login_t1.sh: T1's space limit one byte up
+qfblim	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=25.0	login_t1.sh: the fallback at T1's limits
+qspace	KILLED	rc=1 by=test_the_quota_gate_edges_are_exact seconds=39.2	login_t1.sh: the space half of the quota gate dropped
+qpyrc	KILLED	rc=1 by=test_a_parser_that_prints_ok_and_fails_stops seconds=13.6	login_t1.sh: read4: the parser's exit not the gate (read5: a valid if)
+mutants: 8 killed, 0 survived, 0 invalid, 0 undone, of 8
