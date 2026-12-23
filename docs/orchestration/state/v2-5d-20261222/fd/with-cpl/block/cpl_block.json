@@ -1,0 +1,137 @@
+{
+ "schema": "fd-cpl-block/1",
+ "labels": {
+  "block": "C_PL,5D: the run-period block of the sixteen-cell covariance (V2-RUN-PERIOD-BLOCK-REPORT.md), audited (V2-RUN-PERIOD-AUDIT-REPORT.md). It is built from the differences observed between three groups of run periods, PA (1A-1F), PB (1G, 1L, 1M) and PC (1N-1P). Added after the data were seen; the data product gives the covariance with and without it. Its sigma, sigma_hat, rests on three groups: if their offsets are independent draws from one normal distribution of width sigma_true, the 68% interval on sigma_true/sigma_hat is [0.73, 2.56]. Cells where its sigma is less than twice its noise: R00, R08. Rank 2; the noise is not subtracted",
+  "decision": "first added, under DECISION-20261030 item 2, to this analysis's earlier result, which subtracts 135 MeV per charged pion in the true available energy; that decision followed the data. Kept for this result, which subtracts 139.57 MeV: the audit was repeated on the new block with the same stop condition and thresholds, and the condition did not fire (V2-RUN-PERIOD-AUDIT-REPORT.md); the data product gives the covariance with and without the block",
+  "context_dr_pair": "descriptive; not a reason for the addition: of all pairs of leading detector-response modes (detector, lateral and C_resp), band:GEANT_Pion#1 with C_resp:meson#1 best describes PB's and PC's offset patterns together. A fit of the pair and a uniform offset removes fractions 0.831, 0.463 and 0.529 of the noise-weighted chi2 that a uniform offset alone leaves for PA, PB and PC; the largest fitted amplitude is 1.45 times a mode's own 1 sigma; the chi2 left is 21.0, 95.6 and 175.9, each for 13 degrees of freedom, with the noise taken as independent between cells; the pair was chosen to fit PB and PC, which lowers theirs. The fit does not identify a cause, and pairs have no part in the stop condition (V2-RUN-PERIOD-AUDIT-REPORT.md)",
+  "context_5a_5b": "descriptive; not a reason for the addition: 5B's offsets come from unfolding each group of run periods in five dimensions; 5A's are the offsets of a 2D result, projected onto the sixteen cells. The unweighted mean offset over the cells, 5B against 5A, is -2.729% against -2.698% for PB and +4.623% against +4.805% for PC. The sum over the 16 cells of (Delta/sigma)^2, with Delta the difference between the two offsets in a cell and sigma their combined noise, is 74.5 for PB and 174.8 for PC; noise alone, if independent between 5A and 5B, would give 16 on average; both use the same data events, so the average is probably lower. 5A uses the 2D result with purity-subtracted background (playlist_term.npz c1723cb5), not the article's separate 2D result (V2-RUN-PERIOD-AUDIT-REPORT.md)",
+  "not_citable_for": [
+   "a validated size for C_PL,5D: a block built from the observed differences contains them by construction",
+   "the cause of a period difference, or which period is right",
+   "a coverage or calibration statement"
+  ]
+ },
+ "controls_passed": [
+  "A",
+  "L",
+  "B0",
+  "B1",
+  "B2",
+  "B3"
+ ],
+ "cells": [
+  "R00",
+  "R01",
+  "R02",
+  "R03",
+  "R04",
+  "R05",
+  "R06",
+  "R07",
+  "R08",
+  "R09",
+  "R10",
+  "R11",
+  "R12",
+  "R13",
+  "R14",
+  "R15"
+ ],
+ "npz": {
+  "file": "cpl_block.npz",
+  "sha256": "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+  "keys": [
+   "f",
+   "P_rel",
+   "C_PL5D",
+   "C_resp",
+   "C_resp_plus_C_PL5D",
+   "C_total_plus_C_resp_plus_C_PL5D"
+  ],
+  "extra_block": {
+   "key": "C_resp_plus_C_PL5D",
+   "name": "C_resp + C_PL5D"
+  }
+ },
+ "rank": 2,
+ "trace_share_of_M_plus_P": 0.06190739299319762,
+ "relative_sigma": {
+  "C_total_plus_C_resp": [
+   0.07155111095203581,
+   0.07017549109567532,
+   0.13559347692752435,
+   0.12354474521980262,
+   0.04262388615976347,
+   0.06961329914340546,
+   0.05724193962777925,
+   0.08134550541318866,
+   0.06505664505450433,
+   0.06270361433584037,
+   0.0859187491935733,
+   0.12937421575214,
+   0.06559846574842304,
+   0.11122867988500273,
+   0.05300504661566666,
+   0.07880157295956476
+  ],
+  "C_PL5D": [
+   0.004858122591097758,
+   0.026920005162576918,
+   0.011418636466298123,
+   0.014829066303970819,
+   0.0232666371246036,
+   0.03136476569625317,
+   0.02828685252575733,
+   0.026649776067210227,
+   0.0024218752490392055,
+   0.02730802468480479,
+   0.013792583040174899,
+   0.022901188081802037,
+   0.021982717868985136,
+   0.026346181075923413,
+   0.02128852654242936,
+   0.0239019753654416
+  ],
+  "C_total_plus_C_resp_plus_C_PL5D": [
+   0.07171584785513363,
+   0.07516173380432607,
+   0.13607342225447464,
+   0.12443152847599961,
+   0.04856060208078621,
+   0.07635286467978863,
+   0.06384971165294537,
+   0.08559966013577132,
+   0.06510170923616117,
+   0.06839204239503097,
+   0.08701877274420888,
+   0.1313855095398246,
+   0.06918380297045278,
+   0.11430634490808354,
+   0.05712036702505258,
+   0.08234678091626768
+  ]
+ },
+ "inputs_sha256": {
+  "audit": "2914ca0f7b897d9b8e6caac46d0b4ee2797a80ee855aea4f128167cacdbb02b6",
+  "periods": "9d468ca31026af138d90a4ed73ffb5711e7c53d17df7d5b7420f52044476199c",
+  "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+  "cresp_npz": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"
+ },
+ "code_sha256": {
+  "fd_cpl_addition.py": "7c5fe70882599c1d1da0b0061397ccd162eca9c5baa2d27619c0ff5be9fd2685"
+ },
+ "argv": [
+  "/home/agent/infra247-closed/repo/nd-unfolding/fd_cpl_addition.py",
+  "block",
+  "--audit-json",
+  "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_audit.json",
+  "--periods-json",
+  "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json",
+  "--s1-npz",
+  "/home/agent/infra247-closed/scratch/s1/s1_assembly.npz",
+  "--cresp-npz",
+  "/home/agent/infra247-closed/scratch/cresp/cresp.npz",
+  "--out-dir",
+  "/home/agent/infra247-closed/runs/cpl-chain/with/block"
+ ]
+}

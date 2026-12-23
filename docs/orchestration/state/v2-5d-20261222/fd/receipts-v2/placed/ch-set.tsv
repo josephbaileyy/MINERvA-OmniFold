@@ -1,0 +1,9 @@
+32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591  $P/run-e/pred/SHA256SUMS	SHA256SUMS
+ca2a2497fa79c28389c6f832b7b977b373defff80ed94be1c2f20f436ed0875b  $P/run-e/pred/gencmp_e/genie_cv_ch_ana.npz	gencmp_e/genie_cv_ch_ana.npz
+081257e3d59e2ee238ae30eae102ca72b1ac4df736d85393f303dd01b9ac7fee  $P/run-e/pred/gencmp_e/genie_mec_ch_ana.npz	gencmp_e/genie_mec_ch_ana.npz
+54860b53673fdac195dde7fbde793aeeb3df8c6daee031037b9d253f448847b9  $P/run-e/pred/gencmp_e/gibuu_ch_ana.npz	gencmp_e/gibuu_ch_ana.npz
+bd7ba5192754ec31d322fafbcebb223f15e368c34f6e3020d371c9ca37db1a58  $P/run-e/pred/gencmp_e/nuwro_ch_ana.npz	gencmp_e/nuwro_ch_ana.npz
+279c638b075d8a44e5fba9889a1acab9277b82e51dd0b1a4d09e2abaa0dab82c  $P/run-e/pred/predictions.json	predictions.json
+31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121  $P/run-e/pred/tune139/mnvtune_v1_xsec5d.npz	tune139/mnvtune_v1_xsec5d.npz
+32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591  fd/gencmp-e/rerun1/pred/SHA256SUMS	SHA256SUMS
+279c638b075d8a44e5fba9889a1acab9277b82e51dd0b1a4d09e2abaa0dab82c  fd/gencmp-e/rerun1/pred/predictions.json	predictions.json
