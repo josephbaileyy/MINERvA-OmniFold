@@ -43,7 +43,7 @@ listing() {   # every file and directory of the PW but the deploy: type, size, m
 T=$(mktemp -d "$TMPBASE/cresp-hook.XXXXXXXX") || stop "mktemp -d"
 trap 'rm -rf -- "$T"' EXIT
 trap 'exit 2' TERM INT HUP PIPE
-HOOK_SHA=2c722af57f90ed4081ae7086e165c27470985928bce8bee3c566314ff8e811cd
+HOOK_SHA=54786f51e6b2d1991a67120652f962b14d3db79169f000fce72e168a8ab89d05
 cat > "$T/class_manifest_arrays_a.py" <<'@@END-OF-CLASS-MANIFEST-HOOK@@'
 #!/usr/bin/env python3
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py
@@ -583,12 +583,12 @@ def main(argv=None) -> int:
     ap.add_argument("--expect-part-sha256")
     a = ap.parse_args(argv)
     try:
+        if a.cls in NO_VERIFIER:                          # by name, before anything of the PW is looked at
+            raise Refused(f"{a.cls} has no class verifier and no class manifest: {NO_VERIFIER[a.cls]}")
         pw = a.pw.resolve()
         name = pw.name
         if name.startswith("ensemble-debug-") or (pw / "ENS-DEBUG-PW.json").exists():
             raise Refused(f"{pw} is a debug PW: the class is verified from production only")
-        if a.cls in NO_VERIFIER:
-            raise Refused(f"{a.cls} has no class verifier and no class manifest: {NO_VERIFIER[a.cls]}")
         if (a.part is None) != (a.expect_part_sha256 is None) or (a.part is not None) != (a.cls in PART_CLASSES):
             raise Refused(f"--part and --expect-part-sha256 go together, and exactly {PART_CLASSES} take them")
         rows, reps = build(pw, a.cls)
