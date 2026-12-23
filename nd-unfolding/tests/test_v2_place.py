@@ -12,6 +12,8 @@ from unittest import mock
 
 ND = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ND)]
+import numpy as np  # noqa: E402
+
 import fd_chain_profile as P  # noqa: E402
 import v2_place as L  # noqa: E402
 import v2_profile as M  # noqa: E402
@@ -22,6 +24,7 @@ def sha(p) -> str:
 
 
 REAL = L.C.closed
+F, TOTAL = np.linspace(1, 2, 16), np.arange(256.0).reshape(16, 16)
 
 
 class Place(unittest.TestCase):
@@ -34,6 +37,7 @@ class Place(unittest.TestCase):
         c = mock.patch.object(L.C, "closed", lambda root: self.t)      # test_v2_closed.py tests the real one
         c.start()
         self.addCleanup(c.stop)
+        self.profile = self.make("repo/" + L.C.PROFILE, "the profile")
         self.git("init", "-q")
         (self.root / ".gitignore").write_text("*.npz\n")
         self.commit()
@@ -71,9 +75,28 @@ class Place(unittest.TestCase):
         for a in L.RUNS[step]:
             q = f"runs/{step}/{a}"
             self.make(q, f"{step} {a}") if Path(a).suffix or a.endswith(".sha256") else [self.make(f"{q}/{x}", f"{step} {a} {x}") for x in ("one.json", "sub/two.pdf")]
-        self.make(f"runs/{step}/PROFILE.json", json.dumps({"profile": "v2", "command": step, "rc": 0, **rec}))
+        self.make(f"runs/{step}/PROFILE.json", json.dumps({"profile": "v2", "command": step, "rc": 0, "profile_sha256": sha(self.profile), **rec}))
         self.make(f"runs/{step}/logs/a.log", "not placed")
+        if step == "cpl-chain":
+            self.block(d / "with/block/cpl_block.npz")
+            np.savez(self.t / "runs/R.npz", f=F, reported=TOTAL, nopl=2 * TOTAL)
+        self.listed(d)
         return d
+
+    def listed(self, d: Path) -> None:
+        """The driver's own list of what the chain wrote."""
+        if (d / "chain.json").exists():
+            made = {str(p): sha(p) for p in d.rglob("*") if p.is_file() and p.name not in ("chain.json", "PROFILE.json", "a.log")}
+            self.make(f"runs/{d.name}/chain.json", json.dumps({"steps": [{"step": "x", "outputs": made}, {"step": "y"}]}))
+
+    def block(self, p: Path, **other) -> Path:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(p, **{"f": F, "C_total_plus_C_resp_plus_C_PL5D": TOTAL, **other})
+        return p
+
+    def both(self, d: Path, block=None, result=None) -> list:
+        b, r = block or d / "with/block/cpl_block.npz", result or self.t / "runs/R.npz"
+        return ["--block", b, sha(b), "--result", r, sha(r)]
 
 
 class Runs(Place):
@@ -81,10 +104,7 @@ class Runs(Place):
         for step in L.RUNS:
             with self.subTest(step):
                 d = self.run_dir(step)
-                block = d / "with/block/cpl_block.npz"
-                if step == "cpl-chain":
-                    self.make(str(block.relative_to(self.t)), "the block")
-                said = self.go("run", step, d, *(["--block", block, sha(block)] if step == "cpl-chain" else []))
+                said = self.go("run", step, d, *(self.both(d) if step == "cpl-chain" else []))
                 for a, b in L.RUNS[step].items():
                     src = [d / a] if (d / a).is_file() else [x for x in (d / a).rglob("*") if x.is_file()]
                     self.assertTrue(src)
@@ -107,12 +127,47 @@ class Runs(Place):
 
     def test_the_chain_s_block_must_be_the_one_behind_the_result_file(self):
         d = self.run_dir("cpl-chain")
-        self.make("runs/cpl-chain/with/block/cpl_block.npz", "the block")
-        other = self.make("other.npz", "another")
-        self.stops("isn't the one version 2's result file was made from", "run", "cpl-chain", d, "--block", other, sha(other))
-        self.stops("isn't the file named", "run", "cpl-chain", d, "--block", other, sha(d / "with/block/cpl_block.npz"))
-        self.stops("--block goes with cpl-chain", "run", "cpl-chain", d)
-        self.stops("--block goes with cpl-chain", "run", "vf-block", self.run_dir("vf-block"), "--block", other, sha(other))
+        other, good = self.block(self.t / "other.npz", more=F), self.both(d)
+        self.stops("isn't the one version 2's result file was made from", "run", "cpl-chain", d, *self.both(d, block=other))
+        self.stops("isn't the file named", "run", "cpl-chain", d, "--block", other, good[2], *good[3:])
+        self.stops("isn't the file named", "run", "cpl-chain", d, *good[:5], "0" * 64)
+        for some in ([], good[:3], good[3:]):
+            self.stops("--block and --result go with cpl-chain", "run", "cpl-chain", d, *some)
+        self.stops("--block and --result go with cpl-chain", "run", "vf-block", self.run_dir("vf-block"), *good)
+
+    def test_the_result_file_must_hold_the_block_s_numbers(self):
+        d, r = self.run_dir("cpl-chain"), self.t / "other-R.npz"
+        up = np.nextafter(TOTAL, 1e9)
+        for why, x in (("another f", {"f": np.nextafter(F, 9)}), ("another f", {"f": F.astype("f4")}), ("another reported", {"reported": up}), ("isn't v2_result.py's", {"more": F})):
+            np.savez(r, **{"f": F, "reported": TOTAL, "nopl": TOTAL, **x})
+            self.stops(why, "run", "cpl-chain", d, *self.both(d, result=r))
+
+    def test_only_a_run_of_this_folder_with_the_profile_that_is_here(self):
+        d = self.run_dir("p2")
+        self.stops("isn't one of the closed folder's runs", "run", "p2", d.rename(self.t / "elsewhere"))
+        (self.t / "runs/more").mkdir()
+        self.stops("isn't one of the closed folder's runs", "run", "p2", (self.t / "elsewhere").rename(self.t / "runs/more/p2"))
+        self.stops("made with another profile", "run", "p2", self.run_dir("p2", profile_sha256="0" * 64))
+        d = self.run_dir("p2")
+        self.profile.write_text("a newer one")
+        self.stops("made with another profile", "run", "p2", d)
+
+    def test_a_file_that_changed_after_the_run_or_has_no_place_stops(self):
+        d = self.run_dir("first-without")
+        self.make("runs/first-without/without/readout/one.json", "changed")
+        self.stops("one.json isn't the file named", "run", "first-without", d)
+        self.listed(d)
+        for x in ("without/new.json", "other/new.json", "chain.json2"):
+            p = self.make(f"runs/first-without/{x}", "x")
+            self.stops("no place is known for 1 files", "run", "first-without", d)
+            p.unlink()
+        self.make("runs/first-without/chain.json", json.dumps({"steps": [{"step": "x"}]}))
+        self.stops("names no output", "run", "first-without", d)
+        self.make("runs/first-without/chain.json", json.dumps({"steps": [{"outputs": {str(self.make("far", "x")): sha(self.t / "far")}}]}))
+        self.stops("far isn't in this run's directory", "run", "first-without", d)
+        d = self.run_dir("vf-block")
+        self.make("runs/vf-block/new.json", "x")
+        self.stops("no place is known for 1 files", "run", "vf-block", d)
 
     def test_a_missing_output_a_link_or_an_empty_folder_stops(self):
         d = self.run_dir("p2")
@@ -129,23 +184,49 @@ class Runs(Place):
 
 
 class Files(Place):
+    def given(self, name: str, **other) -> Path:
+        """A file of that name as its program makes it, as far as v2_place.py looks."""
+        p = self.make(f"given/{name}", name)
+        if name in L.ARRAYS:
+            with open(p, "wb") as fh:
+                np.savez(fh, **{k: F for k in L.ARRAYS[name] - set(other)})
+        elif name in L.KINDS:
+            schema, of = L.KINDS[name]
+            p.write_text(json.dumps({"schema": schema, **{k: sha(self.s / f) for k, f in of.items()}, **other}))
+        return p
+
     def test_each_named_file_at_its_digest(self):
         for name, places in L.FILES.items():
-            p = self.make(f"given/{name}", name)
+            p = self.given(name)
             self.stops("isn't the file named", "file", name, p, "0" * 64)
             self.go("file", name, p, sha(p))
             for b in places:
                 at = self.s / b[3:] if b.startswith("$P/") else self.v2 / b
-                self.assertEqual(at.read_text(), name)
+                self.assertEqual(at.read_bytes(), p.read_bytes())
             self.commit()
 
+    def test_a_file_under_another_s_name_stops(self):
+        self.assertEqual({*L.KINDS, *L.ARRAYS, "cresp-table"}, set(L.FILES))
+        for name in ("assembly", "cresp"):
+            p = self.given(name, **{sorted(L.ARRAYS[name])[0]: "left out"})
+            self.stops(f"isn't {name}: it lacks", "file", name, p, sha(p))
+            p = self.given(name)
+            self.go("file", name, p, sha(p))
+            self.commit()
+        for name in L.KINDS:
+            p = self.given(name, schema="another/1")
+            self.stops(f"isn't {name}: its schema", "file", name, p, sha(p))
+        for name in ("assembly-readout", "cresp-readout"):
+            p = self.given(name, assembly_sha256="0" * 64)
+            self.stops("is about another file", "file", name, p, sha(p))
+
     def test_a_taken_place_stops_before_anything_is_copied(self):
-        p = self.make("given/a", "a")
+        p = self.given("assembly")
         self.make("scratch/run-e/inputs/s1/s1_assembly.npz", "old")          # the second of the two places
         self.stops("1 places are taken, nothing was copied", "file", "assembly", p, sha(p))
 
     def test_a_failed_copy_takes_the_others_away(self):
-        p, real, n = self.make("given/a", "a"), open, []
+        p, real, n = self.given("assembly"), open, []
 
         def second_fails(path, mode="r", *a, **k):
             if mode == "xb":
@@ -158,7 +239,7 @@ class Files(Place):
         self.assertEqual((len(n), self.files()), (2, {}))
 
     def test_nothing_is_placed_while_something_isn_t_committed(self):
-        a, b = self.make("given/a", "a"), self.make("given/b", "b")
+        a, b = self.given("periods"), self.given("audit")
         self.go("file", "periods", a, sha(a))
         self.stops("1|2 files in version 2's folder aren't committed", "file", "audit", b, sha(b))
         self.stops("aren't committed", "committed")
@@ -251,6 +332,8 @@ class Table(unittest.TestCase):
         self.assertGreater(len(ours), 40)
         lost = {x for x in ours if not any(x == p or x.startswith(p + "/") or p.startswith(x.rstrip("/") + "/") for p in full)}
         self.assertEqual(lost, set())
+        for x in (b for t in L.FILES.values() for b in t if b.startswith("fd/")):         # the audit is named on command lines only
+            self.assertTrue((M.REPO / M.V1 / x).is_file(), f"version 1 has no {x}")
         for x in M.NEEDED:
             self.assertTrue(x in full or any(x.startswith(s[3:]) for _, s, _ in L.SETS.values()), x)
 

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Put what one step of version 2's chains wrote into its place, so that the next step finds it. Copies only; computes nothing.
 
-    v2_place.py run STEP DIR --scratch SCRATCH [--block cpl_block.npz SHA256]     DIR is the step's own output directory
+    v2_place.py run STEP DIR --scratch SCRATCH [--block cpl_block.npz SHA256 --result R.npz SHA256]     DIR is the step's own output directory
     v2_place.py file NAME PATH SHA256 --scratch SCRATCH                           a file that another program made
     v2_place.py folder NAME PATH SHA256 --scratch SCRATCH                         a folder; SHA256 is that of the file in it that lists the rest
     v2_place.py committed                                                         is everything in version 2's folder committed?
 
 It works only in the clone of a closed folder (v2_closed.py), so that no output can be pushed or fetched before the director's V2-OPEN line.
 
-The places are RUNS, FILES and FOLDERS below, in version 2's folder in this repository or, for "$P/...", under SCRATCH. A run's directory must hold
-the driver's PROFILE.json of that step, of profile v2, ended with 0. ``cpl-chain`` also needs the block that v2_result.py read: the chain's own
-must be the same bytes. Everything is checked first. Nothing is ever written over: one place that is taken stops the program before it copies
+The places are RUNS, FILES and FOLDERS below, in version 2's folder in this repository or, for "$P/...", under SCRATCH. A run's directory is one of
+the closed folder's runs and must hold the driver's PROFILE.json of that step, ended with 0, made with the profile that stands here now. Its files must
+be as its chain.json recorded them, and a file that no place is known for stops (LEFT lists what may stay behind). ``cpl-chain`` also needs the block
+that v2_result.py read, and R.npz: the chain's own block must be the same bytes, and R.npz must hold its f and its two covariances. A file must have the
+schema of its name, and a readout the sha256 of the .npz it is about. Everything is checked first. Nothing is ever written over: one place that is taken stops the program before it copies
 anything, and if a copy fails, the copies made so far are taken away. A run's PROFILE.json, and the list of what was placed with each sha256, go to
 fd/receipts-v2/. Then commit all of it (``v2_closed.py commit``), and make the profile again. Nothing is placed while a file in version 2's folder isn't committed as it is:
 the chains read the files on disk, so here they wouldn't notice one that git ignores or that someone forgot. ``committed`` asks the same after the last
@@ -47,6 +49,9 @@ RUNS = {
        "vf/deposit-candidate": FD + "with-vf/deposit-candidate", "table": FD + "with-vf/table", "chain.json": RECEIPTS + "vf-chain/chain.json"},
     "p2": {f"{x}.vf.json": f"{FD}with-vf/p2/{x}.vf.json" for x in ("gdefs", "gnat", "gch")},
 }
+LEFT = {**dict.fromkeys(RUNS, ("logs/", "pins/", "mpl/", "tmp/"))}            # what a run may leave behind: each step's own words and pins,
+LEFT["cpl-chain"] += ("without/",)                                             # and what the chains made again only to compare it
+LEFT["vf-chain"] += ("S/old-", "E/old-", "vf/block/")
 FILES = {
     "assembly": ("$P/s1/s1_assembly.npz", "$P/run-e/inputs/s1/s1_assembly.npz"),
     "assembly-readout": ("s1/readout/s1_assembly.json",),
@@ -57,6 +62,10 @@ FILES = {
     "audit": (FD + "readout/fd_ct_5b_audit.json",),
     **{x: (f"{FD}gencmp/readout/{x}.json",) for x in ("defs", "native", "ch")},
 }
+# name: (its schema, {a field: the file under SCRATCH whose sha256 it must give})
+KINDS = {"assembly-readout": ("s1-readout/1", {"assembly_sha256": "s1/s1_assembly.npz"}), "cresp-readout": ("cresp-readout/1", {"assembly_sha256": "cresp/cresp.npz"}),
+         "periods": ("fd-ct-5b-periods/1", {}), "audit": ("fd-ct-5b-audit/1", {}), **{x: (f"fd-gencmp-{x}/1", {}) for x in ("defs", "native", "ch")}}
+ARRAYS = {"assembly": {"f", "C_total", "C_model_abs"}, "cresp": {"C_resp"}}
 # name: (the file that lists the others, {file or folder: its places})
 FOLDERS = {
     "flux": ("s1_assembly.json", {f"S1_Flux_{i}.npz": (f"s1/readout/s1_assembly/S1_Flux_{i}.npz",) for i in range(100)}),
@@ -95,15 +104,43 @@ def tree(d: Path) -> list[Path]:
     return [f for x in here for f in ([x] if x.is_file() and not x.is_symlink() else tree(x))]
 
 
-def from_run(step: str, d: Path, block) -> dict:
+def same_block(chain: Path, block, result) -> None:
+    """R.npz was made from the very block that the chain made again."""
+    read(Path(block[0]), block[1])
+    need(hashlib.sha256(read(chain)).hexdigest() == block[1], "the chain's run-period block isn't the one version 2's result file was made from")
+    import numpy as np
+    read(Path(result[0]), result[1])
+    with np.load(chain, allow_pickle=False) as c, np.load(result[0], allow_pickle=False) as r:
+        need(set(r.files) == {"f", "reported", "nopl"}, "R.npz isn't v2_result.py's")
+        for mine, theirs in (("f", c["f"]), ("reported", c["C_total_plus_C_resp_plus_C_PL5D"])):
+            need(r[mine].dtype == theirs.dtype and r[mine].tobytes() == theirs.tobytes(), f"R.npz has another {mine} than the chain's run-period block")
+
+
+def as_recorded(step: str, d: Path) -> None:
+    """The files are those that the chain wrote down, and none is left without a place."""
+    if "chain.json" in RUNS[step]:
+        made = {k: v for s in json.loads(read(d / "chain.json"))["steps"] for k, v in (s.get("outputs") or {}).items()}
+        need(made, f"{d}/chain.json names no output")
+        for k, v in made.items():
+            need(Path(k).is_relative_to(d), f"{k} isn't in this run's directory")
+            read(Path(k), v)
+    here = {str(f.relative_to(d)) for f in d.rglob("*") if f.is_file() or f.is_symlink()}
+    folders = tuple(a + "/" for a in RUNS[step] if (d / a).is_dir()) + LEFT[step]
+    lost = sorted(x for x in here - {*RUNS[step], "PROFILE.json"} if not x.startswith(folders))
+    need(not lost, f"no place is known for {len(lost)} files of this run: {lost[:3]}")
+
+
+def from_run(step: str, d: Path, block, result, runs: Path, profile: Path) -> dict:
     """{place: (its bytes, where they come from)} for one run of the driver."""
+    need(d.resolve().parent == runs, f"{d} isn't one of the closed folder's runs")
+    d = d.resolve()
     rec = json.loads(read(d / "PROFILE.json"))
     need((rec["profile"], rec["command"], rec["rc"]) == ("v2", step, 0), f"{d} isn't a {step} run of profile v2 that ended with 0")
-    need((block is not None) == (step == "cpl-chain"), "--block goes with cpl-chain, and cpl-chain with --block")
+    need(rec.get("profile_sha256") == hashlib.sha256(read(profile)).hexdigest(), f"{d} was made with another profile than the one here now")
+    need({block is not None, result is not None} == {step == "cpl-chain"}, "--block and --result go with cpl-chain, and cpl-chain with both")
+    as_recorded(step, d)
     if block is not None:
-        read(Path(block[0]), block[1])
-        need(hashlib.sha256(read(d / "with/block/cpl_block.npz")).hexdigest() == block[1],
-             "the chain's run-period block isn't the one version 2's result file was made from")
+        same_block(d / "with/block/cpl_block.npz", block, result)
     out = {f"{RECEIPTS}{step}/PROFILE.json": d / "PROFILE.json"}
     for a, b in RUNS[step].items():
         if (d / a).is_dir():
@@ -111,6 +148,21 @@ def from_run(step: str, d: Path, block) -> dict:
         else:
             out[b] = d / a
     return {b: (read(f), str(f.relative_to(d))) for b, f in out.items()}
+
+
+def from_file(name: str, p: Path, want: str, scratch: Path) -> dict:
+    raw = read(p, want)
+    if name in KINDS:
+        schema, of = KINDS[name]
+        rec = json.loads(raw)
+        need(rec.get("schema") == schema, f"{p} isn't {name}: its schema isn't {schema}")
+        for k, f in of.items():
+            need(rec.get(k) == hashlib.sha256(read(scratch / f)).hexdigest(), f"{p} is about another file than {scratch / f}")
+    if name in ARRAYS:
+        import numpy as np
+        with np.load(p, allow_pickle=False) as z:
+            need(ARRAYS[name] <= set(z.files), f"{p} isn't {name}: it lacks {sorted(ARRAYS[name] - set(z.files))}")
+    return {b: (raw, p.name) for b in FILES[name]}
 
 
 def from_folder(name: str, d: Path, want: str) -> dict:
@@ -169,6 +221,7 @@ def main(argv=None, root: Path = P.REPO) -> int:
             s.add_argument("sha256")
         else:
             s.add_argument("--block", nargs=2, metavar=("NPZ", "SHA256"))
+            s.add_argument("--result", nargs=2, metavar=("NPZ", "SHA256"))
         s.add_argument("--scratch", type=Path, required=True)
     sub.add_parser("committed", allow_abbrev=False)
     a = ap.parse_args(argv)
@@ -179,10 +232,9 @@ def main(argv=None, root: Path = P.REPO) -> int:
         return 0
     need(a.scratch.resolve() == d / "scratch", f"--scratch isn't the closed folder's own, {d / 'scratch'}")
     if a.cmd == "run":
-        made = from_run(a.name, a.path, a.block)
+        made = from_run(a.name, a.path, a.block, a.result, d / "runs", root / C.PROFILE)
     elif a.cmd == "file":
-        raw = read(a.path, a.sha256)
-        made = {b: (raw, a.path.name) for b in FILES[a.name]}
+        made = from_file(a.name, a.path, a.sha256, a.scratch)
     else:
         made = from_folder(a.name, a.path, a.sha256)
     lines = put(made, a.name, a.scratch, root)

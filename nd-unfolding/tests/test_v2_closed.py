@@ -71,13 +71,12 @@ class Closed(unittest.TestCase):
         (self.root / C.V2).mkdir(parents=True)
         (self.root / C.V2 / "a.json").write_text("1")
         self.go("commit", "one")
-        for to in (bare, f"file://{bare}", "../../bare.git", "https://github.com/x/y", "git@github.com:x/y", "origin"):
+        for to in (bare, f"file://{bare}", "../../bare.git", "https://github.com/x/y", "git@github.com:x/y", "origin", "bare.git", "gh:x/y", str(bare)[1:]):
             for more in ([], ["--no-verify"]):
                 with self.subTest(to=to, more=more):
                     self.assertNotEqual(git(self.root, "push", *more, to, "HEAD:refs/heads/out", ok=False).returncode, 0)
         self.assertEqual(git(bare, "for-each-ref", "--format=%(refname)"), "refs/heads/main")
-        for k in C.PUSHES:                                 # the hook alone holds too
-            git(self.root, "config", "--unset", "--fixed-value", f"url.{C.NOWHERE}.pushInsteadOf", k)
+        git(self.root, "config", "--unset", f"url.{C.NOWHERE}.pushInsteadOf")          # the hook alone holds too
         r = git(self.root, "push", bare, "HEAD:refs/heads/out", ok=False)
         self.assertIn("V2-OPEN", r.stderr)
         self.assertEqual(git(bare, "for-each-ref", "--format=%(refname)"), "refs/heads/main")
@@ -88,6 +87,16 @@ class Closed(unittest.TestCase):
         for ref in ("HEAD", C.BRANCH, "refs/heads/*:refs/x/*"):
             git(self.src, "fetch", self.root, ref, ok=False)
         self.assertEqual(git(self.src, "for-each-ref", "--format=%(refname)"), "refs/heads/main")
+
+    def test_the_screen_names_no_commit(self):
+        """git gives a commit to whoever asks for it by its full number, so that number isn't shown."""
+        self.make()
+        (self.root / C.V2).mkdir(parents=True)
+        (self.root / C.V2 / "a.json").write_text("1")
+        said, h = self.go("commit", "one"), git(self.root, "rev-parse", "HEAD")
+        self.assertNotIn(h[:7], said)
+        self.assertIn(h, (self.d / "out/steps.tsv").read_text())
+        self.assertEqual(git(self.src, "fetch", self.root, h, ok=False).returncode, 0)               # so a rule must forbid it, not git
 
     def test_make_refuses_a_place_that_isn_t_closed(self):
         self.stops("is in a git checkout", "make", self.src / "in", self.commit, "--source", self.src, "--sparse", self.t / "sparse")
@@ -108,7 +117,8 @@ class Closed(unittest.TestCase):
                 "isn't on": (lambda: git(self.root, "checkout", "-q", "--detach"), lambda: git(self.root, "checkout", "-q", C.BRANCH)),
                 "another worktree": (lambda: git(self.root, "worktree", "add", "-q", "--detach", self.t / "wt"), lambda: git(self.root, "worktree", "remove", "--force", self.t / "wt")),
                 "tmp isn't a folder": (lambda: (self.d / "tmp").rmdir(), lambda: (self.d / "tmp").mkdir()),
-                "pushInsteadOf isn't": (lambda: git(self.root, "config", "--unset", "--fixed-value", f"url.{C.NOWHERE}.pushInsteadOf", "/"), None)}
+                "pushInsteadOf isn't": (lambda: git(self.root, "config", "--unset", f"url.{C.NOWHERE}.pushInsteadOf"), lambda: git(self.root, "config", f"url.{C.NOWHERE}.pushInsteadOf", "")),
+                "2 settings change addresses": (lambda: git(self.root, "config", "url.https://github.com/.pushInsteadOf", "x"), None)}
         for why, (do, undo) in said.items():
             with self.subTest(why):
                 do()
@@ -151,6 +161,24 @@ class Closed(unittest.TestCase):
         (self.d / "runs/v").write_text("")
         self.stops("is there already", "run", "x", "--stdout", self.d / "runs/v", "--", p, 0)
         self.stops("a name has", "run", "x/y", "--", p, 0)
+        for a in (self.t / "new", f"--out={self.t / 'new'}", "../../new"):
+            self.stops("made outside the closed folder", "run", "x", "--", p, 0, a)
+        self.go("run", "x", "--", p, 0, self.d / "runs/new", self.src, "runs/new", f"--out={self.d / 'runs/new'}", "a word")
+
+    def test_only_committed_programs_and_from_anywhere(self):
+        self.make()
+        p = self.root / "nd-unfolding/says.py"
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.root / "nd-unfolding")
+        self.go("run", "x", "--", "says.py", 0)
+        (self.root / C.PROFILE).parent.mkdir()
+        (self.root / C.PROFILE).write_text("the profile changes from step to step")
+        self.go("run", "x", "--", "says.py", 0)
+        p.with_name("new.py").write_text("")
+        self.stops("1 programs aren't as committed", "run", "x", "--", p, 0)
+        p.with_name("new.py").unlink()
+        p.write_text(SAYS + "# changed")
+        self.stops("1 programs aren't as committed", "run", "x", "--", p, 0)
 
     def test_a_commit_holds_every_file_or_it_stops(self):
         self.make()
@@ -164,6 +192,7 @@ class Closed(unittest.TestCase):
         self.go("commit", "first-without in its place")
         self.assertEqual(set(git(self.root, "show", "--name-only", "--format=", "HEAD").splitlines()), {f"{C.V2}/a.json", C.PROFILE})
         said = git(self.root, "log", "-1", "--format=%an%n%B")
+        self.assertEqual((self.d / "out/steps.tsv").read_text().splitlines()[-1].split("\t")[2:4], ["COMMIT", "first-without in its place"])
         for x in ("infra-247", "first-without in its place", "PRELIMINARY", "Co-Authored-By: ", "Claude-Session: "):
             self.assertIn(x, said)
         (v2 / "b.npz").write_text("git ignores this one")

@@ -7,9 +7,11 @@
     v2_closed.py check                                            is this clone closed?
 
 ``run``, ``commit`` and ``check`` are started from DIR/repo itself. The clone has no remote, a hook that refuses every push, push addresses that lead
-nowhere, and its branches are hidden from a fetch. FILE lists the clone's sparse-checkout patterns. On the screen ``run`` shows the name, the exit
-code, the time, and the output file with its sha256, also when the program fails: a STOP line can hold a value. DIR/out/steps.tsv has a row
-for each start and each end. After V2-OPEN the branch is pushed as it is. That is done by hand: take away the hook and the settings below.
+nowhere, and its branches are hidden from a fetch. A fetch by a commit's full number, and a clone of it, can't be refused by git, so
+no commit is named on the screen: the numbers are in DIR/out/steps.tsv, with every start and every end. FILE lists the clone's sparse-checkout
+patterns. On the screen ``run`` shows the name, the exit code, the time, and the output file with its sha256, also when the program fails: a
+STOP line can hold a value. ``run`` starts only committed programs, and refuses an argument that names a new file outside DIR. After V2-OPEN the
+branch is pushed as it is. That is done by hand: take away the hook and the settings below.
 CANNOT AUTHORIZE: a run, a number or a claim.
 """
 import argparse
@@ -29,9 +31,8 @@ PROFILE = "nd-unfolding/profiles/v2.json"
 BRANCH = "v2-closed-run"
 FOLDERS = ("scratch", "runs", "out", "tmp")
 HUB = Path("/home/agent/director-tools")
-NOWHERE = "closed-until-V2-OPEN:"
-PUSHES = ("https://", "http://", "ssh://", "git@", "git://", "file://", "/", ".", "~")
-SETTINGS = {"v2.closed": ["true"], f"url.{NOWHERE}.pushInsteadOf": list(PUSHES), "transfer.hideRefs": ["refs/", "HEAD"], "gc.auto": ["0"],
+NOWHERE = "closed-until-v2-open://"                          # no such protocol, so git stops before it asks any host
+SETTINGS = {"v2.closed": ["true"], f"url.{NOWHERE}.pushInsteadOf": [""], "transfer.hideRefs": ["refs/", "HEAD"], "gc.auto": ["0"],
             "user.name": ["infra-247"], "user.email": ["infra-247@minerva-omnifold.invalid"]}
 HOOK = "#!/bin/sh\necho 'STOP: this clone holds version 2 values and is closed until the V2-OPEN line' >&2\nexit 1\n"
 TRAILERS = "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01BWHQ5pdShXPAibZg49FfFe\n"
@@ -65,6 +66,8 @@ def closed(root: Path = REPO) -> Path:
         need((d / x).is_dir() and not (d / x).is_symlink(), f"{d / x} isn't a folder")
     for k, want in SETTINGS.items():
         need(git(root, "config", "--local", "--get-all", k, ok=(0, 1)).splitlines() == want, f"the clone's setting {k} isn't what make wrote")
+    urls = git(root, "config", "--get-regexp", r"^url\.", ok=(0, 1)).splitlines()       # of every level: a longer match elsewhere would win
+    need(len(urls) == 1, f"{len(urls)} settings change addresses, not only the clone's own")
     need(git(root, "remote") == "", "the clone has a remote")
     need(git(root, "worktree", "list", "--porcelain").count("worktree ") == 1, "the clone has another worktree")
     hook = root / ".git/closed-hooks/pre-push"
@@ -108,11 +111,27 @@ def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def row(d: Path, *cells) -> None:
+    with open(d / "out/steps.tsv", "a") as fh:
+        print(time.strftime("%FT%TZ", time.gmtime()), *cells, sep="\t", file=fh)
+
+
+def new_and_outside(d: Path, arg: str) -> bool:
+    """Whether an argument names a file that isn't there yet and wouldn't be in the closed folder."""
+    p = Path(arg.split("=", 1)[1] if arg.startswith("--") and "=" in arg else arg)
+    return ("/" in str(p)) and not (d / "runs" / p).exists() and not (d / "runs" / p).resolve().is_relative_to(d)
+
+
 def run(name: str, argv: list, stdout: Path | None = None, root: Path = REPO) -> int:
     """One program. Its exit code is this one's. Nothing it says reaches the screen."""
     d = closed(root)
     need(re.fullmatch(r"[\w.-]+", name), "a name has letters, digits, dots and dashes only")
     need(argv and Path(argv[0]).resolve().is_relative_to(root) and Path(argv[0]).is_file(), "the program isn't one of this clone's")
+    argv = [str(Path(argv[0]).resolve()), *map(str, argv[1:])]
+    left = git(root, "status", "--porcelain", "--untracked-files=all", "--", "nd-unfolding", f":(exclude){PROFILE}").splitlines()
+    need(not left, f"{len(left)} programs aren't as committed: {left[:3]}")
+    out_there = [a for a in argv[1:] if new_and_outside(d, a)]
+    need(not out_there, f"these would be made outside the closed folder: {out_there}")
     log = d / "out/steps.tsv"
     n = 1 + sum("\tSTART\t" in x for x in log.read_text().splitlines()) if log.exists() else 1
     text, out = d / f"out/{n:03d}-{name}.txt", None
@@ -120,22 +139,19 @@ def run(name: str, argv: list, stdout: Path | None = None, root: Path = REPO) ->
         out = Path(stdout).resolve()
         need(out.is_relative_to(d) and not os.path.lexists(out), f"{stdout} is there already, or isn't in the closed folder")
 
-    def row(what: str, more: str) -> None:
-        with open(log, "a") as fh:
-            print(time.strftime("%FT%TZ", time.gmtime()), f"{n:03d}", what, name, more, sep="\t", file=fh)
-    row("START", " ".join(str(a).replace(str(d), "$C") for a in argv))
+    row(d, f"{n:03d}", "START", name, " ".join(a.replace(str(d), "$C") for a in argv))
     t = time.time()
     with open(text, "xb") as e, open(out, "xb") if out else open(os.devnull, "wb") as o:
-        rc = subprocess.run([sys.executable, "-I", "-B", str(root / "nd-unfolding/v2_run_zen.py"), *map(str, argv)], stdin=subprocess.DEVNULL,
+        rc = subprocess.run([sys.executable, "-I", "-B", str(root / "nd-unfolding/v2_run_zen.py"), *argv], stdin=subprocess.DEVNULL,
                             stdout=o if out else e, stderr=e, cwd=d / "runs",
                             env={**os.environ, "TMPDIR": str(d / "tmp"), "MPLCONFIGDIR": str(d / "tmp/mpl")}).returncode
-    row("END", f"rc {rc}, {time.time() - t:.0f} s, {text.name} {sha(text)}" + (f", {out.name} {sha(out)}" if out else ""))
+    row(d, f"{n:03d}", "END", name, f"rc {rc}, {time.time() - t:.0f} s, {text.name} {sha(text)}" + (f", {out.name} {sha(out)}" if out else ""))
     print(f"{n:03d} {name}: rc {rc}, {time.time() - t:.0f} s, output in out/{text.name}, sha256 {sha(text)}", flush=True)
     return rc
 
 
 def commit(what: str, root: Path = REPO) -> None:
-    closed(root)
+    d = closed(root)
     need(re.fullmatch(r"[\w .,()/-]+", what), "say what in plain words")
     there = [p for p in (V2, PROFILE) if (root / p).exists()]
     need(there, "there is nothing of version 2's here")
@@ -143,7 +159,8 @@ def commit(what: str, root: Path = REPO) -> None:
     git(root, "commit", "-q", "--allow-empty", "-m", f"[v2 closed run] {what}\n\nPRELIMINARY. Committed in the closed clone, before V2-OPEN.\n\n{TRAILERS}")
     left = git(root, "status", "--porcelain", "--ignored", "--untracked-files=all", "--", V2, PROFILE).splitlines()
     need(not left, f"{len(left)} files of version 2's aren't in the commit: {left[:3]}")
-    print(f"committed {git(root, 'rev-parse', 'HEAD').strip()}: {what}", flush=True)
+    row(d, "", "COMMIT", what, git(root, "rev-parse", "HEAD").strip())
+    print(f"committed: {what}", flush=True)
 
 
 def main(argv=None, root: Path = REPO) -> int:

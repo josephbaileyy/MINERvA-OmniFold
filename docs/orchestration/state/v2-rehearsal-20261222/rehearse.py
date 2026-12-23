@@ -4,9 +4,11 @@
     v2_closed.py make DIR COMMIT --source REPO --sparse FILE; then, from DIR/repo:   rehearse.py --home V1HOME --central NPZ
 
 The world is version 1's, twice as large: f and every flux universe times 2, every covariance times 4, the C_model record's x times 2,
-and MINERvA Tune v1's truth times 2. Factors of 2 are exact, so every relative number, and every chi2 of Tune v1, must come out as version
-1's (``compare``: PASS only if every number that isn't about a made-up generator does, but for EXPLAINED, and none is missing but for GONE). The four other generators are made
-up from Tune v1's truth with random factors, and laid out as the three NERSC jobs' folders.
+and MINERvA Tune v1's truth times 2. Factors of 2 are exact, so every cross section must come out as version 1's times 2, every covariance times
+4, and every relative number, chi2 and p as version 1's own. ``compare`` asks that of every number in the .json, .csv and .npz files (FACTORS says
+which is which), but for those about a made-up generator and those in EXPLAINED; it counts both. No number and no file of version 1's may be
+missing, but for GONE and ABSENT. The four other generators are made up from Tune v1's truth with random factors, and laid out as the three NERSC
+jobs' folders: what version 2's programs make of those is tested only by their own tests.
 
 Nothing is replayed or handed in, and it goes as the real run will: in a closed folder, each step the real program, started by v2_closed.py, on
 the files that the steps before it wrote, v2_place.py put in place and v2_closed.py committed. After each one the profile is made again
@@ -16,7 +18,10 @@ V1HOME holds version 1's files that aren't in the repository: s1-20261024/, cres
 Three things are edited and committed in the clone first: the committed C_model record at 139, and the digest of the tune file in two programs.
 """
 import argparse
+import contextlib
+import csv
 import hashlib
+import io
 import json
 import os
 import re
@@ -39,17 +44,33 @@ HOME = {"s1": ("s1-20261024/s1_assembly.npz", "db000707780d4d6da65389be9adedfd9a
         "cresp": ("cresp-20261026/out/cresp.npz", "4d8b579732b79cbbb8e6c9a4f6335c4bda4eae6dd4194241a0d8cd6e7ea8a20a"),
         "tune": ("s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz", "bf7bd27873427d4b1ff9864403b895529931f113440acec3daa28479f958466c"),
         "central": (None, "fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c")}
+# by how much each number differs from version 1's, by its path; a table's row holds the path of the number it is about. Everything else: 1
+FACTORS = {4: r"^/covariance\[|^/matrices/(Delta)?C_\w+\[|/V_g_cm4_per_nucleon2\[|^/eigen/C_\w+/(min|max)$|/absolute/(.+/lambda|eigen/lambda[\[/]\w+\]?|stability/ridge)$"
+              r"|^\S+\.csv/(covariance|fd_data_product_(cpl_|vf_)?(Delta)?C_\w+)\[|^\S+\.npz/(Delta)?C_\w+\[",
+           2: r"/(f|g|f_minus_g|g_cm2_per_nucleon)[\[/]\d+\]?$|^/sigma\[|^/quadrants/Q./(S16|sigma16_\w+)$|/absolute/(.+/(sigma|projection)|eigen/sigma[\[/]\w+\]?)$"
+              r"|^\S+\.csv/\w*cells\[\w+\]\[(f|f_cm2_per_nucleon|sigma_cm2_per_nucleon)\]$|^\S+\.npz/f\["}
 # what needn't be version 1's: {a pattern of the path: why}
 EXPLAINED = {r"/pdf_bytes$|/ylim\[": "a figure's size and its axes' limits, which follow the generators",
-             r"/stability/rel_|/achieved_max$": "a rounding error, recorded as such",
              r"/keys_searched/": "how many keys the assembly's records have: a 139 one has one more",
              r"^fd/gencmp/readout/native|^fd/with-vf/p2/gnat": "the file is about NuWro alone",
              r"^fd/with-vf/table/.*/(leaf_counts|counts?)": "how many rows a table has",
              r"^cr139.json/quadrants/Q./2D/d": "the difference from version 1's 2D result, which isn't doubled here"}
+ROUNDING = r"/stability/rel_|/achieved_max$"                  # a rounding error, recorded as such: it needn't be version 1's, but it must be below 1e-6
 # version 1's numbers that version 2 doesn't have
 GONE = {r"^fd/with-(cpl|vf)/table/\w+\.json/\w+/(truths|triggers|f0_sigma|f0b?|f1)[/\[]": "the F0, F0b and F1 grades, which version 2 doesn't make",
         r"^fd/with-(cpl|vf)/table/\w+\.json/(leaf_counts|unpaired_without_leaves)/f[01]": "how many of them there were",
-        r"^cr139.json/": "v2_cr.py's own layout: differences only"}
+        r"^cr139.json/(total_[23]d|diagnostic_\w+|vf_patch/|quadrants/Q./3D/|(quadrants/Q./)?unreported_|quadrants/Q./2D/(bound|\w*rho_star|z_|printed_only))": "v2_cr.py's own layout: differences only"}
+# version 1's files that version 2 doesn't have, in the folders below
+WHERE = ("fd/readout/", "fd/data-product/", "fd/deposit-candidate/", "fd/figures/", "fd/with-cpl/", "fd/with-vf/", "fd/gencmp/readout/", "fd/gencmp-e/rerun1/chain/chdefs/")
+ABSENT = {r"/fd_f(0b?|1)_readout\.json$": "the F0, F0b and F1 grades, which version 2 doesn't make",
+          r"^fd/readout/(fd_ct_(5b_control|5b_precheck|chi2|mismatch|period|recoil)|fd_gibuu_enu_aggregate)\.json$": "studies of version 1 that no chain step makes",
+          r"/fd_g_followup_readout/(data_b\d+_j\d+\.npz|README\.md)$": "copies of replica files, not results",
+          r"^fd/gencmp/readout/(a1|overlap|rebuild_[bd])\.json$": "made on the way, by programs that version 2 replaces with fd_gencmp139.py refs",
+          r"^fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2/control_d\.json$": "a control of version 1's second figure run",
+          r"^fd/gencmp-e/rerun1/chain/chdefs/(with|nopl)/figures/fd_g_fig_(modes|ratio|sens)\.(pdf|json)$": "version 1's first run of the CH figures; the second is figures-a2, which version 2 has",
+          r"^fd/with-vf/p2/(cr|e2|eav|gover|prr|rsn|rsnregrade|vatlas|xk|xk-receipt)\.vf\.json$|^fd/with-vf/p2/e2sens\.vf\.txt$": "left out of version 2 by the profile's omit list; v2_cr.py makes cr",
+          r"^fd/deposit-candidate/README\.md$|^fd/with-cpl/deposit-candidate/(SUPPLEMENT-COVARIANCES\.md|supplement-covariances\.json|covariance-(C_PL5D|reported|without-C_PL5D)\.csv)$":
+          "NO VERSION 2 STEP MAKES THESE YET (fd_supplement_covariances.py and a text): a release needs them"}
 rng = np.random.default_rng(20261222)
 
 
@@ -223,7 +244,7 @@ class Steps:
 
         print("5. first-without, cpl-chain")
         self.place("run", "first-without", self.drive("first-without", "--scratch", s))
-        self.place("run", "cpl-chain", self.drive("cpl-chain", "--scratch", s), "--block", *block)
+        self.place("run", "cpl-chain", self.drive("cpl-chain", "--scratch", s), "--block", *block, "--result", res, sha(res))
 
         print("6. ch")
         g1, g2 = FD / "with-cpl/readout/fd_g_readout.json", ro / "fd_g_readout.json"
@@ -247,7 +268,7 @@ class Steps:
 
 # ---------------------------------------------------------------- against version 1
 
-OTHER = re.compile(r"genie|nuwro|gibuu", re.I)
+OTHER, TUNE = re.compile(r"genie|nuwro|gibuu", re.I), re.compile(r"mnv(gen)?tune", re.I)
 
 
 def numbers(x, at="", gen=False, plain=False):
@@ -261,7 +282,8 @@ def numbers(x, at="", gen=False, plain=False):
         for i, v in enumerate(x):
             k = v.get("name") if isinstance(v, dict) else v[0] if isinstance(v, list) and v else None
             k = k if isinstance(k, str) else i               # a table's row by its first entry, the path of the number it is about
-            yield from numbers(v, f"{at}/{i}" if plain else f"{at}[{k}]", gen or isinstance(k, str) and bool(OTHER.search(k)), plain)
+            for n, x, g in numbers(v, f"{at}/{i}" if plain else f"{at}[{k}]", gen or isinstance(k, str) and bool(OTHER.search(k)), plain):
+                yield n, x, g and not (isinstance(k, str) and TUNE.search(k) and not OTHER.search(k))        # the tune's own rows, whatever they mention
     elif isinstance(x, (int, float)) and not isinstance(x, bool):
         yield at, float(x), gen
 
@@ -279,38 +301,105 @@ def about(j, files: dict) -> set:
     return out
 
 
+def once(pairs: list) -> dict:
+    d = dict(pairs)
+    if len(d) != len(pairs):
+        raise SystemExit("STOP a .json file has a key twice")
+    return d
+
+
+def values(p: Path, rel: str) -> dict:
+    """{where: (value, whether it is about a made-up generator)} of one file. In a .csv file a text is a value too."""
+    if p.suffix == ".json":
+        got = [(k, (v, g)) for k, v, g in numbers(json.loads(p.read_bytes(), object_pairs_hook=once))]
+    elif p.suffix == ".csv":
+        head, *rows = csv.reader(p.read_text().splitlines())
+        got = [(f"{p.name}/{p.stem}[{r[0]}][{h}]", (v, False)) for r in rows for h, v in zip(head, r, strict=True)]
+        got = [(k, (float(v) if re.fullmatch(r"[-+]?[\d.]+(e[-+]?\d+)?", v, re.I) else v, g)) for k, (v, g) in got]
+    else:
+        got = [(f"{p.name}/{k}[{i}]", (float(v), False)) for k, a in arrays(p).items() if a.dtype.kind in "fiu" for i, v in enumerate(a.ravel())]
+    if len(dict(got)) != len(got):
+        raise SystemExit(f"STOP two numbers of {rel} have the same place")
+    return dict(got)
+
+
+def factor(k: str) -> int:
+    row = re.fullmatch(r"/leaves/\w+\[(/.+)\]\[\d+\]", k)
+    return next((t for t, e in FACTORS.items() if re.search(e, row[1] if row else k)), 1)
+
+
 def compare(cr: Path) -> bool:
-    """Each number of a .json file that version 1 has at the same place: version 1's times 1, 2, 4 (or 1/2, 1/4), to 1e-9, or about a
-    made-up generator, or in EXPLAINED. Anything else fails, and so does a missing number, but
-    for GONE."""
-    bad, total = [], 0
-    files = {sha(p): p for p in (R / M.V2).rglob("*.json")}
-    pairs = [(p, V1 / p.relative_to(R / M.V2), str(p.relative_to(R / M.V2))) for p in sorted((R / M.V2).rglob("*.json"))]
+    """Every number at the place where version 1 has it, to 1e-9. Prints how many matched with each factor, and how many weren't asked."""
+    v2, n, bad = R / M.V2, dict.fromkeys(("4", "2", "1", "zero", "made up", "explained", "rounding"), 0), []
+    kinds = (".json", ".csv", ".npz")
+    here = {str(p.relative_to(v2)): p for p in sorted(v2.rglob("*")) if p.is_file()}
+    files = {sha(p): p for p in here.values() if p.suffix == ".json"}
+    pairs = [(p, V1 / rel, rel) for rel, p in here.items() if p.suffix in kinds and p.name != "chain.json" and "/s1_assembly/" not in rel and (V1 / rel).is_file()]
     for p, q, rel in [*pairs, (cr, V1 / "fd/with-vf/p2/cr.vf.json", "cr139.json")]:
-        if not q.is_file() or p.name == "chain.json":
-            continue
-        a, b = ({k: (v, g) for k, v, g in numbers(json.loads(x.read_bytes()))} for x in (p, q))
-        same = off = gen = why = 0
-        rows = about(json.loads(p.read_bytes()), files)
+        a, b, was = values(p, rel), values(q, rel), dict(n)
+        rows = about(json.loads(p.read_bytes()), files) if p.suffix == ".json" else set()
         for k in sorted(a.keys() & b.keys()):
-            (x, g), (y, h) = a[k], b[k]
-            if x == y or y and any(abs(x / y / t - 1) < 1e-9 for t in (1, 2, 4, 0.5, 0.25)):
-                same += 1
-            elif g or h or k.rsplit("[", 1)[0] in rows:
-                gen += 1
-            elif any(re.search(e, rel + k) for e in EXPLAINED):
-                why += 1
+            (x, g), (y, h), t = a[k], b[k], factor(k)
+            if isinstance(x, str) or isinstance(y, str):
+                kind = "1" if x == y else None
+            elif x == y == 0:
+                kind = "zero"
+            elif y and abs(x / y / t - 1) < 1e-9:
+                kind = str(t)
+            elif re.search(ROUNDING, k):
+                kind = "rounding" if abs(x) < 1e-6 else None
             else:
-                off += 1
-                bad.append(f"{rel} {k}: {x!r}, version 1 {y!r}")
+                kind = "made up" if g or h or k.rsplit("[", 1)[0] in rows else "explained" if any(re.search(e, rel + k) for e in EXPLAINED) else None
+            if kind:
+                n[kind] += 1
+            else:
+                bad.append(f"{rel} {k}: {x!r}, version 1 {y!r}, factor {t}")
         lost = [k for k in b.keys() - a.keys() if not any(re.search(e, rel + k) for e in GONE)]
         bad += [f"{rel} {k}: version 1's number isn't there" for k in sorted(lost)]
-        total += same
-        print(f"  {rel}: {same} as version 1's, {gen} of a made-up generator, {why} explained, {off} neither; {len(a.keys() - b.keys())} new, {len(b.keys() - a.keys())} gone")
-    print(f"COMPARE {total} numbers are version 1's; {len(bad)} are neither, or missing")
-    for x in bad[:40]:
-        print("  " + x[:220])
-    return not bad and total > 50000
+        print(f"  {rel}: " + ", ".join(f"{v - was[k]} {k}" for k, v in n.items() if v > was[k]) + f"; {len(a.keys() - b.keys())} new, {len(b.keys() - a.keys())} gone")
+    old = {str(p.relative_to(V1)) for w in WHERE for p in (V1 / w).rglob("*") if p.is_file() or p.is_symlink()}
+    for why, e in ((why, e) for e, why in ABSENT.items()):
+        gone = {x for x in old - here.keys() if re.search(e, x)}
+        print(f"  {len(gone)} files of version 1's aren't there: {why}")
+        old -= gone
+    bad += [f"{x}: version 1's file isn't there" for x in sorted(old - here.keys())]
+    new = [x for x in here if not (V1 / x).is_file() and not x.startswith("fd/receipts-v2/")]
+    print(f"  {len(new)} files have no counterpart in version 1's folder: {', '.join(new)}")
+    asked, free = n["4"] + n["2"] + n["1"], n["made up"] + n["explained"] + n["rounding"]
+    print(f"COMPARE {asked} numbers are version 1's times their factor ({n['4']} times 4, {n['2']} times 2, {n['1']} times 1), {n['zero']} are zero in both; {free} weren't asked "
+          f"({n['made up']} of made-up generators, {n['explained']} explained, {n['rounding']} rounding errors below 1e-6); {len(bad)} are neither, or missing")
+    for x in bad[:60]:
+        print("  " + x[:260])
+    return not bad and asked > 40000 and min(n["4"], n["2"]) > 1500
+
+
+def control(cr: Path) -> bool:
+    """The comparison must fail for each of five files made wrong. Each is put back."""
+    vf, dp, g = "fd/with-vf/", "fd/with-vf/data-product/fd_data_product_vf.json", "fd/with-vf/readout/vf-with-E/fd_g_readout.json"
+
+    def times(*at, by):
+        def f(raw):
+            d = x = json.loads(raw)
+            for k in at[:-1]:
+                x = next(y for y in x if y["name"] == k[1]) if isinstance(k, tuple) else x[k]
+            x[at[-1]] *= by
+            return json.dumps(d).encode()
+        return f
+    total, fine = "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e", True
+    for what, rel, f in (("a cross section times 2 again", dp, times("f", 3, by=2)), ("a variance times 2, not 4", dp, times("matrices", total, 0, 0, by=0.5)),
+                         ("a chi2 of the tune 1% off", g, times("predictions", ("name", "mnvtune_v1"), "total", "chi2", by=1.01)),
+                         ("a cell of a .csv file", vf + "deposit-candidate/covariance.csv", lambda raw: raw.rstrip() + b"1\n"), ("a file away", vf + "p2/gch.vf.json", None)):
+        p = R / M.V2 / rel
+        raw = p.read_bytes()
+        try:
+            p.write_bytes(f(raw)) if f else p.unlink()
+            with contextlib.redirect_stdout(io.StringIO()):
+                seen = not compare(cr)
+        finally:
+            p.write_bytes(raw)
+        print(f"  {'noticed' if seen else 'NOT NOTICED'}: {what}")
+        fine = fine and seen
+    return fine
 
 
 def main() -> int:
@@ -327,6 +416,8 @@ def main() -> int:
     st.all()
     C.closed(R)
     ok = compare(w / "runs/cr139.json")
+    print("CONTROL of the comparison")
+    ok = control(w / "runs/cr139.json") and ok
     print("REHEARSAL " + ("PASS" if ok else "FAIL: every step ran, but the comparison with version 1 failed"), flush=True)
     return int(not ok)
 
