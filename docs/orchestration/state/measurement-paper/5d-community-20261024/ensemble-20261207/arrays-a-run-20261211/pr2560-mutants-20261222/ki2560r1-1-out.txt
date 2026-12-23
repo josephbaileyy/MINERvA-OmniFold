@@ -1,0 +1,12 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIPS make_setA139_batch_tables.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 82ebe502eff35c2e45db898815357b7faee8a324 :: mirror committed :: copy skips 1 :: live skips 1

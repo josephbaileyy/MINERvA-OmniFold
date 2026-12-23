@@ -1,0 +1,40 @@
+== fsplit at 2aec60fb9d54d8e06db5712461d5e9fda396f7e1 0 uncommitted 17:04:04Z
+test_arrays_a_scripts.py rc=0 Ran 110 tests in 403.095s OK 
+test_ens_data_fix.py rc=0 Ran 57 tests in 9.051s OK 
+test_ens_period_fix.py rc=0 Ran 28 tests in 4.810s OK 
+test_cap_arrays_a.py rc=0 Ran 13 tests in 0.001s OK 
+test_check_packing_arrays_a.py rc=0 Ran 94 tests in 25.009s OK (skipped=1) 
+test_class_manifest_arrays_a.py rc=0 Ran 181 tests in 8.848s OK 
+test_make_arrays_a_tables.py rc=0 Ran 56 tests in 68.598s OK 
+test_periods_fix.py rc=0 Ran 23 tests in 28.098s OK 
+test_rebind139_classes.py rc=0 Ran 36 tests in 11.977s OK 
+test_seeds139.py rc=0 Ran 26 tests in 565.562s OK 
+test_run_arrays_a.py rc=0 Ran 132 tests in 5.637s OK 
+test_setA139_batches.py rc=0 Ran 23 tests in 15.622s OK 
+test_setA139_rosters.py rc=0 Ran 8 tests in 4.479s OK 
+test_universes139.py rc=0 Ran 32 tests in 26.648s OK 
+test_universes139_refusals.py rc=0 Ran 44 tests in 1.936s OK 
+test_setA139.py rc=0 Ran 31 tests in 55.054s OK 
+test_cresp_hook.py rc=0 Ran 13 tests in 2.143s OK 
+test_cleanup.py rc=0 Ran 48 tests in 12.248s OK 
+test_class_verify_roster139.py rc=0 Ran 132 tests in 37.372s OK 
+test_setA_gate.py rc=0 Ran 29 tests in 1.121s OK 
+test_rebind139.py rc=0 Ran 88 tests in 38.102s OK 
+test_class_manifest_latredump.py rc=0 Ran 26 tests in 1.191s OK 
+test_d01_census.py rc=0 Ran 14 tests in 1.110s OK 
+test_login_sparse_config.py rc=0 Ran 9 tests in 4.199s OK 
+test_periods_parts.py rc=0 Ran 11 tests in 0.032s OK 
+test_scripts_f0.py rc=0 Ran 25 tests in 1.935s OK 
+test_scripts_latredump.py rc=0 Ran 22 tests in 0.494s OK 
+test_scripts_ll5d.py rc=0 Ran 26 tests in 1.363s OK 
+test_scripts_roster139.py rc=0 Ran 15 tests in 2.400s OK 
+test_scripts_second_reader.py rc=0 Ran 14 tests in 0.268s OK 
+test_scripts_verify.py rc=0 Ran 20 tests in 0.972s OK 
+test_verify_guard.py rc=0 Ran 106 tests in 27.149s OK (skipped=1) 
+test_verify_guard_f0.py rc=0 Ran 13 tests in 5.005s OK 
+test_verify_guard_ll5d.py rc=0 Ran 30 tests in 6.321s OK 
+test_verify_guard_second_reader.py rc=0 Ran 43 tests in 12.326s OK 
+test_sparse_deploy.py rc=0 Ran 34 tests in 157.882s OK 
+== fsplit end: head 2aec60fb9d54d8e06db5712461d5e9fda396f7e1, 0 uncommitted, 17:17:39Z
+
+[exited with code 0]

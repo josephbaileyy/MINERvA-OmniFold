@@ -1,0 +1,27 @@
+local start 2026-12-21T22:24:44Z token=ACK-COV2D-STATUS-20261221T222439Z ids=63622415,63622416,63622417,63622418,63622419,63622420 qos=5
+status host=login13 utc=2026-12-21T22:24:48Z ids=63622415,63622416,63622417,63622418,63622419,63622420 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63622415|fs4t1_prep|gpu_ss11|gpu_debug|COMPLETED|0:0|2026-12-21T09:34:24|2026-12-21T09:34:46|2026-12-21T09:41:23|00:06:37|00:30:00|None
+63622416|fs4t1_run_0|gpu_ss11|gpu_regular|FAILED|1:0|2026-12-21T09:34:24|2026-12-21T09:42:06|2026-12-21T10:13:42|00:31:36|00:45:00|Dependency
+63622417|fs4t1_run_1|gpu_ss11|gpu_regular|CANCELLED|0:0|2026-12-21T09:34:25|None|2026-12-21T10:13:57|00:00:00|00:45:00|None
+63622418|fs4t1_run_2|gpu_ss11|gpu_regular|CANCELLED|0:0|2026-12-21T09:34:25|None|2026-12-21T10:13:57|00:00:00|00:45:00|None
+63622419|fs4t1_run_3|gpu_ss11|gpu_regular|CANCELLED|0:0|2026-12-21T09:34:25|None|2026-12-21T10:13:57|00:00:00|00:45:00|None
+63622420|fs4t1_readout_main|gpu_ss11|gpu_debug|CANCELLED|0:0|2026-12-21T09:34:25|None|2026-12-21T10:13:57|00:00:00|00:30:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.92TiB |    20.00TiB |          89.6% |      8.95M |      10.00M |          89.5% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-21T22:24:49Z

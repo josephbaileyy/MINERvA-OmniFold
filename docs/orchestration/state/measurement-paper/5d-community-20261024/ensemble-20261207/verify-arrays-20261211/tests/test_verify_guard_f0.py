@@ -29,6 +29,12 @@ PKG, ENS_REAL, REPO_REAL, sha, unlock = L.PKG, L.ENS_REAL, L.REPO_REAL, L.sha, L
 PWN = "eav139-f0-submit-20261219T010203Z"
 VD = "verify-20261219T170000Z"
 GATE_DIR = "preverdict-run-20261219"
+GD_GOOD = ("preverdict-run-20261220-b", "preverdict-run-20261220-a", "preverdict-run-20261220-z", GATE_DIR)
+GD_BAD = ("preverdict-run-20261220-bb", "preverdict-run-20261220-B", "preverdict-run-20261220b",
+          "preverdict-run-20261220-", "preverdict-run-20261220--b", "preverdict-run-20261220-1",
+          "preverdict-run-20261220-b/", "preverdict-run-20261220-b;x", "preverdict-run-20261220-b ",
+          "preverdict-run-20261220-b\n", "preverdict-run-20261220-\u00e9", "xpreverdict-run-20261220-b")
+# DIR-RULING-F0-GATEDIR-SUFFIX-1220: at most one -<a-z> suffix; -bb, -B, a bare suffix, trailing text refused
 GATE_SHA = "cd" * 32
 GATES_REL = (ENS_REAL / "f0-20261213" / "gates").relative_to(REPO_REAL).as_posix()   # the callee's F0/gates
 
@@ -207,6 +213,17 @@ class StubCallee(Sandbox):
         self.assertEqual(self.go({"ctypes": True}), 4, self.se)
         self.assertTrue(any(b.startswith("ctypes.") for b in self.rec["blocked"]))
 
+    def test_the_gate_dir_takes_one_lowercase_suffix(self):
+        for gd in GD_BAD:
+            with self.subTest(bad=gd):
+                self.assertEqual(self.go(argv=self.argv(**{"--gate-dir": gd})), 2, self.se)
+                self.assertIn("STOP: --mode f0 takes", self.se)
+                self.assertFalse(self.out.exists())
+        for gd in GD_GOOD:
+            with self.subTest(good=gd):
+                self.go(argv=self.argv(**{"--gate-dir": gd}))
+                self.assertNotIn("STOP: --mode f0 takes", self.se)
+
     def test_the_arguments(self):
         bad = [{"--class": "rerun"}, {"--gate-dir": None}, {"--expect-gate-sha256": None},
                {"--gate-dir": "preverdict-run-2026121"}, {"--expect-gate-sha256": "AB" * 32},
@@ -268,14 +285,21 @@ class RealCallee(Sandbox):
         gate.parent.mkdir()
         gate.write_bytes(g.read_bytes())
         self.gate_sha = sha(gate)
-        for rel, old_prefix, new in (
-                (("class-verifier-20261209", "ensemble_class_verify.py"), "ROSTER_SHA = ", f'ROSTER_SHA = "{sha(fx.roster)}"'),
-                (("f0-class-verify-20261219", "verify_f0_class.py"), "F0_MEMBERS_SHA = ",
-                 f'F0_MEMBERS_SHA = "{sha(table)}"')):
-            real = ENS_REAL.joinpath(*rel).read_text()
-            line = next(x for x in real.splitlines() if x.startswith(old_prefix))
-            patched = real.replace(line, new, 1)
-            self.assertEqual(sum(a != b for a, b in zip(real.splitlines(), patched.splitlines())), 1)
+        # C-SAMECODE per writer (G5): the fixture writers' validation code sets, pinned as the tool pins its map
+        samecode = self.ens / "f0-class-verify-20261219" / "samecode-validation.json"
+        samecode.parent.mkdir(parents=True, exist_ok=True)
+        samecode.write_bytes(fx.code_map().read_bytes())
+        for rel, subs in (
+                (("class-verifier-20261209", "ensemble_class_verify.py"),
+                 (("ROSTER_SHA = ", f'ROSTER_SHA = "{sha(fx.roster)}"'),)),
+                (("f0-class-verify-20261219", "verify_f0_class.py"),
+                 (("F0_MEMBERS_SHA = ", f'F0_MEMBERS_SHA = "{sha(table)}"'),
+                  ("SAMECODE_SHA = ", f'SAMECODE_SHA = "{sha(samecode)}"')))):
+            real = patched = ENS_REAL.joinpath(*rel).read_text()
+            for old_prefix, new in subs:
+                line = next(x for x in patched.splitlines() if x.startswith(old_prefix))
+                patched = patched.replace(line, new, 1)
+            self.assertEqual(sum(a != b for a, b in zip(real.splitlines(), patched.splitlines())), len(subs))
             self.ens.joinpath(*rel).write_text(patched)
         (self.ens / "class-verifier-20261209" / "class_verify_f0.py").write_bytes(
             (ENS_REAL / "class-verifier-20261209" / "class_verify_f0.py").read_bytes())

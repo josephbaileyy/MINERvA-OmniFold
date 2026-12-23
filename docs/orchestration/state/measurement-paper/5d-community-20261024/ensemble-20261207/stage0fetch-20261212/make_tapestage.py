@@ -42,6 +42,23 @@ Cloned from tapestage-20261212/make_tapestage.py. Writes (or, with --check, comp
 - login_tapestage.sh's PINS block also: both run-3 table specs, their bound rows, and NEED_KIB_SUBMIT3 and
   NEED_KIB_SUBMIT3H = ceil(1.5 x (the pinned sized bytes, here 0, + the stager's UNPINNED_BUDGET) / 1024): the stager
   stages a file of no recorded size only within that budget.
+- tables/stage4.json, RUN 4 (the director, 2026-12-21: DIR-RULING-KI113-ITEM5-1221 and DIR-RULING-FDCT5B-NO-PUT-1221;
+  KI-113 item 5, the 5B period products): TWO groups.
+  - e5b (a TAR group, streamed as s0 and g5h are): 36 members of the 5B Stage 0 tar, selected by command from the 5B
+    INVENTORY.sha256 (51 rows): unf/{PA,PB,PC}/5b_<P>_b{-,<boot>}_j-.npz (PA boots 1001-1010, PB 2001-2010, PC
+    3001-3010) and truth/truth_{PA,PB,PC}.npz. The member is the path without its leading "/" (GNU tar strips it,
+    preserve.log). Each is pinned by its INVENTORY row with NO recorded size (bytes null: no committed record holds
+    one). Cross-checks, each refusing on a mismatch: the 25 that RPD's stage0.json pins (inputs_sha256 "5b/<rel>") equal
+    their INVENTORY rows, and each truth equals its check_<P>.json files.truth row. The tar's bytes and sha256 are
+    preserve.log's tar line (equal to stage0-inputs.tar.sha256 and the put line's bytes), its md5 the md5 line there.
+    The source also records non_lat_all_bytes_at_most: the tar's bytes less lat_ALL.npz and lat_ALL_bkg.npz (sizes from
+    the eavail139 inventory line 17, whose sha256s must equal their INVENTORY rows), a bound on all 49 other entries,
+    which must fit the stager's UNPINNED_BUDGET.
+  - elat (a pscratch group, STRICT sized pins): dumps/lat_{PA,PB,PC}.npz and lat_{PA,PB,PC}_bkg.npz under FD5B_DIR,
+    pinned by check_<P>.json files.lat_npz[1] and files.lat_bkg[1] (whose paths must be these), sized by the eavail139
+    inventory line 17 (entries.<name>.stat.size, a regular file whose sha256 there must equal the pin).
+- login_tapestage.sh's PINS block also: TABLE4, its bound row, and NEED_KIB_SUBMIT4 = ceil(1.5 x (the elat bytes + the
+  stager's UNPINNED_BUDGET, which bounds the sizeless e5b members) / 1024). send_stage0.sh's PINS block: PINS4.
 - connect_tapestage.sh's PINS block: SL_SHA, SF_SHA, SS_SHA, SR_SHA (login, fetch, send and receiver scripts) and every
   table spec, after the login's block is filled.
 """
@@ -78,7 +95,7 @@ DEST_TOP = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
 QUOTA_FACTOR = 1.5
 # ONE SUMS block for both runs: check_login_pins refuses a path pinned twice in one login (two blocks did, 2026-12-12)
 BOUND = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage.json", "tables/stage2.json", "tables/stage3.json",
-         "tables/stage3h.json")
+         "tables/stage3h.json", "tables/stage4.json")
 # run 2
 RPD_TSV = f"{B}/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv"
 RPD_TSV_SHA = "bec325c8b088f66e992dede2d2e14803824223f0681b84d34da7e0a8c5a35d53"   # ibu-chi's TSV, 2026-12-12
@@ -99,6 +116,20 @@ A9_OUT = ("docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/re
 A9_TAR = "/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar"
 DEST_TOP3 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213"
 DEST_TOP3H = "/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213"
+# run 4 (the director, 2026-12-21): KI-113 item 5, the 5B period products
+CT5B = f"{B}/fd/receipts-ct/5b/run"
+INV5B = f"{CT5B}/preserve/INVENTORY.sha256"
+PLOG5B = f"{CT5B}/preserve/preserve.log"
+TSHA5B = f"{CT5B}/preserve/stage0-inputs.tar.sha256"
+CHECK5B = {p: f"{CT5B}/inputs/check_{p}.json" for p in ("PA", "PB", "PC")}
+RPD_STAGE0 = f"{B}/fd/receipts-rpd/run/stage0.json"
+EAV_INV = "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl"
+EAV_LINE = 17                                   # the fd-ct-5b-20261030/dumps directory's entries
+TAR5B = "/home/j/josephrb/mnv-5d-ct-5b-20261030/stage0-inputs.tar"
+FD5B_DIR = "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/"
+BOOT0 = {"PA": 1000, "PB": 2000, "PC": 3000}    # each period's ten boots are BOOT0+1 .. BOOT0+10
+DEST_TOP4 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch4-20261221"
+RECORDS4 = (INV5B, PLOG5B, TSHA5B, *CHECK5B.values(), RPD_STAGE0, EAV_INV)
 
 
 def text(rel):
@@ -295,6 +326,109 @@ def g5h_group():
                        "records": [A9_OUT]}, "members": members}
 
 
+def e5b_selected(path):
+    """Run 4's 36 rows: unf/<P>/5b_<P>_b{-,<boot>}_j-.npz (boot BOOT0[P]+1 .. +10) and truth/truth_<P>.npz."""
+    m = re.fullmatch(re.escape(FD5B_DIR) + r"(unf/(P[ABC])/5b_(P[ABC])_b(-|[0-9]{4})_j-\.npz|truth/truth_(P[ABC])\.npz)",
+                     path)
+    if not m:
+        return False
+    if m[5]:
+        return m[5] in BOOT0
+    return m[2] == m[3] and m[2] in BOOT0 and (m[4] == "-" or 1 <= int(m[4]) - BOOT0[m[2]] <= 10)
+
+
+def eav_dumps():
+    """{name: (sha256, size)} of the fd-ct-5b-20261030/dumps entries, the eavail139 inventory's line EAV_LINE."""
+    rec = json.loads(text(EAV_INV).splitlines()[EAV_LINE - 1])
+    if rec.get("path") != FD5B_DIR + "dumps" or rec.get("kind") != "dir":
+        raise SystemExit(f"make_tapestage: {EAV_INV}:{EAV_LINE} is not the {FD5B_DIR}dumps directory")
+    out = {}
+    for name, e in rec["entries"].items():
+        if e.get("stat", {}).get("type") == "file" and positive_int(e["stat"].get("size")) \
+                and re.fullmatch(r"[0-9a-f]{64}", str(e.get("sha256"))):
+            out[name] = (e["sha256"], e["stat"]["size"])
+    return out
+
+
+def positive_int(n):
+    return isinstance(n, int) and not isinstance(n, bool) and n > 0
+
+
+def e5b_group():
+    inv = [l.split("  ", 1) for l in text(INV5B).splitlines()]
+    if len(inv) != 51 or not all(len(r) == 2 and re.fullmatch(r"[0-9a-f]{64}", r[0]) for r in inv):
+        raise SystemExit(f"make_tapestage: {INV5B} is not 51 '<sha256>  <path>' rows")
+    rpd = {k[len("5b/"):]: v for k, v in json.loads(text(RPD_STAGE0))["inputs_sha256"].items() if k.startswith("5b/")}
+    truth = {}
+    for p, rel in CHECK5B.items():
+        path, digest = json.loads(text(rel))["files"]["truth"]
+        truth[path] = (digest, f"{rel}:files.truth")
+    members, crossed = [], 0
+    for n, (sha_, path) in enumerate(inv, 1):
+        if not e5b_selected(path):
+            continue
+        rel = path[len(FD5B_DIR):]
+        pin = [f"{INV5B}:{n}"]
+        if rel in rpd:
+            if rpd[rel] != sha_:
+                raise SystemExit(f"make_tapestage: {RPD_STAGE0}: 5b/{rel} is {rpd[rel]}, not {INV5B}:{n}'s {sha_}")
+            pin.append(f"{RPD_STAGE0}:inputs_sha256.5b/{rel}")
+            crossed += 1
+        if path in truth:
+            if truth[path][0] != sha_:
+                raise SystemExit(f"make_tapestage: {truth[path][1]} is {truth[path][0]}, not {INV5B}:{n}'s {sha_}")
+            pin.append(truth[path][1])
+        members.append({"member": path.lstrip("/"), "dest": "e5b/" + rel, "sha256": sha_, "bytes": None,
+                        "pin": "; ".join(pin)})
+    if (len(members), crossed, len(rpd)) != (36, 25, 25) or len(truth) != 3:
+        raise SystemExit(f"make_tapestage: {len(members)} 5B INVENTORY rows selected and {crossed} of {len(rpd)} RPD "
+                         f"stage0.json 5b pins crossed, not 36 and 25 of 25")
+    log = text(PLOG5B)
+    tar_sha, nbytes = one(re.findall(r"^\[P\] \S+ tar ([0-9a-f]{64})  (/pscratch/\S+/stage0-inputs\.tar) bytes=(\d+)$",
+                                     log, re.M), "the 5B tar line in preserve.log")[::2]
+    side = text(TSHA5B).split()
+    put = one(re.findall(rf"^put  '/pscratch/\S+/stage0-inputs\.tar' : '{re.escape(TAR5B)}' \( (\d+) bytes,", log, re.M),
+              "the 5B tar's put line")
+    if side[0] != tar_sha or put != nbytes:
+        raise SystemExit(f"make_tapestage: {TSHA5B} or the put line disagrees with preserve.log's tar line {tar_sha}")
+    md5 = one(re.findall(rf"^([0-9a-f]{{32}}) \(md5\) {re.escape(TAR5B)}$", log, re.M), "the 5B tar's md5")
+    dumps, rows = eav_dumps(), {p: (s, n) for n, (s, p) in enumerate(inv, 1)}
+    lat_all = 0
+    for name in ("lat_ALL.npz", "lat_ALL_bkg.npz"):
+        got = rows.get(FD5B_DIR + "dumps/" + name, (None, None))
+        if name not in dumps or dumps[name][0] != got[0]:
+            raise SystemExit(f"make_tapestage: {EAV_INV}:{EAV_LINE}: {name} is not its {INV5B} row")
+        lat_all += dumps[name][1]
+    bound = int(nbytes) - lat_all
+    if not 0 < bound <= stager_budget():
+        raise SystemExit(f"make_tapestage: the 5B tar's other entries ({bound} B at most) do not fit UNPINNED_BUDGET")
+    src = {"hpss": TAR5B, "bytes": int(nbytes), "md5": md5, "sha256": tar_sha, "pscratch_copy": None,
+           "non_lat_all_bytes_at_most": bound, "records": [PLOG5B, TSHA5B, INV5B, EAV_INV]}
+    return {"source": src, "members": members}
+
+
+def elat_group():
+    dumps = eav_dumps()
+    members = []
+    for p, rel in CHECK5B.items():
+        files = json.loads(text(rel))["files"]
+        for key, name in (("lat_npz", f"lat_{p}.npz"), ("lat_bkg", f"lat_{p}_bkg.npz")):
+            path, digest = files[key]
+            if path != f"{FD5B_DIR}dumps/{name}" or not re.fullmatch(r"[0-9a-f]{64}", str(digest)):
+                raise SystemExit(f"make_tapestage: {rel}: files.{key} is not {FD5B_DIR}dumps/{name} with a sha256")
+            if dumps.get(name, (None,))[0] != digest:
+                raise SystemExit(f"make_tapestage: {EAV_INV}:{EAV_LINE}: {name} is not {rel}'s files.{key} {digest}")
+            members.append({"member": path, "dest": "elat/dumps/" + name, "sha256": digest, "bytes": dumps[name][1],
+                            "pin": f"{rel}:files.{key}[1]; {EAV_INV}:{EAV_LINE}:entries.{name}.stat.size"})
+    return {"source": {"kind": "pscratch-files", "records": [*CHECK5B.values(), EAV_INV]}, "members": members}
+
+
+def table4_bytes():
+    t = {"schema": "stage0fetch-run4/1", "dest_top": DEST_TOP4, "quota_factor": QUOTA_FACTOR,
+         "unpinned_budget": stager_budget(), "groups": {"e5b": e5b_group(), "elat": elat_group()}}
+    return (json.dumps(t, indent=1, sort_keys=True) + "\n").encode()
+
+
 def table3_bytes(fallback=False):
     t = {"schema": "stage0fetch-run3h/1" if fallback else "stage0fetch-run3/1",
          "dest_top": DEST_TOP3H if fallback else DEST_TOP3, "quota_factor": QUOTA_FACTOR,
@@ -340,7 +474,10 @@ def generate():
     """Returns {relative path: new text} for every generated file."""
     tb, tb2, tb3, tb3h = table_bytes(), table2_bytes(), table3_bytes(), table3_bytes(fallback=True)
     table, table2, table3, table3h = json.loads(tb), json.loads(tb2), json.loads(tb3), json.loads(tb3h)
-    tabs = {"tables/stage.json": tb, "tables/stage2.json": tb2, "tables/stage3.json": tb3, "tables/stage3h.json": tb3h}
+    tb4 = table4_bytes()                          # run 4
+    table4 = json.loads(tb4)
+    tabs = {"tables/stage.json": tb, "tables/stage2.json": tb2, "tables/stage3.json": tb3, "tables/stage3h.json": tb3h,
+            "tables/stage4.json": tb4}
     out = {rel: data.decode() for rel, data in tabs.items()}
 
     def bound(rels):
@@ -350,10 +487,12 @@ def generate():
             f'TABLE2="{PKG}/tables/stage2.json:{sha(tb2)}"\n'
             f'TABLE3="{PKG}/tables/stage3.json:{sha(tb3)}"\n'
             f'TABLE3H="{PKG}/tables/stage3h.json:{sha(tb3h)}"\n'
+            f'TABLE4="{PKG}/tables/stage4.json:{sha(tb4)}"\n'
             f"NEED_KIB_SUBMIT={need_kib(table)}\n"
             f"NEED_KIB_SUBMIT2={need_kib2(table2)}\n"
             f"NEED_KIB_SUBMIT3={need_kib2(table3)}\n"
             f"NEED_KIB_SUBMIT3H={need_kib2(table3h)}\n"
+            f"NEED_KIB_SUBMIT4={need_kib2(table4)}\n"
             "write_bound() {\ncat > \"$1\" <<'SUMS'\n" + bound(BOUND) + "SUMS\n}\n")
     login = fill(HERE / "login_tapestage.sh", "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
                  "# --- end PINS", body)
@@ -361,7 +500,8 @@ def generate():
     def pin_rows(t):   # read 7: "<sha256>  <dest>" per member of the run-3 table's one group
         return "".join(f"{m['sha256']}  {m['dest']}\n" for g in t["groups"].values() for m in g["members"]).rstrip("\n")
     send = fill(HERE / "send_stage0.sh", "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
-                "# --- end PINS", f"PINS3='{pin_rows(table3)}'\nPINS3H='{pin_rows(table3h)}'\n")
+                "# --- end PINS",
+                f"PINS3='{pin_rows(table3)}'\nPINS3H='{pin_rows(table3h)}'\nPINS4='{pin_rows(table4)}'\n")
     out["send_stage0.sh"] = send
     pins = (f"SL_SHA={sha(login.encode())}\n"
             f"SF_SHA={sha((HERE / 'fetch_tapestage.sh').read_bytes())}\n"
@@ -370,7 +510,8 @@ def generate():
             f'TABLE_SPEC="{PKG}/tables/stage.json:{sha(tb)}"\n'
             f'TABLE_SPEC2="{PKG}/tables/stage2.json:{sha(tb2)}"\n'
             f'TABLE_SPEC3="{PKG}/tables/stage3.json:{sha(tb3)}"\n'
-            f'TABLE_SPEC3H="{PKG}/tables/stage3h.json:{sha(tb3h)}"\n')
+            f'TABLE_SPEC3H="{PKG}/tables/stage3h.json:{sha(tb3h)}"\n'
+            f'TABLE_SPEC4="{PKG}/tables/stage4.json:{sha(tb4)}"\n')
     out["connect_tapestage.sh"] = render_power.apply(fill(
         HERE / "connect_tapestage.sh",
         "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",

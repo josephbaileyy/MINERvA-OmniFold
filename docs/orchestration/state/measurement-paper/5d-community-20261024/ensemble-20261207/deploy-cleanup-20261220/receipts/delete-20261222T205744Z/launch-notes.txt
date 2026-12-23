@@ -1,0 +1,4 @@
+Rev 9 DELETE (CLEANUP9-REV-1222), GO-CLEANUP9-DELETE-1222. The form: cleanup9-delete.md, sha256 799d882166eb2dc4521424f99fa3ddb3aa3d6296ae8452f9438eb3594d4e7269. M = 8519224963f8bf826e9d58d66e36143a179dd807, #2682's merge
+commit. Five children in three folders, 154,924 files and folders, counts from receipts/list-20261222T201128Z. 32 of 32 mutants killed at
+421a08d656f377f106dc475457a2ca2f8ca6de78 (receipt sha256 ee3ed7dc2d8dd86818e443a653cdc764c97f85b0cb610d453a719ca2692cc112).
+Not batch 3's run, ensemble-arraysa-setA139b3-20261222T165400Z, and not ensemble-debug-arraysa-seeds-20261219T130718Z.

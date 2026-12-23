@@ -38,10 +38,16 @@ ENS = HERE.parent.relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "login_verify.sh", HERE / "fetch_verify.sh", HERE / "connect_verify.sh"
 BEGIN = "cat > \"$VDIR/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
+#: the sparse deploy's cone (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): its bytes fill the login's CONE block, and it is bound
+CONE = HERE / "deploy-cone.txt"
+CBEGIN = "cat > \"$VDIR/cone.txt\" <<'CONE'\n"
+CEND = "CONE\n# --- end CONE\n"
 
 
 def bound_files() -> list[str]:
-    files = sorted({f"{PKG}/sbatch_verify.sh", f"{PKG}/verify_guard.py",
+    files = sorted({f"{PKG}/sbatch_verify.sh", f"{PKG}/verify_guard.py", f"{PKG}/deploy-cone.txt",
+                    f"{PKG}/parts/periods139.json",                  # verify_guard.PART_FILES (PERIODS-PARTS-1222)
+                    f"{PKG}/parts/periods139r.json",
                     f"{ENS}/arrays-a-20261210/class_manifest_arrays_a.py",
                     f"{ENS}/class-verifier-20261209/ensemble_class_verify.py",
                     f"{ENS}/class-verifier-20261209/class_verify_roster139.py",   # the roster-keyed classes run it
@@ -84,7 +90,14 @@ def filled_login(text: str, bound: dict[str, bytes]) -> str:
         raise SystemExit("fill_verify_pins: login_verify.sh has no single BOUND heredoc")
     i, j = text.index(BEGIN) + len(BEGIN), text.index(END)
     rows = "".join(f"{hashlib.sha256(b).hexdigest()}  {f}\n" for f, b in bound.items())
-    return text[:i] + rows + text[j:]
+    text = text[:i] + rows + text[j:]
+    if text.count(CBEGIN) != 1 or text.count(CEND) != 1 or text.index(CBEGIN) > text.index(CEND):
+        raise SystemExit("fill_verify_pins: login_verify.sh has no single CONE heredoc")
+    cone = bound[f"{PKG}/deploy-cone.txt"].decode()
+    if not cone.endswith("\n") or any(not l or l.startswith("/") or ".." in l.split("/") for l in cone.splitlines()):
+        raise SystemExit("fill_verify_pins: deploy-cone.txt is not one repo-relative dir per line")
+    i, j = text.index(CBEGIN) + len(CBEGIN), text.index(CEND)
+    return text[:i] + cone + text[j:]
 
 
 def filled_connect(text: str, login_sha: str, fetch_sha: str) -> str:

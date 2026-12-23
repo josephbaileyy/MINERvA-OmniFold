@@ -114,7 +114,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_verify.sh
 SF=$HERE/fetch_verify.sh
-SL_SHA=5489a4a6e7b6a8a824ab64dfcc8b12339af8be428de1324267849b2175bff4f4
+SL_SHA=dd9f951a320f2786de426307093170f9c8b45144e62092e39325781e2fab293b
 SF_SHA=e37ffa867ee66b2ef9e8d176547d6da16f6a72126351f9613c86450bd36c01e3
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
@@ -151,7 +151,7 @@ case "$MODE" in
           M=$4; PWN=$5; GD=$6; GSHA=$7; FLAG=${8:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M' is not 40 hex"; exit 2; }
           [[ "$PWN" =~ ^eav139-f0-submit-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production F0 submit PW"; exit 2; }
-          [[ "$GD" =~ ^preverdict-run-[0-9]{8}$ ]] || { echo "REFUSED: the gate dir is not a preverdict-run-<YYYYMMDD> name"; exit 2; }
+          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]] || { echo "REFUSED: the gate dir is not a preverdict-run-<YYYYMMDD>[-<a-z>] name"; exit 2; }
           [[ "$GSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the gate sha256 is not 64 hex"; exit 2; }
           RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M f0 f0 $PWN $GD $GSHA" ;;
   fetch)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> <VDIR name> [--check-only]"; exit 2; }

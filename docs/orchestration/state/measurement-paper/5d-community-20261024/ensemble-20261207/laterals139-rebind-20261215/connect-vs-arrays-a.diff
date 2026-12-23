@@ -49,14 +49,14 @@
  CAFF="/usr/bin/caffeinate -is"
  PERL=/usr/bin/perl
  STAT=/usr/bin/stat
-@@ -104,30 +102,22 @@
+@@ -104,31 +102,22 @@
  *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
  esac
  # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
--SL_SHA=8b4e0abe23d9ad34aa947dcf6aa49cb4e4e4e9ec8c425d88c587213dfae21445
--SF_SHA=1c45f5fb01793a7262be72cdff1b1265e26587a4515f8d633431d9b713a9f0d0
+-SL_SHA=2887b2d8bc431465e82d869b02e64454d8559be5a2e401b9e62746e4415085b4
+-SF_SHA=5c1280a230992d2dd695ef267c8f47e33b0b9f5f02a6e4c7e40fd55d87999783
 +SL=$HERE/login_rebind.sh
 +SF=$HERE/fetch_rebind.sh
 +SL_SHA=c04a04d4576ce147df1798c15742177731596cdee866a9b005ac9b9f3604ee09
@@ -69,19 +69,20 @@
 +  run)    [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> run <M> [--check-only]"; exit 2; }
 +          M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
            [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
--          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139 or seeds139"; exit 2; }
+-          [[ "$CLS" =~ ^(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)$ ]] || { echo "REFUSED: class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, periods139, periods139r, periodsfix or seeds139"; exit 2; }
 -          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $CLS" ;;
 -  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <class> <receipt> [--check-only]"; exit 2; }
+-          DCLS=$5; case "$5" in setA139b[34]) DCLS=setA139b2 ;; esac     # one smoke for the batches (run_arrays_a.DEBUG_OF)
 -          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
 -          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
--          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139 or seeds139"; exit 2; }
--          [[ "$REC" =~ ^$PS/ensemble-debug-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
--            || { echo "REFUSED: the receipt is not <a debug PW of class $CLS>/debug/debug-run.json:<sha256>"; exit 2; }
+-          [[ "$CLS" =~ ^(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)$ ]] || { echo "REFUSED: class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, periods139, periods139r, periodsfix or seeds139"; exit 2; }
+-          [[ "$REC" =~ ^$PS/ensemble-debug-arraysa-$DCLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
+-            || { echo "REFUSED: the receipt is not <a debug PW of class $DCLS>/debug/debug-run.json:<sha256>"; exit 2; }
 -          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $CLS $REC" ;;
 +          RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M run" ;;
    fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
            PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
--          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes|seeds|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
+-          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
 +          [[ "$PWN" =~ ^ensemble-rebind139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a rebind139 PW name"; exit 2; }
            RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
 -  *) echo "REFUSED: usage: <sha> <token> debug <M> <class> | submit <M> <class> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
@@ -89,7 +90,7 @@
  esac
  [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
-@@ -228,7 +218,7 @@
+@@ -229,7 +218,7 @@
  if [ "$MODE" != fetch ]; then
    ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
    rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}

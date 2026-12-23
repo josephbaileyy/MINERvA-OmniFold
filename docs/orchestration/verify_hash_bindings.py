@@ -88,6 +88,16 @@ PERLMUTTER_ROOT = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/"
 # `gate2_queue_hedge_controller.sh` were pruned on 2026-09-23 because no live binding names them
 # any more (their receipts left the checkout at the 2026-08-20 compaction).
 KNOWN_PREEXISTING = {
+    # CHARTER WIDENED, deliberately and once (2026-12-21; director ruling on the reissue PR, KI113 repo option (a)):
+    # this list's charter above is drift from before 2026-07-28. This entry is later, but it has the same
+    # submit-time-provenance shape. REISSUE.json is item4_reissue.py's own output and records the release npz it
+    # replaced, at 94679d6d. Joseph's 2026-12-21 decision installed the reissue (9921a88a) at that path
+    # (branch ne/ki113-reissue-repo-20261221), so the binding added by KI113-GUARDS-1221 now reports exactly the change
+    # it was added to surface. Rewriting REISSUE.json would falsify what it read. Exact and source-qualified (D3).
+    ("docs/analysis-note/release-package-20260922/covariance_eavailW.npz",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/reissue-prepared/REISSUE.json",
+     "94679d6dcdf1ff25af739354a12b69b95f8bf110bda1eb0c60ffffde983009e8"),
     ("nd-unfolding/pet/sbatch_dump_g2_mefhc.sh",
      "docs/orchestration/state/g2-dump-submit-20260719.json",
      "324a40811669355bdd219d2b5f7988a80cea22e585cbab2e8d98f2bf178fc46e"),
@@ -791,8 +801,72 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: read-only re-fetch of the seeds135 production PW, arrays-a-run-20261211/fetch-20261219T185937Z/s.out (e669a308).
 #: The inventory without the 82 files the landing adds is exactly main's 525 (digest 6cb288f2)
 #: (arrays-a-20261210/binding-delta.txt, its seeds139 section).
-RECEIPT_BINDING_COUNT = 527
-RECEIPT_BINDING_SHA256 = "24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe"
+#: 527 -> 528, digest 24cfb4a5 -> ec982226 (2026-12-20, limitation-resolver: MS139 PR 2, DIR-RULING-MS135-E08-CLEAR-1220).
+#: Against main's 527, 1 ADDED, OK, nothing removed or repointed: the 139 class table's `from` pin,
+#: model-spread-b-20261211/tables/model-spread.json (1f44bad2). Power-tested rc 1, 3/3 pinned, 0 missed
+#: (model-spread-139-20261218/binding-delta.txt).
+#: 528 -> 529, digest ec982226 -> ac32edb8 (2026-12-21, note-exec: KI-113 item (4), KI113-GUARDS-1221 guard 1).
+#: Against main's 528, 1 ADDED, OK, nothing removed or repointed: setA-completeness-20261212/rebuild/out-20261221/
+#: reissue-prepared/REISSUE.json (item4_reissue.py's own output) binds the shipped release
+#: docs/analysis-note/release-package-20260922/covariance_eavailW.npz at 94679d6d, the file its PREPARED, NOT PUBLISHED
+#: candidate replaces. Meant: a change to the release file surfaces here. Power-tested (out-20261221/binding-delta.txt).
+#: 529 -> 531, digest ac32edb8 -> d30c3bfe (2026-12-22, ibu-chi: the setA139 landing, SETA-ACCEPT-1222). Against main's
+#: 529, 2 ADDED, OK, nothing removed or repointed, both bound by the new tables/arrays-a-setA139.json: its roster
+#: tables/rosters/setA-139.tsv (93f799d3) and its validation, the setA fix validation's production fetch
+#: arrays-a-run-20261211/fetch-20261222T052153Z/s.out (b63e5b2b). The inventory without the 52 files the landing adds is
+#: exactly main's 529 (digest ac32edb8). Power-tested: MISMATCH on each when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its setA139 section).
+#: 531 -> 538, digest d30c3bfe -> 73c25907 (2026-12-22, limitation-resolver: two label findings redone at DEF 139;
+#: re-measured at the merge of main 0801f47e, superseding this change's earlier measurement 529 -> 536 / 13527eee).
+#: Against main's 531, 7 ADDED, all OK, nothing removed or repointed, all bound by the new gencmpH139-20261222/readout/
+#: recheck139.json: the four committed 135 arrays and the two 135 records its controls reproduce, and s5c/contract.json
+#: (the cell list). The inventory without that folder is exactly main's 531 (digest d30c3bfe). Power-tested: MISMATCH on
+#: each of the 7 and on nothing else, rc 1 (gencmpH139-20261222/readout/binding-delta.txt).
+#: 538 -> 539, digest 73c25907 -> 2315bb17 (2026-12-22, ibu-chi: class periodsfix, PERIODFIX-WRAPPER-1222; re-measured
+#: at the merge of main 732d6871, superseding this change's earlier 531 -> 532 / 2931ee0f). Against main's 538, 1 ADDED,
+#: OK, nothing removed or repointed: the new tables/arrays-a-periodsfix.json binds the staging receipt
+#: p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and inputs'
+#: staged digests. The inventory without the files the class adds is exactly main's 538 (digest 73c25907). Power-tested:
+#: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
+#: 539 -> 543, digest 2315bb17 -> af381536 (2026-12-22, ibu-chi: the tables of setA139b2, b3 and b4; re-measured at the
+#: merge of #2581, superseding this change's earlier 538 -> 542 / dae87b4e). Against #2581's 539, 4 ADDED, all OK, nothing
+#: removed or repointed: the three frozen rosters tables/rosters/setA-139-b2.tsv (f08c1a38), -b3.tsv (2200ed5c),
+#: -b4.tsv (e4994f14) and tables/setA-139-argv-template.json (1ced96c4). The inventory without the 3 tables is exactly
+#: 539 (digest 2315bb17). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+#: 543 -> 544, digest af381536 -> 04b1f64e (2026-12-22, infra-247: the v2 chain's base profile; re-measured at the merge of
+#: main 9a61ac61, after #2581 and #2611). 1 ADDED, OK, nothing removed or repointed, bound by the new
+#: nd-unfolding/profiles/v1.json, which holds v1's own pins: fd/receipts-ref-g1/a1-read/readout.json (4db170d3).
+#: The inventory without that folder is exactly main's 543 (digest af381536). Power-tested: MISMATCH when its pin is
+#: flipped, rc 1 (state/v2-chain-repoint-20261222/binding-delta.txt).
+#: 544 -> 545, digest 04b1f64e -> 3aebe0d2 (2026-12-22, ibu-chi: periods139r's table; re-measured at the merge of main
+#: 10544e1d, after #2595 and #2637). 1 ADDED, OK, nothing removed or repointed: the new tables/arrays-a-periods139r.json binds
+#: periodsfix's production fetch, arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out, at 2766306f. The inventory
+#: without the table is exactly main's 544 (digest 04b1f64e). Power-tested: that pin flipped gives MISMATCH on that path, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+#: 545 -> 549, digest 3aebe0d2 -> 44c5c915 (2026-12-22, eav139: the run periods' class join). 4 ADDED, all OK, nothing
+#: removed or repointed, bound by the new arrays-a-run-20261211/class-join-139-20261222/periods-join-spec.json: the two
+#: parts' reports (7f1c760e, 26b3ea57) and their part files parts/periods139.json (fa82ebdc) and periods139r.json (a7dc677c).
+#: The inventory without that folder is exactly main's 545 (digest 3aebe0d2). Power-tested: MISMATCH on each of the 4 when
+#: its pin is flipped, rc 1 (that folder's binding-delta.txt).
+#: 549 -> 553, digest 44c5c915 -> 50b92308 (2026-12-23, eav139: set A's class join). 4 ADDED, all OK, nothing removed or
+#: repointed, bound by the new arrays-a-run-20261211/class-join-139-20261222/setA-join-spec.json: the four batches' reports
+#: (6deefcfa, 55b824f7, abdb2977, 130b6fc4). Its four rosters were bound before. The inventory without that spec is exactly
+#: main's 549 (digest 44c5c915). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's
+#: binding-delta.txt, last section).
+#: 553 -> 557, digest 50b92308 -> d0f49c85 (2026-12-23, infra-247: version 2's run, #2738). 4 ADDED, all OK, nothing removed or
+#: repointed: the three generator comparisons fd/gencmp/readout/ch.json (d18752ea), defs.json (80d5c5ed) and native.json
+#: (e08833f8) of v2-5d-20261222/, which the last step's own readouts bind, and v2-profile-20261222/product_notes.json
+#: (fa2437c2), which nd-unfolding/profiles/v2.json binds. The inventory without the run's 262 files is exactly main's 553
+#: (digest 50b92308). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (state/v2-5d-20261222/binding-delta.txt).
+#: 557 -> 561, digest d0f49c85 -> b8768274 (2026-12-23, coverage-139: LL5D-139's input files and pins). 4 ADDED, all OK, nothing
+#: removed or repointed: inputs139.json (db28d2ea), manifest139.txt (2004a72b) and weights139.json (bf6942bf) of
+#: ll5d139-launch-20261223/inputs/, which nd-unfolding/ensemble/ll5d139/world139.json binds, and cmodel139-20261222's shift vectors
+#: (473206c8), which pins139.json beside it binds. The inventory without the branch's four JSON files is exactly main's 557
+#: (digest d0f49c85). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's binding-delta.txt).
+RECEIPT_BINDING_COUNT = 561
+RECEIPT_BINDING_SHA256 = "b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
@@ -1137,7 +1211,7 @@ def fixture_integrity(root, fixture_files):
     return len(rows), digest, problems
 
 
-def tracked_paths(root):
+def tracked_paths(root, candidates=None):
     """Checkout-relative paths git actually tracks at `root`.
 
     OI-70. The inventory below claims to describe COMMITTED REPOSITORY INVENTORY, but
@@ -1160,6 +1234,11 @@ def tracked_paths(root):
     render the inventory 0/e3b0c442..., which is precisely the quiet pass this file
     exists to make impossible.
     """
+    if candidates is not None:
+        return _tracked_among(root, candidates)
+    # The one-argument form lists the whole index. It is kept only for the committed read scripts
+    # that call it (binding_delta.py and friends under state/); it prints nothing. main() and new
+    # callers pass `candidates` (D02 listing scope, 2026-12-20).
     r = subprocess.run(["git", "-C", root, "ls-files", "-z"],
                        capture_output=True)
     if r.returncode != 0:
@@ -1174,6 +1253,56 @@ def tracked_paths(root):
             f"git reports ZERO tracked files under {root!r}. Refusing to compute an "
             "inventory that would be empty by construction.")
     return set(names)
+
+
+def _is_repo_relative(rel):
+    """True for a normalised path inside the checkout: the only spelling `git ls-files` prints."""
+    return (bool(rel) and "\n" not in rel and not rel.startswith("/") and rel != "."
+            and rel != ".." and not rel.startswith("../") and os.path.normpath(rel) == rel)
+
+
+def _tracked_among(root, candidates):
+    """The members of `candidates` that git tracks at `root`, asked path by path, with no listing.
+
+    D02 listing scope (director, 2026-12-20): a whole-index listing reads every tracked name,
+    read-banned ones included, and the RGS hook cannot see a subprocess. `git cat-file --batch-check`
+    on `:<path>` answers from the index for exactly the paths asked. A path counts as tracked when
+    its index entry is a blob or a gitlink (commit), which is what `ls-files` lists. A path in any
+    other spelling (absolute, `..`, not normalised) can never appear in `ls-files` output, so it is
+    untracked here too and is not sent to git (git refuses a path outside the repository).
+
+    Fails closed exactly as the listing does: a git failure raises, and so does an answer with the
+    wrong number of lines. If candidates exist but none is tracked, that raises too: the inventory
+    would be empty by construction."""
+    asked = sorted({c for c in candidates if _is_repo_relative(c)})
+    if not asked:
+        return set()
+    r = subprocess.run(["git", "-C", root, "cat-file", "--batch-check=%(objecttype)"],
+                       input="".join(f":{c}\n" for c in asked).encode("utf-8", "surrogateescape"),
+                       capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(
+            f"cannot enumerate tracked files under {root!r} (git exited "
+            f"{r.returncode}): {r.stderr.decode('utf-8', 'replace').strip()}. "
+            "The receipt-binding inventory is defined over committed content, so it "
+            "cannot be computed here; run the verifier inside the checkout.")
+    kinds = r.stdout.decode("utf-8", "surrogateescape").split("\n")[:-1]
+    if len(kinds) != len(asked):
+        raise RuntimeError(
+            f"git answered {len(kinds)} lines for {len(asked)} tracked-path queries under "
+            f"{root!r}; refusing to guess which paths are tracked.")
+    found = {c for c, k in zip(asked, kinds) if k in ("blob", "commit")}
+    if not found:
+        raise RuntimeError(
+            f"git reports ZERO of {len(asked)} candidate paths tracked under {root!r}. "
+            "Refusing to compute an inventory that would be empty by construction.")
+    return found
+
+
+def receipt_candidates(pairs, root):
+    """The checkout-relative paths `receipt_inventory` will test for tracking."""
+    return {os.path.relpath(lp, root) for p, _w, _s in pairs
+            for lp in [localize(p, root)] if lp is not None}
 
 
 def receipt_inventory(pairs, root, tracked):
@@ -1285,7 +1414,8 @@ def main():
     # Identity, not a scalar floor: a floor catches collapse but permits erosion.
     # Derive this from receipt_pairs only; shell pins are separate remediation sites.
     receipt_rows, receipt_digest = receipt_inventory(
-        receipt_pairs, a.root, tracked_paths(a.root))
+        receipt_pairs, a.root,
+        tracked_paths(a.root, candidates=receipt_candidates(receipt_pairs, a.root)))
     receipt_inventory_changed = (
         len(receipt_rows) != RECEIPT_BINDING_COUNT
         or receipt_digest != RECEIPT_BINDING_SHA256

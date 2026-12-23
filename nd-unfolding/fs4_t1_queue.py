@@ -15,10 +15,11 @@ tag and out changed) entered through ``fs4_t1_entry.py``:
   not its key's member refuses at run time);
 * ``run.tsv``: the 202 new unfolds: (T1,R) 91 = the S base (the credit's bitwise witness, §4) and jitters 21-51, the
   18 closures, the 40 C3 experiments and E_sig; (T1,B0) 111 = S base + 1-51, the 18 closures, the 40 C3 and E_sig;
-* ``job-<k>.tsv`` (run jobs, at most 64 rows each, in run.tsv's order) and ``job-<k>-node-<i>.tsv`` (8 rows per
-  node, the last node the remainder); ``prep-node-<i>.tsv`` (the 60 prep rows, 8 per node);
-* ``job-fallback.tsv`` and ``job-fallback-node-<i>.tsv``: the credit fallback, (T1,R)'s jitters 1-20, run only if §4's
-  credit fails (the 222 line; the base is already a run row). sbatch_fs4_t1.sh runs each job file as ``run <k>``;
+* ``job-<k>.tsv`` (run jobs, at most 8 nodes and 64 rows each, in run.tsv's order) and ``job-<k>-node-<i>.tsv`` (the
+  rows of one node, by T1 erratum 7's layout: below); ``prep-node-<i>.tsv`` (the 60 prep rows, 8 per node);
+* ``job-fallback.tsv`` and ``job-fallback-node-<i>.tsv``: the credit fallback, (T1,R)'s jitters 1-20, 4 per node, run
+  only if §4's credit fails (the 222 line; the base is already a run row). sbatch_fs4_t1.sh runs each job file as
+  ``run <k>``;
 * ``products.tsv``: one line per T1 product in T0's seven columns as fs4t1_manifest.py reads them (cell, family, name,
   role, task id, path under the root, reuses). Roles: ``witness`` on (T1,R)'s S base, the credit's bitwise witness,
   whose reuses column is step (iii)'s base it reruns; ``E_bkg`` on each cell's B nominal; ``E_sig``; else empty.
@@ -28,13 +29,18 @@ fs4t1_manifest.py builds from: the nine columns agreed with fs4-readout (T0's se
 members.json at the root). ``main`` holds the run rows (step (iii)'s 21 are credited, not listed); ``fallback`` holds
 those and the 20 fallback rows, with the base an ordinary row (the 222 line has no witness).
 
+**Placement (T1 erratum 7).** Every run row is in one of four memory classes with a declared peak (PEAKS_GIB). On every
+node 1.25 x the sum of its rows' peaks is at most 240 GiB, with at most 8 rows. LAYOUT and FALLBACK_LAYOUT say how many
+rows of each class a node holds; rows fill the places in their order in the row list, so the same input gives the same
+files. ``check_nodes`` refuses, and nothing is written, if a node breaks the rule, a job has more than 64 rows, or a row
+is missing or repeated.
+
 ``--sums`` also writes a sha256sum list of those files; the committed list ``fs4_t1_queue.sha256`` is made at ``ROOT``.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -45,9 +51,19 @@ import fs4_t0_entry as entry  # noqa: E402
 import fs4_t0_queue as Q0  # noqa: E402
 
 SCRIPT = "fs4_t1_entry.py"
-ROOT = "/pscratch/sd/j/josephrb/fs4-t1-20261210"  # the T1 GO's root; fs4_t1_queue.sha256 is made at it
+ROOT = "/pscratch/sd/j/josephrb/fs4-t1-20261222"  # the T1 rerun's fresh root; fs4_t1_queue.sha256 is made at it
 SUMS = "fs4_t1_queue.sha256"
-LANES, MAX_JOB = 8, 64
+LANES, MAX_JOB, JOB_NODES = 8, 64, 8
+# T1 erratum 7 (fix-study-20261209/step4/STEP4-T1-INTERFACE-SPEC-ERRATUM-7.md), section 2. The classes, their declared
+# peaks and what was measured (GNU time's peak, GiB; fs4-t1-fleet-20261220/receipts/memory-20261222):
+CLASSES = ("R stability", "R other", "B0 stability", "B0 other")
+PEAKS_GIB = {"R stability": 44.0,   # 43.62: step (iii)'s 20 jitters of job 62950872
+             "R other": 29.3,       # 29.20: T1's 32 finished tasks
+             "B0 stability": 15.9,  # 15.81: T0's 51 tasks
+             "B0 other": 11.6}      # 11.52: T0's 50 tasks
+MARGIN, NODE_GIB = 1.25, 240.0  # on every node: MARGIN x the sum of its rows' declared peaks <= NODE_GIB
+LAYOUT = ((13, (2, 1, 1, 4)), (6, (1, 3, 3, 0)), (7, (0, 4, 3, 1)))  # (nodes, rows of each class): the 202 main rows
+FALLBACK_LAYOUT = ((5, (4, 0, 0, 0)),)  # the 20 fallback rows
 STEP3 = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step3/rerun"
 STEP3_SUMS = f"{STEP3}/receipts/fetch-62950872/root/logs/SHA256SUMS"
 STEP3_SUMS_SHA256 = "88e6c2bc98e7680b7aef7c32d7c92ea7337bfaa06c6ff7dec4576f58a2968818"
@@ -57,6 +73,41 @@ CREDITED = ["-"] + [str(j) for j in range(1, 21)]  # step (iii)'s E1 base and ji
 
 class Refusal(Exception):
     pass
+
+
+def place(rows: list, cls: dict, layout: tuple) -> list[list]:
+    """The rows of each node of ``layout``: every class's rows fill its places in the row list's order."""
+    left = {c: [r for r in rows if cls[r[0]] == c] for c in CLASSES}
+    out = []
+    for n, counts in layout:
+        for _ in range(n):
+            node = []
+            for c, k in zip(CLASSES, counts):
+                if len(left[c]) < k:
+                    raise Refusal(f"the layout needs more {c} rows than there are")
+                node += left[c][:k]
+                left[c] = left[c][k:]
+            out.append(node)
+    over = {c: len(v) for c, v in left.items() if v}
+    if over:
+        raise Refusal(f"the layout leaves rows without a node: {over}")
+    return out
+
+
+def check_nodes(rows: list, jobs: list, cls: dict) -> None:
+    """Refuse unless ``jobs`` (each a list of nodes, each a list of rows) hold every row of ``rows`` exactly once, no
+    job has more than MAX_JOB rows, and every node holds 1 to LANES rows within the memory rule of T1 erratum 7."""
+    for k, job in enumerate(jobs):
+        if sum(len(n) for n in job) > MAX_JOB:
+            raise Refusal(f"job {k} has {sum(len(n) for n in job)} rows, more than {MAX_JOB}")
+        for i, node in enumerate(job):
+            if not 1 <= len(node) <= LANES:
+                raise Refusal(f"job {k} node {i} has {len(node)} rows, not 1 to {LANES}")
+            need = MARGIN * sum(PEAKS_GIB[cls[r[0]]] for r in node)
+            if need > NODE_GIB:
+                raise Refusal(f"job {k} node {i} needs {need:.1f} GiB with the margin, more than {NODE_GIB:g}")
+    if sorted(r for job in jobs for n in job for r in n) != sorted(rows):
+        raise Refusal("the nodes do not hold every row exactly once")
 
 
 def build(repo: Path, root: str) -> dict:
@@ -160,8 +211,18 @@ def build(repo: Path, root: str) -> dict:
         raise Refusal("two rows share an id")
     if len(prep) != 60 or len(run) != 202 or len(fallback) != 20:
         raise Refusal(f"the counts are prep {len(prep)}, run {len(run)}, fallback {len(fallback)}; not 60, 202, 20")
-    jobs = [run[i:i + MAX_JOB] for i in range(0, len(run), MAX_JOB)]
-    return {"prep": prep, "run": run, "fallback": fallback, "rows": rows, "products": products, "jobs": jobs}
+    cls = {p[4]: f"{p[0][2:]} {'stability' if p[1] == 'S' else 'other'}" for p in products}
+    placed = place(run, cls, LAYOUT)
+    jobs = [placed[i:i + JOB_NODES] for i in range(0, len(placed), JOB_NODES)]
+    q = {"prep": prep, "run": run, "fallback": fallback, "rows": rows, "products": products, "jobs": jobs,
+         "fallback_nodes": place(fallback, cls, FALLBACK_LAYOUT), "classes": cls}
+    check(q)
+    return q
+
+
+def check(q: dict) -> None:
+    check_nodes(q["run"], q["jobs"], q["classes"])
+    check_nodes(q["fallback"], [q["fallback_nodes"]], q["classes"])
 
 
 def nodes(rows: list) -> list[list]:
@@ -173,21 +234,23 @@ def tsv(lines) -> str:
 
 
 def write(q: dict, out: Path) -> dict:
+    check(q)  # before anything is written
     out.mkdir(parents=True, exist_ok=True)
     (out / "prep.tsv").write_text(tsv(q["prep"]))
-    (out / "run.tsv").write_text(tsv(q["run"]))
+    (out / "run.tsv").write_text(tsv(r for job in q["jobs"] for n in job for r in n))
     (out / "rows.json").write_text(json.dumps(q["rows"], indent=1, sort_keys=True) + "\n")
     (out / "products.tsv").write_text(tsv(q["products"]))
     for i, n in enumerate(nodes(q["prep"])):
         (out / f"prep-node-{i}.tsv").write_text(tsv(n))
-    for k, job in [*enumerate(q["jobs"]), ("fallback", q["fallback"])]:
-        (out / f"job-{k}.tsv").write_text(tsv(job))
-        for i, n in enumerate(nodes(job)):
+    for k, job in [*enumerate(q["jobs"]), ("fallback", q["fallback_nodes"])]:
+        (out / f"job-{k}.tsv").write_text(tsv(r for n in job for r in n))
+        for i, n in enumerate(job):
             (out / f"job-{k}-node-{i}.tsv").write_text(tsv(n))
     files = sorted(p.name for p in out.iterdir() if p.suffix in (".tsv", ".json"))
     return {"files": files, "prep": len(q["prep"]), "run": len(q["run"]), "fallback": len(q["fallback"]),
-            "jobs": [len(j) for j in q["jobs"]], "nodes": {"prep": math.ceil(len(q["prep"]) / LANES),
-            "jobs": [math.ceil(len(j) / LANES) for j in q["jobs"]], "fallback": math.ceil(len(q["fallback"]) / LANES)},
+            "jobs": [sum(len(n) for n in j) for j in q["jobs"]],
+            "nodes": {"prep": len(nodes(q["prep"])), "jobs": [len(j) for j in q["jobs"]],
+                      "fallback": len(q["fallback_nodes"])},
             "products": len(q["products"]), "out": str(out)}
 
 

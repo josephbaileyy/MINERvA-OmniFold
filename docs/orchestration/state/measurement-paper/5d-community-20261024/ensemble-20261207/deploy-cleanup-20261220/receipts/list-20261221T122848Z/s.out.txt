@@ -1,0 +1,7 @@
+host=login30 start=2026-12-21T12:28:51Z
+DD /pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213/work/deploy
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 54292 6320
+DIRTY wrapper 0
+HEAD d2d4128621ac4ed5d81027e4fd5f9d7156db28b7
+end=2026-12-21T12:29:12Z rc=0

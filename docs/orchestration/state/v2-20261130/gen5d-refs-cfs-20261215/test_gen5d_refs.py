@@ -580,7 +580,9 @@ class Copy(unittest.TestCase):
                        "        os.rename(p, p + '.real'); os.symlink(p + '.real', p)")
         rc, out = self.c.run("copy")
         self.assertEqual(rc, 9, out)                               # the walk refuses before anything is written
-        self.assertEqual(list(Path(str(self.c.parent) + ".real").iterdir()), [])   # nothing made through the link
+        real = Path(str(self.c.parent) + ".real")
+        self.assertTrue(real.is_dir(), out)       # the hook ran: the walk refused, not pass 1 (D01, s5e mutant run 1)
+        self.assertEqual(list(real.iterdir()), [])                 # nothing made through the link
 
     def test_another_instance_holds_the_lock(self):
         self.assertEqual(self.c.run("copy")[0], 0)

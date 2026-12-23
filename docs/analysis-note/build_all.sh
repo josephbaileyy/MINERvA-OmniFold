@@ -168,6 +168,10 @@ python3 check_note_records.py entry-numbers --check
 echo "=== five-observable values (generated file fresh; readouts pinned) ==="
 python3 make_values_fived16.py --self-test
 python3 make_values_fived16.py --check
+# Version 2 (139.57 MeV): the note's own values, which replace those of the same names. The records keep the 135 MeV ones.
+python3 make_values_projection.py --self-test
+python3 make_values_note.py --self-test
+python3 make_values_note.py --check
 # The results that landed from 2026-11-01 on (note round 1, 2026-11-08): every number the note prints from them is a key
 # of values_landed.tex, generated from their committed readouts (pinned by sha256) or checked against their OUTCOME
 # record's line. A stale file stops the build here; in the standalone note repository the generator reports SKIP.

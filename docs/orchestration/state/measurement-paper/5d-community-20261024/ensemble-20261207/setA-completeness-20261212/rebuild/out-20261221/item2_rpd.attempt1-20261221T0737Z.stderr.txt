@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "/home/agent/ne-k24/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/item2_rpd.py", line 84, in <module>
+    raise L.Refused(f"C-REPRO: {X} t/sigma {r0['t'][X]}/{r0['sigma'][X]} vs {want['t'][X]}/{want['sigma'][X]}")
+rebuild_lib.Refused: C-REPRO: 1A t/sigma 0.004525715139577002/0.0067518497697963194 vs 0.004525715139577224/0.006751849769878786
+Command exited with non-zero status 1
+	Command being timed: "nice -n 19 /home/agent/miniconda3/bin/python docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/item2_rpd.py /home/agent/ne-k24 /home/agent/ibu-chi-data/ki113-rebuild/rpd docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/out-20261221/item2_rpd.json"
+	User time (seconds): 13.11
+	System time (seconds): 6.63
+	Percent of CPU this job got: 69%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:28.48
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1816708
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 728598
+	Voluntary context switches: 1251
+	Involuntary context switches: 150
+	Swaps: 0
+	File system inputs: 2554544
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1

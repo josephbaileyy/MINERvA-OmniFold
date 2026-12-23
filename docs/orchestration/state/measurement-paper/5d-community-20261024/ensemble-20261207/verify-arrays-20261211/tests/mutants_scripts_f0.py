@@ -31,10 +31,10 @@ L, S, C = base.LOGIN, base.SBATCH, base.CONNECT
 
 # login: the arguments, the gate and the PW name
 mut("login-f0-count-any", L, '  || { [ "$MODE" = f0 ] && [ "$#" -eq 6 ]; } \\', '  || { [ "$MODE" = f0 ] && [ "$#" -ge 5 ]; } \\')
-mut("login-gate-dir-unchecked", L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]] || { echo "STOP the gate dir',
+mut("login-gate-dir-unchecked", L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]] || { echo "STOP the gate dir',
     '  true || { echo "STOP the gate dir')
-mut("login-gate-dir-unanchored", L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]] || { echo "STOP the gate dir',
-    '  [[ $GD =~ preverdict-run-[0-9]{8} ]] || { echo "STOP the gate dir')
+mut("login-gate-dir-unanchored", L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]] || { echo "STOP the gate dir',
+    '  [[ $GD =~ preverdict-run-[0-9]{8}(-[a-z])? ]] || { echo "STOP the gate dir')
 mut("login-gate-sha-unchecked", L, '  [[ $GSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the gate sha256',
     '  true || { echo "STOP the gate sha256')
 mut("login-gate-from-wrong-args", L, "  GD=$MV; GSHA=$MSHA; MV=; MSHA=\n", "  GD=$MSHA; GSHA=$MV; MV=; MSHA=\n")
@@ -87,7 +87,7 @@ mut("login-f0-sbatch-args", L, '  SRARGS=(f0 "$GD" "$GSHA"); JN=${J}_f0', '  SRA
 mut("login-f0-publish", L, 'publish "SUBMITTED f0=$vj PW=$PW VDIR=$VDIR"', 'publish "SUBMITTED verify=$vj PW=$PW VDIR=$VDIR"')
 # sbatch
 mut("sbatch-f0-count-any", S, 'elif [ "$#" -eq 7 ] && [ "$GMODE" = f0 ]; then', 'elif [ "$GMODE" = f0 ]; then')
-mut("sbatch-gate-dir-unchecked", S, '  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]] || stop', "  true || stop")
+mut("sbatch-gate-dir-unchecked", S, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]] || stop', "  true || stop")
 mut("sbatch-gate-sha-unchecked", S, '  [[ $GSHA =~ ^[0-9a-f]{64}$ ]] || stop "the gate sha256', '  true || stop "the gate sha256')
 mut("sbatch-class-any", S, '  [ "$CLS" = f0 ] || stop', "  true || stop")
 mut("sbatch-guard-args", S, '  GARGS=(--mode f0 --gate-dir "$GD" --expect-gate-sha256 "$GSHA")', '  GARGS=(--mode f0 --gate-dir "$GD")')
@@ -105,7 +105,7 @@ mut("connect-f0-m-unchecked", C,
     "          M=$4; PWN=$5; GD=$6; GSHA=$7; FLAG=${8:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800\n")
 mut("connect-f0-pw-any", C, '          [[ "$PWN" =~ ^eav139-f0-submit-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production F0',
     '          true || { echo "REFUSED: not a production F0')
-mut("connect-f0-gate-dir-unchecked", C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}$ ]] || { echo "REFUSED: the gate dir',
+mut("connect-f0-gate-dir-unchecked", C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]] || { echo "REFUSED: the gate dir',
     '          true || { echo "REFUSED: the gate dir')
 mut("connect-f0-gate-sha-unchecked", C, '          [[ "$GSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the gate sha256',
     '          true || { echo "REFUSED: the gate sha256')
@@ -126,6 +126,23 @@ mut("fetch-f0-inputs-dropped", FETCH, "{f0-class.json,class-verify.json,class-ma
     "{f0-class.json,class-verify.json,class-manifest.tsv}")
 mut("fetch-f0-class-json-dropped", FETCH, "{f0-class.json,class-verify.json,class-manifest.tsv,class-inputs.tsv}",
     "{class-verify.json,class-manifest.tsv,class-inputs.tsv}")
+
+# DIR-RULING-F0-GATEDIR-SUFFIX-1220: the suffix, at each script
+mut('login-gate-dir-suffix-dropped', L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]]')
+mut('login-gate-dir-suffix-any-case', L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-zA-Z])?$ ]]')
+mut('login-gate-dir-suffix-many', L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z]+)?$ ]]')
+mut('login-gate-dir-suffix-hyphen-optional', L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-?[a-z])?$ ]]')
+mut('login-gate-dir-suffix-end-open', L, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])? ]]')
+mut('sbatch-gate-dir-suffix-dropped', S, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]]')
+mut('sbatch-gate-dir-suffix-any-case', S, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-zA-Z])?$ ]]')
+mut('sbatch-gate-dir-suffix-many', S, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z]+)?$ ]]')
+mut('sbatch-gate-dir-suffix-hyphen-optional', S, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-?[a-z])?$ ]]')
+mut('sbatch-gate-dir-suffix-end-open', S, '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])? ]]')
+mut('connect-f0-gate-dir-suffix-dropped', C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}$ ]]')
+mut('connect-f0-gate-dir-suffix-any-case', C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-zA-Z])?$ ]]')
+mut('connect-f0-gate-dir-suffix-many', C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z]+)?$ ]]')
+mut('connect-f0-gate-dir-suffix-hyphen-optional', C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-?[a-z])?$ ]]')
+mut('connect-f0-gate-dir-suffix-end-open', C, '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]]', '          [[ "$GD" =~ ^preverdict-run-[0-9]{8}(-[a-z])? ]]')
 
 if __name__ == "__main__":
     sys.exit(base.main())

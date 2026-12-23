@@ -50,6 +50,7 @@ import io
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024"
@@ -81,6 +82,19 @@ END = re.compile(rb"end=\S+ rc=([0-9]+)")
 # directory is still under PW, and the MANIFEST lists it.
 RERUN_HDR = re.compile(rb"== RERUN-CHECK(?: (\S*))?")
 STAMP = re.compile(r"[0-9]{8}T[0-9]{6}Z")
+
+
+def utc_stamp_ok(st: str) -> bool:
+    """A ``YYYYMMDDTHHMMSSZ`` stamp that is also a real UTC time. The fixed-width regex runs first, then a strict
+    datetime parse rejects impossible ones such as 20260230T190030Z, second 60 or hour 24 (ops #2406,
+    test_impossible_utc_date_fails)."""
+    if not STAMP.fullmatch(st):
+        return False
+    try:
+        datetime.strptime(st, "%Y%m%dT%H%M%SZ")
+    except ValueError:
+        return False
+    return True
 RERUN_RC = re.compile(rb"rerun (\S+) rc=([0-9]+)")
 
 
@@ -161,7 +175,7 @@ def parse_fetch(raw: bytes) -> dict:
         rh = RERUN_HDR.fullmatch(line)
         if rh:
             st = (rh.group(1) or b"").decode("utf-8", "replace")
-            if not STAMP.fullmatch(st):
+            if not utc_stamp_ok(st):
                 out["problems"].append(f"a RERUN-CHECK header without a UTC stamp: {line[:80]!r}")
             out["rerun_stamps"].append(st)
             if len(out["rerun_stamps"]) == 2:
@@ -243,7 +257,7 @@ def _file(fetch: dict, rel: str):
 def rerun_dir(fetch: dict) -> str | None:
     """``rerun/<UTC>`` for the ONE stamped RERUN-CHECK header of this fetch, else None (no rerun evidence)."""
     st = fetch["rerun_stamps"]
-    return f"rerun/{st[0]}" if len(st) == 1 and STAMP.fullmatch(st[0]) else None
+    return f"rerun/{st[0]}" if len(st) == 1 and utc_stamp_ok(st[0]) else None
 
 
 def _rerun_rel(fetch: dict, a: str, ext: str) -> str:

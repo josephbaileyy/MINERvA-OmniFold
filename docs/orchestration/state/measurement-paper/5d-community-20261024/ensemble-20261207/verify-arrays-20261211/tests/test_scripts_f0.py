@@ -29,6 +29,12 @@ CONNECT = (PKG / "connect_verify.sh").read_text()
 FETCH = (PKG / "fetch_verify.sh").read_text()
 PWN = "eav139-f0-submit-20261218T203236Z"
 GD = "preverdict-run-20261219"
+GD_GOOD = ("preverdict-run-20261220-b", "preverdict-run-20261220-a", "preverdict-run-20261220-z", GD)
+GD_BAD = ("preverdict-run-20261220-bb", "preverdict-run-20261220-B", "preverdict-run-20261220b",
+          "preverdict-run-20261220-", "preverdict-run-20261220--b", "preverdict-run-20261220-1",
+          "preverdict-run-20261220-b/", "preverdict-run-20261220-b;x", "preverdict-run-20261220-b ",
+          "preverdict-run-20261220-b\n", "preverdict-run-20261220-\u00e9", "xpreverdict-run-20261220-b")
+# DIR-RULING-F0-GATEDIR-SUFFIX-1220: at most one -<a-z> suffix; -bb, -B, a bare suffix, trailing text refused
 GSHA = "cd" * 32
 M = "f" * 40
 VD = "verify-20261219T170000Z"
@@ -81,6 +87,20 @@ class LoginArgs(Shell):
                 rc, so, _ = self.run_args(*a)
                 self.assertEqual(rc, 2)
                 self.assertIn("STOP usage", so)
+
+
+    def test_the_gate_dir_takes_one_lowercase_suffix(self):
+        a = [M, "f0", "f0", PWN, GD, GSHA]
+        for gd in GD_GOOD:
+            with self.subTest(good=gd):
+                rc, so, se = self.run_args(*a[:4], gd, GSHA)
+                self.assertEqual(rc, 0, so + se)
+                self.assertIn(f" GD={gd} GSHA=", so)
+        for gd in GD_BAD:
+            with self.subTest(bad=gd):
+                rc, so, _ = self.run_args(*a[:4], gd, GSHA)
+                self.assertEqual(rc, 2, so)
+                self.assertIn("is not preverdict-run-<YYYYMMDD>[-<a-z>]", so)
 
 
 class LoginJobs(Shell):
@@ -234,6 +254,24 @@ class SbatchArgs(Shell):
         self.assertIn("not an ensemble-arraysa-f0 PW", so)
 
 
+    def test_the_gate_dir_takes_one_lowercase_suffix(self):
+        for gd in GD_GOOD:
+            with self.subTest(good=gd):
+                a = self.good()
+                a[5] = gd
+                rc, so, se = self.run_args(*a)
+                self.assertEqual(rc, 0, so + se)
+                self.assertEqual([l[2:] for l in so.splitlines() if l.startswith("G ")],
+                                 ["--mode", "f0", "--gate-dir", gd, "--expect-gate-sha256", GSHA])
+        for gd in GD_BAD:
+            with self.subTest(bad=gd):
+                a = self.good()
+                a[5] = gd
+                rc, so, _ = self.run_args(*a)
+                self.assertEqual(rc, 2, so)
+                self.assertIn("is not preverdict-run-<YYYYMMDD>[-<a-z>]", so)
+
+
 class ConnectMode(Shell):
     BLOCK = cut(CONNECT, 'case "$MODE" in', "esac")
 
@@ -276,6 +314,23 @@ class ConnectMode(Shell):
         for bad in ("eav139-f0-smoke-20261218T203236Z", "eav139-f0-submit-2026121T203236Z", "x" + PWN, PWN + "/.."):
             rc, so, _ = self.run_args("e" * 64, "ACK-COV2D-X", "fetch", bad, VD)
             self.assertEqual(rc, 2, bad)
+
+
+    def test_the_gate_dir_takes_one_lowercase_suffix(self):
+        for gd in GD_GOOD:
+            with self.subTest(good=gd):
+                a = self.good()
+                a[5] = gd
+                rc, so, se = self.run_args(*a, "--check-only")
+                self.assertEqual(rc, 0, so + se)
+                self.assertIn(f" {PWN} {gd} {GSHA} FLAG=--check-only", so)
+        for gd in GD_BAD:
+            with self.subTest(bad=gd):
+                a = self.good()
+                a[5] = gd
+                rc, so, _ = self.run_args(*a, "--check-only")
+                self.assertEqual(rc, 2, so)
+                self.assertIn("REFUSED: the gate dir is not a preverdict-run-<YYYYMMDD>[-<a-z>] name", so)
 
 
 class FetchName(Shell):

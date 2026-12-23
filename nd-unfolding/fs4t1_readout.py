@@ -512,7 +512,7 @@ def run(a) -> int:
         if M.sha256_bytes(raw_t0m) != (man.get("t0_manifest") or {}).get("sha256"):
             raise Stop("the T0 manifest is not the file the T1 manifest paired with")
         t0_manifest = json.loads(raw_t0m)
-        staged = R.staged_map(pinned(R.RELOCATION, R.RELOCATION_SHA256), pinned(R.PINS, R.PINS_SHA256))
+        staged = R.readout_staged(repo, pinned)  # the entry records three roots: bank, detector_dir and ratios
         import estimator_stability_analyze as esa
         import s5e_analyze_candidate as sac
         contract = pinned(R.S5C_CONTRACT, R.S5C_CONTRACT_SHA256)

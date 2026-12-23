@@ -9,9 +9,10 @@ The director ruled the vehicle on 2026-12-11 (option 1), with three conditions, 
 
 - **(a) Class-generic.** The class is an argument at every layer: positional in connect, login and job, and
   `--class` in the guard. A second §7 class needs only its own class-manifest hook, never a copy of these scripts.
-  Today `class_manifest_arrays_a.py` accepts `universes` only. A second class first extends that hook (an arrays-a
-  change, re-pinned here by `fill_verify_pins.py`) and then the login's one-line `SUPPORTED` list. Until then the
-  login refuses the class before any sbatch.
+  A new class first extends `class_manifest_arrays_a.py` (an arrays-a change, re-pinned here by `fill_verify_pins.py`)
+  and then the login's `SUPPORTED` list. Until then the login refuses the class before any sbatch. `SUPPORTED` lists
+  universes, seeds, laterals139, periods139 and seeds139 (2026-12-20), universes139 and setA139, and set A's batches
+  setA139b2, setA139b3 and setA139b4 (2026-12-22; the roster-keyed section below).
 - **(b) Account.** One GPU node, explained in the next section.
 - **(c) Write confinement.** All writes stay inside `<PW>/verify-<UTC>/`, and nothing in the PW outside it changes:
   see "Write confinement" below. eav139's tests plant a write attempt for each kind of write and check that the guard
@@ -162,10 +163,38 @@ snapshot sees persistent changes to the index, config, HEAD and `.git` names, no
 manifest rollback is best effort (a failed unlink can leave a file, and the run is then a NOT PASS; a kill between
 the two creates can leave a file with no guard verdict at all; the hook's docstrings word the cleanup as
 unconditional, and it is best effort as stated here); C code could change the native environment. The
-login's `SUPPORTED` list still names only universes and seeds: adding a roster-keyed class there is its own rollout
-step, after its table and landing.
+login's `SUPPORTED` list named only universes and seeds; adding a roster-keyed class there is its own rollout
+step, after its table and landing. **That step is taken for laterals139, periods139 and seeds139**
+(DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220, eav139, 2026-12-20). `SUPPORTED` lists them, and a `case` sets their tag
+from run_arrays_a.job_names' `job_tag` (l39, p39, s39). `${CLS:0:3}` would give lat/per/see, which names none of their
+jobs, so the login's sacct check would STOP. Their verify jobs are `ensvrfy_l39`, `ensvrfy_p39` and `ensvrfy_s39`, a
+new job-name family for the fences. `tests/test_scripts_roster139.py` runs the login's argument, preflight and sacct
+blocks on each class's REAL fetched records (`../arrays-a-run-20261211/fetch-{20261218T152426Z,20261219T130251Z,
+20261220T020920Z}/s.out`). It also shows that the three-letter tag would have stopped every class.
+**universes139 and setA139 (the director's order of 2026-12-22, eav139)** are now listed too, with tags u39 and a39, so
+their verify jobs are `ensvrfy_u39` and `ensvrfy_a39`. universes139's cases run on its fetched production records
+(`fetch-20261221T172333Z/s.out.txt`). setA139 has no production PW yet, so its preflight and sacct cases run on
+records the test makes to its 50-member shape; they are re-run on its real fetch before its first verify GO. cresp139
+still STOPs: its own hook certifies it.
+**The verifier's R1 rule (ROSTER139-R1-A-1222, 2026-12-22, eav139).** The bound `class_verify_roster139.py` used to
+refuse every roster row that shares a release file name, which is every member of laterals139, periods139, seeds139
+and universes139, so a verify of any of them would have ended REFUSED. None had run. It now allows the overlap within
+the same class and checks that no product is the 135 file; see `../class-verifier-20261209/README.md`. Its new digest
+moves the login's and the launcher's pins, so a GO written against the earlier launcher does not start this one.
 Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
 The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
+
+**setA139b2, setA139b3 and setA139b4 (set A's added replicas, eav139, 2026-12-22)** are listed too, with tags a39b2,
+a39b3 and a39b4 from `run_arrays_a.py`. The guard and the manifest hook already admit them (#2560). The login's own
+job-name rule allowed a tag of at most three characters and would have stopped `ensvrfy_a39b2` before its sbatch, so it
+now allows five. The batches have no production PW yet, so their preflight and sacct cases run on made records at their
+real sizes: 640, 640 and 670 members, in 40, 40 and 42 tasks of 16, as batch 1 ran. **Time:** the guard took
+68 s for laterals139 (10 members, 71,496 files in the PW), 60 s for set A's batch 1 (50, 19,604), 161 s for seeds139
+(80, 116,549), 161 s for universes139 (175, 26,308) and 163 s for the 135 universes (175, 81,475; job 63000716). Fits
+on members and files give 6 to 9 minutes for a batch, and universes139's time per member about 10, inside the job's
+30-minute limit. A batch's PW
+should hold under 30,000 files: a deploy of fixed size, about 19,100, and the runs. Before b2's GO, put its real file
+count in the form and check the login's lock step against it.
 
 ## Gates before the one sbatch (`login_verify.sh`)
 
@@ -1010,7 +1039,10 @@ it now passes as a plain test.
 - login: `bash -s <M'> f0 f0 <PW name> <gate dir> <gate sha256>`.
 - job: `sbatch_verify.sh <PW> <M'> f0 <VDIR> f0 <gate dir> <gate sha256>`.
 - guard: `verify_guard.py --pw PW --class f0 --vdir VDIR --mode f0 --gate-dir <gate dir> --expect-gate-sha256 <sha>`.
-- `<gate dir>` is `preverdict-run-<YYYYMMDD>`. `<gate sha256>` is the sha256 of the committed receipt
+- `<gate dir>` is `preverdict-run-<YYYYMMDD>`, with at most one `-<a-z>` suffix (exactly
+  `^preverdict-run-[0-9]{8}(-[a-z])?$` in the connect, login and sbatch, and the same names by `fullmatch` in
+  `verify_guard.F0_GATE_DIR_RE` and `verify_f0_class.GATE_DIR_RE`; DIR-RULING-F0-GATEDIR-SUFFIX-1220, for
+  `preverdict-run-20261220-b`). `<gate sha256>` is the sha256 of the committed receipt
   `../f0-20261213/gates/<gate dir>/out.txt` at M', named in the GO.
 
 **The login's changes** (the other gates are as in verify mode):
@@ -1142,3 +1174,60 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
   - power skips 0. The one skip is test_verify_guard's "no os.chflags on this platform" (Linux), the same in mirror
     and live;
   - the six re-anchored mutants: 6/6 killed by test failures.
+
+## Sparse deploy (DIR-OK-SPARSE-DEPLOY-DESIGN-1220, 2026-12-20)
+
+The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.
+
+## The run periods are verified in parts (PERIODS-PARTS-1222, eav139, 2026-12-22)
+
+**Why.** The roster class C_PL,5D has 33 members on two code sets. The 3 centrals keep their run, `periods139`. The 30
+replicas are rerun at the KNOWN_ISSUES 113 fix as `periods139r`. Verified whole, `periods139` would pass its 30 replicas
+without the fix. So each run is verified for its own members only, and `class_join_roster139.py` joins the two reports.
+
+**The part files.** `parts/periods139.json` and `parts/periods139r.json` (`ensemble-class-part/1`) each name the class, the
+roster, the run folder, the part's members (3 centrals, 30 replicas), and their validation, producer commit and code set.
+Every value is the committed table's, except the run folder's name, which is the production fetch's or submit's
+(`tests/test_periods_parts.py`; it also checks that the two parts are the class and share no member). They name cluster
+products, so `verify_receipt_artifacts.py` holds an exemption at each sha256: a changed file needs a new one from the
+director.
+
+**Who refuses what.**
+- **The hook** (`class_manifest_arrays_a.py --part PART.json --expect-part-sha256 SHA`): `periods139` and `periods139r`
+  need the option and no other class takes it. It reads and judges every record as before, then writes only the part's
+  members and their witnesses. A member the run lacks refuses. It prints the part, its sha256 and how many members and
+  witnesses it left out.
+- **The guard:** finds the part file itself (`PART_FILES`) and passes it to the hook and to the verifier. Without one it
+  stops before the write lock. The hook's printed command must carry the same part, and `guard.json` records it.
+- **The login:** the part file is a bound file. For these two classes the login stops before any job if the file isn't
+  bound or names another run folder.
+
+**periods139r** came in one change, once its production run had a folder: its part file, its `PART_FILES` entry, its bound
+row, its exemptions, and its class and job tag (`p39r`) in the login. A run-period class without a part file still
+refuses. The rerun is verified only after its production has ended and been accepted.
+Mutants at b0c2f8934e6dc5f0e7d4110c01158b87b967f054: 50 of 50 here and 41 of 41 of the login's class list killed
+(`tests/mutants-periods_parts-results-20261222b.txt`, `tests/mutants-scripts_roster139-results-20261222b.txt`).
+
+**Tests and mutants:** `PeriodsHook` in `../arrays-a-20261210/tests/test_class_manifest_arrays_a.py`, `PartSandbox`,
+`PartSandboxRerun`, `PartlessSandbox` and `WholeClassTakesNoPart` in `tests/test_verify_guard.py`, `tests/test_periods_parts.py`, and the
+runner `tests/mutants_periods_parts.py`.
+
+## One config file in the clone (L39's failed verify, eav139, 2026-12-22)
+
+**What failed.** The L39 verify (job 63674962) ended FAILED 2:0 after 55 s, before any member was checked:
+`STOP: Refused: the clone's .git/config sets 'worktree': refused before the one git launch`
+(`../arrays-a-run-20261211/l39-fetch-20261222T094858Z/` on run/eav139-ls39-20261222, commit db7d8566). The guard refuses a
+second git config, which it does not read. The login's own `git sparse-checkout set` turns on
+`extensions.worktreeConfig` and writes `.git/config.worktree`. So every verify of `laterals139`, `seeds139`, `setA139`,
+`periods139` or `universes139` through the sparse login would have stopped there. The other modes skip that check.
+
+**The change is in `login_verify.sh` only** (the director's ruling, 2026-12-22; the guard is unchanged):
+- right after the checkout it logs `config.worktree`, copies its three settings to `.git/config`, unsets
+  `extensions.worktreeConfig` and removes the file;
+- the existing checks (clean at M', the cone, `index.sparse`) now run on the rewritten clone;
+- before any sbatch it stops if `.git/config` names a worktree, or if `.git` has `config.worktree` or `commondir`. This
+  runs under NERSC's own git, which a local test can't stand in for.
+
+**Tests.** `tests/test_login_sparse_config.py` runs the login's own lines with real git and gives the clone to the guard's
+real `git_setup`: admitted as shipped, and refused with L39's exact message on the old lines. Mutants:
+`tests/mutants_login_sparse_config.py`, one or more per new line.

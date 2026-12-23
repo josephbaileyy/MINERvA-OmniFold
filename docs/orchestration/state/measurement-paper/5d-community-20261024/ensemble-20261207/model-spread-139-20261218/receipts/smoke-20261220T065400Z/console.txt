@@ -1,0 +1,5 @@
+blinding: 17 bound table files and the login snapshot name no .tape path
+pins: the 37 bound files are their blobs at M
+gates passed: launcher 944a7c27ba3267c03e00f712c454b413929a0b05da496bb0693a84ee1c3d9e19, mode smoke, script db78fc5ed6b16d6ead0930360337f8ee202bacdfcb5f61f9e7bca76885226715, token ACK-COV2D-MS139SMOKE-20261220T065027Z, fleet omni-fleet, cert 70364s
+OUT=/Users/josephbailey/lr-data/ensemble-ms139/smoke-20261220T065400Z
+step s ssh_rc=0 (output not shown: commit OUT first)

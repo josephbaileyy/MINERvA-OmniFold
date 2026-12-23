@@ -1,0 +1,12 @@
+u39 debug fetch verdict (GO-U39-FETCH-976-1221; token ACK-COV2D-U39FETCH976-20261221T023159Z; read after the unread commit f772b499)
+launcher connect_arrays_a e78a99c7 (login a6b6018f, fetch 1c45f5fb) from /home/agent/run-ibuchi-976bc4dc at M=976bc4dcf240f4050921d8a87eb3a6651f03862c
+check-only rc 0 02:32:19Z; ONE fetch rc 0 02:32:24-02:32:27Z; s.out sha256 9259c23d07c519f5709f33d59315ef7ad74598e4244ac504a701c2ae0e35f90f, s.err empty
+job 63560508 ensarradbg_u39 COMPLETED 0:0 (21:57:29-22:13:46Z UTC, 977 s of 1800); steps make-table + 4 members all COMPLETED 0:0
+wrapper head=976bc4dc porcelain=[]; producer 4231b14d porcelain=[]
+S1_Flux_0             PASS  error null  (s.out:280)
+S1_MinosEfficiency_0  PASS  error null  (s.out:430)
+S1_2p2h_0             PASS  error null  (s.out:205)
+S1_GEANT_Neutron_1    PASS  error null  (s.out:355)
+debug-run.json: deploy_commit 976bc4dcf240f4050921d8a87eb3a6651f03862c (s.out:462), pass_all true (s.out:575), producer_commit 4231b14d (s.out:577)
+each member ran with --input-manifest + --expect-input-manifest-sha256 and has no error: the R3 C-INPUT STOP (84e664d7) is gone at M
+VERDICT: PASS (4/4 members PASS, deploy_commit == M, no C-INPUT STOP)

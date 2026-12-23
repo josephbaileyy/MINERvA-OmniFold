@@ -1,0 +1,3 @@
+# ensemble-class-manifest/2
+member	reference_sha256	done	done_sha256	product	product_sha256	side	side_sha256	column	column_sha256	attempt	rejected_attempts	rerun_sha256
+data_b-_j-.npz	5beac1b52a25df38e227a4114b79f82116bd23f240dd77020742bc1166c255ec	main/r1/ensemble_data.done	a4ae15b7a96d68c842cb2605e3f0be3274d6b4e146ec9cd17f871877a941f3d5	main/r1/product/data_b-_j-.npz	91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365	main/r1/product/ensemble-union/data_b-_j-.union.npz	72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16	main/r1/product/ensemble-columns/data_b-_j-.w.npz	db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5	main/r1	-	-

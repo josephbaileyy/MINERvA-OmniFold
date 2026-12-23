@@ -1,0 +1,19 @@
+{
+ "controls": {
+  "sqrt_trace_unfixed": 1.8063275905782307e-39
+ },
+ "units": {
+  "max_rel_dev_of_replica_mean": 0.008267760670929825
+ },
+ "sqrt_trace": {
+  "produced": 1.8063275905782307e-39,
+  "fixed": 4.5251663944057565e-39,
+  "ratio": 2.505174818791971
+ },
+ "sigma_EW_change_pct": {
+  "min": -0.03892566476032533,
+  "median": 0.01921442198342671,
+  "max": 1.3146667081906038,
+  "argmax_abs_row": 11
+ }
+}

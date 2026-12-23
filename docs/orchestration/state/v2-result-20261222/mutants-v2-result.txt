@@ -1,0 +1,24 @@
+unbroken: 0 ['Ran 9 tests in 0.513s']
+CAUGHT   a file isn't checked | FAIL: test_each_file_is_the_pinned_one (test_v2_result.Result.test_each_file_is_the_pinned_one)
+CAUGHT   another readout passes | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   a missing control passes | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   other cells pass | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   the readout of another block passes | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   a block made with another C_resp passes | FAIL: test_the_readout_is_the_tools_and_of_these_files (test_v2_result.Result.test_the_readout_is_the_tools_and_of_these
+CAUGHT   a run that didn't end with 0 passes | FAIL: test_the_block_is_from_one_good_run_of_version_2 (test_v2_result.Result.test_the_block_is_from_one_good_run_of_ver
+CAUGHT   another command's record passes | FAIL: test_the_block_is_from_one_good_run_of_version_2 (test_v2_result.Result.test_the_block_is_from_one_good_run_of_ver
+CAUGHT   another profile's record passes | FAIL: test_the_block_is_from_one_good_run_of_version_2 (test_v2_result.Result.test_the_block_is_from_one_good_run_of_ver
+CAUGHT   files from two places pass | FAIL: test_the_block_is_from_one_good_run_of_version_2 (test_v2_result.Result.test_the_block_is_from_one_good_run_of_ver
+CAUGHT   a file of version 1 passes | FAIL: test_the_block_is_from_one_good_run_of_version_2 (test_v2_result.Result.test_the_block_is_from_one_good_run_of_ver
+CAUGHT   the run's record isn't looked at | FAIL: test_each_file_is_the_pinned_one (test_v2_result.Result.test_each_file_is_the_pinned_one)
+CAUGHT   C_resp's own array isn't compared | FAIL: test_another_matrix_is_refused (test_v2_result.Result.test_another_matrix_is_refused)
+CAUGHT   single precision passes | FAIL: test_another_matrix_is_refused (test_v2_result.Result.test_another_matrix_is_refused)
+CAUGHT   the two matrices are swapped | ERROR: test_it_holds_the_blocks_and_c_resps_own_arrays (test_v2_result.Result.test_it_holds_the_blocks_and_c_resps_own_a
+CAUGHT   nopl is C_resp | ERROR: test_it_holds_the_blocks_and_c_resps_own_arrays (test_v2_result.Result.test_it_holds_the_blocks_and_c_resps_own_a
+CAUGHT   the difference isn't checked | FAIL: test_another_matrix_is_refused (test_v2_result.Result.test_another_matrix_is_refused)
+CAUGHT   the difference is checked loosely | FAIL: test_another_matrix_is_refused (test_v2_result.Result.test_another_matrix_is_refused)
+CAUGHT   its reader's checks don't run | FAIL: test_never_over_a_file_made_meanwhile (test_v2_result.Result.test_never_over_a_file_made_meanwhile)
+CAUGHT   it writes over a file | ERROR: test_never_over_another_file (test_v2_result.Result.test_never_over_another_file)
+CAUGHT   it writes over a file made meanwhile | FAIL: test_never_over_a_file_made_meanwhile (test_v2_result.Result.test_never_over_a_file_made_meanwhile)
+CAUGHT   the printed sha256 is another | FAIL: test_it_holds_the_blocks_and_c_resps_own_arrays (test_v2_result.Result.test_it_holds_the_blocks_and_c_resps_own_ar
+all caught (22 broken copies)

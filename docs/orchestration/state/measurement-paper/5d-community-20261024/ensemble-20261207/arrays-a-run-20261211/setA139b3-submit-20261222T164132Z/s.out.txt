@@ -1,0 +1,77 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it before its setup)
+host=login30 start=2026-12-22T16:41:36Z M=9a61ac61e52052be80f1fa7af31ea56bcf5b5864 mode=submit class=setA139b3 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z
+squeue: [63691284_[20-39] ensarra_rep_a39b2 PENDING 30:00 1;63691283_20 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_21 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_38 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_39 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_25 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_26 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_27 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_28 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_29 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_30 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_31 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_32 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_33 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_34 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_35 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_36 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_37 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_23 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_24 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_22 ensarra_main_a39b2 RUNNING 1:15:00 1]
+host=login30 start=2026-12-22T16:41:38Z M=9a61ac61e52052be80f1fa7af31ea56bcf5b5864 mode=submit class=setA139b3 pid=1385284
+git: git version 2.51.3
+wrapper porcelain=[] head=9a61ac61e52052be80f1fa7af31ea56bcf5b5864
+wrapper cone=[2d-unfolding docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot2-fetch-20261210T161657Z docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z nd-unfolding ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-producer.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-wrapper.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-laterals139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periodsfix.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139b2.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139b3.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA139b4.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_data_fix.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ensemble/periodfix/ens_period_fix.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer 1a08792570e688c0ff428a5d0c57848559b49531 porcelain=[] head=1a08792570e688c0ff428a5d0c57848559b49531
+producer cone=[2d-unfolding nd-unfolding ] index.sparse=false
+deploy_inodes=19996 cap=30000
+arrays-a-setA139b3.json: OK
+table /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z/tables/arrays-a-setA139b3.json:b93149fcdf0b48fddd8faf7304edc0cfcdae8e72f493e13891d096eae3259d41
+plan /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T164136Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json:32cc8ef3e6cb76e2450aafed47fd784c5ad855f30e50dd785175569a296f8c7f
+gates: class setA139b3, 640 members, 40 tasks of 16, 3 reads checked, held 70.25 node-h
+{"preflight": "PASS", "n_tasks": 40, "held_node_h": 70.25, "time_limit": "01:15:00", "repeat_time_limit": "00:30:00", "first_time_limit": "00:15:00", "array_max_concurrent": 20, "scratch_need_kib": 116229673}
+plan: tasks=40 tl=01:15:00 repeat_tl=00:30:00 first_tl=00:15:00 concurrent=20 held_node_h=70.25 scratch_need_kib=116229673
+== iris
+m3246_g             2184.1            90000.0    170034.0     180000.0
+balance_node_h=180000.0 - 170034.0 this=70.25 live_others=70.50 [a39b2] rc=0
+== lfs quota
+      /pscratch 19346287364  21474836480 32212254720       - 9095627  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+squeue: [63691284_[20-39] ensarra_rep_a39b2 PENDING 30:00 1;63691283_20 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_21 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_38 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_39 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_25 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_26 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_27 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_28 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_29 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_30 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_31 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_32 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_33 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_34 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_35 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_36 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_37 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_23 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_24 ensarra_main_a39b2 RUNNING 1:15:00 1;63691283_22 ensarra_main_a39b2 RUNNING 1:15:00 1]
+first 63695598 (held)
+main 63695600 array 0-39%20 (afterok 63695598)
+repeat 63695602 array 0-39%20 (aftercorr 63695600)
+63695598 records=1 JobName=ensarra_first_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:15:00
+63695600 records=1 ArrayJobId=63695600 ArrayTaskId=0-39%20 ArrayTaskThrottle=20 JobName=ensarra_main_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=01:15:00
+63695602 records=11 ArrayJobId=63695602 ArrayTaskId=10-39%20 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=9 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=8 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=7 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=6 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=5 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=4 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=3 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=2 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=1 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00 ArrayJobId=63695602 ArrayTaskId=0 ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00
+cancelled ids=[63695598 63695600 63695602] names=[ensarra_first_a39b3 ensarra_main_a39b3 ensarra_rep_a39b3] queue after=[]
+STOP job 63695602 has 11 records, not one (every element must still be pending)
+end=2026-12-22T16:43:27Z

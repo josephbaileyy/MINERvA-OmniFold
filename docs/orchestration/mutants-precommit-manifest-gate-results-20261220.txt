@@ -1,0 +1,13 @@
+# mutants_precommit_manifest_gate.py, run 2026-12-20T06:42:11Z by infra-247 in /home/agent/wt-infra247 (branch infra247/manifest-hook-gate-20261220, base a6acb7ac1ac7)
+# sha256 .githooks/pre-commit 886c2e3cd92baa0784a7ac2bed2e74750426f6e052b184a0acb14c3474c620cc
+# sha256 test_precommit_manifest_gate.py 78889c921ab91c7a345f5925452bf3a35fe79774cdd93e38571a6b80bee67562
+# sha256 mutants_precommit_manifest_gate.py 2154749d8edecf33716ded0ce9f9789ff4a07ac51fe8b4704245211686409c50
+# /usr/bin/python3 3.12.3; unmutated suite: Ran 9 tests in 0.633s  OK 
+KILLED   M1 committed-only instead of the index object: FAIL: test_1_a_new_file_staged_without_MANIFEST_fails (__main__.TheGateActsOnTheIndex.test_1_a_new_file_staged_without_MANIFEST_fails)
+KILLED   M2 --at-sha HEAD (the parent) instead of the index object: FAIL: test_1_a_new_file_staged_without_MANIFEST_fails (__main__.TheGateActsOnTheIndex.test_1_a_new_file_staged_without_MANIFEST_fails)
+KILLED   M3 gate on every staged path (no --diff-filter=ADR): FAIL: test_4_a_modify_only_commit_keeps_the_gate_closed (__main__.TheGateActsOnTheIndex.test_4_a_modify_only_commit_keeps_the_gate_closed)
+KILLED   M4 classifier inputs ignored: FAIL: test_5_a_staged_overrides_change_opens_the_gate (__main__.TheGateActsOnTheIndex.test_5_a_staged_overrides_change_opens_the_gate)
+KILLED   M5 gate never opens: FAIL: test_1_a_new_file_staged_without_MANIFEST_fails (__main__.TheGateActsOnTheIndex.test_1_a_new_file_staged_without_MANIFEST_fails)
+KILLED   M6 the check bypasses run() (its failure discarded): FAIL: test_1_a_new_file_staged_without_MANIFEST_fails (__main__.TheGateActsOnTheIndex.test_1_a_new_file_staged_without_MANIFEST_fails)
+MUTANTS 6/6 killed
+# exit=0

@@ -297,6 +297,23 @@ run "state-receipt-names self-test" python3 docs/orchestration/state_receipt_nam
 run "bounded control plane"        python3 docs/orchestration/control_plane_lint.py
 run "control-plane self-test"      python3 docs/orchestration/control_plane_lint.py --self-test
 run "manifest inventory self-test" python3 docs/orchestration/generate_manifest.py --self-test
+# >>> MANIFEST gate (DIR-OK-MANIFEST-HOOK-DESIGN-1220; tests: docs/orchestration/test_precommit_manifest_gate.py)
+# MANIFEST current for the STAGED tree. Runs only when this commit changes the path set (a staged Add, Delete or
+# Rename anywhere) or a classifier input (MANIFEST-overrides.tsv, generate_manifest.py). It reads the INDEX through a
+# throwaway commit object (no ref, never the working tree): an untracked file cannot fail it, and a MANIFEST.tsv that
+# was regenerated but not staged cannot pass it -- `--check --committed-only` passes that case with a WARNING (rc 0),
+# measured 2026-12-20. Why: 18 of the last 40 failed record-checks runs (2026-12-15..20) logged MANIFEST OUT OF DATE.
+# A committer who did nothing wrong can always pass: `python3 docs/orchestration/generate_manifest.py`, then stage
+# docs/orchestration/MANIFEST.tsv. About 8 s when the gate opens, 0 s otherwise. A commit that only Modifies files can
+# still move a row (class/kind/event_status); CI's whole-tree check catches that. No pipe into grep (SIGPIPE under
+# pipefail could turn "staged" into "not staged").
+manifest_paths="$(git diff --cached --name-only --diff-filter=ADR 2>/dev/null || true)"
+manifest_inputs="$(git diff --cached --name-only -- docs/orchestration/MANIFEST-overrides.tsv docs/orchestration/generate_manifest.py 2>/dev/null || true)"
+if [ -n "$manifest_paths$manifest_inputs" ]; then
+  manifest_obj="$(git commit-tree "$(git write-tree)" -p HEAD -m 'pre-commit MANIFEST probe' 2>/dev/null || true)"
+  run "MANIFEST current (staged tree)" python3 docs/orchestration/generate_manifest.py --check --at-sha "${manifest_obj:-UNRESOLVED-INDEX}"
+fi
+# <<< MANIFEST gate
 # ssh-keygen -L output (a cert listing) never enters the tree: the compute-director's ruling of 2026-12-10. Staged
 # files only, so a committer who did nothing wrong can always pass (replace the listing with one line).
 run "no ssh-keygen -L output"      python3 docs/orchestration/cert_output_lint.py
@@ -316,8 +333,9 @@ run "cert-output self-test"        python3 docs/orchestration/cert_output_lint.p
 # WHERE THESE RUN: here, and on every pull request to main in .github/workflows/record-checks.yml (Joseph chose a
 # CI check, DECISION-20261023-joseph-2d-refined-integrate-ci.md item 4), which runs every `run` line of this file
 # plus test_registry.py, with `--base origin/<base>` for the two checks that compare a change with its base.
-# Worktree commits in this clone still run the hook at the absolute core.hooksPath (the shared checkout's
-# .githooks, which lags main), so run `bash .githooks/pre-commit` from the branch's worktree before pushing.
+# Worktree commits in this clone run the hooks at the absolute core.hooksPath, a read-only export of origin/main's
+# .githooks refreshed after each merge (INFRA-HOOKSPATH-O3-1221). A branch's own .githooks edits therefore do not run
+# at commit time: run `bash .githooks/pre-commit` from the branch's worktree before pushing such a change.
 # Local-only checks and the reasons: RECORDS-RULES.md, "Where the checks run".
 # Measured 2026-10-22 on this branch's tree (macOS, python 3.12, a loaded machine): the three plain checks 1.3 s,
 # 5.3 s, 0.1 s (always run); the three self-tests 4.9 s, 5.7 s, 1.7 s (run only when tools/registry/** or

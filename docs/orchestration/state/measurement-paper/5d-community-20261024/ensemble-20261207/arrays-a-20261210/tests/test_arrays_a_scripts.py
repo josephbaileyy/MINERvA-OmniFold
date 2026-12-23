@@ -95,7 +95,10 @@ class Pins(unittest.TestCase):
             fake = Path(d) / PKG / "tables"
             fake.mkdir(parents=True)
             (fake / "arrays-a-setA139.json").write_text("{}\n")
-            with unittest.mock.patch.object(fill, "REPO", Path(d)), contextlib.redirect_stdout(io.StringIO()) as out:
+            # setA139 LANDED (2026-12-22): the rule is tested on it put back
+            with unittest.mock.patch.object(fill, "REPO", Path(d)), \
+                    unittest.mock.patch.object(fill, "PENDING", ("setA139",)), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(fill.main(["--check"]), 1)
             self.assertIn("still PENDING but its table exists", out.getvalue())
 
@@ -226,11 +229,18 @@ class Pins(unittest.TestCase):
         self.assertEqual(mt.LAT139_PRODUCER, cresp)
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = periods139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [mt.PER139_PRODUCER])
+        # the run periods' fix validation and its replicas rerun at the seeds' producer too (their tables' producer_commit)
+        self.assertEqual(re.findall(r'^if \[\[ "\$CLS" =~ \^periods\(fix\|139r\)\$ \]\]; then PRODUCER=([0-9a-f]{40}); fi$', text,
+                                    flags=re.M), [seeds])
+        self.assertEqual(json.loads((PKG_DIR / "tables" / "arrays-a-periodsfix.json").read_text())["producer_commit"], seeds)
         # seeds139 at the seeds' producer (C-SAMECODE binds seeds135's executed set; DIR-RULING-SEEDS135-RUN-1218)
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = seeds139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [seeds])
-        # default, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139, seeds139
-        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 9)
+        # set A's batches at setA139's producer, through its tag
+        self.assertEqual(re.findall(r'^if \[\[ "\$CLS" =~ \^setA139b\[234\]\$ \]\]; then PRODUCER=([0-9a-f]{40}); PTAG=([a-z0-9-]+); fi$',
+                                    text, flags=re.M), [(SETA_PRODUCER, "producer-abdc88c5-ki113")])
+        # default, seeds, cresp135, setA, cresp139, setA139, its batches, laterals139, periods139, periods' fix, seeds139
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 11)
 
     def test_the_login_names_the_setA_tables_producer_and_its_tag(self):
         """setA (LANE 2) runs at P'', its table's producer_commit, which only the protected tag reaches: the login names
@@ -278,7 +288,8 @@ class JobScript(unittest.TestCase):
         self.job = self.d / "sbatch_arrays_a.sh"
         self.job.write_text(src.replace(old, f"PY={self.d}/bin/python3 ", 1))
         fake_bin(self.d, "git", f'''echo "git $*" >> {self.log}
-case "$3" in rev-parse) if [[ $2 == */wrapper ]]; then echo {M}; else basename "$2" | sed s/producer-//; fi ;; status) ;; esac''')
+case "$3" in rev-parse) if [[ $2 == */wrapper ]]; then echo {M}; else basename "$2" | sed s/producer-//; fi ;;
+  status) case "$2" in *"/${{T_UNTRACKED:-none}}"*) case "$*" in *" --untracked-files=all") echo "?? nd-unfolding/x.py" ;; esac ;; esac ;; esac''')
         fake_bin(self.d, "scontrol", f'echo "scontrol $*" >> {self.log}; [ "$1" = show ] && echo "JobId=$3 ExcNodeList=nid1"; exit 0')
         fake_bin(self.d, "hostname", "echo nid1")
         fake_bin(self.d, "python3", f'''if [ "$1" = -I ] && [ "$2" = -c ]; then case "$3" in
@@ -357,6 +368,15 @@ exit ${{T_DRV:-0}}''')
         # the driver parses that argv (a usage error would be the smoke's first failure)
         a = ra.parse(want.split()[4:])
         self.assertEqual((a.which, a.cls, a.plan, a.debug_receipt), ("debug", CLS, None, None))
+
+    def test_an_untracked_file_in_either_clone_stops_whatever_git_is_configured_to_hide(self):
+        """KI 152: status is asked for untracked files, so status.showUntrackedFiles=no cannot hide one"""
+        for tree, needle in (("wrapper", "STOP the wrapper is not clean at M"), ("producer-", "is not clean at its commit")):
+            with self.subTest(tree):
+                self.log.unlink(missing_ok=True)
+                r = self.go(self.dbg_pw, M, CLS, "debug", "T:" + "1" * 64, T_UNTRACKED=tree)
+                self.assertEqual((r.returncode, self.driver_calls()), (2, []), r.stdout)
+                self.assertIn(needle, r.stdout)
 
     def test_a_production_pass_passes_plan_and_receipt(self):
         for which in ("first", "main", "repeat"):
@@ -471,6 +491,21 @@ exit ${{T_DRV:-0}}''')
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 [drv] = self.driver_calls()
                 self.assertIn(f"--pass {which} --class setA139 --pw {prod} ", drv)
+
+    def test_the_setA139_batches_run_every_pass(self):
+        for cls in ("setA139b2", "setA139b3", "setA139b4"):
+            dbg = self.make_pw(f"ensemble-debug-arraysa-{cls}-20261210T120000Z", marker=True)
+            prod = self.make_pw(f"ensemble-arraysa-{cls}-20261210T120000Z")
+            rest = ("P:" + "2" * 64, "R:" + "3" * 64)
+            for which in ("debug", "first", "main", "repeat"):
+                with self.subTest(cls=cls, which=which):
+                    self.log.unlink(missing_ok=True)
+                    pw = dbg if which == "debug" else prod
+                    r = self.go(pw, M, cls, which, "T:" + "1" * 64, *(() if which == "debug" else rest),
+                                **({} if which == "debug" else {"SLURM_ARRAY_TASK_ID": "0"}))
+                    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                    [drv] = self.driver_calls()
+                    self.assertIn(f"--pass {which} --class {cls} --pw {pw} ", drv)
 
     def test_the_seeds139_class_runs_every_pass(self):
         """seeds139 (DIR-RULING-SEEDS135-RUN-1218): the job script takes seeds139 in every pass (read 1 of the seeds139
@@ -681,19 +716,25 @@ class Login(unittest.TestCase):
         (self.d / "ps").mkdir()
         log = self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}") {" ".join(PLAN_READS)}) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then set -- clone --quiet "${{@: -2:1}}" "${{@: -1}}"; mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}") {" ".join(PLAN_READS)}) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = --version ]; then echo "${{T_GITV-git version 2.43.0}}"; exit 0; fi
 dir=$2; shift 2
 case "$1" in
+  sparse-checkout) case "$2" in set) cat > "$dir/.cone"; echo "$*" > "$dir/.coneargs" ;; list) cat "$dir/.cone" ;; esac ;;
+  config) echo "${{T_IDXSPARSE-false}}" ;;
   checkout) echo "$4" > "$dir/.head" ;;
   rev-parse) case "$*" in *refs/tags/*) [ -n "${{T_TAG_MISSING:-}}" ] && exit 1; echo "${{T_TAG:-{SETA_PRODUCER}}}"; exit 0 ;; esac
+    case "$dir" in */producer-*) [ -n "${{T_PRODHEAD:-}}" ] && {{ echo "$T_PRODHEAD"; exit 0; }} ;; esac
     if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
-  status) ;;
-  worktree) mkdir -p "$5" ;;
+  status) case "$dir" in */producer-*) [ -z "${{T_PRODDIRTY:-}}" ] || echo "$T_PRODDIRTY" ;; esac ;;
+  worktree) p="${{@: -2:1}}"; mkdir -p "$p"; echo "${{@: -1}}" > "$p/.head" ;;
 esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensarra_main_uni ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-11T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
-[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
+env | grep -qE '^(SQUEUE|SACCT|SCANCEL|SCONTROL)_|^SLURM_(CLUSTERS|BITSTR_LEN|TIME_FORMAT)=' && echo "squeue saw a filter" >> {log}
+[ -n "${{T_LIVE2:-}}" ] && [ "$(grep -c "^squeue --me" {log})" -ge 2 ] && {{ echo "$T_LIVE2"; exit 0; }}
+[ -n "${{T_LIVE:-}}" ] && echo "$T_LIVE"; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", '[ -n "${T_IRIS+x}" ] && { printf "%b\\n" "$T_IRIS"; exit 0; }\n'
                                 'echo "user x y z"; echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
@@ -715,6 +756,7 @@ echo $id''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 [ "$1" = release ] && touch {self.d}/released
 [ "$1" = show ] && [ -n "${{T_SLOWDIAG:-}}" ] && [ -f {self.d}/released ] && sleep 30
+[ "$1" = show ] && [ -f {self.d}/records.$3 ] && {{ cat {self.d}/records.$3; exit 0; }}
 if [ "$1" = show ]; then
   rec=$(cat {self.d}/job.$3) || exit 1
   t=${{T_TL:-$(cat {self.d}/tl.$3 2>/dev/null)}}; [ -n "$t" ] && rec=$(sed "s/TimeLimit=[^ ]*/TimeLimit=$t/" <<< "$rec")
@@ -723,7 +765,7 @@ if [ "$1" = show ]; then
 fi
 exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SCANCEL_RC:-0}}')
-        fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index($2, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
+        fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index(\" \" $0, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
                                 "exit 2 ;; 'quota:'*gsub*|'iris:'*m3246_g*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
                                 'exec /usr/bin/awk "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
@@ -1003,6 +1045,203 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertEqual(self.sbatches(), [])
 
+    #: DIR-RULING ENSARRA-OVERLAP-1222: the only classes that may be live beside each other, by exact job tag
+    OVERLAP = {"cresp139": "c39", "periods139": "p39", "setA139": "a39", "setA139b2": "a39b2", "setA139b3": "a39b3",
+               "setA139b4": "a39b4", "periodsfix": "pfx", "periods139r": "p39r"}
+    #: the listed classes a login still launches: periods139 is superseded (its tag stays on the list)
+    RUNS = {c: t for c, t in OVERLAP.items() if c != "periods139"}
+
+    def live(self, cls, *lines, mode="debug", tail="RUNNING 1:00 1"):
+        """One login of <cls> with these live jobs: (the login's result, True if it went past the live-job rule)."""
+        self.clear()
+        args = (M, mode, cls) if mode == "debug" else (M, mode, cls, self.receipt().replace(
+            f"arraysa-{CLS}", f"arraysa-{'setA139b2' if cls in ('setA139b3', 'setA139b4') else cls}"))
+        r = self.go(*args, T_USED="999.5", T_LIVE="\n".join(f"{i} {n} {tail}" for i, n in enumerate(lines, 7)))
+        self.assertEqual((r.returncode, self.sbatches()), (2, []))            # the balance stops the ones that go on
+        past = "sacct" in self.calls()                     # sacct is the very next command after the rule
+        self.assertEqual(past, bool(self.pws(f"ensemble-{'debug-' if mode == 'debug' else ''}arraysa-{cls}-")), r.stdout)
+        return r, past
+
+    def test_the_overlap_list_is_the_directors(self):
+        s = (PKG_DIR / "login_arrays_a.sh").read_text()
+        self.assertEqual(re.findall(r"^OVERLAP='([^']*)'$", s, re.M), ["c39 p39 a39 a39b2 a39b3 a39b4 pfx p39r"])
+        self.assertEqual({c: ra.job_names(c)["main"].removeprefix("ensarra_main_") for c in self.OVERLAP}, self.OVERLAP)
+        # the gate is CALLED twice: before anything is made, and again just before the job names and the first sbatch
+        first, second = (m.start() for m in re.finditer(r"^overlap_gate$", s, re.M))
+        names = s.index('NAMES=("${J}dbg_$TAG")')
+        self.assertLess(first, s.index('\nmkdir "$PW"'))
+        self.assertLess(s.index('\nmkdir "$PW"'), second)
+        self.assertLess(second, names)
+        self.assertLess(names, s.index("$(sbatch "))
+
+    def test_listed_classes_may_be_live_beside_each_other(self):
+        for cls, tag in self.RUNS.items():
+            others = [f"ensarra_main_{t}" for t in self.OVERLAP.values() if t != tag] + \
+                     [f"ensarradbg_{t}" for t in self.OVERLAP.values() if t != tag]
+            for mode in ("debug", "submit"):
+                with self.subTest(cls=cls, mode=mode):
+                    r, past = self.live(cls, *others, mode=mode)
+                    self.assertTrue(past, r.stdout)
+
+    def test_a_near_miss_of_the_periods_tags_stops(self):
+        """Exact tags only: neither p39 nor p39r matches the other, and nothing else that begins or ends like them."""
+        for name in ("pfx2", "pf", "xpfx", "p39r2", "p39rr", "p3", "p39x"):
+            with self.subTest(name):
+                r, past = self.live("cresp139", f"ensarra_main_{name}")
+                self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                self.assertIn(f"STOP a live ensarra job's name is not this package's: ensarra_main_{name}\n", r.stdout)
+        self.assertTrue(self.live("periods139r", "ensarra_main_p39")[1])               # another class
+        r, past = self.live("periods139r", "ensarra_main_p39", "ensarra_main_p39r")
+        self.assertFalse(past)
+        self.assertIn("STOP a job of this class (periods139r) is queued or running: ensarra_main_p39r\n", r.stdout)
+
+    def test_each_class_deploys_its_own_producer(self):
+        """The producer worktree is the class's: its table's producer_commit, or for a class whose table is not on main
+        yet (the login goes on to stop at "copy the class table") the one the driver holds its table to."""
+        for cls in (c for c in ra.CLASSES if c not in ra.SUPERSEDED):
+            f = PKG_DIR / "tables" / ra.table_name(cls)
+            want = json.loads(f.read_text())["producer_commit"] if f.exists() else {"periods139r": ra.P139R_PRODUCER}[cls]
+            with self.subTest(cls):
+                self.clear()
+                r = self.go(M, "debug", cls, T_TAG=want)
+                self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [want], r.stdout[-400:])
+                # the deployed clone is AT it, and the login went on to submit (review of #2638, D13)
+                self.assertIn(f"\nproducer {want} porcelain=[] head={want}\n", r.stdout)
+                self.assertEqual((r.returncode, len(self.sbatches())), (0, 1), r.stdout[-400:])
+
+    def test_a_producer_clone_at_another_commit_or_not_clean_is_not_submitted(self):
+        for env in ({"T_PRODHEAD": "e" * 40}, {"T_PRODDIRTY": " M nd-unfolding/s5p_numerics.py"}):
+            with self.subTest(env):
+                self.clear()
+                r = self.go(M, "debug", "periods139r", T_TAG=ra.P139R_PRODUCER, **env)
+                self.assertEqual((r.returncode, self.sbatches()), (2, []), r.stdout[-400:])
+                self.assertIn(f"STOP producer {ra.P139R_PRODUCER} is not clean at its commit", r.stdout)
+
+    def test_the_superseded_periods139_is_never_submitted(self):
+        """Its 30 replicas ran without the KI-113 fix: debug and submit stop before a command runs or a folder is made."""
+        for mode in ("debug", "submit"):
+            with self.subTest(mode):
+                self.clear()
+                args = (M, mode, "periods139") + ((self.receipt().replace(f"arraysa-{CLS}", "arraysa-periods139"),)
+                                                  if mode == "submit" else ())
+                r = self.go(*args)
+                self.assertEqual((r.returncode, self.sbatches()), (2, []), r.stdout)
+                self.assertIn("STOP periods139 is superseded by periods139r", r.stdout)
+                self.assertNotIn("squeue", self.calls())
+                self.assertEqual(self.pws("ensemble-arraysa-periods139-"), [])
+
+    def test_a_live_job_of_the_same_class_stops_in_any_mode(self):
+        for cls, tag in self.RUNS.items():
+            for name in (f"ensarradbg_{tag}", f"ensarra_first_{tag}", f"ensarra_main_{tag}", f"ensarra_rep_{tag}"):
+                for mode in ("debug", "submit"):
+                    with self.subTest(cls=cls, name=name, mode=mode):       # and behind an allowed job
+                        allowed = "ensarra_main_" + next(t for t in self.OVERLAP.values() if t != tag)
+                        r, past = self.live(cls, allowed, name, mode=mode)
+                        self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                        self.assertIn(f"STOP a job of this class ({cls}) is queued or running: {name}\n", r.stdout)
+
+    def test_tags_are_compared_whole_never_as_prefixes(self):
+        """a39 begins a39b2: each may run beside the other, and each still stops on itself."""
+        for cls, name, past in (("setA139", "ensarra_main_a39b2", True), ("setA139b2", "ensarra_main_a39", True),
+                                ("setA139", "ensarra_main_a39", False), ("setA139b2", "ensarra_main_a39b2", False)):
+            with self.subTest(cls=cls, name=name):
+                self.assertEqual(self.live(cls, name)[1], past)
+
+    def test_a_live_name_that_is_not_the_packages_stops(self):
+        for name in ("ensarra_main_a3", "ensarra_main_a39b5", "ensarra_main_a39b", "ensarra_main_a39x", "ensarra", "ensarra2",
+                     "ensarra_other_a39", "ensarradbg_a39_2", "ensarraXdbg_a39",
+                     "ensarra_old_ensarra_main_a39"):                       # NAME_RE's own ^ (review of #2560, 4)
+            with self.subTest(name):
+                r, past = self.live("cresp139", name)
+                self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                self.assertIn(f"STOP a live ensarra job's name is not this package's: {name}\n", r.stdout)
+
+    def test_a_squeue_line_that_cannot_be_read_stops(self):
+        for name, tail in (("ensarra_main_a39 x", "RUNNING 1:00 1"), ("x ensarra_main_a39", "RUNNING 1:00 1"),
+                           ("ensarra_main_a39", "RUNNING 1:00")):
+            with self.subTest(name + "|" + tail):
+                r, past = self.live("cresp139", name, tail=tail)
+                self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                self.assertIn("STOP a live ensarra job's name is not this package's: (unreadable)\n", r.stdout)
+
+    def test_a_class_off_the_list_overlaps_nothing(self):
+        for cls, name, tag in (("cresp139", "ensarra_rep_set", "set"), ("setA139b2", "ensarra_main_u39", "u39"),
+                               ("setA", "ensarra_main_a39", "set"), ("seeds139", "ensarra_main_c39", "s39"),
+                               ("universes", "ensarra_main_l39", "l39")):
+            with self.subTest(cls=cls, name=name):
+                r, past = self.live(cls, name)
+                self.assertEqual((r.returncode, past), (2, False), r.stdout)
+                self.assertIn(f"may not overlap: tag {tag} is not on the list\n", r.stdout)
+
+    def test_another_lanes_job_is_no_ensarra_job(self):
+        self.assertTrue(self.live("universes", "cov2d_x", "ensvrfy_a39")[1])
+
+    def test_the_queue_is_read_again_just_before_the_first_sbatch(self):
+        """Review of #2560, 1: a job that appears while the deploy is made. Nothing is submitted, and nothing cancelled."""
+        rec = self.receipt().replace(f"arraysa-{CLS}", "arraysa-cresp139")
+        for args in ((M, "debug", "cresp139"), (M, "submit", "cresp139", rec)):
+            for now, why in (("9 ensarra_first_c39 PENDING 1:00 1", "a job of this class (cresp139) is queued or running"),
+                             ("9 ensarra_main_set PENDING 1:00 1", "tag set is not on the list"),
+                             ("7 ensarra_main_a39 RUNNING 1:00 1\n9 ensarra_main_a39b2 PENDING 1:00 1",
+                              "class tag a39b2 went live after the balance check")):
+                with self.subTest(mode=args[1], now=now):
+                    self.clear()
+                    r = self.go(*args, T_LIVE="7 ensarra_main_a39 RUNNING 1:00 1", T_LIVE2=now)
+                    self.assertEqual(r.returncode, 2, r.stdout)
+                    self.assertIn(why, r.stdout)
+                    self.assertIn("rc=0", re.search(r"^balance_node_h=.*$", r.stdout, re.M)[0])     # it got that far
+                    self.assertEqual(self.sbatches(), [])
+                    self.assertNotIn("scancel", self.calls())
+        self.clear()                                       # a class that ended meanwhile is no reason to stop
+        self.assertEqual(self.go(M, "debug", "cresp139", T_LIVE="7 ensarra_main_a39 RUNNING 1:00 1", T_LIVE2="8 other R 1:00 1")
+                         .returncode, 0)
+
+    def test_the_balance_counts_the_other_live_classes(self):
+        """Review of #2560, 2: this launch plus every OTHER live class's plan reservation, each once, is at most half."""
+        two = "7 ensarra_main_a39b2 RUNNING 1:00 1\n8 ensarra_rep_a39b2 PENDING 1:00 1\n9 ensarra_main_a39 RUNNING 1:00 1"
+        others = sum(_PLAN["classes"][c]["reservation_node_h"] for c in ("setA139b2", "setA139"))
+        self.assertEqual(others, 78.0)
+        for alloc, rc in (("257.00", 0), ("256.99", 2)):                                   # used 100; (0.5 + 78.0) x 2 = 157
+            with self.subTest(alloc=alloc):
+                self.clear()
+                r = self.go(M, "debug", "cresp139", T_LIVE=two, T_ALLOC=alloc)
+                self.assertEqual(r.returncode, rc, r.stdout[-600:])
+                self.assertIn(f"this=0.5 live_others=78.00 [a39b2 a39] rc={0 if rc == 0 else 3}", r.stdout)
+        self.clear()
+        self.assertIn("live_others=0 [] rc=0", self.go(M, "debug", "cresp139").stdout)
+
+    def test_the_balance_counts_the_periods_classes_at_their_plan(self):
+        for tags, held in ((["pfx"], 1.5), (["p39r"], 3.75), (["p39r", "p39", "pfx"], 3.75 + 4.0 + 1.5)):
+            live = "\n".join(f"{i} ensarra_{k}_{t} RUNNING 1:00 1" for i, (t, k) in enumerate(
+                ((t, k) for t in tags for k in ("main", "rep")), 7))                   # two jobs a class, counted once
+            with self.subTest(tags=tags):
+                self.clear()
+                r = self.go(M, "debug", "cresp139", T_LIVE=live)
+                self.assertIn(f"this=0.5 live_others={held:.2f} [{' '.join(tags)}] rc=0", r.stdout)
+
+    def test_slurm_query_filters_in_the_environment_are_dropped(self):
+        """Review of #2560, 3: SQUEUE_STATES=RUNNING would hide a pending job from squeue."""
+        for v in ("SQUEUE_STATES", "SACCT_FORMAT", "SCANCEL_STATE", "SCONTROL_ALL", "SLURM_CLUSTERS",
+                  "SLURM_BITSTR_LEN", "SLURM_TIME_FORMAT"):
+            with self.subTest(v):
+                self.clear()
+                r = self.go(M, "debug", "cresp139", **{v: "RUNNING"})
+                self.assertEqual(r.returncode, 0, r.stdout[-600:])
+                self.assertNotIn("squeue saw a filter", self.calls())
+                self.assertIn(f"login env: {v}=[RUNNING] (unset here)", r.stdout)
+
+    def test_a_failure_beside_another_class_cancels_only_this_runs_jobs(self):
+        """cresp139 fails at its repeat sbatch while set A's batches are live: only its own ids and exact names."""
+        cls = "cresp139"
+        self.clear()
+        r = self.go(M, "submit", cls, self.receipt().replace(f"arraysa-{CLS}", f"arraysa-{cls}"), T_REPFAIL="1",
+                    T_LIVE="7 ensarra_main_a39 RUNNING 1:00 1\n8 ensarra_rep_a39b2 PENDING 1:00 1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP sbatch repeat", r.stdout)
+        got = [l for l in self.calls().splitlines() if l.startswith("scancel")]
+        self.assertEqual(got, ["scancel 101 102"] + [f"scancel -u josephrb -n ensarra_{k}_c39" for k in ("first", "main", "rep")])
+        self.assertIn("-n ensarra_first_c39,ensarra_main_c39,ensarra_rep_c39", self.calls())
+
     def test_the_cresp139_class_debug_then_submit(self):
         """read-cresp139-1 MAJOR 3: cresp139 (C_resp's DEF 139 array, job tag c39) at cresp135's producer, its
         committed plan through the login's debug_plan, 3 tasks of 4/4/3 members"""
@@ -1044,40 +1283,110 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertEqual(self.sbatches(), [])
 
-    def test_the_setA139_class_stops_at_its_pending_table_then_runs_as_a39(self):
-        """setA139 (DIR-RULING-SETA139-SCOPE-20261215 (a)): P'' through the protected tag, as setA; with no committed
-        table (PENDING) the login stops at "copy the class table" before any sbatch; given a table (a synthetic one,
-        its SHA256SUMS line added out of BOUND as the sums test does) the smoke runs as ensarradbg_a39"""
+    def test_the_setA139_class_debug_runs_its_committed_table_as_a39(self):
+        """setA139 (DIR-RULING-SETA139-SCOPE-20261215 (a); LANDED 2026-12-22 from the setA fix validation's production
+        fetch): P'' through the protected tag, as setA; its COMMITTED table (in SHA256SUMS, so the login copies it) runs
+        the smoke as ensarradbg_a39 and the submit at --array=0-3%4; with its SHA256SUMS line gone, the login stops."""
         cls, tn = "setA139", "arrays-a-setA139.json"
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = setA139 \]; then PRODUCER=([0-9a-f]{40}); PTAG=([a-z0-9-]+); fi$',
                                     self.script.read_text(), flags=re.M), [(SETA_PRODUCER, "producer-abdc88c5-ki113")])
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        self.assertEqual(json.loads((PKG_DIR / "tables" / tn).read_text())["producer_commit"], SETA_PRODUCER)
+        self.assertIn(f"{tsha}  {tn}\n", (PKG_DIR / "tables" / "SHA256SUMS").read_text())
         r = self.go(M, "debug", cls)
-        self.assertEqual(r.returncode, 2, r.stdout[-600:])
-        self.assertIn("copy the class table", r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        self.assertNotIn("copy the class table", r.stdout)
         calls = self.calls().splitlines()
         self.assertTrue(any("rev-parse --verify --quiet refs/tags/producer-abdc88c5-ki113^{commit}" in l for l in calls))
         self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [SETA_PRODUCER])
-        self.assertEqual(self.sbatches(), [])
+        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+        [sb] = self.sbatches()
+        self.assertIn("-q debug -t 00:30:00 -J ensarradbg_a39", sb)
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, cls))
         self.clear()
+        # the rendered submit: 4 tasks at throttle 4 (read 2 MINOR of #2202: asserted at landing)
+        plan = _PLAN["classes"][cls]
+        pf = {**self.PF, "n_tasks": 4, "held_node_h": 7.25, "time_limit": plan["time_limit"],
+              "repeat_time_limit": plan["repeat_time_limit"], "first_time_limit": plan["first_time_limit"],
+              "array_max_concurrent": plan["array_max_concurrent"]}
+        rec = f"{self.d}/ps/ensemble-debug-arraysa-{cls}-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+        r = self.go(M, "submit", cls, rec, T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws(f"ensemble-arraysa-{cls}-")
+        sb = self.sbatches()
+        self.assertEqual(len(sb), 3)
+        self.assertIn("-t 00:15:00 -J ensarra_first_a39", sb[0])
+        self.assertIn("-t 01:15:00 --array=0-3%4 --dependency=afterok:101 --kill-on-invalid-dep=yes -J ensarra_main_a39", sb[1])
+        self.assertIn("-t 00:30:00 --array=0-3%4 --dependency=aftercorr:102 --kill-on-invalid-dep=yes -J ensarra_rep_a39", sb[2])
+        for s_ in sb:
+            self.assertIn(f" {pw}/tables/{tn}:{tsha} ", s_)
+        self.clear()
+        # the class's sums line dropped in the deploy (SHA256SUMS out of BOUND, as the sums test does): no job
         sums_rel = f"{PKG}/tables/SHA256SUMS"
         lines = self.script.read_text().splitlines(keepends=True)
         kept = [l for l in lines if not l.endswith(f"  {sums_rel}\n")]
         self.assertEqual(len(lines) - len(kept), 1)
         self.script.write_text("".join(kept))
-        table = json.dumps({"class": cls, "producer_commit": SETA_PRODUCER}).encode()
-        tsha = sha(table)
-        (self.d / tn).write_bytes(table)
-        add = (f"(cd {REPO} && tar cf - {sums_rel}) | (cd \"$4\" && tar xf -); /bin/cp {self.d / tn} \"$4/{PKG}/tables/{tn}\"; "
-               f"printf '%s  %s\\n' {tsha} {tn} >> \"$4/{sums_rel}\"")
         git = (self.d / "bin" / "git").read_text()
-        (self.d / "bin" / "git").write_text(git.replace("exit 0; fi", f"{add}; exit 0; fi", 1))
+        drop = f"(cd {REPO} && tar cf - {sums_rel}) | (cd \"$4\" && tar xf -); /bin/sed -i '/  {tn}$/d' \"$4/{sums_rel}\""
+        (self.d / "bin" / "git").write_text(git.replace("exit 0; fi", f"{drop}; exit 0; fi", 1))
         r = self.go(M, "debug", cls)
-        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
-        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
-        [sb] = self.sbatches()
-        self.assertIn("-q debug -t 00:30:00 -J ensarradbg_a39", sb)
-        self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [SETA_PRODUCER])
-        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertEqual(r.returncode, 2, r.stdout[-600:])
+        self.assertIn(f"STOP tables/SHA256SUMS names {tn} not exactly once", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_the_setA139_batches_run_their_committed_tables_on_the_setA_producer(self):
+        """setA139b2-b4 (DIR-RULING SETA139-BATCHES-1222; LANDED 2026-12-22): on P'' through its protected tag, each
+        COMMITTED table runs the smoke under the batch's own tag, and all three submits, on b2's debug receipt alone, at
+        their plan's array; no other suffix is a class"""
+        like = lambda c: (f"/pscratch/sd/j/josephrb/ensemble-debug-arraysa-{c}-20261210T120000Z/debug/debug-run.json:"    # noqa: E731
+                          + "4" * 64).replace("/pscratch/sd/j/josephrb", str(self.d / "ps"))
+        rec = like("setA139b2")
+        for cls, array, held in (("setA139b2", "0-39%20", 70.25), ("setA139b3", "0-39%20", 70.25), ("setA139b4", "0-41%20", 73.75)):
+            tag, tn, plan = "a39" + cls[-2:], f"arrays-a-{cls}.json", _PLAN["classes"][cls]
+            raw = (PKG_DIR / "tables" / tn).read_bytes()
+            self.assertEqual(json.loads(raw)["producer_commit"], SETA_PRODUCER)
+            pf = {**self.PF, "n_tasks": -(-ra.CLASSES[cls]["n_members"] // plan["members_per_task"]), "held_node_h": held,
+                  "time_limit": plan["time_limit"], "repeat_time_limit": plan["repeat_time_limit"],
+                  "first_time_limit": plan["first_time_limit"], "array_max_concurrent": plan["array_max_concurrent"]}
+            with self.subTest(cls, mode="debug"):
+                self.clear()
+                r = self.go(M, "debug", cls)
+                self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+                calls = self.calls().splitlines()
+                self.assertTrue(any("refs/tags/producer-abdc88c5-ki113^{commit}" in l for l in calls))
+                self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [SETA_PRODUCER])
+                [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+                [sb] = self.sbatches()
+                self.assertIn(f"-q debug -t 00:30:00 -J ensarradbg_{tag} ", sb)
+                self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{sha(raw)}"), sb)
+            with self.subTest(cls, mode="submit"):
+                self.clear()
+                r = self.go(M, "submit", cls, rec, T_PF=json.dumps(pf))
+                self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+                [pw] = self.pws(f"ensemble-arraysa-{cls}-")
+                sb = self.sbatches()
+                self.assertEqual(len(sb), 3)
+                self.assertIn(f"-t 00:15:00 -J ensarra_first_{tag} ", sb[0])
+                self.assertIn(f"-t 01:15:00 --array={array} --dependency=afterok:101 --kill-on-invalid-dep=yes "
+                              f"-J ensarra_main_{tag} ", sb[1])
+                self.assertIn(f"-t 00:30:00 --array={array} --dependency=aftercorr:102 --kill-on-invalid-dep=yes "
+                              f"-J ensarra_rep_{tag} ", sb[2])
+                for s_ in sb:
+                    self.assertIn(f" {pw}/tables/{tn}:{sha(raw)} ", s_)
+        for cls, r1 in (("setA139", rec), ("setA139b3", like("setA139b3"))):
+            with self.subTest(cls, rec=r1):
+                self.clear()
+                r = self.go(M, "submit", cls, r1)
+                self.assertEqual(r.returncode, 2, r.stdout[-400:])
+                self.assertIn("the receipt is not <a debug PW", r.stdout)
+                self.assertEqual(self.sbatches(), [])
+        for cls in ("setA139b1", "setA139b5", "setA139b", "setA139b22"):
+            with self.subTest(cls):
+                r = self.go(M, "debug", cls)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn("STOP class must", r.stdout)
 
     def test_the_seeds139_class_debug_runs_its_committed_table_as_s39(self):
         """seeds139 (DIR-RULING-SEEDS135-RUN-1218; LANDED 2026-12-19 from the seeds135 re-fetch at main 744d1fd7): the
@@ -1179,8 +1488,8 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, "
-                      "periods139 or seeds139", (M, "debug", "spectators"), {}),
+            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, "
+                      "periods139, periods139r, periodsfix or seeds139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -1188,8 +1497,10 @@ exec {sys.executable} "$@"''')
             "a receipt not debug-run.json": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("debug-run.json", "x.json")), {}),
             "a receipt with a short sha": ("STOP the receipt is not", (M, "submit", CLS, rec[:-1]), {}),
             "ENS_DRY_RUN in the login": ("STOP ENS_DRY_RUN is set in the login environment", (M, "debug", CLS), {"ENS_DRY_RUN": "1"}),
-            "a queued ensarra job": ("job is queued or running", (M, "debug", CLS), {"T_QUEUED": "ensarra_main_uni"}),
-            "a queued smoke": ("job is queued or running", (M, "submit", CLS, rec), {"T_QUEUED": "ensarradbg_uni"}),
+            "a queued job of the class": ("a job of this class (universes) is queued or running", (M, "debug", CLS),
+                                          {"T_QUEUED": "ensarra_main_uni"}),
+            "a queued smoke": ("a job of this class (universes) is queued or running", (M, "submit", CLS, rec),
+                               {"T_QUEUED": "ensarradbg_uni"}),
             "squeue failed": ("STOP squeue failed", (M, "debug", CLS), {"T_SQ_RC": "1"}),
             "an unended cov2d job": ("a cov2d job is unended", (M, "debug", CLS), {"T_COV": "1"}),
             "other table bytes": ("the class table is not tables/SHA256SUMS", (M, "debug", CLS), {"T_TABLETAMPER": "1"}),
@@ -1224,7 +1535,7 @@ exec {sys.executable} "$@"''')
             "an SRUN_ input variable": ("STOP Slurm input variables", (M, "debug", CLS), {"SRUN_CPUS_PER_TASK": "1"}),
             "inside a job": ("STOP Slurm input variables in the login environment: SLURM_JOB_ID", (M, "debug", CLS),
                              {"SLURM_JOB_ID": "5"}),
-            "a failed queue count": ("STOP could not count the queued jobs", (M, "debug", CLS), {"T_AWKFAIL": "queue"}),
+            "a failed queue count": ("STOP could not read the queued jobs", (M, "debug", CLS), {"T_AWKFAIL": "queue"}),
             "a failed sacct read": ("STOP could not read sacct's rows", (M, "debug", CLS), {"T_AWKFAIL": "sacct"}),
             "a failed quota parser": ("STOP could not read the pscratch quota", (M, "debug", CLS), {"T_AWKFAIL": "quota"}),
             "a failed iris parser": ("STOP could not read iris's rows", (M, "debug", CLS), {"T_AWKFAIL": "iris"}),
@@ -1394,12 +1705,19 @@ exec {sys.executable} "$@"''')
                                 "ensarra_rep_a39", "ensarradbg_l39", "ensarra_first_l39", "ensarra_main_l39",
                                 "ensarra_rep_l39", "ensarradbg_p39", "ensarra_first_p39", "ensarra_main_p39",
                                 "ensarra_rep_p39", "ensarradbg_s39", "ensarra_first_s39", "ensarra_main_s39",
-                                "ensarra_rep_s39"})
+                                "ensarra_rep_s39", *(f"ensarra{k}_a39b{i}" for i in (2, 3, 4)
+                                                     for k in ("dbg", "_first", "_main", "_rep")),
+                                *(f"ensarra{k}_{t}" for t in ("pfx", "p39r") for k in ("dbg", "_first", "_main", "_rep"))})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
                    "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_spe", "ensarra_main_see2", "ensarra_rep_se",
-                   "ensarra_first_seeds", "fs4_t0_full", "ensarra_main_seta", "ensarra_main_set2"}
+                   "ensarra_first_seeds", "fs4_t0_full", "ensarra_main_seta", "ensarra_main_set2", "ensarra_main_a39b", "ensarra_main_a39b1",
+                   "ensarra_main_a39b5", "ensarradbg_a39b22", "ensarra_main_pfx2", "ensarra_main_p39r2"}
+        # FULL-TREE BY DESIGN (D02 listing scope, 2026-12-20): the claim is that no OTHER lane's job name, in any
+        # tracked script anywhere, matches this package's cancel pattern, so the listing cannot be narrowed to a
+        # path set without narrowing the claim. Names stay in memory: nothing below prints a path, and a failure
+        # prints only the colliding job names.
         listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.sh"], capture_output=True, text=True,
                                 check=True).stdout.split()
         for rel in listed:
@@ -1418,7 +1736,9 @@ exec {sys.executable} "$@"''')
 
     def test_each_job_is_read_back_whole(self):
         cases = {
-            "an array split in two": ({"T_SPLIT": "102"}, None, "STOP job 102 has 2 records"),
+            "an array split in two": ({"T_SPLIT": "102"}, None, "STOP array 102's ArrayTaskIds are [0 0 1 1 "),
+            "a plain job in two records": ({"T_SPLIT": "101"}, None, "STOP job 101 has 2 records, not one"),
+            "a job with no record": ({}, ("103", "d"), "STOP job 103 shows no record"),
             "an array missing elements": ({}, ("102", "s/ArrayTaskId=[^ ]*/ArrayTaskId=0-9%4/"), "STOP array 102's ArrayTaskId"),
             "another throttle": ({}, ("103", "s/ArrayTaskThrottle=4/ArrayTaskThrottle=5/"), "STOP array 103's throttle"),
             "the two throttles disagree": ({}, ("103", "s/ArrayTaskId=0-10%4/ArrayTaskId=0-10%5/"), "STOP array 103's throttle"),
@@ -1484,6 +1804,86 @@ exec {sys.executable} "$@"''')
             (self.d / ("edit.101" if "Reason" in edit else "edit.102")).write_text(edit + "\n")
             r = self.go(M, "submit", CLS, self.receipt())
             self.assertEqual(r.returncode, 0, edit + r.stdout[-300:])
+
+    #: set A batch 3's stopped submit of 2026-12-22 (setA139b3-submit-20261222T164132Z, s.out sha256 5b954769...): what
+    #: jobcheck printed of the repeat array 63695602, which Slurm had split. The records in scontrol's order
+    REAL_TASKS = ["10-39%20", "9", "8", "7", "6", "5", "4", "3", "2", "1", "0"]
+    REAL = ("ArrayJobId=63695602 ArrayTaskId={t} ArrayTaskThrottle=20 JobName=ensarra_rep_a39b3 Account=m3246_g QOS=gpu_regular "
+            "TimeLimit=00:30:00")
+
+    def split_records(self, edit=lambda i, r: r, tasks=None):
+        """scontrol's records of the split repeat array, laid out as scontrol prints them: REAL's fields, plus the state, the
+        node count and the dependency that batch 2's submit of the same day printed for ITS split array (63691284)."""
+        out = []
+        for i, t in enumerate(tasks or self.REAL_TASKS):
+            f = (f"JobId={63695602 + i} " + self.REAL.format(t=t) + " JobState=PENDING Reason=Dependency "
+                 "Dependency=aftercorr:63695600_*(unfulfilled) NumNodes=1-1 OverSubscribe=NO")
+            f = (f.replace("63695602", "103").replace("63695600", "102").replace("ensarra_rep_a39b3", "ensarra_rep_uni")
+                 .replace("TimeLimit=00:30:00", f"TimeLimit={self.PF['repeat_time_limit']}"))
+            f = edit(i, f)
+            if f:
+                out.append(f.replace(" JobState=", "\n   JobState=").replace(" NumNodes=", "\n   NumNodes=") + "\n")
+        (self.d / "records.103").write_text("\n".join(out))
+
+    def submit_split(self):
+        self.clear()
+        return self.go(M, "submit", CLS, self.receipt(),
+                       T_PF=json.dumps({**self.PF, "n_tasks": 40, "array_max_concurrent": 20}))
+
+    def test_an_array_that_slurm_split_is_read_whole(self):
+        """The real 11 records of 2026-12-22 pass, and the first job is released; so does an array split to its last task."""
+        for tasks in (None, ["0-39%20"], [str(t) for t in range(40)], ["0,2-39%20", "1"]):
+            with self.subTest(tasks=tasks):
+                self.split_records(tasks=tasks)
+                r = self.submit_split()
+                self.assertEqual(r.returncode, 0, r.stdout[-600:])
+                self.assertIn(f"103 records={len(tasks or self.REAL_TASKS)} ArrayJobId=103", r.stdout)
+                self.assertIn("scontrol release 101", self.calls())
+                self.assertNotIn("scancel", self.calls())
+
+    def test_a_split_array_with_one_wrong_record_stops(self):
+        def at(k, a, b):
+            def edit(i, r):
+                if i != k:
+                    return r
+                self.assertIn(a, r)
+                return r.replace(a, b)
+            return edit
+        drop = lambda k: (lambda i, r: "" if i == k else r)
+        cases = {
+            "a missing task": (drop(4), "STOP array 103's ArrayTaskIds are [0 1 2 3 4 5 7 "),
+            "the rest missing": (drop(0), "STOP array 103's ArrayTaskIds are [0 1 2 3 4 5 6 7 8 9 ]"),
+            "a task twice": (at(4, "ArrayTaskId=6 ", "ArrayTaskId=7 "), "STOP array 103's ArrayTaskIds are [0 1 2 3 4 5 7 7 "),
+            "a task twice and none missing": (at(0, "ArrayTaskId=10-39%20", "ArrayTaskId=9-39%20"),
+                                              "STOP array 103's ArrayTaskIds are [0 1 2 3 4 5 6 7 8 9 9 "),
+            "a task beyond the range": (at(0, "ArrayTaskId=10-39%20", "ArrayTaskId=10-40%20"), "STOP array 103's ArrayTaskIds are [0 "),
+            "a stepped range": (at(0, "ArrayTaskId=10-39%20", "ArrayTaskId=10-39:1%20"), "is not a list of tasks"),
+            "a shortened list": (at(0, "ArrayTaskId=10-39%20", "ArrayTaskId=10,11,...%20"), "is not a list of tasks"),
+            "a running task": (at(10, "JobState=PENDING", "JobState=RUNNING"), "STOP array 103 has a record that is not PENDING"),
+            "another array's record": (at(3, "ArrayJobId=103", "ArrayJobId=104"), "STOP array 103 has a record of another array"),
+            "no array id": (at(3, "ArrayJobId=103 ", ""), "STOP array 103 has a record of another array"),
+            "another throttle": (at(10, "ArrayTaskThrottle=20", "ArrayTaskThrottle=5"), "STOP array 103's throttle is [5], not 20"),
+            "no throttle on one": (at(10, "ArrayTaskThrottle=20 ", ""), "STOP array 103 shows no throttle"),
+            "no task number on one": (at(10, "ArrayTaskId=0 ", ""), "STOP array 103 shows no ArrayTaskId"),
+            "another name": (at(10, "JobName=ensarra_rep_uni", "JobName=ensarra_main_uni"), "STOP job 103 is not ensarra_rep_uni"),
+            "another account": (at(10, "Account=m3246_g", "Account=m3246"), "STOP job 103 is not ensarra_rep_uni"),
+            "another QOS": (at(10, "QOS=gpu_regular", "QOS=gpu_debug"), "STOP job 103's QOS is not regular"),
+            "another limit": (at(10, "TimeLimit=", "TimeLimit=1-"), "STOP job 103's time limit is not"),
+            "two nodes": (at(10, "NumNodes=1-1", "NumNodes=2-2"), "STOP job 103 does not ask for exactly one node"),
+            "another dependency": (at(10, "aftercorr:102_*", "aftercorr:101_*"), "STOP job 103's dependency is ["),
+            "a second dependency field": (at(10, "NumNodes=", "Dependency=afterany:5 NumNodes="), "STOP job 103 shows not exactly one"),
+            "no dependency on one": (at(10, "Dependency=aftercorr:102_*(unfulfilled) ", ""), "STOP job 103 shows not exactly one"),
+            "two readings of it": (at(10, "aftercorr:102_*(unfulfilled)", "aftercorr:102_*(fulfilled)"),
+                                   "STOP job 103's records show two dependencies"),
+        }
+        for what, (edit, why) in cases.items():
+            with self.subTest(what=what):
+                self.split_records(edit)
+                r = self.submit_split()
+                self.assertEqual(r.returncode, 2, r.stdout[-600:])
+                self.assertIn(why, r.stdout)
+                self.assertIn("scancel 101 102 103", self.calls())
+                self.assertNotIn("scontrol release", self.calls())
 
     def test_the_debug_time_limit_cannot_exceed_30_min(self):
         self.script.write_text(self.script.read_text().replace("DEBUG_TL=00:30:00;", "DEBUG_TL=00:30:01;", 1))
@@ -1600,10 +2000,57 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, t, "submit", M, "setA139", arec, "--check-only").returncode, 2)
         for pwn in ("ensemble-arraysa-setA139-20261210T120000Z", "ensemble-debug-arraysa-setA139-20261210T120000Z"):
             self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        # the batches (DIR-RULING SETA139-BATCHES-1222): each takes batch 2's debug receipt, and no other class's
+        recs = {c: self.rec.replace(f"arraysa-{CLS}", f"arraysa-{c}") for c in ("setA139b2", "setA139b3", "setA139b4")}
+        for c in recs:
+            self.assertEqual(self.go(self.sha, t, "debug", M, c, "--check-only").returncode, 0)
+            for d, rec in {**recs, "setA139": a9rec}.items():
+                self.assertEqual(self.go(self.sha, t, "submit", M, c, rec, "--check-only").returncode,
+                                 0 if d == "setA139b2" else 2, (c, d))
+            for pwn in (f"ensemble-arraysa-{c}-20261210T120000Z", f"ensemble-debug-arraysa-{c}-20261210T120000Z"):
+                self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "setA139", recs["setA139b2"], "--check-only").returncode, 2)
+        self.assertEqual(self.go(self.sha, t, "debug", M, "setA139b5", "--check-only").returncode, 2)
+        u9rec = self.rec.replace(f"arraysa-{CLS}", "arraysa-universes139")  # DIR-GO-U39-DEBUG-20261220 SUSPENDED
+        self.assertEqual(self.go(self.sha, t, "debug", M, "universes139", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "universes139", u9rec, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "universes139", a9rec, "--check-only").returncode, 2)
+        for pwn in ("ensemble-arraysa-universes139-20261210T120000Z",
+                    "ensemble-debug-arraysa-universes139-20261210T120000Z"):
+            self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
         self.assertFalse((self.d / "ssh.log").exists())
         with open(self.pkg / "login_arrays_a.sh", "a") as fh:
             fh.write("\n")
         self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only").returncode, 3)
+
+    def test_universes139_is_refused_by_the_pre_fix_gates_and_admitted_now(self):
+        """DIR-GO-U39-DEBUG-20261220 SUSPENDED: the connect at a6acb7ac (8e51ad59) listed every class but
+        universes139 in its class (debug, submit) and PW (fetch) regexes. With those three lists put back, each
+        universes139 form refuses at that gate (rc 2) before any connect; with the fix, each passes it."""
+        t = "ACK-COV2D-T1"
+        u9rec = self.rec.replace(f"arraysa-{CLS}", "arraysa-universes139")
+        forms = ((("debug", M, "universes139"), "REFUSED: class must be"),
+                 (("submit", M, "universes139", u9rec), "REFUSED: class must be"),
+                 (("fetch", "ensemble-arraysa-universes139-20261210T120000Z"), "REFUSED: not an arrays-a PW name"),
+                 (("fetch", "ensemble-debug-arraysa-universes139-20261210T120000Z"),
+                  "REFUSED: not an arrays-a PW name"))
+        for args, _ in forms:
+            with self.subTest(fixed=args):
+                r = self.go(self.sha, t, *args, "--check-only")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        src = (self.pkg / "connect_arrays_a.sh").read_text()
+        pre = src.replace("^(universes|seeds|universes139|cresp135|", "^(universes|seeds|cresp135|")
+        pre = pre.replace("arraysa-(universes|seeds|universes139|cresp135|", "arraysa-(universes|seeds|cresp135|")
+        self.assertEqual((src.count("^(universes|seeds|universes139|cresp135|"),
+                          src.count("arraysa-(universes|seeds|universes139|cresp135|")), (2, 1))
+        (self.pkg / "connect_arrays_a.sh").write_text(pre)
+        psha = sha((self.pkg / "connect_arrays_a.sh").read_bytes())
+        for args, why in forms:
+            with self.subTest(pre_fix=args):
+                r = self.go(psha, t, *args, "--check-only")
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(why, r.stdout + r.stderr)
+        self.assertFalse((self.d / "ssh.log").exists())
 
     def test_an_inherited_dry_run_switch_refuses(self):
         """5821e766: the launcher refuses ENS_DRY_RUN, even empty (this class has no dry run)."""
@@ -1787,6 +2234,25 @@ class Fetch(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
 
+    def test_every_class_is_fetched(self):
+        """each driver class's production and debug PW passes the class gate, a name one letter longer does not (the
+        #2560 mutant run: no test fetched a setA139b2, b3 or b4 PW)"""
+        for cls in ra.CLASSES:
+            for debug in (False, True):
+                pw = self.d / f"ps/ensemble-{'debug-' * debug}arraysa-{cls}-20261210T120000Z"
+                root = pw / ("debug" if debug else "main/task-0")
+                root.mkdir(parents=True)
+                (pw / ("debug.jobid" if debug else "main.jobid")).write_text("201\n")
+                if debug:
+                    (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+                rec = root / ("debug-run.json" if debug else "arrays-run.json")
+                rec.write_text(json.dumps({"attempts": {"m": {"verdict": "PASS", "rc": 0}}}))
+                with self.subTest(pw.name):
+                    r = self.go("fetch", pw.name)
+                    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                    self.assertIn(f"== FILE {rec.relative_to(pw)} sha256=", r.stdout)
+                    self.assertEqual(self.go("fetch", pw.name.replace(f"-{cls}-", f"-{cls}x-")).returncode, 2)
+
     def test_a_setA_pw_is_fetched(self):
         """LANE 2's setA class: its debug and production PW names are fetched (fetch_arrays_a.sh's class gate)"""
         pw = self.d / "ps/ensemble-debug-arraysa-setA-20261210T120000Z"
@@ -1823,6 +2289,9 @@ class Fetch(unittest.TestCase):
                                     ("ensemble-arraysa-seeds-20261210T120000Z", True, False),
                                     ("ensemble-arraysa-seeds-20261210T130000Z", False, True),
                                     ("ensemble-arraysa-seeds139-20261210T120000Z", False, False),
+                                    ("ensemble-arraysa-periodsfix-20261210T120000Z", True, False),    # periods139r's
+                                    ("ensemble-arraysa-periods139r-20261210T120000Z", False, False),
+                                    ("ensemble-debug-arraysa-periodsfix-20261210T120000Z", False, False),
                                     ("ensemble-debug-arraysa-seeds-20261210T120000Z", False, False),
                                     ("ensemble-debug-arraysa-setA-20261210T120000Z", False, False)):
             with self.subTest(name):

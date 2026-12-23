@@ -14,11 +14,17 @@ the firing arms GO RED, so this suite can be shown to be capable of failing.
 
 Run: python3 -m unittest discover -s docs/orchestration -p 'test_verify_receipt_artifacts.py'
 """
+import copy
 import importlib.util
+import inspect
 import json
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -33,6 +39,147 @@ def _load():
 
 
 V = _load()
+
+# ---- ONE whole-corpus collection, shared (D02 steps A and B, DIR-OK-CI-SPEED-ORDER-1220, infra-247).
+# Measured 2026-12-20 on FLEET slot 1 (pytest --durations): one whole-corpus scan costs ~27.5 s, and this file ran 14:
+# six on identical inputs (test_scan_of_the_real_corpus_is_clean, the three main() calls in test_exit_codes,
+# test_real_corpus_matches_the_pinned_unresolved_inventory, test_the_real_corpus_counts_thirty_three_exemptions) and
+# eight that differ only in EXEMPT_BARE (_findings_without). Since step B the checker splits the scan into
+# collect() (classify every citation, NO pins) and apply(collected, pins), and the pins are a pure filter in apply(). So
+# the memo sits on V.collect: every scan_full() at the committed pins, AND every pin-removal scan, applies its pins to
+# ONE collection.
+# The memo serves a call only when rev is None and the module is PRISTINE: every attribute is the very object it was
+# at load. So a test that patches what collect() reads (normalise, EXT/PATHLIKE, resolving_path_citation,
+# HISTORICAL_REPO_PREFIXES) always gets a real collection. Left out of that identity check: collect itself (patched
+# here); EXEMPT_BARE, which collect() never reads (only apply(), is_exempt and self_test name it -- MemoGuards pins
+# that); and UNRESOLVED_COUNT/UNRESOLVED_SHA256, which only main() reads, after the scan. The module's one mutable
+# global, _PREFIX_CACHE, is a memo of repo_prefixes(root); NegativeControl restores it, and MemoGuards pins that it is
+# still the only one. LiveCrossCheck keeps one REAL collection per pin-removal test class (the director's condition).
+_REAL_COLLECT = V.collect
+_NOT_IDENTITY_CHECKED = frozenset({"collect", "EXEMPT_BARE", "UNRESOLVED_COUNT", "UNRESOLVED_SHA256"})
+_PRISTINE = {k: v for k, v in vars(V).items() if k not in _NOT_IDENTITY_CHECKED}
+_MEMO = {}
+
+
+def _pristine():
+    now = {k: v for k, v in vars(V).items() if k not in _NOT_IDENTITY_CHECKED}
+    return now.keys() == _PRISTINE.keys() and all(now[k] is v for k, v in _PRISTINE.items())
+
+
+def _memo_collect(rev=None, root=None):
+    if rev is not None or not _pristine():
+        return _REAL_COLLECT(rev=rev, root=root)
+    if root not in _MEMO:
+        _MEMO[root] = _REAL_COLLECT(rev=None, root=root)
+    return copy.deepcopy(_MEMO[root])   # callers may mutate their result; the memo must not see it
+
+
+def setUpModule():
+    V.collect = _memo_collect
+
+
+def tearDownModule():
+    V.collect = _REAL_COLLECT
+
+
+# The checker's own functions as loaded, BEFORE setUpModule swaps collect for the memo.
+_FUNCS = {k: v for k, v in vars(V).items() if inspect.isfunction(v) and v.__module__ == V.__name__}
+
+
+def _code_names(code):
+    """Global and attribute names a function's CODE uses (docstrings and comments excluded), nested functions included."""
+    names = set(code.co_names)
+    for const in code.co_consts:
+        if inspect.iscode(const):
+            names |= _code_names(const)
+    return names
+
+
+def _names_in(*globals_):
+    """The checker's functions whose code names any of `globals_`."""
+    return sorted(k for k, fn in _FUNCS.items() if _code_names(fn.__code__) & set(globals_))
+
+
+class MemoGuards(unittest.TestCase):
+    """The memo's safety argument, as arms that can fail. No real scan: a counting stub stands in for collect."""
+
+    def setUp(self):
+        global _REAL_COLLECT
+        self.saved_real, self.saved_memo = _REAL_COLLECT, dict(_MEMO)
+        self.calls = []
+        _REAL_COLLECT = lambda rev=None, root=None: self.calls.append((rev, root)) or {"n_receipts": 1, "per_receipt": [
+            ("r.json", "d" * 64, [("a.npz", False)], [("x.out", "MISSING", "dir/x.out")])]}
+        _MEMO.clear()
+
+    def tearDown(self):
+        global _REAL_COLLECT
+        _REAL_COLLECT = self.saved_real
+        _MEMO.clear()
+        _MEMO.update(self.saved_memo)
+
+    def test_a_pristine_module_collects_once(self):
+        a, b = V.scan_full(root=REPO), V.scan_full(root=REPO)
+        self.assertEqual(1, len(self.calls))
+        self.assertEqual(a, b)
+        c = V.collect(root=REPO)
+        c["per_receipt"].append("mutated by a caller")
+        self.assertEqual(1, len(V.collect(root=REPO)["per_receipt"]), "a caller's mutation reached the memo")
+
+    def test_a_pin_removal_is_served_from_the_memo_and_still_filters(self):
+        pin = ("r.json", "d" * 64, "x.out")
+        saved = V.EXEMPT_BARE
+        try:
+            V.EXEMPT_BARE = frozenset(saved | {pin})
+            exempted = V.scan_full(root=REPO)
+            V.EXEMPT_BARE = saved
+            plain = V.scan_full(root=REPO)
+        finally:
+            V.EXEMPT_BARE = saved
+        self.assertEqual(1, len(self.calls))
+        self.assertEqual(1, len(exempted["findings"]))       # only the named artifact
+        self.assertEqual(2, len(plain["findings"]))          # the named artifact and the MISSING bare citation
+        self.assertEqual({"EXEMPT": 1}, exempted["bare_states"])
+
+    def test_a_patched_input_bypasses_the_memo(self):
+        V.collect(root=REPO)
+        saved = V.normalise
+        try:
+            V.normalise = lambda p, root=None: p
+            V.collect(root=REPO)
+        finally:
+            V.normalise = saved
+        self.assertEqual(2, len(self.calls), "a patched normalise was served from the memo")
+
+    def test_a_rev_collection_is_never_memoised(self):
+        V.collect(rev="HEAD", root=REPO)
+        V.collect(rev="HEAD", root=REPO)
+        self.assertEqual(2, len(self.calls))
+
+    def test_the_pins_read_after_the_scan_do_not_bypass_it(self):
+        V.collect(root=REPO)
+        saved = V.UNRESOLVED_SHA256
+        try:
+            V.UNRESOLVED_SHA256 = "0" * 64
+            V.collect(root=REPO)
+        finally:
+            V.UNRESOLVED_SHA256 = saved
+        self.assertEqual(1, len(self.calls))
+
+    def test_only_main_reads_the_unresolved_pins(self):
+        self.assertEqual(["main"], _names_in("UNRESOLVED_COUNT", "UNRESOLVED_SHA256"))
+
+    def test_collect_reads_no_pin(self):
+        """EXEMPT_BARE may leave the identity check only while collect() and what it calls never name it."""
+        self.assertEqual(["apply", "is_exempt", "self_test"], _names_in("EXEMPT_BARE"))
+        self.assertEqual(["self_test"], _names_in("is_exempt"))
+        self.assertIn("collect", _FUNCS, "the guard must inspect the REAL collect, not the memo")
+        self.assertFalse(_code_names(_FUNCS["collect"].__code__) & {"EXEMPT_BARE", "is_exempt", "apply"})
+
+    def test_prefix_cache_is_the_only_mutable_global(self):
+        mutable = sorted(k for k, v in vars(V).items()
+                         if not k.startswith("__") and isinstance(v, (dict, list, set, bytearray)))
+        self.assertEqual(["_PREFIX_CACHE"], mutable, "a new mutable global: decide whether the memo must compare it")
+
 
 OLD_CHECKOUT = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/"
 AREA = "docs/orchestration/state/"
@@ -411,6 +558,91 @@ MS_PINS = frozenset(
     (MS_DIR + rel, digest, ".union.npz")
     for rel, digest in (("model-spread.json", "1f44bad2111ca4dcad62f51e388e26cda225bc58de7d5d4a1ec3f299f0a46784"),
                         ("smoke-ms.json", "93d9d74da7b946fcaec3b6fdbaaaa3985ceee8417fc45005f8e27390a090000b")))
+# 2026-12-20, MS139 PR 2 (limitation-resolver; DIR-OK-MS139-PR2-GATES-1220): make_ms139.py's two tables derive
+# their rows from the model-spread (B) table through make_ms.py, so each carries the same ".union.npz" glob tail,
+# pinned at its bytes.
+MS139_DIR = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+             "model-spread-139-20261218/tables/")
+MS139_PINS = frozenset(
+    (MS139_DIR + rel, digest, ".union.npz")
+    for rel, digest in (("model-spread-139.json", "da036e67966053c9ef37b23cb3ab9113152b575c83a8b18c9afbbd84317a5dd1"),
+                        ("smoke-ms139.json", "b623928e9ab3da1de7366afc477f30bf66ab7008dd67ac01e326baab9f740233")))
+# 2026-12-20, DIR-OK-EXEMPT-BARE-REVAL-1220 (ibu-chi's submission with its sha): the m5/m6/m7 re-validation table is
+# final-members.json's three rows unchanged, so it carries the final table's two tokens, pinned at its bytes. Re-pinned
+# (DIR-RULING-F0-ROLE-1220, for the director's OK): the table adds m4e, F0 row 4's expectation member.
+# Re-pinned again (DIR-RULING-M4E-HYPOTHESIS-ROOT-1220, for the director's R3 OK): m4e's hypothesis on F0's base {W}.
+REVAL_PINS = frozenset(
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
+     "reval-members.json", "6d61ca9b23b7859b4868da9434d16f20a7ff5c170cff2dbdadaa9e3f5f28c3f8", tok)
+    for tok in ("L-5D-PV_e_nuwro.npz", ".union.npz"))
+# 2026-12-21, KI113-GUARDS-1221 (guard 2): KI-113 item (4)'s item4_cz.json keys its replica digests by the 100 bare
+# fetched-input names res_boot_1..100.npz (deliberately untracked), pinned at the receipt's bytes. Exactly 100.
+KI113_RB_PINS = frozenset(
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/item4_cz.json", "9b39659c4179bda9d9591c1163fe3203c56e3fe9e1bf7414daab66ccf624a397",
+     f"res_boot_{k}.npz")
+    for k in range(1, 101))
+# 2026-12-22, PERIODS-PARTS-1222 (eav139's submission with its sha, the director's OK): the run periods' part file names
+# the three centrals' cluster products, pinned at the file's bytes.
+PERIODS139_PART_PINS = frozenset(
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/"
+     "parts/periods139.json", "fa82ebdcc0a16ee88c4739a20ca0040328e4abe47d35bee2046a4f34dd7878e0", tok)
+    for tok in ("5b_PA_b-_j-.npz", "5b_PB_b-_j-.npz", "5b_PC_b-_j-.npz"))
+# 2026-12-22, the same ruling's other half (eav139's submission with its sha): the rerun's part file names its 30 replicas'
+# cluster products, pinned at the file's bytes. Exactly 30.
+PERIODS139R_PART_PINS = frozenset(
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/"
+     "parts/periods139r.json", "a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e", f"5b_P{p}_b{b}_j-.npz")
+    for p, first in (("A", 1001), ("B", 2001), ("C", 3001)) for b in range(first, first + 10))
+# 2026-12-23, V2-EXEMPT-1223: 14 records of version 2's run name untracked input files without a folder. The names are taken
+# from the committed list of those files here, and are written out in the checker: the two must agree.
+V2_DIR = "docs/orchestration/state/v2-5d-20261222/"
+V2_RECORDS = {
+    "fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json":
+        ("284569092af3e1887c80b47be684abae803453af6c6d1de14e826c24da0c8112", "replicas"),
+    "fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json":
+        ("6f17db498e30809c6cc3ae97f9380acf17df5560b2ba226c36c2b74580be4b82", "replicas"),
+    "fd/readout/fd_g_followup_readout.json":
+        ("bf96bab9bd0306f5938e412bc07b9cf75ebed5d75d4a496a42e428aa145a7120", "replicas"),
+    "fd/with-cpl/readout/fd_g_followup_readout.json":
+        ("83cbe7f05f2a33f882a727caf20029ea4a313462628db947d3efa7df32d001db", "replicas"),
+    "fd/with-vf/readout/vf-nopl-E/fd_g_followup_readout.json":
+        ("ea20c91bf7884726564a43b5afb10dcc976c558c08e5a381d16c1af3e2b56a09", "replicas"),
+    "fd/with-vf/readout/vf-with-E/fd_g_followup_readout.json":
+        ("67589852262a1474cb0538ab58fa712b0503156fefd765378e883ae73ec5e7cf", "replicas"),
+    "fd/with-cpl/block/cpl_block.json":
+        ("b435cc86cc940b044d5533a66199d421e671a8fe1b1d7154a86e343958fd00e5", "playlist"),
+    "fd/with-cpl/data-product/fd_data_product_cpl.json":
+        ("9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9", "playlist"),
+    "fd/with-cpl/deposit-candidate/deposit.json":
+        ("cc88074cb3096098937ac3b8e282d38aec3a627f19ae994985d65d8cff3c76fa", "playlist"),
+    "fd/with-cpl/table/fd_cpl_table.json":
+        ("1be8c12e5d00d0c5e8f3c4124b128c8637e8907ffbc704725dacd2cfbabe4e11", "playlist"),
+    "fd/with-vf/data-product/fd_data_product_vf.json":
+        ("c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2", "playlist"),
+    "fd/with-vf/deposit-candidate/deposit.json":
+        ("01e3c8005154b7b06e3d49269d9f768ed6cad63b1e5f9d4dc70ee60bcc7832bc", "playlist"),
+    "run-inputs/5a.json":
+        ("d6eb6f8b2bc4339eb8b38052d9fba51be0af9ea701385190db983fd8cd5ca154", "playlist"),
+    "s1/readout/s1_assembly.json":
+        ("5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445", "members"),
+}
+
+
+def _v2_files():
+    """{file: (sha256, number of records that name it)} of v2-5d-20261222/untracked-inputs.tsv."""
+    with open(os.path.join(REPO, V2_DIR, "untracked-inputs.tsv"), encoding="utf-8") as fh:
+        rows = [ln.rstrip("\n").split("\t") for ln in fh if not ln.startswith("#")]
+    assert rows[0] == ["file", "sha256", "records_that_name_it", "path"]
+    return {r[0]: (r[1], int(r[2])) for r in rows[1:]}
+
+
+def _v2_tokens(kind):
+    return {f for f in _v2_files() if {"replicas": f.startswith("data_b"), "playlist": f == "playlist_term.npz",
+                                      "members": f != "playlist_term.npz"}[kind]}
+
+
+V2_PINS = frozenset((V2_DIR + rel, digest, tok) for rel, (digest, kind) in V2_RECORDS.items() for tok in _v2_tokens(kind))
 
 
 def _read(path):
@@ -433,15 +665,21 @@ class PinnedExemptionInventory(unittest.TestCase):
     prepare receipt's 12), 2026-11-26's EVW2D product, 2026-11-28's CENTER2D input, 2026-12-08's EVW2D
     mutation-campaign-10 fixture name (proposed with the PATHLIKE fix), 2026-12-08's ENSEMBLE pilot rulings
     (5 tokens x 2 files), 2026-12-09's final-pilot table (2 tokens), 2026-12-09's pilot-c smoke table (2 tokens) and
-    2026-12-10's FINAL-MEMBERS smoke table (1 token) and 2026-12-11's model-spread (B) tables (1 token x 2 files).
+    2026-12-10's FINAL-MEMBERS smoke table (1 token), 2026-12-11's model-spread (B) tables (1 token x 2 files) and
+    2026-12-20's MS139 tables (1 token x 2 files) and 2026-12-20's re-validation table (DIR-OK-EXEMPT-BARE-REVAL-1220,
+    2 tokens) and 2026-12-21's KI-113 item (4) replica names (KI113-GUARDS-1221, 100 tokens x 1 file) and
+    2026-12-22's run periods' part files (PERIODS-PARTS-1222, 3 tokens and 30 tokens) and 2026-12-23's records of version
+    2's run (V2-EXEMPT-1223, 312 triples in 14 files).
     Any other triple, or a missing one, fails here."""
 
-    def test_exactly_thirty_three_pins(self):
-        self.assertEqual(33, len(V.EXEMPT_BARE))
+    def test_exactly_four_hundred_eighty_two_pins(self):
+        self.assertEqual(482, len(V.EXEMPT_BARE))
 
     def test_the_pins_are_exactly_the_rulings(self):
         self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS | FINAL_PINS
-                         | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS, set(V.EXEMPT_BARE))
+                         | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS | REVAL_PINS | KI113_RB_PINS
+                         | PERIODS139_PART_PINS | PERIODS139R_PART_PINS | V2_PINS,
+                         set(V.EXEMPT_BARE))
 
     def test_the_final_table_pins_are_needed_and_sufficient(self):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(FINAL_PINS))
@@ -459,10 +697,31 @@ class PinnedExemptionInventory(unittest.TestCase):
         missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(MS_PINS))
         self.assertEqual([".union.npz", ".union.npz"], missing)
 
-    def test_the_real_corpus_counts_thirty_three_exemptions_and_no_finding(self):
+    def test_the_reval_table_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(REVAL_PINS))
+        self.assertEqual([".union.npz", "L-5D-PV_e_nuwro.npz"], missing)
+
+    def test_the_ms139_table_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(MS139_PINS))
+        self.assertEqual([".union.npz", ".union.npz"], missing)
+
+    def test_the_ki113_item4_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(KI113_RB_PINS))
+        self.assertEqual(sorted(f"res_boot_{k}.npz" for k in range(1, 101)), missing)
+
+    def test_the_periods_part_file_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(PERIODS139_PART_PINS))
+        self.assertEqual(["5b_PA_b-_j-.npz", "5b_PB_b-_j-.npz", "5b_PC_b-_j-.npz"], missing)
+
+    def test_the_periods_reruns_part_file_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(PERIODS139R_PART_PINS))
+        self.assertEqual(30, len(missing))
+        self.assertEqual(sorted(tok for _, _, tok in PERIODS139R_PART_PINS), missing)
+
+    def test_the_real_corpus_counts_four_hundred_eighty_two_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(33, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(482, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):
@@ -575,6 +834,165 @@ class PinnedPrepareExemption(unittest.TestCase):
         hits = _findings_without(PREPARE_PINS)
         self.assertEqual(12, len([x for x in hits if x["receipt"] == PREPARE_PATH]), hits)
         self.assertEqual(12, len(hits), hits)
+
+
+class PinnedV2Exemptions(unittest.TestCase):
+    """V2-EXEMPT-1223: 312 triples in 14 records of version 2's run. The planted errors go through the checker's own scan,
+    in a small repository that holds one record of each kind at its real path and bytes."""
+
+    KINDS = {"replicas": ("fd/readout/fd_g_followup_readout.json", 20),
+             "playlist": ("fd/with-vf/deposit-candidate/deposit.json", 1), "members": ("s1/readout/s1_assembly.json", 185)}
+
+    def scan(self, edit=None, pins=None):
+        with tempfile.TemporaryDirectory(prefix="vra-v2-") as d:
+            root = os.path.realpath(d)
+            for rel, _ in self.KINDS.values():
+                text = _read(V2_DIR + rel)
+                if edit and edit[0] == rel:
+                    self.assertNotEqual(text, edit[1](text))
+                    text = edit[1](text)
+                os.makedirs(os.path.dirname(os.path.join(root, V2_DIR + rel)))
+                with open(os.path.join(root, V2_DIR + rel), "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            beside = V2_DIR + "s1/readout/s1_assembly/"           # its 100 flux universes are committed there: names only here
+            os.makedirs(os.path.join(root, beside))
+            for name in os.listdir(os.path.join(REPO, beside)):
+                open(os.path.join(root, beside + name), "w").close()
+            for a in (["init", "-q"], ["add", "-A", "-f"]):
+                subprocess.run(["git", "-C", root] + a, check=True, capture_output=True)
+            found = V.apply(_REAL_COLLECT(root=root), V.EXEMPT_BARE if pins is None else frozenset(pins))["findings"]
+        return sorted((f["receipt"][len(V2_DIR):], f["artifact"].rsplit("/", 1)[-1]) for f in found
+                      if f["artifact"].endswith(".npz"))
+
+    def test_120_and_7_and_185_make_312(self):
+        n = {k: sum(len(_v2_tokens(k)) for _, kind in V2_RECORDS.values() if kind == k) for k in self.KINDS}
+        self.assertEqual({"replicas": 120, "playlist": 7, "members": 185}, n)
+        self.assertEqual((312, 14, 186), (len(V2_PINS), len(V2_RECORDS), len(_v2_files())))
+        self.assertEqual(312, sum(count for _, count in _v2_files().values()))
+
+    def test_every_file_has_the_sha256_on_record(self):
+        rec = json.loads(_read(V2_DIR + "s1/readout/s1_assembly.json"))["meta"]["inputs_sha256"]
+        rec["playlist_term.npz"] = json.loads(_read(V2_DIR + "run-inputs/audit-inputs.json"))["playlist_npz"]["sha256"]
+        for name, (digest, _) in _v2_files().items():
+            self.assertEqual(rec[name], digest, name)
+
+    def test_the_pins_are_needed_and_sufficient(self):
+        found = {(f["receipt"], f["artifact"].rsplit("/", 1)[-1]) for f in _findings_without(V2_PINS)}
+        self.assertEqual({(r, t) for r, _, t in V2_PINS}, found)
+
+    def test_the_unchanged_records_pass(self):
+        self.assertEqual([], self.scan())
+
+    def test_a_changed_byte_in_a_record_drops_all_its_exemptions(self):
+        for rel, n in self.KINDS.values():
+            found = self.scan(edit=(rel, lambda text: text + "\n"))
+            self.assertEqual((n, {rel}), (len(found), {r for r, _ in found}))
+
+    def test_a_new_missing_name_is_found(self):
+        for rel, n in self.KINDS.values():
+            found = self.scan(edit=(rel, lambda text: text.rstrip()[:-1] + ', "new": "data_b21_j121.npz"}'))
+            self.assertIn((rel, "data_b21_j121.npz"), found)
+            self.assertEqual(n + 1, len(found))
+
+    def test_one_exemption_too_few_is_found(self):
+        for kind, (rel, _) in self.KINDS.items():
+            pin = (V2_DIR + rel, V2_RECORDS[rel][0], sorted(_v2_tokens(kind))[0])
+            self.assertIn(pin, V.EXEMPT_BARE)
+            self.assertEqual([(rel, pin[2])], self.scan(pins=V.EXEMPT_BARE - {pin}))
+
+
+def _live_findings_without(pins):
+    """The same question as _findings_without, answered by a FRESH collection (the real collect(), never the memo)."""
+    return V.apply(_REAL_COLLECT(root=REPO), frozenset(V.EXEMPT_BARE - set(pins)))["findings"]
+
+
+class LiveCrossCheck(unittest.TestCase):
+    """One REAL collection per pin-removal test class (the director's condition for step B): the memo-derived findings
+    must equal a fresh scan's, pin set by pin set. ~27.5 s each. If one goes red, the memo or apply() is wrong, not the
+    pins."""
+
+    def check(self, pins):
+        derived = _findings_without(pins)
+        self.assertTrue(derived, "a pin-removal that removes nothing proves nothing")
+        self.assertEqual(_live_findings_without(pins), derived)
+
+    def test_PinnedExemptionInventory_final_table_pins(self):
+        self.check(FINAL_PINS)
+
+    def test_PinnedExemption_envtest_pin(self):
+        self.check({ENVTEST_PIN})
+
+    def test_PinnedLaterExemptions_evw2d_pin(self):
+        self.check({EVW2D_PIN})
+
+    def test_PinnedPrepareExemption_twelve_pins(self):
+        self.check(PREPARE_PINS)
+
+
+
+class ListingScope(unittest.TestCase):
+    """D02 listing scope (the director, 2026-12-20): collect() lists the deliverable area only (an explicit pathspec),
+    and asks an off-area path git by path (cat-file), so a tracked name nobody cites is never read. A synthetic repo:
+    a receipt in AREA/pkg/ cites lib/tool.out (tracked, off the area) and lib/gone.out (absent); outside/never.out is
+    tracked and cited by nothing."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="vra-scope-")
+        self.root = r = os.path.realpath(self.d)
+        files = {V.AREA + "pkg/probe.py": "x\n", "lib/tool.out": "t\n", "outside/never.out": "n\n",
+                 V.AREA + "pkg/r.json": json.dumps({"evidence": {"tool.out": {}, "gone.out": {}},
+                                                    "cited": ["lib/tool.out", "lib/gone.out"]})}
+        for rel, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(r, rel)), exist_ok=True)
+            with open(os.path.join(r, rel), "w") as fh:
+                fh.write(text)
+        g = ["git", "-C", r, "-c", "user.email=t@t", "-c", "user.name=t"]
+        for a in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "fixture"]):
+            subprocess.run(g + a, check=True, capture_output=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    WANT = [("gone.out", "MISSING", V.AREA + "pkg/gone.out"), ("tool.out", "BY-PATH", "lib/tool.out")]
+
+    def _bare(self, rev=None):
+        c = V.collect(rev=rev, root=self.root)
+        self.assertEqual(1, c["n_receipts"])
+        return c["per_receipt"][0][3]
+
+    def test_an_off_area_relative_citation_still_resolves_in_both_modes(self):
+        self.assertEqual(self.WANT, self._bare())
+        self.assertEqual(self.WANT, self._bare(rev="HEAD"))
+
+    def test_the_off_area_lookup_is_what_resolves_it(self):
+        with mock.patch.object(V, "_tracked_among", lambda paths, rev, root: set()):
+            self.assertEqual("MISSING", dict((n, s) for n, s, _ in self._bare())["tool.out"])
+
+    def test_git_lists_the_area_only_and_never_sees_an_uncited_name(self):
+        real, seen = subprocess.run, []
+
+        def rec(args, *a, **k):
+            r = real(args, *a, **k)
+            seen.append((list(args), k.get("input") or b"", r.stdout or b""))
+            return r
+        for rev in (None, "HEAD"):
+            with mock.patch.object(V.subprocess, "run", rec):
+                self.assertEqual(self.WANT, self._bare(rev))
+        listings = [a for a, _, _ in seen if "ls-files" in a or "ls-tree" in a]
+        self.assertEqual(2, len(listings), seen)
+        self.assertTrue(all(a[-2:] == ["--", V.AREA] for a in listings), listings)
+        asked = b"".join(i for a, i, _ in seen if "cat-file" in a)
+        self.assertIn(b":lib/tool.out\n", asked)
+        for a, i, o in seen:
+            blob = " ".join(a).encode() + (i if isinstance(i, bytes) else i.encode()) + (
+                o if isinstance(o, bytes) else o.encode())
+            self.assertNotIn(b"outside/", blob, a)
+
+    def test_self_test_asks_one_path(self):
+        real, seen = subprocess.run, []
+        with mock.patch.object(V.subprocess, "run", lambda args, *a, **k: seen.append(list(args)) or real(args, *a, **k)):
+            self.assertTrue(V.self_test(self.root)["and_is_untracked"])
+        self.assertEqual([], [a for a in seen if "ls-files" in a or "ls-tree" in a])
 
 
 if __name__ == "__main__":

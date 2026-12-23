@@ -1,0 +1,16 @@
+8bccd9fe744ed9af862fff4902dcf39dd9dbd3116f0f242c5500fd035bc0bba8  nd-unfolding/v2_projection.py
+85eec214e3da565fc246b21cf5e4c1075eb4a75ee637a26aa50bbf140c2427bb  nd-unfolding/v2_projection_compare.py
+49ff6484787dac1adb722ceac580b4df0a8fa610ddae83b3071978df5ea6649e  nd-unfolding/v2_projection_figure.py
+bfe91e6a2b6890bca2183b999bb5c6e698d7ca03f0b2cfdf6eaa471e606324c5  nd-unfolding/v2_union_cells.py
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+110b3084ab1dbd5816cdc61bd378e460fbafd5f49b1b8d2db07babc1a71ce1b1  nd-unfolding/tests/test_v2_projection.py
+BASELINE rc 0: Ran 42 tests in 52.931s | OK
+KILLED prior is the unfolded weight: FAIL: test_the_central_values (__main__.Measure.test_the_central_values) | Ran 21 tests in 54.328s | FAILED (failures=1)
+KILLED GO need not be committed: FAIL: test_the_go_is_a_committed_line (__main__.Measure.test_the_go_is_a_committed_line) | Ran 25 tests in 61.961s | FAILED (failures=1)
+KILLED left-out share: union histogram over events: FAIL: test_the_left_out_share_is_of_events (__main__.Measure.test_the_left_out_share_is_of_events) | Ran 27 tests in 33.759s | FAILED (failures=1)
+KILLED added share against g_B: FAIL: test_the_central_values (__main__.Measure.test_the_central_values) | Ran 21 tests in 36.971s | FAILED (failures=1)
+KILLED hadronic prior: unfolded weights: FAIL: test_the_central_values (__main__.Measure.test_the_central_values) | Ran 21 tests in 31.014s | FAILED (failures=1)
+KILLED hadronic prior: no factor: FAIL: test_the_central_values (__main__.Measure.test_the_central_values) | Ran 21 tests in 36.235s | FAILED (failures=1)
+KILLED prior ratio: uncertainty not divided: FAIL: test_the_central_values (__main__.Measure.test_the_central_values) | Ran 21 tests in 30.652s | FAILED (failures=1)
+KILLED compare: controls need not be committed: FAIL: test_uncommitted_or_failed_controls (__main__.Compare.test_uncommitted_or_failed_controls) | Ran 2 tests in 10.827s | FAILED (failures=1)
+part 1 of 1: 8 of 8 mutants killed

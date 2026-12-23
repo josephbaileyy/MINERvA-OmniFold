@@ -1,0 +1,5 @@
+HEAD 8bb177aa2e0291addf60775100b0b56c55abf869; joint139_lists_check.py f6a6ca73ac7fce5af382fe0f5f96f874d01a8100082bc3c767a3760f3215fcd0
+OK second-program-lists.json cf9758268f651949295c6f8899c6c99d0645bc2b69f139c3f55ca363f6e563ce: genie_cv 1 of 109, genie_mec 2 of 109, nuwro_cv 0 of 109, gibuu_cv 6 of 72
+remake rc=0
+OK the twelve pairs of lists are the same
+compare rc=0

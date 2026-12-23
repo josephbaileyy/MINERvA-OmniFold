@@ -46,7 +46,8 @@ SUFFIX = {"pt": "", "pz": "_pz", "eavail": "_eavail", "q3": "_q3", "W": "_W"}
 # 2026-07-09, "extended-range control plots"; the code that drew it was not committed). Its binning and display were
 # recovered from that PDF's own vector paths: each panel's stack-outline vertices, calibrated by its x tick labels
 # (note-figstyle-20261113 README). q3 and W are filled on finer edges than the analysis grid; E_avail, q3 and W draw the
-# wide catch bin compressed, ending at the display position below, with a "//" mark and a "100" tick. Its spectrum
+# wide catch bin compressed, ending at the display position below, with a "//" mark and a "100" tick (since 430b42db2,
+# 2026-11-27, Joseph: that tick prints the catch bin's interval with an en dash, e.g. q3's 10-100). Its spectrum
 # panels' upper y limit (EXT_YTOP times the largest drawn value) and the mark's form were recovered from the same PDF's
 # tick positions and text spans (identity try 2, 2026-11-14).
 EXT_EDGES = {"q3": [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0, 2.6, 3.2, 4.0, 5.0, 6.5, 8.0, 10.0, 100.0],
@@ -91,7 +92,8 @@ def fill(args):
     h_data, h_sig, h_bkg, h_mig = {}, {}, {}, {}
     for ax in AXES:
         e = edges_for(ax)
-        # cap the catch bin for plotting (the last edge is 100 GeV)
+        # fill on the full edges; a catch bin (last edge 100, in GeV, or GeV/c for q3) is dropped or compressed only
+        # when drawn, below
         model = ROOT.RDF.TH1DModel(f"h_{ax}", "", len(e) - 1, e)
         h_data[ax] = d_data.Histo1D(model, f"measured{SUFFIX[ax]}")
         h_sig[ax] = d_sig.Histo1D(model, f"sim{SUFFIX[ax]}", "w_reco")

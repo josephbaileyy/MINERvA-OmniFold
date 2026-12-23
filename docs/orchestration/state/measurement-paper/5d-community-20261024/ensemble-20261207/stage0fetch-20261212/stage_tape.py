@@ -4,6 +4,7 @@
     python3 -I -B stage_tape.py --table T2.json:SHA --groups rpd,rb --dest-top DIR2          (run 2)
     python3 -I -B stage_tape.py --table T3.json:SHA --groups g5 --dest-top DIR3              (run 3)
     python3 -I -B stage_tape.py --table T3H.json:SHA --groups g5h --dest-top DIR3H [--hsi H] (run 3's HPSS fallback)
+    python3 -I -B stage_tape.py --table T4.json:SHA --groups e5b,elat --dest-top DIR4 [--hsi H] (run 4)
 
 Cloned from tapestage-20261212/stage_tape.py (its stream, pins, promotion and rollback unchanged). Two groups:
 
@@ -45,6 +46,15 @@ A9 HPSS tar, streamed as s0 is. The tar's record has bytes and sha256 but NO md5
 the stream is checked on bytes and sha256 only (its md5 is still recorded). Each g5h member has no recorded size: it
 must be at most MAX_UNPINNED_FILE bytes and fit the budget, or the run STOPs (a stream group stages all or nothing).
 
+RUN 4 (the director, 2026-12-21; a table of schema stage0fetch-run4/1; KI-113 item 5): TWO groups. e5b, 36 members of
+the 5B Stage 0 HPSS tar (exact names, NAMES["e5b"]), streamed as s0 is and pinned as g5h is: by sha256 with NO recorded
+size, each at most MAX_UNPINNED_FILE bytes and within the budget, any failure a STOP (a stream group stages all or
+nothing); the tar's md5 IS recorded and checked. elat, the six lat_<P>.npz and lat_<P>_bkg.npz under FD5B_DIR/dumps/
+(exact names, NAMES["elat"]), staged as a3 is: STRICT sized pins (sha256 and bytes), no listing, the no-link walk from
+A3_ROOT. A missing or bad elat file is unstaged with its reason, so it is NAMED in the receipt, and the verdict is
+PARTIAL; the director's rule (DIR-RULING-KI113-ITEM5-1221) is that run 4 is PASS only when all six arrive at their
+pins, and the README states that a run-4 PARTIAL does not count.
+
 Only then is each verified .partial (s0 and the staged a3 files) hard-linked to its final name (which must not exist;
 the link must be the verified inode) and unlinked, and set 0444; then SHA256SUMS (dest-relative paths), the group
 directories 0555, and RECEIPT.json last, 0444: verdict PASS when every a3 file was staged, PARTIAL when some were not
@@ -75,13 +85,16 @@ HEX32 = re.compile(r"[0-9a-f]{32}")
 COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 GROUPS = ("a3", "s0")                           # the staging order: the pscratch files first
 RUNS = {"stage0fetch/1": GROUPS, "stage0fetch-run2/1": ("rb", "rpd"),   # table schema -> its groups
-        "stage0fetch-run3/1": ("g5",), "stage0fetch-run3h/1": ("g5h",)}
+        "stage0fetch-run3/1": ("g5",), "stage0fetch-run3h/1": ("g5h",),
+        "stage0fetch-run4/1": ("elat", "e5b")}    # run 4: the pscratch group first, as run 1
 A3_DIR = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"   # every a3 path lies under it
 RPD_DIR = "/pscratch/sd/j/josephrb/fd-rpd-20261103/"
 RB_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/"
 S5P_DIR = "/pscratch/sd/j/josephrb/s5p-20260926/"
-PS_DIRS = {"rpd": RPD_DIR, "rb": RB_DIR, "g5": S5P_DIR}   # runs 2 and 3: pscratch-file groups and their directories
-TAR_GROUPS = ("s0", "g5h")                      # groups streamed from an HPSS tar
+FD5B_DIR = "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/"   # run 4: the 5B period products
+PS_DIRS = {"rpd": RPD_DIR, "rb": RB_DIR, "g5": S5P_DIR,   # runs 2-4: pscratch-file groups and their directories
+           "elat": FD5B_DIR}
+TAR_GROUPS = ("s0", "g5h", "e5b")               # groups streamed from an HPSS tar
 GEN5D = r"(gen5d/(genie_cv|genie_mec|gibuu_cv|nuwro_cv)_xsec5d\.npz|gen5d_fluxfix/genie_cv_xsec5d_full\.npz)"
 PLAYLISTS = "(1A|1B|1C|1D|1E|1F|1G|1L|1M|1N|1O|1P)"
 NAMES = {   # run 2: exact names below each group's directory (cov2d: no readdir or glob; the playlists fixed in code)
@@ -90,8 +103,11 @@ NAMES = {   # run 2: exact names below each group's directory (cov2d: no readdir
     "rb": r"res_boot_([1-9][0-9]?|100)\.npz",
     "g5": GEN5D,                                # run 3: below S5P_DIR
     "g5h": r"s5p-20260926/" + GEN5D,            # run 3's fallback: the A9 tar's member names (the full name)
+    "elat": r"dumps/lat_(PA|PB|PC)(_bkg)?\.npz",  # run 4: below FD5B_DIR
+    "e5b": r"pscratch/sd/j/josephrb/fd-ct-5b-20261030/(truth/truth_(PA|PB|PC)\.npz"   # run 4: the 5B tar's member
+           r"|unf/(PA/5b_PA_b(-|10(0[1-9]|10))|PB/5b_PB_b(-|20(0[1-9]|10))|PC/5b_PC_b(-|30(0[1-9]|10)))_j-\.npz)",  # names
 }
-SIZELESS_GROUPS = ("g5", "g5h")                 # run 3: pinned by sha256 with NO recorded size (bytes null)
+SIZELESS_GROUPS = ("g5", "g5h", "e5b")          # runs 3 and 4: pinned by sha256 with NO recorded size (bytes null)
 MD5_UNRECORDED = ("g5h",)                       # the A9 tar's record has no md5: the stream is checked without one
 UNPINNED_GROUPS = ("rb", "rpd")                 # the only groups whose members may be unpinned
 MAX_UNPINNED_FILE = 67108864                    # 64 MiB: an unpinned file larger than this is unstaged
@@ -612,7 +628,7 @@ def main(argv=None):
             os.chmod(os.path.join(top, g), 0o555)
             locked.append(os.path.join(top, g))
         unstaged = [u for g in receipt["groups"] for u in receipt["groups"][g].get("unstaged", [])]
-        if {"rpd", "g5", "g5h"} & set(receipt["groups"]):
+        if {"rpd", "g5", "g5h", "e5b"} & set(receipt["groups"]):
             receipt["unpinned_bytes"] = UNPINNED_BUDGET - budget["left"] - budget["refused"]
             receipt["unpinned_refused_bytes"] = budget["refused"]  # read 3: .REFUSED copies, charged to the budget
             receipt["a3_root_real"] = os.path.realpath(A3_ROOT)   # read 3: the namespace this node walked

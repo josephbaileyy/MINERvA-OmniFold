@@ -1,11 +1,21 @@
-# order3 r7 cleanup: the three files the refused job submit left (DRAFT, not run)
+# order3 r7 cleanup: the three files the refused job submit left (RUN; done 2026-12-16 and 2026-12-17)
+
+**State (2026-12-20):** every cleanup here has run, under its own GO, and each ended RUN OK. The receipts are in
+`receipts/` (index: `receipts/README.txt`):
+- cleanup 1: `clean-dry-20261216T073322Z` and `clean-run-20261216T073332Z` (GO DIR-GO-ORDER3CLEAN-20261216);
+- cleanup 1b: `clean1b-20261216T122854Z` (GO DIR-GO-ORDER3CLEAN-1B-20261216; D01 PASS);
+- cleanup 2: `clean2-dry-20261217T132241Z` (GO DIR-GO-ORDER3CLEAN-2-20261217) and `clean2-run-20261217T132900Z`
+  (GO DIR-GO-ORDER3CLEAN-2-RUN-20261217, script 1251bc26, inventory bb51772a; RUN OK, remote rc=0, commit 67caede8).
+
+Every target was under `/pscratch/sd/j/josephrb/eav139-order3-20261215/` only. Order3 is closed (#2271). The
+sections below describe the scripts as they were drafted and approved; nothing here is pending.
 
 The r7 job submit was refused with rc 5 at 2026-12-13T19:43:30Z (ORDER3-BINDING.md §15; KNOWN_ISSUES 120). Before
 it refused, it had cloned `deploy` and written `eav139_order3.sbatch` and `inputs.json` at the job root. The job
 connect's line 271 refuses any later submit while those exist. `o3r7-cleanup.sh` removes exactly those three
 literal paths.
 
-**Status: DRAFT.** The director rules (2026-12-13): a later GO on this literal-path command, no cleanup tonight,
+**Status at drafting (2026-12-13): DRAFT.** The director ruled: a later GO on this literal-path command, no cleanup tonight,
 and never inside an RS5 window. The script refuses without `CLEANUP_GO=DIR-GO-ORDER3CLEAN-YYYYMMDD`.
 
 **Gates (dry and run):**
@@ -35,7 +45,7 @@ and removes nothing. `run OUT` removes.
   marker, a missing staged/, a wrong HEAD and a bad mode each refuse rc 7 with nothing removed.
 - `tests-local.txt`: the local gates on a copy with a fake ledger and `SSH=(false)`.
 
-## Cleanup 2 (`o3r7-cleanup-2.sh`): after job 63352965 (DRAFT, not run)
+## Cleanup 2 (`o3r7-cleanup-2.sh`): after job 63352965 (RUN OK 2026-12-17)
 
 The rev-11 submit needs the job root back to its stage state. That means removing the r7 submit's puts (`deploy`, the
 sbatch, `inputs.json`, `binding-files.sha256`) and job 63352965's own files (`verify-before.json`, `code/`, `env/`,

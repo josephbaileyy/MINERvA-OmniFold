@@ -1,0 +1,50 @@
+===== the queue sums are T0's | rc 1 0 s | mutation: 'SUMS="$D/nd-unfolding/fs4_t1_queue.sha256"' -> 'SUMS="$D/nd-unfolding/fs4_t0_queue.sha256"'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   FAIL: test_the_names_are_t1s (nd-unfolding.tests.test_fs4_t1_runner.T1Derived.test_the_names_are_t1s)
+     File "/tmp/tmp3u8hecvh/repo/nd-unfolding/tests/test_fs4_t1_runner.py", line 89, in test_the_names_are_t1s
+       self.assertNotIn(t0, job)
+   Ran 1 test in 0.001s
+    1 assertion; AssertionError: 'fs4_t0_queue.sha256' unexpectedly found in '#!/bin/bash\n#SBATCH --account=m3246\n#SBATCH --constraint= ... ode\\": \\"$MODE\\", \\"tasks\\": $n_q, \\"ended\\": $n_end, \\"rc\\": 0, \\"job\\": \\"$SLURM_JOB_ID\\", \\"run\\": \\"$ARG\\", \\"members_sha256\\": \\"$MEMBERS_SHA\\", \\"sums_sha256\\": \\"$SUMS_SHA\\"}" > "$L/DONE"\necho "[stab] done; $(cat "$L/DONE")"\n'
+===== the host check inherits the GPUs | rc 1 45 s | mutation: '--gres=none --nodelist="${HOSTS[$k]}" bash -c \'echo' -> '--nodelist="${HOSTS[$k]}" bash -c \'echo'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   FAIL: test_prep_then_every_run_job_then_the_readout (nd-unfolding.tests.test_fs4_t1_runner.T3Job.test_prep_then_every_run_job_then_the_readout)
+     File "/tmp/tmphr1j44k9/repo/nd-unfolding/tests/test_fs4_t1_runner.py", line 502, in test_prep_then_every_run_job_then_the_readout
+       self.assertTrue(calls and all(c[5] == "--gres=none" for c in calls), calls)
+   Ran 1 test in 44.411s
+    1 assertion; AssertionError: False is not true : [['--nodes=1', '--ntasks=1', '--cpus-per-task=16', '--cpu-bind=none', '--exclusive', ... er-task=16', '--cpu-bind=none', '--exclusive', '--nodelist=nid2', 'bash', '-c', 'echo "$(hostname) $(nproc)"'], ['--nodes=1', '--ntasks=1', '--cpus-per-task=16', '--cpu-bind=none', '--exclusive', '--nodelist=nid3', 'bash', '-c', 'echo "$(hostname) $(nproc)"']]
+===== the lane steps inherit the GPUs | rc 1 42 s | mutation: '--gres=none --nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE' -> '--nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   filter hit: ' break\\n    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\\\"reason\\\\": \\\\"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\\\\"}" > "$2/STOP"; exit'
+   FAIL: test_prep_then_every_run_job_then_the_readout (nd-unfolding.tests.test_fs4_t1_runner.T3Job.test_prep_then_every_run_job_then_the_readout)
+     File "/tmp/tmpfy7o4h8h/repo/nd-unfolding/tests/test_fs4_t1_runner.py", line 502, in test_prep_then_every_run_job_then_the_readout
+       self.assertTrue(calls and all(c[5] == "--gres=none" for c in calls), calls)
+   Ran 1 test in 41.702s
+    1 assertion; AssertionError: False is not true : [['--nodes=1', '--ntasks=1', '--cpus-per-task=16', '--cpu-bind=none', '--exclusive', ... , '--exclusive', '--gres=none', '--nodelist=nid5', 'bash', '-c', 'echo "$(hostname) $(nproc)"'], ['--nodes=1', '--ntasks=1', '--cpus-per-task=16', '--cpu-bind=none', '--exclusive', '--gres=none', '--nodelist=nid0', 'bash', '-c', 'echo "$(hostname) $(nproc)"']]
+===== the per-node cap is not divided by n | rc 1 1 s | mutation: "'BEGIN { print c / n }'" -> "'BEGIN { print c }'"
+   FAIL: test_prep_then_every_run_job_then_the_readout (nd-unfolding.tests.test_fs4_t1_runner.T3Job.test_prep_then_every_run_job_then_the_readout)
+     File "/tmp/tmptkbsl3xh/repo/nd-unfolding/tests/test_fs4_t1_runner.py", line 486, in test_prep_then_every_run_job_then_the_readout
+       self.assertEqual(p.returncode, 0, f"{k}: {p.stderr[-2000:]}")
+   Ran 1 test in 0.371s
+    1 assertion; AssertionError: 2 != 0 : prep: [stab] refusing: the per-node cap 2.4 node-h does not fit TimeLimit 00:30:00 less 0 s spe ... AssertionError: 2 != 0 : prep: [stab] refusing: the per-node cap 2.4 node-h does not fit TimeLimit 00:30:00 less 0 s spent and the 300 s readout reserve
+===== E7: the default is 1:00 | rc 1 30 s | mutation: 'TL_WANT="${8:-00:45:00}"' -> 'TL_WANT="${8:-01:00:00}"'
+   FAIL: test_e7_a_run_jobs_limit_is_0_45_or_1_00 (nd-unfolding.tests.test_fs4_t1_runner.T3Job.test_e7_a_run_jobs_limit_is_0_45_or_1_00) (accepts='')
+     File "/tmp/tmp859q_hqb/repo/nd-unfolding/tests/test_fs4_t1_runner.py", line 744, in test_e7_a_run_jobs_limit_is_0_45_or_1_00
+       self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+   FAIL: test_e7_a_run_jobs_limit_is_0_45_or_1_00 (nd-unfolding.tests.test_fs4_t1_runner.T3Job.test_e7_a_run_jobs_limit_is_0_45_or_1_00) (named=None, slurm='01:00:00')
+     File "/tmp/tmp859q_hqb/repo/nd-unfolding/tests/test_fs4_t1_runner.py", line 750, in test_e7_a_run_jobs_limit_is_0_45_or_1_00
+       self.assertIn("TimeLimit " + tl, p.stderr)
+   Ran 1 test in 29.907s
+    2 assertion; AssertionError: 2 != 0 : [stab] refusing: TimeLimit 00:45:00, not 01:00:00 ... AssertionError: 2 != 0 : [stab] refusing: TimeLimit 00:45:00, not 01:00:00

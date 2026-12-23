@@ -1,0 +1,6 @@
+unmutated suite: 58 tests OK, none skipped, in the mirrored tree
+KILLED    the queue sums are T0's                          by test_the_names_are_t1s
+MUTATION CHECK :: PASS (1 mutations)
+rc=0
+
+[exited with code 0]

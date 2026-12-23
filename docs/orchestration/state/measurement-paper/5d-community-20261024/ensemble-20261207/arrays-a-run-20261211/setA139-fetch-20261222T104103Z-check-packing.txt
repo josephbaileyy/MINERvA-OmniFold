@@ -1,0 +1,18 @@
+ok   ensarra_main_a39 63672839_0 wave 1: starts spread 0 s (tolerance 5 s): data_b3_j103 2026-12-22T01:17:27, data_b1_j101 2026-12-22T01:17:27, data_b4_j104 2026-12-22T01:17:27, data_b2_j102 2026-12-22T01:17:27
+ok   ensarra_main_a39 63672839_0 wave 2: starts spread 0 s (tolerance 5 s): data_b7_j107 2026-12-22T01:30:13, data_b8_j108 2026-12-22T01:30:13, data_b6_j106 2026-12-22T01:30:13, data_b5_j105 2026-12-22T01:30:13
+ok   ensarra_main_a39 63672839_0 wave 3: starts spread 0 s (tolerance 5 s): data_b11_j111 2026-12-22T01:42:44, data_b12_j112 2026-12-22T01:42:44, data_b10_j110 2026-12-22T01:42:44, data_b9_j109 2026-12-22T01:42:44
+ok   ensarra_main_a39 63672839_0 wave 4: starts spread 0 s (tolerance 5 s): data_b15_j115 2026-12-22T01:55:45, data_b16_j116 2026-12-22T01:55:45, data_b13_j113 2026-12-22T01:55:45, data_b14_j114 2026-12-22T01:55:45
+ok   ensarra_main_a39 63672839_1 wave 1: starts spread 1 s (tolerance 5 s): data_b20_j120 2026-12-22T01:17:27, data_b18_j118 2026-12-22T01:17:28, data_b17_j117 2026-12-22T01:17:28, data_b19_j119 2026-12-22T01:17:28
+ok   ensarra_main_a39 63672839_1 wave 2: starts spread 0 s (tolerance 5 s): data_b21_j121 2026-12-22T01:30:27, data_b22_j122 2026-12-22T01:30:27, data_b24_j124 2026-12-22T01:30:27, data_b23_j123 2026-12-22T01:30:27
+ok   ensarra_main_a39 63672839_1 wave 3: starts spread 0 s (tolerance 5 s): data_b25_j125 2026-12-22T01:43:27, data_b27_j127 2026-12-22T01:43:27, data_b28_j128 2026-12-22T01:43:27, data_b26_j126 2026-12-22T01:43:27
+ok   ensarra_main_a39 63672839_1 wave 4: starts spread 0 s (tolerance 5 s): data_b29_j129 2026-12-22T01:56:44, data_b31_j131 2026-12-22T01:56:44, data_b30_j130 2026-12-22T01:56:44, data_b32_j132 2026-12-22T01:56:44
+ok   ensarra_main_a39 63672839_2 wave 1: starts spread 0 s (tolerance 5 s): data_b36_j136 2026-12-22T01:17:28, data_b34_j134 2026-12-22T01:17:28, data_b33_j133 2026-12-22T01:17:28, data_b35_j135 2026-12-22T01:17:28
+ok   ensarra_main_a39 63672839_2 wave 2: starts spread 0 s (tolerance 5 s): data_b37_j137 2026-12-22T01:30:42, data_b38_j138 2026-12-22T01:30:42, data_b39_j139 2026-12-22T01:30:42, data_b40_j140 2026-12-22T01:30:42
+ok   ensarra_main_a39 63672839_2 wave 3: starts spread 0 s (tolerance 5 s): data_b42_j142 2026-12-22T01:43:43, data_b41_j141 2026-12-22T01:43:43, data_b43_j143 2026-12-22T01:43:43, data_b44_j144 2026-12-22T01:43:43
+ok   ensarra_main_a39 63672839_2 wave 4: starts spread 0 s (tolerance 5 s): data_b46_j146 2026-12-22T01:56:51, data_b48_j148 2026-12-22T01:56:51, data_b45_j145 2026-12-22T01:56:51, data_b47_j147 2026-12-22T01:56:51
+ok   ensarra_main_a39 63672839_3 wave 1: starts spread 0 s (tolerance 5 s): data_b49_j149 2026-12-22T01:19:51, data_b50_j150 2026-12-22T01:19:51
+ok   ensarra_rep_a39 63672840_0 wave 1: starts spread 0 s (tolerance 5 s): data_b1_j101 2026-12-22T02:10:15
+ok   ensarra_rep_a39 63672840_1 wave 1: starts spread 0 s (tolerance 5 s): data_b17_j117 2026-12-22T02:11:25
+ok   ensarra_rep_a39 63672840_2 wave 1: starts spread 0 s (tolerance 5 s): data_b33_j133 2026-12-22T02:11:25
+ok   ensarra_rep_a39 63672840_3 wave 1: starts spread 0 s (tolerance 5 s): data_b49_j149 2026-12-22T01:33:42
+PACKING PASS

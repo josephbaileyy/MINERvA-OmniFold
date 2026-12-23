@@ -24,7 +24,7 @@
 # the same steps 1-4 on exactly that PW.
 # F0 form (F0 rows 1-4, scoped; verify_guard.py --mode f0):
 #   sbatch ... sbatch_verify.sh /pscratch/sd/j/josephrb/eav139-f0-submit-<UTC> <M'> f0 <VDIR> f0 <gate dir> <gate sha256>
-# the same steps 1-4 on an eav139-f0-submit-<UTC> PW; the gate dir (preverdict-run-<YYYYMMDD>) and sha256 are checked
+# the same steps 1-4 on an eav139-f0-submit-<UTC> PW; the gate dir (preverdict-run-<YYYYMMDD>[-<a-z>]) and sha256 are checked
 # by shape here (the guard's callee hashes the committed receipt against the sha256).
 PW=$1; M=$2; CLS=$3; VDIR=$4; GMODE=${5:-verify}
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211
@@ -45,7 +45,7 @@ elif [ "$#" -eq 6 ] && [ "$GMODE" = ll5d-rerun ]; then
   GARGS=(--mode ll5d-rerun --expect-plan-sha256 "$PSHA")
 elif [ "$#" -eq 7 ] && [ "$GMODE" = f0 ]; then
   GD=$6; GSHA=$7
-  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]] || stop "the gate dir [$GD] is not preverdict-run-<YYYYMMDD>"
+  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]] || stop "the gate dir [$GD] is not preverdict-run-<YYYYMMDD>[-<a-z>]"
   [[ $GSHA =~ ^[0-9a-f]{64}$ ]] || stop "the gate sha256 is not 64 hex"
   [ "$CLS" = f0 ] || stop "f0 verifies F0 rows 1-4 (class f0) only, not [$CLS]"
   GARGS=(--mode f0 --gate-dir "$GD" --expect-gate-sha256 "$GSHA")

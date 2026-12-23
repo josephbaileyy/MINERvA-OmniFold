@@ -102,7 +102,8 @@ table's reference digest.
 
 The checker now:
 - reads only the directory the fetch's ONE stamped header names, never the latest one in the MANIFEST. A missing or
-  unstamped header, or two headers, fails;
+  unstamped header, or two headers, fails. Since 2026-12-20 (D02, ops #2406) a stamp must also be a real UTC time:
+  `utc_stamp_ok` adds a strict datetime parse, so `20260230T190030Z`, hour 24 or second 60 fail;
 - also requires `rerun <a> rc=0`;
 - keeps C-BIND whole: the manifest is the table row's reference, `saved` is the table reference and the release
   digest, and `remade` is the product's MANIFEST digest.

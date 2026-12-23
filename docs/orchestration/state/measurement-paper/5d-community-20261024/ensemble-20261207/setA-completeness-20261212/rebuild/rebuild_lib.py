@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 
@@ -29,6 +30,18 @@ def sha256(path) -> str:
         for blk in iter(lambda: fh.read(1 << 24), b""):
             h.update(blk)
     return h.hexdigest()
+
+
+def index_unique(root, pattern: str = "*.npz") -> dict:
+    """Files under root matching pattern, by basename. A basename seen twice (e.g. a fetch's cross-check copies) is
+    refused, naming both paths, so which copy fed a result is never an unrecorded choice (note-exec, 2026-12-21, at
+    ibu-chi's gate)."""
+    found: dict = {}
+    for q in sorted(Path(root).rglob(pattern)):
+        if q.name in found:
+            raise Refused(f"{q.name} occurs twice: {found[q.name]} and {q}")
+        found[q.name] = q
+    return found
 
 
 class Input:

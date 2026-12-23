@@ -1590,7 +1590,13 @@ class RunnerVerdicts(unittest.TestCase):
             if suite == "timeout":
                 raise subprocess.TimeoutExpired(argv, 900)
             if suite == "fail":
-                return subprocess.CompletedProcess(argv, 1, "", "FAIL: test_x (T.test_x)\nRan 1 test\n\nFAILED\n")
+                return subprocess.CompletedProcess(argv, 1, "", "FAIL: test_x (T.test_x)\nRan 1 test\n\nFAILED (failures=1)\n")
+            if suite == "crash":      # KI-174: the suite dies before unittest reports (an import error, say)
+                return subprocess.CompletedProcess(argv, 1, "", "Traceback (most recent call last):\nImportError: boom\n")
+            if suite == "cut":        # KI-174: a FAIL line, then the run dies before unittest's FAILED summary
+                return subprocess.CompletedProcess(argv, -9, "", "FAIL: test_x (T.test_x)\nKilled\n")
+            if suite == "silent":     # KI-174: rc != 0 with no output at all
+                return subprocess.CompletedProcess(argv, 1, "", "")
             return subprocess.CompletedProcess(argv, 0, "", "Ran 1 test in 0.1s\n\nOK\n")
 
         with tempfile.TemporaryDirectory() as tb, unittest.mock.patch.object(m, "build_tree", build), \
@@ -1613,6 +1619,26 @@ class RunnerVerdicts(unittest.TestCase):
     def test_only_a_failing_suite_kills_and_a_passing_one_survives(self):
         self.assertEqual(self.case("x.py", suite="fail"), ("KILLED", "FAIL: test_x (T.test_x)"))
         self.assertEqual(self.case("x.py", suite="ok"), ("SURVIVED", ""))
+
+    def test_a_harness_crash_is_bad_not_killed(self):
+        """KI-174 (the director, 2026-12-20): rc != 0 with no FAIL:/ERROR: line is BAD, never KILLED."""
+        self.assertEqual(self.case("x.py", suite="crash"),
+                         ("BAD", "the suite failed without unittest's FAIL/ERROR report: ImportError: boom"))
+
+    def test_a_fail_line_without_the_failed_summary_is_bad(self):
+        """KI-174: a FAIL: line alone, cut off before unittest's FAILED (failures=...) summary, is BAD."""
+        self.assertEqual(self.case("x.py", suite="cut"),
+                         ("BAD", "the suite failed without unittest's FAIL/ERROR report: Killed"))
+
+    def test_a_silent_nonzero_suite_is_bad(self):
+        """KI-174: rc != 0 and no output is BAD (the old code indexed an empty list and raised)."""
+        self.assertEqual(self.case("x.py", suite="silent"),
+                         ("BAD", "the suite failed without unittest's FAIL/ERROR report: (no output)"))
+
+    def test_a_baseline_harness_crash_is_bad(self):
+        """KI-174: the same for the baseline: not SURVIVED, so main() stops at BASELINE FAIL."""
+        self.assertEqual(self.case(None, suite="crash"),
+                         ("BAD", "the suite failed without unittest's FAIL/ERROR report: ImportError: boom"))
 
 
 class RetiredNamedGuard(unittest.TestCase):

@@ -1,0 +1,30 @@
+# run.sh (2026-12-22T03:54:27Z); worktree HEAD 06351d6468a9a807c2cc5871e5312e0dae76f269
+env figure: python 3.11.18 matplotlib 3.10.8 numpy 2.4.6
+tools/make_fig3b_recoonly.py sha256 a0d624e8d20655d220bd69a65806f9b1758a8aaea8d7d54f4e8821ac679d52c5
+tools/run.sh sha256 36c41d0802ea9c3f9649e7af019ceb3a5048669d53fa6755a42d8f83aed9cb17
+docs/orchestration/state/2d-closeout/stageF/methods/note-ki113-fig3b-20261221/tools/make_fig3b_ki113.py sha256 ef839a7e75aefab81efcdfd868d07dc8523fe70a24282461ce1eab5894f85749
+docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/tools/collision_check.py sha256 fe28dd1ea63090365fa833d21c8bd636bb2337e9327a2575200f7fbc0450f0f4
+docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/tools/checks_q11a.py sha256 be719a063c19fe919bf0b4d05ffcd695af090588bacec2e3b5bb0ba0f54ff633
+docs/orchestration/state/2d-closeout/stageF/methods/note-ki113-fig3b-20261221/fig5_values.json sha256 41f681a13f05d9e3180bd6f8eb5bb49535879b06f0f65d9fb481df0120e1c734
+== Fig. runperiod-steps (runperiod_steps.pdf; PRD column, 3.4 in)
+   | # inputs: runperiod_values f63074b1d8af; work_proxy 42ce788bb289; proxy_meta a71186e1c950; fd_rpd c0b06cfd2d11
+   |   ok   same-reference against pooled-yield reconstructed steps: max |difference| 0.0029 percentage points
+   |   ok   every middle step exceeds every early and late step: min middle 3.82 %, max other 1.76 %
+   |   ok   G4's printed middle step reproduced by the dashed levels: 5.992332 vs 5.992332 %
+   |   ok   palette: before-unfolding and left-panel points are note_palette reco_data: ['#000000']
+   |   ok   palette: window fills are two distinct light greys, neither mc_background: #F0F0F0, #DCDCDC; mc_background #BBBBBB
+   | COLLISION-CHECK: 43 texts against 78 artist pieces (markers, line and bar segments) and each other, pad 1.0 px at 220 dpi
+   | COLLISION-CHECK :: PASS (0 collisions)
+   |   ok   collision check (text against markers, lines, bars and text): 0 collisions
+   |   ok   every text inside the canvas (the PDF is saved at the canvas, not cropped): []
+   |   ok   fonts: CID TrueType only, no sans: DejaVuSerif CID TrueType, STIXGeneral-Regular CID TrueType, Cmmi10 CID TrueType, Cmr10 CID TrueType, Cmsy10 CID TrueType
+   |   ok   PDF page no wider than 3.4 in: 244.80 pt
+   | CHECKS :: PASS
+  OK   the producer's own checks
+  OK   runperiod_steps.pdf byte-equal across two runs
+  OK   fig5_values.json byte-equal across two runs
+  OK   fig5_values.json equals note-ki113-fig3b-20261221's at every leaf that stays
+  OK   runperiod_steps.pdf: 58 text spans, none intersecting another (0 allowed line pairs of one label; offending: [])
+figs/runperiod_steps.pdf 9e9c0a1fcdf9cf9ac7034641ef9c1870a82632b12d7a74d519cfb19ef3b770bb
+fig5_values.json bc4418cda9543d4ed5e1c809e1082003d2cc43d28f4bfe17b1ef22e87cd26562
+RUN :: PASS

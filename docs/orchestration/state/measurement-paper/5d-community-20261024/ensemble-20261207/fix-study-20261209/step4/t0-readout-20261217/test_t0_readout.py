@@ -29,7 +29,9 @@ _t = importlib.util.spec_from_file_location("t0_readout", TOOL)
 tr = importlib.util.module_from_spec(_t)
 _t.loader.exec_module(tr)
 REL = "docs/orchestration/state/x/fetch-OUT"
+SMOKE_REL = "docs/orchestration/state/x/fetch-smoke-OUT"   # R13: a full fixture commits its smoke receipt here
 JOB = "987654"
+SMOKE_JOB = "987650"
 T0 = 1765900000.0
 
 
@@ -44,9 +46,9 @@ def sha(b: bytes) -> str:
 class Fixture:
     """A receipt as {member path (the tar's name): text}; commit() writes root/ + the launcher's files."""
 
-    def __init__(self, test, kind, q, at_m, verdict=None, readout_rc=None):
+    def __init__(self, test, kind, q, at_m, verdict=None, readout_rc=None, job=JOB):
         nodes, pat, qname, rmode, passv = tr.KINDS[kind]
-        self.test, self.kind = test, kind
+        self.test, self.kind, self.job = test, kind, job
         L = f"log-{kind}"
         self.m = {}
         ids = []
@@ -57,18 +59,27 @@ class Fixture:
                 ids.append(i)
         self.n = len(ids)
         self.nq = len([l for l in (q / qname).read_text().splitlines() if l and not l.startswith("#")])
-        self.m[f"{L}/DONE"] = f'{{"mode": "{kind}", "tasks": {self.nq}, "ended": {self.nq}, "rc": 0, "job": "{JOB}"}}\n'
+        self.m[f"{L}/DONE"] = f'{{"mode": "{kind}", "tasks": {self.nq}, "ended": {self.nq}, "rc": 0, "job": "{job}"}}\n'
         verdict = verdict or passv
         self.m[f"{L}/READOUT"] = (readout_rc if readout_rc is not None else
                                   "0" if verdict == passv else "3" if verdict == "INCOMPLETE" else "4") + "\n"
-        self.m[f"{L}/SHA256SUMS"] = "".join(f"{sha(i.encode())}  runs/{i}/product.npz\n" for i in ids[:3])
+        # SHA256SUMS as the job writes it: every runs/*.npz under the shared root, so the smoke's 16 products (the
+        # products.tsv paths at M) and, for the full run, this job's 101 too. Fixture shas are sha256 of a label.
+        self.prod = {c[4]: c[5] for c in (l.split("\t") for l in (q / "products.tsv").read_text().splitlines()
+                                          if l and not l.startswith("#"))}
+        smoke_ids = [l.split("\t")[0] for l in (q / "smoke.tsv").read_text().splitlines() if l and not l.startswith("#")]
+        self.sums = {self.prod[i]: sha(f"smoke:{self.prod[i]}".encode()) for i in smoke_ids}
+        if kind == "full":
+            self.sums.update({self.prod[i]: sha(f"full:{self.prod[i]}".encode()) for i in ids})
+        self.ids = ids
+        self.set_sums()
         self.m[f"{L}/env.log"] = "lanes: P=8\n"
         self.m[f"{L}/readout.log"] = "{}\n"
         if kind == "smoke":
             self.m[f"{L}/truth-control.json"] = "{}\n"
             self.m[f"{L}/truth-control.fs4.json"] = "{}\n"
             self.m[f"{L}/truth-control.log"] = "ok\n"
-        self.m[f"fs4_t0_{kind}_{JOB}.out"] = "[stab] done; readout rc=0\n"
+        self.m[f"fs4_t0_{kind}_{job}.out"] = "[stab] done; readout rc=0\n"
         man = {"schema": tr.MANIFEST_SCHEMA, "mode": kind, "verdict": "BUILT",
                "code_sha256": {"fs4_manifest.py": at_m["fs4_manifest.py"]}}
         self.set_manifest(man)
@@ -97,6 +108,13 @@ class Fixture:
         self.renames_text = None  # None: the launcher's own root-renames.txt
         self.links = []
         self.raw_names = {}       # {bytes path under the receipt: text}: names that are not UTF-8
+        # R13: the full run's smoke receipt (same root), committed at SMOKE_REL; None commits none
+        self.smoke = Fixture(test, "smoke", q, at_m, job=SMOKE_JOB) if kind == "full" else None
+
+    def set_sums(self, sums=None):
+        if sums is not None:
+            self.sums = sums
+        self.m[f"log-{self.kind}/SHA256SUMS"] = "".join(f"{h}  {p}\n" for p, h in sorted(self.sums.items()))
 
     def set_manifest(self, man):
         self.man_raw = json.dumps(man, indent=1, sort_keys=True) + "\n"
@@ -114,7 +132,16 @@ class Fixture:
 
     def commit(self, d: Path) -> Path:
         repo = d / "repo"
-        out = repo / REL
+        self.write(repo / REL)
+        if self.smoke is not None:
+            self.smoke.write(repo / SMOKE_REL)
+        run(["git", "-C", str(repo), "init", "-q"])
+        run(["git", "-C", str(repo), "add", "-A"])
+        c = run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=fixture", "commit", "-qm", "fx"])
+        self.test.assertEqual(c.returncode, 0, c.stderr)
+        return repo
+
+    def write(self, out: Path):
         (out / "root").mkdir(parents=True)
         members = sorted(self.m)
         renames = []
@@ -140,11 +167,6 @@ class Fixture:
         (out / "pass-check.txt").write_text(self.passcheck or
             f"pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said={len(members)} tar_members={len(members)}\n")
         (out / "fetch-rc.txt").write_text(self.fetch_rc)
-        run(["git", "-C", str(repo), "init", "-q"])
-        run(["git", "-C", str(repo), "add", "-A"])
-        c = run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=fixture", "commit", "-qm", "fx"])
-        self.test.assertEqual(c.returncode, 0, c.stderr)
-        return repo
 
 
 class T0Readout(unittest.TestCase):
@@ -163,17 +185,19 @@ class T0Readout(unittest.TestCase):
     def fx(self, kind="smoke", **kw):
         return Fixture(self, kind, self.q, self.at_m, **kw)
 
-    def go(self, f, *extra, kind=None, receipt=REL):
+    def go(self, f, *extra, kind=None, receipt=REL, smoke=SMOKE_REL):
         d = Path(tempfile.mkdtemp(prefix="c-", dir=self.tmp))
         repo = f.commit(d)
         out = d / "out"
         out.mkdir()
-        r = run([sys.executable, "-B", str(TOOL), "--receipt", receipt, "--kind", kind or f.kind, "--repo", str(repo),
+        k = kind or f.kind
+        sr = ["--smoke-receipt", smoke] if k == "full" and smoke else []
+        r = run([sys.executable, "-B", str(TOOL), "--receipt", receipt, "--kind", k, *sr, "--repo", str(repo),
                  "--m-src", str(REPO), "--out-dir", str(out), *extra])
         return r, out
 
-    def refused(self, f, code, kind=None, receipt=REL):
-        r, out = self.go(f, "--write", kind=kind, receipt=receipt)
+    def refused(self, f, code, kind=None, receipt=REL, smoke=SMOKE_REL):
+        r, out = self.go(f, "--write", kind=kind, receipt=receipt, smoke=smoke)
         self.assertEqual(r.returncode, 3, r.stderr + r.stdout)
         self.assertIn(f"REFUSED: {code}", r.stderr)
         self.assertEqual(r.stdout, "")
@@ -196,7 +220,8 @@ class T0Readout(unittest.TestCase):
         self.assertEqual(sum(v["tasks"] for v in rec["run"]["nodes"].values()), 16)
         self.assertEqual(rec["results"]["verdict"], "PASS")
         self.assertEqual(rec["code_sha256"]["fs4_readout.py"], self.at_m["fs4_readout.py"])
-        self.assertEqual(rec["products"]["npz"], 3)
+        self.assertEqual(rec["products"]["npz"], 16)
+        self.assertNotIn("freshness", rec)
         r, out = self.go(f, "--write")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual([p.name for p in out.iterdir()], [f"first-results-smoke-{JOB}.txt"])
@@ -211,6 +236,12 @@ class T0Readout(unittest.TestCase):
         self.assertEqual(rec["outcome"], "PASS")
         self.assertEqual(sorted(rec["run"]["nodes"]), [f"node-{k}" for k in range(8)])
         self.assertEqual((rec["run"]["tasks_run_by_this_job"], rec["run"]["done_tasks_ended"]), (101, 117))
+        self.assertEqual(rec["receipt_checks_passed"], [f"R{n:02d}" for n in range(1, 14)])
+        self.assertEqual(rec["products"]["npz"], 117)
+        fr = rec["freshness"]
+        self.assertEqual((fr["products_made_by_this_job"], fr["smoke_products_unchanged"], fr["min_row_s"]), (101, 16, 300))
+        self.assertEqual((fr["smoke_receipt"], fr["smoke_job"]), (SMOKE_REL, SMOKE_JOB))
+        self.assertEqual(fr["shortest_row_s"], 400.0)
         self.assertEqual([v["tasks"] for _, v in sorted(rec["run"]["nodes"].items())], [13, 13, 13, 13, 12, 12, 12, 13])
         res = rec["results"]
         self.assertEqual(res["verdict"], "T0-READ")
@@ -581,6 +612,147 @@ class T0Readout(unittest.TestCase):
                 f.set_readout(dict(f.ro, **{key: val}))
                 self.refused(f, "R11")
 
+
+    # ------------------------------------------------------------------------------ R13: FULL product freshness
+    def full_row(self, f, n=0):
+        """(node path prefix, task id) of the n-th row of the full fixture's shards."""
+        st = sorted(m for m in f.m if m.startswith("log-full/node-") and m.endswith(".start"))[n]
+        return st[:-len(".start")], st.split("/")[-1][:-len(".start")]
+
+    def test_a_row_under_300_s_refuses_and_300_s_passes(self):
+        for secs, ok in ((299.999, False), (0.5, False), (300.0, True)):
+            with self.subTest(secs=secs):
+                f = self.fx("full")
+                pre, _ = self.full_row(f, 7)
+                f.m[pre + ".end"] = f"{float(f.m[pre + '.start']) + secs}\n"
+                if ok:
+                    r, _ = self.go(f)
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    self.assertEqual(json.loads(r.stdout)["freshness"]["shortest_row_s"], 300.0)
+                else:
+                    self.assertIn("took under 300 s", self.refused(f, "R13").stderr)
+
+    def test_a_full_product_missing_from_the_sums_refuses(self):
+        f = self.fx("full")
+        _, i = self.full_row(f, 3)
+        sums = dict(f.sums)
+        del sums[f.prod[i]]
+        f.set_sums(sums)
+        self.assertIn("lacks 1 product", self.refused(f, "R13").stderr)
+
+    def test_a_full_product_already_in_the_smoke_sums_refuses(self):
+        """It existed before the FULL ran: the row skipped it (the case the writers' skip makes silent)."""
+        for same_sha in (True, False):
+            with self.subTest(same_sha=same_sha):
+                f = self.fx("full")
+                _, i = self.full_row(f, 5)
+                p = f.prod[i]
+                f.smoke.set_sums({**f.smoke.sums, p: f.sums[p] if same_sha else sha(b"older")})
+                self.assertIn("already in the smoke's SHA256SUMS", self.refused(f, "R13").stderr)
+
+    def test_a_smoke_product_changed_or_gone_refuses(self):
+        for change in ("sha", "gone"):
+            with self.subTest(change=change):
+                f = self.fx("full")
+                p = sorted(f.smoke.sums)[2]
+                sums = dict(f.sums)
+                if change == "sha":
+                    sums[p] = sha(b"rewritten")
+                else:
+                    del sums[p]
+                f.set_sums(sums)
+                self.assertIn("not listed unchanged", self.refused(f, "R13").stderr)
+
+    def test_a_product_no_row_made_refuses(self):
+        f = self.fx("full")
+        f.set_sums({**f.sums, "runs/T0B0/c3/planted_s1.npz": sha(b"x")})
+        self.assertIn("that no row made", self.refused(f, "R13").stderr)
+
+    def test_a_path_listed_twice_refuses(self):
+        f = self.fx("full")
+        p = sorted(f.sums)[-1]
+        f.m["log-full/SHA256SUMS"] += f"{sha(b'again')}  {p}\n"
+        self.assertIn("twice", self.refused(f, "R13").stderr)
+        f = self.fx("full")
+        q = sorted(f.smoke.sums)[0]
+        f.smoke.m["log-smoke/SHA256SUMS"] += f"{f.smoke.sums[q]}  {q}\n"
+        self.assertIn("twice", self.refused(f, "R13").stderr)
+
+    def test_a_smoke_receipt_that_does_not_pass_as_a_smoke_refuses(self):
+        cases = {
+            "DONE": lambda s: s.m.__setitem__("log-smoke/DONE", s.m["log-smoke/DONE"].replace('"ended": 16', '"ended": 15')),
+            "STOP": lambda s: s.m.__setitem__("log-smoke/STOP", "x\n"),
+            "a full receipt": None,
+            "absent": "absent",
+        }
+        for name, change in cases.items():
+            with self.subTest(case=name):
+                f = self.fx("full")
+                if change is None:
+                    f.smoke = self.fx("full")
+                    f.smoke.smoke = None
+                elif change == "absent":
+                    f.smoke = None
+                else:
+                    change(f.smoke)
+                self.assertIn("the smoke receipt does not pass as a smoke", self.refused(f, "R13").stderr)
+
+    def test_a_smoke_receipt_whose_readout_is_not_0_refuses(self):
+        f = self.fx("full")
+        f.smoke = Fixture(self, "smoke", self.q, self.at_m, verdict="STOP", job=SMOKE_JOB)
+        self.assertIn("READOUT is 4, not 0", self.refused(f, "R13").stderr)
+
+    def test_the_smoke_receipt_argument_is_required_for_full_and_refused_for_smoke(self):
+        r, out = self.go(self.fx("full"), "--write", smoke=None)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("--smoke-receipt is required", r.stderr)
+        self.assertEqual(list(out.iterdir()), [])
+        r, out = self.go(self.fx(), "--write", "--smoke-receipt", SMOKE_REL)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertEqual(list(out.iterdir()), [])
+
+    def test_r13_in_process_needs_a_smoke_receipt(self):
+        f = self.fx("full")
+        d = Path(tempfile.mkdtemp(prefix="c-", dir=self.tmp))
+        repo = f.commit(d)
+        with self.assertRaisesRegex(tr.Refused, "^R13: a full readout needs --smoke-receipt"):
+            tr.check_receipt(repo, REL, "full", self.q, self.nd)
+
+    def test_products_at_m_that_are_not_one_per_row_refuse(self):
+        """R13's premise, in process: a copy of the regenerated queue with products.tsv changed."""
+        f = self.fx("full")
+        d = Path(tempfile.mkdtemp(prefix="c-", dir=self.tmp))
+        repo = f.commit(d)
+        for change in ("second", "shared", "none"):
+            with self.subTest(change=change):
+                q2 = d / f"q-{change}"
+                shutil.copytree(self.q, q2)
+                lines = (q2 / "products.tsv").read_text().splitlines(keepends=True)
+                i = next(n for n, l in enumerate(lines) if l.split("\t")[4] == f.ids[0])
+                c = lines[i].split("\t")
+                if change == "second":     # one row with two products
+                    lines.append("\t".join(c[:5] + [c[5].replace(".npz", "_b.npz")] + c[6:]))
+                elif change == "shared":   # two rows naming one product
+                    j = next(n for n, l in enumerate(lines) if l.split("\t")[4] == f.ids[1])
+                    cj = lines[j].split("\t")
+                    lines[j] = "\t".join(cj[:5] + [c[5]] + cj[6:])
+                else:                      # a row with no product
+                    del lines[i]
+                (q2 / "products.tsv").write_text("".join(lines))
+                with self.assertRaisesRegex(tr.Refused, "^R13: at M, products.tsv does not give one product per row"):
+                    tr.check_receipt(repo, REL, "full", q2, self.nd, SMOKE_REL)
+
+    def test_the_committed_a2_smoke_sums_are_the_smoke_products_at_m(self):
+        """R13's premise on real bytes: the A2 smoke receipt's SHA256SUMS paths are products.tsv's smoke paths at M,
+        one per row, and none is a FULL row's product."""
+        rel = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+               "fs4-t0-fleet-20261214/receipts/fetch-smoke-20261218T022149Z")
+        t = tr.Tree(REPO, rel)
+        paths = sorted(l.split("  ", 1)[1] for l in t.text("root/log-smoke/SHA256SUMS").splitlines())
+        f = self.fx("full")
+        smoke_ids = [l.split("\t")[0] for l in (self.q / "smoke.tsv").read_text().splitlines() if l and not l.startswith("#")]
+        self.assertEqual(paths, sorted(f.prod[i] for i in smoke_ids))
+        self.assertFalse(set(paths) & {f.prod[i] for i in f.ids})
 
 if __name__ == "__main__":
     unittest.main()

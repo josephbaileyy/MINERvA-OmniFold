@@ -1,0 +1,295 @@
+n1_data_jit0: docs/orchestration/state/s5p/s2-num-tasks.tsv line 1 (n1_data_jit0)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --out
+      - /pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data
+      + @PW@/out/num
+n1_data_jit1: docs/orchestration/state/s5p/s2-num-tasks.tsv line 2 (n1_data_jit1)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --out
+      - /pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data
+      + @PW@/out/num
+n1_data_jit2: docs/orchestration/state/s5p/s2-num-tasks.tsv line 3 (n1_data_jit2)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --out
+      - /pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data
+      + @PW@/out/num
+ctrl_central: docs/orchestration/state/s5p/s2-num-tasks.tsv line 0 (n1_data_ctrl)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pairs
+      - -:-,1:-,2:-
+      + -:-
+    --out
+      - /pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data
+      + @PW@/out/control
+aN_s816000: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 0 (aN_s800000)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 800000:800004
+      + 816000:816004
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+      + @PW@/out/closure/nominal
+aN_s816005: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 1 (aN_s800005)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 800005:800009
+      + 816005:816009
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+      + @PW@/out/closure/nominal
+aN_s816010: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 2 (aN_s800010)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 800010:800014
+      + 816010:816014
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+      + @PW@/out/closure/nominal
+aN_s816015: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 3 (aN_s800015)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 800015:800019
+      + 816015:816019
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+      + @PW@/out/closure/nominal
+aN_s816020: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 4 (aN_s800020)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 800020:800024
+      + 816020:816024
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+      + @PW@/out/closure/nominal
+aN_s816025: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 5 (aN_s800025)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 800025:800029
+      + 816025:816029
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+      + @PW@/out/closure/nominal
+aN_s816030: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 6 (aN_s800030)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 800030:800034
+      + 816030:816034
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+      + @PW@/out/closure/nominal
+aN_s816035: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 7 (aN_s800035)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 800035:800039
+      + 816035:816039
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+      + @PW@/out/closure/nominal
+aq3_s817000: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 12 (aq3_s802000)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 802000:802004
+      + 817000:817004
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/q3
+      + @PW@/out/closure/q3
+aq3_s817005: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 13 (aq3_s802005)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 802005:802009
+      + 817005:817009
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/q3
+      + @PW@/out/closure/q3
+aq3_s817010: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 14 (aq3_s802010)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 802010:802014
+      + 817010:817014
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/q3
+      + @PW@/out/closure/q3
+aq3_s817015: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 15 (aq3_s802015)
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seeds
+      - 802015:802019
+      + 817015:817019
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/q3
+      + @PW@/out/closure/q3

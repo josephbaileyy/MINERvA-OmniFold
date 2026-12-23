@@ -11,23 +11,27 @@ W-T1e, is fs4-readout's (#1987). This package authorizes no compute; the compute
 | `nd-unfolding/fs4_t1_entry.py` | W-T1a/b/c. Every T1 row's entry: `prep`, `members`, `run`. T0's `run()` unchanged outermost, then step (iii)'s install on the row's member set, the chain capture, the member check, erratum E1, the pair widening, and the `fs4-t1-product/1` write. |
 | `nd-unfolding/fs4_t1_members.py` | W-T1b. The member digest, the step (iii) reuse check, the prep receipt, `members.json` (compose, resolve). |
 | `nd-unfolding/fs4_t1_queue.py` | W-T1d. The queue files at the GO's root (below), and `list`, the readout job's nine-column list. |
-| `nd-unfolding/fs4_t1_queue.sha256` | The queue files' sha256 at `ROOT = /pscratch/sd/j/josephrb/fs4-t1-20261210`. Every mode of the job refuses unless the files at its root are these. |
+| `nd-unfolding/fs4_t1_queue.sha256` | The queue files' sha256 at `ROOT = /pscratch/sd/j/josephrb/fs4-t1-20261222`, the rerun's fresh root (48 files, erratum 7; `fs4-t1-20261210` is the stopped root). Every mode of the job refuses unless the files at its root are these. |
 | `nd-unfolding/sbatch_fs4_t1.sh` | W-T1d. T0's bound job with only the rows of `tests/fs4_t1_derived.py` changed (E2). |
 | `nd-unfolding/tests/fs4_t1_derived.py` | The derivation table: the parent at sha256 `b5db39b9…` (#2225's, T1 erratum 5; was `7d31a1f9…`, #2011's, E4; and `71be2c4f…`, #1975's), each changed line with its E2 classes. |
 | `nd-unfolding/tests/test_fs4_t1_entry.py`, `fs4_t1_entry_mutation.py` | W-T1a/b/c's tests and mutants. |
 | `nd-unfolding/tests/test_fs4_t1_members.py`, `fs4_t1_members_mutation.py` | W-T1b's tests and mutants. |
 | `nd-unfolding/tests/test_fs4_t1_runner.py`, `fs4_t1_runner_mutation.py` | W-T1d's tests and mutants. |
+| `nd-unfolding/sbatch_fs4_t1_pilot.sh`, `fs4_t1_pilot.py` | T1 erratum 7's one-node pilot (its section below). |
+| `nd-unfolding/tests/test_fs4_t1_pilot.py`, `fs4_t1_pilot_mutation.py` | The pilot's tests and mutants. |
 
 ## The runner (W-T1d, erratum E2)
 
-`sbatch_fs4_t1.sh MODE <deploy> <pin> <ROOT> <CAP_LEFT> <STEP_LEFT> [ARG] [T0 root, its two sha256]`. Every mode is debug 0:30 and
-in the job family `fs4t1_`. It runs on the nodes its shard files name: 8 rows per node, on 8 lanes, in one srun step
-per node, under the bound gate at CAP_LEFT/n, as in T0.
+`sbatch_fs4_t1.sh MODE <deploy> <pin> <ROOT> <CAP_LEFT> <STEP_LEFT> [ARG] [T0 root, its two sha256]`; a run job's
+eighth argument is its TimeLimit (erratum 7). prep and the readout are debug 0:30, and the run jobs are regular 0:45
+(erratum 6), or 1:00 if erratum 7's pilot calls for it. Every mode is in the job family `fs4t1_`. It runs on the nodes
+its shard files name: at most 8 rows per node, on 8 lanes, in one srun step per node, under the bound gate at
+CAP_LEFT/n, as in T0.
 
 | mode | rows | nodes | refuses unless | writes |
 |---|---|---|---|---|
-| `prep` | `prep.tsv`: 60 member preps. S reuses step (iii)'s set in place (`--reuse-step3`); 59 build. | 8 | (every mode) clean deploy at the pin; QOS `debug`/`debug_*` and TimeLimit 00:30:00 read back; the cap fits the limit less time spent and the mode's reserve, at start and at T0; the serial charge guard (below); the queue files are `fs4_t1_queue.sha256`'s; the log does not exist | `log-prep/`: SHA256SUMS of `sets/` and `prep/`. Then the serial `fs4_t1_entry.py members` compose writes `members.json`, and DONE records its sha256 and SHA256SUMS's. |
-| `run K` | `job-K.tsv`, K = 0–3 (64, 64, 64, 10 rows) or `fallback` (20) | 8, 8, 8, 2; fallback 3 | prep's DONE (no STOP, no FAILED, its task count, every prep task's end) and `members.json` at the sha256 that DONE records; at most 64 rows | `log-run-K/`: SHA256SUMS of its own rows' products (`products.tsv`), a count that must equal its rows; DONE with `run`, `members_sha256`, `sums_sha256`. **No run job writes READOUT.** |
+| `prep` | `prep.tsv`: 60 member preps. S reuses step (iii)'s set in place (`--reuse-step3`); 59 build. | 8 | (every mode) clean deploy at the pin; QOS `debug`/`debug_*`/`gpu_debug` and TimeLimit 00:30:00 read back (a run job: `regular`/`regular_*`/`gpu_regular` and 00:45:00, erratum 6, or 01:00:00 if its eighth argument says so, erratum 7); the cap fits the limit less time spent and the mode's reserve, at start and at T0; the serial charge guard (below); the queue files are `fs4_t1_queue.sha256`'s; the log does not exist | `log-prep/`: SHA256SUMS of `sets/` and `prep/`. Then the serial `fs4_t1_entry.py members` compose writes `members.json`, and DONE records its sha256 and SHA256SUMS's. |
+| `run K` | `job-K.tsv`, K = 0–3 (64, 61, 61, 16 rows) or `fallback` (20) | 8, 8, 8, 2; fallback 5 | prep's DONE (no STOP, no FAILED, its task count, every prep task's end) and `members.json` at the sha256 that DONE records; at most 64 rows | `log-run-K/`: SHA256SUMS of its own rows' products (`products.tsv`), a count that must equal its rows; DONE with `run`, `members_sha256`, `sums_sha256`. **No run job writes READOUT.** |
 | `readout main\|fallback` | none (no lanes, no gate) | 1 | as `run`, plus: prep's SHA256SUMS is the one its DONE records and its files are unchanged; every run job of the set (0–3; plus `fallback` for the fallback set) has DONE with its task count and prep's members sha256, no STOP or FAILED (node STOPs included), SHA256SUMS at DONE's sha256, and every product unchanged; T0's `read/fs4-manifest-full.json` and `read/fs4-readout-full.json` at the sha256s the GO passes | `fs4_t1_queue.py list`, then `fs4t1_manifest.py build`, then `fs4t1_readout.py t1`; READOUT holds their rc; an rc other than 0 fails the job. |
 <!-- absence-ok: the table states when the job refuses (a log that already exists), not that a result does not exist -->
 
@@ -68,7 +72,7 @@ in `ALLOWED`:
 
 | class | what it covers |
 |---|---|
-| `qos-time-nodes` | E2 class 1: debug, 0:30; the node count is the shard files' count, checked against Slurm's |
+| `qos-time-nodes` | E2 class 1: the QOS and TimeLimit (prep and readout debug, 0:30; run jobs regular, 0:45 since erratum 6, or 1:00 by erratum 7's setting); the node count is the shard files' count, checked against Slurm's |
 | `shard` | E2 class 2: `job-<K>-node-<k>.tsv`, at most 64 rows per run job; the run job's own products' SHA256SUMS |
 | `prep-mode` | E2 class 3: the prep mode and its compose and DONE; the run jobs' refusals without them. T0's smoke and full modes go, and with the smoke goes its truth control (T1 has no truth-control row) |
 | `root-family` | E2 class 4: the job family `fs4t1_` (SLURM_JOB_NAME); the root is the GO's `<ROOT>` argument |
@@ -215,6 +219,130 @@ lines (a positional difflib map; the diffstat's 13 counts both sides): the smoke
   node's STOP reason.
 - **Binding order.** As E4: T1's runner bytes are bound only after the T0 rerun's smoke PASSes on these parent bytes.
 
+## Erratum 6: the run jobs on regular, 0:45 (DIR-RULING-T1-SHAPE-1220)
+
+T1 erratum 6 (limitation-resolver, 2026-12-20, `step4/STEP4-T1-INTERFACE-SPEC-ERRATUM-6.md`, option (ii)) moves
+the run jobs (`run 0..3`, `run fallback`) to QOS `regular` (GPU readback `gpu_regular`) and TimeLimit `00:45:00`.
+They stay one row per lane. prep and the readout stay debug, 0:30. `RESERVE_S` stays 300 for prep and run, and 600
+for the readout. The parent stays `b5db39b9`. Per DIR-RULING-T1-PATH-1220, this branches from main, not from #2230.
+
+- **One line, one row.** Row 47 (`qos-time-nodes`) becomes
+  `P=${T0_LANES-8}; if [ "$MODE" = run ]; then QOS_WANT=regular; TL_WANT=00:45:00; QOS_GPU=gpu_regular; else QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug; fi`.
+  Both pairs are literals, not GO arguments, so a run job refuses any other QOS or TimeLimit at readback.
+  - The QOS case line is unchanged. A run job accepts `regular`, `regular_*` and `gpu_regular`. prep and the
+    readout accept `debug`, `debug_*` and `gpu_debug`, as before.
+  - **Known limit (the binding read, infra-247):** the inherited QOS case (`sbatch_fs4_t1.sh:82`) lets a run job
+    accept a CPU readback such as Perlmutter's `regular_1`, as well as `gpu_regular`. So the job alone does not bind
+    a run job to GPU nodes. That binding rests on the fleet login's exact readback check (QOS `^gpu_regular$`,
+    Features `gpu` (`&a100`), Account `m3246_g`; fs4-readout's `login_t1.sh:233`, as the read cites it).
+    Narrowing the case line is outside row 47, and it is not done here.
+  - The docs rows' header text changes on two lines (`sbatch_fs4_t1.sh:12,24`).
+  - No row is added or re-keyed, and no class is added. No T0-fix line is touched. 71 rows.
+- **The header stays** `#SBATCH --qos=debug`, `--time=00:30:00`. A run job's sbatch line overrides both (the
+  table below), and the job's readback check enforces them.
+- **Tests (47, against 45).**
+  - New: `test_e6_a_run_job_is_regular_and_0_45`. A run job refuses `debug`, `debug_preempt`, `gpu_debug`,
+    `gpu_regularx`, `gpu_regular_extra`, 0:30, 1:10 and 0:45:01. It accepts `regular_1` and `gpu_regular` at a cap
+    of 0.6 per node, which is over 0:30's 1500 s and within 0:45's 2400 s.
+  - New: `test_e6_prep_and_the_readout_refuse_regular`. Both refuse `regular`, `gpu_regular` and 0:45, each alone
+    and as a run job's full readback (`regular` or `gpu_regular` with 00:45:00). The full-readback cases came after
+    the first mutant run at `5657dcea`, where "prep widened to regular" and "the readout widened to regular"
+    survived: a subcase that changed only the QOS was still refused on the TimeLimit default.
+  - The QOS test is renamed `test_prep_qos_and_timelimit_are_debug_and_0_30`.
+  - The harness defaults a run job's readback to `gpu_regular` 00:45:00, and the chain runs its run jobs at the
+    plan's 0.6 per node.
+  - The charge steps follow the 0:45 bound. Run job 0 is 4800 + 8 × 2700 = 26400 s (7.33 refuses, 7.34 starts).
+    After a refused attempt it is 31200 s (8.66 / 8.67). The readout's step is unchanged (6.16 / 6.17).
+  - A run job with a cap of 0.675 per node (2430 s > 2700 − 300) refuses.
+- **Mutants (69 + 5 = 74).**
+  - New: a run job back to debug 0:30; a run job accepting any TimeLimit; `gpu_regular` refused; prep widened to
+    regular; the readout widened to regular.
+  - The two E5 GPU mutants are re-anchored to `QOS_GPU=gpu_debug; fi`.
+- **Item 5, the per-node cap: the unit is node wall, and the plan's caps are 0.6 per node.**
+  - The gate charges a node's elapsed wall since T0 plus the projected wall until the node's last lane ends. The
+    job holds its nodes exclusively, so this is node-hours per node, and CAP_LEFT/n is per node.
+  - With one row per lane, all 8 of a node's gates open at T0, before any row ends. The projection at each start is
+    therefore elapsed + 657 s (`UNIT_S`), about 0.19 h. Measured row times (909–1320 s in T0 FULL) never enter it.
+  - So 0.3 would not stop a slow row either, but it understates what a node spends. 0.6 states it.
+  - The bash check `fits()` needs CAP_NODE × 3600 ≤ 2700 − SECONDS − 300, so 0.6 leaves 240 s for the job's own
+    pre-T0 time. T0 FULL measured 43 s from job start to first lane.
+  - The plan therefore passes run 0–2 = 4.8, run 3 = 1.2 and the fallback = 1.8. prep keeps 2.4 (debug 0:30, at most
+    1500 s).
+  - **The readout's cap is 0.1** (limitation-resolver's ruling 6 on the binding read's MEDIUM). At 0.3 on one node,
+    `fits()` leaves SECONDS ≤ 1800 − 600 − 1080 = 120 s. That pre-T0 time covers sha256sum -c of every product, the
+    ledger (a lagging run 3 sacct, up to about 110 s), env and imports. Exceeding it would STOP the readout with no
+    READOUT. At 0.1 the slack is 840 s. The readout has no gate, so the cap only enters `fits()`. Its bound is the
+    same 0:30. The tests still run the readout at 0.3, so they show that 0.3 fits locally and 0.35 refuses.
+- **Price.** The charge guard bounds each run job by its nodes × 0:45, which is 6.0 node-h at 8 nodes, 1.5 at 2
+  and 2.25 for the fallback. The TimeLimit-bound sum and the expected charge are the erratum's
+  "Price and wall clock" section (24.0 bound, about 12 expected). The price section below is E5's, at 0:30.
+
+## Erratum 7: rows placed by memory, and the run jobs' time limit
+
+T1 erratum 7 (tier3-design, 2026-12-22, PR #2617; accepted by the director, bound at its merge) replaces "8 rows per node in
+list order" for the run jobs. The first run job ran out of memory: 8 (T1,R) stability rows need about 349 GiB together,
+and a node has 251. The measurements are in `../../../fs4-t1-fleet-20261220/receipts/memory-20261222/README.md`.
+
+- **The rule.** Every run row is in one of four classes with a declared peak: R stability 44 GiB, R other 29.3, B0
+  stability 15.9, B0 other 11.6. On every node, 1.25 × the sum of its rows' peaks is at most 240 GiB, with at most 8
+  rows, in one wave.
+- **The layout** (`LAYOUT`, `FALLBACK_LAYOUT` in `fs4_t1_queue.py`; rows of R stability, R other, B0 stability, B0
+  other per node): 13 nodes of (2, 1, 1, 4), 6 of (1, 3, 3, 0), 7 of (0, 4, 3, 1). That is the same 202 rows on the same
+  26 nodes. Run jobs 0–3 hold 64, 61, 61 and 16 rows. The fallback's 20 rows go 4 per node, on 5 nodes instead of 3.
+- **What the generator refuses, before it writes anything:** a node over the rule, a node of 0 or more than 8 rows, a job
+  of more than 64 rows, a missing or repeated row, and a layout that does not use up the rows.
+- **What does not change:** each row's id, command, product and member. `run.tsv` and the job files list the rows in node
+  order now. A test compares the sorted rows of `run.tsv` and `job-fallback.tsv` with the earlier files' by sha256.
+- **The time limit.** Row 47 (`qos-time-nodes`) takes a run job's TimeLimit from the job's eighth argument: `00:45:00`
+  (the default) or `01:00:00`. Any other value is refused, and Slurm's readback must equal the one named. The charge
+  guard reads Slurm's TimeLimit, so a 1:00 job of 8 nodes counts 8.0 node-h, not 6.0. prep and the readout stay 0:30.
+- **The per-node cap at 1:00 is 0.85** (tier3-design's question): 6.8 at 8 nodes, 1.7 at 2, 4.25 at the fallback's 5.
+  - The runner would also accept 0.6 at 1:00, and it would stop nothing: all of a node's rows pass the gate at T0, where the
+    projection is about 0.19 h.
+  - The cap states what a node may spend (erratum 6, item 5), so it moves with the limit. `fits()` needs
+    cap × 3600 ≤ TimeLimit − SECONDS − 300. At 0.85 that leaves 240 s before T0, the same as 0.6 leaves at 0:45. The
+    longest measured is 77 s (T0 smoke, job 62955291, its truth control included). T1's first run job took at least 31 s:
+    its charge file is stamped 17:42:13Z and its first task 17:42:43.8Z.
+  - The cap is an argument of the GO, not a constant of the runner.
+- **Tests: 58, against 47.** The mutants for the rule, the layout and the time limit are the ones labelled `E7` in
+  `fs4_t1_runner_mutation.py`.
+- **Price.** The run jobs' TimeLimit bound is 19.5 node-h at 0:45 and 26.0 at 1:00; erratum 7 section 5 has the ceilings.
+  The table in the price section below is erratum 5's.
+
+## The one-node pilot (erratum 7, section 4)
+
+`sbatch_fs4_t1_pilot.sh <deploy> <pin> <pilot dir>` runs one node file of the rerun's queue, `job-1-node-5.tsv`: 1 R
+stability, 3 R other and 3 B0 stability rows. It measures how long the rows take and how much memory they need, before
+the 26-node submit. It needs its own GO, and it gives no result.
+
+- **The job:** 1 GPU node, QOS `gpu_regular`, 1:15, job name `fs4t1_pilot`. It refuses any other readback. Its sbatch line
+  carries the same options as a run job's (`-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue`), with
+  `-N 1 -q regular --time=01:15:00`.
+- **The rows** are the node file's, generated in the job and checked against `fs4_t1_queue.sha256` and
+  the file's own pinned sha256. Two values change:
+  `--root` becomes the stopped root, `fs4-t1-20261210`, where prep's sets and `members.json` are, and `--out` moves from the
+  fresh root to the pilot's own directory. A row that names the root anywhere else is refused.
+- **Inputs, checked by sha256 before anything is written:** prep's 354 files and `members.json` in the stopped root, and set S
+  in `pfbs-20261210/edges`. Every missing or different file is named, and any one stops the job.
+- **The lanes** are the run jobs' with two differences. There is no gate, which only projects the charge. Each row runs
+  under `timeout`, inside GNU time, so a row ended at 4,200 s into the job still leaves its time and peak, also when it
+  ignores the first signal and is killed 10 s later.
+- **What it leaves**, in `<pilot dir>/records/`: each row's exit status, start, end and GNU time record; MemAvailable every
+  10 s; `tasks.tsv`; `REPORT`, with erratum 7's time t and the line of its table that t falls on; `DELETED`. REPORT
+  decides nothing.
+- **What it deletes, unread:** the products, and the logs of rows that finished. The log of a row that failed stays on
+  NERSC, unopened, until the director rules. A cancelled job deletes its products too, but only if the script gets a
+  signal and has time to finish. After a KILL or a node failure the products stay.
+- **If `records/DELETED` is missing or `products/` still exists,** nobody opens anything, and the products are deleted
+  unread under a GO line of the director's.
+- **The pilot's directory** must be new, and outside the stopped root, the fresh root and set S's folder.
+- **Submit it with `env -i`,** as the run jobs are: the script reads `FS4_PILOT_DEADLINE_S`, `FS4_PILOT_SAMPLE_S` and
+  `STAB_TIME_BIN` from its environment, for the tests only.
+- **Known risk, up to 1.25 node-h:** nobody has run the real entry with the two changed paths, because prep's sets are at
+  NERSC only. The pilot is that test; if a row fails, it stops with no reading of the products.
+- **One deploy serves the pilot and the rerun.** The run jobs' time limit is an argument, so the pilot's outcome does not
+  change the code. A pilot that raises a declared peak does: the queue is then made again.
+
 ## The gate's per-unfold basis for T1 rows (LR's E2 term 3)
 
 The gate is the bound `estimator_stability_probe.py gate`, unchanged. Its projection starts every (candidate, kind) at
@@ -225,7 +353,7 @@ times `ASSUMED_FACTOR` 1 (the T1 candidates are `control`, `R` and `B0`). It swi
 - **In T1 the gate never reaches a measured rate.** Every shard is at most 8 rows on 8 lanes, one wave, so all of a
   node's rows start at T0 on the 657 s basis. The gate's projection at each start is (elapsed + 657 s) for one node.
   With the per-node cap below, it stops a start only if the node's pre-T0 time is abnormal.
-- **The bound on a slow row is Slurm's 0:30, not the gate.** Step (iii)'s one wave of 8 took 976 s wall, and its
+- **The bound on a slow row is Slurm's TimeLimit (0:45 for a run job since erratum 6, or 1:00 by erratum 7), not the gate.** Step (iii)'s one wave of 8 took 976 s wall, and its
   slowest unfold 791 s.
 
 Prep rows go through the same gate on the same basis. A prep is one member set build, single-threaded (#1982's probe
@@ -256,8 +384,9 @@ job starts only if the measured charge before it plus its own TimeLimit bound fi
 The fallback job (3 × 0.5) could start at about 10.8 against 10.9–11.2, so it may refuse. That refusal is a STOP to
 the compute-director.
 
-CAP_LEFT per job (the gate's cap, CAP_LEFT/n per node, must fit 1800 s less the time spent and the reserve): prep and
-run jobs 0.3 per node (2.4 at 8 nodes, 0.6 at 2, 0.9 at 3); readout 0.3 (reserve 600 s).
+CAP_LEFT per job (the gate's cap, CAP_LEFT/n per node, must fit the TimeLimit less the time spent and the reserve):
+prep 0.3 per node (2.4 at 8 nodes); run jobs 0.6 per node since erratum 6 (4.8 at 8 nodes, 1.2 at 2, 3.0 at the fallback's 5; within
+2700 − 300 s; 0.85 per node at 1:00, erratum 7 section); readout 0.1 (reserve 600 s; 0.3 before LR's ruling 6, erratum 6 section).
 
 ## The interface frozen with fs4-readout (W-T1e)
 
@@ -284,20 +413,25 @@ run jobs 0.3 per node (2.4 at 8 nodes, 0.6 at 2, 0.9 at 3); readout 0.3 (reserve
 
 ## The sbatch lines the chain plan must carry (the second read's MAJOR 2)
 
-The job's header is debug, 8 nodes, 0:30. Each job's node count, dependency and family are set on its sbatch line,
+The job's header is debug, 8 nodes, 0:30. A run job's sbatch line overrides the QOS and TimeLimit with
+`--qos=regular --time=00:45:00` (erratum 6), on GPU nodes as T0 FULL (`-A m3246_g -C gpu --gpus-per-node=4`), and its
+readback must show QOS `gpu_regular` and TimeLimit 00:45:00. If erratum 7's pilot sends the run jobs to 1:00, each run
+job's line takes `--time=01:00:00`, the runner's eighth argument `01:00:00`, and the 0.85-per-node caps of the erratum 7
+section; the table gives the 0:45 values. prep and the readouts keep `--qos=debug --time=00:30:00`
+(readback `gpu_debug`, 00:30:00, on GPU nodes). Each job's node count, dependency and family are set on its sbatch line,
 in T0's F1 form (`/usr/bin/env -i HOME=... PATH=/usr/bin:/bin sbatch ... --output="$ROOT/%x_%j.out"`). Each line is
 read back with `scontrol show job` (JobId, JobName, QOS, NumNodes, TimeLimit, **Dependency**). Any other value means
 scancel and STOP to the compute-director. The job itself also refuses a node count other than its shard files' count.
 
-| job | sbatch options (after `--qos=debug --time=00:30:00`) | arguments after `sbatch_fs4_t1.sh` | readback |
+| job | sbatch options (after the QOS and TimeLimit above: debug 0:30 for prep and the readouts, regular 0:45 for the run jobs) | arguments after `sbatch_fs4_t1.sh` | readback |
 |---|---|---|---|
 | prep | `--nodes=8 --job-name=fs4t1_prep` | `prep "$D" "$M" "$ROOT" 2.4 "$STEP"` | NumNodes 8 |
-| run 0 | `--nodes=8 --job-name=fs4t1_run0 --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 2.4 "$STEP" 0` | NumNodes 8, Dependency afterok:<prep> |
-| run K = 1, 2 | `--nodes=8 --job-name=fs4t1_run<K> --dependency=afterok:<run K−1>` | `run "$D" "$M" "$ROOT" 2.4 "$STEP" K` | NumNodes 8, Dependency afterok:<run K−1> |
-| run 3 | `--nodes=2 --job-name=fs4t1_run3 --dependency=afterok:<run2>` | `run "$D" "$M" "$ROOT" 0.6 "$STEP" 3` | NumNodes 2, Dependency afterok:<run2> |
-| readout main | `--nodes=1 --job-name=fs4t1_readout_main --dependency=afterok:<run3>` | `readout "$D" "$M" "$ROOT" 0.3 "$STEP" main "$T0OUT" <T0 manifest sha256> <T0 readout sha256>` | NumNodes 1, Dependency afterok:<run3> |
-| run fallback | `--nodes=3 --job-name=fs4t1_runfallback` (a later GO, after the main readout is read) | `run "$D" "$M" "$ROOT" 0.9 "$STEP" fallback` | NumNodes 3 |
-| readout fallback | `--nodes=1 --job-name=fs4t1_readout_fallback --dependency=afterok:<runfallback>` | `readout "$D" "$M" "$ROOT" 0.3 "$STEP" fallback ...` | NumNodes 1, Dependency afterok:<runfallback> |
+| run 0 | `--nodes=8 --job-name=fs4t1_run_0 --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 4.8 "$STEP" 0` | NumNodes 8, Dependency afterok:<prep>, QOS gpu_regular, TimeLimit 00:45:00 |
+| run K = 1, 2 | `--nodes=8 --job-name=fs4t1_run_<K> --dependency=afterok:<run K−1>` | `run "$D" "$M" "$ROOT" 4.8 "$STEP" K` | NumNodes 8, Dependency afterok:<run K−1>, QOS gpu_regular, TimeLimit 00:45:00 |
+| run 3 | `--nodes=2 --job-name=fs4t1_run_3 --dependency=afterok:<run_2>` | `run "$D" "$M" "$ROOT" 1.2 "$STEP" 3` | NumNodes 2, Dependency afterok:<run_2>, QOS gpu_regular, TimeLimit 00:45:00 |
+| readout main | `--nodes=1 --job-name=fs4t1_readout_main --dependency=afterok:<run_3>` | `readout "$D" "$M" "$ROOT" 0.1 "$STEP" main "$T0OUT" <T0 manifest sha256> <T0 readout sha256>` | NumNodes 1, Dependency afterok:<run_3> |
+| run fallback | `--nodes=5 --job-name=fs4t1_run_fallback` (a later GO, after the main readout is read) | `run "$D" "$M" "$ROOT" 3.0 "$STEP" fallback` | NumNodes 5, QOS gpu_regular, TimeLimit 00:45:00 |
+| readout fallback | `--nodes=1 --job-name=fs4t1_readout_fallback --dependency=afterok:<run_fallback>` | `readout "$D" "$M" "$ROOT" 0.1 "$STEP" fallback ...` | NumNodes 1, Dependency afterok:<run_fallback> |
 
 `$STEP` is the one STEP_LEFT for the root, measured before prep is submitted. The guard subtracts every job in the
 root's ledger itself, so the same value goes to every job, the fallback's included. A re-measured value would count
@@ -305,8 +439,10 @@ the root's jobs twice.
 The readout job checks every run job's DONE itself, so its single dependency on run 3 suffices: run 3 can start
 only after runs 0–2 have succeeded.
 
-**debug's limits** (spec §6: 2 running, 5 submitted per user). prep, the four run jobs and the readout are 6, so the
-plan cannot submit them all at once.
+**debug's limits** (spec §6: 2 running, 5 submitted per user). Written for E5, when all 6 jobs were debug. Since
+erratum 6, only prep and the readouts are debug, and the run jobs are regular. This README does not state regular's
+per-user limits. At most 2 debug jobs of the chain are queued at once (prep and readout_main). The fallback
+readout comes later, under its own GO. The serial order below still holds.
 - It submits prep and run jobs 0–3 (5 jobs), each afterok on the one before.
 - It submits the readout main (afterok on run 3) once prep has ended, when 4 are queued.
 - The serial order runs one job at a time, within the 2-running limit.
@@ -414,3 +550,14 @@ re-checks both after each runner. The other receipts below are named with the sc
 the real-LightGBM class), S1 237 OK, T0 paths 11 OK. The LightGBM 4.6.0 class was not re-run. The modules it tests are
 byte-identical to `receipts-e4-84aecbf0/tests_lightgbm.txt`'s. The reads are in `reads-e5/` (read 1 binding, read 2
 delta), each with its dispositions. Details: `receipts-e5-914eeee7/README.txt`.
+
+## Receipts after erratum 6 (`receipts-e6-7ecca0bb/`, head `7ecca0bb`, omni-fleet)
+
+- **Suite** (`tests_fleet.txt`): T1 94 OK, 1 skipped (the real-LightGBM class).
+- **Runner mutants** (`mutation_runner.txt`, `--jobs 1`): 74 of 74 killed, 0 survived, 0 not applied. Wall
+  17:46:42Z–18:02:32Z under an ops slot-2 GO. The 5 E6 mutants are all killed, by `test_e6_a_run_job_is_regular_and_0_45`
+  (3) and `test_e6_prep_and_the_readout_refuse_regular` (2).
+- **Chain:** `chain.sh.txt` is the detached chain that ran both.
+- **The earlier run at `5657dcea`** (no receipt kept) was cut at 49 of 74 by a 590 s wrapper timeout. Two mutants
+  survived it, which led to the test fix at `7ecca0bb`.
+- **Not re-run:** the entry, members and prep_probe mutants. Their modules are unchanged by erratum 6.

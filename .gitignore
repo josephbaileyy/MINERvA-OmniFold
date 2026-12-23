@@ -47,6 +47,13 @@ docs/analysis-note/pet_note.pdf
 # covariance, read by Fig. 2's recipe as a committed input. Byte-equal in Q, x and cells to the Zenodo deposit
 # draft's result_2d.npz; listed in its own directory's SHA256SUMS. Not `git add -f`, for the reason above.
 !docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/re2shapes/run2/g2r/outA/cov2d_Q_205.npz
+# EXCEPTION, one file (KI-113 item (4), note-exec 2026-12-21, director: "prepare the reissued covariance_eavailW.npz
+# in the PR but don't publish it"): the PREPARED, NOT PUBLISHED candidate reissue, 42x42 + two 42-vectors, beside its
+# REISSUE.json receipt. Not `git add -f`, for the reason above.
+!docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/out-20261221/reissue-prepared/covariance_eavailW.npz
+# EXCEPTION, version 2's own folder (infra-247 2026-12-23): its blocks and its 100 flux universes are committed inputs of the next step. A plain
+# `git add` would leave them out without a word. Not `git add -f`, for the reason above.
+!docs/orchestration/state/v2-5d-20261222/**/*.npz
 *.h5
 *.pkl
 __pycache__/

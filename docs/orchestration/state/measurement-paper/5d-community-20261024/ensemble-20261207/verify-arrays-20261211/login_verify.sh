@@ -48,7 +48,7 @@
 # - the PW is $P/eav139-f0-submit-<UTC> (login_f0.sh step 4); its jobs are the plain single-link jobids.txt's
 #   "<id> eav139_f0p_<name>" lines, each id once, each ONE bare sacct row with that name, ended (one not COMPLETED: a
 #   named FINDING; by R-JOB a PASS receipt has none); no *.jobid or preflight is read (the GO's gate receipt binds it);
-# - the gate dir is preverdict-run-<YYYYMMDD> and the gate sha256 64 hex (the guard's callee hashes the receipt);
+# - the gate dir is preverdict-run-<YYYYMMDD>[-<a-z>] and the gate sha256 64 hex (the guard's callee hashes the receipt);
 # - the job is named ensvrfy_f0 and runs verify_guard.py --mode f0 --class f0 --gate-dir <gate dir>
 #   --expect-gate-sha256 <gate sha256>; SUBMITTED reads SUBMITTED f0=<id> ….
 # Not under set -u.
@@ -60,8 +60,10 @@ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
 NEED_KIB=4194304                            # 4 GiB: the clone and the reports
+DEPLOY_INODE_CAP=12000                      # the sparse deploy's inodes (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): 8540 at
+                                            # 7ceea281, +40% for E's growth; more is a STOP before any sbatch
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; RELOCK=
-NAME_RE='^ensvrfy_[a-z0-9_]{1,3}$'          # this package's job names, and only those
+NAME_RE='^ensvrfy_[a-z0-9_]{1,5}$'          # this package's job names, and only those (5: a39b2)
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
@@ -124,7 +126,7 @@ fi
 GD=; GSHA=
 if [ "$MODE" = f0 ]; then
   GD=$MV; GSHA=$MSHA; MV=; MSHA=
-  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]] || { echo "STOP the gate dir [$GD] is not preverdict-run-<YYYYMMDD>"; exit 2; }
+  [[ $GD =~ ^preverdict-run-[0-9]{8}(-[a-z])?$ ]] || { echo "STOP the gate dir [$GD] is not preverdict-run-<YYYYMMDD>[-<a-z>]"; exit 2; }
   [[ $GSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the gate sha256 is not 64 hex"; exit 2; }
 fi
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
@@ -142,10 +144,13 @@ elif [ "$MODE" = latredump ]; then
   [ "$PWN" = ensemble-latredump-20261210b ] || { echo "STOP $PWN is not run 3's PW ensemble-latredump-20261210b"; exit 2; }
   TAG=lat; JFIRST=enslat_dump; JMAIN=enslat_main; JREP=enslat_repeat   # latredump_login.sh's names
 else
-  SUPPORTED=" universes seeds "             # the classes class_manifest_arrays_a.py accepts; extend with it
+  # the classes class_manifest_arrays_a.py accepts, bar cresp's; each roster-keyed 139 class is its own rollout step
+  # (DIR-RULING-CLASS-ADMISSION-TO-EAV139-1220). setA139b2-b4 are listed before they have PWs: until then the PW gate STOPs them
+  SUPPORTED=" universes seeds laterals139 periods139 periods139r seeds139 universes139 setA139 setA139b2 setA139b3 setA139b4 "
   [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED)"; exit 2; }
   [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-<UTC> PW"; exit 2; }
   TAG=${CLS:0:3}; TAG=${TAG,,}   # the arrays-a jobs use the same three-letter tag
+  case "$CLS" in laterals139) TAG=l39 ;; periods139) TAG=p39 ;; periods139r) TAG=p39r ;; seeds139) TAG=s39 ;; universes139) TAG=u39 ;; setA139) TAG=a39 ;; setA139b2) TAG=a39b2 ;; setA139b3) TAG=a39b3 ;; setA139b4) TAG=a39b4 ;; esac   # except the 139 classes: run_arrays_a.job_names' job_tag
   JFIRST=ensarra_first_$TAG; JMAIN=ensarra_main_$TAG; JREP=ensarra_rep_$TAG
 fi
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
@@ -323,23 +328,64 @@ echo "VDIR=$VDIR"
 W=$VDIR/deploy/wrapper
 for v in $(compgen -e); do case "$v" in GIT_*) echo "login env: $v unset before the clone"; unset "$v" ;; esac; done
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null    # no system or user config reaches the clone (read 2)
-git -c core.hooksPath=/dev/null clone --quiet "$URL" "$W" && git -C "$W" -c core.hooksPath=/dev/null checkout --quiet --detach "$M" \
-  || stop clone
+# SPARSE DEPLOY (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): a cone-mode sparse checkout of the dirs in deploy-cone.txt (bound;
+# the CONE block below is its bytes, written by fill_verify_pins.py), no sparse index, set BEFORE the checkout; git
+# 2.36 or later (per-worktree sparse settings), else STOP. The clone's sparse-checkout list must be the cone exactly.
+gv=$(git --version) || stop "git --version"
+echo "git: $gv"
+[[ $gv =~ ^git\ version\ ([0-9]+)\.([0-9]+) ]] \
+  && { [ "${BASH_REMATCH[1]}" -gt 2 ] || { [ "${BASH_REMATCH[1]}" -eq 2 ] && [ "${BASH_REMATCH[2]}" -ge 36 ]; }; } \
+  || stop "git [$gv] is not 2.36 or later (the sparse deploy needs it)"
+# --- CONE (written by fill_verify_pins.py from deploy-cone.txt at this commit; its --check fails on any drift)
+cat > "$VDIR/cone.txt" <<'CONE'
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207
+nd-unfolding/ensemble
+nd-unfolding/pv-ladder/readouts
+CONE
+# --- end CONE
+[ -s "$VDIR/cone.txt" ] || stop "the CONE block is empty (fill_verify_pins.py was not run)"
+git -c core.hooksPath=/dev/null clone --quiet --no-checkout "$URL" "$W" \
+  && git -C "$W" -c core.hooksPath=/dev/null sparse-checkout set --cone --no-sparse-index --stdin < "$VDIR/cone.txt" \
+  && git -C "$W" -c core.hooksPath=/dev/null checkout --quiet --detach "$M" || stop clone
+# ONE CONFIG FILE (L39's job 63674962, 2026-12-22). `sparse-checkout set` turns on extensions.worktreeConfig and keeps
+# its three settings in .git/config.worktree; verify_guard.py refuses a clone with either. This clone has one worktree,
+# so the settings move to .git/config and the second file goes. Every check below runs on the clone as rewritten.
+CF=$W/.git/config; CW=$W/.git/config.worktree
+echo "config.worktree=[$(git config --file "$CW" --list | tr '\n' ' ')]"
+for k in core.sparseCheckout core.sparseCheckoutCone index.sparse; do
+  cv=$(git config --file "$CW" --get "$k") || stop "the sparse checkout set no $k"
+  git config --file "$CF" "$k" "$cv" || stop "could not write $k to the clone's config"
+done
+git config --file "$CF" --unset extensions.worktreeConfig || stop "could not unset extensions.worktreeConfig"
+rm -- "$CW" || stop "could not remove $CW"
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "clone porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"
+xs=$(git -C "$W" config --get index.sparse) || stop "the clone has no index.sparse setting"
+echo "clone cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
+[ "$sl" = "$(cat "$VDIR/cone.txt")" ] && [ "$xs" = false ] || stop "the clone is not the bound cone, or its index is sparse"
+# what verify_guard.py's git_setup refuses, checked here before any sbatch (the director, 2026-12-22)
+nw=$(grep -ci worktree "$CF"); [ "$nw" = 0 ] || stop "the clone's .git/config names a worktree on [$nw] lines"
+for k in config.worktree commondir; do
+  [ ! -e "$W/.git/$k" ] && [ ! -L "$W/.git/$k" ] || stop "the clone's .git has $k"
+done
 # --- BOUND (written by fill_verify_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$VDIR/bound.sha256" <<'SUMS'
-0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
-abca773367da45c90562da9b93cae7309b4efaa490929efe7d1266d7c8e2a015  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
-078ab1671cf05a9be58314cab2a44ff05c450175555cef9ddb2781b99f508c62  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
+54786f51e6b2d1991a67120652f962b14d3db79169f000fce72e168a8ab89d05  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
+a3a8e0601d7f9908917ae26842d7acf6474cbb82b885bd9c64a82f079ba1546e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
+ea53545c5de5fa07acb36000b9c2dea57a6a6da5710aa6a7dc0c87a9a13dec8e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
 b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-cd7ee2d6d0a9f54d817e39c199d09237a024316c81552ecbe9a817dab2280cd3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py
+e4b182f15028158314af6e3407f78fc1f227509e3ae6cd685c3f2404f35ba40f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py
 f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 d788fcca3a72c315bbe1fca18733c105dbad88b0fb6db9acfe3f8b4ac971daab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
-4b752b3d96f42076c108e55cf18abe30f1a1fccbb786eae13ad28846e6e964af  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-a6d57aa9c964bef69a359ca8b10a7db97c8f21e9fff6daad13f6dbe9872839b3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+b21944f503a08a8aa1c5fe3443ba73e4c02169570dc14aef32e847116fb07912  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt
+fa82ebdcc0a16ee88c4739a20ca0040328e4abe47d35bee2046a4f34dd7878e0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139.json
+a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139r.json
+e10f2f795a5ed1c0a66b4160c30ed5f1542d03486bfbecc4ab020543299dde1e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+8c322fc404ebf20d0a09a3ab3d70ca9fbce7b243a58ebd053800a237260df56d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
@@ -347,6 +393,15 @@ SUMS
 # --- end BOUND
 [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run)"
 (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+case "$CLS" in periods139|periods139r)   # verified as ONE part of the class, never whole (PERIODS-PARTS-1222)
+  pf=$HERE/parts/$CLS.json
+  grep -qxE "[0-9a-f]{64}  $pf" "$VDIR/bound.sha256" || stop "$CLS is verified only with its bound part file $pf"
+  grep -qxF "  \"pw\": \"$PWN\"," "$W/$pf" || stop "$pf is not the part file of $PWN" ;;
+esac
+cmp -s "$VDIR/cone.txt" "$W/$HERE/deploy-cone.txt" || stop "the CONE block is not the clone's deploy-cone.txt"
+ni=$(set -o pipefail; find "$VDIR/deploy" -xdev | wc -l) || stop "count the deploy's inodes"
+echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"
+[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"
 ir=$(iris 2>&1) || stop "iris failed"
 row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
 bal=$("$PYL" -I -B -c 'import re, sys

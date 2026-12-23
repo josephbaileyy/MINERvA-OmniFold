@@ -1,0 +1,1 @@
+1aa49ac579143203b48a96d0f4b52ad53af54e219c31629ae253ee1ebd27d038  /tmp/claude-1000/s/838737877819/scratchpad/gc139/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmp139-20261222/fetch_remote.sh (sent as its verified snapshot)

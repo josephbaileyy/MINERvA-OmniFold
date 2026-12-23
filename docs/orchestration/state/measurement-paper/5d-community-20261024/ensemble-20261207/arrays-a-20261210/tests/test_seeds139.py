@@ -319,9 +319,9 @@ def gate_args():
                 argv_pins=dict(_pins()), table_path=t["table"]["path"])
 
 
-def on_deploy(deploy):
-    """every record at ``deploy``, on its plan (by sha256), coherently"""
-    plan = {**refs()[1], "sha256": sha(show(f"{mt.HERE}/plan.json", deploy))}
+def on_deploy(deploy, tree=None):
+    """every record at ``deploy``, on its plan (by sha256; read at ``tree`` when the deploy is a made-up commit), coherently"""
+    plan = {**refs()[1], "sha256": sha(show(f"{mt.HERE}/plan.json", tree or deploy))}
     pf = {**preflight_doc(), "plan": plan, "deploy_commit": deploy}
     pr = {"pass": True, "job": "99", "sha256": sha(dump(pf))}
     return records(extra={"preflight/preflight.json": dump(pf),
@@ -353,6 +353,34 @@ class Builder(unittest.TestCase):
         with self.assertRaises(mt.Refused) as cm:
             build(raw)
         self.assertIn(why, str(cm.exception))
+
+    def test_the_deploys_wrapper_must_be_this_commits_with_the_fix(self):
+        """seeds139_validation reads the wrapper digests AT THE DEPLOY, a commit that is NOT the build's here (mutant
+        XR2521-D6-seeds139-deploy-is-commit survived with both at BASE): the same wrapper at both passes; no fix wrapper
+        there, any digest not the build commit's, or the fix wrapper missing from both, refuses."""
+        real, real_show, deploy = mt.fixval_digests, mt.mpt.show, "d" * 40
+
+        def show_deploy(repo, commit, path, binary=False):          # the deploy's tree is BASE's
+            return real_show(repo, BASE if commit == deploy else commit, path, binary=binary)
+        raw = fetched(on_deploy(deploy, tree=BASE))
+        nofix = lambda d: {k: v for k, v in d.items() if k != "fixval/ens_data_fix.py"}  # noqa: E731
+        for what, alter, both in (("the same wrapper at both", None, False),
+                                  ("no fix wrapper at the deploy", nofix, False),
+                                  ("a deploy digest not the commit's", lambda d: {**d, "ensemble_data.py": "0" * 64}, False),
+                                  ("no fix wrapper at the deploy or the commit", nofix, True)):
+            calls = []
+
+            def fake(repo, commit, alter=alter, calls=calls, both=both):
+                calls.append(commit)
+                d = real(repo, BASE)
+                return alter(d) if alter and (commit == deploy or both) else d
+            with self.subTest(what=what), unittest.mock.patch.object(mt, "fixval_digests", fake), \
+                    unittest.mock.patch.object(mt.mpt, "show", show_deploy):
+                if alter is None:
+                    build(raw)
+                else:
+                    self.refuses(raw, "wrapper digests are not")
+                self.assertIn(deploy, calls)
 
     def test_the_members_are_the_80_seed_rows(self):
         release = sorted(l.split("\t")[4] for l in show(RELEASE).decode().splitlines()[1:]

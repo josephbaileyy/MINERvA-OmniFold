@@ -257,8 +257,11 @@ def unlock(root):
         for n in dirs + files:
             q = os.path.join(top, n)
             if not os.path.islink(q):
-                os.chmod(q, stat.S_IMODE(os.lstat(q).st_mode) | 0o700 if os.path.isdir(q)
-                         else stat.S_IMODE(os.lstat(q).st_mode) | 0o200)
+                try:
+                    mode = stat.S_IMODE(os.lstat(q).st_mode)
+                    os.chmod(q, mode | 0o700 if os.path.isdir(q) else mode | 0o200)
+                except FileNotFoundError:       # KI 173: an entry that vanished during the walk needs nothing
+                    continue
     os.chmod(root, stat.S_IMODE(os.lstat(root).st_mode) | 0o700)
 
 
@@ -1231,10 +1234,14 @@ def main(argv=None):
             "--expect-manifest-sha256", ms, "--root", pw, "--roster-139", str(REPO / r["rel"]),
             "--expect-roster-sha256", r["sha256"], "--definition", "139", "--expect-input-manifest-sha256",
             r["inputs"], "--repeats", str(rep), "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
+    if "--part" in a and not pr.get("part_argv_dropped"):
+        want += ["--part", a["--part"], "--expect-part-sha256", a["--expect-part-sha256"]]
     if "argv_edit" in pr:
         i, v = pr["argv_edit"]
         want[i] = v
-    print(json.dumps({"members": 1, "witnesses": 1, "manifest": f"{man}:{ms}", "repeats": f"{rep}:{rs}"}))
+    said = {"part_sha256": pr.get("part_said", a.get("--expect-part-sha256"))}
+    print(json.dumps({"members": 1, "witnesses": 1, "manifest": f"{man}:{ms}", "repeats": f"{rep}:{rs}",
+                      **{k: v for k, v in said.items() if v is not None}}))
     print(" ".join(want) if pr.get("plain_join") else shlex.join(want))
     return 0
 '''
@@ -1317,10 +1324,55 @@ def main(argv=None):
 '''
 
 
-def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t.invalid", *args],
-                          check=True, capture_output=True, env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent",
-                                                                "GIT_CONFIG_NOSYSTEM": "1"})
+# KI 173: a commit starts `git maintenance run --auto` (detached on newer git, maintenance.autoDetach), whose
+# objects/maintenance.lock could vanish under tearDown's unlock() walk (FileNotFoundError, seen on CI #2395, #2398).
+# The fixture's git never starts it; gc.auto=0 covers a git old enough to run `gc --auto` directly.
+GIT_NO_AUTO = ("-c", "maintenance.auto=false", "-c", "gc.auto=0")
+
+
+def git(repo, *args, trace=None):
+    env = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1"}
+    if trace is not None:
+        env["GIT_TRACE"] = str(trace)
+    return subprocess.run(["git", "-C", str(repo), *GIT_NO_AUTO, "-c", "user.name=t", "-c", "user.email=t@t.invalid",
+                           *args], check=True, capture_output=True, env=env)
+
+
+class FixtureGitStop(unittest.TestCase):
+    """KI 173 STOP tests: the fixture clone's git starts no background maintenance, and unlock() survives an entry
+    that disappears while it walks (either alone would have stopped the RealRosterLaunch tearDown ERROR)."""
+
+    def test_a_fixture_commit_starts_no_auto_maintenance(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo, trace = Path(d) / "r", Path(d) / "trace.txt"
+            repo.mkdir()
+            git(repo, "init", "-q")
+            (repo / "a").write_text("a\n")
+            git(repo, "add", "a")
+            git(repo, "commit", "-q", "-m", "x", trace=trace)
+            t = trace.read_text()
+            self.assertIn("commit", t)                            # the trace was written: the check has power
+            self.assertNotIn("maintenance", t)
+            self.assertNotIn("gc --auto", t)
+            self.assertFalse((repo / ".git" / "objects" / "maintenance.lock").exists())
+
+    def test_unlock_skips_an_entry_that_vanishes_during_the_walk(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "t"
+            root.mkdir()
+            (root / "kept").write_text("k")
+            (root / "kept").chmod(0o400)
+            real_walk = os.walk
+
+            def walk(top, *a, **k):                               # the walk lists a lock that is gone by the lstat
+                for t, dirs, files in real_walk(top, *a, **k):
+                    yield t, dirs, ["maintenance.lock"] + files
+            orig, os.walk = os.walk, walk
+            try:
+                unlock(root)
+            finally:
+                os.walk = orig
+            self.assertEqual(stat.S_IMODE((root / "kept").stat().st_mode) & 0o200, 0o200)
 
 
 class RosterSandbox(unittest.TestCase):
@@ -1806,6 +1858,80 @@ class RosterSandboxSpacedKey(RosterSandbox):
     def test_the_line_is_shell_quoted(self):
         self.assertEqual(self.go(), 0, self.so + self.se)
         self.assertIn("--class 'C_stat set A'", self.so)
+
+
+class PartSandbox(RosterSandbox):
+    """PERIODS-PARTS-1222: a run-period class is verified as one part, with the part file committed beside the guard, or
+    not at all. The refusals come before the write lock."""
+    CLS, KEY, OTHER = "periods139", "C_PL,5D", "periods139r"
+    locals().update({n: None for n in dir(RosterSandbox) if n.startswith("test_")})
+
+    def setUp(self):
+        super().setUp()
+        self.part = self.guard.parent / "parts" / f"{self.CLS}.json"
+        self.part.parent.mkdir()
+        (self.part.parent / f"{self.OTHER}.json").write_bytes(b'{"the other": "part"}\n')
+        self.part.write_bytes(b'{"a": "part"}\n')
+
+    def stopped_before_the_lock(self, said):
+        self.assertEqual(self.go(), 2, self.so + self.se)
+        self.assertIn(said, self.so + self.se)
+        self.assertFalse(self.out.exists())
+        self.assertTrue(os.stat(self.pw / "main" / "task-0" / "x.npz").st_mode & 0o200)
+
+    def test_both_programs_get_the_committed_part_and_the_record_names_it(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        want = {"path": str(self.part), "sha256": sha256b(self.part.read_bytes())}
+        self.assertEqual(self.rec["part"], want)
+        self.assertIn(f"--part {want['path']} --expect-part-sha256 {want['sha256']}", self.so)
+
+    def test_no_part_file_or_a_linked_one_refuses(self):
+        real = self.t / "elsewhere.json"
+        self.part.rename(real)
+        self.stopped_before_the_lock("the part file ")
+        self.part.symlink_to(real)
+        self.stopped_before_the_lock("the part file ")
+
+    def test_a_hook_that_leaves_the_part_out_is_a_mismatch(self):
+        self.assertEqual(self.go(cm={"part_argv_dropped": True}), 2, self.so + self.se)
+        self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
+
+    def test_a_hook_that_names_another_part_is_a_mismatch(self):
+        self.assertEqual(self.go(cm={"part_said": "0" * 64}), 2, self.so + self.se)
+        self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
+
+
+class PartSandboxRerun(PartSandbox):
+    """The same with the rerun, whose part is its own file, never the centrals'."""
+    CLS, OTHER = "periods139r", "periods139"
+
+
+class PartlessSandbox(RosterSandbox):
+    """A part class without an entry in PART_FILES refuses. Both have one now, so the sandbox's guard drops the rerun's."""
+    CLS, KEY = "periods139r", "C_PL,5D"
+    locals().update({n: None for n in dir(RosterSandbox) if n.startswith("test_")})
+    stopped_before_the_lock = PartSandbox.stopped_before_the_lock
+
+    def setUp(self):
+        super().setUp()
+        src, own = self.guard.read_text(), ', "periods139r": "parts/periods139r.json"}'
+        self.assertEqual(src.count(own), 1)
+        self.guard.write_text(src.replace(own, "}"))
+
+    def test_a_part_class_without_a_part_file_refuses(self):
+        self.stopped_before_the_lock("periods139r is verified only as a part of its class, and it has no part file yet")
+
+
+class WholeClassTakesNoPart(RosterSandbox):
+    locals().update({n: None for n in dir(RosterSandbox) if n.startswith("test_")})
+
+    def test_a_whole_class_run_names_no_part(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        self.assertNotIn("part", self.rec)
+
+    def test_a_part_said_for_a_whole_class(self):
+        self.assertEqual(self.go(cm={"part_said": "0" * 64}), 2, self.so + self.se)
+        self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
 
 
 class RealRosterLaunch(RosterSandbox):

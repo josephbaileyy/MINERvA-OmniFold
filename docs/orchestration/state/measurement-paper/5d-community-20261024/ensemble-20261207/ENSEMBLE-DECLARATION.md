@@ -674,6 +674,9 @@ same class AND role. `pvl_unfold` serves two classes, so the final pilot adds tw
   `m1-float64`, `m5`, `m6`, `m7`. Wave 3 is `m7b`, `m7g`. Limitation-resolver re-derives the wall for three waves
   against the 1.5 h limit from the measured wave times.
 - C-COMPLETE runs on the final pilot's roster, members 7b and 7g included.
+- DIR-RULING-F0-ROLE-1220 (2026-12-20): C-SAMECODE is per (writer, role). Member 5 validates `s5p_nullexp` in role null (F0
+  rows 5–6). F0 row 4 runs `s5p_nullexp` in role expectation (`--expectation`), so the re-validation adds m4e,
+  `f4_genie_cv_half_s970000` (`SHA256SUMS.f0b:8466`), in that role.
 
 **What follows the first pilot's failure** (the director, 2026-12-09). Jobs `62899491` and `62899492` ran no member:
 the data wrapper's read guard refused a plain read of its own deploy under `/pscratch` (receipts:

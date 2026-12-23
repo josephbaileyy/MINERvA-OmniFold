@@ -1,0 +1,20 @@
+Plan review tasks for this analysis note. Read the note files in this packet and propose up to 10 new, separate review tasks that another reviewer could answer from note files alone. Each task must be one clear question with a checkable answer, for example: terms used before they are defined, numbers that disagree between sections, claims whose source is not given, or a citing sentence to check against the full arXiv text of the cited work.
+
+Rules for every proposed task:
+- packet_paths lists 1 to 6 files, separated by ";", each written exactly as a repo path of the form docs/analysis-note/<name>.tex. Use only files named in the list of allowed files below.
+- If the task needs the full text of a cited work, name its file in the question by its absolute path from the list of allowed texts below, and add nothing else from outside the note.
+- Do not propose tasks about interval or statistical coverage, closure criteria, or the NEUT generator, and do not ask the reviewer to look anything up beyond the named files.
+- The question must ask for file:line citations, quotes in the files' own words, and a final COUNT line.
+- type is one of READABILITY, EXTRACTION, CONSISTENCY, CITATION, CHECK. id is "pl" followed by 2 to 12 lowercase letters or digits. title is at most 80 characters. question is 40 to 2500 characters on one line.
+
+Allowed note files:
+{ALLOWED_REPO}
+
+Allowed texts:
+{ALLOWED_TEXTS}
+
+Write your answer as exactly one block, with tab-separated fields and nothing else between the markers:
+BEGIN-SEED
+id	type	title	question	packet_paths
+<one row per task>
+END-SEED

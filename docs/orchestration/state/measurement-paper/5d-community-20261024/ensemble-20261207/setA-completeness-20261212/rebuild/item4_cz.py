@@ -40,7 +40,7 @@ import project_cov_nd as P  # noqa: E402
 REL = repo / "docs/analysis-note/release-package-20260922/covariance_eavailW.npz"
 AXES = ("pt", "pz", "eavail", "q3", "W")
 
-found = {p.name: p for p in bdir.rglob("res_boot_*.npz")}
+found = L.index_unique(bdir, "res_boot_*.npz")   # a duplicate basename is refused
 want = [f"res_boot_{k}.npz" for k in range(1, 101)]
 missing = [n for n in want if n not in found]
 if missing:

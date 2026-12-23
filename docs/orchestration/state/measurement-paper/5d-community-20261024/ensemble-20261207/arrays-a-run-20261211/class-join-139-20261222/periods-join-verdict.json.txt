@@ -1,0 +1,63 @@
+{
+ "class": "C_PL,5D",
+ "definition": "139",
+ "n_expected": 33,
+ "n_members": 33,
+ "one_code": false,
+ "parts": [
+  {
+   "input_manifest_sha256": "13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca",
+   "n_members": 3,
+   "name": "periods139-centrals",
+   "part": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139.json",
+    "sha256": "fa82ebdcc0a16ee88c4739a20ca0040328e4abe47d35bee2046a4f34dd7878e0"
+   },
+   "producer_code_sha256": "78333592a202d7909e1402b9e147c1eed350165dc0d1825958562eef67812743",
+   "producer_commit": "2c96065956d59b29a1ec0e7c611d52536f92a785",
+   "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b",
+   "report": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139-centrals/class-verify.json.txt",
+    "sha256": "7f1c760e7bde177414b25430b4ade52da235bfea747431469bf1056c6f17e1ba"
+   },
+   "roster": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv",
+    "sha256": "77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c"
+   },
+   "validation_sha256": "2eae38257498b6c8e1b878901226bb90791e04badf3dfa42da4c23182b8f3c4e",
+   "witnesses": 3,
+   "wrapper_code_sha256": "5b9ae45f69a64105e942689cdec06e09d0fdf2b8935192dbdfb3302fe9ab9648"
+  },
+  {
+   "input_manifest_sha256": "13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca",
+   "n_members": 30,
+   "name": "periods139r-replicas",
+   "part": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139r.json",
+    "sha256": "a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e"
+   },
+   "producer_code_sha256": "fdb3dcc9d1feb460e7295e0327e154bccacfe3ecf837332eb2f95981300286ea",
+   "producer_commit": "a4fde1d9cae498d39161dd0478de95258db36c69",
+   "release_roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b",
+   "report": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-verify.json.txt",
+    "sha256": "26b3ea57c7a99c866d2645f9b9315e89430a7020ff78d1616ecf26e5d8942828"
+   },
+   "roster": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv",
+    "sha256": "77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c"
+   },
+   "validation_sha256": "3b8bdc49a7cf84b263fc12af090fd9119d8d3d752bc986c522923cb6d75e469c",
+   "witnesses": 3,
+   "wrapper_code_sha256": "47741c1661f3edbed5cc8d091149897a282d8059fe24e1f6157e12770e8d0c82"
+  }
+ ],
+ "pass": true,
+ "problems": [],
+ "schema": "ensemble-class-join-verdict/1",
+ "spec": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-join-139-20261222/periods-join-spec.json",
+  "sha256": "095337bf3132ec59bb33d5c6eacee00f33658fc60c7a6f45079d54cc9bb0d073"
+ },
+ "tool_sha256": "fcbb985607da3d1100694391486ecdb2131f6ad6ade11545f45068a1496fc8f0"
+}

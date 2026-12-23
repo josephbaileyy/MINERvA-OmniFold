@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s gencmp gencmp139-20261222T044554Z b2d687993a4d52a9454fb3d9754b7ab23689a974c3f3001b6db1b553faadec8c

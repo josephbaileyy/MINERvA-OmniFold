@@ -1,0 +1,6 @@
+member records in the fetch: ['main/task-0/5b_PC_b3001_j-/run.json', 'main/task-0/5b_PC_b3001_j-/SHA256SUMS', 'main/task-0/5b_PC_b3001_j-/ensemble_data.done']
+complete fetch -> BUILT
+all three missing (the mutant) -> Refused docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261222/fetch-20261222T000000Z/s.out dumps no main/task-0/5b_PC_b3001_j-/
+only run.json missing -> Refused docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261222/fetch-20261222T000000Z/s.out dumps no main/task-0/5b_PC_b3001_j-/
+only SHA256SUMS missing -> Refused docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261222/fetch-20261222T000000Z/s.out dumps no main/task-0/5b_PC_b3001_j-/
+only ensemble_data.done missing -> Refused docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261222/fetch-20261222T000000Z/s.out dumps no main/task-0/5b_PC_b3001_j-/

@@ -1,0 +1,30 @@
+aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61  nd-unfolding/v2_cresp.py
+3bed1bc674d034c2979ef91987f0ceffacb6719ad1508a8e7fc37891df5cd31d  nd-unfolding/tests/test_v2_cresp.py
+BASELINE v2_cresp.py rc 0: Ran 8 tests in 2.442s | OK
+ea3b3bcd0718e74a6b57b239366e8ff4427fc8dc1104c4a9ba1966ef32309de9  nd-unfolding/v2_run_periods.py
+2a1301d2e46a9c0bfa3e4be773e8b64f73a9e0f6a392499a1486f71771db5eb5  nd-unfolding/tests/test_v2_run_periods.py
+BASELINE v2_run_periods.py rc 0: Ran 10 tests in 4.954s | OK
+KILLED periods: parts, members unchecked: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.118s | FAILED (failures=1)
+KILLED periods: parts, roster unchecked: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.045s | FAILED (failures=1)
+KILLED periods: parts, table unchecked: ERROR: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 0.832s | FAILED (errors=1)
+KILLED periods: parts, verdict ignored: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.115s | FAILED (failures=1)
+KILLED periods: parts, a failed verdict: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.156s | FAILED (failures=1)
+KILLED periods: parts, a verdict of fewer members: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.188s | FAILED (failures=1)
+KILLED periods: parts, another class's verdict: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 0.960s | FAILED (failures=1)
+KILLED periods: parts, a verdict at 135: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.038s | FAILED (failures=1)
+KILLED periods: parts, the verdict's reports: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.325s | FAILED (failures=1)
+KILLED periods: parts, the verdict's producers: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.118s | FAILED (failures=1)
+KILLED periods: parts, C-REPEAT ignored: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.646s | FAILED (failures=1)
+KILLED periods: parts, C-COMPLETE ignored: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.685s | FAILED (failures=1)
+KILLED periods: parts, report of another kind: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.767s | FAILED (failures=1)
+KILLED periods: parts, report of another manifest: FAIL: test_the_class (__main__.World.test_the_class) | Ran 3 tests in 1.851s | FAILED (failures=1)
+KILLED periods: parts, table of the old class: FAIL: test_the_superseded_replicas (__main__.World.test_the_superseded_replicas) | Ran 8 tests in 2.954s | FAILED (failures=1)
+KILLED periods: parts, table at another producer: FAIL: test_the_superseded_replicas (__main__.World.test_the_superseded_replicas) | Ran 8 tests in 3.167s | FAILED (failures=1)
+KILLED periods: parts, a member at another producer: FAIL: test_the_superseded_replicas (__main__.World.test_the_superseded_replicas) | Ran 8 tests in 3.419s | FAILED (failures=1)
+KILLED periods: parts, table's own producer: FAIL: test_the_superseded_replicas (__main__.World.test_the_superseded_replicas) | Ran 8 tests in 2.440s | FAILED (failures=1)
+KILLED periods: parts, old products accepted: FAIL: test_the_superseded_replicas (__main__.World.test_the_superseded_replicas) | Ran 8 tests in 3.052s | FAILED (failures=1)
+KILLED periods: parts, a producer file not named: ERROR: test_the_superseded_replicas (__main__.World.test_the_superseded_replicas) | Ran 8 tests in 3.418s | FAILED (errors=1)
+KILLED periods: parts, a producer file named twice: FAIL: test_the_superseded_replicas (__main__.World.test_the_superseded_replicas) | Ran 8 tests in 3.023s | FAILED (failures=1)
+KILLED periods: parts, two inputs in one period: FAIL: test_the_inputs_of_the_members (__main__.World.test_the_inputs_of_the_members) | Ran 6 tests in 2.230s | FAILED (failures=1)
+KILLED periods: parts, two backgrounds in one period: FAIL: test_the_inputs_of_the_members (__main__.World.test_the_inputs_of_the_members) | Ran 6 tests in 2.447s | FAILED (failures=1)
+part 1 of 1: 23 of 23 mutants killed

@@ -60,10 +60,14 @@ Every value below was measured by command at branch head 2f0bcb93 on the fleet, 
   Fixed-list tie: t0_readout's R03 list cites fetch_t0.sh at ccdfc32b :37-40. `git diff ccdfc32b origin/main --
   fetch_t0.sh` adds only the 9 partial-gate lines, so the list the reader holds is the list 07aeba64 tars. The new
   "partial files under $OUT: N" line goes to fetch.err, which the reader does not read.
-  FULL use: after the FULL fetch is committed unread, `t0_readout.py --receipt <it> --kind full --write`. rc 0 means
-  T0-READ, rc 8 means RETURNS-TO-DIRECTOR, rc 3 means REFUSED. The full DONE must read 117 of 117 (README "the full
+  FULL use: after the FULL fetch is committed unread, `t0_readout.py --receipt <it> --kind full --smoke-receipt
+  receipts/fetch-smoke-20261218T022149Z (its repo path) --write`. --smoke-receipt is required since R13 (UPDATE
+  2026-12-20, below). rc 0 means T0-READ, rc 8 means RETURNS-TO-DIRECTOR, rc 3 means REFUSED. The full DONE must read 117 of 117 (README "the full
   DONE counts 117").
 
+  UPDATE 2026-12-20: the gap below is now closed. R13 is built in t0_readout.py (lane/t0-freshness-20261220). The
+  design is ACCEPTED (DIR-RULING-T0-R13-1220), and mutant run 3 killed 61 of 61. This file's 01:3xZ text follows
+  unchanged.
   GAP (the director should know before the GO): the FULL product-freshness check is not built.
     DIR-RULING-T0-FULL-NO-E-1218 says "freshness check before FULL fetch read". #2308 §5 specifies it: every FULL row
     has end - start >= 300 s, and no product sha in log-full/SHA256SUMS equals a sha already committed for that path.

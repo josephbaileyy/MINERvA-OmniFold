@@ -52,6 +52,10 @@ the merge. Each check is its own named step, and every step runs even when an ea
 - the note checkers' tests: `pytest` on `docs/analysis-note/test_check_sec4_receipts.py` (one pinned package,
   `pytest==8.3.4`, is installed for it), and `check_note_records.py --self-test` (on `records-inventory-base.json`)
   and `--self-test-pin`. `build_all.sh` runs the checkers themselves locally, not these tests;
+- the citation ledger (since 2026-12-20, DIR-OK-CITATION-LEDGER-1220): `docs/analysis-note/check_citation_ledger.py`
+  (every cited bib entry agrees with `citation_ledger.tsv`, the INSPIRE ledger) and `pytest` on
+  `test_check_citation_ledger.py`. Both are offline; `fetch_citation_ledger.py`, the one networked step that
+  rewrites the ledger, is run by hand and never in CI;
 - `build_all.sh`'s own harness, `pytest` on `docs/analysis-note/test_build_all.py` (since 2026-11-01): the real script
   in a sandbox with a fake `latexmk` and `pdftotext` and stubbed checkers and generators, in both directions. It
   needs no LaTeX;
@@ -77,7 +81,10 @@ the merge. Each check is its own named step, and every step runs even when an ea
   the packages in its `EXTRA_PACKAGES` (F0, order3). It fails closed on an ACTIVE package with no tests, a stale
   `EXCLUDED` entry, an `EXCLUDED` entry without a reason, an owner and a date (rule D02), a discovered suite that is
   neither run nor excluded, or any suite that is not OK, and prints per-suite test, skip and time counts. A suite
-  that cannot pass on a hosted Linux runner is listed in `EXCLUDED`, and every run prints its reason, owner and date;
+  that cannot pass on a hosted Linux runner is listed in `EXCLUDED`, and every run prints its reason, owner and date.
+  Since 2026-12-21 (the director, after #2465 filled the runner's disk twice) it also samples each suite's private
+  TMPDIR, prints one `DISK` line per suite (TMPDIR peak and leftover, free disk before, after and lowest), and kills
+  and fails a suite whose TMPDIR passes `DISK_BUDGET_MB`, naming the suite and its peak;
 - the records post-reflow gate (since 2026-12-19, D02, director-note): `docs/analysis-note/records_reorg.py
   --self-test`, then `records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD`.
   Every records change since the reflow must be declared: a P row in `records-reorg/adds.tsv`, `drops.tsv` or
@@ -108,7 +115,27 @@ regenerate.
 - the loop-ledger advisory (`probes/probe-20260922-ledger-reconciles.py`): it warns and never blocks, it runs only
   when its report is staged, and it needs `markdown-it-py`;
 - the checks the hook header declines (`generate_live_state.py --check-freshness`, `merge_guard.sh`,
-  `nd-unfolding/pet/check_canonical_designation.py`), for the reasons given there.
+  `nd-unfolding/pet/check_canonical_designation.py`), for the reasons given there;
+- the MANIFEST gate, `MANIFEST current (staged tree)` (since 2026-12-20, `DIR-OK-MANIFEST-HOOK-DESIGN-1220`). It runs
+  only when the commit stages an Add, Delete or Rename, or changes `MANIFEST-overrides.tsv` or `generate_manifest.py`,
+  and it judges the index through a throwaway commit object (`generate_manifest.py --check --at-sha <object>`). CI
+  needs no copy of it, because CI already runs the whole-tree `generate_manifest.py --check --at-sha HEAD`, which this
+  gate moves to commit time. Its tests, `docs/orchestration/test_precommit_manifest_gate.py` (the hook's own `run()`
+  and gate block in a scratch repository) and `mutants_precommit_manifest_gate.py`, are run by hand; wiring them into
+  the workflow is a `.github` change, which is the director's to make.
+  **In a sparse clone** (`DIR-RULING-SPARSE-TEMP-CLONES-1220`) the gate works as everywhere, because it reads objects
+  only. The plain regeneration, `python3 docs/orchestration/generate_manifest.py`, reads the working tree: in the
+  sparse clone measured it FAILED CLOSED (rc 2, `lib/tree_state.py` outside the sparse set; it wrote nothing). Only
+  the objects path below was measured against a full-clone regeneration, so in a sparse clone regenerate from objects,
+  after staging your adds, deletes and renames:
+
+      git add <new files>
+      python3 docs/orchestration/generate_manifest.py --at-sha "$(git commit-tree "$(git write-tree)" -p HEAD -m regen)" > docs/orchestration/MANIFEST.tsv
+      git add docs/orchestration/MANIFEST.tsv
+
+  `--at-sha` prints exactly the file's bytes (at `eb3d156c`, `cmp` against the committed `MANIFEST.tsv`: identical),
+  and after a probe add this gave the same `MANIFEST.tsv` as a full-clone regeneration (sha256 `0f3834bf…` both
+  ways). Measured 2026-12-20 by infra-247 in a non-cone sparse clone with five files checked out.
 
 **At commit time, in worktrees, the checks still do not run.** This clone's `core.hooksPath` is the absolute path
 `/Users/josephbailey/local-research/MINERvA-OmniFold/.githooks`, the shared checkout's hook directory, and its

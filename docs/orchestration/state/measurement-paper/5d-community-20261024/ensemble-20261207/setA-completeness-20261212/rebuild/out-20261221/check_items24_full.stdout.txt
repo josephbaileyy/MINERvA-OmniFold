@@ -1,0 +1,11 @@
+PASS V2.3 Fig. 3(b) after-unfolding points and bars = 100 x fd_rpd.json R1 t_X, sigma_X (12 playlists)
+PASS R2/R4 stage2.json rpd = fetch-group-c-rpd.tsv (396 rows, 12 lat pins = SHA256SUMS.rpd_dumps); rb = res_boot_1..100, res_boot_1 pinned only
+PASS KNOWN_ISSUES 113 prints C_stat's sqrt-trace in the form item4_cz.py's C-REPRO compares
+PASS R1-R4 recv.json PASS; 496 rpd/rb files re-hashed here = recorded sha256/bytes, pins hold
+PASS R5 item4 input of_inputs_5d.npz sha256 = the given 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+C2a Fig. 3 caption ('persists at similar magnitude', 'largest in the middle run periods') and the 1L/1M ranking use t_X only, which the fix leaves unchanged (V2.2): HOLDS by construction
+C2b records 'consistent with zero in the early playlists' (|t_X| < 2 sigma_X, check_sec4_receipts _rpd_playlists) with sigma_fixed: HOLDS
+GAP2 Sec. 3.3's printed (rpd-s0 +- rpd-s0-sigma) is RPD stage 0 (sigma0 from the PA/PB period replica pairs, fd_rpd.run_stage0), not an item2_rpd.py output: NOT SIZED here
+PASS V2.1/V2.2 item2 controls; unfixed t, sigma = fd_rpd.json R1 (rtol 1e-09, ruled post hoc)
+C4 no main-note number is computed from V_EW (Fig. 7: 'no reported uncertainty'); the shipped covariance_eavailW.npz and the records' V_EW identity row move only if the director rules the change material: verdict rule = the director's (see SKELETON.md)
+PASS V4.1/V4.2/R5 item4 controls; replica sha256 = recv.json; released sigma_EW and rows = the release file

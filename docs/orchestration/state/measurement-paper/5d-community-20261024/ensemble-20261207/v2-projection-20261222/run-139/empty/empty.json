@@ -1,0 +1,96 @@
+{
+ "binnings": {
+  "J-Eav-W": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-J-Eav-W.json",
+   "sha256": "ed2c3597c37c0641b61a3668ba516966fbef3af00023ff474c46310dfea0aa4f"
+  },
+  "J-Eav-q3": {
+   "empty": [
+    21,
+    28,
+    29,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+   ],
+   "empty_sha256": "b75ea0e337e8161113ea8df8e63af43c987570155ab3bfb9214296a5a0aa2738",
+   "path": "binning-J-Eav-q3.json",
+   "sha256": "6be0ebcd6c7c76d94b1d06406198a4131777484ad791979fa11bd5f48823f0fe"
+  },
+  "LR": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-LR.json",
+   "sha256": "0efb81551cf4a8827c6a48beadea4091c3cef1ade7e2a3a3d0bbe564c066c271"
+  },
+  "M205": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-M205.json",
+   "sha256": "7948a6d86efb55aa75d9ffbd1396d3818a9e4bc548df016c83c5048537c13b94"
+  },
+  "P-Eav": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-P-Eav.json",
+   "sha256": "618063816ab13ba5d9b6de3fedc8d95465b8241e8ae967818dc50951b120f0ed"
+  },
+  "P-W": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-P-W.json",
+   "sha256": "9d93178a71a17a53f7e87648a53dc49bd64dd08cf3f5b577f7b281c85da20d26"
+  },
+  "P-pT": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-P-pT.json",
+   "sha256": "9da4220b24a6cb2385d3bba91d730cd6e8ba2dab311edbd64042c022b389d97a"
+  },
+  "P-pz": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-P-pz.json",
+   "sha256": "c0caeebe117417a169def4b4577c66d38c484f673ce7587e9183b614802eaf38"
+  },
+  "P-q3": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-P-q3.json",
+   "sha256": "93027db9d5514a3af50e76fe36319d31d466155f34a768c98bd0b72a48a98e2f"
+  },
+  "TOT": {
+   "empty": [],
+   "empty_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "path": "binning-TOT.json",
+   "sha256": "85e0cec395676536910c3f0a36a7b90c9f06b2b7ef5132a9044a172b7412d06f"
+  }
+ },
+ "code_sha256": {
+  "build_cresp.py": "fe1aec8b74ab59e5ffa3bc824c4284065c5e8e97b2ce3c2e4bd1a34bec192f22",
+  "ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "fd_ct_5b_audit.py": "d969d1ffbd06fec7254db029a5785080d4bd28613a3a9763fab5face99a8cdb6",
+  "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "v2_cresp.py": "aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61",
+  "v2_projection.py": "783381f743c33b0667d6eacd743c7440471b7e8681ab05ce3a8b059d8a5b3df6",
+  "v2_run_periods.py": "ea3b3bcd0718e74a6b57b239366e8ff4427fc8dc1104c4a9ba1966ef32309de9",
+  "v2_s1_assemble.py": "dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4",
+  "v2_union_cells.py": "bfe91e6a2b6890bca2183b999bb5c6e698d7ca03f0b2cfdf6eaa471e606324c5"
+ },
+ "declaration_sha256": "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae",
+ "rule": "no event of the central member's kinematics table falls in the bin",
+ "schema": "v2-projection-empty/1",
+ "table_sha256": "a207d63bdef5c4d5de79dbf8c890e88b7acedec081fa21f0c49b3562f30be78e"
+}

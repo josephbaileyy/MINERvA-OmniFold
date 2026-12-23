@@ -319,8 +319,22 @@ required. Refused (exit 2):
   it must be a regular file (`ensemble_class_verify.read_inside`). Those bytes are compared with the pin and with the
   ONE stage-0 index entry of exactly that path (`git ls-files -s`). That is `ensemble_common.check_tracked`'s rule,
   which re-opens the file (read 1, BLOCKER 1; read 2);
-- any row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
-  pin, its form checked) lists. That row has a saved reference.
+- a row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
+  pin, its form checked) lists, unless rule R1 allows it: it is a (139, `--class`) row, and the release roster lists
+  that name in `--class` itself. One release name at two digests is refused.
+
+**R1 and the 135 file names (ROSTER139-R1-A-1222, 2026-12-22, eav139).** Until this date the (A) mode refused every
+row that shared a release file name. The 139 members keep their 135 members' file names, so on the committed rosters
+it refused all of laterals139 (10 rows), seeds139 (80), universes139 (175) and periods139 (33), and it would have
+refused setA139's b1-b50. No verify of these classes had run. The earlier tests used names the release does not list,
+so they did not show it. R1, which the (B) path had from 2026-12-18, now holds for both kinds.
+What keeps a 135 product out of a 139 class is mostly each member's run record: definition 139, the roster and
+input-manifest pins, the roster row and the argv digest. Two checks on each member's and each witness's product add
+to it. Its sha256 must be no digest of the release roster, under its own name or any other; that catches the exact
+135 file only. Its meta's `definition`, if it states one, must be 139; the (A) writers (`s5p_numerics.py`,
+`s5p_universe.py`) state none, so for them this says nothing. `RealRosters` runs the roster check on the committed
+rosters of the five classes and of setA139's b51-b2000 against the real release roster. Reads: limitation-resolver
+(GO; its finding 1 is the any-digest rule) and fs4-readout (ACCEPT), both at 3baba5d9.
 
 **The roster.** The roster's rows of (`--definition`, `--class`) are the class's members, each named `<stem>.npz`.
 `ensemble_common.roster_row` reads each selected row. So the form is the wrapper's own: the `# ensemble-roster/1` line,
@@ -426,11 +440,11 @@ MS rows fails there too.
         --expect-validation-sha256 <the 135 validation done sha> --expect-code-sha256 CODE.json \
         [--repeats R.tsv --expect-repeats-sha256 <sha>] --report OUT.json
 
-Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and still refuses a (B) class. The rules:
+Without `--kind`, the CLI is the (A) mode, and still refuses a (B) class. The rules:
 - **R0.** `--kind` must equal the declaration's kind of `--class`. `--input-manifest`, `--expect-validation-sha256`
   and `--expect-code-sha256` are required with `--kind B`; the first two are refused with an (A) class. verify()
   works on a copy of the caller's namespace, and the (A) mode never imports `ens_capture`.
-- **R1, the saved-reference rule narrowed.** A 139 roster row whose `<stem>.npz` the release roster lists is allowed
+- **R1, the saved-reference rule narrowed** (for (A) classes too since 2026-12-22, above). A 139 roster row whose `<stem>.npz` the release roster lists is allowed
   only if it is a (139, `--class`) row and the release roster lists that name in `--class` itself. Another class's row,
   another definition's row, or a release row of another class only is refused as before. One release name at two
   digests is refused, here and in `ens_capture.release_products` (the ruling's case: a 135 and a 139 MS row under one
@@ -820,3 +834,128 @@ calibration 7,176 and power 1,147; `../f0-20261213/F0-SCOPE.md` row table). F0-S
 them: the gate is rows 1-4 by construction (pool gpu, the 222-member table), and eav139 says whether rows 5-6 get a
 gate receipt is not decided. Search: `git grep -c -i -E "f0r5|f0r6|rows? 5|A7 cal"` over `f0-20261213/launch` and
 `f0-20261213/gates/tables` @ 8346118a: 0 matches; `f0-members.json` rows {1: 120, 2: 20, 3: 2, 4: 80}.
+
+## C-SAMECODE per writer in the F0 consumer (`class_verify_f0.py` G5, ibu-chi, 2026-12-20)
+
+**Why.** F0 R2 (job 63539428) returned SCOPED_INCOMPLETE. All 222 members verified and C-GATE passed; the only
+failure was `code_error` "the members' side files record more than one code set (C-SAMECODE)". Rows 1-4 span three
+writers (s5p_nullexp 140, s5n_pseudo 80, pvl_unfold 2), so one code set for the class can never hold. The declaration
+specifies the rule per writer and role (ENSEMBLE-DECLARATION.md :153, :662). DIR-RULING-F0-SAMECODE-1220 (a).
+
+**The rule** (`samecode()`, `class_verify_f0.py` only; `ensemble_class_verify.verify()` keeps its rule and gets its
+own PR):
+- every file name has one digest across ALL members: a shared module is one blob everywhere, and a writer's own module
+  is one blob in all of that writer's members;
+- each writer's members record one code set;
+- `--expect-code-sha256` is a JSON object writer -> {file -> sha256}, each writer's PASSING 135 validation code set.
+  Every writer in the scope needs an entry, and the code sets must be equal file for file. Without the option,
+  C-SAMECODE cannot pass. DIR-RULING-F0-SAMECODE-REF-1220 (i) takes the validation's own records with no
+  substitution: the final pilot recorded ens_capture fde4651f and F0 ran 5bd80211, so pilot members 5/6/7 are
+  re-validated (`final-members-20261210` modes smoke-r and submit-r).
+- the report's `code_sha256` is now the per-writer map, and `code_uniform` means per-writer uniform.
+
+**C-REPEAT's print** (the director, tier3's finding): with no reference-free member and no `--repeats`, the line reads
+`C-REPEAT N/A (0 reference-free members; reproduction members are witnessed by C-BIND)`. The printing moved into
+`verdict()`, which keeps its exit codes.
+
+**Tests and mutants.** test_class_verify_f0.py `SameCode` (12) and `RepeatNA` (5): 68 OK. Mutants G61-G73 killed
+13/13 (`mutants-class-verify-run20-samecode.txt`). G61, the collapse back to one set, breaks the three-writer PASS
+fixture.
+
+## Release names in the (A) mode (`class_verify_roster139.py`, eav139, 2026-12-22)
+
+**Why.** Every 139 member keeps its 135 file name, and the (A) mode refused any name the release roster lists. It would
+have refused every member of laterals139, seeds139, universes139, periods139 and setA139's b1-b50. Found before any
+verify of those classes had run.
+
+**The rule** (ROSTER139-R1-A-1222). R1, the (B) path's rule since 2026-12-18, now holds for (A) classes: a 139 row may
+share a release name only if the release lists that name in the same class. Added check: no product of a member or a
+witness, (A) or (B), may be at any sha256 the release roster lists, under its own name or another.
+
+**Mutants.**
+- Run 22 (`mutants-class-verify-run22-r1a.txt`, at 3baba5d9): baseline PASS, 14 of 14 killed.
+- Run 23 (`mutants-class-verify-run23-r1a.txt`, at 4d04e0ad, the final code): baseline PASS, 21 of 21 killed.
+
+**No kill rests on a time limit** (the director's question, 2026-12-22):
+- A suite over the runner's own limit (1800 s) stops the run with an exception, so it is never scored. The longest
+  suite in run 23 took 141.7 s.
+- A test that passes its inner limit (60 to 300 s) shows as an ERROR. Each of the 35 kills has at least one assertion
+  FAIL, which a time limit cannot produce.
+- Only B10 also has ERRORs: the same six entries, from two tests, in both runs; run 22 was on a much less loaded machine.
+
+## The 139 central result's class report (`class_verify_central139.py`, eav139, 2026-12-22)
+
+**Why.** The central result is the one member of its class. Its 139 run is the refree leg's r1, a reproduction run
+(`../central139-20261222/README.md`). `class_verify_roster139.py` takes reference-free runs only,
+`ensemble_class_verify.py` reads the frozen 135 roster, and no manifest hook reads that PW. This program writes the
+manifest and runs `ensemble_class_verify.py`'s own checks, unchanged, on the committed 139 roster. The director accepted
+the plan on 2026-12-22.
+
+```
+python3 -I -B class_verify_central139.py --root NEWDIR --out NEWDIR --src COLUMN --src SIDE --src REPEAT_PRODUCT
+```
+
+- **Run records and digests** come from two committed fetches and the roster, each pinned. The main run's product is in
+  one of those fetches. The other data files are given with `--src` and recognised by sha256.
+- **The repeat run is the witness.** Its side file and column have the main run's recorded sha256s, so the main run's
+  copies are used for them. The report says so, and says whether the two runs had different nodes.
+- **No empty comparison.** The verifier asks no witness of a reproduction run, so its C-REPEAT passes with 0 witnesses.
+  This program stops there. With `--allow-no-witness` it goes on, and the verdict line says "0 witnesses, nothing
+  compared".
+- **Output:** `class-manifest.tsv`, `class-repeats.tsv` and `class-verify.json` (`ensemble-class-verify/1` with one
+  more key, `central139`).
+
+**Outside read (Codex, 2026-12-22, on b5799199).** 11 findings; the director ruled on each. No finding lets a wrong
+central value in. The report is `~/director-tools/hub/school1-ro-tasks/central139-1/out/last-message.txt`, sha256
+`619ff1c215ede8ca8a3bcfc1be06dbc95140bb05eb972da8c86a0baae9422e56`.
+- **Changed.** D3: a witness that was compared and failed was printed as "0 witnesses, nothing compared". The verdict line
+  now says it did not pass, and the report has `witness_given` and `witnesses_passed` in place of `witnesses_compared`.
+  Tests added for D5 (only `run.json`'s verdict is FAIL), D6 (the recorded nodes and four file sha256s) and D8 (the
+  verifier itself refuses, and the frozen roster is put back).
+- **Not changed.** D1: the product fetch's headers have two fields, `== FILE 139 central139_r1.npz sha256=...`, as the
+  parser expects. The file is pinned, so its headers can't differ. D2: a repeat on the main run's node is a failed check,
+  exit 3, never a pass; the recorded nodes differ. D4: the early stop is stricter than the verifier, not weaker. D7, D9,
+  D10 and D11: no wrong result can follow in a new folder with one user, an unchanged verifier and a non-zero exit.
+
+**State.** The official report is made: PASS, `../central139-20261222/class-verify-20261222T111355Z/`. Tests: `test_class_verify_central139.py`. Mutants:
+`mutants-class-verify-central139-run2.txt` (run 1 is the version the outside reader saw).
+
+## Classes verified in parts (`--part` and `class_join_roster139.py`, eav139, 2026-12-22)
+
+**Why.** Two 139 (A) classes are produced in several PWs, and one verify reads one PW: set A's 2,000 replicas in four
+batches (SETA139-VERIFY-1222), and the run periods, whose 30 replicas are rerun at the KNOWN_ISSUES 113 fix while the
+3 centrals keep their run. No single report is then the class's verdict. The join gives it, from committed files only.
+
+**The verifier** (`class_verify_roster139.py`):
+- Each (A) member's report row now has its validation's sha256, its producer commit and the digest of its producer code
+  set, and the report lists each code set once. A witness must carry its member's three.
+- `--part PART.json --expect-part-sha256 SHA` verifies exactly the members an `ensemble-class-part/1` file names, on
+  the PW, validation, producer commit and code set it names. The report's schema is `ensemble-class-verify-part/1` and
+  the verdict line says PART, so it cannot be read as the class's report.
+- A set A batch has its own roster file and needs no part file. The run periods share one 33-row roster and do.
+
+**The join** (`class_join_roster139.py --spec JOIN.json --expect-spec-sha256 SHA --out VERDICT.json`):
+- The spec, reports, rosters and part files are each read at their sha256 and must be tracked at those bytes.
+- What the class must hold is in the code (`RULES`), not in the spec: set A is exactly `data_b<b>_j<b+100>` for b1 to
+  b2000 on one producer and one wrapper code set; the run periods are the 33 rows of the committed roster, and their
+  parts may differ in code.
+- It needs passing parts, no member and no product in two parts, one input manifest and one release roster.
+- The verdict names each part's validation sha256, producer commit and code digests. Exit 0 PASS, 3 INCOMPLETE,
+  2 REFUSED.
+
+**In the job.** The guard and the login pass `--part` for the run periods and refuse them without it
+(`../verify-arrays-20261211/README.md`, PERIODS-PARTS-1222). The login admits set A's batches b2 to b4 (#2609).
+
+**Still to come.** A join spec follows when a class's last part is verified. Reports are committed
+as `.json.txt` (CLASS-REPORT-TXT-1222), and the spec names each by path and sha256.
+
+**Set A's batch 1 was verified a second time for the join** (2026-12-22, job 63690554, PASS 50/50, 4 witnesses). Its
+accepted report, `../arrays-a-run-20261211/class-reports-139-20261222/setA139-b1/`, is from the verifier before this change
+and has none of the producer fields the join compares, so the join would call set A INCOMPLETE. That report stands. The
+join names the second one, `setA139-b1-second/`, sha256 `6deefcfa42b1eca222b1e4967cebc99ca7434a63a1f81613f9a84fde6199690b`: the
+same 50 products, with those fields. Batches 2 to 4 share what the join compares: #2611's tables name batch 1's producer
+commit, validations and input manifest, and the 7 wrapper files batch 1 recorded are the same bytes at #2611.
+
+**The mutant runner** scores any time limit NO RESULT, never killed (the director, 2026-12-22). An R mutant now runs
+its own suite only. P1 to P28 cover the binding and `--part`; J1 to J51 cover the join.
+`mutants-class-verify-run24-join.txt`: R23 and all of P and J, 80 of 80 killed at `6217181c`.

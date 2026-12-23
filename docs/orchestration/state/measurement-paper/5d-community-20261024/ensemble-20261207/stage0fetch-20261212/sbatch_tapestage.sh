@@ -12,7 +12,9 @@
 # RUN 2 (mode submit2): <TOP> is the run-2 TOP, the table is tables/stage2.json, and the stager stages groups rpd and
 # rb (plain pscratch files only; no HPSS read). RUN 3 (mode submit3): the run-3 TOP, tables/stage3.json, group g5 (the
 # five gen5d npz, plain pscratch files; no HPSS read); its fallback (mode submit3h): the run-3h TOP, tables/stage3h.json,
-# group g5h (the same five files streamed from the A9 HPSS tar, as s0 is).
+# group g5h (the same five files streamed from the A9 HPSS tar, as s0 is). RUN 4 (mode submit4, the director
+# 2026-12-21): the run-4 TOP, tables/stage4.json, groups e5b (36 members of the 5B Stage 0 HPSS tar, streamed as s0 is)
+# and elat (the six 5B lat dumps, plain pscratch files).
 TOP=$1; M=$2; MODE=$3; TS=$4; SSHA=$5; JSHA=$6
 WK=$TOP/work; W=$WK/deploy/wrapper
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212
@@ -39,7 +41,9 @@ case "$MODE" in
            [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213 ] || stop "TOP is not this package's run-3 TOP" ;;
   submit3h) GROUPS_ARG=g5h; TN=stage3h
             [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213 ] || stop "TOP is not this package's run-3h TOP" ;;
-  *) stop "mode must be submit, submit2, submit3 or submit3h" ;;
+  submit4) GROUPS_ARG=e5b,elat; TN=stage4
+           [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch4-20261221 ] || stop "TOP is not this package's run-4 TOP" ;;
+  *) stop "mode must be submit, submit2, submit3, submit3h or submit4" ;;
 esac
 [[ $TS =~ ^$HC/tables/$TN[.]json:[0-9a-f]{64}$ ]] || stop "$TS is not $HC/tables/$TN.json:<sha256>"
 [[ $SSHA =~ ^[0-9a-f]{64}$ && $JSHA =~ ^[0-9a-f]{64}$ ]] || stop "the stager or job sha256 is not 64 hex"
