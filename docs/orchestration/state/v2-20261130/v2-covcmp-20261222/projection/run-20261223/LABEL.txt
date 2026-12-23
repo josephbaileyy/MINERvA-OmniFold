@@ -1,0 +1,1 @@
+PRELIMINARY. Output of the one run of V2-COVCMP's projection half (GO-V2-COVCMP-RUN-1223), committed unread. Closed until the director has read it. controls.json and readout.json are stored with .txt added, bytes unchanged. readout.json gets its own name, and its row in the results index, when the director opens it.
