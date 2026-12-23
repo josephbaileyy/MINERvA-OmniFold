@@ -24,7 +24,7 @@ def invented(seed=1):
     s = shifts.reshape(400, -1).sum(1)
     g = cube.sum()
     arrays = {"J-Eav-q3": view(2), "J-Eav-W": view(1),
-              "TOT": {"f": np.array([g * (1 + added)]), "g": np.array([g]), "prior": np.array([prior.sum()]), "V": np.array([[s @ s / 400]]), "cells": np.array([0])}}
+              "TOT": {"f": np.array([g / (1 - added)]), "g": np.array([g]), "prior": np.array([prior.sum()]), "V": np.array([[s @ s / 400]]), "cells": np.array([0])}}
     return arrays, describe(arrays, added)
 
 
@@ -145,6 +145,10 @@ def spoil(what):
         js["definition"] = "135"
     elif what == "another unit":
         js["unit"] = "cm^2 per nucleon per GeV^2"
+    elif what == "half of the added events":
+        js["views"]["TOT"]["added_share"] = [0.5e-4]
+    elif what == "added events off by one per cent":
+        js["views"]["TOT"]["added_share"] = [1.01e-4]
     elif what == "another total":
         js["views"]["TOT"]["ratio_to_prior"] = [1.0]
     return arrays, js
@@ -152,7 +156,7 @@ def spoil(what):
 
 @pytest.mark.parametrize("what", ["densities", "added events in a view", "a bin missing", "labels swapped", "arrays not the JSON's", "another covariance",
                                   "a covariance that is not symmetric", "a negative bin", "Tune v1 of another sample", "the 135 MeV definition", "another unit",
-                                  "another total"])
+                                  "another total", "half of the added events", "added events off by one per cent"])
 def test_a_faulty_input_is_refused(what):
     with pytest.raises(r.Refused):
         r.compute(*spoil(what))

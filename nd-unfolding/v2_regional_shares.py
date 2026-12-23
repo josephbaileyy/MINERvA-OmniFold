@@ -109,7 +109,8 @@ def compute(arrays: dict, js: dict) -> dict:
     need(js["schema"] == "v2-projection/1" and js["definition"] == "139" and js["unit"] == UNIT, "not the 139.57 MeV integrals")
     total, jt = arrays["TOT"], js["views"]["TOT"]
     need(near(total["f"], jt["f_B"], 1e-12) and near(total["g"], jt["g_B"], 1e-12) and near(total["prior"], jt["prior_tune_v1"], 1e-12), "TOT")
-    need(near(total["f"][0], total["g"][0] * (1 + jt["added_share"][0]), 1e-9), "TOT: the added events")
+    # added_share is the added events' part of f. The record's sums agree to single precision only (1.4e-9 of the total).
+    need(near(total["f"][0] * (1 - jt["added_share"][0]), total["g"][0], 1e-7), "TOT: the added events")
     checks = {v: check_view(v, arrays[v], js["views"][v], total) for v in VIEWS}
     out = {}
     for r, (view, _, _) in REGIONS.items():
