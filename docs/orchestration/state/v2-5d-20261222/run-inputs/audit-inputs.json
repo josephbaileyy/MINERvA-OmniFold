@@ -1,0 +1,79 @@
+{
+ "schema": "v2-period-audit-inputs/1",
+ "definition": "139",
+ "source_assembly_sha256": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88",
+ "central_made_from": {
+  "input_npz_sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "bkg_dump_sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+ },
+ "h2_definition": {
+  "path": "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+ },
+ "assembly": {
+  "path": "/home/agent/ens-build-closed/runs/s1_assembly.npz",
+  "sha256": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609"
+ },
+ "cresp": {
+  "path": "/home/agent/ens-build-closed/runs/cresp/cresp.npz",
+  "sha256": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"
+ },
+ "central": {
+  "path": "/home/agent/ibu-chi-data/copyhome/run5a-20261222T095516Z/unpacked/ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz",
+  "sha256": "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365"
+ },
+ "playlist_npz": {
+  "path": "/home/agent/ibu-chi-data/copyhome/run5a-20261222T095516Z/unpacked/tmp-playlist-term-20261016/out/playlist_term.npz",
+  "sha256": "c1723cb5e185ae7a6176fbbe523432ab87877c8cddcfe721eaed71f0a43b9476"
+ },
+ "playlist_json": {
+  "path": "/home/agent/infra247-closed/repo/docs/orchestration/state/2d-closeout/playlist-term/outputs/playlist_term.json",
+  "sha256": "5b023478eb5825a298fd3e851b614fd4780ab27b927214e253f5c4c0df52f7b9"
+ },
+ "readout_5a": {
+  "path": "/home/agent/infra247-closed/runs/5a.json",
+  "sha256": "d6eb6f8b2bc4339eb8b38052d9fba51be0af9ea701385190db983fd8cd5ca154"
+ },
+ "readout_5b": {
+  "path": "/home/agent/ens-build-closed/runs/run-periods.json",
+  "sha256": "9d468ca31026af138d90a4ed73ffb5711e7c53d17df7d5b7420f52044476199c"
+ },
+ "cmodel_json": {
+  "path": "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+  "sha256": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc"
+ },
+ "analysis_2d": {
+  "path": "/home/agent/infra247-closed/repo/docs/orchestration/state/2d-closeout/period-unfold-20261014/outputs/analysis.json",
+  "sha256": "05edff61673fed987f487f8c19ad25ec055db8118491815b9c263f3a7c3de72b"
+ },
+ "unfolds_2d": {
+  "recorded": "/pscratch/sd/j/josephrb/2d-closeout-period-unfold-20261014/out",
+  "here": "/home/agent/ibu-chi-data/copyhome/period2d-20261222T100615Z/unpacked/2d-closeout-period-unfold-20261014/out"
+ },
+ "truths": {
+  "PA": {
+   "path": "/home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_PA/truth_PA.npz",
+   "sha256": "6db8c577535755b75cb5f8b0197d5f78874d9f1471a23a75f3ec9cff4d739322"
+  },
+  "PB": {
+   "path": "/home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_PB/truth_PB.npz",
+   "sha256": "29db53754de4d998dc982696a7bef1a5ff3a68b7b21629cf72014cd83a7f083b"
+  },
+  "PC": {
+   "path": "/home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_PC/truth_PC.npz",
+   "sha256": "80a9412f87757fa80287d17ee2640cfac95903865d5f3e7f070d6ee42a900820"
+  }
+ },
+ "manifests": {
+  "centrals": {
+   "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139-centrals/class-manifest.tsv",
+   "sha256": "0befc96231410caf9acbf5d939e1292ac990934a625d53c805d4b8c2e2bc9db9",
+   "root": "/home/agent/ibu-chi-data/copyhome/v2added-20261222T125204Z/unpacked/ensemble-arraysa-periods139-20261219T061733Z"
+  },
+  "replicas": {
+   "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-manifest.tsv",
+   "sha256": "ddf9d0ff158737bd81d132b801f90783d30ea3b83c131f7cab8c51a309eec590",
+   "root": "/home/agent/ibu-chi-data/copyhome/periods139r-20261223T002924Z/unpacked/ensemble-arraysa-periods139r-20261222T215543Z"
+  }
+ }
+}

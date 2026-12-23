@@ -1,0 +1,47 @@
+{
+ "schema": "v2-supplement-covariances/1",
+ "status": "PRELIMINARY; candidate, not deposited: nothing is uploaded and no DOI is minted until Joseph releases it",
+ "charged_pion_mass_mev": 139.57,
+ "what": "the 5D result's covariance on R00-R15 in (cm^2/nucleon)^2, as three files; E_avail is defined with a charged-pion mass of 139.57 MeV",
+ "reported": "covariance-reported.csv",
+ "relation": "reported = without + block, to 1e-15 of sqrt(C_ii C_jj)",
+ "files": [
+  {
+   "name": "covariance-reported.csv",
+   "matrix": "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e",
+   "label": "PRELIMINARY: the reported covariance, C_rep = C_e^infl + C_model + C_resp + C_PL,5D; charged-pion mass 139.57 MeV",
+   "reported": true,
+   "sha256": "511b93d99a79600f25059e6d256bf62922baa9564bcdf8ad5bbb3ea971c9a9e9",
+   "source": "fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv"
+  },
+  {
+   "name": "covariance-without-C_PL5D.csv",
+   "matrix": "C_total_plus_C_resp_plus_DeltaC_e",
+   "label": "PRELIMINARY: the reported covariance without the run-period block, C_rep - C_PL,5D = C_e^infl + C_model + C_resp; charged-pion mass 139.57 MeV",
+   "reported": false,
+   "sha256": "1030876021a245bdbe4cef362c3a6bb6b1941af4b6ad520d1ade8a40f803b69a",
+   "source": "fd_data_product_vf_C_total_plus_C_resp_plus_DeltaC_e.csv"
+  },
+  {
+   "name": "covariance-C_PL5D.csv",
+   "matrix": "C_PL5D",
+   "label": "PRELIMINARY: the run-period block alone, C_PL,5D; charged-pion mass 139.57 MeV",
+   "reported": false,
+   "sha256": "82fc21a1e81d4031363e60c416f44a224b7efd96720be49ee1d48f527f518aad",
+   "source": "fd_data_product_vf_C_PL5D.csv"
+  }
+ ],
+ "source": {
+  "data_product": "fd_data_product_vf.json",
+  "sha256": "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2"
+ },
+ "profile": {
+  "name": "v2",
+  "sha256": "5a4fe589cdc1c760caa65bb6371f90b65453fb95028d2413fff0b1a0270e7464"
+ },
+ "not_citable_for": [
+  "coverage",
+  "a validated size for C_e^infl; the size of the effect of the pion mass, or of the completeness fix, on the band factors",
+  "a coverage or calibration statement: the factors were measured on pseudo-experiments at two generator tunes (G18 and AR23), so a coverage test at those tunes that includes this block is partly circular"
+ ]
+}

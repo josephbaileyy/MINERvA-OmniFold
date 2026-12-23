@@ -854,8 +854,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: (6deefcfa, 55b824f7, abdb2977, 130b6fc4). Its four rosters were bound before. The inventory without that spec is exactly
 #: main's 549 (digest 44c5c915). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's
 #: binding-delta.txt, last section).
-RECEIPT_BINDING_COUNT = 553
-RECEIPT_BINDING_SHA256 = "50b92308d42a46c07db02a7aecb3968e8bb8f106a743b2c0c71b7651eaf54734"
+#: 553 -> 557, digest 50b92308 -> d0f49c85 (2026-12-23, infra-247: version 2's run, #2738). 4 ADDED, all OK, nothing removed or
+#: repointed: the three generator comparisons fd/gencmp/readout/ch.json (d18752ea), defs.json (80d5c5ed) and native.json
+#: (e08833f8) of v2-5d-20261222/, which the last step's own readouts bind, and v2-profile-20261222/product_notes.json
+#: (fa2437c2), which nd-unfolding/profiles/v2.json binds. The inventory without the run's 262 files is exactly main's 553
+#: (digest 50b92308). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (state/v2-5d-20261222/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 557
+RECEIPT_BINDING_SHA256 = "d0f49c85e8ee1f431bfcd8e9aa0ba242419a7c64494081f418f1146609811e8f"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

@@ -1,0 +1,209 @@
+{
+ "schema": "fd-vf-block/1",
+ "labels": {
+  "block": "DeltaC_e = C_e^infl - C_e, the covariance increment; C_e^infl = L C_e L^T is this result's own C_e with its eigenvalues of ranks 1-4, 5-8 and 9-16 (largest first) multiplied by the variance factors (band factors) phi_1, phi_2 and phi_3 (V_F.csv and vf_inputs.json, where C_e^infl is called V_F). Band factors derived from pseudo-experiments run on the 135 MeV version of this analysis. They are carried over unchanged (values: blocks5d-20261124/record/blocks5d.json; ruling: vf-carry-20261222/README.md); C_e, its ranks and L are at 139.57 MeV. The effect of the pion mass on the factors is expected to largely cancel, because each is a ratio of two quantities at 135 MeV, but it has not been measured. Neither has the effect of the later completeness fix (KNOWN_ISSUES 113), which the factors predate. The estimated band ratio r_hat_j, which sets phi_j, measures the pseudo-experiments' spread relative to the rebuilt reference block of the same study (LL5D); the two were sampled differently, so part of it can come from that difference. C_e^infl enters the reported covariance C_rep = C_e^infl + C_model + C_resp + C_PL,5D, as adopted by DECISION-20261125 section 3",
+  "not_citable_for": [
+   "a validated size for C_e^infl; the size of the effect of the pion mass, or of the completeness fix, on the band factors",
+   "a coverage or calibration statement: the factors were measured on pseudo-experiments at two generator tunes (G18 and AR23), so a coverage test at those tunes that includes this block is partly circular"
+  ]
+ },
+ "controls_passed": [
+  "V0",
+  "V1",
+  "V2",
+  "V3",
+  "V4"
+ ],
+ "cells": [
+  "R00",
+  "R01",
+  "R02",
+  "R03",
+  "R04",
+  "R05",
+  "R06",
+  "R07",
+  "R08",
+  "R09",
+  "R10",
+  "R11",
+  "R12",
+  "R13",
+  "R14",
+  "R15"
+ ],
+ "npz": {
+  "file": "vf_block.npz",
+  "sha256": "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+  "keys": [
+   "f",
+   "C_e",
+   "C_e_infl",
+   "DeltaC_e",
+   "C_resp_plus_DeltaC_e",
+   "C_resp_plus_C_PL5D_plus_DeltaC_e",
+   "C_total_plus_C_resp_plus_DeltaC_e",
+   "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
+  ],
+  "extra_blocks": [
+   {
+    "key": "DeltaC_e",
+    "name": "DeltaC_e"
+   },
+   {
+    "key": "C_resp_plus_DeltaC_e",
+    "name": "C_resp + DeltaC_e"
+   },
+   {
+    "key": "C_resp_plus_C_PL5D_plus_DeltaC_e",
+    "name": "C_resp + C_PL5D + DeltaC_e"
+   }
+  ]
+ },
+ "relative_sigma": {
+  "C_e": [
+   0.0685516787943705,
+   0.0656085451029215,
+   0.07738048098692148,
+   0.08732496004511377,
+   0.04103598534849962,
+   0.052723537634070776,
+   0.047640964112511605,
+   0.07080886178367655,
+   0.049360080898419284,
+   0.04853218728149227,
+   0.07152434420252125,
+   0.07440468765598574,
+   0.06230367961121653,
+   0.08409340871580383,
+   0.04909972763041858,
+   0.061941290425205096
+  ],
+  "C_e_infl": [
+   0.07178786413433141,
+   0.06864281935657103,
+   0.08463097541511258,
+   0.0985081955937311,
+   0.04292456197731364,
+   0.058972809683092056,
+   0.05961268412885452,
+   0.08340498625741709,
+   0.05344078024256544,
+   0.050912821808600614,
+   0.07681018958199153,
+   0.08130177765172515,
+   0.06564745175248579,
+   0.09052793328197029,
+   0.0514270235521736,
+   0.06697232001138075
+  ],
+  "DeltaC_e": [
+   0.021311141955387577,
+   0.020183048795877158,
+   0.034273359361843656,
+   0.04558745389086855,
+   0.01259229635221328,
+   0.02642008442959485,
+   0.035833094305082906,
+   0.044073765728606905,
+   0.020481684663027036,
+   0.015386429806439086,
+   0.028001310862542535,
+   0.03277074158675324,
+   0.02068427974326956,
+   0.033520222476314684,
+   0.015295603880021479,
+   0.02546700194697415
+  ],
+  "C_resp_plus_DeltaC_e": [
+   0.02911188151805812,
+   0.031551138883882,
+   0.04215077898728918,
+   0.04862843815638394,
+   0.014754320894365356,
+   0.04284575050325437,
+   0.03892969068206275,
+   0.04557824324255428,
+   0.04254124669513874,
+   0.026909284494797032,
+   0.03866693349357788,
+   0.04369535369572379,
+   0.029002144284149572,
+   0.04020015177094953,
+   0.024109229009299467,
+   0.030025293548630688
+  ],
+  "C_resp_plus_C_PL5D_plus_DeltaC_e": [
+   0.02951445409679109,
+   0.04147482420484961,
+   0.043670051843165615,
+   0.05083921916175366,
+   0.02755043353818391,
+   0.05309902883639193,
+   0.048121376148391966,
+   0.05279760242198405,
+   0.042610129665357294,
+   0.03833846376953348,
+   0.041053222683693116,
+   0.0493330350794726,
+   0.03639181581050921,
+   0.04806426385260386,
+   0.03216296450532143,
+   0.03837737196645467
+  ],
+  "C_total_plus_C_resp_plus_DeltaC_e": [
+   0.07465739246660856,
+   0.0730202369841126,
+   0.13985797848975637,
+   0.13168720523907404,
+   0.0444450402045317,
+   0.07445825863459456,
+   0.06753258694754177,
+   0.09251804189684967,
+   0.06820459275139351,
+   0.06456380931269687,
+   0.09036650304736206,
+   0.1334601408871841,
+   0.06878225161366021,
+   0.11616980908920374,
+   0.05516783904398942,
+   0.08281458862464265
+  ],
+  "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e": [
+   0.07481528991471835,
+   0.0778244286016231,
+   0.14032333877866016,
+   0.13251951264295223,
+   0.05016670212272701,
+   0.08079468303098314,
+   0.07321745915859983,
+   0.09627979352314629,
+   0.06824757836074002,
+   0.07010145280343476,
+   0.0914130199694169,
+   0.13541075888268667,
+   0.07220968094343211,
+   0.1191198799575763,
+   0.05913283205742173,
+   0.0861948984304696
+  ]
+ },
+ "inputs_sha256": {
+  "v_f_csv": "dd93251d7ac8cb43f19dfff2127b72ecde43aa5e841b6253d0339f1a256bd3b8",
+  "blocks5d_json": "a0515e644799d52fdf73f8f3e533aaa5f0daebbcea02216f41956626cca5eae8",
+  "c_e_csv": "3be730d2ef46dbf39e1ea4250ba0824596bf8441a3d324cd50d0c0a3edcc7c24",
+  "data_product_cpl": "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9",
+  "cpl_block_npz": "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b"
+ },
+ "inputs": {
+  "v_f_csv": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/inputs/V_F.csv",
+  "blocks5d_json": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/inputs/vf_inputs.json",
+  "c_e_csv": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl_C_e.csv",
+  "data_product_cpl": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+  "cpl_block_npz": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+ },
+ "code_sha256": {
+  "fd_vf_addition.py": "3ba320bd8f3de0f2a873e882e327a868a8a385a0a13a511f105a606cc8b77487",
+  "fd_cpl_addition.py": "7c5fe70882599c1d1da0b0061397ccd162eca9c5baa2d27619c0ff5be9fd2685"
+ }
+}

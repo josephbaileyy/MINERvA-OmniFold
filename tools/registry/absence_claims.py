@@ -31,6 +31,7 @@ judged lines are exactly what the merge would add to the base.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -44,6 +45,13 @@ import reglib  # noqa: E402
 SCOPE = (re.compile(r"docs/orchestration/.+\.md"), re.compile(r"docs/analysis-note/[^/]+\.tex"))
 # Generated renderings are mechanical, not prose; their generator's own --check governs them.
 GENERATED = {"docs/analysis-note/records_results_index.tex", "docs/analysis-note/records_estimators.tex"}
+# Files that a program of a finished run wrote, each at exactly these bytes: {path: sha256}. Such a file can't carry a search
+# line or a waiver, because the run's receipts pin its sha256. At any other bytes it is judged like every other record.
+# 2026-12-23, the director's ruling on #2738: version 2's table of the added fluctuation term. Its line 3 says that the effect
+# of the pion mass on the band factors, and that of the later completeness fix, has not been measured. The search behind both
+# statements is in docs/orchestration/state/v2-5d-20261222/README.md.
+PINNED = {"docs/orchestration/state/v2-5d-20261222/fd/with-vf/table/fd_vf_table.md":
+          "24c98fc7b76be2818a9270e58cb675812e35b675678fe18b749d0d10a15dff02"}
 CODE_SPAN = re.compile(r"`[^`]*`")
 TEX_COMMENT = re.compile(r"(?<!\\)%.*")
 W = r"[\w$\\{}().,'`-]+"  # one word of prose, TeX or markdown
@@ -228,6 +236,8 @@ def judge(repo: Path, path: str, text: str, linenos: list[int], stats: dict | No
     on its joined text; a match counts if any line it spans was added or changed. With `prior`
     (prior_paragraphs), a .tex paragraph whose printed text a parent already printed, with no less support, is
     skipped: it was reflowed, not written."""
+    if PINNED.get(path) == hashlib.sha256(text.encode("utf-8")).hexdigest():
+        return []
     lines = text.split("\n")
     added = {n for n in linenos if 1 <= n <= len(lines)}
     fails, seen = [], set()
@@ -457,6 +467,22 @@ def self_test() -> int:
         expect("a waiver quoted in a `code span` does not waive", bool(f), True)
         f = staged(tx="Old prose.\nThe projection is unmeasured beyond k = 20.\n% absence-ok: scoping, not a result\n")
         expect("absence-ok waiver with a reason in a .tex % comment", bool(f), False)
+        # PINNED: silent at the pinned bytes only, and for the pinned path only.
+        # Read from the index: during a merge into a branch from before the pin, HEAD doesn't have the file yet.
+        here = reglib.repo_root(Path(__file__).resolve().parent)
+        for path, digest in PINNED.items():
+            real = reglib.Index(here).text(path) or ""
+            every = range(1, real.count("\n") + 2)
+            expect(f"pinned file {path[-28:]} in the index has the pinned sha256",
+                   hashlib.sha256(real.encode("utf-8")).hexdigest() == digest, True)
+            expect("... and is silent at these bytes", bool(judge(here, path, real, every)), False)
+            f = judge(here, path, real.replace("C_e", "C_E", 1), every)
+            expect("... one changed byte: its claim is judged", bool(f), True, f[0][-90:] if f else "")
+            f = judge(here, path[:-len(".md")] + "2.md", real, every)
+            expect("... the same bytes at another path: judged", bool(f), True)
+            expect("... another file at the pinned path: judged", bool(judge(here, path, "It was never measured.\n", [1])), True)
+        f = staged(md=base + "\nThis closure was never measured.\n")
+        expect("... any other record is judged as before", bool(f), True)
         # A REAL merge: a claim that only the other parent had is silent; a claim new in the resolution fires.
         g("checkout", "-q", "-b", "side")
         rec.write_text(base + "\nOn the side branch, the coverage study has not been run.\n")
