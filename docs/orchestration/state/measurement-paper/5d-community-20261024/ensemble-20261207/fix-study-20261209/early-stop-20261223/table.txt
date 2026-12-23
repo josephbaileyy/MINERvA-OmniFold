@@ -1,0 +1,34 @@
+# early_stop.py REPO N C,.. [hard]; synthetic rows; 1 thread; python 3.12.16, numpy 1.26.4; run by estimators 2026-12-23
+
+$ early_stop.py REPO 30000 1e-4,1e-3,1e-2
+model       c      N       nit  max|grad|/N  excess/N    max|dlogit|  max|dg|   sum|dw|/sum|w|  net shift/net  message
+SPL       1e-04    30000    86   2.24e-07   1.06e-10   6.63e-04   7.62e-05   2.25e-06   4.77e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  2s
+RFF64     1e-04    30000    47   4.13e-08   1.24e-11   1.26e-04   7.11e-06   1.07e-06   8.79e-08  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  0s
+RFF256    1e-04    30000    44   9.31e-08   7.74e-11   1.91e-04   1.41e-05   2.56e-06   1.98e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  1s
+SPL       1e-03    30000    34   1.09e-07   7.83e-12   5.47e-05   3.90e-06   7.86e-07   1.40e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  2s
+RFF64     1e-03    30000    23   3.04e-07   2.75e-12   2.87e-05   1.20e-06   6.49e-07   6.47e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  0s
+RFF256    1e-03    30000    23   3.38e-08   3.11e-12   2.65e-05   1.04e-06   4.45e-07   7.19e-08  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  1s
+SPL       1e-02    30000    16   8.97e-09   2.65e-14   1.55e-06   5.37e-08   2.16e-08   3.99e-09  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  1s
+RFF64     1e-02    30000    13   5.08e-09   1.01e-14   6.26e-07   1.81e-08   1.02e-08   1.42e-09  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  0s
+RFF256    1e-02    30000    13   1.10e-09   2.18e-15   2.99e-07   7.97e-09   4.10e-09   5.65e-10  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  1s
+
+$ early_stop.py REPO 200000 1e-4,1e-3
+model       c      N       nit  max|grad|/N  excess/N    max|dlogit|  max|dg|   sum|dw|/sum|w|  net shift/net  message
+SPL       1e-04   200000    79   2.41e-07   2.18e-11   2.26e-04   1.47e-05   1.49e-06   5.12e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  13s
+RFF64     1e-04   200000    42   3.41e-08   1.45e-11   1.71e-04   7.47e-06   1.03e-06   1.82e-08  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  2s
+RFF256    1e-04   200000    42   5.02e-08   5.40e-11   1.56e-04   9.63e-06   1.88e-06   1.07e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  8s
+SPL       1e-03   200000    31   8.16e-08   8.78e-12   6.41e-05   4.48e-06   6.93e-07   1.53e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  10s
+RFF64     1e-03   200000    23   8.47e-08   2.52e-12   2.52e-05   9.69e-07   3.37e-07   1.80e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  1s
+RFF256    1e-03   200000    23   2.61e-07   9.27e-12   4.16e-05   2.01e-06   6.76e-07   5.55e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  8s
+
+$ early_stop.py REPO 60000 1e-4,1e-3,1e-2 hard
+model       c      N       nit  max|grad|/N  excess/N    max|dlogit|  max|dg|   sum|dw|/sum|w|  net shift/net  message
+SPL       1e-04    60000   205   6.89e-07   3.34e-09   3.05e-03   7.63e-04   4.95e-05   3.82e-06  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  7s
+RFF64     1e-04    60000    55   3.51e-07   3.80e-11   1.30e-04   2.98e-05   1.41e-05   7.94e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  1s
+RFF256    1e-04    60000    86   7.14e-07   1.66e-10   2.91e-04   5.16e-05   2.45e-05   5.63e-06  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  3s
+SPL       1e-03    60000    69   4.73e-07   5.61e-10   7.71e-04   1.74e-04   2.90e-05   7.90e-06  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  4s
+RFF64     1e-03    60000    34   1.31e-07   1.75e-11   5.80e-05   1.44e-05   8.52e-06   4.32e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  1s
+RFF256    1e-03    60000    30   2.31e-08   4.32e-12   1.83e-05   4.57e-06   4.26e-06   1.67e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  2s
+SPL       1e-02    60000    25   6.82e-07   1.18e-10   8.12e-05   2.02e-05   1.42e-05   8.64e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  3s
+RFF64     1e-02    60000    16   1.19e-07   3.53e-12   1.03e-05   2.58e-06   5.13e-06   5.38e-07  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  0s
+RFF256    1e-02    60000    14   1.04e-07   1.60e-11   2.23e-05   5.11e-06   1.09e-05   3.32e-06  CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR  1s
