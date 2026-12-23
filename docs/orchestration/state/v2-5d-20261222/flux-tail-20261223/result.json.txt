@@ -1,0 +1,543 @@
+{
+ "schema": "flux-tail/1",
+ "status": "PRELIMINARY; descriptive, calculated after the comparison was seen",
+ "flux_published_2019_over_ours": {
+  "0-5": {
+   "published_over_ours": 1.0073967542609144,
+   "ours_lower_by_percent": 0.7342444006920634
+  },
+  "5-10": {
+   "published_over_ours": 1.0002602665189384,
+   "ours_lower_by_percent": 0.026019879790317724
+  },
+  "10-15": {
+   "published_over_ours": 1.0026782787987463,
+   "ours_lower_by_percent": 0.26711247818741457
+  },
+  "15-20": {
+   "published_over_ours": 1.020524752643707,
+   "ours_lower_by_percent": 2.011195964677659,
+   "current_table_over_ours": 1.0006865014301636
+  },
+  "20-25": {
+   "published_over_ours": 1.0415407413114874,
+   "ours_lower_by_percent": 3.9883933161539264,
+   "current_table_over_ours": 1.0004117112494664
+  },
+  "25-30": {
+   "published_over_ours": 1.064357096318632,
+   "ours_lower_by_percent": 6.046569947363389,
+   "current_table_over_ours": 1.0017056733550704
+  },
+  "30-35": {
+   "published_over_ours": 1.0678327333319715,
+   "ours_lower_by_percent": 6.3523744135761895,
+   "current_table_over_ours": 1.0016014833325682
+  },
+  "35-40": {
+   "published_over_ours": 1.1279779620993877,
+   "ours_lower_by_percent": 11.345785680173726,
+   "current_table_over_ours": 1.0045892463986963
+  },
+  "40-45": {
+   "published_over_ours": 1.2106098682284778,
+   "ours_lower_by_percent": 17.397005737006722,
+   "current_table_over_ours": 1.0017044226206877
+  },
+  "45-50": {
+   "published_over_ours": 1.2103299430367893,
+   "ours_lower_by_percent": 17.377901310865628,
+   "current_table_over_ours": 1.0009491646859834
+  },
+  "40-50": {
+   "published_over_ours": 1.2104972985205964,
+   "ours_lower_by_percent": 17.389324104882732
+  },
+  "50-60": {
+   "published_over_ours": 1.1522160855466,
+   "ours_lower_by_percent": 13.210723878619534,
+   "current_table_over_ours": 0.9988592188452061
+  },
+  "60-100": {
+   "published_over_ours": 1.0623411450948401,
+   "ours_lower_by_percent": 5.868279260639442
+  }
+ },
+ "minerva_current_table": {
+  "integral_current_m2_per_POT": 0.00062442126,
+  "integral_current_over_ours_minus_1": 0.00013922398566168503,
+  "largest_difference_in_any_bin": 0.007377653746441393,
+  "largest_difference_in_any_bin_above_15_GeV": 0.0045892463986962895,
+  "relative_error_of_the_current_table_40_50_GeV_per_bin": [
+   0.20491803278688528,
+   0.20905923344947736
+  ],
+  "bins": 128
+ },
+ "integral_ours_over_published_2019": 0.9958746823476222,
+ "integral_ours_m2_per_POT": 0.0006243343376851223,
+ "integral_published_2019_m2_per_POT": 0.000626920584237918,
+ "muon": {
+  "p_parallel_edges": [
+   1.5,
+   2,
+   2.5,
+   3,
+   3.5,
+   4,
+   4.5,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   15,
+   20,
+   40,
+   60
+  ],
+  "minerva_tune_v1_over_minerva_result": [
+   0.9648287466421179,
+   0.9298283599716556,
+   0.904580359473744,
+   0.8593239413137711,
+   0.8625344699446452,
+   0.8698067673331211,
+   0.881174893800686,
+   0.9342929386656769,
+   0.9535463259944483,
+   0.9092225524592727,
+   0.8512767504853314,
+   0.8196101912838438,
+   0.8181129452196488,
+   0.8375764116370679,
+   0.9300228924726363,
+   0.7311254502218081
+  ],
+  "our_tune_v1_over_minerva_tune_v1": [
+   0.9989147973453952,
+   0.9985135329477969,
+   0.9992297804178363,
+   0.9998345768834577,
+   0.9997791315443442,
+   1.0001289939096134,
+   1.000777214931648,
+   1.0029785424998523,
+   1.0045930471317692,
+   1.0040945587401777,
+   1.0007812612713962,
+   0.9903554200398068,
+   0.9709434083129587,
+   0.9464223610148124,
+   0.9029799621536359,
+   0.8676167196184992
+  ],
+  "the_same_with_the_2019_flux": [
+   1.00382944540559,
+   1.0031921113762599,
+   1.003389503675253,
+   1.0036335285345501,
+   1.0033164122862877,
+   1.0032929992017168,
+   1.0033485918718188,
+   1.0045275933856728,
+   1.0046008086865335,
+   1.0043420902708868,
+   1.0060927900288044,
+   1.0052704248991828,
+   1.0049671633203847,
+   1.0062196051133108,
+   1.001182892572241,
+   0.9789274715838964
+  ],
+  "projection_over_minerva_result": [
+   1.0356110444733908,
+   1.0274988203957387,
+   1.020392595876332,
+   0.9816549206800639,
+   0.9881431180555199,
+   0.9976304942811909,
+   0.9977454670064111,
+   1.0162113447402688,
+   1.0321075319328215,
+   0.9945723619586095,
+   0.9805699648256517,
+   1.0024658777213782,
+   1.0025469335724768,
+   1.0106462536583052,
+   1.1124540120080002,
+   0.9357060137644555
+  ],
+  "separate_2d_over_minerva_result": [
+   1.008743947277497,
+   1.0119183511618217,
+   1.0171432412669112,
+   0.9986477156623165,
+   1.0090357573292021,
+   1.0075209914715022,
+   0.9996205210433795,
+   1.0129473396035928,
+   1.0176980386848917,
+   1.000277322213735,
+   0.9986387411871209,
+   1.0034394687466088,
+   1.0147004317985648,
+   1.0168179919615044,
+   1.0608950175303424,
+   0.9345428775078336
+  ],
+  "ibu_2d_over_minerva_result": [
+   1.0131480584116948,
+   1.0105262527077672,
+   1.0114741842561674,
+   1.0110849989264847,
+   1.0098261753821827,
+   1.0098538465892506,
+   1.0085160933497146,
+   1.0064856333554857,
+   1.0065183131268018,
+   1.0072720609719128,
+   1.0106178895358404,
+   1.0130013916871359,
+   1.019402568900853,
+   1.017230113629375,
+   1.0216950754879996,
+   1.130329030351518
+  ]
+ },
+ "regions": {
+  "genie_cv": {
+   "label": "GENIE 2.12.10 CV, no MEC; CH, analysis definitions",
+   "chi2_our_flux": {
+    "total": 62.29858122019475,
+    "shape_only": 57.60099482116655
+   },
+   "chi2_2019_flux": {
+    "total": 59.522814993551485,
+    "shape_only": 55.50659448095997
+   },
+   "change_percent": [
+    0.4826167764845124,
+    0.4635969457718492,
+    0.457005028100288,
+    0.4745070631672288,
+    0.2146736441626551,
+    0.6960302824714715,
+    0.2643560772970899,
+    0.2894750489256026,
+    0.28968524396653095,
+    0.2893297973788789,
+    0.2868664708029156,
+    0.22973152240082229,
+    0.39811878758584385,
+    1.3870533440178523,
+    3.2547099954473024,
+    0.525980217650801
+   ],
+   "change_over_our_sigma": [
+    0.05766895832879908,
+    0.052887796524434434,
+    0.036646849223126846,
+    0.03572167297255425,
+    0.03923839287350687,
+    0.07379321785691893,
+    0.041380823061088666,
+    0.030547728628627046,
+    0.034949794071416615,
+    0.038548134905276324,
+    0.029134476978603926,
+    0.016312903178175485,
+    0.046279376330275235,
+    0.11180498637806602,
+    0.45710787729764446,
+    0.05841876189490451
+   ]
+  },
+  "genie_mec": {
+   "label": "GENIE 2.12.10 + Valencia MEC; CH, analysis definitions",
+   "chi2_our_flux": {
+    "total": 139.61460168836857,
+    "shape_only": 139.60053590913708
+   },
+   "chi2_2019_flux": {
+    "total": 134.58606341319282,
+    "shape_only": 134.58377091018338
+   },
+   "change_percent": [
+    0.48326253313351053,
+    0.4637316275493797,
+    0.4586937979064398,
+    0.474613750086994,
+    0.19034055229143476,
+    0.7762731170469994,
+    0.27889114483536925,
+    0.2813742029109445,
+    0.2907870925791478,
+    0.2891092243905602,
+    0.28637609980433076,
+    0.22896924615882774,
+    0.3697202871291383,
+    1.4213332293086633,
+    3.335957016261082,
+    0.519770711438694
+   ],
+   "change_over_our_sigma": [
+    0.06401138085738496,
+    0.05303771755530858,
+    0.03787492407419321,
+    0.03542737046075481,
+    0.038947470081552735,
+    0.07933532944323823,
+    0.045177768642756674,
+    0.028735379886035247,
+    0.03657584629665808,
+    0.03863057489081336,
+    0.029357508954328253,
+    0.016267823282713877,
+    0.04493986158580394,
+    0.11595499280498746,
+    0.47706017980099735,
+    0.05852162073185974
+   ]
+  },
+  "nuwro": {
+   "label": "NuWro 21.09; C12 target; no correction to CH applied; analysis definitions",
+   "chi2_our_flux": {
+    "total": 83.51795818590213,
+    "shape_only": 72.63536025197132
+   },
+   "chi2_2019_flux": {
+    "total": 74.44111960266737,
+    "shape_only": 64.68393038274247
+   },
+   "change_percent": [
+    0.4841170293080621,
+    0.47783497306010947,
+    0.46036220074689993,
+    0.4936853480991932,
+    0.2116741993105853,
+    0.8394135881325981,
+    0.3411542378185084,
+    0.34540451444617926,
+    0.2908033191665549,
+    0.28670095670335627,
+    0.2828811735645198,
+    0.2282999448369516,
+    0.4000072175291747,
+    1.4312493051657604,
+    3.429120039194755,
+    0.5026214827780651
+   ],
+   "change_over_our_sigma": [
+    0.05601035798912786,
+    0.057552281374725255,
+    0.02948044720019344,
+    0.04066989973591456,
+    0.03835742747637083,
+    0.10851103383643629,
+    0.04288038039461637,
+    0.04026669531757902,
+    0.03227656035794853,
+    0.034458045815647556,
+    0.02494075174264077,
+    0.01508744657001995,
+    0.044340789030830066,
+    0.1090015127597901,
+    0.45889000374703576,
+    0.04814320955172963
+   ]
+  },
+  "mnvtune_v1": {
+   "label": "MINERvA Tune v1, the analysis MC truth: prior (not an independent prediction)",
+   "chi2_our_flux": {
+    "total": 158.6412543773302,
+    "shape_only": 157.96246711762072
+   },
+   "chi2_2019_flux": {
+    "total": 152.9497086880824,
+    "shape_only": 152.5418538098814
+   },
+   "change_percent": [
+    0.48325716516637307,
+    0.463990449058449,
+    0.4606110938704555,
+    0.47597329638051633,
+    0.2164311728530599,
+    0.730495372359008,
+    0.2850466837689414,
+    0.37499510325300633,
+    0.2918883876753764,
+    0.2897746290944081,
+    0.2850902837942648,
+    0.22869165258856405,
+    0.38017918267285733,
+    1.3672101678749105,
+    3.426336379895689,
+    0.517939288821756
+   ],
+   "change_over_our_sigma": [
+    0.0606685383861701,
+    0.051827284047716235,
+    0.03406820339152422,
+    0.03050177135125453,
+    0.042105897047000955,
+    0.07361798460071123,
+    0.04264820137299538,
+    0.033498587056418984,
+    0.033998597092874006,
+    0.036466419101954306,
+    0.025995833943551785,
+    0.013833739825165038,
+    0.044735042775418406,
+    0.09477326324289914,
+    0.4677871232811688,
+    0.05190634326170285
+   ]
+  },
+  "nuwro_hydrocarbon": {
+   "label": "NuWro 21.09; CH, run directly on hydrocarbon; analysis definitions",
+   "chi2_our_flux": {
+    "total": 88.25716189313547,
+    "shape_only": 73.05136191610677
+   },
+   "chi2_2019_flux": {
+    "total": 79.26636613193958,
+    "shape_only": 65.31801797480664
+   },
+   "change_percent": [
+    0.48423933087480275,
+    0.47714645395788846,
+    0.4597030984873296,
+    0.49212234769535623,
+    0.19810423097743612,
+    0.8521567955112497,
+    0.26827778247850986,
+    0.3801051265895916,
+    0.29145662170195763,
+    0.2874929764278278,
+    0.28261869068850753,
+    0.22731866584619898,
+    0.406434556774804,
+    1.471530312655256,
+    3.420806105148988,
+    0.5396183572625057
+   ],
+   "change_over_our_sigma": [
+    0.05450030150531559,
+    0.056120449295314796,
+    0.028878840705536573,
+    0.039397041145753084,
+    0.034972806163345214,
+    0.10516783858938654,
+    0.032847070550987865,
+    0.04436188192069708,
+    0.030737076407498676,
+    0.03395628984738848,
+    0.024585654813002646,
+    0.014681712930640222,
+    0.04310454125920259,
+    0.10791060038540087,
+    0.44154255887197874,
+    0.051816366163201656
+   ]
+  }
+ },
+ "order_by_chi2_with_nuwro_on_hydrocarbon": {
+  "total_chi2_our_flux": [
+   "genie_cv",
+   "nuwro_hydrocarbon",
+   "genie_mec",
+   "mnvtune_v1"
+  ],
+  "total_chi2_2019_flux": [
+   "genie_cv",
+   "nuwro_hydrocarbon",
+   "genie_mec",
+   "mnvtune_v1"
+  ],
+  "shape_only_chi2_our_flux": [
+   "genie_cv",
+   "nuwro_hydrocarbon",
+   "genie_mec",
+   "mnvtune_v1"
+  ],
+  "shape_only_chi2_2019_flux": [
+   "genie_cv",
+   "nuwro_hydrocarbon",
+   "genie_mec",
+   "mnvtune_v1"
+  ]
+ },
+ "R14_change_over_sigma": {
+  "genie_cv": 0.45710787729764446,
+  "genie_mec": 0.47706017980099735,
+  "nuwro": 0.45889000374703576,
+  "mnvtune_v1": 0.4677871232811688,
+  "nuwro_hydrocarbon": 0.44154255887197874
+ },
+ "largest_change_over_sigma_elsewhere": {
+  "genie_cv": [
+   "R13",
+   0.11180498637806602
+  ],
+  "genie_mec": [
+   "R13",
+   0.11595499280498746
+  ],
+  "nuwro": [
+   "R13",
+   0.1090015127597901
+  ],
+  "mnvtune_v1": [
+   "R13",
+   0.09477326324289914
+  ],
+  "nuwro_hydrocarbon": [
+   "R13",
+   0.10791060038540087
+  ]
+ },
+ "pins": {
+  "/home/agent/ens-build-data/minerva-current-flux-20261223/MINERvA-ME-Neutrino-mode-fluxes.xlsx": "861f36823c1cfa9bba50533870a2f3d9f1af9a077c653138fe89998f702eb4c2",
+  "/home/agent/ibu-chi-data/copyhome/gencmpN-20261222T081524Z/unpacked/gencmpN139-20261222T073539Z/out/n139/nuwro_CHnative_ana_s202611011.npz": "e641981b3febf1da45fdf5d671450cd53bb5788ea5f9fc3aed722542c4f2cffe",
+  "/home/agent/ibu-chi-data/copyhome/gencmpN-20261222T081524Z/unpacked/gencmpN139-20261222T073539Z/out/n139/nuwro_CHnative_ana_s202611012.npz": "e45597f9c4c6abb8abb797a07044fce0ea5a568fd1259f205d8bb52e43526dda",
+  "/home/agent/ibu-chi-data/copyhome/gencmpN-20261222T081524Z/unpacked/gencmpN139-20261222T073539Z/out/n139/nuwro_CHnative_ana_s202611013.npz": "586e41ba403a56208de728da053f07c12d8ef298d616e19b30148252c507db65",
+  "/home/agent/ibu-chi-data/copyhome/gencmpN-20261222T081524Z/unpacked/gencmpN139-20261222T073539Z/out/n139/nuwro_CHnative_ana_s202611014.npz": "b2898c5732ac828ec584fe9e13bae8b818a9a9cf4160324370ce137e6e479204",
+  "/home/agent/ibu-chi-data/copyhome/gencmpN-20261222T081524Z/unpacked/gencmpN139-20261222T073539Z/out/n139/nuwro_CHnative_ana_s202611015.npz": "721edfa517e2e9f5a6fd500f83715190861070d9bc6606ccd5edabf07ac22a25",
+  "/home/agent/ens-build-data/valencia-flux-20261223/MINERvA_Flux_pdg14_500MeVBins.csv": "2f00972e0d0a5f7b31877267832499a866ec1bbb193c796103e0678129e32cd5",
+  "/home/agent/infra247-closed/runs/pred/ch/tune139/mnvtune_v1_xsec5d.npz": "31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_cv_ana_s202611011.npz": "150af9161bf79e442941271292fdc3b0d9237f19551c972eff53a49df6a6c267",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_cv_ana_s202611012.npz": "77047ad48c556412053c567f6e9ce8e9d6b6ccce4bffaa717b5c73ce85c27c86",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_cv_ana_s202611013.npz": "8ed2cf8bfd0a74087158ca5b34b27c34ba2496f9c31cedee376205d61368efee",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_cv_ana_s202611014.npz": "df00297c675440a92ce224e5680d6bbe3b41f25d5bda4f9ace103300d6e6296a",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_cv_ana_s202611015.npz": "2ed27e89d623d004ee7b910a3eb29e20e006dd15ff321ea90eeed0f614adf8d3",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_mec_ana_s202611011.npz": "adccea4cea50384c14aafb0afba20feaba789d684b9cc4569d572995fa044949",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_mec_ana_s202611012.npz": "bbd3016ce0097f018b1368e442474f7e11ddf9fdd4da70605cc6065c4aad8c61",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_mec_ana_s202611013.npz": "a9fa0792b2e4a694b1bc3fe2bf4ab5077a4a276d4968e76369ca532944c78c4d",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_mec_ana_s202611014.npz": "be1d9414c4385997586b030da6c2b8d4dbac212b12858e2c0658293b00318599",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/genie_mec_ana_s202611015.npz": "1466e3736f232ae0d081414e40af28d29ce9e139d96bcea6493451cbc2b48c51",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/nuwro_C12_ana_s202611011.npz": "5fe72448d0c2fd8b8a6eb243864e3e41d569d4f1b828683b05026ef36ce80e43",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/nuwro_C12_ana_s202611012.npz": "6447c25ed0eaf7e188e250cb6236a41a099e92647635286b838317631227ea96",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/nuwro_C12_ana_s202611013.npz": "173ee2dc96f75f8393abcf2da7aa69d7b1f05c480b10fe8a3cc8b254a718841a",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/nuwro_C12_ana_s202611014.npz": "453cdb0355e5dd306d357fbd315fb1dbb65d621666ce2acde5462117c7fb0900",
+  "/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt/nuwro_C12_ana_s202611015.npz": "67a39ecf81e4a1faa4fef89e70bc7114628c5a124a7223b06e4d3085d08a7bd3",
+  "flux_phi_t.json": "5d8e469d6edbee0a66f9b43af944bc7b82ea45e98d54b74bbad9802092f5bc78"
+ },
+ "read_from_git": {
+  "nd-unfolding/fd_g_compare.py": "0a3c09cdf2e27821c488c8a0d783af1537714144cce5415c6cb226ec8096df1f",
+  "nd-unfolding/s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "nd-unfolding/pv-ladder/readouts/h2_definition.json": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+  "docs/orchestration/state/ibu-chi2-20261123/wstest/wsplit_a1.npz": "1e491dff6683e960dd1015819ff6147fac725f6fe72456a56627fc8e34fe6ca4",
+  "2d-unfolding/minerva_paper_anc/data_result_ptpl_2D_minerva_inclusive_6GeV.txt": "02153e7af054a98254ddfc42cce65fc7520f95032c544dbc33555ac60376c2f3",
+  "2d-unfolding/minerva_paper_anc/model_ptpl_minerva_inclusive_6GeV_MINERvA_Tune_v1.txt": "222317522662b7001e8d4fcc155c1ec0b28b85f2cd868ab10206a7e7f6bf8240",
+  "docs/orchestration/state/v2-5d-20261222/projection/projection/projection.npz": "70266061cb7c7eb26819b1ad74d95706da730f9aae2cd7903302869a6161c481",
+  "docs/orchestration/state/v2-5d-20261222/projection/comparison/four-results.json": "17b405c0ddd560e9fa2caab525e6d245b0c584b9ecbac1c2a909f702a05ca52d",
+  "docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/cells.csv": "6a4a4430f4f96014e6fa5163a81943a6481f87a05046666d9db27547d0443017",
+  "docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/covariance.csv": "511b93d99a79600f25059e6d256bf62922baa9564bcdf8ad5bbb3ea971c9a9e9",
+  "docs/orchestration/state/v2-5d-20261222/fd/with-vf/p2/gnat.vf.json": "d9b23805de97ae9868aad6b65f12c89bb7d75323158a20aef26bc75476cb9290",
+  "docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate/predictions-reference.json": "8e5029e08b48caf9db8027a9c0fb79dae4e58a2a4c856e41226f38125a8dd5b0"
+ },
+ "commit": "8e3df1a446356fe0083464bde44f1d755e72505c"
+}

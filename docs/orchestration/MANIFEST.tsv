@@ -48925,6 +48925,10 @@ docs/orchestration/state/v2-5d-20261222/fd/with-vf/readout/vf-with-E/fd_g_sens2_
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/readout/vf-with-S/fd_g_readout.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/table/fd_vf_table.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/with-vf/table/fd_vf_table.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/README.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_phi_t.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_tail.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/result.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/predictions/fig10-SHA256SUMS	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/predictions/fig10-predictions.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/GO.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
