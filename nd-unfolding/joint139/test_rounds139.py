@@ -766,6 +766,14 @@ class Programs(unittest.TestCase):
             self.assertEqual({j: r["elapsed"] for j, r in s.jobs(["10", "11", "12"]).items()}, {"10": 60, "11": 0, "12": None})
             self.assertEqual(s.steps("10"), {"batch": {"state": "RUNNING", "exit": "0:0"}, "0": {"state": "OUT_OF_MEMORY", "exit": "0:125"}})
 
+    def test_a_command_typed_in_another_folder_works_in_the_checkout(self):
+        """The design names its files relative to the checkout, and --run and --script are found from where the command was typed."""
+        self.addCleanup(os.chdir, os.getcwd())
+        for cmd, more in (("submit", ["--script", "job.sh"]), ("end", [])):
+            os.chdir(self.w.d)
+            with mock.patch.object(Q, cmd, side_effect=lambda run, *a: (Path.cwd(), run.path, *a)):
+                self.assertEqual(Q.main([cmd, "--run", "run.json", *more]), (Q.REPO, (self.w.d / "run.json").resolve(), *([(self.w.d / "job.sh").resolve()] if more else [])))
+
     names = {**{f"h-{g}": "J-mnvtune_v1" if g == "mnvtune_v1" else f"F-{g}" for g in G5}, **{p: p for p in ("P1", "P2", "P3")}}
 
     def submit(self, fail_at=None, change="", again=0, names=None):
