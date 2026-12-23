@@ -1,0 +1,21 @@
+$ rfiles139.py count
+genie_cv: 1 of 109 cells affected (F 0 set back + 1 none resolved, 0 set back with one bin, M2 0 set back + 0 none resolved, 0 set back with one bin, M4 0 set back + 0 none resolved, 0 set back with one bin): r is formed
+genie_mec: 2 of 109 cells affected (F 0 set back + 1 none resolved, 0 set back with one bin, M2 0 set back + 0 none resolved, 0 set back with one bin, M4 1 set back + 0 none resolved, 0 set back with one bin): r is formed
+nuwro_cv: 0 of 109 cells affected (F 0 set back + 0 none resolved, 0 set back with one bin, M2 0 set back + 0 none resolved, 0 set back with one bin, M4 0 set back + 0 none resolved, 0 set back with one bin): r is formed
+gibuu_cv: 6 of 72 cells affected (F 0 set back + 1 none resolved, 0 set back with one bin, M2 5 set back + 0 none resolved, 0 set back with one bin, M4 0 set back + 0 none resolved, 0 set back with one bin): r is formed
+rc=0
+$ rfiles139.py build genie_cv
+OK F-genie_cv-for-r-139.json fb2923ef6078b5cc5f1ea3e8010ad3de8fbc0b359cd4565dc54e40ccdcba3bd4
+OK M2-genie_cv-for-r-139.json 70cf2d3e211add5e736871586deaf8dbf9756a2861b55e8471a16593b5332458
+OK M4-genie_cv-for-r-139.json 6915b0bbd95ef26861834395dce5c1830164ec4ae47b1389f09d374ccc8ad258
+rc=0
+$ rfiles139.py build genie_mec
+OK F-genie_mec-for-r-139.json 37859dbc9b6a7e92bed751b49d7ba8ac4bb0e775da73fd7ed986a225c1dc6903
+OK M2-genie_mec-for-r-139.json d0e201871064f4980f7c44bfd13ee161dc74792fd9f25bb960873803847ed194
+OK M4-genie_mec-for-r-139.json 7c73af2a9c35ca43e1effe84f9e511d94cdd955357496b65052c47f7b2bd987c
+rc=0
+$ rfiles139.py build gibuu_cv
+OK F-gibuu_cv-for-r-139.json 5fddcd3f2058e6ab73c357af0c0873ba6cc2755d6394251b4741b7a4f580f822
+OK M2-gibuu_cv-for-r-139.json be4ee1a6e773df06ae9cd4e94c1327059c70ce2bc4d5e80e0f715877462431b0
+OK M4-gibuu_cv-for-r-139.json 30084cf44bb082b01460b62438554499e2db1262bcaf13d250ddc0637d8095fe
+rc=0

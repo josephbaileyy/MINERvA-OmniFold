@@ -1,0 +1,9 @@
+start 2026-12-23T12:01:41Z
+end 2026-12-23T12:01:41Z
+rc 0
+commit 66a2286eaee172d18d3df5510a389e149df9a2e0
+6a2470c9bb720e770e1bd29c93c81b024d9220c805b30ecdefbdd10b81467842  docs/orchestration/state/ibu-trace-20261223/fig5/fig5_compare.py
+bab92c4752c04c84be728ec4665d02b049edf65fd833b688c9bcb226efcd3819  docs/orchestration/state/ibu-trace-20261223/fig5/PLAN.md
+da28144943bc6ff4e6e30b3072c0c8a96acca0cc8d1f2f60474139f347506366  docs/orchestration/state/ibu-trace-20261223/fig5/run/fig5.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/orchestration/state/ibu-trace-20261223/fig5/run/stderr.txt
+REVIEW-2799.md (a sentence about another counting) was not opened before this run

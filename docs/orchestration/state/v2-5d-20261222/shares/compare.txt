@@ -1,0 +1,10 @@
+Our program (shares.json.txt) against Codex's separate calculation (codex-answer.txt).
+Codex printed twelve decimals, so a difference up to 5e-13 is rounding.
+
+a   share 0.182331  Tune v1 0.183905  uncertainty 0.008380  z -0.1878  largest difference 2.4e-13
+a1  share 0.068604  Tune v1 0.070968  uncertainty 0.001809  z -1.3070  largest difference 3.6e-13
+a2  share 0.113727  Tune v1 0.112937  uncertainty 0.007657  z +0.1032  largest difference 4.0e-13
+b   share 0.379714  Tune v1 0.360170  uncertainty 0.014300  z +1.3667  largest difference 3.6e-13
+total over Tune v1 1.132891 +- 0.055441  largest difference 4.9e-13
+
+Largest difference of all: 4.9e-13: AGREE

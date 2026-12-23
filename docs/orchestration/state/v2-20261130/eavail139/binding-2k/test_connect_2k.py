@@ -167,6 +167,9 @@ def git(*a, cwd=None, env=None):
 
 
 def setUpModule():
+    raise unittest.SkipTest("the connect is retired (the director, STOP-FILE-1223, 2026-12-23) and refuses on line 2; "
+                            "test_retired.py in binding-order3 checks that. These cases ran on the live bytes: "
+                            "git show 3ead892a8f92452cc28d42a94d9d0706770ac597")
     if not sys.platform.startswith("linux"):
         raise SystemExit("REFUSED: this harness runs on a fleet (Linux) host only")
     rc, power, text = O3.predicate(HERE)

@@ -12,13 +12,13 @@
 
 We use five particle-level predictions, both as inputs to the unfolding method and for comparison with the results. The first, MINERvA Tune~v1~\cite{MINERvA:2021owq}, is the particle-level simulation (combined with a detector simulation - see the next section) that we use for unfolding and is part of the MINERvA open data. It is GENIE 2.12.6~\cite{Andreopoulos:2009rq} in its Valencia meson-exchange-current (MEC) configuration~\cite{Nieves:2011pp,Gran:2013kda}, with event weights that enhance the two-particle--two-hole (2p2h) rate to match MINERvA's low-recoil data~\cite{MINERvA:2016lowrecoil}, apply a random-phase-approximation (RPA) correction, and reduce non-resonant pion production.
 
-The other four simulations come from standalone generators without the Tune~v1 weights. GENIE 2.12.10c gives two of them on hydrocarbon, using the 2.12.10 cross-section tables of the Tune~v1 configuration: one with GENIE's default channels, which exclude MEC, and one with the Valencia MEC channel added. NuWro 21.09~\cite{Golan:2012wx} and the transport model GiBUU 2019~\cite{Buss:2011mx} are generated on carbon with their quasielastic, resonant, deep-inelastic, and multinucleon channels. Because the data are per nucleon of hydrocarbon (CH), the NuWro and GiBUU comparisons differ in target as well as in model. The GiBUU sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$ and covers only eight of the sixteen reporting regions (Sec.~\ref{sec:five-dimensional-reporting}). The GENIE and NuWro samples were generated with a flux that lacked hadron-production weights and stopped at \SI{50}{GeV}, and their predictions are corrected for this (Appendix~\ref{app:choices-after-results}).
+The other four simulations come from standalone generators without the Tune~v1 weights. GENIE 2.12.10c gives two of them on hydrocarbon, using the 2.12.10 cross-section tables of the Tune~v1 configuration: one with GENIE's default channels, which exclude MEC, and one with the Valencia MEC channel added. NuWro 21.09~\cite{Golan:2012wx} and the transport model GiBUU 2019~\cite{Buss:2011mx} are generated with their quasielastic, resonant, deep-inelastic, and multinucleon channels, NuWro on hydrocarbon and GiBUU on carbon. Because the data are per nucleon of hydrocarbon (CH), the GiBUU comparison differs in target as well as in model. The GiBUU sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$ and covers only eight of the sixteen reporting regions (Sec.~\ref{sec:five-dimensional-reporting}). The GENIE and NuWro samples were generated with a flux that lacked hadron-production weights and stopped at \SI{50}{GeV}, and their predictions are corrected for this (Appendix~\ref{app:choices-after-results}).
 
 The published MINERvA measurement~\cite{MINERvA:2021owq} used the same Tune~v1 prediction and GiBUU version, an earlier version of GENIE for its alternative prediction, and two configurations of NuWro. We have not included NEUT because we have yet to establish the terms of use for its publicly available binary distribution~\cite{NEUT:quickstart}. \textbf{\color{red}{Can you briefly comment on how our alternative generators compare with the ones used in 2106.16210?  Why no NEUT?}} \jrb{Added. Looking into NEUT.}
 
 We compare Tune~v1 with the measured muon cross section (Sec.~\ref{sec:results-model}) and use the two GENIE 2.12.10c predictions to isolate the effect of MEC on the available energy distribution (Sec.~\ref{sec:3d-2p2h}). We compare all five predictions with the measured cross sections in the sixteen reporting regions (Sec.~\ref{sec:sixteen-cell-generator-comparison}).
 
-For closure tests, we reweight the Tune~v1 simulation to reproduce the predictions of GENIE with MEC, NuWro, and GiBUU in turn (Sec.~\ref{sec:fived16-fd}). We held out two additional GENIE v3.04.00 tunes during development of the unfolding procedure to test coverage (Sec.~\ref{sec:coverage-tunes}). One uses SuSAv2 and the other Valencia 2p2h scattering (\fvval{f1-tune-ar23} and \fvval{f1-tune-g18}, respectively). In each test, the held-out tune provides the truth and Tune~v1 remains the starting simulation. \textbf{\color{red}{why not? --bpn}} \jrb{For held-out validation.}
+For closure tests, we reweight the Tune~v1 simulation to reproduce the predictions of GENIE with MEC, GiBUU, and a separate NuWro 21.09 sample generated on carbon, in turn (Sec.~\ref{sec:fived16-fd}). We held out two additional GENIE v3.04.00 tunes during development of the unfolding procedure to test coverage (Sec.~\ref{sec:coverage-tunes}). One uses SuSAv2 and the other Valencia 2p2h scattering (\fvval{f1-tune-ar23} and \fvval{f1-tune-g18}, respectively). In each test, the held-out tune provides the truth and Tune~v1 remains the starting simulation. \textbf{\color{red}{why not? --bpn}} \jrb{For held-out validation.}
 
 \subsection{MINERvA data and detector-level simulations}
 \label{sec:minerva-data}
@@ -72,20 +72,18 @@ The available energy, $E_{\mathrm{avail}}$, describes the energy carried by part
 \phantomsection
 \label{sec:3d-method}
 \label{sec:eavail-definition}
-At truth level, we define $E_{\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion energy minus \SI{135}{MeV}, and the full energy of neutral pions and photons:
+At truth level, we define $E_{\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion energy minus \SI{139.57}{MeV}, and the full energy of neutral pions and photons:
 \begin{equation}
   \begin{aligned}[b]
     E_{\mathrm{avail}}^{\mathrm{true}}
     &= \sum_p (E_p-938.27\,\mathrm{MeV})\\
-    &\quad + \sum_{\pi^\pm}(E_{\pi^\pm}-135\,\mathrm{MeV})
+    &\quad + \sum_{\pi^\pm}(E_{\pi^\pm}-139.57\,\mathrm{MeV})
            + \sum_{\pi^0} E_{\pi^0} + \sum_\gamma E_\gamma .
   \end{aligned}
   \label{eq:available-energy-true}
   \csname ltx@label\endcsname{eq:eavail-implemented}
 \end{equation}
-Neutrons and other particles are left out. Following MINERvA's analysis software, we subtract \SI{135}{MeV}, the neutral-pion mass, from each charged pion's energy.
-
-We estimate that using the charged-pion mass of \SI{139.57}{MeV}~\cite{ParticleDataGroup:2026mpi} instead would shift the \resSixteen{} (Sec.~\ref{sec:fived16}) by at most \fvval{eav-cellmax} standard deviations in any cell. This estimate accounts for events moving between bins without retraining OmniFold. \textbf{\color{red}{in what? --bpn}} \jrb{Clarified.}
+Neutrons and other particles are left out. We subtract the charged-pion mass of \SI{139.57}{MeV}~\cite{ParticleDataGroup:2026mpi} from each charged pion's energy. The corresponding function in MINERvA's public analysis software subtracts \SI{135}{MeV}, close to the neutral-pion mass.
 
 \begin{samepage}
 At reconstruction level, we apply the same scale factor of 1.17~\cite{MINERvA:NewEavail} \textbf{\color{red}{why? --bpn}} \jrb{Found in MINERvA's code. Still investigating its origin.} to data and simulation after subtracting the energy attributed to the muon,
@@ -100,7 +98,7 @@ where $d$ runs over the tracker and electromagnetic calorimeter (ECAL).
 % Source: docs/orchestration/RESULT-20260923-issue26-issue5.md, issue 26, 5D hXSecND_flat.
 In a sensitivity study, we removed this factor or varied it by $\pm10\%$ in both data and simulation. In each case, the median absolute change in the unfolded cross section across the fine five-dimensional bins was less than 0.7\%.
 
-At reconstruction level, $W$ is fully determined by $p_T$, $p_\parallel$, and $q_3$. Since different interaction mechanisms populate different ranges of $W$, providing it explicitly may help the classifier distinguish them without having to learn this nonlinear relationship from the other inputs. \textbf{\color{red}{then why use it? --bpn}} \jrb{Added motivation. Planning a comparison with and without $W$.} At truth level, $q_3^{\mathrm{true}}=\sqrt{Q^2+(E_\nu-E_\mu)^2}$, with $Q^2=-(k-k')^2$ evaluated from the generator neutrino and muon four-momenta $k$ and $k'$. \phantomsection\label{sec:eavailw-axis}Following the MINERvA analysis software, the true hadronic mass comes from the same lepton kinematics, as if the neutrino had scattered on a free nucleon at rest,
+At reconstruction level, $W$ is fully determined by $p_T$, $p_\parallel$, and $q_3$. Since different interaction mechanisms populate different ranges of $W$, providing it explicitly may help the classifier distinguish them without having to learn this nonlinear relationship from the other inputs. \textbf{\color{red}{then why use it? --bpn}} \jrb{Added motivation. Planning a comparison with and without $W$.} At truth level, $q_3^{\mathrm{true}}=\sqrt{Q^2+(E_\nu-E_\mu)^2}$, with $Q^2=-(k-k')^2$ evaluated from the generator neutrino and muon four-momenta $k$ and $k'$. \phantomsection\label{sec:eavailw-axis}Following MINERvA's public analysis software, the true hadronic mass comes from the same lepton kinematics, as if the neutrino had scattered on a free nucleon at rest,
 \begin{equation}
   W^{\mathrm{true}} = \bigl[
     M^2+2M(E_\nu-E_\mu)-4E_\nu E_\mu\sin^2(\theta_\mu/2)

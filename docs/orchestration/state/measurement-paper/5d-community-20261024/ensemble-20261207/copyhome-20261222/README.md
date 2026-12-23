@@ -172,7 +172,8 @@ python3 -I -B unpack_results139.py purity139 <OUT>/s.out <new directory> <PW nam
 ## The 139.57 MeV event file: `connect_events139.sh` (note-exec, 2026-12-23)
 
 **Why:** the joint generator tests (JOINT-139) need the list of test cells made again from the 139.57 MeV simulation. `nd-unfolding/joint139/cells139.py` (it comes with its own pull request) counts events for that, and
-the only copy of its input is on NERSC. **State:** written and tested, not run. It needs cov2d's fence and window, a plan line and its own GO.
+the only copy of its input is on NERSC. **State:** run once, 2026-12-23T04:44:11Z, return code 0, 1,548,458,731 bytes;
+receipts in `receipts/fetch-events139-20261223T044411Z/`. Another run needs cov2d's window and its own GO.
 
 ```
 connect_events139.sh <sha256 of this file> <cov2d window token> events139 [--check-only]
@@ -180,7 +181,7 @@ python3 -I -B unpack_events139.py <OUT>/s.out <new directory>
 ```
 
 - **One file:** `eav139-b1-run2/out/of_inputs_5d_v2.npz`, sha256 `3fcf34c2…`, as recorded by eavail139's fetches. The sha256 is checked on NERSC before anything is sent, and again at home.
-- **Size:** not known before the copy; it stops above 6 GB. The launcher also refuses unless 12 GB are free at home.
+- **Size:** 1,548,458,731 bytes; the copy stops above 6 GB. The launcher also refuses unless 12 GB are free at home.
 - **One copy on the disk:** `s.out` is the file itself, not a tar, and `unpack_events139.py` gives it its name with a hard link.
 - **It also holds the data events.** The two programs here only hash and link it. Nobody opens it before `cells139.py` is on main:
   that program refuses every array that isn't simulation, and its test checks that.

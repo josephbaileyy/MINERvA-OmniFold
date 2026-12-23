@@ -5,17 +5,19 @@
                                                  --out NEW_DIR [--values values_fived16.tex]
 
   (a) the sixteen unfolded integrals f_i with bars sqrt(C_ii), log axis; the smallest and the two largest are printed;
-  (b) per cell, (g_i - f_i)/f_i for five predictions, filled markers on hydrocarbon (GENIE, GENIE + MEC, MINERvA Tune v1) and
-      open on carbon (NuWro, GiBUU), over grey bands +-sqrt(C_ii)/f_i.
+  (b) per cell, (g_i - f_i)/f_i for five predictions, filled markers on hydrocarbon (GENIE, GENIE + MEC, MINERvA Tune v1,
+      NuWro) and open on carbon (GiBUU), over grey bands +-sqrt(C_ii)/f_i.
 
-The drawing is version 1's (docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211): given version 1's inputs it
-writes version 1's PDF byte for byte (the test does this). What differs:
-- all five predictions come from one Stage G readout, the one whose files predictions-reference.json holds. NuWro and GiBUU must be
-  labelled there as on carbon and in the analysis definitions. Their name, file and sha256 are copied, in the readout's order, to
-  "predictions" in fived16_combined_values.json, so that the chain can check that the figure and the deposit used the same files;
+The drawing is version 1's (docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211): given version 1's inputs, and
+NuWro marked as on carbon as it was then, it writes version 1's PDF byte for byte (the test does this). What differs:
+- all five predictions come from one Stage G readout, the one whose files predictions-reference.json holds. NuWro must be
+  labelled there as on hydrocarbon, GiBUU as on carbon, and both in the analysis definitions. Each one's name, file and sha256 are
+  copied, in the readout's order, to "predictions" in fived16_combined_values.json, so that the chain can check that the figure and
+  the deposit used the same files;
 - nothing assumes how the results come out. The printed cells are whichever are smallest and largest. The log axis is 2.5 to 65,
   version 1's, and is widened only if a bar would be cut. A printed value moves to a free side of its point.
-These rules were written before the writer had seen any of version 2's sixteen values.
+These rules were written before the writer had seen any of version 2's sixteen values. One change came after, on 2026-12-23: NuWro is
+now the sample run directly on hydrocarbon (docs/orchestration/state/v2-5d-20261222/fd/nuwro-ch-20261223), not the one on carbon.
 
 Before drawing, and with nothing written on a failure: the sha256 of both files; sqrt(diag C) against the data product's own relative
 sigma; the readout's f against the data product's; the readout's own g/f - 1; that GiBUU covers exactly the cells below the muon
@@ -54,8 +56,8 @@ UNIT, FULL = 1e-40, 100.0
 CELLS = [f"R{i:02d}" for i in range(16)]
 # (readout name, palette identity, marker, hydrocarbon?), in the order they are drawn
 SERIES = (("genie_cv", "genie_cv", "v", True), ("genie_mec", "genie_mec", "P", True), ("mnvtune_v1", "tune_v1", "s", True),
-          ("nuwro", "nuwro", "^", False), ("gibuu", "gibuu", "D", False))
-FIG_NAME = {"genie_cv": "GENIE", "genie_mec": "GENIE + MEC", "nuwro": "NuWro (C)", "gibuu": "GiBUU (C)",
+          ("nuwro", "nuwro", "^", True), ("gibuu", "gibuu", "D", False))
+FIG_NAME = {"genie_cv": "GENIE", "genie_mec": "GENIE + MEC", "nuwro": "NuWro", "gibuu": "GiBUU (C)",
             "mnvtune_v1": "MINERvA Tune v1"}
 BAND = "Propagated measurement uncertainty"
 ROWS = ("eavail", "q3", "W")

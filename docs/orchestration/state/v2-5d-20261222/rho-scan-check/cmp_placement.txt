@@ -1,0 +1,14 @@
+placements: ['both at E_R', 'both at X_pub', 'declared'] rows: 12012
+both at E_R   B 1e-15: ranks differ 0, sides of the bar differ 0, T_s differs at most 2.9e-08 up to rho 0.990, 8.2e-06 overall
+both at E_R   B 1e-10: ranks differ 0, sides of the bar differ 0, T_s differs at most 2.0e-08 up to rho 0.990, 2.0e-08 overall
+both at E_R   C 1e-15: ranks differ 0, sides of the bar differ 0, T_s differs at most 1.0e-08 up to rho 0.990, 1.0e-08 overall
+both at E_R   C 1e-10: ranks differ 0, sides of the bar differ 0, T_s differs at most 1.2e-08 up to rho 0.990, 1.7e-08 overall
+both at X_pub B 1e-15: ranks differ 0, sides of the bar differ 0, T_s differs at most 3.5e-08 up to rho 0.990, 1.8e-07 overall
+both at X_pub B 1e-10: ranks differ 0, sides of the bar differ 0, T_s differs at most 2.0e-08 up to rho 0.990, 2.0e-08 overall
+both at X_pub C 1e-15: ranks differ 0, sides of the bar differ 0, T_s differs at most 1.2e-08 up to rho 0.990, 1.3e-08 overall
+both at X_pub C 1e-10: ranks differ 0, sides of the bar differ 0, T_s differs at most 1.1e-08 up to rho 0.990, 1.1e-08 overall
+declared      B 1e-15: ranks differ 0, sides of the bar differ 0, T_s differs at most 4.9e-08 up to rho 0.990, 1.0e-05 overall
+declared      B 1e-10: ranks differ 0, sides of the bar differ 0, T_s differs at most 2.0e-08 up to rho 0.990, 2.0e-08 overall
+declared      C 1e-15: ranks differ 0, sides of the bar differ 0, T_s differs at most 1.2e-08 up to rho 0.990, 1.2e-08 overall
+declared      C 1e-10: ranks differ 0, sides of the bar differ 0, T_s differs at most 6.4e-09 up to rho 0.990, 1.1e-08 overall
+50-digit points: 40 | own values against them: worst for rho < 0.99 2.6e-09 | the largest four: [('both at E_R', 'B', 1.0, '1.1e-05'), ('declared', 'B', 1.0, '6.6e-06'), ('both at X_pub', 'B', 1.0, '1.6e-06'), ('declared', 'B', 0.999, '7.8e-08')]
