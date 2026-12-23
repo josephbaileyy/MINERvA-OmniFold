@@ -1,5 +1,12 @@
 # Memory per T1 task, measured (22 December 2026)
 
+> **Correction, 23 December 2026: the B0 figures below are wrong for T1, and so is the conclusion that R needs more than B0.** T1's pilot (job 63735228,
+> `../fetch-pilot-20261223T052137Z/`) measured 43.0 to 43.4 GiB for three B0 stability rows, the same as for R stability on the same node, and ran out of
+> memory. The table compares T1's and step (iii)'s R rows with T0's B0 rows, so it compares two programs, not two configurations. T1 runs every row, R or B0, inside
+> step (iii)'s layer, which keeps extra tables and checks the binning; T0 has no such layer. fs4-readout, who wrote this file, missed that.
+> **Use 44 GiB for every stability row and 29.3 for every other row** (the director, 2026-12-23). For B0 rows that are not stability rows the 29.3 is inferred until a
+> second pilot measures it. The measured numbers below are right for the runs they name. The 26 nodes are not enough: it takes 38.
+
 From `../fetch-main-20261222T104714Z/`: 225 GNU time records, 28 of them empty because those tasks were killed before a record was written.
 
 | class | finished | highest peak | rows in the main chain |
