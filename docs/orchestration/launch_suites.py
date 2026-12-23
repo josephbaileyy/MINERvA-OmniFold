@@ -116,6 +116,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",
+    # 2026-12-23, bias-plan: folds of existing results and unfolds of fake data (CAUSE-RUN-1223, the director 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch":
+        "CAUSE-RUN at 139.57 (login route, one CPU job, or two)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
