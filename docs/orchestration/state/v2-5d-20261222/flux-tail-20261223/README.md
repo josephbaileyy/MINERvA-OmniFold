@@ -24,7 +24,7 @@ A flux-averaged cross section is divided by the integral of its own flux, so the
 
 | prediction | χ² / 16, our flux | 2019 flux, all | 2019 flux, predictions only | shape-only χ² / 15, our flux | 2019 flux, all | 2019 flux, predictions only |
 |---|---:|---:|---:|---:|---:|---:|
-| GENIE | 62.30 | 59.52 | 59.42 | 57.60 | 55.51 | 55.08 |
+| GENIE | 62.30 | 59.52 | 59.42 | 57.60 | 55.51 | 55.07 |
 | NuWro, run directly on hydrocarbon | 88.26 | 79.27 | 79.32 | 73.05 | 65.32 | 64.82 |
 | NuWro on carbon | 83.52 | 74.44 | 74.43 | 72.64 | 64.68 | 64.19 |
 | GENIE + 2p2h | 139.61 | 134.59 | 133.56 | 139.60 | 134.58 | 133.56 |
