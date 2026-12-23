@@ -2,8 +2,9 @@
 
 **State:** second submission, not run. `C`, the frozen commit, is a4ba72c59a2325fd1d84ead58841fd7a81b491d9, the merge of #2845, the last change to the programs.
 
-**The first submission stopped on 2026-12-23 in its first job, before any experiment** (folder `joint139setup-20261223T161311Z`, code c7e36f6f3a76a18345505f3be35b66620c3d7233, 0.010 node-hours,
-`receipts/fetch-20261223T223807Z`). The bank folder holds 32 files that its list didn't name. Since then, by amendment 3 (sha256 0d5f766d47085eeb69ec3a19239456e1d3622f153d4c96833f29da0df705b8fb):
+**The first submission stopped on 2026-12-23 in its first job, before any experiment** (folder `joint139setup-20261223T161311Z`, code c7e36f6f3a76a18345505f3be35b66620c3d7233, 0.010 node-hours).
+The other 15 jobs were cancelled without a charge. The fetch's output is `receipts/fetch-20261223T223807Z/s.out.txt` in commit 51ad76d99e03746df57bc2caed2f1912f94ba796, on the branch
+`receipts/nersc-20261224`; it was not on main when this was written. The bank folder holds 32 files that its list didn't name. Since then, by amendment 3 (sha256 0d5f766d47085eeb69ec3a19239456e1d3622f153d4c96833f29da0df705b8fb):
 - the experiments draw a fixed list of 33 interaction bands, without `Rvp1pi`;
 - the setup file names the 32 files as present but not used (`"unread"`, with the reason): `Rvp1pi`, and the GEANT bands, which the experiments read from the folder of the detector universes.
 
