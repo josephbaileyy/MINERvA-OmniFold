@@ -34,7 +34,8 @@ simulation's central one. Lists of 16 run from R00 to R15. An error is "given mi
     S                status ("read" or "not read"), text, rms (B0's whole error at GiBUU, averaged over the splits, rms
                      over the 16 cells; percent), per_split, mean, half_width. What was not read is null
     by_iteration     no rule: arm, truth, quantity (whole, transfer, inherited, unsupported), iteration, splits, mean, sd
-                     (16 each, percent). With one split, mean is the single value and sd is null
+                     (16 each, percent). With one split, mean is the single value and sd is null.
+                     size_over_uncertainty_135MeV: |mean| over the cell's total uncertainty at 135 MeV, 16 numbers
     ca_left_to_regressor   no rule: CA's missed weight that keeps the regressor's value, true weights, by cell: mean, sd
     push_context     context, no rule: arm, truth, splits, mean, sd of 100 x (X16_push / true - 1), last iteration
   part_b
@@ -275,6 +276,10 @@ def part_a(q: dict, sigma: np.ndarray, declaration: str, probe=met_probe) -> dic
     def table(rows):
         mean, sd = spread(np.array(rows))
         return {"splits": len(rows), "mean": mean.tolist(), "sd": None if sd is None else sd.tolist()}
+
+    def sized(row):  # section 2: beside each error, its size over the cell's uncertainty
+        return {**row, "size_over_uncertainty_135MeV": (np.abs(row["mean"]) / (100 * sigma)).tolist()}
+
     groups = {}
     for (arm, truth, _), v in q.items():
         groups.setdefault((arm, truth), []).append(v)
@@ -282,7 +287,7 @@ def part_a(q: dict, sigma: np.ndarray, declaration: str, probe=met_probe) -> dic
     return {"verdict": verdict, "label": FAILED_LABEL if failed else None,
             "declaration_row": row_a(declaration, verdict, s["text"]),
             "nominal_control": {"failed": failed, "readings": nominal}, "readings": readings, "S": s,
-            "by_iteration": [{"arm": a, "truth": t, "quantity": k, "iteration": i + 1, **table([v[k][i] for v in vs])}
+            "by_iteration": [sized({"arm": a, "truth": t, "quantity": k, "iteration": i + 1, **table([v[k][i] for v in vs])})
                              for (a, t), vs in groups.items() for k in QUANTITIES for i in range(len(vs[0][k]))],
             "ca_left_to_regressor": {"mean": left["mean"], "sd": left["sd"]},
             "push_context": [{"arm": a, "truth": t, **table([v["push"] for v in vs])} for (a, t), vs in groups.items()]}
@@ -557,6 +562,8 @@ def as_text(r: dict) -> str:
             out.append(f"{key(r_):<38} {'mean' if r_['splits'] > 1 else 'value':<5} {row16(r_['mean'])}")
             if r_["sd"] is not None:
                 out.append(f"{key(r_):<38} {'sd':<5} {row16(r_['sd'])}")
+            if "size_over_uncertainty_135MeV" in r_:
+                out.append(f"{key(r_):<38} {'/unc':<5} {row16(r_['size_over_uncertainty_135MeV'])}")
         return out
 
     def readings(rows):
@@ -589,7 +596,8 @@ def as_text(r: dict) -> str:
     if s["status"] == "read":
         out += [f"mean {s['mean']:.4f}, half-width {s['half_width']:.4f}",
                 "by split: " + " ".join(f"{x:.4f}" for x in s["per_split"])]
-    out += ["", "No rule: every quantity at every iteration, percent, over the splits", *label, f"{'':<44} {head16}",
+    out += ["", "No rule: every quantity at every iteration, percent, over the splits. /unc: |mean| / uncertainty at 135 MeV",
+            *label, f"{'':<44} {head16}",
             *table16(a["by_iteration"], lambda x: f"{x['arm']} {x['truth']} {x['quantity']} iteration {x['iteration']}"),
             "", "No rule: CA, the missed weight left to the regressor inside the sixteen cells, percent, true weights",
             *label, f"{'':<44} {head16}",

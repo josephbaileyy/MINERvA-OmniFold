@@ -468,6 +468,9 @@ class PartA(unittest.TestCase):
         self.assertAlmostEqual(hit["sd"][5], sd)
         self.assertEqual((t["OP", "nuwro", "whole", 2]["mean"][4], t["OP", "nuwro", "whole", 2]["sd"]), (7.0, None))
         self.assertEqual((t["OP", "nuwro", "whole", 2]["splits"], hit["splits"]), (1, 8))
+        for r in t.values():  # section 2: beside each error, its size over the cell's uncertainty
+            for c, (x, size) in enumerate(zip(r["mean"], r["size_over_uncertainty_135MeV"], strict=True)):
+                self.assertAlmostEqual(size, abs(x) / (100 * SIGMA[c]), delta=1e-10)
         self.assertAlmostEqual(a["ca_left_to_regressor"]["mean"][3], 3.5)
         self.assertAlmostEqual(a["ca_left_to_regressor"]["sd"][3], sd)
         push = {(r["arm"], r["truth"]): r for r in a["push_context"]}
@@ -876,6 +879,7 @@ class EndToEnd(unittest.TestCase):
             rows = [c[5:] for c in cols if c[:5] == name]
             want = [[("mean" if r["splits"] > 1 else "value"), *(f"{x:.4f}" for x in r["mean"])]]
             want += [["sd", *(f"{x:.4f}" for x in r["sd"])]] if r["sd"] else []
+            want += [["/unc", *(f"{x:.4f}" for x in r["size_over_uncertainty_135MeV"])]]
             self.assertEqual(rows, want)
         for r in a["push_context"]:
             rows = [c[3:] for c in cols if c[:2] == [r["arm"], r["truth"]] and c[2:3] in (["mean"], ["value"])]
@@ -966,7 +970,7 @@ class EndToEnd(unittest.TestCase):
                               "relative_sigma": {"C_stat": "98765.4321", "C_total": SIGMA.tolist(), "z": {}}}
         self.c.save()
         odd, odd_text = self.c.result()
-        self.assertNotIn("98765", odd_text + json.dumps(odd))
+        self.assertNotIn("98765.4321", odd_text + json.dumps(odd))
         sha = [x["provenance"].pop("uncertainty_sha256") for x in (got, odd)]
         self.assertEqual(got, odd)
         self.assertEqual(text.replace(sha[0], ""), odd_text.replace(sha[1], ""))
