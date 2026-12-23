@@ -7,6 +7,7 @@ test its own /pscratch and /global. Made up: the inputs, so their pins too, in a
 LightGBM and the number of CPUs. In the main stage a small program writes the products. Lanes: 2 here."""
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,8 @@ STUBS = {
                 'a=($(cat /pscratch/sbatch.args)); g() { local i; for i in "${!a[@]}"; do [ "${a[$i]}" = "$1" ] && echo "${a[$((i + 1))]}"; done; }\n'
                 'echo "JobId=4242 JobName=$(g -J) Account=$(g -A) QOS=gpu_$(g -q) JobState=PENDING Reason=JobHeldUser TimeLimit=$(g -t) NumNodes=$(g -N) Features=gpu&a100 x"',
     "srun": 'while [[ $1 == --* ]]; do echo "$1" >> /pscratch/srun.args; shift; done\nexec "$@"',
+    # Two lanes take a row by mkdir. With GNU's only one can succeed. Ubuntu 26.04's (uutils 0.8 and before) can tell both that they made the folder.
+    "mkdir": 'p=/usr/bin/gnumkdir; [ -x "$p" ] || p=/usr/bin/mkdir; exec "$p" "$@"',
 }
 FAKE = '''import json, sys
 import numpy as np
@@ -130,6 +133,15 @@ class Launch(unittest.TestCase):
         (self.here / f"logs/{stage}-4242.err").write_text(got.stderr)
         return got
 
+    def rows_said(self, stage):
+        """What each row left behind, for a failure's message: these are made-up runs, so all of it may be shown."""
+        out = []
+        for r in sorted((self.here / stage / "rows").glob("*")):
+            out.append(f"-- {r.name}: " + "; ".join(f"{q.name}=[{q.read_text(errors='replace').strip()[-1500:]}]" for q in sorted(r.iterdir())))
+        out += [f"-- {q.relative_to(self.here)}: {q.stat().st_size} bytes, written {q.stat().st_mtime:.3f}" for q in sorted((self.here / "dev").rglob("*")) if q.is_file()]
+        v = os.statvfs("/dev/shm")
+        return "\n".join([f"-- /dev/shm now: {v.f_bavail * v.f_frsize >> 20} of {v.f_blocks * v.f_frsize >> 20} MiB and {v.f_favail} of {v.f_files} inodes free", *out[:12]])
+
     def fetch(self, stage):
         with open(self.pkg / f"fetch_{stage}.sh") as fh:
             return self.box("bash", "-s", "fetch", self.where.rpartition("/")[2], stdin=fh)
@@ -173,7 +185,7 @@ class Launch(unittest.TestCase):
         tg.subst(job, ('if [ "$STAGE" = smoke ]; then   # the nine', 'if false; then   # the nine'))   # the small program can't make configurations
         tg.subst(self.here / "sent.sha256", (old, sha(job)))
         got = self.job("smoke", lanes=2)
-        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr + self.rows_said("smoke"))
         rec = self.here / "smoke/records.json"
         doc = json.loads(rec.read_text())
         for d in doc["rows"].values():
