@@ -5,8 +5,9 @@
     python3 -B joint139/freeze139.py pilot  --setup DIR --out pilot-design.json
     python3 -B s5p_joint.py build-v --design pilot-design.json --out V.npz                      (the spread pilot's V)
     python3 -B joint139/setup139.py shifts G ...                                                (for each generator, after the director's line)
-    python3 -B joint139/freeze139.py design --setup DIR --v V.npz --shifts DIR --out design.json
-    python3 -B joint139/freeze139.py freeze --setup DIR --half DIR --design design.json --v V.npz --shifts DIR --run run.in.json --setup-charge H --out FREEZE.json
+    python3 -B joint139/freeze139.py design --setup DIR --pilot-design FILE --v V.npz --shifts DIR --out design.json
+    python3 -B joint139/runfile139.py run ...                                                    (in the commit that holds all files so far)
+    python3 -B joint139/freeze139.py freeze --setup DIR --fetched FILE --pilot-design FILE --design design.json --v V.npz --shifts DIR --run run.in.json --setup-charge H --out FREEZE.json
 
 Every command runs in the root of a checkout that lies beside two folders: ``../inputs`` (what ``gather`` made) and ``../run`` (the products of the power and
 calibration run, not there yet). The design names all files relative to that root. So its sha256 doesn't depend on the folder of the run, and the
@@ -14,10 +15,11 @@ evaluation can use the same design file wherever these three folders lie side by
 
 ``gather`` copies the 31 results made from the data and the 5 generator grids, each compared with the sha256 of its committed record, and writes inputs.tsv.
 ``pilot`` needs flux.json to say PASS, all 200 experiments, and the repeated pilot job to agree bit for bit.
-``design`` takes S, d1 and the factor from the shifts files, and every number that the declaration fixes from design139.RULES. Its last step is
+``design`` makes V again from the pilot's files, and takes S, d1 and the factor from the shifts files, and every number that the declaration fixes from design139.RULES. Its last step is
 design139.check, which the submission and every stopping program make again.
-``freeze`` reads every file again, compares the files with one another, works out the condition number of each W a second time, and lists every job with its
-seeds and its command.
+``freeze`` reads every file again, compares the files with one another, makes V, the design and the run file again, works out the condition number of each W
+a second time, and lists every job with its seeds and its command. It doesn't open the 80 half-simulation files, which stay closed (FIVE-TRUTHS.md of the
+closure tests): their sha256 comes from --fetched, the list that the fetch printed after "== FILES", whose own sha256 is the sum in the signed copy. It runs in the commit that the run file names, so run.in.json lies outside the checkout.
 
 MEASURES: properties of the simulation and of the method. It compares nothing with the data. It prints no value of a result.
 CANNOT AUTHORIZE: a frozen number (the director binds FREEZE.json), a job.
@@ -25,11 +27,16 @@ CANNOT AUTHORIZE: a frozen number (the director binds FREEZE.json), a job.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
+import io
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -201,6 +208,22 @@ def pilot(setup: Path) -> dict:
     return d
 
 
+def the_v(setup: Path, pilot_design: Path, v: Path) -> None:
+    """Stop unless ``v`` is what s5p_joint.py makes of this pilot: its design is made again from the files, and V again from the design, form check included.
+    The numbers may differ by 1e-10 of the spreads, because the last digits of a matrix product depend on the number of threads."""
+    if json.loads(pilot_design.read_text()) != pilot(setup):
+        raise Stop("the pilot's design is not what these files give")
+    with tempfile.TemporaryDirectory() as d:
+        with contextlib.redirect_stdout(io.StringIO()):
+            sj.main(["build-v", "--design", str(pilot_design), "--out", f"{d}/V.npz"])
+        with np.load(f"{d}/V.npz", allow_pickle=False) as a, np.load(v, allow_pickle=False) as b:
+            same = all(json.loads(str(a["meta"]))[k] == json.loads(str(b["meta"])).get(k) for k in ("design_sha256", "files_first_last"))
+            sd = np.sqrt(np.diag(a["V"]))
+            if not same or a["names"].tolist() != b["names"].tolist() or a["n"] != b["n"] or a["V"].shape != b["V"].shape \
+                    or not abs(a["shrinkage"] - b["shrinkage"]) <= 1e-10 or not np.all(np.abs(a["V"] - b["V"]) <= 1e-10 * np.outer(sd, sd)):
+                raise Stop(f"{v} was not made from this pilot")
+
+
 def the_shifts(folder: Path, v: Path) -> dict:
     """{generator: its record}, each for this V, cell list, hypothesis and grid, with the array file that it names."""
     out = {}
@@ -222,7 +245,7 @@ def the_shifts(folder: Path, v: Path) -> dict:
         else:
             good = r["outcome"] == "a factor" and T.factor(r["r"], 1.0) == (r["r"], F)     # F again from r, by the declared formula
         if not good:
-            raise Stop(f"shifts-{g}.json: outcome {r['outcome']!r} and factor {F} don't belong together")
+            raise Stop(f"shifts-{g}.json: r, factor and outcome don't belong together")
         out[g] = r
     return out
 
@@ -231,9 +254,10 @@ def why_not(r: dict) -> str:
     return r.get("why") or ("the second step is zero" if r["r"] is None else "r is 1 or more")
 
 
-def design(setup: Path, v: Path, shifts: Path) -> dict:
+def design(setup: Path, pilot_design: Path, v: Path, shifts: Path) -> dict:
     """The design of the power and calibration run and of the evaluation."""
     flux_passed(setup)
+    the_v(setup, pilot_design, v)
     files, found = table(), the_shifts(shifts, v)
     form = json.loads(json.dumps(T.product_form(bkg_sha(), pilot_code(setup), model_bands())))
     file = lambda g: pin(Path(shifts) / f"shifts-{g}.npz")  # noqa: E731
@@ -304,37 +328,69 @@ def jobs(run: dict) -> list:
     return out
 
 
-def freeze(setup: Path, half: Path, design_file: Path, v: Path, shifts: Path, run_file: Path, charge: float) -> dict:
-    d, run, files, found, flux = json.loads(design_file.read_text()), json.loads(run_file.read_text()), table(), the_shifts(shifts, v), flux_passed(setup)
-    if d != design(setup, v, shifts):
-        raise Stop("the design is not what these files give")
-    without = [g for g in G5 if d["nulls"][g].get("no_claim")]
-    named = {"design": str(design_file), "v": str(v)}
-    if run["schema"] != Q.SCHEMA or run["no_claim"] != without or any(run[k] != f"{run['repo']}/{p}" for k, p in named.items()):
-        raise Stop("the run file is for another design, V or list of generators")
-    wrong = [p for p in named.values() if run["pinned"][f"{run['repo']}/{p}"]["sha256"] != sha(p)]
+def fetched(path: Path, setup: Path) -> dict:
+    """{file: sha256} from the fetch's list, after every file but the half-simulation ones was compared with it. No other file may be there."""
+    out = {p: h for h, p in (ln.split("  ") for ln in path.read_text().splitlines())}
+    here = {str(p.relative_to(setup)): sha(p) for p in setup.rglob("*") if p.is_file()}
+    if here != {p: h for p, h in out.items() if not re.match("run/pairs/[^/]*-half/", p)}:
+        raise Stop(f"{setup} doesn't hold exactly the files of {path}")
+    return out
+
+
+ALWAYS = ("S", "test_cells", "condition_number_W", "factor", "outcome", "half_allowed")
+SIZES, SIZES_FOR_R = ("d1_size_W", "d2_size_W"), ("d1_size_W_for_r", "d2_size_W_for_r")
+MAYBE = ("r", "r_allowed", "why", *SIZES, "not_used", "ratios_for_r_sha256", *SIZES_FOR_R)
+
+
+def entries(g: str, r: dict, a: dict | None) -> dict:
+    """What FREEZE.json takes from one shifts record. ``a``: the generator's affected cells, which decide what the record must hold (declaration, section 6;
+    amendment 2, parts 2 and 5). r is formed again from the recorded sizes."""
+    changed = a is not None and a["affected"] and not a["no_claim"]
+    want = {*ALWAYS, *(() if a is None else ("r", "r_allowed", "why") if a["no_claim"] else ("r", "r_allowed", *SIZES)), *(("not_used", "ratios_for_r_sha256", *SIZES_FOR_R) if changed else ())}
+    wrong = want ^ {k for k in (*ALWAYS, *MAYBE) if k in r}
     if wrong:
-        raise Stop(f"the run file has another sha256 for {wrong[0]}")
+        raise Stop(f"shifts-{g}.json: missing, or there without a reason: {', '.join(sorted(wrong))}")
+    if a is not None and not a["no_claim"]:
+        first = T.factor(*(r[k] for k in SIZES))
+        if (r["r"], r["factor"]) != (T.factor(*(r[k] for k in SIZES_FOR_R)) if changed else first) or changed and r["not_used"]["r"] != first[0]:
+            raise Stop(f"shifts-{g}.json: r is not the ratio of the recorded sizes")
+    if changed and r["ratios_for_r_sha256"] != {f"{k}-{g}": sha(f"{FOR_R}/{k}-{g}-for-r-139.json") for k in rfiles139.KINDS}:
+        raise Stop(f"shifts-{g}.json: made with other changed ratio files")
+    return {k: r[k] for k in (*ALWAYS, *MAYBE) if k in want}
+
+
+def the_run(run: dict, design_file: Path, v: Path, shifts: Path) -> None:
+    """Stop unless runfile139.py makes the same run file again in this checkout, for the folders that the file names."""
+    again = json.loads(json.dumps(runfile139.run(run["repo"], run["root"], str(Path(run["repo"]).parent / "inputs"), str(design_file), str(v), str(shifts), Path.cwd())))
+    wrong = sorted(k for k in {*run, *again} if run.get(k) != again.get(k) or (k in run) != (k in again))
+    if wrong:
+        raise Stop(f"the run file has another {', '.join(wrong)} than runfile139.py gives here")
+
+
+def freeze(setup: Path, listed: Path, pilot_design: Path, design_file: Path, v: Path, shifts: Path, run_file: Path, charge: float) -> dict:
+    d, run, files, found, flux = json.loads(design_file.read_text()), json.loads(run_file.read_text()), table(), the_shifts(shifts, v), flux_passed(setup)
+    if d != design(setup, pilot_design, v, shifts):
+        raise Stop("the design is not what these files give")
     U, names, pz = sj.j_matrix({}, R.load_cells(CELLS)[0])
     with np.load(v, allow_pickle=False) as z:
         V, shrinkage, n = np.asarray(z["V"], float), float(z["shrinkage"]), int(z["n"])
-        if [str(x) for x in z["names"]] != names or n != S.PILOT_N or not np.all(np.isfinite(V)):
-            raise Stop("V is for other cells or another pilot")
-    gens, affected = {}, {}
+    gens, affected, products = {}, {}, fetched(listed, setup)
     for g, r in found.items():
         cells, cond = condition(g, V, U, pz)
         if cells != r["test_cells"] or abs(cond / r["condition_number_W"] - 1) > 1e-6:
             raise Stop(f"{g}: the condition number of W is not the recorded one")
-        gone = [p for p, h in r["inputs_sha256"].items() if sha(next(q for q in (half / f"run/pairs/{g}-half" / p, setup / f"run/pairs/{g}-quarter" / p, setup / "run/fits" / p, setup / "run/fits-for-r" / p) if q.exists())) != h]
-        if gone:
-            raise Stop(f"{g}: {gone[0]} is not the file that the shifts were made from")
-        keep = ("S", "test_cells", "condition_number_W", "d1_size_W", "d2_size_W", "d1_size_W_for_r", "d2_size_W_for_r", "r", "factor", "outcome", "why", "not_used", "r_allowed", "half_allowed", "ratios_for_r_sha256")
-        gens[g] = {k: r[k] for k in keep if k in r} | {"record": pin(shifts / f"shifts-{g}.json"), "arrays": pin(shifts / f"shifts-{g}.npz")}
+        for p, h in r["inputs_sha256"].items():
+            at = [q for q in (f"run/{d}/{p}" for d in (f"pairs/{g}-half", f"pairs/{g}-quarter", "fits", "fits-for-r")) if q in products]
+            if len(at) != 1 or products[at[0]] != h:
+                raise Stop(f"{g}: {p} is {'not the file that the shifts were made from' if at else 'not in the list of the fetch'}")
+        a = None
         if g != "mnvtune_v1":
             a = affected[g] = rfiles139.affected(g, Path(RATIOS), Path(CELLS))
             if a["no_claim"] and r["outcome"] != "no claim" or r["one_value"]["affected"] != a["affected"]:
                 raise Stop(f"{g}: the affected cells are not those of the ratio files")
+        gens[g] = entries(g, r, a) | {"record": pin(shifts / f"shifts-{g}.json"), "arrays": pin(shifts / f"shifts-{g}.npz")}
     rfiles139.same_lists(Path(SECOND), Path(RATIOS), Path(CELLS))
+    the_run(run, design_file, v, shifts)
     made = ratio_files()
     pinned = {p: h for p, h in runfile139.pinned(inputs_doc()).items()}
     weights = nullexp139.flux_weights(runfile139.FLUX)
@@ -347,9 +403,9 @@ def freeze(setup: Path, half: Path, design_file: Path, v: Path, shifts: Path, ru
                                                                    "further_entries_whose_shared_ratio_became_0": sum(len(m.get("shared_ratio_made_0_by_clarification_2", ())) for m in made.values())},
                                 "affected_cells": affected, "second_program": pin(SECOND), "changed_files_for_r": {p.name: sha(p) for p in sorted(Path(FOR_R).iterdir())} if Path(FOR_R).is_dir() else {},
                                 "flux_check": pin(setup / "run/flux.json") | {k: flux[k] for k in ("largest_offset", "limit", "pass", "effective_versions")},
-                                "V": pin(v) | {"experiments": n, "shrinkage": shrinkage}, "generators": gens},
+                                "V": pin(v) | {"pilot_design": pin(pilot_design), "experiments": n, "shrinkage": shrinkage}, "setup_products": pin(listed) | {"number": len(products)}, "generators": gens},
             "from_data": {n: {"on_scratch": p, "sha256": h} for n, (p, h) in files.items() if not n.startswith("grids/")},
-            "run": {"code_commit": run["commit"], "run_file": pin(run_file), "design": pin(design_file), "without_a_claim": without, "limits_node_hours": {"setup": S.LIMIT, "power_and_calibration": Q.LIMIT},
+            "run": {"code_commit": run["commit"], "run_file": pin(run_file), "design": pin(design_file), "without_a_claim": run["no_claim"], "limits_node_hours": {"setup": S.LIMIT, "power_and_calibration": Q.LIMIT},
                     "setup_charge_node_hours": charge, "status_folder": {"path": run["status"], "can_open": list(OPEN_TO), "log": FORGET}, "queue": run["queue"], "jobs": jobs(run)}}
 
 
@@ -362,7 +418,7 @@ def write(path: Path, value: dict) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    need = {"gather": ("--repeats",), "pilot": ("--setup",), "design": ("--setup", "--v", "--shifts"), "freeze": ("--setup", "--half", "--design", "--v", "--shifts", "--run")}
+    need = {"gather": ("--repeats",), "pilot": ("--setup",), "design": ("--setup", "--pilot-design", "--v", "--shifts"), "freeze": ("--setup", "--fetched", "--pilot-design", "--design", "--v", "--shifts", "--run")}
     for cmd, names in need.items():
         p = sub.add_parser(cmd, allow_abbrev=False)
         for n in (*names, "--out"):
@@ -378,10 +434,10 @@ def main(argv=None) -> int:
         if a.cmd == "gather":
             print(f"OK {gather(a.repeats, a.root, a.out)} files in {a.out}, each at its committed sha256")
             return 0
-        if any(p.is_absolute() for k, p in vars(a).items() if k in ("v", "shifts", "design")):
-            raise Stop("--v, --shifts and --design are given relative to the checkout, because the design names them so")
-        write(a.out, pilot(a.setup) if a.cmd == "pilot" else design(a.setup, a.v, a.shifts) if a.cmd == "design" else freeze(a.setup, a.half, a.design, a.v, a.shifts, a.run, a.setup_charge))
-    except (Stop, ValueError, KeyError, OSError, np.linalg.LinAlgError) as e:
+        if any(p.is_absolute() for k, p in vars(a).items() if k in ("v", "shifts", "design", "pilot_design")):
+            raise Stop("--v, --shifts, --design and --pilot-design are given relative to the checkout, because the design names them so")
+        write(a.out, pilot(a.setup) if a.cmd == "pilot" else design(a.setup, a.pilot_design, a.v, a.shifts) if a.cmd == "design" else freeze(a.setup, a.fetched, a.pilot_design, a.design, a.v, a.shifts, a.run, a.setup_charge))
+    except (Stop, ValueError, KeyError, OSError, np.linalg.LinAlgError, subprocess.CalledProcessError) as e:
         print(f"STOP {type(e).__name__}: {e}")
         return 3
     print(f"OK {a.out} {sha(a.out)}")

@@ -37,8 +37,8 @@ class Chain(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         cls.addClassCleanup(td.cleanup)
         h = cls.h = Path(td.name)
-        code, inputs, setup, half = h / "code", h / "inputs", h / "setup", h / "half"
-        for d in (code / "freeze", inputs, setup / "run/pilot-copy/started", setup / "run/pilot/started", half):
+        code, inputs, setup = h / "code", h / "inputs", h / "setup"
+        for d in (code / "freeze", inputs, setup / "run/pilot-copy/started", setup / "run/pilot/started"):
             d.mkdir(parents=True)
         for name in ("docs", "nd-unfolding"):
             (code / name).symlink_to(F.REPO / name)
@@ -84,22 +84,24 @@ class Chain(unittest.TestCase):
             for folder, node in (("pilot", "a"), ("pilot-copy", "b"))[:2 if seed < 2150040 else 1]:
                 np.savez_compressed(setup / "run" / folder / f"pilot_s{seed}.npz", xsec_flat=x, meta=json.dumps(meta))
                 (setup / "run" / folder / "started" / f"pilot_s{seed}.5.0").write_text(f"{node} x\n")
-        cls.setup, cls.half, cls.v, cls.shifts = setup, half, Path("freeze/V.npz"), Path("freeze")
-        F.write(Path("freeze/pilot-design.json"), F.pilot(setup))
+        cls.setup, cls.fetched, cls.v, cls.shifts, cls.pilot, cls.half = setup, h / "fetched.sha256", Path("freeze/V.npz"), Path("freeze"), Path("freeze/pilot-design.json"), {}
+        F.write(cls.pilot, F.pilot(setup))
         with contextlib.redirect_stdout(io.StringIO()):
             sj.main(["build-v", "--design", "freeze/pilot-design.json", "--out", str(cls.v)])
         with np.load(cls.v) as z:
             cls.V = z["V"]
         for i, g in enumerate(F.G5):
             cls.shift(i, g)
-        F.write(Path("freeze/design.json"), F.design(setup, cls.v, cls.shifts))
+        F.write(Path("freeze/design.json"), F.design(setup, cls.pilot, cls.v, cls.shifts))
+        rows = cls.half | {str(p.relative_to(setup)): sha(p) for p in setup.rglob("*") if p.is_file()}
+        cls.fetched.write_text("".join(f"{s}  {p}\n" for p, s in sorted(rows.items())))
         (code / "freeze/inputs.tsv").write_bytes((inputs / "inputs.tsv").read_bytes())
         git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t.invalid", *a], check=True, capture_output=True)  # noqa: E731
         git("init", "-q"), git("add", "-f", "."), git("commit", "-q", "-m", "x")
         cls.run_ = F.runfile139.run("@PW@/code", "@PW@/run", "@PW@/inputs", "freeze/design.json", str(cls.v), "freeze", code)
         cls.runfile = h / "run.in.json"
         cls.runfile.write_text(json.dumps(cls.run_))
-        cls.keep = {p: p.read_bytes() for d in (code / "freeze", h / "inputs/central", half, setup / "run/fits") for p in d.rglob("*") if p.is_file()} | {p: p.read_bytes() for p in (cls.runfile, setup / "run/flux.json")}
+        cls.keep = {p: p.read_bytes() for d in (code / "freeze", h / "inputs/central", setup / "run/fits") for p in d.rglob("*") if p.is_file()} | {p: p.read_bytes() for p in (cls.runfile, cls.fetched, setup / "run/flux.json")}
 
     @classmethod
     def shift(cls, i, g, **change):
@@ -112,18 +114,23 @@ class Chain(unittest.TestCase):
         arrays = {"S_J": np.where(dom, 0.01 * size, 0)} | ({} if i == 0 else {"D_J": np.where(dom, 0.02 * size, 0)})
         np.savez(npz, **arrays)
         used = {}
-        for folder, n in ((cls.half / f"run/pairs/{g}-half", "half"), (cls.setup / f"run/pairs/{g}-quarter", "quarter"), (cls.setup / "run/fits", "fit")):
+        used[f"half_{g}.npz"] = cls.half[f"run/pairs/{g}-half/half_{g}.npz"] = f"{i}" * 64       # freeze never looks for the file: there is none
+        for folder, n in ((cls.setup / f"run/pairs/{g}-quarter", "quarter"), (cls.setup / "run/fits", "fit")):
             folder.mkdir(parents=True, exist_ok=True)
             p = folder / f"{n}_{g}.npz"
             p.write_text(f"{n} {g}")
             used[p.name] = sha(p)
+        allowed = {"path": "file.md", "sha256": "0" * 64, "line": "x"}
         rs = {"genie_cv": 0.8, "genie_mec": 1.5, "nuwro_cv": 0.3, "gibuu_cv": 0.5}
         rec = {"schema": "joint139-shifts/1", "generator": g, "eavail_definition": R.MASS, "cells": {"sha256": sha(F.CELLS)}, "v_sha256": sha(cls.v), "hypothesis_sha256": sha(F.hypothesis(g)),
                "prediction": {"sha256": cls.grids[F.GRIDS[g]]}, "test_cells": int(dom.sum()), "condition_number_W": float(cond), "S": {"a": 0.1, "se": 0.01}, "inputs_sha256": used, "code_sha256": {"pairs": CODE, "this": {"x": "y"}},
-               "file": {"path": npz.name, "sha256": sha(npz)}, "factor": None, "outcome": "no step: the hypothesis is the simulation itself"}
+               "file": {"path": npz.name, "sha256": sha(npz)}, "half_allowed": allowed, "factor": None, "outcome": "no step: the hypothesis is the simulation itself"}
         if i:
-            f = T.factor(rs[g], 1.0)[1]
-            rec |= {"r": rs[g], "factor": f, "outcome": "no claim" if f is None else "a factor", "one_value": F.rfiles139.affected(g, Path(F.RATIOS), Path(F.CELLS))}
+            f, a = T.factor(rs[g], 1.0)[1], F.rfiles139.affected(g, Path(F.RATIOS), Path(F.CELLS))
+            rec |= {"r": rs[g], "factor": f, "outcome": "no claim" if f is None else "a factor", "one_value": a, "r_allowed": allowed, "d1_size_W": rs[g], "d2_size_W": 1.0}
+            if a["affected"]:
+                rec |= {"d1_size_W": 0.7, "d1_size_W_for_r": rs[g], "d2_size_W_for_r": 1.0, "not_used": {"r": 0.7, "why": "x"},
+                        "ratios_for_r_sha256": {f"{k}-{g}": sha(f"{F.FOR_R}/{k}-{g}-for-r-139.json") for k in ("F", "M2", "M4")}}
         Path(f"freeze/shifts-{g}.json").write_text(json.dumps(rec | change))
 
     def tearDown(self):
@@ -133,7 +140,7 @@ class Chain(unittest.TestCase):
                 p.write_bytes(body)
 
     def freeze(self):
-        return F.freeze(self.setup, self.half, Path("freeze/design.json"), self.v, self.shifts, self.runfile, 8.25)
+        return F.freeze(self.setup, self.fetched, self.pilot, Path("freeze/design.json"), self.v, self.shifts, self.runfile, 8.25)
 
     def edit(self, path, f):
         d = json.loads(Path(path).read_text())
@@ -206,7 +213,12 @@ class Chain(unittest.TestCase):
         self.assertEqual((len(sim["ratio_files"]), sim["clarification_2_of_amendment_2"]), (16, {"entries_not_set_back": 12, "further_entries_whose_shared_ratio_became_0": 24}))
         self.assertEqual({g: a["count"] for g, a in sim["affected_cells"].items()}, {"genie_cv": 1, "genie_mec": 2, "nuwro_cv": 0, "gibuu_cv": 6})      # clarification 2, section 4
         self.assertEqual((sim["cells"]["number"], sim["cells"]["gibuu_cv"], sim["V"]["experiments"]), (109, 72, 200))
-        self.assertEqual(sorted(sim["generators"]), sorted(F.G5))
+        self.assertEqual(sim["V"]["pilot_design"], {"path": "freeze/pilot-design.json", "sha256": sha(self.pilot)})
+        self.assertEqual(sim["setup_products"], {"path": str(self.fetched), "sha256": sha(self.fetched), "number": 240 * 2 + 1 + 3 * 5})
+        always = {"S", "test_cells", "condition_number_W", "factor", "outcome", "half_allowed", "record", "arrays"}
+        steps, changed = {"r", "r_allowed", "d1_size_W", "d2_size_W"}, {"not_used", "ratios_for_r_sha256", "d1_size_W_for_r", "d2_size_W_for_r"}
+        self.assertEqual({g: set(x) - always for g, x in sim["generators"].items()}, {"mnvtune_v1": set(), "nuwro_cv": steps} | dict.fromkeys(("genie_cv", "genie_mec", "gibuu_cv"), steps | changed))
+        self.assertTrue(all(always <= set(x) for x in sim["generators"].values()))
         self.assertEqual((len(z["from_data"]), z["run"]["without_a_claim"], z["run"]["limits_node_hours"], z["run"]["setup_charge_node_hours"]), (31, ["genie_mec"], {"setup": 12.0, "power_and_calibration": 240.0}, 8.25))
         self.assertEqual(z["run"]["code_commit"], self.run_["commit"])
         self.assertNotIn(str(F.REPO), json.dumps(z["run"]))
@@ -237,21 +249,67 @@ class Chain(unittest.TestCase):
             "other code": ("is not the file in this checkout", lambda: self.edit("freeze/shifts-nuwro_cv.json", lambda d: d["code_sha256"]["pairs"].update({first(CODE): "0" * 64}))),
             "another condition number": ("the condition number of W", lambda: self.edit("freeze/shifts-gibuu_cv.json", lambda d: d.update(condition_number_W=1.001 * d["condition_number_W"]))),
             "other affected cells": ("the affected cells are not", lambda: self.edit("freeze/shifts-gibuu_cv.json", lambda d: d["one_value"].update(affected=[1]))),
-            "a changed fit": ("fit_nuwro_cv.npz is not the file", lambda: (self.setup / "run/fits/fit_nuwro_cv.npz").write_text("x")),
-            "a changed half file": ("half_genie_cv.npz is not the file", lambda: (self.half / "run/pairs/genie_cv-half/half_genie_cv.npz").write_text("x")),
+            "a changed fit": ("doesn't hold exactly the files", lambda: (self.setup / "run/fits/fit_nuwro_cv.npz").write_text("x")),
+            "shifts from another fit": ("fit_nuwro_cv.npz is not the file", lambda: self.edit("freeze/shifts-nuwro_cv.json", lambda d: d["inputs_sha256"].update({"fit_nuwro_cv.npz": "0" * 64}))),
+            "shifts from another half file": ("half_genie_cv.npz is not the file", lambda: self.edit("freeze/shifts-genie_cv.json", lambda d: d["inputs_sha256"].update({"half_genie_cv.npz": "0" * 64}))),
+            "shifts from a file that wasn't fetched": ("extra.npz is not in the list", lambda: self.edit("freeze/shifts-genie_cv.json", lambda d: d["inputs_sha256"].update({"extra.npz": "0" * 64}))),
+            "a fit that is not in the list": ("doesn't hold exactly the files", lambda: self.fetched.write_text("".join(ln for ln in self.fetched.read_text().splitlines(True) if "fit_nuwro" not in ln))),
+            "no r_allowed": ("missing.*: r_allowed", lambda: self.edit("freeze/shifts-nuwro_cv.json", lambda d: d.pop("r_allowed"))),
+            "no half_allowed": ("missing.*: half_allowed", lambda: self.edit("freeze/shifts-mnvtune_v1.json", lambda d: d.pop("half_allowed"))),
+            "no not_used": ("missing.*: not_used", lambda: self.edit("freeze/shifts-genie_cv.json", lambda d: d.pop("not_used"))),
+            "no sizes for r": ("missing.*: d1_size_W_for_r, d2_size_W_for_r", lambda: self.edit("freeze/shifts-gibuu_cv.json", lambda d: [d.pop(f"d{k}_size_W_for_r") for k in (1, 2)])),
+            "changed files without a cell": ("without a reason: ratios_for_r_sha256", lambda: self.edit("freeze/shifts-nuwro_cv.json", lambda d: d.update(ratios_for_r_sha256={}))),
+            "other changed files": ("other changed ratio files", lambda: self.edit("freeze/shifts-gibuu_cv.json", lambda d: d["ratios_for_r_sha256"].update({"F-gibuu_cv": "0" * 64}))),
+            "r of the unchanged files": ("not the ratio of the recorded sizes", lambda: self.edit("freeze/shifts-gibuu_cv.json", lambda d: d.update(d1_size_W_for_r=0.7))),
+            "another r not used": ("not the ratio of the recorded sizes", lambda: self.edit("freeze/shifts-gibuu_cv.json", lambda d: d["not_used"].update(r=0.6))),
             "a changed result": ("are not the committed ones", lambda: ((self.h / "inputs/central/data_b-_j-.npz").chmod(0o600), (self.h / "inputs/central/data_b-_j-.npz").write_text("x"))),
             "a failed flux check": ("the flux check", lambda: self.edit(self.setup / "run/flux.json", lambda d: d.update({"pass": False}))),
             "a flux check above the limit": ("the flux check", lambda: self.edit(self.setup / "run/flux.json", lambda d: d.update(largest_offset=0.011))),
             "a changed design": ("the design is not what", lambda: self.edit("freeze/design.json", lambda d: d["nulls"]["genie_cv"].update(surrogate_seed0=1))),
-            "a run file for another design": ("another design, V or list", lambda: self.edit(self.runfile, lambda d: d.update(design="@PW@/code/freeze/other.json"))),
-            "a run file with another claim": ("another design, V or list", lambda: self.edit(self.runfile, lambda d: d.update(no_claim=[]))),
-            "a run file with another V": ("another sha256 for freeze/V.npz", lambda: self.edit(self.runfile, lambda d: d["pinned"]["@PW@/code/freeze/V.npz"].update(sha256="0" * 64)))}
+            "a run file for another design": ("another design than", lambda: self.edit(self.runfile, lambda d: d.update(design="@PW@/code/freeze/other.json"))),
+            "a run file with another claim": ("another no_claim than", lambda: self.edit(self.runfile, lambda d: d.update(no_claim=[]))),
+            "a run file with another V": ("another pinned than", lambda: self.edit(self.runfile, lambda d: d["pinned"]["@PW@/code/freeze/V.npz"].update(sha256="0" * 64))),
+            "no charge for a job": ("another queue_factor than", lambda: self.edit(self.runfile, lambda d: d.update(queue_factor={"regular": 0.0, "regular_1": 0.0}))),
+            "NuWro's file for GENIE": ("another hypotheses than", lambda: self.edit(self.runfile, lambda d: d["hypotheses"].update(genie_cv=d["hypotheses"]["nuwro_cv"]))),
+            "an input that isn't pinned": ("another pinned than", lambda: self.edit(self.runfile, lambda d: d["pinned"].pop(d["inputs"]["npz"]))),
+            "another commit": ("another commit than", lambda: self.edit(self.runfile, lambda d: d.update(commit="0" * 40))),
+            "an entry too many": ("another wait than", lambda: self.edit(self.runfile, lambda d: d.update(wait=0)))}
         for name, (why, spoil) in cases.items():
-            with self.subTest(name):
+            with self.subTest(name), mock.patch.object(F, "the_v"):                # V has its own test below; making it each time would take a minute more
                 spoil()
                 self.assertRaisesRegex((R.Stop, SystemExit), why, self.freeze)
                 self.tearDown()
         self.freeze()
+
+    def test_a_v_from_another_pilot(self):
+        """Doubled, with one number changed, or with another pilot design's sha256: neither the design nor FREEZE.json is made, though the shifts files are for this V."""
+        with np.load(self.v) as z:
+            a = {k: z[k] for k in z.files}
+        meta = json.loads(str(a["meta"]))
+        one = a["V"].copy()
+        one[3, 3] *= 1 + 1e-8
+        cases = {"twice": {"V": 2 * a["V"]}, "one number": {"V": one}, "another design": {"meta": json.dumps(meta | {"design_sha256": "0" * 64})},
+                 "other files": {"meta": json.dumps(meta | {"files_first_last": ["a", "b"]})}, "cells": {"names": a["names"][::-1]}, "n": {"n": 199}, "shrinkage": {"shrinkage": a["shrinkage"] + 1e-6}, "nan": {"V": a["V"] * np.nan}}
+        for name, change in cases.items():
+            with self.subTest(name):
+                np.savez(self.v, **a | change)
+                for g in F.G5:
+                    self.edit(f"freeze/shifts-{g}.json", lambda d: d.update(v_sha256=sha(self.v)))
+                for make in (lambda: F.design(self.setup, self.pilot, self.v, self.shifts), self.freeze):
+                    self.assertRaisesRegex(R.Stop, "was not made from this pilot", make)
+                self.tearDown()
+        self.edit(self.pilot, lambda d: d.update(v_ensemble_n=199))
+        self.assertRaisesRegex(R.Stop, "the pilot's design is not what", self.freeze)
+        self.tearDown()
+        a["V"] = a["V"] * (1 + 1e-14)                                              # the last digits, as with another number of threads
+        np.savez(self.v, **a)
+        F.the_v(self.setup, self.pilot, self.v)
+
+    def test_no_message_gives_a_value(self):
+        self.edit("freeze/shifts-genie_cv.json", lambda d: d.update(factor=2.512345))
+        with self.assertRaises(R.Stop) as e:
+            self.freeze()
+        self.assertEqual(str(e.exception), "shifts-genie_cv.json: r, factor and outcome don't belong together")
 
     def test_what_the_pilot_design_refuses(self):
         p = self.setup / "run/pilot-copy/pilot_s2150003.npz"

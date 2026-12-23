@@ -52,7 +52,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ND = HERE.parent
+ND, REPO = HERE.parent, HERE.parents[1]
 for _p in (HERE, ND):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
@@ -704,6 +704,9 @@ def main(argv=None) -> int:
             if rc:
                 return rc if rc > 0 else 128 - rc
         return 0
+    if a.cmd in ("submit", "end"):                                             # typed on the login node; a job is in the checkout already (job139.sh)
+        a.run, a.script = a.run.resolve(), a.script.resolve() if a.cmd == "submit" else None
+        os.chdir(REPO)                                                         # the design names its files relative to it, for this program and the stopping program
     run = Run(a.run)
     if a.cmd == "plan":
         for name, before in slots(run.c["no_claim"]):
