@@ -18,7 +18,8 @@ Those two programs do not look at a grid's pion mass, and they write the 135 MeV
   is the reader for a 139.57 run: it refuses every other file, so a file that s5p_truths.py or s5p_alt_ratios.py wrote without this check can't be
   used there either.
 * Each F, M2 and M4 file lists the test cells in which it has one value although its grid has more than one filled bin there, and those that were set
-  back with only one filled bin (amendment 2, part 1, and its clarification 1; ``one_value_cells``).
+  back with only one filled bin (amendment 2, part 1, and its clarification 1; ``one_value_cells``). In ``stats`` they list the cells in which nothing was left for
+  the bins without a ratio of their own, up to rounding, and those of them that s5p_truths alone would have set back: the cells that clarification 2 changed.
 * Each hypothesis file (J, F, M2, M4) must give back the generator's own integral in every test cell, to 1e-9 relative.
 
 MEASURES: ratios between fixed predictions. CANNOT AUTHORIZE: a job, or any statement about which prediction describes nature.
@@ -66,6 +67,7 @@ CELLS_SCHEMA = "joint139-cells/1"
 SCHEMA_OF = {"coarse": "s5p-coarse-ratio", "fine": "s5p-fine-ratio", "cond": "s5p-cond-ratio", "pt_pz_eavail": "s5e-shape-ratio", "eavailW": "s5e-shape-ratio"}
 KEYS = {"s5p-coarse-ratio": "rho", "s5p-cond-ratio": "rho", "s5p-fine-ratio": "rho_npz", "s5e-shape-ratio": "shape_ratio"}
 MARK = "joint139_reader"
+NOTHING = 1e-12                                                                # a remainder of at most this part of the cell's cross section is 0
 WAYS = ("set_back", "none_resolved", "set_back_one_bin")                    # one_value_cells: the first two are the affected cells of a file
 
 
@@ -145,6 +147,47 @@ def integral_error(num: np.ndarray, den: np.ndarray, rho: np.ndarray, edges: lis
     return float(np.max(np.abs(got / want - 1)))
 
 
+def fine_ratio(num, den, n_num, n_den, edges, cedges, only, real=s5p_truths.fine_ratio) -> tuple[np.ndarray, dict]:
+    """s5p_truths.fine_ratio, except that a remainder within NOTHING of 0 is 0 (amendment 2, clarification 2). The bins without a ratio of their own share what the
+    other bins leave of the generator's cross section in the cell. That is a difference of two sums: if nothing is left, it can come out as -2e-16 of the
+    cell, below the lower limit of 0, and the cell was set back to its overall ratio. Here those bins get the ratio 0, and the cell keeps the others."""
+    vol, cell = s5p_truths.volumes(edges).ravel(), s5p_truths.fine_cell_of_fine_grid(edges, cedges)
+    N, D = num.ravel() * vol, den.ravel() * vol
+    r = np.divide(N, D, out=np.zeros(N.size), where=D > 0)
+    low, high = s5p_truths.FINE_CLIP
+    own = (np.minimum(n_num.ravel(), n_den.ravel()) >= s5p_truths.FINE_N_MIN) & (N > 0) & (D > 0) & (r >= low) & (r <= high)
+    shares, nothing, kept = (D > 0) & ~own, np.zeros(only.size, bool), []
+    for c in np.flatnonzero(only):
+        i = cell == c
+        left, carry = N[i].sum() - N[i & own].sum(), D[i & shares].sum()
+        nothing[c] = carry > 0 and N[i].sum() > 0 and abs(left) <= NOTHING * N[i].sum()
+        if nothing[c] and not s5p_truths.FINE_FALLBACK_CLIP[0] <= left / carry <= s5p_truths.FINE_FALLBACK_CLIP[1]:
+            kept.append(int(c))
+    args = num, den, n_num, n_den, edges, cedges
+    rho, acc = real(*args, only & ~nothing)
+    if nothing.any():
+        inside = nothing[cell]
+        values, more = real(*args, nothing, fallback_clip=(-np.inf, np.inf))
+        if more["fine_cells_resolved"] != (own & inside).sum() or more["coarse_cells_reverted_to_coarse"]:
+            raise Stop("the bins with a ratio of their own are not s5p_truths' own")
+        rho[inside] = np.where(shares, 0.0, values)[inside]
+        for k in ("coarse_cells_carrying", "fine_cells_resolved", "fine_cells_fallback", "N_in_carrying_cells", "N_in_resolved_fine_cells"):
+            acc[k] += more[k]
+        acc |= {"max_abs_coarse_integral_error_rel": max(a["max_abs_coarse_integral_error_rel"] for a in (acc, more)), "rho_min": float(rho.min()),
+                "rho_max": float(rho.max()), "fraction_of_N_in_resolved_fine_cells": acc["N_in_resolved_fine_cells"] / acc["N_in_carrying_cells"]}
+    return rho, acc | {"remainder_counted_as_0": np.flatnonzero(nothing).tolist(), "changed_by_the_remainder_rule": kept}
+
+
+@contextlib.contextmanager
+def nothing_left_is_zero():
+    """s5p_truths, which other work pins and which doesn't change, uses fine_ratio above."""
+    real, s5p_truths.fine_ratio = s5p_truths.fine_ratio, fine_ratio
+    try:
+        yield
+    finally:
+        s5p_truths.fine_ratio = real
+
+
 def one_value_cells(name: str, num: Path, den: Path, rho: np.ndarray, cells: list, reverted: int) -> dict:
     """The test cells in which more than one bin of this file's grid is filled and all of those bins have the same ratio, by the way it happened (JOINT-139,
     amendment 2, part 1). ``set_back``: the program gave the cell its overall ratio. ``none_resolved``: no bin has a ratio of its own. A third list,
@@ -161,7 +204,8 @@ def one_value_cells(name: str, num: Path, den: Path, rho: np.ndarray, cells: lis
         only = np.zeros(243, bool)
         only[c] = True
         args = (x, y, *counts, edges, CEDGES, only)
-        acc = (s5p_truths.fine_ratio(*args) if merge == 1 else s5p_truths.mid_ratio(*args, merge))[1]
+        with nothing_left_is_zero():
+            acc = (s5p_truths.fine_ratio(*args) if merge == 1 else s5p_truths.mid_ratio(*args, merge))[1]
         here, back = (where == c) & filled, acc["coarse_cells_reverted_to_coarse"]
         if len(np.unique(bin_of[here])) == 1:
             if back:
@@ -195,7 +239,7 @@ def build(name: str, grids: Path, out_dir: Path, cells_file: Path | None = None)
         if kind == "fine":
             args += ["--rho-out", f"{tmp}/rho.npz", "--merge", str(merge)]
         tool = s5p_alt_ratios if kind in ("pt_pz_eavail", "eavailW") else s5p_truths
-        with contextlib.redirect_stdout(io.StringIO()):
+        with contextlib.redirect_stdout(io.StringIO()), nothing_left_is_zero():
             if tool.main(args) != 0:
                 raise Stop(f"{tool.__name__} failed")
         r = json.loads(Path(tmp, "r.json").read_text())
@@ -257,6 +301,8 @@ def read_ratio(path: Path) -> dict:
     # P1 and P2 share their grids, and so do F, M2 and M4 of a generator: what was built is compared as well
     kind, merge = (r.get("build") or {}).get("kind"), (r.get("build") or {}).get("merge")
     resolution = f"merged x{merge}" if merge in (2, 4) else None
+    if kind == "fine" and not {"remainder_counted_as_0", "changed_by_the_remainder_rule"} <= set(r["stats"]):
+        raise ValueError(f"{path}: made before a remainder within 1e-12 of 0 counted as 0 (amendment 2, clarification 2)")
     if name not in FILES or (kind, merge) != (FILES[name][0], FILES[name][3]) or schema != SCHEMA_OF[kind] or r["stats"].get("resolution") != resolution \
             or [(r.get(s) or {}).get("sha256") for s in ("numerator", "denominator")] != [products[p] for p in FILES[name][1:3]]:
         raise ValueError(f"{path}: its name {name!r} does not belong to its grids or to what was built")
