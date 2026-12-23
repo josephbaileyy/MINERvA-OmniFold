@@ -113,6 +113,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",
+    # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
+    "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
+        "One look at version 2's background file, read-only (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
