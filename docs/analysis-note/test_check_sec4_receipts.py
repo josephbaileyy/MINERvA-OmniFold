@@ -37,15 +37,10 @@ def test_self_test_rejects_every_perturbation():
     assert all(obj == json.loads(raw) for raw, obj in chk._JSON_CACHE.items()), "a cached JSON object was mutated"
 
 
-ALSO_FAILS = {  # perturbed label -> other rows that read the same printed value
-    "statistical block median (Q_R, S1)": {"trim: Sec. 3.3's budget sentence repeats the budget table's medians"},
-}
+ALSO_FAILS: dict[str, set[str]] = {}  # perturbed label -> other rows that read the same printed value (none since 2026-12-23)
 
 
 @pytest.mark.parametrize("name,old,new,label", [
-    # Since the short paper's retirement (2026-11-21) the paper's values bind in the note's Table tab:uq and in the primer
-    ("sec3_strategy.tex", r"Statistical bootstrap & 0.676 &", r"Statistical bootstrap & 0.686 &",
-     "statistical block median (Q_R, S1)"),
     # The background-closure values bind in the note since the targeted round moved the paper's paragraph there
     # The trim round (2026-12-08) reworded the highest-W sentence and moved the other-cells clause to records_r11_trim.tex
     # Q12 (2026-12-12) moved the highest-W sentence to app_bkg_closure.tex (printed App. B); Q12b (2026-12-13) withdrew
@@ -58,16 +53,15 @@ ALSO_FAILS = {  # perturbed label -> other rows that read the same printed value
      "negative-weight residual, other (E_avail, W) cells (VL151)"),
     ("sec3_strategy.tex", r"purity result is $3.5\%$ to $4.1\%$ low", r"purity result is $3.5\%$ to $4.3\%$ low",
      "purity bias, highest-W cells (VL149)"),
-    # The Sec. 5 rewrite (2026-12-08): the shape-only and rate-only distances bind PRs #1874 and #1875's receipts and
-    # regenA's shape log; the projection bound, regenA2's
-    ("sec5_xsec.tex", r"of 426 for 204 degrees", r"of 428 for 204 degrees",
-     "S5R-P4 Sec. 5.1: V_pub shape-only chi2 and its ndf, J at X_pub, published edges (regenA e_P3_shape.log)"),
-    ("sec5_xsec.tex", r"and 4533 with ours", r"and 4535 with ours",
-     "S5R-P5 Sec. 5.1: Q_R shape-only chi2, J at E_R, direct inverse (PR #1874 PRIMARY Jacobian shape)"),
-    ("sec5_xsec.tex", r"of 0.045 and 0.041.", r"of 0.047 and 0.041.",
-     "S5R-P6 Sec. 5.1: rate-only chi2, V_pub on the published edges (PR #1875) and Q_R (PR #1874 PRIMARY)"),
-    ("sec5_xsec.tex", r"projections are within $2.5\%$ of", r"projections are within $2.4\%$ of",  # a false bound
-     "S5R-P1 Sec. 5.1: projection ratios through the peak and tails within 2.5%, the bound (regenA2)"),
+    # Version 2 (2026-12-23): Sec. 5.1's comparison over an assumed correlation and Sec. 5.2's definition ratio
+    ("sec5_xsec.tex", r"from $0.560$ and from $0.608$ up to 1.", r"from $0.560$ and from $0.609$ up to 1.",
+     "S5R-P12 Sec. 5.1: the rho from which the shapes are above the limit, both covariances converted at Ref. [7]'s values and at "
+     "ours (rho-scan placement.tsv, cutoff 1e-15)"),
+    ("sec5_xsec.tex", r"they do for $\rho$ from $0.608$ to 1.", r"they do for $\rho$ from $0.609$ to 1.",
+     "S5R-P13 Sec. 5.1: the rho from which all three conversions put the shapes above the limit (rho-scan placement.tsv, cutoff 1e-15)"),
+    ("sec5_xsec.tex", r"ours gives $0.15\%$ more in the second", r"ours gives $0.16\%$ more in the second",
+     "S5R-31 Sec. 5.2: the two definitions of E_avail give the same prior population in the first cell and 0.15% more in the second, "
+     "unchanged by Eq. (1)'s open choices (defratio.json v2/asc)"),
 ])
 @needs_receipts
 def test_a_wrong_printed_value_fails(name, old, new, label):
@@ -182,37 +176,25 @@ def test_a_wrong_integral_macro_fails():
     assert rows["total integral uncertainty (Q_R)"] is False
 
 
-S6_INT = next(lab for lab, _, _, _ in chk.OOFVC_CLAIMS if lab.startswith("S6-INT "))
-S6_HARD = r"et al.~\cite{MINERvA:2021owq} to about $1\%$"
+# 2026-12-23 (version 2): Sec. 6 no longer prints the separate unfolding's integral, so S6-INT and its tests are gone. Sec. 1
+# still rounds \ratioTot, now checked against the five-observable result (V2F-6).
 RATIO_RE = r"(\\newcommand\{\\ratioTot\}\{)[0-9.]+(\})"
 
 
 @needs_receipts
-@pytest.mark.parametrize("plant", ["sec6 says 2%", "ratioTot 1.020", "ratioTot 1.015 (a tie)", "sec6 sentence twice"])
-def test_s6_int_binds_the_sec6_integral_to_ratio_tot(plant):
+@pytest.mark.parametrize("ratio", ["1.020", "1.015", "0.990"])
+def test_the_introductions_integral_percentage_is_bound(ratio):
+    lab = next(r[0] for r in chk.V2_FRONT_CLAIMS if r[0].startswith("V2F-6 "))
     src = chk.load()
-    assert dict((lab, good) for lab, good, _ in chk.evaluate(src))[S6_INT] is True, "control: S6-INT passes at HEAD"
-    assert chk.text("sec6_conclusions.tex", src).count(S6_HARD) == 1
+    assert dict((x, good) for x, good, _ in chk.v2_front_claims(src))[lab] is True, "control"
     assert len(re.findall(RATIO_RE, src["values.tex"])) == 1
-    if plant == "sec6 says 2%":
-        src["sec6_conclusions.tex"] = chk.text("sec6_conclusions.tex", src).replace(S6_HARD, S6_HARD.replace("$1", "$2"))
-    elif plant == "sec6 sentence twice":
-        t = chk.text("sec6_conclusions.tex", src)
-        i = t.index("A separate unfolding of the two muon momenta alone")
-        src["sec6_conclusions.tex"] = t + " " + t[i:t.index(".", t.index(S6_HARD)) + 1]
-    else:
-        v = plant.split()[1]
-        src["values.tex"] = re.sub(RATIO_RE, lambda m: m.group(1) + v + m.group(2), src["values.tex"])
-    assert dict((lab, good) for lab, good, _ in chk.evaluate(src))[S6_INT] is False
+    src["values.tex"] = re.sub(RATIO_RE, lambda m: m.group(1) + ratio + m.group(2), src["values.tex"])
+    assert dict((x, good) for x, good, _ in chk.v2_front_claims(src))[lab] is False
 
 
-def test_s6_int_rounds_in_decimal_and_refuses_an_exact_half():
-    def run(pct, ratio):
-        s = {"sec6_conclusions.tex": "Ruterbories et al.~\\cite{MINERvA:2021owq} to about $" + pct + "\\%$, with",
-             "values.tex": "\\newcommand{\\ratioTot}{" + ratio + "}"}
-        return chk._sec6_integral_pct(s)
-    assert run("1", "1.010") and run("1", "1.014") and run("2", "1.016")
-    assert not run("1", "1.016") and not run("1", "1.015") and not run("2", "1.015") and not run("1", "0.990")
+def test_the_whole_percent_rounds_in_decimal_and_refuses_an_exact_half():
+    assert [chk._whole_percent(x) for x in ("1.010", "1.014", "1.016", "0.990")] == [1, 1, 2, -1]
+    assert chk._whole_percent("1.015") is None and chk._whole_percent("1.025") is None
 
 
 def _uncached_text(src: str) -> str:

@@ -354,13 +354,16 @@ def two_p_two_h(figs: dict, proj: dict, agr: dict) -> dict:
     clear = more > 2 * unc                                                    # ANSWER.md, Part 1: more than twice its own uncertainty
     if hold and clear and 1 <= float(f"{share:.0f}") <= 99:
         part = "about half" if 45 <= share <= 55 else rf"about ${share:.0f}\%$"
+        remains = (more - (sum(tot[:3]) - sum(cv[:3]))) / unc                 # director, 2026-12-23: what 2p2h leaves of the gap, in our uncertainties
+        what_remains = (". What remains of the gap is less than our uncertainty." if remains < 0.5 else
+                        ". What remains of the gap is about the size of our uncertainty." if remains <= 1.5 else ", so the origin of the rest is undetermined.")
         text = (rf"Adding 2p2h to the model closes {part} of the low-recoil gap. B{below[1:]}, the data exceed GENIE 2.12.10 by "
                 rf"${min(gap):.1f}\%$ to ${max(gap):.1f}\%$, and adding the Valencia 2p2h contribution closes ${share:.0f}\%$ of the gap in the cross section "
                 rf"integrated over this range (Fig.~\ref{{fig:modedecomp}}). These are central values. The gap is {with_sigma(more / sum(cv[:3]), unc / sum(cv[:3]))} "
                 "of the GENIE 2.12.10 prediction. In this range, the largest remaining gap, relative to "
                 rf"the prediction, is at ${interval(EAVAIL, EAV[k], EAV[k + 1], 'GeV')}$. In the \SI{{135}}{{MeV}} version of this analysis, we varied two GENIE pion "
                 r"final-state-interaction parameters, for inelastic scattering and for absorption, one at a time by one standard deviation. Each moved the "
-                r"prediction there by less than $1\%$, so the origin of the rest is undetermined.")
+                r"prediction there by less than $1\%$" + what_remains)
         cap = f"Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes {part} of the gap between {ours_is} and the central prediction, integrated {below}."
     else:
         x, y = ([a / b for a, b in zip(ours[:3], q)] for q in (cv, tot))
@@ -866,6 +869,14 @@ def self_test() -> int:
     say(z["vp-PASSAGE-2p2h-caption"] == "Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap between the five-observable result, summed over "
         r"the other observables, and the central prediction, integrated below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$.", "the 2p2h caption")
     say(r"about $70\%$ of the low-recoil" in two_p_two_h(made_up_figures(y[0], closed=0.7), y[0], y[1])["vp-PASSAGE-2p2h"], "a share of 70% is not called half")
+    for closed, remains, end in ((0.9, 0.35, ". What remains of the gap is less than our uncertainty."),
+                                 (0.7, 1.05, ". What remains of the gap is about the size of our uncertainty."),
+                                 (0.5, 1.75, ", so the origin of the rest is undetermined.")):
+        g = made_up_figures(y[0], closed=closed)
+        d = g["two_p_two_h"]
+        left = (sum(d["ours"][:3]) - sum(d["genie_mec"][:3])) / sum_sigma(y[0]["views"]["P-Eav"], (0, 1, 2))
+        say(abs(left - remains) < 0.01 and two_p_two_h(g, y[0], y[1])["vp-PASSAGE-2p2h"].endswith(r"moved the prediction there by less than $1\%$" + end),
+            f"2p2h leaves {remains} of our uncertainty: the sentence for that")
     for what, kw in (("ours below GENIE in one bin", {"below": (1.25, 1.2, 0.95)}), ("2p2h closes more than the gap", {"closed": 1.2}), ("a share that rounds to 0%", {"closed": 0.004}),
                      ("a gap within its uncertainty", {"below": (1.03, 1.03, 1.03)})):
         u = two_p_two_h(made_up_figures(y[0], **kw), y[0], y[1])
