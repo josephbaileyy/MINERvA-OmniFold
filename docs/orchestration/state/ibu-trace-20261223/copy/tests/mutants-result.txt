@@ -21,9 +21,8 @@ KILLED	read-back: get rc ignored	test_a_tape_read_that_ends_with_an_error_is_not
 KILLED	stop code after sending is 9	test_a_failing_hsi_command_never_gives_the_final_name
 KILLED	a failed rename goes unseen	test_a_failing_hsi_command_never_gives_the_final_name
 KILLED	unpack: digest not compared	test_unpack_refuses_anything_else
+KILLED	launcher: no stop-file gate	test_the_stop_file_refuses_everything
+KILLED	launcher: a stop file that is a link passes	test_the_stop_file_refuses_everything
+KILLED	launcher: another stop file	test_the_stop_file_refuses_everything
 KILLED	unpack: names not compared	test_unpack_refuses_anything_else
-23 faults and 1 control; not as expected: 0
-
-real	1m50.416s
-user	0m24.964s
-sys	0m15.511s
+26 faults and 1 control; not as expected: 0

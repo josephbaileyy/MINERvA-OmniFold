@@ -1,6 +1,6 @@
 # C2's development runs K1: the launch (c2-dev-20261223)
 
-**State: the smoke is complete (job 63747484); `main` waits for its GO.** estimators, 2026-12-23.
+**State: the smoke is complete (job 63747484); `main` was submitted on 23 December at 10:55Z; `products` waits for K1 and its GO.** estimators, 2026-12-23.
 
 200 pseudo-experiment runs choose C2's setting: nine settings and B0, 20 seeds each (`smooth_dev.py`, K1). The first of them is C2's first counted run.
 
@@ -28,7 +28,7 @@ tier3-design's clarification 7 (#2749, on main as 064c3a791cf64ee26addbecfe1fe1d
 - **Price check:** twice the smoke's time for each row's class, summed, divided by the lanes, plus the smoke's own hours. Above 11.4: director. `records.py plan` computes both, and says how many rows can start in time.
 - **Lanes in a redo:** from the largest peak of any stage so far. After a STOP a redo needs a clearance: if memory ran out although the rule was kept, that is the director's and tier3-design's.
 - **What may be read before K1 is complete:** exit code, time, peak memory, refusal, which overlap test. `records.py` takes nothing else, and a run's stdout stays at NERSC unread.
-- **A row that ends with an error although its product is there:** the product isn't used until tier3-design and the director have seen the row's error output (the director, 23 December).
+- **A row that has a product, but an exit code other than 0 or none:** the product isn't used until tier3-design and the director have seen the row's error output (the director, 23 December). `exit_codes.py` lists these rows; see below.
 - **A max_iter refusal is a result** and isn't run again. If the smoke takes the full overlap test, tier3-design hears it.
 - **From the smoke's first row on, no program changes.** If one has to, no row counts, and it goes to the director.
 
@@ -48,12 +48,21 @@ The director:
 
 ## Before the results are read
 - `smooth_select.py` (#2743) is on main.
+- **`exit_codes.py` lists the rows that have to be cleared,** from what the fetch of every stage printed, smoke and redos included:
+
+      python3 -I -B exit_codes.py <s.out of smoke> <s.out of main> [<s.out of redo1> ...]
+
+  A row is listed if it has a product and an exit code other than 0 or none. Neither "no STOP" nor "K1 COMPLETE" shows such a row: `job.sh` writes no STOP for a row that ends in the last 120 s, `records.py` counts every
+  product, and a redo leaves out a row that has one. Also listed: a refusal whose exit code isn't 1, a row with results in two stages, and a row without a result.
+  The list goes into the form for `products`. That form isn't signed, and `smooth_select.py` doesn't run, until the list is empty or the director and tier3-design have cleared each row.
 - Every refused row is compared with sacct: its job ran and ended as the record says (tier3-design).
 
 ## Files
 `mk_c2dev.py` writes the queue, the launchers and the submit scripts, and `--check` compares them. The launchers are purity139's with other names and pins. `main` is generated after the smoke, from its `records.json` (d23a8c757d3798a20f97ff9b76720b1a4035bc2297836e5d3ec929c42024c79a), which its fetch printed. `ROOT` names the one folder on scratch: at most 2,500 files and 1 GiB.
 
 **Tests:** `tests/test_c2dev.py` runs all stages at the real paths in a closed box: 16 pass. Real there: the submit scripts, the job, `smooth_dev.py`, and in the smoke both programs. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, and in `main` the two programs.
+
+`tests/test_exit_codes.py` (8 tests) checks `exit_codes.py`, among others on what the real `records.py` writes. 26 faults planted by hand, one at a time, were all caught.
 
 `tests/test_records.py` (20 tests) and `tests/faults_records.py` (82 planted faults, all caught; it first runs an unchanged copy) check `records.py`. A Codex task wrote them.
 

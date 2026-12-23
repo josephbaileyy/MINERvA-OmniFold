@@ -28,7 +28,7 @@ python3 -I -B unpack_ibutrace.py <OUT>/s.out <new directory>        # ibuhome on
 ```
 No retry. The launcher is the copyhome package's, built by its own `connect()`: the same gates, snapshot and single connect.
 
-**Tests** (local, with a stand-in for the tape): `python3 -B tests/test_ibutrace.py`, 18 tests. `python3 -B tests/mutants_ibutrace.py` plants
-23 faults; all were caught and the harmless control passed (`tests/mutants-result.txt`). They cannot show how NERSC's `hsi` behaves. The same `put -`,
+**Tests** (local, with a stand-in for the tape): `python3 -B tests/test_ibutrace.py`, 19 tests. `python3 -B tests/mutants_ibutrace.py` plants
+26 faults; all were caught and the harmless control passed (`tests/mutants-result.txt`). They cannot show how NERSC's `hsi` behaves. The same `put -`,
 `get -`, `hashcreate`, `hashverify` and `mv` ran there on 2026-12-06 with exit code 0
 (`2d-closeout/cov2d-purge-audit-20261206/protected-stream-20261206T181015Z/`).
