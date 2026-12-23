@@ -103,3 +103,30 @@ mutants: 93 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 93
 validate: 93 of 93 mutants apply exactly once
 # --validate at d61d0c1751697bec66d2635e07920ca2905b1c4e (only the launcher's pins changed; no rerun of the 93, director 2026-12-23), rc=0 end=2026-12-23T10:47:36Z verbatim:
 validate: 93 of 93 mutants apply exactly once
+# --only of the login's 10 at f18066dc326b9a107da74ca226ffc3889b9be267 (the sparse deploy), 2026-12-23, verbatim:
+copy-check: 22 package files = git ls-tree f18066dc326b9a107da74ca226ffc3889b9be267
+baseline head=f18066dc326b9a107da74ca226ffc3889b9be267 rc=0 failed=[] seconds=14.2
+baseline census: clone (61, []), live (61, [])
+BASELINE PASS
+dexists	KILLED	rc=1 by=test_deploy_refuses_an_existing_deploy_or_stage seconds=13.2	login_g0.sh: deploy over an existing deploy or stage
+ancestor	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=12.8	login_g0.sh: an M not on origin/main deployed
+dbound	KILLED	rc=1 by=test_deploy,test_deploy_refuses_m_off_main_and_changed_bytes seconds=12.5	login_g0.sh: deploy does not check the bound files
+dsparse	KILLED	rc=1 by=test_deploy_holds_only_the_package_and_the_manifests seconds=12.6	login_g0.sh: the whole repository deployed
+dmax	KILLED	rc=1 by=test_deploy_stops_above_its_file_limit seconds=13.4	login_g0.sh: no limit on the deploy's files
+dstage	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script,test_a_failing_hsi_is_recorded_and_the_job_still_goes,test_deploy,test_no_hsi_stops_before_w_and_the_sbatch,test_no_sbatch_argument_requests_gpu_debug,test_submit_accepts_a_gpu_debug_variant_and_a_node_range,test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back,test_submit_readback_mismatches_cancel,test_submit_refusals seconds=12.1	login_g0.sh: deploy leaves no stage
+bhead	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit seconds=12.8	login_g0.sh: a deploy not at M accepted
+bclean	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit seconds=12.3	login_g0.sh: a dirty deploy accepted
+bsums	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=12.7	login_g0.sh: the bound files' sums not checked
+sbound	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit,test_submit_refusals seconds=15.0	login_g0.sh: submit does not check the bound files
+mutants: 10 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 10
+# --only of 3 at cd950aac4d181917c4745ba2224304bf16f4b1d4 (NERSC-STOP, the list), 2026-12-23, verbatim:
+copy-check: 23 package files = git ls-tree cd950aac4d181917c4745ba2224304bf16f4b1d4
+baseline head=cd950aac4d181917c4745ba2224304bf16f4b1d4 rc=0 failed=[] seconds=16.1
+baseline census: clone (62, []), live (62, [])
+BASELINE PASS
+stopfile	KILLED	rc=1 by=test_the_stop_file_refuses_every_mode seconds=14.3	connect_g0.sh: the NERSC-STOP file ignored
+snap	KILLED	rc=1 by=test_a_changed_fetch_is_refused_at_the_snapshot,test_a_changed_login_is_refused_at_the_snapshot seconds=13.0	connect_g0.sh: a login or fetch off its pin sent
+gboundgen	KILLED	rc=1 by=test_a_good_run_produces_and_records,test_a_producer_failure_exits_4,test_a_python_without_uproot_stops_before_the_producer,test_the_bound_list_is_what_the_job_reads_from_the_m_deploy seconds=13.8	make_g0_fleet.py: generators.tsv left unbound
+mutants: 3 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 3
+# --validate at 68e94247be2f362624a45fcd29ff2ad90ac30ece, verbatim:
+validate: 96 of 96 mutants apply exactly once

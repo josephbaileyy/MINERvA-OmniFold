@@ -1,5 +1,5 @@
-# The three test suites at d61d0c1751697bec66d2635e07920ca2905b1c4e, on this machine (fleet python 3, x86_64), 2026-12-23. Each: python3 -B <suite> -v. Bodies verbatim.
-## test_read_g0 start=2026-12-23T10:47:02Z end=2026-12-23T10:47:02Z rc=0 skipped=0
+# The four test suites at 68e94247be2f362624a45fcd29ff2ad90ac30ece, on this machine (fleet python 3, x86_64), 2026-12-23. Each: python3 -B <suite> -v. Bodies verbatim.
+## test_read_g0 start=2026-12-23T11:53:56Z end=2026-12-23T11:53:57Z rc=0 skipped=0
 test_absent_with_tar_absent_or_resized_is_a_regeneration (__main__.Carry.test_absent_with_tar_absent_or_resized_is_a_regeneration) ... ok
 test_absent_with_tar_at_its_size_is_carried_with_a_known_source (__main__.Carry.test_absent_with_tar_at_its_size_is_carried_with_a_known_source) ... ok
 test_absent_without_tar_line_is_incomplete (__main__.Carry.test_absent_without_tar_line_is_incomplete) ... ok
@@ -40,10 +40,10 @@ test_each_planted_case_stops_its_check_with_its_rule_id (__main__.StopRules.test
 test_every_reader_stop_reason_has_a_known_id (__main__.StopRules.test_every_reader_stop_reason_has_a_known_id) ... ok
 
 ----------------------------------------------------------------------
-Ran 38 tests in 0.212s
+Ran 38 tests in 0.315s
 
 OK
-## test_g0_produce start=2026-12-23T10:47:02Z end=2026-12-23T10:47:22Z rc=0 skipped=0
+## test_g0_produce start=2026-12-23T11:53:57Z end=2026-12-23T11:54:32Z rc=0 skipped=0
 test_absent_input_and_absent_tar_is_carry_regeneration (__main__.GeneratorsAndHpss.test_absent_input_and_absent_tar_is_carry_regeneration) ... ok
 test_absent_input_with_the_tar_is_carry_hpss (__main__.GeneratorsAndHpss.test_absent_input_with_the_tar_is_carry_hpss) ... ok
 test_d_rows_carry_size_and_mtime (__main__.GeneratorsAndHpss.test_d_rows_carry_size_and_mtime) ... ok
@@ -97,10 +97,10 @@ test_var_length_differs_from_sz_c1 (__main__.StopCases.test_var_length_differs_f
 test_wider_fps_split_passes_with_the_differences_reported (__main__.StopCases.test_wider_fps_split_passes_with_the_differences_reported) ... ok
 
 ----------------------------------------------------------------------
-Ran 51 tests in 20.106s
+Ran 51 tests in 35.352s
 
 OK
-## test_g0_fleet start=2026-12-23T10:47:02Z end=2026-12-23T10:47:15Z rc=0 skipped=0
+## test_g0_fleet start=2026-12-23T11:53:56Z end=2026-12-23T11:54:31Z rc=0 skipped=0
 test_a_failed_job_still_fetches_what_exists (__main__.Fetch.test_a_failed_job_still_fetches_what_exists) ... ok
 test_a_linked_file_is_left_out (__main__.Fetch.test_a_linked_file_is_left_out) ... ok
 test_every_fetched_name_passes_the_launchers_member_check (__main__.Fetch.test_every_fetched_name_passes_the_launchers_member_check) ... ok
@@ -145,14 +145,17 @@ test_the_held_block_is_found_among_others (__main__.Launcher.test_the_held_block
 test_the_step_rc_is_the_exit (__main__.Launcher.test_the_step_rc_is_the_exit) ... ok
 test_the_step_rechecks_the_cert (__main__.Launcher.test_the_step_rechecks_the_cert)
 the gate's read passes (6 h); the step's own read (WALL + 300 = 2100 s needed) sees 1000 s: no contact, rc 4 ... ok
+test_the_stop_file_refuses_every_mode (__main__.Launcher.test_the_stop_file_refuses_every_mode) ... ok
 test_usage_refusals (__main__.Launcher.test_usage_refusals) ... ok
 test_window_refusals (__main__.Launcher.test_window_refusals) ... ok
 test_a_child_that_reads_stdin_cannot_eat_the_script (__main__.Login.test_a_child_that_reads_stdin_cannot_eat_the_script) ... ok
 test_a_dirty_or_moved_deploy_is_refused_at_submit (__main__.Login.test_a_dirty_or_moved_deploy_is_refused_at_submit) ... ok
 test_a_failing_hsi_is_recorded_and_the_job_still_goes (__main__.Login.test_a_failing_hsi_is_recorded_and_the_job_still_goes) ... ok
 test_deploy (__main__.Login.test_deploy) ... ok
+test_deploy_holds_only_the_package_and_the_manifests (__main__.Login.test_deploy_holds_only_the_package_and_the_manifests) ... ok
 test_deploy_refuses_an_existing_deploy_or_stage (__main__.Login.test_deploy_refuses_an_existing_deploy_or_stage) ... ok
 test_deploy_refuses_m_off_main_and_changed_bytes (__main__.Login.test_deploy_refuses_m_off_main_and_changed_bytes) ... ok
+test_deploy_stops_above_its_file_limit (__main__.Login.test_deploy_stops_above_its_file_limit) ... ok
 test_no_hsi_stops_before_w_and_the_sbatch (__main__.Login.test_no_hsi_stops_before_w_and_the_sbatch) ... ok
 test_no_sbatch_argument_requests_gpu_debug (__main__.Login.test_no_sbatch_argument_requests_gpu_debug) ... ok
 test_submit_accepts_a_gpu_debug_variant_and_a_node_range (__main__.Login.test_submit_accepts_a_gpu_debug_variant_and_a_node_range) ... ok
@@ -163,7 +166,7 @@ test_the_hsi_listing_matches_the_readers_tar (__main__.Login.test_the_hsi_listin
 test_usage_and_inside_a_job (__main__.Login.test_usage_and_inside_a_job) ... ok
 
 ----------------------------------------------------------------------
-Ran 59 tests in 12.988s
+Ran 62 tests in 34.778s
 
 OK
 make_g0_fleet: carriage returns in ['login.sh']: the pins hash raw bytes
@@ -172,3 +175,11 @@ make_g0_fleet --check: OK (27 bound files)
 make_g0_fleet --check: DRIFT login.sh (27 bound files)
 make_g0_fleet --check: DRIFT connect.sh (27 bound files)
 make_g0_fleet --check: DRIFT connect.sh (27 bound files)
+## test_generators start=2026-12-23T11:53:56Z end=2026-12-23T11:53:57Z rc=0 skipped=0
+test_a_directory_a_wrong_line_and_a_repeat_are_found (__main__.Generators.test_a_directory_a_wrong_line_and_a_repeat_are_found) ... ok
+test_every_row_is_a_file_its_source_line_names (__main__.Generators.test_every_row_is_a_file_its_source_line_names) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.041s
+
+OK

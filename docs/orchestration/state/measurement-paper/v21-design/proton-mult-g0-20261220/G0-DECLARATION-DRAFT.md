@@ -244,7 +244,7 @@ All files are in this directory, on PR #2411.
 | `make_g0_fleet.py` | fills the pins: 27 bound files (producer, generators.tsv, job script, the 24 playlist manifests) | `--check`; `check_login_pins.py` (login-pins.txt ACTIVE) |
 | `citations.tsv`, `citations-check.txt` | this file's repo citations | `check_citations.py` |
 | `test_generators.py` | the list test (2 tests; standard library only) | – |
-| `tests-out.txt` | the output of the three test suites, with exit codes and skips | – |
+| `tests-out.txt` | the output of the four test suites, with exit codes and skips | – |
 
 The driver is `step4/e-witness`'s, adapted. Its gates, step, fetch pass check, job re-exec and guards are that
 package's code. The fleet tests run the login, fetch and job scripts locally with fake Slurm, hsi and python. The job
