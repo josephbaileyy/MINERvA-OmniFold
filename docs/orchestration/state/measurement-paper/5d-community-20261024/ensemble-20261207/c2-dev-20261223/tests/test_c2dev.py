@@ -26,6 +26,8 @@ sha = tg.sha
 sys.path.insert(0, str(PKG))
 import records  # noqa: E402
 
+NOTES = []                                                     # NEVER MERGE: printed last, and the file then fails, so that GitHub shows them
+
 STUBS = {
     **tg.STUBS, "nproc": 'cat /pscratch/nproc',
     "iris": "echo 'm3246_g a b 10.0 900.0'",
@@ -190,7 +192,8 @@ class Launch(unittest.TestCase):
             shutil.rmtree(self.here / "dev")
             got, n, v = self.job("smoke", lanes=2), n + 1, os.statvfs("/dev/shm")
             low = [min(a, b) for a, b in zip(low, (v.f_bavail * v.f_frsize >> 20, v.f_favail))]
-        print("repeats of the smoke:", n, "lowest free MiB and inodes of /dev/shm:", low, flush=True)
+        NOTES.append(f"{self._testMethodName}: {n} smokes, exit {got.returncode}, lowest free MiB and inodes of /dev/shm {low}"
+                     + (f"\n{got.stdout}{got.stderr}{self.rows_said('smoke')}" if got.returncode else ""))
         self.assertEqual(got.returncode, 0, got.stdout + got.stderr + self.rows_said("smoke"))
         rec = self.here / "smoke/records.json"
         doc = json.loads(rec.read_text())
@@ -413,4 +416,6 @@ class Plan(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    ok = unittest.main(exit=False).result.wasSuccessful()
+    print("NOTES\n" + "\n".join(NOTES), flush=True)
+    sys.exit(1 if os.environ.get("GITHUB_ACTIONS") or not ok else 0)
