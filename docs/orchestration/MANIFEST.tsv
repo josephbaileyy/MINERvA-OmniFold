@@ -11103,6 +11103,9 @@ docs/orchestration/state/ibu-trace-20261223/copy/tests/test_ibutrace.py	tracked	
 docs/orchestration/state/ibu-trace-20261223/copy/unpack_ibutrace.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/fig5/PLAN.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/fig5/fig5_compare.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
+docs/orchestration/state/ibu-trace-20261223/fig5/run/fig5.json	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
+docs/orchestration/state/ibu-trace-20261223/fig5/run/run-record.txt	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
+docs/orchestration/state/ibu-trace-20261223/fig5/run/stderr.txt	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/fig5/tests/mutants-result.txt	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/fig5/tests/mutants_fig5.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/fig5/tests/test_fig5_compare.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
