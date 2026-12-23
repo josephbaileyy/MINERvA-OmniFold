@@ -58,4 +58,4 @@ OK   nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json:627
 OK   nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json:628
 OK   docs/orchestration/state/eavail-switch-pricing-20261031/step0/step0-stat-transcript.txt:8
 OK   docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/outputs/probe_out.txt:124
-CITATIONS 60/60 hold at 7bda2646ce8a5c738367ff3ef0c63f631275080d
+CITATIONS 60/60 hold at cf540e39706c1a34917b7088e89d2f138e84f094

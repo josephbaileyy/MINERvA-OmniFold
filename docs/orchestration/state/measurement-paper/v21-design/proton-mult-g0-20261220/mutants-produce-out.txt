@@ -1,5 +1,9 @@
-# mutants_g0_produce.py (sha256 9e4094277ebd0b8fc1e75658fcb2b3dd153e488a8bb8591e7d9555ee1c1ac188) at 7bda2646ce8a5c738367ff3ef0c63f631275080d, ops GO, start=2026-12-23T17:38:05Z rc=0 end=2026-12-23T17:46:35Z
-# supersedes the runs at 2f999f35 and 2c08422d (in this file's history); body below is the run's stdout+stderr, verbatim
+# All 96 mutants of mutants_g0_produce.py (sha256 c435f4ca45b697bf2444db138eea82002def2daa648790bdb5167a9cb711b098) are killed, in two runs. Bodies: stdout+stderr, verbatim.
+# Run 1: all 92 that existed at 7bda2646ce8a5c738367ff3ef0c63f631275080d, ops GO, start=2026-12-23T17:38:05Z rc=0 end=2026-12-23T17:46:35Z
+# Since then only g0_s and the text above it changed in g0_produce.py. Run 2: the 21 mutants of part S, 4 of them new, at cf540e39706c1a34917b7088e89d2f138e84f094,
+# one process, in the slot that began 2026-12-23T17:53:58Z. Both supersede the runs at 2f999f35 and 2c08422d (in this file's history).
+
+## run 1
 BASELINE passes
 MUTANT A-absent-as-present KILLED
 MUTANT A-type-unread KILLED
@@ -94,3 +98,28 @@ MUTANT V-values-uncounted KILLED
 MUTANT V-len-unchecked KILLED
 MUTANT never-overwrites-dropped KILLED
 MUTANTS 92/92 killed
+
+## run 2
+BASELINE passes
+MUTANT S-other-playlists-unchecked KILLED
+MUTANT S-other-absent-differs KILLED
+MUTANT S-other-manifest-stops-all KILLED
+MUTANT S-other-playlist-takes-1b KILLED
+MUTANT S-mc-only KILLED
+MUTANT S-first-file-only KILLED
+MUTANT S-selset-unchecked KILLED
+MUTANT S-reference-unchecked KILLED
+MUTANT S-absent-reference-differs KILLED
+MUTANT S-unreadable-file-unsaid KILLED
+MUTANT S-stops-at-the-first-difference KILLED
+MUTANT S-fixed-arrays-ok KILLED
+MUTANT S-other-count-ok KILLED
+MUTANT S-one-any-shape KILLED
+MUTANT S-difference-not-handed-on KILLED
+MUTANT S-unreadable-file-not-handed-on KILLED
+MUTANT S-failed-itself-and-graded KILLED
+MUTANT S-vertex-unchecked KILLED
+MUTANT S-two-leaves-ok KILLED
+MUTANT S-fixed-as-one KILLED
+MUTANT S-differences-uncounted KILLED
+MUTANTS 21/21 killed

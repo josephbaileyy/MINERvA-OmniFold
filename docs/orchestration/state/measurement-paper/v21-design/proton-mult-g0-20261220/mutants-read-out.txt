@@ -1,4 +1,4 @@
-# mutants_read_g0.py (sha256 1c8b867f85764076d6754631f8f533b1568a9c99e95310a19b9036bf2b76f6bd) at 434f8fa21e4ccec089a1782d991cc0a03702d665, one process at nice 19, start=2026-12-23T17:22:30Z rc=0 end=2026-12-23T17:22:57Z
+# mutants_read_g0.py (sha256 1c8b867f85764076d6754631f8f533b1568a9c99e95310a19b9036bf2b76f6bd) at cf540e39706c1a34917b7088e89d2f138e84f094, one process at nice 19, start=2026-12-23T17:54:49Z rc=0 end=2026-12-23T17:55:09Z
 # supersedes the run at 2f999f35 (in this file's history); body below is the run's stdout+stderr, verbatim
 BASELINE passes
 MUTANT A1-absent-ignored KILLED
