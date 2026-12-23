@@ -638,7 +638,7 @@ def the_ratios(run: Run) -> None:
 
 def slurm_name(prefix: str, name: str) -> str:
     """A job's name in Slurm. Only small letters, digits and underscores: cov2d's window guard and job register take no others."""
-    out = f"{prefix}_{name}".replace("-", "_")
+    out = f"{prefix}_{name}".replace("-", "_").lower()
     if not re.fullmatch("[a-z0-9_]+", out):
         raise SystemExit(f"{out} can't be a job's name")
     return out

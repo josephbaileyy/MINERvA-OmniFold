@@ -806,7 +806,8 @@ class Programs(unittest.TestCase):
         self.assertEqual((len(set(names)), [n for n in names if not re.fullmatch("[a-z0-9_]+", n)]), (len(names), []))
         self.assertGreater(len(names), 200)
         self.assertEqual(Q.slurm_name("j139", "round3-gibuu_cv-2"), "j139_round3_gibuu_cv_2")
-        for bad in ("Round", "a b", "a.b", "a:b"):
+        self.assertEqual(Q.slurm_name("j139", "power-P1-mnvtune_v1-1"), "j139_power_p1_mnvtune_v1_1")
+        for bad in ("a/b", "a b", "a.b", "a:b"):
             self.assertRaises(SystemExit, Q.slurm_name, "j139", bad)
 
     def test_another_design_or_ratio_submits_nothing(self):
