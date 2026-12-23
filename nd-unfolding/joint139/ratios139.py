@@ -13,9 +13,12 @@ Those two programs do not look at a grid's pion mass, and they write the 135 MeV
 * BEFORE anything is written, ``check_grid`` requires of BOTH grids: the sha256 is a product of order 3's receipt (its own sha256 is pinned here) at
   exactly that name, and the grid's E_avail label says 0.13957 GeV. Two grids have no label (KNOWN_ISSUES 153). Each must name, by sha256, what it was
   made from: MnvTune's the 139.57 event file; GiBUU's flux-fixed grid the grid before the fix, which is checked in the same way and has a label.
-* A 139.57 file has format /2, with its values under another key, as the director ruled for the closure ratios (binding-f0-ratios/ratio_guard139.py). Every
-  135 MeV reader refuses it. ``read_ratio`` is the reader for a 139.57 run: it refuses every other file, so a file that s5p_truths.py or
-  s5p_alt_ratios.py wrote without this check can't be used there either.
+* A 139.57 file has format /2, with its values under another key, as the director ruled for the closure ratios (binding-f0-ratios/ratio_guard139.py). The
+  135 MeV programs that weight events refuse it (s5p_recompute_inputcheck.py, an old check run by hand, doesn't look at the format). ``read_ratio``
+  is the reader for a 139.57 run: it refuses every other file, so a file that s5p_truths.py or s5p_alt_ratios.py wrote without this check can't be
+  used there either.
+* Each F, M2 and M4 file lists the test cells in which it has one value although its grid has more than one filled bin there, and those that were set
+  back with only one filled bin (amendment 2, part 1, and its clarification 1; ``one_value_cells``).
 * Each hypothesis file (J, F, M2, M4) must give back the generator's own integral in every test cell, to 1e-9 relative.
 
 MEASURES: ratios between fixed predictions. CANNOT AUTHORIZE: a job, or any statement about which prediction describes nature.
@@ -63,6 +66,7 @@ CELLS_SCHEMA = "joint139-cells/1"
 SCHEMA_OF = {"coarse": "s5p-coarse-ratio", "fine": "s5p-fine-ratio", "cond": "s5p-cond-ratio", "pt_pz_eavail": "s5e-shape-ratio", "eavailW": "s5e-shape-ratio"}
 KEYS = {"s5p-coarse-ratio": "rho", "s5p-cond-ratio": "rho", "s5p-fine-ratio": "rho_npz", "s5e-shape-ratio": "shape_ratio"}
 MARK = "joint139_reader"
+WAYS = ("set_back", "none_resolved", "set_back_one_bin")                    # one_value_cells: the first two are the affected cells of a file
 
 
 class Stop(Exception):
@@ -141,6 +145,37 @@ def integral_error(num: np.ndarray, den: np.ndarray, rho: np.ndarray, edges: lis
     return float(np.max(np.abs(got / want - 1)))
 
 
+def one_value_cells(name: str, num: Path, den: Path, rho: np.ndarray, cells: list, reverted: int) -> dict:
+    """The test cells in which more than one bin of this file's grid is filled and all of those bins have the same ratio, by the way it happened (JOINT-139,
+    amendment 2, part 1). ``set_back``: the program gave the cell its overall ratio. ``none_resolved``: no bin has a ratio of its own. A third list,
+    ``set_back_one_bin``, has the cells that were set back with exactly one filled bin (the generator has cross section where MnvTune has none); they are
+    not affected cells (clarification 1). Filled: MnvTune's cross section in the bin is above zero. s5p_truths only counts the cells it set back, so its
+    unchanged function is asked for one cell at a time; the two set-back lists together must have the number that it counted."""
+    (x, edges), (y, _), merge = s5p_truths.load_pred(num), s5p_truths.load_pred(den), FILES[name][3]
+    counts = s5p_truths.load_counts(num), s5p_truths.load_counts(den)
+    own = s5p_truths.merged_edges(edges, CEDGES, merge) if merge > 1 else edges
+    where, bin_of = s5p_truths.fine_cell_of_fine_grid(edges, CEDGES), s5p_truths.fine_cell_of_fine_grid(edges, own)
+    filled = y.ravel() > 0
+    out = {way: [] for way in WAYS}
+    for c in cells:
+        only = np.zeros(243, bool)
+        only[c] = True
+        args = (x, y, *counts, edges, CEDGES, only)
+        acc = (s5p_truths.fine_ratio(*args) if merge == 1 else s5p_truths.mid_ratio(*args, merge))[1]
+        here, back = (where == c) & filled, acc["coarse_cells_reverted_to_coarse"]
+        if len(np.unique(bin_of[here])) == 1:
+            if back:
+                out["set_back_one_bin"].append(int(c))
+        elif np.ptp(rho[here]) == 0:
+            way = "set_back" if back else "none_resolved" if acc["fine_cells_resolved"] == 0 else None
+            if way is None:
+                raise Stop(f"{name}: cell {c} has one value, and neither way explains it")
+            out[way].append(int(c))
+    if len(out["set_back"]) + len(out["set_back_one_bin"]) != reverted:
+        raise Stop(f"{name}: {len(out['set_back'])} + {len(out['set_back_one_bin'])} cells were set back to their overall ratio, but s5p_truths counted {reverted}")
+    return out
+
+
 def build(name: str, grids: Path, out_dir: Path, cells_file: Path | None = None) -> Path:
     if name not in FILES:
         raise Stop(f"{name!r} is not one of the 16 files: {', '.join(FILES)}")
@@ -174,25 +209,35 @@ def build(name: str, grids: Path, out_dir: Path, cells_file: Path | None = None)
             if err > 1e-9:
                 raise Stop(f"the hypothesis misses the generator's integral in a test cell by {err:.3e}")
             r["test_cell_integral_error_max"], r["cells"] = err, cells_rec
+            if kind == "fine":
+                r["one_value_cells"] = one_value_cells(name, Path(n["path"]), Path(d["path"]), rho, cells, r["stats"]["coarse_cells_reverted_to_coarse"])
         schema, version = r["schema"].split("/")
         if version != "1":
             raise Stop(f"unexpected format {r['schema']}")
         value = r.pop(KEYS[schema])
+        body = None
         if kind == "fine":
             body = Path(tmp, "rho.npz").read_bytes()
             if sha(body) != value["sha256"]:
                 raise Stop("the ratio array changed while it was built")
             value = {"path": rho_out.name, "sha256": value["sha256"]}      # beside the JSON file, wherever both are copied
-            with open(rho_out, "xb") as f:
-                f.write(body)
         n["path"], d["path"] = num, den
         r |= {"schema": f"{schema}/2", f"{KEYS[schema]}_def139": value, "eavail_definition": MASS, "numerator": n, "denominator": d,
               "order3_receipt": {"path": str(RECEIPT.relative_to(REPO)), "sha256": RECEIPT_SHA}, "name": name,
               "build": {"kind": kind, "merge": merge}, "code_sha256": {f"{m.__name__}.py": sha(Path(m.__file__).read_bytes()) for m in (s5p_truths, s5p_alt_ratios, s5p_alt_ratios.sd, ratio_guard139)}
               | {"joint139/ratios139.py": sha(Path(__file__).read_bytes())}}
-    with open(out, "x") as f:
-        f.write(json.dumps(r, indent=1) + "\n")
-    read_ratio(out)
+    made = []
+    try:
+        for path, content in ((rho_out, body), (out, (json.dumps(r, indent=1) + "\n").encode())):
+            if content is not None:
+                with open(path, "xb") as f:
+                    made.append(path)
+                    f.write(content)
+        read_ratio(out)
+    except BaseException:                                                  # a file that can't be read back must not stay
+        for path in made:
+            path.unlink()
+        raise
     return out
 
 
@@ -215,6 +260,10 @@ def read_ratio(path: Path) -> dict:
     if name not in FILES or (kind, merge) != (FILES[name][0], FILES[name][3]) or schema != SCHEMA_OF[kind] or r["stats"].get("resolution") != resolution \
             or [(r.get(s) or {}).get("sha256") for s in ("numerator", "denominator")] != [products[p] for p in FILES[name][1:3]]:
         raise ValueError(f"{path}: its name {name!r} does not belong to its grids or to what was built")
+    if kind == "fine":
+        lists = r.get("one_value_cells") or {}
+        if set(lists) != set(WAYS) or len(lists["set_back"]) + len(lists["set_back_one_bin"]) != r["stats"]["coarse_cells_reverted_to_coarse"]:
+            raise ValueError(f"{path}: no lists of the cells with one value, or not as many as it counted")
     out = {k: v for k, v in r.items() if k != f"{key}_def139"} | {"schema": f"{schema}/1", MARK: {"sha256": sha(path.read_bytes())}}
     value = r[f"{key}_def139"]
     if key == "rho_npz":
@@ -225,6 +274,15 @@ def read_ratio(path: Path) -> dict:
         s5p_truths.load_fine_rho(out)                                      # present, at its digest
     out[key] = value
     return out
+
+
+def one_list(paths, cells_file: Path) -> None:
+    """Stop unless every one of these hypotheses was made with exactly this list of test cells."""
+    want = load_cells(cells_file)[1]["sha256"]
+    for path in paths:
+        r = read_ratio(path)
+        if FILES[r["name"]][0] not in ("coarse", "fine") or r["cells"]["sha256"] != want:
+            raise Stop(f"{path}: not a hypothesis made with the cell list {want}")
 
 
 def main(argv=None) -> int:
@@ -246,7 +304,8 @@ def main(argv=None) -> int:
     except (Stop, ValueError) as e:
         print(f"STOP {e}")
         return 3
-    print(f"OK {out.name} {sha(out.read_bytes())}")
+    lists = json.loads(out.read_text()).get("one_value_cells")
+    print(f"OK {out.name} {sha(out.read_bytes())}" + (f"; cells with one value: {', '.join(f'{way} {len(lists[way])}' for way in WAYS)}" if lists else ""))
     return 0
 
 

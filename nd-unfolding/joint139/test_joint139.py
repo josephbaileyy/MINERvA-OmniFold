@@ -195,6 +195,111 @@ class Build(Grids):
             self.build("P1", False)
 
 
+    def test_nothing_stays_if_a_file_cannot_be_read_back(self):
+        with mock.patch.object(R, "read_ratio", side_effect=ValueError("no")):
+            self.assertRaises(ValueError, self.build, "F-genie_cv")
+            self.assertRaises(ValueError, self.build, "P1", False)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+
+class OneValue(Grids):
+    """Amendment 2, part 1, on NuWro's grid. Cell 3: every ratio is about 100, over the limit of 10, so the cell is set back. Cell 6: too few events in any
+    bin of any grid. Cell 9: five events in each fine bin, too few only until bins are merged. Cell 12: both have cross section in one merged-by-4 bin only.
+    Cell 18: MnvTune has it in one merged-by-4 bin only, NuWro in the whole cell.
+    Cell 15: like cell 9, but one merged-by-4 bin has a ratio of about 30: only the two merged files set the cell back. In cell 6 one bin is empty."""
+    NAMES = ("F-nuwro_cv", "M2-nuwro_cv", "M4-nuwro_cv")
+
+    def setUp(self):
+        super().setUp()
+        where = self.where = R.s5p_truths.fine_cell_of_fine_grid(EDGES, R.CEDGES)
+        num, den = R.FULL["nuwro_cv"], R.MNVTUNE
+        merged = self.merged = R.s5p_truths.fine_cell_of_fine_grid(EDGES, R.s5p_truths.merged_edges(EDGES, R.CEDGES, 4))
+        inside = np.flatnonzero(where == 12)
+        first = inside[merged[inside] == merged[inside[0]]]
+        self.assertTrue(1 < len(first) < len(inside))                          # one merged bin of several fine ones, and the cell has more
+        self.outside = np.setdiff1d(inside, first)
+        cell = np.flatnonzero(where == 18)
+        only_nuwro = cell[merged[cell] != merged[cell[0]]]
+        self.assertTrue(0 < len(only_nuwro) < len(cell) - 1)
+        empty = np.r_[self.outside, np.flatnonzero(where == 6)[0]]
+        parts = [np.flatnonzero((where == 15) & (merged == m)) for m in np.unique(merged[where == 15])]
+        size = R.s5p_truths.volumes(EDGES).ravel() * self.x[den].ravel()
+        high = min(parts, key=lambda i: size[i].sum())
+        n = {rel: np.full(where.size, 1000.0) for rel in (num, den)}
+        for rel in (num, den):
+            x = self.x[rel].ravel()
+            x[empty] = 0
+            n[rel][empty] = 0
+            if rel == den:
+                x[only_nuwro] = 0
+                n[rel][only_nuwro] = 0
+            if rel == num:
+                x[where == 3] *= 100
+                x[high] *= 30
+                n[rel][where == 6], n[rel][(where == 9) | (where == 15)] = 0, 5
+            self.x[rel] = x.reshape(SHAPE)
+            self.write(rel, {"schema": "s5p-mc-truth-pred/1", "npz_sha256": R.EVENTS_SHA} if rel == den else {"definitions": {"eavail": LABEL % "0.13957"}})
+            with np.load(self.grids / rel) as z:
+                a = {k: z[k] for k in z.files} | {"nevt_flat": n[rel]}
+            np.savez(self.grids / rel, **a)
+        self.bind()
+
+    def test_the_cells_are_sorted_by_the_way_it_happened(self):
+        got = {name: json.loads(self.build(name).read_text())["one_value_cells"] for name in self.NAMES}
+        self.assertEqual(got["F-nuwro_cv"], {"set_back": [3, 18], "none_resolved": [6, 9, 15], "set_back_one_bin": []})
+        self.assertEqual(got["M4-nuwro_cv"], {"set_back": [3, 15], "none_resolved": [6], "set_back_one_bin": [18]})
+        self.assertTrue({3, 15} <= set(got["M2-nuwro_cv"]["set_back"]) and 6 in got["M2-nuwro_cv"]["none_resolved"])
+        rho = R.s5p_truths.load_fine_rho(R.read_ratio(self.out / "M4-nuwro_cv-139.json"))
+        cell = np.setdiff1d(np.flatnonzero(self.where == 12), self.outside)
+        self.assertEqual(np.ptp(rho[cell]), 0)                                  # one value, but this grid has one bin there: not such a cell
+        for c in np.setdiff1d(self.cell_doc["supported_cells"], [3, 6, 12, 15, 18]):  # everywhere else: several values, or only one bin of the grid in the cell
+            self.assertEqual(np.ptp(rho[self.where == c]) == 0, len(set(self.merged[self.where == c])) == 1, c)
+
+    def test_only_test_cells_are_listed(self):
+        self.cells.write_text(json.dumps(self.cell_doc | {"supported_cells": [0, 9, 12]}))
+        self.assertEqual(json.loads(self.build("F-nuwro_cv").read_text())["one_value_cells"], {"set_back": [], "none_resolved": [9], "set_back_one_bin": []})
+
+    def test_another_number_than_s5p_truths_counted_is_refused(self):
+        real = R.s5p_truths.main
+
+        def other(args):
+            rc = real(args)
+            p = Path(args[args.index("--out") + 1])
+            r = json.loads(p.read_text())
+            r["stats"]["coarse_cells_reverted_to_coarse"] += 1
+            p.write_text(json.dumps(r))
+            return rc
+        with mock.patch.object(R.s5p_truths, "main", other):
+            self.refused("F-nuwro_cv", r"2 \+ 0 cells were set back .* but s5p_truths counted 3")
+            self.refused("M4-nuwro_cv", r"2 \+ 1 cells were set back .* but s5p_truths counted 4")
+
+    def test_a_single_value_without_a_reason_is_refused(self):
+        rho = np.ones(self.where.size)
+        with self.assertRaisesRegex(R.Stop, "neither way"):
+            R.one_value_cells("F-nuwro_cv", self.grids / R.FULL["nuwro_cv"], self.grids / R.MNVTUNE, rho, [0], 0)
+
+    def test_a_file_without_its_list_is_refused(self):
+        p = self.build("F-nuwro_cv")
+        r = json.loads(p.read_text())
+        good = r["one_value_cells"]
+        for bad in (None, {}, {"set_back": [3, 18]}, {"set_back": [3, 18], "none_resolved": [6, 9, 15]}, good | {"set_back": [3]}, good | {"set_back_one_bin": [12]}):
+            p.write_text(json.dumps(r | {"one_value_cells": bad}))
+            self.assertRaisesRegex(ValueError, "no lists of the cells", R.read_ratio, p)
+        p.write_text(json.dumps(r))
+        R.read_ratio(p)
+
+
+class OneList(Grids):
+    def test_every_hypothesis_must_have_this_cell_list(self):
+        other = self.d / "other.json"
+        other.write_text(json.dumps(self.cell_doc | {"supported_cells": list(range(0, 240, 3))}))
+        a, b, p1 = self.build("M2-genie_cv"), R.build("F-genie_cv", self.grids, self.out, other), self.build("P1", False)
+        R.one_list([a], self.cells)
+        R.one_list([b], other)
+        for paths, cells in (([a, b], self.cells), ([a], other), ([p1], self.cells)):
+            self.assertRaisesRegex(R.Stop, "not a hypothesis made with the cell list", R.one_list, paths, cells)
+
+
 class Reader(Grids):
     def test_what_the_old_programs_write_is_refused(self):
         with contextlib.redirect_stdout(io.StringIO()):
