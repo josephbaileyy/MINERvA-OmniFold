@@ -1,0 +1,20 @@
+{
+ "schema": "ll5d139-world/1",
+ "note": "Every null refuses. pins, manifest and inputs are paths in the repository; the others are on pscratch. staged holds s1/s1_assembly.npz, version 2's in version 1's layout. clip_prep is what the two gates seal.",
+ "files": {
+  "--npz": null,
+  "--bkg": null,
+  "--flux-constraint": null,
+  "--flux-table": null
+ },
+ "bank": null,
+ "detector_dir": null,
+ "prep": null,
+ "pins": {"path": null, "sha256": null},
+ "manifest": {"path": null, "sha256": null},
+ "inputs": {"path": null, "sha256": null},
+ "staged": null,
+ "cresp": null,
+ "clip_prep": {"g18": null, "ar23": null},
+ "threads": 32
+}

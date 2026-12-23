@@ -1,0 +1,60 @@
+v2_supplement_covariances.py (c5bf494fbf8a5124a4bee8840a6b6616e7fcc12d5e3a041c9d503ee03dab3ffd), run once on omni-fleet, 2026-12-23T04:07Z, OPENBLAS_CORETYPE=Zen, one thread.
+Branch infra247/v2-audit-supplement-20261223 at 07aff740743ae6c58b767c34a6c84d42650b7386.
+
+$ v2_supplement_covariances.py build --product docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf.json c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2 --profile nd-unfolding/profiles/v2.json 5a4fe589cdc1c760caa65bb6371f90b65453fb95028d2413fff0b1a0270e7464 --package docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate
+{"control": "S0", "check": "the data product is the pinned file", "ok": true}
+{"control": "S0", "check": "the profile is the pinned file", "ok": true}
+{"control": "S0", "check": "the profile is v1 or v2 and names the files that the data product was made from", "ok": true}
+{"control": "S1", "check": "the data product holds the reported covariance with the added fluctuation term", "ok": true}
+{"control": "S1", "check": "every matrix is 16 x 16 and finite, and the reported variances are positive", "ok": true}
+{"control": "S1", "check": "DeltaC_e = C_e^infl - C_e", "ok": true}
+{"control": "S1", "check": "the added fluctuation term isn't zero for any cell", "ok": true}
+{"control": "S1", "check": "reported = C_e^infl + C_model + C_resp + C_PL,5D", "ok": true}
+{"control": "S0", "check": "fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv is the one that the data product records", "ok": true}
+{"control": "S2", "check": "fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv is the data product's matrix, bit for bit", "ok": true}
+{"control": "S0", "check": "fd_data_product_vf_C_total_plus_C_resp_plus_DeltaC_e.csv is the one that the data product records", "ok": true}
+{"control": "S2", "check": "fd_data_product_vf_C_total_plus_C_resp_plus_DeltaC_e.csv is the data product's matrix, bit for bit", "ok": true}
+{"control": "S0", "check": "fd_data_product_vf_C_PL5D.csv is the one that the data product records", "ok": true}
+{"control": "S2", "check": "fd_data_product_vf_C_PL5D.csv is the data product's matrix, bit for bit", "ok": true}
+{"control": "S3", "check": "reported = without + block, to 1e-15", "ok": true}
+{"control": "S4", "check": "the reported file is the package's covariance.csv", "ok": true}
+{"control": "S5", "check": "none of the files is there yet", "ok": true}
+{"control": "S5", "check": "covariance-reported.csv is what build writes", "ok": true}
+511b93d99a79600f25059e6d256bf62922baa9564bcdf8ad5bbb3ea971c9a9e9 covariance-reported.csv
+{"control": "S5", "check": "covariance-without-C_PL5D.csv is what build writes", "ok": true}
+1030876021a245bdbe4cef362c3a6bb6b1941af4b6ad520d1ade8a40f803b69a covariance-without-C_PL5D.csv
+{"control": "S5", "check": "covariance-C_PL5D.csv is what build writes", "ok": true}
+82fc21a1e81d4031363e60c416f44a224b7efd96720be49ee1d48f527f518aad covariance-C_PL5D.csv
+{"control": "S5", "check": "supplement-covariances.json is what build writes", "ok": true}
+1a4aa0548e0d5b8dabc3d37ed4ab0ea5346418abe180ce765a8e866274eb996a supplement-covariances.json
+{"control": "S5", "check": "SUPPLEMENT-COVARIANCES.md is what build writes", "ok": true}
+88a8fa37a869535304176d173e578bc3b1e2ee13d0c092b57dd25585dd0680cc SUPPLEMENT-COVARIANCES.md
+rc 0
+$ v2_supplement_covariances.py check --product docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf.json c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2 --profile nd-unfolding/profiles/v2.json 5a4fe589cdc1c760caa65bb6371f90b65453fb95028d2413fff0b1a0270e7464 --package docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate
+{"control": "S0", "check": "the data product is the pinned file", "ok": true}
+{"control": "S0", "check": "the profile is the pinned file", "ok": true}
+{"control": "S0", "check": "the profile is v1 or v2 and names the files that the data product was made from", "ok": true}
+{"control": "S1", "check": "the data product holds the reported covariance with the added fluctuation term", "ok": true}
+{"control": "S1", "check": "every matrix is 16 x 16 and finite, and the reported variances are positive", "ok": true}
+{"control": "S1", "check": "DeltaC_e = C_e^infl - C_e", "ok": true}
+{"control": "S1", "check": "the added fluctuation term isn't zero for any cell", "ok": true}
+{"control": "S1", "check": "reported = C_e^infl + C_model + C_resp + C_PL,5D", "ok": true}
+{"control": "S0", "check": "fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv is the one that the data product records", "ok": true}
+{"control": "S2", "check": "fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv is the data product's matrix, bit for bit", "ok": true}
+{"control": "S0", "check": "fd_data_product_vf_C_total_plus_C_resp_plus_DeltaC_e.csv is the one that the data product records", "ok": true}
+{"control": "S2", "check": "fd_data_product_vf_C_total_plus_C_resp_plus_DeltaC_e.csv is the data product's matrix, bit for bit", "ok": true}
+{"control": "S0", "check": "fd_data_product_vf_C_PL5D.csv is the one that the data product records", "ok": true}
+{"control": "S2", "check": "fd_data_product_vf_C_PL5D.csv is the data product's matrix, bit for bit", "ok": true}
+{"control": "S3", "check": "reported = without + block, to 1e-15", "ok": true}
+{"control": "S4", "check": "the reported file is the package's covariance.csv", "ok": true}
+{"control": "S5", "check": "covariance-reported.csv is what build writes", "ok": true}
+511b93d99a79600f25059e6d256bf62922baa9564bcdf8ad5bbb3ea971c9a9e9 covariance-reported.csv
+{"control": "S5", "check": "covariance-without-C_PL5D.csv is what build writes", "ok": true}
+1030876021a245bdbe4cef362c3a6bb6b1941af4b6ad520d1ade8a40f803b69a covariance-without-C_PL5D.csv
+{"control": "S5", "check": "covariance-C_PL5D.csv is what build writes", "ok": true}
+82fc21a1e81d4031363e60c416f44a224b7efd96720be49ee1d48f527f518aad covariance-C_PL5D.csv
+{"control": "S5", "check": "supplement-covariances.json is what build writes", "ok": true}
+1a4aa0548e0d5b8dabc3d37ed4ab0ea5346418abe180ce765a8e866274eb996a supplement-covariances.json
+{"control": "S5", "check": "SUPPLEMENT-COVARIANCES.md is what build writes", "ok": true}
+88a8fa37a869535304176d173e578bc3b1e2ee13d0c092b57dd25585dd0680cc SUPPLEMENT-COVARIANCES.md
+rc 0

@@ -161,7 +161,7 @@ class SmoothEntryTest(unittest.TestCase):
             record = []
             with self.pseudo.recorded_classifier(None, record):
                 record.append({"n_estimators": 11})
-            return np.ones(1), self.actual_evidence()
+            return np.ones(1), self.actual_evidence(candidate)
 
         self.pseudo.refine = refine
 
@@ -175,10 +175,14 @@ class SmoothEntryTest(unittest.TestCase):
         background = self.background if self.background is not None else float(not no_background)
         return {"pseudo_background_events": background}
 
-    def evidence(self):
-        return {"ran": True, "n_template_rows": 3,
-                "identity": {"candidate": "C2", "config_sha256": self.config_sha, "overlap_path": "subsample",
-                             "overlap_k": 4, "overlap_seed": 5, "overlap_n_rows": self.smooth.N_ROWS}}
+    def evidence(self, candidate="C2"):
+        identity = {"candidate": candidate, "config_sha256": self.config_sha}
+        if candidate == "C4":
+            identity.update(torch_num_threads=32, torch_num_interop_threads=1)
+        else:
+            identity.update(overlap_path="subsample", overlap_k=4, overlap_seed=5,
+                            overlap_n_rows=self.smooth.N_ROWS)
+        return {"ran": True, "n_template_rows": 3, "identity": identity}
 
     def write_product(self, out, arrays, meta):
         self.writes.append((out, arrays, meta))
@@ -262,9 +266,11 @@ class SmoothEntryTest(unittest.TestCase):
                 result = sm.main(argv)
             except SystemExit as exc:
                 result = exc.code
-        self.assertEqual(result, rc, stderr.getvalue())
+        message_text = stderr.getvalue()
+        self.assertEqual(result, rc, message_text)
         if message:
-            self.assertIn(message, stderr.getvalue())
+            self.assertIn(message, message_text)
+        return message_text
 
     def assert_restored(self):
         for module, name, original in self.baseline:
@@ -396,6 +402,36 @@ class SmoothEntryTest(unittest.TestCase):
         self.assert_no_output()
         self.assert_restored()
 
+    def test_r3_signal_only_refuses_second_build_after_hold(self):
+        def build_again():
+            self.assert_no_output()
+            with mock.patch.object(np.random, "default_rng", ExpectationRNG):
+                self.pseudo.build_pseudo({}, {}, "nominal", 0., 2, 3, None)
+
+        self.after_hold = build_again
+        self.invoke(self.argv("closure", signal_only=True), 4, "the entry violated the audit, install or signal-only checks")
+        self.assertEqual(self.builds, [True, True])
+        self.assert_no_output()
+        self.assert_restored()
+
+    def test_r4_new_candidates_run_all_routes(self):
+        for candidate in ("C3P", "C4"):
+            for route, signal_only in (("stability", False), ("closure", False), ("closure", True), ("R", False)):
+                with self.subTest(candidate=candidate, route=route, signal_only=signal_only):
+                    out = self.root / f"out-{candidate}-{route}-{signal_only}"
+                    installs, writes, refines = len(self.smooth_calls), len(self.writes), self.refine_calls
+                    self.invoke(self.argv(route, candidate=candidate, signal_only=signal_only, out=out))
+                    self.assertEqual([call[:3] for call in self.smooth_calls[installs:]],
+                                     [(candidate, self.config, self.config_sha)])
+                    self.assertEqual(len(self.writes), writes + 1)
+                    self.assertEqual(list(out.glob("*.npz")), [out / "product-0.npz"])
+                    meta = self.writes[-1][2]
+                    self.assertEqual(meta["code_sha256"]["candidate"], candidate)
+                    for key, expected in (("install", candidate), ("candidate", candidate),
+                                          ("cell", f"T0,{candidate}"), ("config_sha256", self.config_sha)):
+                        self.assertEqual(meta["fs4"][key], expected, key)
+                    self.assertEqual(self.refine_calls - refines, int(not signal_only))
+
     def test_r4_witnesses_task_id_and_t0_key_parity(self):
         first = self.argv()
         second = self.replace(first, "--out", self.root / "out-other")
@@ -440,24 +476,64 @@ class SmoothEntryTest(unittest.TestCase):
                            ("overlap_k", None), ("overlap_k", 4.0), ("overlap_k", True),
                            ("overlap_seed", "5"), ("overlap_n_rows", None)):
             edits.append(lambda meta, k=key, v=value: edit_identity(meta, k, v))
-        for i, edit in enumerate(edits):
-            with self.subTest(edit=i):
-                self.meta_edit = edit
-                self.invoke(self.argv(), 4)
+        for candidate in ("C2", "C3P"):
+            argv = self.argv(candidate=candidate)
+            for i, edit in enumerate(edits):
+                with self.subTest(candidate=candidate, edit=i):
+                    self.meta_edit = edit
+                    self.invoke(argv, 4)
+                    self.assert_no_output()
+            with self.subTest(candidate=candidate, failure="missing refinement evidence"):
+                self.meta_edit = lambda meta: None
+                with mock.patch.object(self, "actual_evidence", return_value=None):
+                    self.invoke(argv, 4, "identity dict")
                 self.assert_no_output()
-        self.meta_edit = lambda meta: None
-        self.actual_evidence = lambda: None
-        self.invoke(self.argv(), 4, "identity dict")
-        self.assert_no_output()
+
+    def test_r4_rejects_bad_c4_and_swapped_evidence(self):
+        def refuse(candidate, evidence, message):
+            before = len(self.writes)
+            out = self.root / f"out-{before}"
+            self.meta_edit = lambda meta: meta.update(refinement=evidence)
+            self.invoke(self.argv(candidate=candidate, out=out), 4, message)
+            self.assertEqual(len(self.writes), before)
+            self.assertFalse(any(out.glob("*.npz")))
+
+        with self.subTest(key="identity"):
+            evidence = self.evidence("C4")
+            del evidence["identity"]
+            refuse("C4", evidence, "identity")
+
+        invalid = {
+            "candidate": ("C2",), "config_sha256": ("0" * 64,),
+            "torch_num_threads": (None, 32.0, "32", True),
+            "torch_num_interop_threads": (None, 1.0, "1", True),
+            "overlap_path": ("subsample",), "overlap_k": (4,),
+            "overlap_seed": (5,), "overlap_n_rows": (self.smooth.N_ROWS,),
+        }
+        for key, values in invalid.items():
+            for value in values:
+                with self.subTest(key=key, value=value):
+                    evidence = self.evidence("C4")
+                    identity = evidence["identity"]
+                    if value is None:
+                        del identity[key]
+                    else:
+                        identity[key] = value
+                    refuse("C4", evidence, key)
+
+        for candidate, source in (("C4", "C2"), ("C2", "C4")):
+            with self.subTest(candidate=candidate, identity_from=source):
+                evidence = self.evidence(source)
+                evidence["identity"]["candidate"] = candidate
+                refuse(candidate, evidence, "refinement identity")
 
     def test_r5_config_and_entry_refusals(self):
         argv = self.argv()
-        for bad in ("no-colon", f":{self.config_sha}", f"{self.config}:short", f"{self.config}:" + "g" * 64):
-            with self.subTest(config=bad):
-                self.invoke(self.replace(argv, "--config", bad), 2, "PATH:SHA256")
-        for candidate in ("C3P", "C4"):
-            with self.subTest(candidate=candidate):
-                self.invoke(self.argv(candidate=candidate), 2, "not wired")
+        for candidate in ("C2", "C3P", "C4"):
+            for bad in ("no-colon", f":{self.config_sha}", f"{self.config}:short", f"{self.config}:" + "g" * 64):
+                with self.subTest(candidate=candidate, config=bad):
+                    self.invoke(self.replace(self.argv(candidate=candidate), "--config", bad), 2, "PATH:SHA256")
+        self.invoke(self.argv(candidate="unknown"), 2, "usage:")
         incorrect = argv.copy()
         incorrect[5] = "s5p_numerics.py"
         self.invoke(incorrect, 2, "unknown entry")
@@ -465,6 +541,17 @@ class SmoothEntryTest(unittest.TestCase):
         self.assertEqual(self.base_calls, [])
         self.assert_no_output()
         self.assert_restored()
+
+    def test_r5_refusal_prints_distinct_cause_once(self):
+        message = "unable to import the C4 fit"
+
+        def refuse(*args):
+            raise SmoothRefusal(message) from ImportError(cause)
+
+        for cause, suffix in (("no synthetic fit", " (ImportError: no synthetic fit)"), (message, "")):
+            with self.subTest(cause=cause), mock.patch.object(self.smooth, "install", side_effect=refuse):
+                self.assertEqual(self.invoke(self.argv(candidate="C4"), 4), f"refusing: {message}{suffix}\n")
+                self.assert_no_output()
 
     def test_r6_observed_arguments_before_all_preflight(self):
         options = [("--data",), ("--dat",), ("--d",), ("--data=1",)]
@@ -541,6 +628,13 @@ class SmoothEntryTest(unittest.TestCase):
                 before = len(self.writes)
                 self.invoke([*argv[:-1], f"--pairs={pairs}"])
                 self.assertEqual(len(self.writes), before + 1)
+
+    def test_r7_refuses_fractional_pair_before_install(self):
+        self.invoke([*self.argv()[:-1], "--pairs", "1.5:-"], 2, "--pairs")
+        self.assertEqual(self.smooth_calls, [])
+        self.assertEqual(self.base_calls, [])
+        self.assertEqual(self.builds, [])
+        self.assert_no_output()
 
     def test_r7_publish_only_on_success_with_one_write(self):
         argv = self.argv()
@@ -684,6 +778,24 @@ class SmoothEntryTest(unittest.TestCase):
         self.invoke(self.argv(out=self.root / "out-refused"), 4, "audit")
         self.assertEqual(len(self.writes), 1)
         self.assert_restored()
+
+
+class InstallerEvidenceTest(unittest.TestCase):
+    def test_real_installer_evidence(self):
+        self.enterContext(mock.patch.dict(os.environ))
+        import test_smooth_candidate as contract
+
+        for candidate, fixture, threads in (("C2", contract.SmoothCandidateTest, 1),
+                                            ("C3P", contract.C3PTest, 1), ("C4", contract.C4Test, 32)):
+            with self.subTest(candidate=candidate):
+                case = fixture()
+                try:
+                    case.setUp()
+                    getattr(case, f"install_{candidate.lower()}")()
+                    _, evidence = case.pseudo.refine(case.feat, case.weights, 91, threads)
+                    sm.check_evidence(evidence, candidate, case.pin)
+                finally:
+                    case.doCleanups()
 
 
 if __name__ == "__main__":

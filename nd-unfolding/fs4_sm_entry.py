@@ -55,8 +55,6 @@ def parse(argv: list[str]):
     _, signal_only, entry, rest = t0.parse(["--install", label, *argv[4:]])
     guard_observed_data(rest[4:] if entry == t0.PROBE else rest[3:])  # SMOOTH-DATA-GUARD-1221
     candidate = argv[1]
-    if candidate != "C2":
-        raise t0.Refusal(f"{candidate} not wired")
     path, sep, sha = argv[3].rpartition(":")
     if not sep or not path or re.fullmatch(r"[0-9a-fA-F]{64}", sha) is None:
         raise t0.Refusal("--config must be PATH:SHA256")
@@ -120,10 +118,19 @@ def check_evidence(evidence, candidate: str, config_sha: str) -> None:
         value = identity.get(key)
         if not isinstance(value, str) or value != expected:
             raise ProductRefusal(f"refinement identity {key} differs from its pin")
+    overlap_ints = ("overlap_k", "overlap_seed", "overlap_n_rows")
+    if candidate == "C4":
+        for key in ("torch_num_threads", "torch_num_interop_threads"):
+            if type(identity.get(key)) is not int:
+                raise ProductRefusal(f"refinement identity {key} must be an int")
+        for key in ("overlap_path", *overlap_ints):
+            if key in identity:
+                raise ProductRefusal(f"refinement identity {key} must be absent for C4")
+        return
     path = identity.get("overlap_path")
     if type(path) is not str or path not in {"subsample", "full"}:
         raise ProductRefusal("refinement identity must name a valid overlap_path")
-    for key in ("overlap_k", "overlap_seed", "overlap_n_rows"):
+    for key in overlap_ints:
         if type(identity.get(key)) is not int:
             raise ProductRefusal(f"refinement identity {key} must be an int")
 
@@ -294,7 +301,13 @@ def run(argv: list[str], repo: Path) -> int:
         held[2]["fs4"]["opened"] = sorted(audit["opened"])
         return orig_write(*held)
     except (ProductRefusal, smooth.SmoothRefusal) as exc:
-        print(f"refusing: {exc}", file=sys.stderr)
+        message = str(exc)
+        cause = exc.__cause__
+        if cause is not None:
+            cause_text = str(cause)
+            if cause_text not in message:
+                message += f" ({type(cause).__name__}: {cause_text})"
+        print(f"refusing: {message}", file=sys.stderr)
         return 4
     finally:
         audit["live"] = False

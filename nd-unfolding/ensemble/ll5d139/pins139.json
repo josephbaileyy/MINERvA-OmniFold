@@ -1,0 +1,61 @@
+{
+ "schema": "ll5d139-pins/1",
+ "declaration_sha256": "a362b254a72d4a14cc29178b649ab27cc26f45e5514c4e919261aa0734d25bfd",
+ "pins": {
+  "input_npz": {
+   "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+   "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json"
+  },
+  "bkg_dump": {
+   "sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a",
+   "path": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json"
+  },
+  "ratio_g18": {
+   "sha256": "c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1",
+   "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep/bridged/genie_v3_g18.json",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt"
+  },
+  "ratio_ar23": {
+   "sha256": "dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea",
+   "path": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep/bridged/genie_v3_ar23.json",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt"
+  },
+  "assembly": {
+   "sha256": null,
+   "path": null,
+   "source": "null until the director's V2-OPEN: version 2's assembly in version 1's layout (v2_to_s1_layout.py)"
+  },
+  "cresp": {
+   "sha256": null,
+   "path": null,
+   "source": "null until the director's V2-OPEN: version 2's cresp.npz (v2_cresp.py), built on that assembly"
+  },
+  "cmodel_json": {
+   "sha256": null,
+   "path": null,
+   "source": "null until the director's V2-OPEN: the model shift vectors at 139 (cmodel_5d_139.json)"
+  },
+  "control_setA_b1": {
+   "sha256": null,
+   "path": null,
+   "source": "null until setA139's class manifest: data_b1_j101.npz"
+  },
+  "control_MaRES_0": {
+   "sha256": null,
+   "path": null,
+   "source": "null until bound from universes139's class manifest: S1_MaRES_0.npz"
+  },
+  "control_Flux_0": {
+   "sha256": null,
+   "path": null,
+   "source": "null until bound from universes139's class manifest: S1_Flux_0.npz"
+  },
+  "control_GEANT_Pion_0": {
+   "sha256": null,
+   "path": null,
+   "source": "null until bound from universes139's class manifest: S1_GEANT_Pion_0.npz"
+  }
+ }
+}

@@ -264,6 +264,62 @@ PERIODS139_PART_TOKENS = ("5b_PA_b-_j-.npz", "5b_PB_b-_j-.npz", "5b_PC_b-_j-.npz
 #: the same way.
 PERIODS139R_PART_TOKENS = tuple(f"5b_P{p}_b{b}_j-.npz" for p, b0 in (("A", 1001), ("B", 2001), ("C", 3001))
                                 for b in range(b0, b0 + 10))
+#: 2026-12-23, the director's ruling V2-EXEMPT-1223: 14 records of version 2's run (infra-247), the programs' own output,
+#: name input files without a folder. The files are deliberately untracked. Exactly 312 triples, each pinned at its
+#: record's bytes: the 20 statistical replicas in six follow-up readouts (120), playlist_term.npz in seven records (7), and
+#: the 185 member products in the assembly's readout (185), which are its meta.inputs_sha256 keys. Where each of the 186
+#: files is, with its sha256 on record: v2-5d-20261222/untracked-inputs.tsv.
+V2_5D = "docs/orchestration/state/v2-5d-20261222/"
+V2_REPLICA_TOKENS = tuple(f"data_b{k}_j{100 + k}.npz" for k in range(1, 21))
+V2_BANDS = (
+    "AGKYxF1pi", "AhtBY", "BhtBY", "CCQEPauliSupViaKF", "CV1uBY", "CV2uBY", "EtaNCEL", "FrAbs_N", "FrAbs_pi",
+    "FrCEx_N", "FrCEx_pi", "FrElas_N", "FrElas_pi", "FrInel_N", "FrPiProd_N", "FrPiProd_pi", "GEANT_Neutron",
+    "GEANT_Pion", "GEANT_Proton", "HighQ2", "LowQ2", "MFP_N", "MFP_pi", "MaCCQE", "MaNCEL", "MaRES",
+    "MinosEfficiency", "MvRES", "NormDISCC", "NormNCRES", "RDecBR1gamma", "Rvn1pi", "Rvn2pi", "Rvp2pi",
+    "Theta_Delta2Npi", "VecFFCCQEshape",
+)
+V2_LATERALS = ("BeamAngleX", "BeamAngleY", "MuonResolution", "Muon_Energy_MINERvA", "Muon_Energy_MINOS")
+V2_MEMBER_TOKENS = (
+    V2_REPLICA_TOKENS
+    + tuple(f"S1seed{s}_b{k}_j{100 + k}.npz" for s in (45, 48, 51, 54) for k in range(1, 21))
+    + tuple(f"S1_{band}_{u}.npz" for band in V2_BANDS for u in (0, 1))
+    + tuple(f"S1_2p2h_{u}.npz" for u in (0, 1, 2))
+    + tuple(f"lat_{shift}_{u}_b-_j-.npz" for shift in V2_LATERALS for u in (0, 1))
+)
+V2_REPLICA_RECORDS = (
+    ("fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json",
+     "284569092af3e1887c80b47be684abae803453af6c6d1de14e826c24da0c8112"),
+    ("fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json",
+     "6f17db498e30809c6cc3ae97f9380acf17df5560b2ba226c36c2b74580be4b82"),
+    ("fd/readout/fd_g_followup_readout.json",
+     "bf96bab9bd0306f5938e412bc07b9cf75ebed5d75d4a496a42e428aa145a7120"),
+    ("fd/with-cpl/readout/fd_g_followup_readout.json",
+     "83cbe7f05f2a33f882a727caf20029ea4a313462628db947d3efa7df32d001db"),
+    ("fd/with-vf/readout/vf-nopl-E/fd_g_followup_readout.json",
+     "ea20c91bf7884726564a43b5afb10dcc976c558c08e5a381d16c1af3e2b56a09"),
+    ("fd/with-vf/readout/vf-with-E/fd_g_followup_readout.json",
+     "67589852262a1474cb0538ab58fa712b0503156fefd765378e883ae73ec5e7cf"),
+)
+V2_PLAYLIST_RECORDS = (
+    ("fd/with-cpl/block/cpl_block.json",
+     "b435cc86cc940b044d5533a66199d421e671a8fe1b1d7154a86e343958fd00e5"),
+    ("fd/with-cpl/data-product/fd_data_product_cpl.json",
+     "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9"),
+    ("fd/with-cpl/deposit-candidate/deposit.json",
+     "cc88074cb3096098937ac3b8e282d38aec3a627f19ae994985d65d8cff3c76fa"),
+    ("fd/with-cpl/table/fd_cpl_table.json",
+     "1be8c12e5d00d0c5e8f3c4124b128c8637e8907ffbc704725dacd2cfbabe4e11"),
+    ("fd/with-vf/data-product/fd_data_product_vf.json",
+     "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2"),
+    ("fd/with-vf/deposit-candidate/deposit.json",
+     "01e3c8005154b7b06e3d49269d9f768ed6cad63b1e5f9d4dc70ee60bcc7832bc"),
+    ("run-inputs/5a.json",
+     "d6eb6f8b2bc4339eb8b38052d9fba51be0af9ea701385190db983fd8cd5ca154"),
+)
+V2_MEMBER_RECORDS = (
+    ("s1/readout/s1_assembly.json",
+     "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445"),
+)
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -333,6 +389,11 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/"
      "parts/periods139r.json", "a7dc677c5ce5ff8fafe535685eeaac4742ccb7d30a274293c59407f793a14c0e", tok)
     for tok in PERIODS139R_PART_TOKENS
+} | {
+    (V2_5D + rel, digest, tok)
+    for records, tokens in ((V2_REPLICA_RECORDS, V2_REPLICA_TOKENS), (V2_PLAYLIST_RECORDS, ("playlist_term.npz",)),
+                            (V2_MEMBER_RECORDS, V2_MEMBER_TOKENS))
+    for rel, digest in records for tok in tokens
 })
 
 

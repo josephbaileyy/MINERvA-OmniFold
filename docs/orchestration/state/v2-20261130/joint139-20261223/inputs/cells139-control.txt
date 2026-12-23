@@ -1,0 +1,1 @@
+PASS: the rule gives exactly the 109 committed cells from both 135 MeV scans

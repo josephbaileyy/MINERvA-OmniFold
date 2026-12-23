@@ -1,0 +1,37 @@
+{
+ "schema": "v2-period-offsets-inputs/1",
+ "definition": "139",
+ "source_assembly_sha256": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88",
+ "central_made_from": {
+  "input_npz_sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "bkg_dump_sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+ },
+ "h2_definition": {
+  "path": "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+ },
+ "assembly": {
+  "path": "/home/agent/ens-build-closed/runs/s1_assembly.npz",
+  "sha256": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609"
+ },
+ "cresp": {
+  "path": "/home/agent/ens-build-closed/runs/cresp/cresp.npz",
+  "sha256": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"
+ },
+ "central": {
+  "path": "/home/agent/ibu-chi-data/copyhome/run5a-20261222T095516Z/unpacked/ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz",
+  "sha256": "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365"
+ },
+ "playlist_npz": {
+  "path": "/home/agent/ibu-chi-data/copyhome/run5a-20261222T095516Z/unpacked/tmp-playlist-term-20261016/out/playlist_term.npz",
+  "sha256": "c1723cb5e185ae7a6176fbbe523432ab87877c8cddcfe721eaed71f0a43b9476"
+ },
+ "playlist_json": {
+  "path": "/home/agent/infra247-closed/repo/docs/orchestration/state/2d-closeout/playlist-term/outputs/playlist_term.json",
+  "sha256": "5b023478eb5825a298fd3e851b614fd4780ab27b927214e253f5c4c0df52f7b9"
+ },
+ "prior": {
+  "path": "/home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_ALL/truth_ALL.npz",
+  "sha256": "31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121"
+ }
+}
