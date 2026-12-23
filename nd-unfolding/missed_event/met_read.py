@@ -552,7 +552,9 @@ def as_text(r: dict) -> str:
         return out
 
     s = a["S"]
-    out = ["MISSED-EVENT TRANSFER TEST: THE ONE READ", *r["notes"], "", "ACCESS TIMES THAT MOVED (ns since 1970)",
+    out = ["MISSED-EVENT TRANSFER TEST: THE ONE READ", *r["notes"],
+           "Numbers here are rounded. The verdict words come from the full numbers in readout.json.",
+           "", "ACCESS TIMES THAT MOVED (ns since 1970)",
            *([f"{e['path']}  before {e['before']}  after {e['after']}" for e in r["atime_moved"]] or ["none"]), "",
            "PART A", f"Verdict: {a['verdict']}", *label, f"Declaration, section 5: {a['declaration_row']}",
            "Percent of the cell's true cross section; positive is too much weight. x: mean over 8 splits, s: sample standard",
@@ -569,7 +571,8 @@ def as_text(r: dict) -> str:
                 "by split: " + " ".join(f"{x:.4f}" for x in s["per_split"])]
     out += ["", "No rule: every quantity at every iteration, percent, over the splits", *label, f"{'':<44} {head16}",
             *table16(a["by_iteration"], lambda x: f"{x['arm']} {x['truth']} {x['quantity']} iteration {x['iteration']}"),
-            "", "No rule: CA, the missed weight left to the regressor, percent, true weights", *label, f"{'':<44} {head16}",
+            "", "No rule: CA, the missed weight left to the regressor inside the sixteen cells, percent, true weights",
+            *label, f"{'':<44} {head16}",
             *table16([{**a["ca_left_to_regressor"], "splits": 8}], lambda x: "CA gibuu"),
             "", "Context, no rule: 100 x (cross section from the push weights / true - 1), last iteration", *label,
             f"{'':<44} {head16}", *table16(a["push_context"], lambda x: f"{x['arm']} {x['truth']}")]
@@ -580,7 +583,8 @@ def as_text(r: dict) -> str:
             *(f"{x['cell']:<4} {x['b']:>9.4f} {x['h']:>9.4f} {x['share']:>9.4f}  {x['verdict']:<10} {x['b_raw']:>20.4f}"
               for x in b["readings"]),
             "", f"Zero by construction: {', '.join(b['zero_parameters'])}",
-            "", "No rule: each variation's error over its shift (null: no shift)", f"{'':<44} {head16}",
+            "", "No rule: each variation's error over its shift (null: no shift).",
+            "Where a shift is only rounding noise, this ratio means nothing.", f"{'':<44} {head16}",
             *(f"{v['variation']:<44} {row16(v['error_over_shift'])}" for v in b["variations"]),
             "", "No rule: counts that are not 0, by variation"]
     counts = [f"{v['variation']}: " + ", ".join(f"{k} {v[k]}" for k in COUNTS if v[k])

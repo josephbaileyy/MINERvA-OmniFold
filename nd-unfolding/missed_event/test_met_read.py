@@ -862,6 +862,15 @@ class EndToEnd(unittest.TestCase):
                        f"Declaration, section 5: {a['declaration_row']}", f"Declaration, section 5: {b['declaration_row']}"):
             self.assertIn(phrase, lines)
         self.assertIn("a better transfer recovers most of it", lines)
+        flat = " ".join(text.split())  # a sentence may run over two lines
+        table = " " + " ".join(CELLS)
+        for sentence in (
+                " ".join(got["notes"]) + " Numbers here are rounded. The verdict words come from the full numbers in "
+                "readout.json. ACCESS TIMES THAT MOVED",
+                "No rule: CA, the missed weight left to the regressor inside the sixteen cells, percent, true weights" + table,
+                "No rule: each variation's error over its shift (null: no shift). Where a shift is only rounding noise, this "
+                "ratio means nothing." + table):
+            self.assertEqual(flat.count(sentence), 1, sentence)
         self.assertEqual(sum(ln.startswith("Context, no rule") for ln in lines), 1)
 
     def test_the_two_verdicts_stay_apart(self):
