@@ -1,0 +1,187 @@
+host=login22 start=2026-12-23T05:28:53Z PW=/pscratch/sd/j/josephrb/purity139-20261223T022327Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63728150|purity139|m5425|regular_1|COMPLETED|0:0|2026-12-22T20:59:27|2026-12-22T21:15:44|977|nid004740|
+63728150.batch|batch|m5425||COMPLETED|0:0|2026-12-22T20:59:27|2026-12-22T21:15:44|977|nid004740|1003908K
+63728150.extern|extern|m5425||COMPLETED|0:0|2026-12-22T20:59:27|2026-12-22T21:15:45|978|nid004740|
+63728150.0|bash|m5425||COMPLETED|0:0|2026-12-22T20:59:44|2026-12-22T21:04:52|308|nid004740|10190028K
+63728150.1|bash|m5425||COMPLETED|0:0|2026-12-22T20:59:44|2026-12-22T21:04:49|305|nid004740|10493372K
+63728150.2|bash|m5425||COMPLETED|0:0|2026-12-22T20:59:44|2026-12-22T21:04:58|314|nid004740|10377428K
+63728150.3|bash|m5425||COMPLETED|0:0|2026-12-22T20:59:44|2026-12-22T21:04:49|305|nid004740|10388704K
+63728150.4|bash|m5425||COMPLETED|0:0|2026-12-22T20:59:44|2026-12-22T21:04:51|307|nid004740|10176104K
+63728150.5|bash|m5425||COMPLETED|0:0|2026-12-22T20:59:44|2026-12-22T21:04:51|307|nid004740|10298964K
+63728150.6|bash|m5425||COMPLETED|0:0|2026-12-22T20:59:44|2026-12-22T21:04:51|307|nid004740|10095244K
+63728150.7|bash|m5425||COMPLETED|0:0|2026-12-22T20:59:44|2026-12-22T21:04:55|311|nid004740|10199140K
+63728150.8|bash|m5425||COMPLETED|0:0|2026-12-22T21:04:51|2026-12-22T21:10:04|313|nid004740|10371960K
+63728150.9|bash|m5425||COMPLETED|0:0|2026-12-22T21:04:51|2026-12-22T21:09:56|305|nid004740|10287912K
+63728150.10|bash|m5425||COMPLETED|0:0|2026-12-22T21:04:51|2026-12-22T21:10:10|319|nid004740|10219304K
+63728150.11|bash|m5425||COMPLETED|0:0|2026-12-22T21:04:51|2026-12-22T21:10:03|312|nid004740|10648712K
+63728150.12|bash|m5425||COMPLETED|0:0|2026-12-22T21:04:51|2026-12-22T21:10:10|319|nid004740|10597704K
+63728150.13|bash|m5425||COMPLETED|0:0|2026-12-22T21:04:56|2026-12-22T21:15:36|640|nid004740|14736140K
+== FILE logs/job-63728150.out sha256=b7750d5867ab92a9ec5ee18fdf3faec6525e0b5e097e579b73072996545f8d2a bytes=1429
+host=nid004740 job=63728150 start=2026-12-23T04:59:29Z
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TASK bkg_s73001 rc=0 seconds=306
+TASK bkg_s73002 rc=0 seconds=307
+TASK bkg_s73003 rc=0 seconds=313
+TASK bkg_s73004 rc=0 seconds=310
+TASK bkg_s73005 rc=0 seconds=304
+TASK bkg_s73006 rc=0 seconds=306
+TASK bkg_s73007 rc=0 seconds=304
+TASK bkg_s73008 rc=0 seconds=306
+TASK bkg_s73009 rc=0 seconds=304
+TASK nobkg_s73001 rc=0 seconds=312
+TASK nobkg_s73002 rc=0 seconds=318
+TASK nobkg_s73003 rc=0 seconds=311
+TASK nobkg_s73004 rc=0 seconds=318
+TASK data rc=0 seconds=639
+OK out/bkg/bkg_s73001.npz task=bkg_s73001 bytes=182621
+OK out/bkg/bkg_s73002.npz task=bkg_s73002 bytes=182466
+OK out/bkg/bkg_s73003.npz task=bkg_s73003 bytes=182698
+OK out/bkg/bkg_s73004.npz task=bkg_s73004 bytes=182530
+OK out/bkg/bkg_s73005.npz task=bkg_s73005 bytes=182445
+OK out/bkg/bkg_s73006.npz task=bkg_s73006 bytes=182529
+OK out/bkg/bkg_s73007.npz task=bkg_s73007 bytes=182602
+OK out/bkg/bkg_s73008.npz task=bkg_s73008 bytes=182633
+OK out/bkg/bkg_s73009.npz task=bkg_s73009 bytes=182575
+OK out/nobkg/nobkg_s73001.npz task=nobkg_s73001 bytes=182621
+OK out/nobkg/nobkg_s73002.npz task=nobkg_s73002 bytes=182459
+OK out/nobkg/nobkg_s73003.npz task=nobkg_s73003 bytes=182755
+OK out/nobkg/nobkg_s73004.npz task=nobkg_s73004 bytes=182507
+OK out/data/data.npz task=data bytes=94390
+PRODUCTS 14 of 14 pass
+BACKGROUND-SHARE pass
+PURITY139 rc=0 end=2026-12-23T05:15:44Z
+
+== END logs/job-63728150.out
+== FILE logs/job-63728150.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63728150.err
+== FILE sent.sha256 sha256=0c6cd0752fe6834e277ac54a1bad9d4858083305b28f0a5acf293a7f3289045a bytes=562
+fef39b6c594f58b08859e26a27055a7fcd5d271a58eeec16187f4d2960b25dc7  INPUTS-P139.sha256
+62d94b8e8b52716855636952b1e715254c5dfbf34bef14b87a220fa52bc616a8  tasks-139.tsv
+d6777d3d3916c58300c4567c440050c1edd4a1236c1727461d0a07e6b7261ad3  cone.txt
+2f29b7fbe8d69a9c40076156e73c4b5c2d0c325468db6588e25c0ad74f722e1a  code.sha256
+b8460cd56fe795ca042d67f3f5fc93ccb2517cb09ddfee446e6d3dab9122ba28  job.sh
+a5b0694092a5d239984e5d962cadff9bd3ef773bfac36e5d0575fd43dde81b67  check_purity139.py
+332504dc575e85498ccf272e76bcfb05100b966b503ba14262b7f4c98ceadc1b  background_share.py
+
+== END sent.sha256
+== FILE products.sha256 sha256=ca0a4ccb889839d6a3615cbcab13ef4831c87bddc806ecf7340e0de8ec350a36 bytes=1257
+89629b9e8496b84a658d8e55169827950fbba9df824c823c4f9228347f7ea001  out/bkg/bkg_s73001.npz
+8a62ea56daed4e842fc955392d2fa65c1a22b400fe1328e4b13f2d833e7c6b93  out/bkg/bkg_s73002.npz
+74d8195439a9d4c709a184b0534b61cb751b6e81016c56535462f3457f9fee33  out/bkg/bkg_s73003.npz
+7183153cd22303d7d731f721c97141e9966edaf799c35b1f29ac50c2675608cf  out/bkg/bkg_s73004.npz
+3f7ab7b124a1e977de0052299ac5dd93756a0facb63afa613062ca777fbe4d9b  out/bkg/bkg_s73005.npz
+63caf5641817c61b372b8eff24dcebf895a5bc999e4b385674eec82b71abb971  out/bkg/bkg_s73006.npz
+744a90dd8f9a446687a305d50b84a401445ea48c36ac4a2e746b56daab58cc26  out/bkg/bkg_s73007.npz
+4e69570f3e30835b69de2232a2d0818c6a15750ee9582bd349f8c7bebbae1ccf  out/bkg/bkg_s73008.npz
+1b433548c7fb7a7af51b1481e53e712d625f982ebd15fed72c173d77e29be381  out/bkg/bkg_s73009.npz
+adffb47c9b1d88ac695bbdf5cd71f9df9cb63a060f54c77bd51c6a1626605f19  out/nobkg/nobkg_s73001.npz
+aa0e5aecbaffde590880adca6933166570fb711fa17f9ccc6ae7b7201ca2c47f  out/nobkg/nobkg_s73002.npz
+fc6ca02cd4a02915e2af1b81b41d2443b9070d4ec0e88681d183bbe32563c40e  out/nobkg/nobkg_s73003.npz
+936e35dfa93dc24474b16ad6426fa57f3331fa075298991876fa465201512bc6  out/nobkg/nobkg_s73004.npz
+38cd92bdcd50543f0646e8ad451cc80925019188fa0780edcc7148aaec0914c2  out/data/data.npz
+
+== END products.sha256
+== STEPS
+bkg_s73001 rc=0 seconds=306
+bkg_s73002 rc=0 seconds=307
+bkg_s73003 rc=0 seconds=313
+bkg_s73004 rc=0 seconds=310
+bkg_s73005 rc=0 seconds=304
+bkg_s73006 rc=0 seconds=306
+bkg_s73007 rc=0 seconds=304
+bkg_s73008 rc=0 seconds=306
+bkg_s73009 rc=0 seconds=304
+nobkg_s73001 rc=0 seconds=312
+nobkg_s73002 rc=0 seconds=318
+nobkg_s73003 rc=0 seconds=311
+nobkg_s73004 rc=0 seconds=318
+data rc=0 seconds=639
+== SHARE out/background_share.json sha256=a6ee0b10dedbca661732182f4ce9763df167a9609079b9f263aeafb4b4ff051c
+== SIZES
+257 INPUTS-P139.sha256
+3474 background_share.py
+5455 check_purity139.py
+2271 code.sha256
+56 cone.txt
+7647 inventory/bkg_s73001.jsonl
+7647 inventory/bkg_s73002.jsonl
+7647 inventory/bkg_s73003.jsonl
+7647 inventory/bkg_s73004.jsonl
+7647 inventory/bkg_s73005.jsonl
+7647 inventory/bkg_s73006.jsonl
+7647 inventory/bkg_s73007.jsonl
+7647 inventory/bkg_s73008.jsonl
+7647 inventory/bkg_s73009.jsonl
+7319 inventory/data.jsonl
+7649 inventory/nobkg_s73001.jsonl
+7649 inventory/nobkg_s73002.jsonl
+7649 inventory/nobkg_s73003.jsonl
+7649 inventory/nobkg_s73004.jsonl
+9 job.jobid
+3945 job.sh
+0 logs/background_share.err
+0 logs/job-63728150.err
+1429 logs/job-63728150.out
+4479 logs/task-bkg_s73001.err
+95 logs/task-bkg_s73001.out
+4479 logs/task-bkg_s73002.err
+94 logs/task-bkg_s73002.out
+4479 logs/task-bkg_s73003.err
+94 logs/task-bkg_s73003.out
+4479 logs/task-bkg_s73004.err
+94 logs/task-bkg_s73004.out
+4479 logs/task-bkg_s73005.err
+95 logs/task-bkg_s73005.out
+4479 logs/task-bkg_s73006.err
+95 logs/task-bkg_s73006.out
+4479 logs/task-bkg_s73007.err
+95 logs/task-bkg_s73007.out
+4479 logs/task-bkg_s73008.err
+94 logs/task-bkg_s73008.out
+4479 logs/task-bkg_s73009.err
+95 logs/task-bkg_s73009.out
+4461 logs/task-data.err
+137 logs/task-data.out
+4481 logs/task-nobkg_s73001.err
+95 logs/task-nobkg_s73001.out
+4481 logs/task-nobkg_s73002.err
+95 logs/task-nobkg_s73002.out
+4481 logs/task-nobkg_s73003.err
+95 logs/task-nobkg_s73003.out
+4481 logs/task-nobkg_s73004.err
+95 logs/task-nobkg_s73004.out
+554 out/background_share.json
+182621 out/bkg/bkg_s73001.npz
+182466 out/bkg/bkg_s73002.npz
+182698 out/bkg/bkg_s73003.npz
+182530 out/bkg/bkg_s73004.npz
+182445 out/bkg/bkg_s73005.npz
+182529 out/bkg/bkg_s73006.npz
+182602 out/bkg/bkg_s73007.npz
+182633 out/bkg/bkg_s73008.npz
+182575 out/bkg/bkg_s73009.npz
+94390 out/data/data.npz
+182621 out/nobkg/nobkg_s73001.npz
+182459 out/nobkg/nobkg_s73002.npz
+182755 out/nobkg/nobkg_s73003.npz
+182507 out/nobkg/nobkg_s73004.npz
+1257 products.sha256
+562 sent.sha256
+28 status/bkg_s73001
+28 status/bkg_s73002
+28 status/bkg_s73003
+28 status/bkg_s73004
+28 status/bkg_s73005
+28 status/bkg_s73006
+28 status/bkg_s73007
+28 status/bkg_s73008
+28 status/bkg_s73009
+22 status/data
+30 status/nobkg_s73001
+30 status/nobkg_s73002
+30 status/nobkg_s73003
+30 status/nobkg_s73004
+5247 tasks-139.tsv
+end=2026-12-23T05:28:53Z rc=0
