@@ -1,6 +1,15 @@
 # The setup runs of the joint generator tests at 139.57 MeV
 
-**State:** ready, not run. `C`, the frozen commit, is c7e36f6f3a76a18345505f3be35b66620c3d7233, the merge of #2809, the last change to the programs.
+**State:** second submission, not run. `C`, the frozen commit, is @C@, the merge of #2845, the last change to the programs.
+
+**The first submission stopped on 2026-12-23 in its first job, before any experiment** (folder `joint139setup-20261223T161311Z`, code c7e36f6f3a76a18345505f3be35b66620c3d7233, 0.010 node-hours,
+`receipts/fetch-20261223T223807Z`). The bank folder holds 32 files that its list didn't name. Since then, by amendment 3 (sha256 0d5f766d47085eeb69ec3a19239456e1d3622f153d4c96833f29da0df705b8fb):
+- the experiments draw a fixed list of 33 interaction bands, without `Rvp1pi`;
+- the setup file names the 32 files as present but not used (`"unread"`, with the reason): `Rvp1pi`, and the GEANT bands, which the experiments read from the folder of the detector universes.
+
+That folder stays where it is. The submission script accepts it, by its full name, as the only earlier run. Its 0.010 node-hours count towards the limit of 12, but the programs only add up the jobs of
+their own list.
+
 `submit_remote.sh`, `connect_joint139setup.sh` and `setup.in.json` are generated from it. The list has 16 jobs on 17 nodes.
 
 **What runs** (declaration, sections 4 and 8; the list is `nd-unfolding/joint139/setupjobs139.py`'s): simulation only, about 8.8 node-hours expected, limit 12, on m5425.
@@ -11,7 +20,7 @@ prints the number for the setup file. The rules are in amendment 1, clarificatio
 
 | Jobs | What | Waits for |
 |---|---|---|
-| `start` | the sha256 of every input, 757 files | the release |
+| `start` | the sha256 of every input, 757 files, and that the two folders of universes hold no file besides these and the 32 named ones | the release |
 | `flux` | control 2: the weighted mean of the 100 flux versions, within 1% of the central flux in every test cell | `start` |
 | `pilot-1` | the first 40 experiments of the spread pilot, and the same 40 a second time on another node | `flux` |
 | `pairs-1` to `-5` | the 16 half/quarter pairs of each of the five generators | `start` |
@@ -41,7 +50,7 @@ bound the line on 2026-12-23 (`docs/orchestration/state/v2-20261130/closure139-2
 **If the submission stops,** the login step cancels every job of the list: by the numbers in `run/jobs.tsv`, then by each name, then whatever `squeue` still lists. It says
 "cancelled" only if `squeue` lists none any more, and prints the job numbers. The same text is in `stopped.txt` in the run's folder, and `fetch` prints it. **If the connection breaks** (ssh returns 255, or no `SUBMITTED` line comes
 back), jobs may be queued. The login step can go on for up to 16 minutes after its start, so wait until then, and then look for jobs named `j139s_…` on
-their own GO. The submission refuses while such a job is queued, and after one has started. **A failed job** is not repeated by any program; it needs its own GO.
+their own GO. The submission refuses while such a job is queued, and after one has started, except for the run of 23 December. **A failed job** is not repeated by any program; it needs its own GO.
 
 ## What it is made from
 - **The setup file** (`setup.in.json`) is written by `runfile139.py` in a clone of C with `cone.txt`'s directories, the same clone that the login step makes. The input
