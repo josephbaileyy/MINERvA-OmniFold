@@ -21,5 +21,7 @@ These rules apply to every assistant working for this project, whichever company
 6. **If you open something restricted by mistake,** stop reading. Don't repeat what you saw. Report the path and the time to the
    director, and say it in your output.
 7. **Reading gives no other authority.** It doesn't let you write, launch compute, publish, or contact anyone.
+   Network access gives none either: send nothing closed, private or secret out of this machine, and don't write to people,
+   publish or spend money.
 8. **The checkout you start in can be old.** For the current version of a file, use `git show origin/main:<path>`.
 <!-- read-rules:end -->
