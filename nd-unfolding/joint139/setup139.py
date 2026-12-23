@@ -44,6 +44,7 @@ for _p in (HERE, ND):
 import cells139  # noqa: E402
 import fit139  # noqa: E402
 import nullexp139  # noqa: E402
+import noatime139  # noqa: E402
 import rfiles139  # noqa: E402
 import ratios139  # noqa: E402
 import s5c_partition  # noqa: E402
@@ -401,4 +402,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     raise SystemExit(main())

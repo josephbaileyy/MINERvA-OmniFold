@@ -44,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import cells139  # noqa: E402
+import noatime139  # noqa: E402
 import ratios139  # noqa: E402
 import rfiles139  # noqa: E402
 import rounds139 as rounds  # noqa: E402
@@ -322,4 +323,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     raise SystemExit(main())
