@@ -1,0 +1,8 @@
+ok   the same numbers pass 
+ok   only the five shares differ: pass 
+ok   one bit of one central value: fail 
+ok   an array is missing: fail 
+ok   another entry of projection.json: fail 
+ok   another program's sha256: fail 
+ok   a file that its controls.json doesn't name: fail 
+PASS

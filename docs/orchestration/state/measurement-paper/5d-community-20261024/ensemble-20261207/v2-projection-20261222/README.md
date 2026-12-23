@@ -17,6 +17,7 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `mutants-run4-review-fixes.txt` | after the outside review's fixes: the whole list, 166 mutants with 28 new ones (these ran first): all killed |
 | `mutants-run5-figure.txt` | after the figure learned to hatch bins with fewer than 100 simulated events: the figure's 16 mutants, 10 of them new: all killed. The other 150 are carried over from run 4: only `v2_projection_figure.py` and the figure's own tests changed |
 | `mutants-run6-all-periods-input.txt` | 2026-12-23, after the correction below: the two new mutants, both killed. The other 166 are carried over from runs 4 and 5 |
+| `mutants-run7-shares.txt` | 2026-12-23, after the shares were summed directly: the 7 mutants with "share" in their name, two of them new, all killed. The others are carried over |
 | `tune_v1_vs_central.py`, `tune-v1-vs-central.txt` | how far Tune v1's union histogram is from the central's: relative differences only |
 | `OUTPUT-FORMAT.md` | every output file: keys, units, binnings and their edges, and how blank bins are marked |
 | `SHARED-INPUTS.md`, `shared_inputs.py` | the made-up inputs for the comparison with limitation-resolver's program, the limits fixed beforehand, and the script that makes, records and compares |
@@ -110,6 +111,7 @@ What this doesn't show:
 - **It didn't show a fault in `left_out_share_other_binnings`.** The share was 1 minus the union histogram's sum over the event sum. On real files
   that would also count the difference between the two routes, which control 3 allows up to 1e-3 per bin. It is now event sums over event
   sums, and a test has the two routes differ. On the shared set only this number changed, by 3e-16; `ours.npz` is now `e441e3f7…`.
+  (Later on 2026-12-23 it became one sum over the left-out events: at the real event count the subtraction lost digits. `../v2-remaining-steps-20261223/`.)
 - **It doesn't test C_model's reference.** limitation-resolver's program required the Tune v1 unfold to equal the central, and the two are the
   same in the shared set. This program's own tests use a set where they differ.
 

@@ -1,0 +1,7 @@
+host=login16 start=2026-12-23T02:28:22Z PW=/pscratch/sd/j/josephrb/tunes139-20261223T022822Z
+squeue: [63727618 small139 PENDING;63728150 purity139 PENDING;]
+m3246_g             2322.1            90000.0    170224.3     180000.0
+pinned inputs: 12 listed, 0 missing
+63728341|tunes139|PENDING
+SUBMITTED job=63728341 PW=/pscratch/sd/j/josephrb/tunes139-20261223T022822Z
+end=2026-12-23T02:28:29Z rc=0

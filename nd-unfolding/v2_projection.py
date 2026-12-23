@@ -502,7 +502,7 @@ def central_sums(d: dict, side_meta: dict, phi: np.ndarray) -> dict:
         edges = uc.v2_proj_binnings()[k]["edges"]
         hadron[k] = np.bincount(grid_cell(t, edges)[use], weights=prior, minlength=int(np.prod([len(e) - 1 for e in edges.values()])))
     return {"hadron_prior": hadron, "all": event_sums(cell, w, factor), "on_grid": event_sums(cell, w, factor, on_grid),
-            "prior": event_sums(cell, t["w_prior"], factor), "added_events": int(np.sum((cell >= 0) & ~on_grid))}
+            "added": event_sums(cell, w, factor, ~on_grid), "prior": event_sums(cell, t["w_prior"], factor), "added_events": int(np.sum((cell >= 0) & ~on_grid))}
 
 
 # ----------------------------------------------------------------------------------------------------- the controls
@@ -653,6 +653,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     f = {k: g[at_of[k]] for k in cells}
     f.update(muon_views(ev["all"], cells))
     on_grid, prior = muon_views(ev["on_grid"], cells), muon_views(ev["prior"], cells)
+    added = muon_views(ev["added"], cells)                      # summed, not subtracted: 1 - on_grid / all loses digits in a share this small
     prior.update({k: ev["hadron_prior"][k][cells[k]] for k in HADRON})
     if not all(np.all(v > 0) for v in prior.values()):
         refuse("the prior is zero in a filled bin")
@@ -722,7 +723,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
                     "correlation": (V[k] / np.outer(sig, sig)).tolist(), "empty_bins": lists["empty"][k],
                     "blank_bins_g_zero": lists["cells"][k][~own[k]].tolist()}
         if k in MUON:
-            views[k].update(g_B=g[a].tolist(), added_share=(1 - on_grid[k] / f[k]).tolist())
+            views[k].update(g_B=g[a].tolist(), added_share=(added[k] / f[k]).tolist())
         if k in prior:
             views[k].update(prior_tune_v1=prior[k].tolist(), ratio_to_prior=(f[k] / prior[k]).tolist(),
                             ratio_to_prior_sigma=(sig / prior[k]).tolist())
@@ -732,7 +733,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     a205 = at_of["M205"]
     arrays["M205/V_stat"] = blocks["C_stat"][a205, a205] * np.outer(scale["M205"], scale["M205"])
     arrays["M205/X_stat"] = X_stat[:, a205] * scale["M205"]
-    left = 1 - float(ev["on_grid"].sum() / ev["all"].sum())
+    left = float(ev["added"].sum() / ev["all"].sum())
     doc = {"schema": "v2-projection/1", "status": STATUS, "definition": "139", "n_stat": d_asm["n_stat"], "unit": "cm^2 per nucleon, integrated over each bin",
            "views": views, "added_events": ev["added_events"], "left_out_share_other_binnings": left,
            "notes": {"added": "the events with no true q3 or W are given the fractional uncertainty of the others in their bin: an assumption",
