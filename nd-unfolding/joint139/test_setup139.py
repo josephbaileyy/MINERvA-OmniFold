@@ -271,8 +271,10 @@ class Shifts(J.Grids):
         self.v = self.d / "V.npz"
         np.savez(self.v, V=self.V, names=np.array(self.names))
         allowed = mock.patch.object(T, "R_ALLOWED", self.permit(f"GO-JOINT139-R 2026-12-31T00:00Z V {J.sha(self.v)} made up"))
-        allowed.start()
-        self.addCleanup(allowed.stop)
+        opened = mock.patch.object(T, "HALF_ALLOWED", self.permit("The half pairs also serve the shifts (made up).", "closure.txt"))
+        for p in (allowed, opened):
+            p.start()
+            self.addCleanup(p.stop)
         for k in ("half", "quarter", "fits", "res"):
             (self.d / k).mkdir()
         self.b = r.normal(size=self.n) * s * 0.3
@@ -358,6 +360,19 @@ class Shifts(J.Grids):
             rc, text = quiet(T.main, ["shifts", self.G, *args, "--v-sha256", "0" * 64, "--expect-bkg-sha256", "b" * 64])
         said = json.loads(text)
         self.assertEqual((rc, {k: said[k] for k in res}), (0, res))
+
+    def test_no_half_pair_is_opened_before_the_closure_line(self):
+        name, digest, line = T.HALF_ALLOWED
+        for n, bad in enumerate((None, "", (name, digest), (name, "0" * 64, line), (str(self.d / "none"), digest, line), (name, digest, "x more"), (name, digest, line[:-1]),
+                                 self.permit("", "empty.txt"), self.permit("  ", "blank.txt"))):
+            with mock.patch.object(T, "HALF_ALLOWED", bad), mock.patch.object(T, "pairs", side_effect=AssertionError("a half pair was opened")), \
+                    self.assertRaisesRegex(T.Stop, "half pairs stay closed"):
+                self.go(f"half{n}")
+            self.assertEqual(list((self.d / f"half{n}").iterdir()), [])
+        for G in T.GENERATORS:                                                   # MnvTune too, which needs no permission for r
+            with mock.patch.object(T, "HALF_ALLOWED", None), self.assertRaisesRegex(T.Stop, "half pairs stay closed"):
+                T.shifts(G, None)
+        self.assertEqual(self.go()[0]["half_allowed"], {"path": name, "sha256": digest, "line": line})
 
     def test_no_r_before_the_director_allows_it(self):
         name, digest, line = T.R_ALLOWED
@@ -502,7 +517,7 @@ class Affected(Shifts):
 
     test_the_numbers = test_the_evaluation_reads_the_file = test_the_factor = test_no_claim_when_the_last_step_is_not_smaller = None
     test_the_printed_line_has_the_sizes_behind_r = test_a_negative_upper_end_gives_no_shift = test_other_products_are_refused = test_another_v_is_refused = test_no_r_before_the_director_allows_it = None
-    test_a_permission_serves_one_v = test_the_code_table_names_the_declared_refinement = None
+    test_a_permission_serves_one_v = test_the_code_table_names_the_declared_refinement = test_no_half_pair_is_opened_before_the_closure_line = None
 
 
 class TooMany(Affected):
