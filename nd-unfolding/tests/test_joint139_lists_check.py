@@ -197,12 +197,19 @@ class Whole(unittest.TestCase):
         a = {"grids": self.d / "grids", "cells": self.d / "cells.json", "files": files, "out": Path(tempfile.mkdtemp(dir=self.d)) / "o.json", **k}
         return self.run_it("remake", *[x for n, v in a.items() for x in (f"--{n}", v)])
 
-    def theirs(self, change=lambda f: None):
-        d = {"schema": lc.LISTS, "files": {n: {k: list(v[k]) for k in ("set_back", "shared")} for n, v in json.loads(self.mine.read_text())["files"].items()}}
-        change(d["files"])
-        p = Path(tempfile.mkdtemp(dir=self.d)) / "theirs.json"
-        p.write_text(json.dumps(d))
-        return self.run_it("compare", "--mine", self.mine, "--theirs", p)
+    def theirs(self, change=lambda d: None, name=None, record=True):
+        """``compare`` on copies of the ratio files that also hold lists, as the ratio program writes them; ``change`` edits those of one file."""
+        t, m = self.copy(), json.loads(self.mine.read_text())
+        for n, v in m["files"].items():
+            p = t / f"{n}-139.json"
+            d = {"set_back": list(v["set_back"]), "none_resolved": list(v["shared"])}
+            if n == name:
+                change(d)
+            p.write_text(json.dumps(json.loads(p.read_text()) | {"one_value_cells": d}))
+            if record:
+                m["ratio_files"][n] = sha(p)
+        (t / "mine.json").write_text(json.dumps(m))
+        return self.run_it("compare", "--mine", t / "mine.json", "--files", t)
 
     def test_it_agrees_with_the_old_program_in_every_bin(self):
         self.assertEqual(self.rc, 0, self.said)
@@ -210,7 +217,7 @@ class Whole(unittest.TestCase):
         self.assertEqual({n: len(m["files"][n]["set_back"]) + len(m["notes"][n]["set_back_with_one_bin"]) for n in lc.FILES}, self.count)
         for k in ("set_back", "shared"):                                        # the made-up grids do hold both ways
             self.assertGreater(sum(len(m["files"][n][k]) for n in lc.FILES), 5, k)
-        self.assertTrue(m["arrays_checked"])
+        self.assertEqual(m["ratio_files"], {n: sha(self.files / f"{n}-139.json") for n in lc.FILES})
         self.assertNotIn("value", self.mine.read_text())
 
     def test_the_count_per_generator(self):
@@ -233,13 +240,15 @@ class Whole(unittest.TestCase):
         n = next(n for n in lc.FILES if lists[n]["set_back"] and lists[n]["shared"])
         free = next(c for c in CELLS if c not in lists[n]["set_back"] + lists[n]["shared"])
 
-        def moved(f):
-            f[n]["shared"] = sorted(f[n]["shared"] + [f[n]["set_back"].pop()])
+        def moved(d):
+            d["none_resolved"] = sorted(d["none_resolved"] + [d["set_back"].pop()])
 
-        for what, change in (("a cell missing", lambda f: f[n]["shared"].pop()), ("a cell too many", lambda f: f[n]["set_back"].append(free)), ("the other way", moved),
-                             ("a file missing", lambda f: f.pop(n)), ("one list missing", lambda f: f[n].pop("shared")), ("twice", lambda f: f[n]["shared"].append(f[n]["shared"][-1]))):
-            rc, said = self.theirs(change)
-            self.assertEqual((rc, said[:4]), (3, "STOP"), what)
+        for what, change, why in (("a cell missing", lambda d: d["none_resolved"].pop(), "only_here"), ("a cell too many", lambda d: d["set_back"].append(free), "only_there"),
+                                  ("the other way", moved, "the lists differ"), ("twice", lambda d: d["none_resolved"].append(d["none_resolved"][-1]), "same_cells_other_form\": true"),
+                                  ("one list missing", lambda d: d.pop("none_resolved"), "each of the two ways")):
+            rc, said = self.theirs(change, n)
+            self.assertEqual((rc, said[:4], why in said), (3, "STOP", True), what)
+        self.assertIn("not the ratio file that this program checked", self.theirs(record=False)[1])
 
     def test_a_wrong_array_or_record_stops(self):
         name, rel = "M2-genie_mec", lc.GENERATORS["genie_mec"]
@@ -327,13 +336,9 @@ class Whole(unittest.TestCase):
             self.assertIn(why, said)
 
     def test_lists_of_another_version_are_refused(self):
-        d = json.loads(self.mine.read_text())
-        for change, why in (({"code_sha256": "0" * 64}, "another version"), ({"arrays_checked": False}, "not checked the ratio arrays")):
-            p = Path(tempfile.mkdtemp(dir=self.d)) / "mine.json"
-            p.write_text(json.dumps({**d, **change}))
-            t = p.with_name("t.json")
-            t.write_text(json.dumps({"schema": lc.LISTS, "files": d["files"]}))
-            self.assertIn(why, self.run_it("compare", "--mine", p, "--theirs", t)[1])
+        p = Path(tempfile.mkdtemp(dir=self.d)) / "mine.json"
+        p.write_text(json.dumps(json.loads(self.mine.read_text()) | {"code_sha256": "0" * 64}))
+        self.assertIn("another version", self.run_it("compare", "--mine", p, "--files", self.files)[1])
 
 
 class Committed(unittest.TestCase):

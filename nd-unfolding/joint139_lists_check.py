@@ -2,11 +2,12 @@
 """The second program for JOINT-139's amendment 2: which test cells of a ratio file have only one value?
 
     python3 -B joint139_lists_check.py remake  --grids DIR --cells cells139.json --files DIR --out mine.json
-    python3 -B joint139_lists_check.py compare --mine mine.json --theirs theirs.json
+    python3 -B joint139_lists_check.py compare --mine mine.json --files DIR
     python3 -B joint139_lists_check.py changed --mine mine.json --grids DIR --files DIR --pairs pairs.json
 
 Written from part 1 of AMENDMENT-2.md (sha256 109e76d2...) and from the description of the fine ratios in s5p_truths.py. It imports neither that
-program nor ratios139.py, and it was committed before its author opened the ratio program's own lists. It only checks: no input of the test comes from it.
+program nor ratios139.py, and the lists' rules were committed (ea1f6c02) before its author opened the ratio program's own lists; only ``their_lists``, which
+reads those from the files, came later. It only checks: no input of the test comes from it.
 
 ``remake`` works out, for each of the twelve files F, M2 and M4 of the four generators, how the ratio comes about in every test cell:
   * the file's grid is the fine grid, or the fine grid with every second or fourth edge kept, and always every edge of the test cells;
@@ -16,8 +17,8 @@ program nor ratios139.py, and it was committed before its author opened the rati
 A cell is on the list if it has more than one bin with simulated events and one value: "set_back", or "shared" when no bin has its own ratio.
 The ratio array of every file is then compared with these values, bin by bin, and the list is made a second time from the array alone.
 
-``compare`` takes the ratio program's lists as {"schema": "joint139-one-value-lists/1", "files": {"F-genie_cv": {"set_back": [cells], "shared": [cells]}, ...}},
-with all twelve files. Any difference is a STOP and goes to the director.
+``compare`` takes the ratio program's lists from the same twelve files (their ``one_value_cells``; its "none_resolved" is "shared" here). Any difference is a
+STOP and goes to the director.
 
 ``changed`` checks the files that are made for r (amendment 2, part 2). pairs.json names each: {"F-genie_cv": "<its JSON file>", ...}.
 
@@ -49,7 +50,7 @@ AXES = ("pt", "pz", "eavail", "q3", "W")
 MASS = {"name": "139", "mass_pi_pm_gev": 0.13957}
 N_MIN, OWN, SHARED_MAX = 20, (0.1, 10.0), 10.0
 GIBUU_PZ_MAX = 6.0
-LISTS, MINE = "joint139-one-value-lists/1", "joint139-lists-check/1"
+MINE = "joint139-lists-check/1"
 REL = 1e-9
 
 
@@ -186,7 +187,7 @@ def summary(files: dict, cells: list, coarse: list) -> dict:
 def remake(grids: Path, cells_file: Path, folder: Path | None) -> dict:
     cells, coarse, cells_sha = cell_list(cells_file)
     sim, sim_sha = grid(grids, SIMULATION)
-    files, notes = {}, {}
+    files, notes, shas = {}, {}, {}
     for g, rel in GENERATORS.items():
         gen, gen_sha = grid(grids, rel)
         need(all(np.array_equal(a, b) for a, b in zip(gen.edges, sim.edges)), f"{g} is on another grid")
@@ -199,7 +200,9 @@ def remake(grids: Path, cells_file: Path, folder: Path | None) -> dict:
                            "nothing_left_to_share": [c for c in cells if how[c]["nothing_left"]], "near_a_limit": [c for c in cells if how[c]["near_a_limit"]]}
             if folder is None:
                 continue
-            r, rho = ratio_file(Path(folder) / f"{name}-139.json")
+            path = Path(folder) / f"{name}-139.json"
+            r, rho = ratio_file(path)
+            shas[name] = sha(path.read_bytes())
             need((r["name"], r["numerator"]["sha256"], r["denominator"]["sha256"], r["cells"]["sha256"]) == (name, gen_sha, sim_sha, cells_sha),
                  f"{name}: made from other grids or another cell list")
             count = r["stats"]["coarse_cells_reverted_to_coarse"]
@@ -207,7 +210,7 @@ def remake(grids: Path, cells_file: Path, folder: Path | None) -> dict:
             need(count == mine, f"{name}: the file counts {count} cells set back, this program {mine}")
             found = check_array(name, rho, how, cell, merged)
             need(found == sorted(files[name]["set_back"] + files[name]["shared"]), f"{name}: the array has one value in the cells {found}")
-    return {"schema": MINE, "eavail_definition": MASS, "cells_sha256": cells_sha, "cells": cells, "edges": coarse, "arrays_checked": folder is not None,
+    return {"schema": MINE, "eavail_definition": MASS, "cells_sha256": cells_sha, "cells": cells, "edges": coarse, "ratio_files": shas,
             "files": files, "notes": notes, "generators": summary(files, cells, coarse), "code_sha256": sha(Path(__file__).read_bytes())}
 
 
@@ -218,14 +221,23 @@ def load_mine(path: Path) -> dict:
     return d
 
 
+def their_lists(mine: dict, folder: Path) -> dict:
+    """The ratio program's own lists, from the very files whose arrays ``remake`` checked."""
+    out = {}
+    for n in FILES:
+        raw = (Path(folder) / f"{n}-139.json").read_bytes()
+        need(sha(raw) == mine["ratio_files"].get(n), f"{n}: not the ratio file that this program checked")
+        d = json.loads(raw).get("one_value_cells")
+        need(isinstance(d, dict) and set(d) == {"set_back", "none_resolved"}, f"{n}: a list for each of the two ways is needed")
+        out[n] = {"set_back": d["set_back"], "shared": d["none_resolved"]}
+    return out
+
+
 def compare(mine: dict, theirs: dict) -> None:
-    need(theirs.get("schema") == LISTS and sorted(theirs.get("files", {})) == sorted(FILES), f"the other lists are not {LISTS} with the twelve files")
-    need(mine["arrays_checked"], "this program has not checked the ratio arrays yet: run remake with --files")
     differ = {}
     for n in FILES:
-        need(set(theirs["files"][n]) == {"set_back", "shared"}, f"{n}: a list for each of the two ways is needed")
         for k in ("set_back", "shared"):
-            a, b = mine["files"][n][k], theirs["files"][n][k]
+            a, b = mine["files"][n][k], theirs[n][k]
             if a != b:
                 differ[f"{n} {k}"] = {"only_here": sorted(set(a) - set(b)), "only_there": sorted(set(b) - set(a)), "same_cells_other_form": set(a) == set(b)}
     need(not differ, f"the lists differ; tell the director, and change neither program: {json.dumps(differ)}")
@@ -257,7 +269,7 @@ def changed(mine: dict, grids: Path, folder: Path, pairs: dict, base: Path) -> i
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     s = p.add_subparsers(dest="what", required=True)
-    for what, names in (("remake", ("grids", "cells", "files", "out")), ("compare", ("mine", "theirs")), ("changed", ("mine", "grids", "files", "pairs"))):
+    for what, names in (("remake", ("grids", "cells", "files", "out")), ("compare", ("mine", "files")), ("changed", ("mine", "grids", "files", "pairs"))):
         q = s.add_parser(what, allow_abbrev=False)
         for n in names:
             q.add_argument(f"--{n}", type=Path, required=True)
@@ -270,7 +282,8 @@ def main(argv=None) -> int:
                 f.write(json.dumps(d, indent=1) + "\n")
             print(f"OK {a.out.name} {sha(a.out.read_bytes())}: " + ", ".join(f"{g} {x['n_affected']} of {x['tested']}{' NO CLAIM' if x['no_claim'] else ''}" for g, x in d["generators"].items()))
         elif a.what == "compare":
-            compare(load_mine(a.mine), json.loads(a.theirs.read_text()))
+            mine = load_mine(a.mine)
+            compare(mine, their_lists(mine, a.files))
             print("OK the twelve pairs of lists are the same")
         else:
             print(f"OK {changed(load_mine(a.mine), a.grids, a.files, json.loads(a.pairs.read_text()), a.pairs.parent)} changed files")
