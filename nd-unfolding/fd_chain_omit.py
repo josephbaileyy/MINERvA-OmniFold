@@ -120,6 +120,7 @@ EDITS = {
         ("f0b", '''            check_table(cS, f"{arm} f0b", out["f0b"], out["f0b_npz"], tables[f"{side}/f0b"])
             check_table(cS, f"{arm} f1", out["f1"], out["f1_npz"], tables[f"{side}/f1"])
 ''', ""),
+        ("figures", "        check_renderer(cS, D)\n", ""),
         ("figures", '''            if side == "with":
                 check_r_figures(cE, f"E {arm}", D, res["fig"])
 ''', ""),

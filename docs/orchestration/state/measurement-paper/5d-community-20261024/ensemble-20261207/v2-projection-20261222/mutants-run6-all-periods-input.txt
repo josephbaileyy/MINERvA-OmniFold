@@ -1,0 +1,10 @@
+f8bb49dfd51f063b48718085d39f0387fce98db1393354db2da2adccbd66be0f  nd-unfolding/v2_projection.py
+6ca67a5f2a27e5287a04a66a61031bfd74e4f8b5ace1e331677974adc8293e2a  nd-unfolding/v2_projection_compare.py
+85e4287fa1b6fc458294d88f7eb114c5412ebbbaa69556ec31aa978730fbe351  nd-unfolding/v2_projection_figure.py
+bfe91e6a2b6890bca2183b999bb5c6e698d7ca03f0b2cfdf6eaa471e606324c5  nd-unfolding/v2_union_cells.py
+3c508df079c859e586155a0f2762066524a59e25784c69b276c3191e085a36f1  nd-unfolding/v2_s1_assemble.py
+9434ce328423b167ecb637984f17f9beeeafe6b8136cc1bd6a05e79b9d7a0fd2  nd-unfolding/tests/test_v2_projection.py
+BASELINE rc 0: Ran 51 tests in 31.801s | OK
+KILLED truths: all periods from the central's input: ERROR: setUpClass (__main__.Compare) | Ran 0 tests in 8.368s | FAILED (errors=1)
+KILLED truths: all periods, another pin: FAIL: test_every_pin_is_the_record_it_names (__main__.PublishedFiles.test_every_pin_is_the_record_it_names) | Ran 42 tests in 31.017s | FAILED (failures=1)
+part 1 of 1: 2 of 2 mutants killed

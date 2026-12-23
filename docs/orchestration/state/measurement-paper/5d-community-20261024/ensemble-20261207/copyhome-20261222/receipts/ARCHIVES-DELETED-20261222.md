@@ -1,9 +1,9 @@
-# The copies' archives deleted at home on 2026-12-22 (limitation-resolver)
+# The copies' archives deleted at home on 2026-12-22 and 23 (limitation-resolver)
 
-Each `s.out` was the tar of one finished copy, in `/home/agent/ibu-chi-data/copyhome/`. **Only these 15 archives were deleted, to free disk space.** Every unpacked
+Each `s.out` was the tar of one finished copy, in `/home/agent/ibu-chi-data/copyhome/`. **Only these 19 archives were deleted, to free disk space.** Every unpacked
 file stays, in the folder `unpacked` beside where the archive was, and nothing was deleted at NERSC.
 
-**Before each deletion** every file in the archive was compared by sha256 with its unpacked copy, and all were equal. Each archive's sha256 is
+**Before each deletion** (for the last four, see their sections) every file in the archive was compared by sha256 with its unpacked copy, and all were equal. Each archive's sha256 is
 the one in the copy's own receipt here (`tar-sha256.txt`). The director allowed each group beforehand.
 
 ## First group: 15:38Z, 4 archives, 4,977,152,000 bytes, 236 files
@@ -32,3 +32,23 @@ All 11 were compared before the first was deleted. Free space went from 34,539,6
 | `run5a-20261222T095516Z/s.out` | 1,884,160 | 5 | `86070f93022fb93eee5b3e14ad3e1a39031f1fbfd412256d1531732078ea893f` |
 | `v2added-20261222T125204Z/s.out` | 10,403,840 | 28 | `1d976db87b12c4f951cb470431699506458326ed609dbb262ca21ef828907311` |
 | `v2members-20261222T115224Z/s.out` | 234,506,240 | 630 | `085667a6805889832141bff407c82e9ae6719dcb1e8c0e8f0a4fc3f845ba777d` |
+
+## Two more, right after their copies: 22:30Z and 22:31Z, 952,985,600 bytes, 2,560 files
+
+The archives of `v2b2` and `v2b3`, each deleted once `unpack.py` had passed and the receipt was pushed (the director's yes, in the message that came with the two GOs). `unpack.py`
+checks every file in the archive and again as it writes it, against the pinned size and sha256.
+
+| archive | bytes | files in it | sha256 |
+|---|---:|---:|---|
+| `v2b2-20261222T222434Z/s.out` | 476,487,680 | 1,280 | `f1ef870288ca4cd726b9baab2000788709f54427f106ee448a0e5e50826b6001` |
+| `v2b3-20261222T222745Z/s.out` | 476,497,920 | 1,280 | `46f43a27b6a58a3034dba6b833f25bb6d7309c274be3bf3e8e2f3477a3d2507c` |
+
+## Two on 23 December, right after their copies: 501,524,480 bytes, 1,370 files
+
+The archives of `periods139r` and `v2b4`, each deleted once `unpack.py` had passed and the receipt was pushed (the director's yes came with the two GOs). Both sets also passed
+the second check named in `UNPACKED-20261222.md`.
+
+| archive | bytes | files in it | sha256 |
+|---|---:|---:|---|
+| `periods139r-20261223T002924Z/s.out` | 2,703,360 | 30 | `be3880a82f564f8757b847dfb8dcdcad29553f8a27c01ebd94a48a278ec5b2e2` |
+| `v2b4-20261223T003138Z/s.out` | 498,821,120 | 1,340 | `c9b51046af95a9f010f01323d3eb2fbac83086d2b648ac5cdc7e1053fe170aaf` |

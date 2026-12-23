@@ -1,0 +1,10 @@
+main/task-0/5b_PA_b1001_j- files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-0/5b_PA_b1001_j- files 6 of 6; SHA256SUMS not dumped by this fetch
+5b_PA_b1001_j- column 67173560 bytes in both runs
+main/task-1/5b_PB_b2001_j- files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-1/5b_PB_b2001_j- files 6 of 6; SHA256SUMS not dumped by this fetch
+5b_PB_b2001_j- column 40895640 bytes in both runs
+main/task-2/5b_PC_b3001_j- files 6 of 6; SHA256SUMS not dumped by this fetch
+repeat/task-2/5b_PC_b3001_j- files 6 of 6; SHA256SUMS not dumped by this fetch
+5b_PC_b3001_j- column 23325288 bytes in both runs
+FILES PASS 3 witness(es) []

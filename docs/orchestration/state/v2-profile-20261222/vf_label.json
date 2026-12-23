@@ -1,0 +1,8 @@
+{
+ "block": "DeltaC_e = C_e^infl - C_e, the covariance increment; C_e^infl = L C_e L^T is this result's own C_e with its eigenvalues of ranks 1-4, 5-8 and 9-16 (largest first) multiplied by the variance factors (band factors) phi_1, phi_2 and phi_3 (V_F.csv and vf_inputs.json, where C_e^infl is called V_F). Band factors derived from pseudo-experiments run on the 135 MeV version of this analysis. They are carried over unchanged (values: blocks5d-20261124/record/blocks5d.json; ruling: vf-carry-20261222/README.md); C_e, its ranks and L are at 139.57 MeV. The effect of the pion mass on the factors is expected to largely cancel, because each is a ratio of two quantities at 135 MeV, but it has not been measured. Neither has the effect of the later completeness fix (KNOWN_ISSUES 113), which the factors predate. The estimated band ratio r_hat_j, which sets phi_j, measures the pseudo-experiments' spread relative to the rebuilt reference block of the same study (LL5D); the two were sampled differently, so part of it can come from that difference. C_e^infl enters the reported covariance C_rep = C_e^infl + C_model + C_resp + C_PL,5D, as adopted by DECISION-20261125 section 3",
+ "not_citable_for": [
+  "a validated size for C_e^infl",
+  "the size of the effect of the pion mass, or of the completeness fix, on the band factors",
+  "a coverage or calibration statement: the factors were measured on pseudo-experiments at two generator tunes (G18 and AR23), so a coverage test at those tunes that includes this block is partly circular"
+ ]
+}

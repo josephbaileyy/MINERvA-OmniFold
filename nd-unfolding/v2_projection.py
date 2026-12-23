@@ -72,6 +72,7 @@ PINS = {
     "weights": "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5",
     "table": "a207d63bdef5c4d5de79dbf8c890e88b7acedec081fa21f0c49b3562f30be78e",
     "input_npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+    "input_npz_periods_all": "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad",   # the period inputs' own file of all periods
     "central_union": "72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16"}
 V1 = {"weights.npz": "0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6",
       "constants.npz": "d2aac0664f8677b29414a0be9cfdf570af54f3df80a851297ccef21ebdf98e01",
@@ -454,7 +455,7 @@ def truth_vectors(d: dict, base: Path, stack: Stack, readout: dict, i: dict, at:
         if (rep.get("truths") or {}).get(P, {}).get("union_sha256") != d[P]["sha256"]:
             refuse(f"{P}'s union truth is not the report's")
         a = arrays_of(base / d[P]["path"], d[P]["sha256"], f"{P}'s union truth")
-        m, npz = meta_of(a, f"{P}'s union truth"), PINS["input_npz"] if P == "ALL" else said["input_npz"][P]
+        m, npz = meta_of(a, f"{P}'s union truth"), PINS["input_npz_periods_all"] if P == "ALL" else said["input_npz"][P]
         if (m.get("schema"), m.get("definition"), m.get("period"), m.get("input_npz_sha256")) != (common.SCHEMA_UNION, "139", P, npz):
             refuse(f"{P}'s union truth is of another period, definition or input")
         if not all(np.array_equal(a[f"union_edges_{k}"], e) for k, e in enumerate(uc.UNION_EDGES)):

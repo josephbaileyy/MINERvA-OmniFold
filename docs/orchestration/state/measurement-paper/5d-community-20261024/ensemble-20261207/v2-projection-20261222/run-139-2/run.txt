@@ -1,0 +1,8 @@
+main cb7ff0b3d43e12452163be3a506fbefee0b24248
+2026-12-23T01:19:48Z
+replay rc 0 2026-12-23T01:20:31Z
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+{"pass": true, "bins": 205, "values_max_rel": 4.440892098500626e-16, "dropped_share_max_abs": 0.0}
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:43.10
+	Maximum resident set size (kbytes): 3902288

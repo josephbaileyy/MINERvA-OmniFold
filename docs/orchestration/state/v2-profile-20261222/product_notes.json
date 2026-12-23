@@ -1,0 +1,4 @@
+{
+ "cells_note": "Note of 2026-12-22 on the text in cells: Stage 1's record (2026-09-26) was made with the 135 MeV version of this analysis, which subtracts 135 MeV per charged pion in the true available energy. Its count and list of supported and unsupported boxes belong to that version and have not been redone for this result, which subtracts 139.57 MeV. The boxes, the merges and the sixteen reporting cells are kept as they were defined for that version.",
+ "limitation_note": "Added 2026-12-22: the fake-data grades given or cited here (studies F0, F0b and F1) come from the 135 MeV version of this analysis, which subtracts 135 MeV per charged pion in the true available energy, and were made with covariances of that version. This product subtracts 139.57 MeV. The studies were not repeated for it, so their grades test neither this product's covariance nor the method at 139.57 MeV."
+}

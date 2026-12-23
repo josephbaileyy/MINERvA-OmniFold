@@ -1,0 +1,56 @@
+unbroken: 0 ['Ran 16 tests in 0.785s']
+CAUGHT   version 1's C_model stays | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   the C_model digest is left for later | FAIL: test_the_cmodel_record_is_the_139_one_everywhere (test_v2_profile.V2Profile.test_the_cmodel_record_is_the_139_one_
+CAUGHT   a replaced file keeps its digest | FAIL: test_a_replaced_file_never_keeps_its_digest (test_v2_profile.V2Profile.test_a_replaced_file_never_keeps_its_digest
+CAUGHT   a carried digest is left for later | FAIL: test_a_replaced_file_never_keeps_its_digest (test_v2_profile.V2Profile.test_a_replaced_file_never_keeps_its_digest
+CAUGHT   the period readouts stay version 1's | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   all readouts without C_PL stay version 1's | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   F0b moves | FAIL: test_every_file_a_planned_step_reads_is_replaced_or_meant_to_stay (test_v2_profile.V2Profile.test_every_file_a_pla
+CAUGHT   the V_F inputs stay version 1's | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   C_resp's report stays version 1's | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   the assembly's digest stays version 1's | FAIL: test_files_outside_the_repository_give_their_own_digest (test_v2_profile.V2Profile.test_files_outside_the_reposito
+CAUGHT   an outside file isn't hashed | FAIL: test_files_outside_the_repository_give_their_own_digest (test_v2_profile.V2Profile.test_files_outside_the_reposito
+CAUGHT   an outside file that isn't there passes | FAIL: test_files_outside_the_repository_give_their_own_digest (test_v2_profile.V2Profile.test_files_outside_the_reposito
+CAUGHT   version 1's file passes in a new place | FAIL: test_version_1s_file_in_a_new_place_stops (test_v2_profile.V2Profile.test_version_1s_file_in_a_new_place_stops)
+CAUGHT   a set of predictions isn't looked at | FAIL: test_version_1s_file_in_a_new_place_stops (test_v2_profile.V2Profile.test_version_1s_file_in_a_new_place_stops)
+CAUGHT   the figure's set isn't looked at | FAIL: test_version_1s_file_in_a_new_place_stops (test_v2_profile.V2Profile.test_version_1s_file_in_a_new_place_stops)
+CAUGHT   a set at 135 passes | FAIL: test_version_1s_file_in_a_new_place_stops (test_v2_profile.V2Profile.test_version_1s_file_in_a_new_place_stops)
+CAUGHT   the other set passes | FAIL: test_version_1s_file_in_a_new_place_stops (test_v2_profile.V2Profile.test_version_1s_file_in_a_new_place_stops)
+CAUGHT   a set without its record passes | FAIL: test_version_1s_file_in_a_new_place_stops (test_v2_profile.V2Profile.test_version_1s_file_in_a_new_place_stops)
+CAUGHT   version 1's predictions stay | FAIL: test_files_outside_the_repository_give_their_own_digest (test_v2_profile.V2Profile.test_files_outside_the_reposito
+CAUGHT   the predictions' label stays version 1's meta | FAIL: test_the_predictions_are_the_figures_and_tune_v1_is_one_file (test_v2_profile.V2Profile.test_the_predictions_are_t
+CAUGHT   a prediction that is there isn't hashed | FAIL: test_files_outside_the_repository_give_their_own_digest (test_v2_profile.V2Profile.test_files_outside_the_reposito
+CAUGHT   Tune v1 only in one place | ERROR: test_a_replaced_file_never_keeps_its_digest (test_v2_profile.V2Profile.test_a_replaced_file_never_keeps_its_diges
+CAUGHT   the CH set in place of the figure's | FAIL: test_files_outside_the_repository_give_their_own_digest (test_v2_profile.V2Profile.test_files_outside_the_reposito
+CAUGHT   the paper's chi2 stays | FAIL: test_no_text_still_says_the_papers_chi2 (test_v2_profile.V2Profile.test_no_text_still_says_the_papers_chi2)
+CAUGHT   the reference label stays | FAIL: test_no_text_still_says_the_papers_chi2 (test_v2_profile.V2Profile.test_no_text_still_says_the_papers_chi2)
+CAUGHT   version 1's words for the run-period block | FAIL: test_a_replaced_file_never_keeps_its_digest (test_v2_profile.V2Profile.test_a_replaced_file_never_keeps_its_digest
+CAUGHT   version 1's words for V_F | FAIL: test_a_band_factor_that_is_not_applied_stops (test_v2_profile.V2Profile.test_a_band_factor_that_is_not_applied_sto
+CAUGHT   another text for V_F passes | FAIL: test_v_fs_label_is_director_notes_text_and_no_other (test_v2_profile.V2Profile.test_v_fs_label_is_director_notes_t
+CAUGHT   an entry of V_F's text is lost | FAIL: test_v_fs_label_is_director_notes_text_and_no_other (test_v2_profile.V2Profile.test_v_fs_label_is_director_notes_t
+CAUGHT   the band factors aren't looked at | FAIL: test_a_band_factor_that_is_not_applied_stops (test_v2_profile.V2Profile.test_a_band_factor_that_is_not_applied_sto
+CAUGHT   a factor that isn't applied passes | FAIL: test_a_band_factor_that_is_not_applied_stops (test_v2_profile.V2Profile.test_a_band_factor_that_is_not_applied_sto
+CAUGHT   a truthy factor passes | FAIL: test_a_band_factor_that_is_not_applied_stops (test_v2_profile.V2Profile.test_a_band_factor_that_is_not_applied_sto
+CAUGHT   two bands pass | FAIL: test_a_band_factor_that_is_not_applied_stops (test_v2_profile.V2Profile.test_a_band_factor_that_is_not_applied_sto
+CAUGHT   another record of the bands passes | FAIL: test_a_band_factor_that_is_not_applied_stops (test_v2_profile.V2Profile.test_a_band_factor_that_is_not_applied_sto
+CAUGHT   V_F's files don't name the run-period block | FAIL: test_the_v_f_product_and_deposit_name_the_period_block (test_v2_profile.V2Profile.test_the_v_f_product_and_deposit
+CAUGHT   the data products carry no notes | ERROR: test_the_data_products_carry_the_two_authors_notes (test_v2_profile.V2Profile.test_the_data_products_carry_the_tw
+CAUGHT   the deposit names a readout that doesn't exist | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   a missing input isn't named | FAIL: test_the_program_records_the_machine_and_only_zen (test_v2_profile.V2Profile.test_the_program_records_the_machine_
+CAUGHT   every input is called missing | FAIL: test_the_program_records_the_machine_and_only_zen (test_v2_profile.V2Profile.test_the_program_records_the_machine_
+CAUGHT   Tune at version 1's path | FAIL: test_the_predictions_are_the_figures_and_tune_v1_is_one_file (test_v2_profile.V2Profile.test_the_predictions_are_t
+CAUGHT   the ch set where the figure's belongs | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   C_resp's path isn't its digest's | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   run-e elsewhere | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   V_F.csv at vf_inputs.json's place | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   the sums of the other set | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   cresp.json at the report's place | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   another folder for version 2 | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   two files at one place | FAIL: test_each_file_goes_to_the_place_the_readme_gives (test_v2_profile.V2Profile.test_each_file_goes_to_the_place_the_
+CAUGHT   a wrong target in the reference label | FAIL: test_no_text_still_says_the_papers_chi2 (test_v2_profile.V2Profile.test_no_text_still_says_the_papers_chi2)
+CAUGHT   a table entry nobody names passes | ERROR: test_a_table_entry_the_base_does_not_name_stops (test_v2_profile.V2Profile.test_a_table_entry_the_base_does_not_n
+CAUGHT   another processor's code passes | FAIL: test_the_program_records_the_machine_and_only_zen (test_v2_profile.V2Profile.test_the_program_records_the_machine_
+CAUGHT   a step isn't left out | ERROR: test_a_replaced_file_never_keeps_its_digest (test_v2_profile.V2Profile.test_a_replaced_file_never_keeps_its_diges
+CAUGHT   the figures are left out | FAIL: test_loads_and_every_value_is_stated (test_v2_profile.V2Profile.test_loads_and_every_value_is_stated)
+CAUGHT   the machine only where the step runs | FAIL: test_the_program_records_the_machine_and_only_zen (test_v2_profile.V2Profile.test_the_program_records_the_machine_
+all caught (54 broken copies)
