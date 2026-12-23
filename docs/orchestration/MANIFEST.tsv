@@ -48341,6 +48341,15 @@ docs/orchestration/state/v2-5d-20261222/projection/figure/caption.txt	tracked	MA
 docs/orchestration/state/v2-5d-20261222/projection/figure/muon_four_way_ratio.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/figure/muon_four_way_ratio.png	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/inputs.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/MEFHC_5iter_pull_full.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/MEFHC_5iter_xsec_proj_legend.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/MEFHC_5iter_xsec_proj_pt.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/MEFHC_5iter_xsec_proj_pz.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/README.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/figures.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/mode_decomp_mec_eavail_central.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/paper_fig2_joint.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/projection/note-figures/q3_excess_projection.pdf	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/projection/controls.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/projection/projection.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/projection/projection.npz	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
