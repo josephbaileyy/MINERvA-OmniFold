@@ -17,7 +17,7 @@ GENS = {"genie_cv": "/x/genie_cv.root", "nuwro": "/x/nuwro.root"}
 
 
 def good_lines():
-    L = ["== G0-OUT v1 2027-01-02T00:00:00Z"]
+    L = ["== G0-OUT v1 2027-01-02T00:00:00Z", "S\tall\tfiles=60\tchecked=1400\tdiffer=0"]
     for pl in R.PLAYLISTS:
         for s in R.SAMPLES:
             L.append("A\t%s\t%s\tfile\tpresent" % (pl, s))
@@ -33,6 +33,9 @@ def good_lines():
         for b in R.scalars_for(s):
             L.append("B\t1B\t%s\t%s\tn_sel=%d\tn_nonfinite=0\tn_distinct=37\ttop=-9999:%d,1:10,2:5\tmin=0\tmax=3.5"
                      % (s, b, n[s], n[s] // 2))
+        for b in R.LISTS:  # 200 + 2 * 70 + 100 entries: the 30 longest lists hold 100
+            L.append("V\t1B\t%s\t%s\tn_sel=%d\tn_values=440\tn_len_mismatch=0\tsz_hist=0:%d,1:200,2:70,3+:30\t"
+                     "n_nonfinite=0\tn_distinct=5\ttop=1:300,2:90,0:20\tmin=0\tmax=4" % (s, b, n[s], n[s] - 300))
         for a in R.ARRAYS:
             h = [n[s] - 300, 200, 70, 30]
             L.append("C\t1B\t%s\t%s\tn_sel=%d\tn_len_mismatch=0\tn_cross_mismatch=0\tsz_hist=0:%d,1:%d,2:%d,3+:%d"
@@ -80,11 +83,11 @@ class Good(unittest.TestCase):
     def test_pass(self):
         res, v = run(good_lines())
         self.assertEqual(v, "PASS", res)
-        self.assertEqual(set(res), {"G0-A", "G0-U", "G0-U-REPORT", "G0-B", "G0-C", "G0-D"})
+        self.assertEqual(set(res), {"G0-S", "G0-A", "G0-U", "G0-U-REPORT", "G0-B", "G0-C", "G0-D"})
 
     def test_branch_counts(self):
-        self.assertEqual(len(R.expected_branches("mc")), 20)
-        self.assertEqual(len(R.expected_branches("data")), 19)
+        self.assertEqual(len(R.expected_branches("mc")), 21)
+        self.assertEqual(len(R.expected_branches("data")), 20)
         self.assertEqual(len(R.PLAYLISTS), 12)
 
     def test_repeated_data_gates_pass_and_the_edges_of_u6_and_u7(self):
@@ -115,7 +118,7 @@ def add_line(line):
 
 
 def regrade(L, alone, by_vertex):
-    """the same file with other numbers of graded data rows, in its G, B and C lines; the rest is left out"""
+    """the same file with other numbers of graded data rows, in its G, B, V and C lines; the rest is left out"""
     n = alone + by_vertex
     out = []
     for l in L:
@@ -127,8 +130,16 @@ def regrade(L, alone, by_vertex):
             l = "\t".join(f[:4] + ["n_sel=%d" % n] + f[5:7] + ["top=-9999:9,1:5"] + f[8:])
         elif f[:3] == ["C", "1B", "data"]:
             l = "\t".join(f[:4] + ["n_sel=%d" % n] + f[5:7] + ["sz_hist=0:%d,1:0,2:0,3+:0" % n])
+        elif f[:3] == ["V", "1B", "data"]:
+            l = "\t".join(f[:4] + ["n_sel=%d" % n, "n_values=20", f[6], "sz_hist=0:%d,1:20,2:0,3+:0" % (n - 20), f[8], f[9],
+                                   "top=1:15,2:5"] + f[11:])
         out.append(l)
     return out
+
+
+BLOB = "MasterAnaDev_BlobNTracks\t"
+EMPTY = ("n_sel=1000\tn_values=0\tn_len_mismatch=0\tsz_hist=0:1000,1:0,2:0,3+:0\tn_nonfinite=0\tn_distinct=0\ttop=\t"
+         "min=NA\tmax=NA")
 
 
 # One row per planted case: (rule ID of the declaration's section 3a table, check, plant).
@@ -159,6 +170,16 @@ STOP_CASES = [
     ("B3", "G0-B", rep("B\t1B\tmc\tmultiplicity\t", "n_sel=1000", "n_sel=999")),
     ("B3", "G0-B", rep("B\t1B\tdata\tmultiplicity\t", "n_sel=380", "n_sel=400")),
     ("B3", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_score\t", "1:10,2:5", "1:600,2:5")),
+    ("B1", "G0-B", rep("V\t1B\tmc\t" + BLOB, "n_nonfinite=0", "n_nonfinite=1")),
+    ("B2", "G0-B", rep("V\t1B\tdata\t" + BLOB, "n_distinct=5", "n_distinct=1")),
+    ("B2", "G0-B", rep("V\t1B\tdata\t" + BLOB, "top=1:300,2:90,0:20", "top=1:440")),
+    ("B3", "G0-B", rep("V\t1B\tmc\t" + BLOB, "top=1:300", "top=1:331")),
+    ("B3", "G0-B", rep("V\t1B\tmc\t" + BLOB, "n_values=440", "n_values=429")),
+    ("B3", "G0-B", rep("V\t1B\tmc\t" + BLOB, "0:700,1:200,2:70,3+:30", "0:700,1:230,2:70,3+:0")),
+    ("B3", "G0-B", rep("V\t1B\tmc\t" + BLOB, "0:700,1:200,2:70,3+:30", "0:1000,1:0,2:0,3+:0")),
+    ("B4", "G0-B", put_line("V\t1B\tmc\t" + BLOB, "V\t1B\tmc\t" + BLOB + EMPTY)),
+    ("C1", "G0-C", rep("V\t1B\tdata\t" + BLOB, "n_len_mismatch=0", "n_len_mismatch=1")),
+    ("C3", "G0-C", rep("V\t1B\tdata\t" + BLOB, "0:80,1:200", "0:81,1:200")),
     ("C1", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_prongType\t", "n_len_mismatch=0", "n_len_mismatch=4")),
     ("C2", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_T_fromdEdx\t", "n_cross_mismatch=0",
                        "n_cross_mismatch=1")),
@@ -169,7 +190,7 @@ STOP_CASES = [
     ("D1", "G0-D", put_line("D\tnuwro\t", "D\tnuwro\t/y/nuwro.root\tpresent\tsize=11\tmtime=6")),
     ("D1", "G0-D", lambda L: L[:-1] + ["D\tgibuu\t/x/gibuu.root\tpresent\tsize=1\tmtime=1", L[-1]]),
 ]
-# U1's plant zeroes U's n_sel only; the untouched B and C rows then disagree with U, which is B3 and C3 by design.
+# U1's plant zeroes U's n_sel only; the untouched B, V and C rows then disagree with U, which is B3 and C3 by design.
 CASCADE = {"U1": {"G0-B": "B3", "G0-C": "C3"}}
 CHECKS = ("G0-A", "G0-U", "G0-B", "G0-C", "G0-D")
 
@@ -188,7 +209,7 @@ def declaration_rules():
 class StopRules(unittest.TestCase):
     def test_declaration_reader_and_cases_name_the_same_rules(self):
         decl = declaration_rules()
-        self.assertEqual(len(decl), 20)
+        self.assertEqual(len(decl), 21)
         self.assertEqual(decl, {k: v[0] for k, v in R.STOP_RULES.items()})
         self.assertEqual(decl, {rid: chk for rid, chk, _ in STOP_CASES})
 
@@ -204,7 +225,7 @@ class StopRules(unittest.TestCase):
                           if c != check and c in res and res[c][0] == "STOP"}
                 self.assertEqual(others, CASCADE.get(rid, {}), res)
                 if check == "G0-A":
-                    self.assertEqual(set(res) - {"G0"}, {"G0-A"})  # nothing after A is graded
+                    self.assertEqual(set(res) - {"G0"}, {"G0-S", "G0-A"})  # nothing after A is graded
 
     def test_every_reader_stop_reason_has_a_known_id(self):
         src = (HERE / "read_g0.py").read_text(encoding="utf-8")
@@ -223,6 +244,28 @@ class Incomplete(unittest.TestCase):
 
     def test_b_row_missing(self):
         self.inc(sub(good_lines(), lambda l: l.startswith("B\t1B\tmc\ttruth_N_proton\t"), None), "G0-B")
+
+    def test_v_row_missing(self):
+        lines = sub(good_lines(), lambda l: l.startswith("V\t1B\tdata\t"), None)
+        self.inc(lines, "G0-B")
+        self.inc(lines, "G0-C")
+
+    def test_a_list_with_another_number_of_graded_rows_is_b3(self):
+        lines = rep("V\t1B\tdata\t", "n_sel=380", "n_sel=379")(good_lines())
+        res, _ = run(lines)
+        self.assertIn("B3 data MasterAnaDev_BlobNTracks n_sel=379, graded rows 380", res["G0-B"][1])
+
+    def test_shapes(self):
+        """a difference, a missing or an impossible summary make G0 incomplete, never PASS, and are not a STOP"""
+        diff = "S\tf.root\tMasterAnaDev\tmultiplicity\twant=one\tgot=var:multiplicity_sz"
+        self.inc(sub(good_lines(), lambda l: l.startswith("S\t"), None), "G0-S")
+        self.inc(rep("S\tall", "differ=0", "differ=1")(good_lines()), "G0-S")
+        self.inc(rep("S\tall", "checked=1400", "checked=0")(good_lines()), "G0-S")
+        self.inc(add_line(diff)(good_lines()), "G0-S")
+        res, _ = run(add_line(diff)(rep("S\tall", "differ=0", "differ=1")(good_lines())))
+        self.assertEqual(res["G0-S"], ("INCOMPLETE", "1 of 1400 branch shapes in 60 files differ from the expected ones "
+                                       "(1 lines): f.root MasterAnaDev multiplicity want one got var:multiplicity_sz"))
+        self.assertEqual(R.grade(R.parse(text(good_lines())), GENS)[0][:2], ("G0-S", "PASS"))  # printed first
 
     def test_c_row_missing(self):
         self.inc(sub(good_lines(), lambda l: l.startswith("C\t1B\tdata\t"), None), "G0-C")
@@ -371,6 +414,15 @@ class Malformed(unittest.TestCase):
         g = [l for l in L if l.startswith("G\t")][0]
         self.bad(L[:-1] + [g, L[-1]])
         self.bad(sub(L, lambda l: l == g, g.replace("\tdata\t", "\tmc\t")))
+
+    def test_second_shape_summary_or_v_line(self):
+        L = good_lines()
+        for tag in ("S\tall\t", "V\t1B\tmc\t"):
+            line = [l for l in L if l.startswith(tag)][0]
+            self.bad(L[:-1] + [line, L[-1]])
+
+    def test_list_sizes_have_four_bins(self):
+        self.bad(rep("V\t1B\tmc\t", ",3+:30", "")(good_lines()))
 
     def test_nonfinite_min(self):
         self.bad(sub(good_lines(), lambda l: l.startswith("B\t1B\tmc\tmultiplicity\t"),

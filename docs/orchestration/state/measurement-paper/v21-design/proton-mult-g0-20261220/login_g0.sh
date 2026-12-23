@@ -20,9 +20,9 @@ set -u
 MODE=${1:-}; M=${2:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
-D=/pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy
-STAGE=/pscratch/sd/j/josephrb/protonmult-g0-20261224-stage
-W=/pscratch/sd/j/josephrb/protonmult-g0-20261224
+D=/pscratch/sd/j/josephrb/protonmult-g0-r2-deploy
+STAGE=/pscratch/sd/j/josephrb/protonmult-g0-r2-stage
+W=/pscratch/sd/j/josephrb/protonmult-g0-r2
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold.git
 NHOME=/global/homes/j/josephrb
 JPATH=/usr/bin:/bin
@@ -40,9 +40,9 @@ case "$MODE" in deploy|submit) ;; *) stop 2 "unknown mode [$MODE]" ;; esac
 T=$(mktemp -d "${TMPDIR:-/tmp}/g0.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
-459044eefe01a7fbde7d91892684025cd499364b3140452b15c152c42dbc2906  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/g0_produce.py
+27360e7d60fb88f89ca2b3605ffe01cac614e0cbe9ac60eb2534629bff6a8c47  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/g0_produce.py
 5a06a8c9df0b97f3fc4ca384e19c4980cd4673ef3b1b34606e99df31268ba9bd  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/generators.tsv
-26bb915efdb6266f2978bcd3fcda1024c0048acfe23631cad81df76f6575784e  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/sbatch_g0.sh
+516c12f072da1bf2aafaf571bba49917532d91642c1ee154b3265748a60faed3  docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/sbatch_g0.sh
 4100dca453de1beef0213a0feac1fe4faa77d769f2dd5f36f4e11c6cea4894f8  2d-unfolding/playlist_manifests/1A_MC.txt
 b74d89654a4fc0400e100c3f6d30d6b87082e3fba0444b7f2dcfda8682488495  2d-unfolding/playlist_manifests/1A_Data.txt
 89328d4fafe4d59818cbd0ea5c30427fe3221b800a057d100ed79866fb8a5bad  2d-unfolding/playlist_manifests/1B_MC.txt
