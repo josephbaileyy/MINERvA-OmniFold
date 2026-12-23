@@ -3827,28 +3827,51 @@ def _r7_coarse(s: dict[str, str]) -> bool:
             and "including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells." in t)
 
 
+def _met_readings() -> dict | None:
+    """The missed-event transfer test at 139.57 MeV (bias-plan's read), recounted from its readings: {(arm, quantity): {(truth, cell): reading}}.
+    None unless every reading's verdict follows from its value and error bar against the 1% limit, for four truths and the sixteen regions."""
+    A = v2rec("missed")["part_a"]
+    out: dict = {}
+    for r in A["readings"]:
+        x, h = abs(r["x"]), r["h"]
+        if r["verdict"] != ("works" if x + h < 1 else "doesn't" if x - h > 1 else "can't tell"):
+            return None
+        out.setdefault((r["arm"], r["quantity"]), {})[r["truth"], r["cell"]] = r
+    full = {(t, c) for t in ("gibuu", "q3", "nuwro", "genie_mec") for c in CELLS16}
+    if set(out) != {("OD", "whole"), ("B0", "transfer")} or any(set(v) != full for v in out.values()) or len(A["readings"]) != 128:
+        return None
+    return out
+
+
 def _r7_transfer(s: dict[str, str]) -> bool:
-    """The GiBUU hybrid's missed-event arm lowers the limit, and the paragraph keeps its absence search on the next line.
-    Re-bound 2026-12-07 (Sec. 6 trim, bb01e019): "This transfer has not been validated." now stands in Sec. 3.1, and its
-    Search line moved with it (carried, with the same terms and commit)."""
-    d = t3_record()
-    lines = s["sec3_strategy.tex"].split("\n")
-    at = [i for i, x in enumerate(lines) if "at the same truth inputs. This transfer has not been validated." in x]
-    nxt = lines[at[0] + 1] if len(at) == 1 and at[0] + 1 < len(lines) else ""
-    return (d is not None and d["TR-1"]["A7_gibuu"]["MO"] == "lowers the limit" and len(at) == 1
-            and nxt.startswith("% Search: ")
-            and "miss fill; missed events; transfer validation; regressor validation" in nxt and nxt.endswith("@ 6acfe7377"))
+    """Sec. 3.1's three results of the missed-event test. With exact weights for the matched events (OD), 3 of the 64 readings are
+    beyond 1%, the largest 2.1%, and 3 can't tell; in the unfolding as used (B0), the transfer's part is within 1% in all 64."""
+    r = _met_readings()
+    if r is None or v2rec("missed")["part_a"]["verdict"] != "doesn't" or v2rec("missed")["part_a"]["nominal_control"]["failed"]:
+        return False
+    od, b0 = list(r["OD", "whole"].values()), list(r["B0", "transfer"].values())
+    n = lambda v: sum(x["verdict"] == v for x in od)
+    return ((len(od), n("doesn't"), n("can't tell")) == (64, 3, 3) and f"{max(abs(x['x']) for x in od):.1f}" == "2.1"
+            and all(x["verdict"] == "works" for x in b0))
+
+
+def _r7_assumption(s: dict[str, str]) -> bool:
+    """The assumption costs less than 1% in each of the sixteen regions, over the 67 variations (part B)."""
+    B = v2rec("missed")["part_b"]
+    return (B["verdict"] == "works" and len(B["variations"]) == 67 and [r["cell"] for r in B["readings"]] == CELLS16
+            and all(r["b"] + r["h"] < 1 and r["b_raw"] + r["h"] < 1 for r in B["readings"]))
 
 
 def _r7_points(s: dict[str, str]) -> bool:
-    """Sec. 6's "points to this transfer": the GiBUU hybrid's missed-event arm lowers the limit (Tier 3 MO), and the
-    transfer it names is the missed-event correction of the sentence before."""
-    d = t3_record()
-    t = text("sec6_conclusions.tex", s)
-    return (d is not None and d["TR-1"]["A7_gibuu"]["MO"] == "lowers the limit"
-            and t.count("transfers weights learned on selected events to missed events at the same truth inputs and relies "
-                        "on extrapolation at very low acceptance (Sec.~\\ref{sec:omnifold-implementation}). The GiBUU hybrid "
-                        "result points to this transfer.") == 1)
+    """Sec. 6: the GiBUU hybrid's missed-event arm lowers the limit (Tier 3 MO). In the test's own GiBUU truth, the part inherited from
+    the first classifier is more than half of the missed events' error (rms over the regions), and a perfect transfer removes less than half."""
+    d, A = t3_record(), v2rec("missed")["part_a"]
+    last = {x["quantity"]: x["mean"] for x in A["by_iteration"] if (x["arm"], x["truth"], x["iteration"]) == ("B0", "gibuu", 5)}
+    rms = {k: (sum(y * y for y in v) / len(v)) ** 0.5 for k, v in last.items()}
+    return (d is not None and d["TR-1"]["A7_gibuu"]["MO"] == "lowers the limit" and len(last["whole"]) == 16
+            and rms["inherited"] > 0.5 * rms["whole"] and rms["inherited"] > 2 * rms["transfer"] and A["S"]["status"] == "read"
+            and A["S"]["text"] == "a better transfer recovers less than half" and A["S"]["mean"] + A["S"]["half_width"] < 0.5
+            and "This GiBUU truth is not the note's." in v2rec("missed")["notes"])
 
 
 def _r7_wreco5(s: dict[str, str]) -> bool:
@@ -3898,13 +3921,18 @@ R7_CLAIMS = (
     ("R7-S3d: coarser grids keep substantial dependence on the starting model, the sixteen cells' boxes included "
      "(app:bias-prior-stability, the records copy)", "records_noteapp_supplementary.tex", 'Coarsening the reporting grid leaves substantial dependence on the starting model. In a precision study with generator-sized departures, all three grids miss the $5\\%$ model-component and $75\\%$ recovery targets, including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells.',
      _r7_coarse),
-    ("R7-S5: the GiBUU hybrid points to the missed-event transfer, not validated (Tier 3 MO; the absence search stays "
-     "on the next line; Sec. 3.1 since the Sec. 6 trim)", "sec3_strategy.tex",
-     'This corrects for selection efficiency using the simulated acceptance and assumes that the weights transfer from matched to missed events at the same truth inputs. This transfer has not been validated.',
+    ("R7-S5: Sec. 3.1, the missed-event test in simulation: 3 of 64 beyond 1% with exact weights, all within it as used (bias-plan's read, "
+     "recounted)", "sec3_strategy.tex",
+     "assumes that the weights transfer from matched to missed events at the same truth inputs. "
+     "We tested this in simulation with four alternative truths, against a limit, fixed in advance, of $1\\%$ of the cross section in each of the sixteen regions (Sec.~\\ref{sec:five-dimensional-reporting}). With exact weights for the matched events, the transfer error exceeds the limit in 3 of 64 cases and reaches $2.1\\%$; 3 more cases are inconclusive. In the unfolding as used, the transfer's part of the error stays within the limit.",
      _r7_transfer),
-    ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed-event transfer (Tier 3 MO)", "sec6_conclusions.tex",
-     'The GiBUU hybrid result points to this transfer.', _r7_points),
+    ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed events (Tier 3 MO); most of their error is inherited from the first classifier "
+     "(bias-plan's read, S)", "sec6_conclusions.tex",
+     "relies on extrapolation at very low acceptance (Sec.~\\ref{sec:omnifold-implementation}). "
+     "The GiBUU hybrid result points to the missed events. In a simulation test with a related GiBUU truth, most of their error is already in the weights that the first classifier gives to selected events, and a better transfer would remove less than half of it.", _r7_points),
     # appended (not inserted): the self-tests map the first rows by position
+    ("R7-S5c: Sec. 3.1, the assumption itself costs less than 1% over the 67 variations (bias-plan's read, part B)", "sec3_strategy.tex",
+     "For the 67 interaction-model variations in the simulation, assuming that matched and missed events with the same truth inputs need the same weights also costs less than the limit.", _r7_assumption),
     ("R7-S3 Sec. 4.3 (rewrite 2026-12-08): the true-weight substitutions point to the missed events at GiBUU and the "
      "truth-level step at the tilt (Tier 3 readout b0362c38; labels)", "sec4_closure.tex",
      "Replacing one step at a time with the true weights, known only in simulation, points to a different loss for each. "
@@ -5185,8 +5213,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Re-pinned 2026-12-23 (Fig. 2 and App. D at 139.57 MeV): 275 -> 276 rows, 2523 -> 2526 sites (build_manifest.py --strict).
 # Was bf0512aa, 2523.
 # Re-pinned 2026-12-23 (NuWro on hydrocarbon, the shares at 139.57 MeV): 276 -> 278 rows, 2526 -> 2527 sites (build_manifest.py --strict).
-CPUB_SHA = "0ee68284e6e29c0e447c612d176f97f9f539252e00fae8718a564c8aa8d24b04"
-CPUB_NSITES = 2527
+# 2026-12-23 (last text round): literal:61 (the 2019 flux) +2, literal:62 (the missed-event test) +5, literal:46 -1. Was 0ee68284, 2527.
+CPUB_SHA = "4c3bbabf43da7612c638dd8eb5d1431361275685172208c49787d67dfd76e736"
+CPUB_NSITES = 2533
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6218,6 +6247,10 @@ V2_PINS = {
     "cells16": (V2_WORDS + "fig10-nuwroch-20261223/fived16_combined_values.json",
                 "a71d0ce72c86503bb6976751d7276880eb440863603aef272abb2fd5d28c126b"),
     "nuwroch": ("v2-5d-20261222/fd/nuwro-ch-20261223/nuwro_ch_values.json", "40a3206d9add7bbde2b4c5cd3cb1b81902b725017695ed61b417e1ed89253508"),
+    "fluxtail": ("v2-5d-20261222/flux-tail-20261223/result.json.txt", "b47756248e12d99d2947394d2e511efd3fe70f5a97a22d1ddf18e6de776f2781"),
+    "fluxtail-readme": ("v2-5d-20261222/flux-tail-20261223/README.md", "88b78aaf33193b8b631d9bff7d9eb292642e8bea404117c407b9d0c97e1d689f"),
+    "missed": ("measurement-paper/5d-community-20261024/missed-event-20261222/readout/readout.json",
+               "238feeae76fca384266840a8ad36a1f650f4a9509d493a06b1b3a951ca847549"),
     "shares": ("v2-5d-20261222/shares/shares.json.txt", "dd5179a866728cf7f2db590846a8a799dd11ccd1add20510b0935469985d4dc9"),
     "sec2": ("v2-20261130/sec2-139-20261223/sec2_counts_139.json", "47adc862e787425e9866d29561cb94f254179f59826302a5f9223f11fdfd5157"),
     "merge139": ("v2-20261130/sec2-merge139-20261223/sec2_merge_139.json", "85658b2f30dcb418b7a2e361b66663a89dbbb9676ddea0838010f135a4ca8e6e"),
@@ -6580,6 +6613,37 @@ def _v2_nuwro_chi2(s: dict[str, str]) -> bool:
             and all(abs(m["residual_pct"][k] - ser[k]) < 1e-9 for k in CELLS16))
 
 
+FLUX_CH = ("genie_cv", "genie_mec", "nuwro_hydrocarbon", "mnvtune_v1")  # the four hydrocarbon predictions of the figure
+
+
+def _v2_flux_tail(s: dict[str, str]) -> bool:
+    """Above 15 GeV the 2019 flux is higher than ours in every bin, most at 40-50 GeV (17%), and the current table is within 1% of ours."""
+    d = v2rec("fluxtail")
+    b, cur = d["flux_published_2019_over_ours"], d["minerva_current_table"]
+    hi = {k: 100 * (1 - 1 / v["published_over_ours"]) for k, v in b.items() if int(k.split("-")[0]) >= 15}
+    return (len(hi) == 10 and all(v > 0 for v in hi.values()) and {k for k, v in hi.items() if f"{v:.0f}" == "17"} == {"40-45", "45-50", "40-50"}
+            and max(hi.values()) < 17.5 and all(abs(b[k]["current_table_over_ours"] - 1) < 0.01 for k in hi if "current_table_over_ours" in b[k])
+            and cur["largest_difference_in_any_bin"] < 0.01 and cur["bins"] == 128 and abs(cur["integral_current_over_ours_minus_1"]) < 0.01)
+
+
+def _v2_flux_effect(s: dict[str, str]) -> bool:
+    """With the 2019 flux in the predictions, our result and its covariance: relative to our result, R14 rises by about 3% and by just under half of our
+    uncertainty, no other region by more than 0.12, for each of the four hydrocarbon predictions, and their order by chi2 stays. The record
+    says that it was calculated after the comparison was seen and that our result was not unfolded again."""
+    d = v2rec("fluxtail")
+    P = {k: d["regions"][k] for k in FLUX_CH}
+    order = [sorted(FLUX_CH, key=lambda k: P[k][c][q]) for q in ("total", "shape_only") for c in ("chi2_our_flux", "chi2_2019_flux_all")]
+    big = CELLS16.index("R14")
+    for k in FLUX_CH:
+        pc, sg = P[k]["change_percent"]["relative_to_our_result"], P[k]["change_over_our_sigma"]["relative_to_our_result"]
+        if not (len(pc) == len(sg) == 16 and f"{pc[big]:.0f}" == "3" and 0.4 < sg[big] < 0.5 and max(abs(x) for i, x in enumerate(sg) if i != big) <= 0.12):
+            return False
+    return (all(o == order[0] for o in order) and all("; CH" in P[k]["label"] for k in FLUX_CH[:3])
+            and abs(P["nuwro_hydrocarbon"]["chi2_our_flux"]["total"] - v2rec("nuwroch")["main"]["chi2"]["total"]["chi2"]) < 1e-6
+            and d["status"].endswith("calculated after the comparison was seen")
+            and '- Our result was not unfolded again with the 2019 flux; in "all" only its normalization changes.' in v2rec("fluxtail-readme"))
+
+
 def _v2_carbon_term(s: dict[str, str]) -> bool:
     return v2rec("nuwroch")["limit"].startswith("the covariance's generator term (C_model_abs) was made with generator ratios on carbon")
 
@@ -6907,6 +6971,11 @@ S5R_CLAIMS = (
      "and $83.5$ for a separate sample on carbon. Neither is a calibrated significance (Sec.~\\ref{sec:result-uses}).", _v2_nuwro_chi2),
     ("S5R-60 Sec. 5.3: the generator term of the covariance was made on carbon (nuwro_ch_values.json, limit)",
      "The part of our uncertainty that comes from the generator models still uses predictions on carbon.", _v2_carbon_term),
+    ("S5R-62 Sec. 5.3: our flux and MINERvA's current table are below the 2019 flux above 15 GeV, by up to 17% at 40-50 GeV (flux-tail result)",
+     "Our flux agrees with MINERvA's current flux table~\\cite{MINERvA:fluxTableME}, but above 15~GeV both are lower than MINERvA's 2019 flux~\\cite{Valencia:2019nue}, by up to $17\\%$ at 40--50~GeV.", _v2_flux_tail),
+    ("S5R-63 Sec. 5.3: what the 2019 flux would change in the sixteen regions (flux-tail result, that flux in both "
+     "the predictions and our result)",
+     "With the 2019 flux in both the predictions and our result, whose unfolding we did not repeat, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in R14, just under half of our uncertainty there, and by at most $0.12$ of the uncertainty in any other region. Their order by $\\chi^2$ would not change. We made this check after seeing the comparison.", _v2_flux_effect),
     ("S5R-26 Sec. 5.3: every hydrocarbon prediction below the data in every high-pT cell (fived16_combined_values.json; the sentence "
      "is generated)", "\\fvval{vp-PASSAGE-r16-below}", _s5r_below),
     ("S5R-47 Sec. 5.1: the comparison over an assumed correlation, two families, every rho from 0 to 1, the 95% limit "
@@ -8030,7 +8099,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
     import copy
     global R7_T3_OVERRIDE, GENRESID_OVERRIDE
     caught, ok = 0, True
-    lab = {k: R7_CLAIMS[i][0] for i, k in enumerate(("S1", "S1c", "S1b", "S2", "S3a", "S3b", "S3c", "S3d", "S5", "S5b"))}
+    lab = {k: R7_CLAIMS[i][0] for i, k in enumerate(("S1", "S1c", "S1b", "S2", "S3a", "S3b", "S3c", "S3d", "S5", "S5b", "S5c"))}
     lab["GONE"] = "R7-GONE: the replaced R7 wording is absent from the body"
     lab["S3n"] = R7_CLAIMS[-1][0]  # the Sec. 4 rewrite's true-weight sentences (2026-12-08)
 
@@ -8056,16 +8125,20 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "For GiBUU it is the truth-level step"),
             ("S3n", "sec4_closure.tex", "and for the tilt it is the truth-level step.", "and for the tilt it is the weights given to missed events."),
             ("S3d", sc, "including the \\fvval{h2-nsupported} supported joint boxes", "except the \\fvval{h2-nsupported} supported joint boxes"),
-            ("S5", "sec3_strategy.tex", "This transfer has not been validated.", "This transfer has been validated."),
-            ("S5b", s6, "The GiBUU hybrid result points to this transfer.", "The GiBUU hybrid result does not point to this transfer."),
-            ("S5b", s6, "transfers weights learned on selected events to missed events", "transfers weights learned on missed events to selected events"),
+            ("S5", "sec3_strategy.tex", "We tested this in simulation with four", "We validated this in simulation with four"),
+            ("S5", "sec3_strategy.tex", "exceeds the limit in 3 of 64 cases", "exceeds the limit in 2 of 64 cases"),
+            ("S5", "sec3_strategy.tex", "and reaches $2.1\\%$; 3 more cases are inconclusive", "and reaches $2.1\\%$"),
+            ("S5", "sec3_strategy.tex", "the transfer's part of the error stays within the limit", "the error stays within the limit"),
+            ("S5c", "sec3_strategy.tex", "For the 67 interaction-model variations", "For all interaction-model variations"),
+            ("S5b", s6, "The GiBUU hybrid result points to the missed events.", "The GiBUU hybrid result points to the truth-level step."),
+            ("S5b", s6, "In a simulation test with a related GiBUU truth, most", "In a simulation test with the same truth, most"),
+            ("S5b", s6, "would remove less than half of it", "would remove most of it"),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
             ("GONE", "sec5_xsec.tex", "These distances describe the differences and are not tests.", "The two results share data and much of the flux model, so the comparison is descriptive."),
             ("S1c", "sec3_strategy.tex", "The covariance gives no calibrated significance for generator comparisons. The comparison is",
              "The covariance gives calibrated significance for generator comparisons. The comparison is"),
             ("S3c", "records_r12_sec4.tex", "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
             ("S3d", sc, "Coarsening the reporting grid leaves substantial dependence on the starting model.", "Coarsening the reporting grid removes the dependence on the starting model."),
-            ("S5", "sec3_strategy.tex", "\n% Search: (carried with the claim from sec6_conclusions.tex", "\n\n% Search: (carried with the claim from sec6_conclusions.tex"),
             ("S2", "sec2_datasets.tex", "\\label{eq:transfer-mass-reco}", "\\label{eq:transfer-mass-reco-x}")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   r7 mutation {old!r}"); continue
@@ -8097,13 +8170,41 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             expect(f"values: {what}", dict(base), keys)
         finally:
             GENRESID_OVERRIDE = None
+    met = v2rec("missed")
+
+    def reading(arm, truth, cell, **kw):
+        return lambda d: next(r for r in d["part_a"]["readings"] if (r["arm"], r["truth"], r["cell"]) == (arm, truth, cell)).update(kw)
+
+    def iteration(quantity, f):
+        return lambda d: next(x for x in d["part_a"]["by_iteration"] if (x["arm"], x["truth"], x["quantity"], x["iteration"]) == ("B0", "gibuu", quantity, 5)).update(f)
+    for what, plant, keys in (
+            ("a fourth case beyond the limit", reading("OD", "gibuu", "R00", x=1.5, h=0.1, verdict="doesn't"), ("S5",)),
+            ("a verdict that its numbers do not give", reading("OD", "gibuu", "R02", verdict="works"), ("S5",)),
+            ("the largest case 2.3%", reading("OD", "q3", "R11", x=-2.3), ("S5",)),
+            ("the transfer's part beyond the limit in one region", reading("B0", "q3", "R11", x=-1.4, h=0.1, verdict="doesn't"), ("S5",)),
+            ("a reading missing", lambda d: d["part_a"]["readings"].pop(), ("S5",)),
+            ("the nominal control failed", lambda d: d["part_a"]["nominal_control"].update(failed=True), ("S5",)),
+            ("the assumption costs 1.1% in R11", lambda d: d["part_b"]["readings"][11].update(b=1.05), ("S5c",)),
+            ("66 variations", lambda d: d["part_b"]["variations"].pop(), ("S5c",)),
+            ("a perfect transfer removes 60%", lambda d: d["part_a"]["S"].update(mean=0.6), ("S5b",)),
+            ("the inherited part 40% of the error", lambda d: iteration("inherited", {"mean": [0.4 * y for y in next(
+                x["mean"] for x in met["part_a"]["by_iteration"] if (x["arm"], x["truth"], x["quantity"], x["iteration"]) == ("B0", "gibuu", "whole", 5))]})(d), ("S5b",))):
+        d = copy.deepcopy(met)
+        plant(d)
+        if d == met:
+            ok = False; print(f"  NOT FOUND   r7 missed-event plant {what}"); continue
+        try:
+            V2_OVERRIDE["missed"] = d
+            expect(f"missed-event test: {what}", dict(base), keys)
+        finally:
+            V2_OVERRIDE.pop("missed", None)
     t3 = _t3_load()
 
     def setrho(key, val):
         return lambda d: d["rho"].__setitem__(key, val)
     for what, plant, keys in (
             ("the missed-event arm at the hybrid leaves rho 0.060", setrho("MO/A7_gibuu", 0.060), ("S3a",)),
-            ("the missed-event arm at the hybrid has no effect", lambda d: d["TR-1"]["A7_gibuu"].__setitem__("MO", "no effect"), ("S3a", "S5", "S5b")),
+            ("the missed-event arm at the hybrid has no effect", lambda d: d["TR-1"]["A7_gibuu"].__setitem__("MO", "no effect"), ("S3a", "S5b")),
             ("every event's true weight at the tilt leaves rho above B0", setrho("OP/q3", 0.170), ("S3b",)),
             ("every event's true weight at the tilt leaves rho below its threshold", setrho("OP/q3", 0.040), ("S3b",)),
             ("step 2 carries the truth at the tilt", lambda d: d["TR-2"].__setitem__("q3", "step 2 carries the truth"), ("S3b",)),
@@ -8358,6 +8459,12 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-59", S5, "is $88.3$ on hydrocarbon", "is $83.8$ on hydrocarbon"),
               ("S5R-59", S5, "Neither is a calibrated significance", "Both are calibrated significances"),
               ("S5R-60", S5, "still uses predictions on carbon", "uses predictions on hydrocarbon"),
+              ("S5R-62", S5, "by up to $17\\%$ at 40--50~GeV", "by about $20\\%$ at 40--50~GeV"),
+              ("S5R-62", S5, "both are lower than MINERvA's 2019 flux", "both are higher than MINERvA's 2019 flux"),
+              ("S5R-63", S5, "just under half of our uncertainty there", "well within our uncertainty there"),
+              ("S5R-63", S5, "Their order by $\\chi^2$ would not change", "Their order by $\\chi^2$ would change"),
+              ("S5R-63", S5, "We made this check after seeing the comparison.", "We planned this check before seeing the comparison."),
+              ("S5R-63", S5, "whose unfolding we did not repeat", "whose unfolding we repeated"),
               ("S5R-26", S5, "\\fvval{vp-PASSAGE-r16-below}", "\\fvval{vp-PASSAGE-r16-far}"),
               ("S5R-26", VN, "every hydrocarbon prediction falls below the data in every", "every hydrocarbon prediction falls below the data in most"),
               ("S5R-47", S5, "We modeled the correlation in two ways", "We modeled the correlation in three ways"),
@@ -8509,6 +8616,15 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5R-59", "shape-only, 15 degrees of freedom", "nuwroch", _put("main", "chi2", "total", "ndf", 15)),
             ("S5R-59", "carbon and hydrocarbon exchanged", "nuwroch", lambda d: d.update(main=d["carbon"], carbon=d["main"])),
             ("S5R-59", "another prediction than the figure's", "nuwroch", _put("main", "residual_pct", "R08", -27.0)),
+            ("S5R-62", "the 2019 flux 25% higher at 40-50 GeV", "fluxtail", _put("flux_published_2019_over_ours", "40-50", "published_over_ours", 1.25)),
+            ("S5R-62", "the 2019 flux lower at 20-25 GeV", "fluxtail", _put("flux_published_2019_over_ours", "20-25", "published_over_ours", 0.99)),
+            ("S5R-62", "the current table 3% above ours at 45-50 GeV", "fluxtail", _put("flux_published_2019_over_ours", "45-50", "current_table_over_ours", 1.03)),
+            ("S5R-63", "NuWro up 0.6 of the uncertainty in R14", "fluxtail",
+             _put("regions", "nuwro_hydrocarbon", "change_over_our_sigma", "relative_to_our_result", 14, 0.6)),
+            ("S5R-63", "GENIE up 0.13 of the uncertainty in R13", "fluxtail", _put("regions", "genie_cv", "change_over_our_sigma", "relative_to_our_result", 13, 0.13)),
+            ("S5R-63", "NuWro below GENIE with the 2019 flux", "fluxtail", _put("regions", "nuwro_hydrocarbon", "chi2_2019_flux_all", "total", 59.0)),
+            ("S5R-63", "a record that does not say when it was calculated", "fluxtail", _put("status", "PRELIMINARY")),
+            ("S5R-63", "another NuWro chi2 than the note's", "fluxtail", _put("regions", "nuwro_hydrocarbon", "chi2_our_flux", "total", 83.5)),
             ("S5R-60", "the generator term on hydrocarbon", "nuwroch", _put("limit", "the covariance's generator term was made on hydrocarbon")),
             ("S5R-26", "MINERvA Tune v1 above the result in R14", "cells16", _ser("mnvtune_v1", lambda x: x["residual_pct"].__setitem__("R14", 0.1))),
             ("S5R-46", "the bands under another covariance", "cells16", _put("covariance", "C_total")),
