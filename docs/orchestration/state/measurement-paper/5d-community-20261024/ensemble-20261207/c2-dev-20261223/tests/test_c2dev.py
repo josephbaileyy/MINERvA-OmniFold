@@ -181,6 +181,13 @@ class Launch(unittest.TestCase):
         tg.subst(job, ('if [ "$STAGE" = smoke ]; then   # the nine', 'if false; then   # the nine'))   # the small program can't make configurations
         tg.subst(self.here / "sent.sha256", (old, sha(job)))
         got = self.job("smoke", lanes=2)
+        import os, time                                       # NEVER MERGE: the same step again and again, to find a rare failure
+        n, t0 = 1, time.time()
+        while got.returncode == 0 and time.time() - t0 < 90 and os.environ.get("GITHUB_ACTIONS"):
+            shutil.rmtree(self.here / "smoke")
+            shutil.rmtree(self.here / "dev")
+            got, n = self.job("smoke", lanes=2), n + 1
+        print("repeats of the smoke:", n, flush=True)
         self.assertEqual(got.returncode, 0, got.stdout + got.stderr + self.rows_said("smoke"))
         rec = self.here / "smoke/records.json"
         doc = json.loads(rec.read_text())
