@@ -27,6 +27,8 @@ outside its TMPDIR (only the free-space columns show those), files deleted while
 and falls between two samples. The TMPDIRs live under the private runtime dir only when it has budget x jobs free;
 otherwise under ~/.lst (the hosted runner's runtime dir is a 1.56G tmpfs). A DISK-BASE line says which, and why.
 
+If two lanes take the same row in a test on GitHub, its mkdir is the likely cause: use GNU's there (c2-dev-20261223/tests/test_c2dev.py, STUBS).
+
     python3 docs/orchestration/launch_suites.py                # run all (what record-checks runs)
     python3 docs/orchestration/launch_suites.py --list         # the plan only
     python3 docs/orchestration/launch_suites.py --jobs 4       # suites in parallel (each suite stays serial)
@@ -60,6 +62,54 @@ EXTRA_PACKAGES = {
     # OKed this entry inside its PR
     "docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220":
         "s5e boot files CFS copy (login route)",
+    # 2026-12-22, limitation-resolver: cresp135's hook line gates cresp139's submit (the director, CRESP139-GATE-1222)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cresp-hook-20261222":
+        "C_resp class hook, read-only (login route)",
+    # 2026-12-22, limitation-resolver: C_model,5D at 139, a v2 input (the director ruled the build 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222":
+        "C_model,5D at 139 fetch, read-only (login route)",
+    # 2026-12-22, limitation-resolver: Table IV's generator rows at 139, a v2 input (the director ruled the rebuild 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmp139-20261222":
+        "Table IV generator rebuild at 139 (login route, one debug job)",
+    # 2026-12-22, limitation-resolver: the generator records' hydrogen half (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpH139-20261222":
+        "NuWro, GiBUU and GENIE hydrogen at 139 (login route, one debug job)",
+    # 2026-12-22, limitation-resolver: gnat's native sample, before scratch purges its events (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmpN139-20261222":
+        "Native NuWro on CH at 139 (login route, one debug job)",
+    # 2026-12-22, limitation-resolver: the coverage test's two truths (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222":
+        "The two GENIE v3 tunes' truth ratios at 139 (login route, one debug job)",
+    # 2026-12-22, note-exec: two 135 MeV studies rerun at 139.57 (DIR-RULING RERUN139-A-1222)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222":
+        "Rounding repeats and closure runs at 139.57 (login route, one CPU job)",
+    # 2026-12-22, note-exec: the purity-subtracted fits of Fig. 2(a) and Sec. 3.2 at 139.57 (the director accepted the 14 fits 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/purity139-20261222":
+        "Purity-subtracted fits at 139.57 (login route, one CPU job)",
+    # 2026-12-23, estimators: the freeze gate of C2 and C3' (the director approved its design 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/freeze-gate-20261223":
+        "Freeze gate of the smooth candidates (login route, one debug job)",
+    # 2026-12-23, estimators: C2's development runs K1 (the director allowed the nine configurations 2026-12-23; the launch needs its own GO)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c2-dev-20261223":
+        "C2's development runs (login route, GPU nodes in CPU mode)",
+    # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
+        "The missed-event test's first run at 139.57 (login route, one CPU job)",
+    # 2026-12-23, bias-plan: the same test's main job and Part B, in the first run's folder
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest":
+        "The missed-event test's main job and Part B at 139.57 (login route, one CPU job per call)",
+    # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222":
+        "Copy pinned files home, read-only (login route)",
+    # 2026-12-23, coverage-139: the coverage test at 139.57 MeV (declaration LL5D-139)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223":
+        "The coverage test at 139.57 (login route, CPU and GPU jobs)",
+    # 2026-12-23, note-exec: the setup runs of the joint generator tests at 139.57 (declaration JOINT-139, bound by the director 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223":
+        "The joint tests' setup runs at 139.57 (login route, a fixed list of CPU jobs)",
+    # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
+        "Copy of the missed-event test's results home, read-only (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
@@ -74,6 +124,11 @@ EXCLUDED = {
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py": (
         "macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, "
         "pmset, ioreg)')", "limitation-resolver", "2026-12-21"),
+    "docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_produce.py": (
+        "needs uproot and awkward, which this runner does not install: it writes its AnaTuple fixtures with uproot "
+        "and fails at import ('No module named awkward', record-checks run 50871253252 at cb0e697a). Its receipts "
+        "run on omni-fleet: 39 tests OK and 40/40 mutants at cb0e697a (mutants-produce-out.txt)",
+        "tier3-design", "2026-12-28"),
 }
 
 SUITE_TIMEOUT = 900

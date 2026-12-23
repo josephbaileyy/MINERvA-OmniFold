@@ -1,0 +1,11 @@
+OK     three pinned tables
+OK     the refined settings are: --bkg-mode negweight-refined --refine-n-estimators 400 --refine-num-leaves 31
+OK     G18: score_G18.json is the pinned one; section_9_9 has 300 products and no problem
+OK     G18: the rebuilt runs table is the pinned one, bacf963137a63c44
+OK     G18: 300 pseudo-experiment rows, all with the refined settings
+OK     G18: the rebuilt completion table is the pinned one, 5ef2aca150959b97
+OK     G18: its one pseudo-experiment row has the refined settings
+OK     AR23: score_AR23.json is the pinned one; section_9_9 has 300 products and no problem
+OK     AR23: the rebuilt runs table is the pinned one, 839ff2d623814fdc
+OK     AR23: 300 pseudo-experiment rows, all with the refined settings
+RESULT: REFINED ESTIMATOR, 300 OF 300 AT BOTH TUNES

@@ -1,0 +1,4 @@
+206 arrays; over a limit: {}
+closest to its limit: [(0.1545, 'shape/eigenvalue_ratios'), (0.0203, 'TOT/V'), (0.0098, 'TOT/f'), (0.0096, 'TOT/prior'), (0.0092, 'TOT/added_share'), (0.0087, 'M205/added_share')]
+bit for bit equal: 98
+planted changes missed: []

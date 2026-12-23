@@ -1,0 +1,123 @@
+{
+ "schema": "v2-regional-shares/1",
+ "status": "PRELIMINARY",
+ "definition": "139",
+ "inputs_sha256": {
+  "projection.npz": "70266061cb7c7eb26819b1ad74d95706da730f9aae2cd7903302869a6161c481",
+  "projection.json": "e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2"
+ },
+ "code_sha256": "46a9a944e2ef60a4251cd64cef6da184c010b22b643cc195af338278da453bef",
+ "threshold": 2.0,
+ "notes": {
+  "uncertainty": "the reported covariance, with the inflation; version 1's shares left it out, so the z values must not be compared",
+  "tune_v1": "no uncertainty: its finite-simulation error is left out",
+  "z": "not a calibrated significance",
+  "definitions": {
+   "a": {
+    "view": "J-Eav-q3",
+    "E_avail_GeV": [
+     0,
+     0.4
+    ],
+    "q3": [
+     0.4,
+     1.2
+    ]
+   },
+   "a1": {
+    "view": "J-Eav-q3",
+    "E_avail_GeV": [
+     0,
+     0.4
+    ],
+    "q3": [
+     0.4,
+     0.6
+    ]
+   },
+   "a2": {
+    "view": "J-Eav-q3",
+    "E_avail_GeV": [
+     0,
+     0.4
+    ],
+    "q3": [
+     0.6,
+     1.2
+    ]
+   },
+   "b": {
+    "view": "J-Eav-W",
+    "E_avail_GeV": [
+     1.5,
+     100
+    ],
+    "W": [
+     1.8,
+     100
+    ]
+   }
+  }
+ },
+ "regions": {
+  "a": {
+   "view": "J-Eav-q3",
+   "share": 0.1823305130842389,
+   "sigma": 0.008380464636001724,
+   "share_tune_v1": 0.1839045123120495,
+   "ratio_to_tune_v1": 0.9914412147476848,
+   "sigma_of_ratio": 0.04556965204737194,
+   "z": -0.18781765643981563,
+   "at_or_beyond_threshold": false,
+   "bins": 9
+  },
+  "a1": {
+   "view": "J-Eav-q3",
+   "share": 0.06860361427163655,
+   "sigma": 0.001808818697953272,
+   "share_tune_v1": 0.0709676525478076,
+   "ratio_to_tune_v1": 0.9666885096054361,
+   "sigma_of_ratio": 0.02548793193821305,
+   "z": -1.3069514810113458,
+   "at_or_beyond_threshold": false,
+   "bins": 3
+  },
+  "a2": {
+   "view": "J-Eav-q3",
+   "share": 0.11372689881260235,
+   "sigma": 0.007657141629321027,
+   "share_tune_v1": 0.11293685976424189,
+   "ratio_to_tune_v1": 1.006995404777587,
+   "sigma_of_ratio": 0.06780019955668569,
+   "z": 0.10317675793473799,
+   "at_or_beyond_threshold": false,
+   "bins": 6
+  },
+  "b": {
+   "view": "J-Eav-W",
+   "share": 0.3797135798866865,
+   "sigma": 0.014299589401358554,
+   "share_tune_v1": 0.3601701023077972,
+   "ratio_to_tune_v1": 1.054261798671417,
+   "sigma_of_ratio": 0.03970232206874931,
+   "z": 1.366715996546904,
+   "at_or_beyond_threshold": false,
+   "bins": 6
+  }
+ },
+ "total_over_tune_v1": {
+  "ratio": 1.1328908417965111,
+  "sigma": 0.05544089741576064,
+  "where": "the 205 reported muon bins"
+ },
+ "checks": {
+  "J-Eav-q3": {
+   "sum_over_total_minus_1": -1.887379141862766e-15,
+   "tune_v1_sum_over_total_minus_1": -0.00010373800118912424
+  },
+  "J-Eav-W": {
+   "sum_over_total_minus_1": -1.9984014443252818e-15,
+   "tune_v1_sum_over_total_minus_1": -0.00010373800124907628
+  }
+ }
+}

@@ -16,6 +16,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 import shutil
 import tempfile
@@ -132,6 +133,18 @@ class Layout(Base):
                                       "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp",
                                                    "census": True, "roster_members": ("mp1s1_zero_b-_j-.npz",),
                                                    "attempts": "attempts-cresp"},
+                                      "periods139r": {"n_members": 30, "writer": "s5p_numerics",
+                                                      "roster_class": "C_PL,5D", "definition": "139", "job_tag": "p39r",
+                                                      "validations": ("periodsfix",), "per_member_tables": True,
+                                                      "fixval_free": True, "roster_only": r"5b_P[ABC]_b[0-9]+_j-",
+                                                      "fix_route": "nd-unfolding/ensemble/periodfix/ens_period_fix.py"},
+                                      "periodsfix": {"n_members": 1, "writer": "s5p_numerics",
+                                                     "manifest_ensemble": "C_PL,5D", "fixval": True,
+                                                     "roster_members": ("5b_PC_b3001_j-.npz",),
+                                                     "attempts": "attempts-periodsfix", "job_tag": "pfx",
+                                                     "fix_route": "nd-unfolding/ensemble/periodfix/ens_period_fix.py",
+                                                     "staged_reference": "/pscratch/sd/j/josephrb/ensemble-periodsfix-"
+                                                                         "stage-20261222/5b_PC_b3001_j-.npz"},
                                       "setA": {"n_members": 1, "writer": "s5p_numerics",
                                                "manifest_ensemble": "C_stat set A", "fixval": True,
                                                "roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"},
@@ -142,6 +155,18 @@ class Layout(Base):
                                       "setA139": {"n_members": 50, "writer": "s5p_numerics",
                                                   "roster_class": "C_stat set A", "definition": "139",
                                                   "job_tag": "a39", "validations": ("setA",), "fixval_free": True},
+                                      "setA139b2": {"n_members": 640, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b2", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
+                                      "setA139b3": {"n_members": 640, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b3", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
+                                      "setA139b4": {"n_members": 670, "writer": "s5p_numerics",
+                                                    "roster_class": "C_stat set A", "definition": "139",
+                                                    "job_tag": "a39b4", "validations": ("setA",), "fixval_free": True,
+                                                    "argv_rule": True},
                                       # DIR-RULING-INPUTS-139-REBIND-20261216 / DIR-RULING-PERIODS-P-VALIDATION-20261216
                                       "laterals139": {"n_members": 10, "writer": "s5p_numerics",
                                                       "roster_class": "laterals", "definition": "139",
@@ -154,7 +179,7 @@ class Layout(Base):
                                       "seeds139": {"n_members": 80, "writer": "s5p_numerics", "roster_class": "C_seed",
                                                    "definition": "139", "job_tag": "s39", "validations": ("seeds",),
                                                    "fixval_free": True}})
-        self.assertEqual(ra.PENDING_TABLES, ("setA139",))        # seeds139 LANDED 2026-12-19
+        self.assertEqual(ra.PENDING_TABLES, ())        # seeds139 LANDED 2026-12-19, setA139, its batches and periods139r 2026-12-22
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -166,7 +191,9 @@ class Layout(Base):
                 if cls in ra.PENDING_TABLES:           # no table until its validation's fetch is committed
                     self.assertFalse((PKG_DIR / "tables" / ra.table_name(cls)).exists())
                     self.assertEqual(ra.DEBUG_MEMBERS[cls], {     # each a member of its class (the builders' tests)
-                        "setA139": ("data_b1_j101",),
+                        "periods139r": ("5b_PA_b1001_j-", "5b_PB_b2001_j-", "5b_PC_b3001_j-"),
+                        "setA139": ("data_b1_j101",), "setA139b2": ("data_b51_j151",),
+                        "setA139b3": ("data_b691_j791",), "setA139b4": ("data_b1331_j1431",),
                         "seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
                         "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
                         "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-")}[cls])
@@ -176,7 +203,7 @@ class Layout(Base):
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
                 # a validation class debugs its whole (one-member) table; cresp139 its slowest U-B member (the budget's basis)
-                want = 1 if cls in ("cresp135", "setA", "cresp139") else 2 if cls == "laterals139" else 3 if cls == "periods139" else 4
+                want = 1 if cls in ("cresp135", "setA", "cresp139", "setA139", "setA139b2", "setA139b3", "setA139b4", "periodsfix") else 2 if cls == "laterals139" else 3 if cls in ("periods139", "periods139r") else 4
                 self.assertEqual(len(dbg), want)
                 self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
@@ -233,11 +260,15 @@ class CommittedTable(Base):
 
     def test_a_class_with_no_line_refuses_even_a_missing_digest(self):
         """read 2 of setA139: committed_table refuses a class SHA256SUMS does not name, whatever the digest given (a
-        missing entry once compared equal to {"sha256": None})"""
+        missing entry once compared equal to {"sha256": None}); the committed file less setA139's line (LANDED 2026-12-22)"""
+        good = (PKG_DIR / "tables" / "SHA256SUMS").read_text().splitlines(keepends=True)
+        short = [l for l in good if not l.endswith("  arrays-a-setA139.json\n")]
+        self.assertEqual(len(good) - len(short), 1)
+        put(self.t, f"{ra.PKG}/tables/SHA256SUMS", "".join(short).encode())
         for ref in ({"sha256": None}, {"sha256": "0" * 64}):
             with self.subTest(ref=ref):
                 with self.assertRaises(ra.Refused) as cm:
-                    ra.committed_table(REPO, ref, "setA139")
+                    ra.committed_table(self.t, ref, "setA139")
                 self.assertIn("tables/SHA256SUMS does not name arrays-a-setA139.json", str(cm.exception))
 
     def test_a_second_line_for_the_table_refuses(self):
@@ -505,6 +536,34 @@ class CommittedTable(Base):
         self.refuses(ra.check_producer, [{"name": "a", "code_sha256": {}}], prod)
         (prod / "y.py").write_bytes(b"z")
         self.refuses(ra.check_producer, ms, prod)
+
+    def test_the_producer_clones_truths_module_is_its_commits(self):
+        """KI 152: s5p_numerics imports s5p_truths.py and no table's code_sha256 lists it"""
+        prod, have, none = self.t / "prod", "a" * 40, "b" * 40
+        f = put(self.t, f"prod/{ra.TRUTHS}", b"truths")
+        with mock.patch.object(ra, "TRUTHS_SHA", {have: f["sha256"], none: None}):
+            ra.check_truths(have, prod)
+            self.refuses(ra.check_truths, "c" * 40, prod, contains="no nd-unfolding/s5p_truths.py digest is recorded")
+            self.refuses(ra.check_truths, none, prod, contains="has no such file")
+            (prod / ra.TRUTHS).write_bytes(b"other")
+            self.refuses(ra.check_truths, have, prod, contains="at the producer clone is not")
+            (prod / ra.TRUTHS).unlink()
+            self.refuses(ra.check_truths, have, prod, contains="at the producer clone is not")
+            ra.check_truths(none, prod)
+            (prod / ra.TRUTHS).symlink_to(self.t / put(self.t, "elsewhere.py", b"truths")["path"])
+            self.refuses(ra.check_truths, have, prod, contains="at the producer clone is not")
+
+    def test_every_class_tables_producer_has_its_truths_digest(self):
+        """each digest is the module's at that commit, by git; the commits are exactly the committed tables' producers"""
+        repo = os.environ.get("ARRAYSA_TABLES_REPO", str(REPO))
+        tables = [json.loads(p.read_text()) for p in sorted((PKG_DIR / "tables").glob("arrays-a-*.json"))]
+        self.assertEqual({t["producer_commit"] for t in tables}, set(ra.TRUTHS_SHA))
+        for commit, want in ra.TRUTHS_SHA.items():
+            if subprocess.run(["git", "-C", repo, "cat-file", "-e", commit], capture_output=True).returncode:
+                self.skipTest(f"{repo} lacks {commit}")
+            got = subprocess.run(["git", "-C", repo, "cat-file", "blob", f"{commit}:{ra.TRUTHS}"], capture_output=True)
+            with self.subTest(commit):
+                self.assertEqual(hashlib.sha256(got.stdout).hexdigest() if got.returncode == 0 else None, want)
 
     def test_one_producer_for_the_real_table(self):
         table, _ = real_table()
@@ -835,6 +894,16 @@ class DebugPwIsolation(Base):
                 os.environ.pop(ra.DRY_ENV, None)
             ra.mode_guard(SimpleNamespace(which=which, pw=pw, cls=cls))
 
+    def test_a_superseded_class_never_runs_again(self):
+        """periods139's 30 replicas ran without the KI-113 fix (DIR-RULING-PERIODFIX-NOATIME-1222): no pass of it starts;
+        its table still passes check_table, which periods139r's own check needs."""
+        self.assertEqual(ra.SUPERSEDED, {"periods139": "periods139r"})
+        dbg, prod = (self.pw(f"ensemble-{k}arraysa-periods139-{self.STAMP}", marker=bool(k)) for k in ("debug-", ""))
+        for which in ("debug", "preflight", "first", "main", "repeat"):
+            with self.subTest(which), self.assertRaisesRegex(ra.Refused, "periods139 is superseded by periods139r"):
+                self.guard(which, dbg if which == "debug" else prod, cls="periods139")
+        self.guard("debug", self.pw(f"ensemble-debug-arraysa-periods139r-{self.STAMP}"), cls="periods139r")
+
     def test_the_committed_table_names_no_debug_pw(self):
         table, _ = real_table()
         bad = [s for s in json_strings(table) if ra.DEBUG_PW.search(s) or "ensemble-debug" in s]
@@ -1147,6 +1216,7 @@ class Plan(Base):
                    mock.patch.object(ra, "check_table", lambda *x: []),
                    mock.patch.object(ra, "check_inputs", lambda *x: None),
                    mock.patch.object(ra, "check_producer", lambda *x: None),
+                   mock.patch.object(ra, "TRUTHS_SHA", {"p" * 40: None}),
                    mock.patch.object(ra, "check_reads", lambda *x: 0),
                    mock.patch.object(ra, "debug_plan", lambda *x: seen.append(("DEBUG_PLAN", x)) or {"sha256": "c"}),
                    mock.patch.object(ra, "check_plan", lambda *x, **k: seen.append((x[-1], k)) or {})]
@@ -1293,6 +1363,15 @@ class Plan(Base):
         self.refuses(call, "debug", contains="wrapper")
         call, seen = self.gates_world()
         self.assertIsNotNone(call("debug", receipt=None))
+
+    def test_every_pass_checks_the_producers_truths_module(self):
+        """KI 152: gates holds the clone to the digest recorded for the table's producer"""
+        for which in ("debug", "preflight", "main"):
+            with self.subTest(which):
+                call, _ = self.gates_world()
+                put(self.P, ra.TRUTHS, b"not in this commit")
+                self.refuses(call, which, contains="has no such file")
+                (self.P / ra.TRUTHS).unlink()
 
     def test_a_symlinked_producer_of_this_pw_refuses(self):
         """NIT (a799b536): the comment says wrapper AND producer are compared RESOLVED, but --producer is compared by

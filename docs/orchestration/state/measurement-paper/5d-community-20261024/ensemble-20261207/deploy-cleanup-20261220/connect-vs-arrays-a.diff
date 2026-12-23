@@ -1,6 +1,6 @@
 --- connect_arrays_a.sh
 +++ connect_cleanup.sh
-@@ -1,23 +1,16 @@
+@@ -1,23 +1,17 @@
  #!/bin/bash
 -# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
 -# connect_ll5d.sh (whose gates, snapshot and step it carries unchanged): only the modes' class argument, the scripts
@@ -22,7 +22,8 @@
 -# (exit 6). The driver refuses the same at use (run_pilot.check_blinding), on the committed table's every command
 -# and read.
 +# The deploy cleanup launcher (deploy-cleanup-20261220; DIR-RULING-PSCRATCH-INODES-1220 (2)): ONE attached connect to
-+# saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates, snapshot and step are carried unchanged; only
++# saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates and snapshot are carried unchanged; step has one
++# change (rev 5, D10: if s-rc.txt cannot be written it returns ssh's rc, or 8 if that was 0). Besides that only
 +# the modes, the scripts sent and their pins, the OUT root and the blinding scan differ (the committed
 +# connect-vs-arrays-a.diff is the whole difference).
 +#   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> list   [--check-only]
@@ -36,7 +37,7 @@
  # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
  # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
  set -u
-@@ -31,7 +24,7 @@
+@@ -31,7 +25,7 @@
  CERT=/Users/josephbailey/.ssh/nersc-cert.pub
  KEY=/Users/josephbailey/.ssh/nersc
  NUSER=josephrb
@@ -45,36 +46,37 @@
  CAFF="/usr/bin/caffeinate -is"
  PERL=/usr/bin/perl
  STAT=/usr/bin/stat
-@@ -104,30 +97,20 @@
+@@ -104,31 +98,20 @@
  *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
  esac
  # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
--SL_SHA=a6b6018f78cf72826d9211600efdde913854d0ade13cbfe21ef7440237926fcd
--SF_SHA=1c45f5fb01793a7262be72cdff1b1265e26587a4515f8d633431d9b713a9f0d0
+-SL_SHA=2887b2d8bc431465e82d869b02e64454d8559be5a2e401b9e62746e4415085b4
+-SF_SHA=5c1280a230992d2dd695ef267c8f47e33b0b9f5f02a6e4c7e40fd55d87999783
 +SL=$HERE/list_deploy.sh
 +SF=$HERE/delete_deploy.sh
-+SL_SHA=25079bb7b0eee154a8afa2d2e6297877a7d210b38b32740620e9f8a427e7b557
-+SF_SHA=5f112a31afb88becdf1f45a2e3a19d80005ea2675830d5c9831578a56f49c68d
++SL_SHA=ec13bd78caab817b66f84fe95fa414cb897f71b14fafe081ef88ad38a8fcb7e4
++SF_SHA=ca8b6f1aea5c34a977d841ab2de0f2f8daabe92a702ba1a1117e965e79e25ea7
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in
 -  debug)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> debug <M> <class> [--check-only]"; exit 2; }
 -          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
 -          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
--          [[ "$CLS" =~ ^(universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139)$ ]] || { echo "REFUSED: class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, periods139 or seeds139"; exit 2; }
+-          [[ "$CLS" =~ ^(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)$ ]] || { echo "REFUSED: class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, periods139, periods139r, periodsfix or seeds139"; exit 2; }
 -          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $CLS" ;;
 -  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <class> <receipt> [--check-only]"; exit 2; }
+-          DCLS=$5; case "$5" in setA139b[34]) DCLS=setA139b2 ;; esac     # one smoke for the batches (run_arrays_a.DEBUG_OF)
 -          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
 -          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
--          [[ "$CLS" =~ ^(universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139)$ ]] || { echo "REFUSED: class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, periods139 or seeds139"; exit 2; }
--          [[ "$REC" =~ ^$PS/ensemble-debug-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
--            || { echo "REFUSED: the receipt is not <a debug PW of class $CLS>/debug/debug-run.json:<sha256>"; exit 2; }
+-          [[ "$CLS" =~ ^(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)$ ]] || { echo "REFUSED: class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, periods139, periods139r, periodsfix or seeds139"; exit 2; }
+-          [[ "$REC" =~ ^$PS/ensemble-debug-arraysa-$DCLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
+-            || { echo "REFUSED: the receipt is not <a debug PW of class $DCLS>/debug/debug-run.json:<sha256>"; exit 2; }
 -          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $CLS $REC" ;;
 -  fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
 -          PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
--          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
+-          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
 -          RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
 -  *) echo "REFUSED: usage: <sha> <token> debug <M> <class> | submit <M> <class> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
 +  list)   [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> list [--check-only]"; exit 2; }
@@ -87,7 +89,7 @@
  esac
  [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
-@@ -225,23 +208,9 @@
+@@ -226,23 +209,9 @@
  left=$(certleft)
  [[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
  TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
@@ -114,3 +116,12 @@
  echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
  [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
  TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
+@@ -266,7 +235,7 @@
+     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
+     < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
+   rc=$?
+-  echo "$rc" > "$OUT/$x-rc.txt"
++  echo "$rc" > "$OUT/$x-rc.txt" || { echo "STOP step $x: ssh_rc=$rc, and $OUT/$x-rc.txt could not be written"; [ "$rc" -ne 0 ] && return "$rc"; return 8; }
+   echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
+   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
+   return "$rc"

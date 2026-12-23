@@ -1,0 +1,2741 @@
+{
+ "schema": "fd-cpl-chain/1",
+ "steps": [
+  {
+   "step": "C vf_block.npz: the committed block is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz"
+  },
+  {
+   "step": "block",
+   "arm": "vf",
+   "tool": "fd_vf_addition",
+   "argv": [
+    "block",
+    "--repo",
+    "/home/agent/infra247-closed/repo",
+    "--out-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/block"
+   ],
+   "pins": null,
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:00:39Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/vf/block/vf_block.npz": "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/block/vf_block.json": "8184ae2a2ed4a886f7afbadd67661793820248992645414328dd17fe0c9224b6"
+   }
+  },
+  {
+   "step": "C vf_block: rebuilt in the deploy, the npz and its readout are the committed bytes",
+   "check": true,
+   "ok": true,
+   "detail": null
+  },
+  {
+   "step": "C the renderer: python, numpy and matplotlib are E-A2's (figures-a2), so the PDFs can match byte for byte",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "have": {
+     "python": "3.12.16",
+     "numpy": "1.26.4",
+     "matplotlib": "3.10.1"
+    },
+    "want": {
+     "python": "3.12.16",
+     "numpy": "1.26.4",
+     "matplotlib": "3.10.1"
+    }
+   }
+  },
+  {
+   "step": "C chdefs: the staged predictions' manifest is the recorded one",
+   "check": true,
+   "ok": true,
+   "detail": "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS"
+  },
+  {
+   "step": "C chdefs: the predictions' specification is the committed one",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/pins/predictions-chdefs.json"
+  },
+  {
+   "step": "R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f1_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f1_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0b_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0b_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f1_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f1_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json"
+  },
+  {
+   "step": "R docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json: the committed file is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json"
+  },
+  {
+   "step": "g",
+   "arm": "old-with",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/predictions/fig10-SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/predictions/fig10",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/readout/fd_g_readout.json"
+   ],
+   "pins": null,
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:39Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/readout/fd_g_readout.json": "1b1af9146a6768f4aa341b7b95a979fe891f728c1f4a472518342f9fda7e93cc"
+   }
+  },
+  {
+   "step": "R S old-with g: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json"
+  },
+  {
+   "step": "R S old-with g: structure, numbers and finiteness are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "g",
+   "arm": "E-old-with",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_g_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:40Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_g_readout.json": "d7a371e8bb96659535d1bacdffd6f9e28a683c56214f0b6f09e9c877ecb09446"
+   }
+  },
+  {
+   "step": "g_diag",
+   "arm": "E-old-with",
+   "tool": "fd_g_diag",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_g_diag_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "78d954ebeef30ba539d92b58ff421ca6f4b9d9f373321f3e05daa1c02e101f5f"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:40Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_g_diag_readout.json": "f6ef333fd66344007ee8e75e9a0a0fc398fa790f44606e2486d3671ff02584c4"
+   }
+  },
+  {
+   "step": "g_followup",
+   "arm": "E-old-with",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_g_followup_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "78d954ebeef30ba539d92b58ff421ca6f4b9d9f373321f3e05daa1c02e101f5f",
+    "g_diag_readout": "e4d625db6e1abf3964eeae7ca61112ce417ba40776bd4adcf203a7e69cb04884"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:40Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_g_followup_readout.json": "76a3a32b16ee393ab50fc3b8b6c87cce3f7e4ab442550f391d5c141d7f3c88fd"
+   }
+  },
+  {
+   "step": "g_sens2",
+   "arm": "E-old-with",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--part",
+    "sens2",
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "--g-followup-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_g_sens2_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "78d954ebeef30ba539d92b58ff421ca6f4b9d9f373321f3e05daa1c02e101f5f",
+    "g_followup_readout": "6f17db498e30809c6cc3ae97f9380acf17df5560b2ba226c36c2b74580be4b82"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:41Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_g_sens2_readout.json": "b80b5b9898ed51b2329b3b910f9498f83bd5ba7282d6763865d515e0c77c46ac"
+   }
+  },
+  {
+   "step": "flux_boot",
+   "arm": "E-old-with",
+   "tool": "fd_flux_boot",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--flux-dir",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly",
+    "--flux-constraint",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_flux_boot_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "78d954ebeef30ba539d92b58ff421ca6f4b9d9f373321f3e05daa1c02e101f5f",
+    "constraint": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 2.3,
+   "start_utc": "2026-12-23T02:00:41Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/readout/fd_flux_boot_readout.json": "bfde6158827ea28ed1ce2657a1b2e8d5723d84f606df6e82e93687f798065c5c"
+   }
+  },
+  {
+   "step": "figures",
+   "arm": "E-old-with",
+   "tool": "fd_g_figures",
+   "argv": [
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json",
+    "--g-followup-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json",
+    "--g-sens2-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json",
+    "--without-f0b",
+    "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--extra-block-npz",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--figures",
+    "ratio",
+    "modes",
+    "sens",
+    "--ratio-form",
+    "data-over-prediction",
+    "--gibuu-axis",
+    "separate",
+    "--out-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/figures",
+    "--reported-block-name",
+    "C_resp + C_PL5D",
+    "--prediction-set",
+    "gencmp-chdefs"
+   ],
+   "pins": {
+    "definition": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+    "g_readout": "78d954ebeef30ba539d92b58ff421ca6f4b9d9f373321f3e05daa1c02e101f5f",
+    "g_diag_readout": "e4d625db6e1abf3964eeae7ca61112ce417ba40776bd4adcf203a7e69cb04884",
+    "g_followup_readout": "6f17db498e30809c6cc3ae97f9380acf17df5560b2ba226c36c2b74580be4b82",
+    "g_sens2_readout": "ed4bcdb84caa715330e662c7e2d29499dd62bea3cdc22613b75d9c9db7e9c407"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 3.3,
+   "start_utc": "2026-12-23T02:00:43Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/figures/fd_g_fig_ratio.pdf": "9ecfba5dc967a4472a6fa9554de637e069eab8e2034d6c8dadd0a398e6e69860",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/figures/fd_g_fig_ratio.json": "0a724eb7a5c840ab2d78961ade431c50c675a163d5eb2568758e0db67a75d87d",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/figures/fd_g_fig_modes.pdf": "f36a4130de35260099575c5c3d843039a1944ac8f9490743ea4da95558a0f501",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/figures/fd_g_fig_modes.json": "99d877a00f54926486070364f9a5c85cb31ce1845c1fb66b9e5ed3a997594788",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/figures/fd_g_fig_sens.pdf": "5c08f7191c50f2af41dd160632a6ac87d88b595cc41a38d2ab8d4e54d6d9c34d",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/figures/fd_g_fig_sens.json": "da8c513f66842f23dfc4ceac2e5aa652df38d59a06f9eae875777af7ac779214"
+   }
+  },
+  {
+   "step": "figures_check",
+   "arm": "E-old-with",
+   "tool": "fd_g_figures_check",
+   "argv": [
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json",
+    "--g-followup-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json",
+    "--g-sens2-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json",
+    "--without-f0b",
+    "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--extra-block-npz",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--figures-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-with/figures",
+    "--prediction-set",
+    "gencmp-chdefs"
+   ],
+   "pins": {},
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:00:46Z",
+   "outputs": {}
+  },
+  {
+   "step": "R E old-with g: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json"
+  },
+  {
+   "step": "R E old-with g: structure, numbers and finiteness and strings are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-with g_diag: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json"
+  },
+  {
+   "step": "R E old-with g_diag: structure, numbers and finiteness and strings are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-with g_followup: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json"
+  },
+  {
+   "step": "R E old-with g_followup: structure, numbers and finiteness and strings are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-with g_sens2: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json"
+  },
+  {
+   "step": "R E old-with g_sens2: structure, numbers and finiteness and strings are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-with flux_boot: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json"
+  },
+  {
+   "step": "R E old-with flux_boot: structure, numbers and finiteness and strings are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_ratio.pdf: the committed file is E-A2's receipt bytes",
+   "check": true,
+   "ok": true,
+   "detail": "fd_g_fig_ratio.pdf"
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_ratio.json: the committed file is E-A2's receipt bytes",
+   "check": true,
+   "ok": true,
+   "detail": "fd_g_fig_ratio.json"
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_ratio: the sidecar is the committed one but argv, code and versions; the PDF the same bytes",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_modes.pdf: the committed file is E-A2's receipt bytes",
+   "check": true,
+   "ok": true,
+   "detail": "fd_g_fig_modes.pdf"
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_modes.json: the committed file is E-A2's receipt bytes",
+   "check": true,
+   "ok": true,
+   "detail": "fd_g_fig_modes.json"
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_modes: the sidecar is the committed one but argv, code and versions; the PDF the same bytes",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_sens.pdf: the committed file is E-A2's receipt bytes",
+   "check": true,
+   "ok": true,
+   "detail": "fd_g_fig_sens.pdf"
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_sens.json: the committed file is E-A2's receipt bytes",
+   "check": true,
+   "ok": true,
+   "detail": "fd_g_fig_sens.json"
+  },
+  {
+   "step": "R E old-with figure fd_g_fig_sens: the sidecar is the committed one but argv, code and versions; the PDF the same bytes",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "g",
+   "arm": "old-nopl",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/predictions/fig10-SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/predictions/fig10",
+    "--extra-block",
+    "/home/agent/infra247-closed/scratch/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-nopl/readout/fd_g_readout.json"
+   ],
+   "pins": null,
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:47Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-nopl/readout/fd_g_readout.json": "8b339315bcafa07d6190dace8de86100290c4c907f56ec4925f901c9dcaa28c9"
+   }
+  },
+  {
+   "step": "R S old-nopl g: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json"
+  },
+  {
+   "step": "R S old-nopl g: structure, numbers and finiteness are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "g",
+   "arm": "E-old-nopl",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--extra-block",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_g_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:00:47Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_g_readout.json": "398ef6cbe898e8e4aa71945f483b7114e0f6d14a2721e1396167975863dcdf64"
+   }
+  },
+  {
+   "step": "g_diag",
+   "arm": "E-old-nopl",
+   "tool": "fd_g_diag",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_g_diag_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "d7ac3863478381431845edf6bc5ba13118bd48084f90bc7c0cde93fbdfc19d4f"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:47Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_g_diag_readout.json": "e5427d615ec188639eb0d031aefe01e428501e0441674a1cb8cec5f9027edb1d"
+   }
+  },
+  {
+   "step": "g_followup",
+   "arm": "E-old-nopl",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_g_followup_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "d7ac3863478381431845edf6bc5ba13118bd48084f90bc7c0cde93fbdfc19d4f",
+    "g_diag_readout": "14993aa787c510d1125993ab0ec005b365f5447e8a9dc942005d3b238cf147f7"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:48Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_g_followup_readout.json": "1eb6074e7af71a7c9bfc79033d0e59295954e728090bb4542360d84f3285d3c2"
+   }
+  },
+  {
+   "step": "g_sens2",
+   "arm": "E-old-nopl",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--part",
+    "sens2",
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+    "--g-followup-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_g_sens2_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "d7ac3863478381431845edf6bc5ba13118bd48084f90bc7c0cde93fbdfc19d4f",
+    "g_followup_readout": "284569092af3e1887c80b47be684abae803453af6c6d1de14e826c24da0c8112"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:48Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_g_sens2_readout.json": "d571c2b7762802ec21025763c25f8190a71929b8c5e6122eb64675f33db6773f"
+   }
+  },
+  {
+   "step": "flux_boot",
+   "arm": "E-old-nopl",
+   "tool": "fd_flux_boot",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--flux-dir",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly",
+    "--flux-constraint",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_flux_boot_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "d7ac3863478381431845edf6bc5ba13118bd48084f90bc7c0cde93fbdfc19d4f",
+    "constraint": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 2.7,
+   "start_utc": "2026-12-23T02:00:48Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/old-nopl/readout/fd_flux_boot_readout.json": "0f8dafc0cea50c66d3af29824df53669d097992c0bd5645a046442197f03ad6e"
+   }
+  },
+  {
+   "step": "R E old-nopl g: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json"
+  },
+  {
+   "step": "R E old-nopl g: structure, numbers and finiteness are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-nopl g_diag: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json"
+  },
+  {
+   "step": "R E old-nopl g_diag: structure, numbers and finiteness are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-nopl g_followup: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json"
+  },
+  {
+   "step": "R E old-nopl g_followup: structure, numbers and finiteness are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-nopl g_sens2: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json"
+  },
+  {
+   "step": "R E old-nopl g_sens2: structure, numbers and finiteness are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "R E old-nopl flux_boot: the committed readout is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json"
+  },
+  {
+   "step": "R E old-nopl flux_boot: structure, numbers and finiteness are the committed readout's",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "data_product",
+   "arm": "old-with",
+   "tool": "fd_cpl_addition",
+   "argv": [
+    "product",
+    "--data-product",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/data-product/fd_data_product.json",
+    "--block-npz",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+    "--block-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.json",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json",
+    "--audit-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_audit.json",
+    "--out-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product"
+   ],
+   "pins": {
+    "data_product": "00d5f3a3eecf75f77474e02cc1d501f6324ba8e2f609e41ecff4ec0b4ddf50e2",
+    "block_npz": "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+    "block_json": "b435cc86cc940b044d5533a66199d421e671a8fe1b1d7154a86e343958fd00e5",
+    "g_readout": "501796d3bd1a862267dfb2ad3eff398965b6faaed82db57368401c6095b4cfda",
+    "audit_json": "2914ca0f7b897d9b8e6caac46d0b4ee2797a80ee855aea4f128167cacdbb02b6"
+   },
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:00:52Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl.json": "4a9836b938cbbce2d932ecfef20d766bdbb57903ca33b3b3fdebfdded4432b19",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl_cells.csv": "87f9f7f82a836dd3376e06f56c47dd47e6888fb6d68803bb820638051d71b1fa",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl_C_e.csv": "3be730d2ef46dbf39e1ea4250ba0824596bf8441a3d324cd50d0c0a3edcc7c24",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl_C_model_abs.csv": "c11f13d8131a83d21bafed9a923853a30f46a9a170bf65116a11c80e28826999",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl_C_resp.csv": "70b227009ce2b1ce2e096ab892fb1fd8fd3d92e7ae7c5b34b7d754a4c2e99203",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl_C_PL5D.csv": "82fc21a1e81d4031363e60c416f44a224b7efd96720be49ee1d48f527f518aad",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl_C_total_plus_C_resp.csv": "f8a38fd7a3d03f3f5892039b35d33eec41bebca9a78b33857b4b57e6f0ce36cc",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl_C_total_plus_C_resp_plus_C_PL5D.csv": "fdf2253671ef9a0945f653a1c277b8b77ec455b40d6697ad7dd83896eded5f22",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/data-product/fd_data_product_cpl_corr_C_total_plus_C_resp_plus_C_PL5D.csv": "23e5bffeeee2245244b78eeef98b20673585b5995c25643fd36d65950f5a5949"
+   }
+  },
+  {
+   "step": "R data_product: every CSV is the committed with-block product's, byte for byte",
+   "check": true,
+   "ok": true,
+   "detail": [
+    "fd_data_product_cpl_C_PL5D.csv",
+    "fd_data_product_cpl_C_e.csv",
+    "fd_data_product_cpl_C_model_abs.csv",
+    "fd_data_product_cpl_C_resp.csv",
+    "fd_data_product_cpl_C_total_plus_C_resp.csv",
+    "fd_data_product_cpl_C_total_plus_C_resp_plus_C_PL5D.csv",
+    "fd_data_product_cpl_cells.csv",
+    "fd_data_product_cpl_corr_C_total_plus_C_resp_plus_C_PL5D.csv"
+   ]
+  },
+  {
+   "step": "R data_product: the committed product is the pinned bytes",
+   "check": true,
+   "ok": true,
+   "detail": null
+  },
+  {
+   "step": "R data_product: its JSON is the committed one but argv",
+   "check": true,
+   "ok": true,
+   "detail": []
+  },
+  {
+   "step": "deposit_build",
+   "arm": "old-with",
+   "tool": "fd_deposit_candidate",
+   "argv": [
+    "build",
+    "--data-product",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json",
+    "--out-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/deposit-candidate"
+   ],
+   "pins": {
+    "data_product": "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9",
+    "g_readout": "501796d3bd1a862267dfb2ad3eff398965b6faaed82db57368401c6095b4cfda"
+   },
+   "variant": "with-cpl",
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:00:52Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/deposit-candidate/cells.csv": "0f238813552bc6c5b32fd0ed9042e4308ec44ebd6425f742987d6c3cf0b70fee",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/deposit-candidate/covariance.csv": "fdf2253671ef9a0945f653a1c277b8b77ec455b40d6697ad7dd83896eded5f22",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/deposit-candidate/correlation.csv": "23e5bffeeee2245244b78eeef98b20673585b5995c25643fd36d65950f5a5949",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/deposit-candidate/deposit.json": "cc88074cb3096098937ac3b8e282d38aec3a627f19ae994985d65d8cff3c76fa",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/deposit-candidate/predictions-reference.json": "8edc8de6cb3fed66fd5fc3fefef27627f448df3b008a746e9cd1fe371d172a53"
+   }
+  },
+  {
+   "step": "deposit_check",
+   "arm": "old-with",
+   "tool": "fd_deposit_candidate",
+   "argv": [
+    "check",
+    "--package",
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/deposit-candidate",
+    "--data-product",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "--g-readout",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json"
+   ],
+   "pins": {
+    "data_product": "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9",
+    "g_readout": "501796d3bd1a862267dfb2ad3eff398965b6faaed82db57368401c6095b4cfda"
+   },
+   "variant": "with-cpl",
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:00:52Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/S/old-with/deposit-candidate/deposit.json": "cc88074cb3096098937ac3b8e282d38aec3a627f19ae994985d65d8cff3c76fa"
+   }
+  },
+  {
+   "step": "R deposit cells.csv: the committed file is the 5B receipt's bytes",
+   "check": true,
+   "ok": true,
+   "detail": "cells.csv"
+  },
+  {
+   "step": "R deposit covariance.csv: the committed file is the 5B receipt's bytes",
+   "check": true,
+   "ok": true,
+   "detail": "covariance.csv"
+  },
+  {
+   "step": "R deposit correlation.csv: the committed file is the 5B receipt's bytes",
+   "check": true,
+   "ok": true,
+   "detail": "correlation.csv"
+  },
+  {
+   "step": "R deposit deposit.json: the committed file is the 5B receipt's bytes",
+   "check": true,
+   "ok": true,
+   "detail": "deposit.json"
+  },
+  {
+   "step": "R deposit predictions-reference.json: the committed file is the 5B receipt's bytes",
+   "check": true,
+   "ok": true,
+   "detail": "predictions-reference.json"
+  },
+  {
+   "step": "R deposit cells.csv: the committed with-block file",
+   "check": true,
+   "ok": true,
+   "detail": "cells.csv"
+  },
+  {
+   "step": "R deposit covariance.csv: the committed with-block file",
+   "check": true,
+   "ok": true,
+   "detail": "covariance.csv"
+  },
+  {
+   "step": "R deposit correlation.csv: the committed with-block file",
+   "check": true,
+   "ok": true,
+   "detail": "correlation.csv"
+  },
+  {
+   "step": "R deposit deposit.json: the committed with-block file but code_sha256",
+   "check": true,
+   "ok": true,
+   "detail": "deposit.json"
+  },
+  {
+   "step": "R deposit predictions-reference.json: the committed with-block file but code_sha256",
+   "check": true,
+   "ok": true,
+   "detail": "predictions-reference.json"
+  },
+  {
+   "step": "g",
+   "arm": "vf-with",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/predictions/fig10-SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/predictions/fig10",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + C_PL5D + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-with/readout/fd_g_readout.json"
+   ],
+   "pins": null,
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:00:53Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-with/readout/fd_g_readout.json": "8db967bd645754770edc8dc83709d1bc413e143f3ffa78d42eeb61910fbcc77e"
+   }
+  },
+  {
+   "step": "C vf-with g: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_C_PL5D_plus_DeltaC_e",
+     "C_resp + C_PL5D + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {}
+   }
+  },
+  {
+   "step": "S vf-with g: Stage G's predictions are its declared five, in order, on their declared cells",
+   "check": true,
+   "ok": true,
+   "detail": [
+    [
+     "genie_cv",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "genie_mec",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "nuwro",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "gibuu",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R08",
+      "R09",
+      "R10",
+      "R11"
+     ]
+    ],
+    [
+     "mnvtune_v1",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ]
+   ]
+  },
+  {
+   "step": "S vf-with g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f",
+   "check": true,
+   "ok": true,
+   "detail": null
+  },
+  {
+   "step": "g",
+   "arm": "E-vf-with",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + C_PL5D + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:00:53Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json": "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74"
+   }
+  },
+  {
+   "step": "C E vf-with g: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_C_PL5D_plus_DeltaC_e",
+     "C_resp + C_PL5D + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {}
+   }
+  },
+  {
+   "step": "g_diag",
+   "arm": "E-vf-with",
+   "tool": "fd_g_diag",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + C_PL5D + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_diag_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:53Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_diag_readout.json": "e21df369c99f462243e25cf11385941575fad702c0817a6b3d505a12ddbd172e"
+   }
+  },
+  {
+   "step": "C E vf-with g_diag: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_C_PL5D_plus_DeltaC_e",
+     "C_resp + C_PL5D + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {
+     "g_readout": [
+      "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "step": "g_followup",
+   "arm": "E-vf-with",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_diag_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + C_PL5D + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_followup_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+    "g_diag_readout": "e21df369c99f462243e25cf11385941575fad702c0817a6b3d505a12ddbd172e"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:54Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_followup_readout.json": "67589852262a1474cb0538ab58fa712b0503156fefd765378e883ae73ec5e7cf"
+   }
+  },
+  {
+   "step": "C E vf-with g_followup: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_C_PL5D_plus_DeltaC_e",
+     "C_resp + C_PL5D + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {
+     "g_readout": [
+      "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+      null
+     ],
+     "g_diag_readout": [
+      "e21df369c99f462243e25cf11385941575fad702c0817a6b3d505a12ddbd172e",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "step": "g_sens2",
+   "arm": "E-vf-with",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--part",
+    "sens2",
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json",
+    "--g-followup-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_followup_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + C_PL5D + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_sens2_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+    "g_followup_readout": "67589852262a1474cb0538ab58fa712b0503156fefd765378e883ae73ec5e7cf"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:00:54Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_sens2_readout.json": "b2a462ad4f2df37992e853b50f8031ef8c5f4e525f239c86c0c50892d918e9b7"
+   }
+  },
+  {
+   "step": "C E vf-with g_sens2: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_C_PL5D_plus_DeltaC_e",
+     "C_resp + C_PL5D + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {
+     "g_readout": [
+      "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+      null
+     ],
+     "g_followup_readout": [
+      "67589852262a1474cb0538ab58fa712b0503156fefd765378e883ae73ec5e7cf",
+      "67589852262a1474cb0538ab58fa712b0503156fefd765378e883ae73ec5e7cf"
+     ]
+    }
+   }
+  },
+  {
+   "step": "flux_boot",
+   "arm": "E-vf-with",
+   "tool": "fd_flux_boot",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + C_PL5D + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--flux-dir",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly",
+    "--flux-constraint",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_flux_boot_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+    "constraint": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 2.3,
+   "start_utc": "2026-12-23T02:00:54Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_flux_boot_readout.json": "44f9bf3e592143887fad07c3a5b3bd6e8eb2eab2e85a02a1101201dadd668037"
+   }
+  },
+  {
+   "step": "C E vf-with flux_boot: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_C_PL5D_plus_DeltaC_e",
+     "C_resp + C_PL5D + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {
+     "g_readout": [
+      "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "step": "figures",
+   "arm": "E-vf-with",
+   "tool": "fd_g_figures",
+   "argv": [
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_diag_readout.json",
+    "--g-followup-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_followup_readout.json",
+    "--g-sens2-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_sens2_readout.json",
+    "--without-f0b",
+    "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--extra-block-npz",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--figures",
+    "ratio",
+    "modes",
+    "sens",
+    "--ratio-form",
+    "data-over-prediction",
+    "--gibuu-axis",
+    "separate",
+    "--out-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/figures",
+    "--reported-block-name",
+    "C_resp + C_PL5D + DeltaC_e",
+    "--prediction-set",
+    "gencmp-chdefs"
+   ],
+   "pins": {
+    "definition": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+    "g_readout": "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+    "g_diag_readout": "e21df369c99f462243e25cf11385941575fad702c0817a6b3d505a12ddbd172e",
+    "g_followup_readout": "67589852262a1474cb0538ab58fa712b0503156fefd765378e883ae73ec5e7cf",
+    "g_sens2_readout": "b2a462ad4f2df37992e853b50f8031ef8c5f4e525f239c86c0c50892d918e9b7"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 3.2,
+   "start_utc": "2026-12-23T02:00:57Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/figures/fd_g_fig_ratio.pdf": "bdd1d75b2afbb97ba540dc458c33b309598ba4cf5ecc4630f80a69ac73b7362e",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/figures/fd_g_fig_ratio.json": "0be60af126284126fce6ce8fd081fb86229195ad65048d84aa6bd49bdd6f9b0f",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/figures/fd_g_fig_modes.pdf": "3dbcbc8297071f12084c15dd650e621acf7c385b72b4f7c185078156991be609",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/figures/fd_g_fig_modes.json": "c31021c15574e7dc161e57f9c71782a74ec6728299a8ba133a88ae0f7beb33f2",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/figures/fd_g_fig_sens.pdf": "35b9d637607c3d6174a4f4ced7f345427c80cdb8718431a6cf89f204ecddcccc",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/figures/fd_g_fig_sens.json": "503f07da1ac953cb146debaf8eb6a9d6a9b5b655dc2164018971c7afb15b679d"
+   }
+  },
+  {
+   "step": "figures_check",
+   "arm": "E-vf-with",
+   "tool": "fd_g_figures_check",
+   "argv": [
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_diag_readout.json",
+    "--g-followup-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_followup_readout.json",
+    "--g-sens2-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_sens2_readout.json",
+    "--without-f0b",
+    "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--extra-block-npz",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--figures-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/figures",
+    "--prediction-set",
+    "gencmp-chdefs"
+   ],
+   "pins": {},
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:01:00Z",
+   "outputs": {}
+  },
+  {
+   "step": "S E vf-with g: Stage G's predictions are its declared five, in order, on their declared cells",
+   "check": true,
+   "ok": true,
+   "detail": [
+    [
+     "genie_cv",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "genie_mec",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "nuwro",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "gibuu",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R08",
+      "R09",
+      "R10",
+      "R11"
+     ]
+    ],
+    [
+     "mnvtune_v1",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ]
+   ]
+  },
+  {
+   "step": "S E vf-with g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f",
+   "check": true,
+   "ok": true,
+   "detail": null
+  },
+  {
+   "step": "g",
+   "arm": "vf-nopl",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/predictions/fig10-SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/predictions/fig10",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-nopl/readout/fd_g_readout.json"
+   ],
+   "pins": null,
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:01:00Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-nopl/readout/fd_g_readout.json": "f4d677d28570c91462274ef2f366cfc3f7d85bf82e78fd7341f8435483cfb897"
+   }
+  },
+  {
+   "step": "C vf-nopl g: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_DeltaC_e",
+     "C_resp + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {}
+   }
+  },
+  {
+   "step": "S vf-nopl g: Stage G's predictions are its declared five, in order, on their declared cells",
+   "check": true,
+   "ok": true,
+   "detail": [
+    [
+     "genie_cv",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "genie_mec",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "nuwro",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "gibuu",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R08",
+      "R09",
+      "R10",
+      "R11"
+     ]
+    ],
+    [
+     "mnvtune_v1",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ]
+   ]
+  },
+  {
+   "step": "S vf-nopl g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f",
+   "check": true,
+   "ok": true,
+   "detail": null
+  },
+  {
+   "step": "g",
+   "arm": "E-vf-nopl",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:01:01Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_readout.json": "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80"
+   }
+  },
+  {
+   "step": "C E vf-nopl g: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_DeltaC_e",
+     "C_resp + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {}
+   }
+  },
+  {
+   "step": "g_diag",
+   "arm": "E-vf-nopl",
+   "tool": "fd_g_diag",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_diag_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:01:01Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_diag_readout.json": "34bc257f67b6ea7429d3c58f73ef8eff1e720e84c8e11d19e1b8072dda783064"
+   }
+  },
+  {
+   "step": "C E vf-nopl g_diag: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_DeltaC_e",
+     "C_resp + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {
+     "g_readout": [
+      "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "step": "g_followup",
+   "arm": "E-vf-nopl",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_diag_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_followup_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80",
+    "g_diag_readout": "34bc257f67b6ea7429d3c58f73ef8eff1e720e84c8e11d19e1b8072dda783064"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:01:02Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_followup_readout.json": "ea20c91bf7884726564a43b5afb10dcc976c558c08e5a381d16c1af3e2b56a09"
+   }
+  },
+  {
+   "step": "C E vf-nopl g_followup: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_DeltaC_e",
+     "C_resp + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {
+     "g_readout": [
+      "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80",
+      null
+     ],
+     "g_diag_readout": [
+      "34bc257f67b6ea7429d3c58f73ef8eff1e720e84c8e11d19e1b8072dda783064",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "step": "g_sens2",
+   "arm": "E-vf-nopl",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--part",
+    "sens2",
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_readout.json",
+    "--g-followup-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_followup_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_sens2_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80",
+    "g_followup_readout": "ea20c91bf7884726564a43b5afb10dcc976c558c08e5a381d16c1af3e2b56a09"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:01:02Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_sens2_readout.json": "850672a625356f8b005382ca257f2607133121b3852c51f765fc92521ab1eac5"
+   }
+  },
+  {
+   "step": "C E vf-nopl g_sens2: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_DeltaC_e",
+     "C_resp + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {
+     "g_readout": [
+      "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80",
+      null
+     ],
+     "g_followup_readout": [
+      "ea20c91bf7884726564a43b5afb10dcc976c558c08e5a381d16c1af3e2b56a09",
+      "ea20c91bf7884726564a43b5afb10dcc976c558c08e5a381d16c1af3e2b56a09"
+     ]
+    }
+   }
+  },
+  {
+   "step": "flux_boot",
+   "arm": "E-vf-nopl",
+   "tool": "fd_flux_boot",
+   "argv": [
+    "--definition",
+    "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/infra247-closed/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/infra247-closed/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/infra247-closed/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--extra-block-sha256",
+    "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "--extra-block-key",
+    "C_resp_plus_DeltaC_e",
+    "--extra-block-name",
+    "C_resp + DeltaC_e",
+    "--extra-block-role",
+    "adopted",
+    "--flux-dir",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly",
+    "--flux-constraint",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--out-json",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_flux_boot_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
+    "g_readout": "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80",
+    "constraint": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+   },
+   "variant": null,
+   "predictions": "/home/agent/infra247-closed/runs/vf-chain/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 2.4,
+   "start_utc": "2026-12-23T02:01:02Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_flux_boot_readout.json": "36346dd69032c31eb7f8c03b146ead18d06702f101c010c0db810f978a4a7721"
+   }
+  },
+  {
+   "step": "C E vf-nopl flux_boot: argv, the block's digests, key, name and role, and each upstream digest are as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "argv_block": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+     "C_resp_plus_DeltaC_e",
+     "C_resp + DeltaC_e",
+     "adopted"
+    ],
+    "digests": [
+     "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+    ],
+    "upstream": {
+     "g_readout": [
+      "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "step": "S E vf-nopl g: Stage G's predictions are its declared five, in order, on their declared cells",
+   "check": true,
+   "ok": true,
+   "detail": [
+    [
+     "genie_cv",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "genie_mec",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "nuwro",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "gibuu",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R08",
+      "R09",
+      "R10",
+      "R11"
+     ]
+    ],
+    [
+     "mnvtune_v1",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ]
+   ]
+  },
+  {
+   "step": "S E vf-nopl g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f",
+   "check": true,
+   "ok": true,
+   "detail": null
+  },
+  {
+   "step": "data_product",
+   "arm": "vf-with",
+   "tool": "fd_vf_addition",
+   "argv": [
+    "product",
+    "--data-product",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "--block-npz",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz",
+    "--block-json",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.json",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-with/readout/fd_g_readout.json",
+    "--out-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product"
+   ],
+   "pins": {
+    "data_product": "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9",
+    "block_npz": "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+    "block_json": "8184ae2a2ed4a886f7afbadd67661793820248992645414328dd17fe0c9224b6",
+    "g_readout": "8db967bd645754770edc8dc83709d1bc413e143f3ffa78d42eeb61910fbcc77e"
+   },
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:01:05Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf.json": "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_cells.csv": "e92a6c23cb3ce1b860c0d5e9fc9f383cd5de60093ff8388b4d57e5e182e6fc24",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_C_e.csv": "3be730d2ef46dbf39e1ea4250ba0824596bf8441a3d324cd50d0c0a3edcc7c24",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_C_e_infl.csv": "dd93251d7ac8cb43f19dfff2127b72ecde43aa5e841b6253d0339f1a256bd3b8",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_DeltaC_e.csv": "c72b0a93e30d4c3e255801edf043ec0c2504bb159de0e4b8fe4af9b985d2bfc3",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_C_model_abs.csv": "c11f13d8131a83d21bafed9a923853a30f46a9a170bf65116a11c80e28826999",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_C_resp.csv": "70b227009ce2b1ce2e096ab892fb1fd8fd3d92e7ae7c5b34b7d754a4c2e99203",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_C_PL5D.csv": "82fc21a1e81d4031363e60c416f44a224b7efd96720be49ee1d48f527f518aad",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_C_total_plus_C_resp_plus_DeltaC_e.csv": "1030876021a245bdbe4cef362c3a6bb6b1941af4b6ad520d1ade8a40f803b69a",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv": "511b93d99a79600f25059e6d256bf62922baa9564bcdf8ad5bbb3ea971c9a9e9",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf_corr_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv": "9ea43276a164f9de908e34b967a8a3a71825affe932892e8d24b5a7bad45446f"
+   }
+  },
+  {
+   "step": "deposit_build",
+   "arm": "vf-with",
+   "tool": "fd_deposit_candidate",
+   "argv": [
+    "build",
+    "--data-product",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf.json",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-with/readout/fd_g_readout.json",
+    "--out-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/deposit-candidate"
+   ],
+   "pins": {
+    "data_product": "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2",
+    "g_readout": "8db967bd645754770edc8dc83709d1bc413e143f3ffa78d42eeb61910fbcc77e"
+   },
+   "variant": "with-vf",
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:01:05Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/vf/deposit-candidate/cells.csv": "6a4a4430f4f96014e6fa5163a81943a6481f87a05046666d9db27547d0443017",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/deposit-candidate/covariance.csv": "511b93d99a79600f25059e6d256bf62922baa9564bcdf8ad5bbb3ea971c9a9e9",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/deposit-candidate/correlation.csv": "9ea43276a164f9de908e34b967a8a3a71825affe932892e8d24b5a7bad45446f",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/deposit-candidate/deposit.json": "01e3c8005154b7b06e3d49269d9f768ed6cad63b1e5f9d4dc70ee60bcc7832bc",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/deposit-candidate/predictions-reference.json": "8e5029e08b48caf9db8027a9c0fb79dae4e58a2a4c856e41226f38125a8dd5b0"
+   }
+  },
+  {
+   "step": "deposit_check",
+   "arm": "vf-with",
+   "tool": "fd_deposit_candidate",
+   "argv": [
+    "check",
+    "--package",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/deposit-candidate",
+    "--data-product",
+    "/home/agent/infra247-closed/runs/vf-chain/vf/data-product/fd_data_product_vf.json",
+    "--g-readout",
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-with/readout/fd_g_readout.json"
+   ],
+   "pins": {
+    "data_product": "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2",
+    "g_readout": "8db967bd645754770edc8dc83709d1bc413e143f3ffa78d42eeb61910fbcc77e"
+   },
+   "variant": "with-vf",
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-23T02:01:05Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/vf/deposit-candidate/deposit.json": "01e3c8005154b7b06e3d49269d9f768ed6cad63b1e5f9d4dc70ee60bcc7832bc"
+   }
+  },
+  {
+   "step": "table",
+   "arm": "vf",
+   "tool": "fd_vf_addition",
+   "argv": [
+    "table",
+    "--pairs",
+    "/home/agent/infra247-closed/runs/vf-chain/pins/table-pairs.json",
+    "--out-dir",
+    "/home/agent/infra247-closed/runs/vf-chain/table"
+   ],
+   "pins": {
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json": "501796d3bd1a862267dfb2ad3eff398965b6faaed82db57368401c6095b4cfda",
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-with/readout/fd_g_readout.json": "8db967bd645754770edc8dc83709d1bc413e143f3ffa78d42eeb61910fbcc77e",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json": "78d954ebeef30ba539d92b58ff421ca6f4b9d9f373321f3e05daa1c02e101f5f",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_readout.json": "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json": "e4d625db6e1abf3964eeae7ca61112ce417ba40776bd4adcf203a7e69cb04884",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_diag_readout.json": "e21df369c99f462243e25cf11385941575fad702c0817a6b3d505a12ddbd172e",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json": "6f17db498e30809c6cc3ae97f9380acf17df5560b2ba226c36c2b74580be4b82",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_followup_readout.json": "67589852262a1474cb0538ab58fa712b0503156fefd765378e883ae73ec5e7cf",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json": "ed4bcdb84caa715330e662c7e2d29499dd62bea3cdc22613b75d9c9db7e9c407",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_g_sens2_readout.json": "b2a462ad4f2df37992e853b50f8031ef8c5f4e525f239c86c0c50892d918e9b7",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json": "db15f91ec28698080a6298b0b13f5b65c3d741386332eca20098d16b6d2d96f4",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-with/readout/fd_flux_boot_readout.json": "44f9bf3e592143887fad07c3a5b3bd6e8eb2eab2e85a02a1101201dadd668037",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54",
+    "/home/agent/infra247-closed/runs/vf-chain/S/vf-nopl/readout/fd_g_readout.json": "f4d677d28570c91462274ef2f366cfc3f7d85bf82e78fd7341f8435483cfb897",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json": "d7ac3863478381431845edf6bc5ba13118bd48084f90bc7c0cde93fbdfc19d4f",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_readout.json": "7d9c904a1775eb4f63b4a132548c367186c29d9d21d7aea95c8923fdeb3c7b80",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json": "14993aa787c510d1125993ab0ec005b365f5447e8a9dc942005d3b238cf147f7",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_diag_readout.json": "34bc257f67b6ea7429d3c58f73ef8eff1e720e84c8e11d19e1b8072dda783064",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json": "284569092af3e1887c80b47be684abae803453af6c6d1de14e826c24da0c8112",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_followup_readout.json": "ea20c91bf7884726564a43b5afb10dcc976c558c08e5a381d16c1af3e2b56a09",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json": "8eca2f9810c1b4f1554863ff4e9fb12d930a2a35057c97292783e9b504251e46",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_g_sens2_readout.json": "850672a625356f8b005382ca257f2607133121b3852c51f765fc92521ab1eac5",
+    "/home/agent/infra247-closed/repo/docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json": "081f87c67052a4ba836cd49fb0333a6deefa77d2cb0c59524c6fd21147a83c7a",
+    "/home/agent/infra247-closed/runs/vf-chain/E/vf-nopl/readout/fd_flux_boot_readout.json": "36346dd69032c31eb7f8c03b146ead18d06702f101c010c0db810f978a4a7721"
+   },
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-23T02:01:05Z",
+   "outputs": {
+    "/home/agent/infra247-closed/runs/vf-chain/table/fd_vf_table.json": "914e81c5e184b3875476779ffdb50c4866b34f6cce8057b47d54b24c859f1899",
+    "/home/agent/infra247-closed/runs/vf-chain/table/fd_vf_table.md": "24c98fc7b76be2818a9270e58cb675812e35b675678fe18b749d0d10a15dff02"
+   }
+  }
+ ]
+}

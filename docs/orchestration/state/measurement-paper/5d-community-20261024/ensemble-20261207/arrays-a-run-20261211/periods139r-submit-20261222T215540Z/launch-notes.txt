@@ -1,0 +1,6 @@
+periods139r PRODUCTION SUBMIT. Written 2026-12-22T21:55:39Z, just before launch.
+GO-PERIODS139R-SUBMIT-1222, form periods139r-submit-final.md sha256 492ffb6886991dca9192ac080ba608e533cc2911f7aea8d588737b0eec14778d.
+The debug (job 63709713) PASSED: verdict 3976156e5d84a4ca690af790b96a7ba76590d6df. Its folder is on the keep-list.
+Quota read by cov2d at 2026-12-22T21:51:48Z (its commit b25c06030c20959d4765a1822733e7f8d88d08da), rounded up:
+  files: used 9,045,000 + batch 4 still reserved 9,494 + periods139r 27,253 + margin 30,000 = 9,111,747 <= 9,200,000
+  GiB:   used 18,641.9 + batch 4 115.8 + periods139r 16.2 = 18,773.9 <= 18,841.6 (18.4 TiB)

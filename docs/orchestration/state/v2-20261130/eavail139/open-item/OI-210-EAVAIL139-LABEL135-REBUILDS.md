@@ -19,6 +19,10 @@ the joint test's 207.899 against `DELIVERY-20261006-s5p-campaign-terminal.md:95-
 read's per-row text, verbatim. Status for every row below: **DEFERRED** (LABEL-135 in v1).
 The core chain's row (first) is ibu-chi's, from the declaration and the 2026-12-06 receipts, not from the read.
 
+**Status change, 2026-12-22:** the rows \(V_Z\) (CV- and mean-centered assembly) and \(V_{EW}\) are no longer deferred work.
+The director stopped both at 139 (DIR-RULING-V2-PROJ-BIND-1222, point 2): the (E_avail, W) result and its covariance come
+from the five-dimensional result. Their row text below is unchanged.
+
 **Path key.** `N` = `docs/analysis-note/`, `O` = `docs/orchestration/`, `S` = `docs/orchestration/state/`, and `U` = `nd-unfolding/`. `M` = `S/measurement-paper/5d-community-20261024/`, `F` = `M/fd/`, `L` = `F/receipts-ll5d/`, and `P` = `F/receipts-prr/`. `A`, `B`, `C`, `§4`, and `§5` in the note-site column mean `N/appA_methods.tex`, `N/appB_negweight.tex`, `N/appC_supplementary.tex`, `N/sec4_higherdim.tex`, and `N/sec5_multidim.tex`. `D` is the declaration linked above. `R` is `S/v2-20261130/eavail139/scoping-20261202/receipts/codex-products-report.txt`. `Z-acct` is `U/pet/improvement_campaign/phase_a/receipts/resources_raw/sacct_latency_josephrb.psv`, a preserved user-wide accounting export. `TC`, `SN`, `SE`, `SP`, and `SM` are the committed meters named in the search block below.
 
 Job tuples give **ID / node-h / elapsed**. A charge derived from `sacct` uses the recorded elapsed and billing fraction. Wall times derived from a meter use its billed full-node allocation only where the launcher fixes that fraction. Array task limits are identified as limits. `NO RECORD` entries refer to the exact searches below. The standard account mapping for the campaign meters is CPU `m3246` and GPU `m3246_g`. [Meter accounting](nd-unfolding/s5c_meter.py#L82)

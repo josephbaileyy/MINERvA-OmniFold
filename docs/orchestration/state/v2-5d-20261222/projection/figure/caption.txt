@@ -1,0 +1,9 @@
+Four results for the muon transverse and longitudinal momentum, as ratios to MINERvA's published result. Each panel is one of
+MINERvA's transverse-momentum bins; the longitudinal-momentum bins are drawn with equal widths. The grey band is MINERvA's own uncertainty. The black points are the projection of the
+five-observable measurement, which is the main result, with its total uncertainty. The separate two-dimensional result and the
+two-dimensional iterative Bayesian unfolding (IBU, ten iterations) are drawn as central values only. The separate result has no
+bars here because its covariance exists only on our own transverse-momentum edges, which differ from MINERvA's at three places
+(0.07, 0.33 and 0.47 against 0.075, 0.325 and 0.475 GeV/c); the figure of that result on our own edges shows it with its
+uncertainty. The four results share data, and three of them also share simulation, so their differences are not independent and
+none of them is a significance. The hatched bin holds fewer than 100 simulated events, so our three results there are poorly
+determined. A bar that reaches the edge of a panel continues beyond it.

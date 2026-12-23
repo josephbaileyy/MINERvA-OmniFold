@@ -1,0 +1,55 @@
+{
+ "schema": "ensemble-class-join/1",
+ "class": "C_stat set A",
+ "definition": "139",
+ "parts": [
+  {
+   "name": "setA139-b1-second",
+   "report": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b1-second/class-verify.json.txt",
+    "sha256": "6deefcfa42b1eca222b1e4967cebc99ca7434a63a1f81613f9a84fde6199690b"
+   },
+   "roster": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139.tsv",
+    "sha256": "93f799d3446a15b248f7b79faefe50eecc17b7f92bbe407f0132728c7486572a"
+   },
+   "part": null
+  },
+  {
+   "name": "setA139-b2",
+   "report": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b2/class-verify.json.txt",
+    "sha256": "55b824f7064d1a158da688f537df600a91a550eeb93d4e0fd3bf6269f2f680db"
+   },
+   "roster": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b2.tsv",
+    "sha256": "f08c1a38ca5e6ba2944d311fd8e3d3ceab45efc31861dac5aa2b062fcbef195b"
+   },
+   "part": null
+  },
+  {
+   "name": "setA139-b3",
+   "report": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b3/class-verify.json.txt",
+    "sha256": "abdb2977b758c18b93481bb0f0dc0f62fd379f151b70f688b4fa9f42c23e1bfa"
+   },
+   "roster": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b3.tsv",
+    "sha256": "2200ed5cebccafcf6709c47956c73b0d62442a204168c83cc527fc2e381ce6d9"
+   },
+   "part": null
+  },
+  {
+   "name": "setA139-b4",
+   "report": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b4/class-verify.json.txt",
+    "sha256": "130b6fc4c9a97e16ffa872234c0c8f066546e881db9b1daa0b94bb2d7195ad99"
+   },
+   "roster": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/setA-139-b4.tsv",
+    "sha256": "e4994f143012682f9c8c199902cf57e2ca07c7c8d009d6b3ce05f4768a3c6b99"
+   },
+   "part": null
+  }
+ ]
+}

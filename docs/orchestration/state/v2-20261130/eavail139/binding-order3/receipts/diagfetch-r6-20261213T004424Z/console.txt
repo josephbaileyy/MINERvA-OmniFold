@@ -1,0 +1,13 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/o3r6/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: order 3 job, 17 pinned files at their shas, M 2e6cc2ae8fcd00af3f982717f2277c75676c2c65, ack ACK-COV2D-ORDER3LOGS-R6-20261213T004405Z, GO DIR-GO-ORDER3LOGS-R6-20261213
+power: battery 73%, lid open
+cert: 56765 s left
+=== [STOP] lines for cov2d and the director, verbatim ===
+[STOP] root rc=1 on /pscratch/sd/j/josephrb/eav139-order3-20261214/code/135/nuwro_to_flat_5d.C -> cnull_p1.root
+[STOP] the UPS step (rc=4: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)
+REFUSED: the job STOPped; send OUT/STOP-LINES.txt (and any STOP-COV2D.txt or NS-LISTING.json) to cov2d and the director now, verbatim, and touch nothing on NERSC

@@ -1,0 +1,1 @@
+gates passed: launcher 180deafe898a15a5c1a3f5b32dafbef4591c611eb81f2eca603020437ac53239, mode deploy, script 2ec2fddaad86168fb2c3d104dffaa0b8394562ebc8b09682034d8a8be9087e44, token ACK-COV2D-FS4T1DEPLOY-20261221T131630Z, window to 2026-12-21T14:16:30Z, fleet omni-fleet, cert 53748s

@@ -1,0 +1,7 @@
+YES ensemble-ll5d-pilot-part-resmoke-20261211: finished, its deploy folder can be deleted; every later step works without it. (ens-build, 2026-12-22)
+
+What this rests on, from committed records only (there was no NERSC connection):
+- The run's login step refused at 2026-12-11T11:19:20Z, before any job was submitted. Its record is commit ba79ece01fe608ba2738d63f4098f9f9799e6793, folder ll5d-pilot-part-run-20261211/smoke-20261211T111700Z, on the pushed branch receipts/ll5d-resmoke-20261211. It is not on main yet; ens-build will add it.
+- deploy holds one code checkout ("wrapper") of commit 077bb06057cf782498efcfa30556b1f1d4f90e5f, which is on main: 53,838 entries in the listing of 2026-12-12.
+- A search of docs, nd-unfolding and tools on main found nothing that reads a path inside deploy. The code names the parent folder only so that the name is never used again.
+Limit: nobody has looked at the folder since the listings of 12 and 19 December. If the listing before the deletion shows anything in deploy besides that checkout, please stop and ask.

@@ -1,0 +1,7 @@
+baseline head=797afd52f95418417a850404e3468eff3d8f4c95 rc=0 failed=[] seconds=219.4
+baseline census: clone (139, []), live (139, [])
+BASELINE PASS
+fpmember	KILLED	rc=1 by=test_a_pilot_fetch_takes_only_the_pilots_records_and_console seconds=5.9	connect_fs4_t1.sh: any member accepted in the pilot's tar
+pblink	KILLED	rc=1 by=test_a_different_file_on_scratch_stops_it_before_any_write seconds=2.1	putback_t1.sh: a link on scratch followed
+pklink	KILLED	rc=1 by=test_a_link_at_home_is_not_packed seconds=148.8	putback_pack.py: a link at home packed
+mutants: 3 killed, 0 survived, 0 invalid, 0 undone, of 3

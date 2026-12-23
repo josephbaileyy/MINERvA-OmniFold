@@ -1,0 +1,48 @@
+2026-12-22T08:48:03Z, local, nice 19
+1a0f2599c5f5cf2389badf83c932aae32cce1fc64faf0bd584580026c377ceed  mk_atrisk.py
+763c7ab52b17d9196420f4569bc5e11147989a68709631b38b4f704188c6ddcc  unpack.py
+a42a264721b76076db1b2621f74757f5b7051ba19fc84d57bfd9cd1a57523781  connect_atrisk.sh
+69a5e9240365b976df08e488fc8f17ede15cedc941fc06863fca94c574d9c143  fetch_remote.sh
+8d94d4af130960eb8a12bf949691ff944519514270401152ea3e84b0cfd3ac07  remote_head.sh
+6ecc143b705599c17eadc39f06e7c83af999b092a887cda9d69dee097acc87d4  files.tsv
+906d10acbf464fb136c5af7d5f42839ff89a52862b998409ef840fedbd03ba00  tests/faults_atrisk.py
+83fafb83ac95727d2a0c1ce2fa67ba40aeee395a91f761b0014a7dce907fb401  tests/test_atrisk.py
+
+test_a_closed_folder_is_an_error_not_a_missing_file (__main__.Copy.test_a_closed_folder_is_an_error_not_a_missing_file) ... ok
+test_a_cut_or_changed_tar (__main__.Copy.test_a_cut_or_changed_tar) ... ok
+test_a_log_that_does_not_fit_refuses (__main__.Copy.test_a_log_that_does_not_fit_refuses) ... ok
+test_a_whole_folder_gone (__main__.Copy.test_a_whole_folder_gone) ... ok
+test_access_times_stay (__main__.Copy.test_access_times_stay) ... ok
+test_an_unreachable_root_is_not_a_missing_file (__main__.Copy.test_an_unreachable_root_is_not_a_missing_file) ... ok
+test_generated_files_and_no_writing_command (__main__.Copy.test_generated_files_and_no_writing_command) ... ok
+test_missing_and_bad_files_do_not_stop_the_rest (__main__.Copy.test_missing_and_bad_files_do_not_stop_the_rest) ... ok
+test_nothing_left (__main__.Copy.test_nothing_left) ... ok
+test_round_trip (__main__.Copy.test_round_trip) ... ok
+test_the_committed_pin_is_checked_at_home_too (__main__.Copy.test_the_committed_pin_is_checked_at_home_too) ... ok
+test_usage (__main__.Copy.test_usage) ... ok
+test_a_changed_remote_script_or_a_tape_path_refuses (__main__.Launcher.test_a_changed_remote_script_or_a_tape_path_refuses) ... ok
+test_one_connect_sends_the_pinned_script_and_keeps_the_out (__main__.Launcher.test_one_connect_sends_the_pinned_script_and_keeps_the_out) ... ok
+test_the_gates (__main__.Launcher.test_the_gates) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 44.649s
+
+OK
+rc=0
+
+CAUGHT remote_head.sh  iflag=noatime
+CAUGHT remote_head.sh --atime-preserve=system 
+CAUGHT remote_head.sh [ "$want" = - ] || [ "$s" = "$want" ] ||
+CAUGHT remote_head.sh [ -L "$f" ] || [ ! -f "$f" ]
+CAUGHT remote_head.sh then RC=0; else RC=5; fi
+CAUGHT remote_head.sh [ -d "${f%/*}" ] && [ ! -x "${f%/*}" ]
+CAUGHT remote_head.sh [ -d "$P" ] && [ -x "$P" ] ||
+CAUGHT remote_head.sh MISS=$((MISS + 1)); continue
+CAUGHT unpack.py path in got or path in gone or path in failed
+CAUGHT unpack.py if len(got) + len(gone) + len(failed) != len(want):
+CAUGHT unpack.py (hashlib.sha256(b).hexdigest(), str(len(b))) != (s, n)
+CAUGHT unpack.py want[path][1:] not in (("-", "-"), (s, n))
+CAUGHT unpack.py return 0 if len(rows) == len(want) else 5
+CAUGHT unpack.py want[path][0] != kind or 
+14 of 14
+rc=0

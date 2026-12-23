@@ -1,0 +1,9 @@
+49 files and folders put into docs/orchestration/state/v2-5d-20261222
+vf-block | rc 0 | 5 files read in version 2's folder
+cpl-chain | rc 0 | 30 files read in version 2's folder
+vf-chain | rc 0 | 44 files read in version 2's folder
+first-without | rc 0 | 5 files read in version 2's folder
+first-ch | rc 0 | 5 files read in version 2's folder
+the V_F chain's data-product/fd_data_product_vf.json: 1 made, with the run-period block's labels
+the V_F chain's deposit-candidate/deposit.json: 1 made, with the run-period block's labels
+REHEARSAL PASS

@@ -2,8 +2,8 @@
 """Tests of class setA139, set A's DEF 139 production (DIR-RULING-SETA139-SCOPE-20261215 (a); local, no NERSC).
 Run: python3 -B tests/test_setA139.py
 
-The class has NO committed table: it waits on the committed fetch of the setA fix validation's PASS (the director,
-2026-12-15). So every test here builds the table from a SYNTHETIC setA production PW, put through the REAL
+The class's table is COMMITTED (2026-12-22, from the setA fix validation's production fetch; class Landed regenerates
+it). Every other test here builds the table from a SYNTHETIC setA production PW, put through the REAL
 fetch_arrays_a.sh (read 1 of #2202, BLOCKER: the fixture is in the fetch's real format, not one the test invents), and
 the fetch's output is injected where the generator reads the committed fetch (``mpt.show`` for that one path). Only
 the fetch's ``PW=`` line is moved from the temporary scratch root to /pscratch/sd/j/josephrb, where the PW will live.
@@ -114,7 +114,12 @@ def executed_want():
 BITWISE = "product/ensemble-columns/data_b1_j101.w.npz"     # one C-REPEAT bitwise product (run_pilot.c_repeat)
 BW = "c" * 64
 KIN = f"{PWABS}/first/table/of_inputs_5d.table.npz"          # the first step's kinematics table (setA's table path)
+KIN_SHA = "d" * 64                                            # its sha256, in the records and run.json (KI 155)
+PRODUCT = "product/data_b1_j101.npz"                         # the four files a PASS writes (member_chain; KI 155)
+UNION = "product/ensemble-union/data_b1_j101.union.npz"
+JOBS = {"main": "102", "repeat": "103"}                      # the main and repeat Slurm jobs
 NODES = ("nid001", "nid002")
+DEPLOY = "d" * 40                                            # a deploy commit that is not the build's (review D6)
 
 
 def argv_rel():
@@ -138,7 +143,9 @@ def run_doc(**over):
            "reference": f"{PWABS}/deploy/wrapper/{m['reference']}", "reference_sha256": m["reference_sha256"],
            "reference_code_sha256": meta["code_sha256"], "node": NODES[0], "table": KIN,
            "data_classes": ["C_stat set A"], "task_argv": json.loads(show(argv_rel())), "task_argv_sha256": argv_sha,
-           "controls": {"C-BIND": bind}, "wrapper_code_sha256": digests(),
+           "controls": {"C-BIND": bind, "C-PINS": {"pass": True}, "C-REHASH": {"pass": True}},
+           "wrapper_code_sha256": digests(), "stem": "data_b1_j101", "slurm_job": JOBS["main"],
+           "table_sha256": KIN_SHA,
            "code": {f"{prod}/{k}": v for k, v in executed_want().items()}}
     run.update(over)
     return run
@@ -151,15 +158,16 @@ def task_recs():
            "table": {"path": f"{PWABS}/tables/arrays-a-setA.json", "sha256": sha(table)}, "producer_commit": P2,
            "deploy_commit": BASE,
            "plan": {"path": f"{PWABS}/deploy/wrapper/{mt.HERE}/plan.json", "sha256": sha(show(f"{mt.HERE}/plan.json"))},
-           "preflight": {"job": "100", "pass": True}, "kinematics_table": {"path": KIN, "sha256": "d" * 64},
+           "preflight": {"job": "100", "pass": True}, "kinematics_table": {"path": KIN, "sha256": KIN_SHA},
            "pass_all": True}
     row = {"rc": 0, "verdict": "PASS", "checks": {"pass": True}}
-    main = {**rec, "pass": "main", "node": "nid000", "members": ["data_b1_j101"],
+    main = {**rec, "pass": "main", "node": "nid000", "members": ["data_b1_j101"], "slurm_job": JOBS["main"],
             "attempts": {"data_b1_j101": {**row, "node": NODES[0]}}}
-    rep = {**rec, "pass": "repeat", "node": "nid009", "members": ["data_b1_j101"],
+    rep = {**rec, "pass": "repeat", "node": "nid009", "members": ["data_b1_j101"], "slurm_job": JOBS["repeat"],
            "attempts": {"data_b1_j101": {**row, "node": NODES[1]}},
            "c_repeat": {"pass": True, "attempts": {"data_b1_j101": {"pass": True, "nodes": list(NODES),
-                                                                    "bitwise": {BITWISE: [BW, BW]}}}}}
+                                                                    "bitwise": {BITWISE: [BW, BW], UNION: ["b" * 64] * 2},
+                                                                    "products": {PRODUCT: {"pass": True}}}}}}
     return main, rep
 
 
@@ -168,7 +176,7 @@ def records(run=None, done=None, sums=None, main=None, repeat=None):
     table = show(SETA_TABLE)
     run_b = run if isinstance(run, bytes) else json.dumps(run if run is not None else run_doc(), indent=1,
                                                           sort_keys=True).encode() + b"\n"
-    listed = {BITWISE: BW, "run.json": sha(run_b)}
+    listed = {BITWISE: BW, PRODUCT: "a" * 64, UNION: "b" * 64, "run.json": sha(run_b)}
     sums_b = sums if sums is not None else "".join(f"{v}  {k}\n" for k, v in sorted(listed.items())).encode()
     done_d = done if done is not None else {"schema": "ensemble-data/1", "verdict": "PASS", "products": listed,
                                             "sha256sums": "SHA256SUMS", "sha256sums_sha256": sha(sums_b)}
@@ -336,14 +344,24 @@ class Builder(unittest.TestCase):
             "writer": (run_doc(writer="s5p_universe"), F("writer")),
             "class": (run_doc(data_classes=["C_seed"]), F("class")),
             "class list": (run_doc(data_classes=["C_stat set A", "C_seed"]), F("class")),
-            "C-BIND": (run_doc(bind={"pass": False}), F("C-BIND")), "kind": (run_doc(bind={"kind": "c-bind"}), F("kind")),
-            "fix digest": (run_doc(bind={"fix": {**good["controls"]["C-BIND"]["fix"], "sha256": "0" * 64}}), F("fix")),
+            "C-BIND": (run_doc(bind={"pass": False}), F("controls")),
+            "kind": (run_doc(bind={"kind": "c-bind"}), F("C-BIND")),
+            "fix digest": (run_doc(bind={"fix": {**good["controls"]["C-BIND"]["fix"], "sha256": "0" * 64}}), F("C-BIND")),
             "fix files": (run_doc(bind={"fix": {**good["controls"]["C-BIND"]["fix"], "files": {}}}), F("fix")),
-            "argv snapshot another": (run_doc(bind={"completeness_check": {"argv_sha256": "b" * 64}}), F("argv snapshot")),
+            "argv snapshot another": (run_doc(bind={"completeness_check": {"argv_sha256": "b" * 64}}), F("argv")),
             "argv both another (self-consistent)": (run_doc(bind={"completeness_check": {"argv_sha256": "b" * 64}},
-                                                            task_argv_sha256="b" * 64), F("argv snapshot")),
-            "no argv snapshot": (run_doc(bind={"completeness_check": {}}, task_argv_sha256=None), F("argv snapshot")),
-            "no task argv digest (the snapshot kept)": (run_doc(task_argv_sha256=None), F("argv snapshot")),
+                                                            task_argv_sha256="b" * 64), F("argv")),
+            "no argv snapshot": (run_doc(bind={"completeness_check": {}}, task_argv_sha256=None), F("argv")),
+            "no task argv digest (the snapshot kept)": (run_doc(task_argv_sha256=None), F("argv")),
+            "another stem": (run_doc(stem="data_b2_j102"), F("stem")),
+            "a failed C-PINS": (run_doc(controls={**good["controls"], "C-PINS": {"pass": False}}), F("controls")),
+            "no C-REHASH": (run_doc(controls={k: v for k, v in good["controls"].items() if k != "C-REHASH"}),
+                            F("controls")),
+            "a failed control outside the three": (run_doc(controls={**good["controls"], "C-X": {"pass": False}}),
+                                                   F("controls")),
+            "another Slurm job": (run_doc(slurm_job="999"), F("job")),
+            "the kinematics table at another digest": (run_doc(table_sha256="0" * 64), F("table")),
+            "no kinematics table digest": (run_doc(table_sha256=None), F("table")),
             "task argv not the committed argv (digests claimed)": (run_doc(task_argv=[*good["task_argv"], "--iters=1"]),
                                                                    F("task argv")),
             "wrapper": (run_doc(wrapper_code_sha256={**digests(), "ensemble_data.py": "0" * 64}), F("wrapper")),
@@ -365,6 +383,8 @@ class Builder(unittest.TestCase):
             "the code under another PW's producer": (run_doc(code={k.replace("20261215T000000Z", "20261214T000000Z"): v
                                                                    for k, v in code.items()}), CODE),
             "no reference code set": (run_doc(reference_code_sha256={}), REF),
+            "an extra reference module with a hyphen (review D5)": (run_doc(reference_code_sha256={
+                **good["reference_code_sha256"], "extra-module.py": "0" * 64}), REF),
             "an altered reference code digest": (run_doc(reference_code_sha256={**good["reference_code_sha256"],
                                                                                 "s5p_numerics.py": "0" * 64}), REF),
             "reference code under paths only": (run_doc(reference_code_sha256={"nd-unfolding/s5p_numerics.py": "0" * 64}),
@@ -386,7 +406,12 @@ class Builder(unittest.TestCase):
         crep = rep["c_repeat"]["attempts"]["data_b1_j101"]
         drop = lambda rel: {k: v for k, v in records().items() if k != rel}  # noqa: E731
         both = lambda **kv: dict(main={**main, **kv}, repeat={**rep, **kv})  # noqa: E731
-        DONE, TASK, BITW = "'done'", "is not a PASS of the committed setA table", "does not list the bitwise digests"
+        crepeat = lambda **kv: records(repeat={**rep, "c_repeat": {"pass": True, "attempts": {  # noqa: E731
+            "data_b1_j101": {**crep, **kv}}}})
+        DONE, TASK, BITW = ("the done chain does not hold", "is not a PASS of the committed setA table",
+                            "does not list the bitwise digests")
+        three = {k: v for k, v in done["products"].items() if k != UNION}       # KI 155: no union file, self-consistent
+        sums3 = "".join(f"{v}  {k}\n" for k, v in sorted(three.items())).encode()
         cases = {
             "done not PASS": (records(done={**done, "verdict": "FAIL"}), DONE),
             "done schema": (records(done={**done, "schema": "x"}), DONE),
@@ -395,7 +420,11 @@ class Builder(unittest.TestCase):
             "SHA256SUMS not at the marker's digest": (records(done={**done, "sha256sums_sha256": "0" * 64}), DONE),
             "SHA256SUMS lists another product set (at the marker's digest)": (
                 records(sums=sums_b + f"{'0' * 64}  zz.npz\n".encode()), DONE),
-            "SHA256SUMS malformed": (records(sums=f"{sha(run_b)} run.json\n".encode()), "SHA256SUMS:"),
+            "SHA256SUMS malformed": (records(sums=f"{sha(run_b)} run.json\n".encode()), "is malformed or repeated"),
+            "a self-consistent chain without the union file": (
+                records(sums=sums3, done={**done, "products": three, "sha256sums_sha256": sha(sums3)}),
+                "SHA256SUMS is not exactly"),
+            "records naming no Slurm job": (records(**both(slurm_job=None)), TASK),
             "another sums file name": (records(done={**done, "sha256sums": "SUMS2"}), DONE),
             "run.json not the bytes its SHA256SUMS and marker name": (records(run=run_b + b" \n", sums=sums_b, done=done),
                                                                       DONE),
@@ -443,7 +472,28 @@ class Builder(unittest.TestCase):
             "C-REPEAT compared no bitwise product": (records(repeat={**rep, "c_repeat": {"pass": True, "attempts": {
                 "data_b1_j101": {**crep, "bitwise": {}}}}}), BITW),
             "C-REPEAT's bitwise digest not the member's": (records(repeat={**rep, "c_repeat": {"pass": True, "attempts": {
-                "data_b1_j101": {**crep, "bitwise": {BITWISE: ["e" * 64, "e" * 64]}}}}}), BITW),
+                "data_b1_j101": {**crep, "bitwise": {**crep["bitwise"], BITWISE: ["e" * 64, "e" * 64]}}}}}), BITW),
+            # the outside review of #2521: D1 (each alone keeps every other digest true), D3, D4, D8
+            "C-REPEAT compared an unlisted file with no digests (D1)": (crepeat(bitwise={
+                **crep["bitwise"], "unlisted.npz": [None, None]}), BITW),
+            "C-REPEAT compared run.json alone (D1)": (crepeat(bitwise={"run.json": [sha(run_b)] * 2}), BITW),
+            "C-REPEAT compared no union file (D1)": (crepeat(bitwise={BITWISE: [BW, BW]}), BITW),
+            "C-REPEAT compared no column file (D1)": (crepeat(bitwise={UNION: ["b" * 64] * 2}), BITW),
+            "C-REPEAT's two digests differ (D1)": (crepeat(bitwise={**crep["bitwise"], BITWISE: [BW, "e" * 64]}), BITW),
+            "C-REPEAT compared no product (D1)": (crepeat(products={}), "no PASS comparison of exactly the product"),
+            "C-REPEAT's product comparison failed (D1)": (crepeat(products={PRODUCT: {"pass": False}}),
+                                                          "no PASS comparison of exactly the product"),
+            "C-REPEAT compared a second product (D1)": (crepeat(products={PRODUCT: {"pass": True}, "x.npz": {"pass": True}}),
+                                                        "no PASS comparison of exactly the product"),
+            "a number as the repeat's node (D3)": (records(repeat={
+                **rep, "attempts": {"data_b1_j101": {**ratt, "node": 7}}, "c_repeat": {"pass": True, "attempts": {
+                    "data_b1_j101": {**crep, "nodes": [NODES[0], 7]}}}}), "repeat attempt is not"),
+            "an empty node (D3)": (records(repeat={
+                **rep, "attempts": {"data_b1_j101": {**ratt, "node": ""}}, "c_repeat": {"pass": True, "attempts": {
+                    "data_b1_j101": {**crep, "nodes": [NODES[0], ""]}}}}), "repeat attempt is not"),
+            "only the repeat naming no Slurm job (D8)": (records(repeat={**rep, "slurm_job": None}), TASK),
+            "only the repeat's Slurm job not decimal (D8)": (records(repeat={**rep, "slurm_job": "103x"}), TASK),
+            "only main naming no Slurm job (D8)": (records(main={**main, "slurm_job": None}), TASK),
         }
         two = records()
         two["main/task-1/arrays-run.json"] = two["main/task-0/arrays-run.json"]
@@ -451,6 +501,22 @@ class Builder(unittest.TestCase):
         for what, (files, why) in cases.items():
             with self.subTest(what=what):
                 self.refuses(fetched(files), why)
+
+    def test_attempts_that_are_no_object_refuse_and_do_not_crash(self):
+        """the outside review of #2521, D4. fetch_arrays_a.sh itself fails on such a record, so the block is changed in a
+        whole fetch, its header and its manifest row made true again."""
+        raw, rel = fetched(), "main/task-0/arrays-run.json"
+        old = mt.cp.fetch_sections(raw)[1][rel]
+        for bad in (7, [["data_b1_j101"]], "data_b1_j101", None):
+            new = json.dumps({**json.loads(old), "attempts": bad}).encode()
+            out = raw
+            for a, b in ((f"== FILE {rel} sha256={sha(old)} bytes={len(old)}\n".encode() + old,
+                          f"== FILE {rel} sha256={sha(new)} bytes={len(new)}\n".encode() + new),
+                         (f"{sha(old)}\t{len(old)}\t{rel}\n".encode(), f"{sha(new)}\t{len(new)}\t{rel}\n".encode())):
+                self.assertEqual(out.count(a), 1)
+                out = out.replace(a, b)
+            with self.subTest(attempts=bad):
+                self.refuses(out, "main attempt is not")
 
     def test_the_fetch_is_read_at_its_top_level(self):
         """read 2 of setA139, M2: the PW is the first line's, the evidence ends at the first TAIL or MANIFEST, and the
@@ -476,6 +542,11 @@ class Builder(unittest.TestCase):
             "text after the last line": (raw + b"x\n", "not a whole fetch"),
             "no manifest (a tail, then the footer)": (raw[:man] + b"== TAIL main/task-0/logs/x.out\nlog\n" + lines[-2] + b"\n",
                                                       "not a whole fetch"),
+            # the outside review of #2521, D2: the word MANIFEST inside a log line, then the footer
+            "the word MANIFEST in a log line is no manifest": (
+                raw[:man] + b"== TAIL main/task-0/logs/x.out\nlog mentions == MANIFEST here\n" + lines[-2] + b"\n",
+                "not a whole fetch"),
+            "a manifest header with no rows": (raw[:raw.index(b"\n", man) + 1] + lines[-2] + b"\n", "not a whole fetch"),
             "the real block moved into an unframed tail": (
                 raw[:man].replace(blk, b"") + b"== TAIL main/task-0/logs/data_b1_j101.out\n" + blk + raw[man:],
                 "dumps no main/task-0/data_b1_j101/run.json"),
@@ -643,6 +714,64 @@ class Builder(unittest.TestCase):
                          sorted(f"fixval/{Path(p).name}" for p in real_git(str(REPO), "ls-tree", "-r", "--name-only", BASE,
                                                                           fdir + "/").split() if p.endswith(".py")))
 
+    def test_the_deploys_wrapper_must_be_this_commits_with_the_fix(self):
+        """KI 155 (read-seeds139-1 finding 4): setA_validation reads the wrapper digests AT THE DEPLOY, a commit that is
+        NOT the build's here (the outside review of #2521, D6: with both at BASE, reading the build's twice passed): no fix
+        wrapper there, or any digest not the build commit's, refuses; so does the fix wrapper missing from both."""
+        real, real_show = mt.fixval_digests, mt.mpt.show
+        main, rep = task_recs()
+        raw = fetched(records(main={**main, "deploy_commit": DEPLOY}, repeat={**rep, "deploy_commit": DEPLOY}))
+        nofix = lambda d: {k: v for k, v in d.items() if k != "fixval/ens_data_fix.py"}  # noqa: E731
+        same = lambda d: d  # noqa: E731
+
+        def show_deploy(repo, commit, path, binary=False):          # the deploy's tree is BASE's
+            return real_show(repo, BASE if commit == DEPLOY else commit, path, binary=binary)
+        for what, alter, both in (("the same wrapper at both", same, True),
+                                  ("no fix wrapper at the deploy", nofix, False),
+                                  ("a deploy digest not the commit's", lambda d: {**d, "ensemble_data.py": "0" * 64}, False),
+                                  ("no fix wrapper at the deploy or the commit", nofix, True)):
+            calls = []
+
+            def fake(repo, commit, alter=alter, calls=calls, both=both):
+                calls.append(commit)
+                d = real(repo, BASE)
+                return alter(d) if commit == DEPLOY or both else d
+            with self.subTest(what=what), unittest.mock.patch.object(mt, "fixval_digests", fake), \
+                    unittest.mock.patch.object(mt.mpt, "show", show_deploy):
+                if alter is same:
+                    build(raw)
+                else:
+                    self.refuses(raw, "wrapper digests are not")
+                self.assertEqual(calls[:2], [DEPLOY, BASE])
+
+    def test_every_executed_file_is_rehashed_at_the_producer(self):
+        """KI 155 (read-seeds139-1 finding 6): all 11 executed files re-hashed AT --producer. The frozen guard's own
+        result is held fixed, so each of the 11 altered there is seen by the re-hash alone (the review's D7)."""
+        real, raw = mt.mpt.show, fetched()
+        kept = []
+        guard = mt.frozen_guard
+
+        def keep(*a, **kw):
+            kept.append(guard(*a, **kw))
+            return kept[-1]
+        with unittest.mock.patch.object(mt, "frozen_guard", keep):
+            build(raw)
+        pins = sorted(kept[0]["pins"])
+        self.assertEqual((len(kept), len(pins)), (1, 11))
+        self.assertIn(STAGE1, pins)
+        for altered in pins:
+            def fake(repo, commit, path, binary=False, altered=altered):
+                if path == FETCH:
+                    return raw if binary else raw.decode()
+                if commit == P2 and path == altered:
+                    return b"# altered\n" if binary else "# altered\n"
+                return real(repo, commit, path, binary=binary)
+            with self.subTest(altered=altered), unittest.mock.patch.object(mt.mpt, "show", fake), \
+                    unittest.mock.patch.object(mt, "frozen_guard", lambda *a, **kw: kept[0]), \
+                    self.assertRaises(mt.Refused) as cm:
+                mt.build_setA139(str(REPO), BASE, P2, validation_fetch=FETCH)
+            self.assertIn(f"re-hashed at {P2} is not its 11 pins: ['{altered}']", str(cm.exception))
+
     def test_a_task_line_missing_a_pair_refuses(self):
         """the task lines' pairs must be exactly the release's 50 rows: line 6 without 1:101 refuses"""
         real = mt.mpt.show
@@ -677,6 +806,50 @@ class Builder(unittest.TestCase):
                     with self.assertRaises(SystemExit) as cm:
                         mt.main([*argv, "--repo", str(REPO), "--commit", BASE, "--producer", P2, "--out", d])
                     self.assertIn(want, str(cm.exception))
+
+
+class Landed(unittest.TestCase):
+    """The COMMITTED table (2026-12-22): the generator at the table's own commit (main e1b19869 plus the fetch's bytes at
+    s.out) regenerates every file byte for byte; its validation is the setA production PW the director accepted
+    (SETA-ACCEPT-1222); and the driver's check_table passes it on this checkout's own files."""
+
+    def setUp(self):
+        self.table = json.loads((PKG_DIR / "tables" / f"arrays-a-{CLS}.json").read_bytes())
+        if not has_commit(self.table["commit"]):
+            self.skipTest(f"{REPO} lacks the table's commit {self.table['commit']}")
+
+    def test_the_validation_is_the_accepted_setA_production(self):
+        [v] = self.table["validations"].values()
+        self.assertEqual(v["fetch"], f"{mt.ENS}/arrays-a-run-20261211/fetch-20261222T052153Z/s.out")
+        self.assertTrue(ra.SA139_FETCH.fullmatch(v["fetch"]))
+        self.assertEqual(v["fetch_sha256"], "b63e5b2b6d96b0798f97e656e1a54df0dd00b09e5b7906af8f9cc8ac46bb5dee")
+        self.assertEqual(sha(show(v["fetch"], self.table["commit"])), v["fetch_sha256"])
+        self.assertEqual(show(v["fetch"] + ".txt", self.table["commit"]), show(v["fetch"], self.table["commit"]))
+        self.assertEqual(v["done"], "/pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/main/task-0/"
+                                    "data_b1_j101/ensemble_data.done")
+        self.assertEqual(v["sha256"], "96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3")
+        self.assertEqual(self.table["producer_commit"], P2)
+        self.assertEqual((self.table["fix"]["path"], self.table["fix"]["sha256"]), ra.SA139_FIX)
+
+    def test_the_driver_passes_the_committed_table_on_the_committed_files(self):
+        self.assertNotIn(CLS, ra.PENDING_TABLES)
+        members = ra.check_table(copy.deepcopy(self.table), CLS, PKG_DIR.parents[6])
+        self.assertEqual([m["name"] for m in members], [f"data_b{b}_j{100 + b}" for b in range(1, 51)])
+
+    def test_the_table_regenerates_byte_for_byte(self):
+        [v] = self.table["validations"].values()
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "tables"
+            r = subprocess.run([sys.executable, "-I", "-B", str(PKG_DIR / "make_arrays_a_tables.py"), "--class", CLS,
+                                "--repo", str(REPO), "--commit", self.table["commit"], "--producer", P2,
+                                "--out", str(out), "--validation-fetch", v["fetch"]], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            made = sorted(q.relative_to(out).as_posix() for q in out.rglob("*") if q.is_file())
+            self.assertEqual(made, sorted([f"arrays-a-{CLS}.json", "rosters/setA-139.tsv",
+                                           *(f"attempts-setA139/data_b{b}_j{100 + b}/argv.json" for b in range(1, 51))]))
+            for rel in made:
+                with self.subTest(rel=rel):
+                    self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes())
 
 
 class Driver(unittest.TestCase):
@@ -865,7 +1038,10 @@ class Driver(unittest.TestCase):
             "members out of order": (lambda t: t["members"].reverse(), "are not data_b{b}_j{100+b}"),
             "another validation digest in a cmd": (lambda t: m0(t)["cmd"].__setitem__(
                 m0(t)["cmd"].index("--expect-validation-sha256") + 1, "0" * 64), RF),
-            "every --writer another": (writer_other, "--writer is not s5p_numerics"),
+            "every --writer another": (writer_other, "its cmd is not the class's exact command"),
+            "one member's extra option": (lambda t: t["members"][-1]["cmd"].extend(["--dtype", "float32"]),
+                                          "its cmd is not the class's exact command"),
+            "one member's pair": (lambda t: t["members"][-1].update(pair="1:101"), "are not its name's"),
             "an extra read under an allowed root": (extra_read, "reads are not exactly"),
             "another input root list, coherently": (roots_coherent, "input_roots are not"),
             "the table step without --make-table": (lambda t: t["table"]["cmd"].remove("--make-table"),

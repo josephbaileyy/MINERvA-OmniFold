@@ -1,0 +1,29 @@
+{
+ "declaration": {
+  "path": "../../../../../../v2-20261130/v2-projection-20261222/DECLARATION.md",
+  "sha256": "b73eef13fe91a705cc7223468fce8b555b72e6390974afe913ab1738634d89ae"
+ },
+ "edges": {
+  "eavail": [
+   0.0,
+   0.4
+  ],
+  "q3": [
+   0.4,
+   0.6,
+   1.2
+  ]
+ },
+ "kind": "grid",
+ "name": "LR",
+ "restrict": {
+  "edges": {
+   "pz": [
+    1.5,
+    20.0
+   ]
+  }
+ },
+ "schema": "v2-binning/1",
+ "value": "integral"
+}

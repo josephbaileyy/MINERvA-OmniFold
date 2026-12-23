@@ -1,0 +1,10 @@
+host=login36 start=2026-12-22T03:25:24Z
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T151220Z/deploy [producer-4231b14de5ea693e92cb31b1358a816b5c2f6625 wrapper ]
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T215451Z/deploy [producer-4231b14de5ea693e92cb31b1358a816b5c2f6625 wrapper ]
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T151220Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T151220Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T151220Z/deploy
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T215451Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T215451Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T215451Z/deploy
+end=2026-12-22T03:26:07Z rc=0

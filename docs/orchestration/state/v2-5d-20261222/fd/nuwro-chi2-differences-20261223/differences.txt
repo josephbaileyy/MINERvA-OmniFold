@@ -1,0 +1,32 @@
+PRELIMINARY (not released), version 2, 139.57 MeV definition
+direct  chi2 88.257 for 16 regions; statistical standard deviation from its own sample 5.0
+sum     chi2 83.773 for 16 regions; statistical standard deviation from its own sample 4.8
+carbon  chi2 83.518 for 16 regions; statistical standard deviation from its own sample 5.2
+direct - sum: +4.48, statistical standard deviation 7.0
+direct - carbon: +4.74, statistical standard deviation 7.2
+sum - carbon: +0.25, statistical standard deviation 0.8   (same carbon sample in both)
+if direct and sum had the same true prediction: standard deviation 6.9, share of repeats that differ by at least 4.48: 0.51
+direct against sum, region by region: sum of z^2 16.78 for 16, largest |z| 2.23
+
+region  direct %   sum %  direct-sum  +-      z   share of the chi2 difference (first order; they add up to 4.61)  +-
+R07      12.37    9.09     3.28   1.54   2.13     3.58   1.68
+R05      -0.29    1.10    -1.39   1.66  -0.84    -3.43   4.11
+R09     -17.20  -18.00     0.80   0.36   2.23    -2.38   1.07
+R14     -23.67  -23.22    -0.45   0.93  -0.48     1.85   3.84
+R10     -20.48  -19.59    -0.88   0.57  -1.54     1.37   0.89
+R06     -10.35   -9.72    -0.63   1.09  -0.58     1.01   1.74
+R15     -17.23  -17.65     0.42   0.76   0.55     0.68   1.23
+R04     -11.44  -11.54     0.10   0.33   0.30     0.68   2.22
+R08     -28.03  -27.62    -0.41   0.41  -1.00     0.38   0.38
+R00     -15.80  -15.60    -0.20   0.28  -0.70     0.37   0.53
+R01      -8.47   -8.89     0.42   0.36   1.16     0.29   0.25
+R13     -12.65  -12.24    -0.40   1.05  -0.38     0.26   0.69
+R02     -11.85  -11.57    -0.28   0.67  -0.42    -0.06   0.13
+R12     -23.42  -23.34    -0.08   0.50  -0.16     0.05   0.29
+R03       6.09    5.91     0.18   0.89   0.20    -0.03   0.13
+R11     -12.54  -12.60     0.06   0.72   0.08    -0.01   0.07
+
+inputs (sha256):
+d9b23805de97ae9868aad6b65f12c89bb7d75323158a20aef26bc75476cb9290  with-vf/p2/gnat.vf.json
+d9239763310f3616db08a3adf8b37abca9c628222d8a68dad8bb5f9b8c3feaea  with-vf/p2/gdefs.vf.json
+511b93d99a79600f25059e6d256bf62922baa9564bcdf8ad5bbb3ea971c9a9e9  with-vf/data-product/fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv

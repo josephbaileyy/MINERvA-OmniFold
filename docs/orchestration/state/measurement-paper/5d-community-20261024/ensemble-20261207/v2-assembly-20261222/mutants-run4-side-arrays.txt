@@ -1,0 +1,57 @@
+The side-file line of v2_union_cells.read_member changed (extra arrays are accepted, a missing one is refused). The two mutants on it:
+
+== call 1, exit 0
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+9b4a47e5b92053908ef03a4eedbac820645929b6f30822b872a77a6f7f0bbc32  nd-unfolding/v2_union_cells.py
+72c9b911535d23ebf5ffd598b004ba5d273d02bc5e5285fd4709ee8d397fdb17  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 42 tests in 73.293s | OK
+KILLED extra side arrays refused: ERROR: test_values_and_form (__main__.Member.test_values_and_form) | Ran 34 tests in 73.135s | FAILED (errors=1)
+1 of 1 mutants run were killed
+
+== call 2, exit 0
+dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4  nd-unfolding/v2_s1_assemble.py
+9b4a47e5b92053908ef03a4eedbac820645929b6f30822b872a77a6f7f0bbc32  nd-unfolding/v2_union_cells.py
+72c9b911535d23ebf5ffd598b004ba5d273d02bc5e5285fd4709ee8d397fdb17  nd-unfolding/tests/test_v2_s1_assemble.py
+BASELINE rc 0: Ran 42 tests in 72.018s | OK
+KILLED missing side arrays: ERROR: test_values_and_form (__main__.Member.test_values_and_form) | Ran 34 tests in 70.440s | FAILED (errors=1)
+1 of 1 mutants run were killed
+
+Before the change, 'side arrays' was one mutant. 'a member in two batches' was dropped: the line it edited is now edited by 'a member named twice'.
+
+The changed reader on the 7 definition 139 side files on this machine (names, forms and checks only). The model-spread products are the
+repeat run's, because the main run's were not fetched; the link check passes on them.
+
+== central 72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16 646600
+  arrays {'union_xsec': ('float64', (17, 16, 7, 7, 6)), 'meta': ('<U1147', ())}
+  meta ['code_sha256', 'definition', 'fine_edges_sha256', 'input_npz_sha256', 'normalization', 'product_identity_sha256', 'schema', 'table_sha256', 'union_edges_sha256'] ensemble-union/1 '139'
+  READ OK, union_max_rel 2.16e-14
+== ms139_closure_nuwro 70635b2504d9b2201309e360e65a56e0ecc57380c223520dbd09de64a2854fd3 1288262
+  arrays {'union_xsec': ('float64', (17, 16, 7, 7, 6)), 'union_xtrue': ('float64', (17, 16, 7, 7, 6)), 'meta': ('<U1563', ())}
+  meta ['code_sha256', 'definition', 'fine_edges_sha256', 'input_manifest_sha256', 'input_npz_sha256', 'normalization', 'product', 'product_identity_sha256', 'schema', 'union_edges_sha256', 'writer'] ensemble-union/1 '139'
+  main product absent; repeat product True
+  READ OK, union_max_rel 3.05e-14
+== ms139_closure_tune_v1 8d4c0404e944bc5d645574eb793b312898cbdffa9fa254522d5d18e196717090 1288270
+  arrays {'union_xsec': ('float64', (17, 16, 7, 7, 6)), 'union_xtrue': ('float64', (17, 16, 7, 7, 6)), 'meta': ('<U1565', ())}
+  meta ['code_sha256', 'definition', 'fine_edges_sha256', 'input_manifest_sha256', 'input_npz_sha256', 'normalization', 'product', 'product_identity_sha256', 'schema', 'union_edges_sha256', 'writer'] ensemble-union/1 '139'
+  main product absent; repeat product True
+  READ OK, union_max_rel 2.71e-14
+== ms139_genie_mec 904b2e814929ba3590d968ff8be817987fc5488448c358fc3547ae0fc3802bf4 648248
+  arrays {'union_xsec': ('float64', (17, 16, 7, 7, 6)), 'meta': ('<U1559', ())}
+  meta ['code_sha256', 'definition', 'fine_edges_sha256', 'input_manifest_sha256', 'input_npz_sha256', 'normalization', 'product', 'product_identity_sha256', 'schema', 'union_edges_sha256', 'writer'] ensemble-union/1 '139'
+  main product absent; repeat product True
+  READ OK, union_max_rel 2.40e-14
+== ms139_gibuu 2a0445f9b58edd6fcf3a5827e2c6c1e88af2951e7dd794d4b8c4e935fdd4d275 648232
+  arrays {'union_xsec': ('float64', (17, 16, 7, 7, 6)), 'meta': ('<U1555', ())}
+  meta ['code_sha256', 'definition', 'fine_edges_sha256', 'input_manifest_sha256', 'input_npz_sha256', 'normalization', 'product', 'product_identity_sha256', 'schema', 'union_edges_sha256', 'writer'] ensemble-union/1 '139'
+  main product absent; repeat product True
+  READ OK, union_max_rel 3.18e-14
+== ms139_nuwro 2c8c2ad0c4eeea4b8b626471b0dbb72562a0964a9665eaf5cdd65de53b993b5c 648232
+  arrays {'union_xsec': ('float64', (17, 16, 7, 7, 6)), 'meta': ('<U1555', ())}
+  meta ['code_sha256', 'definition', 'fine_edges_sha256', 'input_manifest_sha256', 'input_npz_sha256', 'normalization', 'product', 'product_identity_sha256', 'schema', 'union_edges_sha256', 'writer'] ensemble-union/1 '139'
+  main product absent; repeat product True
+  READ OK, union_max_rel 2.99e-14
+== ms139_tune_v1 f1e9b09cc092d4aeb6a72ac717ca7b6fcaed7bf03fc73275382d69e2b83d1419 648240
+  arrays {'union_xsec': ('float64', (17, 16, 7, 7, 6)), 'meta': ('<U1557', ())}
+  meta ['code_sha256', 'definition', 'fine_edges_sha256', 'input_manifest_sha256', 'input_npz_sha256', 'normalization', 'product', 'product_identity_sha256', 'schema', 'union_edges_sha256', 'writer'] ensemble-union/1 '139'
+  main product absent; repeat product True
+  READ OK, union_max_rel 3.22e-14

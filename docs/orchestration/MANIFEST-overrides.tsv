@@ -383,6 +383,11 @@ docs/orchestration/DECISION-20261219-joseph-intro17-wording.md	LIVE	open	""
 docs/orchestration/DECISION-20261220-director-vz139-route-and-fig8-cresp.md	LIVE	open	""
 docs/orchestration/DECISION-20261220b-director-fix-study-g3-not-yet.md	LIVE	open	""
 docs/orchestration/DECISION-20261220c-joseph-neut-ai-tools.md	LIVE	open	""
+docs/orchestration/DECISION-20261221-joseph-ki113-covariance-reissue.md	LIVE	open	""
+docs/orchestration/DECISION-20261222-joseph-5d-main-measurement.md	LIVE	open	""
+docs/orchestration/DECISION-20261222-joseph-sec2-pion-mass.md	LIVE	open	""
+docs/orchestration/DECISION-20261223-joseph-abstract-intro-v2.md	LIVE	open	""
+docs/orchestration/DECISION-20261223-joseph-fig10-nuwro-ch.md	LIVE	open	""
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	LIVE	open	
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	LIVE	open	
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	ARCHIVAL	terminal	""
@@ -619,6 +624,7 @@ docs/orchestration/QUESTION-20261104-published-2d-extraction-intermediates.md	LI
 docs/orchestration/R5-METER.md	LIVE	open	
 docs/orchestration/RANK-AND-INVERSION-20260810.md	LIVE	open	
 docs/orchestration/READING-ORDER-20260824-k0-package-annotations.md	LIVE	open	
+docs/orchestration/READING-RULES.md	LIVE	open	
 docs/orchestration/README.md	DEAD	superseded	docs/orchestration/CATALOG.md
 docs/orchestration/RECEIPT-20260812-hpss-space-audit.md	ARCHIVAL	terminal	
 docs/orchestration/RECEIPT-20260820-oi50-hashverify.md	ARCHIVAL	terminal	
@@ -688,6 +694,7 @@ docs/orchestration/RECORD-20261102-director-hpss-deferral.md	LIVE	open	""
 docs/orchestration/RECORD-20261113-director-overleaf-review-sync.md	LIVE	open	""
 docs/orchestration/RECORD-20261207-ben-marker-moved.md	LIVE	open	""
 docs/orchestration/RECORD-20261209-ben-marker-moved-to-sec2.md	LIVE	open	""
+docs/orchestration/RECORD-20261222-ben-marker-moved-to-sec3.md	LIVE	open	""
 docs/orchestration/RECORDS-RULES.md	LIVE	open	""
 docs/orchestration/RECOVERY-MANIFEST-20260924-preparation-epoch.md	LIVE	open	
 docs/orchestration/RELEASE-MANIFEST-20261006-s5p-joint-5d-inference.md	LIVE	open	
@@ -1469,6 +1476,12 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/S1-DIRECTOR-RUL
 docs/orchestration/state/measurement-paper/5d-community-20261024/S1-PLAN.md	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/S1-PRESERVE-REPORT.md	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/S1-REPORT.md	LIVE	open	""
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/README.md	LIVE	open	""
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/README.md	LIVE	open	""
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/README.md	LIVE	open	""
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cresp-hook-20261222/README.md	LIVE	open	""
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/FIX-STUDY-G7-DECLARATION.md	LIVE	open	""
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gencmp139-20261222/README.md	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/consult-1b-receipt-stop-20261106/AGY-ANSWER.txt	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/consult-1b-receipt-stop-20261106/AGY-PROMPT.txt	LIVE	open	""
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/deposit-candidate/README.md	LIVE	open	""

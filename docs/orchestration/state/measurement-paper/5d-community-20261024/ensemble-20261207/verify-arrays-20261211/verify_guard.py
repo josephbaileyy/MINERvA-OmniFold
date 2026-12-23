@@ -181,9 +181,16 @@ VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
 ROSTER_VERIFIER = ENS / "class-verifier-20261209" / "class_verify_roster139.py"
 #: class_manifest_arrays_a.ROSTER_CLASSES (a test binds the two): the reference-free, roster-keyed classes, each run by
 #: class_verify_roster139.py --kind A with --class the roster's class column (fs4-readout, 2026-12-18)
-ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "laterals139": "laterals",
-                  "periods139": "C_PL,5D",
+ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "setA139b2": "C_stat set A",
+                  "setA139b3": "C_stat set A", "setA139b4": "C_stat set A", "laterals139": "laterals",
+                  "periods139": "C_PL,5D", "periods139r": "C_PL,5D",
                   "seeds139": "C_seed"}
+#: class_manifest_arrays_a.PART_CLASSES (a test binds the two): each is verified as ONE PART of its roster class, never
+#: whole (PERIODS-PARTS-1222), with the part file committed here and bound in login_verify.sh. A class of PART_CLASSES
+#: without a file here is refused
+PART_CLASSES = ("periods139", "periods139r")
+PART_FILES = {"periods139": "parts/periods139.json", "periods139r": "parts/periods139r.json"}
+PART = []                                            # [(path, sha256)] in a part's run, set before the lock
 ROSTER_REL = re.compile(r"docs/orchestration/state/[A-Za-z0-9_./-]+\.tsv")
 #: DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218: the ONE process a roster-keyed verification may start is the verifier's C-PINS
 #: `git ls-files` of its roster, with this environment, from the git the guard pinned at start
@@ -496,13 +503,25 @@ def roster_pins(pw: Path, cls: str) -> tuple:
     return rel, rsha, isha
 
 
-def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report) -> list:
+def part_pin(cls: str) -> tuple:
+    """(path, sha256) of a PART_CLASSES class's part file in this clone; Refused without one."""
+    if cls not in PART_FILES:
+        raise Refused(f"{cls} is verified only as a part of its class, and it has no part file yet (PERIODS-PARTS-1222)")
+    p = HERE / PART_FILES[cls]
+    try:
+        return str(p), read_leaf(p)[0]
+    except OSError as exc:
+        raise Refused(f"the part file {p}: {exc}") from exc
+
+
+def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report, part=None) -> list:
     """class_verify_roster139.py's (A) argv (class_manifest_arrays_a.roster_argv's template, rebuilt here)."""
     return ["python3", "-I", "-B", str(ROSTER_VERIFIER), "--kind", "A", "--class", ROSTER_CLASSES[cls],
             "--manifest", str(man), "--expect-manifest-sha256", ms, "--root", str(pw),
             "--roster-139", str(clone_root() / rel), "--expect-roster-sha256", rsha, "--definition", "139",
             "--expect-input-manifest-sha256", isha, "--repeats", str(rep), "--expect-repeats-sha256", rs,
-            "--report", str(report)]
+            "--report", str(report),
+            *(["--part", part[0], "--expect-part-sha256", part[1]] if part else [])]
 
 
 def clone_root() -> Path:
@@ -639,7 +658,9 @@ def callees(a, pw: Path, out: Path) -> tuple:
         LOADING.clear()
     if roster:
         record_runs(ver)
-    rc_m, printed = call(cm.main, ["--pw", str(pw), "--class", a.cls, "--out", str(out)])
+    part = PART[0] if PART else None
+    rc_m, printed = call(cm.main, ["--pw", str(pw), "--class", a.cls, "--out", str(out),
+                                   *(["--part", part[0], "--expect-part-sha256", part[1]] if part else [])])
     if rc_m != 0:
         return rc_m, None, None
     man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
@@ -648,7 +669,7 @@ def callees(a, pw: Path, out: Path) -> tuple:
         if roster:
             g = GIT_ALLOW[0]
             want = roster_argv(a.cls, man, ms, pw, g["rel"], g["roster_sha256"], g["input_manifest_sha256"], rep, rs,
-                               out / "class-verify.json")
+                               out / "class-verify.json", part)
         else:
             want = ["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
                     "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),
@@ -657,7 +678,8 @@ def callees(a, pw: Path, out: Path) -> tuple:
         info = json.loads(lines[0]) if lines else None
         if (len(lines) != 2 or not isinstance(info, dict)
                 or lines[1] != (shlex.join(want) if roster else " ".join(want))
-                or info.get("manifest") != f"{man}:{ms}" or info.get("repeats") != f"{rep}:{rs}"):
+                or info.get("manifest") != f"{man}:{ms}" or info.get("repeats") != f"{rep}:{rs}"
+                or info.get("part_sha256") != (part[1] if part else None)):
             mismatch = f"printed {lines!r}"
     except Exception as exc:                          # noqa: BLE001
         mismatch = f"{type(exc).__name__}: {exc}"
@@ -1048,6 +1070,9 @@ def run(a) -> int:
     out = vdir / "out"
     if os.path.lexists(out):
         raise Refused(f"{out} exists: every verification gets a new directory")
+    PART.clear()
+    if a.mode == "verify" and a.cls in PART_CLASSES:
+        PART.append(part_pin(a.cls))                  # Refused: exit 2, before the first chmod
     close_inherited()                                 # no inherited descriptor can carry a write
     sr = None
     LOCK_SCOPE.clear()
@@ -1121,6 +1146,8 @@ def run(a) -> int:
                              "confirmed": git_confirmed(), "clone_after": clone_after,
                              "clone_problem": clone_problem, "clone_unchanged": clone_same}) if GIT_ALLOW else None,
            "exit": exit_code(rc_m, rc_v, same, True)}
+    if PART:
+        rec["part"] = {"path": PART[0][0], "sha256": PART[0][1]}
     if a.mode == "latredump":
         rec["mode"] = "latredump"
     if sr is not None:

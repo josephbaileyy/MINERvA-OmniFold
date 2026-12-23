@@ -1,0 +1,59 @@
+# path	line	needle (must occur in that line at the pinned sha)
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/SCOPE.md	26	Do the AnaTuple proton branches hold real values for our selected events, in all 12 playlists?
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/SCOPE.md	26	Any unfilled branch → STOP
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/SCOPE.md	135	G0 comes to the director as its own
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/SCOPE.md	110	its own package, with a script, tests, mutants and a sha
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	57	Not yet verified
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	59	which reads 1 for every branch
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	60	whether the 2B–1P playlists match 1B
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	62	Phase 0 checks all three
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	161	0. Branch fill check: 1 playlist, MC + data, selected events
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	161	~0.06 GPU node-h
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/SCOPING.md	47	Phase 0's first check
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1152	michelcuts.isMCSelected(*recoCV, evt, w_reco_tmp)
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1447	michelcuts.isMCSelected(*recoCV, cvEvent, cvWeight)
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1587	michelcuts.isDataSelected(*dataCV, event)
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1033	out->Branch("mc_run"
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1035	out->Branch("mc_nthEvtInFile"
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1292	id_run    = recoCV->GetInt("mc_run")
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1390	out->Branch("mc_run"
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1512	id_run    = recoCV->GetInt("mc_run")
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1573	out->Branch("ev_run"
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1608	ev_run    = dataCV->GetInt("ev_run")
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1610	ev_gate   = dataCV->GetInt("ev_gate")
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	3	"size_bytes": 21456672032
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	6	"entries": 184276
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	17725	"MasterAnaDev_proton_score1"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	19740	"MasterAnaDev_sec_protons_proton_scores1_sz"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	20270	"mc_run"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	20275	"mc_subrun"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	20310	"mc_nthEvtInFile"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json	18205	"ev_run"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json	18210	"ev_subrun"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json	18225	"ev_gate"
+3d-unfolding/sbatch_evloop_array_3d.sh	26	PLAYLISTS=(1A 1B 1C 1D 1E 1F 1G 1L 1M 1N 1O 1P)
+docs/orchestration/state/uncertainty-preparation-20261008/b/populations.tsv	10	AVAILABLE (different selection)
+docs/orchestration/state/uncertainty-preparation-20261008/b/populations.tsv	10	nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root
+docs/orchestration/state/uncertainty-preparation-20261008/b/populations.tsv	10	9a16331f1c02103e3b5de5e6c00139aa39393ee11eb34881bea0b9a890344e2f
+VALIDATION_LEDGER.md	1940	61d7dfbf7ee38f39e51c656b48702056c773c3d1c5d1b2d9bf08a6da42d2e19b
+VALIDATION_LEDGER.md	1941	built from source `486e53e`
+VALIDATION_LEDGER.md	1943	MNV101_DUMP_POINTCLOUD=1 MNV101_FULL_PHASE_SPACE=1
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1728	getenv("MNV101_FULL_PHASE_SPACE")
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1740	MaxPtMu<CVUniverse>(4500.)
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1135	isEfficiencyDenom
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1175	sim_pass = passesReco
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1182	if(!isSignalTruth) continue
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1456	if(isSignal && inPS_bkg) continue;
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1729	if(fullPhaseSpace)
+nd-unfolding/g2_fullevent/merged/G2_MEFHC_MERGE_RECEIPT.json	26	runEventLoopOmniFold_G2_FPS_MEFHC.root
+nd-unfolding/g2_fullevent/merged/G2_MEFHC_MERGE_RECEIPT.json	27	9a16331f1c02103e3b5de5e6c00139aa39393ee11eb34881bea0b9a890344e2f
+nd-unfolding/g2_fullevent/merged/G2_MEFHC_MERGE_RECEIPT.json	28	113496440965
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/eavail139_a9_hpss.sh	156	hsi -q "ls -l $H"
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt	84	7463485440
+MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h	120	GetVec<double>("vtx")
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1605	dataCV->GetVertex()
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	1606	vtx_reco_x = rv.X(); vtx_reco_y = rv.Y(); vtx_reco_z = rv.Z();
+nd-unfolding/pet/EVENT_IDENTITY_JOIN_CONTRACT.md	259	4,119,797 | **212,677** | **433,304** | **5**
+nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json	627	6428
+nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json	628	75192
+docs/orchestration/state/eavail-switch-pricing-20261031/step0/step0-stat-transcript.txt	8	size=3754803912

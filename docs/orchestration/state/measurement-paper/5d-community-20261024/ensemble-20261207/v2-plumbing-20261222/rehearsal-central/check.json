@@ -1,0 +1,27 @@
+{
+  "arrays": {
+    "meta": {
+      "max_bound_fraction": null,
+      "verdict": "PASS"
+    }
+  },
+  "assembly_sha256": "b19aa4dd85879f085524427bb39f53c57afb0e7274a4e5a74ccc67a3e8394d37",
+  "checker_sha256": "529854d8a8acb251dbc4a8a2b0694235efbe00dd938117c8cf1367234df30bc7",
+  "code_sha256": {
+    "ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+    "s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+    "v2_s1_assemble.py": "dab4852d1e3d12d66be77f3acf1a1b7715bb11ea2c3c235e31eee17161304db4",
+    "v2_union_cells.py": "9b4a47e5b92053908ef03a4eedbac820645929b6f30822b872a77a6f7f0bbc32"
+  },
+  "independence": "Not independent of the assembler for two file formats: the product identity hash and the ensemble-inputs/1 manifest. Their description was written from the module that defines them.",
+  "inputs_sha256": "a59cf9e0df1740cc0857d316ad3d4c2bb1439368c398eafdc66160c2eb7073fd",
+  "members_per_class": {
+    "central": 1,
+    "lateral": 0,
+    "seed": 0,
+    "stat": 0,
+    "universe": 0
+  },
+  "verdict": "PASS"
+}

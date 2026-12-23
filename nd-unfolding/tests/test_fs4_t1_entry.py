@@ -32,6 +32,10 @@ import fb_pilot_probe as P  # noqa: E402
 import fs4_t0_entry as T0E  # noqa: E402
 import fs4_t1_entry as T1  # noqa: E402
 import fs4_t1_members as M  # noqa: E402
+import fs4_manifest as MF  # noqa: E402
+import fs4_readout as RO  # noqa: E402
+import fs4t1_manifest as TM  # noqa: E402
+import fs4t1_readout as TR  # noqa: E402
 import rounding_mechanism_probe as rmp  # noqa: E402
 import test_fs4_t0 as T  # noqa: E402
 
@@ -495,6 +499,50 @@ class TReuse(Runs):
 
 
 # ----------------------------------------------------------------------------------------------- 7. the paths
+class TReadBack(Runs):
+    """What the T1 manifest and readout ask of one row, asked of products the entry itself wrote. Their own tests write
+    their products by hand, so a field the entry changed (the T0 fix's third opened root) did not reach them."""
+
+    def rows(self):
+        self.assertIsNotNone(self.doc)
+        for k in ROWS:
+            family = {"S": "S", "B": "B", "Esig": "E", "C3": "C3"}[k.split("_")[0]]
+            path = next(iter(sorted(self.out[k].rglob("*.npz"))))
+            prod = MF.read_product(str(path))
+            name = MF.expected_name(family, prod["meta"]) or {"B": "nominal", "E": "E_sig"}[family]
+            member = prod["meta"]["fs4"]["member"]
+            e = self.doc["members"][member]
+            line = {"task_id": k, "member": member, "edges": e["edges"], "edges_dir": TM.edges_dir(self.root, e["edges"])}
+            r = TM.make_row("T1R" if k.endswith("_R") else "T1B0", family, name, {"B": "E_bkg", "E": "E_sig"}.get(family, ""),
+                            prod, "new", line, e["index_sha256"], k)
+            yield k, r, e["index_sha256"]
+
+    def test_the_manifest_takes_the_entrys_members_file_and_each_row_has_its_members_inputs(self):
+        esig = frozenset(r["member"] for _, r, _ in self.rows() if r["role"] == "E_sig")
+        _, _, refusals, inputs = TM.read_members(self.root / "members.json", self.root, "0" * 64, esig)
+        self.assertEqual(refusals, [])
+        for k, r, _ in self.rows():
+            idx = inputs[r["member"]]
+            self.assertEqual((idx["npz_sha256"], idx["bkg_sha256"], idx["pseudo_seed"]),
+                             (r["inputs"]["input_npz_sha256"], r["inputs"]["bkg_dump_sha256"], r["pseudo_seed"]), k)
+
+    def test_the_readouts_checks_of_one_row_pass_on_every_row_the_entry_wrote(self):
+        repo = ND.parent
+        code, o3 = TR.bound_code(repo), TR.o3_record(repo)
+        opened = 0
+        for k, r, index_sha in self.rows():
+            u = TR.units({"rows": [r]})[0]
+            opened += len(u["fs4"]["opened"])
+            staged = {"roots": T0E.opened_roots(self.st), "digest": {p: "a" * 64 for p in u["fs4"]["opened"]}, "unpinned": []}
+            with self.subTest(row=k):
+                self.assertEqual(TR.fixed_edge_problems(r, index_sha, code, o3), [])
+                self.assertEqual(RO.identity_problems(u), [])
+                self.assertEqual(RO.opened_problems(u, staged), [])
+                if r["role"] == "E_sig":
+                    self.assertEqual(RO.esig_problems(u), [])
+        self.assertGreater(opened, 0)
+
+
 class T7Paths(unittest.TestCase):
     def test_no_t1_file_names_an_original(self):
         files = [ND / "fs4_t1_entry.py", ND / "fs4_t1_members.py", ND / "fs4_t1_prep_probe.py",

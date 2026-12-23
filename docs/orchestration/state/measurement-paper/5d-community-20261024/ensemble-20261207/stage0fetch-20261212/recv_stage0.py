@@ -4,6 +4,7 @@
     python3 -I -B recv_stage0.py --table T2.json:SHA --dest-rpd DIR --dest-rb DIR --out OUTDIR < stream   (run 2)
     python3 -I -B recv_stage0.py --table T3.json:SHA --dest-g5 DIR --out OUTDIR < stream                 (run 3)
     python3 -I -B recv_stage0.py --table T3H.json:SHA --dest-g5h DIR --out OUTDIR < stream               (run 3 fallback)
+    python3 -I -B recv_stage0.py --table T4.json:SHA --dest-e DIR --out OUTDIR < stream                  (run 4)
 
 connect_tapestage.sh pipes the send step's stdout (one tar stream: RECEIPT.json, SHA256SUMS, s0/, a3/) into this
 script's pinned snapshot. The table is pinned by sha256 and parsed from the hashed bytes. Both destination
@@ -50,6 +51,19 @@ only: the stager's RECEIPT.json must be THIS run's (its table digest this table'
 exactly this table's, every member and unstaged dest one of this table's dests of that group); and a verified file is
 held as <name>.verified (0444) until the whole stream has passed, then every one is linked to its final name together.
 On a STOP the verified files stay under .verified, never under their final names, and the record lists them.
+
+RUN 4 (a stage0fetch-run4/1 table, the director 2026-12-21, KI-113 item 5): TWO groups and ONE destination, --dest-e,
+for both (SHARED_DEST): a dest e5b/<x> is written to <dest-e>/<x> and elat/<y> to <dest-e>/<y>, so the laptop tree
+mirrors the 5B run directory (unf/, truth/, dumps/); two dests that would land on one path refuse. e5b, a stream
+group pinned by sha256 with no recorded size, is checked as g5h is (every file must arrive). elat is checked against
+its sized pin, and its files that did not arrive must be exactly the stager's unstaged list. Run 3's provenance,
+accounting, end-of-stream and hold-until-the-stream-passes rules apply to both groups (elat is held too). recv.json
+records, per received and per bad file, its "source" (the HPSS tar and member name, or the pscratch path) and its
+"pin_provenance" from the table (a bad file's "pin" stays the sha256 it was checked against), and lists every table
+dest that did not arrive under "unreceived" (with the stager's reason when the receipt gives one), on a STOP too.
+The director's rule (DIR-RULING-KI113-ITEM5-1221): run 4 is PASS only when every file, all six elat included, arrived
+at its pin. A run-4 PARTIAL is recorded as PARTIAL with "counts_for_item5": false and exits 3 (so the launcher exits
+5): it does not count.
 """
 import argparse
 import hashlib
@@ -67,11 +81,15 @@ COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 BLOCK = 1 << 20
 SMALL = 1 << 20
 RUNS = {"stage0fetch/1": ("s0", "a3"), "stage0fetch-run2/1": ("rpd", "rb"),   # table schema -> its groups
-        "stage0fetch-run3/1": ("g5",), "stage0fetch-run3h/1": ("g5h",)}
-STRICT = ("s0", "g5h")              # every file of these must arrive; the others may be the stager's unstaged ones
+        "stage0fetch-run3/1": ("g5",), "stage0fetch-run3h/1": ("g5h",),
+        "stage0fetch-run4/1": ("e5b", "elat")}
+STRICT = ("s0", "g5h", "e5b")       # every file of these must arrive; the others may be the stager's unstaged ones
 UNPINNED_GROUPS = ("rpd", "rb")
-SIZELESS_GROUPS = ("g5", "g5h")     # run 3: pinned by sha256, no recorded size (bytes null)
-DEST_GROUPS = ("s0", "a3", "rpd", "rb", "g5", "g5h")   # one --dest-<g> option each
+SIZELESS_GROUPS = ("g5", "g5h", "e5b")   # runs 3 and 4: pinned by sha256, no recorded size (bytes null)
+HELD_SIZED = ("elat",)              # run 4: sized, but held with e5b until the whole stream has passed
+RUN4_GROUPS = ("e5b", "elat")       # run 4: recv.json records each file's source and pin provenance
+SHARED_DEST = {"e5b": "e", "elat": "e"}   # run 4: ONE destination option, --dest-e, for both groups
+DEST_GROUPS = ("s0", "a3", "rpd", "rb", "g5", "g5h", "e")   # one --dest-<g> option each
 
 
 class Refused(Exception):
@@ -116,6 +134,12 @@ def load_table(spec):
                     or d.endswith((".partial", ".REFUSED", ".verified")):
                 raise Refused(f"{path}: a malformed or repeated dest {d!r}")
             pins[d] = (g, m["sha256"], m["bytes"])
+    landing = {}                                    # run 4: two groups share one destination; no two dests may meet
+    for d, (g, _, _) in pins.items():
+        key = (SHARED_DEST.get(g, g), d.split("/", 1)[1])
+        if key in landing:
+            raise Refused(f"{path}: {landing[key]} and {d} land on one path under --dest-{key[0]}")
+        landing[key] = d
     return groups, pins
 
 
@@ -377,7 +401,7 @@ def receive(stream, pins, dests, fds, out, got, bad, remote, state, groups=("s0"
                     if ok:
                         os.fchmod(fh.fileno(), 0o444)
                 if ok:
-                    held = g in SIZELESS_GROUPS                   # read 7: run 3 holds it until the stream passes
+                    held = g in SIZELESS_GROUPS or g in HELD_SIZED  # read 7: runs 3 and 4 hold it until it passes
                     os.link(base + ".partial", base + (".verified" if held else ""), src_dir_fd=dfd, dst_dir_fd=dfd,
                             follow_symlinks=False)
                     os.unlink(base + ".partial", dir_fd=dfd)
@@ -413,6 +437,31 @@ def check_sums(raw, got):
         raise Refused(f"SHA256SUMS lists {len(rows)} files, not exactly the {len(got)} received")
 
 
+def run4_sources(spec):
+    """Run 4 (ibu-chi's request): {dest: {"source": ..., "pin_provenance": ...}} from the pinned table: the HPSS tar
+    and member name for e5b, the pscratch path for elat, and the pin's provenance as the table records it."""
+    table = table_json(spec)
+    out = {}
+    for g in RUN4_GROUPS:
+        grp = table["groups"][g]
+        for m in grp["members"]:
+            src = ({"hpss_tar": grp["source"]["hpss"], "member": m["member"]} if g == "e5b"
+                   else {"pscratch": m["member"]})
+            out[m["dest"]] = {"source": src, "pin_provenance": m.get("pin")}
+    return out
+
+
+def stager_reasons(remote):
+    """Run 4: {dest: reason} from the stream's stager receipt's unstaged lists, for the record; {} if it has none or
+    cannot be read (a STOP has already said why)."""
+    try:
+        groups = json.loads(remote["RECEIPT.json"])["groups"]
+        return {u["dest"]: str(u.get("reason")) for grp in groups.values() for u in grp.get("unstaged", [])
+                if isinstance(u, dict) and isinstance(u.get("dest"), str)}
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return {}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--table", required=True)
@@ -423,16 +472,25 @@ def main(argv=None):
     os.umask(0o077)
     rec = {"schema": "stage0fetch-recv/1", "start": utc(), "table": a.table}
     got, bad, remote, state, fds = {}, [], {}, {}, {}
+    srcs = None                                               # run 4: {dest: source and pin provenance}
     try:
         groups, pins = load_table(a.table)
+        if any(g in RUN4_GROUPS for g in groups):
+            srcs = run4_sources(a.table)
         given = {g: getattr(a, f"dest_{g}") for g in DEST_GROUPS}
-        if sorted(g for g, d in given.items() if d is not None) != sorted(groups):
-            raise Refused(f"this table needs exactly --dest-{' and --dest-'.join(groups)}")
-        dests = {g: given[g] for g in groups}
+        need = list(dict.fromkeys(SHARED_DEST.get(g, g) for g in groups))   # the table's order, each option once
+        if sorted(g for g, d in given.items() if d is not None) != sorted(need):
+            raise Refused(f"this table needs exactly --dest-{' and --dest-'.join(need)}")
+        dests = {g: given[SHARED_DEST.get(g, g)] for g in groups}
+        opened = {}
         for g in groups:
-            fds[g] = check_dest(dests[g])
-        if len(groups) == 2 and os.path.samestat(os.fstat(fds[groups[0]]), os.fstat(fds[groups[1]])):
-            raise Refused("the two destinations are one directory")
+            key = SHARED_DEST.get(g, g)
+            if key not in opened:
+                opened[key] = check_dest(dests[g])        # run 4: the one shared destination is checked and opened ONCE
+            fds[g] = opened[key]
+        if len(need) == len(groups):                      # run 4's two groups share their one destination on purpose
+            if len(groups) == 2 and os.path.samestat(os.fstat(fds[groups[0]]), os.fstat(fds[groups[1]])):
+                raise Refused("the two destinations are one directory")
         rec["dests"] = dests
         receive(sys.stdin.buffer, pins, dests, fds, a.out, got, bad, remote, state, groups)
         miss = {g: sorted(d for d, (gg, _, _) in pins.items() if gg == g and d not in got) for g in groups}
@@ -476,6 +534,13 @@ def main(argv=None):
     received = [dict(x, path=x["path"][:-len(".verified")]) if x["dest"] in final else x for x in got.values()]
     rec.update(received=sorted(received, key=lambda x: x["dest"]), files=len(got),
                bytes=sum(x["bytes"] for x in got.values()), end=utc())
+    if srcs is not None:                                      # run 4: every file's source and pin provenance
+        reasons = stager_reasons(remote)
+        for x in rec["received"] + rec.get("bad", []):        # each a table dest (receive refuses any other name)
+            x.update(srcs[x["dest"]])
+        rec["unreceived"] = [dict(dest=d, **srcs[d], **({"stager_reason": reasons[d]} if d in reasons else {}))
+                             for d in sorted(srcs) if d not in got]   # named on a STOP too
+        rec["counts_for_item5"] = rec["verdict"] == "PASS"   # the director: only a PASS counts, never a PARTIAL
     try:
         write_new(os.path.join(a.out, "recv.json"), (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode())
     except OSError as exc:
@@ -488,6 +553,8 @@ def main(argv=None):
             print(f"note: a held name could not be removed: {f}", file=sys.stderr)
     print(f"{rec['verdict']} received {len(got)} files, {rec['bytes']} bytes"
           + (f": {rec['reason']}" if rec.get("reason") else ""), flush=True)
+    if srcs is not None and rec["verdict"] == "PARTIAL":
+        return 3                                              # run 4: a PARTIAL is recorded, and does not count
     return 0 if rec["verdict"] in ("PASS", "PARTIAL") else 2
 
 

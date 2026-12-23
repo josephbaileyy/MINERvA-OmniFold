@@ -1,0 +1,110 @@
+{
+ "assembly": {
+  "inputs": {
+   "path": "/home/agent/ens-build-closed-2/repo/docs/v2-assembly-inputs.json.txt",
+   "sha256": "b9434f1a0c42c5abdfe0419046085194d5d02f4b69d80e72b5529e2bc658b6b5"
+  },
+  "npz": {
+   "path": "/home/agent/ens-build-data/v2-assembly/real-2/assembly.npz",
+   "sha256": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88"
+  }
+ },
+ "central": {
+  "table": "/home/agent/ibu-chi-data/copyhome/central-20261222T053427Z/unpacked/ensemble-refree-leg-20261211/main/table/of_inputs_5d_v2.table.npz",
+  "weights": "/home/agent/ibu-chi-data/copyhome/central-20261222T053427Z/unpacked/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz"
+ },
+ "completeness_ruling": {
+  "path": "/home/agent/ens-build-closed-2/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-union-20261222/receipts/build-20261222/RULING-COMPLETENESS-1222.md",
+  "sha256": "a852a26b65659390b87cd2f9a510194435df49abe7d2d494babdde1308801b75"
+ },
+ "cresp": {
+  "inputs": {
+   "path": "/home/agent/ens-build-closed/runs/cresp-inputs.json.txt",
+   "sha256": "91ca6829dc60c70b7ea5d7b0a6eade40b4713886ee5b43398062446d5e6aa827"
+  },
+  "npz": {
+   "path": "/home/agent/ens-build-closed/runs/cresp/cresp.npz",
+   "sha256": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"
+  },
+  "run": {
+   "path": "/home/agent/ens-build-closed/runs/cresp/run.json",
+   "sha256": "6c898616d391f4df15c46dc5b9a47804121f7ab468454f61b11a176108e6aa44"
+  }
+ },
+ "definition": "139",
+ "empty": {
+  "path": "/home/agent/ens-build-closed-2/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-projection-20261222/run-139/empty/empty.json",
+  "sha256": "c4654203b19ca84f7caaa30021a05c1d69e078b15cb45305a1245ea9a5e15934"
+ },
+ "first_number_go": {
+  "path": "/home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/GO.md",
+  "sha256": "78ea0ea8b91ee05de140c3eb75c59e57fc16b86b63db14342fa6106c1914cd4e"
+ },
+ "inflation": {
+  "path": "/home/agent/infra247-closed/runs/vf-block/vf_block.npz",
+  "sha256": "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b"
+ },
+ "model_label": {
+  "path": "/home/agent/ens-build-closed-2/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+  "sha256": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc"
+ },
+ "models": {
+  "genie_mec": {
+   "product": "/home/agent/ens-build-data/models139-20261223/L-5D-PV_e_genie_mec.npz",
+   "side": "/home/agent/ibu-chi-data/copyhome/ms139-20261222T045637Z/unpacked/ensemble-ms139-20261218/main/ms139_genie_mec/ensemble-union/L-5D-PV_e_genie_mec.union.npz"
+  },
+  "gibuu": {
+   "product": "/home/agent/ens-build-data/models139-20261223/L-5D-PV_e_gibuu.npz",
+   "side": "/home/agent/ibu-chi-data/copyhome/ms139-20261222T045637Z/unpacked/ensemble-ms139-20261218/main/ms139_gibuu/ensemble-union/L-5D-PV_e_gibuu.union.npz"
+  },
+  "nuwro": {
+   "product": "/home/agent/ens-build-data/models139-20261223/L-5D-PV_e_nuwro.npz",
+   "side": "/home/agent/ibu-chi-data/copyhome/ms139-20261222T045637Z/unpacked/ensemble-ms139-20261218/main/ms139_nuwro/ensemble-union/L-5D-PV_e_nuwro.union.npz"
+  },
+  "tune_v1": {
+   "product": "/home/agent/ens-build-data/models139-20261223/L-5D-PV_e_tune_v1.npz",
+   "side": "/home/agent/ibu-chi-data/copyhome/ms139-20261222T045637Z/unpacked/ensemble-ms139-20261218/main/ms139_tune_v1/ensemble-union/L-5D-PV_e_tune_v1.union.npz"
+  }
+ },
+ "replay": {
+  "path": "/home/agent/ens-build-closed-2/repo/docs/orchestration/state/v2-5d-20261222/projection/replay.json.txt",
+  "sha256": "681b3e5997d7231b18994e9ff2348c7238057e9a0e49eb5ba2728467b372ed95"
+ },
+ "run_periods": {
+  "inputs": {
+   "path": "/home/agent/ens-build-closed/runs/periods-inputs.json.txt",
+   "sha256": "275baf45d122e34993d57f0a4b5701c9be551c153a319cb873f7e9a94ae636c3"
+  },
+  "readout": {
+   "path": "/home/agent/ens-build-closed/runs/run-periods.json",
+   "sha256": "9d468ca31026af138d90a4ed73ffb5711e7c53d17df7d5b7420f52044476199c"
+  }
+ },
+ "schema": "v2-projection-inputs/1",
+ "truths": {
+  "ALL": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/build-20261222/truth_ALL.union.npz",
+   "sha256": "0059a5a088e91bc4abfbb1819bf1ec82d0cbf9abf499b3a94706d79eebf4c063"
+  },
+  "PA": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PA.union.npz",
+   "sha256": "ee63628aea120118830c47c84c4fe25b2d54cf985552294a612cdb7fdceaaacb"
+  },
+  "PB": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PB.union.npz",
+   "sha256": "77001f71e1093c8b27659e6553e454bb99f855aeff717cf0122b2198580eab97"
+  },
+  "PC": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PC.union.npz",
+   "sha256": "419826948e575f8d305d19e27c896c2f92833170b3b2a6fae1548074b0287ed4"
+  },
+  "histograms": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/ptruth-20261222T092229Z/s.out",
+   "sha256": "1affc9c7b5ba5659ec5d938d4daaa41173e7c92cbd15bc2d654ee8cf9ef232ca"
+  },
+  "report": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/build-20261222/report.json",
+   "sha256": "09b8a3e54c69aa762bc94a3590befa5bbe1a2ffc309bf9adc9c45b66beddc559"
+  }
+ }
+}
