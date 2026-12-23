@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tarfile
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -1069,6 +1070,8 @@ def bound_repo(d):
         p = r / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(copy_tsv() if rel == mk.ATRISK else mk.m_blob(rel))   # the at-risk list: the stand-in's
+    (r / "outside/deep").mkdir(parents=True)
+    (r / "outside/deep/not-in-the-cone.txt").write_text("x\n")
     git(r, "add", "-A")
     git(r, "commit", "-q", "-m", "bound files")
     return r, git(r, "rev-parse", "HEAD").stdout.strip()
@@ -1134,6 +1137,36 @@ if os.path.exists(ov):
 print(raw if raw is not None else "   " + " ".join(f"{k}={v}" for k, v in vals.items()))
 sys.exit(rc)
 '''
+
+
+class Cone(unittest.TestCase):
+    """the sparse deploy holds what the jobs use (cone_check.py), and the generator refuses a CONE list git would reorder"""
+
+    def test_every_file_the_jobs_import_name_or_read_is_in_the_deploy(self):
+        import cone_check
+        lines = []
+        self.assertEqual(cone_check.static(out=lines.append), [], "\n".join(lines))
+        self.assertTrue(any(l.startswith("read: 14 reads") for l in lines), lines)
+
+    def test_a_folder_left_out_is_seen(self):
+        import cone_check
+        for gone in ("2d-unfolding", f"{mk.P5D}/fd/rounding-stability-20261106/pilot-fb/code7"):   # neither holds a bound file
+            with self.subTest(gone=gone):
+                self.assertFalse(any(b.startswith(gone + "/") for b in mk.BOUND))
+                self.assertTrue(cone_check.static([c for c in mk.CONE if c != gone], out=lambda *_: None))
+
+    def test_the_generator_refuses_an_unsorted_a_repeated_or_a_nested_folder(self):
+        text, bound = LOGIN.read_text(), {}
+        self.assertEqual(mk.CONE, sorted(set(mk.CONE)))
+        for cone in (mk.CONE[::-1], mk.CONE + mk.CONE[-1:], sorted(mk.CONE + [mk.CONE[0] + "/x"])):
+            with self.subTest(n=len(cone)), mock.patch.object(mk, "CONE", cone):
+                with self.assertRaisesRegex(SystemExit, "CONE is not a sorted list of separate folders"):
+                    mk.filled_login(text, bound, "0" * 64, "0" * 64)
+
+    def test_the_logins_block_is_the_list(self):
+        text = LOGIN.read_text()
+        i, j = text.index(mk.CBEGIN) + len(mk.CBEGIN), text.index(mk.CEND)
+        self.assertEqual(text[i:j].splitlines(), mk.CONE)
 
 
 @unittest.skipUnless(LINUX, "the login runs on NERSC Linux: GNU sha256sum --strict and O_NOATIME")
@@ -1321,6 +1354,72 @@ class Login(unittest.TestCase):
         self.assertIn(f"DEPLOY-OK M={self.m}", out)
         self.assertEqual(git(self.deploy, "rev-parse", "HEAD").stdout.strip(), self.m)
         self.assertIn("porcelain_ignored=0\n", out)
+        # the partial clone: the CONE list's folders, whole, and nothing of a folder outside them
+        self.assertIn(f"cone: the deploy holds the {len(mk.CONE)} folders of the CONE list", out)
+        self.assertEqual(git(self.deploy, "sparse-checkout", "list").stdout.splitlines(), mk.CONE)
+        self.assertEqual(git(self.src, "cat-file", "-t", "HEAD:outside/deep/not-in-the-cone.txt").stdout.strip(), "blob")
+        self.assertFalse((self.deploy / "outside").exists())
+        n = int(re.search(r"^deploy_inodes=(\d+) cap=3750$", out, re.M)[1])
+        self.assertEqual(n, 1 + sum(1 for _ in self.deploy.rglob("*")))
+        self.assertIn("pscratch after +1610612736 bytes and +3750 inodes, 30000 spare (one display unit added): "
+                      "space 17.741 of 18.400 TiB, inodes 8783750 of 9200000: ok", out)
+        self.assertEqual(git(self.deploy, "rev-parse", "origin/main").stdout.strip(), self.m)   # every object is there
+
+    def test_deploy_stops_over_its_file_cap(self):
+        text = self.login.read_text()
+        self.assertEqual(text.count("DEPLOY_CAP=3750\n"), 1)
+        rc, out = self.run_l("deploy")
+        self.assertEqual(rc, 0, out)
+        n = int(re.search(r"^deploy_inodes=(\d+) ", out, re.M)[1])
+        for cap, want in ((n, 0), (n - 1, 9)):
+            with self.subTest(cap=cap - n):
+                shutil.rmtree(self.deploy)
+                self.login.write_text(text.replace("DEPLOY_CAP=3750\n", f"DEPLOY_CAP={cap}\n"))
+                rc, out = self.run_l("deploy")
+                self.assertEqual(rc, want, out)
+                self.assertEqual(f"STOP: the deploy holds {n} files, over {cap}" in out, want == 9, out)
+                self.assertEqual("DEPLOY-OK" in out, want == 0, out)
+
+    def test_deploy_stops_on_an_old_git_and_on_the_quota_before_it_clones(self):
+        real = shutil.which("git", path="/usr/bin:/bin")
+        for v, want in (("2.35.9", 3), ("1.99.0", 3), ("2.36.0", 0), ("3.0.0", 0), ("nonsense", 3)):
+            with self.subTest(git=v):
+                shutil.rmtree(self.deploy, ignore_errors=True)
+                self.stub("bin/git", f'[ "$1" = --version ] && {{ echo "git version {v}"; exit 0; }}\nexec {real} "$@"')
+                rc, out = self.run_l("deploy")
+                self.assertEqual(rc, want, out)
+                self.assertEqual("is not 2.36 or later" in out, want == 3, out)
+                self.assertEqual(self.deploy.exists(), want == 0)
+        (self.d / "bin/git").unlink()
+        shutil.rmtree(self.deploy, ignore_errors=True)
+        self.showquota(self.quota_row(iu="9.16M"))
+        rc, out = self.run_l("deploy")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("inodes 9203750 of 9200000: over", out)
+        self.assertFalse(self.deploy.exists())
+
+    def test_every_mode_stops_on_other_folders_or_a_sparse_index(self):
+        """git status is clean in both cases, so only cone_ok can see them"""
+        self.deployed()
+        git(self.deploy, "sparse-checkout", "add", "outside/deep")
+        self.assertEqual(git(self.deploy, "status", "--porcelain").stdout, "")
+        for mode in ("queue", "pilot", "submit", "submit-fallback"):
+            with self.subTest(mode=mode):
+                rc, out = self.run_l(mode)
+                self.assertEqual(rc, 9, out)
+                self.assertIn("STOP: the deploy's folders are not the CONE list", out)
+        git(self.deploy, "sparse-checkout", "set", "--cone", "--sparse-index", *mk.CONE)
+        self.assertEqual(git(self.deploy, "status", "--porcelain").stdout, "")
+        rc, out = self.run_l("queue")
+        self.assertEqual(rc, 9, out)
+        self.assertIn("STOP: the deploy has a sparse index [true]", out)
+        self.assertEqual(self.ids(), [])
+
+    def test_the_cone_holds_every_bound_file_and_every_record_the_queue_reads(self):
+        parents = {"/".join(c.split("/")[:i]) for c in mk.CONE for i in range(len(c.split("/")) + 1)}
+        for rel in list(mk.BOUND) + list(self.queue_inputs):
+            d = rel.rpartition("/")[0]
+            self.assertTrue(d in parents or any(d.startswith(c + "/") for c in mk.CONE), "a file outside the cone")
 
     def test_deploy_stops_on_a_failed_ignored_status(self):
         """the porcelain_ignored count takes git's status first: a failed `status --ignored` STOPs, never prints 0"""
@@ -1565,7 +1664,7 @@ class Login(unittest.TestCase):
         rc, out = self.run_l("pilot")
         self.assertEqual((rc, "already queued" in out), (3, True), out)
         (self.d / "squeue-out").unlink()
-        self.showquota(self.quota_row(iu="8.99M"))
+        self.showquota(self.quota_row(iu="9.17M"))
         rc, out = self.run_l("pilot")
         self.assertEqual(rc, 6, out)
         self.showquota(REAL_SHOWQUOTA.read_text())
@@ -1936,78 +2035,96 @@ class Login(unittest.TestCase):
         self.assertEqual((rc, "STOP: input pins" in out), (4, True), out)
         self.assertEqual(self.ids(), [])
 
-    # the quota gate (login_t0.sh's, kept verbatim; each set's NEED is LR's ruling 5)
+    # the quota gate: login_t0.sh's reading of the table, against absolute limits (the director, 2026-12-23)
     def test_the_quota_gate_passes_on_the_real_showquota_with_each_sets_need(self):
         self.queued()
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 0, out)
         self.assertIn("|    pscratch |   17.73TiB |    20.00TiB |", out)
-        self.assertIn("pscratch after +3221225472 bytes and +12000 inodes (one display unit each side): space 88.76%, "
-                      "inodes 87.71% of quota (limit 90%): ok", out)
+        self.assertIn("pscratch after +3221225472 bytes and +12000 inodes, 30000 spare (one display unit added): "
+                      "space 17.743 of 18.400 TiB, inodes 8792000 of 9200000: ok", out)
         self.assertLess(out.index("ok\n"), out.index("Submitted batch job"))
         self.clear()
         self.main_done()
         rc, out = self.run_l("submit-fallback")
         self.assertEqual(rc, 0, out)
-        self.assertIn("pscratch after +536870912 bytes and +1500 inodes (one display unit each side): space 88.75%, "
-                      "inodes 87.60% of quota (limit 90%): ok", out)
+        self.assertIn("pscratch after +536870912 bytes and +1500 inodes, 0 spare (one display unit added): "
+                      "space 17.740 of 17.991 TiB, inodes 8751500 of 8991000: ok", out)
 
-    def test_each_set_carries_its_own_need(self):
+    def test_each_set_carries_its_own_need_and_limit(self):
         src = LOGIN.read_text()
         self.assertIn("MAIN_NEED_B=3221225472; MAIN_NEED_I=12000; FB_NEED_B=536870912; FB_NEED_I=1500\n", src)
-        self.assertEqual((3221225472, 536870912), (3 * 2**30, 2**29))
-        self.assertIn('quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I"\n  none_queued\n  submit fs4t1_prep', src)
-        self.assertIn('quota_ok "$FB_NEED_B" "$FB_NEED_I"\n  none_queued\n  submit fs4t1_run_fallback', src)
+        self.assertIn("DEPLOY_NEED_B=1610612736; DEPLOY_CAP=3750\n", src)
+        self.assertEqual((3221225472, 536870912, 1610612736), (3 * 2**30, 2**29, 3 * 2**29))
+        self.assertIn("T1_LIM=(20231013951078 9200000 30000); FB_LIM=(19781313695318 8991000 0) ", src)
+        self.assertEqual((20231013951078, 19781313695318), (184 * 2**40 // 10, 17991 * 2**40 // 1000))
+        self.assertEqual((19781313695318, 8991000), (90 * 1999 * 2**40 // 10**4, 90 * 999 * 10**4 // 100))   # the 90% rule's edge
+        self.assertIn('quota_ok "$DEPLOY_NEED_B" "$DEPLOY_CAP" "${T1_LIM[@]}"\n  git -c core.hooksPath=/dev/null clone', src)
+        self.assertIn('quota_ok "$FB_NEED_B" "$FB_NEED_I" "${T1_LIM[@]}"\n  none_queued\n  submit fs4t1_pilot', src)
+        self.assertIn('quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I" "${T1_LIM[@]}"\n  none_queued\n  submit fs4t1_prep', src)
+        self.assertIn('quota_ok "$FB_NEED_B" "$FB_NEED_I" "${FB_LIM[@]}"\n  none_queued\n  submit fs4t1_run_fallback', src)
+        self.assertEqual(len(re.findall(r"^ +quota_ok ", src, re.M)), 4)
 
-    def test_the_main_set_stops_on_inodes_the_fallback_passes(self):
-        """8.97M of 10.00M inodes: the fallback (+1500) 8981500 <= 8991000 submits; the main set (+12000) 8992000 STOPs"""
-        self.queued()
-        self.showquota(self.quota_row(iu="8.97M"))
-        rc, out = self.run_l("submit")
-        self.assertEqual(rc, 6, out)
-        self.assertIn("inodes 90.01% of quota (limit 90%): over", out)
-        self.assertEqual(self.ids(), [])
-        self.main_done()
-        rc, out = self.run_l("submit-fallback")
-        self.assertEqual(rc, 0, out)
-        self.assertIn("inodes 89.90% of quota (limit 90%): ok", out)   # 8981500 / 9990000 = 89.905, printed %.2f
+    def edges(self, mode, cases):
+        """each (figure, rc): the last printed figure that passes, and the next one"""
+        for kw, want in cases:
+            with self.subTest(mode=mode, **kw):
+                self.clear()
+                if mode == "deploy":
+                    shutil.rmtree(self.deploy, ignore_errors=True)
+                self.showquota(self.quota_row(**kw))
+                rc, out = self.run_l(mode)
+                self.assertEqual(rc, want, out)
+                self.assertEqual("TiB, inodes" in out and ": over" in out, want == 6, out)
+                if mode == "deploy":
+                    self.assertEqual(self.deploy.exists(), want == 0)
+                else:
+                    self.assertEqual(bool(self.ids()), want == 0)
 
     def test_the_quota_gate_edges_are_exact(self):
-        """exact integers, inclusive. Main inodes: 5.99K used of 20.01K gives 6000 + 12000 = 18000 = 90% of 20000; 6.00K
-        STOPs. Main space: 0MiB used, 3416MiB quota: 1 + 3072 MiB <= 90% of 3415; 3415MiB STOPs. Fallback inodes: 0.02K
-        of 1.71K: 30 + 1500 = 1530 = 90% of 1700; 0.03K STOPs. Fallback space: 571MiB passes, 570MiB STOPs"""
+        """used + one display unit + NEED + 30,000 spare <= 9,200,000 files, and used + one display unit + NEED <= 18.4 TiB
+        (18841.6 GiB), inclusive; the fallback <= 8,991,000 files and 17.991 TiB (18422.784 GiB)"""
+        self.edges("deploy", ((dict(iu="9166.24K"), 0), (dict(iu="9166.25K"), 6),
+                              (dict(su="18840.08GiB"), 0), (dict(su="18840.09GiB"), 6)))
+        self.showquota(REAL_SHOWQUOTA.read_text())
+        shutil.rmtree(self.deploy, ignore_errors=True)
         self.queued()
-        for kw, rc_want, words in ((dict(iu="5.99K", iq="20.01K"), 0, "inodes 90.00% of quota (limit 90%): ok"),
-                                   (dict(iu="6.00K", iq="20.01K"), 6, "over"),
-                                   (dict(su="0MiB", sq="3416MiB"), 0, "space 89.99%"),
-                                   (dict(su="0MiB", sq="3415MiB"), 6, "over")):
-            with self.subTest(main=kw):
-                self.clear()
+        self.edges("pilot", ((dict(iu="9168.4K"), 0), (dict(iu="9168.5K"), 6),
+                             (dict(su="18841.08GiB"), 0), (dict(su="18841.09GiB"), 6)))
+        self.edges("submit", ((dict(iu="9157K"), 0), (dict(iu="9158K"), 6),
+                              (dict(su="18838.58GiB"), 0), (dict(su="18838.59GiB"), 6)))
+        self.main_done()
+        self.edges("submit-fallback", ((dict(iu="8989.4K"), 0), (dict(iu="8989.5K"), 6),
+                                       (dict(su="18422.27GiB"), 0), (dict(su="18422.28GiB"), 6)))
+
+    def test_todays_figures_pass_for_the_three_steps_and_not_for_the_fallback(self):
+        """9.10M files and 18.23 TiB, read by cov2d on 2026-12-23T02:13Z"""
+        today = self.quota_row(su="18.23TiB", iu="9.10M")
+        self.showquota(today)
+        for mode in ("deploy", "queue", "pilot", "submit"):
+            rc, out = self.run_l(mode)
+            self.assertEqual(rc, 0, out)
+            self.clear()
+        self.main_done()
+        rc, out = self.run_l("submit-fallback")
+        self.assertEqual(rc, 6, out)
+        self.assertEqual(self.ids(), [])
+
+    def test_a_quota_under_the_one_the_limits_were_set_on_stops(self):
+        self.queued()
+        for kw in (dict(sq="19.99TiB"), dict(iq="9.99M"), dict(sq="19.00TiB", su="1.00TiB")):
+            with self.subTest(**kw):
                 self.showquota(self.quota_row(**kw))
                 rc, out = self.run_l("submit")
-                self.assertEqual(rc, rc_want, out)
-                self.assertIn(words, out)
-                self.assertEqual(bool(self.ids()), rc_want == 0)
-                for jid in self.ids():
-                    (self.d / f"sbatch-argv-{jid}").unlink()
-        self.main_done()
-        for kw, rc_want, words in ((dict(iu="0.02K", iq="1.71K"), 0, "inodes 90.00% of quota (limit 90%): ok"),
-                                   (dict(iu="0.03K", iq="1.71K"), 6, "over"),
-                                   (dict(su="0MiB", sq="571MiB"), 0, "space 90.00%"),
-                                   (dict(su="0MiB", sq="570MiB"), 6, "over")):
-            with self.subTest(fallback=kw):
-                self.clear()
-                self.showquota(self.quota_row(**kw))
-                rc, out = self.run_l("submit-fallback")
-                self.assertEqual(rc, rc_want, out)
-                self.assertIn(words, out)
-                self.assertEqual(bool(self.ids()), rc_want == 0)
+                self.assertEqual(rc, 6, out)
+                self.assertIn("quota is under 20 TiB or 10,000,000 files", out)
+                self.assertEqual(self.ids(), [])
 
     def test_the_quota_gate_refuses_before_any_sbatch(self):
         real = REAL_SHOWQUOTA.read_text()
         row = next(l for l in real.splitlines() if "pscratch" in l)
-        cases = [("space over (17.99TiB)", self.quota_row(su="17.99TiB"), 0, "over"),
-                 ("inodes over (8.99M)", self.quota_row(iu="8.99M"), 0, "over"),
+        cases = [("space over (18.39TiB)", self.quota_row(su="18.39TiB"), 0, "over"),
+                 ("inodes over (9.15M)", self.quota_row(iu="9.15M"), 0, "over"),
                  ("no pscratch row", real.replace(row + "\n", ""), 0, "0 pscratch rows, not 1"),
                  ("two pscratch rows", real.replace(row, row + "\n" + row), 0, "2 pscratch rows, not 1"),
                  ("showquota fails", real, 1, "showquota exited 1"),
@@ -2017,7 +2134,7 @@ class Login(unittest.TestCase):
                  ("an unknown used unit at 0.0%, a known quota (read6: the qunit fallback passes it)",
                   real.replace("17.73TiB", " 17.73TB").replace("88.7%", " 0.0%"), 0, "row not read"),
                  ("an unread figure", real.replace("17.73TiB", "n/a"), 0, "row not read"),
-                 ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "not above one display unit"),
+                 ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "quota is under 20 TiB"),
                  # read4 (A2): structure, bytes, range and agreement
                  ("a malformed row (read4)", real.replace(row, "garbage|pscratch|1GiB|20GiB|nonsense|1K|100K"), 0,
                   "row not read"),
@@ -2077,7 +2194,7 @@ class Login(unittest.TestCase):
                 self.stub("bin/showquota", body)
                 rc, out = self.run_l("submit")
                 self.assertEqual(rc, 0, out)
-                self.assertIn("space 88.76%, inodes 87.71% of quota (limit 90%): ok", out)
+                self.assertIn("space 17.743 of 18.400 TiB, inodes 8792000 of 9200000: ok", out)
                 self.assertTrue(self.ids())
                 self.clear()
         # read6's splice: stdout's row is 19.00TiB of 20.00TiB at 95% (over); a "0" and a "." written to stderr at the
@@ -2092,24 +2209,13 @@ class Login(unittest.TestCase):
         self.clear()
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 6, out)
-        self.assertIn("space 95.11%", out)
+        self.assertIn("space 19.013 of 18.400 TiB", out)
         self.assertEqual(self.ids(), [])
         self.stub("bin/showquota", 'cat "$D/showquota-out"; cat "$D/showquota-out" >&2; exit 0')
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 6, out)
         self.assertIn("table lines on stdout and stderr, not exactly one stream", out)
         self.assertEqual(self.ids(), [])
-
-    def test_the_space_percent_band_is_88_5_to_88_8_on_the_real_row(self):
-        """read5 (A2): the agreement check's tightest values on the real row (17.73TiB of 20.00TiB, each +-0.01, the
-        percent +-0.1): 88.5% and 88.8% pass; 88.4% and 88.9% stop (in test_the_quota_gate_refuses_before_any_sbatch)"""
-        real = REAL_SHOWQUOTA.read_text()
-        self.queued()
-        for p in ("88.5%", "88.8%"):
-            with self.subTest(percent=p):
-                self.showquota(real.replace("88.7%", p))
-                rc, out = self.run_l("submit")
-                self.assertEqual(rc, 0, out)
 
     def test_the_space_percent_band_is_88_5_to_88_8_on_the_real_row(self):
         """read5 (A2): the agreement check's tightest values on the real row (17.73TiB of 20.00TiB, each +-0.01, the
@@ -2127,13 +2233,13 @@ class Login(unittest.TestCase):
         """the gate is the parser's exit, not its words"""
         self.queued()
         w = self.d / "bin" / "npy"
-        w.write_text(f'#!/bin/bash\ncase "$4" in */showquota.out) echo "space 1.00%, inodes 1.00% of quota (limit 90%): ok";'
+        w.write_text(f'#!/bin/bash\ncase "$4" in */showquota.out) echo "space 1.000 of 18.400 TiB, inodes 1 of 9200000: ok";'
                      f' exit 2;; esac\nexec {sys.executable} "$@"\n')
         w.chmod(0o755)
         self.login.write_text(self.login.read_text().replace(f"NPY={sys.executable}\n", f"NPY={w}\n", 1))
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 6, out)
-        self.assertIn("STOP: pscratch quota: space 1.00%", out)
+        self.assertIn("STOP: pscratch quota: space 1.000", out)
         self.assertEqual(self.ids(), [])
 
     # submit-fallback
