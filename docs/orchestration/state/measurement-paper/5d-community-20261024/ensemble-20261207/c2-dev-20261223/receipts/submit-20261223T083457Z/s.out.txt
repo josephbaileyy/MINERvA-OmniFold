@@ -1,0 +1,8 @@
+host=login07 start=2026-12-23T08:35:00Z PW=/pscratch/sd/j/josephrb/c2dev-20261223T043513Z
+squeue: [63742214 met_dry PENDING;]
+m3246_g             2322.5            90000.0    170271.5     180000.0
+scratch room: [1898986348 890012] KiB and files
+pinned inputs: 2 listed, 0 missing
+63747484|c2dev_smoke|PENDING
+SUBMITTED job=63747484 PW=/pscratch/sd/j/josephrb/c2dev-20261223T043513Z stage=smoke
+end=2026-12-23T08:35:14Z rc=0

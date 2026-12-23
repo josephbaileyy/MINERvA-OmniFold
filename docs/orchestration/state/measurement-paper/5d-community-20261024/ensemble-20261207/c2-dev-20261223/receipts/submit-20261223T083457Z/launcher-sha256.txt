@@ -1,0 +1,1 @@
+5ca19d16a545465fc49b772e2f2606a9b878221812996c8ba4e62f72e0f18eb4  /tmp/claude-1000/s/712542524913/scratchpad/smoke/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c2-dev-20261223/connect_smoke.sh
