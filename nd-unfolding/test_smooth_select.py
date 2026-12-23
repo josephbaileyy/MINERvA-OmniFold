@@ -31,7 +31,15 @@ FULL = ss.frozen()
 CELLS = sorted({int(np.flatnonzero(u)[0]) for u in FULL["U"]})  # few cells that give every functional a value; the products hold these
 FZ = {**FULL, "U": FULL["U"][:, CELLS]}
 SMALL = 1e-60  # a truth so small that no pull matters
-Z = np.tile([1.0, -1.0], 10) * math.sqrt(19 / 20)  # 20 seeds: mean 0, standard deviation 1
+
+
+def spread(n):
+    """n different numbers with mean 0 and standard deviation 1."""
+    z = np.arange(n) - (n - 1) / 2
+    return z / z.std(ddof=1)
+
+
+Z = spread(20)
 MED = {k: FZ["b0"]["B0_reference_s5n"][k]["ew_median_abs_pct"] / 100 for k in ("eavail", "q3")}
 MAX = {k: FZ["b0"]["B0_reference_s5n"][k]["ew_max_abs_pct"] / 100 for k in ("eavail", "q3")}
 
@@ -197,7 +205,7 @@ class K1Test(Base):
         rec = got["pass.json"]
         record = p / "dev/D256_c0.01/k1/nominal_a0_s700007.npz.refused.json"
         self.assertEqual(rec["pass"], [n for n in sd.NAMES if want[n] == "pass"])
-        self.assertEqual(rec["refused"], {"D256_c0.01_k1_s700007": sha(record)})
+        self.assertEqual(rec["refused"], {"D256_c0.01_k1_s700007": {"sha256": sha(record), "slurm_job": "123"}})
         self.assertEqual(rec["b0_reference"], "rerun")  # this B0 is not the receipt's
         self.assertEqual(got["table.json"]["settings"]["D64_c0.001"]["overlap_paths"], {"subsample": 20})
         self.assertNotIn("selection.json", got)
@@ -252,6 +260,7 @@ class K1Test(Base):
         not_max_iter = {"other refusal": {"stderr": "SmoothRefusal: threads differs from the pinned manifest\n"},
                         "the fit's text only": {"stderr": "srff_refine.SRFFRefusal: L-BFGS-B reached max_iter\n"},
                         "C3P's text": {"stderr": "SmoothRefusal: L-BFGS-B stopped at max_iter\n"}, "no log": {"stderr": None},
+                        "another error after it": {"stderr": "SmoothRefusal: L-BFGS-B reached max_iter\nOSError: disk full\n"},
                         "inside a line": {"stderr": "note: SmoothRefusal: L-BFGS-B reached max_iter\n"},
                         "exit code": {"exit_code": 137}, "queue": {"queue_sha256": "0" * 64}, "config": {"config_sha256": "0" * 64},
                         "code": {"code_sha256": {**self.code, "srff_refine.py": "0" * 64}}, "row": {"row": ["x"]}, "extra": {"note": 1},
@@ -310,7 +319,7 @@ class K1Test(Base):
         cases += [(c2, {"refinement": {**ref, "identity": {**ident, "overlap_path": "axis_gap"}}}, "overlap_path"),
                   (c2, {"refinement": {**ref, "ran": False}}, "in refinement"),
                   (c2, {"refinement": {**ref, "classifier_params": {**ref["classifier_params"], "tol": 1e-6}}}, "classifier_params"),
-                  (c2, {"refinement": {"ran": True}}, "not a readable product"), (c2, {"experiment": {"n": 1}}, "different experiment"),
+                  (c2, {"refinement": {"ran": True}}, "not a readable product"), (c2, {"experiment": {"n": 1}}, "different experiment"), (c2, {"experiment": [1]}, "refinement"),
                   (b0, {"refinement": ref}, "identity"), (b0, {"code_sha256": code}, "code_sha256")]
         for row, change, why in cases:
             path = p / sd.row_product(row)[len(ROOT) + 1:]
@@ -326,17 +335,71 @@ class K1Test(Base):
         self.refuses(self.sums(p), "in shape")
         self.product(path, c2, t.astype(np.float32), t)
         self.refuses(self.sums(p), "number type")
+        self.product(path, c2, t, t, shape=[float(len(t))])
+        self.refuses(self.sums(p), "shape")
         self.product(path, c2, t + 1j * np.nan, t)
         self.refuses(self.sums(p), "number type")
-        self.product(path, c2, t * 1.001, t)
-        swapped = path.read_bytes()
-        self.product(path, c2, t, t)
-        with mock.patch.object(ss, "checked", side_effect=lambda *a, _c=ss.checked: (_c(*a), path.write_bytes(swapped))[0]):
-            self.refuses(self.sums(p), "changed while it was being read")
         other = t.copy()
         other[0] *= 1 + 1e-12
         self.product(path, c2, t, other)
         self.refuses(self.sums(p), "different experiment")
+
+    def test_damaged_files_and_repeated_numbers(self):
+        q = self.queue()
+        p = self.fill(q, lambda r, i: 0.001 * Z[i])
+        path = p / "dev/D64_c0.001/k1/nominal_a0_s700003.npz"
+        keep = path.read_bytes()
+        middle = bytearray(keep)
+        middle[60:90] = b"x" * 30
+        for label, raw in {"half": keep[:len(keep) // 2], "empty": b"", "damaged": bytes(middle), "text": b"no archive"}.items():
+            path.write_bytes(raw)
+            with self.subTest(label):
+                self.refuses(self.sums(p), "D64_c0.001_k1_s700003: this row's file is not a readable product")
+        rows = {r[0]: r for r in ss.rows_of({"queue.tsv": (q / "queue.tsv").read_bytes()})}
+        t = truth()
+        self.product(path, rows["D64_c0.001_k1_s700003"], t * (1 + 0.001 * Z[4]), t)  # seed 700004's numbers under 700003's name
+        self.refuses(self.sums(p), "D64_c0.001_k1_s700004 holds the same numbers as D64_c0.001_k1_s700003")
+        path.unlink()
+        Path(f"{path}.refused.json").write_text("[" * 100000)
+        self.refuses(self.sums(p), "is not JSON")
+
+    def test_a_result_swapped_during_the_read(self):
+        """Another fetch replaces the products, or the products and their list, while k1 reads. In the pinned products D64_c0.01 fails K1; in the others it
+        passes. Whatever is replaced before it was read is refused; whatever is replaced afterwards changes nothing."""
+        q = self.queue()
+        pinned = self.fill(q, lambda r, i: 0.001 * Z[i] + (0.001 if r.startswith("D64_c0.01_") else 0))
+        others = self.fill(q, lambda r, i: 0.001 * Z[i])
+        want = self.k1(pinned)[1]
+        self.assertEqual((want["table.json"]["settings"]["D64_c0.01"]["K1"], self.k1(others)[1]["table.json"]["settings"]["D64_c0.01"]["K1"]), ("fail", "pass"))
+        args = ["k1", "--sums", sha(pinned / "SHA256SUMS")]
+        real, n_files = sd.read, len(list(pinned.rglob("*.npz")))
+        for with_list in (False, True):
+            for after in (0, 1, 57, n_files - 1, n_files, n_files + 1):  # so many files of the folder were read when the swap comes
+                here = Path(tempfile.mkdtemp(dir=self.dir)) / "p"
+                shutil.copytree(pinned, here)
+                seen = []
+
+                def read(path):
+                    if Path(path).is_relative_to(here):
+                        if len(seen) == after:
+                            swap()
+                        seen.append(path)
+                    return real(path)
+
+                def swap():
+                    for f in others.rglob("*"):
+                        if f.is_file() and (with_list or f.name != "SHA256SUMS"):
+                            shutil.copy(f, here / f.relative_to(others))
+                checked = lambda *a: (after == n_files + 1 and swap(), real_checked(*a))[1]  # noqa: E731
+                real_checked = ss.checked
+                with self.subTest(with_list=with_list, after=after), mock.patch.object(sd, "read", read), mock.patch.object(ss, "checked", checked):
+                    _, got, err = self.run_select(*args, "--products", here)
+                    self.assertEqual(len(seen), n_files + 1 if after > n_files or not err else len(seen))
+                    if after > n_files:
+                        self.assertEqual(got, want)
+                    else:
+                        self.assertEqual(got, {})
+                        self.assertRegex(err, "SHA256SUMS does not hash" if with_list and after == 0 else "does not hash as its SHA256SUMS says")
 
     def test_not_finite(self):
         q = self.queue()
@@ -353,8 +416,10 @@ class K1Test(Base):
             self.refuses(self.sums(p), "not finite")
         path.write_bytes(keep)
         self.assertIn("pass.json", self.k1(self.sums(p))[1])
-        self.refuses(self.fill(q, lambda r, i: 0.0), "a standard error is 0")
-        self.refuses(self.fill(q, lambda r, i: 0.001 * Z[i], 0.0), "not finite")  # a truth of 0: every residual is NaN
+        self.refuses(self.fill(q, lambda r, i: 0.0), "holds the same numbers as")
+        still = FZ["U"][29] != 0  # the cells of one functional: 20 equal residuals there, while the others spread
+        self.refuses(self.fill(q, lambda r, i: np.where(still, 0.003, 0.001 * Z[i])), "K1: a functional has no spread")
+        self.refuses(self.fill(q, lambda r, i: 0.001 * Z[i], np.where(still, 0.0, 1.0)), "not finite")  # a truth of 0 in one functional: NaN
 
     def test_b0_check(self):
         old = {"max_abs_t": 9.0, "n_abs_t_gt_3.6": 56, "ew_median_abs_pct": 1.0, "ew_max_abs_pct": 2.0, "all_max_abs_pct": 3.0}
@@ -398,7 +463,7 @@ class K23Test(Base):
         self.assertEqual(table["D64_c0.0001"]["K2"], "not run: K1 did not pass")
         self.assertEqual(table["B0"]["K2_reference"], {"n": 60, "ew_median_abs_pct": 100 * MED["eavail"], "ew_max_abs_pct": 100 * MAX["eavail"]})
         for k, which in (("K2", 0), ("K3", 1)):
-            for fault in ((bad, 1), (1, bad)):
+            for fault in ((bad, 1), (1, bad), (-bad, 1), (1, -bad)):
                 pair = [(1, 1), (1, 1)]
                 pair[which] = fault
                 table, sel = self.settings({"D64_c0.01": pair})
@@ -413,7 +478,7 @@ class K23Test(Base):
         out, got, _ = self.k23(self.out1, self.p1, p)
         record = next(p.glob("dev/D64_c0.01/k3/*.refused.json"))
         want = {"products_sha256sums": sha(p / "SHA256SUMS"), "sha256sums": sha(self.q2 / "SHA256SUMS"),
-                "refused": {"D64_c0.01_k3_s702005": sha(record)}}
+                "refused": {"D64_c0.01_k3_s702005": {"sha256": sha(record), "slurm_job": "123"}}}
         self.assertEqual(got["table.json"]["k23_record"], want)
         self.assertEqual((got["selection.json"]["table_sha256"], got["selection.json"]["k1_products_sha256sums"]),
                          (sha(out / "table.json"), sha(self.p1 / "SHA256SUMS")))
@@ -435,6 +500,28 @@ class K23Test(Base):
         path.unlink()
         self.refuses(self.sums(p), "does not list exactly this K2/K3 queue's outputs", run)
 
+    def test_the_ratio_file_is_checked(self):
+        p = self.fill(self.q2, self.rel({}), SMALL)
+        with mock.patch.object(sd, "eavail_check", side_effect=sd.DevRefusal("another ratio")):
+            self.refuses(p, "another ratio", lambda x: self.k23(self.out1, self.p1, x))
+
+    def test_products_swapped_after_the_read_change_nothing(self):
+        """The attack that selected D64_c0.01 instead of D128_c0.01: products and list replaced between the checks and the numbers."""
+        bad = ((1.2, 1), (1, 1))
+        pinned = self.fill(self.q2, self.rel({"D64_c0.01": bad, "D64_c0.001": bad}), SMALL)
+        others = self.fill(self.q2, self.rel({}), SMALL)
+        real, calls = ss.checked, []
+
+        def checked(*a):
+            calls.append(1)
+            if len(calls) == 2:  # the K2 and K3 products
+                shutil.copytree(others, pinned, dirs_exist_ok=True)
+            return real(*a)
+        with mock.patch.object(ss, "checked", checked):
+            got = self.k23(self.out1, self.p1, pinned)[1]
+        self.assertEqual((len(calls), got["selection.json"]["selected"]), (2, "D128_c0.01"))
+        self.assertEqual(self.k23(self.out1, self.p1, pinned)[1]["selection.json"]["selected"], "D64_c0.01")
+
     def test_pass_record_must_follow_from_the_products(self):
         p = self.fill(self.q2, self.rel({}), SMALL)
         rec = json.loads((self.out1 / "pass.json").read_text())
@@ -445,6 +532,7 @@ class K23Test(Base):
         self.old["K1"]["B0_same_seeds"]["max_abs_t"] *= 1 + 1e-5
         out, got, _ = self.k1(self.p1)
         self.assertEqual(got["pass.json"]["b0_reference"], "rerun")
+        self.assertEqual([[w in n for w in ("iterations", "20", "60", "No limit changes")] for n in got["table.json"]["notes"]], [[True, False, False, False], [False, True, True, True]])
         self.q2, self.out1 = self.queue(*self.after(out, self.p1)), out
         half = ((0.5, 0.5), (0.5, 0.5))
         table, sel = self.settings({"B0": half, "D64_c0.01": ((0.56, 0.5), (0.5, 0.5)), "D64_c0.001": ((0.54, 0.54), (0.54, 0.54))})
@@ -471,7 +559,7 @@ class ProbesTest(Base):
                                  "perm2": ["--permute-seed", "2"], "b1": ["--bootstrap-seeds", "1:1"]})
         self.assertEqual(sd.row_product(rows[-1]), f"{ROOT}/dev/D64_c0.01/k5/b100/boot_b100.npz")
         base = 0.001 * Z[0]
-        boot = {f"D64_c0.01_k5_b{b}": base + 0.002 * (-1) ** b * math.sqrt(99 / 100) for b in range(1, 101)}  # standard deviation 0.002
+        boot = {f"D64_c0.01_k5_b{b}": base + 0.002 * spread(100)[b - 1] for b in range(1, 101)}  # standard deviation 0.002
         moves = {"D64_c0.01_k4_seed43": base + 0.00008, "D64_c0.01_k4_perm1": base - 0.00012}
 
         def run(change=None, scale=1e-42):
@@ -494,12 +582,15 @@ class ProbesTest(Base):
         victim = p / "dev/D64_c0.01/k5/b7/boot_b7.npz"
         victim.unlink()
         self.refuses(self.sums(p), "does not list exactly this K4/K5", go)
-        self.refuses(run({r: base for r in boot})[0], "a sigma is 0", go)
+        self.refuses(run({r: base for r in boot})[0], "holds the same numbers as", go)
+        still = FZ["U"][29] != 0
+        self.refuses(run({r: np.where(still, base, v) for r, v in boot.items()})[0], "a sigma is 0", go)
+        self.assertEqual((doc["selection_sha256"], json.loads((qdir / "queue.json").read_text())["selection_sha256"]), (sel[-64:], sel[-64:]))
         self.refuses(run({"D64_c0.01_k5_b7": np.nan})[0], "not finite", go)
         self.refuses(run({"D64_c0.01_k4_perm2": np.nan})[0], "not finite", go)
         near = go(run({"D64_c0.01_k4_seed43": base, "D64_c0.01_k4_perm1": base + 0.00009})[0])[1]["probes.json"]["K4"]
         self.assertTrue(near["within_limit"])
-        self.refuses(run({r: base + 1e-13 * (-1) ** i for i, r in enumerate(boot)} | {"D64_c0.01_k4_seed43": 1e300})[0], "not finite", go)
+        self.refuses(run({r: base + 1e-13 * i for i, r in enumerate(boot)} | {"D64_c0.01_k4_seed43": 1e300})[0], "not finite", go)
         off = run()[0]
         row = next(r for r in rows if r[0] == "D64_c0.01_k5_b7")
         t = truth(1e-42)
@@ -515,10 +606,14 @@ class ProbesTest(Base):
         path.write_text(json.dumps({**stop, "k1_products_sha256sums": sha(less / "SHA256SUMS")}))
         self.refuses(p, "has a refused K1 row", lambda x: self.run_select(
             "probes", "--products", less, "--selection", f"{path}:{sha(path)}", "--probe-products", x, "--probe-sums", sha(x / "SHA256SUMS")))
-        for change in ({"selected": None}, {"config_sha256": "0" * 64}, {"account": "m5425"}, {"note": 1}):
+        for change in ({"selected": None}, {"config_sha256": "0" * 64}, {"account": "m5425"}, {"note": 1}, {"eligible": []}, {"eligible": "all"}, {"eligible": None},
+                       {"eligible": ["D64_c0.001", "D64_c0.01"]}, {"eligible": ["D64_c0.01", "D128_c0.0001", "D128_c0.01"]}, {"selected": "D256_c0.001"}):
             path = self.dir / "sel.json"
             path.write_text(json.dumps({**stop, **change}))
             self.refuses(p, "selects no setting", lambda x: self.run_select("probes-queue", "--selection", f"{path}:{sha(path)}"))
+        for text, why in (("[]", "selects no setting"), ("{", "is not JSON")):
+            path.write_text(text)
+            self.refuses(p, why, lambda x: self.run_select("probes-queue", "--selection", f"{path}:{sha(path)}"))
 
 
 class SmallRulesTest(unittest.TestCase):
@@ -531,6 +626,44 @@ class SmallRulesTest(unittest.TestCase):
                 with self.subTest(k, v=v):
                     self.assertIs(ss.b0_is_the_old_one({**old, k: v}, receipt), want)
         self.assertFalse(ss.b0_is_the_old_one({**old, "n_abs_t_gt_3.6": 1}, receipt))
+
+    def test_the_limits_themselves(self):
+        """At a limit a setting passes; the next number above it fails, with either sign. K1 looks at all 153 functionals."""
+        crit = FULL["crit"]["C3"]
+        limits = crit["t_crit"], crit["mean_pull_max"], crit["t_with_pull"]
+        self.assertEqual(limits, (3.6, 0.5, 3.0))
+        up = lambda v: float(np.nextafter(v, 9))  # noqa: E731
+        for t, pull, want in ((3.6, 0.0, True), (up(3.6), 0.0, False), (up(3.0), 0.5, True), (3.0, up(0.5), True), (up(3.0), up(0.5), False)):
+            for sign in (1, -1):
+                for at in (0, 41, 42, 152):
+                    pt = {"t": np.zeros(153), "mean_pull": np.zeros(153)}
+                    pt["t"][at], pt["mean_pull"][at] = sign * t, sign * pull
+                    with self.subTest(t=t, pull=pull, sign=sign, at=at):
+                        self.assertIs(ss.ac.c3(pt, crit)["pass"], want)
+        ref = {"ew_median_abs_pct": 0.7, "ew_max_abs_pct": 3.1}
+        edge = {k: 1.1 * v for k, v in ref.items()}
+        self.assertEqual(FULL["crit"]["departure_not_worse_relative"], 0.1)
+        self.assertTrue(ss.not_worse(edge, ref, 0.1))
+        for k in ref:
+            self.assertFalse(ss.not_worse({**edge, k: up(edge[k])}, ref, 0.1))
+        old = {"n_abs_t_gt_3.6": 0, **{k: 0.0 for k in ss.B0_COMPARED}}  # a tolerance of 0: equal numbers agree
+        self.assertTrue(ss.b0_is_the_old_one(dict(old), {"K1": {"B0_same_seeds": old}}))
+
+    def test_which_functionals_count(self):
+        """A bias in one functional: K1 sees it in any of the 153, the median and maximum of K2 and K3 only in the first 42, whatever its sign."""
+        fz = {"U": np.eye(153)}
+        for at, counts in ((0, True), (41, True), (42, False), (152, False)):
+            for sign in (1, -1):
+                raws = []
+                for i in range(20):
+                    x = 1 + 0.001 * Z[i] + sign * 0.5 * (np.arange(153) == at)
+                    stream = io.BytesIO()
+                    np.savez(stream, xsec_flat=x, xtrue_flat=np.ones(153), meta="{}")
+                    raws.append(stream.getvalue())
+                pt = ss.point("a test", raws, fz, np.ones(153))
+                with self.subTest(at=at, sign=sign):
+                    self.assertAlmostEqual(pt["summary"]["ew_max_abs_pct"], 50.0 if counts else 0.0, 9)
+                    self.assertFalse(ss.ac.c3(pt, FULL["crit"]["C3"])["pass"])
 
     def test_two_rows_with_one_output(self):
         with tempfile.TemporaryDirectory() as d:
@@ -591,6 +724,7 @@ def main(argv=None):
         fit = lambda n, threads=1: self.FIT.replace("MAX_ITER", str(n)).replace("THREADS", str(threads))  # noqa: E731
         others = {"wrong threads": (fit(1, 2), 1), "a crash": ("def main():\n    import os; os.kill(os.getpid(), 9)\n", 137),
                   "text, other code": ('def main():\n    print("SmoothRefusal: L-BFGS-B reached max_iter", file=sys.stderr); return 4\n', 4),
+                  "another error after the text": (fit(1).replace("raise SmoothRefusal(str(exc)) from exc", "print(f'SmoothRefusal: {exc}', file=sys.stderr); raise KeyError(1)"), 1),
                   "program changed meanwhile": (fit(1).replace("    try:", "    open(__file__, 'a').write('#')\n    try:"), 1),
                   "product there": (fit(1).replace("    try:", "    Path(sys.argv[-1]).parent.mkdir(parents=True); Path(sys.argv[-1]).write_text('p')\n    try:"), 1)}
         for label, (main, want) in others.items():
@@ -600,15 +734,42 @@ def main(argv=None):
         shutil.rmtree(self.dir / "root")
         self.assertEqual(self.run_row(fit(1), [*self.row[:10], "--bootstrap-seeds", "1:1", "--out", str(self.out)])[0], 1)
         self.assertFalse((self.dir / "root").exists())
+        b0 = self.dir / "nd-unfolding/s5e_candidate.py"
+        real = b0.read_bytes()
+        b0.write_text('import sys\nprint("SmoothRefusal: L-BFGS-B reached max_iter", file=sys.stderr)\nsys.exit(1)\n')  # B0 has no such refusal
+        self.assertEqual(self.run_row(fit(1), [*self.row[:2], "s5e_candidate.py", *self.row[3:]])[0], 1)
+        self.assertFalse((self.dir / "root").exists())
+        b0.write_bytes(real)
+        with self.assertRaisesRegex(sd.DevRefusal, "not one runnable row"):  # the queue can name two programs only
+            self.run_row(fit(1), [*self.row[:2], "s5n_pseudo.py", *self.row[3:]])
+        for job in ("", "none"):
+            with self.subTest(job=job), mock.patch.dict(os.environ, {"SLURM_JOB_ID": job}), self.assertRaisesRegex(sd.DevRefusal, "only in a Slurm job"):
+                self.run_row(fit(1))
+
+        def half(path, data):
+            with open(path, "wb") as stream:
+                stream.write(data[:300])
+            raise OSError("disk full")
+        with mock.patch.object(Path, "write_bytes", half), self.assertRaisesRegex(OSError, "disk full"):  # no half record, and the row can run again
+            self.run_row(fit(1))
+        self.assertFalse(record.exists())
         rc, queue = self.run_row(fit(1))
-        self.assertEqual(rc, 1, self.said)
+        self.assertEqual((rc, [f.name for f in record.parent.iterdir()]), (1, [record.name]), self.said)
         doc = json.loads(record.read_text())
         self.assertEqual((doc["exit_code"], doc["refusal"], doc["config_sha256"], doc["queue_sha256"], doc["row"]), (1, "L-BFGS-B reached max_iter", "d" * 64, sha(queue), self.row))
         self.assertEqual(doc["code_sha256"]["smooth_candidate.py"], sha(self.program))
         self.assertEqual(doc["stderr"], self.said)
         (self.dir / "root/SHA256SUMS").write_text(f"{sha(record)}  dev/x/k1/p.npz.refused.json\n")  # and the reader takes it
         check = lambda: sd.k1_products_check(self.dir / "root", sha(self.dir / "root/SHA256SUMS"), queue.read_bytes(), str(self.dir / "root"))  # noqa: E731
-        self.assertEqual(check(), ({}, {"x_k1_s1": sha(record)}))
+        self.assertEqual(check(), ({}, {"x_k1_s1": {"sha256": sha(record), "slurm_job": "123"}}))
+        boot = ["x_k5_b1", *self.row[1:10], "--bootstrap-seeds", "1:1", "--out", str(self.dir / "boot/dev/k5")]  # a bootstrap has no such refusal
+        tsv = ("\t".join(boot) + "\n").encode()
+        there = self.dir / "boot/dev/k5/boot_b1.npz.refused.json"
+        there.parent.mkdir(parents=True)
+        there.write_bytes(sd.dump({**sd.refused_record(boot, hashlib.sha256(tsv).hexdigest(), sd.code_sha256()), "slurm_job": "123", "stderr": self.said}))
+        (self.dir / "boot/SHA256SUMS").write_text(f"{sha(there)}  dev/k5/boot_b1.npz.refused.json\n")
+        with self.assertRaisesRegex(sd.DevRefusal, "is not this row's record of a max_iter refusal"):
+            sd.k1_products_check(self.dir / "boot", sha(self.dir / "boot/SHA256SUMS"), tsv, str(self.dir / "boot"))
         with self.assertRaisesRegex(sd.DevRefusal, "a row runs once"):
             self.run_row(fit(1))
         record.unlink()
@@ -667,7 +828,7 @@ class LGBMRegressor(LGBMClassifier):
         (d / "stubs/lightgbm.py").write_text(self.LIGHTGBM)
         (d / "stubs/ROOT.py").write_text("class _Any:\n    def __getattr__(self, n): return _Any()\n    def __call__(self, *a, **k): return _Any()\n"
                                          "def __getattr__(n): return _Any()\n")
-        env = {**os.environ, "PYTHONPATH": str(d / "stubs"), **{v: "32" for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}}
+        env = {**os.environ, "PYTHONPATH": str(d / "stubs"), "SLURM_JOB_ID": "123", **{v: "32" for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}}
 
         def run(program, *args):
             got = subprocess.run([sys.executable, "-B", str(ND / program), *map(str, args)], env=env, cwd=d, capture_output=True, text=True)
@@ -682,13 +843,13 @@ class LGBMRegressor(LGBMClassifier):
         q = {"build": build, "root": str(d / "root"), "account": "m3246_g", "prep_sha": prep_sha}
         nm = "D64_c0.01"
         k23 = build("m3246_g", None, {"pass": [nm], "b0_reference": "rerun", "k1_products_sha256sums": None})
-        rows = {r[0]: r for r in ss.rows_of(build("m3246_g")) + ss.rows_of(k23) + ss.rows_of(ss.probe_queue(q, nm))}
+        rows = {r[0]: r for r in ss.rows_of(build("m3246_g")) + ss.rows_of(k23) + ss.rows_of(ss.probe_queue(q, nm, "0" * 64))}
         some = [f"{nm}_k1_s700000", "B0_k1_s700000", f"{nm}_k2_s701001", "B0_k3_s702000", f"{nm}_k4_seed43", f"{nm}_k4_perm1", f"{nm}_k5_b7"]
         queue = d / "queue.tsv"
         queue.write_text("".join("\t".join(rows[r]) + "\n" for r in some))
         for r in some:
             run("smooth_dev.py", "run-row", "--queue", f"{queue}:{sha(queue)}", "--row", r)
-        files = {r: Path(sd.row_product(rows[r])) for r in some}
+        files = {r: Path(sd.row_product(rows[r])).read_bytes() for r in some}
         metas = ss.checked(files, [rows[r] for r in some], prep, {"U": np.zeros((1, int(np.prod(shape))))})
         self.assertEqual(list(metas), some)
         self.assertFalse(list(d.rglob("*.refused.json")))
@@ -698,7 +859,7 @@ class LGBMRegressor(LGBMClassifier):
         for r in some[:2]:
             direct = d / f"direct_{r}.npz"
             run(rows[r][2], *rows[r][3:-1], direct)
-            with np.load(files[r]) as a, np.load(direct) as b:
+            with np.load(io.BytesIO(files[r])) as a, np.load(direct) as b:
                 self.assertEqual(sorted(a.files), sorted(b.files))
                 for k in ("xsec_flat", "xtrue_flat", "shape"):
                     self.assertEqual((a[k].dtype, a[k].tobytes()), (b[k].dtype, b[k].tobytes()))

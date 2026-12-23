@@ -5,7 +5,7 @@
     smooth_dev.py queue --prep P:H --npz P --bkg P --root R --out DIR [--config-dir ABS] [--after-k1 P:H --k1-products DIR --repo ABS]
     smooth_dev.py run-row --queue P:H --row ID
 
-``manifests`` is the prep step (its own NERSC GO). From the background dump in the nominal window it takes the template rows
+``manifests`` is the prep step (its own NERSC GO, or here on ruling C2-GRID-LOCAL-1223). From the background dump in the nominal window it takes the template rows
 (smooth_candidate.template_rows; n_rows is M1's pinned simulation-side N_ROWS, SMOOTH-CONSTANTS-1221: no data
 count or value is kept, logged or written), writes the nine §6.2 grid manifests and prep.json. The
 manifests' sha256s, the command and the input pins are committed before the development GO's driver sha is sent (LR Q1);
@@ -71,6 +71,7 @@ SMOKE_CELLS = ("D64_c0.001", "D128_c0.001", "D256_c0.001", "B0")
 SIGMA_SHA256 = "1ef4096c39e2cfb2ded7d7e70c649eebcea09fbd0b31dca97e7b9d16c9878526"  # s5n/stage1/dev_receipt.json
 NAMES_SHA256 = "84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c"  # s5e/cand/assess_receipt.json
 N_FUNCTIONALS = 153
+N_AXES = 5
 SIGMA_REPLICAS = 200
 PREP_SCHEMA = "smooth-dev-prep/1"
 QUEUE_SCHEMA = "smooth-dev-queue/1"
@@ -108,13 +109,29 @@ def sha256_path(path) -> str:
         raise DevRefusal(f"cannot hash {path}") from exc
 
 
-def pinned(spec: str) -> tuple[Path, str]:
+def read(path) -> bytes:
+    """A file's bytes. Whatever is hashed here is also what is used: nothing is opened a second time."""
+    try:
+        return Path(path).read_bytes()
+    except OSError as exc:
+        raise DevRefusal(f"cannot read {path}") from exc
+
+
+def pinned(spec: str) -> tuple[Path, str, bytes]:
     path, sep, sha = spec.rpartition(":")
     if not (path and sep and len(sha) == 64):
         raise DevRefusal(f"{spec!r} is not PATH:SHA256")
-    if sha256_path(path) != sha:
+    raw = read(path)
+    if hashlib.sha256(raw).hexdigest() != sha:
         raise DevRefusal(f"{path} does not hash to {sha}")
-    return Path(path), sha
+    return Path(path), sha, raw
+
+
+def parsed(path, raw: bytes):
+    try:
+        return json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise DevRefusal(f"{path} is not JSON") from exc
 
 
 def fresh_dir(out: Path) -> None:
@@ -131,13 +148,10 @@ def sigma_source(sigma_spec: str, names_spec: str) -> dict:
     """Pin B0's s5n sigma and refuse unless its functional names are s5e's, in order."""
     found = {}
     for label, spec, want in (("sigma", sigma_spec, SIGMA_SHA256), ("names", names_spec, NAMES_SHA256)):
-        path, sha = pinned(spec)
+        path, sha, raw = pinned(spec)
         if sha != want:
             raise DevRefusal(f"--{label} must be the file hashing to {want}, not {sha}")
-        try:
-            found[label] = (path, sha, json.loads(path.read_text(encoding="utf-8")))
-        except (OSError, ValueError) as exc:
-            raise DevRefusal(f"{path} is not readable JSON") from exc
+        found[label] = (path, sha, parsed(path, raw))
     sigma_doc, names_doc = found["sigma"][2], found["names"][2]
     names = names_doc.get("functional_names") if isinstance(names_doc, dict) else None
     if not (isinstance(names, list) and len(names) == N_FUNCTIONALS and all(isinstance(n, str) for n in names)):
@@ -166,12 +180,21 @@ def manifests(npz: Path, bkg: Path, npz_sha: str, bkg_sha: str, sigma_spec: str,
     import s5n_pseudo
     import smooth_candidate
 
-    edges = s5n_pseudo.s5c_unfold.load_inputs(npz)["edges"]  # only the window edges; no data value is kept
-    with np.load(bkg, allow_pickle=True) as archive:
-        try:
-            dump_ = {key: archive[key] for key in ("bkg_reco", "bkg_w", "bkg_nd", "meta")}
-        except KeyError as exc:
-            raise DevRefusal(f"{bkg} lacks {exc.args[0]}") from exc
+    def members(path, names) -> dict:
+        """Only these members are read (C2-GRID-LOCAL-1223): not load_inputs, which also loads the observed rows."""
+        with np.load(path, allow_pickle=False) as archive:
+            try:
+                return {key: archive[key] for key in names}
+            except (KeyError, ValueError) as exc:
+                raise DevRefusal(f"{path}: {exc}") from exc
+
+    n_axes = members(npz, ("nedges",))["nedges"]
+    if n_axes.shape != () or n_axes.dtype.kind not in "iu" or n_axes != N_AXES:
+        raise DevRefusal(f"{npz}: nedges is not {N_AXES}")
+    edges = [np.asarray(e, float) for e in members(npz, [f"edges_{i}" for i in range(N_AXES)]).values()]
+    if not all(e.ndim == 1 and len(e) > 1 and np.all(np.diff(e) > 0) for e in edges):
+        raise DevRefusal(f"{npz}: an axis has edges that do not rise")
+    dump_ = members(bkg, ("bkg_reco", "bkg_w", "meta"))
     try:  # s5n_pseudo refuses this pair at run time; refuse it at prep (LR F8)
         dumped_against = json.loads(str(dump_.pop("meta")))["npz_sha256"]
     except (ValueError, KeyError, TypeError) as exc:
@@ -230,11 +253,8 @@ PREP_KEYS = ("schema", "npz_sha256", "bkg_sha256", "n_rows", "template_rows", "t
 
 def load_prep(spec: str) -> tuple[Path, str, dict]:
     """The pinned prep record, with every manifest opened and checked against its name and the pins (LR F2, F7)."""
-    path, sha = pinned(spec)
-    try:
-        prep = json.loads(path.read_bytes())
-    except ValueError as exc:
-        raise DevRefusal(f"{path} is not JSON") from exc
+    path, sha, raw = pinned(spec)
+    prep = parsed(path, raw)
     if not isinstance(prep, dict) or prep.get("schema") != PREP_SCHEMA:
         raise DevRefusal(f"{path} is not a {PREP_SCHEMA} record")
     if sorted(prep) != sorted(PREP_KEYS):
@@ -291,8 +311,10 @@ def row_product(row: list) -> str:
 
 
 def said_max_iter(log: str) -> bool:
-    """The program ended with the fit's own refusal at max_iter; another refusal says nothing about the configuration."""
-    return len(re.findall(rf"^(?:__main__\.)?SmoothRefusal: {re.escape(MAX_ITER_REFUSAL)}\s*$", log, re.M)) == 1
+    """The last thing the program said is the fit's own refusal at max_iter; another refusal, or another error after it, says nothing
+    about the configuration."""
+    last = next((line for line in reversed(log.splitlines()) if line.strip()), "")
+    return re.fullmatch(rf"(?:__main__\.)?SmoothRefusal: {re.escape(MAX_ITER_REFUSAL)}\s*", last) is not None
 
 
 def refused_record(row: list, queue_sha: str, code: dict) -> dict:
@@ -312,10 +334,13 @@ def pseudo_only(row: list) -> bool:
 
 def run_row(queue_spec: str, row_id: str) -> int:
     """Run one row of a pinned queue. If the fit refuses at max_iter, record that; its exit code is passed on."""
-    path, queue_sha = pinned(queue_spec)
+    path, queue_sha, raw = pinned(queue_spec)
+    job = os.environ.get("SLURM_JOB_ID", "")
+    if re.fullmatch(r"[0-9]+", job) is None:  # a refusal names its job, or the readout does not take it
+        raise DevRefusal("run-row runs only in a Slurm job")
     if path.name != "queue.tsv":  # a refusal names its queue, and the readout knows only this one
         raise DevRefusal("run-row takes queue.tsv, also for the smoke's rows")
-    rows = [row for row in (line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()) if row[0] == row_id]
+    rows = [row for row in (line.split("\t") for line in raw.decode("utf-8").splitlines()) if row[0] == row_id]
     if len(rows) != 1 or rows[0][2] not in ("smooth_candidate.py", "s5e_candidate.py"):
         raise DevRefusal(f"{row_id!r} is not one runnable row of the queue")
     row = rows[0]
@@ -335,16 +360,18 @@ def run_row(queue_spec: str, row_id: str) -> int:
     rc, log = child.returncode, log.decode("utf-8", "replace")
     if rc == 1 and said_max_iter(log) and row[2] == "smooth_candidate.py" and "--bootstrap-seeds" not in row and not product.exists() and code_sha256() == code:
         record.parent.mkdir(parents=True, exist_ok=True)
-        with record.open("xb") as stream:
-            stream.write(dump({**refused_record(row, queue_sha, code), "slurm_job": os.environ.get("SLURM_JOB_ID"), "stderr": log}))
+        part = Path(f"{record}.part")  # a record that could not be written in full never gets the record's name
+        part.write_bytes(dump({**refused_record(row, queue_sha, code), "slurm_job": job, "stderr": log}))
+        part.rename(record)
     return rc if rc >= 0 else 128 - rc
 
 
 def k1_products_check(products: Path, want_sha: str, k1_tsv: bytes, root: str, stage: str = "K1") -> tuple[dict, dict]:
     """LR N1: the fetched products are on disk, one per queue output, each hashing as their SHA256SUMS says. In place of a
-    product there may be the row's own record that its fit refused at max_iter. Returns {row id: product} and {refused row id: sha256 of its record}."""
-    sums = products / "SHA256SUMS"
-    if sha256_path(sums) != want_sha:
+    product there may be the row's own record that its fit refused at max_iter. Every file is read once, and the bytes that were hashed are the
+    ones returned: {row id: the product's bytes} and {refused row id: its Slurm job and its record's sha256}."""
+    sums = read(products / "SHA256SUMS")
+    if hashlib.sha256(sums).hexdigest() != want_sha:
         raise DevRefusal(f"the {stage} products' SHA256SUMS does not hash to the pass record's k1_products_sha256sums" if stage == "K1"
                          else f"the {stage} products' SHA256SUMS does not hash to {want_sha}")
     rows = [line.split("\t") for line in k1_tsv.decode("utf-8").splitlines()]
@@ -354,12 +381,12 @@ def k1_products_check(products: Path, want_sha: str, k1_tsv: bytes, root: str, s
     if len(set(outs)) != len(outs):
         raise DevRefusal(f"two {stage} rows name one output")
     listed = {}
-    for line in sums.read_text(encoding="utf-8").splitlines():
+    for line in sums.decode("utf-8", "replace").splitlines():
         digest, sep, rel = line.partition("  ")
         if not sep or len(digest) != 64 or rel in listed or rel.startswith("/") or ".." in Path(rel).parts:
             raise DevRefusal(f"the {stage} products' SHA256SUMS has a bad line: {line!r}")
         listed[rel] = digest
-    found, refused, used = {}, [], set()
+    found, refused, used = {}, {}, set()
     for row, out in zip(rows, outs):
         rel = out[len(root) + 1:]
         here = [r for r in (rel, f"{rel}.refused.json") if r in listed]
@@ -369,37 +396,34 @@ def k1_products_check(products: Path, want_sha: str, k1_tsv: bytes, root: str, s
         if here[0] == rel:
             if (products / f"{rel}.refused.json").exists():
                 raise DevRefusal(f"{stage} row {row[0]} has a product and a refusal")
-            found[row[0]] = products / rel
+            found[row[0]] = rel
         else:
             if (products / rel).exists():
                 raise DevRefusal(f"{stage} row {row[0]} has a product and a refusal")
-            refused.append(row)
+            refused[row[0]] = row, here[0]
     if used != set(listed):
         raise DevRefusal(f"the {stage} products' SHA256SUMS does not list exactly this {stage} queue's outputs: {sorted(set(listed) - used)[0]}")
+    raw = {}
     for rel, digest in listed.items():
-        if sha256_path(products / rel) != digest:
+        raw[rel] = read(products / rel)
+        if hashlib.sha256(raw[rel]).hexdigest() != digest:
             raise DevRefusal(f"{stage} product {rel} does not hash as its SHA256SUMS says")
-    for row in refused:
-        path = products / f"{row_product(row)[len(root) + 1:]}.refused.json"
-        try:
-            doc = json.loads(path.read_bytes())
-        except ValueError as exc:
-            raise DevRefusal(f"{path} is not JSON") from exc
+    for row_id, (row, rel) in refused.items():
+        path = products / rel
+        doc = parsed(path, raw[rel])
         job, log = (doc.pop("slurm_job", 0), doc.pop("stderr", 0)) if isinstance(doc, dict) else (0, 0)
         if not isinstance(log, str) or not said_max_iter(log) or row[2] != "smooth_candidate.py" or "--bootstrap-seeds" in row \
                 or not isinstance(job, str) or re.fullmatch(r"[0-9]+", job) is None \
                 or dump(doc) != dump(refused_record(row, hashlib.sha256(k1_tsv).hexdigest(), code_sha256())):  # as text: true is not 1
             raise DevRefusal(f"{path} is not this row's record of a max_iter refusal at this queue, configuration and code, from a Slurm job")
-    return found, {row[0]: listed[f"{row_product(row)[len(root) + 1:]}.refused.json"] for row in refused}
+        refused[row_id] = {"sha256": listed[rel], "slurm_job": job}
+    return {row_id: raw[rel] for row_id, rel in found.items()}, refused
 
 
 def k1_pass_list(table_spec: str, prep_sha: str, build_k1, products: Path, root: str) -> tuple[str, dict]:
     """The K1 pass record, bound to this prep, to the exact K1 queue, and to its products on disk (LR F3, N1)."""
-    table_path, table_sha = pinned(table_spec)
-    try:
-        table = json.loads(table_path.read_bytes())
-    except ValueError as exc:
-        raise DevRefusal(f"{table_path} is not a K1 pass record") from exc
+    table_path, table_sha, raw = pinned(table_spec)
+    table = parsed(table_path, raw)
     if not isinstance(table, dict) or sorted(table) != K1_TABLE_KEYS:
         raise DevRefusal(f"{table_path} is not a K1 pass record ({', '.join(K1_TABLE_KEYS)})")
     passing = table["pass"]

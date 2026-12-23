@@ -8,7 +8,7 @@
     QUEUE: --prep P:H --npz P --bkg P --root R [--account A] [--config-dir ABS], as given to smooth_dev.py queue
 
 The queue is rebuilt from QUEUE, so every product is matched with its own row. Before a number is computed, each product
-must hash as the pinned SHA256SUMS says and its metadata must name the row's seed, truth, inputs, settings, configuration
+must hash as the pinned SHA256SUMS says (each file is read once, and what was hashed is what is used) and its metadata must name the row's seed, truth, inputs, settings, configuration
 and the programs of this checkout. Anything else, any missing product and any number that is not finite: refuse, write nothing.
 
 - k1: a setting passes if s5e amendment 3's C3 holds (s5e_analyze_candidate.c3), with B0's s5n sigma in the pull for
@@ -22,19 +22,22 @@ and the programs of this checkout. Anything else, any missing product and any nu
 - probes-queue, probes: K4 (seed 43, two row permutations) and K5 (100 bootstraps) of the selected setting (LR Q3).
   They are reported beside the selection and change nothing (Amendment 2 §5).
 
-The fits do not return their number of iterations, so LR Q7's line on them is not in the table.
-What the hashes can't show: that a product or a refusal record came from a run at all. Each record names its Slurm job; the person who
-reads the selection compares the refused rows with sacct. A pass.json that was edited is found by k23, which computes K1 again.
+Each table has two notes (director, 2026-12-23): no iteration counts, and 20 pseudo-experiments per setting against B0's 60 in K2 and K3.
+What the hashes can't show: that a product or a refusal record came from a run at all. The table names each refused row's Slurm
+job; the person who reads the selection compares them with sacct. A pass.json that was edited is found by k23, which computes K1 again.
 MEASURES: development statistics on pseudo-data. CANNOT AUTHORIZE: a counted run, or adoption.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import sys
+import zlib
 from collections import Counter
 from pathlib import Path
+from zipfile import BadZipFile
 
 import numpy as np
 
@@ -56,6 +59,9 @@ B0_RTOL = 1e-6
 B0_COMPARED = ("max_abs_t", "ew_median_abs_pct", "ew_max_abs_pct", "all_max_abs_pct")  # and the count n_abs_t_gt_3.6
 K4 = (("base", []), ("seed43", ["--estimator-seed", "43"]), ("perm1", ["--permute-seed", "1"]), ("perm2", ["--permute-seed", "2"]))
 SCHEMA = "smooth-select/1"
+NOTES = ("The fits do not return their number of iterations, so it is not reported.",
+         "In K2 and K3 a setting has 20 pseudo-experiments and B0's committed reference has 60. The setting's numbers carry more noise, so the "
+         "rule is stricter for the settings. No limit changes for that reason after a result. If B0 was run again, it has the same 20.")
 
 
 def frozen() -> dict:
@@ -78,7 +84,7 @@ def finite(what: str, *arrays) -> None:
         raise sd.DevRefusal(f"{what}: a number is not finite")
 
 
-def check_product(path: Path, row: list, prep: dict, code: dict, n_cells: int) -> dict:
+def check_product(raw: bytes, row: list, prep: dict, code: dict, n_cells: int) -> dict:
     """The product is this row's own, from pseudo-data, at the pinned configuration and code. Returns its metadata."""
     args = dict(zip(row[row.index("--") + 1::2], row[row.index("--") + 2::2]))
     seed = int(args["--pseudo-seed"])
@@ -105,7 +111,7 @@ def check_product(path: Path, row: list, prep: dict, code: dict, n_cells: int) -
     else:
         want_code = {**names, "candidate": "B0", "candidate_refine_override": {}}
     try:
-        with np.load(path, allow_pickle=False) as z:
+        with np.load(io.BytesIO(raw), allow_pickle=False) as z:
             meta, xsec, xtrue, shape = json.loads(str(z["meta"])), z["xsec_flat"], z["xtrue_flat"], z["shape"]
         ref = meta["refinement"]
         bad = [k for k, v in want.items() if meta.get(k) != v or type(meta.get(k)) is not type(v)]
@@ -119,34 +125,28 @@ def check_product(path: Path, row: list, prep: dict, code: dict, n_cells: int) -
             bad += ["overlap_path"] if ref["identity"].get("overlap_path") not in ("full", "subsample") else []
         else:
             bad += ["identity"] if "identity" in ref else []
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
-        raise sd.DevRefusal(f"{row[0]}: {path} is not a readable product") from exc
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, EOFError, RecursionError, NotImplementedError, BadZipFile, zlib.error) as exc:
+        raise sd.DevRefusal(f"{row[0]}: this row's file is not a readable product") from exc
     if bad:
         raise sd.DevRefusal(f"{row[0]}: the product differs from its row in {', '.join(bad)}")
     finite(row[0], xsec, xtrue)
-    return {**meta, "xtrue_sha256": hashlib.sha256(xtrue.tobytes()).hexdigest()}
+    return {**meta, "xtrue_sha256": hashlib.sha256(xtrue.tobytes()).hexdigest(), "xsec_sha256": hashlib.sha256(xsec.tobytes()).hexdigest()}
 
 
 def checked(files: dict, rows: list, prep: dict, fz: dict) -> dict:
-    """{row id: metadata}; rows with one truth and one seed must be one experiment, whatever refines it."""
+    """{row id: metadata}; rows with one truth and one seed must be one experiment, whatever refines it, and rows of one setting that differ in
+    their seed or bootstrap must not hold the same numbers (K4 may: a permutation could change nothing)."""
     code = sd.code_sha256()
     metas = {row[0]: check_product(files[row[0]], row, prep, code, fz["U"].shape[1]) for row in rows if row[0] in files}
-    first = {}
+    first, numbers = {}, {}
     for row_id, m in metas.items():
         same = (m["xtrue_sha256"], m["experiment"])
         if first.setdefault((m["truth"], m["amplitude"], m["pseudo_seed"]), same) != same:  # a bootstrap keeps its experiment's truth
             raise sd.DevRefusal(f"{row_id}: another product of the same seed holds a different experiment")
+        cell = row_id.rpartition("_")[0]
+        if not cell.endswith("_k4") and numbers.setdefault((cell, m["xsec_sha256"]), row_id) != row_id:
+            raise sd.DevRefusal(f"{row_id} holds the same numbers as {numbers[cell, m['xsec_sha256']]}")
     return metas
-
-
-def unchanged(a) -> None:
-    """The products were read more than once; what their lists say must still hold at the end."""
-    for flag in ("products", "k23_products", "probe_products"):
-        folder = getattr(a, flag, None)
-        for line in (folder / "SHA256SUMS").read_text().splitlines() if folder else ():
-            digest, _, rel = line.partition("  ")
-            if sd.sha256_path(folder / rel) != digest:
-                raise sd.DevRefusal(f"{rel} changed while it was being read")
 
 
 def rows_of(queue: dict) -> list:
@@ -155,9 +155,9 @@ def rows_of(queue: dict) -> list:
 
 def point(what: str, files: list, fz: dict, sigma) -> dict:
     with np.errstate(all="ignore"):
-        pt = ac.point(files, fz["U"], sigma)
-    if np.any(pt["se_rel"] == 0):
-        raise sd.DevRefusal(f"{what}: a standard error is 0")
+        pt = ac.point([io.BytesIO(raw) for raw in files], fz["U"], sigma)
+    if np.any(np.ptp(pt["rel"], axis=0) == 0):  # not se_rel == 0: equal numbers can leave a rounding error there
+        raise sd.DevRefusal(f"{what}: a functional has no spread")
     finite(what, *(pt[k] for k in ("rel", "mean_rel", "se_rel", "t", "pull", "mean_pull", "pull_sd")), list(
         v for v in pt["summary"].values() if not isinstance(v, str)))
     return pt
@@ -171,6 +171,10 @@ def b0_is_the_old_one(summary: dict, receipt: dict) -> bool:
     old = receipt["K1"]["B0_same_seeds"]
     return summary["n_abs_t_gt_3.6"] == old["n_abs_t_gt_3.6"] and all(
         abs(summary[k] - old[k]) <= B0_RTOL * abs(old[k]) for k in B0_COMPARED)
+
+
+def not_worse(summary: dict, ref: dict, tol: float) -> bool:
+    return all(summary[n] <= (1 + tol) * ref[n] for n in ("ew_median_abs_pct", "ew_max_abs_pct"))
 
 
 def do_k1(q, products: Path, sums: str, fz: dict) -> tuple[dict, dict]:
@@ -213,7 +217,7 @@ def table_doc(stage: str, table: dict, record: dict, fz: dict) -> dict:
                 "C3", "departure_not_worse_relative")}, "sigma_sha256": sd.SIGMA_SHA256, "functional_names": fz["names"],
             "code_sha256": {**sd.code_sha256(), **{p.name: sd.sha256_path(p) for p in (
                 Path(__file__).resolve(), Path(sd.__file__), Path(ac.__file__), Path(s5c_coverage.__file__))}},
-            "pass_record": record, "settings": table}
+            "pass_record": record, "notes": NOTES, "settings": table}
 
 
 def k1(q, a, fz) -> dict:
@@ -254,7 +258,7 @@ def k23(q, a, fz) -> dict:
                 entry[K], entry["refused_rows"], entry["eligible"] = "fit refused at max_iter", entry["refused_rows"] + lost, False
             else:
                 pt = point(f"{cell} {K}", cell_files(cell, k, rows, files), fz, fz["sigma"])
-                ok = all(pt["summary"][n] <= (1 + tol) * ref[k][n] for n in ("ew_median_abs_pct", "ew_max_abs_pct"))
+                ok = not_worse(pt["summary"], ref[k], tol)
                 entry.update({K: "pass" if ok else "fail", f"{K}_summary": pt["summary"], f"{K}_per_functional": pt["per_functional"]})
                 entry["eligible"] &= ok
         entry["overlap_paths"] += Counter(m["refinement"]["identity"]["overlap_path"] for r, m in metas.items()
@@ -265,57 +269,58 @@ def k23(q, a, fz) -> dict:
     return {"table.json": doc, "selection.json": selection(q, table, chosen, "K2K3", record, doc)}
 
 
-def selected(q, spec: str) -> tuple[str, str]:
-    """The selected setting and the sha256 of the K1 products' list it was selected from."""
-    path, _ = sd.pinned(spec)
-    doc = json.loads(path.read_bytes())
-    nm = doc.get("selected")
-    free = {k: doc.get(k) for k in ("eligible", "table_sha256", "k1_products_sha256sums")}
-    if nm not in sd.NAMES or doc != {**selection(q, {n: {} for n in sd.NAMES}, nm, "K2K3", free, {}), **free}:
+def selected(q, spec: str) -> tuple[str, str, str]:
+    """The selected setting, the sha256 of the K1 products' list it was selected from, and the selection's own."""
+    path, sha, raw = sd.pinned(spec)
+    doc = sd.parsed(path, raw)
+    nm = doc.get("selected") if isinstance(doc, dict) else None
+    free = {k: doc.get(k) for k in ("eligible", "table_sha256", "k1_products_sha256sums")} if nm else {}
+    if nm not in sd.NAMES or doc != {**selection(q, {n: {} for n in sd.NAMES}, nm, "K2K3", free, {}), **free} \
+            or not isinstance(free["eligible"], list) or free["eligible"][:1] != [nm] or free["eligible"] != [n for n in sd.ORDER if n in free["eligible"]]:
         raise sd.DevRefusal(f"{path} selects no setting of this prep and account")
-    return nm, doc["k1_products_sha256sums"]
+    return nm, doc["k1_products_sha256sums"], sha
 
 
-def probe_queue(q, nm: str) -> dict:
+def probe_queue(q, nm: str, selection_sha: str) -> dict:
     k1_row = next(r for r in rows_of(q["build"](q["account"])) if r[0] == f"{nm}_k1_s{sd.K1[3][0]}")
     base = k1_row[1:k1_row.index("--out")]
     rows = [[f"{nm}_k4_{p}", *base, *extra, "--out", f"{q['root']}/dev/{nm}/k4/{p}.npz"] for p, extra in K4]
     rows += [[f"{nm}_k5_b{b}", *base, "--bootstrap-seeds", f"{b}:{b}", "--out", f"{q['root']}/dev/{nm}/k5/b{b}"] for b in range(1, 101)]
     files = {"queue.json": sd.dump({"schema": sd.QUEUE_SCHEMA, "account": q["account"], "rows": len(rows), "stage": "K4K5",
-                                    "prep_sha256": q["prep_sha"], "selected": nm}),
+                                    "prep_sha256": q["prep_sha"], "selected": nm, "selection_sha256": selection_sha}),
              "queue.tsv": "".join("\t".join(r) + "\n" for r in rows).encode("utf-8")}
     files["SHA256SUMS"] = "".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n" for n, b in files.items()).encode("utf-8")
     return files
 
 
 def probes(q, a, fz) -> dict:
-    nm, k1_sums = selected(q, a.selection)
+    nm, k1_sums, selection_sha = selected(q, a.selection)
     k1_queue = q["build"](q["account"])
     k1_rows = rows_of(k1_queue)
     k1_files, refused = sd.k1_products_check(a.products, k1_sums, k1_queue["queue.tsv"], q["root"])
     if any(r.startswith(f"{nm}_k1_") for r in refused):
         raise sd.DevRefusal("the selected setting has a refused K1 row")
-    queue = probe_queue(q, nm)
+    queue = probe_queue(q, nm, selection_sha)
     rows = rows_of(queue)
     files, _ = sd.k1_products_check(a.probe_products, a.probe_sums, queue["queue.tsv"], q["root"], "K4/K5")
     if len(files) != len(rows):
         raise sd.DevRefusal("K4 and K5 need every product; a refused fit goes to the director")
     checked({**k1_files, **files}, [r for r in k1_rows if r[0].startswith(f"{nm}_k1_")] + rows, q["prep"], fz)
-    f = {r[0]: ac.load_fn(files[r[0]], fz["U"])["f"] for r in rows}
+    f = {r[0]: ac.load_fn(io.BytesIO(files[r[0]]), fz["U"])["f"] for r in rows}
     reps = np.array([f[f"{nm}_k5_b{b}"] for b in range(1, 101)])
     sigma = reps.std(0, ddof=1)
-    if np.any(sigma == 0):
+    if np.any(np.ptp(reps, axis=0) == 0):
         raise sd.DevRefusal("K5: a sigma is 0")
     finite("K4 and K5", sigma, *f.values())
     base = f[f"{nm}_k4_base"]
     moved = {p: float(np.max(np.abs(f[f"{nm}_k4_{p}"] - base) / sigma)) for p, _ in K4[1:]}
     k1_of = cell_files(nm, "k1", k1_rows, k1_files)
-    raw = [np.load(p, allow_pickle=False)["xsec_flat"] for p in (files[f"{nm}_k4_base"], k1_of[0])]
+    raw = [np.load(io.BytesIO(p), allow_pickle=False)["xsec_flat"] for p in (files[f"{nm}_k4_base"], k1_of[0])]
     over_b0 = float(np.median((sigma / fz["sigma"])[:ac.N_EW]))
     finite("K4 and K5, divided", *moved.values(), over_b0)
     pt = point(f"{nm} K1 with its own sigma", k1_of, fz, sigma)
     return {"probes.json": {
-        "schema": SCHEMA, "candidate": sd.CANDIDATE, "selected": nm, "gating": False, "k1_products_sha256sums": k1_sums,
+        "schema": SCHEMA, "candidate": sd.CANDIDATE, "selected": nm, "selection_sha256": selection_sha, "gating": False, "k1_products_sha256sums": k1_sums,
         "probe_products_sha256sums": a.probe_sums, "K4": {"max_abs_over_own_sigma": moved, "limit": fz["crit"]["seed_movement_max_sigma"],
             "within_limit": all(v <= fz["crit"]["seed_movement_max_sigma"] for v in moved.values()),
             "base_equals_k1_product_bit_for_bit": raw[0].tobytes() == raw[1].tobytes()},
@@ -342,10 +347,10 @@ def main(argv=None) -> int:
              "build": lambda account, after=None, table=None: sd.build_queue(
                  prep_path, prep_sha, prep, a.npz, a.bkg, a.root, account, after, table, getattr(a, "repo", None), a.config_dir)}
         if a.cmd == "probes-queue":
-            files = probe_queue(q, selected(q, a.selection)[0])
+            nm, _, selection_sha = selected(q, a.selection)
+            files = probe_queue(q, nm, selection_sha)
         else:
             files = {n: sd.dump(doc) for n, doc in {"k1": k1, "k23": k23, "probes": probes}[a.cmd](q, a, frozen()).items()}
-            unchanged(a)
         sd.fresh_dir(a.out)
     except sd.DevRefusal as exc:
         print(f"smooth_select: refusing: {exc}", file=sys.stderr)
