@@ -477,6 +477,8 @@ class Shifts(J.Grids):
 class ClosureLine(unittest.TestCase):
     def test_the_committed_line_is_the_one_that_counts(self):
         """The real file, sha256 and line; and the line is about the setup file that the runs are submitted with."""
+        if T.HALF_ALLOWED is None:                                               # no line for this setup file yet, so everything stays closed
+            return self.assertRaisesRegex(T.Stop, "half pairs stay closed", T.half_allowed)
         given = T.half_allowed()
         self.assertEqual(given["path"], "docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS.md")
         self.assertEqual((T.REPO / given["path"]).read_text().splitlines()[-1], given["line"])
