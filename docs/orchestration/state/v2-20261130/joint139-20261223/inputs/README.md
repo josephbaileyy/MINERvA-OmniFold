@@ -1,5 +1,7 @@
 # JOINT-139: the test cells and the ratio files at 139.57 MeV
 
+**PRELIMINARY: everything in this folder was made for version 2 and is not released.** That includes the twelve `ratios/rho-*.npz` files.
+
 Made by note-exec on the fleet VM on 2026-12-23, by the director's approval after #2750. No data event and no unfolded result was used.
 
 ## Test cells: `cells139.json`
