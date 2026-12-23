@@ -41,6 +41,10 @@ PSCRATCH = "/pscratch/sd/j/josephrb"
 RUN2, GRIDS = f"{PSCRATCH}/eav139-b1-run2/out", f"{PSCRATCH}/eav139-order3-20261215"
 NPZ, BKG = "eav139-b1-run2/out/of_inputs_5d_v2.npz", "eav139-u1a/lane4/out/bkg/bkg_dump.npz"
 FOLDERS = ("bank_v2", "bank_detector_v2")
+# The record of the copy that made bank_v2. It names every file of that folder; INPUTS names only those that the covariance's universes read.
+BANK = "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/fetch-run2-20261203/out/bank_v2/cv.npz.eavail139.json.txt"
+UNREAD = {("GEANT_Neutron", "GEANT_Pion", "GEANT_Proton"): "detector bands: the experiments read them from bank_detector_v2, whose files are pinned",
+          (setup139.nullexp139.LEFT_OUT,): "the same shift as Rvn1pi (KNOWN_ISSUES.md, row 92), so no experiment draws it (JOINT-139, amendment 3)"}
 # Slurm's records call the queue "regular" regular_1. The factor is 1 for CPU nodes (NERSC, "Queues and Charges")
 QUEUE, FACTOR = {"account": "m5425", "qos": "regular", "limit": "2:00:00"}, {"regular": 1.0, "regular_1": 1.0}
 STEP_GB = 56                                                                # eight steps on a node, as in small139-20261222/job.sh
@@ -65,6 +69,20 @@ def pinned(doc: dict) -> dict:
     return out
 
 
+def unread(record: dict, files: dict) -> list:
+    """[{"why", "files"}]: the 32 files of bank_v2 that are present but not used (amendment 3). With the pinned ones they must be the whole folder, as its own record names it."""
+    bank = f"{RUN2}/bank_v2"
+    if record["out_dir"] != bank:
+        raise ratios139.Stop(f"not the record of {bank}")
+    there = {f"{bank}/{Path(r['path']).name}" for r in record["reads"] if str(Path(r["path"]).parent) == record["source_dir"]}
+    ours = {p for p in files if str(Path(p).parent) == bank}
+    out = [{"why": why, "files": [f"{bank}/{b}_{i}_{key}.npy" for b in bands for i in (0, 1) for key in ("bkgw", "tdw", "wr", "wt")]} for bands, why in UNREAD.items()]
+    named = {p for g in out for p in g["files"]}
+    if named & ours or named | ours != there:
+        raise ratios139.Stop(f"the bank's record and the list differ: {sorted((named | ours) ^ there)[:5]}, {len(named & ours)} files are both pinned and unused")
+    return out
+
+
 def setup(repo: str, root: str, checkout: Path = REPO) -> dict:
     git = lambda *a: subprocess.run(["git", "-C", str(checkout), *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
     if git("status", "--porcelain"):
@@ -85,7 +103,7 @@ def setup(repo: str, root: str, checkout: Path = REPO) -> dict:
             "ratios_for_r": f"{there}/ratios-for-r", "for_r": for_r, "second_lists": f"{there}/{SECOND}", "grids": GRIDS, "step_memory_gb": STEP_GB, "environment": ENVIRONMENT, "queue": QUEUE, "queue_factor": FACTOR,
             "inputs": {"npz": f"{PSCRATCH}/{NPZ}", "bkg": f"{PSCRATCH}/{BKG}", "bkg_sha256": files[f"{PSCRATCH}/{BKG}"], "bank": f"{RUN2}/bank_v2",
                        "detector_dir": f"{RUN2}/bank_detector_v2", "flux_weights": f"{repo}/{FLUX}"},
-            "folders": [f"{RUN2}/{f}" for f in FOLDERS], "pinned": files}
+            "folders": [f"{RUN2}/{f}" for f in FOLDERS], "unread": unread(json.loads((checkout / BANK).read_text()), files), "pinned": files}
 
 
 UID = 112498                                                                # josephrb's number in Slurm's records (state/s5p/recompute/final/sacct-dispositions.txt)

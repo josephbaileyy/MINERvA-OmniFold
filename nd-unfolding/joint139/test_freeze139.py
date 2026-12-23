@@ -351,13 +351,15 @@ class Chain(unittest.TestCase):
 
 class Committed(unittest.TestCase):
     def test_the_real_records(self):
-        """The committed manifests hold the central result and the ten lateral versions, and the committed list of the bank's files the 33 drawn bands."""
+        """The committed manifests hold the central result and the ten lateral versions, and the committed list of the bank's files exactly the 33 drawn bands."""
         central, lateral = F.manifest(*F.CENTRAL), F.manifest(*F.LATERALS)
         self.assertEqual(central, {"data_b-_j-.npz": ("ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz", "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365")})
         self.assertEqual(len(lateral), 10)
         self.assertTrue(all(p.startswith("ensemble-arraysa-laterals139-20261218T142603Z/main/") for p, _ in lateral.values()))
         self.assertEqual(len(F.model_bands()), 33)
-        self.assertFalse({"Flux", *T.nullexp139.ne.DETECTOR_BANDS} & set(F.model_bands()))
+        self.assertFalse({"Flux", "Rvp1pi", *T.nullexp139.ne.DETECTOR_BANDS} & set(F.model_bands()))
+        names = [Path(p).name.rsplit("_", 1)[0] for p in F.runfile139.pinned(F.inputs_doc()) if "/bank_v2/" in p and p.endswith("_bkgw.npy")]
+        self.assertEqual(sorted(n for n in names if not n.startswith("Flux_")), sorted(f"{b}_{i}" for b, n in T.nullexp139.BANDS.items() for i in range(n)))
 
     def test_the_repeats_list_is_the_one_of_the_rounding_record(self):
         d = json.loads((F.REPO / "docs/orchestration/state/v2-20261130/rounding139-20261223/rounding-139.json").read_text())

@@ -10,8 +10,8 @@
 
 setup.json is written by runfile139.py.
 
-  start        checks every input by its sha256, and that the two folders of universes hold no other arrays. Every other job waits for it
-               and is not started if it fails. start.json holds the sizes for the main run
+  start        checks every input by its sha256, and that the two folders of universes hold no other arrays but those that the setup file names as unread.
+               Every other job waits for it and is not started if it fails. start.json holds the sizes for the main run
   flux         control 2. Every pilot job waits for it and is not started if it fails
   pilot-1      experiments 1 to 40 of the spread pilot on one node, and the same 40 again on a second node into pilot-copy/. Nothing reads the copy
                but the comparison (setup139.py repeat)
@@ -189,12 +189,13 @@ def gate(setup: Setup, name: str) -> str:
 
 
 def start(setup: Setup) -> int:
-    """Every pinned file has its sha256, and the folders of universes hold no other array (the experiments take what is there); then start.json with each file's sha256, size and times."""
+    """Every pinned file has its sha256, and the folders of universes hold exactly the arrays that are pinned or named as unread (the experiments take what is there); then start.json with each file's sha256, size and times."""
     pinned = setup.c["pinned"]
+    known = {*pinned, *(p for g in setup.c["unread"] for p in g["files"])}
     for folder in setup.c["folders"]:
-        have, want = {str(p) for p in Path(folder).iterdir() if p.suffix in (".npy", ".npz")}, {p for p in pinned if str(Path(p).parent) == folder}
+        have, want = {str(p) for p in Path(folder).iterdir() if p.suffix in (".npy", ".npz")}, {p for p in known if str(Path(p).parent) == folder}
         if have != want:
-            print(f"STOP {folder}: {len(have - want)} arrays that are not in the list, {len(want - have)} missing")
+            print(f"STOP {folder}: {len(have - want)} arrays that are not in the list, {len(want - have)} missing: {', '.join(Path(p).name for p in sorted(have ^ want)[:5])}")
             return 5
     seen = {p: rounds.stat_of(p) for p in pinned if os.path.isfile(p)}         # before they are read
     bad = rounds.changed_files(pinned, {})

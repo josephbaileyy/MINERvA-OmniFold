@@ -162,10 +162,8 @@ def inputs_doc() -> dict:
 
 
 def model_bands() -> list:
-    """The bands that every experiment draws, from the committed list of the bank's files (s5p_nullexp.py takes them from the folder)."""
-    names = {Path(p) for p in runfile139.pinned(inputs_doc()) if Path(p).parent.name == "bank_v2"}
-    bank = type("Bank", (), {"glob": staticmethod(lambda pattern: [p for p in names if p.match(pattern)])})
-    return sorted(nullexp139.ne.model_groups(nullexp139.ne.model_bands(bank)))
+    """The bands that every experiment draws: the fixed list from which nullexp139.py draws them (amendment 3)."""
+    return sorted(nullexp139.BANDS)
 
 
 def bkg_sha() -> str:
