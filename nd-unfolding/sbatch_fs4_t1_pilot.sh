@@ -9,9 +9,9 @@
 #SBATCH --no-requeue
 #SBATCH --job-name=fs4t1_pilot
 #SBATCH --export=ALL,HOME=/global/homes/j/josephrb
-# Fix study step (iv), T1: the one-node pilot (T1 erratum 7, section 4; STEP4-T1-INTERFACE-SPEC-ERRATUM-7.md).
-# Runs one node file of the rerun's queue, job-1-node-5.tsv (1 R stability, 3 R other, 3 B0 stability rows), to measure
-# each row's time and peak memory. The rows' commands are the node file's with two paths changed: --root names the
+# Fix study step (iv), T1: the second one-node pilot (T1 erratum 8, section 3; STEP4-T1-INTERFACE-SPEC-ERRATUM-8.md).
+# Runs five named rows of the rerun's queue (1 R stability, 2 B0 stability, 2 other B0 rows; fs4_t1_pilot.PILOT_IDS), to
+# measure each row's time and peak memory. The rows' commands are run.tsv's with two paths changed: --root names the
 # stopped root, read only, for prep's sets and members.json; --out goes under this pilot's own directory.
 #   sbatch ... sbatch_fs4_t1_pilot.sh <deploy> <pin> <pilot dir>
 # Refuses (exit 2, before anything is written) unless: Slurm's readback shows QOS gpu_regular, TimeLimit 01:15:00 and one
