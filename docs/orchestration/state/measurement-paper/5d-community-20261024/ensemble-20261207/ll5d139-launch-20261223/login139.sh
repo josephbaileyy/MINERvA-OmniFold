@@ -161,7 +161,8 @@ esac
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE PW=$PW node_h_at_most=$NODE_H"
 sq=$(squeue --all --me -h -o '%i %j %T') || stop "squeue failed"
 echo "squeue: [$(tr '\n' ';' <<< "$sq")]"
-if [ "$MODE" = step ]; then awk -v j="${J}_$3" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a ${J}_$3 job is queued or running"
+STEP=${J}_${3//-/_}                    # a step's job name: cov2d's guard and register take only a-z, 0-9 and _
+if [ "$MODE" = step ]; then awk -v j="$STEP" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a $STEP job is queued or running"
 else awk -v j="$J" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running"; fi
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") || stop "could not read sacct's rows"
@@ -234,7 +235,7 @@ submit() {   # submit <name> <qos> <time limit> <indices of an array, or -> <mor
   echo "job $ID $name $qos $tl array=$arr $more"
 }
 case "$MODE" in
-  step)  submit "${J}_$3" regular "$TL" - - step 0 - "$3" ${4:+"$4"} ;;
+  step)  submit "$STEP" regular "$TL" - - step 0 - "$3" ${4:+"$4"} ;;
   debug) submit "${J}_debug" debug "$TL" - - debug 0 "$TABLE" ;;
   pilot|main)
     n=2; [ "$MODE" = pilot ] || n=264

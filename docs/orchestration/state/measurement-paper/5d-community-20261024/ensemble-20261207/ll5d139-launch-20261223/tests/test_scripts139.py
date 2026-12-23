@@ -26,7 +26,7 @@ P = "/pscratch/sd/j/josephrb"
 PRODUCER = tl.bd.MPRIME
 TOKEN = "ACK-COV2D-T1"
 SLURM = r'''
-import json, os, sys
+import json, os, re, sys
 from pathlib import Path
 T, name, a = Path(os.environ["T_DIR"]), Path(sys.argv[0]).name, sys.argv[1:]
 log = T / "calls"
@@ -35,6 +35,8 @@ def opt(x):
 with log.open("a") as f:
     f.write(json.dumps([name, *a]) + "\n")
 if name == "sbatch":
+    if not re.fullmatch("[a-z0-9_]+", opt("-J")):                 # Slurm takes more; cov2d's guard and job register don't (2026-12-23)
+        sys.exit(1)
     if opt("-J") == os.environ.get("T_FAIL"):
         sys.exit(1)
     i = 1000 + sum('"sbatch"' in x for x in log.read_text().splitlines())
@@ -164,11 +166,12 @@ echo "| pscratch | ${T_TIB:-17.00}TiB | ${T_TIBQ:-20.00}TiB | ${T_TIBP:-85.0%} |
         r = self.bash("login139.sh", "step", self.M, "gate-g18", cal)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
         a = self.calls()[-1]
+        self.assertEqual(a[a.index("-J") + 1], "ll5d139_gate_g18")
         self.assertEqual((a[a.index("-A") + 1], a[a.index("-t") + 1], a[-4:]), ("m5425", "31:00:00", ["0", "-", "gate-g18", cal]))
         self.assertEqual((a.count("--exclusive"), a[a.index("-N") + 1], a[a.index("-C") + 1]), (1, "1", "cpu"))
         self.assertEqual(tl.t139.STEP_SECONDS["gate-g18"], 31 * 3600)
         step, n = self.folder(r), len(self.calls())
-        busy = {"T_SQ": "1003 ll5d139_gate-g18 RUNNING\n"}
+        busy = {"T_SQ": "1003 ll5d139_gate_g18 RUNNING\n"}
         for args in (("step", self.M, "gate-g18", cal), ("debug", self.M, self.t_sha)):               # the same gate twice, or any other pass beside a gate
             r = self.bash("login139.sh", *args, **busy)
             self.assertEqual((r.returncode, "is queued or running" in r.stdout, len(self.calls())), (2, True, n), r.stdout[-800:])

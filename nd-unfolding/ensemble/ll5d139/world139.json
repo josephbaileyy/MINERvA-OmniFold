@@ -34,8 +34,8 @@
   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/inputs139.json",
   "sha256": "db28d2eacb2bd771773efc32975b4afc3074dc5ea99d9f30ae7259df467df050"
  },
- "staged": null,
- "cresp": null,
+ "staged": "/pscratch/sd/j/josephrb/ll5d139-staged-20261224",
+ "cresp": "/pscratch/sd/j/josephrb/ll5d139-staged-20261224/cresp.npz",
  "clip_prep": {
   "g18": null,
   "ar23": null
