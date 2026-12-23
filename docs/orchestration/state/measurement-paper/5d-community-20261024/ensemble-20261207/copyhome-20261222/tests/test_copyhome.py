@@ -26,6 +26,7 @@ import fleet_test_support as fts  # noqa: E402
 import mk_grid_edges as G  # noqa: E402
 import unpack as U  # noqa: E402
 import unpack_covcmptape as T  # noqa: E402
+import unpack_events139 as E  # noqa: E402
 import unpack_results139 as R  # noqa: E402
 
 TOKEN = "ACK-COV2D-T1"
@@ -426,6 +427,7 @@ class Launcher(unittest.TestCase):
         shutil.copy(PKG / "fetch_v2batches.sh", self.pkg)
         shutil.copy(PKG / "fetch_covcmptape.sh", self.pkg)
         shutil.copy(PKG / "fetch_results139.sh", self.pkg)
+        shutil.copy(PKG / "fetch_events139.sh", self.pkg)
         src = (PKG / self.NAME).read_text()
         b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
         blk = src[b0:b1]
@@ -585,6 +587,137 @@ class ResultsLauncher(TapeLauncher):
             out, = (self.d / "out").glob(args[0] + "-*")
             self.assertEqual((out / "s.out").read_text(), "remote\n")
             (self.d / "ssh.log").unlink()
+
+
+class EventsLauncher(TapeLauncher):
+    """The launcher for the 139.57 MeV event file."""
+    NAME, REMOTE = "connect_events139.sh", "fetch_events139.sh"
+
+    def setUp(self):
+        super().setUp()
+        self.df("50000000")
+
+    def df(self, kb):
+        fake_bin(self.d, "df", f"printf 'Filesystem 1024-blocks Used Available Capacity Mounted\\n/dev/x 1 1 {kb} 1% /\\n'")
+
+    def test_the_gates(self):
+        self.refused(3, "0" * 64, TOKEN, "events139")
+        self.refused(2, self.sha, "nope", "events139")
+        self.refused(3, self.sha, "ACK-COV2D-T2", "events139")
+        self.refused(4, self.sha, TOKEN, "events139", T_CERT="4000")
+        for bad in ((), ("covcmptape",), ("order3",), ("events139", "x"), ("events139", "--check-only", "x")):
+            with self.subTest(bad):
+                self.refused(2, self.sha, TOKEN, *bad)
+        self.refused(0, self.sha, TOKEN, "events139", "--check-only")
+
+    def test_a_full_disk_refuses(self):
+        for kb, rc in (("11999999", 3), ("", 3), ("x", 3), ("12000000", 0)):
+            with self.subTest(kb):
+                self.df(kb)
+                self.refused(rc, self.sha, TOKEN, "events139", "--check-only")
+
+    def test_a_changed_remote_script_or_a_tape_path_refuses(self):
+        p = self.pkg / self.REMOTE
+        old = sha(p.read_bytes())
+        p.write_text(p.read_text() + "# x/.tape/y\n")
+        self.refused(3, self.sha, TOKEN, "events139")
+        self.install(self.tail.replace(old, sha(p.read_bytes())))
+        self.refused(6, self.sha, TOKEN, "events139")
+
+    def test_one_connect_sends_the_pinned_script_and_keeps_the_out(self):
+        r = self.go(self.sha, TOKEN, "events139", T_RC="3")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        log, = (self.d / "ssh.log").read_text().splitlines()
+        self.assertTrue(log.endswith("saul.nersc.gov exec timeout -k 10 3300 nice -n 19 bash -s events139"), log)
+        self.assertEqual((self.d / "stdin").read_bytes(), (PKG / self.REMOTE).read_bytes())
+        out, = (self.d / "out").glob("events139-*")
+        self.assertEqual((out / "s.out").read_text(), "remote\n")
+
+
+class Events(unittest.TestCase):
+    """fetch_events139.sh and unpack_events139.py on a made-up file: random bytes, so nothing here could open it as an archive."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="copyhome-"))
+        self.addCleanup(shutil.rmtree, self.d)
+        self.f = self.d / "ps/eav139-b1-run2/out/of_inputs_5d_v2.npz"
+        self.f.parent.mkdir(parents=True)
+        self.body = os.urandom(9_000_001)
+        self.f.write_bytes(self.body)
+        self.out = self.d / "s.out"
+
+    def fetch(self, *args, limit=6000000000):
+        src = (PKG / "fetch_events139.sh").read_text()
+        for old, new in (("/pscratch/sd/j/josephrb", str(self.d / "ps")), (E.SHA, sha(self.body)), ("MAX=6000000000", f"MAX={limit}")):
+            self.assertEqual(src.count(old), 1, old)
+            src = src.replace(old, new)
+        return subprocess.run(["bash", "-s", *(args or ("events139",))], input=src.encode(), capture_output=True, timeout=60)
+
+    def unpack(self, name="new"):
+        out = io.StringIO()
+        with mock.patch.object(E, "SHA", sha(self.body)), redirect_stdout(out):
+            return E.main([str(self.out), str(self.d / name)]), out.getvalue()
+
+    def nothing(self, rc, *args, **kw):
+        r = self.fetch(*args, **kw)
+        self.assertEqual((r.returncode, r.stdout), (rc, b""), r.stderr)
+
+    def test_the_pin_is_the_committed_record(self):
+        rec = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/fetch-20261218T071243Z/inputs-remote.sha256"      # measured on NERSC
+        path = "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz"
+        self.assertIn(f"{E.SHA}  {path}\n", rec.read_text())
+        self.assertIn(f"\nF={path}\nSHA={E.SHA}\n", (PKG / "fetch_events139.sh").read_text())
+
+    def test_it_round_trips_and_the_disk_holds_the_bytes_once(self):
+        r = self.fetch()
+        self.assertEqual((r.returncode, r.stdout == self.body), (0, True), r.stderr)
+        self.assertIn(f"SIZE {len(self.body)}\nOK {sha(self.body)}\n", r.stderr.decode())
+        self.out.write_bytes(r.stdout)
+        rc, text = self.unpack()
+        self.assertEqual(rc, 0, text)
+        new = self.d / "new/of_inputs_5d_v2.npz"
+        self.assertEqual((new.read_bytes() == self.body, new.samefile(self.out), new.stat().st_nlink, new.stat().st_mode & 0o777), (True, True, 2, 0o444))
+        self.assertEqual(self.unpack()[0], 2)                    # the folder is there already
+
+    def test_another_file_sends_nothing(self):
+        self.nothing(3, limit=len(self.body) - 1)
+        self.f.write_bytes(self.body[:-1] + bytes([self.body[-1] ^ 1]))
+        self.nothing(3)
+        self.f.rename(self.d / "real.npz")
+        self.nothing(3)
+        (self.d / "real.npz").write_bytes(self.body)
+        self.f.symlink_to(self.d / "real.npz")                   # a link to the right bytes
+        self.nothing(3)
+        for args in (("x",), ("events139", "x")):
+            self.nothing(2, *args)
+
+    def test_the_limit_itself_passes(self):
+        self.assertEqual(self.fetch(limit=len(self.body)).returncode, 0)
+
+    def test_unpack_refuses_anything_else(self):
+        for body in (self.body[:-1], self.body + b"x", b"", self.body[1:] + self.body[:1]):
+            self.out.write_bytes(body)
+            self.assertEqual(self.unpack()[0], 2)
+        self.out.write_bytes(self.body)
+        with mock.patch.object(E, "MAX", len(self.body) - 1):
+            self.assertEqual(self.unpack()[0], 2)
+        self.out.rename(self.d / "real")
+        self.out.symlink_to(self.d / "real")
+        self.assertEqual(self.unpack()[0], 2)
+        self.assertFalse((self.d / "new").exists())
+
+    def test_the_access_time_stays_and_nothing_is_written(self):
+        os.utime(self.f, (1, 1))
+        before = sorted(self.d.rglob("*"))
+        self.assertEqual(self.fetch().returncode, 0)
+        self.assertEqual((self.f.stat().st_atime, sorted(self.d.rglob("*"))), (1, before))
+        code = "\n".join(ln for ln in (PKG / "fetch_events139.sh").read_text().splitlines() if not ln.startswith("#"))
+        self.assertIsNone(re.search(r"\b(sbatch|srun|salloc|scancel|scontrol|chmod|mv|cp|ln|touch|rm|rmdir|mkdir|git|tee|tar)\b", code))
+
+    def test_nothing_opens_the_archive(self):
+        """The file also holds the data events. The two programs of this copy only hash and link it; they have no reader for an archive."""
+        text = (PKG / "unpack_events139.py").read_text()
+        self.assertEqual(re.findall(r"^(?:import|from) (\w+)", text, re.M), ["hashlib", "os", "sys", "pathlib"])
 
 
 class Results(unittest.TestCase):
