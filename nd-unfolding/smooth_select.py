@@ -76,7 +76,8 @@ def frozen() -> dict:
     if names != doc["sigma"]["functional_names"] or names != doc["b0"]["functional_names"]:
         raise sd.DevRefusal("the functionals differ from those of B0's sigma or reference")
     return {"U": U, "names": names, "crit": doc["amendment"]["criteria"], "sigma": np.array(doc["sigma"]["sigma"], float),
-            "b0": doc["b0"]}
+            "b0": doc["b0"], "code": sd.code_sha256(), "tools": {p.name: sd.sha256_path(p) for p in (  # hashed once: checked against, and reported
+                Path(__file__).resolve(), Path(sd.__file__), Path(ac.__file__), Path(s5c_coverage.__file__))}}
 
 
 def finite(what: str, *arrays) -> None:
@@ -136,7 +137,7 @@ def check_product(raw: bytes, row: list, prep: dict, code: dict, n_cells: int) -
 def checked(files: dict, rows: list, prep: dict, fz: dict) -> dict:
     """{row id: metadata}; rows with one truth and one seed must be one experiment, whatever refines it, and rows of one setting that differ in
     their seed or bootstrap must not hold the same numbers (K4 may: a permutation could change nothing)."""
-    code = sd.code_sha256()
+    code = fz["code"]
     metas = {row[0]: check_product(files[row[0]], row, prep, code, fz["U"].shape[1]) for row in rows if row[0] in files}
     first, numbers = {}, {}
     for row_id, m in metas.items():
@@ -215,8 +216,7 @@ def selection(q, table: dict, chosen, stage: str, record: dict, doc: dict) -> di
 def table_doc(stage: str, table: dict, record: dict, fz: dict) -> dict:
     return {"schema": SCHEMA, "candidate": sd.CANDIDATE, "stage": stage, "criteria": {k: fz["crit"][k] for k in (
                 "C3", "departure_not_worse_relative")}, "sigma_sha256": sd.SIGMA_SHA256, "functional_names": fz["names"],
-            "code_sha256": {**sd.code_sha256(), **{p.name: sd.sha256_path(p) for p in (
-                Path(__file__).resolve(), Path(sd.__file__), Path(ac.__file__), Path(s5c_coverage.__file__))}},
+            "code_sha256": {**fz["code"], **fz["tools"]},
             "pass_record": record, "notes": NOTES, "settings": table}
 
 

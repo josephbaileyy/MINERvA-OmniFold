@@ -363,6 +363,15 @@ class K1Test(Base):
         Path(f"{path}.refused.json").write_text("[" * 100000)
         self.refuses(self.sums(p), "is not JSON")
 
+    def test_the_table_names_the_code_it_checked(self):
+        """A source file replaced after the start, and left so: the table still names the digests that the products were compared with."""
+        q = self.queue()
+        p = self.fill(q, lambda r, i: 0.001 * Z[i])
+        with mock.patch.object(sd, "code_sha256", return_value={**self.code, "srff_refine.py": "0" * 64}):
+            got = self.k1(p)[1]["table.json"]["code_sha256"]
+        self.assertEqual({k: got[k] for k in self.code}, self.code)
+        self.assertEqual({k: got[k] for k in got if k not in self.code}, {Path(m.__file__).name: sha(m.__file__) for m in (ss, sd, ss.ac, ss.s5c_coverage)})
+
     def test_a_result_swapped_during_the_read(self):
         """Another fetch replaces the products, or the products and their list, while k1 reads. In the pinned products D64_c0.01 fails K1; in the others it
         passes. Whatever is replaced before it was read is refused; whatever is replaced afterwards changes nothing."""
@@ -742,6 +751,8 @@ def main(argv=None):
         b0.write_bytes(real)
         with self.assertRaisesRegex(sd.DevRefusal, "not one runnable row"):  # the queue can name two programs only
             self.run_row(fit(1), [*self.row[:2], "s5n_pseudo.py", *self.row[3:]])
+        with self.assertRaisesRegex(sd.DevRefusal, "'x_k1_s1' is not one runnable row"):
+            self.run_row(fit(1), self.row[:1])
         for job in ("", "none"):
             with self.subTest(job=job), mock.patch.dict(os.environ, {"SLURM_JOB_ID": job}), self.assertRaisesRegex(sd.DevRefusal, "only in a Slurm job"):
                 self.run_row(fit(1))
@@ -753,6 +764,21 @@ def main(argv=None):
         with mock.patch.object(Path, "write_bytes", half), self.assertRaisesRegex(OSError, "disk full"):  # no half record, and the row can run again
             self.run_row(fit(1))
         self.assertFalse(record.exists())
+        real_write, writers = Path.write_bytes, []
+
+        def two(path, data):
+            """The first run-row has written its record. Before it gives it its name, a second one of the same row starts to write, and is killed."""
+            writers.append(path)
+            if len(writers) == 1:
+                real_write(path, data)
+                with mock.patch.object(os, "getpid", return_value=-1), self.assertRaisesRegex(OSError, "disk full"):
+                    self.run_row(fit(1))
+            else:
+                half(path, data)
+        with mock.patch.object(Path, "write_bytes", two):
+            self.assertEqual(self.run_row(fit(1))[0], 1, self.said)
+        self.assertEqual((len(writers), json.loads(record.read_text())["exit_code"]), (2, 1))
+        shutil.rmtree(self.dir / "root")
         rc, queue = self.run_row(fit(1))
         self.assertEqual((rc, [f.name for f in record.parent.iterdir()]), (1, [record.name]), self.said)
         doc = json.loads(record.read_text())
@@ -850,11 +876,11 @@ class LGBMRegressor(LGBMClassifier):
         for r in some:
             run("smooth_dev.py", "run-row", "--queue", f"{queue}:{sha(queue)}", "--row", r)
         files = {r: Path(sd.row_product(rows[r])).read_bytes() for r in some}
-        metas = ss.checked(files, [rows[r] for r in some], prep, {"U": np.zeros((1, int(np.prod(shape))))})
+        metas = ss.checked(files, [rows[r] for r in some], prep, {"U": np.zeros((1, int(np.prod(shape)))), "code": sd.code_sha256()})
         self.assertEqual(list(metas), some)
         self.assertFalse(list(d.rglob("*.refused.json")))
         with self.assertRaisesRegex(sd.DevRefusal, "differs from its row"):  # and not another row's
-            ss.checked({some[0]: files[some[2]]}, [rows[some[0]]], prep, {"U": np.zeros((1, int(np.prod(shape))))})
+            ss.checked({some[0]: files[some[2]]}, [rows[some[0]]], prep, {"U": np.zeros((1, int(np.prod(shape)))), "code": sd.code_sha256()})
         # a row run through run-row equals the direct call, apart from its times
         for r in some[:2]:
             direct = d / f"direct_{r}.npz"

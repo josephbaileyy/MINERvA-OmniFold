@@ -341,7 +341,7 @@ def run_row(queue_spec: str, row_id: str) -> int:
     if path.name != "queue.tsv":  # a refusal names its queue, and the readout knows only this one
         raise DevRefusal("run-row takes queue.tsv, also for the smoke's rows")
     rows = [row for row in (line.split("\t") for line in raw.decode("utf-8").splitlines()) if row[0] == row_id]
-    if len(rows) != 1 or rows[0][2] not in ("smooth_candidate.py", "s5e_candidate.py"):
+    if len(rows) != 1 or len(rows[0]) < 3 or rows[0][2] not in ("smooth_candidate.py", "s5e_candidate.py"):
         raise DevRefusal(f"{row_id!r} is not one runnable row of the queue")
     row = rows[0]
     if not pseudo_only(row):
@@ -360,7 +360,7 @@ def run_row(queue_spec: str, row_id: str) -> int:
     rc, log = child.returncode, log.decode("utf-8", "replace")
     if rc == 1 and said_max_iter(log) and row[2] == "smooth_candidate.py" and "--bootstrap-seeds" not in row and not product.exists() and code_sha256() == code:
         record.parent.mkdir(parents=True, exist_ok=True)
-        part = Path(f"{record}.part")  # a record that could not be written in full never gets the record's name
+        part = Path(f"{record}.{job}-{os.getpid()}.part")  # not in full, or two at once: only a whole record gets the record's name
         part.write_bytes(dump({**refused_record(row, queue_sha, code), "slurm_job": job, "stderr": log}))
         part.rename(record)
     return rc if rc >= 0 else 128 - rc
