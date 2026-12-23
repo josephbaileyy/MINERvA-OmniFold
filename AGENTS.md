@@ -3,11 +3,11 @@
 This is the shared orientation surface for Codex and Claude. It summarizes the current scientific picture but is **not evidence or authorization**. Before quoting a result,
 changing code, launching compute, or deciding a gate, open the routed canonical artifact and re-measure any volatile state.
 
-**What nobody opens.** Three rules for every assistant; the rest is in [`READING-RULES.md`](docs/orchestration/READING-RULES.md).
-1. **Never open, list or search a folder marked as closed:** one that the private list you got at the start names, or that the safe search refuses or leaves out; don't open it directly either.
-   Search this repository only with `bash ~/director-tools/hub/repo_grep_safe.sh -n -e PATTERN -- FOLDER`, never `git grep`, `rg`, `grep -r` or `find`. With neither list nor script, ask first.
+**What nobody opens.** Four rules for every assistant; the rest is in [`READING-RULES.md`](docs/orchestration/READING-RULES.md).
+1. **Never open, list or search a folder marked as closed:** one that the private list you got at the start names, or that the safe search refuses or leaves out; don't open it directly either. Search this repository only with `bash ~/director-tools/hub/repo_grep_safe.sh -n -e PATTERN -- FOLDER`, never `git grep`, `rg`, `grep -r` or `find`. With neither list nor script, ask first.
 2. **Use the NERSC key only in a step with a signed GO, and only through that step's launcher.** The launcher uses the key; never open, copy or pass on the file yourself.
 3. **If you meet something closed by accident,** stop reading, don't repeat what you saw, and say in your report that it happened. Give the path only to the director.
+4. **Network access changes none of this.** Send nothing closed, private or secret out of this machine, and don't write to people, publish or spend money.
 
 ## Before any campaign work: read the session and campaign review
 
