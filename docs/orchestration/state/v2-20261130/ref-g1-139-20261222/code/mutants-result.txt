@@ -1,0 +1,82 @@
+# python3 -B nd-unfolding/ref_g1_139/ref_g1_139_mutation.py, omni-fleet, Python 3.12.16, NumPy 1.26.4, one thread
+# d4fe554cb6fee1888d1f4472b67506a107de96d9250e0ec7ef09c8730d4d121b  ref_g1_139.py
+# 513ac376218ae9ab17c073ba7d421396ee77d1c98e48001984db5d1fbe4c2fea  ref_g1_139_mutation.py
+# 5994ebc504acdab0026f48579a456506dcd6e8ad5f9893ee3759a0abc50c9678  ref_g1_139_read.py
+# 10b177ce32eba3359c14a76c97ed491e6ec7005784955ebadfb8de337730bd96  test_ref_g1_139.py
+# 281ce368226a0c1db6dffbd830753d5d04d1f20892c253328d53c9bcbe784a1f  config-replay135.json
+# 16b9ec9258db2b5a18f874f5d0dd3e9b8eacb1cb5bf2e90b9740d169f9cca156  config.json
+KILLED    chi2_16 quantiles in place of the bootstrap's    by Readings.test_the_bars_are_ts_simulated_null_not_chi2
+KILLED    C*_norm from the realized Delta                  by Readings.test_the_bars_never_read_the_central_difference
+KILLED    the flux block held fixed                        by Readings.test_the_flux_block_is_resampled
+KILLED    the self-check skipped                           by Readings.test_a_failed_self_check_writes_no_bars
+KILLED    the order guard removed                          by Readings.test_the_order_guard_and_the_bars_identity
+KILLED    the membership refusal removed from g1's builder by Replicas.test_a_jitter_that_moves_membership_is_refused_before_any_replica
+KILLED    R1's agree bar strict                            by Readings.test_the_reading_words_at_their_bars
+KILLED    R1's differ bar strict                           by Readings.test_the_reading_words_at_their_bars
+KILLED    R2's band open                                   by Readings.test_the_reading_words_at_their_bars
+KILLED    R1 formed on a singular covariance               by Readings.test_r1_is_not_formed_on_a_singular_covariance
+KILLED    G-CV reads one variant                           by Controls.test_g_cv_fires_on_either_variant
+KILLED    G-cells' tolerance loosened                      by Controls.test_g_cells_holds_at_its_tolerance
+KILLED    G-pair's pins unchecked                          by Controls.test_g_pair_fires_on_a_pin_a_swapped_replica_and_a_universe_from_other_weights
+KILLED    G-draw passes anything                           by Replicas.test_g_draw_fires_on_a_replica_that_is_not_es
+KILLED    the reader ignores G-draw                        by Controls.test_g_draw_fires_on_one_failed_replica
+KILLED    the bars' sha256 unchecked                       by Readings.test_the_order_guard_and_the_bars_identity
+KILLED    the bars' products unchecked                     by Readings.test_the_order_guard_and_the_bars_identity
+KILLED    a failed control flagged and the run continued   by Controls.test_a_failed_control_stops_the_run_with_no_readings
+KILLED    the bars' reader and config unchecked            by Readings.test_bars_from_another_reader_or_config_are_refused
+KILLED    a unit skipped whatever its verdict              by Units.test_a_unit_that_failed_g_draw_is_never_done
+KILLED    the batch covariance centred unweighted          by Readings.test_the_batch_weighted_covariance_is_s1s_mat_cov
+KILLED    gibu1 run outside IBU-1's environment            by Units.test_gibu1_runs_only_in_ibu1s_environment
+KILLED    replica b paired with (e)'s b+1                  by Readings.test_r1_reads_agree_on_no_difference_and_differ_on_a_large_one
+KILLED    a universe paired with another index             by Readings.test_r1_reads_agree_on_no_difference_and_differ_on_a_large_one
+KILLED    gibu1 run in another thread environment          by Units.test_gibu1_runs_only_in_ibu1s_environment
+KILLED    gibu1 run at another CPU count                   by Units.test_gibu1_runs_only_in_ibu1s_environment
+KILLED    a plain read where O_NOATIME is absent           by Reads.test_o_noatime_absent_is_refused
+KILLED    the audit hook on Python opens disabled          by Reads.test_the_audit_guard_fires_on_a_plain_read_and_is_silent_otherwise
+KILLED    the TFile guard admitting opens outside its roots by Reads.test_the_tfile_guard_refuses_root_reads_outside_the_roots
+KILLED    a staging directory reused                       by Reads.test_a_staging_directory_is_new
+KILLED    D1: the bank's cv.npz read in place              by Units.test_a_detector_universe_through_the_bank_parsers
+KILLED    D2: a universe's weights read in place           by Units.test_a_detector_universe_through_the_bank_parsers
+KILLED    D3: the flux constraint read in place            by Reads.test_the_constraint_is_read_as_a_copy
+KILLED    D5: the units load the original inputs           by Reads.test_the_units_load_the_staged_inputs
+KILLED    D6: a ratio read in place                        by Units.test_vertex_and_closure_read_the_pinned_ratio
+KILLED    D8: the (e) central read in place                by Reads.test_the_reader_stages_its_declared_set_and_the_digest_is_unchanged
+KILLED    a ROOT import admitted without the TFile guard   by Reads.test_a_block_without_the_tfile_guard_refuses_a_root_import
+KILLED    KI 113 on IBU's side undone: the replica's own completeness by Completeness.test_a_replicas_completeness_is_the_centrals
+KILLED    the completeness from the reco weights' rows     by Completeness.test_the_replica_is_unfold_ibu_times_the_ratio_of_the_two_completenesses
+KILLED    completeness weights of other rows admitted      by Completeness.test_a_replica_without_its_central_weights_is_refused
+KILLED    G-draw ignores the completeness weights          by Completeness.test_g_draw_compares_the_completeness_weights
+KILLED    the Wishart law with n degrees of freedom        by Wishart.test_its_moments_are_those_of_a_sample_covariance
+KILLED    Bartlett's chi2 without its falling degrees of freedom by Wishart.test_its_moments_are_those_of_a_sample_covariance
+KILLED    Bartlett's matrix without its lower part         by Wishart.test_its_moments_are_those_of_a_sample_covariance
+KILLED    too few replicas admitted                        by Wishart.test_the_declared_replicas_pass_the_f_law_and_too_few_are_refused
+KILLED    version 2 opened without a pinned replay         by Reads.test_the_units_load_the_staged_inputs
+KILLED    a failed replay admitted                         by Gates.test_version_2_waits_for_the_replay_made_with_this_code
+KILLED    a replay by other code admitted                  by Gates.test_version_2_waits_for_the_replay_made_with_this_code
+KILLED    the replay's digest unchecked                    by Gates.test_version_2_waits_for_the_replay_made_with_this_code
+KILLED    an open class verdict admitted                   by Gates.test_an_open_or_changed_class_verdict_refuses
+KILLED    a changed class verdict admitted                 by Gates.test_an_open_or_changed_class_verdict_refuses
+KILLED    a unit kind of the other configuration admitted  by Units.test_units_outside_the_declaration_are_refused
+KILLED    IBU-1's own input pins kept                      by Reads.test_the_units_load_the_staged_inputs
+KILLED    cv.npz unpinned                                  by Units.test_a_detector_universe_through_the_bank_parsers
+KILLED    the reader's place unchecked                     by Gates.test_the_reader_runs_in_one_place
+KILLED    bars that are not committed admitted             by Gates.test_the_bars_must_be_committed_and_pushed_before_the_read
+KILLED    bars that are not pushed admitted                by Gates.test_the_bars_must_be_committed_and_pushed_before_the_read
+KILLED    the read not asking whether the bars are pushed  by Gates.test_the_read_stops_at_unpushed_bars_before_it_loads_anything
+KILLED    R2 formed without the closures                   by Gates.test_r2_is_not_made_without_the_closures_verdict
+KILLED    a listing that names a file twice admitted       by Gates.test_the_listing_is_what_its_sources_give
+KILLED    a unit of another origin admitted                by Gates.test_a_unit_of_another_origin_or_name_is_refused
+KILLED    a unit under another's name admitted             by Gates.test_a_unit_of_another_origin_or_name_is_refused
+KILLED    universe_CV taken from any origin                by Gates.test_a_unit_of_another_origin_or_name_is_refused
+KILLED    a closure taken from any origin                  by Gates.test_a_unit_of_another_origin_or_name_is_refused
+KILLED    a unit's origin blind to its settings            by Gates.test_a_units_origin_changes_with_its_settings_and_not_with_a_later_pin
+KILLED    the replay's tolerance loosened                  by Replay.test_the_tolerance_is_absolute_1e12
+KILLED    the replay's difference signed                   by Replay.test_the_tolerance_is_absolute_1e12
+KILLED    G-IBU1 left out of the replay's verdict          by Replay.test_g_ibu1_is_bit_for_bit_on_every_array
+KILLED    G-IBU1 reads one variant                         by Replay.test_g_ibu1_is_bit_for_bit_on_every_array
+KILLED    the replay on units of another driver or configuration by Replay.test_other_products_are_refused
+KILLED    the 135 readout unpinned                         by Replay.test_other_products_are_refused
+KILLED    the read ignores the replay's gate               by Controls.test_g_ibu1_is_the_committed_replays
+SURVIVED (expected; equivalent)           the jitter step skipped in g1's builder
+SURVIVED (expected; equivalent)           the IBU replica's jitter seed not (e)'s
+MUTATION CHECK :: PASS (72 mutations, 2 expected survivors)

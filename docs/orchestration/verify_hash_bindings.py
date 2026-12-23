@@ -865,8 +865,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: ll5d139-launch-20261223/inputs/, which nd-unfolding/ensemble/ll5d139/world139.json binds, and cmodel139-20261222's shift vectors
 #: (473206c8), which pins139.json beside it binds. The inventory without the branch's four JSON files is exactly main's 557
 #: (digest d0f49c85). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's binding-delta.txt).
-RECEIPT_BINDING_COUNT = 561
-RECEIPT_BINDING_SHA256 = "b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66"
+#: 561 -> 566, digest b8768274 -> 125a53c6 (2026-12-23, ibu-chi: REF-G1-139's code). 5 ADDED, all OK, nothing removed or repointed,
+#: bound by the new nd-unfolding/ref_g1_139/config.json: the declaration (bcad6b52; config-replay135.json binds it too), the listing
+#: listing-139.json (56db62c8), and three class verdicts: the central value's (ab499e1a), set A's (fbcb7349) and the
+#: universes' (cdf1f1b3). The inventory without that folder and the listing is exactly main's 561 (digest b8768274).
+#: Power-tested: MISMATCH on each of the 5 when its pin is flipped, rc 1
+#: (state/v2-20261130/ref-g1-139-20261222/code/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 566
+RECEIPT_BINDING_SHA256 = "125a53c6f47c134ab4b3da2375e6162a8cb6ea1b75e27fa7c38d86a8b18a111b"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

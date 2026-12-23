@@ -1,0 +1,15 @@
+# verify_hash_bindings.py's inventory without and with nd-unfolding/ref_g1_139/ and listing-139.json, then each new pin flipped in turn
+# branch lane/ref-g1-139-code-20261223, base main 642e8143. The rc 1 of the 'with' line is the inventory count itself, before the constants moved.
+without 561 b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66
+with 566 125a53c6f47c134ab4b3da2375e6162a8cb6ea1b75e27fa7c38d86a8b18a111b rc 1
+removed []
+ADDED docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-join-139-20261222/setA-join-verdict.json.txt fbcb7349f76ea9b3abbaab92807972c9964a61d1bc3e198d494573d7a8cb0cfe
+ADDED docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-verify.json.txt cdf1f1b3df6a4fc3427887d93fbdab3171249659b9f0c3ba9d165276ed464465
+ADDED docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/class-verify-20261222T111355Z/class-verify.json.txt ab499e1a11b50350eb2ce667b4e727566f817a6728b2fe5e9d322c4a1bf43ebe
+ADDED docs/orchestration/state/v2-20261130/ref-g1-139-20261222/DECLARATION.md bcad6b525b1d5d877555c9b72ac381419bca239bf8844277397f413b47f26e38
+ADDED docs/orchestration/state/v2-20261130/ref-g1-139-20261222/listing-139.json 56db62c8a94df6cb92195bd52deee8abf3e7c35a86ac255c4ee6c9aae00fe6ac
+FLIPPED docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-join-139-20261222/setA-join-verdict.json.txt pins 1 rc 1 | MISMATCH docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-join-139-20261222/setA-join-verdict.json.txt
+FLIPPED docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-verify.json.txt pins 1 rc 1 | MISMATCH docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-verify.json.txt
+FLIPPED docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/class-verify-20261222T111355Z/class-verify.json.txt pins 1 rc 1 | MISMATCH docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/class-verify-20261222T111355Z/class-verify.json.txt
+FLIPPED docs/orchestration/state/v2-20261130/ref-g1-139-20261222/DECLARATION.md pins 2 rc 1 | MISMATCH docs/orchestration/state/v2-20261130/ref-g1-139-20261222/DECLARATION.md
+FLIPPED docs/orchestration/state/v2-20261130/ref-g1-139-20261222/listing-139.json pins 1 rc 1 | MISMATCH docs/orchestration/state/v2-20261130/ref-g1-139-20261222/listing-139.json
