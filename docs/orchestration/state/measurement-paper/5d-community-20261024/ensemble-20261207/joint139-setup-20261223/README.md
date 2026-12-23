@@ -40,7 +40,7 @@ read them for the shifts that `FREEZE.json` names. **It may run only after the l
 
 **If the submission stops,** the login step cancels every job of the list: by the numbers in `run/jobs.tsv`, then by each name, then whatever `squeue` still lists. It says
 "cancelled" only if `squeue` lists none any more, and prints the job numbers. The same text is in `stopped.txt` in the run's folder, and `fetch` prints it. **If the connection breaks** (ssh returns 255, or no `SUBMITTED` line comes
-back), jobs may be queued. The login step can go on for up to 16 minutes after its start, so wait until then, and then look for jobs named `j139s-…` on
+back), jobs may be queued. The login step can go on for up to 16 minutes after its start, so wait until then, and then look for jobs named `j139s_…` on
 their own GO. The submission refuses while such a job is queued, and after one has started. **A failed job** is not repeated by any program; it needs its own GO.
 
 ## What it is made from
