@@ -2,12 +2,14 @@
 """Tests for build_manifest.py: the pattern expansion, the exactly-once anchors, the section-5 prefixes, the coverage
 and refusal rules, that the committed manifest is a fresh build (--check), and that GROUPS is the input
 closure of the two drivers."""
+import contextlib
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -92,6 +94,86 @@ class TestBuild(unittest.TestCase):
             bm.build(self._items(m), strict=False)
 
 
+class TestNoteValues(TestBuild):
+    """values_note.tex, the note's own values (2026-12-23): how it is read, who owns its values, and the disposition VERSION-2."""
+    test_the_committed_manifest_is_a_fresh_build = test_section5_prefixes_are_unique = None      # once, in TestBuild
+    test_a_missing_generator_key_refuses = test_a_withhold_row_needs_its_anchor = None
+    test_an_unknown_disposition_refuses = test_a_pattern_matching_nothing_refuses = None
+
+    def refuses(self, words, change=lambda d, rows: None, **patches):
+        def m(rows):
+            change({r["item_id"]: r for r in rows}, rows)
+        new = {k: (lambda v=v: v) for k, v in patches.items()}
+        with mock.patch.multiple(bm, **new) if new else contextlib.nullcontext():      # patch.multiple refuses an empty set
+            with self.assertRaisesRegex(bm.Fail, words):
+                bm.build(self._items(m), strict=True)
+
+    def test_parse(self):
+        good = "% c\n\\makeatletter\n\\@namedef{fv@a}{1 $x_{i}$}\n\\@namedef{fv@b-c}{}\n\\makeatother\n"
+        self.assertEqual(bm.parse_note_values(good), {"a": "1 $x_{i}$", "b-c": ""})
+        for extra in ("\\@namedef{fv@a}{2}", "\\@namedef{lr@z}{2}", "\\newcommand{\\z}{2}", "\\@namedef{fv@z}{\\fvval{a}}", "text"):
+            with self.assertRaises(bm.Fail, msg=extra):
+                bm.parse_note_values(good + extra + "\n")
+        with self.assertRaises(bm.Fail):
+            bm.parse_note_values("% nothing\n")
+
+    def test_only_the_note_reads_it_and_last(self):
+        main = r"\input{values} \input{values_fived16} \input{values_note} \input{sec_intro}"
+        good = {"main_note.tex": main, "main_records.tex": r"\input{values_fived16}", "main_primer.tex": r"\input{values}", "sec_intro.tex": "x"}
+        self.assertIsNone(bm.reading_problem(good))
+        for f, t in (("main_note.tex", r"\input{values_note} \input{values_fived16}"), ("main_note.tex", r"\input{values}"),
+                     ("main_note.tex", main + r"\input{values_note}"), ("main_records.tex", r"\input{values_note}"),
+                     ("main_primer.tex", r"\input{values} \input{values_note}"), ("sec_intro.tex", r"\input{values_fived16}")):
+            self.assertIsNotNone(bm.reading_problem({**good, f: t}), (f, t))
+
+    def test_each_use_goes_to_the_file_it_prints(self):
+        out, _ = bm.build(HERE / "items.tsv", strict=True)
+        rows = [dict(zip(bm.OUT_COLS, l.split("\t"))) for l in out.splitlines()[1:]]
+        note = {f"{n}.tex" for n in bm.GROUPS["note"]}
+        both = set(bm.note_values()) & bm.defined()
+        self.assertIn("f-R00", both)
+        for r in rows:
+            files = {s.split(":", 1)[0] for s in r["note_sites"].split(" ; ")} - {"-"}
+            if r["item_id"].startswith("note:"):
+                self.assertLessEqual(files, note, r["item_id"])
+        old = next(r for r in rows if r["item_id"] == "fived16:with:g")
+        self.assertNotIn(r"\fvval{f-R00}", " ".join(s for s in old["note_sites"].split(" ; ") if s.split(":", 1)[0] in note))
+        self.assertIn("f-R00", old["macros"].split())
+
+    def test_a_new_value_refuses(self):
+        self.refuses("belongs to 0 note: items", note_values={**bm.note_values(), "vp-med-new": "1.0"})
+
+    def test_a_value_of_two_items_refuses(self):
+        self.refuses("belongs to 2 note: items", lambda d, rows: d["note:v2:q3"].update(macros=d["note:v2:q3"]["macros"] + " vp-int"))
+
+    def test_the_text_decides_the_disposition(self):
+        self.refuses("its text makes it LABEL-135", lambda d, rows: d["note:135:2p2h"].update(disposition="VERSION-2"))
+        self.refuses("its text makes it VERSION-2", lambda d, rows: d["note:v2:q3"].update(disposition="LABEL-135"))
+
+    def test_version_2_is_for_the_note_only(self):
+        self.refuses("VERSION-2 is only for", lambda d, rows: d["fived16:with:g"].update(disposition="VERSION-2"))
+        self.refuses("VERSION-2 is only for", lambda d, rows: d["literal:47"].update(disposition="VERSION-2"))     # it has sites in the records
+        self.refuses("has no file filter", lambda d, rows: d["note:v2:q3"].update(files="records"))
+        self.refuses("has no file filter", lambda d, rows: d["note:v2:q3"].update(disposition="UNAFFECTED"))
+
+    def test_an_unknown_printed_macro_refuses(self):
+        src = bm.sources()
+        src["sec5_xsec.tex"] += r" \fvval{vp-no-such-value}"
+        self.refuses("printed note macros owned by no item", sources=src)
+
+    def test_an_owner_in_the_records_does_not_count_in_the_note(self):
+        self.refuses("printed note macros owned by no item", lambda d, rows: d["fived16:with:b5d"].update(files="records"))
+
+    def test_an_anchor_found_twice_or_not_at_all_refuses(self):
+        for change in (lambda t: t + " at most 0.039", lambda t: t.replace("at most 0.039", "at most 0.040")):
+            src = bm.sources()
+            src["appD_reproducibility.tex"] = change(src["appD_reproducibility.tex"])
+            self.refuses("literal anchor 'at most 0.039' occurs", sources=src)
+
+    def test_strict_refuses_an_unresolved_row(self):
+        self.refuses("disposition 'UNRESOLVED'", lambda d, rows: d["literal:47"].update(disposition="UNRESOLVED"))
+
+
 class TestGroupsClosure(unittest.TestCase):
     """GROUPS["note"] / GROUPS["records"] equal the .tex input closure of main_note.tex / main_records.tex
     (check_frozen_numbers.input_closure: comments stripped, recursive, every input must exist), minus the files that
@@ -101,7 +183,7 @@ class TestGroupsClosure(unittest.TestCase):
     results-index text, as main_note.tex does. Added for the restructure PRs (#2 moves, #3/#4 cuts; laptop director's
     condition, 2026-12-07)."""
     NO_PROSE = {"preamble", "estimator_names", "records_entry_numbers", "values", "values_fived16", "values_inference",
-                "values_landed"}
+                "values_landed", "values_note"}
     WRAPPER = re.compile(r"part\d+_\w+")
     INPUT_ONLY = re.compile(r"\s*(\\input\{[^}]+\}\s*)*")
 

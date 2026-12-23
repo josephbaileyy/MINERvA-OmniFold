@@ -4126,10 +4126,13 @@ READABILITY_CLAIMS = [
     ("Sec. 4.3 (E2): W within its recovery criterion, residual 0.180 of the injected feature against the limit 0.20 "
      "(closure_5d_w_bottom_line.json sha256 5141558b, primary_bottom_line, PASS)", "sec4_closure.tex",
      "and $W$ meets its criterion (residual 0.180 of the injected feature, limit 0.20).", _w_recovery),
-    ("Sec. 4.3 (E3): the sixteen cells meet the closure criterion, no mean residual beyond 3.6 standard errors (s5e "
-     "assess_receipt 84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40, as Q12)", "sec4_closure.tex",
-     "the sixteen cells meet the closure criterion (no mean residual beyond 3.6 standard errors) with the negative-weight "
-     "background subtraction.", _q12_final_meets),
+    # Re-bound 2026-12-23 (version 2, #2768): the reported version's own nominal test. The words are tier3-design's and the
+    # director's; the three printed numbers are read from the sentence and compared with the sixteen cells' record.
+    ("Sec. 4.3 (E3): at 139.57 MeV the sixteen cells meet the closure criterion, no mean residual beyond 3.6 standard errors, the "
+     "largest 0.09% at 2.9 (closure139 result.json f6cda105, n = 40)", "sec4_closure.tex",
+     "When the truth is the prior, the sixteen cells of the reported version, at \\SI{139.57}{MeV}, meet the closure criterion (no "
+     "mean residual beyond 3.6 standard errors) with the negative-weight background subtraction. The largest mean residual is "
+     "$0.09\\%$, at 2.9 standard errors.", lambda s: _nominal139(s)),
 ]
 
 
@@ -4292,6 +4295,86 @@ def _h07_uses_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      h07-uses: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  h07-uses: {what}")
+    return caught, ok
+
+
+def _rounding139_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """App. D.1's rounding row: each of the six printed numbers, the word "exceed" and the record. Returns (caught, ok)."""
+    import copy
+    caught, ok = 0, True
+    f, lab = "appD_reproducibility.tex", next(c[0] for c in CHECKS if c[0].startswith("H07 in App. D.1: "))
+
+    def judge(what: str, trial) -> None:
+        nonlocal caught, ok
+        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            ok = False; print(f"  NOT CAUGHT  rounding139: {what}")
+        else:
+            caught += 1; print(f"  caught      rounding139: {what}")
+    for old, new in (("moved by up to 1.28 statistical", "moved by up to 1.45 statistical"), ("with a median of 0.82.", "with a median of 0.80."),
+                     ("set before the test, 1.0 and 0.3.", "set before the test, 1.5 and 0.3."), ("set before the test, 1.0 and 0.3.", "set before the test, 1.0 and 0.9."),
+                     ("were at most 0.039 of", "were at most 0.054 of"), ("standard deviation and 0.40\\%", "standard deviation and 0.35\\%"),
+                     ("Both exceed the tolerances", "Both meet the tolerances"), ("In two repeats, we perturbed", "In three repeats, we perturbed")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   rounding139 plant {old!r}"); continue
+        judge(f"{old} -> {new}", dict(base, **{f: base[f].replace(old, new)}))
+
+    def cell(key, i, v):
+        return lambda d: d["readings"][key]["per_cell"].__setitem__(i, v)
+    for what, plant in (("R11 moved by 1.35 statistical errors", cell("over_statistical_error", 11, 1.35)),
+                        ("one repeat only", lambda d: d.update(jitter_seeds=[1])), ("the 135 MeV run", lambda d: d.update(definition="135")),
+                        ("a tolerance that is met", lambda d: d["tolerances_statistical_errors"].update(max=1.3)),
+                        ("a shift of 0.045 reported SDs in R08", cell("over_reported_sd", 8, 0.045)),
+                        ("a shift of 0.45% in R11", cell("percent_of_cross_section", 11, 0.45))):
+        d = copy.deepcopy(v2rec("rounding"))
+        plant(d)
+        try:
+            V2_OVERRIDE["rounding"] = d
+            judge(f"record: {what}", dict(base))
+        finally:
+            V2_OVERRIDE.pop("rounding", None)
+    return caught, ok
+
+
+def _nominal139_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Sec. 4.3 (E3), version 2: each printed number, the version's name, and the record. Returns (caught, ok)."""
+    import copy
+    caught, ok = 0, True
+    f, lab = "sec4_closure.tex", next(r[0] for r in READABILITY_CLAIMS if r[0].startswith("Sec. 4.3 (E3):"))
+
+    def judge(what: str, fails: bool) -> None:
+        nonlocal caught, ok
+        if fails:
+            caught += 1; print(f"  caught      nominal139: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  nominal139: {what}")
+    for old, new in (("residual is $0.09\\%$, at 2.9", "residual is $0.08\\%$, at 2.9"), ("residual is $0.09\\%$, at 2.9", "residual is $0.09\\%$, at 2.7"),
+                     ("(no mean residual beyond 3.6 standard", "(no mean residual beyond 3.0 standard"),
+                     ("of the reported version, at \\SI{139.57}{MeV}, meet", "of the reported version, at \\SI{135}{MeV}, meet"),
+                     ("\\SI{139.57}{MeV}, meet the closure criterion", "\\SI{139.57}{MeV}, miss the closure criterion")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   nominal139 plant {old!r}"); continue
+        trial = dict(base, **{f: base[f].replace(old, new)})
+        judge(f"{old} -> {new}", not dict((r[0], r[1]) for r in evaluate(trial))[lab])
+
+    def cell(i, **kw):
+        def plant(d):
+            d["cells"][i].update(kw)
+            d["cells"][i]["t"] = d["cells"][i]["mean"] / d["cells"][i]["standard_error"]
+        return plant
+    # the record alone: the sentence stays, so only _nominal139 can object
+    for what, plant in (("a larger mean residual in R11", cell(11, mean=0.0012)), ("a smaller standard error in R02", cell(2, standard_error=0.00027)),
+                        ("R03 beyond the limit", cell(3, standard_error=0.0002)), ("the limit 3.0", lambda d: d.update(limit=3.0)),
+                        ("a stored t that is not mean over error", lambda d: d["cells"][5].update(t=1.0)),
+                        ("39 pseudo-experiments", lambda d: d.update(n=39)), ("fifteen cells", lambda d: d["cells"].pop()),
+                        ("the verdict misses", lambda d: d.update(verdict="misses")), ("one cell that misses", lambda d: d["cells_that_miss"].update(number=1)),
+                        ("another declaration", lambda d: d.update(declaration_sha256="0" * 64))):
+        d = copy.deepcopy(v2rec("closure"))
+        plant(d)
+        try:
+            V2_OVERRIDE["closure"] = d
+            judge(f"record: {what}", not _nominal139(base))
+        finally:
+            V2_OVERRIDE.pop("closure", None)
     return caught, ok
 
 
@@ -4887,8 +4970,11 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-22, the director's ruling on PHASE2-SCOPE.md: gover leaves make_values_fived16.py, so its two rows and the four g3d-
 # values' sites in each arm go (2517 - 8 = 2509); g135 and gdefs135, the 135 MeV pins e2 is checked against, add four rows that
 # print nothing (239 - 2 + 4 = 241 rows, build_manifest.py --strict). Was fe120ff0, 2517.
-CPUB_SHA = "ad383a6344fd46f9a6d58eee9054588b09116c394b68026100c43349395ec84f"
-CPUB_NSITES = 2509
+# Re-pinned 2026-12-23 (version 2): values_note.tex is the builder's third source, with the disposition VERSION-2 and
+# the note: items; the anchors of the version 2 text follow their sentences: 2509 -> 2523 sites, 241 -> 275 rows
+# (build_manifest.py --strict). Was ad383a63, 2509.
+CPUB_SHA = "bf0512aaf3ea04067009b98d2478c26155bd456482b4105d7c86885ddd84363e"
+CPUB_NSITES = 2523
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4931,7 +5017,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 5de94ee4, Sec. 6/4 wording 2026-12-19)", m is not None,
+    pin = ("C-PUBLISH-1: the C-PUBLISH manifest is the pinned one (CPUB_SHA)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -5145,13 +5231,16 @@ CHECKS = [
                        ("R3_pct_of_f", "max")), "round"),
     # Sec. 4 rewrite (2026-12-08): the rounding paragraph moved to App. D.1; the same record binds its three numbers.
     # KI-113 (2026-12-16): R4 max is the fixed rebuild's (item1_a3.json, _ki113_r4_max); R2 and R3 stay on record.json.
-    ("H07 in App. D.1: the reported cells' rounding shifts, R4 max (KI-113-fixed, item1_a3.json), R2 max, R3 max "
-     "(record.json)", "appD_reproducibility.tex",
-     r"In the \\SI\{135\}\{MeV\} version, perturbing the stored data inputs by up to half a single-precision unit in the last "
-     r"place moved the reported cells by up to ([0-9.]+) statistical standard deviations, beyond both tolerances set before "
-     r"the test\. These shifts were at most ([0-9.]+) of each cell's reported standard deviation and ([0-9.]+)\\% of its "
-     r"cross section, so they were small compared with the reported uncertainties\.",
-     lambda: (_ki113_r4_max(),) + a3r16_v1(("R2_z_over_sigma_tot", "max"), ("R3_pct_of_f", "max")), "round"),
+    # Re-bound 2026-12-23 (version 2): two repeats on the 139.57 MeV result (rounding-139.json). Both tolerances are named and
+    # exceeded. No comparison with version 1's 1.45: the two are divided by different statistical errors. "The statistical
+    # replicas vary this rounding too" has no number in the record; the pattern holds its wording and binds nothing to it.
+    ("H07 in App. D.1: the reported cells' rounding shifts, max and median over the statistical error, both tolerances, max over "
+     "the reported SD, max in % (rounding-139.json, two repeats)", "appD_reproducibility.tex",
+     r"In two repeats, we perturbed the stored data inputs by up to half a single-precision unit in the last place\. The reported "
+     r"cells moved by up to ([0-9.]+) statistical standard deviations, with a median of ([0-9.]+)\. Both exceed the tolerances set "
+     r"before the test, ([0-9.]+) and ([0-9.]+)\. The statistical replicas vary this rounding too, so our statistical uncertainty "
+     r"already includes the effect\. The shifts were at most ([0-9.]+) of each cell's reported standard deviation and "
+     r"([0-9.]+)\\% of its cross section, so they were small compared with the reported uncertainties\.", lambda: _rounding139(), "round"),
     # Retired 2026-12-07: "H07 in Sec. 6" (R2 max and R3 max in the Conclusions). Joseph dropped Sec. 6's rounding
     # sentences in the director-note session (bb01e019: the limits are already stated elsewhere); the sec4_closure row
     # above still binds both numbers and the sec:result-uses row below binds R2 max.
@@ -5900,6 +5989,10 @@ V2_PINS = {
                 "84e43dd8f9a609bb95fa1ada8a3d384e72bfe794d0c6d666d2868a5d09b17dd9"),
     "defratio": ("v2-20261130/eavail139/defratio-20261208/receipts/fetch-20261209/defratio.json",
                  "9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d"),
+    "rounding": ("v2-20261130/rounding139-20261223/rounding-139.json",
+                 "c7fcd77cf556898976ab23f2e7558c68631b95003f822c9d59c3165a17c352a4"),
+    "closure": ("v2-20261130/closure139-20261222/nominal-result-20261223/result.json",
+                "f6cda105cb19147c0739cb9e0f4194cb4b6db51580b915c7a94d45f051adf07f"),
     "placement": (V2_RHO + "placement/placement.tsv", "6de0213fa5e4721477ebe4859a6825bf3d7352fb5a8eaf536464d543e3c54a2f"),
     "placement-log": (V2_RHO + "placement/run.txt", "ffbb4b8f3c0b6bbeef09f2c95ebb9f5c29c8c85f0cc7cf1d3e102a68799cef26"),
     "scan": (V2_RHO + "scan/out/scan.tsv", "26f3a181970ed9256b52e3f0811a65d443c2d9ce69f9deed09d9f01f19acdb01"),
@@ -5920,6 +6013,40 @@ def _v2_read(key: str):
 def v2rec(key: str):
     """One version 2 record (ValueError on a moved pin). Callers must not mutate it."""
     return V2_OVERRIDE[key] if key in V2_OVERRIDE else _v2_read(key)
+
+
+def _rounding139() -> tuple[float, ...]:
+    """The six numbers of App. D.1's rounding paragraph, recomputed from the sixteen per-cell shifts. All -1.0, which no printed
+    value matches, unless it is the 139.57 MeV run with two repeats, the summaries are the cells' and both tolerances are exceeded."""
+    d = v2rec("rounding")
+    r, tol = d["readings"], d["tolerances_statistical_errors"]
+    cells = {k: r[k]["per_cell"] for k in ("over_statistical_error", "over_reported_sd", "percent_of_cross_section")}
+    top = {k: max(v) for k, v in cells.items()}
+    x = sorted(cells["over_statistical_error"])
+    median = (x[7] + x[8]) / 2
+    good = (d["definition"] == "139" and d["jitter_seeds"] == [1, 2] and d["cells"] == [f"R{i:02d}" for i in range(16)]
+            and all(len(v) == 16 and top[k] == r[k]["max"] for k, v in cells.items())
+            and abs(median - r["over_statistical_error"]["median"]) < 1e-12
+            and median > tol["median"] and top["over_statistical_error"] > tol["max"] and d["exceeds"] == {"median": True, "max": True})
+    return ((top["over_statistical_error"], median, tol["max"], tol["median"], top["over_reported_sd"], top["percent_of_cross_section"])
+            if good else (-1.0,) * 6)
+
+
+def _nominal139(s: dict[str, str]) -> bool:
+    """Sec. 4.3 (E3): the limit, the largest mean residual in percent and that residual over its standard error, as printed, are
+    the ones the sixteen cells of CLOSURE-139's nominal result give, and by them no cell is beyond the limit."""
+    m = re.search(r"\(no mean residual beyond ([0-9.]+) standard errors\) with the negative-weight background subtraction\. The largest "
+                  r"mean residual is \$([0-9.]+)\\%\$, at ([0-9.]+) standard errors\.", text("sec4_closure.tex", s))
+    d = v2rec("closure")
+    c = d["cells"]
+    if (not m or d["schema"] != "closure139-nominal/1" or d["n"] != 40 or [x["name"] for x in c] != [f"R{i:02d}" for i in range(16)]
+            or not d["declaration_sha256"].startswith("534643a6ecf5b1cf")):
+        return False
+    t = [x["mean"] / x["standard_error"] for x in c]
+    top = max(range(16), key=lambda i: abs(c[i]["mean"]))
+    return (all(abs(a - x["t"]) < 1e-9 for a, x in zip(t, c)) and max(map(abs, t)) <= d["limit"]
+            and d["verdict"] == "meets" and d["cells_that_miss"]["number"] == 0
+            and m.groups() == (f"{d['limit']:.1f}", f"{100 * abs(c[top]['mean']):.2f}", f"{abs(t[top]):.1f}"))
 
 
 def _note_macro(s: dict[str, str], name: str) -> str:
@@ -7273,7 +7400,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 5de94ee4, Sec. 6/4 wording 2026-12-19)"
+    l1 = "C-PUBLISH-1: the C-PUBLISH manifest is the pinned one (CPUB_SHA)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -8242,8 +8369,8 @@ def self_test() -> int:
             ("records_noteapp_supplementary.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}",
              "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}", EDGE_STEP_ALL),
             ("sec3_strategy.tex", "three $p_T$ edges differ by", "three $p_T$ bin edges differ by", EDGE_STEP_ALL),
-            ("appD_reproducibility.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Sec",
-             "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Sec", EDGE_STEP_ALL),
+            ("appD_reproducibility.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Fig",
+             "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Fig", EDGE_STEP_ALL),
             ("sec3_strategy.tex", "edges differ by \\SI", "edges moved by \\SI", EDGE_STEP_ALL),
             ("appD_reproducibility.tex", "three $p_T$ edges \\SI{0.005}", "three $p_T$ bin edges \\SI{0.005}", EDGE_STEP_ALL)):
         t = text(src, base)
@@ -9280,6 +9407,10 @@ def self_test() -> int:
     c, o = _s5r_self_test(base)  # Sec. 5 rewrite 2026-12-08
     caught += c; ok = ok and o
     c, o = _v2_front_self_test(base)  # version 2 (2026-12-23)
+    caught += c; ok = ok and o
+    c, o = _rounding139_self_test(base)  # App. D.1's rounding paragraph, version 2
+    caught += c; ok = ok and o
+    c, o = _nominal139_self_test(base)  # Sec. 4.3's nominal closure test, version 2
     caught += c; ok = ok and o
     c, o = _r11_self_test(base)
     caught += c; ok = ok and o

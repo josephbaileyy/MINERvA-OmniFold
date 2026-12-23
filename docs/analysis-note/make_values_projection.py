@@ -508,12 +508,20 @@ def neighbor_differences(cells: list, d: list) -> float:
     return statistics.fmean(pair) / statistics.pvariance(d)
 
 
+def chi2_limit(ndf: int) -> float:
+    """The 95% point of chi2 with ``ndf`` degrees of freedom (Wilson and Hilferty's formula: within 0.01 of the exact 238.3 at 204)."""
+    a = 2 / (9 * ndf)
+    return ndf * (1 - a + 1.644854 * math.sqrt(a)) ** 3
+
+
 def frozen_claims(proj: dict, comp: dict, figs: dict, dp: dict, g: dict) -> dict:
     """The six claims of the abstract and introduction, each with whether it may stay and the numbers that decide (ANSWER.md, Part 4). Nothing here
-    is printed in the note and no claim is reworded here: one that fails goes to Joseph with its numbers."""
+    is printed in the note and no claim is reworded here: one that fails goes to Joseph with its numbers.
+    Claims 1, 2 and 5 are the sentences that Joseph approved on 2026-12-23 (DECISION-20261223-joseph-abstract-intro-v2.md), after the numbers were known.
+    So their conditions only say whether the sentences are true of these files. They are not a test that was set in advance."""
     m, chi2, ndf = comp["with_minerva_M205"], comp["shape_only"]["primary"]["chi2"], comp["shape_only"]["ndf"]
     each = m["difference_over_minerva_sigma"]["each"]
-    over = [sum(abs(x) > k for x in each) for k in (1, 2)]
+    over, limit = [sum(abs(x) > k for x in each) for k in (1, 2)], chi2_limit(ndf)
     f, C, high = dp["f"], dp["matrices"][REPORTED[0]], range(8, 16)
     pred = {p["name"]: p["g"] for p in g["predictions"]}
     three = {n: pred[n] for n in ("genie_cv", "genie_mec", "mnvtune_v1")}
@@ -526,15 +534,16 @@ def frozen_claims(proj: dict, comp: dict, figs: dict, dp: dict, g: dict) -> dict
     (ours, cv, mec), low = (sum(e[k][:3]) for k in ("ours", "genie", "genie_mec")), sum_sigma(proj["views"]["P-Eav"], (0, 1, 2))
     share = e["below_0.4_GeV"]["share_closed_percent"]
     return {
-        "1 good agreement with MINERvA's 2D result": (over[0] <= 10 and over[1] == 0 and chi2 <= ndf, {
-            "bins beyond MINERvA's uncertainty": over[0], "beyond twice it": over[1], "shape-only chi2": chi2, "ndf": ndf}),
-        "2 models underestimate at high pT, in all regions": (below == 24 and min(summed.values()) > 2 and least > 2, {
+        "1 the integral within 1% of MINERvA's, the shape off by more than their uncertainty": (off < 0.01 and chi2 > limit, {
+            "difference of the integrals": off, "shape-only chi2 with MINERvA's covariance": chi2, "ndf": ndf, "95% limit": limit,
+            "bins beyond MINERvA's uncertainty": over[0], "beyond twice it": over[1]}),
+        "2 all three hydrocarbon predictions below our central values at high pT, in each of the eight regions": (below == 24, {
             "comparisons below the data, of 24": below, "summed over R08-R15, in our uncertainty": summed, "smallest of the 24, in our uncertainty": least}),
         "3 the integrated cross section to about N%": (off <= MINERVA_INTEGRAL and f"{100 * off:.0f}" != "0", {
             "difference of the integrals": off, "MINERvA's uncertainty": MINERVA_INTEGRAL, "N": f"{100 * off:.0f}"}),
         "4 a correlated shape difference of undetermined origin": (chi2 > ndf and lag > 0.14, {
             "shape-only chi2": chi2, "ndf": ndf, "correlation of the differences in neighboring bins": lag, "also needed": "no test has found the origin"}),
-        "5 2p2h closes about half, the rest undetermined": (bool(e["below_0.4_GeV"]["sentences_hold"]) and 45 <= share <= 55 and ours - cv > 2 * low and ours - mec > 2 * low, {
+        "5 2p2h closes more than half of the gap below 0.4 GeV": (bool(e["below_0.4_GeV"]["sentences_hold"]) and 50 < share <= 100 and ours - cv > 2 * low, {
             "share closed, percent": share, "gap in our uncertainty": (ours - cv) / low, "remaining gap in our uncertainty": (ours - mec) / low}),
         "6 all three below in every high-pT cell, no calibrated significance": (below == 24, {
             "comparisons below the data, of 24": below, "also needed": "no calibrated test at 139.57 MeV exists"})}
@@ -701,21 +710,30 @@ def source_and_claim_test(say) -> None:
         for p in g["predictions"]:
             p["g"] = [0.8 * q for q in dp["f"]]
         each(comp, [0.2 * (-1) ** (c // 16 + c % 16) for c in comp["cells"]])
+        comp["with_minerva_M205"].update(integral_ratio=1.008)
         change(proj, comp, dp, g)
-        return "".join("NY"[ok] for ok, _ in frozen_claims(proj, comp, made_up_figures(proj, **{"below": (1.5, 1.5, 1.5), **kw}), dp, g).values())
+        return "".join("NY"[ok] for ok, _ in frozen_claims(proj, comp, made_up_figures(proj, **{"below": (1.5, 1.5, 1.5), "closed": 0.6, **kw}), dp, g).values())
 
     def each(comp, x):
         comp["with_minerva_M205"]["difference_over_minerva_sigma"]["each"] = x
     row = [0.3 if c // 16 < 7 else -0.3 for c in made_up()[2]["cells"]]
-    say(claims() == "NYYNYY", "the claims on made-up numbers, with a shape chi2 above its degrees of freedom and differences that alternate in sign")
-    say(claims(lambda p, c, *_: c["shape_only"]["primary"].update(chi2=150.0)) == "YYYNYY", "a small shape chi2: claim 1 may stay, claim 4 may not")
-    say(claims(lambda p, c, *_: each(c, row)) == "NYYYYY", "differences that share a sign with their neighbors: claim 4 may stay")
-    say(claims(lambda p, c, *_: (c["shape_only"]["primary"].update(chi2=150.0), each(c, [*[1.5] * 11, *row[11:]]))) == "NYYNYY", "11 bins beyond MINERvA's uncertainty")
-    say(claims(lambda p, c, dp, g: g["predictions"][1]["g"].__setitem__(9, 1.1e-40)) == "NNYNYN", "one comparison above the data")
-    say(claims(lambda p, c, dp, g: g["predictions"][1]["g"].__setitem__(9, 0.95e-40)) == "NNYNYY", "one below the data by less than twice our uncertainty")
-    say(claims(lambda p, c, *_: c["with_minerva_M205"].update(integral_ratio=1.05)) == claims(lambda p, c, *_: c["with_minerva_M205"].update(integral_ratio=1.004)) == "NYNNYY",
-        "an integral farther off than MINERvA's uncertainty, or an N of 0")
-    say(claims(closed=0.7) == "NYYNNY" and claims(below=(1.02, 1.02, 1.02)) == "NYYNNY", "2p2h closes 70%, or the gap is small")
+    def shape(chi2):
+        return lambda p, c, *_: c["shape_only"]["primary"].update(chi2=chi2)
+
+    def total(ratio):
+        return lambda p, c, *_: c["with_minerva_M205"].update(integral_ratio=ratio)
+    say(abs(chi2_limit(204) - 238.32) < 0.01 and abs(chi2_limit(16) - 26.30) < 0.02, "the 95% point of chi2")
+    say(claims() == "YYYNYY", "the claims on made-up numbers, with a shape chi2 above its limit and differences that alternate in sign")
+    say(claims(shape(150.0)) == claims(shape(230.0)) == "NYYNYY", "a shape chi2 below its limit, also one above its degrees of freedom: claim 1 may not stay")
+    say(claims(shape(245.0)) == "YYYNYY", "a shape chi2 just above its limit")
+    say(claims(lambda p, c, *_: each(c, row)) == "YYYYYY", "differences that share a sign with their neighbors: claim 4 may stay")
+    say(claims(lambda p, c, *_: (shape(150.0)(p, c), each(c, row))) == "NYYNYY", "the same with a small shape chi2: claims 1 and 4 may not")
+    say(claims(lambda p, c, dp, g: g["predictions"][1]["g"].__setitem__(9, 1.1e-40)) == "YNYNYN", "one comparison above the data")
+    say(claims(lambda p, c, dp, g: g["predictions"][1]["g"].__setitem__(9, 0.95e-40)) == "YYYNYY", "one below the data by less than twice our uncertainty: claim 2 may stay, it is about central values")
+    say(claims(total(1.012)) == claims(total(0.988)) == "NYYNYY", "an integral 1.2% off, on either side: claim 1 may not stay, claim 3 may")
+    say(claims(total(1.05)) == "NYNNYY" and claims(total(1.004)) == "YYNNYY", "an integral farther off than MINERvA's uncertainty, or an N of 0")
+    say(claims(closed=0.7) == claims(closed=0.51) == "YYYNYY", "2p2h closes 70% or 51%: claim 5 may stay")
+    say(claims(closed=0.48) == claims(closed=1.2) == claims(below=(1.02, 1.02, 1.02)) == "YYYNNY", "2p2h closes 48% or 120%, or the gap is small: it may not")
     cells = made_up()[2]["cells"]
     say(abs(neighbor_differences(cells, [(-1) ** (c // 16 + c % 16) for c in cells]) + 1) < 0.01 and neighbor_differences(cells, row) > 0.8, "the neighbor correlation: a checkerboard gives -1")
 
@@ -1050,8 +1068,8 @@ def main(argv: list[str]) -> int:
         if not PINS:
             print("no readout is pinned")
             return 1
-        import make_values_fived16 as mvf
-        d, own = read_pinned(mvf.ROOT, PINS), mvf.load({k: mvf.READOUTS[k] for k in ("dp", "g")})
+        import make_values_note as mvn                                 # the note's own data product and Stage G readout, at 139.57 MeV
+        d, own = read_pinned(mvn.ROOT, PINS), mvn.load(mvn.ROOT, mvn.PINS)
         sixteen_of(own["dp"], own["g"], d["comparison"], {f"f-R{k:02d}": "" for k in range(16)})             # one measurement
         for claim, (stays, why) in frozen_claims(d["projection"], d["comparison"], d["figures"], own["dp"], own["g"]).items():
             print(f"{'may stay' if stays else 'FAILS: to Joseph, with the numbers'}: {claim}: {json.dumps(why)}")
