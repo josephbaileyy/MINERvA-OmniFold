@@ -6,8 +6,9 @@
 # waiting for it, read back, and the first released. Any failure from sbatch on cancels them all by name. Nothing is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=c7e36f6f3a76a18345505f3be35b66620c3d7233
+C=a4ba72c59a2325fd1d84ead58841fd7a81b491d9
 J=joint139setup; JP=j139s_; NJOBS=16; ACC=m5425
+KNOWN=$J-20261223T161311Z                         # stopped at its input check on 2026-12-23, before any experiment; it stays there
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 NODE_H=12                                          # the declaration's limit for the setup; about 8.8 expected
 NEED_KIB=5242880; NEED_INODES=6000                 # 5 GiB: 0.75 GiB of clone, about 440 products and the logs
@@ -31,7 +32,7 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 echo "squeue: [$(tr '\n' ';' <<< "$sq")]"
 awk -v j="$JP" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $JP job is queued or running"
-old=$(compgen -G "$P/$J-*/run/logs/*") && stop "a $J run has already started: $old"
+old=$(compgen -G "$P/$J-*/run/logs/*" | grep -vF "$P/$KNOWN/") && stop "another $J run has already started: $old"
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") || stop "could not read sacct's rows"
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
@@ -51,11 +52,11 @@ put() {   # put <name> <sha256>: one sent file from stdin, an exclusive create, 
   s=$(sha256sum < "$f") && [ "${s%% *}" = "$2" ] || stop "$1 is ${s%% *}, not $2"
   printf '%s  %s\n' "$2" "$1" >> "$PW/sent.sha256" || stop "sent.sha256"
 }
-put setup.in.json e3a81a39251e3de033fb03d4d5ef6f4939ec311b0391eef1a41f6160a0f072d7 <<'@@END-OF-SENT-FILE@@'
+put setup.in.json 9a7ca524335bb4749149ac67c1370fd06ea93d3a185fbf5c0509a73a13592948 <<'@@END-OF-SENT-FILE@@'
 {
  "schema": "joint139-setup/1",
  "repo": "@PW@/code",
- "commit": "c7e36f6f3a76a18345505f3be35b66620c3d7233",
+ "commit": "a4ba72c59a2325fd1d84ead58841fd7a81b491d9",
  "root": "@PW@/run",
  "cells": "@PW@/code/docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139.json",
  "ratios": "@PW@/code/docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios",
@@ -89,6 +90,50 @@ put setup.in.json e3a81a39251e3de033fb03d4d5ef6f4939ec311b0391eef1a41f6160a0f072
  "folders": [
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2",
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2"
+ ],
+ "unread": [
+  {
+   "why": "detector bands: the experiments read them from bank_detector_v2, whose files are pinned",
+   "files": [
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_wt.npy"
+   ]
+  },
+  {
+   "why": "the same shift as Rvn1pi (KNOWN_ISSUES.md, row 92), so no experiment draws it (JOINT-139, amendment 3)",
+   "files": [
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_0_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_0_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_0_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_0_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_1_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_1_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_1_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_1_wt.npy"
+   ]
+  }
  ],
  "pinned": {
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_bkgw.npy": "4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956",
@@ -914,7 +959,7 @@ echo "$plan"
 # The clone takes minutes, so the two checks for another run are repeated here.
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 awk -v j="$JP" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $JP job was submitted meanwhile"
-old=$(compgen -G "$P/$J-*/run/logs/*") && stop "a $J run has started meanwhile: $old"
+old=$(compgen -G "$P/$J-*/run/logs/*" | grep -vF "$P/$KNOWN/") && stop "another $J run has started meanwhile: $old"
 NAMES=$(cut -f1 <<< "$plan" | sed "s/^/$JP/; s/-/_/g")         # as slurm_name in rounds139.py
 "$PY" -B "$PROG" submit --run "$PW/setup.json" --script "$W/nd-unfolding/joint139/job139.sh" || stop "submit"
 trap '' PIPE TERM INT HUP
