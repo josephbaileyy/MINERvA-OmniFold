@@ -41450,6 +41450,15 @@ docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/mu
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/mutants_g0_produce.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/mutants_read_g0.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/read_g0.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/preflight.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/s.err.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/s.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261223/deploy-20261223T122423Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/sbatch_g0.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_fleet.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_produce.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
