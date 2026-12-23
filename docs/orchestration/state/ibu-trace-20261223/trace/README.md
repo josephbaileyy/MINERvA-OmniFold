@@ -1,6 +1,6 @@
 # IBU trace: where the last 0.2 sits (steps 2 and 3)
 
-**State, 2026-12-23: the script is written and tested. No number per bin has been made.** The full run waits for the director's read of `trace2d.py`.
+**State, 2026-12-23: done.** The one run was made and is read in `RESULT.md`: with both counting changes the last 0.2 is spread out, and neither check removes it. `COUNTING-2021.md` says how the 2021 paper counted; it was written before the run. Output and record: `run/`.
 
 - `PLAN.md`: the plan, approved by the director on 2026-12-23, with one dated addition (1,000 sets of random reading errors for Fig. 5).
 - `trace2d.py`: reads three committed files at pinned sha256s (the November run's records, the published result, the paper's Fig. 5 as read from the PDF). No NERSC, no unfolding.

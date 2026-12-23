@@ -79,3 +79,12 @@ Script and tests to the director by 2 January 18:00Z. Result by 5 January 18:00Z
 
 ## Addition, 2026-12-23T10:16Z, before any number per bin (the director)
 The text above is as approved (sha256 aec4ef224a9eb83295042cbb999a03a50480cfaad417c0071bfd814a9741bdd6). Check E is also repeated with 1,000 sets of independent reading errors for Fig. 5, uniform within ±0.0025 in each bin, with the fixed seed 20261223. The reading of E stands only if at least 95% of the sets give the same one, and all values up and all values down give it too. Otherwise it is UNCLEAR. The director also agreed that B19 per pT row is made from `r3-records.tar.gz`.
+
+## Second addition, 2026-12-23T11:11Z, before any number per bin (agreed with the director)
+`review` found that the answer table lacks one case. It is:
+
+| reading | answer |
+|---|---|
+| spread out, and E or S removes it | no single place, but a cause: "consistent with" the efficiency difference (E) or an overall scale (S), acting across many bins. We stop looking bin by bin. If E and S each remove it, both are named, and this data can't tell them apart |
+
+PART, NO, WORSE and UNCLEAR all count as "doesn't remove it", in every row. The script also prints the regions after check E (`where_after_E`): an extra that decides nothing.
