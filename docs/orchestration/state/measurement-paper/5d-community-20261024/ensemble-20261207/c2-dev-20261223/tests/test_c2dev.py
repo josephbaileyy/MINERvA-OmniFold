@@ -52,7 +52,7 @@ with open(out, "xb") as fh:
 '''
 
 
-@unittest.skipUnless(shutil.which("bwrap"), "needs bwrap: run it on the fleet VM")
+@unittest.skipUnless(shutil.which("bwrap") and Path("/usr/bin/time").exists(), "needs bwrap and /usr/bin/time: run it on the fleet VM")
 class Launch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -75,7 +75,9 @@ class Launch(unittest.TestCase):
         cls.stub = next((cls.root / tg.ENVP / "lib").glob("python3*/site-packages")) / "ROOT.py"
         cls.stub.write_text("class _Any:\n    def __getattr__(self, n): return _Any()\n    def __call__(self, *a, **k): return _Any()\n"
                             "def __getattr__(n): return _Any()\n")
-        cls.box = lambda self, *cmd, stdin=None: gate.box(self, *cmd, stdin=stdin)
+        python = Path(sys.base_prefix).resolve()               # the box has /usr, /home and /Users; on GitHub's machine Python is in /opt
+        more = [] if python.parts[1] in ("usr", "home", "Users") else ["--ro-bind", python, python]
+        cls.box = lambda self, *cmd, stdin=None: gate.box(self, *more, *cmd, stdin=stdin)
         import scipy
         ver = f"python {sys.version.split()[0]} numpy {np.__version__}"
         tg.subst(cls.pkg / "job.sh", ("python 3.11.14 numpy 1.26.4", ver), ("scipy 1.16.3 ", f"scipy {scipy.__version__} "))
