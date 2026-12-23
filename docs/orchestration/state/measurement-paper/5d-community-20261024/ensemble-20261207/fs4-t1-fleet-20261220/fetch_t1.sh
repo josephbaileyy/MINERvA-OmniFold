@@ -21,7 +21,7 @@
 # the member prefix t0/ (a missing T0OUT/log-full gives none; the count is printed). Task logs (*.log) stay unfetched.
 # KI-117 detection (as T0's fetch): every `*.partial-*` under OUT is counted before the tar; any one STOPs (exit 4)
 # with its paths, and nothing is tarred. A find that fails also STOPs.
-# pilot (T1 erratum 7, section 4): its one job, no ledger and no partial check; the tar is the plain files of records/ and
+# pilot (T1 errata 7 and 8): the second pilot's one job, no ledger and no partial check; the tar is the plain files of records/ and
 # the job's console. This fetch deletes nothing. If records/DELETED is missing (a job killed outright never reaches its
 # clean-up), products/ and logs/ are still there: it says so, and deleting them unread has its own GO.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
@@ -32,7 +32,7 @@ KIND=${1:-}; IDS=${2:-}; SINCE=${3:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
 OUT=/pscratch/sd/j/josephrb/fs4-t1-20261222
-PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261222
+PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223
 T0OUT=/pscratch/sd/j/josephrb/fs4-20261210b
 # --- end of the block
 MAIN_FAMS="fs4t1_prep fs4t1_run_0 fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main"

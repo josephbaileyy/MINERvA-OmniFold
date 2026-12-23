@@ -1,4 +1,4 @@
-# fs4 T1 rerun: the GO form (T1 erratum 7)
+# fs4 T1 rerun: the GO form (T1 erratum 8)
 
 Each line needs its own GO from the director, a cov2d fence CLEAR and a window token. Each is one connect, run with
 `--check-only` first, and **never retried: after a failure of any kind the next try needs a new GO**. A GO line names the
@@ -34,7 +34,7 @@ on top. A pilot that can't be fetched by then is fetched first with the next key
 one display unit, its own row above and the spare files go over. The script can't see what other lanes have
 reserved; cov2d's room sum does that.
 
-## Part 1: the pilot (at most 1.25 node-h)
+## Part 1: the second pilot (at most 1.25 node-h)
 
 | # | step | mode and arguments | token family | families= |
 |---|---|---|---|---|
@@ -48,31 +48,28 @@ reserved; cov2d's room sum does that.
 ```
 /usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin T0_LANES=8 sbatch \
   -A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue -N 1 -q regular --time=01:15:00 \
-  --job-name=fs4t1_pilot --output=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261222_%j.out \
-  /pscratch/sd/j/josephrb/fs4-t1-20261222-deploy/nd-unfolding/sbatch_fs4_t1_pilot.sh \
-  /pscratch/sd/j/josephrb/fs4-t1-20261222-deploy <M> /pscratch/sd/j/josephrb/fs4-t1-pilot-20261222
+  --job-name=fs4t1_pilot --output=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223_%j.out \
+  /pscratch/sd/j/josephrb/fs4-t1-20261223-deploy/nd-unfolding/sbatch_fs4_t1_pilot.sh \
+  /pscratch/sd/j/josephrb/fs4-t1-20261223-deploy <M> /pscratch/sd/j/josephrb/fs4-t1-pilot-20261223
 ```
 
 **Step 4 changes files at NERSC and submits nothing.** Its GO line says so. It deletes
-`/pscratch/sd/j/josephrb/fs4-t1-pilot-20261222/products`, unread, and nothing else. It refuses unless sacct shows the one
-pilot job, ended. Logs of rows that
+`/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223/products`, unread, and nothing else. It refuses unless sacct shows one
+pilot job, ended, besides the first pilot's (63735228). Logs of rows that
 didn't end with exit status 0 stay there, unopened.
 
-**Known risk, accepted by the director on 2026-12-22:** the pilot is the first run of the real entry with its two changed
-paths, because prep's sets are at NERSC only. If it fails there, at most 1.25 node-h are lost, and there is no retry without a
-new GO.
+**This is the one second pilot the ceiling covers.** If it fails, at most 1.25 node-h are lost, and there is no third without the
+director.
 
 **Products are deleted unread.** The pilot deletes its own `products/` at the end. If it was killed first, step 4 deletes what is
 left, also unread. Nobody opens a pilot product.
 
-**What the pilot decides:** t = (longest row + 77 s) × 1.016.
+**What the pilot decides:** t = (the longest finished row of both pilots + 77 s) × 1.016.
 
 | pilot result | then |
 |---|---|
-| t ≤ 2,160 s | run jobs of 0:45, ceiling 32 |
-| t ≤ 2,970 s | run jobs of 1:00, ceiling 38 |
-| longer, or a row fails | STOP to the director |
-| a class over its declared peak | a new queue, a new deploy, and this form again |
+| t ≤ 2,160 s | run jobs of 0:45, ceiling 40 |
+| t above 2,160 s, a row that fails or doesn't finish, or a row over its declared peak | STOP to the director |
 
 ## Part 2: the rerun (after the pilot's receipt is committed)
 
