@@ -1,0 +1,19 @@
+VERDICT: NO-GO
+
+| Read 4 | Status | Reason |
+|---|---|---|
+| 1. Job-ID reads | CLOSED | One checked `od` read replaces `cat` and `wc`. `test_a_linked_or_two_line_jobid_names_no_job` and `test_a_partial_jobid_read_names_no_job` cover the reported failures. [Tests](<packet>/test_final_c.py.txt:1459) |
+| 2. Linked TAIL leaf | CLOSED | `tailf` rejects the link before reading its target. `test_a_linked_tail_leaf_is_reported` checks rc 3 and verifies that the target text is absent. [Test](<packet>/test_final_c.py.txt:1476) |
+| 3. Wrong-type FILE candidate | CLOSED | The existence-or-link checks send directories to `show`, which rejects them. `test_an_expected_record_that_is_not_a_regular_file` covers the `run.json` directory. [Test](<packet>/test_final_c.py.txt:1498) |
+| 4. Space in path | CLOSED | The shared `badname` guard rejects ASCII space. `test_a_name_with_a_space_is_reported` checks rc 3 and omission of the malformed MANIFEST row. [Test](<packet>/test_final_c.py.txt:1502) |
+| 5. Forged FILE from TAIL | CLOSED | GNU `sed` prefixes LF-delimited lines starting with `==`. `test_a_tail_line_cannot_make_a_section_header` checks the escaped FILE header. [Test](<packet>/test_final_c.py.txt:1485) |
+| 6. Stray directory under a pass | ACCEPTED | The director accepted this fail-safe limitation. |
+| 7. Partial output joins diagnostic | CLOSED | Both error handlers print a newline before `FETCH-ERROR`. `test_a_partial_sacct_or_cat_output_ends_its_line` verifies both byte sequences and rc 3. [Test](<packet>/test_final_c.py.txt:1507) |
+
+### New findings
+
+- **(i) REAL · BLOCKER — A present, empty `.jobid` passes validation.** A failed first write after creating `repeat.jobid`, for example when scratch quota is exhausted, can leave a zero-byte file after submission. With `main.jobid` containing `123\n`, GNU `od` succeeds with empty output for the repeat file. Fetch prints `repeat job: none recorded (partial submit)`, queries only `123`, lists `repeat.jobid` with size `0`, and exits **0** without a `FETCH-ERROR`. The smoke gate separately refuses the receipt with rc 1. Revision 4 also accepted empty files. The new validation still misses this case, and none of its named tests exercises it. [Fetch](<packet>/fetch_f.new.sh:31) · [Smoke gate](<packet>/check_smoke_receipt_f.py.txt:86)
+- **(ii) HYPOTHETICAL · NIT — The TAIL escaping mutant dies at the `cat` shim.** The mutant substitutes bare `cat` for `sed`. On the forged-header fixture, the shim rejects zero arguments, prints `shim: unexpected argv []` to stderr, and exits **99**. The mutated fetch emits a pipeline `FETCH-ERROR` and exits **3**. The harness fails before the named test checks the escaped header. [Mutant](<packet>/mutants_final_c.py.txt:380) · [Shim](<packet>/test_final_c.py.txt:1118)
+- **(ii) HYPOTHETICAL · NIT — The new MANIFEST framing claim is too broad.** Plant the exact `== MANIFEST (every file under PW except the deploy)` line in a TAIL. Fetch prints it with a leading `|`, prints the real header, and exits **0**. The smoke parser uses `endswith`, counts both lines, and refuses with `2 MANIFEST headers, not one`, rc **1**. I verified the refusal in memory for both the raw and prefixed lines. [README diff](<packet>/delta-rev4-to-rev5.patch:18) · [Parser](<packet>/check_smoke_receipt_f.py.txt:111)
+
+I verified all 11 generator mutation anchors. The other ten revert the intended behavior and their named assertions distinguish the mutants. The `od` shim accepts both required forms, and the decoder preserves digits across wrapped hex output. `tailf` captures both pipeline statuses immediately. GNU `sed` preserves NUL bytes and a missing final LF, so the last-byte probe still supplies the separator when needed. I used the supplied GNU VM results and read-only probes without rerunning the file-writing suites. [Mutants](<packet>/mutants_final_c.py.txt:363) · [GNU VM results](<packet>/vm-gnu7.txt:1)

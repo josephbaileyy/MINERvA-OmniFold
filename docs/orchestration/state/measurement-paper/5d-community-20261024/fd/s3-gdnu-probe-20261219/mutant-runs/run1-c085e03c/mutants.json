@@ -1,0 +1,495 @@
+{
+ "schema": "s3-gdnu-probe-mutation/1",
+ "head": "c085e03c8d4cf599bc0a4cc31d36b099a62ca2c5",
+ "names": null,
+ "harness_sha256": "b6c05be18d545dc6c6de40b9b0431004f55a9ae6c96ec25cbcc1a3c628e53533",
+ "files": {
+  "gdnu_probe.sh": "789dd9e89a7e84840c9ad71c63d253b2bbfaca1f1ee15a415d01d1b27fd2a3b6",
+  "test_gdnu_probe.py": "e08e57efbc7fb14822fc38483920715b58c371788d1a2bc390626944fdad251d",
+  "criterion_ii.py": "f8a80a85d0f4ec809fa8eebf9e08a9bcee203d08b44b0b97dae9c8088f1ee6c8",
+  "connect_gdnu_probe.sh": "0ef11403109ef368eb7f4e8be9abe19540f012fe49e6ff6afad93df8e66e376c",
+  "make_gdnu_probe.py": "a749b23b1b92c8148642464c7cfe583b8878193ebc84266aea58c9e49a00e3c9"
+ },
+ "baseline": {
+  "test_gdnu_probe.py": {
+   "rc": 0,
+   "tests": 44,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 52 tests in 11.493s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "probe",
+   "name": "KD_PRINT_VALUE",
+   "test": "test_the_key_diff_prints_only_keys_and_no_excluded_value",
+   "verdict": "killed",
+   "why": "test_the_key_diff_prints_only_keys_and_no_excluded_value FAIL (+1 more)"
+  },
+  {
+   "target": "probe",
+   "name": "KD_CAT_EXCLUDED",
+   "test": "test_the_key_diff_prints_only_keys_and_no_excluded_value",
+   "verdict": "killed",
+   "why": "test_the_key_diff_prints_only_keys_and_no_excluded_value FAIL (+2 more)"
+  },
+  {
+   "target": "probe",
+   "name": "KD_ONE_SIDE",
+   "test": "test_the_key_diff_prints_only_keys_and_no_excluded_value",
+   "verdict": "killed",
+   "why": "test_the_key_diff_prints_only_keys_and_no_excluded_value FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "KD_COUNT_LINE",
+   "test": "test_the_key_diff_prints_only_keys_and_no_excluded_value",
+   "verdict": "killed",
+   "why": "test_the_key_diff_prints_only_keys_and_no_excluded_value FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "KD_NO_COMMENT_STRIP",
+   "test": "test_the_key_diff_ignores_comments_and_whitespace_and_keeps_repeats",
+   "verdict": "killed",
+   "why": "test_the_key_diff_ignores_comments_and_whitespace_and_keeps_repeats FAIL (+1 more)"
+  },
+  {
+   "target": "probe",
+   "name": "KD_NO_WS_NORM",
+   "test": "test_the_key_diff_ignores_comments_and_whitespace_and_keeps_repeats",
+   "verdict": "killed",
+   "why": "test_the_key_diff_ignores_comments_and_whitespace_and_keeps_repeats FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "KD_REPEAT_OVERWRITE",
+   "test": "test_the_key_diff_ignores_comments_and_whitespace_and_keeps_repeats",
+   "verdict": "killed",
+   "why": "test_the_key_diff_ignores_comments_and_whitespace_and_keeps_repeats FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "KD_FOLLOWS_LINK",
+   "test": "test_a_missing_linked_or_empty_excluded_file_is_refused_not_read",
+   "verdict": "killed",
+   "why": "test_a_missing_linked_or_empty_excluded_file_is_refused_not_read FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "NAMED_FOLLOWS_LINK",
+   "test": "test_a_linked_named_file_or_subdirectory_is_not_followed",
+   "verdict": "killed",
+   "why": "test_a_linked_named_file_or_subdirectory_is_not_followed FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "SUBDIR_FOLLOWS_LINK",
+   "test": "test_a_linked_named_file_or_subdirectory_is_not_followed",
+   "verdict": "killed",
+   "why": "test_a_linked_named_file_or_subdirectory_is_not_followed FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "MAXSUB_NONE",
+   "test": "test_at_most_maxsub_subdirectories",
+   "verdict": "killed",
+   "why": "test_at_most_maxsub_subdirectories FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "USAGE_NONE",
+   "test": "test_usage",
+   "verdict": "killed",
+   "why": "test_usage FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "XSEC_READ",
+   "test": "test_the_probe_lists_and_reads_only_the_named_files",
+   "verdict": "killed",
+   "why": "test_the_probe_lists_and_reads_only_the_named_files FAIL"
+  },
+  {
+   "target": "probe",
+   "name": "NAMED_ANY_FILE",
+   "test": "test_the_probe_lists_and_reads_only_the_named_files",
+   "verdict": "killed",
+   "why": "test_the_probe_lists_and_reads_only_the_named_files FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_DONE",
+   "test": "test_incomplete_outputs_never_pass",
+   "verdict": "killed",
+   "why": "test_incomplete_outputs_never_pass FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_EXTRA",
+   "test": "test_incomplete_outputs_never_pass",
+   "verdict": "killed",
+   "why": "test_incomplete_outputs_never_pass FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_ONE_BLOCK",
+   "test": "test_incomplete_outputs_never_pass",
+   "verdict": "killed",
+   "why": "test_incomplete_outputs_never_pass FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_RC",
+   "test": "test_incomplete_outputs_never_pass",
+   "verdict": "killed",
+   "why": "test_incomplete_outputs_never_pass FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_UNPARSED",
+   "test": "test_incomplete_outputs_never_pass",
+   "verdict": "killed",
+   "why": "test_incomplete_outputs_never_pass FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_COUNT",
+   "test": "test_incomplete_outputs_never_pass",
+   "verdict": "killed",
+   "why": "test_incomplete_outputs_never_pass FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_EMPTY_SIDE",
+   "test": "test_incomplete_outputs_never_pass",
+   "verdict": "killed",
+   "why": "test_incomplete_outputs_never_pass FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_FSI_COUNTS",
+   "test": "test_fsi_only_g18_10a_fails",
+   "verdict": "killed",
+   "why": "test_fsi_only_g18_10a_fails FAIL"
+  },
+  {
+   "target": "crit",
+   "name": "C_ALL_FOUR",
+   "test": "test_identical_fails",
+   "verdict": "killed",
+   "why": "test_identical_fails FAIL (+1 more)"
+  },
+  {
+   "target": "connect",
+   "name": "RCMD_NO_NICE",
+   "test": "test_the_launcher_makes_one_connect_with_the_exact_command",
+   "verdict": "killed",
+   "why": "test_the_launcher_makes_one_connect_with_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "OTHER_HOST",
+   "test": "test_the_launcher_makes_one_connect_with_the_exact_command",
+   "verdict": "killed",
+   "why": "test_the_launcher_makes_one_connect_with_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "USAGE_LOOSE",
+   "test": "test_launcher_usage",
+   "verdict": "killed",
+   "why": "test_launcher_usage FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "GO_SHA",
+   "test": "test_a_launcher_that_is_not_the_gos_refuses",
+   "verdict": "killed",
+   "why": "test_a_launcher_that_is_not_the_gos_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "TOKEN_FAMILY",
+   "test": "test_go_sha_and_token",
+   "verdict": "killed",
+   "why": "test_go_sha_and_token FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "TOKEN_PREFIX",
+   "test": "test_go_sha_and_token",
+   "verdict": "killed",
+   "why": "test_go_sha_and_token FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SNAP_PIN",
+   "test": "test_a_changed_script_refuses",
+   "verdict": "killed",
+   "why": "test_a_changed_script_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "POWER_ALLOWLIST",
+   "test": "test_power_refused",
+   "verdict": "killed",
+   "why": "test_power_refused FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_ONE_BLOCK",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_LAUNCH_BY",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_NOT_A_TIME",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_LOCK_SYMLINK",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_STEP_RECHECK",
+   "test": "test_the_window_closing_before_the_connect_stops_it",
+   "verdict": "killed",
+   "why": "test_the_window_closing_before_the_connect_stops_it FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_FAMILIES",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_GATE",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_RC",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_ONCE",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "STEP_RECHECK",
+   "test": "test_the_step_rechecks_the_cert_before_its_connect",
+   "verdict": "killed",
+   "why": "test_the_step_rechecks_the_cert_before_its_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "TAPE",
+   "test": "test_tape_in_the_script_refuses",
+   "verdict": "killed",
+   "why": "test_tape_in_the_script_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "connect",
+   "name": "TAPE_OLD_BOUNDS",
+   "test": "test_tape_in_the_script_refuses",
+   "verdict": "killed",
+   "why": "test_tape_in_the_script_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SNAPROOT_UNSAFE",
+   "test": "test_snaproot_must_be_a_private_plain_directory",
+   "verdict": "killed",
+   "why": "test_snaproot_must_be_a_private_plain_directory FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "BATTERY_IGNORED",
+   "test": "test_a_battery_refuses_on_linux",
+   "verdict": "killed",
+   "why": "test_a_battery_refuses_on_linux FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SECOND_CONNECT",
+   "test": "test_probe_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_probe_sends_the_snapshot_and_the_exact_command FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "CHECK_ONLY",
+   "test": "test_check_only",
+   "verdict": "killed",
+   "why": "test_check_only FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "STDIN_NULL",
+   "test": "test_probe_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_probe_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SSH_RC",
+   "test": "test_ssh_rc_is_the_exit",
+   "verdict": "killed",
+   "why": "test_ssh_rc_is_the_exit FAIL (+1 more)"
+  },
+  {
+   "target": "connect",
+   "name": "SNAP_KEPT",
+   "test": "test_probe_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_probe_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "NO_UMASK",
+   "test": "test_probe_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_probe_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "STEP_RECEIPT_GUARD",
+   "test": "test_a_failed_step_receipt_alone_is_not_exit_0",
+   "verdict": "killed",
+   "why": "test_a_failed_step_receipt_alone_is_not_exit_0 FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "FINAL_RECEIPT_GUARD",
+   "test": "test_a_failed_final_receipt_alone_is_not_exit_0",
+   "verdict": "killed",
+   "why": "test_a_failed_final_receipt_alone_is_not_exit_0 FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "PREFLIGHT_CHAIN",
+   "test": "test_a_failed_preflight_receipt_refuses_before_the_connect",
+   "verdict": "killed",
+   "why": "test_a_failed_preflight_receipt_refuses_before_the_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "BLANK_NONEMPTY",
+   "test": "test_a_blank_receipt_time_refuses_before_the_connect",
+   "verdict": "killed",
+   "why": "test_a_blank_receipt_time_refuses_before_the_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "FINAL_APPEND_UNCHECKED",
+   "test": "test_a_failed_final_receipt_alone_is_not_exit_0",
+   "verdict": "killed",
+   "why": "test_a_failed_final_receipt_alone_is_not_exit_0 FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_LEFT_REGEX",
+   "test": "test_a_bad_clock_in_the_cert_arithmetic_refuses",
+   "verdict": "killed",
+   "why": "test_a_bad_clock_in_the_cert_arithmetic_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "BLANK_RECEIPT_TIME",
+   "test": "test_a_blank_receipt_time_refuses_before_the_connect",
+   "verdict": "killed",
+   "why": "test_a_blank_receipt_time_refuses_before_the_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "GREP_RC",
+   "test": "test_a_snapshot_that_cannot_be_scanned_refuses",
+   "verdict": "killed",
+   "why": "test_a_snapshot_that_cannot_be_scanned_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_TRAILING",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "make",
+   "name": "G_CRLF",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE_NO_SPECIAL",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE_EXEC_ONLY",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE_WORLD_WRITE",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_NO_FILL",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 66,
+  "killed": 66
+ }
+}

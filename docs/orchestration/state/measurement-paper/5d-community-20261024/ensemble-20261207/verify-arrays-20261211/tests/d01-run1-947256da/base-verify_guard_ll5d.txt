@@ -1,0 +1,3 @@
+baseline	rc=0	5.6s	
+BASELINE CENSUS test_verify_guard_ll5d.py: Ran 30 = loader, 0 skip(s), mirror = live dir
+BASELINE PASS

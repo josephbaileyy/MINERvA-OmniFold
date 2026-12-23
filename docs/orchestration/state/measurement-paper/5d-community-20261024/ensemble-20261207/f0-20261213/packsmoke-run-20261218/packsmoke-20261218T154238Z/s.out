@@ -1,0 +1,43 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it before its setup)
+host=login29 start=2026-12-18T15:42:41Z M=3a2ecdca1a03fa001ae387e0ef13f5568d0b4d89 mode=packsmoke PW=/pscratch/sd/j/josephrb/eav139-f0-packsmoke-20261218T154241Z
+squeue (start): []
+host=login29 start=2026-12-18T15:42:41Z M=3a2ecdca1a03fa001ae387e0ef13f5568d0b4d89 mode=packsmoke pid=1189987
+wrapper porcelain=[] head=3a2ecdca1a03fa001ae387e0ef13f5568d0b4d89
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/f0_gates.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_member.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_pack.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/delete-receipt-1123db85.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-reads.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/f0-read-set.tsv: OK
+docs/orchestration/state/pscratch-listing-20261212/package/prot.txt: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+setup_salloc_env.sh: OK
+table /pscratch/sd/j/josephrb/eav139-f0-packsmoke-20261218T154241Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-members.json:75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c29
+plan /pscratch/sd/j/josephrb/eav139-f0-packsmoke-20261218T154241Z/job/plan.json sha256=27ac8db404345de58cbfd2cb65433ca5574e15926c4336ee4a53cfada1b62977
+packsmoke: pool=gpu jobs=1 time_limit=00:15:00 node_h_max=900/3600 need_kib=31457280
+producer f0r4-1 66cf3129a10742c633842ca5c5ef0840a3039562 porcelain=[] head=66cf3129a10742c633842ca5c5ef0840a3039562
+{"preflight": "OK", "files": 955, "census": "/pscratch/sd/j/josephrb/eav139-f0-packsmoke-20261218T154241Z/census.json", "census_sha256": "bdf30104724318a2cd88b7a456e069f3e79839cc3d526df3073a29f65247e5a5"}
+== iris m3246_g             1653.0            90000.0    168417.0     180000.0
+m3246_g balance_node_h=180000.0 - 168417.0 this=900/3600 rc=0
+== lfs quota
+      /pscratch 19137636612  21474836480 32212254720       - 8268563  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+squeue (before sbatch): []
+EAV139-LOG 63428213 900 eav139_f0k_gpu
+63428213 records=1 JobId=63428213 JobName=eav139_f0k_gpu Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=JobHeldUser TimeLimit=00:15:00 NumNodes=1-1 Features=gpu&a100
+released 1 jobs
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63428213 PENDING None N/A]
+end=2026-12-18T15:50:13Z
+RELAYED tee_rc=0
+SUBMITTED mode=packsmoke pool=gpu jobs=1 first=63428213 last=63428213 PW=/pscratch/sd/j/josephrb/eav139-f0-packsmoke-20261218T154241Z census=bdf30104724318a2cd88b7a456e069f3e79839cc3d526df3073a29f65247e5a5

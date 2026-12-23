@@ -88,6 +88,16 @@ PERLMUTTER_ROOT = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/"
 # `gate2_queue_hedge_controller.sh` were pruned on 2026-09-23 because no live binding names them
 # any more (their receipts left the checkout at the 2026-08-20 compaction).
 KNOWN_PREEXISTING = {
+    # CHARTER WIDENED, deliberately and once (2026-12-21; director ruling on the reissue PR, KI113 repo option (a)):
+    # this list's charter above is drift from before 2026-07-28. This entry is later, but it has the same
+    # submit-time-provenance shape. REISSUE.json is item4_reissue.py's own output and records the release npz it
+    # replaced, at 94679d6d. Joseph's 2026-12-21 decision installed the reissue (9921a88a) at that path
+    # (branch ne/ki113-reissue-repo-20261221), so the binding added by KI113-GUARDS-1221 now reports exactly the change
+    # it was added to surface. Rewriting REISSUE.json would falsify what it read. Exact and source-qualified (D3).
+    ("docs/analysis-note/release-package-20260922/covariance_eavailW.npz",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/"
+     "rebuild/out-20261221/reissue-prepared/REISSUE.json",
+     "94679d6dcdf1ff25af739354a12b69b95f8bf110bda1eb0c60ffffde983009e8"),
     ("nd-unfolding/pet/sbatch_dump_g2_mefhc.sh",
      "docs/orchestration/state/g2-dump-submit-20260719.json",
      "324a40811669355bdd219d2b5f7988a80cea22e585cbab2e8d98f2bf178fc46e"),
@@ -608,8 +618,255 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Its dumper pin is at the producer commit, so it carries `revision` and is routed to the revision-pinned set
 #: (test_hash_bindings.py REVIEWED_REVISION_PINNED). Power-tested before the bump: one flipped hex digit in each of the
 #: twelve tracked pins gives MISMATCH on that path, rc 1. Delta and controls: .../lateral-redump-20261209/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 205
-RECEIPT_BINDING_SHA256 = "af10353bac7d5bf9325ae4d05e9f99c581510c38588467ce9f9e13efaa0a6390"
+#: 205 -> 378, digest af10353b -> 1dc0ad7b (2026-12-10, the ENSEMBLE §7 item 1 (A) array package, class universes;
+#: PENDING the director's ruling at its PR:head). Its table (.../ensemble-20261207/arrays-a-20261210/tables/
+#: arrays-a-universes.json, make_arrays_a_tables.py's output) pins the frozen roster, the fence and the 175 committed
+#: universe references the members must reproduce (C-BIND); its plan.json pins pilot-c's submit verdict, the TL basis.
+#: Enumerated with and without the package's JSON (receipt_inventory(), arrays-a-20261210/binding_delta.py): 173 ADDED
+#: (172 references .../s1/readout/s1_assembly/S1_<universe>.npz, 3 already inventoried by the pilot; and
+#: .../pilot-c-run-20261209/submit-verdict-20261210.txt 59a2479f), nothing removed or repointed, all OK.
+#: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 178
+#: tracked paths and on nothing else, rc 1 (binding_power.py). Delta and controls: .../arrays-a-20261210/binding-delta.txt.
+#: 378 -> 383, digest 1dc0ad7b -> 29965727 (2026-12-10, the fix study step (iv) T0 fix after job 62963719, merged
+#: after #2008; first measured alone as 205 -> 210, af10353b -> 870a29e5, ACCEPTED by the director 2026-12-10T21:49:35Z;
+#: the union is the director's instruction at the #2008 merge). Its ratio-relocation.json maps the generator F nulls' fine ratios to cov2d's staged
+#: copies, holding each F-null hypothesis file at its pin and the map to cov2d's stage receipt. Enumerated with and
+#: without that file (receipt_inventory()): 5 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../step4/t0-run/stage-nullsF-20261210/run-20261210T210614Z/s.out              181fbe54
+#:   ADDED   .../s5p/ratios/nullsF/null-{genie_cv,genie_mec,gibuu_cv,nuwro_cv}-F.json   8c37f545 9033c952 0080495c 9297a698
+#: Power-tested before the bump: one flipped hex digit in each of the five pins gives MISMATCH on that path, rc 1.
+#: Delta and controls: .../fix-study-20261209/step4/t0-fix/binding-delta.txt and binding-delta-union.txt.
+#: 383 -> 463, digest 29965727 -> b4c8f1ca (2026-12-11, the (A) array package's widening to class seeds; PENDING the
+#: director's ruling at its PR:head). Its table (.../ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json,
+#: make_arrays_a_tables.py --class seeds) pins the frozen roster and the fence (both already inventoried) and the 80
+#: committed C_seed references the members must reproduce (C-BIND). Enumerated with and without the package's JSON
+#: (receipt_inventory(), arrays-a-20261210/binding_delta.py): against main's constant, 80 ADDED, nothing removed or
+#: repointed, all OK:
+#:   ADDED   .../s1/readout/s1_assembly/S1seed{45,48,51,54}_b{1..20}_j{101..120}.npz (one j per b: b + 100)
+#: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 258
+#: tracked paths (178 universes + 80 seeds) and on nothing else, rc 1 (binding_power.py). Delta and controls:
+#: .../arrays-a-20261210/binding-delta.txt (its seeds section, appended).
+#: 463 -> 464, digest b4c8f1ca -> 0077cba6 (2026-12-11, the model spread (B) package; APPROVED by director-bailey
+#: 2026-12-11, count taken from merged main after #2084). Enumerated with and without the package's JSON
+#: (receipt_inventory(), arrays-a-20261210/binding_delta.py): 1 ADDED, the class table's `from` pin
+#: .../repilot-lr-20261209/tables/final-members.json 1bcae8ad; nothing removed or repointed, all OK. Power-tested on the
+#: merged tree (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 3
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../ensemble-20261207/model-spread-b-20261211/binding-delta.txt.
+#: 464 -> 467, digest 0077cba6 -> b2d5a1e2 (2026-12-12, the (A) array package's DEF 139 production mode, class
+#: universes139; PENDING the director's ruling at its PR:head; first written as 463 -> 466 (cc5210a7) on main before
+#: the model spread (B) bump, re-derived on the merged tree). Its table (.../arrays-a-20261210/tables/
+#: arrays-a-universes139.json, make_arrays_a_tables.py --class universes139) pins the frozen ensemble-roster/1, the
+#: anchor roster, the DEF 139 input manifest and the fence (already inventoried). The merged inventory less these 3 rows
+#: is exactly main's 464 (digest 0077cba6): 3 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../arrays-a-20261210/tables/rosters/universes-139.tsv                         095dd813
+#:   ADDED   .../arrays-a-20261210/tables/rosters/anchors-139.tsv                           a293b146
+#:   ADDED   .../ensemble-20261207/inputs-139-20261211/inputs-139.json                      527d9cd2
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt (its
+#: universes139 section and the merge note under it).
+#: 467 -> 470, digest b2d5a1e2 -> 378516f6 (2026-12-12, the order 3 binding's inputs.json; PENDING the director's ruling
+#: at its PR:head; first written as 464 -> 467 (636b2f79d) before universes139 (#2097) took 464 -> 467, re-derived on the
+#: merged tree). The job reads only staged copies; inputs.json names each input's digest and the records it came from.
+#: Enumerated with and without the package's JSON (receipt_inventory(), arrays-a-20261210/binding_delta.py): 3 ADDED,
+#: nothing removed or repointed, all OK:
+#:   ADDED   3d-unfolding/genie/setup_nuwro.sh 15007d6f; .../s5p/gen5d/gen5d-build.json 0652b2bc;
+#:           .../eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt c92af40d
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 5
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../eavail139/binding-order3/binding-delta.txt.
+#: 470 -> 474, digest 378516f6 -> ca8e69ea (2026-12-12, ens-build: the LL5D re-pin's plan.json binds what RS5 needs;
+#: PENDING the director's ruling at its PR:head). Enumerated with and without ll5d-launch-20261209's JSON
+#: (arrays-a-20261210/binding_delta.py): 4 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md 0e200e03 (a3_binding);
+#:           .../ll5d-repin-fixed-20261212/plan-basis-validation.md 0179b53f (sets.validation.basis);
+#:           .../ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec d9e2a25d, c-repeat.rec 7b272f7d (ll5d_pilot_part)
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 4
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../ll5d-repin-fixed-20261212/binding-delta.txt.
+#: 474 -> 474, digest ca8e69ea -> 69fdbb33 (2026-12-12, ens-build: the read ll5d-repin-r1's fixes add plan.json's
+#: check_concurrency, so plan-basis-validation.md gains its basis row; PENDING the director's ruling at its PR:head).
+#: Enumerated with and without ll5d-launch-20261209's JSON (arrays-a-20261210/binding_delta.py): against 470 without,
+#: the same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md 0179b53f -> b6a70219.
+#: Power-tested (binding_power.py): MISMATCH on each of its 4 tracked paths and on nothing else, rc 1. Delta and
+#: controls: .../ll5d-repin-fixed-20261212/binding-delta.txt (its second section).
+#: (on the arrays-a branch, against main's 470) 470 -> 471, digest 378516f6 -> cdc99f56 (2026-12-12, the (A) array package's seeds as KI-113 fix validations, the
+#: director's ruling (5); PENDING the director's ruling at its PR:head). The regenerated seeds table
+#: (.../arrays-a-20261210/tables/arrays-a-seeds.json) pins the committed fix record its members run on. The inventory
+#: less this row is exactly main's 470 (digest 378516f6): 1 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../arrays-a-20261210/fix-files-ki113.json 47e312ba
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
+#: 262 tracked paths (261 before) and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt
+#: (its seeds-fixval section).
+#: 474 -> 474, digest 69fdbb33 -> bab81e50 (2026-12-12, ens-build: the director's set-new scope ruling adds plan.json's
+#: repeat_time_limit, so plan-basis-validation.md gains its row). Against 470 without, the same 4 ADDED, all OK;
+#: against the constant, one REPOINTED: plan-basis-validation.md b6a70219 -> f3843916. Power-tested: MISMATCH on each
+#: of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its third section).
+#: 474 -> 474, digest bab81e50 -> 13a1ca30 (2026-12-12, ens-build: route cbind's check is cbind-check, and the
+#: director's ruling records the m3246_g balance from cov2d's status pass in the plan basis). Against 470 without, the
+#: same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md f3843916 -> bf437d79.
+#: Power-tested: MISMATCH on each of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its fourth
+#: section).
+#: 474 -> 475, digest 13a1ca30 -> 38c531f2 (2026-12-12, ens-build: the director's ruling (B) takes ens_ll5d_cbind.py
+#: out of CODE_FILES and binds its allowed digests in plan.json's cbind_allow, each row with its committed read).
+#: Against 470 without, 5 ADDED, all OK: the 4 above plus .../fixval-20261212/reads/cbind-read-2-delta/dispositions.txt
+#: e13b65aa (cbind_allow[0].read). Power-tested: MISMATCH on each of its 5 tracked paths and on nothing else, rc 1
+#: (binding-delta.txt, its fifth section).
+#: 475 -> 476, digest 38c531f2 -> e25c140b (2026-12-13, ens-build: the director's FOLD puts #2140's ens_ll5d_cbind.py
+#: digest 4b5dc7a6 into plan.json's cbind_allow, with its read). Against 470 without, 6 ADDED, all OK: the 5 above plus
+#: .../fixval-20261212/reads/cbind-control-read-1/dispositions.txt 2a4d3683 (cbind_allow[1].read). Power-tested:
+#: MISMATCH on each of its 6 tracked paths and on nothing else, rc 1 (binding-delta.txt, its sixth section).
+#: 476 -> 477, digest e25c140b -> ec238ee1 (2026-12-13, merging main 0f3aa74f into arrays-a): the merged inventory less
+#: the arrays-a row is exactly main's 476 (digest e25c140b); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
+#: or repointed.
+#: (superseded below) 475 -> 477, digest 1d37cc87 -> 90150b4d (2026-12-12, ibu-chi: the arrays-a cresp135 table, C_resp's DEF 135
+#: validation, stacked on the arrays-a fixval branch). The table pins 4 paths; 2 were already bound (the fence and
+#: RELEASE-MANIFEST.tsv), 2 are ADDED, nothing removed or repointed:
+#:   ADDED   phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz f1d5178a (the member's C-BIND reference)
+#:   ADDED   .../tapestage-20261212/receipts/fetch-20261212T042344Z/s.out b34842b7 (the staged dumps' receipt)
+#: 477 -> 479, digest ec238ee1 -> a25709ca (2026-12-13, ibu-chi: merging the arrays-a fixval tip 4db977fc into the
+#: cresp135 branch): the merged inventory less the 2 cresp135 rows above is exactly the fixval tip's 477 (digest
+#: ec238ee1); nothing removed or repointed.
+#: (superseded below) 477 -> 493, digest ec238ee1 -> b2fa852e (2026-12-13, eav139: the F0 rows 1-4 gates package's member table,
+#: f0-20261213/gates/tables/f0-members.json, records each source it is generated from and each repo read by sha256).
+#: Against 477 without, 16 ADDED, all OK, nothing removed or repointed: the task tables (cand-assess, tasks-0c,
+#: pv-ladder tasks/config/prep-SHA256SUMS, s3r-f4, s3r-f4b, s3v-f4), the stage tables (f0-references, f0-read-set,
+#: f0-inplace), SHA256SUMS.f0b, prot.txt, the threads evidence w_truth_meta.json, and the reads
+#: eavail-ratio-gibuu-over-genie-fluxfix.json and null-mnvtune_v1-J.json. Power-tested: MISMATCH on each of the 23
+#: tracked paths the package pins and on nothing else, rc 1 (f0-20261213/gates/binding-delta.txt).
+#: 479 -> 495, digest a25709ca -> 74dfe4ac (2026-12-13, eav139: merging main into the F0 gates branch): the merged
+#: inventory less the F0 gates' 16 rows above is exactly main's 479 (digest a25709ca); nothing removed or repointed.
+#: 495 -> 497, digest 74dfe4ac -> 62c91d56 (2026-12-14, ens-build: the RS5 binding; plan.json's validation_pass names
+#: RS5's class verdict ll5d-launch-run-20261213/class-verdict.json 646450be, and the verdict names its committed fetch
+#: fetch-20261213T203715Z/s.out 74acedc3). The inventory less those 2 rows is exactly main's 495 (digest 74dfe4ac);
+#: nothing removed or repointed. Power-tested: MISMATCH on each tracked path each dir pins (7 and 1) and on nothing else,
+#: rc 1 (ll5d-repin-fixed-20261212/binding-delta.txt, its seventh section).
+#: 497 -> 499, digest 62c91d56 -> 6503cd43 (2026-12-14, ens-build: the LL5D plan-fields PR; plan.json binds
+#: sets.rerun.basis ll5d-launch-run-20261213/plan-basis-rerun.md 6bac06ea and sets.new.basis plan-basis-new.md
+#: 675afa35). The inventory less those 2 rows is exactly main's 497 (digest 62c91d56); nothing removed or repointed.
+#: Power-tested: MISMATCH on each of the 9 tracked paths the package pins and on nothing else, rc 1
+#: (ll5d-repin-fixed-20261212/binding-delta.txt, its eighth section).
+#: 499 -> 508, digest 6503cd43 -> bcbc77ec (2026-12-14, ibu-chi: arrays-a class cresp139, C_resp's DEF 139 array;
+#: re-measured at the merge of main b5fe55b1). Against main's 499, 9 ADDED, all OK, nothing removed or repointed, each
+#: bound by tables/arrays-a-cresp139.json (lane 5's also by plan.json, the class's TL basis): the class's DEF 139 roster
+#: tables/rosters/cresp-139.tsv, the U-B fetch's npz.manifest.txt and its 7 lanes' out/lane<N>/out/steps.json.
+#: 508 -> 509, digest bcbc77ec -> 931fde3b (2026-12-15, ibu-chi: laterals139 stage 1). Against main's 508, 1 ADDED, OK,
+#: nothing removed or repointed: laterals139-rebind-20261215/tables/rebind139.json binds binding-u1's
+#: eavail139_bkg_rebind.py at 2398410e (the blob U-B executed). The inventory less the rows that table sources is
+#: exactly main's 508 (digest bcbc77ec); its other tracked pair (the fence f92d034d) was already a row.
+#: 509 -> 510, digest 931fde3b -> e2a430d0 (2026-12-16, ibu-chi: the laterals139/periods139 classes). Against main's
+#: 509, 1 ADDED, OK, nothing removed or repointed: arrays-a-20261210/plan.json's laterals139 basis binds §8 run 3's
+#: committed fetch lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out at daa66887 (its main-run.json holds the
+#: 10 lateral step times the class's time limits come from). periods139's basis is pilot-c's verdict, already a row.
+#: 510 -> 513, digest e2a430d0 -> fa787a8d (2026-12-17, ibu-chi: the laterals139 landing). Against main's 510, 3 ADDED,
+#: all OK, nothing removed or repointed, each bound by the new tables/arrays-a-laterals139.json: its DEF 139 roster
+#: tables/rosters/laterals-139.tsv 33ecb0d8, its input manifest inputs-139-rebind.json 13d9e603 (built from stage 1's
+#: committed fetch e4fff987), and the rebind table laterals139-rebind-20261215/tables/rebind139.json e5b6dce5. The
+#: inventory less the rows the 12 added files source is exactly main's 510 (digest e2a430d0). Power-tested: MISMATCH on
+#: each of the 278 tracked paths the package pins and on nothing else, rc 1 (arrays-a-20261210/binding-delta.txt,
+#: its laterals139 section).
+#: 513 -> 516, digest fa787a8d -> 6543654c (2026-12-17, limitation-resolver: the 2k config-139.json). Against main's
+#: 513, 3 ADDED, all OK, nothing removed or repointed, each a source the config generator records:
+#: refree-leg-20261210/rosters/anchor-139.tsv b8c2a75d, binding-u1 fetch-ua npz.manifest.txt b4c08b1e, and order 3's
+#: rev-11 receipt fetch-r11-20261217T182447Z/out/order3-receipt.json.txt 51bd9dcd. The inventory without binding-2k's
+#: JSON is exactly main's 513 (digest fa787a8d). Power-tested: MISMATCH on each of the 5 tracked paths the package
+#: pins and on nothing else, rc 1 (binding-2k/binding-delta.txt).
+#: 516 -> 519, digest 6543654c -> aa79986e (2026-12-18, ens-build: the LL5D set-new binding). plan.json's
+#: rerun_class_pass names the rerun's class verdict ll5d-launch-run-20261217/class-verdict.json a2bfeb1f, the verdict
+#: names its two committed fetches (fetch-20261216T034144Z/s.out eab1bbf0, its --supplement
+#: fetch-20261217T182611Z/s.out a6a5d9a9), and sets.new.basis plan-basis-new.md is REPOINTED 675afa35 -> ae837eaf
+#: (its "Measured 2026-12-17" section). Against main's 516, 3 ADDED, all OK, 1 REPOINTED, nothing removed. The
+#: inventory less the 3 added rows, with plan-basis-new.md at 675afa35, is exactly main's 516 (digest 6543654c).
+#: Power-tested: MISMATCH on each tracked path each dir pins (10 and 2) and on nothing else, rc 1
+#: (ll5d-repin-fixed-20261212/binding-delta.txt, its ninth section).
+#: 519 -> 523, digest aa79986e -> daa76da8 (2026-12-18, ibu-chi: the periods139 landing, merged over ens-build's 519).
+#: Against main's 519, 4 ADDED, all OK, nothing removed or repointed, each bound by the new
+#: tables/arrays-a-periods139.json: its rosters tables/rosters/periods-139.tsv 77e037c9 and periods-anchor-139.tsv
+#: 9b7f4e9e, its validation (P's committed p-only
+#: fetch final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out 150bdd41), and U-B lane 0's steps.json
+#: a2122326 (the anchor's). The inventory less the rows the 37 added files source is exactly main's 519 (digest
+#: aa79986e). Power-tested: MISMATCH on each of the 282 tracked paths the package pins and on nothing else, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its periods139 section).
+#: 523 -> 524, digest daa76da8 -> 0bc7adac (2026-12-18, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
+#: merge of main 164f8fb4, superseding Q13's earlier measurements 516 -> 517 / d0e8e836 on main e32cf894 and
+#: 519 -> 520 / 50ab2134 on main ca2a3e1d). Against main's 523, 1 ADDED, OK, nothing removed or repointed:
+#: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
+#: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row. The inventory less that
+#: receipt's pairs is exactly main's 523 (digest daa76da8).
+#: 524 -> 525, digest 0bc7adac -> 6cb288f2 (2026-12-18, eav139: F0 step-4 PARAMS, DIR-RULING-F0-FETCH-REGEX-1218).
+#: Against main's 524, 1 ADDED, OK, nothing removed or repointed: f0-20261213/step4-20261218/params.json
+#: (f0-step4-params/2) binds its smoke_verdict packsmoke-verdict.json at 5d9ab19d (f0_gates.load_params refuses any
+#: other bytes). The inventory without step4-20261218/ is exactly main's 524 (digest 0bc7adac). Power-tested: MISMATCH
+#: on the one tracked path the dir pins and on nothing else, rc 1 (step4-20261218/binding-delta.txt).
+#: 525 -> 527, digest 6cb288f2 -> 24cfb4a5 (2026-12-19, ibu-chi: the seeds139 landing, DIR-GO "the build_seeds139 table
+#: PR (M'')"). Against main's 525, 2 ADDED, OK, nothing removed or repointed, both bound by the new
+#: tables/arrays-a-seeds139.json: its roster tables/rosters/seeds-139.tsv (ba62ffbb) and its validation, the committed
+#: read-only re-fetch of the seeds135 production PW, arrays-a-run-20261211/fetch-20261219T185937Z/s.out (e669a308).
+#: The inventory without the 82 files the landing adds is exactly main's 525 (digest 6cb288f2)
+#: (arrays-a-20261210/binding-delta.txt, its seeds139 section).
+#: 527 -> 528, digest 24cfb4a5 -> ec982226 (2026-12-20, limitation-resolver: MS139 PR 2, DIR-RULING-MS135-E08-CLEAR-1220).
+#: Against main's 527, 1 ADDED, OK, nothing removed or repointed: the 139 class table's `from` pin,
+#: model-spread-b-20261211/tables/model-spread.json (1f44bad2). Power-tested rc 1, 3/3 pinned, 0 missed
+#: (model-spread-139-20261218/binding-delta.txt).
+#: 528 -> 529, digest ec982226 -> ac32edb8 (2026-12-21, note-exec: KI-113 item (4), KI113-GUARDS-1221 guard 1).
+#: Against main's 528, 1 ADDED, OK, nothing removed or repointed: setA-completeness-20261212/rebuild/out-20261221/
+#: reissue-prepared/REISSUE.json (item4_reissue.py's own output) binds the shipped release
+#: docs/analysis-note/release-package-20260922/covariance_eavailW.npz at 94679d6d, the file its PREPARED, NOT PUBLISHED
+#: candidate replaces. Meant: a change to the release file surfaces here. Power-tested (out-20261221/binding-delta.txt).
+#: 529 -> 531, digest ac32edb8 -> d30c3bfe (2026-12-22, ibu-chi: the setA139 landing, SETA-ACCEPT-1222). Against main's
+#: 529, 2 ADDED, OK, nothing removed or repointed, both bound by the new tables/arrays-a-setA139.json: its roster
+#: tables/rosters/setA-139.tsv (93f799d3) and its validation, the setA fix validation's production fetch
+#: arrays-a-run-20261211/fetch-20261222T052153Z/s.out (b63e5b2b). The inventory without the 52 files the landing adds is
+#: exactly main's 529 (digest ac32edb8). Power-tested: MISMATCH on each when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its setA139 section).
+#: 531 -> 538, digest d30c3bfe -> 73c25907 (2026-12-22, limitation-resolver: two label findings redone at DEF 139;
+#: re-measured at the merge of main 0801f47e, superseding this change's earlier measurement 529 -> 536 / 13527eee).
+#: Against main's 531, 7 ADDED, all OK, nothing removed or repointed, all bound by the new gencmpH139-20261222/readout/
+#: recheck139.json: the four committed 135 arrays and the two 135 records its controls reproduce, and s5c/contract.json
+#: (the cell list). The inventory without that folder is exactly main's 531 (digest d30c3bfe). Power-tested: MISMATCH on
+#: each of the 7 and on nothing else, rc 1 (gencmpH139-20261222/readout/binding-delta.txt).
+#: 538 -> 539, digest 73c25907 -> 2315bb17 (2026-12-22, ibu-chi: class periodsfix, PERIODFIX-WRAPPER-1222; re-measured
+#: at the merge of main 732d6871, superseding this change's earlier 531 -> 532 / 2931ee0f). Against main's 538, 1 ADDED,
+#: OK, nothing removed or repointed: the new tables/arrays-a-periodsfix.json binds the staging receipt
+#: p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and inputs'
+#: staged digests. The inventory without the files the class adds is exactly main's 538 (digest 73c25907). Power-tested:
+#: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
+#: 539 -> 543, digest 2315bb17 -> af381536 (2026-12-22, ibu-chi: the tables of setA139b2, b3 and b4; re-measured at the
+#: merge of #2581, superseding this change's earlier 538 -> 542 / dae87b4e). Against #2581's 539, 4 ADDED, all OK, nothing
+#: removed or repointed: the three frozen rosters tables/rosters/setA-139-b2.tsv (f08c1a38), -b3.tsv (2200ed5c),
+#: -b4.tsv (e4994f14) and tables/setA-139-argv-template.json (1ced96c4). The inventory without the 3 tables is exactly
+#: 539 (digest 2315bb17). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+#: 543 -> 544, digest af381536 -> 04b1f64e (2026-12-22, infra-247: the v2 chain's base profile; re-measured at the merge of
+#: main 9a61ac61, after #2581 and #2611). 1 ADDED, OK, nothing removed or repointed, bound by the new
+#: nd-unfolding/profiles/v1.json, which holds v1's own pins: fd/receipts-ref-g1/a1-read/readout.json (4db170d3).
+#: The inventory without that folder is exactly main's 543 (digest af381536). Power-tested: MISMATCH when its pin is
+#: flipped, rc 1 (state/v2-chain-repoint-20261222/binding-delta.txt).
+#: 544 -> 545, digest 04b1f64e -> 3aebe0d2 (2026-12-22, ibu-chi: periods139r's table; re-measured at the merge of main
+#: 10544e1d, after #2595 and #2637). 1 ADDED, OK, nothing removed or repointed: the new tables/arrays-a-periods139r.json binds
+#: periodsfix's production fetch, arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out, at 2766306f. The inventory
+#: without the table is exactly main's 544 (digest 04b1f64e). Power-tested: that pin flipped gives MISMATCH on that path, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+#: 545 -> 549, digest 3aebe0d2 -> 44c5c915 (2026-12-22, eav139: the run periods' class join). 4 ADDED, all OK, nothing
+#: removed or repointed, bound by the new arrays-a-run-20261211/class-join-139-20261222/periods-join-spec.json: the two
+#: parts' reports (7f1c760e, 26b3ea57) and their part files parts/periods139.json (fa82ebdc) and periods139r.json (a7dc677c).
+#: The inventory without that folder is exactly main's 545 (digest 3aebe0d2). Power-tested: MISMATCH on each of the 4 when
+#: its pin is flipped, rc 1 (that folder's binding-delta.txt).
+#: 549 -> 553, digest 44c5c915 -> 50b92308 (2026-12-23, eav139: set A's class join). 4 ADDED, all OK, nothing removed or
+#: repointed, bound by the new arrays-a-run-20261211/class-join-139-20261222/setA-join-spec.json: the four batches' reports
+#: (6deefcfa, 55b824f7, abdb2977, 130b6fc4). Its four rosters were bound before. The inventory without that spec is exactly
+#: main's 549 (digest 44c5c915). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's
+#: binding-delta.txt, last section).
+#: 553 -> 557, digest 50b92308 -> d0f49c85 (2026-12-23, infra-247: version 2's run, #2738). 4 ADDED, all OK, nothing removed or
+#: repointed: the three generator comparisons fd/gencmp/readout/ch.json (d18752ea), defs.json (80d5c5ed) and native.json
+#: (e08833f8) of v2-5d-20261222/, which the last step's own readouts bind, and v2-profile-20261222/product_notes.json
+#: (fa2437c2), which nd-unfolding/profiles/v2.json binds. The inventory without the run's 262 files is exactly main's 553
+#: (digest 50b92308). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (state/v2-5d-20261222/binding-delta.txt).
+#: 557 -> 561, digest d0f49c85 -> b8768274 (2026-12-23, coverage-139: LL5D-139's input files and pins). 4 ADDED, all OK, nothing
+#: removed or repointed: inputs139.json (db28d2ea), manifest139.txt (2004a72b) and weights139.json (bf6942bf) of
+#: ll5d139-launch-20261223/inputs/, which nd-unfolding/ensemble/ll5d139/world139.json binds, and cmodel139-20261222's shift vectors
+#: (473206c8), which pins139.json beside it binds. The inventory without the branch's four JSON files is exactly main's 557
+#: (digest d0f49c85). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's binding-delta.txt).
+RECEIPT_BINDING_COUNT = 561
+RECEIPT_BINDING_SHA256 = "b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
@@ -954,7 +1211,7 @@ def fixture_integrity(root, fixture_files):
     return len(rows), digest, problems
 
 
-def tracked_paths(root):
+def tracked_paths(root, candidates=None):
     """Checkout-relative paths git actually tracks at `root`.
 
     OI-70. The inventory below claims to describe COMMITTED REPOSITORY INVENTORY, but
@@ -977,6 +1234,11 @@ def tracked_paths(root):
     render the inventory 0/e3b0c442..., which is precisely the quiet pass this file
     exists to make impossible.
     """
+    if candidates is not None:
+        return _tracked_among(root, candidates)
+    # The one-argument form lists the whole index. It is kept only for the committed read scripts
+    # that call it (binding_delta.py and friends under state/); it prints nothing. main() and new
+    # callers pass `candidates` (D02 listing scope, 2026-12-20).
     r = subprocess.run(["git", "-C", root, "ls-files", "-z"],
                        capture_output=True)
     if r.returncode != 0:
@@ -991,6 +1253,56 @@ def tracked_paths(root):
             f"git reports ZERO tracked files under {root!r}. Refusing to compute an "
             "inventory that would be empty by construction.")
     return set(names)
+
+
+def _is_repo_relative(rel):
+    """True for a normalised path inside the checkout: the only spelling `git ls-files` prints."""
+    return (bool(rel) and "\n" not in rel and not rel.startswith("/") and rel != "."
+            and rel != ".." and not rel.startswith("../") and os.path.normpath(rel) == rel)
+
+
+def _tracked_among(root, candidates):
+    """The members of `candidates` that git tracks at `root`, asked path by path, with no listing.
+
+    D02 listing scope (director, 2026-12-20): a whole-index listing reads every tracked name,
+    read-banned ones included, and the RGS hook cannot see a subprocess. `git cat-file --batch-check`
+    on `:<path>` answers from the index for exactly the paths asked. A path counts as tracked when
+    its index entry is a blob or a gitlink (commit), which is what `ls-files` lists. A path in any
+    other spelling (absolute, `..`, not normalised) can never appear in `ls-files` output, so it is
+    untracked here too and is not sent to git (git refuses a path outside the repository).
+
+    Fails closed exactly as the listing does: a git failure raises, and so does an answer with the
+    wrong number of lines. If candidates exist but none is tracked, that raises too: the inventory
+    would be empty by construction."""
+    asked = sorted({c for c in candidates if _is_repo_relative(c)})
+    if not asked:
+        return set()
+    r = subprocess.run(["git", "-C", root, "cat-file", "--batch-check=%(objecttype)"],
+                       input="".join(f":{c}\n" for c in asked).encode("utf-8", "surrogateescape"),
+                       capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(
+            f"cannot enumerate tracked files under {root!r} (git exited "
+            f"{r.returncode}): {r.stderr.decode('utf-8', 'replace').strip()}. "
+            "The receipt-binding inventory is defined over committed content, so it "
+            "cannot be computed here; run the verifier inside the checkout.")
+    kinds = r.stdout.decode("utf-8", "surrogateescape").split("\n")[:-1]
+    if len(kinds) != len(asked):
+        raise RuntimeError(
+            f"git answered {len(kinds)} lines for {len(asked)} tracked-path queries under "
+            f"{root!r}; refusing to guess which paths are tracked.")
+    found = {c for c, k in zip(asked, kinds) if k in ("blob", "commit")}
+    if not found:
+        raise RuntimeError(
+            f"git reports ZERO of {len(asked)} candidate paths tracked under {root!r}. "
+            "Refusing to compute an inventory that would be empty by construction.")
+    return found
+
+
+def receipt_candidates(pairs, root):
+    """The checkout-relative paths `receipt_inventory` will test for tracking."""
+    return {os.path.relpath(lp, root) for p, _w, _s in pairs
+            for lp in [localize(p, root)] if lp is not None}
 
 
 def receipt_inventory(pairs, root, tracked):
@@ -1102,7 +1414,8 @@ def main():
     # Identity, not a scalar floor: a floor catches collapse but permits erosion.
     # Derive this from receipt_pairs only; shell pins are separate remediation sites.
     receipt_rows, receipt_digest = receipt_inventory(
-        receipt_pairs, a.root, tracked_paths(a.root))
+        receipt_pairs, a.root,
+        tracked_paths(a.root, candidates=receipt_candidates(receipt_pairs, a.root)))
     receipt_inventory_changed = (
         len(receipt_rows) != RECEIPT_BINDING_COUNT
         or receipt_digest != RECEIPT_BINDING_SHA256

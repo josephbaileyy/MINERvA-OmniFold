@@ -1,0 +1,120 @@
+# POT_Total discriminating read — package SPEC (eav139, 2026-12-14; spec only, no launch)
+
+## Question
+
+Our data exposure is Σ POT_Used = 1.057394261158926e21 over the 12 ME FHC playlists. The paper we compare to prints
+1.061e21. The gap is 3.606e18 POT (0.34%).
+
+The 1A-release cause was REFUTED (S5). One candidate is still untested: the paper summed **POT_Total**, not POT_Used.
+
+The only per-file data we have is run 6133 (`q2-opendata…/triage/outputs/d_local_6133.txt`): POT_Total/POT_Used =
+1.76806e17/1.74665e17 = 1.0123. If every run had that ratio, Σ POT_Total would be about 1.070e21, above 1.061e21.
+So one run does not decide the question, and the read is needed.
+
+## Decision rule (declared before the read)
+
+Let T = Σ POT_Total and U = Σ POT_Used over the same file set.
+
+1. **Self-check, which must pass first.** U per playlist must equal the 12 `dataPOTUsed` values in
+   `docs/orchestration/state/2d-closeout/playlist-spread-20261014/outputs/potcheck.json`, to ≤ 1e-12 relative. Their sum
+   is 1.057394261158926e21.
+   - 1A 8.972756120489268e19, 1B 1.8673986975553036e19, 1C 4.294376238504551e19
+   - 1D 1.4404452962278602e20, 1E 1.0296200958633945e20, 1F 1.6685546978706168e20
+   - 1G 1.375694142738046e20, 1L 1.3370718209243894e19, 1M 1.581268994168384e20
+   - 1N 1.0656505761839266e20, 1O 2.9796628174847955e19, 1P 4.675822390412008e19
+
+   Any mismatch → STOP with "file set or reader differs from production". No T is reported in that case.
+2. **Supported** if |T − 1.061e21| ≤ 5e17, the half-unit of the printed last digit.
+3. **Refuted** otherwise. Report T, T/U and the per-playlist T/U.
+4. **Undetermined** if a Meta tree lacks POT_Total in any file. Report the count and the paths.
+
+The rule tests whether the hypothesis is *consistent* with the printed number. It cannot prove that the paper used
+POT_Total.
+
+## Inputs
+
+- **File set.** `2d-unfolding/playlist_manifests/MEFHC_Data.txt`: 1818 paths, all under
+  `/pscratch/sd/j/josephrb/minerva/minerva_large_files/Data/Playlist1?/`.
+  - It is the same set as the union of the 12 `<PL>_Data.txt` files (verified with sort + cmp).
+  - Per-playlist counts: 1A 253, 1B 47, 1C 102, 1D 283, 1E 219, 1F 260, 1G 233, 1L 15, 1M 202, 1N 138, 1O 26, 1P 40.
+  - The release inventory (`data-survey-20261022/outputs/release_inventory.json`) gives the same counts and
+    994030056957 B in total (0.904 TiB). The largest file is 864421694 B.
+- **Read per file.** The `Meta` tree only: Σ over entries of POT_Used and of POT_Total, plus the entry count. These are
+  the same branches and summing loop as `q2-opendata…/triage/scripts/probe.py` lines 17-25. No event tree is read.
+- **Bound.** The manifest's git blob sha at M, plus the per-playlist expected U table above, go in a BOUND block. The job
+  refuses if either differs.
+
+## cov2d-protection check (every input path)
+
+Checked locally on 2026-12-14 against origin/main ed82ad14:
+
+- `pscratch-listing-20261212/package/prot.txt` (36 paths): 0 entries under `minerva_large_files`.
+- All 361 tracked atime-named files under docs/orchestration: 0 contain `minerva_large_files/Data`.
+
+**Binding check at launch.** The package runs `make_readset.fence` / `job_fence_check.py` (A0-N,
+`fd/fdbias-v2-20261130/amendA/a0n/`) over a 1818-row readset (path, read_mode) at the bound M:
+
+- it must report 0 hits (equal, under, over, or protected-is-ancestor);
+- it runs again on the login immediately before sbatch;
+- any hit → STOP, with no partial read.
+
+Today's grep is evidence for the spec, not the gate.
+
+## Route
+
+The files are on **pscratch**, not CFS, so the login×CFS ban does not apply to them.
+
+- The 12-01 ruling (`cov2d-noatime-probe-20261201/README.md`, "(c)") holds remote.py stage and read_noatime SAFE on
+  login and compute × pscratch.
+- The task names "remote.py stage dtn/compute only". The spec follows that: **compute only**, no login read of any input.
+
+Two forms:
+
+- **(R1, recommended) compute job, rolling remote.py stage.**
+  1. Stage one file into a private job dir.
+  2. Open the copy with ROOT and read Meta.
+  3. Record sha256(copy) and the two sums.
+  4. Delete the copy.
+  - 16 workers run at once. Peak staging is ≤ 16 × 864421694 B ≈ 13.9 GB.
+  - The originals' atime never moves.
+  - Cost: 0.904 TiB copied. At ≥ 1 GB/s aggregate on pscratch (an assumption, not measured), that is ≤ 16 min.
+- **(R2) compute job, direct ROOT open of the originals.** Faster, but a plain open can move atime.
+  - It is allowed only because 0 inputs are protected.
+  - Recommended only if the director rules that unprotected inputs need no noatime route.
+
+Either way, nothing touches CFS. The CFS preservation copy
+(`prd-release-preservation-20261008/anatuple-data-20261009/`) is NOT read.
+
+## Job
+
+- **Family name:** `eav139_potread` (single job, CPU).
+  - It is NEW, so the GO must reach every fence holder.
+  - The eav139 window token must list it in `EAV139_EXEMPT_JOBS`.
+- **QOS / size:** 1 CPU node, debug, time limit 00:30:00. Budget **0.5 node-h** maximum (R1).
+  - Expected about 0.3 node-h.
+  - Pool m3246; the iris ≤ half-balance gate as in login_f0.sh.
+- **Outputs (committed as text):**
+  - `potread.tsv`: playlist, path, bytes, staged sha256, meta entries, POT_Used, POT_Total.
+  - `potread-summary.json`: U and T per playlist and in total, self-check result, verdict per the rule above.
+  - Job stdout/stderr renders as `.txt`.
+- **Fail-closed gates:**
+  - args, env (PYTHONPATH cleared before conda), queue, cov2d sacct;
+  - clean clone at M, BOUND `sha256sum -c`;
+  - fence 0 hits;
+  - read-back `scontrol` checks (name, account, QOS, nodes, time, not an array).
+- **Fetch:** the two outputs plus the logs only, by the existing fetch pattern.
+
+## Lane effort (hours)
+
+- Driver, tests and mutants (built from the login_f0.sh skeleton): 5
+- Reader (Meta sums + staging loop) plus a planted-fixture test (a fake Meta tree with known sums, and a missing
+  POT_Total branch → UNDETERMINED): 2
+- Second read (crit-path HIGH floor, so it applies): about 3 gate-hours
+- Waiting: one cov2d window; the debug queue is under 1 h
+
+## Not in this spec
+
+- Any MC POT.
+- Any change to our normalization. The result is descriptive: it explains or fails to explain a printed number, and
+  our exposure stays U.
+- Contact with the paper's authors, which is Joseph's.

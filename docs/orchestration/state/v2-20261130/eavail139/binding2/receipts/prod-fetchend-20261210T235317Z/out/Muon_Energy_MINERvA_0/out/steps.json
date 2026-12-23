@@ -1,0 +1,160 @@
+[
+ {
+  "step": "verify-Muon_Energy_MINERvA_0",
+  "kind": "verify",
+  "start": "2026-12-10T22:58:36Z",
+  "source": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+  "source_lstat": {
+   "before": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+    "exists": true,
+    "type": "file",
+    "dev": 105,
+    "ino": 761215319,
+    "size": 53845254183,
+    "mtime_ns": 1784361989000000000,
+    "atime_ns": 1796876938237025675,
+    "ctime_ns": 1791821803718377214,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+    "exists": true,
+    "type": "file",
+    "dev": 105,
+    "ino": 761215319,
+    "size": 53845254183,
+    "mtime_ns": 1784361989000000000,
+    "atime_ns": 1796876938237025675,
+    "ctime_ns": 1791821803718377214,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": false,
+  "bytes": 53845254183,
+  "sha256": "533037d27e0b5e38d778c935b7a44f5e30e0a1afb81870c8b063303859986bfe",
+  "hash_seconds": 215.3,
+  "seconds": 215.3,
+  "end": "2026-12-10T23:02:11Z"
+ },
+ {
+  "step": "consume-npz-Muon_Energy_MINERvA_0",
+  "kind": "consume",
+  "start": "2026-12-10T23:02:11Z",
+  "source": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+  "source_lstat": {
+   "before": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459529,
+    "size": 1548244368,
+    "mtime_ns": 1796877797000000000,
+    "atime_ns": 1796891028000000000,
+    "ctime_ns": 1796877797000000000,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459529,
+    "size": 1548244368,
+    "mtime_ns": 1796877797000000000,
+    "atime_ns": 1796943735000000000,
+    "ctime_ns": 1796877797000000000,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": true,
+  "bytes": 1548244368,
+  "sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "readback_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "readback_is_ours": true,
+  "copy_seconds": 4.7,
+  "seconds": 4.7,
+  "end": "2026-12-10T23:02:16Z"
+ },
+ {
+  "step": "consume-bkg-Muon_Energy_MINERvA_0",
+  "kind": "consume",
+  "start": "2026-12-10T23:02:16Z",
+  "source": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz",
+  "source_lstat": {
+   "before": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459536,
+    "size": 28271148,
+    "mtime_ns": 1796877799000000000,
+    "atime_ns": 1796891028000000000,
+    "ctime_ns": 1796877799000000000,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459536,
+    "size": 28271148,
+    "mtime_ns": 1796877799000000000,
+    "atime_ns": 1796943736000000000,
+    "ctime_ns": 1796877799000000000,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": true,
+  "bytes": 28271148,
+  "sha256": "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76",
+  "readback_sha256": "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76",
+  "readback_is_ours": true,
+  "copy_seconds": 0.1,
+  "seconds": 0.1,
+  "end": "2026-12-10T23:02:16Z"
+ },
+ {
+  "step": "cnull-Muon_Energy_MINERvA_0",
+  "kind": "cnull",
+  "start": "2026-12-10T23:02:16Z",
+  "sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "expect": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "seconds": 1.2,
+  "end": "2026-12-10T23:02:17Z"
+ },
+ {
+  "step": "bkg-Muon_Energy_MINERvA_0",
+  "kind": "bkgrec",
+  "start": "2026-12-10T23:02:17Z",
+  "seconds": 1.6,
+  "end": "2026-12-10T23:02:19Z"
+ },
+ {
+  "step": "patch-Muon_Energy_MINERvA_0",
+  "kind": "tool",
+  "start": "2026-12-10T23:02:19Z",
+  "rc": 0,
+  "seconds": 898.4,
+  "end": "2026-12-10T23:17:17Z"
+ },
+ {
+  "step": "cexact-Muon_Energy_MINERvA_0",
+  "kind": "tool",
+  "start": "2026-12-10T23:17:17Z",
+  "rc": 0,
+  "seconds": 646.4,
+  "end": "2026-12-10T23:28:04Z"
+ },
+ {
+  "step": "check",
+  "kind": "tool",
+  "start": "2026-12-10T23:28:04Z",
+  "rc": 0,
+  "seconds": 10.1,
+  "end": "2026-12-10T23:28:14Z"
+ }
+]

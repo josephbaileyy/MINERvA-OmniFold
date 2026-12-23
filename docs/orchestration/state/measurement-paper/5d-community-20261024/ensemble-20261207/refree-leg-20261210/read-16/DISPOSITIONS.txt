@@ -1,0 +1,42 @@
+Read 16 of the reference-free pilot leg (the gap-closure read of read 15's answer), at 7cb6b171 (fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning MEDIUM, sandbox read-only, packet from git archive (report.txt;
+prompt.txt).
+Verdict: NOT READY. Blocking:
+  - a link onto "/" passes the "contains" test, and the walk can then descend into the fence (new);
+  - files below PYTHONPATH outside any declared root;
+  - the login's ssh-shell BASH_ENV, put to the director;
+  - the installed .pth, a ruled residual.
+Closed: the US/UT anchors and the login's git. Should: VG's kill came from the exact-text pin, not from the clone's
+environment.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+"/" holds the fence [BLOCKING, NEW] the contains test any(f.startswith(t + "/")) is false for t == "/" ("//"), so
+   a directory link onto "/" below a PYTHONPATH entry passed, and the walk could descend into protected trees.
+   ACCEPTED, FIXED. One helper, holds(path, roots), treats "/" as above every root. All four contains tests use
+   it: the launch directories, the PYTHONPATH entry, the links below it, and check_resolved's attempt roots. The
+   launch directories and the attempt roots were already confined to the scratch tree, so they could not be "/".
+   The runner test asserts holds("/", ...), holds("/a/", ...), and that "/a" does not hold "/ab". A link onto "/"
+   below an entry is refused. Mutant VI.
+
+Files below PYTHONPATH outside the declared roots [BLOCKING, PARTLY CLOSED; read 15 KEPT it by the rule] a file link
+   to an off-fence file in undeclared scratch passed and could be imported by a member.
+   ACCEPTED, FIXED (read 15's disposition is withdrawn). Each PYTHONPATH entry, and each link's target below one,
+   must now lie inside a declared root: the wrapper, or the interpreter's sys.prefix or sys.base_prefix. Anything
+   else is refused. setup_salloc_env.sh sources and exports only under the wrapper (its SCRIPT_DIR) and the
+   root_6_28 conda env, the job's and the login's python, so the real environment's entries fall inside these.
+   A login environment that sets another PYTHONPATH would stop at the login's preflight, before submit, with the
+   entry named. The runner test now keeps its PYTHONPATH directory in the wrapper. It refuses an entry outside
+   the declared roots and a link out of them. Mutants VJ, VK.
+
+Login ssh-shell BASH_ENV [BLOCKING, PUT TO THE DIRECTOR]: unchanged; the ruling is asked for in the PR:head message.
+
+Installed .pth importing from protected scratch before the probe [BLOCKING, PARTLY CLOSED]: the reader marks reading
+   the .pth itself a RULED RESIDUAL. A protected directory it adds is caught by the runner's sys.path check,
+   before any member, but after the probe's and the runner's own start. That is what the installed env's .pth
+   names, read at any python start, which is toolchain class (b). Unchanged.
+
+VG's witness [SHOULD] the fake clone did not look at its environment, so VG was killed only by the exact-text pin.
+   ACCEPTED, FIXED. Every Login run now inherits GIT_DIR, and the fake clone refuses to run when it sees one. With
+   VG's mutation the clone sees it, so the login stops at "clone" and the Login tests fail.

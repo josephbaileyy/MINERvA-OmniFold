@@ -1,0 +1,3 @@
+source: /Users/josephbailey/eavail139-draft/binding1/connects/EAV139_LOG.txt
+command: grep -x -F -- '62962198 3600 eav139_b2pil' /Users/josephbailey/eavail139-draft/binding1/connects/EAV139_LOG.txt
+62962198 3600 eav139_b2pil

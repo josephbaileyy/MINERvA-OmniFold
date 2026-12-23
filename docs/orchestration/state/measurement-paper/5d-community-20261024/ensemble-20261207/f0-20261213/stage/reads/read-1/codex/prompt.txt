@@ -1,0 +1,25 @@
+You are a second reader for a NERSC staging package that copies protected input files to a new scratch root. Review ONLY the files in this directory (your working directory). Do not run anything that touches a network. You may run the unit tests locally only if it is cheap; they need git and are not required.
+
+Files:
+- docs/.../f0-20261213/F0-SCOPE.md (context), docs/.../f0-20261213/stage/README.md (the design).
+- stage/connect_f0_stage.sh: the laptop launcher, cloned from originals/staging-connect_ensemble_stage.sh (carryover-launcher.diff is the diff).
+- stage/stage_bank_dtn.py: originals/staging-stage_bank_dtn.py with 4 namespace lines changed.
+- stage/stage_tape_f0.py: originals/tapestage-stage_tape.py with the hunks in carryover-stage_tape.diff (md5 optional when a stream sha256 is pinned; group names).
+- stage/put_table_login.py, stage/lstat_inplace_login.py: new, small.
+- stage/make_f0_stage_table.py and stage/tables/: the generated tables. stage/fill_embeds.py copies tables into scripts and sets the launcher's pins. stage/test_f0_stage.py: tests.
+
+The custodian's binding terms (the package must satisfy all of them):
+1. md5-optional is the ONLY logic change in the stage_tape clone: refuse when neither md5 nor stream sha256 is pinned; when md5 is absent still verify stream sha256 AND byte count. Every other byte equals the original except the necessary group names.
+2. Exactly the listed members per group (24 bank_detector / 2 inputs); "r|" streaming; per-member sha256 and size verified before any rename; .partial, rename, 0444; no tar written to disk; unlisted members never written.
+3. The 33 in-place inputs are listed with an lstat-only purge-age step; none under the 36 protected paths.
+4. The job's read set takes protected content ONLY from the new root.
+5. One launcher, steps a (dtn01) then b1, b2, c (login), in order, a nonzero exit stopping the sequence; no login access to /global/cfs anywhere.
+
+Questions:
+A. Correctness/safety BLOCKERS or MAJORs in connect_f0_stage.sh, put_table_login.py, lstat_inplace_login.py and the stage_tape_f0.py hunks: anything that could write outside ROOT, overwrite or delete a file it did not create, promote an unverified file, read a protected original by its pscratch path, accept a wrong table, or send bytes other than the pinned ones.
+B. Interaction between steps: step a creates ROOT (0750) with bank/ and .partial/; b1 writes ROOT/f0-stage-table.json; b2 runs with --dest-top ROOT and creates logs-stage, inputs/, bank_detector/, SHA256SUMS, RECEIPT.json. Any conflict, race, or rerun hazard (e.g. a partial run of a, b1, or b2 and then a rerun)?
+C. Are the 4 changed lines in stage_bank_dtn.py and the stage_tape hunks complete and correct (e.g. any other place that still assumes the old group names, the old namespace, or a non-null md5)?
+D. Does make_f0_stage_table.py really cross-check what the README says it does? Any check that passes vacuously?
+E. Test gaps that matter for the terms above.
+
+Output: a list of findings, each tagged BLOCKER / MAJOR / MINOR / NOTE, with file:line and a one-paragraph rationale; then a one-line verdict READY or NOT-READY.

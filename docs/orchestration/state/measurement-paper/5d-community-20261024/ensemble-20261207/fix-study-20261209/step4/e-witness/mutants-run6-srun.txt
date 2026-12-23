@@ -1,0 +1,12 @@
+copy-check: 45 package files = git ls-tree 47546ad7a8d539d0fb85b3a2eed6d651d0383066
+baseline head=47546ad7a8d539d0fb85b3a2eed6d651d0383066 rc=0 failed=[] seconds=14.3
+baseline census: clone (59, []), live (59, [])
+BASELINE PASS
+srun-export-dropped	KILLED	rc=1 by=test_the_slurm_branch_srun_argv_exports_all seconds=23.2	sbatch_e_witness.sh: srun's steps inherit SLURM_EXPORT_ENV=NIL (an empty environment)
+srun-export-nil	KILLED	rc=1 by=test_the_slurm_branch_srun_argv_exports_all seconds=19.5	sbatch_e_witness.sh: srun's steps get --export=NIL
+lane-step-bare-srun	KILLED	rc=1 by=test_both_steps_run_the_slurm_branch_srun,test_compare_stop,test_different,test_each_lane_runs_under_its_references_environment,test_equal,test_row_fails seconds=17.8	sbatch_e_witness.sh: the lane step bypasses SRUN
+node-step-bare-srun	KILLED	rc=1 by=test_both_steps_run_the_slurm_branch_srun,test_compare_stop,test_different,test_each_lane_runs_under_its_references_environment,test_environment_record_needs_lightgbm,test_equal,test_row_fails seconds=12.5	sbatch_e_witness.sh: the node record bypasses SRUN
+srun-replaced	KILLED	rc=1 by=test_both_steps_run_the_slurm_branch_srun seconds=19.8	sbatch_e_witness.sh: SRUN replaced by the stand-in after the branch
+revision-dropped	KILLED	rc=1 by=test_code_identity_pairs_pin_their_deploy_revision seconds=13.8	e_witness.py: step 3's pairs carry no revision (a fetched pre.json fails the binding check)
+revision-one-pin	KILLED	rc=1 by=test_code_identity_pairs_pin_their_deploy_revision seconds=17.3	e_witness.py: every pair names the e1 pin
+mutants: 7 killed, 0 survived, 0 invalid, 0 timeout, of 7

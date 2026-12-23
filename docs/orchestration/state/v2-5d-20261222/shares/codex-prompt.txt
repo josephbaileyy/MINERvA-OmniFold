@@ -1,0 +1,5 @@
+What are the four regional shares, their uncertainties and z values, and the total over Tune v1's, by the method in `METHOD.md`?
+
+`projection.json` holds the same numbers as the npz: `f_B` is our result, `prior_tune_v1` is Tune v1, and V_ij = sigma_i correlation_ij sigma_j.
+
+Please give the program and its output, with at least eight digits. Is anything in the method unclear or wrong?

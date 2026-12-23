@@ -1,0 +1,39 @@
+baseline head=2a20b7c811e95ab5e5de50397ad08496914cdd16 rc=0 failed=[] seconds=69.7
+which	KILLED	rc=1 by=test_passes_and_calls_gates_with_debug_and_rerun seconds=66.4	S4: gates() called with which=main
+set	KILLED	rc=1 by=test_passes_and_calls_gates_with_debug_and_rerun seconds=61.5	S4: gates() on set new
+cmd	KILLED	rc=1 by=test_a_changed_cmd_is_refused seconds=62.8	S4: the cmd check skipped
+rehash	KILLED	rc=1 by=test_an_endpoint_that_changed_is_refused seconds=62.5	S4: an endpoint's re-hash ignored
+link	KILLED	rc=1 by=test_a_symlinked_or_fenced_or_short_endpoint_list_is_refused seconds=61.7	S4: a linked endpoint accepted
+fence	KILLED	rc=1 by=test_a_real_endpoint_under_a_protected_path_is_refused_by_the_fence seconds=61.7	S4: the endpoint fence check skipped
+count	KILLED	rc=1 by=test_a_symlinked_or_fenced_or_short_endpoint_list_is_refused seconds=59.5	S4: a short endpoint list accepted
+checks	KILLED	rc=1 by=test_a_failed_member_check_is_a_stop_and_fails_the_gate,test_the_real_gate_passes_the_driver_record_on_members_8_and_9 seconds=60.2	S5: member checks never run
+stop	KILLED	rc=1 by=test_a_failed_member_check_is_a_stop_and_fails_the_gate seconds=58.9	S5: a failed member check left PASS
+raise	KILLED	rc=1 by=test_a_member_check_that_raises_is_a_failed_check seconds=59.1	S5: a member check that raises counts as a pass
+sealed	KILLED	rc=1 by=test_sealed_is_absolute_and_outside_the_fetched_roots seconds=65.8	S3: --sealed under --root accepted
+member	KILLED	rc=1 by=test_the_real_gate_passes_the_driver_record_on_members_8_and_9 seconds=66.9	tables: member 8 written as a string
+pairs	KILLED	rc=1 by=test_both_lines seconds=64.7	tables: the central's pair moved
+mkseal	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=60.4	login: the sealed directory not reserved
+sumsck	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=63.4	login: the pilot part's tables not checked
+specck	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=65.3	sbatch: the table specs not checked
+xargs	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=65.0	sbatch: the driver's options dropped
+s7lat	KILLED	rc=1 by=test_c_lat_fails_on_a_wrong_16_cell_reference seconds=59.5	S7: C-LAT never run
+s7rtol	KILLED	rc=1 by=test_a_miss_above_1e12_is_a_stop_not_a_crash seconds=61.8	S7: C-SURR's bound widened
+s7ref	KILLED	rc=1 by=test_a_negative_pivot_band_gets_minus_one_and_passes,test_a_wrong_sign_is_a_c_surr_stop seconds=64.7	S7: the reference takes the endpoint-ordered Δ_b, not rm["deltas"]
+s7f	KILLED	rc=1 by=test_a_negative_pivot_band_gets_minus_one_and_passes,test_clean_ingredients_pass_with_the_oracle_signs,test_the_step_finds_the_three_products_and_passes seconds=61.1	S7: f^∪ swapped for x_T^∪
+s7seal	KILLED	rc=1 by=test_the_arrays_go_to_sealed_only seconds=62.7	S7: the arrays written beside the toy (a fetched root)
+s7argmin	KILLED	rc=1 by=test_the_mirror_is_the_producers_remade_lines seconds=63.2	S7: the mirror's pivot is the argmin
+s7sign	KILLED	rc=1 by=test_a_negative_pivot_band_gets_minus_one_and_passes,test_clean_ingredients_pass_with_the_oracle_signs,test_the_mirror_is_the_producers_remade_lines seconds=66.9	S7: the mirror's endpoint order swapped (deltas negated)
+s7stop	KILLED	rc=1 by=test_a_miss_above_1e12_is_a_stop_not_a_crash,test_a_wrong_sign_is_a_c_surr_stop,test_c_lat_fails_on_a_wrong_16_cell_reference seconds=64.2	S7: a failed check is not a STOP
+s7catch	KILLED	rc=1 by=test_a_refusal_by_systemexit_is_recorded_as_a_stop seconds=63.8	S7: a SystemExit refusal escapes the step
+s7tar	KILLED	rc=1 by=test_the_tar_is_checked_against_its_record_before_extraction seconds=60.3	s7_refs: the tar's size and md5 not compared
+s7tarcall	KILLED	rc=1 by=test_the_tar_is_checked_against_its_record_before_extraction seconds=63.4	s7_refs: check_tar never called
+s7fence	KILLED	rc=1 by=test_the_preflight_refuses_a_fenced_a_linked_or_a_wrong_s1 seconds=61.2	S7: S1's staged file not fenced
+s7origin	KILLED	rc=1 by=test_a_module_loaded_from_elsewhere_is_refused seconds=60.5	S7: a module loaded from elsewhere accepted
+s7pin	SURVIVED	rc=0 by=- seconds=69.5	S7: the bound sha256 not compared
+s7s1sha	KILLED	rc=1 by=test_the_preflight_refuses_a_fenced_a_linked_or_a_wrong_s1 seconds=64.1	S7: S1's digest not compared
+s7skip	KILLED	rc=1 by=test_it_is_skipped_unless_every_attempt_passed seconds=62.9	S7: run after a failed attempt
+s7reread	KILLED	rc=1 by=test_an_endpoint_changed_after_s4_is_refused seconds=66.2	S7: an endpoint's re-read hash ignored
+s7call	SURVIVED	rc=0 by=- seconds=65.0	S7: called in every pass
+mutants: 33 killed, 2 survived, 0 invalid, of 35
+rc=3
+# run 3: 35 mutants at 2a20b7c8, 2026-12-10T23:35:39Z to 2026-12-11T00:17:26Z, nice 19, one process, BLAS=1. Two survived: s7call (the guard test matched an earlier 'if a.which == "main"', as codex-school read 1 finding 7 said) and s7pin (no test changed a bound pin). Both have tests in the next commit; run 4 re-runs every mutant.

@@ -1,0 +1,196 @@
+{
+ "code": {
+  "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "s3_tunes16.py": "dfd46ef1da6a093a65412b2b17efc3fd2803bb1788be3f9e4d9fa5269b7e6d4e",
+  "s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71"
+ },
+ "definition_shift_note": "the measured definition shift for the same GENIE extraction (FD-GENCMP-REPORT.md:89-92): max |delta/sigma| per cell 0.062 (GENIE CV) and 0.063 (GENIE + MEC); not measured for AR23 or G18",
+ "gate": "step 4 CLOSED until (a) B4's tune is named and (b) the held-out-tune replica binding is committed",
+ "h2_definition_sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+ "label": "generator definitions (gen_to_xsec5d.py GENIE extraction, genie_cv binning)",
+ "phase_space": "as gen_to_xsec5d.py (truth muon pT in [0,4.5], p|| in [1.5,60], theta_mu < 20 deg, CC)",
+ "schema": "s3-tunes16/1",
+ "tunes": {
+  "ar23": {
+   "cells": {
+    "R00": {
+     "nevt": 51386,
+     "stat_err": 1.1971783810945106e-41,
+     "value_cm2_per_nucleon": 2.713821457088898e-39
+    },
+    "R01": {
+     "nevt": 63292,
+     "stat_err": 1.328650848106792e-41,
+     "value_cm2_per_nucleon": 3.3426066956383215e-39
+    },
+    "R02": {
+     "nevt": 13921,
+     "stat_err": 6.2311997888087e-42,
+     "value_cm2_per_nucleon": 7.35202360645597e-40
+    },
+    "R03": {
+     "nevt": 9322,
+     "stat_err": 5.099070407121592e-42,
+     "value_cm2_per_nucleon": 4.923178224221145e-40
+    },
+    "R04": {
+     "nevt": 78994,
+     "stat_err": 1.4843404143180767e-41,
+     "value_cm2_per_nucleon": 4.171868060975381e-39
+    },
+    "R05": {
+     "nevt": 16249,
+     "stat_err": 6.732087913153377e-42,
+     "value_cm2_per_nucleon": 8.581497850822686e-40
+    },
+    "R06": {
+     "nevt": 12368,
+     "stat_err": 5.873354272452635e-42,
+     "value_cm2_per_nucleon": 6.531845985536054e-40
+    },
+    "R07": {
+     "nevt": 7078,
+     "stat_err": 4.4431578094351106e-42,
+     "value_cm2_per_nucleon": 3.738066452589279e-40
+    },
+    "R08": {
+     "nevt": 21831,
+     "stat_err": 7.803209629706491e-42,
+     "value_cm2_per_nucleon": 1.1529489788990735e-39
+    },
+    "R09": {
+     "nevt": 73469,
+     "stat_err": 1.431490676311108e-41,
+     "value_cm2_per_nucleon": 3.880079177808448e-39
+    },
+    "R10": {
+     "nevt": 15127,
+     "stat_err": 6.495504123761785e-42,
+     "value_cm2_per_nucleon": 7.988941965006783e-40
+    },
+    "R11": {
+     "nevt": 12308,
+     "stat_err": 5.859090458942252e-42,
+     "value_cm2_per_nucleon": 6.500158505011138e-40
+    },
+    "R12": {
+     "nevt": 35957,
+     "stat_err": 1.001447494691547e-41,
+     "value_cm2_per_nucleon": 1.8989778953906758e-39
+    },
+    "R13": {
+     "nevt": 19159,
+     "stat_err": 7.310092595063085e-42,
+     "value_cm2_per_nucleon": 1.01183406562811e-39
+    },
+    "R14": {
+     "nevt": 82823,
+     "stat_err": 1.5198892317160392e-41,
+     "value_cm2_per_nucleon": 4.374086999191909e-39
+    },
+    "R15": {
+     "nevt": 22371,
+     "stat_err": 7.899128126456077e-42,
+     "value_cm2_per_nucleon": 1.1814677113714987e-39
+    }
+   },
+   "grid_total_cm2_per_nucleon": 2.8289262300956623e-38,
+   "npz": "genie_v3_ar23_xsec5d.npz",
+   "npz_path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/npz-20261218T022415Z/genie_v3_ar23_xsec5d.npz",
+   "npz_sha256": "8105f5b28073e5b34880d31b0908397a4afd53aa8d8b66821f3419f9096d56fe",
+   "tune": "AR23_20i_00_000",
+   "unreported_cm2_per_nucleon": 0.0
+  },
+  "g18": {
+   "cells": {
+    "R00": {
+     "nevt": 51346,
+     "stat_err": 1.1929632603171782e-41,
+     "value_cm2_per_nucleon": 2.703213683518148e-39
+    },
+    "R01": {
+     "nevt": 63160,
+     "stat_err": 1.3231065559056415e-41,
+     "value_cm2_per_nucleon": 3.325185530538043e-39
+    },
+    "R02": {
+     "nevt": 13837,
+     "stat_err": 6.19290946643654e-42,
+     "value_cm2_per_nucleon": 7.2847676038719e-40
+    },
+    "R03": {
+     "nevt": 9184,
+     "stat_err": 5.04533140329193e-42,
+     "value_cm2_per_nucleon": 4.835101949408074e-40
+    },
+    "R04": {
+     "nevt": 78195,
+     "stat_err": 1.472187929658918e-41,
+     "value_cm2_per_nucleon": 4.1167334160928145e-39
+    },
+    "R05": {
+     "nevt": 16156,
+     "stat_err": 6.691765028189088e-42,
+     "value_cm2_per_nucleon": 8.505651904903828e-40
+    },
+    "R06": {
+     "nevt": 12411,
+     "stat_err": 5.865123326300074e-42,
+     "value_cm2_per_nucleon": 6.5340211557168595e-40
+    },
+    "R07": {
+     "nevt": 6894,
+     "stat_err": 4.3712877938365935e-42,
+     "value_cm2_per_nucleon": 3.6294852830160343e-40
+    },
+    "R08": {
+     "nevt": 21080,
+     "stat_err": 7.643795577493814e-42,
+     "value_cm2_per_nucleon": 1.109799097272671e-39
+    },
+    "R09": {
+     "nevt": 73966,
+     "stat_err": 1.4318246249084464e-41,
+     "value_cm2_per_nucleon": 3.8940891854302816e-39
+    },
+    "R10": {
+     "nevt": 14431,
+     "stat_err": 6.324438503607883e-42,
+     "value_cm2_per_nucleon": 7.597490878909835e-40
+    },
+    "R11": {
+     "nevt": 12547,
+     "stat_err": 5.897170843773144e-42,
+     "value_cm2_per_nucleon": 6.605621097476382e-40
+    },
+    "R12": {
+     "nevt": 34646,
+     "stat_err": 9.799418632878643e-42,
+     "value_cm2_per_nucleon": 1.824008516323951e-39
+    },
+    "R13": {
+     "nevt": 19550,
+     "stat_err": 7.361174983737477e-42,
+     "value_cm2_per_nucleon": 1.0292491627932006e-39
+    },
+    "R14": {
+     "nevt": 83320,
+     "stat_err": 1.5196668550323386e-41,
+     "value_cm2_per_nucleon": 4.386549373091027e-39
+    },
+    "R15": {
+     "nevt": 21501,
+     "stat_err": 7.719747406628547e-42,
+     "value_cm2_per_nucleon": 1.1319634910085244e-39
+    }
+   },
+   "grid_total_cm2_per_nucleon": 2.8020005443398987e-38,
+   "npz": "genie_v3_g18_xsec5d.npz",
+   "npz_path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/npz-20261218T022415Z/genie_v3_g18_xsec5d.npz",
+   "npz_sha256": "218832c68faedba958efaa4c50de5754f9d37d5b15e0d028839dc0ad82577a8a",
+   "tune": "G18_10a_02_11b",
+   "unreported_cm2_per_nucleon": 0.0
+  }
+ },
+ "units": "cm^2/nucleon per cell (density x fine volume, summed)"
+}

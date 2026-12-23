@@ -1,0 +1,17 @@
+HOST-RC 0
+HOST login31
+TOOL hsi /usr/bin/hsi
+TOOL tar /usr/bin/tar
+TOOL sha256sum /usr/bin/sha256sum
+TOOL stat /usr/bin/stat
+TOOL find /usr/bin/find
+TOOL readlink /usr/bin/readlink
+TOOL /usr/bin/python3 /usr/bin/python3
+TARV-RC 0
+TARV tar (GNU tar) 1.34
+HSI-RC 0
+HSI /home/j/josephrb/mnv-eav139-a9-hpss-20261206:
+HSI -rw-r-----    1 josephrb  josephrb  7463485440 Dec  6 09:31 eav139-a9-raw-20261206d.tar
+ANCESTOR OK
+ROOT ABSENT
+PREFLIGHT-END

@@ -1,0 +1,57 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:22Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_p1_v2.npz",
+  "sha256": "8f9cfdbf144bef9d7f54a1d3b8ce8bc53e932495a6b140e6eb7e67ba9cf7a517",
+  "expect": "8f9cfdbf144bef9d7f54a1d3b8ce8bc53e932495a6b140e6eb7e67ba9cf7a517",
+  "size": 1548343910,
+  "seconds": 2.1,
+  "end": "2026-12-12T22:22:24Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:24Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_p1.npz",
+  "sha256": "0cf92c3f7bd07f05a353043b34c98d423db06f304dbe05272b26ea58e471f4fa",
+  "expect": "0cf92c3f7bd07f05a353043b34c98d423db06f304dbe05272b26ea58e471f4fa",
+  "size": 1548322802,
+  "seconds": 2.1,
+  "end": "2026-12-12T22:22:27Z"
+ },
+ {
+  "step": "verify-02",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:27Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_p1_bkg.npz",
+  "sha256": "f4305dbe1e43912c1adb8ba0b4381226746c40c652ee14c6bef636a0dd7587b9",
+  "expect": "f4305dbe1e43912c1adb8ba0b4381226746c40c652ee14c6bef636a0dd7587b9",
+  "size": 28494740,
+  "seconds": 0.1,
+  "end": "2026-12-12T22:22:27Z"
+ },
+ {
+  "step": "rerun-bkg_other_p1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:27Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/bkg_other_p1/lat_other_p1_bkg.npz": "e9a1261274754af2ede80005b316fc52b383746428ab35f823b9a0be8d2d5c30"
+  },
+  "seconds": 9.6,
+  "end": "2026-12-12T22:22:36Z"
+ },
+ {
+  "step": "rerun-mp1s1_other_p1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:36Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/mp1s1_other_p1/mp1s1_other_p1_b-_j-.npz": "be57da2aa8b8bbe1b7b766e0f599aee5bf3c6f2c3f752197b3b4e4e8a9b6238a"
+  },
+  "seconds": 1033.5,
+  "end": "2026-12-12T22:39:50Z"
+ }
+]

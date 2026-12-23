@@ -1,0 +1,57 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-12T04:30:33Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+  "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "expect": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "size": 1548458731,
+  "seconds": 1.9,
+  "end": "2026-12-12T04:30:35Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-12T04:30:35Z",
+  "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+  "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "expect": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "size": 4825716683,
+  "seconds": 5.4,
+  "end": "2026-12-12T04:30:40Z"
+ },
+ {
+  "step": "copy-mc",
+  "kind": "tool",
+  "start": "2026-12-12T04:30:40Z",
+  "rc": 0,
+  "seconds": 1.1,
+  "end": "2026-12-12T04:30:41Z"
+ },
+ {
+  "step": "redump-cv5d",
+  "kind": "redump",
+  "start": "2026-12-12T04:30:41Z",
+  "rc": 0,
+  "sha256": "3d584c13d4d0680c8186162461642fcc29484dbe287944688edee89cf50deee0",
+  "seconds": 340.5,
+  "end": "2026-12-12T04:36:22Z"
+ },
+ {
+  "step": "equiv-cv5d",
+  "kind": "tool",
+  "start": "2026-12-12T04:36:22Z",
+  "rc": 0,
+  "root_atime_moved": [
+   {
+    "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+    "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+    "atime_ns_before": 1797050087000000000,
+    "atime_ns_after": 1797050370000000000
+   }
+  ],
+  "seconds": 218.4,
+  "end": "2026-12-12T04:40:00Z"
+ }
+]

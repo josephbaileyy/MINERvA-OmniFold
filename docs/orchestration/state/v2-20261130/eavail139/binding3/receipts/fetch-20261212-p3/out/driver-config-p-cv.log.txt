@@ -1,0 +1,10 @@
+[b3] start 2026-12-12T04:30:32Z host nid004569 job 63052658 python 3.11.14 pilot False
+[b3] env-sha 700c2dbad09dd0209e404408ec4d7761468eeb1fcc5d9d20b61d66197d6b55fd (285 conda packages)
+[b3] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b3] verify-00 clean (1.9 s)
+[b3] verify-01 clean (5.4 s)
+[b3] copy-mc clean (1.1 s)
+[b3] redump-cv5d clean (340.5 s)
+[b3] equiv-cv5d clean (218.4 s)
+RESULT ok verify-00 verify-01 copy-mc redump-cv5d equiv-cv5d
+[b3] end 2026-12-12T04:40:01Z exit 0

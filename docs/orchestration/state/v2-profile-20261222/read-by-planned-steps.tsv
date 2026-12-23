@@ -1,0 +1,70 @@
+vf-block	docs/orchestration/state/ben-b-20261124/blocks5d-20261124
+vf-block	docs/orchestration/state/ben-b-20261124/blocks5d-20261124/record/V_F.csv
+vf-block	docs/orchestration/state/ben-b-20261124/blocks5d-20261124/record/blocks5d.json
+vf-block, cpl-chain, vf-chain, first-without, first-ch, p2 gdefs gnat, p2 gch	docs/orchestration/state/measurement-paper/5d-community-20261024
+vf-block, cpl-chain, vf-chain, first-without, first-ch, p2 gdefs gnat, p2 gch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd
+cpl-chain, vf-chain, first-without	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/data-product/fd_data_product.json
+cpl-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/deposit-candidate
+cpl-chain, first-without	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/figures
+vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/a2/run/receipts/figures-a2.sha256
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json
+vf-chain, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/pins/predictions-chdefs.json
+p2 gch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/ch.json
+p2 gdefs gnat	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/defs.json
+p2 gdefs gnat	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/readout/native.json
+cpl-chain, vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_audit.json
+cpl-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_periods.json
+vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0_readout.json
+cpl-chain, vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f0b_readout.json
+cpl-chain, vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_f1_readout.json
+cpl-chain, first-without	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_flux_boot_readout.json
+cpl-chain, first-without	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_diag_readout.json
+cpl-chain, first-without	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_followup_readout.json
+cpl-chain, vf-chain, first-without	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_readout.json
+cpl-chain, first-without	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_g_sens2_readout.json
+vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/addition/run/chain.json
+cpl-chain, vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.json
+vf-block, cpl-chain, vf-chain, first-ch, p2 gdefs gnat, p2 gch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/block/cpl_block.npz
+vf-block, vf-chain, first-ch, p2 gdefs gnat, p2 gch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product
+vf-block, vf-chain, first-ch, p2 gdefs gnat, p2 gch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl.json
+vf-block, vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/fd_data_product_cpl_C_e.csv
+vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/deposit-candidate
+cpl-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/figures
+vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json
+vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f1_readout.json
+cpl-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_flux_boot_readout.json
+cpl-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_diag_readout.json
+cpl-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_followup_readout.json
+cpl-chain, vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_readout.json
+cpl-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_g_sens2_readout.json
+vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/block/vf_block.json
+vf-chain	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/block/vf_block.npz
+p2 gdefs gnat, p2 gch	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json
+p2 gdefs gnat	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/readout/vf-nopl-E/fd_g_readout.json
+p2 gdefs gnat	docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/readout/vf-with-E/fd_g_readout.json
+cpl-chain, vf-chain, first-without, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly
+cpl-chain, vf-chain, first-without, first-ch	docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly.json
+cpl-chain, first-without	docs/orchestration/state/measurement-scoping/assigned-uncertainties/cresp/CRESP-REPORT.md
+cpl-chain, first-without	docs/orchestration/state/measurement-scoping/assigned-uncertainties/cresp/cresp.json
+cpl-chain, vf-chain, first-without	docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt
+cpl-chain, first-without	docs/orchestration/state/s5p/stage1/stage1_inspect.json
+cpl-chain, vf-chain, first-without, first-ch	nd-unfolding/pv-ladder
+cpl-chain, vf-chain, first-without, first-ch	nd-unfolding/pv-ladder/readouts/cmodel_5d.json
+cpl-chain, vf-chain, first-without, first-ch	nd-unfolding/pv-ladder/readouts/h2_definition.json
+cpl-chain, vf-chain, first-without	/pscratch/sd/j/josephrb
+cpl-chain, first-without	/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt
+cpl-chain, vf-chain, first-without	/pscratch/sd/j/josephrb/cresp-20261026/out/cresp.npz
+cpl-chain, vf-chain, first-without	/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz
+cpl-chain, vf-chain, first-without	/pscratch/sd/j/josephrb/s5p-20260926

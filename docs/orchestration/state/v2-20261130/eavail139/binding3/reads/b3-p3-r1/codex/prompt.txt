@@ -1,0 +1,53 @@
+You are a second-family code reader for a physics analysis repository. This is a READ-ONLY DELTA review with a FIXED
+SCOPE. Do not modify, create or delete any file. Read only files under ./inputs (copies made for you). Your final
+message is the report.
+
+CONTEXT. "P" is a NERSC job that patches existing 135 MeV event dumps to a 139.57 MeV pion mass. Each of three families
+(cv, mp1, b5) first runs an EQUIVALENCE UNIT: it patches one member, re-dumps the same member fresh at 139.57 with
+nn_dump_inputs.py, and compares the two (eavail139_equiv.py: E1 the E_avail column, E2 every other shared array
+bitwise, E3 the denominators). A family stops at its first failure. P revision 2 (job 63033192, root eav139-b3-p2, bound
+commit M in inputs/evidence/bound-M.txt) FAILED: the b5 unit's verdict was FAIL with E1 0 and E3 ok, but E2's
+arrays_differing was ["flux"] (inputs/evidence/p2-equiv-b5_PA.json). The STOP line (inputs/evidence/p2-STOP-LINES.txt)
+did not name E2. The accepted cause: make_config_b3.py gave every unit's re-dump the staged MEFHC flux copy as --mcfile,
+but 5B's historical dumps used the period MC file fd-ct-5b-20261030/flux/runEventLoopMC_PA.root (inputs/src/.../
+5b-inputs-steps.tsv rows ct5b_nndump_PA and ct5b_lateral_PA). nn_dump_inputs.py reads `flux` from --mcfile. The cv and
+mp1 units PASSed (their dumps used MEFHC). P revision 3 (head in inputs/evidence/head.txt) is the fix. All three
+families rerun under a new root, eav139-b3-p3.
+
+INPUTS (all from `git archive` / `git diff` of the named commits):
+- inputs/D1-code-tests.diff: M..head for make_config_b3.py, eavail139_equiv.py, the connect template, the tests
+  (test_make_config_b3.py new; test_eavail139_equiv.py; test_connect_b3p.py), the mutant list mutants_eavail139_b3.py,
+  and binding-u1's make_config_u1.py / test_make_config_u1.py.
+- inputs/D4-configs-modulo-root.diff: the three generated family configs, M vs head, with both roots replaced by
+  eav139-b3-pX, so only real changes show.
+- inputs/D5-connect-filled.diff: the filled connect script and protected-list.txt, M..head.
+- inputs/D2-ub-fixture.diff: a SYNTHETIC test fixture moved from p2 to p3 (context only).
+- inputs/D3-records.diff: the prose records (context; report only a factual error against the code or evidence).
+- inputs/src/: full files at head: binding3's make_config_b3.py, eavail139_equiv.py, the driver eavail139_b3_job.py
+  (unchanged; read its step_verify, step_redump and preflight for how a verified --mcfile is accepted),
+  the connect template, fill_connect_b3.py, test_make_config_b3.py, the three configs; nd-unfolding/nn_dump_inputs.py
+  and s5p_input_dumps.py; measurement-paper/phase1/mp1/mp1_s1_tables.py; 5B's step table.
+- inputs/evidence/: head.txt, bound-M.txt, p2-equiv-b5_PA.json, p2-STOP-LINES.txt, inventory-row-5b-flux.jsonl (the
+  inventory's pin for the 5B flux files), fill-check-at-head.txt.
+
+QUESTIONS.
+(a) The fix: does each family's unit re-dump now use the --mcfile its historical dump used (b5: the period MC file
+    from the step table; cv and mp1: the staged MEFHC copy)? Is the 5B flux file pinned from the inventory, verified
+    in-job before the re-dump reads it, never a protected path, and accepted by the unchanged driver (step_redump's
+    "a file this run verified or produced" rule)? Is dropping copy-mc from b5 safe for the driver, the connect's
+    evidence and fetch checks, and NEED_BYTES? Could anything else in E2 differ for b5 for a reason the fix leaves
+    standing (compare what nn_dump_inputs.py reads from --mcfile against what the historical lateral dump read)?
+(b) The configs: does D4 show ONLY the intended changes (equiv code sha, records.mcfile_5b, b5's copy-mc replaced by
+    a verify step, b5's redump --mcfile, b5's reused_unprotected entry)? Is the root eav139-b3-p3 everywhere?
+(c) The equiv STOP line: does the one stdout line now name E2's differing arrays on a FAIL, consistent with the receipt
+    body? Does any consumer of that line break?
+(d) The connect's registration row (after sbatch: one sacct row naming id|name, a second read after 10 s, else
+    rc 6): can it fail open (register a wrong job, or pass with no row), submit twice, or break the submit/fetch
+    flow under `set -C` / the script's error handling?
+(e) Tests and mutants: do the new tests compute expected values independently of the code under test? Would each
+    listed P3_* mutant be killed by its named test (with no ERROR in other tests; the runner counts a kill only when
+    the named test FAILs and none ERROR)? Is any changed behaviour untested?
+
+REPORT. Start with one line: VERDICT: READY, VERDICT: REVISE (only MAJOR/MINOR, no BLOCKER), or VERDICT: NOT READY
+(any BLOCKER). Then each finding tagged BLOCKER, MAJOR or MINOR, with file and quoted code and a concrete failure
+scenario. Say what you checked and found sound. Do not invent line numbers.

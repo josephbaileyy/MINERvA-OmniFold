@@ -1,0 +1,52 @@
+# HEAD aff61292012da52cf53d03576057c59a38ebdbca
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T22:15:42Z
+# 3e2d33e3bd07d6bca62af48ddd7000c883fd15f83a5d43f2ba9a0d5e889fd601  fs4_t0_entry.py
+# a1b4c60bf7c790deeaabbf859ab37273858bacf7c6944bbbb82661c28d684a6a  fs4_t0_queue.py
+# 7654d48485ad9c22cd373827a5ed8cec5bec2446d89d6990624385cb4c644b28  fs4_t0_queue.sha256
+# 7d31a1f9d53dfcf246cc96a54fc87cc9e9c9e25131488a847633d20a0e4b4af9  sbatch_fs4_t0.sh
+# 8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df  sbatch_fd_stab.sh
+# 21cccd19aa1201c39e98d51afd37f7735e69a7675333ada23b16df8e4d1539cc  fs4_readout.py
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 8ef3358dd0acee5642fbee695cb14edaa0ed9cb49983ad04ccc93b873e19b433  tests/test_fs4_t0.py
+# 15490fc18ea2587c244cd0ce6054ff15fc3380275db3d381c7240da3ea8fa10c  tests/fs4_t0_derived.py
+# ec1881253a97b0dc4210dfee366bc47e5672e8d6361ded7af4f087d40900c3db  tests/fs4_t0_mutation.py
+# 3e764f7fa2a9c72839c6cfa84109fad8e709280e9b461d343e44045f7a11924e  tests/test_fs4_readout.py
+# e0fa8b0e53493ee15f74b88b399ed5ce6489fb71aa5ea013d71794fce6eaebb5  tests/fs4_readout_mutation.py
+# e5b24a09ad5a8e2b8ad82ef1eaa21c8b26606aef4d93b05cd232c0a5551991b6  tests/s1_neither_inventory.tsv
+# ffe4bc553aadc48b77e1337d14d597d3d934922c30cd8f14d2c1ff98c82d7ff1  tests/test_uq_remediation.py
+# 827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json
+# command: python3 -B nd-unfolding/fs4_t0_queue.py --root /pscratch/sd/j/josephrb/fs4-20261210b --out <tmp>
+{"files": ["products.tsv", "queue.tsv", "shard-1-0.tsv", "shard-8-0.tsv", "shard-8-1.tsv", "shard-8-2.tsv", "shard-8-3.tsv", "shard-8-4.tsv", "shard-8-5.tsv", "shard-8-6.tsv", "shard-8-7.tsv", "smoke-2-0.tsv", "smoke-2-1.tsv", "smoke.tsv", "truth-control.tsv"], "rows": 117, "smoke": 16, "smoke_shards": [8, 8], "shards": {"8": [13, 13, 13, 13, 12, 12, 12, 13], "1": [101]}, "products": 117, "out": "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/t0-rcpt.PGv3HY/q"}
+# exit 0
+72a3544c95e4f454aecae13a3c32a79d7c2256280e8cdf2145d6a8dd07bf7e3c  products.tsv
+dff94b3065a69daadc560fee5c0e44b0b1ab8ad816f4b565bff1fb688f7d82fd  queue.tsv
+54177ddbeba954e84b29afab27de866811f31fde322e451cddd3518a1205ba71  shard-1-0.tsv
+41eadb2461ed852867dce855e872146fe8ba028d47d7897451d0c15dbf835de4  shard-8-0.tsv
+43af00fd1823ac924164874407f786aae5f264f1fd7f361d63ffc9c5632a1e5b  shard-8-1.tsv
+fb5a211441f8e1ab500095eb8f3c6ed7bfefb2b7b7c8ecb02f78e7a799eb739a  shard-8-2.tsv
+cf85be5722b5e0e05757ad703cad861b65718c9929890e53585d0afc8f734603  shard-8-3.tsv
+36c88def690ea0664511b04cf1c17fa9dd4f0ef7c31e8d2bc8799b4c1d2df0d7  shard-8-4.tsv
+f721e5253dcb878b2667cbb9f9ead96a0b11a8ab1a309b2f309ca487531a9316  shard-8-5.tsv
+c5a5e216097e5a38ce5a9e18770348bf9ef215d254f7b3b6a13aab2460ffab38  shard-8-6.tsv
+84196c90fad486de16ab8a56f049cd5b0ae3eaa10e5b6d201b2f57af2566e7e0  shard-8-7.tsv
+454c85b23c49ff2bd3f86cf0ac5eb57bd9b10268008fa4575e601c57c891e9aa  smoke-2-0.tsv
+f91761358cf0785816b9ac07606820f468285b74d1727ea1e9a09c19a6b55e21  smoke-2-1.tsv
+a4c159a53905a5e0fc7b9895da303d61e3a0d06e40de8af4230ac261d1bd07b8  smoke.tsv
+26f7b05bf6716bcac0dd4026d8317a41697c5a8c562f32fcabeee18616a0c11b  truth-control.tsv
+# command: shasum -a 256 -c nd-unfolding/fs4_t0_queue.sha256, in the output dir
+products.tsv: OK
+queue.tsv: OK
+shard-1-0.tsv: OK
+shard-8-0.tsv: OK
+shard-8-1.tsv: OK
+shard-8-2.tsv: OK
+shard-8-3.tsv: OK
+shard-8-4.tsv: OK
+shard-8-5.tsv: OK
+shard-8-6.tsv: OK
+shard-8-7.tsv: OK
+smoke-2-0.tsv: OK
+smoke-2-1.tsv: OK
+smoke.tsv: OK
+truth-control.tsv: OK
+# exit 0

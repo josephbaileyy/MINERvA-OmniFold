@@ -1,0 +1,40 @@
+# Independent HIGH read: KNOWN_ISSUES 113 fix (PR #2116), before PR:head
+
+You are an independent reviewer. Read ONLY the files in this directory. Do not run anything that writes. Report findings; do not edit.
+
+## The defect
+MC-bootstrap replicas resample `w_truth` by Poisson(1) (`default_rng(b + 10_000_000)`). The unfold's completeness, `comp = ofin / denom_nd`, histogrammed `ofin` from the RESAMPLED `w_truth` over the never-resampled `denom_nd`. So each replica divided by its own c_b instead of the central value's c.
+
+The intended fix changes only the completeness NUMERATOR. `ofin` comes from the un-resampled truth weights the replica carries under `COMP_KEY = "w_truth_comp"`. Training inputs, every Poisson stream, and `denom_nd` stay byte-identical. Per fine cell, xs_new = xs_old * c_b / c.
+
+## Constraints the fix must respect
+These files must stay byte-identical to main: `s5e_trace.py`, `s5p_numerics.py`, `ensemble_data.py`, `ensemble_common.py`, `xsec_nd.py`. Other tools hash-pin them. The fix therefore carries the key through a runtime swap, `s5c_unfold.completeness_forwarding()`, which wraps `s5e_trace.unf_inputs`; that function copies a fixed key list and would drop COMP_KEY. The fix also adds an identity detector: `mark_replica` registers the replica's resampled `w_truth` array, and `completeness_weights` refuses that array if it arrives without COMP_KEY.
+
+## Files
+- `fix.diff`: the whole fix vs the merge base (`HEADS.txt`).
+- `files/`: the four changed modules and the new test file, at the head.
+- `context/*.excerpt.txt`: unchanged callers, each line prefixed `path:line:`.
+- `context/call-sites.txt`: every call site of the replica builders and of `unf_inputs` under nd-unfolding.
+- `PR-BODY.md`: the CALLER MAP (which process installs the swap on each path), the tolerance table, and the D01 / pin tables.
+
+## Questions (answer each, with file:line evidence)
+1. Does EVERY MC-bootstrap path that reaches an unfold either get the un-resampled completeness or REFUSE? Walk each row of the caller map and every call site in `call-sites.txt`. Name any path that silently gets the resampled completeness.
+2. Are the Poisson streams, the training inputs (w_truth, w_reco, obs_counts, tmpl_w, measured weights) and every non-replica (central) result byte-identical to main? Name any byte that changes off the completeness numerator.
+3. Does the detector have a hole OTHER than "a caller copies w_truth before the unfold"? Consider at least:
+   - id reuse after garbage collection (the weakref callback);
+   - permute;
+   - dtype casts;
+   - a replica of a replica;
+   - `dict(exp)` copies;
+   - npz save/load round trips;
+   - threads;
+   - module reloads or double imports of s5c_unfold under different names (sys.path order);
+   - the swap's restore on exceptions;
+   - nested swaps.
+4. Is the tolerance table right? An unfold's xsec_flat is float64 at rtol 1e-12. f rebuilt from an ensemble column uses F_RTOL per the column's dtype (1e-12 float64, 1e-6 float32). Exact zeros where c_b = 0 < c, or c = 0.
+5. Do the tests actually prove the claims in the caller map, column (c) and column (d)? Name any claim that has no test.
+
+## Output
+- Start with a one-line verdict: `GO-READY` or `NOT GO-READY`.
+- Then list findings, each as BLOCKER / MAJOR / MINOR with file:line, a concrete failure scenario (inputs → wrong output, or a crash), and a suggested fix.
+- State explicitly anything you could not check from these files.

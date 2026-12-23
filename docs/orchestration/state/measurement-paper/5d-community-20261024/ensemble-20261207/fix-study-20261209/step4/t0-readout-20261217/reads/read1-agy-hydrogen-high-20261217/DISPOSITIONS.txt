@@ -1,0 +1,67 @@
+Dispositions of read 1 (agy gemini-4-hydrogen-high, report.txt) of the T0 readout driver at 1ccf8f46.
+Fixed in the commit after 8d29b2be. Fail-before: the new read-1 tests run against t0_readout.py at 1ccf8f46 in a copy
+tree: 10 tests, 32 subtests FAIL (red-before-fix.txt beside this file). After the fix: test_t0_readout.py 34 OK.
+Each fix has a test asserting its refusal code and a mutant in mutants_t0_readout.py (run 2 needs a fresh ops slot).
+
+BLOCKER  R12 fails open on verdicts the readout cannot write, and on verdicts that contradict the manifest.
+  ACCEPTED, FIXED. R12 now requires a verdict from fs4_readout.py's closed set for the mode (VERDICTS: smoke PASS/STOP/
+  INCOMPLETE; t0 T0-READ/UNINFORMATIVE/INVALID/FALLBACK-REQUIRED/STOP/INCOMPLETE, read off manifest_gate, smoke(), t0()
+  and run() at M), and agreement with the manifest as manifest_gate makes it: INCOMPLETE only over an INCOMPLETE
+  manifest; a manifest neither BUILT nor INCOMPLETE only under STOP; an INCOMPLETE manifest only under INCOMPLETE or
+  STOP (STOP because run()'s staging can raise before manifest_gate runs).
+  STOP tests: test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses (BOGUS, "", PASS under full,
+  T0-READ / UNINFORMATIVE / FALLBACK-REQUIRED under smoke, a null verdict), and
+  test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (6 manifest/verdict pairs). The pairs
+  manifest_gate can make are recorded with exit 8 (test_read1_verdicts_manifest_gate_can_make_are_recorded_with_exit_8).
+  Mutants: R12b (any verdict string), R12c (no manifest agreement), R12d, R12e (each half of it).
+  Note: in a real run the readout JSON exists only over a BUILT manifest (sbatch_fs4_t0.sh:184-187 runs the readout
+  after `&&`), so the manifest cases are defensive; the verdict-set case was a live hole.
+
+MAJOR  A non-UTF-8 committed file name crashes (traceback, exit 1).
+  ACCEPTED, FIXED: R01 refuses ("a committed file name ... is not UTF-8"). Fail-closed before too (no record). Test
+  test_read1_a_non_utf8_file_name_refuses; mutant R01c.
+
+MAJOR  A truthy non-dict "manifest" in the readout crashes in R11.
+  ACCEPTED, FIXED: R11 requires a dict with a string path that ends in /read/fs4-manifest-<kind>.json (now with the /
+  boundary, the NIT below). Test test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses;
+  mutant R11d (the boundary).
+
+MINOR  R03 set comprehension hides post-rename collisions.
+  ACCEPTED, SUBSUMED: R03 now holds every member to fetch_t0.sh's fixed list (next item). No name on that list ends in
+  .txt, so a member and its renamed twin cannot both be listed; a separate collision check would be untestable.
+
+MINOR  Members outside fetch_t0.sh's fixed list pass (log-smoke/STOP in a full receipt, stray dirs, a node-2 file,
+  another job's log).
+  ACCEPTED, FIXED: fixed_list(kind) mirrors fetch_t0.sh:37-40 (ccdfc32b), stricter than the launcher's MRE; R08
+  requires the one job log to be this job's. Tests test_read1_a_member_off_the_fixed_list_refuses (6 members),
+  test_read1_another_jobs_log_refuses, and test_the_wrong_kind_refuses (now refuses at R03); mutants R03c, R08d.
+
+MINOR  NaN / Infinity accepted and re-emitted.
+  ACCEPTED, FIXED: both JSONs are parsed with parse_constant refusing (R10/R11). Test
+  test_read1_nan_or_infinity_in_either_json_refuses; mutant J1.
+
+MINOR  Result fields of the wrong type crash in results()/abs_summary().
+  ACCEPTED, FIXED: R11 refuses on AttributeError/TypeError from results(); abs_summary refuses a non-list. Test
+  test_read1_a_result_field_of_the_wrong_type_refuses (6 fields); mutant R11e.
+
+MINOR  repair_at_T0 subkeys cannot be verified from the packet's excerpt.
+  NO CHANGE: an excerpt gap, not a defect. fs4_readout.py:343-350 at M (repair_contrast) returns criterion, note,
+  all_153, union_22, J85_J107_supported_11, s5e_worst_12, cells_in_85_107_with_no_functional, each view with names,
+  ratio, n, zero_denominator, max, median (checked in the repo at c235a9d1). login_t0.sh:184,198 (the --output
+  pattern) likewise checked in the repo at ccdfc32b.
+
+MINOR  The mutant runner counts any non-zero exit as KILLED.
+  ACCEPTED, FIXED: a mutant is KILLED only when unittest prints its FAIL:/ERROR: lines and "FAILED (failures|errors=";
+  any other failure is BAD.
+
+NIT  fetch_said=0 with an empty tar-list passes R02/R03.  NO CHANGE: R04 refuses (no DONE), as the report says.
+NIT  splitlines() accepts CRLF / Unicode separators; SUMS_LINE permitted runs/../x.npz.
+  PARTLY FIXED: SUMS_LINE refuses any . or .. segment (test test_read1_a_sums_path_with_a_dot_segment_refuses; mutant
+  R08e). Line splitting: NO CHANGE; tar -tf and the job write LF, and an altered separator cannot make a missing
+  member present (R03 compares the sets with root/).
+NIT  R11 manifest path had no / boundary.  FIXED (above).
+NIT  An early INVALID/FALLBACK-REQUIRED return got made-up null figure sections.  FIXED: sections are copied only when
+  the readout has them ("g3b" in ro). Asserted in test_read1_verdicts_manifest_gate_can_make_are_recorded_with_exit_8;
+  mutant RS1.
+NIT  --write to a missing --out-dir prints the record then raises.  NO CHANGE: nothing is written, and --out-dir
+  defaults to this package.

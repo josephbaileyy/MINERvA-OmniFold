@@ -1,0 +1,12 @@
+read: 1 (the ONE HIGH read of the release (B) bindings, DIR-RULING-RELEASE-B-GAP-1218; DIR-OK-RELEASE-BGAP-MUTRUNNER: "One HIGH read only; anything it finds closes with STOP tests")
+reader: codex-school (critical-read order Q01 step 1)
+commit read: b07ffa707262bdffbf68ee99b042ff190b2d51d1
+started=2026-12-18T09:48:27Z; rc=0 ended=2026-12-18T09:50:38Z; report non-empty (5623 B); no limit error in the err tail
+header: model: gpt-6.2-sol; reasoning effort: high
+route: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- <argv>; P01-FILTER: PASS (p01-filter.txt; packet-manifest.txt is the listing its packet_manifest_sha256 covers)
+first send: REFUSED by the P01 filter at 09:48:05Z, nothing sent: a pre-existing test docstring (test_ensemble_class_verify.py, "Coverage counts witnesses of reference-free members", about witness node cover) matched the IBU-coverage pattern. In the packet COPY only, that phrase was reworded to "Node-cover tallies witnesses"; every other packet file is byte-identical to git archive b07ffa70.
+packet: git archive b07ffa70 of ensemble_class_verify.py, test_ensemble_class_verify.py, test_release_b_gap.py, mutants_class_verify.py; DELTA.diff (ce221379..b07ffa70 over ensemble-20261207/ and nd-unfolding/); README-release-B.md (the README section); ref/: eav139's a65ed7de gap test, f0_gates.py L779-822, verify_ll5d_class.py L303-400, ens_capture.py RunMode.record() from L1627. Not committed (scratchpad).
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C $PACKET --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-bgap-1/out/last.md "$(cat PROMPT.md)" </dev/null

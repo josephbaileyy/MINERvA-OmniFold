@@ -1,0 +1,6 @@
+mutant: the queue sums are T0's | file sbatch_fs4_t1.sh | named test test_the_names_are_t1s
+suite rc=1; failing=['test_the_names_are_t1s']; KILLED=True; kind=FAIL
+'node steps started within' inside the named block: 1; outside it: 0
+TimeoutExpired/timed out/setUpClass anywhere: False
+exception line: AssertionError: 'fs4_t0_queue.sha256' unexpectedly found in '#!/bin/bash\n#SBATCH --account=m3246\n#SBATCH --constraint=cpu\n#SBATCH --qos=debug\n#SBATCH --nodes=8\n#SBATCH --time=00:30:00\n#SBATCH --
+summary: ['Ran 1 test in 0.001s', 'FAILED (failures=1)']

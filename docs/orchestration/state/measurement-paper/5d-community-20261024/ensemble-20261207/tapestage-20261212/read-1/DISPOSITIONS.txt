@@ -1,0 +1,107 @@
+Read 1 (codex-school2, gpt-6.2-sol, high) of the package at d0821193: VERDICT NOT-READY, 14 items.
+Dispositions, by item. FIXED = changed in this PR, with the test that now fails on the defect.
+
+1 BLOCKER (symlinked directory / .partial swap)
+  FIXED. stage_tape.py:
+  - directories are made one component at a time (make_dirs); each must lstat as a real directory and resolve
+    inside the top;
+  - a .partial is created O_EXCL|O_NOFOLLOW and its (ino, dev) is recorded;
+  - the re-read opens it O_NOFOLLOW and must be that inode;
+  - the promotion link must be that inode.
+  Tests: test_a_linked_intermediate_directory_stops, test_a_partial_replaced_by_another_inode_stops,
+  test_a_partial_that_is_a_link_stops. Mutants S24, S25, S27.
+  NOT DONE: an owner-only top. ibu-chi reads as the same account, and the top sits under the account's own
+  pscratch directory; there is no second writer.
+
+2 BLOCKER (the job trusts work/bound.sha256; table spec with extra ':')
+  FIXED.
+  - The login copies the stager privately (0400) and checks it against the pinned row, as it does the job script,
+    and passes its sha256 to the job.
+  - The job requires bound.sha256 to be EXACTLY three rows (the stager at that sha, itself, the table spec as
+    passed). It checks the deploy against them, re-hashes the private stager copy against the passed sha, and runs
+    that copy.
+  - The table spec must match ^<pkg>/tables/stage[.]json:<64 hex>$.
+  Tests: test_the_bound_rows_and_the_stager_copy_are_exact; test_refusals (an extra ':' segment; another digest).
+  Mutants J08, J09, L18.
+
+3 BLOCKER (inherited SBATCH_*; stderr; arrays)
+  FIXED. The login clears every SBATCH_*, SLURM_*, SQUEUE_* and SACCT_* variable before its first cluster call and
+  prints what it cleared. sbatch gets -e under work/logs. The read-back requires JobId=<id> and
+  Reason=JobHeldUser, and refuses an Array(JobId|TaskId) field.
+  Tests: test_inherited_slurm_variables_are_cleared, test_a_job_record_that_is_not_the_request_is_cancelled (array,
+  other id, not held). Mutants L13, L15, L16, L19, L20.
+
+4 BLOCKER (.tape via JSON escapes or a linked copy; hsi command syntax)
+  FIXED in the stager, at use, after json decoding:
+  - no member, dest, hpss path or pscratch-copy path may have a .tape component;
+  - a pscratch copy is read only if its realpath has none;
+  - hpss and copy paths must be absolute paths of [A-Za-z0-9_.+-] components (no space, quote or ';': nothing hsi
+    can read as a second command), with no '.' or '..'.
+  The table these paths come from is generated from committed records and pinned by sha256; the connect's raw scan
+  stays as a second line.
+  Tests: test_table_validation (an hsi ';' path, '..', and .tape in hpss/member/dest/copy),
+  test_a_pscratch_copy_reaching_a_tape_path_is_not_read. Mutants S28, S29, S32.
+
+5 BLOCKER (no archive-time evidence that stage0 holds no hard link)
+  NOT CHANGED; RECORDED. Two facts, from the records:
+  - The 42 INVENTORY rows have 41 distinct sha256s. The one shared digest is lat_zero.npz (INVENTORY:22) and W2b's
+    lat_w2b_rrzero.npz (INVENTORY:39).
+  - The 12-01 eavail139 inventory gives those two files different inodes (882726959589622027 and
+    882726732124134551). Their mtimes (2026-10-20T18:31:31Z and 2026-10-06T13:37:16Z) predate the 10-28 tar.
+  So GNU tar had no shared inode among the 42 to record as a link. Verifying the headers before the GO needs a NERSC
+  read, which this lane does not make. If the tar holds a link anyway, the stager STOPs before promoting anything:
+  one lost connect, no wrong bytes.
+
+6 MAJOR (tarfile may stop early at a zero block or a bad header; drained bytes hide later members)
+  NOT CHANGED. The whole stream, end padding included, must hash to the sha256 and md5 recorded when the tar was
+  made and retrieved back (preserve.log:5,8,18). So the bytes after the end marker are the preserved archive's own.
+  A structural check of them would judge the tar that was archived, not a stream fault. Every listed member must
+  still be seen, once, at its size and pin.
+
+7 MAJOR (no rollback; a .REFUSED may be replaced)
+  FIXED.
+  - On any failure after promotion began, every name this run promoted (and SHA256SUMS) is unlinked and the group
+    directories are reopened.
+  - .partial -> .REFUSED is link + unlink, so it never replaces an existing name.
+  Tests: test_a_failure_after_promotion_rolls_back_every_promoted_name,
+  test_a_failed_second_link_rolls_back_the_first, test_an_existing_refused_name_is_not_replaced.
+  Mutants S26, S31.
+
+8 MAJOR (ID;cluster; JobId; hold)
+  FIXED. A cluster-qualified id is cancelled with scancel -M <cluster> and refused, never released. The read-back
+  checks JobId and the hold (item 3).
+  Tests: test_sbatch_failures. Mutant L17.
+
+9 MAJOR (SQUEUE_STATES hides a pending job; the quota row)
+  FIXED. SQUEUE_* is cleared (item 3). The quota is read only from the lfs line whose first field is /pscratch,
+  which must occur exactly once; diagnostics before or after it are ignored.
+  Tests: test_the_quota_row_is_the_pscratch_row, test_inherited_slurm_variables_are_cleared. Mutant L14.
+
+10 MAJOR (a null size or stage0 sha256 skips a check)
+  FIXED. Every member's bytes must be a positive integer (the 11 unfold sizes come from vf_inputs_check.tsv, which
+  read 1 did not have). The stage0 source must carry a sha256. The size written must equal the pin.
+  Tests: test_table_validation (null and absent bytes; null and absent sha256). Mutants S09, S30.
+
+11 MAJOR (no demonstrated Perlmutter acceptance; -C cron; python; hsi)
+  NOT CHANGED; EVIDENCE. copy-20261209 submitted the same request form on 12-11:
+  - `sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue`, with no -C;
+  - read back as Partition=cron QOS=xfer Reason=JobHeldUser (runs/universes-hpss/
+    universes-hpss-submit-20261211T184855Z/s.out:35);
+  - job 63027160 COMPLETED 0:0 on login15 (…-fetch-20261211T190357Z/s.out:4);
+  - it ran the same python (/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3, sbatch_ensemble_copy.sh:18)
+    and `hsi -q "get - : …"` on that node (ensemble_hpss.sh:99).
+  The stager's RECEIPT records the python version.
+
+12 MAJOR (the token is not bound to the family, mode or M)
+  NOT CHANGED: the house launcher pattern (refree-leg, ll5d-pilot-part). The GO names the launcher sha, the mode
+  and M, and cov2d's window names the FAMILIES. The mode and M are in the OUT's remote-commands.txt, committed
+  before anything is read.
+
+13 MINOR (--check normalizes newlines; fetch drops sha256sum's status)
+  FIXED. make_tapestage.py compares and writes bytes. fetch checks sha256sum and stat directly.
+  Tests: test_a_record_drift_is_caught (a CRLF rewrite).
+
+14 MINOR (S11, G06; S20 equivalent)
+  FIXED. S11 is killed by test_the_member_is_re_read_from_disk_after_it_is_written and G06 by the vf-record drift
+  case. S20 was replaced by a mutation of the component rule. C05 (cert margin) is killed by a check-only case
+  between the two margins.

@@ -1,0 +1,6 @@
+e-witness login: mode=deploy M=93b0d63fc7c6c56dc17b55ef7763aac5897304db host=login32 start=2026-12-15T12:38:41Z
+bound: the 5 bound files in the deploy are their bytes at M
+porcelain_ignored=0
+du: 1.7G
+DEPLOY-OK M=93b0d63fc7c6c56dc17b55ef7763aac5897304db deploy=/pscratch/sd/j/josephrb/e-witness-20261215-deploy stage=/pscratch/sd/j/josephrb/e-witness-20261215-stage files=5
+end=2026-12-15T12:40:46Z

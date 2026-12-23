@@ -1,0 +1,5 @@
+# VM campaign ll5d-fold-mut at aa011ee996823123fc08a1d0f6aa5351027e37a5 (dry PASS: launch suite); the director's FOLD mutants on plan.json's #2140 row; end 2026-12-13T05:00:50Z secs=85 rc 0
+BASELINE PASS
+KILLED FOLD-2140-digest-one-hex [plan.json]: FAIL: test_the_committed_plan_admits_the_repositorys_module_by_its_own_row_only (__main__.CbindAllow.test_the_committed_plan_admits_the_repositorys_module_by_its_own_row_only)
+KILLED FOLD-2140-row-for-2131s [plan.json]: FAIL: test_the_committed_plan_admits_the_repositorys_module_by_its_own_row_only (__main__.CbindAllow.test_the_committed_plan_admits_the_repositorys_module_by_its_own_row_only)
+killed 2 of 2

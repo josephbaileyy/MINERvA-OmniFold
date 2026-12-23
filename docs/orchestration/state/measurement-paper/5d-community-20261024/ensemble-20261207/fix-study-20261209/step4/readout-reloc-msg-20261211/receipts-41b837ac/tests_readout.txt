@@ -1,0 +1,139 @@
+# HEAD 41b837acba5a504fa215e4620d9c4318ba7d2354
+# clean clone, Python 3.12.2, numpy 1.26.4, 2026-12-11T09:33:38Z
+# 5fba18cc764d95d1f61a5847d67f66465bd84ad9e7565f07d94711b1a0c23898  fs4_readout.py
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 51ee79777c964d82a99458dd66e686e23f7c6df086a2eabe7222fe60b3c8d15c  tests/test_fs4_readout.py
+# e0fa8b0e53493ee15f74b88b399ed5ce6489fb71aa5ea013d71794fce6eaebb5  tests/fs4_readout_mutation.py
+# 827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json
+# command: python3 -B -W ignore -m unittest -v nd-unfolding/tests/test_fs4_readout.py
+test_a_closure_changed_after_the_manifest_stops (nd-unfolding.tests.test_fs4_readout.T10T0.test_a_closure_changed_after_the_manifest_stops) ... ok
+test_a_control_that_passes_the_bars_reads_uninformative (nd-unfolding.tests.test_fs4_readout.T10T0.test_a_control_that_passes_the_bars_reads_uninformative) ... ok
+test_a_failed_check_reads_invalid_even_when_the_control_is_uninformative (nd-unfolding.tests.test_fs4_readout.T10T0.test_a_failed_check_reads_invalid_even_when_the_control_is_uninformative) ... ok
+test_a_fallback_with_another_failed_check_reads_invalid (nd-unfolding.tests.test_fs4_readout.T10T0.test_a_fallback_with_another_failed_check_reads_invalid) ... ok
+test_a_family_that_is_not_credited_reads_fallback_required_and_nothing_else (nd-unfolding.tests.test_fs4_readout.T10T0.test_a_family_that_is_not_credited_reads_fallback_required_and_nothing_else) ... ok
+test_a_reused_product_is_held_to_validity_too (nd-unfolding.tests.test_fs4_readout.T10T0.test_a_reused_product_is_held_to_validity_too) ... ok
+test_a_zero_denominator_reads_none_and_is_named (nd-unfolding.tests.test_fs4_readout.T10T0.test_a_zero_denominator_reads_none_and_is_named) ... ok
+test_an_unusable_functional_or_a_closure_without_truth_stops (nd-unfolding.tests.test_fs4_readout.T10T0.test_an_unusable_functional_or_a_closure_without_truth_stops) ... ok
+test_b_bkg_is_e_bkg_over_e_sig_minus_one_on_all_153_for_both_cells (nd-unfolding.tests.test_fs4_readout.T10T0.test_b_bkg_is_e_bkg_over_e_sig_minus_one_on_all_153_for_both_cells) ... ok
+test_b_bkg_refuses_a_zero_or_non_finite_functional (nd-unfolding.tests.test_fs4_readout.T10T0.test_b_bkg_refuses_a_zero_or_non_finite_functional) ... ok
+test_e_bkg_of_t0r_is_the_b_witness_rerun_and_of_t0b0_its_nominal_row (nd-unfolding.tests.test_fs4_readout.T10T0.test_e_bkg_of_t0r_is_the_b_witness_rerun_and_of_t0b0_its_nominal_row) ... ok
+test_g3b_reads_the_rerun_family_when_s_fell_back (nd-unfolding.tests.test_fs4_readout.T10T0.test_g3b_reads_the_rerun_family_when_s_fell_back) ... ok
+test_no_product_is_opened_plainly_by_the_manifest_or_by_t0 (nd-unfolding.tests.test_fs4_readout.T10T0.test_no_product_is_opened_plainly_by_the_manifest_or_by_t0) ... ok
+test_s_control_is_fd_stabs_cell_sd_of_the_t0r_products (nd-unfolding.tests.test_fs4_readout.T10T0.test_s_control_is_fd_stabs_cell_sd_of_the_t0r_products) ... ok
+test_t0_reads_g3b_on_the_credited_control_products (nd-unfolding.tests.test_fs4_readout.T10T0.test_t0_reads_g3b_on_the_credited_control_products) ... ok
+test_the_bound_analyzers_own_refusal_stops (nd-unfolding.tests.test_fs4_readout.T10T0.test_the_bound_analyzers_own_refusal_stops) ... ok
+test_the_bound_reader_sees_only_the_manifests_files_at_their_digests (nd-unfolding.tests.test_fs4_readout.T10T0.test_the_bound_reader_sees_only_the_manifests_files_at_their_digests) ... ok
+test_the_closures_for_t1_are_each_cells_own_residuals (nd-unfolding.tests.test_fs4_readout.T10T0.test_the_closures_for_t1_are_each_cells_own_residuals) ... ok
+test_the_determinism_pair_is_held_in_the_control_cell_too (nd-unfolding.tests.test_fs4_readout.T10T0.test_the_determinism_pair_is_held_in_the_control_cell_too) ... ok
+test_the_manifest_gate_holds_t0 (nd-unfolding.tests.test_fs4_readout.T10T0.test_the_manifest_gate_holds_t0) ... ok
+test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion (nd-unfolding.tests.test_fs4_readout.T10T0.test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion) ... ok
+test_the_sigma_receipt_must_name_the_analyzers_functionals (nd-unfolding.tests.test_fs4_readout.T10T0.test_the_sigma_receipt_must_name_the_analyzers_functionals) ... ok
+test_validity_failures_read_invalid (nd-unfolding.tests.test_fs4_readout.T10T0.test_validity_failures_read_invalid) ... ok
+test_a_set_that_is_not_the_erratums_stops (nd-unfolding.tests.test_fs4_readout.T11WorstSet.test_a_set_that_is_not_the_erratums_stops) ... ok
+test_the_real_functionals_at_full_size_give_the_same_b_bkg_and_stability (nd-unfolding.tests.test_fs4_readout.T11WorstSet.test_the_real_functionals_at_full_size_give_the_same_b_bkg_and_stability) ... ok
+test_the_set_is_22_and_every_member_resolves_in_the_bound_analyzers_functionals (nd-unfolding.tests.test_fs4_readout.T11WorstSet.test_the_set_is_22_and_every_member_resolves_in_the_bound_analyzers_functionals) ... ok
+test_the_sigma_receipt_pin_is_the_bound_analyzers (nd-unfolding.tests.test_fs4_readout.T11WorstSet.test_the_sigma_receipt_pin_is_the_bound_analyzers) ... ok
+test_each_pinned_file_is_refused_when_its_bytes_change (nd-unfolding.tests.test_fs4_readout.T12ReadoutCli.test_each_pinned_file_is_refused_when_its_bytes_change) ... ok
+test_the_cli_stops_when_a_pinned_file_is_not_the_pinned_one (nd-unfolding.tests.test_fs4_readout.T12ReadoutCli.test_the_cli_stops_when_a_pinned_file_is_not_the_pinned_one) ... ok
+test_the_smoke_cli_holds_at_exit_3_on_an_incomplete_manifest (nd-unfolding.tests.test_fs4_readout.T12ReadoutCli.test_the_smoke_cli_holds_at_exit_3_on_an_incomplete_manifest) ... ok
+test_the_smoke_cli_passes_and_records_what_it_read (nd-unfolding.tests.test_fs4_readout.T12ReadoutCli.test_the_smoke_cli_passes_and_records_what_it_read) ... ok
+test_the_smoke_cli_stops_with_exit_4_and_names_the_failed_check (nd-unfolding.tests.test_fs4_readout.T12ReadoutCli.test_the_smoke_cli_stops_with_exit_4_and_names_the_failed_check) ... ok
+test_the_t0_cli_reads_t0_end_to_end (nd-unfolding.tests.test_fs4_readout.T12ReadoutCli.test_the_t0_cli_reads_t0_end_to_end) ... ok
+test_the_t0_cli_stops_at_exit_4_when_the_control_is_uninformative_or_a_file_moved (nd-unfolding.tests.test_fs4_readout.T12ReadoutCli.test_the_t0_cli_stops_at_exit_4_when_the_control_is_uninformative_or_a_file_moved) ... ok
+test_no_w4_or_w5_file_names_an_original (nd-unfolding.tests.test_fs4_readout.T13Paths.test_no_w4_or_w5_file_names_an_original)
+Spec §4 test 3. The forbidden strings are built from the committed files' own lines, with no literal copy: ... ok
+test_a_file_that_is_not_a_product_refuses (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_file_that_is_not_a_product_refuses) ... ok
+test_a_full_cell_with_a_row_missing_from_the_list_refuses (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_full_cell_with_a_row_missing_from_the_list_refuses) ... ok
+test_a_missing_product_is_incomplete_not_a_refusal (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_missing_product_is_incomplete_not_a_refusal) ... ok
+test_a_name_that_disagrees_with_the_seeds_refuses (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_name_that_disagrees_with_the_seeds_refuses) ... ok
+test_a_new_product_needs_the_wrappers_block (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_new_product_needs_the_wrappers_block) ... ok
+test_a_product_of_another_writer_refuses (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_product_of_another_writer_refuses) ... ok
+test_a_product_whose_candidate_is_not_its_cells_refuses (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_product_whose_candidate_is_not_its_cells_refuses) ... ok
+test_a_refusal_reads_stop_even_while_a_product_is_missing (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_refusal_reads_stop_even_while_a_product_is_missing) ... ok
+test_a_reused_product_that_cannot_be_read_refuses_and_a_missing_witness_is_incomplete (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_reused_product_that_cannot_be_read_refuses_and_a_missing_witness_is_incomplete) ... ok
+test_a_reused_product_with_the_wrappers_block_refuses (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_reused_product_with_the_wrappers_block_refuses) ... ok
+test_a_row_carries_its_products_meta_fields (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_row_carries_its_products_meta_fields) ... ok
+test_a_truncated_product_refuses (nd-unfolding.tests.test_fs4_readout.T1Rows.test_a_truncated_product_refuses) ... ok
+test_the_b_factor_is_code_sha256_candidate_and_never_config (nd-unfolding.tests.test_fs4_readout.T1Rows.test_the_b_factor_is_code_sha256_candidate_and_never_config) ... ok
+test_the_full_list_must_give_t0b0s_nominal_row_the_e_bkg_role (nd-unfolding.tests.test_fs4_readout.T1Rows.test_the_full_list_must_give_t0b0s_nominal_row_the_e_bkg_role) ... ok
+test_the_full_manifest_has_one_row_per_product_and_credits_the_three_families (nd-unfolding.tests.test_fs4_readout.T1Rows.test_the_full_manifest_has_one_row_per_product_and_credits_the_three_families) ... ok
+test_a_determinism_pair_with_two_identities_refuses (nd-unfolding.tests.test_fs4_readout.T2Identity.test_a_determinism_pair_with_two_identities_refuses) ... ok
+test_a_non_finite_identity_field_refuses (nd-unfolding.tests.test_fs4_readout.T2Identity.test_a_non_finite_identity_field_refuses) ... ok
+test_identities_are_unique_in_a_cell_except_the_determinism_pair_which_is_equal (nd-unfolding.tests.test_fs4_readout.T2Identity.test_identities_are_unique_in_a_cell_except_the_determinism_pair_which_is_equal) ... ok
+test_the_identity_ignores_cell_factors_and_run_fields (nd-unfolding.tests.test_fs4_readout.T2Identity.test_the_identity_ignores_cell_factors_and_run_fields) ... ok
+test_the_identity_moves_with_each_of_q3s_fields (nd-unfolding.tests.test_fs4_readout.T2Identity.test_the_identity_moves_with_each_of_q3s_fields) ... ok
+test_two_rows_with_one_identity_refuse (nd-unfolding.tests.test_fs4_readout.T2Identity.test_two_rows_with_one_identity_refuse) ... ok
+test_a_partner_that_differs_outside_the_cell_factors_refuses (nd-unfolding.tests.test_fs4_readout.T3Pairing.test_a_partner_that_differs_outside_the_cell_factors_refuses) ... ok
+test_a_row_without_a_partner_refuses_in_full (nd-unfolding.tests.test_fs4_readout.T3Pairing.test_a_row_without_a_partner_refuses_in_full) ... ok
+test_a_writer_schema_difference_is_a_pair_mismatch (nd-unfolding.tests.test_fs4_readout.T3Pairing.test_a_writer_schema_difference_is_a_pair_mismatch) ... ok
+test_cell_factor_and_code_differences_pair (nd-unfolding.tests.test_fs4_readout.T3Pairing.test_cell_factor_and_code_differences_pair) ... ok
+test_every_setting_of_each_writer_is_held_equal_across_the_cells (nd-unfolding.tests.test_fs4_readout.T3Pairing.test_every_setting_of_each_writer_is_held_equal_across_the_cells) ... ok
+test_pair_mismatch_names_each_paired_field (nd-unfolding.tests.test_fs4_readout.T3Pairing.test_pair_mismatch_names_each_paired_field) ... ok
+test_a_c3_product_needs_both_committed_records (nd-unfolding.tests.test_fs4_readout.T4Credit.test_a_c3_product_needs_both_committed_records) ... ok
+test_a_family_with_no_witness_is_not_credited (nd-unfolding.tests.test_fs4_readout.T4Credit.test_a_family_with_no_witness_is_not_credited) ... ok
+test_a_reused_product_whose_sha256_is_not_its_pin_is_not_credited (nd-unfolding.tests.test_fs4_readout.T4Credit.test_a_reused_product_whose_sha256_is_not_its_pin_is_not_credited) ... ok
+test_a_witness_must_name_a_committed_reused_product_of_its_family_and_name (nd-unfolding.tests.test_fs4_readout.T4Credit.test_a_witness_must_name_a_committed_reused_product_of_its_family_and_name) ... ok
+test_an_unequal_witness_sends_its_family_to_the_fallback (nd-unfolding.tests.test_fs4_readout.T4Credit.test_an_unequal_witness_sends_its_family_to_the_fallback) ... ok
+test_every_witness_of_a_family_must_be_equal (nd-unfolding.tests.test_fs4_readout.T4Credit.test_every_witness_of_a_family_must_be_equal) ... ok
+test_fallback_rows_replace_the_reused_family_which_is_then_not_read (nd-unfolding.tests.test_fs4_readout.T4Credit.test_fallback_rows_replace_the_reused_family_which_is_then_not_read) ... ok
+test_the_committed_records_must_name_the_declared_counts (nd-unfolding.tests.test_fs4_readout.T4Credit.test_the_committed_records_must_name_the_declared_counts) ... ok
+test_the_fd_stab_root_is_the_committed_fd_stab_queues_own (nd-unfolding.tests.test_fs4_readout.T4Credit.test_the_fd_stab_root_is_the_committed_fd_stab_queues_own) ... ok
+test_the_real_committed_records_name_52_18_and_40 (nd-unfolding.tests.test_fs4_readout.T4Credit.test_the_real_committed_records_name_52_18_and_40) ... ok
+test_the_smoke_manifest_reads_only_the_witnessed_reused_products_and_credits_nothing (nd-unfolding.tests.test_fs4_readout.T4Credit.test_the_smoke_manifest_reads_only_the_witnessed_reused_products_and_credits_nothing) ... ok
+test_a_code_digest_difference_with_equal_arrays_passes_and_is_recorded (nd-unfolding.tests.test_fs4_readout.T5Witness.test_a_code_digest_difference_with_equal_arrays_passes_and_is_recorded) ... ok
+test_a_meta_value_of_another_type_fails (nd-unfolding.tests.test_fs4_readout.T5Witness.test_a_meta_value_of_another_type_fails)
+Q2: every meta field equal. 32 and 32.0, or True and 1, compare equal in Python and are not equal here. ... ok
+test_an_array_that_differs_in_one_element_fails (nd-unfolding.tests.test_fs4_readout.T5Witness.test_an_array_that_differs_in_one_element_fails) ... ok
+test_any_other_meta_difference_fails (nd-unfolding.tests.test_fs4_readout.T5Witness.test_any_other_meta_difference_fails) ... ok
+test_dtype_shape_sign_of_zero_and_a_missing_array_fail (nd-unfolding.tests.test_fs4_readout.T5Witness.test_dtype_shape_sign_of_zero_and_a_missing_array_fail) ... ok
+test_run_only_fields_and_the_wrappers_block_do_not_fail_it (nd-unfolding.tests.test_fs4_readout.T5Witness.test_run_only_fields_and_the_wrappers_block_do_not_fail_it) ... ok
+test_the_cell_factors_inside_code_sha256_are_compared (nd-unfolding.tests.test_fs4_readout.T5Witness.test_the_cell_factors_inside_code_sha256_are_compared) ... ok
+test_the_manifest_records_each_witness_compare (nd-unfolding.tests.test_fs4_readout.T5Witness.test_the_manifest_records_each_witness_compare) ... ok
+test_a_refused_open_is_not_retried_plainly (nd-unfolding.tests.test_fs4_readout.T6Reading.test_a_refused_open_is_not_retried_plainly) ... ok
+test_a_symlinked_product_is_not_followed (nd-unfolding.tests.test_fs4_readout.T6Reading.test_a_symlinked_product_is_not_followed) ... ok
+test_read_product_hashes_the_bytes_it_parsed (nd-unfolding.tests.test_fs4_readout.T6Reading.test_read_product_hashes_the_bytes_it_parsed) ... ok
+test_the_open_carries_o_noatime_and_o_nofollow_where_the_platform_has_them (nd-unfolding.tests.test_fs4_readout.T6Reading.test_the_open_carries_o_noatime_and_o_nofollow_where_the_platform_has_them) ... ok
+test_without_o_noatime_nothing_under_pscratch_or_global_is_opened (nd-unfolding.tests.test_fs4_readout.T6Reading.test_without_o_noatime_nothing_under_pscratch_or_global_is_opened) ... ok
+test_a_good_list_parses (nd-unfolding.tests.test_fs4_readout.T7ListAndCli.test_a_good_list_parses) ... ok
+test_a_malformed_list_refuses (nd-unfolding.tests.test_fs4_readout.T7ListAndCli.test_a_malformed_list_refuses) ... ok
+test_the_cli_builds_the_full_manifest_and_will_not_overwrite_it (nd-unfolding.tests.test_fs4_readout.T7ListAndCli.test_the_cli_builds_the_full_manifest_and_will_not_overwrite_it) ... ok
+test_the_cli_exit_codes_are_3_incomplete_and_4_stop (nd-unfolding.tests.test_fs4_readout.T7ListAndCli.test_the_cli_exit_codes_are_3_incomplete_and_4_stop) ... ok
+test_the_cli_needs_the_queue_in_smoke_mode_and_refuses_it_in_full_mode (nd-unfolding.tests.test_fs4_readout.T7ListAndCli.test_the_cli_needs_the_queue_in_smoke_mode_and_refuses_it_in_full_mode) ... ok
+test_the_cli_refuses_a_queue_task_with_no_product_line_and_an_empty_queue (nd-unfolding.tests.test_fs4_readout.T7ListAndCli.test_the_cli_refuses_a_queue_task_with_no_product_line_and_an_empty_queue) ... ok
+test_the_cli_takes_the_smokes_rows_from_the_smoke_queue (nd-unfolding.tests.test_fs4_readout.T7ListAndCli.test_the_cli_takes_the_smokes_rows_from_the_smoke_queue) ... ok
+test_a_background_inclusive_product_with_no_refinement_stops (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_background_inclusive_product_with_no_refinement_stops) ... ok
+test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness)
+LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that ... ok
+test_a_family_with_no_witness_stops_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_family_with_no_witness_stops_the_smoke) ... ok
+test_a_non_finite_b0_unfold_stops_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_non_finite_b0_unfold_stops_the_smoke) ... ok
+test_a_smoke_without_a_b0_unfold_stops (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_smoke_without_a_b0_unfold_stops) ... ok
+test_a_witness_equal_to_a_file_that_is_not_the_committed_product_stops_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_witness_equal_to_a_file_that_is_not_the_committed_product_stops_the_smoke) ... ok
+test_a_witness_that_was_never_read_is_not_a_unit (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_witness_that_was_never_read_is_not_a_unit) ... ok
+test_an_e_sig_missing_from_one_cell_stops_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_an_e_sig_missing_from_one_cell_stops_the_smoke) ... ok
+test_an_e_sig_that_is_not_signal_only_stops_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_an_e_sig_that_is_not_signal_only_stops_the_smoke) ... ok
+test_an_e_sig_whose_refinement_ran_stops_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_an_e_sig_whose_refinement_ran_stops_the_smoke) ... ok
+test_an_unequal_witness_stops_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_an_unequal_witness_stops_the_smoke) ... ok
+test_the_manifests_own_verdict_stops_or_holds_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_the_manifests_own_verdict_stops_or_holds_the_smoke) ... ok
+test_the_readout_checks_signal_only_itself (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_the_readout_checks_signal_only_itself) ... ok
+test_the_refinement_constants_are_the_bound_modules (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_the_refinement_constants_are_the_bound_modules) ... ok
+test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product) ... ok
+test_the_smoke_passes_on_its_eight_rows_and_on_six (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_the_smoke_passes_on_its_eight_rows_and_on_six) ... ok
+test_the_writers_own_classifier_record_is_checked_too (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_the_writers_own_classifier_record_is_checked_too) ... ok
+test_two_e_sig_that_differ_stop_the_smoke (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_two_e_sig_that_differ_stop_the_smoke) ... ok
+test_a_closure_that_recorded_nothing_fails (nd-unfolding.tests.test_fs4_readout.T9Opened.test_a_closure_that_recorded_nothing_fails) ... ok
+test_a_file_opened_outside_the_map_fails (nd-unfolding.tests.test_fs4_readout.T9Opened.test_a_file_opened_outside_the_map_fails) ... ok
+test_a_recorded_path_under_neither_root_fails (nd-unfolding.tests.test_fs4_readout.T9Opened.test_a_recorded_path_under_neither_root_fails) ... ok
+test_a_relocation_entry_without_a_digest_fails (nd-unfolding.tests.test_fs4_readout.T9Opened.test_a_relocation_entry_without_a_digest_fails) ... ok
+test_a_staged_but_unpinned_file_fails (nd-unfolding.tests.test_fs4_readout.T9Opened.test_a_staged_but_unpinned_file_fails) ... ok
+test_an_s_or_c3_row_that_opened_a_staged_file_fails (nd-unfolding.tests.test_fs4_readout.T9Opened.test_an_s_or_c3_row_that_opened_a_staged_file_fails) ... ok
+test_other_roots_than_the_staged_ones_fail (nd-unfolding.tests.test_fs4_readout.T9Opened.test_other_roots_than_the_staged_ones_fail) ... ok
+test_the_real_ratio_relocation_is_the_entrys_and_adds_its_four_files (nd-unfolding.tests.test_fs4_readout.T9Opened.test_the_real_ratio_relocation_is_the_entrys_and_adds_its_four_files) ... ok
+test_the_real_relocation_and_pins_are_the_pinned_files_and_agree (nd-unfolding.tests.test_fs4_readout.T9Opened.test_the_real_relocation_and_pins_are_the_pinned_files_and_agree) ... ok
+test_the_staged_map_is_built_from_the_three_committed_files (nd-unfolding.tests.test_fs4_readout.T9Opened.test_the_staged_map_is_built_from_the_three_committed_files) ... ok
+
+----------------------------------------------------------------------
+Ran 121 tests in 43.192s
+
+OK
+# exit 0
+# clone status: 0 lines

@@ -1,0 +1,45 @@
+You are reviewing a code change before it runs on a production HPC system. This is a closure code review at medium effort. Read the files in ./in/; the packet has no repository checkout. Do not run network commands. You may run python locally on the packet files.
+
+CONTEXT
+A copy tool copies one VERIFIED class of physics outputs from scratch storage to a project directory and then to tape. It runs in three phases, each an xfer-queue job:
+- `list`: ensemble_copy_list.py builds a TSV of every file to copy.
+- `copy`: ensemble_copy.py copies exactly the listed files.
+- `hpss`: archives the copy.
+The `layout: arrays-a` change has had three earlier reviews:
+- read 3 at 5880571d;
+- read 4 at 1ee3bd19;
+- read 5 at d37106ef.
+All three returned NOT GO-READY. Their reports are in in/docs/.../copy-20261209/reads/ (read3-*, read4-*, read5-*). The project's dispositions are in the README sections "Read 3 ...", "Read 4 ..." and "Read 5 ... dispositions" (in/docs/.../copy-20261209/README.md). The fixes since read 5 are in in/delta-since-read5.diff. The new head is in/HEAD.txt; the full package at that head is under in/docs/.../copy-20261209/.
+
+THE FIXES SINCE READ 5, in summary:
+- In row_of, the specs path gets the lexical fence first. Next comes an lstat walk with no `//`. The parsed bytes must match --expect-specs-sha256, which the job takes from its checked bound.sha256. A row/receipt mismatch names the field.
+- read_own reports the real open error.
+- On a locked PW (arrays-a), the census refuses any regular file that is not this uid's or does not have exactly one link. The census runs before any done marker is read.
+- The root's chain is lstat'd before the census, which fixes the reruns linked-root regression.
+- The context and receipt readers now have distinct text, so every mutant anchor matches once. New mutants: A23b, A24b, A27b, A28-A30.
+- New tests cover each of these.
+- The README dispositions record the residuals and the items open for the director's GO terms (#9, #16).
+
+REAL DATA in the packet is the same as for read 5:
+- in/production-PW-paths.tsv
+- in/production-fetch-s.out.txt
+- in/verify-fetch-s.out.txt
+- in/verify-VDIR-paths.tsv
+- in/universes-class-manifest.tsv
+- the class verifier, verify_guard.py and login_verify.sh
+
+QUESTIONS (answer each with evidence: file:line and a concrete input):
+1. For each read-5 finding (#1-#16), is the new disposition correct and complete? Is each recorded residual or open item stated accurately?
+2. Did the fixes since read 5 introduce new defects? Consider:
+   - the new census eligibility check against the real PW (verify_guard.lock refused any multi-link file when it locked);
+   - the job's awk extraction of the specs digest from bound.sha256;
+   - the lexical-only fence on the specs;
+   - the field-wise comparison;
+   - every refusal message.
+   Would the real list phase on the real PW pass?
+3. Name any mutant of the new or changed code that would survive the test suite. Also name any mutant anchor in mutants_ensemble_copy.py that does not match exactly once.
+4. Anything else that would make the list, copy or hpss phase fail, or copy the wrong set, on the real PW.
+
+SCOPE (ruled by the project director; findings in these classes are recorded as KEPT, so do not spend effort on them): (i) timing windows between a check and a later use by another process of the same user; (ii) toolchain behaviour (GNU tar, HSI, the kernel); (iii) links that would already exist in the PW. Answer from reading the code and the packet data. Do not build simulations that alter files concurrently.
+
+OUTPUT: a numbered findings list. Give each finding a severity (BLOCKER / MAJOR / MINOR / NIT), a location, a concrete failure scenario and a suggested fix. Recorded residuals and items open for the director that are accurately stated are not defects; list them as NIT at most. End with exactly one line: VERDICT: GO-READY or VERDICT: NOT GO-READY.

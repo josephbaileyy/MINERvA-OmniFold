@@ -1,0 +1,283 @@
+FULL PLANT RUN (--run): 537 plants
+JOBS-SNAPSHOT /Users/josephbailey/cov2d-ops/scratchpad-20261212/status-passes/status-20261212T224804Z/status.txt sha256 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured ['2026-12-12T22:48:16Z'] (the live-job list of EVERY fence run below)
+baseline rc=0 ['RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z CLEAR']
+OK   fail-closed: prot with 35 lines              rc=1
+SHARDSET 537 sha256 4e3821e32d288024e5ca1ef522d5fdf5794736630d64c21e8f037d6262f04265
+SHARD 0/4 | controls: baseline OK fail-closed OK
+SHARD 0/4 runs 135 plant(s)
+OK   connect byte changed                         rc=1 gates=1 | want 'connect_tapestage.sh is'
+OK   generator byte changed                       rc=1 gates=1 | want 'make_tapestage.py is'
+OK   connect SR_SHA wrong                         rc=1 gates=2 | want 'connect SR_SHA'
+OK   connect DEST_S0 changed                      rc=1 gates=2 | want 'connect DEST_S0'
+OK   connect extra mode                           rc=1 gates=2 | want 'connect modes'
+OK   step t ssh runs a literal command            rc=1 gates=5 | want 'step t remote command and sender snapshot'
+OK   fetch cert re-check connects                 rc=1 gates=3 | want 'the fetch cert re-check is not between the gates and step s, or connects'
+OK   dest empty check removed                     rc=1 gates=3 | want 'connect: dest empty'
+OK   login bound row: table dropped               rc=1 gates=5 | want 'login bound rows'
+OK   login job name changed                       rc=1 gates=3 | want 'login J/TL'
+OK   sender TOP is the s5e tree                   rc=1 gates=8 | want "the job script's, the fetch's or the sender's TOP"
+OK   s0 member sha changed                        rc=1 gates=7 | want 'is not INVENTORY line 148'
+OK   s0 member bytes nulled                       rc=1 gates=7 | want 'is not INVENTORY line 148'
+OK   bkg_dump row bytes nulled                    rc=1 gates=7 | want 's0 member pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz is not INVENTORY line 425'
+OK   htar verify bkg size changed                 rc=1 gates=1 | want 's0 member pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz is not INVENTORY line 425'
+OK   stager names bkg_dump's absolute path        rc=1 gates=37 | want 'BKG ITEM: stage_tape.py'
+OK   receiver names bkg_dump's original           rc=1 gates=30 | want 'BKG ITEM: recv_stage0.py'
+OK   bkg_dump as an a3 member                     rc=1 gates=74 | want 'BKG ITEM: stage.json'
+OK   stager opens an s0 member's original         rc=1 gates=21 | want 'the stager touches a member path outside the a3 copier'
+OK   generator uses BKG beyond the selection      rc=1 gates=2 | want 'BKG ITEM: make_tapestage uses BKG'
+OK   INVENTORY central sha changed                rc=1 gates=4 | want 'central / of_inputs / bkg_dump rows'
+OK   preserve.log tar sha changed                 rc=1 gates=1 | want 's0 source is not'
+OK   a3 member sha changed                        rc=1 gates=7 | want 'a3 member'
+OK   NEED_KIB lowered                             rc=1 gates=3 | want 'NEED_KIB_SUBMIT'
+OK   stager names a protected file                rc=1 gates=10 | want 'protected overlap'
+OK   login writes outside the top                 rc=1 gates=4 | want 'writes outside the top'
+OK   stager names of_inputs' pscratch original    rc=1 gates=11 | want 'HARD ITEM'
+OK   stager pscratch_copy refusal gone            rc=1 gates=8 | want 'HARD ITEM: the s0 pscratch_copy'
+OK   step t sends an absolute path                rc=1 gates=11 | want 'send_stage0.sh'
+OK   step t reads outside TOP                     rc=1 gates=7 | want 'may read outside TOP'
+OK   \u escape check gone                         rc=1 gates=5 | want 'no \\u escape in the receipt'
+OK   rows validated from the file again           rc=1 gates=4 | want 'reads SHA256SUMS other than once'
+OK   step t allows a listed link                  rc=1 gates=4 | want 'send probe listed file is a symlink'
+OK   step t receipt gate gone                     rc=1 gates=4 | want 'send_stage0.sh lacks'
+OK   (a) a second hsi Popen site (behaviour)      rc=1 gates=28 | want 'hsi invoked 2 times'
+OK   (b) open_source called in the member loop (behaviour) rc=1 gates=33 | want 'hsi invoked'
+OK   (b) open_source aliased and called           rc=1 gates=6 | want 'HSI ONCE'
+OK   (d) a second Popen, shell=True, naming hsi (behaviour) rc=1 gates=28 | want 'hsi invoked 2 times'
+OK   (e) special-file check after the write (behaviour) rc=1 gates=7 | want 'stager probe char device member'
+OK   (f) name lookup + unlisted skip after the write (behaviour) rc=1 gates=31 | want 'stager probe pass'
+OK   (g) unlisted-member skip after the write     rc=1 gates=21 | want 'S0 ORDER'
+OK   stager unlisted skip commented out           rc=1 gates=21 | want 'S0 ORDER'
+OK   login runs htar                              rc=1 gates=3 | want 'runs htar'
+OK   receiver runs a subprocess                   rc=1 gates=3 | want 'recv_stage0.py runs a subprocess'
+OK   stager names htar                            rc=1 gates=6 | want 'naming htar'
+OK   partials without O_EXCL                      rc=1 gates=6 | want 'partials O_EXCL'
+OK   hsi rc ignored (behaviour)                   rc=1 gates=6 | want 'probe hsi rc 1'
+OK   twice members pass                           rc=1 gates=7 | want 'listed member twice refuses'
+OK   a3 OSError stops the run                     rc=1 gates=6 | want 'a3: any OSError unstages'
+OK   A3_ROOT without its trailing / (behaviour)   rc=1 gates=54 | want 'stager probe pass'
+OK   fstat on a walk fd                           rc=1 gates=44 | want 'WALK (a)'
+OK   open_root without O_NOFOLLOW                 rc=1 gates=42 | want 'WALK (root)'
+OK   a walk component from outside the a3 path    rc=1 gates=55 | want 'WALK (b)'
+OK   the walk lstat follows links                 rc=1 gates=42 | want "WALK (b): open_a3's stats"
+OK   O_NONBLOCK dropped on the a3 file            rc=1 gates=46 | want 'walk: the file O_NONBLOCK|O_RDONLY|O_NOFOLLOW'
+OK   ELOOP not unstaged as BAD (behaviour)        rc=1 gates=9 | want 'stager probe a3 file is a symlink'
+OK   a3 opened by path again                      rc=1 gates=12 | want 'a3 opened by the walk'
+OK   a3_dir_real unresolved (behaviour)           rc=1 gates=10 | want 'stager probe pass'
+OK   a3 size check gone                           rc=1 gates=7 | want 'pinned: regular of its size'
+OK   groups need not be both                      rc=1 gates=6 | want "groups exactly the table schema's"
+OK   receiver follows a symlink                   rc=1 gates=4 | want 'written O_EXCL|O_NOFOLLOW'
+OK   receiver writes the .partial by path (behaviour: TOCTOU) rc=1 gates=4 | want 'recv probe TOCTOU dest'
+OK   receiver subdir made by path                 rc=1 gates=9 | want "subdirs made at the parent's fd"
+OK   receiver opens the dest before its checks    rc=1 gates=5 | want 'check_dest does not check the physical path and the parent before it opens'
+OK   receiver ignores the unstaged list           rc=1 gates=4 | want "each loose group's missing == the stager's unstaged"
+OK   receiver physical-path check removed         rc=1 gates=5 | want 'dest is its own physical path'
+OK   receiver SHA256SUMS not compared             rc=1 gates=5 | want 'SHA256SUMS checked'
+OK   -o fallback lacks the name                   rc=1 gates=4 | want 'the release / scontrol -o / end lines'
+OK   job script gains an atime check              rc=1 gates=6 | want 'L08 BLOCKER candidate'
+OK   a live job without a code map                rc=1 gates=1 | want 'has no code map'
+OK   sbatch not held                              rc=1 gates=3 | want 'the sbatch lacks --hold'
+OK   job script runs srun                         rc=1 gates=6 | want 'Slurm write verb'
+OK   login holds another job                      rc=1 gates=3 | want 'scontrol outside show/release'
+OK   family under a pair exclusion                rc=1 gates=1 | want 'falls under pair exclusion'
+OK   connect_tapestage.sh names /global/u2/x      rc=1 gates=2 | want 'GLOBAL/CFS [global] connect_tapestage.sh:'
+OK   connect_tapestage.sh names /global/homes/j/josephrbX/x rc=1 gates=3 | want 'GLOBAL/CFS [lookalike] connect_tapestage.sh:'
+OK   connect_tapestage.sh: two paths on one line (SHA256SUMS, then /global/u2/x) rc=1 gates=2 | want 'GLOBAL/CFS [global] connect_tapestage.sh:'
+OK   fetch_tapestage.sh names /dvs_ro/cfs/x       rc=1 gates=5 | want 'GLOBAL/CFS [cfs] fetch_tapestage.sh:'
+OK   fetch_tapestage.sh names /pscratch/sd/k/other/x rc=1 gates=4 | want 'GLOBAL/CFS [pscratch] fetch_tapestage.sh:'
+OK   login_tapestage.sh names /global/cfs/cdirs/m3246/x rc=1 gates=6 | want 'GLOBAL/CFS [cfs] login_tapestage.sh:'
+OK   login_tapestage.sh names /home/j/josephrbX/x rc=1 gates=5 | want 'GLOBAL/CFS [lookalike] login_tapestage.sh:'
+OK   recv_stage0.py names /global/scratch/x       rc=1 gates=34 | want 'GLOBAL/CFS [global] recv_stage0.py:'
+OK   recv_stage0.py names /pscratch/sd/j/josephrbX/x rc=1 gates=34 | want 'GLOBAL/CFS [lookalike] recv_stage0.py:'
+OK   sbatch_tapestage.sh names /global/u2/x       rc=1 gates=7 | want 'GLOBAL/CFS [global] sbatch_tapestage.sh:'
+OK   sbatch_tapestage.sh names /global/homes/j/josephrbX/x rc=1 gates=8 | want 'GLOBAL/CFS [lookalike] sbatch_tapestage.sh:'
+OK   sbatch_tapestage.sh: two paths on one line (python3, then /global/u2/x) rc=1 gates=7 | want 'GLOBAL/CFS [global] sbatch_tapestage.sh:'
+OK   send_stage0.sh names /dvs_ro/cfs/x           rc=1 gates=6 | want 'GLOBAL/CFS [cfs] send_stage0.sh:'
+OK   send_stage0.sh names /pscratch/sd/k/other/x  rc=1 gates=9 | want 'GLOBAL/CFS [pscratch] send_stage0.sh:'
+OK   stage_tape.py names /global/cfs/cdirs/m3246/x rc=1 gates=62 | want 'GLOBAL/CFS [cfs] stage_tape.py:'
+OK   stage_tape.py names /home/j/josephrbX/x      rc=1 gates=61 | want 'GLOBAL/CFS [lookalike] stage_tape.py:'
+OK   stage.json names /global/scratch/x           rc=1 gates=9 | want 'GLOBAL/CFS [global] stage.json:'
+OK   stage.json names /pscratch/sd/j/josephrbX/x  rc=1 gates=9 | want 'GLOBAL/CFS [lookalike] stage.json:'
+OK   sbatch: the reviewed python path with a suffix rc=1 gates=6 | want 'GLOBAL/CFS [global] sbatch_tapestage.sh:'
+OK   PR: A3_ROOT line duplicated                  rc=1 gates=46 | want 'PROBE-REWRITE stager A3_DIR/A3_ROOT'
+OK   PR: A3_DIR line moved into an expression     rc=1 gates=10 | want 'PROBE-REWRITE stager A3_DIR/A3_ROOT'
+OK   PR: TCMD names its PATH twice (COPYFILE anchor) rc=1 gates=4 | want 'PROBE-REWRITE TCMD COPYFILE_DISABLE'
+OK   PR: sender TOP line moved into export        rc=1 gates=8 | want 'PROBE-REWRITE send probes sender TOP'
+OK   PR: login release line duplicated            rc=1 gates=4 | want 'the release / scontrol -o / end lines are not as stated (2 x'
+OK   RUN2 rb res_boot_101 added                   rc=1 gates=7 | want 'RUN2 rb: the members'
+OK   RUN2 rpd member a playlist outside the list  rc=1 gates=11 | want 'RUN2 rpd: '
+OK   RUN2 lat pin sha changed                     rc=1 gates=7 | want 'RUN2 rpd: lat pin'
+OK   RUN2 an unpinned row pinned to a made-up sha rc=1 gates=6 | want 'RUN2: the pinned set'
+OK   RUN2 login TABLE2 digest                     rc=1 gates=3 | want 'RUN2: login TABLE2'
+OK   R2 a protected literal in the sender         rc=1 gates=8 | want 'protected overlap'
+OK   R1 the X list read from a directory          rc=1 gates=99 | want 'R1: the playlist list / NAMES is not fixed in code'
+OK   R1 stager walks via fdopendir name           rc=1 gates=97 | want 'R1: the stager names'
+OK   R1 login ls of the account root              rc=1 gates=40 | want 'R1: login_tapestage.sh:'
+OK   R3 mkdir -p TOP                              rc=1 gates=5 | want "R3/R4: the login's mkdirs"
+OK   R4 owner without set -C                      rc=1 gates=5 | want 'R4 (4a)'
+OK   R4 a glob at a removal site                  rc=1 gates=5 | want 'R4 (4b)'
+OK   R4 another file under LOCK                   rc=1 gates=7 | want 'R4 (4b)'
+OK   R4 handoff: trap - EXIT after the jobid append rc=1 gates=3 | want 'R4 (4a): the handoff'
+OK   R4 a droplock after the release              rc=1 gates=3 | want 'R4 (4a): something after the release'
+MISS R4 unlock epoch grep -q without -x (behaviour) rc=1 gates=2 | want "R4/R5 login probe unlock: epoch a prefix of the owner's"
+     docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/login_tapestage.sh is 23deba64eb3016f5, not the stated b68c7978ccdd7c4b | connect SL_SHA b68c7978ccdd7c4bc79df4904cc1f4d61cb11ab06f5b184ea296f8c82008b5f2 is not the blob of login_tapestage.sh 23deba64eb3016f5 || RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z STOP (2 gates)
+MISS R4 unlock accepts RUNNING (behaviour)        rc=1 gates=2 | want 'R4/R5 login probe unlock: job RUNNING in sacct'
+     docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/login_tapestage.sh is 41971c650c2bfb3f, not the stated b68c7978ccdd7c4b | connect SL_SHA b68c7978ccdd7c4bc79df4904cc1f4d61cb11ab06f5b184ea296f8c82008b5f2 is not the blob of login_tapestage.sh 41971c650c2bfb3f || RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z STOP (2 gates)
+OK   SLURM-ENV sender drops SLURM_                rc=1 gates=4 | want 'SLURM-ENV send_stage0.sh'
+OK   SLURM-ENV stager drops SCONTROL_             rc=1 gates=7 | want 'SLURM-ENV stage_tape.py'
+OK   SLURM-ENV login drops SLURM_ (function probe) rc=1 gates=3 | want 'SLURM-ENV probe login_tapestage.sh'
+OK   R4 failed scancel drops the lock             rc=1 gates=4 | want 'R4 (4a): a signal during sbatch'
+OK   GUARD copy's pair check skipped              rc=1 gates=3 | want 'GUARD probe (i) '
+OK   R4 lock over the protected set (4e)          rc=1 gates=11 | want 'R4 (4e)'
+MISS R4 unlock without the age test (empty-owner behaviour) rc=1 gates=2 | want 'R4/R5 login probe unlock: (b) an EMPTY owner file, mtime within 7200 s'
+     docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/login_tapestage.sh is ea4742740120a096, not the stated b68c7978ccdd7c4b | connect SL_SHA b68c7978ccdd7c4bc79df4904cc1f4d61cb11ab06f5b184ea296f8c82008b5f2 is not the blob of login_tapestage.sh ea4742740120a096 || RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z STOP (2 gates)
+OK   R4 unlock skips the re-read                  rc=1 gates=6 | want 'R4 (4d)'
+OK   R4 unlock reads a path under TOP             rc=1 gates=4 | want 'R4 (4d)'
+MISS R5 --all dropped from sqall (behaviour)      rc=1 gates=2 | want 'R4/R5 login probe submit2: live job in a hidden partition'
+     docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/login_tapestage.sh is 0ca1a4a354585fb6, not the stated b68c7978ccdd7c4b | connect SL_SHA b68c7978ccdd7c4bc79df4904cc1f4d61cb11ab06f5b184ea296f8c82008b5f2 is not the blob of login_tapestage.sh 0ca1a4a354585fb6 || RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z STOP (2 gates)
+OK   R5 a second squeue with --all, bypassing sqall rc=1 gates=7 | want 'R5: '
+OK   PR: login TOP2 line duplicated               rc=1 gates=4 | want 'PROBE-REWRITE R4/R5 login'
+OK   PR: stager A3_ROOT_REAL duplicated           rc=1 gates=45 | want 'PROBE-REWRITE stager A3_DIR/A3_ROOT'
+OK   ONE block: write_bound2 re-added             rc=1 gates=3 | want 'RUN2: the login does not hold exactly ONE bound block'
+OK   NARROW: narrowing removed (job gets 4 rows)  rc=1 gates=4 | want "NARROW: the login's"
+OK   NARROW: 3-row check loosened (behaviour)     rc=1 gates=4 | want 'NARROW probe (a table not in the block)'
+OK   connect: BLOCK names write_bound2            rc=1 gates=2 | want 'connect modes are not exactly'
+OK   run-1 top named by an unreviewed record      rc=1 gates=1 | want 'the top /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212 is named outside the package'
+OK   U-B unmapped (family differs)                rc=1 gates=1 | want 'live job 63090886 (eav139_u1b) has no code map'
+OK   order3 job id at the floor is unmapped       rc=1 gates=1 | want 'live job 63090886 (eav139_order3) has no code map'
+SHARDROW	0	OK	connect byte changed
+SHARDROW	4	OK	generator byte changed
+SHARDROW	8	OK	connect SR_SHA wrong
+SHARDROW	12	OK	connect DEST_S0 changed
+SHARDROW	16	OK	connect extra mode
+SHARDROW	20	OK	step t ssh runs a literal command
+SHARDROW	24	OK	fetch cert re-check connects
+SHARDROW	28	OK	dest empty check removed
+SHARDROW	32	OK	login bound row: table dropped
+SHARDROW	36	OK	login job name changed
+SHARDROW	40	OK	sender TOP is the s5e tree
+SHARDROW	44	OK	s0 member sha changed
+SHARDROW	48	OK	s0 member bytes nulled
+SHARDROW	52	OK	bkg_dump row bytes nulled
+SHARDROW	56	OK	htar verify bkg size changed
+SHARDROW	60	OK	stager names bkg_dump's absolute path
+SHARDROW	64	OK	receiver names bkg_dump's original
+SHARDROW	68	OK	bkg_dump as an a3 member
+SHARDROW	72	OK	stager opens an s0 member's original
+SHARDROW	76	OK	generator uses BKG beyond the selection
+SHARDROW	80	OK	INVENTORY central sha changed
+SHARDROW	84	OK	preserve.log tar sha changed
+SHARDROW	88	OK	a3 member sha changed
+SHARDROW	92	OK	NEED_KIB lowered
+SHARDROW	96	OK	stager names a protected file
+SHARDROW	100	OK	login writes outside the top
+SHARDROW	104	OK	stager names of_inputs' pscratch original
+SHARDROW	108	OK	stager pscratch_copy refusal gone
+SHARDROW	112	OK	step t sends an absolute path
+SHARDROW	116	OK	step t reads outside TOP
+SHARDROW	120	OK	\u escape check gone
+SHARDROW	124	OK	rows validated from the file again
+SHARDROW	128	OK	step t allows a listed link
+SHARDROW	132	OK	step t receipt gate gone
+SHARDROW	136	OK	(a) a second hsi Popen site (behaviour)
+SHARDROW	140	OK	(b) open_source called in the member loop (behaviour)
+SHARDROW	144	OK	(b) open_source aliased and called
+SHARDROW	148	OK	(d) a second Popen, shell=True, naming hsi (behaviour)
+SHARDROW	152	OK	(e) special-file check after the write (behaviour)
+SHARDROW	156	OK	(f) name lookup + unlisted skip after the write (behaviour)
+SHARDROW	160	OK	(g) unlisted-member skip after the write
+SHARDROW	164	OK	stager unlisted skip commented out
+SHARDROW	168	OK	login runs htar
+SHARDROW	172	OK	receiver runs a subprocess
+SHARDROW	176	OK	stager names htar
+SHARDROW	180	OK	partials without O_EXCL
+SHARDROW	184	OK	hsi rc ignored (behaviour)
+SHARDROW	188	OK	twice members pass
+SHARDROW	192	OK	a3 OSError stops the run
+SHARDROW	196	OK	A3_ROOT without its trailing / (behaviour)
+SHARDROW	200	OK	fstat on a walk fd
+SHARDROW	204	OK	open_root without O_NOFOLLOW
+SHARDROW	208	OK	a walk component from outside the a3 path
+SHARDROW	212	OK	the walk lstat follows links
+SHARDROW	216	OK	O_NONBLOCK dropped on the a3 file
+SHARDROW	220	OK	ELOOP not unstaged as BAD (behaviour)
+SHARDROW	224	OK	a3 opened by path again
+SHARDROW	228	OK	a3_dir_real unresolved (behaviour)
+SHARDROW	232	OK	a3 size check gone
+SHARDROW	236	OK	groups need not be both
+SHARDROW	240	OK	receiver follows a symlink
+SHARDROW	244	OK	receiver writes the .partial by path (behaviour: TOCTOU)
+SHARDROW	248	OK	receiver subdir made by path
+SHARDROW	252	OK	receiver opens the dest before its checks
+SHARDROW	256	OK	receiver ignores the unstaged list
+SHARDROW	260	OK	receiver physical-path check removed
+SHARDROW	264	OK	receiver SHA256SUMS not compared
+SHARDROW	268	OK	-o fallback lacks the name
+SHARDROW	272	OK	job script gains an atime check
+SHARDROW	276	OK	a live job without a code map
+SHARDROW	280	OK	sbatch not held
+SHARDROW	284	OK	job script runs srun
+SHARDROW	288	OK	login holds another job
+SHARDROW	292	OK	family under a pair exclusion
+SHARDROW	296	OK	connect_tapestage.sh names /global/u2/x
+SHARDROW	300	OK	connect_tapestage.sh names /global/homes/j/josephrbX/x
+SHARDROW	304	OK	connect_tapestage.sh: two paths on one line (SHA256SUMS, then /global/u2/x)
+SHARDROW	308	OK	fetch_tapestage.sh names /dvs_ro/cfs/x
+SHARDROW	312	OK	fetch_tapestage.sh names /pscratch/sd/k/other/x
+SHARDROW	316	OK	login_tapestage.sh names /global/cfs/cdirs/m3246/x
+SHARDROW	320	OK	login_tapestage.sh names /home/j/josephrbX/x
+SHARDROW	324	OK	recv_stage0.py names /global/scratch/x
+SHARDROW	328	OK	recv_stage0.py names /pscratch/sd/j/josephrbX/x
+SHARDROW	332	OK	sbatch_tapestage.sh names /global/u2/x
+SHARDROW	336	OK	sbatch_tapestage.sh names /global/homes/j/josephrbX/x
+SHARDROW	340	OK	sbatch_tapestage.sh: two paths on one line (python3, then /global/u2/x)
+SHARDROW	344	OK	send_stage0.sh names /dvs_ro/cfs/x
+SHARDROW	348	OK	send_stage0.sh names /pscratch/sd/k/other/x
+SHARDROW	352	OK	stage_tape.py names /global/cfs/cdirs/m3246/x
+SHARDROW	356	OK	stage_tape.py names /home/j/josephrbX/x
+SHARDROW	360	OK	stage.json names /global/scratch/x
+SHARDROW	364	OK	stage.json names /pscratch/sd/j/josephrbX/x
+SHARDROW	368	OK	sbatch: the reviewed python path with a suffix
+SHARDROW	372	OK	PR: A3_ROOT line duplicated
+SHARDROW	376	OK	PR: A3_DIR line moved into an expression
+SHARDROW	380	OK	PR: TCMD names its PATH twice (COPYFILE anchor)
+SHARDROW	384	OK	PR: sender TOP line moved into export
+SHARDROW	388	OK	PR: login release line duplicated
+SHARDROW	392	OK	RUN2 rb res_boot_101 added
+SHARDROW	396	OK	RUN2 rpd member a playlist outside the list
+SHARDROW	400	OK	RUN2 lat pin sha changed
+SHARDROW	404	OK	RUN2 an unpinned row pinned to a made-up sha
+SHARDROW	408	OK	RUN2 login TABLE2 digest
+SHARDROW	412	OK	R2 a protected literal in the sender
+SHARDROW	416	OK	R1 the X list read from a directory
+SHARDROW	420	OK	R1 stager walks via fdopendir name
+SHARDROW	424	OK	R1 login ls of the account root
+SHARDROW	428	OK	R3 mkdir -p TOP
+SHARDROW	432	OK	R4 owner without set -C
+SHARDROW	436	OK	R4 a glob at a removal site
+SHARDROW	440	OK	R4 another file under LOCK
+SHARDROW	444	OK	R4 handoff: trap - EXIT after the jobid append
+SHARDROW	448	OK	R4 a droplock after the release
+SHARDROW	452	MISS	R4 unlock epoch grep -q without -x (behaviour)
+SHARDROW	456	MISS	R4 unlock accepts RUNNING (behaviour)
+SHARDROW	460	OK	SLURM-ENV sender drops SLURM_
+SHARDROW	464	OK	SLURM-ENV stager drops SCONTROL_
+SHARDROW	468	OK	SLURM-ENV login drops SLURM_ (function probe)
+SHARDROW	472	OK	R4 failed scancel drops the lock
+SHARDROW	476	OK	GUARD copy's pair check skipped
+SHARDROW	480	OK	R4 lock over the protected set (4e)
+SHARDROW	484	MISS	R4 unlock without the age test (empty-owner behaviour)
+SHARDROW	488	OK	R4 unlock skips the re-read
+SHARDROW	492	OK	R4 unlock reads a path under TOP
+SHARDROW	496	MISS	R5 --all dropped from sqall (behaviour)
+SHARDROW	500	OK	R5 a second squeue with --all, bypassing sqall
+SHARDROW	504	OK	PR: login TOP2 line duplicated
+SHARDROW	508	OK	PR: stager A3_ROOT_REAL duplicated
+SHARDROW	512	OK	ONE block: write_bound2 re-added
+SHARDROW	516	OK	NARROW: narrowing removed (job gets 4 rows)
+SHARDROW	520	OK	NARROW: 3-row check loosened (behaviour)
+SHARDROW	524	OK	connect: BLOCK names write_bound2
+SHARDROW	528	OK	run-1 top named by an unreviewed record
+SHARDROW	532	OK	U-B unmapped (family differs)
+SHARDROW	536	OK	order3 job id at the floor is unmapped
+plants: 135 (+1 fail-closed) | misses+baseline failures: 4
+RESULT: MISSES

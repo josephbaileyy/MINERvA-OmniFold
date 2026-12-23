@@ -1,0 +1,13 @@
+fs4 T1 erratum E5, READ 2 (delta, the LAST read: the director's cap "binding read, then <=1 delta read") of e9d99bce..7e900f0de5c6b1c2ee437a0fbc848695062ae112.
+reader: codex-school (CODEX_HOME=$HOME/.codex-school), model gpt-6.2-sol (run header), reasoning effort high (run header), sandbox read-only; requested by limitation-resolver
+via: ~/director-tools/hub/outside_read.sh (P01 gate); p01-filter.txt + packet-manifest.txt are the gate's own output
+argv: as ../read1/record.txt
+packet (git archive of 7e900f0d, flattened): sbatch_fs4_t1.sh, test_fs4_t1_runner.py, fs4_t1_runner_mutation.py, mutation-fleet.sh, gpu_scan.py, gpu-scan.txt, README-E5.excerpt.md, delta.diff (git diff e9d99bce 7e900f0d), read1-report.txt (read 1 verbatim), scan-cited.excerpts.txt (line-numbered excerpts at every scan/README-cited location); PROMPT.md = prompt.txt
+start 2026-12-16T13:22:58Z, end 2026-12-16T13:25:20Z, wrapper rc=0; last.md 7543 B (= codex-school-report.txt, verbatim); no usage/rate-limit line in the err log
+VERDICT: FAIL. Items 1 (charge/lane order) and 3 (gpu_debug_*) PASS; 2 FAIL (GPU: CANNOT TELL, s5e_trace override source absent); 4, 5, 6 FAIL (MINORs).
+Dispositions (the commit after 7e900f0d; no read 3, per the cap: the mutation receipts at the final head confirm the test/harness fixes):
+- MAJOR, CPU-only unverified (s5e_trace.py:413 override): traced. The override comes only from s5e_trace.main (:526: n_estimators, num_leaves from --refine-cap); every closure call of measured_side passes refine_override None (s5p_numerics.py:113; rounding_mechanism_probe.py:326/:306 forwards it). README E5 also lists the XGBoost branch's device=device (u2d :400, caller's value; T1 calls lgbm + "cpu") and states the scan's static limits. Answer to the director's question stays NO.
+- MINOR, MUT_TMPDIR checked after mkdir: the driver checks it first (existing, absolute, real dir, 0700, outside <out>); planted cases (unset, relative, missing, file, symlink, 0755) all refuse before anything is created.
+- MINOR, child suite drops TMPDIR: fs4_t1_runner_mutation.run_suite passes TMPDIR (the other three harnesses inherit the environment).
+- MINOR, no-op sleep lets the barrier time out: the stand-in sleep skips only the sacct guard's "sleep 10"; the barrier's sleeps are real (likely cause of the disclosed failure; README E5).
+- MINOR, "before any refusal" too broad: README qualifies the three pre-ledger checks (arguments, STEP_LEFT, job id; lines 41-46).

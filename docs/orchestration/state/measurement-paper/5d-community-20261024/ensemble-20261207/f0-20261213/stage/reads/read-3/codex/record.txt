@@ -1,0 +1,12 @@
+account: codex-school2
+model: gpt-6.2-sol (codex.err header)
+effort: high (-c model_reasoning_effort=high in argv; codex.err "reasoning effort: high")
+read: 3 (F0 stage package, the delta since read 2; head 4f4298076afce5a55a22490236c20b718f44b0a2)
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet-parent>/last.md "$(cat <packet>/prompt.txt)" </dev/null
+started: 2026-12-13T09:22:38Z
+ended: 2026-12-13T09:28:26Z
+sandbox: read-only; the packet is a scratch dir: git archive at the head of f0-20261213, the f0b source records (SHA256SUMS.f0b, hsi-ls-after.txt, archive.log.txt, hashcreate-f0b, htar-f0b), ENSEMBLE-DECLARATION.md, prot.txt, and delta-since-read2.diff; not committed (inputs-sha256.txt lists it)
+route: crit-path launch read, effort HIGH (my floor); ops told before it started and at its end (ops warned school2's session meter was 92%; no limit was hit)
+rc: 0
+report bytes: 14912; err tail checked: the report's closing text, 'tokens used' and the count (115,921). The one 'usage limit' grep hit in codex.err is packet text (read 2's record.txt), not a limit error
+verdict: NOT-READY (4 MAJOR, 5 MINOR, 4 NOTE); dispositions in ../DISPOSITIONS.txt. The director capped review here (12-13): no read 4; each MAJOR fix carries a STOP test and a mutant that test kills

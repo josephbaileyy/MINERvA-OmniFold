@@ -1,0 +1,132 @@
+1c7c348f8798fd25aa9288740d01f72ddecaa5af
+git status --porcelain :: empty
+5171c7b8ecacda6090e242349dd622218c1c38885c60ef8b91027033a8c4b780  /Users/josephbailey/cov2d-ops/wt-q11b/docs/orchestration/state/ibu-chi2-20261123/tier1/units/e/er.root
+6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3  /Users/josephbailey/cov2d-work/figfetch/anc/cov_ptpl_minerva_inclusive_6GeV.root
+72394a2b4eff9f14b01903ff97525bcb690c2adee58ccaf573a8d95139b415b8  /Users/josephbailey/cov2d-work/fig1run/k1/in/fig_arrays.npz
+60b0360eac8cacb920d4b06d0af566b9670a567f5c51af3b4e45d5d510de54a9  /Users/josephbailey/cov2d-ops/wt-q11b/docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/equal_mod_date.py
+6d83db43c96e9de3aee3a23002a3b175a26cfce0d02370b43a28d676ad37d1cc  /Users/josephbailey/cov2d-ops/wt-q11b/docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/tools/measure_caps.py
+50cdc814794ed9bec56ad2c64f76e30be99ed0969f3f50428ad59c53b3ed0c06  /Users/josephbailey/cov2d-ops/wt-q11b/docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/tools/measure_fig_text.py
+8d5a934f1a4c08da8675801d36a40170d75e5d26b082120c09923eb21da17b49  /Users/josephbailey/cov2d-ops/wt-q11b/docs/analysis-note/figures/MEFHC_5iter_xsec_proj_pt.pdf
+89e0e56de465bb2d160c2772677da9c28f9c870bd9f37c0782900223766a571c  /Users/josephbailey/cov2d-ops/wt-q11b/docs/analysis-note/figures/MEFHC_5iter_xsec_proj_pz.pdf
+3147a8e996ff9946a82c3d04d58dec30062de9067500f9d7cfc3ed9f070cd1b1  /Users/josephbailey/cov2d-ops/wt-q11b/docs/analysis-note/figures/MEFHC_5iter_xsec_proj_legend.pdf
+d8ad96d2621d8a3334f8f4f01568914200ba4cf739e2b3b088908ce9bc0fb623  /Users/josephbailey/cov2d-ops/wt-q11b/docs/analysis-note/figures/MEFHC_5iter_pull_full.pdf
+2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e  /Users/josephbailey/cov2d-ops/wt-q11b/docs/analysis-note/figures/paper_fig2_joint.pdf
+PyMuPDF 2.2 fontTools 4.69.1
+EQUAL-MOD-DATE MEFHC_5iter_xsec_proj_pt.pdf: lengths 26211 26211
+MEFHC_5iter_xsec_proj_pt.pdf.npz: 62 array members match in order, dtype, shape and bytes
+MEFHC_5iter_xsec_proj_pt.pdf.raw.npz: 62 array members match in order, dtype, shape and bytes
+MEFHC_5iter_xsec_proj_pt.pdf: removed text {}, added text {'(a)': 1}
+MEFHC_5iter_xsec_proj_pt.pdf: no new overlaps in capture_palette
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+natural 3.237 in, printed 3.43 in, scale 1.0595; spans 29 (21 main)
+min any  2.073 mm  8.60 pt  cmmi10  'T'
+min main 2.073 mm  8.60 pt  cmr10  '2'
+  cap cmmi10 (0.683, 'fallback constant')
+  cap cmr10 (0.683, 'fallback constant')
+  cap cmsy10 (0.683, 'fallback constant')
+  cap dejavuserif (0.729, 'fallback constant')
+spans under 2.0 mm (mm, text, font, script): 0
+CAPS-MAIN :: PASS 2.073 mm at 3.43 in
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+CAPS-ALL :: PASS MEFHC_5iter_xsec_proj_pt.pdf: 31 spans, min 2.0729 mm
+EQUAL-MOD-DATE MEFHC_5iter_xsec_proj_pz.pdf: lengths 28754 28754
+MEFHC_5iter_xsec_proj_pz.pdf.npz: 62 array members match in order, dtype, shape and bytes
+MEFHC_5iter_xsec_proj_pz.pdf.raw.npz: 62 array members match in order, dtype, shape and bytes
+MEFHC_5iter_xsec_proj_pz.pdf: removed text {}, added text {'(b)': 1}
+MEFHC_5iter_xsec_proj_pz.pdf: no new overlaps in capture_palette
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+natural 3.232 in, printed 3.43 in, scale 1.0614; spans 29 (21 main)
+min any  2.074 mm  8.61 pt  cmr10  '2'
+min main 2.074 mm  8.61 pt  cmr10  '2'
+  cap cmmi10 (0.683, 'fallback constant')
+  cap cmr10 (0.683, 'fallback constant')
+  cap cmsy10 (0.683, 'fallback constant')
+  cap dejavuserif (0.729, 'fallback constant')
+  cap stixgeneral-regular (0.662, 'OS/2')
+spans under 2.0 mm (mm, text, font, script): 0
+CAPS-MAIN :: PASS 2.074 mm at 3.43 in
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+CAPS-ALL :: PASS MEFHC_5iter_xsec_proj_pz.pdf: 33 spans, min 2.0104 mm
+EQUAL-MOD-DATE MEFHC_5iter_xsec_proj_legend.pdf: lengths 11940 11940
+MEFHC_5iter_xsec_proj_legend.pdf: removed text {}, added text {}
+MEFHC_5iter_xsec_proj_legend.pdf: no new overlaps in capture_palette
+natural 6.500 in, printed 7.00 in, scale 1.0769; spans 4 (4 main)
+min any  2.177 mm  8.47 pt  dejavuserif  'This work (OmniFold)'
+min main 2.177 mm  8.47 pt  dejavuserif  'This work (OmniFold)'
+  cap dejavuserif (0.729, 'fallback constant')
+spans under 2.0 mm (mm, text, font, script): 0
+CAPS-MAIN :: PASS 2.177 mm at 7.00 in
+CAPS-ALL :: PASS MEFHC_5iter_xsec_proj_legend.pdf: 4 spans, min 2.1772 mm
+EQUAL-MOD-DATE MEFHC_5iter_pull_full.pdf: lengths 21378 21378
+MEFHC_5iter_pull_full.pdf.npz: 102 array members match in order, dtype, shape and bytes
+MEFHC_5iter_pull_full.pdf.raw.npz: 102 array members match in order, dtype, shape and bytes
+MEFHC_5iter_pull_full.pdf: removed text {}, added text {'(a)': 1, '(b)': 1}
+MEFHC_5iter_pull_full.pdf: no new overlaps in capture_palette
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+natural 4.144 in, printed 7.00 in, scale 1.6893; spans 47 (45 main)
+min any  2.109 mm  8.75 pt  cmmi10  'T'
+min main 2.153 mm  8.37 pt  dejavuserif  '0'
+  cap cmmi10 (0.683, 'fallback constant')
+  cap dejavuserif (0.729, 'fallback constant')
+  cap stixgeneral-regular (0.662, 'OS/2')
+spans under 2.0 mm (mm, text, font, script): 0
+CAPS-MAIN :: PASS 2.153 mm at 7.00 in
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+CAPS-ALL :: PASS MEFHC_5iter_pull_full.pdf: 50 spans, min 2.0443 mm
+EQUAL-MOD-DATE fig2_joint_localization.pdf: lengths 33432 33432
+paper_fig2_joint_wide.pdf.npz: 42 array members match in order, dtype, shape and bytes
+paper_fig2_joint_wide.pdf.raw.npz: 42 array members match in order, dtype, shape and bytes
+paper_fig2_joint_wide.pdf: removed text {}, added text {'(a)': 1, '(b)': 1}
+paper_fig2_joint_wide.pdf: no new overlaps in capture_palette
+paper_fig2_joint_wide.pdf: 84 ordered cell strings match, including minus signs
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+natural 7.000 in, printed 7.00 in, scale 1.0000; spans 150 (131 main)
+min any  2.091 mm  8.68 pt  cmr10  'avail'
+min main 2.096 mm  8.70 pt  cmmi10  'W'
+  cap cmmi10 (0.683, 'fallback constant')
+  cap cmr10 (0.683, 'fallback constant')
+  cap cmsy10 (0.683, 'fallback constant')
+  cap dejavuserif (0.729, 'fallback constant')
+spans under 2.0 mm (mm, text, font, script): 0
+CAPS-MAIN :: PASS 2.096 mm at 7.00 in
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+CAPS-ALL :: PASS paper_fig2_joint_wide.pdf: 152 spans, min 2.0914 mm
+EQUAL-MOD-DATE MEFHC_5iter_xsec_proj_legend.pdf: lengths 11940 11940
+ff31855fb5c25522463c0b80e151762cf162d14d0d719816e2e93992e84cdd3f  MEFHC_5iter_xsec_proj_pt.pdf
+a311800e6fc0f80a09913c62b0f266f3904a87b8d9e60a8d8556f316a66397fb  MEFHC_5iter_xsec_proj_pz.pdf
+ad88b6ed5ee6827dad01046fb927b56537d51ce6e6f672bdefd6da7ed6ae6f5f  MEFHC_5iter_xsec_proj_legend.pdf
+a2f01cf220aa0abde00d14ca133d8a5cfee313cdccde4fdf091cd84593060145  MEFHC_5iter_pull_full.pdf
+527b3b581366be66ca00c7b64f8b19ff0cdac8adfe60308eb1e34d63ca27fc71  paper_fig2_joint_wide.pdf
+RUN :: PASS

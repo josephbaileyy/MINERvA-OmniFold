@@ -1,0 +1,351 @@
+{
+ "ok": true,
+ "schema": "e-witness-pre/1",
+ "steps": [
+  {
+   "deploys": {
+    "/pscratch/sd/j/josephrb/fs4-20261210-deploy": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+    "/pscratch/sd/j/josephrb/pfbs-20261209-deploy": "2741a8b0556c94ae7ce159655cc903d6acb58ae1"
+   },
+   "ok": true,
+   "step": 1
+  },
+  {
+   "ok": true,
+   "references": {
+    "E1_-": "95f5a9b62a29881ab26d8f9421f8275e4cee8f90261d9f0ee76a5b936a6417d2",
+    "fs4_T0B0_B_closure_nuwro": "7fa64150fe29881cda7971d570010378bb57ae18c88efd5ff90a91af72241e8d",
+    "fs4_T0B0_C3_s800008": "824b1a9448432032116ef058a77294b077e042113b2b5fcbf81275174a736561"
+   },
+   "step": 2
+  },
+  {
+   "code_identity": {
+    "E1_-": {
+     "omnifold_nn_core.py": {
+      "file": "nd-unfolding/omnifold_nn_core.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582"
+     },
+     "s5c_pseudo.py": {
+      "file": "nd-unfolding/s5c_pseudo.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d"
+     },
+     "s5c_unfold.py": {
+      "file": "nd-unfolding/s5c_unfold.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968"
+     },
+     "s5e_candidate.py": {
+      "file": "nd-unfolding/s5e_candidate.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7"
+     },
+     "s5e_deform.py": {
+      "file": "nd-unfolding/s5e_deform.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f"
+     },
+     "s5e_trace.py": {
+      "file": "nd-unfolding/s5e_trace.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1"
+     },
+     "s5n_pseudo.py": {
+      "file": "nd-unfolding/s5n_pseudo.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c"
+     },
+     "s5p_numerics.py": {
+      "file": "nd-unfolding/s5p_numerics.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185"
+     },
+     "stability_probe.code_sha256": {
+      "file": "nd-unfolding/estimator_stability_probe.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0"
+     },
+     "unfold_2d_omnifold_unbinned.py": {
+      "file": "2d-unfolding/unfold_2d_omnifold_unbinned.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56"
+     },
+     "xsec_nd.py": {
+      "file": "nd-unfolding/xsec_nd.py",
+      "revision": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+      "sha256": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+     }
+    },
+    "fs4_T0B0_B_closure_nuwro": {
+     "fs4_t0_entry.py": {
+      "file": "nd-unfolding/fs4_t0_entry.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af"
+     },
+     "omnifold_nn_core.py": {
+      "file": "nd-unfolding/omnifold_nn_core.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582"
+     },
+     "relocation.json": {
+      "file": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+     },
+     "s5c_pseudo.py": {
+      "file": "nd-unfolding/s5c_pseudo.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d"
+     },
+     "s5c_unfold.py": {
+      "file": "nd-unfolding/s5c_unfold.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968"
+     },
+     "s5e_candidate.py": {
+      "file": "nd-unfolding/s5e_candidate.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7"
+     },
+     "s5e_deform.py": {
+      "file": "nd-unfolding/s5e_deform.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f"
+     },
+     "s5n_pseudo.py": {
+      "file": "nd-unfolding/s5n_pseudo.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c"
+     },
+     "s5p_nullexp.py": {
+      "file": "nd-unfolding/s5p_nullexp.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab"
+     },
+     "stability_probe.code_sha256": {
+      "file": "nd-unfolding/estimator_stability_probe.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0"
+     },
+     "unfold_2d_omnifold_unbinned.py": {
+      "file": "2d-unfolding/unfold_2d_omnifold_unbinned.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56"
+     },
+     "xsec_nd.py": {
+      "file": "nd-unfolding/xsec_nd.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+     }
+    },
+    "fs4_T0B0_C3_s800008": {
+     "fs4_t0_entry.py": {
+      "file": "nd-unfolding/fs4_t0_entry.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af"
+     },
+     "omnifold_nn_core.py": {
+      "file": "nd-unfolding/omnifold_nn_core.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582"
+     },
+     "relocation.json": {
+      "file": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+     },
+     "s5c_pseudo.py": {
+      "file": "nd-unfolding/s5c_pseudo.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d"
+     },
+     "s5c_unfold.py": {
+      "file": "nd-unfolding/s5c_unfold.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968"
+     },
+     "s5e_candidate.py": {
+      "file": "nd-unfolding/s5e_candidate.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7"
+     },
+     "s5e_deform.py": {
+      "file": "nd-unfolding/s5e_deform.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f"
+     },
+     "s5n_pseudo.py": {
+      "file": "nd-unfolding/s5n_pseudo.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c"
+     },
+     "unfold_2d_omnifold_unbinned.py": {
+      "file": "2d-unfolding/unfold_2d_omnifold_unbinned.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56"
+     },
+     "xsec_nd.py": {
+      "file": "nd-unfolding/xsec_nd.py",
+      "revision": "ce85acbeb54ba9b50c19e9befcc021a39101cbaf",
+      "sha256": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+     }
+    }
+   },
+   "ok": true,
+   "step": 3
+  },
+  {
+   "ok": true,
+   "root_places": {
+    "E1_-": [
+     {
+      "leaf": "refinement.classifier_params.forcedbins_filename",
+      "place": "refinement.classifier_params.forcedbins_filename",
+      "root": "/pscratch/sd/j/josephrb/pfbs-20261210"
+     },
+     {
+      "leaf": "estimator_params",
+      "place": "estimator_params[0].forcedbins_filename",
+      "root": "/pscratch/sd/j/josephrb/pfbs-20261210"
+     },
+     {
+      "leaf": "estimator_params",
+      "place": "estimator_params[1].forcedbins_filename",
+      "root": "/pscratch/sd/j/josephrb/pfbs-20261210"
+     },
+     {
+      "leaf": "estimator_params",
+      "place": "estimator_params[2].forcedbins_filename",
+      "root": "/pscratch/sd/j/josephrb/pfbs-20261210"
+     }
+    ],
+    "fs4_T0B0_B_closure_nuwro": [],
+    "fs4_T0B0_C3_s800008": []
+   },
+   "step": 4
+  },
+  {
+   "edges": 13,
+   "ok": true,
+   "step": 5
+  },
+  {
+   "inputs": {
+    "E1_-": [
+     {
+      "dev": 3592384858,
+      "ino": 882727908743846896,
+      "link": false,
+      "mtime_ns": 1796723305000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+      "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+      "size": 16017201
+     },
+     {
+      "dev": 3592384858,
+      "ino": 882727908743846525,
+      "link": false,
+      "mtime_ns": 1796723304000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+      "sha256": null,
+      "sha256_skipped": "larger than 67108864 bytes",
+      "size": 1548438020
+     },
+     {
+      "dev": 3592384858,
+      "ino": 882727915169555085,
+      "link": false,
+      "mtime_ns": 1796882318000000000,
+      "path": "/pscratch/sd/j/josephrb/pfbs-20261209-deploy/docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json",
+      "sha256": "45cc3e0abfe0dfae985113137e54b1d3f3961e86f4d29c454e08a0aa9f1f08a2",
+      "size": 1352
+     }
+    ],
+    "fs4_T0B0_B_closure_nuwro": [
+     {
+      "dev": 3592384858,
+      "ino": 882727748269868160,
+      "kind": "not a regular file",
+      "link": false,
+      "mtime_ns": 1796723294000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+      "size": 45056
+     },
+     {
+      "dev": 3592384858,
+      "ino": 882727748269868862,
+      "link": false,
+      "mtime_ns": 1796723293000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+      "sha256": null,
+      "sha256_skipped": "larger than 67108864 bytes",
+      "size": 2163648810
+     },
+     {
+      "dev": 3592384858,
+      "ino": 882727908743846222,
+      "kind": "not a regular file",
+      "link": false,
+      "mtime_ns": 1796723321000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+      "size": 4096
+     },
+     {
+      "dev": 3592384858,
+      "ino": 882727908743846896,
+      "link": false,
+      "mtime_ns": 1796723305000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+      "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+      "size": 16017201
+     },
+     {
+      "dev": 3592384858,
+      "ino": 882727908743846525,
+      "link": false,
+      "mtime_ns": 1796723304000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+      "sha256": null,
+      "sha256_skipped": "larger than 67108864 bytes",
+      "size": 1548438020
+     },
+     {
+      "dev": 3592384858,
+      "ino": 882727026430050692,
+      "link": false,
+      "mtime_ns": 1792832124000000000,
+      "path": "/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json",
+      "sha256": "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+      "size": 547429
+     }
+    ],
+    "fs4_T0B0_C3_s800008": [
+     {
+      "dev": 3592384858,
+      "ino": 882727908743846896,
+      "link": false,
+      "mtime_ns": 1796723305000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+      "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+      "size": 16017201
+     },
+     {
+      "dev": 3592384858,
+      "ino": 882727908743846525,
+      "link": false,
+      "mtime_ns": 1796723304000000000,
+      "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+      "sha256": null,
+      "sha256_skipped": "larger than 67108864 bytes",
+      "size": 1548438020
+     }
+    ]
+   },
+   "ok": true,
+   "record_only": true,
+   "step": 6
+  }
+ ]
+}

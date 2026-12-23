@@ -1,0 +1,19 @@
+Dispositions of read r1 (VERDICT: PASS), ens-build 2026-12-18.
+
+1. Binding: CLOSED by the reader. No action.
+2. Re-pin consistency: CLOSED. No action.
+3. Basis numbers: CLOSED, with two non-blocking notes.
+   3a. "the main is above the 724 s x 1.5 + 154 s top of the old range": ACCEPTED, FIXED. The reader is right: the old top
+       is 1240 s, task 169's main (1285 s) is above it and task 224's (1201 s) is inside it. plan-basis-new.md now says
+       exactly that, and gives the repeat ratio as 1.57-1.69x (mean 1.6x) instead of "1.6x". The fix re-binds
+       sets.new.basis 3a9a24e3 -> ae837eaf, so plan.json, the login and connect re-pin again (fill_ll5d_pins.py), the
+       inventory digest moves ad68faa3 -> aa79986e (still 519; the same 3 ADDED and 1 REPOINTED), binding-delta.txt's
+       ninth section is regenerated, and arrays-a scripts-vs-ll5d.diff is regenerated. No plan field and no code changes.
+   3b. "longest measured step" / "longest repeat" are task-level ElapsedRaw values: NO CHANGE. The reader confirms that is
+       the right quantity to compare with time_limit / repeat_time_limit.
+4. Tests: CLOSED. No action.
+5. Binding inventory: CLOSED. The reader could not execute verify_hash_bindings (not in the packet); it was run locally
+   at the fixed head (ALL BINDINGS INTACT, 519 / aa79986e).
+6. Regressions: CLOSED. No action.
+
+The fix in 3a is text in a bound basis document only; it was made after the read and is not separately re-read.

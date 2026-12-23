@@ -1,0 +1,152 @@
+{
+ "atime_changed": [
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root"
+ ],
+ "attempts": [
+  {
+   "c_null": "pass",
+   "omnifile": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root"
+  }
+ ],
+ "c_null": [
+  "MCgen",
+  "MCreco",
+  "pass_reco",
+  "pass_truth",
+  "w_truth",
+  "w_reco",
+  "denom_nd"
+ ],
+ "changed": [
+  "MCgen[:, eavail]",
+  "denom_nd"
+ ],
+ "charged_pions_signal": 34858447,
+ "code_sha256": {
+  "eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
+  "eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267"
+ },
+ "full_phase_space": false,
+ "mode": "npz",
+ "npip_as_read": {
+  "signal": {
+   "dtype": "<i8",
+   "n": 32846302,
+   "sha256": "9fa4a9b3cf09b108e00d94bc020089723b2d18864f1d8580fbd897e7230146fd"
+  },
+  "truth_denom": {
+   "dtype": "<i8",
+   "n": 32846302,
+   "sha256": "553fc116f20d8f147a6143c8183583090cb5ea08c487fd0548c0cecfda5b60c4"
+  }
+ },
+ "omnifile": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root",
+ "omnifile_bytes": 4841279899,
+ "out": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz",
+ "out_sha256": "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad",
+ "pins": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/pins-patch-mp1_zero.json",
+  "receipts": {},
+  "sha256": "446e3ca2b6d020ff37f155347a2ad04c5754be6c8d0d813216777bce6d30f781"
+ },
+ "protected_list": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+  "sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79"
+ },
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1797050812000000000,
+    "ctime_ns": 1797050812000000000,
+    "dev": 3592384858,
+    "ino": 882728062842568767,
+    "mtime_ns": 1797050812000000000,
+    "size": 152
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1797050812000000000,
+    "ctime_ns": 1797050812000000000,
+    "dev": 3592384858,
+    "ino": 882728062842568767,
+    "mtime_ns": 1797050812000000000,
+    "size": 152
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/pins-patch-mp1_zero.json"
+  },
+  {
+   "after": {
+    "atime_ns": 1797049832000000000,
+    "ctime_ns": 1797048350000000000,
+    "dev": 3592384858,
+    "ino": 882728013802850418,
+    "mtime_ns": 1797048350000000000,
+    "size": 2201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1797049832000000000,
+    "ctime_ns": 1797048350000000000,
+    "dev": 3592384858,
+    "ino": 882728013802850418,
+    "mtime_ns": 1797048350000000000,
+    "size": 2201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt"
+  },
+  {
+   "after": {
+    "atime_ns": 1797049842000000000,
+    "ctime_ns": 1792521091000000000,
+    "dev": 3592384858,
+    "ino": 882726959589622027,
+    "mtime_ns": 1792521091000000000,
+    "size": 1548311762
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1797049842000000000,
+    "ctime_ns": 1792521091000000000,
+    "dev": 3592384858,
+    "ino": 882726959589622027,
+    "mtime_ns": 1792521091000000000,
+    "size": 1548311762
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz"
+  },
+  {
+   "after": {
+    "atime_ns": 1797051051000000000,
+    "ctime_ns": 1792520402000000000,
+    "dev": 3592384858,
+    "ino": 882726932947403554,
+    "mtime_ns": 1792520402000000000,
+    "size": 4841279899
+   },
+   "atime_changed": true,
+   "before": {
+    "atime_ns": 1797049847000000000,
+    "ctime_ns": 1792520402000000000,
+    "dev": 3592384858,
+    "ino": 882726932947403554,
+    "mtime_ns": 1792520402000000000,
+    "size": 4841279899
+   },
+   "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root"
+  }
+ ],
+ "rows": "current",
+ "rows_signal": 32846302,
+ "rows_truth_denom": 32846302,
+ "schema": "eavail139-patch/1",
+ "seconds": 346.8,
+ "sentinel_signal": 0,
+ "sentinel_truth_denom": 0,
+ "source": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+ "source_sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f"
+}

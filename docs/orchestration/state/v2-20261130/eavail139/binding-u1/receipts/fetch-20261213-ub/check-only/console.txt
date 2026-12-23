@@ -1,0 +1,4 @@
+local gates passed: P job, 12 binding files at their shas, M 805838413065e371c18283ea04e6ea75a4c8e34d, ack ACK-COV2D-UBFETCH-20261213T002942Z, GO DIR-GO-UB-FETCH-20261213
+power: battery 85%, lid open
+cert: 57632 s left
+check-only: every local gate passed; no connect made

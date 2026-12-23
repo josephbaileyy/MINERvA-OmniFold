@@ -1,0 +1,33 @@
+You are the adversarial second reader, round 1, of a NEW class `cresp135` in the (A) arrays launch package
+(docs/.../ensemble-20261207/arrays-a-20261210/). It is C_resp's DEF 135 validation: ONE member
+(`mp1s1_zero_b-_j-`) of C_resp's 11 frozen-roster rows, re-run at producer c1cba7bf on NERSC and checked by C-BIND
+(bit-for-bit) against its committed MP-1 S1 reference. The class's DEF 139 array waits on this validation.
+
+In this directory:
+- delta.diff: everything the class adds (e4f9baf6 -> 8a9ba253, without the regenerated scripts-vs-ll5d.diff).
+- The full package files at 8a9ba253 under docs/..., with the tests/ dir and tests/mutants_arrays_a.py (CR_MUTANTS).
+- The inputs the generator reads: tapestage-20261212/receipts/fetch-20261212T042344Z/s.out (the tape-stage
+  receipt), RELEASE-MANIFEST.tsv (the frozen roster), measurement-paper/phase1/mp1/mp1_s1_tables.py (the MP-1 S1
+  unfold line), reference-meta.json (the `meta` of the committed reference npz, extracted), ENSEMBLE-DECLARATION.md.
+- The frozen pilot generator and driver it imports (pilot-20261208/), and the FROZEN wrapper
+  nd-unfolding/ensemble/ensemble_data.py + ensemble_common.py.
+
+Check, with file:line evidence:
+1. Validity: is C-BIND of this one member, at this producer, on these tape-stage copies, a sound DEF 135 validation
+   of C_resp? Does the generated argv reproduce the MP-1 S1 line (mp1_s1_tables.py:51-58) exactly, apart from
+   staged paths and --out? Do the input pins equal the reference meta's? Is the member really outside KNOWN_ISSUES
+   113 (central data unfold, --pairs=-:-)?
+2. Reads: the class is a "census class" (no staging receipt with mtime_ns exists). Trace every pass (preflight,
+   debug, first, main, repeat) in run_arrays_a.py: is each read re-hashed against its pin before any charge, and
+   size+mtime_ns-checked later? Is there any path where a cresp135 read escapes both the receipt check and the
+   census? Does check_reads/blinding/fence scanning cover these reads and the --input-root?
+3. Gates: the class through login (PRODUCER line, worktree, NAME_RE, plan/cap), connect, sbatch, fetch, fill pins
+   (is the table BOUND?), check_packing (tag, debug names), class_manifest (no verifier command: is the verdict
+   still complete: C-BIND + C-REPEAT?). Any place still listing only the old classes?
+4. The generator's refusals (cresp_receipt, cresp_roster, build_cresp135): anything accepted that should refuse,
+   or refused that should pass? Is the 33-row / 11-row / meta check right? The code-set check?
+5. Tests and mutants: does each CR mutant name a behaviour a test really kills? Any important gate without one?
+6. Anything else that would let a wrong result pass or a correct run fail.
+
+Report BLOCKER / MAJOR / MINOR / NIT with file:line, scenario, fix. You may run the tests if the sandbox allows
+(temp-file creation may fail read-only; say so rather than guess). End with GO-READY or NOT GO-READY.

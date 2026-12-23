@@ -1,0 +1,8 @@
+LIVE rc=0 ['OK'] skips=0 by reason {}
+BASELINE rc=0 ['OK'] skips=0 by reason {}
+P3-params-not-committed KILLED rc=1 ['FAILED (failures=2)']
+P4-params-sha-unchecked KILLED rc=1 ['FAILED (failures=1)']
+V1-verdict-not-blob KILLED rc=1 ['FAILED (failures=1)']
+V2-fetch-not-ancestor KILLED rc=1 ['FAILED (failures=1)']
+V3-fetch-not-blob KILLED rc=1 ['FAILED (failures=1)']
+MUTANTS killed=5/5 survivors=-

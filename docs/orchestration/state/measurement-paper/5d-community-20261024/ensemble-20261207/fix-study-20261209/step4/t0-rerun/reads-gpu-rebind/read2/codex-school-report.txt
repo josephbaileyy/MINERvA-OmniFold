@@ -1,0 +1,17 @@
+**Read-1 findings**
+
+- **RESOLVED — QOS.** Smoke accepts `debug`, `debug_*`, and exactly `gpu_debug`. Full refuses GO `regular` with readback `gpu_regular` and accepts an explicit GO of `gpu_regular`. [sbatch_fs4_t0.sh:63](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/sbatch_fs4_t0.sh:63)
+- **NOT RESOLVED — Lane coverage.** The script validates both modes before queue access and passes the validated `P` to `xargs -P`. The new full-mode test covers empty input, but the `xargs` check can fail on a correct run. Both wrappers can append their `printf` output before either appends its newline, joining the second call’s prefix to the first call’s multiline argument. [sbatch_fs4_t0.sh:47](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/sbatch_fs4_t0.sh:47) · [sbatch_fs4_t0.sh:145](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/sbatch_fs4_t0.sh:145) · [test_fs4_t0.excerpt.py:542](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/test_fs4_t0.excerpt.py:542)
+- **RESOLVED — GPU steps.** Both `srun` calls pass `--gres=none`. [sbatch_fs4_t0.sh:92](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/sbatch_fs4_t0.sh:92) · [sbatch_fs4_t0.sh:163](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/sbatch_fs4_t0.sh:163)
+- **RESOLVED — Memory test.** It checks the logged lane count, requires a numeric `MemTotal` in kB, and explicitly rejects the fallback. [test_fs4_t0.excerpt.py:582](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/test_fs4_t0.excerpt.py:582)
+- **RESOLVED — Expected count.** I counted 6 `T8Derived` and 32 `T8Job` methods. The four first-pass additions and one fix addition account for `78 + 5 = 83`. The omitted T1–T7 classes prevent an independent recount of the full suite. [fs4_t0_mutation.excerpt.py:32](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/fs4_t0_mutation.excerpt.py:32)
+
+**Additional findings**
+
+- **BLOCKER — Out-of-order runner change.** The fix makes `--only` repeatable, selects the union of matches, and rejects any unmatched selector. For example, `--only nonexistent --only MemTotal` previously selected the memory cases and now refuses. [fs4_t0_mutation.excerpt.py:309](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/fs4_t0_mutation.excerpt.py:309)
+- **MAJOR — Queue-order mutant survives.** It runs the QOS test, whose calls never combine invalid lanes with a missing queue. The lane test exercises that scenario and would kill the swap. [fs4_t0_mutation.excerpt.py:158](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/fs4_t0_mutation.excerpt.py:158) · [test_fs4_t0.excerpt.py:552](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/test_fs4_t0.excerpt.py:552)
+- **MAJOR — Exact smoke QOS coverage.** Adding `gpu_debug_*` would let `gpu_debug_preempt` proceed and still pass the named test. [test_fs4_t0.excerpt.py:521](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/test_fs4_t0.excerpt.py:521)
+
+All 48 mutation anchors in the supplied script and derivation table occur exactly once. The remaining targets are absent from the packet. The table reproduces the supplied script from reconstructed parent inputs, and the full diff against main contains only the ordered script changes. [fs4_t0_derived.py:249](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/fs4_t0_derived.py:249) · [job-script-vs-main.diff](/tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet/job-script-vs-main.diff)
+
+VERDICT: FAIL

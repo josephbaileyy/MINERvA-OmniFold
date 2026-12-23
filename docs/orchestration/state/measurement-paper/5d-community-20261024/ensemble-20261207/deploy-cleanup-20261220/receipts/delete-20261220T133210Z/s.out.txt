@@ -1,0 +1,15 @@
+host=login38 start=2026-12-20T13:32:13Z
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy [producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 wrapper ]
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z/deploy [producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f wrapper ]
+PRECHECK OK /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z/deploy [producer-a4fde1d9cae498d39161dd0478de95258db36c69 wrapper ]
+REMOVED /pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+REMOVED /pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677
+REMOVED /pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z/deploy
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69
+REMOVED /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z/deploy/wrapper
+REMAINING 0 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z/deploy
+end=2026-12-20T13:36:38Z rc=0

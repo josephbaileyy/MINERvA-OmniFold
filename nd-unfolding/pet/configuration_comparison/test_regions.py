@@ -76,10 +76,6 @@ class Census(unittest.TestCase):
         self.assertEqual(cr.TILT_CLIP_Z, 3.0)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=1)
-
-
 class TestPerEventRegionLabels(unittest.TestCase):
     """The per-event assignment must reproduce `histogram2d`, not merely resemble it."""
 
@@ -136,3 +132,7 @@ class TestPerEventRegionLabels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different grids"):
             cr.region_labels_for_events(self.pt, self.pz, self.edges_pt,
                                         self.edges_pz, np.zeros(4))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

@@ -1,0 +1,7 @@
+2026-12-15T21:25:16Z armed pid=76866 head=5cf12f8657f5a519f147fb342f164ed6f7334928 deadline=2026-12-15T23:30:00Z
+2026-12-15T21:25:17Z origin lane/z-precursor-pins-20261215 = 5cf12f8657f5a519f147fb342f164ed6f7334928 (arm)
+2026-12-15T21:25:17Z gate: none (ops GO run 2: fleet slot 1, both slots free)
+2026-12-15T21:25:17Z origin lane/z-precursor-pins-20261215 = 5cf12f8657f5a519f147fb342f164ed6f7334928 (start)
+2026-12-15T21:25:17Z START head=5cf12f8657f5a519f147fb342f164ed6f7334928 (12 mutants; the runner's own baseline + census first)
+2026-12-15T21:25:37Z +20s timeout pid 76922; pgrep -P 76922: [76924 ]; their children: [76984 ]
+2026-12-15T21:32:46Z END rc=0 head=5cf12f8657f5a519f147fb342f164ed6f7334928 (leftover clone dirs: 0)

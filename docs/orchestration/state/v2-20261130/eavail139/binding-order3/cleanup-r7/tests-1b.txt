@@ -1,0 +1,126 @@
+o3r7-cleanup-1b.sh tests, fleet (Linux), 2026-12-16 07:36-07:38Z, script sha256 cba1dfd6ffc839fe80bf43920843efc40369acfe76070611ed2aaf81a9e1e985
+No NERSC contact. Remote half: the script's 'plan' remote body with R/F/expected sha rewritten (sed) to a fake root per case,
+run as: env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -s < remote-<case>.sh
+Cases: good (expected sha) | badsha | link (F a symlink) | nomark (no STAGE-PASS.txt) | nostaged | missing (no F).
+
+=== remote case good (diff of rewritten body vs plan body):
+  2,3c2,3
+  < R=/pscratch/sd/j/josephrb/eav139-order3-20261215
+  < F=/pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256
+  ---
+  > R=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-good
+  > F=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-good/binding-files.sha256
+  15c15
+  < rm -f -- /pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256 || die "rm binding-files.sha256"
+  ---
+  > rm -f -- /tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-good/binding-files.sha256 || die "rm binding-files.sha256"
+--- output:
+staged-fingerprint-before cddeb19b42f6767d0e9a1d808020766d6fb46a16ee99c2acbe0ea76d78fff508
+listing-before:
+total 28
+drwxrwxr-x 5 agent agent 4096 Dec 16 07:36 .
+drwxrwxr-x 3 agent agent 4096 Dec 16 07:36 ..
+-rw-rw-r-- 1 agent agent   11 Dec 16 07:36 STAGE-PASS.txt
+-rw-rw-r-- 1 agent agent 1925 Dec 16 07:36 binding-files.sha256
+drwxrwxr-x 2 agent agent 4096 Dec 16 07:36 stage
+drwxrwxr-x 2 agent agent 4096 Dec 16 07:36 stage-in
+drwxrwxr-x 3 agent agent 4096 Dec 16 07:36 staged
+staged-fingerprint-after cddeb19b42f6767d0e9a1d808020766d6fb46a16ee99c2acbe0ea76d78fff508
+listing-after:
+total 24
+drwxrwxr-x 5 agent agent 4096 Dec 16 07:36 .
+drwxrwxr-x 3 agent agent 4096 Dec 16 07:36 ..
+-rw-rw-r-- 1 agent agent   11 Dec 16 07:36 STAGE-PASS.txt
+drwxrwxr-x 2 agent agent 4096 Dec 16 07:36 stage
+drwxrwxr-x 2 agent agent 4096 Dec 16 07:36 stage-in
+drwxrwxr-x 3 agent agent 4096 Dec 16 07:36 staged
+RUN OK
+--- F after: ls: cannot access 'root-good/binding-files.sha256': No such file or directory
+
+=== remote case badsha (diff of rewritten body vs plan body):
+  2,3c2,3
+  < R=/pscratch/sd/j/josephrb/eav139-order3-20261215
+  < F=/pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256
+  ---
+  > R=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-badsha
+  > F=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-badsha/binding-files.sha256
+  15c15
+  < rm -f -- /pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256 || die "rm binding-files.sha256"
+  ---
+  > rm -f -- /tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-badsha/binding-files.sha256 || die "rm binding-files.sha256"
+--- output:
+staged-fingerprint-before 5f435b75904ea79f308cec8f983b7d469d22461d50e0282d02a1138430939241
+REMOTE-REFUSED: binding-files.sha256 sha256 is e8b11f8062e9813c12c736895e9850519ba6363c63e67c3144532fae0f734ee8
+--- F after: -rw-rw-r-- 1 agent agent 1931 Dec 16 07:36 root-badsha/binding-files.sha256
+
+=== remote case link (diff of rewritten body vs plan body):
+  2,3c2,3
+  < R=/pscratch/sd/j/josephrb/eav139-order3-20261215
+  < F=/pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256
+  ---
+  > R=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-link
+  > F=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-link/binding-files.sha256
+  15c15
+  < rm -f -- /pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256 || die "rm binding-files.sha256"
+  ---
+  > rm -f -- /tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-link/binding-files.sha256 || die "rm binding-files.sha256"
+--- output:
+staged-fingerprint-before c8bf78185b6c36cfdcd9e15b4c9a66b3a6166c5778131d027103b78ac831ff81
+REMOTE-REFUSED: binding-files.sha256 missing, not a regular file, or a symlink
+--- F after: lrwxrwxrwx 1 agent agent 4 Dec 16 07:36 root-link/binding-files.sha256 -> real
+
+=== remote case nomark (diff of rewritten body vs plan body):
+  2,3c2,3
+  < R=/pscratch/sd/j/josephrb/eav139-order3-20261215
+  < F=/pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256
+  ---
+  > R=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-nomark
+  > F=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-nomark/binding-files.sha256
+  15c15
+  < rm -f -- /pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256 || die "rm binding-files.sha256"
+  ---
+  > rm -f -- /tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-nomark/binding-files.sha256 || die "rm binding-files.sha256"
+--- output:
+REMOTE-REFUSED: STAGE-PASS.txt is not the stage's marker
+--- F after: -rw-rw-r-- 1 agent agent 1925 Dec 16 07:36 root-nomark/binding-files.sha256
+
+=== remote case nostaged (diff of rewritten body vs plan body):
+  2,3c2,3
+  < R=/pscratch/sd/j/josephrb/eav139-order3-20261215
+  < F=/pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256
+  ---
+  > R=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-nostaged
+  > F=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-nostaged/binding-files.sha256
+  15c15
+  < rm -f -- /pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256 || die "rm binding-files.sha256"
+  ---
+  > rm -f -- /tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-nostaged/binding-files.sha256 || die "rm binding-files.sha256"
+--- output:
+REMOTE-REFUSED: staged/ missing or a symlink
+--- F after: -rw-rw-r-- 1 agent agent 1925 Dec 16 07:36 root-nostaged/binding-files.sha256
+
+=== remote case missing (diff of rewritten body vs plan body):
+  2,3c2,3
+  < R=/pscratch/sd/j/josephrb/eav139-order3-20261215
+  < F=/pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256
+  ---
+  > R=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-missing
+  > F=/tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-missing/binding-files.sha256
+  15c15
+  < rm -f -- /pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256 || die "rm binding-files.sha256"
+  ---
+  > rm -f -- /tmp/claude-1000/s/775382910948/scratchpad/clb-test/root-missing/binding-files.sha256 || die "rm binding-files.sha256"
+--- output:
+staged-fingerprint-before 4099d48f71920423e35f09a80bcbacae60d550397cb4eb28203d63e9f9e9fd73
+REMOTE-REFUSED: binding-files.sha256 missing, not a regular file, or a symlink
+--- F after: ls: cannot access 'root-missing/binding-files.sha256': No such file or directory
+
+=== local gates: copy with SSH=(false) and LEDGER=<fake ledger>; each case 'run <new OUT>':
+no-go rc=3 :: REFUSED: CLEANUP_GO is not DIR-GO-ORDER3CLEAN-1B-YYYYMMDD
+bad-go (DIR-GO-ORDER3CLEAN-20261216) rc=3 :: REFUSED: CLEANUP_GO is not DIR-GO-ORDER3CLEAN-1B-YYYYMMDD
+bad-ack rc=3 :: REFUSED: EAV139_COV2D_ACK is not an ACK-COV2D token
+released rc=3 :: the ack ... is not OPEN in the ledger REFUSED: the cov2d ledger gate
+other-lane rc=3 :: the ack is not the limitation-resolver lane REFUSED: the cov2d ledger gate
+rs5-open rc=3 :: an RS5 window is OPEN: [...] REFUSED: the cov2d ledger gate
+clean (all gates pass, ssh stub=false) rc=6 :: remote rc=1 ... REFUSED: the ssh returned 1; see remote.txt and remote.err
+existing OUT rc=3 :: REFUSED: OUT ... exists or cannot be created

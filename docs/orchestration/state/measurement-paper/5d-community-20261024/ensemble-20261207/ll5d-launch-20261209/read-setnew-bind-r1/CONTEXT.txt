@@ -1,0 +1,28 @@
+CONTEXT: LL5D set-new binding (ens-build, 2026-12-18). HEAD.txt names the commit (77dfa0f9) and its base (origin/main e32cf894).
+DELTA.diff is the whole change base..HEAD. The files under docs/ are the package files at HEAD (git archive), for context.
+ll5d_login.sh and make_sparse_required.py are NOT in this packet as whole files; LOGIN-PINS.txt holds the login's BOUND
+heredoc rows, connect_ll5d.sh's SL_SHA/SF_SHA lines, and the sha256 of each pinned file at HEAD.
+
+What the change does (the director's GO DIR-GO-LL5D-SETNEW-BIND-20261217, step 1, no cluster action):
+- The LL5D production launcher (ll5d-launch-20261209/run_ll5d_launch.py) refuses set "new" until plan.json's
+  gates.rerun_class_pass names a committed {path, sha256} verdict that class_gate accepts: schema ensemble-ll5d-class/1,
+  set rerun, verdict PASS, table_sha256 == the launch table's sha, producer_commit == the table's producer, and
+  code == code_digests(wrapper) (the sha256 of each of the wrapper's CODE_FILES).
+- The verdict (ll5d-launch-run-20261217/class-verdict.json) was produced by verify_ll5d_class.py --set rerun on the 12-16
+  fetch, with the 12-17 rerun of the two failed tasks (169, 224) as a supplement. It is now committed and bound.
+- plan-basis-new.md (bound by plan.json sets.new.basis) gains a "Measured 2026-12-17" section from the rerun's sacct
+  (SACCT-EXTRACT.txt): per-task main and repeat elapsed and the node-h this predicts for set new's 975 tasks. No plan
+  field (time limits, reservation_node_h 1463.0, packing) changes.
+- fill_ll5d_pins.py re-pins: ll5d_login.sh's BOUND heredoc carries plan.json's and sparse-wrapper.txt's new sha256;
+  connect_ll5d.sh's SL_SHA carries the login's new sha256. make_sparse_required.py adds the verdict to sparse-wrapper.txt
+  (the login's sparse checkout must contain every file plan.json binds).
+- verify_hash_bindings.py: the repo-wide receipt-binding inventory 516 -> 519 (3 rows added: the verdict and the two
+  fetch s.out files the verdict names; plan-basis-new.md repointed). arrays-a scripts-vs-ll5d.diff is a regenerated
+  whole-file diff (a test requires it byte-equal).
+- test_ll5d_launch.py: the committed-plan test now expects no null gate; a new test calls the real class_gate on the
+  committed verdict and on three wrong inputs.
+- GATES-DRY-OUTPUT.txt is gates_dry.py.txt's output at the clean HEAD: the real check_plan(plan, "new", ...) with only
+  debug_gate stubbed (the debug receipt is produced later, at the merged commit, on the cluster).
+Local results at HEAD: fill_ll5d_pins --check OK; make_sparse_required --check PASS; test_ll5d_launch 135 OK;
+test_ll5d_sparse 9 OK; test_ll5d_scripts OK; test_verify_ll5d_class OK; verify_hash_bindings ALL BINDINGS INTACT;
+the gate dry run DRY-GATES PASS.

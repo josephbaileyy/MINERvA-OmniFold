@@ -1,0 +1,571 @@
+{
+ "schema": "s5e-boot-mutation/1",
+ "head": "a2b49c59795ef82ac97e76c9fa400807efec0fc6",
+ "names": null,
+ "harness_sha256": "ead8cbf197e73134ab4e6a8206d80356377f2075223d94529d01cc7e49370781",
+ "files": {
+  "s5e_boot_copy.py": "c2d55366d056c75923d0c6b2d17d7d40f3652f535d5ce2a7e0147c15f694c65b",
+  "test_s5e_boot.py": "a31249c2e94c6f3093fb85ccdb2ee64cda4b7f1d75c985bb8e28ef70d3bfa3fe",
+  "connect_s5e_boot.sh": "99743773ae5a34f01cd974c7ef3e446bb4362414463fb2e370a66c7d0d3d2a05",
+  "make_s5e_boot.py": "0253ab4361c3d9c25bf6f2c3864102ddc6cb82d1b52cd8f7c8f82bf9405bb545"
+ },
+ "baseline": {
+  "test_s5e_boot.py": {
+   "rc": 0,
+   "tests": 80,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 80 tests in 20.296s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "copy",
+   "name": "PASS1_SIZE",
+   "test": "test_pass1_size",
+   "verdict": "killed",
+   "why": "test_pass1_size FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "PASS1_NLINK",
+   "test": "test_pass1_link_missing_and_hardlink",
+   "verdict": "killed",
+   "why": "test_pass1_link_missing_and_hardlink FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "BOOT_FOLLOW",
+   "test": "test_pass1_a_linked_boot_dir",
+   "verdict": "killed",
+   "why": "test_pass1_a_linked_boot_dir FAIL (+1 more)"
+  },
+  {
+   "target": "copy",
+   "name": "V_SRC_UNCHECKED",
+   "test": "test_a_source_changed_after_its_copy",
+   "verdict": "killed",
+   "why": "test_a_source_changed_after_its_copy FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "PASS1_ONE_DIR",
+   "test": "test_copy_then_verify",
+   "verdict": "killed",
+   "why": "test_copy_then_verify FAIL (+22 more)"
+  },
+  {
+   "target": "copy",
+   "name": "SUMS_LIMIT_4096",
+   "test": "test_copy_then_verify",
+   "verdict": "killed",
+   "why": "test_copy_then_verify FAIL (+5 more)"
+  },
+  {
+   "target": "copy",
+   "name": "WALK_NOFOLLOW",
+   "test": "test_a_dest_parent_component_swapped_to_a_link_refuses",
+   "verdict": "killed",
+   "why": "test_a_dest_parent_component_swapped_to_a_link_refuses FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "DEST_RESUMABLE",
+   "test": "test_copy_refuses_an_existing_dest",
+   "verdict": "killed",
+   "why": "test_copy_refuses_an_existing_dest FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "NO_LOCK",
+   "test": "test_another_instance_holds_the_lock",
+   "verdict": "killed",
+   "why": "test_another_instance_holds_the_lock FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "FRESH_FINAL_OK",
+   "test": "test_a_final_present_before_its_copy",
+   "verdict": "killed",
+   "why": "test_a_final_present_before_its_copy FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "PARTIAL_NOT_EXCL",
+   "test": "test_a_partial_name_taken_before_the_open",
+   "verdict": "killed",
+   "why": "test_a_partial_name_taken_before_the_open FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "OPEN_KEY",
+   "test": "test_a_source_changed_before_the_open",
+   "verdict": "killed",
+   "why": "test_a_source_changed_before_the_open FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "GROW",
+   "test": "test_a_source_grown_during_the_read",
+   "verdict": "killed",
+   "why": "test_a_source_grown_during_the_read FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "READ_KEY",
+   "test": "test_a_source_touched_during_the_read",
+   "verdict": "killed",
+   "why": "test_a_source_touched_during_the_read FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "PIN",
+   "test": "test_a_wrong_pin_takes_no_final",
+   "verdict": "killed",
+   "why": "test_a_wrong_pin_takes_no_final FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "CFS_REREAD",
+   "test": "test_a_corrupted_partial_fails_the_verify",
+   "verdict": "killed",
+   "why": "test_a_corrupted_partial_fails_the_verify FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "PARTIAL_ID",
+   "test": "test_a_replaced_partial_takes_no_final",
+   "verdict": "killed",
+   "why": "test_a_replaced_partial_takes_no_final FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "RENAME",
+   "test": "test_a_final_that_appears_before_the_link",
+   "verdict": "killed",
+   "why": "test_a_final_that_appears_before_the_link FAIL (+14 more)"
+  },
+  {
+   "target": "copy",
+   "name": "POSTLINK",
+   "test": "test_a_partial_edited_in_place_after_its_hash",
+   "verdict": "killed",
+   "why": "test_a_partial_edited_in_place_after_its_hash FAIL (+2 more)"
+  },
+  {
+   "target": "copy",
+   "name": "POSTLINK_ID",
+   "test": "test_a_final_replaced_after_its_link",
+   "verdict": "killed",
+   "why": "test_a_final_replaced_after_its_link FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "NO_SUMS",
+   "test": "test_copy_then_verify",
+   "verdict": "killed",
+   "why": "test_copy_then_verify FAIL (+6 more)"
+  },
+  {
+   "target": "copy",
+   "name": "END_KEY",
+   "test": "test_a_source_changed_during_the_closing_check",
+   "verdict": "killed",
+   "why": "test_a_source_changed_during_the_closing_check FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "USAGE",
+   "test": "test_usage",
+   "verdict": "killed",
+   "why": "test_usage FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "V_LISTDIR",
+   "test": "test_an_extra_name",
+   "verdict": "killed",
+   "why": "test_an_extra_name FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "V_NLINK",
+   "test": "test_a_final_with_two_links",
+   "verdict": "killed",
+   "why": "test_a_final_with_two_links FAIL (+1 more)"
+  },
+  {
+   "target": "copy",
+   "name": "V_HARDLINK_READ",
+   "test": "test_a_hard_linked_sums_file_is_refused_unread",
+   "verdict": "killed",
+   "why": "test_a_hard_linked_sums_file_is_refused_unread FAIL (+1 more)"
+  },
+  {
+   "target": "copy",
+   "name": "V_LOCK_CREATED",
+   "test": "test_a_missing_lock_is_not_recreated",
+   "verdict": "killed",
+   "why": "test_a_missing_lock_is_not_recreated FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "V_REVERIFY",
+   "test": "test_a_final_deleted_during_the_verify",
+   "verdict": "killed",
+   "why": "test_a_final_deleted_during_the_verify FAIL (+4 more)"
+  },
+  {
+   "target": "copy",
+   "name": "V_RECORD",
+   "test": "test_a_record_with_a_third_line",
+   "verdict": "killed",
+   "why": "test_a_record_with_a_third_line FAIL (+1 more)"
+  },
+  {
+   "target": "copy",
+   "name": "V_PIN",
+   "test": "test_a_final_and_record_that_agree_off_the_pin",
+   "verdict": "killed",
+   "why": "test_a_final_and_record_that_agree_off_the_pin FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "V_KEY",
+   "test": "test_a_source_changed_since_the_copy",
+   "verdict": "killed",
+   "why": "test_a_source_changed_since_the_copy FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "V_HASH",
+   "test": "test_a_changed_final",
+   "verdict": "killed",
+   "why": "test_a_changed_final FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "V_SUMS",
+   "test": "test_a_changed_sums_file",
+   "verdict": "killed",
+   "why": "test_a_changed_sums_file FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "NO_NOATIME",
+   "test": "test_every_filesystem_call_goes_through_a_checked_descriptor",
+   "verdict": "killed",
+   "why": "test_every_filesystem_call_goes_through_a_checked_descriptor FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "LIST_PARENT",
+   "test": "test_every_filesystem_call_goes_through_a_checked_descriptor",
+   "verdict": "killed",
+   "why": "test_every_filesystem_call_goes_through_a_checked_descriptor FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "PATH_OPEN",
+   "test": "test_every_filesystem_call_goes_through_a_checked_descriptor",
+   "verdict": "killed",
+   "why": "test_every_filesystem_call_goes_through_a_checked_descriptor FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "RCMD_NO_NICE",
+   "test": "test_the_launcher_makes_one_connect_with_the_exact_command",
+   "verdict": "killed",
+   "why": "test_the_launcher_makes_one_connect_with_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "OTHER_HOST",
+   "test": "test_the_launcher_makes_one_connect_with_the_exact_command",
+   "verdict": "killed",
+   "why": "test_the_launcher_makes_one_connect_with_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "USAGE_LOOSE",
+   "test": "test_launcher_usage",
+   "verdict": "killed",
+   "why": "test_launcher_usage FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "GO_SHA",
+   "test": "test_a_launcher_that_is_not_the_gos_refuses",
+   "verdict": "killed",
+   "why": "test_a_launcher_that_is_not_the_gos_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "TOKEN_FAMILY",
+   "test": "test_go_sha_and_token",
+   "verdict": "killed",
+   "why": "test_go_sha_and_token FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SNAP_PIN",
+   "test": "test_a_changed_script_refuses",
+   "verdict": "killed",
+   "why": "test_a_changed_script_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "POWER_ALLOWLIST",
+   "test": "test_power_refused",
+   "verdict": "killed",
+   "why": "test_power_refused FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_ONE_BLOCK",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_LAUNCH_BY",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_NOT_A_TIME",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_LOCK_SYMLINK",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_STEP_RECHECK",
+   "test": "test_the_window_closing_before_the_connect_stops_it",
+   "verdict": "killed",
+   "why": "test_the_window_closing_before_the_connect_stops_it FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_FAMILIES",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_GATE",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_RC",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_ONCE",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "STEP_RECHECK",
+   "test": "test_the_step_rechecks_the_cert_before_its_connect",
+   "verdict": "killed",
+   "why": "test_the_step_rechecks_the_cert_before_its_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "TAPE",
+   "test": "test_tape_in_the_script_refuses",
+   "verdict": "killed",
+   "why": "test_tape_in_the_script_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "connect",
+   "name": "TAPE_OLD_BOUNDS",
+   "test": "test_tape_in_the_script_refuses",
+   "verdict": "killed",
+   "why": "test_tape_in_the_script_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SNAPROOT_UNSAFE",
+   "test": "test_snaproot_must_be_a_private_plain_directory",
+   "verdict": "killed",
+   "why": "test_snaproot_must_be_a_private_plain_directory FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "BATTERY_IGNORED",
+   "test": "test_a_battery_refuses_on_linux",
+   "verdict": "killed",
+   "why": "test_a_battery_refuses_on_linux FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SECOND_CONNECT",
+   "test": "test_copy_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_copy_sends_the_snapshot_and_the_exact_command FAIL (+3 more)"
+  },
+  {
+   "target": "connect",
+   "name": "CHECK_ONLY",
+   "test": "test_check_only",
+   "verdict": "killed",
+   "why": "test_check_only FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "STDIN_NULL",
+   "test": "test_copy_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_copy_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SSH_RC",
+   "test": "test_ssh_rc_is_the_exit",
+   "verdict": "killed",
+   "why": "test_ssh_rc_is_the_exit FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SNAP_KEPT",
+   "test": "test_copy_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_copy_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "NO_UMASK",
+   "test": "test_copy_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_copy_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "make",
+   "name": "G_CRLF",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "WITHDRAW",
+   "test": "test_a_verified_final_edited_after_its_link_is_withdrawn",
+   "verdict": "killed",
+   "why": "test_a_verified_final_edited_after_its_link_is_withdrawn FAIL (+1 more)"
+  },
+  {
+   "target": "copy",
+   "name": "STILL_DEST",
+   "test": "test_dest_renamed_away_during_the_copy",
+   "verdict": "killed",
+   "why": "test_dest_renamed_away_during_the_copy FAIL (+1 more)"
+  },
+  {
+   "target": "copy",
+   "name": "STILL_DEST_V",
+   "test": "test_dest_renamed_away_during_the_verify",
+   "verdict": "killed",
+   "why": "test_dest_renamed_away_during_the_verify FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "STILL_DEST_ID",
+   "test": "test_dest_replaced_during_the_copy",
+   "verdict": "killed",
+   "why": "test_dest_replaced_during_the_copy FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "COPY_NO_CLOSING",
+   "test": "test_copy_runs_the_closing_check",
+   "verdict": "killed",
+   "why": "test_copy_runs_the_closing_check FAIL (+4 more)"
+  },
+  {
+   "target": "copy",
+   "name": "SECOND_LIST",
+   "test": "test_copy_runs_the_closing_check",
+   "verdict": "killed",
+   "why": "test_copy_runs_the_closing_check FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "CLOSE_SUMS_KEY",
+   "test": "test_the_sums_file_replaced_after_its_read",
+   "verdict": "killed",
+   "why": "test_the_sums_file_replaced_after_its_read FAIL"
+  },
+  {
+   "target": "copy",
+   "name": "RECORD_KEY_FROM_NAME",
+   "test": "test_a_record_replaced_while_its_final_is_hashed",
+   "verdict": "killed",
+   "why": "test_a_record_replaced_while_its_final_is_hashed FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "BLANK_RECEIPT_TIME",
+   "test": "test_a_blank_receipt_time_refuses_before_the_connect",
+   "verdict": "killed",
+   "why": "test_a_blank_receipt_time_refuses_before_the_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "GREP_RC",
+   "test": "test_a_snapshot_that_cannot_be_scanned_refuses",
+   "verdict": "killed",
+   "why": "test_a_snapshot_that_cannot_be_scanned_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_TRAILING",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "make",
+   "name": "G_NO_FILL",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 77,
+  "killed": 77
+ }
+}

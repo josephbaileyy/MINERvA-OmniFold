@@ -1,0 +1,16 @@
+[b3] start 2026-12-11T22:01:30Z host nid006821 job 63033192 python 3.11.14 pilot False
+[b3] env-sha 700c2dbad09dd0209e404408ec4d7761468eeb1fcc5d9d20b61d66197d6b55fd (285 conda packages)
+[b3] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b3] verify-00 clean (1.1 s)
+[b3] verify-01 clean (2.8 s)
+[b3] verify-02 clean (0.7 s)
+[b3] verify-03 clean (1.8 s)
+[b3] verify-04 clean (0.4 s)
+[b3] verify-05 clean (1.0 s)
+[b3] verify-06 clean (1.7 s)
+[b3] verify-07 clean (4.9 s)
+[b3] copy-mc clean (0.8 s)
+[b3] patch-b5_PA clean (187.2 s)
+[b3] redump-b5_PA clean (175.5 s)
+[STOP] equiv-b5_PA: the tool exited 3: {"verdict": "FAIL", "out": "/pscratch/sd/j/josephrb/eav139-b3-p2/b5/out/equiv-b5_PA.json", "atime_changed": ["/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root"], "E1_rows_differing": 0, "E3_moved": 0, "E3_unexplained": 0}
+[b3] end 2026-12-11T22:09:40Z exit 11

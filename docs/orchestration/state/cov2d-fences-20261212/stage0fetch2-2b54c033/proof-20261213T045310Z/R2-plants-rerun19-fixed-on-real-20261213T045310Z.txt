@@ -1,0 +1,26 @@
+FULL PLANT RUN (--run): 537 plants
+JOBS-SNAPSHOT /Users/josephbailey/cov2d-ops/scratchpad-20261212/status-passes/status-20261212T224804Z/status.txt sha256 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured ['2026-12-12T22:48:16Z'] (the live-job list of EVERY fence run below)
+baseline rc=0 ['RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z CLEAR']
+OK   fail-closed: prot with 35 lines              rc=1
+TARGETED RERUN of 19 plant(s): ['live job reads bkg_dump while the BKG ITEM is broken', 'a3 dir rule gone', 'sender: a second path on the TOP line', 'R4 unlock epoch grep -q without -x (behaviour)', 'R4 unlock without sacct (behaviour)', 'R4 unlock accepts RUNNING (behaviour)', 'R4 unlock accepts two sacct rows (behaviour)', 'SLURM-ENV login drops SLURM_ (SLURM_CONF behaviour)', 'SLURM-ENV login drops SLURM_ (submit2 behaviour)', 'R4 unlock without the SACCT_ clearing (behaviour)', 'R4 unlock without the age test (behaviour)', 'R4 unlock without the age test (no-owner behaviour)', 'R4 unlock without the age test (empty-owner behaviour)', 'R4 an EMPTY owner not ownerless (behaviour)', 'R4 unlock skips the re-read (behaviour)', 'R4 unlock skips the re-read (mtime behaviour)', 'R4 unlock without the squeue-absent check (behaviour)', 'R5 --all dropped from sqall (behaviour)', 'R5 --all dropped from sqall (unlock behaviour)']
+OK   live job reads bkg_dump while the BKG ITEM is broken rc=1 gates=135 | want 'BKG ITEM broken AND live job 63052658'
+OK   a3 dir rule gone                             rc=1 gates=8 | want 'stage_tape.py: ... checked (0 x'
+OK   sender: a second path on the TOP line        rc=1 gates=8 | want 'send_stage0.sh:19 may read outside TOP'
+OK   R4 unlock epoch grep -q without -x (behaviour) rc=1 gates=3 | want "R4/R5 login probe unlock: epoch a prefix of the owner's"
+OK   R4 unlock without sacct (behaviour)          rc=1 gates=3 | want 'R4/R5 login probe unlock: job RUNNING in sacct'
+OK   R4 unlock accepts RUNNING (behaviour)        rc=1 gates=3 | want 'R4/R5 login probe unlock: job RUNNING in sacct'
+OK   R4 unlock accepts two sacct rows (behaviour) rc=1 gates=3 | want 'R4/R5 login probe unlock: two sacct rows'
+OK   SLURM-ENV login drops SLURM_ (SLURM_CONF behaviour) rc=1 gates=4 | want 'R4/R5 login probe unlock: SLURM_CONF exported (another cluster) hides a live job'
+OK   SLURM-ENV login drops SLURM_ (submit2 behaviour) rc=1 gates=4 | want 'R4/R5 login probe submit2: SLURM_CONF exported'
+OK   R4 unlock without the SACCT_ clearing (behaviour) rc=1 gates=3 | want 'R4/R5 login probe unlock: SACCT_/SQUEUE_ inherited are unset'
+OK   R4 unlock without the age test (behaviour)   rc=1 gates=3 | want 'R4/R5 login probe unlock: (b) no job named, epoch within 7200 s'
+OK   R4 unlock without the age test (no-owner behaviour) rc=1 gates=3 | want 'R4/R5 login probe unlock: (b) no owner file, mtime within 7200 s'
+OK   R4 unlock without the age test (empty-owner behaviour) rc=1 gates=3 | want 'R4/R5 login probe unlock: (b) an EMPTY owner file, mtime within 7200 s'
+OK   R4 an EMPTY owner not ownerless (behaviour)  rc=1 gates=3 | want 'R4/R5 login probe unlock: (b) an EMPTY owner file, old mtime'
+OK   R4 unlock skips the re-read (behaviour)      rc=1 gates=3 | want 'R4/R5 login probe unlock: re-read: the owner changes'
+OK   R4 unlock skips the re-read (mtime behaviour) rc=1 gates=3 | want 'R4/R5 login probe unlock: re-read: the lock mtime changes'
+OK   R4 unlock without the squeue-absent check (behaviour) rc=1 gates=3 | want 'R4/R5 login probe unlock: (a) the job terminal in sacct but shown by squeue --all only'
+OK   R5 --all dropped from sqall (behaviour)      rc=1 gates=3 | want 'R4/R5 login probe submit2: live job in a hidden partition'
+OK   R5 --all dropped from sqall (unlock behaviour) rc=1 gates=3 | want 'R4/R5 login probe unlock: live job in a hidden partition'
+plants: 19 (+1 fail-closed) | misses+baseline failures: 0
+RESULT: ALL PLANTS TRIPPED

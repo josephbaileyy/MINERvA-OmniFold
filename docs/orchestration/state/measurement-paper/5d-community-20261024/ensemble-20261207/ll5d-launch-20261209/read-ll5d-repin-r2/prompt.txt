@@ -1,0 +1,33 @@
+You are an independent second reader for a scientific-computing repository. Read-only. Everything you need is under ./pkt: the files at commit HEAD.txt, DELTA.diff (the change to the launch package since its last merged state, 80de62c7, excluding the two large generated tables, whose sizes are in DELTA.stat), and the wrapper modules this package calls (nd-unfolding/ensemble/...). Report in plain text.
+
+CONTEXT. docs/.../ll5d-launch-20261209/ is a NERSC launch package. A laptop launcher (connect_ll5d.sh) sends a login script (ll5d_login.sh). That script deploys a wrapper checkout and a blob-less sparse producer worktree at PRODUCER a4fde1d9 ("M'") under a fresh PW on pscratch, then submits Slurm arrays: first (held), then main, then repeat (aftercorr). Each job runs sbatch_ll5d.sh, then run_ll5d_launch.py --pass <preflight|first|main|repeat|debug>. The driver starts each member as an srun step of ll5d_step.py, which re-hashes cv.npz, chdirs to the deploy root and execs the wrapper; the driver then checks each product. Sets and routes:
+- validation (RS5, 5 members; must PASS before production): 3 on ens_ll5d_fix.py run --fix-validation, then fixval-check; 2 on route cbind.
+- rerun: 1,298 fixval members + 359 cbind members.
+- new: 3,900 members on route refree: ens_ll5d_fix.py run --reference-free (FixFreeMode), with a frozen roster (tables/new-roster.tsv), a frozen input manifest (tables/new-inputs.json), the array's directory census (made by the `first` pass), and C-SAMECODE from RS5's stat-1 fix validation: its RUN-*.done marker and its fixval-check JSON, both named in plan.json's validation_pass gate as `fix_validation`.
+- Route cbind (all 361) runs fixval/ens_ll5d_cbind.py run --class C (CBindMode, which allows exactly a three-file code delta between M'^1 and M'), checked by `cbind-check` with the member's one row of tables/rerun-manifest.tsv.
+New in this change:
+- the set-new code above;
+- the cbind wiring;
+- make_launch_tables gives cbind members their release class;
+- check_producer_commit at every pass (producer HEAD == M', tracked-clean, M'^1 present);
+- plan.json's per-set repeat_time_limit, and the reservation floor n_tasks*(TL+RTL)+FTL;
+- the set-new refusals removed from connect, login, job and refs;
+- verify_ll5d_class.py records fix_validation for set validation.
+
+KNOWN AND OUT OF SCOPE (do not report):
+- the wrapper modules' own correctness: ens_ll5d_cbind.py had its own HIGH reads, and ens_ll5d_fix.py / ens_capture.py are merged. Do report any MISMATCH between this package and their interfaces.
+- the rerun and new sets' plan fields are null until after RS5 (UNBOUND by design).
+- binding RS5's results into plan.json is a later PR.
+- mutant runs are in progress.
+- test_ll5d_scripts.py is macOS-only.
+
+QUESTIONS (answer each, cite file:line):
+1. Interfaces. Compare step_cmd (run_ll5d_launch.py) for routes refree and cbind with the wrappers' parsers: ens_capture.split_run_args, FREE_OPTS and CENSUS_OPTS, ens_ll5d_fix's reference-free path, and ens_ll5d_cbind.run_main. Do the tokens, required options, the `--` separator and the expect-sha options match exactly? Do member_checks' cbind-check flags match ens_ll5d_cbind.check_main? Would ll5d_step.py accept every command step_cmd builds, and only those?
+2. D03 (a). Is the roster's argv sha (ens_capture.argv_sha256 of the writer argv) independent of the deploy root and the PW for EVERY set-new member? Look for any writer-argv token other than --out that depends on the wrapper path, the PW or the task, and check whether make_launch_tables.new_roster computes exactly the argv that step_cmd later passes. Is any path in the member's command still relative after ll5d_step chdirs to the deploy root (e.g. --out, --cv, refs)?
+3. D03 (b). Can a set-new main or repeat member start without a passing census made by THIS PW's first step, still at its recorded sha256? Does the debug pass of set new also make the census first and refuse on failure?
+4. fix_validation. Do the driver (validation_gate) and the verifier (verify_ll5d_class.fix_validation) agree on task K, the done-marker path and the fixval JSON path? Is the purge gate applied to both files? Could a stale or second done marker be accepted?
+5. Route cbind deploy. Does check_producer_commit match CBindMode's own deploy rule (HEAD, a clean tracked tree, M'^1 present), given the sparse, blob-less, no-checkout producer worktree that ll5d_login.sh creates? Are there cases where our check passes but CBindMode refuses, or the reverse, that would waste a node-hour? Do the three allowance files (nd-unfolding/s5c_unfold.py, s5n_pseudo.py, s5c_pseudo.py) fall inside sparse-paths.txt / sparse-required.txt?
+6. repeat_time_limit. Do check_plan, the preflight output, ll5d_login.sh (the repeat sbatch -t and its job check) and plan.json agree? Is a null RTL refused wherever it matters?
+7. Coverage. Name any new behaviour in DELTA.diff that no test in test_ll5d_launch.py, test_ll5d_scripts.py, test_verify_ll5d_class.py or test_ll5d_sparse.py would catch if it broke.
+
+Give each finding a severity (BLOCKER / MAJOR / MINOR) and end with one verdict line: PASS, PASS WITH MINORS, or REVISE.

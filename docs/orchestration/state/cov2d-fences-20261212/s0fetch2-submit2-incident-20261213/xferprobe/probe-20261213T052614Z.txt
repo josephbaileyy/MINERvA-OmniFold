@@ -1,0 +1,11 @@
+local start 2026-12-13T05:26:21Z
+probe host=login29 utc=2026-12-13T05:26:25Z
+== with -C cron
+sbatch: Job 63101065 to start at 2027-01-12T21:54:27 a using 2 processors on nodes login28 in partition cron
+== rc 0
+== without -C
+sbatch: error: No architecture specified, cannot estimate job costs.
+allocation failure: Unspecified error
+== rc 1
+== end utc=2026-12-13T05:26:27Z
+ssh rc 0; local end 2026-12-13T05:26:27Z

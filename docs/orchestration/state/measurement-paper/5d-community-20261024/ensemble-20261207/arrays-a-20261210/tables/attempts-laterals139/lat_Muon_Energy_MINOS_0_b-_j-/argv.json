@@ -1,0 +1,23 @@
+[
+ "--npz",
+ "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz",
+ "--bkg",
+ "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
+ "--expect-npz-sha256",
+ "5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044",
+ "--expect-bkg-sha256",
+ "d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8",
+ "--config",
+ "R",
+ "--iters",
+ "5",
+ "--construction",
+ "data",
+ "--pairs=-:-",
+ "--tag",
+ "lat_Muon_Energy_MINOS_0",
+ "--threads",
+ "32",
+ "--out",
+ "$OUT/product"
+]

@@ -1,0 +1,3 @@
+blinding: 14 bound package files and the login snapshot name no .tape path
+gates passed: launcher 4a9dcb664dc9f717831a152305504383ce9fe779606ab1c86f9ddb8c8f623afe, mode submit, script 48283d8110a2ee0d717498f9df475bde72349e21eb6bcc7675257a90f236b0d2, token ACK-COV2D-LL5DRERUNSET-20261215T162817Z, AC, cert 34079s
+check-only: no connect made

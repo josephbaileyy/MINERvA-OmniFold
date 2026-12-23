@@ -1,0 +1,127 @@
+Read 3 (reads/read3-codex-school-fullgo-fixes-20261216, codex-school gpt-6.2-sol high, FAIL): dispositions.
+The review cap applies (DIR-RULING-T0-FULL-PRICING-20261216: one delta read; the director, 2026-12-16: no read 4). Each
+item is either fixed, with a STOP test and a mutant or test, or accepted with a reason and a KNOWN_ISSUES row.
+Code at 33e12851 (receipt run: test_reprice_t0_full 24 OK, test_t0_fleet 61 OK, mutants-run7.txt 11/11 killed).
+
+BLOCKER, the launcher accepts a passing full-go.txt for a receipt with no timing stamps: FIXED.
+  connect_fs4_t0.sh requires exactly 16 .start and 16 .end stamps directly under node-0/ and node-1/, and the reprice
+  record must name this receipt= and smoke_job= besides full-go.txt's blob, pass true inside gate, and the schema.
+  STOP test: test_t0_fleet.py Launcher.test_full_go_refusals, subtests "no timing stamps (read3 BLOCKER)" and
+  "7 stamps per node". Mutant: gostamps (drops the 16/16 check), KILLED by test_full_go_refusals in mutants-run7.txt.
+  Residual ACCEPTED (KNOWN_ISSUES 139): the launcher does not re-price, so a hand-written record naming the right blob
+  passes. The price check is reprice_t0_full.py --check at the repricing commit, carried in the full GO request.
+
+MAJOR 1, no timing files at all exited 3, not R1's 8: FIXED.
+  price() raises NoRate (exit 8, nothing written) when the stamps are not on both nodes, and for any row without a
+  finished pair. Test: test_reprice_t0_full.py test_a_smoke_row_without_an_end_has_no_rate_exit_8_and_nothing_written
+  (subtests: both C3 rows dropped, one row dropped, every row dropped; each asserts exit 8 and an empty --out-dir).
+
+MAJOR 2, the launcher and the tool disagreed on node paths (node-00/a.end; node-0/archive/.../STOP): FIXED.
+  Both now refuse any STOP or FAILED anywhere under log-smoke/ and any node-* name but node-0/ and node-1/, and both
+  take stamps only directly under those. Tests: test_t0_fleet "a node-00 directory", "a STOP deeper under a node",
+  "a node's STOP", "a node's FAILED"; test_reprice_t0_full test_a_node_directory_alias_refuses,
+  test_a_stop_deeper_under_a_node_refuses. Mutants: gonodestop and gonodedir, KILLED in mutants-run7.txt.
+
+MAJOR 3, --check could certify different bytes (CRLF; a working-tree record masking HEAD): FIXED.
+  --check compares bytes, read from HEAD when --out-dir is in a git checkout, and refuses an uncommitted change. Test:
+  test_reprice_t0_full test_a_passing_smoke_prices_and_writes_only_with_write (--check OK, then CHECK FAIL for an
+  edited full-go.txt, a CRLF full-go.txt, an edited record, and a CRLF record).
+
+MAJOR 4, the rounding test allowed the old per-node rounding: FIXED.
+  The record carries unrounded node values and total_node_h_raw. Test: test_total_and_max_are_rounded_up_after_summing
+  asserts total == ceil4(raw sum), max == ceil4(raw max), and that the fixture's node values are off the 1e-4 grid
+  (with per-node rounding the emitted values would sit on the grid and the first assertion would fail).
+
+MINOR, the readout can run past its 600 s reserve, so the charge can exceed the computed reserve: ACCEPTED
+  (KNOWN_ISSUES 140). The TimeLimit bounds the charge at 8 x 0:45 = 6.0 GPU node-h, and the window hold stays 6.0
+  (ops, 2026-12-16). Test: test_the_reserve_is_clamped_at_the_timelimits_6_0.
+
+Read 4 (reads/read4-codex-school-a2-20261217, codex-school gpt-6.2-sol high, UNSAFE): dispositions. All six are
+fixed in login_t0.sh, in the commit after 46ddcb55. quota_ok's awk is replaced by a Python parser ($NPY -I, the same
+interpreter pins_ok uses) on showquota's stdout file.
+- BLOCKER, floating point approves over quota (16-digit figures; 310 digits overflow to infinity): figures are now
+  bounded decimals (at most 6 integer digits and 4 decimals) in exact fractions, and the comparison is
+  100 * (used + NEED) <= 90 * quota in integers. Tests: "a 16-digit figure", "a 310-digit figure", "five decimals"
+  (test_the_quota_gate_refuses_before_any_sbatch). Mutant: qrange.
+- BLOCKER, malformed output passes (garbage|pscratch|..., the table on stderr alone, a NUL dropped by $(...)): stdout
+  goes to $T/showquota.out and stderr to its own file (printed, never parsed). The bytes must be printable ASCII or
+  newline, at most 64 KiB. The table's header must appear exactly once, and exactly one line may name pscratch; that
+  line must match every cell (name, two byte figures with units, a percent, two inode figures, a percent, the closing
+  bar). Each percent must agree with its own figures (one display unit each side). Tests: the read's garbage row, a
+  cell too many, no or two headers, NUL, non-ASCII, 64 KiB, two disagreeing percents, and
+  test_the_quota_gate_reads_stdout_only. Mutants: qstderr, qbytes, qhead, qcells, qagree, qbig, qunit.
+- MAJOR, equality rejected (1530 <= 1530 printed over): exact and inclusive now.
+  test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over covers inodes at equality in the smoke
+  (1.12K of 1.71K passes, 1.13K stops) and space at equality in the full mode (0MiB of 571MiB passes, 570MiB stops).
+  Mutant: qstrict.
+- MAJOR (pre-A2), readback passes on a failed scontrol or a doubled field: submit captures scontrol's exit, and each of
+  the seven fields must appear exactly once ("7/7"). Otherwise it cancels, rc 5. Test:
+  test_the_readback_needs_scontrols_rc_0_and_one_of_each_field (exit 42, Features=gpu&a100 Features=, a doubled
+  JobName, no Features). The A1 smoke's seven real lines, verbatim with ClusterFeatures beside them, pass. Mutants:
+  rbscrc, rbone.
+- MAJOR, the full mode is tested only by source text: test_full_stops_on_inodes_the_smoke_passes runs both modes at
+  8.98M of 10.00M inodes. The smoke submits (89.99%). The full mode STOPs 6 (90.01%) with no sbatch.
+  test_a_parser_that_prints_ok_and_fails_stops is the read's "prints ok, exits 2" case. Mutants: qfull, qpyrc.
+- MINOR, bash -e dependence: both command substitutions are now "if x=$(...); then rc=0; else rc=$?; fi".
+Premise not shown by a real capture, disclosed: every committed showquota receipt was captured 2>&1, so no receipt
+shows which stream the table goes to. If the real table went to stderr, the smoke would STOP 6 before any sbatch. That
+fails closed and costs the window, never a job.
+
+Read 5 (reads/read5-codex-school-a2-fix-20261217, codex-school gpt-6.2-sol high, UNSAFE): dispositions, in the commit
+after 35d44426. Folded in at the same time, from the director (2026-12-17): showquota is read 2>&1, the form every
+committed receipt shows, under the same strict rules. That replaces read 4's stdout-only premise, which no capture
+proved. Read 5 had noted that its replay could not tell which stream showquota uses.
+- BLOCKER, readback field counting (a tab-joined "ClusterFeatures=x<TAB>Features=wrong", Features only on stderr, a NUL
+  dropped by $(...)): scontrol's stdout alone goes to $T/scontrol.out, stderr to its own file (printed, never parsed).
+  The A1 smoke read the readback through a pipe, so stdout is proven. A Python parser requires printable ASCII or
+  newline, at most 64 KiB, splits on whitespace (only space and newline can remain, the A1 receipt's form), and needs
+  each of the seven keys exactly once. Its exit is part of the match. Tests: the three read-5 cases and "No job, exit
+  42" (test_the_readback_needs_scontrols_rc_0_and_one_of_each_field). Mutants: rbstdout, rbbytes, rbone, rbscrc.
+- BLOCKER, the quota row and header could come from different parts of the output; a banner naming pscratch refused:
+  the parser now needs ONE table. That is a border line, the header, a border line, rows that each match every cell
+  (any filesystem name), and a closing border. Any line starting with | or + outside it STOPs. The row is counted by its
+  filesystem cell inside the table, so a banner naming pscratch passes. Tests: the row moved above the table, a row
+  copied after it, no closing border, no border above the header, a malformed home row; the banner, the table on
+  stderr alone, and a warning line beside it pass (test_the_quota_gate_reads_showquotas_combined_output). Mutants:
+  qoutside, qclose, qborder, qhead, qcells.
+- MAJOR, bash -e could skip scancel: every status in submit and quota_ok is taken in an if (sbatch, scontrol, the
+  parser, squeue, scancel), and the logging is guarded. test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5
+  runs the login under bash -e: a passing smoke with squeue failing, scontrol exit 42 (cancelled), a failed scancel
+  ("may still be queued"), and a failed showquota (STOP 6, no sbatch). Mutant: rbscancele.
+- MINOR, percent agreement is loose: accepted as designed. It checks that the columns are consistent, not the
+  producer's precision; the 90% decision uses the adjusted amounts. No receipt shows showquota's rounding rule, so the
+  band allows one unit on each of the three values (rounding and truncation producers both pass). Its exact edges on
+  the real row are tested: 88.5% and 88.8% pass, 88.4% and 88.9% STOP. Two decimals in a percent STOP (grammar
+  follows the receipt).
+- MINOR, logging before STOP and the 64 KiB bound: the parser reads at most 64 KiB + 1 byte, the preview is
+  head -c 65536, and both previews end in "|| true". A failed capture is reported as "showquota exited N" (STOP 6).
+- MINOR, three mutant kills were not behavioural: qpyrc is now a valid if (rc forced 0). qcells drops only the end
+  anchor, keeping the groups. qunit also falls back to 1 in the unit map, with a fixture of unknown units on both sides
+  whose percent agrees. New case: a NUL on an unrelated line (qbytes).
+
+Read 6 (reads/read6-codex-school-a2-fix2-20261217, codex-school gpt-6.2-sol high, UNSAFE): dispositions, in the commit
+after 08e389b5. The director's review cap (2026-12-17): read 6 is the LAST read on A2. A BLOCKER is fixed with a STOP
+test and a mutant, with no further read; a MAJOR or MINOR is fixed or gets a KI row.
+- BLOCKER, an indented second table or stray row is not seen: table-shaped means | or + after any leading spaces,
+  outside the one table. STOP tests: "an indented copy of the table with other pscratch figures", "an indented stray
+  pscratch row" (STOP 6, no sbatch). Mutant: qindent.
+- BLOCKER, a 2>&1 capture lets a stderr write splice into a stdout cell (19.00TiB | 20.00TiB | 95% read as
+  200.00TiB | 9.5%): stdout and stderr are captured to separate files and never merged. The director's requirement
+  (the receipts were 2>&1, so a table on stderr alone must pass) still holds. The table must be on exactly one
+  stream; the other may carry only non-table lines. STOP tests in
+  test_the_quota_gate_reads_the_table_from_either_stream_never_merged: the read's splice, written in that order to
+  both streams, STOPs at space 95.10% with no sbatch; the table on both streams STOPs. The table on stderr alone, a
+  warning on stderr, and a banner still pass. Mutants: qmerge (2>&1 again; the splice then submits), qboth, qstderr.
+- MAJOR, readback extraction (an unguarded sed under bash -e; a sed that exits 2): FIXED. The parser writes the seven
+  values to its own file only when every key appears exactly once. Bash reads them with read builtins inside the if, so
+  no external command and no errexit exit stand between the parser and scancel. Mutants: rbone (a doubled key
+  accepted), rbscrc.
+- MAJOR, an inherited BASHOPTS=nocasematch makes the matches case-blind: FIXED. `shopt -u nocasematch nocaseglob` runs
+  at the top. Test: test_an_inherited_nocasematch_cannot_make_the_readback_case_blind (QOS=GPU_DEBUG and
+  Features=GPU&A100 cancel). Mutant: nocase.
+- MAJOR, sbatch printing two ids (one per stream) STOPs without cancelling either: KI-146. Not fixed: no receipt shows
+  which stream sbatch prints its id on, and a stdout-only capture would leave a real job uncancelled if it is stderr.
+- MINOR, closed stdout under bash -e turns a STOP's status into 1: KI-147. Neither condition holds on the launch path.
+- MINOR, four mutant fixtures: qborder now meets a banner in place of the top border; qclose meets a table with no
+  closing border and no final newline; qunit meets an unknown used unit at 0.0% against a known quota (its fallback
+  passes it); qhead is a two-header case, which the original refuses as "no single header line".

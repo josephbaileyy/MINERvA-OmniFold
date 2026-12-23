@@ -1,0 +1,21 @@
+start 2026-12-12T01:03:26Z head f25a40b298ffb2f04345afaf1e704e5e99cb0d63 python Python 3.12.2
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py :: 62 passed in 157.31s (0:02:37)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py :: 96 passed in 5.50s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_equiv.py :: 47 passed in 0.64s
+RC 1 docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py :: 2 errors in 0.10s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_fd_ct_check_v2.py :: 67 passed in 4.73s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_make_config_b3.py :: 10 passed in 0.10s
+RC 1 docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py :: 7 errors in 0.11s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py :: 24 passed in 73.43s (0:01:13)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_uc.py :: 29 passed in 142.14s (0:02:22)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_bkg_rebind.py :: 12 passed in 0.16s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_u1_job.py :: 30 passed in 1.73s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py :: 7 passed in 203.10s (0:03:23)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1c.py :: 18 passed in 95.53s (0:01:35)
+SUITES bad=1 end 2026-12-12T01:14:59Z
+MUTANTS rc=1 end 2026-12-12T01:20:56Z
+TEMPLATE-MUTANTS done 2026-12-12T01:21:01Z
+equiv:REV2_REFUSAL_ATIME_DROPPED: killed (test_a_refusal_after_a_read_keeps_its_atime_evidence FAIL)
+equiv:REV2_REFUSED_LINE_OFF: killed (test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr FAIL)
+equiv:REV2_DUNDER_FLUSH_OFF: killed (test_a_replaced_sys_stdout_still_gets_only_the_json FAIL)
+mutants: 108/109 killed

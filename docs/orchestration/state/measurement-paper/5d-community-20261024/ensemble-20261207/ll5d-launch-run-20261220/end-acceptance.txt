@@ -1,0 +1,32 @@
+LL5D set new, FINAL class verdict: PASS (ens-build lane (Claude), 2026-12-22T03:40Z). Counts only: no member is named here.
+
+This replaces the FAIL of 12-19 (../ll5d-launch-run-20261218/end-acceptance.txt), which had 12 failed checks, all in tasks
+320, 364 and 751. Those three tasks ran again on 12-20, and that run supplies them here.
+
+Both fetches were already committed. Nothing was run on NERSC for this verdict.
+
+Verifier: ../ll5d-launch-20261209/verify_ll5d_class.py, sha256 840ee4937c5c180b5e6bd8a23396c39731074c8d273a86a98598714823d0eb6f, as on main.
+  It includes the argv check of DIR-RULING-LL5D-ARGV-1219: every attempt, main and repeat, in both runs, must have run
+  exactly the command that the driver builds for its table row.
+Inputs:
+  --set new
+  --fetch       ../ll5d-launch-run-20261218/fetch-20261219T012157Z/s.out
+                85288f91da1e76e568aebcaa9258960f4e1de9ae99203c1322bec41f2a5234f9
+  --supplement  fetch-20261220T035122Z/s.out
+                2e166dbecac8c1bf819b552501d07b3715d46bac905a892282b7a9396dca7499
+  --supplement-tasks 320,364,751
+  --table       2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0
+                made again by make_launch_tables.py with --commit e77865b43cd7e83240116ea1078e79eaa4c8567a and
+                --producer a4fde1d9cae498d39161dd0478de95258db36c69. The five digests in tables/SHA256SUMS matched.
+  --plan        9a920854e9f42589cc1baa435eaf9d5789f5b63e7c85f44f35d6b2f7190bb908 (plan.json)
+
+Result: rc 0, {"verdict": "PASS", "failed": 0}
+  tasks 975, members 3900, failed checks 0.
+  The supplement replaced 12 failed checks of the first run: main/320 3, repeat/320 1, main/364 3, repeat/364 1, repeat/751 4.
+  Their cause is KNOWN_ISSUES 132.
+
+The verifier's own output, verdict.json, has sha256 ac7634de7afca29520dcadb175cf13500ae5a5719986b5f7b6f2445c6a87fa2c. It names
+members in the list of replaced checks, so it is not committed. The inputs above reproduce it.
+
+Scope: the class ran completely, with the right code and the right commands. It says nothing about what the members' values
+mean, and it authorizes no use of them.

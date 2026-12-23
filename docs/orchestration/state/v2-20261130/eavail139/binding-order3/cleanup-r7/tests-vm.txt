@@ -1,0 +1,16 @@
+ok dry rc=0 :: DRY OK
+STAGE-PASS.txt deploy eav139_order3.sbatch inputs.json staged 
+ok run rc=0 :: RUN OK
+STAGE-PASS.txt staged 
+staged-fingerprint-before b7769e820bcb3404c7c82d28ba127621e8c754658ee794882cecf2b531d352fd
+staged-fingerprint-after b7769e820bcb3404c7c82d28ba127621e8c754658ee794882cecf2b531d352fd
+symlink run rc=7 :: REMOTE-REFUSED: deploy missing or a symlink
+symlink target intact
+badsha run rc=7 :: REMOTE-REFUSED: the sbatch sha256 is 7f8b1dfc466b6249f06cbe55c9174df2578e7754da793fded244ef5cba2a38f1
+STAGE-PASS.txt deploy eav139_order3.sbatch inputs.json staged 
+nomark run rc=7 :: REMOTE-REFUSED: STAGE-PASS.txt is not the stage's marker
+deploy eav139_order3.sbatch inputs.json staged 
+nostaged run rc=7 :: REMOTE-REFUSED: staged/ missing or a symlink
+badhead run rc=7 :: REMOTE-REFUSED: deploy HEAD is 07a2ec633a0253a7d38b47c6c8ccd30619081d77, not M
+badmode delete rc=7 :: REMOTE-REFUSED: mode delete
+STAGE-PASS.txt deploy eav139_order3.sbatch inputs.json staged 

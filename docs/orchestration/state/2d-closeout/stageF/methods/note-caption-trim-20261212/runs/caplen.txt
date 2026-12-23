@@ -1,0 +1,7 @@
+# caplen.py (sha256 5cb8124ad558460930b957faf44af1e5421a14da1a414d3e53c5b3c0d080c1d1): caption word counts in file order
+# before: main f0fdc911
+sec5_xsec.tex [164, 83, 50, 90, 119, 209, 39]
+sec3_strategy.tex [129, 50, 120]
+# after: this branch
+sec5_xsec.tex [105, 68, 50, 78, 77, 104, 39]
+sec3_strategy.tex [129, 50, 93]

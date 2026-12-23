@@ -1,0 +1,429 @@
+{
+ "definition": {
+  "note": "the bytes parsed are checked against this digest at each use",
+  "path": "/Users/josephbailey/lr-wt-spec4t1/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+ },
+ "failed": [
+  "m1-float64"
+ ],
+ "kind": "A",
+ "manifest": {
+  "path": "/Users/josephbailey/lr-wt-spec4t1/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/control-manifest-A.tsv",
+  "sha256": "954a0e172f1c6b557c89b9981e40c4446a607bbd167501f7e265d40d922de78e"
+ },
+ "members": {
+  "m1-float32": {
+   "checks": {
+    "C-LINK side": {
+     "pass": true,
+     "product_identity_sha256": "e6d9434ee87ac5105be3e346ee5b83143d4d41f583da29568faa9715a52c0f6b"
+    },
+    "CELLS-16 rows vs product": {
+     "max_rel": 2.4424906541753444e-15,
+     "n_nonzero": 16,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "CELLS-16 side vs product": {
+     "max_rel": 2.4424906541753444e-15,
+     "n_nonzero": 16,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "FINE-CELLS side vs product": {
+     "max_rel": 2.0650148258027912e-14,
+     "n_nonzero": 10510,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "FINE-INDEX": {
+     "differ": 0,
+     "pass": true,
+     "rows": 32849103
+    },
+    "IDENTITY column": {
+     "fields": {
+      "definition": true,
+      "dtype": true,
+      "entry_sha256": true,
+      "input_npz_sha256": true,
+      "n_rows": true,
+      "product_identity_sha256": true,
+      "side_definition": true,
+      "side_input_npz_sha256": true,
+      "side_table_sha256": true,
+      "table_edges_sha256": true,
+      "table_entry_sha256": true,
+      "table_n_rows": true
+     },
+     "pass": true
+    },
+    "PUBLISHED-2D rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 205,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "PUBLISHED-5D rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 10507,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "UNION-ROWS rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 12401,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "inputs": {
+    "column": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m1-float32/product/ensemble-columns/data_b1_j101.w.npz",
+     "sha256": "448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8"
+    },
+    "definition": {
+     "path": "/Users/josephbailey/lr-wt-spec4t1/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+     "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+    },
+    "product": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m1-float32/product/data_b1_j101.npz",
+     "sha256": "769563c70cd4c40deb241190f451e99888b61c83e1702d4f5fd876aec3a2ed6b"
+    },
+    "side": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m1-float32/product/ensemble-union/data_b1_j101.union.npz",
+     "sha256": "5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada"
+    },
+    "table": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/table/of_inputs_5d.table.npz",
+     "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+    }
+   },
+   "pass": true,
+   "schema": "ensemble-second-reader/1",
+   "scope": "rows"
+  },
+  "m1-float64": {
+   "pass": false,
+   "refused": "Refused: its product identity e6d9434ee87ac5105be3e346ee5b83143d4d41f583da29568faa9715a52c0f6b is also member m1-float32's"
+  },
+  "m2-float32": {
+   "checks": {
+    "C-LINK side": {
+     "pass": true,
+     "product_identity_sha256": "470ab2db64c61a04dbabd49a61ed02ed54929feeb4f8fc2dafaf9667d9d710b6"
+    },
+    "CELLS-16 rows vs product": {
+     "max_rel": 1.7763568394002505e-15,
+     "n_nonzero": 16,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "CELLS-16 side vs product": {
+     "max_rel": 1.7763568394002505e-15,
+     "n_nonzero": 16,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "FINE-CELLS side vs product": {
+     "max_rel": 2.2648549702353193e-14,
+     "n_nonzero": 10694,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "FINE-INDEX": {
+     "differ": 0,
+     "pass": true,
+     "rows": 32849103
+    },
+    "IDENTITY column": {
+     "fields": {
+      "definition": true,
+      "dtype": true,
+      "entry_sha256": true,
+      "input_npz_sha256": true,
+      "n_rows": true,
+      "product_identity_sha256": true,
+      "side_definition": true,
+      "side_input_npz_sha256": true,
+      "side_table_sha256": true,
+      "table_edges_sha256": true,
+      "table_entry_sha256": true,
+      "table_n_rows": true
+     },
+     "pass": true
+    },
+    "PUBLISHED-2D rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 205,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "PUBLISHED-5D rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 10697,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "UNION-ROWS rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 12681,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "inputs": {
+    "column": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m2-float32/product/ensemble-columns/S1_2p2h_0.w.npz",
+     "sha256": "ec5b27286d882c52de21bd86667e428ab2fffef9a7016d66cda2ab7050b1bb64"
+    },
+    "definition": {
+     "path": "/Users/josephbailey/lr-wt-spec4t1/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+     "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+    },
+    "product": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m2-float32/product/S1_2p2h_0.npz",
+     "sha256": "2caf55cb9e68f2df456758074a3febb9fc9eca3f4df4951df46e6c86a476dba5"
+    },
+    "side": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m2-float32/product/ensemble-union/S1_2p2h_0.union.npz",
+     "sha256": "a0e070e38687e097ef97fc1d54bc536ccdab75a08bacaca4ac3419d3180ef919"
+    },
+    "table": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/table/of_inputs_5d.table.npz",
+     "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+    }
+   },
+   "pass": true,
+   "schema": "ensemble-second-reader/1",
+   "scope": "rows"
+  },
+  "m3-float32": {
+   "checks": {
+    "C-LINK side": {
+     "pass": true,
+     "product_identity_sha256": "a4149f2f01e80eed5d97ce14eab26f3a1957fd1cc9f3346f70b2ec96c115032f"
+    },
+    "CELLS-16 rows vs product": {
+     "max_rel": 1.7763568394002505e-15,
+     "n_nonzero": 16,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "CELLS-16 side vs product": {
+     "max_rel": 1.7763568394002505e-15,
+     "n_nonzero": 16,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "FINE-CELLS side vs product": {
+     "max_rel": 2.020605904817785e-14,
+     "n_nonzero": 10694,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "FINE-INDEX": {
+     "differ": 0,
+     "pass": true,
+     "rows": 32849103
+    },
+    "IDENTITY column": {
+     "fields": {
+      "definition": true,
+      "dtype": true,
+      "entry_sha256": true,
+      "input_npz_sha256": true,
+      "n_rows": true,
+      "product_identity_sha256": true,
+      "side_definition": true,
+      "side_input_npz_sha256": true,
+      "side_table_sha256": true,
+      "table_edges_sha256": true,
+      "table_entry_sha256": true,
+      "table_n_rows": true
+     },
+     "pass": true
+    },
+    "PUBLISHED-2D rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 205,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "PUBLISHED-5D rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 10697,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "UNION-ROWS rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 12681,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "inputs": {
+    "column": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m3-float32/product/ensemble-columns/S1_Flux_0.w.npz",
+     "sha256": "bc9eb8f7ac3000ac4beca89094199f767c6474ee9d39dd3479ead873525777b6"
+    },
+    "definition": {
+     "path": "/Users/josephbailey/lr-wt-spec4t1/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+     "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+    },
+    "product": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m3-float32/product/S1_Flux_0.npz",
+     "sha256": "abab53ba34f61a4f567e7704b8400fe5bacea6538fb4c5f0247f175b7506489d"
+    },
+    "side": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m3-float32/product/ensemble-union/S1_Flux_0.union.npz",
+     "sha256": "bdcab57abf93ac409bd26a7f67ee43e9c3098beee24a73b5e9d8ec1941578c72"
+    },
+    "table": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/table/of_inputs_5d.table.npz",
+     "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+    }
+   },
+   "pass": true,
+   "schema": "ensemble-second-reader/1",
+   "scope": "rows"
+  },
+  "m4-float32": {
+   "checks": {
+    "C-LINK side": {
+     "pass": true,
+     "product_identity_sha256": "debca6b69b12bc780102691e0c628c3db1eca00861798b9da5d5f8289898fa7c"
+    },
+    "CELLS-16 rows vs product": {
+     "max_rel": 3.6637359812630166e-15,
+     "n_nonzero": 16,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "CELLS-16 side vs product": {
+     "max_rel": 3.6637359812630166e-15,
+     "n_nonzero": 16,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "FINE-CELLS side vs product": {
+     "max_rel": 2.2648549702353193e-14,
+     "n_nonzero": 10694,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "FINE-INDEX": {
+     "differ": 0,
+     "pass": true,
+     "rows": 32849103
+    },
+    "IDENTITY column": {
+     "fields": {
+      "definition": true,
+      "dtype": true,
+      "entry_sha256": true,
+      "input_npz_sha256": true,
+      "n_rows": true,
+      "product_identity_sha256": true,
+      "side_definition": true,
+      "side_input_npz_sha256": true,
+      "side_table_sha256": true,
+      "table_edges_sha256": true,
+      "table_entry_sha256": true,
+      "table_n_rows": true
+     },
+     "pass": true
+    },
+    "PUBLISHED-2D rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 205,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "PUBLISHED-5D rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 10697,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "UNION-ROWS rows vs side": {
+     "max_rel": 0.0,
+     "n_nonzero": 12681,
+     "nonzero_where_reference_is_zero": 0,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "inputs": {
+    "column": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m4-float32/product/ensemble-columns/S1_MinosEfficiency_0.w.npz",
+     "sha256": "9973b2056a1fb6b272b616efe9e3491e2cdaa64ce47cd5b2a17d9582258876f4"
+    },
+    "definition": {
+     "path": "/Users/josephbailey/lr-wt-spec4t1/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+     "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+    },
+    "product": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m4-float32/product/S1_MinosEfficiency_0.npz",
+     "sha256": "c73cd3e42a65d8ddb5ed518c91f96a3188f7906363984257804d9da641600a2a"
+    },
+    "side": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/m4-float32/product/ensemble-union/S1_MinosEfficiency_0.union.npz",
+     "sha256": "41be3a83885646f7aa38c89594bd23ceec4b36eec79fafa7f960b0ff9cadca27"
+    },
+    "table": {
+     "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/table/of_inputs_5d.table.npz",
+     "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+    }
+   },
+   "pass": true,
+   "schema": "ensemble-second-reader/1",
+   "scope": "rows"
+  }
+ },
+ "n_members": 5,
+ "pass": false,
+ "root": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z",
+ "schema": "ensemble-second-reader/1 class",
+ "scopes": {
+  "rows": 4,
+  "side-only": 0
+ },
+ "tables": [
+  {
+   "fine_index": {
+    "differ": 0,
+    "pass": true,
+    "rows": 32849103
+   },
+   "path": "/Users/josephbailey/lr-data/s72-control-20261211T033212Z/table/of_inputs_5d.table.npz",
+   "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+  }
+ ],
+ "values": "omitted (--verdicts-only)"
+}

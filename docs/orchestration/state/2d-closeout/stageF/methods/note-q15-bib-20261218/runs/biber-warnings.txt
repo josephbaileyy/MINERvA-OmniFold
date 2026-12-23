@@ -1,0 +1,8 @@
+before main_note: 2 WARN lines
+Biber.pm:131> WARN - Duplicate entry key: 'H1:2024mox' in file 'publication.bib', skipping ...
+Biber.pm:133> INFO - WARNINGS: 1
+before main_records: 2 WARN lines
+Biber.pm:131> WARN - Duplicate entry key: 'H1:2024mox' in file 'publication.bib', skipping ...
+Biber.pm:133> INFO - WARNINGS: 1
+after main_note: 0 WARN lines
+after main_records: 0 WARN lines

@@ -1,0 +1,42 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 63683e1d03a3331f43fb058a607cb1997574db0b :: mirror committed :: copy skips 0 :: live skips 0
+rev 63683e1d03a3331f43fb058a607cb1997574db0b
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED FV-route-unchecked [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_seeds_table_is_checked_as_a_fix_validation (__main__.CommittedTable.test_the_seeds_table_is_checked_as_a_fix_validation)
+KILLED L2-cmd-ref-absolute-always [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_the_cmd_runs_the_checked_reference_argv_and_producer (__main__.CommittedTable.test_the_cmd_runs_the_checked_reference_argv_and_producer)
+KILLED CR139-cmd-ref-139-ignored [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_the_read_check_covers_every_table_step (__main__.Cresp139Table.test_the_read_check_covers_every_table_step)
+KILLED SA139-head-off [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED SA139-pending-dropped [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='periods139r')
+KILLED SA139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='setA139')
+KILLED L139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='laterals139')
+KILLED P139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='periods139')
+KILLED SD139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='seeds139')
+KILLED P139R-staged-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_refusals (__main__.Driver.test_refusals) [the reference elsewhere, coherently]
+KILLED P139R-staged-unreceipted-ok [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_refusals (__main__.Driver.test_refusals) [the reference not receipted]
+KILLED P139R-validation-route-plain [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED P139R-rerun-route-plain [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED P139R-roster-all [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED P139R-chk-off [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again) [arrays-a-periods139.json]
+KILLED P139R-chk-producer-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [the unfixed producer]
+KILLED P139R-chk-done-form-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [a setA marker]
+KILLED P139R-chk-marker-pw-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [another PW's marker]
+KILLED P139R-chk-marker-sha-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [another marker digest]
+KILLED P139R-chk-code-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [the unfixed code everywhere]
+KILLED P139R-chk-members-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [an option on every member]
+SURVIVED P139R-chk-tables-any [run_arrays_a.py]: no new failure
+KILLED P139R-rerun-old-marker [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_another_producer_reference_or_periods139_table_refuses (__main__.Rerun.test_another_producer_reference_or_periods139_table_refuses)
+KILLED P139R-rerun-table-of-the-central [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED P139R-plan-reserves-more [plan.json]: tests/test_periods_fix.py: FAIL: test_the_plans_reserve_no_more_than_the_batches_code_counts (__main__.Rerun.test_the_plans_reserve_no_more_than_the_batches_code_counts)
+KILLED P139R-superseded-runs [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_superseded_class_never_runs_again (__main__.DebugPwIsolation.test_a_superseded_class_never_runs_again) [debug]
+KILLED P139R-chk-fix-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones (__main__.Rerun.test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones) [another fix record]
+KILLED P139R-chk-source-unchecked [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again) [arrays-a-periods139.json]
+KILLED P139R-chk-validation-table-unchecked [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again) [arrays-a-periodsfix.json]
+KILLED P139R-chk-fetch-path-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones (__main__.Rerun.test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones) [a fetch at another path]
+KILLED P139R-chk-shared-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones (__main__.Rerun.test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones) [another fence]
+controls survived 3 of 3; killed 30 of 31; expected survivors 0
+mutfast: 34 of 34 mutant calls (an INVALID pattern makes none); UNDECIDED none

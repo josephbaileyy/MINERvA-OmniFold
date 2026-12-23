@@ -1,0 +1,161 @@
+Dispositions of the CRITICAL read 1 (codex-school, gpt-6.2-sol high) of the F0 pre-verdict gate at 34aa201e.
+Verdict NO SIGN-OFF: 12 BLOCKER, 4 MAJOR. All 16 ACCEPTED. 1-15 are fixed in the commit that adds this file (gate rev 2,
+fetch_f0.sh rev 2). 16 is fixed on the gate's side; the consumer's side belongs to fs4 (director's ruling 2, 2026-12-19).
+Numbering follows the report. Tests: gates/test_f0_preverdict.py (111) and launch/tests/test_f0_connect.py (50).
+Mutants: gates/mutants_f0_preverdict.py (V1-V85) and launch/tests/mutants_f0_connect.py (F7-F13, F26-F30).
+The mutant runs at this head are NOT yet done. They need an ops slot; their receipts will go under mutant-runs/.
+Full run f0-rev2-mut-2 (VM, 37fd34e5, END 04:56:20Z): BASELINE rc=0 OK, killed 76/85. All 9 survivors were test gaps
+in this rewrite, not equivalent mutants; each now has a killing test:
+  V3   members-table pin: the scratch repo had no git objects, so the commit-presence refusal stood in for the pin's;
+       the test now gives it the objects and asserts the pin's own message
+  V10  bound twice: the test was dropped in the rewrite; FetchParser.test_a_member_bound_twice asserts the cause
+  V12  job pair: verdict-redundant inside R-JOB (the base row's name check also fails); killed on R-JOB's stated cause,
+       FetchParser.test_a_bound_job_that_is_not_a_submitted_pair
+  V37 V38 V42 V44  mode, class, unexpected products, refused absent: Types.test_each_run_field (every R-RUN field)
+  V73 V74  file grammar and run-record owner (rev-2 fixes, finding 9/11): the test put the extra FILE after the v2 line,
+       so the out-of-order rule caught it first; each extra FILE now sits in its own phase with a consistent MANIFEST row
+These 9, with V84 V86 V87, are re-run at the final head under an ops slot.
+
+The fixture (finding 15) is built from the PRODUCER's forms, not from the gate. "only_fail" means the member fails
+exactly that one criterion and the overall verdict is FAIL. GOOD is the positive control: VERDICT PASS 222/222.
+
+1  BLOCKER  R-ARGV split at the last --
+   fix: writer_argv() takes everything after the FIRST -- (ens_capture.split_run_args, rest.index("--"))
+   tests: Argv.test_s5n_has_two_separators, test_last_separator_split_fails (only_fail R-ARGV),
+          test_unsubstituted_out_fails, test_other_input_digest_fails; Pins.test_split_is_at_the_first_separator
+   mutants: V45 (last separator), V39 (argv unchecked)
+2  BLOCKER  R-CODE accepts an unbound guard
+   fix: code_ok(): code_sha256 holds ens_capture.py, ensemble_common.py and the wrapper at their git blobs at the
+        deploy M. code_guard is exactly {pass, rows}, with exactly one row of code_guard's five keys. That row's
+        reference is the member's --code-reference (its staged reference). It passes with differ {} and a non-empty
+        file map, and n_files is an int equal to the map's size. Each file is the unique tracked blob of its basename
+        at the member's pkey producer commit, at that digest. The gate refuses (rc 2) when M or a producer commit is
+        missing from the object store.
+   behaviour change: a missing M or producer commit object was a FAIL (R-CODE, every member); it is now REFUSED, rc 2,
+        no verdict (the director agreed, 2026-12-19). The docstring already said so; the code now matches.
+   tests: Code.* (other reference, digest, untracked basename, a file at another producer's digest with its control,
+          8 guard forms, code_sha256 not at M), Refusals.test_no_deploy_or_producer_commit_refuses,
+          Pins.test_guard_row_keys_are_code_guards
+   mutants: V41 V47 V48 V49 V50 V51 V85
+3  BLOCKER  the side npz, .done and SHA256SUMS were unbound
+   fix: R-PRODUCT requires the side row's product, product_sha256, side name and side_sha256 to equal the MANIFEST
+        digests. New R-DONE requires the printed done marker to be exactly ensemble-capture/1 PASS of {product, side,
+        record} at their MANIFEST digests. It must name the SHA256SUMS at its digest and the run record, and the
+        SHA256SUMS must be exactly finish_run's three sorted lines. R-MANIFEST requires every out-dir file at a sha256.
+   tests: Done.* (definition-139 digests planted in the done marker, in the SHA256SUMS, consistently in both, in the
+          side npz row, and in the product everywhere, which C-BIND catches; 7 done fields; 4 sums forms; the side row;
+          definition 139 in the record; a missing or hard-linked done or sums)
+   mutants: V40 V52 V53 V54 V55 V56
+4  BLOCKER  a correct argv passed with failed input evidence
+   fix: new R-INPUT. census.json (the submit's census) holds every path f0_gates.census_check checks, at the table's
+        digests. The summary's census_files is that count. The run record's input_check and inputs_after are both
+        exactly the reproduction mode's {"pass": true, "mode": "reproduction"}.
+   tests: Input.test_input_checks (6 cases, argv correct), test_census_files_count
+   mutants: V57 V58 V59
+5  BLOCKER  path_content was not tied to the argv
+   fix: path_content_ok(). A field is "absent in both" exactly when the writer argv does not name its option. A
+        present field has saved_path == remade_path == the argv value, at one digest equal to the member's read of
+        that path.
+   tests: PathContent.* (pvl ratio at another path with the same digest, s5p alternative present without its option,
+          hypothesis absent although named, other digest, extra or missing field, saved or remade path differs)
+   mutants: V32 V33 V34 V46 V60
+6  BLOCKER  partial and mistyped JSON passed
+   fix: is_int() (type is int, never bool or float) for every count and rc. Exact key sets: the rerun doc and row,
+        the arrays per writer, the done marker, the guard row, the log result line per writer, the ens_ and rerun
+        lines, the summary. Every list has its exact length before any element is read. The job must be resolved.
+   tests: Types.* (record ints, complete counts, null added to a one-row list, rerun types including an unrecognized
+          array key, log types, records that are not strict JSON)
+   mutants: V29 V61 V62 V69
+7  BLOCKER  incomplete sacct steps and pack ownership passed
+   fix: R-JOB requires the sacct rows to be exactly {job, .batch, .extern, .0 .. .(packed-1)}, unique, all
+        COMPLETED 0:0, with the base row named the job. R-FETCH requires the rows to be exactly the bound jobs'.
+        R-ROSTER requires each bound job's members (in order), M, producer commit and pool to be its
+        logs/sbatch-lines.txt line's, and its job/jobs.tsv row to be the members' (class, pkey).
+   tests: Sacct.* (a missing member step fails both members, an extra step, a row of an unbound job, a failed step,
+          another base name, members swapped between jobs, another pkey in jobs.tsv, another M in an sbatch line)
+   mutants: V13 V43 V63 V64 V65 V66
+8  BLOCKER  R-STATUS accepted any timestamp; R-LOG's form was loose
+   fix: R-STATUS is exactly "rc=0 end=<time>Z\n", and the time must parse (strptime). R-LOG requires exactly four
+        strict JSON objects in the forms of finding 6.
+   tests: StatusLog.* (rc 1, Feb 30, hour 25, trailing text, no newline; an extra or unrelated JSON line, rerun FAIL,
+          an extra key, complete 0/1, a duplicate key; another out dir)
+   mutants: V14 V15 V16 V17 V18 V19 V67 V68
+9  BLOCKER  the fetch parser was not structure-strict
+   fix: parse_fetch() is phase-ordered: host, jobids, bound, sacct, FILEs, run-record FILEs, RUN RECORDS, MANIFEST,
+        end. A line out of order, an unparsed line, text after the end, a short FILE section, a missing sacct header,
+        a MANIFEST row given twice or a non-UTF-8 MANIFEST name is each a problem. R-FETCH checks the sacct line
+        against the bound ids, in order, and checks EVERY FILE against its header, its MANIFEST row and the path
+        grammar.
+   tests: FetchParser.* (16 tests)
+   mutants: V6 V7 V11 V70 V71 V72
+10 BLOCKER  the submit parser discarded malformed lines and took a partial footer
+   fix: parse_submit() fullmatches every tagged line (a malformed one refuses). SUBMITTED must be the last line and
+        appear once. Exactly one table line, one preflight line and one wrapper line. The EAV139-LOG pairs must be
+        jobs= distinct pairs whose ends are first/last, and the SUBMITTED census must be the preflight's
+        census_sha256. New R-DEPLOY checks that the producer lines are the table's producer_commit map, each clean
+        at its commit, and that one clean M appears in the wrapper and host lines.
+   tests: SubmitParser.* (10 tests)
+   mutants: V75 V76 V77 V78 V79
+11 MAJOR  fetch and parser disagreed on file names
+   fix: fetch_f0.sh lists only RUN-[A-Za-z0-9_.-]+.(done|SHA256SUMS) in the out dir and RUN-[A-Za-z0-9_.-]+.json in
+        ensemble-union. A RUN- name of other characters is "== SKIPPED <dir> (a RUN- name outside [A-Za-z0-9_.-]; not
+        named, not read)". A MANIFEST name holding a tab is a FETCH-ERROR (rc 3). The gate uses the same NAME grammar
+        (RR_FILE) and treats a non-UTF-8 MANIFEST name as a problem.
+   tests: test_f0_connect: test_a_record_name_outside_the_grammar_is_skipped_unnamed,
+          test_a_manifest_name_with_a_tab_is_an_error; test_f0_preverdict: RunRecordLine.test_a_file_path_outside_the_
+          grammar, FetchParser.test_a_non_utf8_manifest_name, Pins.test_rr_file_grammar_is_fetch_f0s
+   mutants: F28 F30 (connect), V73 V74 (gate)
+12 MAJOR  a linked ensemble-union was globbed first
+   fix: fetch_f0.sh checks ensemble-union to be a plain directory BEFORE the glob. Otherwise it prints "== SKIPPED
+        <dir> (not a plain directory; nothing under it listed)" and lists nothing under it. The gate fails R-FETCH on
+        any SKIPPED line, and R-RUNREC on the missing record.
+   tests: test_f0_connect.test_a_linked_record_or_directory_is_skipped_never_read (a target name RUN-leak-... never
+          appears); test_f0_preverdict.RunRecordLine.test_a_linked_ensemble_union_is_a_failure
+   mutants: F26, F7 F8 F12 F13 (connect)
+13 MAJOR  the counters counted queued paths
+   fix: showrr() opens each record once, checks that the descriptor is the path (same), and reads ONE buffer of at
+        most 65536 bytes. A buffer of 65536 or more is SKIPPED. It hashes and prints that buffer, and only then counts
+        it. The v2 line is printed after the last record, right before the MANIFEST.
+   tests: test_f0_connect: rr_line() position checks in every run-record test, test_an_unreadable_record_is_not_
+          counted, test_a_record_of_64_kib_or_more_is_skipped (65535 printed, 65536 skipped)
+   mutants: F9 F10 F11 F27 F29 (connect)
+14 BLOCKER  any RUN RECORDS totals passed
+   fix: new R-RUNREC. The exact v2 line (RUNREC) must equal the run-record FILE sections printed (files, bytes),
+        three per roster member, each under 64 KiB. FILE sections without the line, two lines, the legacy line, or a
+        legacy fetch (no records) each FAIL.
+   tests: RunRecordLine.* (counters, no summary, two lines or the legacy line, the line after the MANIFEST header,
+          one member without records, 64 KiB); RealReceipts (the legacy fetch: FAIL R-RUNREC)
+   mutants: V80 V81 V82 V83
+15 MAJOR  the tests copied the gate's assumptions
+   fix: test_f0_preverdict.py rewritten. GOOD is the real fetch plus, for all 222 members, the run record, SHA256SUMS
+        and done marker built from the producer: the wrapper's record keys, the first-separator argv, code_guard's row
+        with digests read here from git at each member's producer commit, code digests at M, and finish_run's sums
+        and marker over the MANIFEST digests. It also carries the v2 line in fetch_f0.sh's own words (read from the
+        script). GOOD reaches VERDICT PASS 222/222. Every STOP test changes one thing and asserts the criterion and
+        the overall verdict. Pins read the producer's sources: PATH_FIELDS, split_run_args, SIDE_DIR/SIDE_SUFFIX/
+        SCHEMA_DONE, finish_run's done keys and sums form, code_guard's row keys, the wrappers' record keys.
+   tests: PositiveControl.*, Pins.*; every class above
+   mutants: each fix above has its own reverting mutant (V45-V85, F26-F30), so the suite is measured against reverts
+16 MAJOR  no consumer binding
+   gate side (done): one "BIND <m> product= side= record= done= sums= rerun= tsv=" line per member, and the last line
+        "GATE-RESULT code=<sha256 of f0_preverdict.py> fetch=<sha256 of the fetch s.out> submit=<sha256 of the
+        submit s.out> bind=<sha256 of the BIND lines> verdict=<PASS|FAIL>". code= and the exact BIND grammar (field
+        order, 64 hex or "-", sorted members) were added at fs4's request so the consumer can pin the gate revision
+        from the receipt itself.
+   tests: GateResult.* (form incl. code=; BIND grammar on GOOD and the real receipts; bind = sha256 of the BIND lines;
+          a member digest moves bind; FAIL on the real receipts)
+   invariant (fs4): BIND <m> is its product's stem (product == <m>.npz); load_repo refuses a table where it is not.
+        test: Refusals.test_member_name_is_its_product_stem; mutant V87
+   mutants: V84 V86 V87
+   consumer side: owner fs4 with eav139 (director's ruling 2, 2026-12-19). Not in this package. Design sent to fs4,
+        whose fixed class verifier is the consumer (PR:head 19T12:00Z); the date is set in hours with fs4.
+        Design: the F0 class verdict step takes, as committed inputs, the gate's stdout receipt and the fetch and
+        submit s.out it names. It must:
+        (a) refuse unless the last line is GATE-RESULT ... verdict=PASS, and fetch= and submit= equal the sha256 of
+            the receipts it reads;
+        (b) recompute bind= as the sha256 of the receipt's BIND lines and refuse on a mismatch;
+        (c) for every member it counts in the class verdict, require exactly one BIND line, with each digest it uses
+            (the rerun JSON, the product, the side npz, the run record) equal to that line's field. A member it uses
+            without a BIND line, or at another digest, refuses;
+        (d) pin f0_preverdict.py by sha256 (or re-run it at that pin on the same receipts and byte-compare its
+            output), so a PASS from another revision of the gate is not accepted.

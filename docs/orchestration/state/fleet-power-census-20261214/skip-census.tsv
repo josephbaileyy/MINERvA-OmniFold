@@ -1,0 +1,56 @@
+runner	baseline	mirror runs	mirror tests	mirror power skips	mirror other skips	mirror skipped (result obj)	printed skipped=N	live runs	live tests	live power skips	live other skips	live replay status	other skip reasons (mirror)
+measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/mutants_class_verify.py	PASS	2	132	0	1	1	1	2	132	0	0	{'rc=0': 2}	the release roster is not at its repository path (a mutant mirror) x1
+measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/mutants_f0_gates.py	PASS	1	101	0	0	0	none printed	1	101	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/mutants_final_c.py	PASS	1	94	0	0	0	none printed	1	94	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/mutants_cbind.py	PASS	1	42	0	0	0	none printed	1	42	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/mutants_fixval.py	PASS	3	122	0	0	0	none printed	3	122	0	0	{'rc=0': 3}	
+measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/mutants_ms.py	PASS	1	36	0	0	0	none printed	1	36	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/mutants_a0n_truth.py	PASS	1	25	0	0	0	none printed	1	25	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/mutants_bank_rowid.py	PASS	1	14	0	0	0	none printed	1	14	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/mutants_recompute.py	PASS	1	22	0	0	0	none printed	1	22	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/mutants_stat_probe.py	PASS	1	8	0	0	0	none printed	1	8	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/manifest/mutants_make_ratio_manifest.py	PASS	1	15	0	0	0	none printed	0	0	0	0	{'UNMAPPABLE': 1}	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/manifest/mutants_readset.py	PASS	1	26	0	0	0	none printed	0	0	0	0	{'UNMAPPABLE': 1}	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/d1/mutants_fdbias_d1.py	PASS	0	0	0	0	0	none printed	0	0	0	0	-	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/o4/mutants_fdbias_dcheck.py	PASS	0	0	0	0	0	none printed	0	0	0	0	-	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/step0/mutants_fdbias_step0.py	PASS	0	0	0	0	0	none printed	0	0	0	0	-	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-read/mutants-crd.py	PASS	0	0	0	0	0	none printed	0	0	0	0	-	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-read/step0/mutants-extract.py	PASS	0	0	0	0	0	none printed	0	0	0	0	-	
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-read/step0/mutants-fetch.py	PASS	0	0	0	0	0	none printed	0	0	0	0	-	
+measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/mutants_regen.py	PASS	1	16	0	0	0	none printed	1	16	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/mutants_wsplit.py	PASS	1	11	0	0	0	none printed	1	11	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/mutants_regshape.py	PASS	1	20	0	0	0	none printed	1	20	0	0	{'rc=0': 1}	
+measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/resp/mutants_regresp.py	PASS	1	13	0	0	0	none printed	1	13	0	0	{'rc=0': 1}	
+s5e/cand/a3-r16-rounding-20261128/mutants_a3r16.py	PASS	1	38	0	1	1	none printed	1	38	0	1	{'rc=0': 1}	this platform has O_NOATIME x1
+v2-20261130/eavail139/admission-2a/mutants_2a_gates.py	PASS	1	29	0	0	0	none printed	1	29	0	0	{'rc=0': 1}	
+v2-20261130/eavail139/admission-2b/mutants_2b_gates.py	PASS	1	60	0	0	0	none printed	1	60	0	0	{'rc=0': 1}	
+v2-20261130/eavail139/binding-u1/mutants_u1c.py	PASS	1	18	0	0	0	none printed	1	18	0	0	{'rc=0': 1}	
+v2-20261130/eavail139/defratio-20261208/mutants_asc.py	PASS	1	29	0	1	1	none printed	1	29	0	1	{'rc=0': 1}	this platform has O_NOATIME x1
+v2-20261130/eavail139/option-r/checks/mutants_csize_unfolded.py	PASS	1	23	0	0	0	none printed	0	0	0	0	{'UNMAPPABLE': 1}	
+v2-20261130/eavail139/option-r/checks/mutants_r08_rounding_comparator.py	PASS	1	6	0	0	0	none printed	0	0	0	0	{'UNMAPPABLE': 1}	
+v2-20261130/eavail139/scoping-order3/hpss/mutants_eavail139_a9_hpss.py	PASS	1	21	0	0	0	none printed	0	0	0	0	{'UNMAPPABLE': 1}	
+v2-20261130/eavail139/scoping-order3/mutants_eavail139_order3_atime.py	PASS	1	10	0	0	0	none printed	0	0	0	0	{'UNMAPPABLE': 1}	
+measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/mutants_arrays_a.py	FAIL	4	187	0	0	0	none printed	4	187	0	0	{'rc=0': 4}	
+measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/mutants_ensemble_copy.py	FAIL	2	134	0	0	0	none printed	2	134	0	0	{'rc=0': 2}	
+measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/mutants_f0_stage.py	EXIT rc=1 before BASELINE	0	0	0	0	0	none printed	0	0	0	0	-	
+measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants_latredump.py	FAIL	1	83	0	0	0	none printed	1	83	0	0	{'rc=1': 1}	
+measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/mutants_verify_ll5d_class.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/mutants_dc.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/mutants_pilot_part.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/mutants_pilot.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/mutants_pilot_c.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/producer-root-20261210/mutants_producer_root.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/mutants_refree_leg.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/mutants_second_reader.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/mutants_tapestage.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/mutants_ensemble_stage.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/mutants_tapestage.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/union-b-20261209/mutants_union_b.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/ensemble-20261207/wrappers-20261208/mutants_wrappers.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0l/mutants_a0l.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/adapters/mutants_adapter_iii.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/adapters/mutants_adapters.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/closure-fetch/mutants-cnf.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+sentinel-trace-20261210/imd-query/mutants_imd.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+v2-20261130/eavail139/binding-u1/mutants_connect_uc.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												
+v2-20261130/eavail139/binding-u1/mutants_ub.py	NOT-RUN (FAIL/EXIT runner; 10-min mark passed)												

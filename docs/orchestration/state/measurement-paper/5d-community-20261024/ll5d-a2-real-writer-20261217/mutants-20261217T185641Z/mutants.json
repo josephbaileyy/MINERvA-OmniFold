@@ -1,0 +1,19 @@
+{
+ "schema": "a2-real-writer-mutants/1",
+ "head": "8312c0a150feb8d4dd168acee522f91cc9e1f15f",
+ "test": "nd-unfolding/tests/test_a2_real_writer.py",
+ "limit_s": 120,
+ "python": "3.12.16",
+ "start_utc": "2026-12-17T18:56:41Z",
+ "baseline": {
+  "rc": 1,
+  "seconds": 0.22,
+  "tail": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/865803049729/scratchpad/tmpc6/a2mut-9bt_wgr_/m-wvon8s4l/2d-unfolding/uq/coverage_fixed_truth/score_coverage.py'",
+  "pass": false
+ },
+ "mutants": [],
+ "end_utc": "2026-12-17T18:56:43Z",
+ "killed": 0,
+ "total": 15,
+ "pass": false
+}

@@ -1,0 +1,1 @@
+8df9719f83e23ada4223e92c9c342fcdea72eecadfcd18c19795b287af0fb536  /home/agent/run-eav139-f0smoke/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/fetch_f0.sh (sent as its verified snapshot)

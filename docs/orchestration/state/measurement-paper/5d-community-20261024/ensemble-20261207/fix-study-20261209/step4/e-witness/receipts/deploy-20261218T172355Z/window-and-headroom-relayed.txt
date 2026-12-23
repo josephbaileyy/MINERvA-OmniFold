@@ -1,0 +1,24 @@
+Relayed verbatim from cov2d's messages to tier3-design, 2026-12-18 (DIR-GO-EW-DEPLOY-20261218). The live headroom propose is pasted per the GO.
+
+FENCE_OUT: fence r2.3 (27dbefee) --mode deploy at M a6f13082d3f939ca0d0ac0cc8d4d6092651d5f48, 17:23:07Z
+  ~/cov2d-ops/fence-ew-r2/fence-out-ew-r2.3-deploy-a6f13082-20261218T172307Z.txt
+  sha256 da900e68e785d24c4aeac17f5b0034657e25b7e8e9cb8495e0cdb620b66575ab (re-hashed by tier3-design: equal)
+  "RESULT: CLEAR", prot 0
+  line 1: "scripts {'connect_e_witness': 'c2701577', 'login_e_witness': '254eeb02', 'fetch_e_witness': 'f50d96cf'}; SL/SF pins; login-pins ACTIVE 1; bound rows 5"
+  headroom: "proposed 2.6 GiB, 60000 inodes -> after 23.7 GiB, 225800 inodes" / "RESULT: OK"
+
+Window: token ACK-COV2D-EWDEPLOY-20261218T172325Z
+  guard rc 0, lane tier3-design, reserve 'cpu=0 gpu=0 pscratch=2.6 cfs=0', families '-', launch_by 18:05:00Z, fence da900e68…, sole block
+  "resource cpu=0.0 gpu=11562.8 pscratch_gib=2222.1 cfs_gib=8098.0 cfs_quota_gib=102400.0"
+
+Headroom citation (DIR ruling (c)): ops round-4 receipt 267a9b816abdd04077934a98a866cc2639c68423,
+  docs/orchestration/state/pscratch-listing-20261212/delete-receipts/run-20261218T124341Z/delete/showquota.txt:14
+
+Runs, from /home/agent/t3-fleet-wt at HEAD a6f13082d3f939ca0d0ac0cc8d4d6092651d5f48, porcelain 0:
+  check-only 17:23:47Z rc 0 (console below)
+  connect 17:23:55Z-17:25:48Z rc 0 (stdout+stderr in console.txt; OUT files beside this one)
+
+check-only console:
+pins: the 5 bound files are their blobs at M
+gates passed: launcher c270157797d17cb58a5162f28d8abe1b5dbc716facaf3f3c1f452965688a4a04, mode deploy, script 254eeb02ccdce472ba198b1e1b2db5c1bf30b436f02e1a5933ac9c16936c94bd, token ACK-COV2D-EWDEPLOY-20261218T172325Z, window to 2026-12-18T18:05:00Z, fleet omni-fleet, cert 33121s
+check-only: no connect made

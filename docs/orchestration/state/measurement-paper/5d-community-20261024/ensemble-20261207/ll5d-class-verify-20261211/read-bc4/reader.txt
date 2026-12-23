@@ -1,0 +1,12 @@
+route: bash ~/director-tools/hub/outside_read.sh <pkt-bc4> <rec-bc4> -- <reader argv> (rc 0); p01-filter.txt + packet-manifest.txt are that run's record, unchanged
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+cli: OpenAI Codex v0.177.3
+model: gpt-6.2-sol
+effort: high
+sandbox: read-only
+packet: git archive of 90161fb883139137f52610f8f6a8223b163c84c3 excerpts (files/) + the 3 earlier reports (prior-reports/) + PROMPT.txt; 14 files, listed in packet-manifest.txt
+reader argv: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt-bc4> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <out>/last.md "$(cat <pkt-bc4>/PROMPT.txt)" </dev/null
+start: 2026-12-18T21:41:23Z
+end: 2026-12-18T21:43:14Z
+tokens used: 89,781
+report: report.txt = last.md verbatim (3531 bytes)

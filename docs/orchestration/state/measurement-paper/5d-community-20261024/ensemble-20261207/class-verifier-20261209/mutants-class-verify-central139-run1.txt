@@ -1,0 +1,40 @@
+BASELINE PASS
+KILLED no witness is allowed without the flag: test_without_the_repeat_only_with_the_flag_and_it_says_so
+KILLED the flag drops a given witness: test_the_flag_does_not_drop_a_witness_that_is_given
+KILLED a pass with nothing compared is accepted: test_a_verifier_that_passes_with_nothing_compared_is_refused
+KILLED the verdict line hides 0 witnesses: test_a_member_that_does_not_verify_fails test_a_repeat_on_the_main_runs_node_fails_and_is_reported test_without_the_repeat_only_with_the_flag_and_it_says_so
+KILLED the repeat's side file may differ: test_a_repeat_whose_side_file_or_column_alone_differs
+KILLED the repeat's files are not compared: test_a_repeat_whose_side_file_or_column_alone_differs test_a_repeat_with_another_side_file
+KILLED nodes always reported different: test_a_repeat_on_the_main_runs_node_fails_and_is_reported
+KILLED copies not named: test_with_the_repeat_as_witness
+KILLED copies claimed with no witness: test_without_the_repeat_only_with_the_flag_and_it_says_so
+KILLED the job is not checked: test_a_run_that_is_not_the_recorded_one
+KILLED the mode is not checked: test_a_run_that_is_not_the_recorded_one
+KILLED the definition is not checked: test_a_run_that_is_not_the_recorded_one
+KILLED the class is not checked: test_a_run_that_is_not_the_recorded_one
+KILLED the reference is not checked: test_a_run_that_is_not_the_recorded_one
+KILLED the run's roster is not checked: test_a_run_that_is_not_the_recorded_one
+KILLED a run with no node passes: test_a_run_that_is_not_the_recorded_one
+KILLED a failed done marker passes: test_the_done_marker
+KILLED extra files in the done marker pass: test_the_done_marker
+KILLED the marker's run.json is not checked: test_the_done_marker
+KILLED the marker's SHA256SUMS is not checked: test_the_done_marker
+KILLED a repeated fetch block passes: test_fetch_blocks
+KILLED a fetch block off its sha256 passes: test_fetch_blocks
+KILLED a repeated packed file passes: test_fetch_blocks
+KILLED a packed file off its sha256 passes: test_fetch_blocks
+KILLED an unknown source is skipped: test_sources
+KILLED a missing side file passes: test_sources
+KILLED a missing column passes: test_sources
+KILLED the released reference is not checked: test_a_product_or_reference_the_135_release_lists
+KILLED the released product is not checked: test_a_product_or_reference_the_135_release_lists
+KILLED the released repeat is not checked: test_a_product_or_reference_the_135_release_lists
+KILLED a second roster member passes: test_the_roster_must_hold_this_member_alone
+KILLED the frozen roster is not put back: test_a_member_that_does_not_verify_fails test_a_repeat_on_the_main_runs_node_fails_and_is_reported test_a_verifier_that_passes_with_nothing_compared_is_refused test_the_flag_does_not_drop_a_witness_that_is_given test_the_manifest_is_one_full_row_with_plain_paths test_with_the_repeat_as_witness test_without_the_repeat_only_with_the_flag_and_it_says_so
+KILLED an existing directory is used: test_an_existing_directory_is_never_written
+KILLED a failed member passes: test_a_member_that_does_not_verify_fails
+KILLED a failed repeat passes: test_a_repeat_on_the_main_runs_node_fails_and_is_reported
+KILLED the fetch is not pinned: test_each_committed_file_is_pinned
+KILLED the product's fetch is not pinned: test_each_committed_file_is_pinned
+KILLED the 139 roster is not pinned: test_each_committed_file_is_pinned
+38/38 killed

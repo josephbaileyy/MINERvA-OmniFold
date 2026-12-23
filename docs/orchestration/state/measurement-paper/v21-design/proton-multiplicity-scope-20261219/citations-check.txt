@@ -1,0 +1,24 @@
+$ python3 -I -B docs/orchestration/state/cresp-axis-check-20261219/check_citations.py ab99fe633b350a5777c384dc477332379310f05a docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/citations.tsv
+OK   nd-unfolding/pet/final_design/PROTOCOL-20260925.md:81
+OK   nd-unfolding/pet/final_design/PROTOCOL-20260925.md:90
+OK   nd-unfolding/pet/final_design/PROTOCOL-20260925.md:157
+OK   nd-unfolding/pet/final_design/PROTOCOL-20260925.md:157
+OK   nd-unfolding/pet/final_design/REPORT-20260926.md:109
+OK   nd-unfolding/pet/final_design/REPORT-20260926.md:106
+OK   nd-unfolding/pet/final_design/DIAGNOSTICS-20260925.md:60
+OK   nd-unfolding/pet/improvement_campaign/PROTOCOL-20260922.md:56
+OK   nd-unfolding/pet/improvement_campaign/PROTOCOL-20260922.md:206
+OK   nd-unfolding/pet/improvement_campaign/PROTOCOL-20260922.md:211
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:67
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:114
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:125
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:132
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:169
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:169
+OK   docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/SCOPING.md:16
+OK   docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/SCOPING.md:32
+OK   docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/SCOPING.md:73
+OK   docs/orchestration/state/ben-b-20261124/blocks5d-20261124/RECEIPT.md:53
+OK   docs/orchestration/state/ben-b-20261124/blocks5d-20261124/RECEIPT.md:54
+CITATIONS 21/21 hold at ab99fe633b350a5777c384dc477332379310f05a
+rc=0

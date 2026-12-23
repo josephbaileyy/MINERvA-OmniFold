@@ -1,0 +1,1 @@
+PRELIMINARY (not released). The tar itself (s.out, 52,848,640 bytes) stays on disk and is not committed; tar-sha256.txt holds its digest.

@@ -1,0 +1,26 @@
+pscratch cleanup dry run: 322 roots; probe 2026-12-12T13:23:11Z on login16, 128.8 s, timed_out False; origin/main a3fe66ce5955f525e83bccbe762af926e45c5547
+SAFE        168 roots     98.62 GiB   1348997 inodes  {'git-dir': 148, 'deploy': 20}
+NEEDS-OWNER  33 roots      6.14 GiB     46710 inodes  {'git-dir': 32, 'deploy': 1}
+EXCLUDED    121 roots     44.20 GiB    129696 inodes  {'git-dir': 104, 'git-file': 17}
+HEAD not on origin, by the root's own remote url (a root cloned from another repo can never be on this repo's origin):
+    85  (no remote url)
+     2  https://github.com/MinervaExpt/GENIEXSecExtract.git
+     2  https://github.com/MinervaExpt/MAT-MINERvA.git
+     2  https://github.com/MinervaExpt/MAT.git
+     2  https://github.com/MinervaExpt/UnfoldUtils.git
+     1  https://github.com/openai/plugins.git
+reasons (first reason per root, digits as N):
+    94  EXCLUDED    HEAD not on origin
+    20  NEEDS-OWNER N ignored not allowlisted
+    17  EXCLUDED    gitdir outside the root
+    10  NEEDS-OWNER N modified/staged
+     3  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold/.git/objects
+     2  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/kNrN/bare.git/objects
+     2  NEEDS-OWNER N untracked not allowlisted
+     1  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-routing-N/.git/objects
+     1  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-routing-retryN-N/.git/objects
+     1  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/pet-aN-exec-N/.git/objects
+     1  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/pet-matrix-exec-N/.git/objects
+     1  EXCLUDED    no HEAD (rev-parse rc N: fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).)
+     1  NEEDS-OWNER no .git (deploy-like); the owner decides

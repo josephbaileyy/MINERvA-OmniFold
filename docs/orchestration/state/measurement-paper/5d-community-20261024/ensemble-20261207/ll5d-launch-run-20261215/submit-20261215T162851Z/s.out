@@ -1,0 +1,77 @@
+host=login30 start=2026-12-15T16:28:54Z M=7301ac57cea3cf137440b334c83d7453fadbb839 mode=submit set=rerun PW=/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261215T162854Z
+squeue: []
+host=login30 start=2026-12-15T16:28:54Z M=7301ac57cea3cf137440b334c83d7453fadbb839 mode=submit set=rerun pid=1272741
+wrapper porcelain=[] head=7301ac57cea3cf137440b334c83d7453fadbb839
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-inputs.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-roster.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_data_fix.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer a4fde1d9cae498d39161dd0478de95258db36c69 porcelain=[] head=a4fde1d9cae498d39161dd0478de95258db36c69
+{"tables": "PASS", "members": 5562, "rerun_rows": 1662, "new_rows": 3900, "validation": 5, "rerun": 1657, "new": 3900, "pins_old": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248", "pins_new": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"}
+ll5d-launch.json: OK
+rerun-manifest.tsv: OK
+fix-files.json: OK
+new-inputs.json: OK
+new-roster.tsv: OK
+table /pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261215T162854Z/tables/ll5d-launch.json:2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0
+plan /pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261215T162854Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json:7620d6e834b24f8b13d34c19e3b98187f60dcba37e34595fac6364c982265d54
+gates: set rerun, 1657 members, 415 tasks of 4, 17 reads checked, relocation PASS
+{"preflight": "PASS", "n_tasks": 415, "reserved_node_h": 726.75, "time_limit": "01:00:00", "first_time_limit": "00:30:00", "repeat_time_limit": "00:45:00", "array_max_concurrent": 64, "scratch_need_kib": 28000000, "scratch_need_inodes": 90000}
+plan: tasks=415 tl=01:00:00 first_tl=00:30:00 repeat_tl=00:45:00 concurrent=64 reserved_node_h=726.75 scratch_need_kib=28000000 scratch_need_inodes=90000
+== iris
+m3246_g             1357.2            90000.0    166881.8     180000.0
+balance_node_h=13118.2 this=726.75
+== lfs quota
+      /pscratch 19039738228  21474836480 32212254720       - 8109886  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+inodes: used=8109886 need=90000 quota=10000000
+references=1657 tars=3
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/extras.tar rc=0
+tar /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/extras.tar members=6 PASS
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/null_roles.tar rc=0
+tar /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/null_roles.tar members=452 PASS
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/toys.tar rc=0
+tar /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/toys.tar members=1199 PASS
+refs PASS 1657
+first 63256800 (held)
+main 63256802 array 0-414%64 (afterok 63256800)
+repeat 63256804 array 0-414%64 (aftercorr 63256802)
+63256800 records=1 JobName=ensll5d_rerun_first Account=m3246_g QOS=gpu_regular TimeLimit=00:30:00
+63256802 records=1 ArrayJobId=63256802 ArrayTaskId=0-414%64 ArrayTaskThrottle=64 JobName=ensll5d_rerun_main Account=m3246_g QOS=gpu_regular TimeLimit=01:00:00
+63256804 records=1 ArrayJobId=63256804 ArrayTaskId=0-414%64 ArrayTaskThrottle=64 JobName=ensll5d_rerun_repeat Account=m3246_g QOS=gpu_regular TimeLimit=00:45:00
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63256800 PENDING None N/A;63256802_[0-414%64] PENDING Dependency N/A;63256804_[0-414%64] PENDING None N/A]
+SUBMITTED first=63256800 main=63256802 repeat=63256804 array=0-414%64 PW=/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261215T162854Z
+Account=m3246_g Dependency=(null) JobId=63256800 JobName=ensll5d_rerun_first JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=None TimeLimit=00:30:00 TresPerNode=gres/gpu:4 
+Account=m3246_g ArrayJobId=63256802 ArrayTaskId=0-414%64 ArrayTaskThrottle=64 Dependency=afterok:63256800(unfulfilled) JobId=63256802 JobName=ensll5d_rerun_main JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=Dependency TimeLimit=01:00:00 TresPerNode=gres/gpu:4 
+Account=m3246_g ArrayJobId=63256804 ArrayTaskId=0-414%64 ArrayTaskThrottle=64 Dependency=aftercorr:63256802_*(unfulfilled) JobId=63256804 JobName=ensll5d_rerun_repeat JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=None TimeLimit=00:45:00 TresPerNode=gres/gpu:4 
+end=2026-12-15T16:35:29Z

@@ -1,0 +1,8 @@
+S3 npz fetch package, READ 1 (attempt 2): the read of record.
+reader: codex-school (CODEX_HOME=$HOME/.codex-school), model gpt-6.2-sol (header of the run), reasoning effort high, sandbox read-only
+via: ~/director-tools/hub/outside_read.sh (P01 gate, filter 8690e4d5); p01-filter.txt + packet-manifest.txt here are the gate's own output
+argv: bash ~/director-tools/hub/outside_read.sh <packet> <rec> -- env CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <rec>/last.md "$(cat <packet>/PROMPT.md)" </dev/null
+packet: from 302a53f608436c833244d964e30c75d6e9371024 (7 package files, flattened; fleet_test_support.py) + old/ (5 F1 files at 1a0038290c6b48b5d375fb909685f6c6d87993de) + PROMPT.md (= prompt.txt); per-file sha256 in packet-manifest.txt
+start 2026-12-17T19:39:45Z, end 2026-12-17T19:43:16Z, wrapper rc 0; last.md 5710 B (= codex-school-report.txt, verbatim); no limit or flag line in the err log
+VERDICT: FAIL (dispositions to follow in dispositions.txt)
+attempt 1 (../read1-attempt1/): refused by the P01 gate, nothing sent

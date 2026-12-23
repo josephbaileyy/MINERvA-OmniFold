@@ -1,0 +1,6 @@
+2026-12-15T06:24:41Z cov2d limit-check plant: limit-check pass 10 fail 0
+2026-12-15T06:24:41Z cov2d START installer gate + test + mutants head 3af16c2de070558a7534f4c112f3e89b69165816 MUT_JOBS=1 out /home/agent/cov2d-ops/mutants-install-20261215T062441Z
+2026-12-15T06:25:05Z cov2d installer BASELINE: tree test rc 0 (install pass 144 fail 0) | runner baseline rc 0 (BASELINE install-restore.sh: rc 0, last line 'install pass 144 fail 0')
+2026-12-15T06:25:16Z cov2d installer SKIP CENSUS: tree [pass 144 fail 0 skip 0 power 0] mirror rc 0 [pass 144 fail 0 skip 0 power 0] check lines same; skips by reason: none (bash test, no skip path); power-predicate skips: 0
+2026-12-15T06:33:32Z cov2d END installer: test rc 0 (install pass 144 fail 0) | mutants rc 0 (total 40 run, killed 40) | status[] head 3af16c2de070558a7534f4c112f3e89b69165816
+2026-12-15T06:33:32Z cov2d chain R7 END: installer receipts in /home/agent/cov2d-ops/mutants-install-20261215T062441Z; director delta check next

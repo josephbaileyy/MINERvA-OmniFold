@@ -1,0 +1,12 @@
+# nersc_delete.sh list_sha256=0174fda4c1829bf62c9f527e95024bf6fc01ce2cdf23c9e2afc753da362034c9 keep_sha256=16d948980c7854fd5ac9a35f4f41f008686d57893f34f64a6233d83936ab0a0e keeps=31 paths=10 dry=0 utc=2026-12-19T20:54:36Z
+path	before_bytes	before_inodes	result
+/pscratch/sd/j/josephrb/ensemble-ms-smoke-20261212	4366968743	75258	deleted
+/pscratch/sd/j/josephrb/eav139-f0-packsmoke-20261218T154241Z	2570666853	62114	deleted
+/pscratch/sd/j/josephrb/e-witness-20261215-deploy	2377044571	57122	deleted
+/pscratch/sd/j/josephrb/e-witness-20261215	28151	10	deleted
+/pscratch/sd/j/josephrb/e-witness-20261215-stage	4362	3	deleted
+/pscratch/sd/j/josephrb/fd-1b-a21-cvdenom2-20261103/deploy	1159882151	20521	deleted
+/pscratch/sd/j/josephrb/fd-1b-a21-binning-20261103/deploy	1160082349	20523	deleted
+/pscratch/sd/j/josephrb/fd-1b-a21-binning2-20261103/deploy	1160152434	20530	deleted
+/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T093634Z	2564115906	61693	deleted
+/pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-20261218T074124Z	100346036	2179	deleted

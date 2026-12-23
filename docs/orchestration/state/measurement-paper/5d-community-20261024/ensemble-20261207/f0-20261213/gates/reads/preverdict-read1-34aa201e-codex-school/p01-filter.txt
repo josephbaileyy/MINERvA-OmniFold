@@ -1,0 +1,4 @@
+OUTSIDE-PACKET PASS
+P01-RECEIVER: lane=none class=strict lanes_sha256=none
+P01-FILTER: PASS filter_sha256=e315c08add08b39901a6e52ac1a952c1a1b1056cf5a81f544019e0375bfe29b6 packet_manifest_sha256=b3db32dcc2ce929359f7562f1ca5ed5a69f476fb0c7aa4724e711efe2b78dcde utc=2026-12-19T01:56:17Z
+OUTSIDE-READ: sending packet /home/agent/lr-runs/read-f0preverdict-34aa201e/pkt2 (manifest b3db32dcc2ce929359f7562f1ca5ed5a69f476fb0c7aa4724e711efe2b78dcde) via: /home/agent/.npm-global/bin/codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C /home/agent/lr-runs/read-f0preverdict-34aa201e/pkt2 --skip-git-repo-check -o /home/agent/lr-runs/read-f0preverdict-34aa201e/a3/last.md Read PROMPT.md in the current directory and carry out the review it describes. Your final message is the full report.

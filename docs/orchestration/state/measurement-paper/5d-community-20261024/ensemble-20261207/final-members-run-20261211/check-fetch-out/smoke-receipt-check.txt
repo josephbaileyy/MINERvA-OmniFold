@@ -1,0 +1,8 @@
+check_fetch_out_f: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-run-20261211/check-fetch-out/../fetch-20261211T073740Z/s.out sha256=d948cc761d403d2f73d937f1608ffa9003cce742d507bb6a4c683cb6e551831e PW=/pscratch/sd/j/josephrb/ensemble-final-smoke-20261211 ROSTER=m5,m6,m7g PASSES=main,repeat
+framed: 14 FILE sections, 62 MANIFEST rows, 6 attempts
+(a) ok
+(b) ok
+(c) ok
+(frame) ok
+RESULT PASS
+rc=0

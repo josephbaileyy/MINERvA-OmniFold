@@ -1,0 +1,14 @@
+# t4_sparse_suites.py --rev 5eea03d921158d2480bcfef7cddeada6036ec86e (git version 2.43.0)
+## cone verify + test support ['nd-unfolding/evw5d', 'nd-unfolding/ess_e']: 8584 inodes; sparse-checkout list = ['docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207', 'docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207', 'nd-unfolding/ensemble', 'nd-unfolding/ess_e', 'nd-unfolding/evw5d', 'nd-unfolding/pv-ladder/readouts']
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_verify.py: rc=0 Ran 20 tests in 0.850s | OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_f0.py: rc=0 Ran 25 tests in 1.742s | OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_f0.py: rc=0 Ran 13 tests in 4.458s | OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard.py: rc=0 Ran 99 tests in 23.680s | OK (skipped=1)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/test_verify_f0_class.py: rc=0 Ran 20 tests in 0.199s | OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/test_class_verify_f0.py: rc=0 Ran 51 tests in 11.078s | OK
+## cone wrapper + test support ['docs/orchestration/fleet-power']: 15896 inodes; sparse-checkout list = ['2d-unfolding', 'docs/orchestration/fleet-power', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207', 'docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126', 'docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207', 'docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly', 'docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify', 'docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub', 'nd-unfolding']
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_arrays_a_scripts.py: rc=1 Ran 89 tests in 77.100s | FAILED (errors=1)
+    FULL-TREE-ONLY (reads every tracked *.sh in the repo for other lanes' job names): test_the_cancel_names_reach_no_other_lanes_job
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_universes139.py: rc=0 Ran 32 tests in 20.001s | OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_cap_arrays_a.py: rc=0 Ran 13 tests in 0.001s | OK
+T4 OK

@@ -1,0 +1,81 @@
+KI-113 items (2)/(4): run record (note-exec)
+code: worktree /home/agent/ne-k24 at 52e57bdd5d8ad4a7ab95d82e5ffcdbe418c4c8f5 (porcelain 0 at START)
+item2_rpd.py sha256 64067861f5d12b341a8ddb4b4fb0a7fe8557e3c221fb1b577c350256d81aa04e
+item4_cz.py sha256 3c5e688aa264cd6af5b3f4d6f5664d1bd2e71412eeb008bf6fccbfe00be55487
+item4_rule.py sha256 d0f771504fa8930df8804f3f0b221b682639909bee223c50ca35dca976f06898
+rebuild_lib.py sha256 b0e8d5eade7bd3eda56bc2d6d03db4162afc90bb83611ef413fe86e83d99dc71
+check_items24.py sha256 68e2ed51db1aa95b2658b53bdc3be36ed160261f29c8f07e66dc4be12de828be
+python: 3.12.16 numpy 1.26.4
+env: nice 19, OMP/OPENBLAS/MKL_NUM_THREADS=1, this VM; ops slot GO 2026-12-21T07:32:53Z (hub/mutant-slots.txt), START 07:37:17Z
+inputs: fs4 stage0fetch run 2 fetch2, recv.json sha256 4bc7c673c1953eecfb35fa50719d4b739e58ced0df9e9e636949c0c0732d7a28 (receipts/fetch2-20261221T072707Z/recv.json on branch receipts/stage0fetch-fetch2-20261221 @ e84173d40d6e133f1b7eab7a45867d5808f05fd3); verdict PASS, 496 files; fs4 re-hash 0 mismatches
+item4 grid input: ~/ibu-chi-data/ki113-rebuild/stage0/of_inputs_5d.npz, sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f (verified by rebuild_lib.Input)
+
+item2 start 2026-12-21T07:37:17Z
+item2 end 2026-12-21T07:37:45Z rc 1
+item4 start 2026-12-21T07:37:45Z
+item4 end 2026-12-21T07:40:25Z rc 0
+item4_rule start 2026-12-21T07:40:25Z
+item4_rule end 2026-12-21T07:43:01Z rc 0
+chain rc=0
+
+item2_rpd: Elapsed (wall clock) time (h:mm:ss or m:ss): 0:28.48; Maximum resident set size (kbytes): 1816708
+item4_cz: Elapsed (wall clock) time (h:mm:ss or m:ss): 2:39.97; Maximum resident set size (kbytes): 5556880
+item4_rule: Elapsed (wall clock) time (h:mm:ss or m:ss): 2:35.47; Maximum resident set size (kbytes): 5556984
+
+item2_rpd refused at C-REPRO (stderr item2_rpd.stderr.txt): first playlist 1A, sigma rel -1.22e-11 against rtol 1e-12; no fixed number computed, no out JSON written. Ruling pending (director).
+
+item2 C-REPRO diagnostic, read-only, KI113-ITEM2-REPRO-TOL-1221 step 1 (2026-12-21T07:45:19Z): a scratch copy of item2_rpd.py (63bbdf75c56bd10808d591f01415c50df0bc0497373cf3921084208346263f11), identical except that the C-REPRO block collects the relative deviations (here - fd_rpd.json)/fd_rpd.json and exits before any fixed number. Same inputs, env and interpreter as the run. NOT A RESULT.
+{
+ "DIAGNOSTIC (not a result)": true,
+ "rel_dev": {
+  "t": {
+   "1A": -4.90628769325888e-14,
+   "1B": -1.2078032843538403e-13,
+   "1C": -1.3812059130705323e-12,
+   "1D": -0.0,
+   "1E": -0.0,
+   "1F": 5.89529094292677e-14,
+   "1G": 0.0,
+   "1L": 8.989406538855826e-15,
+   "1M": 2.532159045414107e-15,
+   "1N": 9.665869330836745e-15,
+   "1O": 2.0155159527311097e-14,
+   "1P": 1.877683231969702e-14
+  },
+  "sigma": {
+   "1A": -1.221386061203846e-11,
+   "1B": 1.0378455147453992e-12,
+   "1C": 2.9205351433366056e-11,
+   "1D": 3.717364206710212e-11,
+   "1E": -1.788859580302635e-11,
+   "1F": 9.441919175066023e-13,
+   "1G": 2.789047522938025e-12,
+   "1L": -5.145037301964532e-11,
+   "1M": -1.525595024770297e-11,
+   "1N": -6.987184205853641e-12,
+   "1O": -1.4624533557867058e-11,
+   "1P": -1.0051065007656498e-11
+  },
+  "tbar": 3.384499894543045e-15,
+  "sigma_tbar": 5.0333600343793665e-12
+ },
+ "max_abs_rel": {
+  "t": 1.3812059130705323e-12,
+  "sigma": 5.145037301964532e-11,
+  "tbar": 3.384499894543045e-15
+ }
+}
+Against the amended rule (t, tbar <= 1e-12; sigma, sigma_tbar <= 1e-10): t 1C = -1.381e-12 EXCEEDS 1e-12, so STOP; no rtol change made. sigma max 5.15e-11 (1L), sigma_tbar 5.03e-12, tbar 3.38e-15 are within bounds.
+
+run 2 (DIR-OK-ITEM2-RPD-RUN-1221; ops GO 07:52:35Z; START 07:52:52Z) at b90a1b6026f1c52ceb2bbc8f80bbac5f01e32179: item2_rpd.py sha256 eff58fc1dddb8ce50180644165d82b3255e737fcdcd1fb6c8fe72677ae4f7b68, check_items24.py 68e2ed51db1aa95b2658b53bdc3be36ed160261f29c8f07e66dc4be12de828be, rebuild_lib.py b0e8d5eade7bd3eda56bc2d6d03db4162afc90bb83611ef413fe86e83d99dc71
+item2 start 2026-12-21T07:52:58Z
+item2 end 2026-12-21T07:53:44Z rc 0
+check start 2026-12-21T07:53:49Z
+check end 2026-12-21T07:53:51Z rc 1
+check_items24 full rc 1: FAIL V2.2 (1A), its own bound is still the pre-ruling 1e-12; producer run 2 C-REPRO passed at 1e-9. Slot END 2026-12-21T07:54:12Z.
+check (DIR-OK-KI113-CHECK-REISSUE-1221) check_items24.py eb1750a2acb3a45b23eec9f06e2a49b2a5e0d0312ee614d756111ca7bd5a62a1 at 5a5e0c489fb1072d2533e424af993a3d1bb398c8 start 2026-12-21T07:57:41Z
+check end 2026-12-21T07:57:43Z rc 0
+item4_reissue (DIR-OK-KI113-CHECK-REISSUE-1221) item4_reissue.py 2325e05222fd9bb17474f0c8e95b010d61c797feb6b5a44e82be46356d3c6ae1 at 5a5e0c489fb1072d2533e424af993a3d1bb398c8 start 2026-12-21T07:58:18Z
+item4_reissue end 2026-12-21T08:00:30Z rc 0
+item4_reissue: Elapsed (wall clock) time (h:mm:ss or m:ss): 2:11.82;Maximum resident set size (kbytes): 5556960;
+candidate verified independently 2026-12-21T08:00:51Z: sha256 9921a88aa5ed72107455d931220b622c5806c6bb0c38ec34e3de88c5b94996b0; members = shipped's, row_index/cv_marginal array_equal shipped, sqrt(diag) = item4_cz sigma_EW_fixed (max rel 0.0), symmetric, min eig 2.653e-91; V_EW sqrt-trace 4.45518e-39 -> 4.45527e-39.

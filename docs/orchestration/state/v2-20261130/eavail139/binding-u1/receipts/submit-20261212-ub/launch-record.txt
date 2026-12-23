@@ -1,0 +1,12 @@
+launch tree: ~/wt-eav139-p2 detached at M 805838413065e371c18283ea04e6ea75a4c8e34d (clean)
+connect: binding-u1/eavail139_u1_connect_ub.sh sha256 c8009b2982ca7f943b5af444e96fe606b930a3828b69e89ec8dc0f2f011c701f
+GO: DIR-GO-UB-SUBMIT-20261212; cov2d token: ACK-COV2D-UBSUBMIT-20261212T221709Z (launch_by 23:17:12Z); EAV139_EXEMPT_JOBS empty (cov2d: registry 0)
+curl -sI https://github.com: 200 at 2026-12-12T22:17:39Z
+check-only: rc=0, 2026-12-12T22:17:46Z to 2026-12-12T22:17:48Z
+submit: rc=0, 2026-12-12T22:17:55Z to 2026-12-12T22:21:10Z
+readback (the GO's condition 2), one ssh sacct call:
+  2026-12-12T22:21:15Z
+  63090886|eav139_u1b|regular_1|1|01:30:00|PENDING
+  ssh_rc=0
+  2026-12-12T22:21:19Z
+  expected from the package: JobName eav139_u1b, QOS regular (-q regular; Perlmutter reports regular_1), NumNodes 1 (-N 1), TimeLimit 01:30:00 (LIMIT)

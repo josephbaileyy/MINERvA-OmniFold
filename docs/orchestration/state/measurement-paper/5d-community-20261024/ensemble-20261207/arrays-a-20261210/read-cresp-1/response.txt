@@ -1,0 +1,28 @@
+Dispositions of read-cresp-1 (ibu-chi, 2026-12-12). Each fix has a test and a CR mutant the test kills.
+
+BLOCKER (the hook certified nothing) - FIXED. class_manifest_arrays_a.py: VALIDATION_CLASSES and certify(). For cresp135 a
+  missing main record and a non-passing main record refuse; each main attempt and each C-REPEAT witness is certified (a PASS
+  marker naming run.json; SHA256SUMS at the marker's digest; every named file plain, under the attempt, at its digest;
+  run.json verdict PASS, every control passing, C-BIND present and passing); the witness's node must differ from main's; the
+  certified set must equal the table's members. Only then "VALIDATION PASS". Tests: CrespHook (13 refusal cases, the inverted
+  missing-task case, a table member no task ran). Mutants CR-hook-* and CR-certify-*.
+MAJOR (debug hashes after allocation) - ACCEPTED, recorded as a known limit in README (class section). The cost is one debug
+  allocation, and no member starts: the debug census refuses at the start of gates(). universes139's debug pass has the same
+  order. A login-side debug census would be a change to the login shared by every class; not taken in this package.
+MAJOR (reads not tied to the commands) - FIXED. run_arrays_a.census_reads_are_the_argv: reads == exactly the pinned argv
+  file's --npz/--bkg at their --expect-*-sha256; the argv file is the one inputs_sha256 pins, under {W}/, at its pin, and
+  equals producer_argv; the table step reads a member's argv file with exactly the members' --input-root set. Tests:
+  CrespTable.test_the_reads_are_exactly_the_argv_inputs (9 cases). Mutants CR-census-argv-*, CR-census-table-roots-any.
+MAJOR (runbook read set) - FIXED. README launch sequence step 2 names cresp135's producer worktree c1cba7bf, the tape-stage
+  root, the two reads with digests, the reference and the cre job names; step 7 states the hook's validation verdict.
+MINOR (generator checks narrower than claims) - FIXED. The receipt rows must be exactly each roster variant's lateral dump,
+  background and unfold, each unfold at the roster's digest; sizes positive ints, not bools; the reference meta must also
+  have jitter_seed and eavail_ratio_sha256 null. Tests in BuildCresp. Mutants CR-gen-receipt-composition-any,
+  -unf-digest-any, -bytes-bool-ok, CR-gen-meta-jitter-any.
+MINOR (a surviving mutant; harness) - FIXED. test_gates_run_the_census_for_a_census_class_on_every_pass drives gates() for
+  cresp135, seeds and universes over debug/preflight/main/repeat (kills CR-gates-census-139-only). COPY_PATHS gains the
+  MP-1 reference. The 15 patterns this class's list edits had invalidated are retargeted (CM-seeds-choice-dropped,
+  MT-builders-seeds, CK-class-tag-wrong, U-reads-relative-ok, LG-name-re-wide, LG-name-re-uni-only, SB/LG-seeds-class-dropped,
+  CN-debug/submit/fetch-seeds-dropped, FT-seeds-dropped, LG/SB-u39-class-dropped, FT-u39-dropped). Two patterns that were
+  already INVALID at e4f9baf6 (SD-seeds-ensemble, MT-seed-receipt-off) are tier3's and are left to it.
+Not changed: connect_arrays_a.sh still refuses universes139 (as on main): out of scope here; it is settled with the universes139 launch (which waits on ens-build's verifier --roster mode).

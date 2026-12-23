@@ -1,0 +1,22 @@
+mirror: git clone --shared at 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb; python 3.12.16; umask 0002
+COPY-CHECK OK: fleet-power/ whole in the mirror (23 files = git ls-tree 8fcf9b4f2809)
+BASELINE PASS: test_portability rc=0 :: OK
+KILLED   umask-077-removed                  portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
+KILLED   uname-failure-reads-as-linux       portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=1)
+KILLED   lock-not-mapped                    portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=1)
+KILLED   caff-not-mapped                    portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
+KILLED   snaproot-not-mapped                portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=28)
+KILLED   snaproot-mode-unchecked            portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=3)
+KILLED   snaproot-symlink-allowed           portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=1)
+KILLED   snaproot-made-0755                 portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=26)
+KILLED   epoch-input-unvalidated            portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=3)
+KILLED   epoch-output-not-integer-checked   portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=4)
+KILLED   stat-mp-symbolic-mode              portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=4)
+KILLED   stat-lp-unmasked                   portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
+KILLED   unknown-os-passes                  portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
+KILLED   residual-check-off                 render_portable.py test_portability           rc=1 :: FAILED (failures=5)
+KILLED   unrender-tamper-unchecked          render_portable.py test_portability           rc=1 :: FAILED (failures=4)
+KILLED   helper-drift-unchecked             render_portable.py test_portability           rc=1 :: FAILED (failures=1)
+KILLED   block-placement-unchecked          render_portable.py test_portability           rc=1 :: FAILED (failures=2)
+KILLED   constant-count-unchecked           render_portable.py test_portability           rc=1 :: FAILED (failures=1)
+RESULT: 18/18 killed at 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb

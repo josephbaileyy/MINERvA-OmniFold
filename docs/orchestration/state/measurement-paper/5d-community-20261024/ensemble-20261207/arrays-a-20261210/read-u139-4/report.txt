@@ -1,0 +1,42 @@
+# `universes139` round 4 closure review — `9dd3e9bc`
+
+Production packing still reports PASS when the fetched preflight omits its table reference. The validation chain authenticates the marker before reading its siblings, but the sibling reads still resolve the parent directory again. Class admission remains on hold pending the roster-aware verifier.
+
+## Round-3 dispositions
+
+| Item | Severity and status | Verification |
+|---|---|---|
+| A1. Signal input root | BLOCKER · **CLOSED** | The committed table step and production members use `eav139-b1-run2/out`. The census checks that it is a directory. `run_arrays_a.py:403,638` |
+| A2. Census and concurrent writes | MAJOR · **PARTLY CLOSED** | Stable aliases are refused. A same-size, same-mtime replacement can pass the census, and the denominator probe can race with the producer. **Acceptance is sound only if the owners confirm the no-writer window** across the in-place inputs and validation directories, from preflight through the last member. Use a protected snapshot if the window cannot be guaranteed. `README.md:65–76`, `run_arrays_a.py:725`, `ensemble_data.py:517` |
+| A3. Preflight identity | MAJOR · **PARTLY CLOSED** | First, main and repeat bind the raw receipt digest. Census validation still reads the receipt separately, and submission carries no digest. **Acceptance is sound under the private, single-writer PW assumption.** To close it, carry the digest through submission and use one verified buffer for both census and identity. `run_arrays_a.py:725,1124`, `login_arrays_a.sh:292` |
+| A4. Validation chain and read map | MAJOR · **PARTLY CLOSED** | All three pinned Pilot-C chains match. Marker authentication now precedes sibling reads, with the parent-directory race described below. **Accepting a missing weight entry until runtime is sound for result integrity.** The wrapper’s recorded reads must equal the table’s reads, so a mismatch fails the member and can cost a charged step. `run_arrays_a.py:671,1041` |
+| A5. Anchor binding | MAJOR · **PARTLY CLOSED** | The command’s argv and read-pin files and the pinned anchor roster are tied to the inventory. **Trusting the regenerated, login-pinned command and operands is sound for this deployment.** Admission still needs to verify each anchor’s reported argv, reference and C-BIND evidence. `run_arrays_a.py:380–402,1285`, `README.md:307` |
+| A6. First-job packing | MAJOR · **PARTLY CLOSED** | A conflicting digest and a stale first record on a `PENDING` allocation are refused. A running first job without a record still uses the committed anchor roster. A missing preflight table reference bypasses binding. `check_packing_arrays_a.py:119,219,301` |
+| A7. Class admission | MAJOR · **OPEN** | The hook emits the TSVs and prints the hold. The verifier still needs `--roster` coverage, witness checks and all seven anchors’ C-BIND evidence. `class_manifest_arrays_a.py:235`, `README.md:305–310` |
+| A8. Fence inventory | MAJOR · **CLOSED** | I checked both directions of containment for the 13 explicit roots and three derived validation directories against all 36 committed fence paths. `README.md:284–297` |
+| A9. Debug and anchor census | MINOR · **PARTLY CLOSED** | The smoke census covers its four members. I derived the seven anchors’ reads from the committed bank inventories and found them all in the census. **Acceptance is sound for this table.** Add anchor weights explicitly to cover a future anchor with a distinct weight directory. `run_arrays_a.py:612,702` |
+| A10. Scratch margin | MINOR · **CLOSED** | Login compares available headroom directly with the plan’s already-margined **37,666,392 KiB**. `plan.json:45`, `login_arrays_a.sh:242–247` |
+
+## Round-3 fixes and regressions
+
+- **MAJOR · PARTLY CLOSED — Production table binding.** I reproduced packing PASS with `table` omitted and with `table: null` for `universes`, `seeds` and `universes139`. All three accept the correct digest and refuse a conflicting one. Require a table object with the matching digest on every production preflight, and update the packing fixtures to carry it. Debug fetches without a preflight still pass their packing checks. The two classes without anchors still skip their table-only first allocations. `check_packing_arrays_a.py:119–132,242–258`, `tests/test_check_packing_arrays_a.py:92`
+
+- **MAJOR · PARTLY CLOSED — Validation directory binding.** A stable alias or wrong marker pin is refused before either sibling is read. If the validation parent is replaced after the marker is authenticated, the two pathname opens can still read through the replacement directory before checking the digests. Open the validated parent once through a no-follow directory walk, then read the marker and both siblings relative to that descriptor. Apply the fence to the sibling paths before opening them. Preflight still returns the census after validation, and debug still skips the validation chain. My replays returned 716 preflight entries and 20 debug entries. `run_arrays_a.py:653–691,709–724`
+
+- **MAJOR · CLOSED — Committed argv reads.** The descriptor walk rejects a symlink at the wrapper root or below it, and the regular-file and one-link checks run before reading. Native macOS probes exercised `dir_fd`, final-root symlink refusal and descriptor cleanup after success, failed component open, digest mismatch, and injected `fstat` and read errors. Linux supports the same flag combination. The initial absolute open still relies on the private deploy’s ancestors remaining stable. `run_arrays_a.py:435–462,1151–1157`
+
+- **BLOCKER · CLOSED — Hook digest. MINOR · CLOSED — Split parse and hash.** `load_hashed()` supplies the parsed receipt and digest from the same bytes. A probe that offered different bytes on a second read confirmed the helper reads once. **Accepting `sync_preflight` as fixture setup is sound.** The driver handoff test checks identity compatibility, and the raw rewrite test bypasses fixture synchronization. `class_manifest_arrays_a.py:64–73,116–126,148–166`, `tests/test_class_manifest_arrays_a.py:144–159`
+
+- **MINOR · CLOSED — Table-step ordering.** The stale pending-first record now fails before the shortcut. A live first allocation can still use the roster without a record. An ended allocation requires its record, and first/debug member waves require an earlier table step with a known end. `check_packing_arrays_a.py:301–337,371–378`
+
+- **MINOR · PARTLY CLOSED — Producer options.** Empty values and a following `--flag` are refused, and anchor census parsing uses the same helper. A future pinned argv with an NPZ path but no digest still passes the early check when that path is also missing from `reads`: both lookups yield `None`. Require a nonempty path and a valid digest before comparing the read entry. The frozen wrapper already refuses the missing operand at runtime. `run_arrays_a.py:373–375,415–427,630–632`, `ensemble_data.py:147–148`
+
+- **MINOR · PARTLY CLOSED — Debug and table roots.** The committed commands agree. I reproduced the new check accepting an extra `--input-root=/pscratch/extra` because it only counts split-form options. The wrapper accepts both forms, so an extra missing directory can fail a charged table step. Parse both forms consistently in table, member and census checks, and refuse a trailing option without a value. **Leaving the fenced-descendant check to the wrapper is sound at the current pins**, which clear the fence in both directions. `run_arrays_a.py:378–405,638–650`, `ensemble_data.py:258–278,1210`
+
+- **MINOR · CLOSED — Fetch tails. MINOR · NEW — Fetch test regression.** The selector tails a PASS with nonzero `rc`, falls back to first-job logs when the record is absent, and emits no member tails for a table-only first record. Debug still tails every member, including a smoke row without `rc`. The production test’s passing fixture also omits `rc`, so the selector now emits the log that the test asserts is absent. Give the passing fixture `rc: 0` and add cases for a nonzero first-anchor `rc`, the missing-record fallback and debug without `rc`. `fetch_arrays_a.sh:68–89`, `tests/test_arrays_a_scripts.py:1357–1375`
+
+## Verification
+
+On the exact checkout, the full suite reported **378 tests, 146 passing, one skipped and 231 errors** from temporary-file setup in the read-only sandbox. The focused run reported **78 passing and one skipped**. Shell syntax, deployed file pins, and the read-only replays above passed. Live Lustre and Slurm behavior remains unverified.
+
+**NOT GO-READY**

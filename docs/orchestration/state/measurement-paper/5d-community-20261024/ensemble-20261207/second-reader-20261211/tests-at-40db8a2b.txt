@@ -1,0 +1,65 @@
+commit 40db8a2bf06fed09eab972895f34bc1dbc047c3e
+python 3.12.2 numpy 1.26.4
+test_a_changed_definition_is_refused (__main__.Binning.test_a_changed_definition_is_refused) ... ok
+test_a_moved_box_is_refused_by_the_map_digest (__main__.Binning.test_a_moved_box_is_refused_by_the_map_digest) ... ok
+test_compare_holds_at_the_bound_and_not_past_it (__main__.Binning.test_compare_holds_at_the_bound_and_not_past_it) ... ok
+test_it_bins_as_histogramdd_on_both_grids (__main__.Binning.test_it_bins_as_histogramdd_on_both_grids) ... ok
+test_it_equals_the_writers_fine_index (__main__.Binning.test_it_equals_the_writers_fine_index) ... ok
+test_its_reporting_map_is_s1_assembles (__main__.Binning.test_its_reporting_map_is_s1_assembles) ... ok
+test_the_last_edge_is_inside_and_beyond_it_is_outside (__main__.Binning.test_the_last_edge_is_inside_and_beyond_it_is_outside) ... ok
+test_a_faithful_member_passes (__main__.Faithful.test_a_faithful_member_passes) ... ok
+test_its_16_cells_are_s1_assembles (__main__.Faithful.test_its_16_cells_are_s1_assembles) ... ok
+test_its_projection_is_the_writers (__main__.Faithful.test_its_projection_is_the_writers) ... ok
+test_the_5d_grid_integrates_to_the_2d_projection (__main__.Faithful.test_the_5d_grid_integrates_to_the_2d_projection) ... ok
+test_the_truth_pair_is_checked_where_saved (__main__.Faithful.test_the_truth_pair_is_checked_where_saved) ... ok
+test_without_rows_it_checks_the_side_alone (__main__.Faithful.test_without_rows_it_checks_the_side_alone) ... ok
+test_a_changed_product_breaks_the_link (__main__.Fires.test_a_changed_product_breaks_the_link) ... ok
+test_a_changed_product_cell_fails_the_16_cells (__main__.Fires.test_a_changed_product_cell_fails_the_16_cells) ... ok
+test_a_changed_side_cell_fails_the_16_cells (__main__.Fires.test_a_changed_side_cell_fails_the_16_cells) ... ok
+test_a_changed_weight_fails_the_rows (__main__.Fires.test_a_changed_weight_fails_the_rows) ... ok
+test_a_definition_outside_the_declared_two_fails_even_when_both_say_it (__main__.Fires.test_a_definition_outside_the_declared_two_fails_even_when_both_say_it) ... ok
+test_a_per_run_field_does_not_break_the_link (__main__.Fires.test_a_per_run_field_does_not_break_the_link) ... ok
+test_a_shift_between_slivers_fails_the_rows_and_the_published_grid (__main__.Fires.test_a_shift_between_slivers_fails_the_rows_and_the_published_grid) ... ok
+test_a_table_given_under_another_sha_fails_identity (__main__.Fires.test_a_table_given_under_another_sha_fails_identity) ... ok
+test_a_wrong_fine_index_fails (__main__.Fires.test_a_wrong_fine_index_fails) ... ok
+test_absent_fields_never_compare_equal (__main__.Fires.test_absent_fields_never_compare_equal) ... ok
+test_an_input_digest_absent_from_both_fails (__main__.Fires.test_an_input_digest_absent_from_both_fails) ... ok
+test_each_identity_field_fails (__main__.Fires.test_each_identity_field_fails) ... ok
+test_its_identity_is_the_writers (__main__.Fires.test_its_identity_is_the_writers) ... ok
+test_imports (__main__.Independence.test_imports) ... ok
+test_its_grids_are_the_declared_ones (__main__.Independence.test_its_grids_are_the_declared_ones) ... ok
+test_no_dynamic_import (__main__.Independence.test_no_dynamic_import) ... ok
+test_a_b_class_is_side_only_and_says_so (__main__.Klass.test_a_b_class_is_side_only_and_says_so) ... ok
+test_a_class_passes_and_reads_its_table_once (__main__.Klass.test_a_class_passes_and_reads_its_table_once) ... ok
+test_a_column_on_a_table_not_given_fails_that_member_only (__main__.Klass.test_a_column_on_a_table_not_given_fails_that_member_only) ... ok
+test_a_file_that_is_not_the_manifests_fails_that_member (__main__.Klass.test_a_file_that_is_not_the_manifests_fails_that_member) ... ok
+test_a_reordered_header_is_refused (__main__.Klass.test_a_reordered_header_is_refused) ... ok
+test_an_existing_out_exits_2 (__main__.Klass.test_an_existing_out_exits_2) ... ok
+test_one_file_under_two_names_is_refused (__main__.Klass.test_one_file_under_two_names_is_refused) ... ok
+test_one_name_twice_is_refused (__main__.Klass.test_one_name_twice_is_refused) ... ok
+test_paths_outside_the_root_or_through_a_link_fail (__main__.Klass.test_paths_outside_the_root_or_through_a_link_fail) ... ok
+test_the_kind_binds_the_columns (__main__.Klass.test_the_kind_binds_the_columns) ... ok
+test_the_manifest_digest_is_required (__main__.Klass.test_the_manifest_digest_is_required) ... ok
+test_the_manifest_form (__main__.Klass.test_the_manifest_form) ... ok
+test_verdicts_only_keeps_the_verdicts_and_drops_every_value (__main__.Klass.test_verdicts_only_keeps_the_verdicts_and_drops_every_value) ... ok
+test_a_column_with_another_array (__main__.Refusals.test_a_column_with_another_array) ... ok
+test_a_column_without_its_table (__main__.Refusals.test_a_column_without_its_table) ... ok
+test_a_moved_fine_edge_with_matching_digests (__main__.Refusals.test_a_moved_fine_edge_with_matching_digests) ... ok
+test_a_pin_that_is_not_the_parsed_bytes (__main__.Refusals.test_a_pin_that_is_not_the_parsed_bytes) ... ok
+test_a_value_with_no_row_weight (__main__.Refusals.test_a_value_with_no_row_weight) ... ok
+test_edges_that_do_not_hash_to_the_meta (__main__.Refusals.test_edges_that_do_not_hash_to_the_meta) ... ok
+test_union_pt_edges_that_are_not_declared (__main__.Refusals.test_union_pt_edges_that_are_not_declared) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 1.042s
+
+OK
+rc=0
+test_the_committed_files_are_the_generators (__main__.ControlManifest.test_the_committed_files_are_the_generators) ... ok
+test_the_reader_parses_it_and_every_file_it_names_is_fetched (__main__.ControlManifest.test_the_reader_parses_it_and_every_file_it_names_is_fetched) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.030s
+
+OK
+rc=0

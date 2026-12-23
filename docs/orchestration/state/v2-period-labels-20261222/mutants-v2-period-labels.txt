@@ -1,0 +1,45 @@
+unbroken: 0 ['Ran 12 tests in 1.279s']
+CAUGHT   another kind of audit passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [version 2's a
+CAUGHT   version 1's audit passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [version 2's a
+CAUGHT   an audit made by another program passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [version 2's a
+CAUGHT   only the audit program's name is looked at | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [version 2's a
+CAUGHT   a fired stop condition passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [director]
+CAUGHT   a listed reason passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [director]
+CAUGHT   other thresholds pass | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [thresholds]
+CAUGHT   another rank passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [rank is not 2
+CAUGHT   a single name passes | ERROR: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [no best pair
+CAUGHT   the same mode twice passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [no best pair]
+CAUGHT   one amplitude passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [no best pair]
+CAUGHT   only one group's amplitudes are counted | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [no best pair]
+CAUGHT   another 2D term passes | FAIL: test_the_texts_claims_are_confirmed (__main__.Labels.test_the_texts_claims_are_confirmed) [run-period te
+CAUGHT   a number that isn't finite passes | FAIL: test_a_number_that_is_none_refuses (__main__.Labels.test_a_number_that_is_none_refuses)
+CAUGHT   a whole number passes | FAIL: test_a_number_that_is_none_refuses (__main__.Labels.test_a_number_that_is_none_refuses)
+CAUGHT   the interval is turned round | FAIL: test_each_blank_is_what_sources_says (__main__.Labels.test_each_blank_is_what_sources_says)
+CAUGHT   an empty list stays empty | FAIL: test_no_noisy_cell (__main__.Labels.test_no_noisy_cell)
+CAUGHT   the pair's names are swapped | ERROR: test_a_write_that_fails_or_comes_late_leaves_nothing (__main__.Labels.test_a_write_that_fails_or_comes_
+CAUGHT   the largest amplitude has a sign | ERROR: test_a_write_that_fails_or_comes_late_leaves_nothing (__main__.Labels.test_a_write_that_fails_or_comes_
+CAUGHT   an amplitude that isn't finite passes | FAIL: test_a_number_that_is_none_refuses (__main__.Labels.test_a_number_that_is_none_refuses)
+CAUGHT   the largest amplitude is PA's first | ERROR: test_a_write_that_fails_or_comes_late_leaves_nothing (__main__.Labels.test_a_write_that_fails_or_comes_
+CAUGHT   E is given for chi2 | FAIL: test_each_blank_is_what_sources_says (__main__.Labels.test_each_blank_is_what_sources_says)
+CAUGHT   chi2 has two decimals | FAIL: test_each_blank_is_what_sources_says (__main__.Labels.test_each_blank_is_what_sources_says)
+CAUGHT   5A and 5B are swapped | ERROR: test_a_write_that_fails_or_comes_late_leaves_nothing (__main__.Labels.test_a_write_that_fails_or_comes_
+CAUGHT   a fraction is called percent | ERROR: test_a_write_that_fails_or_comes_late_leaves_nothing (__main__.Labels.test_a_write_that_fails_or_comes_
+CAUGHT   no sign | FAIL: test_each_blank_is_what_sources_says (__main__.Labels.test_each_blank_is_what_sources_says)
+CAUGHT   the text's list of sources isn't compared | FAIL: test_a_text_with_other_blanks_refuses (__main__.Labels.test_a_text_with_other_blanks_refuses)
+CAUGHT   the blanks aren't compared | ERROR: test_a_text_with_other_blanks_refuses (__main__.Labels.test_a_text_with_other_blanks_refuses)
+CAUGHT   other labels pass | FAIL: test_a_text_with_other_blanks_refuses (__main__.Labels.test_a_text_with_other_blanks_refuses)
+CAUGHT   only the labels' names are compared | FAIL: test_a_text_with_other_blanks_refuses (__main__.Labels.test_a_text_with_other_blanks_refuses)
+CAUGHT   the chain's control isn't asked | FAIL: test_the_chains_control_is_asked (__main__.Labels.test_the_chains_control_is_asked)
+CAUGHT   the control's numbers are printed | FAIL: test_the_whole_texts (__main__.Labels.test_the_whole_texts)
+CAUGHT   the text's sha256 isn't checked | FAIL: test_other_bytes_refuse (__main__.Labels.test_other_bytes_refuse)
+CAUGHT   the audit's sha256 isn't checked | FAIL: test_other_bytes_refuse (__main__.Labels.test_other_bytes_refuse)
+CAUGHT   an old output is replaced | FAIL: test_a_filled_profile_and_an_old_output_stay (__main__.Labels.test_a_filled_profile_and_an_old_output_st
+CAUGHT   labels already there are replaced | FAIL: test_a_filled_profile_and_an_old_output_stay (__main__.Labels.test_a_filled_profile_and_an_old_output_st
+CAUGHT   half-filled labels are replaced | FAIL: test_a_filled_profile_and_an_old_output_stay (__main__.Labels.test_a_filled_profile_and_an_old_output_st
+CAUGHT   the labels' names aren't looked at | FAIL: test_a_filled_profile_and_an_old_output_stay (__main__.Labels.test_a_filled_profile_and_an_old_output_st
+CAUGHT   one $todo for all is refused | ERROR: test_a_write_that_fails_or_comes_late_leaves_nothing (__main__.Labels.test_a_write_that_fails_or_comes_
+CAUGHT   five $todo are refused | ERROR: test_the_form_the_driver_writes_and_the_long_form_are_filled (__main__.Labels.test_the_form_the_driver_
+CAUGHT   the unfinished file stays | ERROR: test_the_form_the_driver_writes_and_the_long_form_are_filled (__main__.Labels.test_the_form_the_driver_
+CAUGHT   a file made meanwhile is replaced | FAIL: test_a_write_that_fails_or_comes_late_leaves_nothing (__main__.Labels.test_a_write_that_fails_or_comes_l
+CAUGHT   another report is named | FAIL: test_each_blank_is_what_sources_says (__main__.Labels.test_each_blank_is_what_sources_says)
+all caught (43 broken copies)

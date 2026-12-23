@@ -1,0 +1,164 @@
+n	path	verdict	reason	inodes	utc	basis
+1	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-668e9b44	DELETED	rm rc 0	12900	2026-12-12T16:09:03Z	-
+2	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-903fb78b	DELETED	rm rc 0	13488	2026-12-12T16:09:12Z	-
+3	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-bbd0609a	DELETED	rm rc 0	13193	2026-12-12T16:09:21Z	-
+4	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-d108286c	DELETED	rm rc 0	13497	2026-12-12T16:09:29Z	-
+5	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-dbdad2f9	DELETED	rm rc 0	13194	2026-12-12T16:09:38Z	-
+6	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-e079ff05	DELETED	rm rc 0	13443	2026-12-12T16:09:46Z	-
+7	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/review/partc-dryrun/deploy-1d095e1b	DELETED	rm rc 0	13376	2026-12-12T16:09:55Z	-
+8	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/review/partc-dryrun/deploy-3654be55	DELETED	rm rc 0	13392	2026-12-12T16:10:04Z	-
+9	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/review/partc-dryrun/deploy-8c2b626d	DELETED	rm rc 0	13394	2026-12-12T16:10:13Z	-
+10	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/review/partc-dryrun/deploy-dbadf053	DELETED	rm rc 0	13394	2026-12-12T16:10:21Z	-
+11	/pscratch/sd/j/josephrb/5d-stage0-20261023/deploy/97886770	DELETED	rm rc 0	6605	2026-12-12T16:10:25Z	-
+12	/pscratch/sd/j/josephrb/5d-stage0-20261023/repo	DELETED	rm rc 0	13374	2026-12-12T16:10:35Z	-
+13	/pscratch/sd/j/josephrb/cmodel5d-20261024/repo	DELETED	rm rc 0	13674	2026-12-12T16:10:44Z	-
+14	/pscratch/sd/j/josephrb/cresp-20261026/repo	DELETED	rm rc 0	14172	2026-12-12T16:10:53Z	-
+15	/pscratch/sd/j/josephrb/fd-1b-20261030/deploy/diag	DELETED	rm rc 0	19313	2026-12-12T16:11:06Z	-
+16	/pscratch/sd/j/josephrb/fd-1b-20261030/deploy/stage2	DELETED	rm rc 0	17865	2026-12-12T16:11:17Z	-
+17	/pscratch/sd/j/josephrb/fd-1b-20261030/deploy/stage2-pins	DELETED	rm rc 0	17847	2026-12-12T16:11:28Z	-
+18	/pscratch/sd/j/josephrb/fd-1b-20261030/deploy/stage2-r	DELETED	rm rc 0	18796	2026-12-12T16:11:40Z	-
+19	/pscratch/sd/j/josephrb/fd-1b-20261030/stage1-derivation/d633e6ba	DELETED	rm rc 0	17084	2026-12-12T16:11:51Z	-
+20	/pscratch/sd/j/josephrb/fd-1b-inv-20261101/deploy	DELETED	rm rc 0	19449	2026-12-12T16:12:03Z	-
+21	/pscratch/sd/j/josephrb/fd-ct-3b-20261029/deploy/e904d635	DELETED	rm rc 0	16107	2026-12-12T16:12:14Z	-
+22	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/deploy/2c960659	DELETED	rm rc 0	16554	2026-12-12T16:12:24Z	-
+23	/pscratch/sd/j/josephrb/fd-ct-5b-addition-20261031/deploy/3b12c451	DELETED	rm rc 0	18170	2026-12-12T16:12:36Z	-
+24	/pscratch/sd/j/josephrb/fd-ct-5b-audit-20261030/deploy/6dd41539	DELETED	rm rc 0	16989	2026-12-12T16:12:47Z	-
+25	/pscratch/sd/j/josephrb/fd-ct-5b-dev-20261030/clone	DELETED	rm rc 0	16304	2026-12-12T16:12:57Z	-
+26	/pscratch/sd/j/josephrb/fd-ct-readers-20261028/deploy/28ea789e	DELETED	rm rc 0	15807	2026-12-12T16:13:07Z	-
+27	/pscratch/sd/j/josephrb/fd-ct-readers-am1-20261029/deploy/bb8dc101	DELETED	rm rc 0	15993	2026-12-12T16:13:17Z	-
+28	/pscratch/sd/j/josephrb/fd-ct-run-steps-20261029/p3b/testclone	DELETED	rm rc 0	16078	2026-12-12T16:13:28Z	-
+29	/pscratch/sd/j/josephrb/fd-ct-run-steps-20261029/p3b/testclone2	DELETED	rm rc 0	16083	2026-12-12T16:13:38Z	-
+30	/pscratch/sd/j/josephrb/fd-f0-20261025/deploy/7fad6e83	DELETED	rm rc 0	14096	2026-12-12T16:13:47Z	-
+31	/pscratch/sd/j/josephrb/fd-f0b-20261026/deploy/c4396756	DELETED	rm rc 0	14208	2026-12-12T16:13:56Z	-
+32	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/4b7a9892	DELETED	rm rc 0	14830	2026-12-12T16:14:05Z	-
+33	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/5015535e	DELETED	rm rc 0	14785	2026-12-12T16:14:14Z	-
+34	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/5f5e392c	DELETED	rm rc 0	15186	2026-12-12T16:14:24Z	-
+35	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/f1c	DELETED	rm rc 0	15240	2026-12-12T16:14:34Z	-
+36	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/grade	DELETED	rm rc 0	15274	2026-12-12T16:14:43Z	-
+37	/pscratch/sd/j/josephrb/fd-flux-boot-20261027/deploy/f370da5b	DELETED	rm rc 0	14792	2026-12-12T16:14:53Z	-
+38	/pscratch/sd/j/josephrb/fd-flux-boot-20261028/deploy/91312bc8	DELETED	rm rc 0	14850	2026-12-12T16:15:02Z	-
+39	/pscratch/sd/j/josephrb/fd-g-20261025/deploy/c4396756	DELETED	rm rc 0	14208	2026-12-12T16:15:11Z	-
+40	/pscratch/sd/j/josephrb/fd-g-diag-20261026/deploy/d02ce2f2	DELETED	rm rc 0	14263	2026-12-12T16:15:20Z	-
+41	/pscratch/sd/j/josephrb/fd-g-figures-20261027/deploy/933cfe35	DELETED	rm rc 0	14672	2026-12-12T16:15:29Z	-
+42	/pscratch/sd/j/josephrb/fd-g-followup-20261026/deploy/02bf756a	DELETED	rm rc 0	14325	2026-12-12T16:15:38Z	-
+43	/pscratch/sd/j/josephrb/fd-g-sens2-20261026/deploy/3ed50ed5	DELETED	rm rc 0	14497	2026-12-12T16:15:48Z	-
+44	/pscratch/sd/j/josephrb/gap3-code-e43d838d	DELETED	rm rc 0	1945	2026-12-12T16:15:49Z	-
+45	/pscratch/sd/j/josephrb/gap3-mapping-code-499b0dab	DELETED	rm rc 0	1964	2026-12-12T16:15:51Z	-
+46	/pscratch/sd/j/josephrb/gap3-nfd-code-c77babaa	DELETED	rm rc 0	1962	2026-12-12T16:15:52Z	-
+47	/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-98382562	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-98382562/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/gap3-nonfinite-r	1966	2026-12-12T16:15:55Z	-
+48	/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-ab367e85	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-ab367e85/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/gap3-nonfinite-r	1966	2026-12-12T16:15:58Z	-
+49	/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-c0683c96	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-c0683c96/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/gap3-nonfinite-r	1966	2026-12-12T16:16:00Z	-
+50	/pscratch/sd/j/josephrb/gap3-r1-code-c1e7db84	DELETED	rm rc 0	1955	2026-12-12T16:16:02Z	-
+51	/pscratch/sd/j/josephrb/gate-checks-20260909/repo	DELETED	rm rc 0	2281	2026-12-12T16:16:04Z	-
+52	/pscratch/sd/j/josephrb/gate6-gap1-fullinv-3c4e63e5	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/gate6-gap1-fullinv-3c4e63e5/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/gate6-gap1-fullinv-3c	1938	2026-12-12T16:16:06Z	-
+53	/pscratch/sd/j/josephrb/gencmp-20261101/deploy	DELETED	rm rc 0	19439	2026-12-12T16:16:19Z	-
+54	/pscratch/sd/j/josephrb/gencmp-e-20261101/deploy	DELETED	rm rc 0	19564	2026-12-12T16:16:31Z	-
+55	/pscratch/sd/j/josephrb/gencmp-e-20261101/rerun1/deploy	DELETED	rm rc 0	19567	2026-12-12T16:16:43Z	-
+56	/pscratch/sd/j/josephrb/gencmp-e2-20261102/deploy	DELETED	rm rc 0	19980	2026-12-12T16:16:56Z	-
+57	/pscratch/sd/j/josephrb/gencmp-e2a1-20261102/deploy	DELETED	rm rc 0	19995	2026-12-12T16:17:08Z	-
+58	/pscratch/sd/j/josephrb/gencmp-x-20261102/deploy	DELETED	rm rc 0	19956	2026-12-12T16:17:21Z	-
+59	/pscratch/sd/j/josephrb/gencmp-x-20261102/deploy-a1	DELETED	rm rc 0	19971	2026-12-12T16:17:33Z	-
+60	/pscratch/sd/j/josephrb/gencmp-x-20261102/deploy-a2	DELETED	rm rc 0	20046	2026-12-12T16:17:45Z	-
+61	/pscratch/sd/j/josephrb/gpu-timing-20261023/deploy/18337b8c	DELETED	rm rc 0	3246	2026-12-12T16:17:49Z	-
+62	/pscratch/sd/j/josephrb/ibu1-20261022/deploy/7ea30e3d	DELETED	rm rc 0	12496	2026-12-12T16:17:56Z	-
+63	/pscratch/sd/j/josephrb/k0r2/recovery-20260901T173433Z/rec	DELETED	rm rc 0	2022	2026-12-12T16:17:58Z	-
+64	/pscratch/sd/j/josephrb/k0r2/recovery-test-20260901T171027Z/rec	DELETED	rm rc 0	2022	2026-12-12T16:17:59Z	-
+65	/pscratch/sd/j/josephrb/methods-paper/re1-20261020/deploy-2e2ffd20	DELETED	rm rc 0	11890	2026-12-12T16:18:07Z	-
+66	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-1e92657c	DELETED	rm rc 0	12481	2026-12-12T16:18:15Z	-
+67	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-47d0049d	DELETED	rm rc 0	12570	2026-12-12T16:18:23Z	-
+68	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-651163e9	DELETED	rm rc 0	12481	2026-12-12T16:18:30Z	-
+69	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-b3d89421	DELETED	rm rc 0	12475	2026-12-12T16:18:38Z	-
+70	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-e4886f90	DELETED	rm rc 0	12482	2026-12-12T16:18:46Z	-
+71	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-ec829e28	DELETED	rm rc 0	12556	2026-12-12T16:18:54Z	-
+72	/pscratch/sd/j/josephrb/methods-paper/re2-dev-20261023/clone-6970abd9	DELETED	rm rc 0	12902	2026-12-12T16:19:02Z	-
+73	/pscratch/sd/j/josephrb/methods-paper/sf1-20261019/deploy-4f5a613f	DELETED	rm rc 0	3296	2026-12-12T16:19:05Z	named in LL5D newpins + the old Stage F sf1 manifest; not read by LL5D (ll5d.py:255-270 @a4fde1d9); SAFE root = clean checkout (0 changed/untracked/ignored) of 4f5a613f, which is an ancestor of origin/main, so the pinned bytes are re-derivable from that commit
+74	/pscratch/sd/j/josephrb/pet-amended-exec-20260915	DELETED	rm rc 0	2720	2026-12-12T16:19:07Z	named only in nd-unfolding/tests/s1_neither_inventory.tsv, a text inventory (not an input any job reads)
+75	/pscratch/sd/j/josephrb/pet-amended-exec-20260916	DELETED	rm rc 0	2754	2026-12-12T16:19:08Z	-
+76	/pscratch/sd/j/josephrb/pet-bench-exec-20260917	DELETED	rm rc 0	2779	2026-12-12T16:19:11Z	-
+77	/pscratch/sd/j/josephrb/pet-bench-exec-20260917b	DELETED	rm rc 0	2776	2026-12-12T16:19:13Z	-
+78	/pscratch/sd/j/josephrb/pet-closeout-exec-20260916	DELETED	rm rc 0	2764	2026-12-12T16:19:15Z	-
+79	/pscratch/sd/j/josephrb/pet-fp32-exec-20260914	DELETED	rm rc 0	2624	2026-12-12T16:19:17Z	-
+80	/pscratch/sd/j/josephrb/pet-matrix-exec-20260916b	DELETED	rm rc 0	2765	2026-12-12T16:19:19Z	-
+81	/pscratch/sd/j/josephrb/pet-numerical-exec-20260914	DELETED	rm rc 0	2587	2026-12-12T16:19:21Z	-
+82	/pscratch/sd/j/josephrb/pet-optimizer-exec-20260915	DELETED	rm rc 0	2654	2026-12-12T16:19:22Z	named only in nd-unfolding/tests/s1_neither_inventory.tsv, a text inventory (not an input any job reads)
+83	/pscratch/sd/j/josephrb/pet-profile4-exec-20260919	DELETED	rm rc 0	2893	2026-12-12T16:19:25Z	-
+84	/pscratch/sd/j/josephrb/pet-source-audit-repaired-exec-20260910	DELETED	rm rc 0	2425	2026-12-12T16:19:26Z	-
+85	/pscratch/sd/j/josephrb/pub-release-20261006/figs/repo	DELETED	rm rc 0	9607	2026-12-12T16:19:32Z	-
+86	/pscratch/sd/j/josephrb/pv-ladder-20261024/deploy/repo	DELETED	rm rc 0	13279	2026-12-12T16:19:40Z	-
+87	/pscratch/sd/j/josephrb/pv2d-20261023/deploy/repo	DELETED	rm rc 0	13100	2026-12-12T16:19:48Z	-
+88	/pscratch/sd/j/josephrb/pv2d-20261023/deploy/repo-ref	DELETED	rm rc 0	13131	2026-12-12T16:19:56Z	-
+89	/pscratch/sd/j/josephrb/r10-20261024/deploy/289a1ff7	DELETED	rm rc 0	13228	2026-12-12T16:20:04Z	-
+90	/pscratch/sd/j/josephrb/r10-20261024/deploy/b4b1136c	DELETED	rm rc 0	13216	2026-12-12T16:20:13Z	-
+91	/pscratch/sd/j/josephrb/s1-20261024/deploy/3f545564	DELETED	rm rc 0	13739	2026-12-12T16:20:21Z	-
+92	/pscratch/sd/j/josephrb/s1-20261024/tmp/fixcheck-fe5d79c6	DELETED	rm rc 0	13740	2026-12-12T16:20:30Z	-
+93	/pscratch/sd/j/josephrb/s5c-20260924/deploy/018c0483	DELETED	rm rc 0	2687	2026-12-12T16:20:32Z	-
+94	/pscratch/sd/j/josephrb/s5c-20260924/deploy/02452789	DELETED	rm rc 0	2687	2026-12-12T16:20:34Z	-
+95	/pscratch/sd/j/josephrb/s5c-20260924/deploy/02ae31f9	DELETED	rm rc 0	2795	2026-12-12T16:20:36Z	-
+96	/pscratch/sd/j/josephrb/s5c-20260924/deploy/078f2dba	DELETED	rm rc 0	2687	2026-12-12T16:20:38Z	-
+97	/pscratch/sd/j/josephrb/s5c-20260924/deploy/12d94181	DELETED	rm rc 0	2821	2026-12-12T16:20:40Z	-
+98	/pscratch/sd/j/josephrb/s5c-20260924/deploy/238f385c	DELETED	rm rc 0	2811	2026-12-12T16:20:42Z	-
+99	/pscratch/sd/j/josephrb/s5c-20260924/deploy/2f4432d6	DELETED	rm rc 0	2681	2026-12-12T16:20:45Z	-
+100	/pscratch/sd/j/josephrb/s5c-20260924/deploy/30d85875	DELETED	rm rc 0	2724	2026-12-12T16:20:47Z	-
+101	/pscratch/sd/j/josephrb/s5c-20260924/deploy/3683a4af	DELETED	rm rc 0	2798	2026-12-12T16:20:49Z	-
+102	/pscratch/sd/j/josephrb/s5c-20260924/deploy/41682228	DELETED	rm rc 0	2792	2026-12-12T16:20:51Z	-
+103	/pscratch/sd/j/josephrb/s5c-20260924/deploy/437ebaa6	DELETED	rm rc 0	2736	2026-12-12T16:20:53Z	-
+104	/pscratch/sd/j/josephrb/s5c-20260924/deploy/44a23a40	DELETED	rm rc 0	2672	2026-12-12T16:20:54Z	-
+105	/pscratch/sd/j/josephrb/s5c-20260924/deploy/4bdfa75e	DELETED	rm rc 0	2803	2026-12-12T16:20:56Z	-
+106	/pscratch/sd/j/josephrb/s5c-20260924/deploy/50402c0a	DELETED	rm rc 0	2676	2026-12-12T16:20:59Z	-
+107	/pscratch/sd/j/josephrb/s5c-20260924/deploy/579f99a3	DELETED	rm rc 0	2722	2026-12-12T16:21:01Z	-
+108	/pscratch/sd/j/josephrb/s5c-20260924/deploy/79b07fc5	DELETED	rm rc 0	2768	2026-12-12T16:21:03Z	-
+109	/pscratch/sd/j/josephrb/s5c-20260924/deploy/83b16c16	DELETED	rm rc 0	2821	2026-12-12T16:21:04Z	-
+110	/pscratch/sd/j/josephrb/s5c-20260924/deploy/855790e9	DELETED	rm rc 0	2721	2026-12-12T16:21:06Z	-
+111	/pscratch/sd/j/josephrb/s5c-20260924/deploy/868864e5	DELETED	rm rc 0	2681	2026-12-12T16:21:10Z	-
+112	/pscratch/sd/j/josephrb/s5c-20260924/deploy/9bf0e740	DELETED	rm rc 0	2686	2026-12-12T16:21:12Z	-
+113	/pscratch/sd/j/josephrb/s5c-20260924/deploy/a3e373de	DELETED	rm rc 0	2769	2026-12-12T16:21:14Z	-
+114	/pscratch/sd/j/josephrb/s5c-20260924/deploy/b57ba022	DELETED	rm rc 0	2814	2026-12-12T16:21:16Z	-
+115	/pscratch/sd/j/josephrb/s5c-20260924/deploy/e843b41f	DELETED	rm rc 0	2798	2026-12-12T16:21:18Z	-
+116	/pscratch/sd/j/josephrb/s5c-20260924/deploy/e9018c14	DELETED	rm rc 0	2687	2026-12-12T16:21:20Z	-
+117	/pscratch/sd/j/josephrb/s5c-20260924/deploy/eaa69bb4	DELETED	rm rc 0	2687	2026-12-12T16:21:22Z	-
+118	/pscratch/sd/j/josephrb/s5c-20260924/deploy/fc8d1ee8	DELETED	rm rc 0	2687	2026-12-12T16:21:24Z	-
+119	/pscratch/sd/j/josephrb/s5c-20260924/deploy/fcb6dfd7	DELETED	rm rc 0	2769	2026-12-12T16:21:26Z	-
+120	/pscratch/sd/j/josephrb/s5e-20260925/deploy/2f958652	DELETED	rm rc 0	2967	2026-12-12T16:21:28Z	-
+121	/pscratch/sd/j/josephrb/s5e-20260925/deploy/581daf98	DELETED	rm rc 0	2901	2026-12-12T16:21:31Z	-
+122	/pscratch/sd/j/josephrb/s5e-20260925/deploy/700797e3	DELETED	rm rc 0	2917	2026-12-12T16:21:33Z	-
+123	/pscratch/sd/j/josephrb/s5e-20260925/deploy/7577a4a6	DELETED	rm rc 0	2901	2026-12-12T16:21:35Z	-
+124	/pscratch/sd/j/josephrb/s5e-20260925/deploy/da71c7b7	DELETED	rm rc 0	2905	2026-12-12T16:21:37Z	-
+125	/pscratch/sd/j/josephrb/s5n-20260925/deploy/430413eb	DELETED	rm rc 0	2834	2026-12-12T16:21:39Z	-
+126	/pscratch/sd/j/josephrb/s5n-20260925/deploy/82dc1517	DELETED	rm rc 0	2863	2026-12-12T16:21:41Z	-
+127	/pscratch/sd/j/josephrb/s5n-20260925/deploy/bd0faf0b	DELETED	rm rc 0	2848	2026-12-12T16:21:43Z	-
+128	/pscratch/sd/j/josephrb/s5n-20260925/deploy/cac87ced	DELETED	rm rc 0	2848	2026-12-12T16:21:45Z	-
+129	/pscratch/sd/j/josephrb/s5n-20260925/deploy/e76cb126	DELETED	rm rc 0	2858	2026-12-12T16:21:46Z	-
+130	/pscratch/sd/j/josephrb/s5p-20260926/deploy/4f5a613f	DELETED	rm rc 0	3300	2026-12-12T16:21:49Z	-
+131	/pscratch/sd/j/josephrb/s5p-20260926/deploy/51648245	DELETED	rm rc 0	9405	2026-12-12T16:21:54Z	-
+132	/pscratch/sd/j/josephrb/s5p-20260926/deploy/55a41765	DELETED	rm rc 0	3307	2026-12-12T16:21:56Z	-
+133	/pscratch/sd/j/josephrb/s5p-20260926/deploy/5c0ec169	DELETED	rm rc 0	3452	2026-12-12T16:21:58Z	-
+134	/pscratch/sd/j/josephrb/s5p-20260926/deploy/5dc0fee2	DELETED	rm rc 0	3360	2026-12-12T16:22:01Z	-
+135	/pscratch/sd/j/josephrb/s5p-20260926/deploy/756e1d6c	DELETED	rm rc 0	3464	2026-12-12T16:22:03Z	-
+136	/pscratch/sd/j/josephrb/s5p-20260926/deploy/95572965	DELETED	rm rc 0	3456	2026-12-12T16:22:05Z	-
+137	/pscratch/sd/j/josephrb/s5p-20260926/deploy/ae85b7f2	DELETED	rm rc 0	3395	2026-12-12T16:22:08Z	-
+138	/pscratch/sd/j/josephrb/s5p-20260926/deploy/b93445c4	DELETED	rm rc 0	3411	2026-12-12T16:22:10Z	-
+139	/pscratch/sd/j/josephrb/s5p-20260926/deploy/bf65a6c1	DELETED	rm rc 0	3403	2026-12-12T16:22:12Z	-
+140	/pscratch/sd/j/josephrb/s5p-20260926/deploy/c754f3cd	DELETED	rm rc 0	3364	2026-12-12T16:22:14Z	-
+141	/pscratch/sd/j/josephrb/s5p-20260926/deploy/e0d7b04a	DELETED	rm rc 0	3399	2026-12-12T16:22:17Z	-
+142	/pscratch/sd/j/josephrb/s5p-20260926/deploy/e9372b75	DELETED	rm rc 0	9360	2026-12-12T16:22:22Z	-
+143	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/dev-bc80806b	DELETED	rm rc 0	9500	2026-12-12T16:22:27Z	-
+144	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/fresh-335fd481	DELETED	rm rc 0	3325	2026-12-12T16:22:29Z	-
+145	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/fresh-6f080601	DELETED	rm rc 0	3325	2026-12-12T16:22:31Z	-
+146	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/fresh-888dae69	DELETED	rm rc 0	3319	2026-12-12T16:22:34Z	-
+147	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/pin-da1ffb50	DELETED	rm rc 0	9495	2026-12-12T16:22:39Z	-
+148	/pscratch/sd/j/josephrb/w2-recoil-20261006/deploy/4e4b4f56	DELETED	rm rc 0	3083	2026-12-12T16:22:41Z	-
+149	/pscratch/sd/j/josephrb/w2-recoil-20261006/deploy/c1cba7bf	DELETED	rm rc 0	3044	2026-12-12T16:22:43Z	-
+150	/pscratch/sd/j/josephrb/w2-recoil-20261006/deploy/e9372b75	DELETED	rm rc 0	9355	2026-12-12T16:22:48Z	-
+151	/pscratch/sd/j/josephrb/w2-recoil-20261006/repo	DELETED	rm rc 0	9630	2026-12-12T16:22:54Z	-
+152	/pscratch/sd/j/josephrb/z2m-20260919/clean	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/z2m-20260919/clean/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/z2m-20260919/clean/lib/resume_	2391	2026-12-12T16:22:54Z	-
+153	/pscratch/sd/j/josephrb/z2m-assembly/clean	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/z2m-assembly/clean/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/z2m-assembly/clean/lib/resume_	2389	2026-12-12T16:22:55Z	-
+154	/pscratch/sd/j/josephrb/z2m-bridge/clean	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/z2m-bridge/clean/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/z2m-bridge/clean/lib/resume_guar	2397	2026-12-12T16:22:56Z	-
+155	/pscratch/sd/j/josephrb/z2m-proj/clean	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/z2m-proj/clean/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/z2m-proj/clean/lib/resume_guard.sh	2414	2026-12-12T16:22:57Z	-
+156	/pscratch/sd/j/josephrb/zdeploy-12250ba2	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-12250ba2/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-12250ba2/lib/resume_guar	2332	2026-12-12T16:22:58Z	-
+157	/pscratch/sd/j/josephrb/zdeploy-15315e75	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-15315e75/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-15315e75/lib/resume_guar	2323	2026-12-12T16:22:58Z	-
+158	/pscratch/sd/j/josephrb/zdeploy-20b97fa9	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-20b97fa9/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-20b97fa9/lib/resume_guar	2321	2026-12-12T16:22:59Z	-
+159	/pscratch/sd/j/josephrb/zdeploy-4c9b5066	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-4c9b5066/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-4c9b5066/lib/resume_guar	2324	2026-12-12T16:23:00Z	-
+160	/pscratch/sd/j/josephrb/zdeploy-69cd4eb1	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-69cd4eb1/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-69cd4eb1/lib/resume_guar	2325	2026-12-12T16:23:01Z	-
+161	/pscratch/sd/j/josephrb/zdeploy-9dba1194	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-9dba1194/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-9dba1194/lib/resume_guar	2313	2026-12-12T16:23:01Z	-
+162	/pscratch/sd/j/josephrb/zdeploy-e09513d8	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-e09513d8/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-e09513d8/lib/resume_guar	2316	2026-12-12T16:23:02Z	-
+163	/pscratch/sd/j/josephrb/zdeploy-fb9ec356	INCOMPLETE	rm rc 1, the root is still there: /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-fb9ec356/lib/enumerate_backfill_families.py': Permission denied /bin/rm: cannot remove '/pscratch/sd/j/josephrb/zdeploy-fb9ec356/lib/resume_guar	2326	2026-12-12T16:23:03Z	-

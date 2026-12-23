@@ -1,0 +1,4 @@
+baseline test_s3_fetch.py: rc=1 tests=86 not_ok=['test_the_port_diff_is_current']
+a baseline failed
+rc=3
+2026-12-17T23:50:17Z

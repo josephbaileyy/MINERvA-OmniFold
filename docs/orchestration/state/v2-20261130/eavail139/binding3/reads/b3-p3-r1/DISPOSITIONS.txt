@@ -1,0 +1,15 @@
+Read p3-r1 (codex-school2, gpt-6.2-sol, high), VERDICT: REVISE. Each finding was fixed in the commit after the read's
+head (the "read p3-r1 fixes" commit), with a test and, where the target is in the mutant runner, a mutant.
+- MAJOR 1 (the driver's STOP line misses E2 when stderr is non-empty): FIXED. On a FAIL, eavail139_equiv.main repeats
+  the summary as stderr's last line. Test: test_read_p3_r1_the_drivers_stop_line_names_e2_with_a_noisy_stderr builds
+  the STOP line as the driver does and checks the driver's source line verbatim. Mutant
+  P3_R1_FAIL_SUMMARY_NOT_ON_STDERR.
+- MAJOR 2 (P3_STOP_LINE_E2_DROPPED would ERROR, not FAIL): FIXED with summary.get(...); the runner shows the kill.
+- MAJOR 3 (the registration row accepted an empty state or two rows): FIXED. The reply must hold exactly one non-empty
+  row, and the state must be [A-Z_][A-Z_]*. Test: test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads.
+  The template is not a runner target, so its two mutants (the empty state allowed again; the one-row check removed)
+  run in the VM campaign's disposable worktree. U-B's copy of the block takes the same fix in U-B's package.
+- MINOR (staged copy and ordering untested): FIXED. Tests check that cv/mp1 read copy-mc's dst in their stage dir and
+  that b5's verify precedes its re-dump. Mutant P3_R1_REDUMP_READS_PROTECTED_SOURCE.
+Per the handoff (ONE delta read) and the read-loop stopping rule, no further read is planned. Each fix has a test and a
+mutant the test kills.

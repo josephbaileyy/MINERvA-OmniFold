@@ -1,0 +1,32 @@
+#!/bin/bash
+# 2k prep (BINDING-3, DEF 139) submit driver. usage: submit-2k.sh '<cov2d token>' '<EAV139_EXEMPT_JOBS>'
+# __M__ = #2250's merge commit on origin/main (the launch tree's HEAD); __GO__ = the director's GO id. The connect sha is
+# fixed: eav139_2k_prep_connect.sh 2882e204 (login-pins ACTIVE-FILES). Filled by sed at GO time; the filled file's sha goes
+# to the director BEFORE it runs. Prints rc and stdout of the check-only and the submit (the submit OUT is the receipt).
+set -u
+T=${1:?token}; X=${2-}
+[[ "$T" =~ ^ACK-COV2D-[A-Z0-9-]+T[0-9]{6}Z$ ]] || { echo "STOP: token is not an ACK-COV2D token"; exit 9; }
+M=e32cf89482d329f2fa68a6f8e29467e007615cc5
+C=2882e2049a7c8023df6158c8f02f4e0005dbb9f435a6cf6c2729ab9d72ee9466
+GO=DIR-GO-2K-PREP-JOB-20261218
+[[ "$M" =~ ^[0-9a-f]{40}$ ]] && [[ "$C" =~ ^[0-9a-f]{64}$ ]] && [[ "$GO" =~ ^DIR-GO-[A-Z0-9-]+-[0-9]{8}$ ]] \
+    || { echo "STOP: the template is not filled"; exit 9; }
+W=/home/agent/lr-o3run
+D=$W/docs/orchestration/state/v2-20261130/eavail139/binding-2k
+O=/home/agent/o2k-gpu
+cd "$W" || exit 9
+[ "$(git rev-parse HEAD)" = "$M" ] && [ -z "$(git status --porcelain --ignored)" ] || { echo "STOP: launch tree not clean at M"; exit 9; }
+[ "$(sha256sum "$D/eav139_2k_prep_connect.sh" | cut -c1-64)" = "$C" ] || { echo "STOP: connect sha mismatch"; exit 9; }
+grep -qx "ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-2k/eav139_2k_prep_connect.sh $C" \
+    "$W/docs/orchestration/login-pins.txt" || { echo "STOP: login-pins does not pin the connect at $C"; exit 9; }
+mkdir -p "$O" || exit 9
+cd "$D" || exit 9
+export EAV139_LOG=/home/agent/eav139-fleet/EAV139_LOG.txt EAV139_COV2D_ACK=$T EAV139_DIRECTOR_GO=$GO EAV139_EXEMPT_JOBS=$X
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_2k_prep_connect.sh submit "$O/submit-check-$U" "$M" --check-only > "$O/submit-check-$U.stdout" 2>&1
+c=$?; echo "CHECK-ONLY rc=$c"; cat "$O/submit-check-$U.stdout"
+[ "$c" -eq 0 ] || { echo "STOP: check-only refused"; exit 3; }
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_2k_prep_connect.sh submit "$O/submit-$U" "$M" > "$O/submit-$U.stdout" 2>&1
+s=$?; echo "SUBMIT rc=$s OUT=$O/submit-$U"; cat "$O/submit-$U.stdout"
+exit "$s"

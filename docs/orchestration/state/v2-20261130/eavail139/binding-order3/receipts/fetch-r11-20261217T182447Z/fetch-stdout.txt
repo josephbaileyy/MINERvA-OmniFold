@@ -1,0 +1,5 @@
+local gates passed: order 3 job, 17 pinned files at their shas, M 94fec68b5afd497c4df86fd8e7fb5f9334ffdb3c, ack ACK-COV2D-ORDER3FETCH-20261217T182425Z, GO DIR-GO-ORDER3-R11-JOB-20261217
+power: fleet omni-fleet
+cert: 55946 s left
+EVIDENCE OK: 13 products, 13 planned; remote re-hash of 14 files (products + phi_t.json) OK
+eav139_order3 fetch OK: 2026-12-17T18:24:48Z to 2026-12-17T18:25:14Z

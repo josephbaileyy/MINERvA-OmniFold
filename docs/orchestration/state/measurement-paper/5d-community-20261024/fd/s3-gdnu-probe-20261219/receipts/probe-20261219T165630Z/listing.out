@@ -1,0 +1,183 @@
+utc 2026-12-19T16:56:32Z
+node login12
+== revision larsoft
+getfattr: Removing leading '/' from absolute path names
+# file: cvmfs/larsoft.opensciencegrid.org
+user.revision="1285"
+
+rc=0
+== ls -la /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-c7-prof/GENIE-Generator/config/GDNu20_01a
+total 14
+drwxr-xr-x  2 cvmfs trusted    65 Mar 10  2023 .
+drwxr-xr-x 37 cvmfs trusted 12288 Mar 10  2023 ..
+-rw-r--r--  1 cvmfs trusted   245 Mar 10  2023 ModelConfiguration.xml
+-rw-r--r--  1 cvmfs trusted   300 Mar 10  2023 TuneGeneratorList.xml
+rc=0
+== cat /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-c7-prof/GENIE-Generator/config/GDNu20_01a/ModelConfiguration.xml
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<global_param_list>
+
+ <param_set name="Default">
+
+  <param type="alg" name="XSecModel@genie::EventGenerator/COHDNu"> genie::BertuzzoDNuCOHPXSec/Default  </param>
+
+ </param_set>
+
+
+</global_param_list>
+rc=0
+== cat /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-c7-prof/GENIE-Generator/config/GDNu20_01a/TuneGeneratorList.xml
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<tune_generator_list>
+
+  <param_set name="Default">
+    <param type="int" name="NGenerators">    1                           </param>
+    <param type="alg" name="Generator-0">   genie::EventGenerator/COHDNu </param>
+  </param_set>
+
+</tune_generator_list>
+rc=0
+== absent /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-c7-prof/GENIE-Generator/config/GDNu20_01a/CommonParam.xml
+subdirectories 0
+== keydiff GDNu20_01a AR23_20i
+K HadronTransp-Enable
+K HadronTransp-Model
+K NuclearModel
+K XSecModel@genie::EventGenerator/AM-NUGAMMA
+K XSecModel@genie::EventGenerator/COH-CC-PION
+K XSecModel@genie::EventGenerator/COH-NC-PION
+K XSecModel@genie::EventGenerator/COHDNu
+K XSecModel@genie::EventGenerator/DFR-CC
+K XSecModel@genie::EventGenerator/DFR-NC
+K XSecModel@genie::EventGenerator/DIS-CC
+K XSecModel@genie::EventGenerator/DIS-CC-CHARM
+K XSecModel@genie::EventGenerator/DIS-CC-SINGLEK
+K XSecModel@genie::EventGenerator/DIS-EM
+K XSecModel@genie::EventGenerator/DIS-NC
+K XSecModel@genie::EventGenerator/IMD
+K XSecModel@genie::EventGenerator/IMD-ANH
+K XSecModel@genie::EventGenerator/MEC-CC
+K XSecModel@genie::EventGenerator/MEC-NC
+K XSecModel@genie::EventGenerator/NNBarOsc
+K XSecModel@genie::EventGenerator/NUE-EL
+K XSecModel@genie::EventGenerator/NucleonDecay
+K XSecModel@genie::EventGenerator/QEL-CC
+K XSecModel@genie::EventGenerator/QEL-CC-CHARM
+K XSecModel@genie::EventGenerator/QEL-CC-LAMBDA
+K XSecModel@genie::EventGenerator/QEL-EM
+K XSecModel@genie::EventGenerator/QEL-NC
+K XSecModel@genie::EventGenerator/RES-CC
+K XSecModel@genie::EventGenerator/RES-EM
+K XSecModel@genie::EventGenerator/RES-NC
+S params-a 1 params-b 28 differing-keys 29 unparsed 0
+rc=0
+== keydiff GDNu20_01a G18_10a
+K HadronTransp-Enable
+K HadronTransp-Model
+K NuclearModel
+K XSecModel@genie::EventGenerator/AM-NUGAMMA
+K XSecModel@genie::EventGenerator/COH-CC-PION
+K XSecModel@genie::EventGenerator/COH-NC-PION
+K XSecModel@genie::EventGenerator/COHDNu
+K XSecModel@genie::EventGenerator/DFR-CC
+K XSecModel@genie::EventGenerator/DFR-NC
+K XSecModel@genie::EventGenerator/DIS-CC
+K XSecModel@genie::EventGenerator/DIS-CC-CHARM
+K XSecModel@genie::EventGenerator/DIS-CC-SINGLEK
+K XSecModel@genie::EventGenerator/DIS-EM
+K XSecModel@genie::EventGenerator/DIS-NC
+K XSecModel@genie::EventGenerator/IMD
+K XSecModel@genie::EventGenerator/IMD-ANH
+K XSecModel@genie::EventGenerator/MEC-CC
+K XSecModel@genie::EventGenerator/MEC-EM
+K XSecModel@genie::EventGenerator/MEC-NC
+K XSecModel@genie::EventGenerator/NNBarOsc
+K XSecModel@genie::EventGenerator/NUE-EL
+K XSecModel@genie::EventGenerator/NucleonDecay
+K XSecModel@genie::EventGenerator/QEL-CC
+K XSecModel@genie::EventGenerator/QEL-CC-CHARM
+K XSecModel@genie::EventGenerator/QEL-CC-LAMBDA
+K XSecModel@genie::EventGenerator/QEL-EM
+K XSecModel@genie::EventGenerator/QEL-NC
+K XSecModel@genie::EventGenerator/RES-CC
+K XSecModel@genie::EventGenerator/RES-EM
+K XSecModel@genie::EventGenerator/RES-NC
+S params-a 1 params-b 29 differing-keys 30 unparsed 0
+rc=0
+== keydiff GDNu20_01a G18_02a
+K HadronTransp-Enable
+K HadronTransp-Model
+K NuclearModel
+K XSecModel@genie::EventGenerator/AM-NUGAMMA
+K XSecModel@genie::EventGenerator/COH-CC-PION
+K XSecModel@genie::EventGenerator/COH-NC-PION
+K XSecModel@genie::EventGenerator/COHDNu
+K XSecModel@genie::EventGenerator/DFR-CC
+K XSecModel@genie::EventGenerator/DFR-NC
+K XSecModel@genie::EventGenerator/DIS-CC
+K XSecModel@genie::EventGenerator/DIS-CC-CHARM
+K XSecModel@genie::EventGenerator/DIS-CC-SINGLEK
+K XSecModel@genie::EventGenerator/DIS-EM
+K XSecModel@genie::EventGenerator/DIS-NC
+K XSecModel@genie::EventGenerator/IMD
+K XSecModel@genie::EventGenerator/IMD-ANH
+K XSecModel@genie::EventGenerator/MEC-CC
+K XSecModel@genie::EventGenerator/MEC-EM
+K XSecModel@genie::EventGenerator/MEC-NC
+K XSecModel@genie::EventGenerator/NNBarOsc
+K XSecModel@genie::EventGenerator/NUE-EL
+K XSecModel@genie::EventGenerator/NucleonDecay
+K XSecModel@genie::EventGenerator/QEL-CC
+K XSecModel@genie::EventGenerator/QEL-CC-CHARM
+K XSecModel@genie::EventGenerator/QEL-CC-LAMBDA
+K XSecModel@genie::EventGenerator/QEL-EM
+K XSecModel@genie::EventGenerator/QEL-NC
+K XSecModel@genie::EventGenerator/RES-CC
+K XSecModel@genie::EventGenerator/RES-EM
+K XSecModel@genie::EventGenerator/RES-NC
+S params-a 1 params-b 29 differing-keys 30 unparsed 0
+rc=0
+== keydiff GDNu20_01a G21_11a
+K HadronTransp-Enable
+K HadronTransp-Model
+K NuclearModel
+K XSecModel@genie::EventGenerator/AM-NUGAMMA
+K XSecModel@genie::EventGenerator/COH-CC-PION
+K XSecModel@genie::EventGenerator/COH-NC-PION
+K XSecModel@genie::EventGenerator/COHDNu
+K XSecModel@genie::EventGenerator/DFR-CC
+K XSecModel@genie::EventGenerator/DFR-NC
+K XSecModel@genie::EventGenerator/DIS-CC
+K XSecModel@genie::EventGenerator/DIS-CC-CHARM
+K XSecModel@genie::EventGenerator/DIS-CC-SINGLEK
+K XSecModel@genie::EventGenerator/DIS-EM
+K XSecModel@genie::EventGenerator/DIS-NC
+K XSecModel@genie::EventGenerator/IMD
+K XSecModel@genie::EventGenerator/IMD-ANH
+K XSecModel@genie::EventGenerator/MEC-CC
+K XSecModel@genie::EventGenerator/MEC-EM
+K XSecModel@genie::EventGenerator/MEC-NC
+K XSecModel@genie::EventGenerator/NNBarOsc
+K XSecModel@genie::EventGenerator/NUE-EL
+K XSecModel@genie::EventGenerator/NucleonDecay
+K XSecModel@genie::EventGenerator/QEL-CC
+K XSecModel@genie::EventGenerator/QEL-CC-CHARM
+K XSecModel@genie::EventGenerator/QEL-CC-LAMBDA
+K XSecModel@genie::EventGenerator/QEL-EM
+K XSecModel@genie::EventGenerator/QEL-NC
+K XSecModel@genie::EventGenerator/RES-CC
+K XSecModel@genie::EventGenerator/RES-EM
+K XSecModel@genie::EventGenerator/RES-NC
+S params-a 1 params-b 29 differing-keys 30 unparsed 0
+rc=0
+== ls -la /cvmfs/larsoft.opensciencegrid.org/products/genie_xsec/v3_04_00/NULL/GDNu2001a00000-k120-e200
+total 2
+drwxr-xr-x 4 cvmfs trusted  29 Oct 10  2022 .
+drwxr-xr-x 7 cvmfs trusted 159 Mar 22  2023 ..
+drwxr-xr-x 2 cvmfs trusted 222 Oct 10  2022 data
+drwxr-xr-x 2 cvmfs trusted  30 Oct 10  2022 ups
+rc=0
+utc-end 2026-12-19T16:56:33Z
+PROBE DONE

@@ -1,0 +1,122 @@
+# PR #2232 (LL5D subset rerun) mutant campaign at ea7f80553481491c9431057262ef5702e70211b4, ops GO 2026-12-16T08:3xZ (split).
+# (A) VM omnifold-hub, hub/vm_campaign_fleet.sh run, label ensbuild-sub-mut, cmd sha256 f98224fcdbf8bfc0a72161dce85665457f2651b000cfcb956dc0da6281e3ddab
+#     (50 verify + 11 scripts + 11 c6). START 08:36:25Z, END 10:04:11Z, rc=1: 2 verify SURVIVED, dispositions in README (subset rerun, campaign).
+#     DRY2 ensbuild-sub-dry2 at the same head: verify 31 OK; scripts 58 OK s=4 (power); launch 134 OK; pins OK; c6 fetch 4 OK s=1 (GNU shim);
+#     c6 srun 7 OK; arrays-a 86 OK s=6 (power). The 10 power-skipped tests ran in (B).
+# (B) omni-fleet slot 1, fleet-c.sh sha256 6768425a51d4cd47fb3ceff705c66f3300d75f4ee6f3f3ca04a0070f25a2c90b, gate fleet-c-gate.sh e01bb487...
+#     (scripts -v + arrays-a -v, any skip fails; 3 C-tasks mutants), rc=0.
+
+#################### (A) VM out.txt (verbatim)
+start=2026-12-16T08:36:39Z host=omnifold-hub sha=ea7f80553481491c9431057262ef5702e70211b4
+BASELINE PASS
+KILLED V-debug-pw-ok: FAIL: test_refusals (__main__.Verify.test_refusals) [a debug PW]
+KILLED V-sup-debug-pw-ok: FAIL: test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses (__main__.Verify.test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses) [ensemble-debug-ll5d-rerun-20261217T070000Z]
+KILLED V-producer-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a producer]
+KILLED V-sup-validation-ok: FAIL: test_a_supplement_is_refused_for_set_validation (__main__.Verify.test_a_supplement_is_refused_for_set_validation)
+KILLED V-sup-list-unsorted-ok: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (tasks='1,1')
+KILLED V-sup-list-long-ok: FAIL: test_verdict_refuses_a_bad_task_list_given_directly (__main__.Verify.test_verdict_refuses_a_bad_task_list_given_directly) (listed=[0, 1, 2, 3, 4, 5, 6, 7, 8])
+KILLED V-sup-list-str-ok: ERROR: test_verdict_refuses_a_bad_task_list_given_directly (__main__.Verify.test_verdict_refuses_a_bad_task_list_given_directly) (listed=['1'])
+KILLED V-sup-range-ok: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (tasks='3')
+KILLED V-sup-listed-passed-ok: FAIL: test_a_listed_task_that_passed_refuses (__main__.Verify.test_a_listed_task_that_passed_refuses)
+KILLED V-sup-unlisted-ok: FAIL: test_a_failed_task_left_out_refuses (__main__.Verify.test_a_failed_task_left_out_refuses)
+KILLED V-sup-pw-any-set: FAIL: test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses (__main__.Verify.test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses) [ensemble-ll5d-new-20261217T070000Z]
+KILLED V-sup-same-pw-ok: FAIL: test_a_supplement_from_the_main_pw_refuses (__main__.Verify.test_a_supplement_from_the_main_pw_refuses)
+KILLED V-sup-pw-basename-ok: FAIL: test_a_supplement_pw_spelled_as_an_alias_of_the_main_pw_refuses (__main__.Verify.test_a_supplement_pw_spelled_as_an_alias_of_the_main_pw_refuses)
+KILLED V-sup-extra-task-ok: FAIL: test_a_supplement_holding_an_unlisted_tasks_record_refuses (__main__.Verify.test_a_supplement_holding_an_unlisted_tasks_record_refuses) [a whole extra task]
+KILLED V-sup-task-dirs-unscanned: FAIL: test_a_supplement_holding_an_unlisted_tasks_record_refuses (__main__.Verify.test_a_supplement_holding_an_unlisted_tasks_record_refuses) [one extra record]
+KILLED V-sup-array-logs-unscanned: FAIL: test_a_supplement_naming_an_unlisted_task_anywhere_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_anywhere_refuses) [an array log]
+KILLED V-sup-sacct-unscanned: FAIL: test_a_supplement_naming_an_unlisted_task_anywhere_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_anywhere_refuses) [a Slurm row]
+SURVIVED V-sup-skipped-unscanned: tests passed
+KILLED V-sup-end-rc-ignored: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its end rc]
+KILLED V-sup-sacct-absent-ok: FAIL: test_a_supplement_reads_only_its_fetchs_own_sacct_block (__main__.Verify.test_a_supplement_reads_only_its_fetchs_own_sacct_block)
+KILLED V-sup-preflight-unbound: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight not PASS]
+KILLED V-sup-preflight-any-plan: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's plan]
+KILLED V-sup-preflight-any-ntasks: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's n_tasks]
+KILLED V-sup-preflight-any-per: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's members_per_task]
+KILLED V-sup-preflight-any-nmembers: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's n_members]
+KILLED V-sup-first-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a non-object first record]
+KILLED V-sup-first-job-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its first job failed]
+KILLED V-sup-prelude-code-any: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's code map]
+KILLED V-sup-prelude-producer-any: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its first record's producer]
+KILLED V-sup-task-code-unbound: FAIL: test_replacing_every_task_on_another_code_map_fails (__main__.Verify.test_replacing_every_task_on_another_code_map_fails)
+KILLED V-sup-records-on-main-plan: FAIL: test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass (__main__.Verify.test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass)
+KILLED V-sup-reads-main-files: FAIL: test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass (__main__.Verify.test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass)
+KILLED V-sup-reads-main-sacct: FAIL: test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass (__main__.Verify.test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass)
+KILLED V-sup-not-replaced: FAIL: test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass (__main__.Verify.test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass)
+KILLED V-sup-unprefixed: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a producer]
+KILLED V-sup-field-absent: ERROR: test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass (__main__.Verify.test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass)
+KILLED V-sup-tasks-format-any: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (tasks='01')
+KILLED V-sup-tasks-alone-ok: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (argv=('--supplement-tasks', '1'))
+KILLED V-sup-not-rehashed: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (argv=('--supplement', '/home/agent/t/c.BhKT/ll5d-class-fvkafij1/sup.out:0000000000000000000000000000000000000000000000000000000000000000', '--supplement-tasks', '1'))
+KILLED V-sup-pending-range-unscanned: FAIL: test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses) [a pending range]
+KILLED V-sup-range-unreadable-ok: FAIL: test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses) [an unreadable range]
+KILLED V-sup-env-logs-unchecked: FAIL: test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses) [a stray setup log]
+KILLED V-sup-sacct-whole-fetch: FAIL: test_a_supplement_reads_only_its_fetchs_own_sacct_block (__main__.Verify.test_a_supplement_reads_only_its_fetchs_own_sacct_block)
+KILLED V-sup-first-id-unbound: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its first record naming another job]
+SURVIVED V-sup-first-step-ok: tests passed
+KILLED V-sup-main-code-unbound: FAIL: test_the_main_preflights_code_map_must_be_the_main_fetchs_own (__main__.Verify.test_the_main_preflights_code_map_must_be_the_main_fetchs_own)
+KILLED V-sup-main-code-absent-ok: FAIL: test_the_main_preflights_code_map_must_be_the_main_fetchs_own (__main__.Verify.test_the_main_preflights_code_map_must_be_the_main_fetchs_own)
+KILLED V-nondict-preflight-crashes: ERROR: test_a_non_object_preflight_or_first_record_is_a_verdict_not_a_crash (__main__.Verify.test_a_non_object_preflight_or_first_record_is_a_verdict_not_a_crash) [preflight/preflight.json]
+KILLED V-sup-nondict-first-crashes: ERROR: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a non-object first record]
+KILLED V-jobname-unchecked: FAIL: test_a_record_naming_another_roles_array_fails (__main__.Verify.test_a_record_naming_another_roles_array_fails)
+killed 48 of 50
+BASELINE PASS
+KILLED F-tails-unplain [ll5d_fetch.sh, Fetch]: FAIL: test_only_plain_files_are_read (__main__.Fetch.test_only_plain_files_are_read)
+KILLED L-tasks-format-any [ll5d_login.sh, Login]: FAIL: test_a_malformed_tasks_argument_stops_before_sbatch (__main__.Login.test_a_malformed_tasks_argument_stops_before_sbatch) (what='empty')
+KILLED L-tasks-order-unchecked [ll5d_login.sh, Login]: FAIL: test_a_malformed_tasks_argument_stops_before_sbatch (__main__.Login.test_a_malformed_tasks_argument_stops_before_sbatch) (what='a repeat')
+KILLED L-tasks-repeat-ok [ll5d_login.sh, Login]: FAIL: test_a_malformed_tasks_argument_stops_before_sbatch (__main__.Login.test_a_malformed_tasks_argument_stops_before_sbatch) (what='a repeat')
+KILLED L-tasks-range-unchecked [ll5d_login.sh, Login]: FAIL: test_a_malformed_tasks_argument_stops_before_sbatch (__main__.Login.test_a_malformed_tasks_argument_stops_before_sbatch) (what="the plan's task count")
+KILLED L-tasks-range-off-by-one [ll5d_login.sh, Login]: FAIL: test_a_malformed_tasks_argument_stops_before_sbatch (__main__.Login.test_a_malformed_tasks_argument_stops_before_sbatch) (what="the plan's task count")
+KILLED L-tasks-usage-loose [ll5d_login.sh, Login]: FAIL: test_a_malformed_tasks_argument_stops_before_sbatch (__main__.Login.test_a_malformed_tasks_argument_stops_before_sbatch) (what='another key')
+KILLED L-tasks-not-in-array [ll5d_login.sh, Login]: FAIL: test_a_tasks_submit_reads_back_scontrols_run_form (__main__.Login.test_a_tasks_submit_reads_back_scontrols_run_form)
+KILLED L-tasks-readback-whole-range [ll5d_login.sh, Login]: FAIL: test_a_tasks_submit_reads_back_scontrols_run_form (__main__.Login.test_a_tasks_submit_reads_back_scontrols_run_form)
+KILLED L-tasks-readback-no-runs [ll5d_login.sh, Login]: FAIL: test_a_tasks_submit_reads_back_scontrols_run_form (__main__.Login.test_a_tasks_submit_reads_back_scontrols_run_form)
+KILLED L-tasks-reserve-scaled [ll5d_login.sh, Login]: FAIL: test_a_tasks_submit_is_charged_the_whole_plan_at_the_reservation_gate (__main__.Login.test_a_tasks_submit_is_charged_the_whole_plan_at_the_reservation_gate)
+killed 11 of 11
+tree=/home/agent/t/c.BhKT/c6t head=ea7f80553481491c9431057262ef5702e70211b4 utc=2026-12-16T10:02:55Z
+BASELINE test_c6_fetch.py rc=0 ['Ran 4 tests in 0.347s']
+BASELINE test_c6_srun.py rc=0 ['Ran 7 tests in 15.840s']
+KILLED rc=5 test_c6_fetch.py (whole file) :: GUARD: the fetch changes without a re-pin
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: a task without its record is not tailed
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: a hard-linked err counts as plain
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: a symlinked component counts as plain
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: production tails PASS members too
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: the fetch writes under PW
+KILLED rc=5 test_c6_srun.py (whole file) :: GUARD: the driver changes without a re-pin
+KILLED rc=1 test_c6_srun.py Members.test_rerun_set_steps_carry_srun_and_pack :: the steps carry no --gres=none
+KILLED rc=1 test_c6_srun.py Members.test_new_set_steps_carry_srun_and_pack :: a wave's members run one at a time
+KILLED rc=1 test_c6_srun.py Members.test_rerun_set_steps_carry_srun_and_pack :: two waves launch at once
+KILLED rc=1 test_c6_srun.py Members.test_the_job_passes_no_other_launcher :: the job's default launcher is not SRUN
+END tree clean at head: True
+RESULT PASS: 11/11 killed
+end=2026-12-16T10:04:11Z secs=5252 rc=1
+
+# rc file:
+rc=1
+
+#################### (B) fleet log (verbatim)
+GATE OPEN 2026-12-16T08:46:31Z
+START 2026-12-16T08:46:31Z head=ea7f80553481491c9431057262ef5702e70211b4 pid=3101403 host=omni-fleet
+scripts rc=0 wall=28s skips=0 :: Ran 58 tests in 27.665s OK 
+arraysa rc=0 wall=67s skips=0 :: Ran 86 tests in 66.584s OK 
+mutants_scripts rc=0 wall=57s
+BASELINE PASS
+KILLED C-tasks-format-any [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates) (args=('submit', 'cccccccccccccccccccccccccccccccccccccccc', 'rerun', '/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261209T120000Z/debug/debug-run.json:4444444444444444444444444444444444444444444444444444444444444444', 'tasks='))
+KILLED C-tasks-not-sent [connect_ll5d.sh, Launcher]: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='submit')
+KILLED C-tasks-flag-any [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates) (args=('submit', 'cccccccccccccccccccccccccccccccccccccccc', 'rerun', '/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261209T120000Z/debug/debug-run.json:4444444444444444444444444444444444444444444444444444444444444444', 'tasks=1', 'tasks=2'))
+killed 3 of 3
+mutant worktree clean at end
+worktree removed
+END 2026-12-16T08:49:10Z head=ea7f80553481491c9431057262ef5702e70211b4 rc=0
+
+#################### DISPOSITIONS (appended 2026-12-16 after the run; the run output above is unchanged)
+# V-sup-skipped-unscanned: FIXTURE bug (test_ll5d_scripts.FIND_SHIM listed symlinks; GNU find -type f does not). Shim
+#   fixed at e35744c1; KILLED in the rerun, mutants-subset-rerun-e35744c1.txt.
+# V-sup-first-step-ok: EQUIVALENT, ACCEPTED by the director 2026-12-16 ~13:1xZ; retired from mutants_verify.py.
+#   Mutant at verify_ll5d_class.py:340: 'need(re.fullmatch(r"[0-9]+", fid) is not None and sfirst_id' -> 'need(True and sfirst_id'.
+#   :291 sfirst_id = re.findall(r"^first job ([0-9]+)$", region, re.M)   :338 fid = str(sfirst.get("slurm_job"))
+#   :340-343 need(D and B and R, ...) with D = re.fullmatch(r"[0-9]+", fid) is not None, B = sfirst_id == [fid],
+#   R = the State/ExitCode/JobName clauses. Every element of sfirst_id is a non-empty ASCII [0-9]+ capture with no
+#   newline ($ under re.M stops before it; [0-9] is the literal ASCII range in both patterns), so B implies D, and
+#   D and B and R == B and R for every input; no side effects (fullmatch is pure). No STOP test can tell them apart.
+#   V-sup-first-id-unbound (removes B) is KILLED (via D) by the step-id test.

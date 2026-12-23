@@ -26,7 +26,7 @@ via a small `sys.path` add). Only 3D-specific code lives here.
 | Axis | Accessor | Notes |
 |---|---|---|
 | truth Eavail | `GetEAvailableTrue()` — MAT `calculators/CCQE3DFitFunctions.h:34` | Σ proton KE + Σ π± KE + Σ π⁰/γ total E; excludes n, μ. Matches paper Eq. 4. MeV→GeV. |
-| reco Eavail | `NewEavail()` — MAT `LowRecoilPionFunctions.h:41` | tracker+ECAL × 1.17; matched to truth for closure (chosen over spline `GetEavail()`). |
+| reco Eavail | `NewEavail()` — MAT `LowRecoilPionFunctions.h:41` | (tracker + ECAL − muon fuzz) × 1.17, copied verbatim from MAT. Used instead of the spline-corrected `GetEavail()` because that branch (`recoilE_SplineCorrected`) is absent from the MasterAnaDev tuples (`../MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h:161-167`). No study tuned 1.17 to truth here, and no derivation of it is documented in MAT or the papers (S18 scoping, 2026-12-14). |
 
 Reference PDF: `../2d-unfolding/reference/Henry_2312.16631_MINERvA_Eavail_lowQ2.pdf`
 (reference/ is gitignored). **Eavail binning**:

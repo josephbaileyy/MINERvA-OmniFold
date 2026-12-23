@@ -1,0 +1,2 @@
+# make_connect_order3.py --check — r11_slot_run.sh (sha256 5c2a70e09ad79541877cc1e5797055f0e33d4586eecf0257f490bf4dfa6b7546) at ed21bd679dba9b607de4632bc5efe7164a1cdb1e on omni-fleet (fleet slot 1, ops FC2 GO 2026-12-17), clean tree, nice 19, BLAS 1; no ROOT on the fleet (2 build tests skip)
+connects: OK

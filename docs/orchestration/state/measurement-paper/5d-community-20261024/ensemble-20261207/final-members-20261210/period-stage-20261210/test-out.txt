@@ -1,0 +1,33 @@
+test_expired_window (__main__.Driver.test_expired_window) ... ok
+test_meta_fail (__main__.Driver.test_meta_fail) ... ok
+test_meta_two_lines (__main__.Driver.test_meta_two_lines) ... ok
+test_pass_and_receipt (__main__.Driver.test_pass_and_receipt) ... ok
+test_receipt_lines_short (__main__.Driver.test_receipt_lines_short) ... ok
+test_refusals_before_contact (__main__.Driver.test_refusals_before_contact) ... ok
+test_script_pin (__main__.Driver.test_script_pin) ... ok
+test_ssh_rc_passthrough (__main__.Driver.test_ssh_rc_passthrough) ... ok
+test_stage_fail_no_meta_call (__main__.Driver.test_stage_fail_no_meta_call) ... ok
+test_atime_moved (__main__.Tree.test_atime_moved) ... ok
+test_bad_namespace (__main__.Tree.test_bad_namespace) ... ok
+test_carried_code_identical (__main__.Tree.test_carried_code_identical) ... ok
+test_dest_exists_stops_before_writing (__main__.Tree.test_dest_exists_stops_before_writing) ... ok
+test_extra_name_in_dest (__main__.Tree.test_extra_name_in_dest) ... ok
+test_happy (__main__.Tree.test_happy) ... ok
+test_hsi_fails (__main__.Tree.test_hsi_fails) ... ok
+test_member_missing (__main__.Tree.test_member_missing) ... ok
+test_member_sha_off (__main__.Tree.test_member_sha_off) ... ok
+test_missing_parent (__main__.Tree.test_missing_parent) ... ok
+test_partial_corrupted_before_verify (__main__.Tree.test_partial_corrupted_before_verify) ... ok
+test_partial_modified_in_place_after_verify (__main__.Tree.test_partial_modified_in_place_after_verify) ... ok
+test_partial_swapped_before_link (__main__.Tree.test_partial_swapped_before_link) ... ok
+test_rerun_refuses (__main__.Tree.test_rerun_refuses) ... ok
+test_source_sha_off_no_dest (__main__.Tree.test_source_sha_off_no_dest) ... ok
+test_source_size_off (__main__.Tree.test_source_size_off) ... ok
+test_spec_table (__main__.Tree.test_spec_table) ... ok
+test_tar_md5_off (__main__.Tree.test_tar_md5_off) ... ok
+test_wrong_python (__main__.Tree.test_wrong_python) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 9.260s
+
+OK

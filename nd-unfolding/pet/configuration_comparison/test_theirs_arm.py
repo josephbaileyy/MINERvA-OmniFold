@@ -86,10 +86,6 @@ class Shapes(unittest.TestCase):
         self.assertGreater(moved, 0.0)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PackedForm(unittest.TestCase):
     """His own storage is one 10-wide array; the engine carries two tensors."""
 
@@ -240,3 +236,7 @@ class TheEngineClonesTheModelBeforeEveryFit(unittest.TestCase):
         arm = toa.TheirsCompleteArm(num_part=5, size="small")
         arm._config["state_npz"] = "/some/state.npz"
         self.assertEqual(arm.get_config()["state_npz"], "/some/state.npz")
+
+
+if __name__ == "__main__":
+    unittest.main()

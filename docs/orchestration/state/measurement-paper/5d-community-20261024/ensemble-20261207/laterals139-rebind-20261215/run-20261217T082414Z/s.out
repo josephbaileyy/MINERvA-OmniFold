@@ -1,0 +1,24 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (unset)
+host=login29 start=2026-12-17T08:24:16Z M=9c6d41d925a720be222ed22503e3ec1559b7f700 mode=run pid=423790
+squeue: []
+== iris
+m3246_g             1647.9            90000.0    167848.9     180000.0
+balance_node_h=180000.0 - 167848.9 this=0.5 rc=0
+== lfs quota
+      /pscratch 19123054256  21474836480 32212254720       - 8211830  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+PW=/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z
+clone porcelain=[] head=9c6d41d925a720be222ed22503e3ec1559b7f700
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json: OK
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py: OK
+preflight: PASS
+63351398 records=1 JobName=ensrbd_lat Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63351398 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensrbd_lat Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63351398 PENDING None N/A]
+end=2026-12-17T08:25:47Z
+RELAYED tee_rc=0
+SUBMITTED rebind=63351398 PW=/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z

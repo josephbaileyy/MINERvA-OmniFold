@@ -1,0 +1,22 @@
+#!/bin/bash
+# LR mutants_2k slot run (ops GO self-gated, 2026-12-14). Fails closed on head/tree mismatch.
+H=3184767cf954b819f34d001a1482b3304ea3826c
+M=/tmp/claude-1000/s/775382910948/scratchpad/mut-run-3184767c
+D=/home/agent/lr-wt/docs/orchestration/state/v2-20261130/eavail139/binding-2k
+LOG=$M/log.txt
+echo "ARMED $(date -u +%FT%TZ) gate pid 3900199" >> "$LOG"
+while kill -0 3900199 2>/dev/null; do sleep 15; done
+echo "GATE-CLEAR $(date -u +%FT%TZ)" >> "$LOG"
+cd "$D" || { echo "ABORT $(date -u +%FT%TZ) cannot cd" >> "$LOG"; exit 9; }
+got=$(git rev-parse HEAD) || { echo "ABORT $(date -u +%FT%TZ) rev-parse failed" >> "$LOG"; exit 9; }
+st=$(git status --porcelain) || { echo "ABORT $(date -u +%FT%TZ) status failed" >> "$LOG"; exit 9; }
+if [ "$got" != "$H" ] || [ -n "$st" ]; then echo "ABORT $(date -u +%FT%TZ) head $got (want $H), dirty=[${st:0:200}]" >> "$LOG"; exit 9; fi
+[ ! -e "$M/mutants-3184767c.json" ] || { echo "ABORT $(date -u +%FT%TZ) output exists" >> "$LOG"; exit 9; }
+echo "START $(date -u +%FT%TZ) head $got" >> "$LOG"
+timeout -k 30 9000 nice -n 19 env OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 /Users/josephbailey/miniconda3/bin/python3 -B mutants_2k.py "$M/mutants-3184767c.json" >> "$M/mutants.out" 2>&1 &
+TP=$!
+echo "timeout pid $TP" >> "$LOG"
+sleep 60
+echo "PGREP-P $(date -u +%FT%TZ) timeout=$TP children: $(pgrep -P $TP | tr '\n' ' ')" >> "$LOG"
+wait $TP; rc=$?
+echo "END $(date -u +%FT%TZ) rc=$rc head $H" >> "$LOG"

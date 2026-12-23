@@ -1,0 +1,6 @@
+You are a second reader, closure pass. Read-only; everything is in this directory.
+read1-findings.md is an earlier review of a change adding a "latredump" class-verification mode (hook files/.../verify-arrays-20261211/class_manifest_latredump.py, guard verify_guard.py, login_verify.sh). fixes.diff is the author's fix for it. run3-records/ holds the three run records and run3-endpoint-files/ the 60 per-endpoint files (main|repeat/<endpoint>/{ensemble_data.done,SHA256SUMS,run.json}) of the real run the hook must accept. Their sha256 must equal the hook's RECORDS and ENDPOINT_FILES.
+TASK:
+(1) For each read-1 finding 1-9, say CLOSED / PARTIAL / OPEN, with the evidence (file:line). Finding 5 is claimed pre-existing (the reruns layout never had a shape check). Judge that claim from the diff context.
+(2) Report any NEW defect the fix introduced: a refusal of the real run's files (check every pin against the files here), a hang, a guard audit-hook conflict (the hook runs under verify_guard's sys.addaudithook: see which os.open flags it allows), a mode leak, or a doc/code mismatch.
+For each, give the severity (BLOCKER / MAJOR / MINOR), file:line, the concrete input, and the fix. No style. End with one line: VERDICT: GO-READY or NOT GO-READY.

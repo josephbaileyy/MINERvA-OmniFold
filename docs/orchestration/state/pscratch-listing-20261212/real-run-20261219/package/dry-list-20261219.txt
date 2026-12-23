@@ -1,0 +1,11 @@
+# nersc_delete.sh list (ops 2026-12-19, DIR-RULING-PSCRATCH-INODES-1219 (4)); annotations in dry-list-20261219.tsv
+/pscratch/sd/j/josephrb/ensemble-ms-smoke-20261212
+/pscratch/sd/j/josephrb/eav139-f0-packsmoke-20261218T154241Z
+/pscratch/sd/j/josephrb/e-witness-20261215-deploy
+/pscratch/sd/j/josephrb/e-witness-20261215
+/pscratch/sd/j/josephrb/e-witness-20261215-stage
+/pscratch/sd/j/josephrb/fd-1b-a21-cvdenom2-20261103/deploy
+/pscratch/sd/j/josephrb/fd-1b-a21-binning-20261103/deploy
+/pscratch/sd/j/josephrb/fd-1b-a21-binning2-20261103/deploy
+/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T093634Z
+/pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-20261218T074124Z

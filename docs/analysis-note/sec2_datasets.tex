@@ -10,45 +10,54 @@
 
 % Trim round 2026-12-08 (Joseph, in the director-note session; Ben's subsection order kept): prose below written with Joseph. Removed text moved verbatim to the records companion (records_r11_trim.tex); ledger history-cuts/trim-20261208/records-move.tsv. Every version and setting is unchanged from the text it replaces.
 
-\textbf{\color{red}{Left off here --bpn}}
+We use five particle-level predictions, both as inputs to the unfolding method and for comparison with the results. The first, MINERvA Tune~v1~\cite{MINERvA:2021owq}, is the particle-level simulation (combined with a detector simulation - see the next section) that we use for unfolding and is part of the MINERvA open data. It is GENIE 2.12.6~\cite{Andreopoulos:2009rq} in its Valencia meson-exchange-current (MEC) configuration~\cite{Nieves:2011pp,Gran:2013kda}, with event weights that enhance the two-particle--two-hole (2p2h) rate to match MINERvA's low-recoil data~\cite{MINERvA:2016lowrecoil}, apply a random-phase-approximation (RPA) correction, and reduce non-resonant pion production.
 
-We use five particle-level predictions, both as inputs to the method and for comparison with the results. The first, MINERvA Tune~v1~\cite{MINERvA:2021owq}, is the prior the unfolding starts from. It is GENIE 2.12.6~\cite{Andreopoulos:2009rq} in its Valencia meson-exchange-current (MEC) configuration~\cite{Nieves:2011pp,Gran:2013kda}, with event weights that enhance the two-particle--two-hole (2p2h) rate to match MINERvA's low-recoil data~\cite{MINERvA:2016lowrecoil}, apply a random-phase-approximation (RPA) correction, and reduce non-resonant pion production.
+The other four simulations come from standalone generators without the Tune~v1 weights. GENIE 2.12.10c gives two of them on hydrocarbon, using the 2.12.10 cross-section tables of the Tune~v1 configuration: one with GENIE's default channels, which exclude MEC, and one with the Valencia MEC channel added. NuWro 21.09~\cite{Golan:2012wx} and the transport model GiBUU 2019~\cite{Buss:2011mx} are generated with their quasielastic, resonant, deep-inelastic, and multinucleon channels, NuWro on hydrocarbon and GiBUU on carbon. Because the data are per nucleon of hydrocarbon (CH), the GiBUU comparison differs in target as well as in model. The GiBUU sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$ and covers only eight of the sixteen reporting regions (Sec.~\ref{sec:five-dimensional-reporting}). The GENIE and NuWro samples were generated with a flux that lacked hadron-production weights and stopped at \SI{50}{GeV}, and their predictions are corrected for this (Appendix~\ref{app:choices-after-results}).
 
-The other four come from standalone generators without the Tune~v1 weights. GENIE 2.12.10c gives two of them on hydrocarbon, using the 2.12.10 cross-section tables of the Tune~v1 configuration: one with GENIE's default channels, which exclude MEC, and one with the Valencia MEC channel added. NuWro 21.09~\cite{Golan:2012wx} and the transport model GiBUU 2019~\cite{Buss:2011mx} are generated on carbon with their quasielastic, resonant, deep-inelastic, and multinucleon channels. Because the data are per nucleon of hydrocarbon (CH), the NuWro and GiBUU comparisons differ in target as well as in model. The GiBUU sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$ and covers only eight of the sixteen reporting regions (Sec.~\ref{sec:five-dimensional-reporting}). The GENIE and NuWro samples were generated with a flux that lacked hadron-production weights and stopped at \SI{50}{GeV}, and their predictions are corrected for this (Appendix~\ref{app:choices-after-results}).
+The published MINERvA measurement~\cite{MINERvA:2021owq} used the same Tune~v1 prediction and GiBUU version, an earlier version of GENIE for its alternative prediction, and two configurations of NuWro. We have not included NEUT because we have yet to establish the terms of use for its publicly available binary distribution~\cite{NEUT:quickstart}. \textbf{\color{red}{Can you briefly comment on how our alternative generators compare with the ones used in 2106.16210?  Why no NEUT?}} \jrb{Added. Looking into NEUT.}
 
-The predictions serve as the prior, as truths for the closure and coverage tests, and as comparisons. Tune~v1 is the prior, and the GENIE-with-MEC, NuWro, and GiBUU predictions provide the hybrid truths for the closure tests (Sec.~\ref{sec:fived16-fd}). The coverage tests use two further models as truths, with the prior still Tune~v1, and these two are not compared with the results (Sec.~\ref{sec:coverage-tunes}). They are GENIE v3.04.00 tunes, one with SuSAv2 and one with Valencia 2p2h scattering (\fvval{f1-tune-ar23} and \fvval{f1-tune-g18}). For comparison with the results, Tune~v1 is compared with the muon cross section (Sec.~\ref{sec:results-model}), the two GENIE predictions isolate the MEC contribution in available energy (Sec.~\ref{sec:3d-2p2h}), and all five are compared with the sixteen regions (Sec.~\ref{sec:sixteen-cell-generator-comparison}).
+We compare Tune~v1 with the measured muon cross section (Sec.~\ref{sec:results-model}) and use the two GENIE 2.12.10c predictions to isolate the effect of MEC on the available energy distribution (Sec.~\ref{sec:3d-2p2h}). We compare all five predictions with the measured cross sections in the sixteen reporting regions (Sec.~\ref{sec:sixteen-cell-generator-comparison}).
+
+For closure tests, we reweight the Tune~v1 simulation to reproduce the predictions of GENIE with MEC, GiBUU, and a separate NuWro 21.09 sample generated on carbon, in turn (Sec.~\ref{sec:fived16-fd}). We held out two additional GENIE v3.04.00 tunes during development of the unfolding procedure to test coverage (Sec.~\ref{sec:coverage-tunes}). One uses SuSAv2 and the other Valencia 2p2h scattering (\fvval{f1-tune-ar23} and \fvval{f1-tune-g18}, respectively). In each test, the held-out tune provides the truth and Tune~v1 remains the starting simulation. \textbf{\color{red}{why not? --bpn}} \jrb{For held-out validation.}
 
 \subsection{MINERvA data and detector-level simulations}
 \label{sec:minerva-data}
 \label{sec:experiment}
 
-The data come from two detectors in the NuMI beam at Fermilab: MINERvA, which measured the hadronic recoil, and the MINOS near detector just downstream, which measured the muon~\cite{MINERvA:2013zvz}. MINERvA was a fine-grained scintillator detector. Its central tracker is the hydrocarbon target and reconstructs the vertex and charged tracks. The tracker and the electromagnetic calorimeter measure the recoil energy calorimetrically. The MINOS spectrometer measures the charge and momentum of muons matched to MINERvA tracks. These data were taken with the beam in neutrino mode (forward horn current).
+The data come from two detectors in the NuMI beam at Fermilab: MINERvA, which measured the hadronic recoil, and the MINOS near detector just downstream, which measured the muon~\cite{MINERvA:2013zvz}. MINERvA was a fine-grained scintillator detector. Its central tracker is the hydrocarbon target and reconstructs the vertex and charged tracks. These data, from MINERvA's open data release~\cite{MINERvA:2025cfj}, were collected over twelve run periods between September 2013 and February 2017 with the beam in neutrino mode (forward horn current)~\cite{MINERvA:2021owq}.
 
-Our flux prediction comes from MINERvA's public data release, and its constraint differs from that of MINERvA's measurement~\cite{MINERvA:2021owq}. It includes the PPFX hadron-production reweighting~\cite{MINERvA:2016iqn} and an in situ constraint. For the medium-energy run periods, the toolkit version we use constrains the flux with neutrino--electron scattering in both horn polarities and with inverse muon decay. Ref.~\cite{MINERvA:2021owq} reports using the forward-horn-current neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue}. Over 0--100~GeV, the constrained flux that Ref.~\cite{Valencia:2019nue} published for the exposure of that measurement integrates to $0.4\%$ above ours.
+We use the flux prediction supplied with MINERvA's open data~\cite{MINERvA:2025cfj}, which includes the PPFX hadron-production correction~\cite{MINERvA:2016iqn}. The published muon cross-section measurement~\cite{MINERvA:2021owq} constrained the flux using neutrino--electron scattering in neutrino mode~\cite{Valencia:2019nue}. The open-data prediction additionally uses antineutrino--electron scattering and inverse muon decay, reducing the muon neutrino flux uncertainty from 3.9\% to 3.3\%~\cite[Table~III]{Zazueta:2023flux}. Over 0--100~GeV, our integrated muon neutrino flux per proton on target agrees with MINERvA's current published flux prediction~\cite{MINERvA:fluxTableME} to within 0.02\% and is 1.2\% below the value quoted in the published muon cross-section measurement~\cite{MINERvA:2021owq} (Sec.~\ref{sec:results-xsec}).
+% MINERvA:fluxTableME, downloaded 2026-12-15 from https://minerva.fnal.gov/wp-content/uploads/2023/06/improved_flux_constrain_datarelease_excelformat.zip
+% MINERvA-ME-Neutrino-mode-fluxes.xlsx SHA-256 861f36823c1cfa9bba50533870a2f3d9f1af9a077c653138fe89998f702eb4c2
+% MuonNeutrino sheet, 128 bins. Start at 0 GeV and compute each upper edge as twice the bin center (B) minus the lower edge.
+% Sum flux density (C) times bin width through 100 GeV and divide by 10000 to get 6.2442126e-8 cm^-2 per POT.
+% Analysis integral 6.2433433768512e-8 cm^-2 per POT (docs/orchestration/state/flux-diff-20261205/README.md). Public/analysis - 1 = 0.000139224.
 
 \phantomsection
 \label{sec:evloop}
-The data have nearly the same exposure as MINERvA's measurement, and the simulation passes through the same reconstruction and selection. The twelve run periods give $1.0574\times10^{21}$ protons on target (POT), against $1.061\times10^{21}$ POT in Ref.~\cite{MINERvA:2021owq}. The reference simulation is GENIE 2.12.6~\cite{Andreopoulos:2009rq} with Tune~v1 applied as an event weight, passed through the Geant4-based MINERvA detector simulation~\cite{GEANT4:2002zbu}. Its weights are scaled to the data exposure.
+The exposure summed over the analyzed files is $1.0574\times10^{21}$ protons on target (POT), consistent with the exposure used in the flux normalization and 0.34\% below that reported in MINERvA's published muon cross-section measurement~\cite{MINERvA:2021owq}. \textbf{\color{red}{why not the same? --bpn}} \textbf{\color{red}{does this refer to the muon cross section measurement?  If so please add cite.  Minverva has done more than one measurement! --bpn}} \jrb{Done.} \textbf{\color{red}{Is this the 0.4\% from above?  Let's try to consolidate and not repeat - something LLMs tend to do... --bpn}} \jrb{Done.} The same reconstruction and selection are applied to data and simulation. Events generated with GENIE 2.12.6~\cite{Andreopoulos:2009rq} are passed through the Geant4-based MINERvA detector simulation~\cite{GEANT4:2002zbu}. We then apply the Tune~v1 truth event weights~\cite{MINERvA:2021owq} and normalize the simulation to the data exposure. 
+
+MINERvA groups hits in adjacent scintillator strips into clusters and combines clusters from planes in three orientations to reconstruct three-dimensional particle tracks~\cite{MINERvA:2013zvz}. The muon is identified by matching a track in MINERvA to one in the magnetized MINOS spectrometer, which determines its charge and momentum~\cite{MINERvA:2021owq}. The available energy is estimated from energy deposits in the tracker and electromagnetic calorimeter after subtracting those attributed to the muon. 
 
 \phantomsection
 \label{sec:selection}
-We select inclusive charged-current (CC) $\nu_\mu$ events, and the remaining background is about 3\%. The signal follows the definition of Ref.~\cite{MINERvA:2021owq}. The true vertex must lie in the central tracker's fiducial volume, $5980<z<\SI{8422}{mm}$ and within an apothem of \SI{850}{mm}, which contains $3.2353\times10^{30}$ nucleons, and the true muon must satisfy
+We select inclusive charged-current (CC) $\nu_\mu$ events following the signal definition of Ref.~\cite{MINERvA:2021owq}. The true vertex must lie in the central tracker's fiducial volume, $5980<z<\SI{8422}{mm}$ and within an apothem of \SI{850}{mm}, which contains $3.2353\times10^{30}$ nucleons. The coordinate $z$ increases downstream along the central axis of the detector~\cite{MINERvA:2013zvz}. The true muon must satisfy
 \begin{equation}
   \theta_\mu<20^\circ,\quad
   1.5<p_\parallel<\SI{60}{GeV/c},\quad
   p_T\le\SI{4.5}{GeV/c} .
   \label{eq:muon-fiducial}
 \end{equation}
-The reconstructed selection requires a vertex in the same volume and a muon at $\theta_\mu<20^\circ$ matched to a fitted MINOS track. We also reject antineutrino candidates and events with more than one dead upstream discriminator pair along the projected primary track. The selection keeps $4\,119\,797$ data events. On the 2D reconstructed grid, the simulated background is \SI{2.91}{\percent} of the selected data yield, ranging from \SI{2.72}{\percent} to \SI{3.23}{\percent} across run periods. It consists of neutral-current events, other-flavor or wrong-sign CC interactions, interactions outside the fiducial volume, and CC $\nu_\mu$ events from outside the true muon phase space.
+Here, $\theta_\mu$ is the angle between the muon momentum and the neutrino beam axis. The momentum components parallel and transverse to that axis are $p_\parallel=p_\mu\cos\theta_\mu$ and $p_T=p_\mu\sin\theta_\mu$, respectively.  The reconstructed selection requires a vertex in the same volume and a muon at $\theta_\mu<20^\circ$ matched to a fitted MINOS track. We also reject antineutrino candidates. To distinguish muons produced inside the detector from those entering from outside, we check whether the detector was active along the muon's projected path upstream of the reconstructed vertex~\cite[Sec.~10.1]{MINERvA:2013zvz}. We reject events if more than one pair of signal-detection circuits (discriminators) along this path was temporarily inactive. The selection keeps $4\,119\,797$ data events. Within the measured range of reconstructed muon transverse and longitudinal momenta, the simulated background, normalized to the data exposure, accounts for \SI{2.91}{\percent} of the selected data yield. This fraction ranges from \SI{2.72}{\percent} to \SI{3.23}{\percent} across run periods. MINERvA predicted a background of \SI{0.2}{\percent}~\cite{MINERvA:2021owq}, counting only neutral-current, wrong-sign and other-flavor interactions. We additionally count interactions originating outside the fiducial volume or with true muon kinematics outside the signal phase space.
 
 \phantomsection
 \label{sec:controlplots}
-Before unfolding, the data already differ from the simulation: they are about \SI{12}{\percent} higher overall than the simulated signal and background, and the ratio rises with $p_T$ (Fig.~\ref{fig:control}). The data-to-simulation ratio in $p_T$ goes from 0.88 in the lowest bin to about 1.2 above \SI{1}{GeV/c}.
+At detector level, the data are about \SI{12}{\percent} higher than the simulation overall, and the ratio rises with $p_T$ (Fig.~\ref{fig:control}). The data-to-simulation ratio in $p_T$ goes from 0.88 in the lowest bin to about 1.2 above \SI{1}{GeV/c}.
 
-\begin{figure}[!b]
+\begin{figure}[!t]
   \centering
   \includegraphics[width=\textwidth]{control_plots}
-  \caption{Reconstructed $p_T$, $p_\parallel$, $E_{\mathrm{avail}}$, $q_3$, and $W$ in data and simulation before unfolding. Axis breaks mark the compressed final bins in $E_{\mathrm{avail}}$, $q_3$, and $W$, each with upper edge 100 in the units shown.}
+  \caption{Reconstructed $p_T$, $p_\parallel$, $E_{\mathrm{avail}}$, $q_3$, and $W$ in data and simulation at detector level. The MINERvA Tune~v1 signal is stacked on the simulated background described in Sec.~\ref{sec:selection}.  Both are normalized to the data exposure. The lower panels show the data-to-simulation ratio. Axis breaks mark the compressed final bins in $E_{\mathrm{avail}}$, $q_3$, and $W$, each with upper edge 100 in the units shown. }
   \label{fig:control}
 \end{figure}
 
@@ -56,39 +65,54 @@ Before unfolding, the data already differ from the simulation: they are about \S
 \label{sec:observable-definitions}
 \label{sec:eavailw-definitions}
 
-We measure five observables: the muon's transverse and longitudinal momenta, the available energy, the three-momentum transfer, and the hadronic invariant mass. The muon momenta are $p_T=p_\mu\sin\theta_\mu$ and $p_\parallel=p_\mu\allowbreak\cos\theta_\mu$, with $\theta_\mu$ measured from the beam axis. The reconstructed values use the MINERvA--MINOS matched muon.
+We measure the muon's transverse and longitudinal momenta and three observables that describe the hadronic system. We reconstruct the muon momentum from the matched MINERvA--MINOS track. 
+
+The available energy, $E_{\mathrm{avail}}$, describes the energy carried by particles that produce visible activity in the detector. The total energy transfer, $q_0$, also includes energy carried by undetected particles and energy required to remove nucleons from the nucleus~\cite{MINERvA:2016lowrecoil,MINERvA:2022incl}. We combine an estimate of $q_0$ with the muon kinematics to reconstruct the other two hadronic observables. The magnitude of the three-momentum transfer, $q_3$, measures how much momentum the neutrino transfers to the hadronic system. The estimated hadronic invariant mass, $W$, helps distinguish regions associated with quasielastic scattering, resonance production and deep-inelastic scattering.
 
 \phantomsection
 \label{sec:3d-method}
 \label{sec:eavail-definition}
-The available energy is the part of the hadronic energy carried by protons, pions, and photons. At truth level it counts proton kinetic energy, charged-pion energy minus \SI{135}{MeV}, and the full energy of neutral pions and photons,
+At truth level, we define $E_{\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion energy minus \SI{139.57}{MeV}, and the full energy of neutral pions and photons:
 \begin{equation}
   \begin{aligned}[b]
     E_{\mathrm{avail}}^{\mathrm{true}}
     &= \sum_p (E_p-938.27\,\mathrm{MeV})\\
-    &\quad + \sum_{\pi^\pm}(E_{\pi^\pm}-135\,\mathrm{MeV})
+    &\quad + \sum_{\pi^\pm}(E_{\pi^\pm}-139.57\,\mathrm{MeV})
            + \sum_{\pi^0} E_{\pi^0} + \sum_\gamma E_\gamma .
   \end{aligned}
   \label{eq:available-energy-true}
   \csname ltx@label\endcsname{eq:eavail-implemented}
 \end{equation}
-The \SI{135}{MeV}, the neutral-pion mass, follows the MINERvA analysis software. Using the charged-pion mass of \SI{139.57}{MeV} instead would shift the \resSixteen{} (Sec.~\ref{sec:fived16}) by at most \fvval{eav-cellmax} standard deviations in any cell, to first order. Neutrons and other particles are left out. The reconstructed available energy is 1.17 times the tracker and electromagnetic calorimeter (ECAL) deposits after removing the energy attributed to the muon,
+Neutrons and other particles are left out. We subtract the charged-pion mass of \SI{139.57}{MeV}~\cite{ParticleDataGroup:2026mpi} from each charged pion's energy. The corresponding function in MINERvA's public analysis software subtracts \SI{135}{MeV}, close to the neutral-pion mass.
+
+\begin{samepage}
+At reconstruction level, we apply the same scale factor of 1.17~\cite{MINERvA:NewEavail} \textbf{\color{red}{why? --bpn}} \jrb{Found in MINERvA's code. Still investigating its origin.} to data and simulation after subtracting the energy attributed to the muon,
 \begin{equation}
   E_{\mathrm{avail}}^{\mathrm{reco}} =
   1.17 \sum_d \bigl(E_{\mathrm{dep}}^d-E_{\mu,\mathrm{dep}}^d\bigr),
   \label{eq:available-energy-reco}
   \csname ltx@label\endcsname{eq:eavail-reco-implemented}
 \end{equation}
-where $d$ runs over the tracker and ECAL.
+where $d$ runs over the tracker and electromagnetic calorimeter (ECAL).
+\end{samepage}
+% Source: docs/orchestration/RESULT-20260923-issue26-issue5.md, issue 26, 5D hXSecND_flat.
+In a sensitivity study, we removed this factor or varied it by $\pm10\%$ in both data and simulation. In each case, the median absolute change in the unfolded cross section across the fine five-dimensional bins was less than 0.7\%.
 
-The hadronic mass is computed from the same quantities as the momentum transfer, so it adds little information beyond the other observables. At truth level, $q_3^{\mathrm{true}}=\sqrt{Q^2+(E_\nu-E_\mu)^2}$, with $Q^2=-(k-k')^2$ evaluated from the generator neutrino and muon four-momenta $k$ and $k'$. \phantomsection\label{sec:eavailw-axis}Following the MINERvA analysis software, the true hadronic mass comes from the same lepton kinematics, as if the neutrino had scattered on a free nucleon at rest,
+At reconstruction level, $W$ is fully determined by $p_T$, $p_\parallel$, and $q_3$. Since different interaction mechanisms populate different ranges of $W$, providing it explicitly may help the classifier distinguish them without having to learn this nonlinear relationship from the other inputs. \textbf{\color{red}{then why use it? --bpn}} \jrb{Added motivation. Planning a comparison with and without $W$.} At truth level, $q_3^{\mathrm{true}}=\sqrt{Q^2+(E_\nu-E_\mu)^2}$, with $Q^2=-(k-k')^2$ evaluated from the generator neutrino and muon four-momenta $k$ and $k'$. \phantomsection\label{sec:eavailw-axis}Following MINERvA's public analysis software, the true hadronic mass comes from the same lepton kinematics, as if the neutrino had scattered on a free nucleon at rest,
 \begin{equation}
   W^{\mathrm{true}} = \bigl[
     M^2+2M(E_\nu-E_\mu)-4E_\nu E_\mu\sin^2(\theta_\mu/2)
   \bigr]^{1/2},
   \label{eq:hadronic-mass-true}
 \end{equation}
-where $M$ is the struck proton or neutron mass when identified, and otherwise the effective nucleon mass $\bar M=(1.5M_n+M_p)/2.5$ that also enters the reconstructed $W$. In a nucleus, this $W$ differs from the invariant mass of the produced hadrons, which nuclear motion, binding, and final-state interactions change. Events with a negative radicand account for $4.9\times10^{-5}$ of the simulated signal weight and are excluded from the five-observable truth sample and its normalization. In simulation, $W$ recomputed from $p_T$, $p_\parallel$, and $q_3^{\mathrm{true}}$ with $\bar M$ matches $W^{\mathrm{true}}$ to 6~MeV RMS, and it falls in the same fine $W$ bin (Table~\ref{tab:reproducibility-bin-edges}) for 99.5\% of the simulated signal weight where it is defined. At reconstruction level, the calorimetric recoil $q_0^{\mathrm{reco}}$, read from a separate energy-transfer estimate, combines with the muon kinematics to give $q_3^{\mathrm{reco}}$ and $W^{\mathrm{reco}}$ through
+where $M$ is the struck proton or neutron mass when identified, and otherwise the effective nucleon mass $\bar M=(1.5M_n+M_p)/2.5$ that also enters the reconstructed $W$.
+
+To check how closely the other observables determine $W$, we recalculate it using only the true muon momentum components $p_T$ and $p_\parallel$, the true three-momentum transfer $q_3^{\mathrm{true}}$, and the fixed nucleon mass $\bar M$. Where both values are defined, the root-mean-square difference between this estimate and $W^{\mathrm{true}}$ in simulation is \SI{6}{MeV}. The two values fall in the same fine $W$ bin (Table~\ref{tab:reproducibility-bin-edges}) for 99.5\% of the simulated signal weight in this sample. \textbf{\color{red}{I did not understand this sentence --bpn}} \jrb{Reworded.}
+
+In a nucleus, this $W$ differs from the invariant mass of the produced hadrons, which nuclear motion, binding, and final-state interactions change. The assumption of scattering from a free nucleon at rest can yield negative values of $W^2$ for interactions in a nucleus. \textbf{\color{red}{what is that? --bpn}} \jrb{Explained.} This occurs for approximately \SI{0.005}{\percent} of the simulated signal weight. Since these events have no real value of $W$, they contribute to none of the sixteen reported cross-section integrals. \textbf{\color{red}{why? --bpn}} \jrb{Clarified. Investigating their impact.}
+
+% Source: docs/orchestration/state/2d-closeout/stageF/methods/M4-DEFINITIONS.md, CVU lines 208--240, recoil_E.
+We use the calorimetric recoil energy supplied with the open data~\cite{MINERvA:2025cfj} as our estimate of the energy transfer, $q_0^{\mathrm{reco}}$.  In its low-momentum-transfer analysis, MINERvA used a simulation-based correction for unobserved energy to estimate $q_0$~\cite[Sec.~III]{MINERvA:2022incl}. Combining $q_0^{\mathrm{reco}}$ with the reconstructed muon kinematics gives
 \begin{equation}
   \begin{aligned}[b]
     E_\nu^{\mathrm{reco}} &= E_\mu+q_0^{\mathrm{reco}},\\
@@ -101,17 +125,18 @@ where $M$ is the struck proton or neutron mass when identified, and otherwise th
   \label{eq:transfer-mass-reco}
   \csname ltx@label\endcsname{eq:shared-reco-inputs}
 \end{equation}
-where $m_\mu$ is the muon mass, so $W$ adds no independent detector input.
+where $m_\mu$ is the muon mass. \textbf{\color{red}{then why use? --bpn}} \jrb{See above.} At reconstruction level, we instead set $W=0$ when $W^2$ is negative. This affects \SI{1.6}{\percent} of data events and \SI{1.5}{\percent} of simulated events.
+% Source: docs/orchestration/state/2d-closeout/stageF/methods/M4-W-RECORD.md, reco check.
 
 \subsubsection{Reporting regions}
 \label{sec:five-dimensional-reporting}
-We report the five-observable result as integrated cross sections per nucleon in sixteen regions that merge boxes the detector separates poorly. We start from a coarse grid of \fvval{h2-nboxes} boxes. Four muon quadrants split $p_T$ at $\fvval{h2-mid-pt}~\mathrm{GeV}/c$ and $p_\parallel$ at $\fvval{h2-mid-pz}~\mathrm{GeV}/c$, within $[0,4.5]$ and $[1.5,60]~\mathrm{GeV}/c$, respectively. Within each quadrant, the edges $(\fvval{h2-edges-eavail})~\mathrm{GeV}$, $(\fvval{h2-edges-q3})~\mathrm{GeV}/c$, and $(\fvval{h2-edges-W})~\mathrm{GeV}$ split the available energy, momentum transfer, and mass.
+In addition to providing the unbinned measurement, we also report the five-observable result as integrated cross sections per nucleon in sixteen regions.  These regions are chosen to have relatively low migrations. We start from a coarse grid of \fvval{h2-nboxes} boxes. Four muon quadrants split $p_T$ at $\fvval{h2-mid-pt}~\mathrm{GeV}/c$ and $p_\parallel$ at $\fvval{h2-mid-pz}~\mathrm{GeV}/c$, within $[0,4.5]$ and $[1.5,60]~\mathrm{GeV}/c$, respectively. Within each quadrant, the edges $(\fvval{h2-edges-eavail})~\mathrm{GeV}$, $(\fvval{h2-edges-q3})~\mathrm{GeV}/c$, and $(\fvval{h2-edges-W})~\mathrm{GeV}$ split the available energy, momentum transfer, and mass.
 
-Boxes are merged by bin purity, using only simulation. In simulation, the bin purity is the fraction of the signal reconstructed in a box whose truth is also in that box. Of the \fvval{h2-nboxes} boxes, \fvval{h2-nsupported} are supported: each has expected reconstructed signal yield and selected truth weight of at least 1000 at the data exposure. We repeatedly take the least pure supported box below $\tau=0.1$ and join it to the neighbor that gives the highest purity among rectangular unions. After \fvval{h2-nmerge} merges, the supported boxes and one unsupported box, absorbed into R09, form sixteen supported regions (R00--R15), all meeting the bin-purity threshold. The other four unsupported boxes are not reported, so the regions cover only part of the five-observable phase space.
+Boxes are merged by bin purity, using simulation. In simulation, the bin purity is the fraction of the signal reconstructed in a box whose truth is also in that box. Of the \fvval{h2-nboxes} boxes, \fvval{h2-nsupported} are supported: each has expected reconstructed signal yield and selected truth weight of at least 1000 at the data exposure. We repeatedly take the least pure supported box below $\tau=0.1$ and join it with the neighbor that gives the highest purity. After \fvval{h2-nmerge} merges, the supported boxes and one unsupported box, absorbed into R09, form sixteen supported regions (R00--R15), all meeting the bin-purity threshold. The other four unsupported boxes are not reported, so the regions cover only part of the five-observable phase space.
 
-Because bin purity is measured from the reconstructed side, it does not stop true events from migrating out of a cell, and four cells keep little of their own signal. These cells, \fvval{h2-lowstab-cells}, all select high available energy and low momentum transfer. In them, \fvval{h2-lowstab-min}--\fvval{h2-lowstab-max} of the reconstruction-weighted signal that originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, against \fvval{h2-stab-rest-min}--\fvval{h2-stab-rest-max} in the other twelve (Table~\ref{tab:five-dimensional-regions}).
+Because bin purity is measured from the reconstructed side, it does not stop true events from migrating out of a cell, and four cells keep little of their own signal. These cells, \fvval{h2-lowstab-cells} (Table~\ref{tab:five-dimensional-regions}), all select high available energy and low momentum transfer. In them, \fvval{h2-lowstab-min}--\fvval{h2-lowstab-max} of the reconstruction-weighted signal that originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, against \fvval{h2-stab-rest-min}--\fvval{h2-stab-rest-max} in the other twelve.
 
-\begin{table}[H]
+\begin{table}[!tbp]
   \centering
   \caption{Definitions of the sixteen reporting regions, grouped by muon quadrant. The $p_T$, $p_\parallel$, and $q_3$ intervals are in $\mathrm{GeV}/c$, and the $E_{\mathrm{avail}}$ and $W$ intervals are in $\mathrm{GeV}$.}
   \label{tab:five-dimensional-regions}

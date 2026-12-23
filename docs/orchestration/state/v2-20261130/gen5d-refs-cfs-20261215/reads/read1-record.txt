@@ -1,0 +1,13 @@
+read: 1 (the director's ONE HIGH read of the gen5d validation-refs package, codex-school after 07:21Z)
+package: gen5d-refs-cfs-20261215 @ 046f182b60020c1cb866caf7344cce848c87b775 (package files as at 7fa81988; mutants 49/49 there)
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: cd $R/packet && CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C $R/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $R/last.md "$(cat $R/packet/PROMPT.md)" </dev/null > $R/codex.out 2> $R/codex.err
+argv-note: $R = the LR session scratchpad g5r-read1; the packet held the 6 package files (git show 046f182b) and ref/ (cfs_fdct5b_copy.py, connect_cfs_fdct5b.sh, fence_cfsb.py, fleet_test_support.py, refs.json), sha256 in read1-packet-sha256.txt; PROMPT.md is read1-prompt.txt
+header (codex.err): model: gpt-6.2-sol / reasoning effort: high
+start: 2026-12-15T07:21:23Z
+end: 2026-12-15T07:24:55Z
+rc=0
+report: read1-codex-school.txt (11264 bytes, last.md verbatim), VERDICT: FAIL
+limit errors in codex.err: 0

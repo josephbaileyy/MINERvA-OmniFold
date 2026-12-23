@@ -1,0 +1,6 @@
+{
+ "max_rel_dsigma": 0.013146667081906038,
+ "frobenius_ratio": 6.601878274448658e-05,
+ "psd": true,
+ "verdict": "material"
+}

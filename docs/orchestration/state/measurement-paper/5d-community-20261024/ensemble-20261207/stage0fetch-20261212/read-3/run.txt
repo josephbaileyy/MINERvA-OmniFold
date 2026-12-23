@@ -1,0 +1,10 @@
+read: 3 (the director's ONE scoped delta read of run 2, 2026-12-12: run-2 diff only, f67ff013..5cb6b2dc)
+reader: codex-school2 (ops told first so it could stop lane C; ops told at the end)
+started=2026-12-12T09:33:23Z  rc=0; ended=2026-12-12T09:37:25Z; report non-empty (6817 B); no limit error in the err tail; tokens used 97,350
+header: model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only; approval: on-request (codex exec rejects approval requests; read-only, none needed)
+packet: git archive of stage0fetch-20261212/ at 5cb6b2dc (it includes read-1/, read-2/), and delta.diff = git diff f67ff013 5cb6b2dc of the package excluding tables/stage2.json (generated). Not committed (scratchpad).
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-s0f2-1 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-s0f2-1/last.md "$(cat $SCRATCH/read-s0f2-1/PROMPT.md)" </dev/null > $SCRATCH/read-s0f2-1/codex.out 2> $SCRATCH/read-s0f2-1/codex.err
+($SCRATCH = the lane's scratchpad; prompt.txt is PROMPT.md, report.txt is last.md, both verbatim)

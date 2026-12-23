@@ -1,0 +1,8 @@
+reader: codex (headless exec), via ~/director-tools/hub/outside_read.sh (P01)
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+model: gpt-6.2-sol (stderr header "model: gpt-6.2-sol")
+effort: high (stderr header "reasoning effort: high")
+argv: as read 4 and 5, with a delta prompt (each read-5 finding CLOSED/OPEN; new defects in the second fix and the 2>&1 ruling); last.md renamed report.txt here
+filter: PASS (utc=2026-12-17T14:05:06Z, filter 8690e4d5); finished 2026-12-17T14:08:57Z, rc 0, report 8160 B, no limit error in stderr
+packet: at 08e389b5 (the read-5 fix): login slices, the 35d44426..08e389b5 diffs of login/tests/mutants, read 5's report and dispositions, the real readback and showquota, PROMPT.txt (manifest packet-manifest.txt)
+verdict: UNSAFE (read-5 items: 2 CLOSED, 4 OPEN; new: 2 BLOCKER, 3 MAJOR, 2 MINOR). This is the LAST read on A2 (the director's review cap, 2026-12-17: read 6 was over the cap; BLOCKERs fixed with a STOP test and a mutant and no further read; MAJOR/MINOR fixed or a KI row). DISPOSITIONS.txt, section "Read 6".

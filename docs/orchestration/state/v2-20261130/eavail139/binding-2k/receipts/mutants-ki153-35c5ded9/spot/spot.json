@@ -1,0 +1,33 @@
+{
+ "head": "35c5ded923decea5cc4fd3f168fcf7c2968c53ec",
+ "mutant": "DERIVE_DROPS_A_KEPT_LINE",
+ "class": "TestDerivation",
+ "target": "test_kept_lines_byte_for_byte_in_order",
+ "rc": 1,
+ "results": {
+  "test_an_anchor_that_is_not_once_refuses": "ok",
+  "test_block_list_is_pinned": "ok",
+  "test_check_wants_bytes_regular_file_and_exec_bit": "ok",
+  "test_committed_connect_is_the_derivation": "FAIL",
+  "test_config_must_be_the_generator_output_on_a_tracked_receipt": "ok",
+  "test_gate_binds_checks_the_launchers_long_forms": "FAIL",
+  "test_generated_connect_names_no_order3_artifact": "ok",
+  "test_generated_connect_parses": "FAIL",
+  "test_kept_lines_byte_for_byte_in_order": "FAIL",
+  "test_kept_parent_lines_named_here": "FAIL",
+  "test_need_bytes_from_the_deploy_receipt": "ok",
+  "test_no_config_refuses": "SKIP",
+  "test_no_env_script_or_placeholder": "ok",
+  "test_parent_drift_refuses": "ok",
+  "test_parent_pin_is_the_live_parent": "ok",
+  "test_pinned_files_cover_the_job_imports": "ok",
+  "test_render_checks_the_config": "ok",
+  "test_rung_grid_is_pvl_lib": "ok",
+  "test_the_clone_connect_was_not_rerendered": "FAIL"
+ },
+ "target_result": "FAIL",
+ "broken_lines": [
+  "IndentationError: unexpected indent"
+ ],
+ "clone_clean_after": true
+}

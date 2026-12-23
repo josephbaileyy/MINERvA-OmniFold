@@ -1,0 +1,31 @@
+## Read 6 at `d977a69f`
+
+### (1) Read 5 closure
+
+**(i) Closed for the original release failures.** The login ignores TERM/HUP/INT and clears its EXIT trap before appending the job ID or releasing. A lost release reply leaves the lock even if `scancel` fails. The batch script has no lock cleanup. **(iii)(c) is closed** because the sentinel preserves a newline in the resolved parent’s name. An empty ownerless lock is now recoverable by mtime after 1800 seconds. **(ii) and (iii)(a) remain open.** `login_tapestage.sh:60–67,84–119,239–244`, `sbatch_tapestage.sh:10–18`.
+
+### (2)–(3) Exclusion, removal and recovery
+
+- **BLOCKER (iii)(a). A second unlock can delete a fresh submit’s lock.** Start with an ownerless lock older than 1800 seconds, left by a crash before either TOP was created. U1 passes its final `same` and pauses just before `rm`. U2 removes the stale lock. `submit2` acquires the path and releases job 202. U1 resumes and removes 202’s owner and directory. If both of run 1’s queue replies omit 202, as the design already allows for, run 1 releases 101 while 202 is running. The same sequence works in the opposite order. The launcher checks the window token without consuming it or serializing unlock calls. `login_tapestage.sh:98–118,145–160,235–243`, `connect_tapestage.sh:138`.
+
+- **BLOCKER (ii). Wall-clock age can authorize removal during a live submit.** A submit writes epoch `1797070000` and pauses before `sbatch`. At 1490 seconds of elapsed time, the clock used by unlock is 400 seconds ahead of the clock that stamped the owner. Unlock sees an empty queue, no job ID and an apparent age of 1890 seconds. Both epoch checks pass and it removes the lock while the submit is still within its timeout. The named-job branch can also remove a lock while its login is alive under the stated rule. Pause the login after the append, cancel its held job, and let the queue row disappear while accounting reports `CANCELLED`. Unlock succeeds before the login resumes. `login_tapestage.sh:84–118,154,239–243`, `connect_tapestage.sh:77`.
+
+- **BLOCKER. A requeue can invalidate the scheduler checks.** Job 101 ends, disappears from `squeue`, and returns `COMPLETED` from `sacct`. If Slurm or an operator overrides `--no-requeue` and requeues 101 before deletion, unlock still uses its earlier queue snapshot and removes the lock. Even with accurate queue replies, a forced requeue after the other mode has released 202 can make both jobs run. A requeue already visible as pending or running at the queue check blocks unlock. `login_tapestage.sh:99–118,202–203`, `sbatch_tapestage.sh:19–54`.
+
+- **BLOCKER. Unlock can consult a different Slurm controller.** Submit clears inherited `SLURM_*` variables. Unlock leaves `SLURM_CONF` in place. If the remote login inherits a config for another cluster, its empty queue and terminal accounting row for that cluster’s job 101 can authorize removal while the intended cluster’s job 101 is running. `login_tapestage.sh:80,99–111,133–135`.
+
+- **MAJOR. A pre-handoff signal can leave an accepted job held and remove its lock.** Deliver TERM after Slurm accepts held job 101 but before `JOBS+=("$id")`. The signal handler sees an empty `JOBS`, and EXIT deletes the lock. A local Bash probe reproduced that ordering. With a known ID, a failed `scancel` likewise still leads to deletion. A signal immediately after `mkdir`, before the EXIT trap is installed, instead leaves an ownerless lock. A kill later in the handoff can leave the job held or released, depending on whether Slurm accepted the release. Ordinary job exits, including cancellation while pending, leave the lock for unlock once accounting is terminal and the queue row is gone. `login_tapestage.sh:53–54,145–155,202–207,239–244`, `sbatch_tapestage.sh:19–57`.
+
+- **MAJOR. A crash can still leave an unrecoverable lock.** Kill the owner-writing subshell after redirection creates the regular `owner` file and before `printf` writes it. The empty file sends unlock down the owner-present branch, where every epoch fails. The mtime route requires an absent owner. The README gives no recovery for this state and forbids manual removal. With the parent stable, the removal commands target only `LOCK/owner` and `LOCK`. An extra entry survives and makes `rmdir` fail. The replacement race changes *whose* directory those exact names identify. `login_tapestage.sh:83–118,154–155`, `README.md:162–167`.
+
+### (4) Run 1 and fetch
+
+Run 1’s ordinary submit path works with current bound blobs, a valid parent and a free lock. It shares the failures above. Both fetch modes bypass the submit lock. The supplied login and batch scripts match their pins. `login_tapestage.sh:34–49,121–130`, `connect_tapestage.sh:64–81,172–196,253–268`.
+
+### (5) Tests
+
+**MINOR. Some reversions survive.** Remove `INT` from both trap lists and the new signal tests still pass because they inject TERM and HUP. Move `JOBS` registration later and the pre-handoff signal test still passes if registration precedes its `scontrol show` injection. The replacement test changes the epoch during `sacct`, so it catches removal of the final check but misses replacement after that check. The newline test catches the old parent comparison, and the tightened usage test catches deletion of the launcher’s unlock arm. `test_tapestage.py:3471–3476,3528–3549,3608–3616,3639–3647`.
+
+The requested suite stopped at import because the packet lacks `stage_tape.py`. Bash syntax checks and the two static lock assertions passed locally.
+
+VERDICT: NOT-READY

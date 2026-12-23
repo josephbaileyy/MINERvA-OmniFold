@@ -1,0 +1,61 @@
+start=2026-12-15T12:30:27Z host=omni-fleet sha=ded2ef8995dd81071966b59799ddd076f84fcc16 pid=93536
+selected/defined (pre-check, runner filter): 50 330
+cmd: nice -n 19 python3 -I -B mutants_tapestage.py --jobs 1 --only run 3: --only S02  --only S03  --only S04  --only S30  --only S54  --only S55  --only R06  --only R13  --only G38  --only R30  --only R37  --only C31  --only C32  --only C33  --only C34  --only D0
+snapshot README.md=41f743f79827 connect_tapestage.sh=9e6e919c8b5f fetch_tapestage.sh=9061f7c2829a login_tapestage.sh=402c4f36e216 make_tapestage.py=f67a3ee750f6 mutants_tapestage.py=2cff3953ae25 recv_stage0.py=4f9473793e8a sbatch_tapestage.sh=ea806cac1d40 send_stage0.sh=5b3af52175fb stage_tape.py=3620e6c4e48f test_tapestage.py=c15f8b179ea1
+live tree skips: []
+copy tree skips: [('test_tapestage.Generator.test_check_login_pins_passes_at_head', 'no git checkout')] (direct run skipped=1)
+BASELINE PASS
+KILLED   S02 the stream md5 is not checked  FAIL: test_stream_md5_mismatch_stops (__main__.Stager.test_stream_md5_mismatch_stops)
+KILLED   S03 the stream size is not checked  FAIL: test_stream_size_mismatch_stops (__main__.Stager.test_stream_size_mismatch_stops)
+KILLED   S04 the stream sha256 is not checked  FAIL: test_stream_sha256_mismatch_stops (__main__.Stager.test_stream_sha256_mismatch_stops)
+KILLED   S30 the stage0 sha256 may be absent  FAIL: test_table_validation (__main__.Stager.test_table_validation) [bytes, md5 and sha256]
+KILLED   S54 the a3 pin is not checked  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S55 the a3 copy is not re-read  FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written) (target='boot_b2.npz.p
+KILLED   R06 the hash is not checked  FAIL: test_a_file_off_its_pin_is_set_aside_and_stops (__main__.Recv.test_a_file_off_its_pin_is_set_aside_and_stops) (dest='s0/data_b1_j101.npz')
+KILLED   R13 one directory for both groups  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   G38 one block: the bound block drops run 2's table  FAIL: test_the_run2_quota_need (__main__.Generator2.test_the_run2_quota_need)
+KILLED   R30 run 2: an unpinned size is not checked  FAIL: test_an_unpinned_file_off_the_stagers_record_is_bad (__main__.Recv2.test_an_unpinned_file_off_the_stagers_record_is_bad) (name='another size in the receip
+KILLED   R37 run 2: rpd/rb files are all required  FAIL: test_missing_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv2.test_missing_files_pass_as_partial_only_when_the_stager_listed_them) (
+KILLED   C31 run 2: fetch2 runs send, not send2  FAIL: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C32 run 2: fetch2 checks run 1's destinations  FAIL: test_fetch2_refuses_a_nonempty_run2_destination (__main__.Launcher2.test_fetch2_refuses_a_nonempty_run2_destination)
+KILLED   C33 run 2: fetch2 pins run 1's table  FAIL: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C34 run 2: the run-2 destinations are swapped  ERROR: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   U01 run 3: a sizeless g5 file is not capped  FAIL: test_a_file_over_the_file_cap_or_the_budget_is_unstaged (__main__.Stager3.test_a_file_over_the_file_cap_or_the_budget_is_unstaged)
+KILLED   U02 run 3: a sizeless pin's sha256 is not checked  FAIL: test_an_off_pin_missing_or_linked_file_is_unstaged_and_the_run_is_partial (__main__.Stager3.test_an_off_pin_missing_or_linked_file_is_unstaged_and_the_run
+KILLED   U03 run 3: a sizeless g5 file is not charged to the budget  FAIL: test_a_file_over_the_file_cap_or_the_budget_is_unstaged (__main__.Stager3.test_a_file_over_the_file_cap_or_the_budget_is_unstaged)
+KILLED   U04 run 3: a sizeless pin passes in any group  FAIL: test_table_validation (__main__.Stager.test_table_validation) [bytes must be a positive integer]
+KILLED   U05 run 3: run 1's s0 may omit its md5  FAIL: test_md5_null_and_exact_names_hold_for_g5h_alone (__main__.Stager3H.test_md5_null_and_exact_names_hold_for_g5h_alone)
+KILLED   U06 run 3: a g5h member is not capped  FAIL: test_a_member_over_the_file_cap_or_the_budget_stops_the_run (__main__.Stager3H.test_a_member_over_the_file_cap_or_the_budget_stops_the_run)
+KILLED   U07 run 3: a g5h member is not charged to the budget  FAIL: test_a_member_over_the_file_cap_or_the_budget_stops_the_run (__main__.Stager3H.test_a_member_over_the_file_cap_or_the_budget_stops_the_run)
+KILLED   U08 run 3: g5h's exact names are not checked  FAIL: test_md5_null_and_exact_names_hold_for_g5h_alone (__main__.Stager3H.test_md5_null_and_exact_names_hold_for_g5h_alone) [exact names]
+KILLED   U09 run 3: any gen5d npz name passes  FAIL: test_table_validation (__main__.Stager3.test_table_validation) [exact names]
+KILLED   U10 run 3: the receipt's budget fields are run 2's alone  ERROR: test_pass_stages_every_file_at_its_pin_and_records_its_size (__main__.Stager3.test_pass_stages_every_file_at_its_pin_and_records_its_size)
+KILLED   U11 run 3: g5h stages a g5 dest  ERROR: test_a_member_over_the_file_cap_or_the_budget_stops_the_run (__main__.Stager3H.test_a_member_over_the_file_cap_or_the_budget_stops_the_run)
+KILLED   U12 run 3: the receiver passes a sizeless file of any sha256  FAIL: test_a_file_off_its_sha256_is_bad (__main__.Recv3.test_a_file_off_its_sha256_is_bad)
+KILLED   U13 run 3: g5h files may be missing  FAIL: test_fetch3_and_fetch3h_send_into_their_one_destination (__main__.Launcher3.test_fetch3_and_fetch3h_send_into_their_one_destination) (mode='fetch3h')
+KILLED   U14 run 3: the receiver takes a sizeless pin in any group  FAIL: test_a_table_with_null_bytes_is_refused (__main__.Recv.test_a_table_with_null_bytes_is_refused)
+KILLED   U15 run 3: the receipt/sums agreement is run 2's alone  FAIL: test_the_receipt_and_sums_must_agree_on_a_run3_stream (__main__.Recv3.test_the_receipt_and_sums_must_agree_on_a_run3_stream)
+KILLED   U16 run 3: send3 accepts g5h rows  FAIL: test_send3_and_send3h_send_their_own_tree (__main__.Send3.test_send3_and_send3h_send_their_own_tree)
+KILLED   U17 run 3: send3h sends run 3's TOP  FAIL: test_send3_and_send3h_send_their_own_tree (__main__.Send3.test_send3_and_send3h_send_their_own_tree)
+KILLED   U18 run 3: fetch3h reads run 3's TOP  FAIL: test_fetch3_and_fetch3h_read_their_own_top_only (__main__.Fetch3.test_fetch3_and_fetch3h_read_their_own_top_only)
+KILLED   U19 run 3: submit3 stages g5h  FAIL: test_submit3_and_submit3h_run_the_stager_on_their_one_group (__main__.Job3.test_submit3_and_submit3h_run_the_stager_on_their_one_group) (mode='submit3')
+KILLED   U20 run 3: submit3h's TOP is not checked  FAIL: test_submit3_and_submit3h_run_the_stager_on_their_one_group (__main__.Job3.test_submit3_and_submit3h_run_the_stager_on_their_one_group) (mode='submit3h')
+KILLED   U21 run 3: submit3 uses run 2's quota need  FAIL: test_submit3_and_submit3h (__main__.Login3.test_submit3_and_submit3h) (mode='submit3')
+KILLED   U22 run 3: submit3h uses run 3's TOP  FAIL: test_submit3_and_submit3h (__main__.Login3.test_submit3_and_submit3h) (mode='submit3h')
+KILLED   U23 run 3: fetch3 checks the fallback's destination  FAIL: test_fetch3_refuses_a_nonempty_run3_destination_only (__main__.Launcher3.test_fetch3_refuses_a_nonempty_run3_destination_only)
+KILLED   U24 run 3: fetch3 runs send3h  FAIL: test_fetch3_and_fetch3h_send_into_their_one_destination (__main__.Launcher3.test_fetch3_and_fetch3h_send_into_their_one_destination) (mode='fetch3')
+KILLED   U25 run 3: the A9 member cross-check is dropped  FAIL: test_a_drifted_record_is_caught (__main__.Generator3.test_a_drifted_record_is_caught) [not its run-3 pin] (rel='docs/orchestration/state/s5p/gen5d/gen5d-b
+KILLED   U26 run 3: the A9 tar's stream/back rows are not compared  FAIL: test_a_drifted_record_is_caught (__main__.Generator3.test_a_drifted_record_is_caught) [is not the (a) line] (rel='docs/orchestration/state/v2-20261130/eav
+KILLED   D01 no STOP sets TOP aside  FAIL: test_a_private_copy_that_is_not_the_bound_file_stops (__main__.Login.test_a_private_copy_that_is_not_the_bound_file_stops) (name='stage_tape.py')
+KILLED   D02 the aside is not bound to TOP's inode  FAIL: test_a_top_replaced_after_it_was_made_is_not_set_aside (__main__.LoginD01.test_a_top_replaced_after_it_was_made_is_not_set_aside)
+KILLED   D03 sbatch output does not keep TOP  ERROR: test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock (__main__.LockRead5.test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock)
+KILLED   D04 a STOP before TOP was made still sets one aside  FAIL: test_a_stop_before_top_was_made_touches_no_top (__main__.LoginD01.test_a_stop_before_top_was_made_touches_no_top)
+KILLED   D05 the aside deletes instead of renaming  ERROR: test_a_failed_sbatch_that_printed_nothing_sets_top_aside_and_the_retry_passes (__main__.LoginD01.test_a_failed_sbatch_that_printed_nothing_sets_top_aside
+KILLED   D06 sbatch having run is not recorded (a silent failure skips the squeue look)  FAIL: test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_and_the_lock (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_an
+KILLED   D07 a held job seen after a silent sbatch failure still drops the lock  FAIL: test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top_and_the_lock (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_
+KILLED   D08 a held job seen after a silent sbatch failure does not keep TOP  FAIL: test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top_and_the_lock (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_
+KILLED   D09 a failed squeue after a silent sbatch failure is read as an empty queue  FAIL: test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_and_the_lock (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_an
+mutants: 50 run of 330 defined, 0 not killed
+runner end=2026-12-15T13:05:35Z secs=2108 rc=0
+end=2026-12-15T13:05:35Z secs=2108 rc=0
+tree clean after

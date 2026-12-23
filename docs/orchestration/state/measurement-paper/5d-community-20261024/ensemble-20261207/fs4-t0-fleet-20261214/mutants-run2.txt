@@ -1,0 +1,100 @@
+# mutants_t0_fleet.py run 2 at 1f58322af9732bbd7afd0f7bf771f7b6ea359be8 (omni-fleet, miniconda python3, nice 19): STOPPED, not a result.
+# Started 2026-12-14T20:38Z WITHOUT an ops slot GO (ops corrected it). SIGINT at 65/78 on ops's hold for cov2d's campaign; the
+# runner's finally removed its clone. 0 survived up to the stop. Superseded by run 3 (mutants-run3.txt), the full set at the same head.
+baseline head=1f58322af9732bbd7afd0f7bf771f7b6ea359be8 rc=0 failed=[] seconds=25.8
+baseline census: clone (56, []), live (56, [])
+BASELINE PASS
+tokfam	KILLED	rc=1 by=test_each_mode_accepts_only_its_own_token_family seconds=30.7	connect_fs4_t0.sh: a token of another mode's family accepted
+gosha	KILLED	rc=1 by=test_the_go_sha_must_be_this_file seconds=33.2	connect_fs4_t0.sh: a GO sha other than the launcher's accepted
+snap	KILLED	rc=1 by=test_a_changed_fetch_is_refused_at_the_snapshot,test_a_changed_login_is_refused_at_the_snapshot seconds=33.5	connect_fs4_t0.sh: a login or fetch off its pin sent
+linklock	KILLED	rc=1 by=test_a_linked_lock_is_refused seconds=51.2	connect_fs4_t0.sh: a symlinked window.lock read
+oneblock	KILLED	rc=1 by=test_window_refusals seconds=50.7	connect_fs4_t0.sh: two blocks with the token accepted
+firstline	KILLED	rc=1 by=test_window_refusals seconds=46.8	connect_fs4_t0.sh: the token found on a line other than the block's first
+famanchor	KILLED	rc=1 by=test_window_refusals seconds=47.8	connect_fs4_t0.sh: a families= line with trailing junk accepted
+launchby	KILLED	rc=1 by=test_window_refusals seconds=35.2	connect_fs4_t0.sh: a window past its launch_by_utc accepted
+famdash	KILLED	rc=1 by=test_a_mode_that_submits_nothing_needs_families_dash seconds=33.1	connect_fs4_t0.sh: a mode that submits nothing accepts a window with families
+famname	KILLED	rc=1 by=test_window_refusals seconds=50.0	connect_fs4_t0.sh: a window whose families do not name the job accepted
+certpipe	KILLED	rc=1 by=test_cert_refusals seconds=48.8	connect_fs4_t0.sh: ssh-keygen piped, so its rc no longer gates
+certtwice	KILLED	rc=1 by=test_cert_refusals seconds=54.3	connect_fs4_t0.sh: two Valid: lines accepted
+certshape	KILLED	rc=1 by=test_cert_refusals seconds=43.6	connect_fs4_t0.sh: a Valid: line of another shape accepted
+certmargin	KILLED	rc=1 by=test_cert_refusals seconds=30.9	connect_fs4_t0.sh: a cert with less than WALL+900 s left accepted
+tape	KILLED	rc=1 by=test_a_tape_path_in_the_snapshot_is_refused seconds=31.2	connect_fs4_t0.sh: a .tape path in the snapshot accepted
+pinsblob	KILLED	rc=1 by=test_pins_refusals seconds=30.5	connect_fs4_t0.sh: a bound file off its blob at M accepted
+pinscommit	KILLED	rc=1 by=test_pins_refusals seconds=30.7	connect_fs4_t0.sh: an M that is not a commit accepted
+godirty	KILLED	rc=1 by=test_full_go_must_be_committed_and_clean seconds=29.6	connect_fs4_t0.sh: a full-go.txt with an uncommitted change accepted
+gom	KILLED	rc=1 by=test_full_go_refusals seconds=30.6	connect_fs4_t0.sh: a full-go.txt for another M accepted
+gototal	KILLED	rc=1 by=test_full_go_refusals seconds=30.8	connect_fs4_t0.sh: the repricing gate drops 1.4 x total <= 4.0
+gonode	KILLED	rc=1 by=test_full_go_refusals seconds=30.0	connect_fs4_t0.sh: the repricing gate drops per node <= 0.5
+gopass	KILLED	rc=1 by=test_full_go_refusals seconds=36.2	connect_fs4_t0.sh: a smoke fetch whose count disagrees accepted
+goreadout	KILLED	rc=1 by=test_full_go_refusals seconds=37.0	connect_fs4_t0.sh: a smoke with READOUT other than 0 accepted
+godone	KILLED	rc=1 by=test_full_go_refusals seconds=29.2	connect_fs4_t0.sh: a smoke DONE of another job or count accepted
+gostop	KILLED	rc=1 by=test_full_go_refusals seconds=32.3	connect_fs4_t0.sh: a smoke that left STOP or FAILED accepted
+godotdot	KILLED	rc=1 by=test_full_go_refusals seconds=30.9	connect_fs4_t0.sh: a receipt= path with .. accepted
+checkonly	KILLED	rc=1 by=test_check_only_passes_in_every_mode seconds=30.4	connect_fs4_t0.sh: --check-only connects
+stepcert	KILLED	rc=1 by=test_the_step_rechecks_the_cert seconds=27.4	connect_fs4_t0.sh: the step does not recheck the cert
+steprc	KILLED	rc=1 by=test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=26.7	connect_fs4_t0.sh: a failed step exits 0
+fsshrc	KILLED	rc=1 by=test_a_failed_fetch_ssh_is_a_fail seconds=25.9	connect_fs4_t0.sh: a fetch whose ssh failed passes
+ftarrc	KILLED	rc=1 by=test_fetch_pass_check_failures seconds=25.7	connect_fs4_t0.sh: a fetch with two tar_rc= lines passes
+fcount	KILLED	rc=1 by=test_fetch_pass_check_failures seconds=24.8	connect_fs4_t0.sh: a fetch whose count disagrees with the tar passes
+fmember	KILLED	rc=1 by=test_fetch_member_refusals seconds=24.6	connect_fs4_t0.sh: a tar member off the fixed list unpacked
+fdotdot	KILLED	rc=1 by=test_fetch_member_refusals seconds=27.8	connect_fs4_t0.sh: a tar member with .. unpacked
+fregular	KILLED	rc=1 by=test_fetch_member_refusals seconds=31.7	connect_fs4_t0.sh: a tar member that is not a regular file unpacked
+preflight	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out seconds=34.4	connect_fs4_t0.sh: the gates line not written to preflight.txt
+tarname	KILLED	rc=1 by=test_a_fetch_that_passes_is_unpacked,test_a_member_named_like_a_log_gets_txt_and_a_clash_fails,test_fetch_pass_check_failures seconds=35.2	connect_fs4_t0.sh: the fetch's tar written under a name git carries
+renames	KILLED	rc=1 by=test_a_fetch_that_passes_is_unpacked,test_a_member_named_like_a_log_gets_txt_and_a_clash_fails seconds=31.0	connect_fs4_t0.sh: root/ members named *.out|*.err|*.log left as names git drops
+clash	KILLED	rc=1 by=test_a_member_named_like_a_log_gets_txt_and_a_clash_fails seconds=30.1	connect_fs4_t0.sh: a renamed member overwrites a member of that name
+bhead	KILLED	rc=1 by=test_a_deploy_moved_off_m_is_refused seconds=32.5	login_t0.sh: a deploy not at M accepted
+bclean	KILLED	rc=1 by=test_a_dirty_deploy_is_refused_in_every_later_mode seconds=36.0	login_t0.sh: a dirty deploy accepted
+bsums	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=34.3	login_t0.sh: the bound files' sums not checked
+qcount	KILLED	rc=1 by=test_a_queue_sums_file_of_another_length_is_refused seconds=35.1	login_t0.sh: a queue sums file of another length accepted
+qsums	KILLED	rc=1 by=test_queue_refusals seconds=28.9	login_t0.sh: the queue's sums not checked
+qrc	KILLED	rc=1 by=test_queue_refusals seconds=30.1	login_t0.sh: a failed fs4_t0_queue.py accepted
+inpins	KILLED	rc=1 by=test_queue_refusals seconds=29.6	login_t0.sh: an input off its pin accepted
+ancestor	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=29.9	login_t0.sh: an M not on origin/main deployed
+dexists	KILLED	rc=1 by=test_deploy_refuses_an_existing_root_or_deploy seconds=29.4	login_t0.sh: deploy over an existing root or deploy
+qexists	KILLED	rc=1 by=test_queue_refusals seconds=30.2	login_t0.sh: queue over an existing root
+injob	KILLED	rc=1 by=test_usage_and_inside_a_job seconds=29.8	login_t0.sh: the login runs inside a job
+queued	KILLED	rc=1 by=test_smoke_refusals seconds=30.3	login_t0.sh: a second fs4_t0_ job submitted while one is queued
+rbname	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=31.2	login_t0.sh: a readback with another job name kept
+rbqos	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=53.3	login_t0.sh: a readback with another QOS kept
+rbnodes	KILLED	rc=1 by=test_full_refusals,test_smoke_readback_mismatches_cancel seconds=49.0	login_t0.sh: a readback with another node count kept
+rbtime	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=48.8	login_t0.sh: a readback with another time limit kept
+scancel	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=44.5	login_t0.sh: a mismatched job not cancelled
+smokecap	KILLED	rc=1 by=test_smoke_submits_the_header_job_and_reads_it_back seconds=33.4	login_t0.sh: the smoke's CAP moved
+smokelog	KILLED	rc=1 by=test_smoke_refusals seconds=27.1	login_t0.sh: a smoke over an existing log-smoke or log-full
+fullnodes	KILLED	rc=1 by=test_full_submits_regular_8_nodes seconds=24.9	login_t0.sh: the full run's sbatch asks for 9 nodes
+fullcap	KILLED	rc=1 by=test_full_submits_regular_8_nodes seconds=24.2	login_t0.sh: the full run's CAP moved
+fullread	KILLED	rc=1 by=test_full_refusals seconds=24.7	login_t0.sh: a full run after a smoke with READOUT other than 0
+fulldone	KILLED	rc=1 by=test_full_refusals seconds=25.3	login_t0.sh: a full run after a smoke that did not end 16 of 16
+fullstop	KILLED	rc=1 by=test_full_refusals seconds=24.4	login_t0.sh: a full run after a smoke that left STOP or FAILED
+nobrace	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script seconds=24.0	login_t0.sh: the body not one { ...; exit; } group: a child that reads stdin eats the script
+frecords	KILLED	rc=1 by=test_refusals_before_the_tar seconds=24.1	fetch_t0.sh: sacct with other than one record accepted
+Traceback (most recent call last):
+  File "/home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/mutants_t0_fleet.py", line 348, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/mutants_t0_fleet.py", line 342, in main
+    return run(a.head, only, a.baseline_only, base, sys.platform.startswith("linux"))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/mutants_t0_fleet.py", line 315, in run
+    rc, failed, secs = run_tests(pkg, env)
+                       ^^^^^^^^^^^^^^^^^^^
+  File "/home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/mutants_t0_fleet.py", line 200, in run_tests
+    r = sh(["nice", "-n", "19", sys.executable, "-B", f"{TESTS}.py"], pkg, env=env)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/mutants_t0_fleet.py", line 191, in sh
+    return subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/miniconda3/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/miniconda3/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/miniconda3/lib/python3.12/subprocess.py", line 2115, in _communicate
+    ready = selector.select(timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/miniconda3/lib/python3.12/selectors.py", line 415, in select
+    fd_event_list = self._selector.poll(timeout)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

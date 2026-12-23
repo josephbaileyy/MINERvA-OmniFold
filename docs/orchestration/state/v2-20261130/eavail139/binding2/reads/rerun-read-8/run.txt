@@ -1,0 +1,13 @@
+read: 8
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: bash -c "cd $SCRATCH/rr0read8/pkt && CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C $SCRATCH/rr0read8/pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/rr0read8/last.md \"$(cat $SCRATCH/rr0read8/prompt.txt)\" </dev/null > $SCRATCH/rr0read8/codex.out 2> $SCRATCH/rr0read8/codex.err"
+argv-note: $SCRATCH = the eav139 session scratchpad; prompt.txt there is this directory's prompt.txt
+header (codex.err): model: gpt-6.2-sol / reasoning effort: high
+scope: HIGH, the LAST read (director 12-11, ops E06): read 7's fixes AND the full rerun diff at 3610fa5fd54ab616adf647caf03e41424d32c2f8; both ruled race classes out of scope
+sandbox: read-only, -C the packet (git archive of the binding-2 files at 3610fa5f, with RERUN-DIFF-45c86496-to-head.diff, FIXES-since-read-7.diff, SECTION-10.14.md, READ-5/6/7-REPORT.md)
+packet-note: SHA256SUMS-packet.txt holds its own entry, hashed while the file was empty (the read's MINOR 3); every other entry verified. Read 7's packet list was built the same way.
+start: 2026-12-11T13:03:12Z   end: 2026-12-11T13:08:52Z   rc=0
+verdict: VERDICT: REVISE
+disposition: BLOCKER fixed (cap 9900, 120 s overrun room enforced, test, mutant RR_NO_OVERRUN_ROOM); MINORs fixed; no further read (stopping rule)

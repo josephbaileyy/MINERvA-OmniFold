@@ -1,0 +1,5 @@
+ARMED 2026-12-18T17:21:43Z slots rows=549 ok=DIR-OK-KI153-5-GATE holders=slot1:3808613
+GATE slot1 free at 2026-12-18T17:21:43Z (holder 3808613 gone)
+START head=35c5ded923decea5cc4fd3f168fcf7c2968c53ec pid=4046591 lstart=Fri Dec 18 17:21:43 2026 utc=2026-12-18T17:21:44Z timeout=12600s
+END head=35c5ded923decea5cc4fd3f168fcf7c2968c53ec pid=4046591 rc=124 PEAK_RSS_KB=198160 utc=2026-12-18T20:51:44Z summary=connect:EV_K_OFF: killed (test_unusable_ratio_content FAIL)
+tree after: 0 changes

@@ -1,0 +1,68 @@
+Read 1 of class_verify_roster139.py (codex-school2, gpt-6.2-sol, high): NOT-READY. The lane's answer to each finding.
+Fixes are at the head that carries this file. Each FIXED item names its test and the mutant that test kills.
+
+BLOCKER 1, C-PINS validating other bytes than the roster read: FIXED.
+  read_tracked() opens --roster-139 ONCE (O_NOFOLLOW, a regular file only). Those same bytes are compared with
+  --expect-roster-sha256 and with the file's blob in the index (git ls-files -s, literal pathspecs, an index mode of
+  100644 or 100755). This is ensemble_common.check_tracked's rule applied to the bytes read, because check_tracked
+  re-opens the file. The separate is_symlink() check is gone, since the no-follow open refuses a symlink.
+  Tests: test_read1_b1_the_roster_is_read_once_for_its_pin_and_its_blob, the reader's case (the working copy at the
+    pin lacks a row and is restored just before the blob check: REFUSED);
+    test_a_symlinked_roster_is_refused (also a regular index entry whose working path is a symlink to identical
+    bytes); test_an_index_entry_that_is_not_a_regular_file_is_refused; test_the_roster_must_be_tracked_at_its_blob
+    (untracked, other bytes, outside the repository, a directory).
+  Mutants: R7, R8, R9, R49, R50, R51, R52, R53.
+
+BLOCKER 2, one witness per main task: NOT A DEFECT under the spec.
+  Spec item 6 is "REPEATS UNCHANGED": the release verifier's C-REPEAT, which is coverage of every node and every
+  writer of an accepted reference-free member (ENSEMBLE §0.1; schema rev 3, (2)). "One witness per main task,
+  attempt repeat/task-<k>/<first stem>" describes what the class's arrays package writes. The verifier has no launch
+  plan to tell it a task's first stem. A per-task rule would also be a change to C-REPEAT for this mode alone. Sent
+  to ens-build with the PR:head; if they want per-task coverage, it is a spec change.
+
+MAJOR 3, the attempt form main/task-<k>/<stem> and rejected_attempts "-": NOT A DEFECT under the spec.
+  Spec item 3 keeps ensemble-class-manifest/2 unchanged and describes ibu-chi's hook rows. Its own real example row
+  names attempt main/r3, so a main/task-<k>/<stem> rule would refuse it. A retried task's rejected attempt is valid
+  manifest/2 evidence, checked on disk by check_rejected exactly as in the release mode
+  (test_rejected_attempts_are_checked).
+
+MAJOR 4, contradictory 139 evidence in a passing chain:
+  (a) The side file's and column's definition and input pin: FIXED. check_artifacts() reads each meta from bytes at
+      the manifest's digests and requires definition == --definition and input_manifest_sha256 ==
+      --expect-input-manifest-sha256. ensemble_data writes both into both metas: column_meta(definition=
+      record["definition"], ..., **mode_meta(record)) and the union meta, ensemble_data.py:785-787 and :873. That file
+      is at cbf4d99c, the real records' wrapper_code_sha256 for ensemble_data.py. The fixture now writes 139 metas.
+      Test: test_the_side_file_and_column_carry_the_runs_definition_and_input_pin. Mutants: R54-R58.
+  (b) Recomputing task_argv_sha256 from the record: NOT FIXED, with evidence. The digest is of the argv FILE's
+      bytes (ensemble_data.producer_args returns common.sha256_bytes(raw)). The record holds the parsed list. The
+      refree leg's file is json indent 1 + LF (test_the_real_records_pass_the_139_checks_unmodified now asserts that
+      encoding on the real record), and the arrays packages encode their own argv files. A recompute in the verifier
+      would bind one package's encoding and falsely fail another's. The binding stands as it is: the writer checks the
+      digest of the file it read against the frozen roster row (ensemble_data roster_row(..., argv_sha)), and the
+      verifier binds the record's digest to the same row. The fixture now gives each member a task_argv consistent
+      with its stem and digest.
+
+MINOR 5, the saved-reference refusal covering only the selected rows: FIXED to the spec's "any row of it". Every
+  row stem of the roster, of any definition or class, is refused if the release roster lists <stem>.npz.
+  Test: test_an_unselected_roster_row_with_a_saved_reference_is_refused. Mutants: R10, R48.
+
+MAJOR 6, the runner crediting V mutants through the source-pin assertion: FIXED. The runner sets CLASSVER_MUTANT=1
+  for mutant runs only, never the baseline, and test_the_release_verifier_is_unchanged skips its pin comparison under
+  it. The baseline still checks the pin, and a V mutant must now be killed by behaviour.
+
+MINOR 7, isolating tests:
+  - one-run, product digest only: test_the_one_run_check_covers_each_digest_and_the_identity now covers
+    product_sha256 too.
+  - repeat before the one-run check: test_a_witness_of_a_member_failing_the_one_run_check_does_not_count (R63).
+  - writers missing with nodes covered: test_every_writer_needs_its_witness (R60; R61 for nodes).
+  - the witness post-check reading unhashed bytes: test_the_witness_marker_is_read_at_its_digest (R59). The witness's
+    run record goes through record_of, which test_the_139_checks_read_the_run_record_at_its_verified_digest binds
+    (R27).
+  - R7 with identical bytes through a symlink: see BLOCKER 1.
+  - a non-exclusive open: test_the_report_is_opened_exclusively (R62).
+
+Item 1, a behavioural default test: ADDED. test_the_release_default_behaves_the_same_with_this_module_loaded runs the
+  release CLI on a release fixture twice, plain and with class_verify_roster139 imported first. It compares the exit
+  code, stdout, stderr and report bytes.
+
+Per the read-loop stopping rule (model-effort-policy E06), read 2 is a scoped HIGH read and the last for this PR.

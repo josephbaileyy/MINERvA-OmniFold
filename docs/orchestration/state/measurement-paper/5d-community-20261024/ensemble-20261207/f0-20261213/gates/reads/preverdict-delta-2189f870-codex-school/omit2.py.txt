@@ -1,0 +1,58 @@
+"""DIR-RULING-P01-OMIT-MARKED-20261215, for the current filter (hub/outside_packet_filter.py; it checks the protected
+list by prot_hit() besides RULES). Replaces ONLY the lines that trip it, each by one line `[line omitted: <kind>]`
+(the original's leading whitespace, and in a .diff its one-character marker, kept). Writes <omissions.txt>:
+file:line, kind, sha256 of the ORIGINAL line (UTF-8, no newline); never its text.
+Usage: python3 -I omit2.py <packet dir> <omissions.txt> <header line>"""
+import hashlib
+import importlib.util
+import os
+import sys
+
+spec = importlib.util.spec_from_file_location("f", os.path.expanduser("~/director-tools/hub/outside_packet_filter.py"))
+f = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(f)
+
+
+def kind(rel, line):
+    if f.prot_hit(line.encode()):
+        return "protected-list path value"
+    masked = f.mask_allowed(line, None, rel)
+    for rx, why, cat, use_mask in f.RULES:
+        if rx.search(masked if use_mask else line):
+            return "token fixture" if cat.startswith("(2)") else "protected-lane marker"
+    return None
+
+
+def main(pkt, out, header):
+    f.PROT, err = f.load_prot()
+    if f.PROT is None:
+        sys.exit(f"CANNOT TELL: {err}")
+    rows = []
+    for root, _, files in sorted(os.walk(pkt)):
+        for n in sorted(files):
+            p = os.path.join(root, n)
+            rel = os.path.relpath(p, pkt)
+            if n == "PROMPT.md":
+                continue
+            lines = open(p, encoding="utf-8").read().split("\n")
+            changed = False
+            for i, line in enumerate(lines):
+                k = kind(rel, line)
+                if not k:
+                    continue
+                diff = n.endswith(".diff") and line[:1] in "+- "
+                body = line[1:] if diff else line
+                ind = body[:len(body) - len(body.lstrip())]
+                lines[i] = (line[0] if diff else "") + ind + f"[line omitted: {k}]"
+                rows.append(f"{rel}:{i + 1}\t{k}\t{hashlib.sha256(line.encode()).hexdigest()}")
+                changed = True
+            if changed:
+                open(p, "w", encoding="utf-8").write("\n".join(lines))
+    with open(out, "w") as o:
+        o.write(f"# {header}\n# file:line\tkind\tsha256 of the original line (UTF-8, no newline). The text is never recorded.\n")
+        o.write("".join(r + "\n" for r in rows))
+    print(f"{len(rows)} lines omitted")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:4])

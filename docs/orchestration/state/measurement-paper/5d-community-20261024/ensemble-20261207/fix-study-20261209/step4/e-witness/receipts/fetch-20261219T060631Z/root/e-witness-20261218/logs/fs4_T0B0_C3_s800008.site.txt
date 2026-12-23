@@ -1,0 +1,3 @@
+user_site True /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+numpy_file /global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/numpy/__init__.py
+lightgbm_file /global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/lightgbm/__init__.py

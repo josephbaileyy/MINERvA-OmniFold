@@ -1,0 +1,42 @@
+order3 r7 job 63352965: diagnosis (limitation-resolver, 2026-12-17, from this receipt's committed files)
+
+WHAT FAILED
+- sacct-job.txt: FAILED 3:0, ElapsedRaw 110, gpu_debug, m3246_g, MaxRSS (batch) 8252588K.
+- job.out.txt: deploy and inputs checks OK; shim made; "ENV PROBE OK" (rev 7's libssl fix held); macros 135/139 at
+  their pins; conda verified; "VERIFY before OK n=123"; then
+  [STOP] C-NULL FAIL p1 8d1c9f78d2f3d49f455d0c47cf9a58fc18b8a3d0828a0c9fa1fbceb377a56454  cnull_p1.root
+  [STOP] the UPS step (rc=5: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)
+- out/cnull/cnull_p1.log.txt: "nuwro_to_flat_5d: wrote cnull_p1.root with 250000 events" (the reference has 250,000).
+  out/cnull/cnull_supp.log.txt: 100000 events (reference 100,000). The supplement sha was never compared (p1 stopped first).
+
+CAUSE: the C-NULL check is specified wrongly; it could never pass
+- The job compares the WHOLE-FILE sha256 of a freshly written ROOT file to the frozen file's sha256 (385d5ba6...).
+- Its basis, premise P3 (scoping-order3/ORDER3-PREMISES-20261211.md, written by this lane), cites MP-3b's control C1 as
+  "bitwise". C1 is NOT a file-digest check. mp3b_build.py converter_control compares the twelve branches with
+  np.array_equal plus nTotal (state/measurement-paper/phase1/mp3b/runA/out_r2/build_k0/mp3b_build.json
+  stages/C1_converter: branches_bitwise_equal all true, pass true).
+- MP-3b's own re-flattened files had DIFFERENT file digests from the frozen ones:
+  state/measurement-paper/phase1/mp3b/runA/gen/output_sha256.txt:61-62 gives flat5d_C12_p1.root bfb84479... (frozen
+  385d5ba6...) and flat5d_C12_supp.root a4c21e38... (frozen 2a4ad552...). So a whole-file match failed in the very run
+  that P3 cites; a ROOT file's bytes carry its own creation metadata and name, not just the tree content.
+- Every earlier job (rev 5/6: no file written; rev 7: libssl) stopped before this compare ran on real output; the tests
+  used synthetic files. This is the first real exercise of the C-NULL compare.
+
+NOT THE CAUSE
+- Not leftover files (the 817ef2613 class): the submit's job-root check (submit receipt deploy.txt, rc 0) proved
+  code/ env/ tmp/ cnull/ gen5d*/ and the records absent before the submit.
+- Not the environment: ENV PROBE OK, VERIFY before OK, both 135 flattens rc 0 with the right event counts.
+- The rest of the driver has no other whole-file compare of a regenerated file (eav139_order3_build.py:315 compares a
+  copy with its source; :217 pins an input).
+
+WHAT MUST CHANGE (nothing is edited yet)
+1. The job's C-NULL: compare branches + nTotal as C1 did (PyROOT RDataFrame AsNumpy in the conda root_6_28 env, the
+   environment MP-3b ran C1 in), against the staged frozen references (verified by digest in VERIFY before). Keep fail-fast:
+   135 flattens (UPS) -> C-NULL compare (conda) -> 139 flattens (UPS) -> build -> verify after.
+   Files: eav139_order3.sbatch and eav139_order3_build.py (both FILES_SHA-pinned) -> regenerated connect, new connect sha,
+   login-pins ACTIVE-FILES lines, ORDER3-BINDING section, tests + mutants, P3 correction.
+2. submit.sh 9185c76f: only its connect-sha line (the 521422ec pin) changes. The connect changes.
+3. Before any resubmit the job root must be cleaned: this job left code/ env/ tmp/ cnull/ gen5d/ gen5d_fluxfix/
+   verify-before.json, plus the submit's deploy/ inputs.json eav139_order3.sbatch binding-files.sha256. The connect's
+   job-root check refuses each. That cleanup is the same class as 817ef2613/f4cae862 (a wider list), under its own GO
+   and window; staged/ and STAGE-PASS.txt stay untouched.

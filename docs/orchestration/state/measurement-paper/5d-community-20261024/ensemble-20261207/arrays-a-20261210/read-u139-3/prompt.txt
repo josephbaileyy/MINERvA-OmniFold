@@ -1,0 +1,17 @@
+You are the adversarial second reader, round 3, of the (A) arrays package's class `universes139`. Round 2's report and
+the author's disposition are in docs/.../arrays-a-20261210/read-u139-2/ (report.txt, response.txt); round 1's in
+read-u139-1/. The round-2 fixes are in fixes.diff (c98e2211 → eb0b9dd4); the full files at eb0b9dd4 are under
+docs/... and nd-unfolding/ensemble/ (ensemble_data.py and ensemble_common.py are FROZEN).
+
+1. For each round-2 item, say CLOSED / PARTLY CLOSED / OPEN and check the disposition's claims against the code. Say
+   whether each ACCEPTED risk is sound.
+2. Hunt for regressions the fixes introduced. In particular: the hook's preflight digest vs the driver's (same bytes,
+   every class: universes, seeds, universes139); the test fixture's sync_preflight (can it hide a real hook defect?);
+   check_packing's new first-record binding (a fetch where first's record is legitimately absent or live; classes
+   without anchors; the debug fetch) and the reordered if/elif chain; producer_option vs the producer's real parser;
+   plain_committed (the deploy layout: is any committed path component legitimately a symlink?); validation_chains
+   (the real done-marker schema of ensemble_data.publish_verdict: does its products map hold run.json, and is
+   sha256sums_sha256 the field name?); fetch_arrays_a.sh's first/ tails (a class without anchors; quoting).
+3. Any NEW issue.
+Report each as BLOCKER / MAJOR / MINOR / NIT with file:line, the scenario and the fix. Run the package's tests if you
+can. End with a verdict line: GO-READY or NOT GO-READY.

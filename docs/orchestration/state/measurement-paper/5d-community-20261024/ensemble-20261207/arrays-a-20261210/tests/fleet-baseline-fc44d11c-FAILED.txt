@@ -1,0 +1,12 @@
+# mutants_arrays_a.py --baseline-only on omni-fleet (Linux, miniconda 3.12.16), nice 19, threads 1
+# 2026-12-14 START 10:37:45Z END 10:37:55Z rc=1 at fc44d11cdfec7c0c999fbb6ae52f824274b7a1ae (mirror WITHOUT fleet-power/)
+Traceback (most recent call last):
+  File "<MIRROR>/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_arrays_a_scripts.py", line 33, in <module>
+    _fts.loader.exec_module(fts)   # the fleet VM: a private temp base and a checkout with fleet-hosts.txt (Linux only)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1132, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1190, in get_data
+FileNotFoundError: [Errno 2] No such file or directory: '<MIRROR>/repo/docs/orchestration/fleet-power/fleet_test_support.py'
+
+BASELINE sbatch_arrays_a.sh did not run at fc44d11cdfec7c0c999fbb6ae52f824274b7a1ae: no mutant is meaningful

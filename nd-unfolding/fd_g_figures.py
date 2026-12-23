@@ -24,6 +24,11 @@ the article's: publication/release/figs/make_figs.py's style(), COLORS and PDF_M
 has a sidecar JSON with its inputs' sha256, the code's sha256 and the checkout's commit; fd_g_figures_check.py
 re-derives every plotted number of a sidecar from the readouts independently.
 
+--without-f0b REASON (off by default) draws the figures when no F0b readout was made with this matrix. Control S takes
+the place of F0b's checks: Stage G's error bar is recomputed from the two matrix files Stage G names by sha256, S1's
+product and the adopted block, and the run stops unless they agree. Only then are those two files opened. The sidecar
+gives the reason.
+
 MEASURES: nothing. The only arithmetic is for display: f/g, (f/g) sigma/f, 1 + g_over_f_minus_1, 1 +- sigma/f and
 projection/sigma. CANNOT AUTHORIZE: a caption, a reading, a claim or paper text.
 """
@@ -138,6 +143,7 @@ KEY_ROWS = ("pt", "pz", "eavail", "q3", "W")
 AXIS_TEX = {"pt": r"$p_T$", "pz": r"$p_\parallel$", "eavail": r"$E_{\mathrm{avail}}$", "q3": r"$q_3$", "W": r"$W$"}
 AXIS_UNIT = {"pt": "GeV/$c$", "pz": "GeV/$c$", "eavail": "GeV", "q3": "GeV/$c$", "W": "GeV"}
 MODES_YLIM = (-1.05, 1.75)                      # loadings are within +-1; the panel's two text lines sit above 1
+S_FILES = ("s1_npz", "extra_block_npz")          # --without-f0b: the two files control S opens
 NAMES = {"ratio": "fd_g_fig_ratio", "modes": "fd_g_fig_modes", "sens": "fd_g_fig_sens"}
 LABELS = {"what": "the 5D integration's figures, drawn from committed readouts (FD-G-FIGURES-DECLARATION.md); no new "
                   "statistic",
@@ -181,10 +187,20 @@ def cell_index(cells: list[str]) -> list[int]:
 # ---------------------------------------------------------------- inputs (K0, K1)
 
 
+def without_f0b(a) -> str | None:
+    """The reason F0b is left out, or None. An options object from before the option existed means None."""
+    return vars(a).get("without_f0b")
+
+
+def used(a) -> tuple:
+    """The inputs this run reads: all of them, but F0b's readout when it is left out."""
+    return INPUTS if without_f0b(a) is None else tuple(k for k in INPUTS if k != "f0b_readout")
+
+
 def load(a, pins: dict) -> dict:
     """K0: every input's sha256 is its pin and its schema the declared one."""
     r = {}
-    for k in INPUTS:
+    for k in used(a):
         path = getattr(a, k)
         got = sa.sha256(path)
         report("K0", f"{k} sha256 is the pin", got == pins[k], f"{got} != {pins[k]}")
@@ -196,8 +212,8 @@ def load(a, pins: dict) -> dict:
 def check_chain(r: dict, pins: dict, name: str = BLOCK, predictions=None) -> None:
     """K1: the readouts were made from one another and from the same inputs."""
     predictions = G.PREDICTIONS if predictions is None else predictions
-    g, dg, fu, s2, b = (r[k] for k in INPUTS[:5])
-    ins = {k: r[k]["inputs_sha256"] for k in INPUTS[:5]}
+    g, dg, s2, b = r["g_readout"], r["g_diag_readout"], r["g_sens2_readout"], r.get("f0b_readout")
+    ins = {k: r[k]["inputs_sha256"] for k in INPUTS[:5] if k in r}
     report("K1", "G-DIAG, G-FOLLOWUP and G-SENS2 ran on this Stage G readout",
            all(ins[k]["g_readout"] == pins["g_readout"] for k in INPUTS[1:4]))
     report("K1", "G-FOLLOWUP ran on this G-DIAG readout", ins["g_followup_readout"]["g_diag_readout"]
@@ -205,13 +221,14 @@ def check_chain(r: dict, pins: dict, name: str = BLOCK, predictions=None) -> Non
     report("K1", "G-SENS2 ran on, and references, this G-FOLLOWUP readout",
            ins["g_sens2_readout"]["g_followup_readout"] == pins["g_followup_readout"]
            and s2.get("referenced", {}).get("g_followup_readout") == pins["g_followup_readout"])
-    report("K1", "every readout ran on this definition", all(ins[k]["definition"] == pins["definition"]
-                                                            for k in INPUTS[:5]))
-    report("K1", "every readout ran on Stage G's S1 product", all(ins[k]["s1_npz"] == ins["g_readout"]["s1_npz"]
-                                                                  for k in INPUTS[:5]))
+    report("K1", "every readout ran on this definition", all(i["definition"] == pins["definition"]
+                                                            for i in ins.values()))
+    report("K1", "every readout ran on Stage G's S1 product", all(i["s1_npz"] == ins["g_readout"]["s1_npz"]
+                                                                  for i in ins.values()))
     xb = g["extra_block"]
     report("K1", f"{name} is adopted, and every readout ran on the same {name}",
-           xb["name"] == name and xb["role"] == "adopted" and b["extra_block"]["sha256"] == xb["sha256"]
+           xb["name"] == name and xb["role"] == "adopted"
+           and (b is None or b["extra_block"]["sha256"] == xb["sha256"])
            and all(ins[k]["extra_block"] == xb["sha256"] for k in INPUTS[1:4]))
     names = [p["name"] for p in g["predictions"]]
     report("K1", "Stage G holds the five predictions in order, with their labels", names == list(ORDER) and all(
@@ -219,6 +236,29 @@ def check_chain(r: dict, pins: dict, name: str = BLOCK, predictions=None) -> Non
     report("K1", "every readout ran on the same five predictions", all(
         ins[k][p["name"]] == p["sha256"] for k in INPUTS[1:4] for p in g["predictions"]))
     report("K1", "G-DIAG holds the five predictions in order", [p["name"] for p in dg["predictions"]] == list(ORDER))
+
+
+def control_s(a, g: dict) -> dict:
+    """S (--without-f0b): Stage G's error bar is sqrt(diag(C_total + X))/f, and its block's is sqrt(diag(X))/f, both
+    recomputed from the S1 product and the block X that Stage G names by sha256. Returns the two files' sha256."""
+    xb = g["extra_block"]
+    want = {"s1_npz": g["inputs_sha256"]["s1_npz"], "extra_block_npz": xb["sha256"]}
+    for k in S_FILES:
+        got = sa.sha256(getattr(a, k))
+        report("S", f"{k} is the file Stage G ran on", got == want[k], f"{got} != {want[k]}")
+    with np.load(a.s1_npz, allow_pickle=False) as z:
+        f, Ct = np.asarray(z["f"], float), np.asarray(z["C_total"], float)
+    with np.load(a.extra_block_npz, allow_pickle=False) as z:
+        X = np.asarray(z[xb["key"]], float)
+    n = len(g["cells"])
+    report("S", "f, C_total and the block have one entry per cell", (f.shape, Ct.shape, X.shape) == ((n,), (n, n), (n, n)))
+    sig = np.sqrt(np.diag(Ct + X)) / f
+    for p in g["predictions"]:
+        report("S", f"{p['name']}: sigma_total_over_f is the relative sigma of C_total + {xb['name']}",
+               rel(p["sigma_total_over_f"], sig[cell_index(p["cells"])]) <= EXACT)
+    report("S", f"the relative sigma of {xb['name']} is its file's",
+           rel(xb["relative_sigma"], np.sqrt(np.diag(X)) / f) <= EXACT)
+    return want
 
 
 # ---------------------------------------------------------------- the cell key (from the definition)
@@ -288,7 +328,7 @@ def padded(vals: list[float]) -> list[float]:
 
 
 def ratio_model(r: dict, form: str, gibuu_axis: str = GIBUU_AXES[0], name: str = BLOCK) -> dict:
-    g, b = r["g_readout"], r["f0b_readout"]
+    g, b = r["g_readout"], r.get("f0b_readout")                  # b is None under --without-f0b, and control S ran
     P = {p["name"]: p for p in g["predictions"]}
     cells = list(g["cells"])
     n_cells = len(cells)
@@ -311,9 +351,11 @@ def ratio_model(r: dict, form: str, gibuu_axis: str = GIBUU_AXES[0], name: str =
     var, cr = np.array(ref["variant"]["sigma_total_over_f"]), np.array(g["extra_block"]["relative_sigma"])
     report("K2", f"the error bar is C_total + {name}: sigma^2 = sigma(C_total)^2 + sigma({name})^2",
            ref["variant"]["covariance"] == "C_total" and rel(s16 ** 2, var ** 2 + cr ** 2) <= REPRO)
-    report("K2", f"F0b records relative_sigma_plus_{name}", f"relative_sigma_plus_{name}" in b)
-    report("K2", f"F0b's sqrt(diag(C_total + {name}))/f is the same", rel(
-        s16, b[f"relative_sigma_plus_{name}"]["C_total"]) <= REPRO and rel(cr, b["extra_block"]["relative_sigma"]) <= REPRO)
+    if b is not None:
+        report("K2", f"F0b records relative_sigma_plus_{name}", f"relative_sigma_plus_{name}" in b)
+        report("K2", f"F0b's sqrt(diag(C_total + {name}))/f is the same",
+               rel(s16, b[f"relative_sigma_plus_{name}"]["C_total"]) <= REPRO
+               and rel(cr, b["extra_block"]["relative_sigma"]) <= REPRO)
 
     separate = gibuu_axis == "separate"
     axes_of = {n: (1 if separate and n == "gibuu" else 0) for n in ORDER}
@@ -870,23 +912,27 @@ def code_record() -> dict:
     return rec
 
 
-def sidecar(name: str, model: dict, pdf: bytes, a, pins: dict, code: dict) -> dict:
+def sidecar(name: str, model: dict, pdf: bytes, a, pins: dict, code: dict, s_files: dict) -> dict:
     return {"schema": "fd-g-figure-sidecar/1", "labels": LABELS, "figure": name, "file": f"{NAMES[name]}.pdf",
             "pdf_sha256": hashlib.sha256(pdf).hexdigest(), "pdf_bytes": len(pdf),
-            "controls_passed": ["K0", "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8"],
-            "inputs_sha256": {k: pins[k] for k in INPUTS}, "code": code,
+            "controls_passed": ["K0", "K1", *(["S"] if s_files else []), "K2", "K3", "K4", "K5", "K6", "K7", "K8"],
+            "inputs_sha256": {**{k: pins[k] for k in used(a)}, **s_files}, "code": code,
             "versions": {"python": sys.version.split()[0], "numpy": np.__version__,
                          "matplotlib": matplotlib.__version__},
             "argv": list(sys.argv), "options": {"ratio_form": a.ratio_form, "gibuu_axis": a.gibuu_axis,
                                                 **{f"reported_block_{k}": v for k, v in named(a).items()},
-                                                **prediction_set_option(a)},
+                                                **prediction_set_option(a), **without_f0b_option(a)},
             "plotted": model}
 
 
 def build_args(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     for k in INPUTS:
-        ap.add_argument("--" + k.replace("_", "-"), dest=k, type=Path, required=True)
+        ap.add_argument("--" + k.replace("_", "-"), dest=k, type=Path, required=k != "f0b_readout")
+    ap.add_argument("--without-f0b", metavar="REASON",
+                    help="draw without --f0b-readout, and say why; control S then needs the next two files")
+    ap.add_argument("--s1-npz", type=Path, help="with --without-f0b: the S1 product Stage G ran on")
+    ap.add_argument("--extra-block-npz", type=Path, help="with --without-f0b: the file of Stage G's adopted block")
     ap.add_argument("--figures", nargs="+", choices=FIGURES, required=True)
     ap.add_argument("--ratio-form", choices=RATIO_FORMS, default=RATIO_FORMS[0])
     ap.add_argument("--gibuu-axis", choices=GIBUU_AXES, default=GIBUU_AXES[0])
@@ -899,6 +945,11 @@ def build_args(argv):
     a = ap.parse_args(argv)
     if len(set(a.figures)) != len(a.figures):
         ap.error("--figures names a figure twice")
+    s_files = [getattr(a, k) is not None for k in S_FILES]
+    if a.without_f0b is None and (a.f0b_readout is None or any(s_files)):
+        ap.error("--f0b-readout is required, without --s1-npz and --extra-block-npz, unless --without-f0b is given")
+    if a.without_f0b is not None and (a.f0b_readout is not None or not all(s_files) or not a.without_f0b.strip()):
+        ap.error("--without-f0b needs a reason, --s1-npz and --extra-block-npz, and no --f0b-readout")
     return a
 
 
@@ -913,6 +964,13 @@ def prediction_set_option(a) -> dict:
     """The set as a sidecar option, only when it is not the default (so the default sidecar is today's)."""
     name = vars(a).get("prediction_set", DEFAULT_SET)
     return {} if name == DEFAULT_SET else {"prediction_set": name}
+
+
+def without_f0b_option(a) -> dict:
+    """What the sidecar says when F0b is left out; nothing otherwise (so the default sidecar is today's)."""
+    why = without_f0b(a)
+    return {} if why is None else {"without_f0b": {
+        "reason": why, "in_its_place": "control S: Stage G's error bar recomputed from its own matrix files"}}
 
 
 def use_prediction_set(name: str) -> None:
@@ -937,6 +995,7 @@ def run(a, pins=None, predictions=None) -> int:
            ", ".join(str(p) for p in outs if p.exists()))
     r = load(a, pins)
     check_chain(r, pins, **named(a), predictions=predictions)
+    s_files = {} if without_f0b(a) is None else control_s(a, r["g_readout"])
     code = code_record()
     done = []
     for n in a.figures:
@@ -956,7 +1015,7 @@ def run(a, pins=None, predictions=None) -> int:
         print(f"[FIG] {n}: {len(model['items'])} drawn items, {len(pdf)} bytes", flush=True)
     a.out_dir.mkdir(parents=True, exist_ok=True)
     for n, model, pdf in done:
-        meta = json.dumps(sidecar(n, model, pdf, a, pins, code), indent=1, allow_nan=False) + "\n"
+        meta = json.dumps(sidecar(n, model, pdf, a, pins, code, s_files), indent=1, allow_nan=False) + "\n"
         for ext, data in ((".pdf", pdf), (".json", meta.encode())):
             out = a.out_dir / f"{NAMES[n]}{ext}"
             tmp = out.with_name(out.name + ".partial")

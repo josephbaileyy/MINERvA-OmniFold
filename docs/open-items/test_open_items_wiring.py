@@ -13,9 +13,20 @@ WHAT IS TESTED, in both directions:
     with a well-formed table through and refuse one with a malformed row, leaving HEAD where it was;
   * the pin is read from verify_open_items_restructure.py's source and must be <= 147; a copy raised to 148 is caught.
 
-WHAT IS NOT TESTED: the tree's own line count against the pin. The ratchet is a hand-maintained count that a blameless
-committer cannot always pass, so it stays out of every gate (check_open_items_columns.py's docstring), and this file
-reads the pin's VALUE only. Stdlib only. Nothing outside a TemporaryDirectory is written, except the hook's own
+  * (added 2026-12-12) the TREE's own count of docs/OPEN_ITEMS.md lines over 400 bytes is at or below
+    TREE_LONG_LINES_CEILING, here in CI only. The count is never checked in the commit hook: a blameless committer must
+    always be able to commit (check_open_items_columns.py's docstring). In CI a red is fixed by moving a long row's
+    narrative to its detail file, which is what the restructure's per-row detail pointer is for.
+
+WHY THE TREE COUNT IS NOW TESTED (2026-12-12, post-v2 cleanup row 11, owner ops-director under the director's
+delegation and rule D04): read-only, the 147 pin went stale three times; each time nothing ran it, and the count drifted
+up unseen (105 -> 112 by 08-21, 147 by 10-30, 158 by 12-03: dd1bec13). Joseph's 10-30 option text was "so it can only
+go down from here", which needs something that runs. TREE_LONG_LINES_CEILING starts at 158, the count measured on main
+3c1a5fa0 on 2026-12-12 (bytes per line, as verify_open_items_restructure.py counts them), and it can only fall: lower it
+when the count drops; raising it needs a new decision. verify_open_items_restructure.py's OVER_LIMIT_PINNED (147) is left
+untouched because that file is review-pinned (tools/developer/suites.json) and stays a reviewer-only script.
+
+Stdlib only. Nothing outside a TemporaryDirectory is written, except the hook's own
 /tmp/.hook.<pid> scratch file, which the hook removes.
 """
 from __future__ import annotations
@@ -39,6 +50,8 @@ OPEN = ROOT / "docs" / "OPEN_ITEMS.md"
 
 COMMAND = "python3 docs/open-items/check_open_items_columns.py --check"
 PIN_CEILING = 147   # the value Joseph's decision set; the pin may only fall below it
+LONG_LINE_BYTES = 400        # verify_open_items_restructure.py's threshold
+TREE_LONG_LINES_CEILING = 158  # wired 2026-12-12 at the measured count; may only fall (see the module docstring)
 HOOK_LINE = re.compile(r'^run\s+"[^"]+"\s+' + re.escape(COMMAND) + r"\s*$", re.M)
 CI_LINE = re.compile(r"^\s+run:\s+" + re.escape(COMMAND) + r"\s*$", re.M)
 PIN = re.compile(r"^\s*OVER_LIMIT_PINNED\s*=\s*(\d+)\s*(#.*)?$", re.M)
@@ -54,6 +67,11 @@ def pin_value(source: str) -> int:
 
 def pin_ok(source: str) -> bool:
     return pin_value(source) <= PIN_CEILING
+
+
+def tree_long_lines(data: bytes) -> int:
+    """Lines of docs/OPEN_ITEMS.md longer than LONG_LINE_BYTES, counted in encoded bytes (awk would count characters)."""
+    return sum(len(line) > LONG_LINE_BYTES for line in data.split(b"\n"))
 
 
 def hook_run_function(hook_text: str) -> str:
@@ -182,6 +200,28 @@ class ThePinCanOnlyFall(unittest.TestCase):
             pin_value(PIN.sub("", self.source))
         with self.assertRaises(AssertionError):
             pin_value(self.source + "\n    OVER_LIMIT_PINNED = 1\n")
+
+
+
+class TheTreeCountIsWired(unittest.TestCase):
+
+    def test_the_tree_is_at_or_below_the_ceiling(self):
+        n = tree_long_lines(OPEN.read_bytes())
+        self.assertLessEqual(n, TREE_LONG_LINES_CEILING,
+                             f"docs/OPEN_ITEMS.md has {n} lines over {LONG_LINE_BYTES} bytes, ceiling "
+                             f"{TREE_LONG_LINES_CEILING}: move the new row's narrative to its detail file")
+
+    def test_one_line_over_the_ceiling_is_caught(self):
+        data = b"\n".join([b"x" * (LONG_LINE_BYTES + 1)] * (TREE_LONG_LINES_CEILING + 1))
+        self.assertGreater(tree_long_lines(data), TREE_LONG_LINES_CEILING)
+
+    def test_the_threshold_is_bytes_and_strict(self):
+        self.assertEqual(tree_long_lines(b"x" * LONG_LINE_BYTES), 0)
+        self.assertEqual(tree_long_lines(b"x" * (LONG_LINE_BYTES + 1)), 1)
+        self.assertEqual(tree_long_lines(("\u00e9" * 201).encode()), 1)   # 201 chars, 402 bytes
+
+    def test_the_ceiling_has_not_been_raised(self):
+        self.assertLessEqual(TREE_LONG_LINES_CEILING, 158, "raising the tree ceiling needs a new decision")
 
 
 if __name__ == "__main__":

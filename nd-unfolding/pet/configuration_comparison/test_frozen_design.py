@@ -96,10 +96,6 @@ class Consistency(unittest.TestCase):
         self.assertIn("Gate-6", fd.NOT_AUTHORIZED)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class StepScope(unittest.TestCase):
     """Which step the arms differ at, and what that costs the conclusion."""
 
@@ -119,3 +115,7 @@ class StepScope(unittest.TestCase):
 
     def test_the_scope_travels_in_the_frozen_record(self):
         self.assertIn("step_scope", fd.frozen())
+
+
+if __name__ == "__main__":
+    unittest.main()

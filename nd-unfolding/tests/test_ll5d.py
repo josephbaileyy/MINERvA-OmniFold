@@ -1041,7 +1041,14 @@ class Seeds(unittest.TestCase):
         names = subprocess.run(["git", "grep", "-I", "-n", "-o", "-P", PRODUCT_NAME_PATTERN, "--", "*.py", "*.sh",
                                 "*.tsv", "*.json", "*.md", "*.txt"], cwd=REPO, capture_output=True, text=True)
         self.assertIn(names.returncode, (0, 1), names.stderr)
-        self.assertEqual(seed_collisions(out.stdout.splitlines(), names.stdout.splitlines()), [])
+        # FULL-TREE BY DESIGN (D02 listing scope, 2026-12-20): a seed collision anywhere in the tree breaks
+        # section 3.6's independence claim, so the grep cannot be narrowed to a path set. Its output stays in
+        # memory: a failure prints the count and a digest, never a path (a hit can sit under a read-banned
+        # name). To list them, search with the hub's repo_grep_safe.sh, which masks those paths.
+        collisions = seed_collisions(out.stdout.splitlines(), names.stdout.splitlines())
+        self.assertEqual(len(collisions), 0, "%d seed-range collision(s) outside LL5D's own files (sha256 %s of "
+                         "the sorted lines; paths not printed)" % (len(collisions), hashlib.sha256(
+                             "\n".join(sorted(collisions)).encode()).hexdigest()))
         hits = set(out.stdout.splitlines())
         self.assertEqual(sorted(h for h in REVIEWED_SEED_RANGE_HITS if h not in hits), [],
                          "a reviewed hit is gone: remove it from REVIEWED_SEED_RANGE_HITS")

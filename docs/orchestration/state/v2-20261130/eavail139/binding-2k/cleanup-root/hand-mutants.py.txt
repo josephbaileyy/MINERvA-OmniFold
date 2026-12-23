@@ -1,0 +1,20 @@
+import subprocess, sys, re
+from pathlib import Path
+src = Path(sys.argv[1]); tst = Path(sys.argv[2]); M = Path(sys.argv[3])
+s = src.read_text()
+MUT = [
+ ("sacct", 'test "$a" = "63390091|eav139_pvl139|FAILED" || die', 'true || die'),
+ ("deployhead", 'test "$h" = e32cf89482d329f2fa68a6f8e29467e007615cc5 || die', 'true || die'),
+ ("listing", 'test "$ls" = 9ba4926a', 'test -n "$ls" || test "$ls" = 9ba4926a'),
+ ("toplevel", 'test -z "$bad" || die', 'true || die'),
+ ("squeue", "{ f = 1 } END { exit f }", "{ f = 0 } END { exit f }"),
+ ("rootlink", 'test -d "$R" && test ! -L "$R" || die', 'test -d "$R" || die'),
+ ("sublink", 'test -d "$R/$d" && test ! -L "$R/$d" || die', 'test -d "$R/$d" || die'),
+ ("drynoexit", 'echo "DRY OK"; exit 0; fi', 'echo "DRY OK"; fi'),
+]
+for n, a, b in MUT:
+    assert s.count(a) == 1, n
+    p = M / (n + ".sh"); p.write_text(s.replace(a, b))
+    r = subprocess.run([sys.executable, "-I", "-B", str(tst), str(p), str(M / ("w-" + n))], capture_output=True, text=True)
+    fails = [l for l in r.stdout.splitlines() if l.startswith("FAIL") and not l.startswith("FAIL local")]
+    print("%-10s %s remote FAILs=%d  e.g. %s" % (n, "KILLED" if fails else "SURVIVED", len(fails), fails[0][5:70] if fails else ""))

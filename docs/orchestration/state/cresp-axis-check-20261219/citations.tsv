@@ -1,0 +1,19 @@
+# path	line	needle (must occur in that line at the pinned sha)
+docs/orchestration/state/release-zenodo-20261127/rc12/src/package-README.md	34	**Central values only:** the refined 3D result's one-dimensional projections
+docs/orchestration/state/release-zenodo-20261127/rc12/src/package-README.md	36	V^(5D) = V_stat+syst^infl + V_prior + V_resp + V_run
+docs/orchestration/state/release-zenodo-20261127/rc12/src/package-README.md	45	The archived covariance V_EW = M V_Z Mᵀ
+docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md	65	fd_data_product_vf_C_resp.csv
+docs/analysis-note/sec3_strategy.tex	23	Its covariance $V_Z$ is used only as a scale
+docs/analysis-note/sec3_strategy.tex	127	adds a term for the energy response to protons, mesons, electromagnetic showers, and other deposits
+docs/analysis-note/appD_reproducibility.tex	22	projection covariance $V_{EW}=PV_ZP^{\mathsf T}$
+docs/analysis-note/sec5_xsec.tex	70	Under the simulated response, the \resFiveAxis{} places the low-recoil excess
+docs/analysis-note/records_noteapp_statmethods.tex	199	plus statistical and training-seed terms
+docs/analysis-note/records_noteapp_statmethods.tex	263	absence of a dedicated calorimetric recoil-energy-scale variation
+docs/analysis-note/records_r05_sixteen.tex	32	$V_Z$ is not transferred to them
+docs/analysis-note/records_r05_sixteen.tex	166	the products of the \estPurity{} or the two-, three- and four-dimensional results
+docs/EAVAIL_DEFINITION.md	126	C_total + C_resp + C_PL,5D
+docs/orchestration/state/v2-20261130/README.md	18	the 16-cell result and its C_resp
+docs/orchestration/state/v2-20261130/fig8-band-20261211/FIG8-BAND-SCOPING.md	58	**v1: no band.**
+docs/orchestration/state/v2-20261130/fig8-band-20261211/FIG8-BAND-SCOPING.md	60	**v2: option B.**
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md	225	| C_resp | 11 |
+docs/orchestration/state/release-zenodo-20261127/rc12/src/package-README.md	41	Each comes with its MC standard deviation

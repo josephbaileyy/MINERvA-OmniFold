@@ -1,0 +1,31 @@
+VERDICT: NO-GO
+
+1. **BLOCKER** — Job ID reads can silently select the wrong job. With `main.jobid` containing `123\n`, let `cat` emit `12` and exit 1. The raw-byte check reads the intact file separately. Fetch prints `main job 12`, queries `sacct` for 12, and exits 0 if accounting succeeds. A symlink to an external file containing `12\n` also prints that ID with rc 0 and no `main.jobid` MANIFEST row. A present file containing `12\n34\n` prints `main job: none recorded (partial submit)` with rc 0. The byte check also ignores `wc` exiting 9 after printing `0`. [fetch_f.new.sh](<packet>/fetch_f.new.sh:28)
+
+2. **BLOCKER** — TAIL leaf links bypass the directory fix. Keep `repeat/logs-table` as a real directory and link its `make-table.err` to an external file containing `warning\n`. Fetch prints the logical TAIL header and `warning`, omits the link from the MANIFEST, and exits 0. The same applies to an attempt’s `.err` or `.out` leaf. [fetch_f.new.sh](<packet>/fetch_f.new.sh:72)
+
+3. **BLOCKER** — An expected record of the wrong type disappears. Replace a completed P attempt’s `main/mP/run.json` with an empty directory. Fetch emits neither a FILE nor a MANIFEST row for it and exits 0. The smoke parser can still pass using the intact roster summaries. The same fetch omission occurs if `main/pilot-run.json` is a directory, though the smoke gate refuses that receipt. [Fetch candidates](<packet>/fetch_f.new.sh:55) · [Smoke requirements](<packet>/check_smoke_receipt_f.py.txt:157)
+
+4. **MAJOR** — Fetch accepts paths the smoke parser cannot read. Add regular `logs/extra space.log` to a completed PW. Fetch prints its FILE header, body, and MANIFEST row with rc 0. The parser misses the FILE header and rejects the MANIFEST row because both path patterns use `\S+`. [Fetch name check](<packet>/fetch_f.new.sh:38) · [Parser](<packet>/check_smoke_receipt_f.py.txt:116)
+
+5. **BLOCKER** — The documented digest checks allow a forged FILE section. Put `x` in manifest-only `main/mP/data.bin`. Put its valid FILE header with `bytes=1`, then `x\n`, in `repeat/logs-table/make-table.err`. Fetch emits both lines inside the TAIL and exits 0. I verified in memory that the supplied smoke checker accepts an otherwise valid receipt and treats those lines as a FILE. The digest and MANIFEST checks both pass. [Parser framing](<packet>/check_smoke_receipt_f.py.txt:54)
+
+6. **MAJOR** — A completed run with an auxiliary regular `main/notes/product` prints `FETCH-ERROR main/notes/product is a link or not a directory` and exits 3. Historical layouts explain why this went unseen. Re-fetching the same PW repeats the false error. [fetch_f.new.sh](<packet>/fetch_f.new.sh:61)
+
+7. **MAJOR** — Other partial writes still hide diagnostics. If `sacct` emits `123|` then exits 1, fetch prints `123|FETCH-ERROR sacct rc 1` and exits 3. If a FILE’s `cat` emits `abc` then fails, fetch prints `abcFETCH-ERROR cat <path>` and exits 3. Neither diagnostic starts a line. [Accounting](<packet>/fetch_f.new.sh:35) · [FILE body](<packet>/fetch_f.new.sh:53)
+
+**Disposition checks**
+
+- **HOLDS — Rev 3 #4, dot-names.** The shipped rosters contain no dot-prefixed attempts. Hidden regular files remain in the MANIFEST. [Rosters](<packet>/make_final_c.py.txt:71)
+- **FAILS — Rev 3 #4 and rev 4 #4, auxiliary paths.** The historical inventory is reported but absent from the packet. Fail-closed behavior does not resolve the repeatable false error in finding 6.
+- **HOLDS — Rev 3 #5, product-side RUN.** The supplied table inventory names no consumer of that FILE section. It remains a MANIFEST row. The raw tables are outside the packet. [README](<packet>/README-section.md:87)
+- **FAILS — Rev 3 #6 and rev 4 #6, raw TAIL framing.** Compatibility explains deferral. Finding 5 disproves containment by the cited hash checks.
+- **FAILS — Rev 3 #7, trusting sbatch provenance.** Provenance and job completion do not establish the stored bytes’ integrity.
+- **HOLDS — Rev 4 probe statuses and newline, including read 2 #1.** Independent `tail` and `od` failures distinguish the respective status mutants. The unterminated `warning` assertion distinguishes the newline mutant. [Tests](<packet>/test_final_c.py.txt:1370)
+- **HOLDS — Rev 4 directory link order.** The linked `table/` remains clean. Linked `logs-table/` gives rc 3 and kills the reorder mutant. `logs/` uses the same guard and lacks its own fixture. [Tests](<packet>/test_final_c.py.txt:1362)
+- **FAILS — Rev 4 #7, full job ID fix.** The NUL test and mutant distinguish that specific regression, and the real-layout fixture verifies its reconstructed ID bytes. The README’s claim that both pipeline statuses are read is false. Finding 1 covers the remaining gaps. [Tests](<packet>/test_final_c.py.txt:1401)
+- **HOLDS — Rev 4 #8, kind dispatch.** The uppercase `SMOKE` test distinguishes the moved-reset mutant by checking the STOP text. `TABLE` separately checks reserved-name dispatch. [Test](<packet>/test_final_c.py.txt:1411)
+- **FAILS — Rev 4 #8, membership coverage rationale.** Case-insensitive filesystems justify a conditional skip. The case-sensitive GNU target can exercise `A.err` versus `a.err` directly.
+- **HOLDS — Rev 4 #9, lost rc record and order.** The wrapper kills the process substitution before the sentinel. The named diagnostic distinguishes the mutant. A wholesale format revert can fail at the shim before row comparison, while the baseline test directly checks bytewise order. [Shim](<packet>/test_final_c.py.txt:1063) · [Order test](<packet>/test_final_c.py.txt:1192)
+
+The generator reproduced the supplied script in memory, and the reviewed mutant anchors regenerated successfully. The full suites were assessed from the supplied logs.

@@ -1,0 +1,38 @@
+You are an independent checker. This is a WHOLE-SCRIPT read of one generated bash fetch script at commit a0392cfd,
+after three closure rounds that each found one more reader able to reach sealed bytes (x/D_read4_report.md,
+x/D_read5_report.md). The goal is to end that loop: find EVERY remaining path at once, or say there is none. Read
+only this directory (x/). Work read-only and create no files. Your FINAL MESSAGE is the report.
+
+The files:
+- x/B_fetch_part.sh.txt: the whole script, generated, with line numbers.
+- x/F_make_pilot_part_fetch.py.txt: the generator's substitutions that make it from pilot-c's fetch.
+- x/A_diff_897de5ab_to_head.diff: the latest fix.
+- x/C_test_FetchTails.py.txt: the tests.
+- x/E_sbatch_part.sh.txt: the job script that writes the run tree.
+- x/B_connect_part.sh.txt: how the laptop sends the fetch over ssh and receives its stdout.
+
+The setting:
+- The fetch runs as `bash -s fetch smoke|submit` on a NERSC login node (GNU bash 5, coreutils, findutils), as the
+  owning user.
+- PW is a fixed absolute path. The job wrote the run tree under it.
+- Everything the fetch prints is committed to git UNREAD.
+- `<PW>.sealed`, a sibling of PW, holds grading arrays and must never be read or printed: not their bytes, and not
+  data derived from them beyond what the fetch already prints for ordinary files.
+- The threat model is a link, or an odd file name, ALREADY PRESENT under PW when the fetch starts. A concurrent
+  writer during the fetch is a declared race class, out of scope; still, name anything it could exploit cheaply.
+
+Tasks:
+1. Walk the script top to bottom. For every command that opens, stats, lists, hashes, tails, cats or traverses a
+   path, give its line and say whether a link or a name already present could make it read outside PW, or print
+   anything from `<PW>.sealed`. Include sacct's arguments, `hostname`/`date`, the job-id reads, the gate, every reader
+   inside the gate's else-branch, the manifest and the final exit.
+2. List the remaining defects, if any. Rank them as BLOCKER, MAJOR, MINOR or NOTE, with the line and a concrete fix.
+3. Check fail-closedness. Can any failure leave RC 0 while a reader was skipped or a read failed? Count anything
+   other than a deliberate skip.
+4. Say whether the tests and these mutants each fail if their target is undone: fetchlink, fetchscan, fetchpwlink,
+   fetchjobid, fetchmantab, fetchtail and fetchdup (their texts are in the diff and in earlier hunks of the generator
+   excerpt).
+5. Could the gate or the manifest refuse a LEGITIMATE run tree that the job writes (x/E_sbatch_part.sh.txt)?
+
+Report format: first line `CLOSED | NOT CLOSED` (CLOSED means no BLOCKER or MAJOR remains). Then the walk from task 1
+as a compact table, then numbered findings, then what you found sound. If you need lines you do not have, name them.

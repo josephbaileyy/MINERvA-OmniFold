@@ -1,0 +1,112 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:22Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_p1_v2.npz",
+  "sha256": "76f1f97d5acbdf301bd78c5ce8cddccafd09cc83608b692e6d32c12638574e45",
+  "expect": "76f1f97d5acbdf301bd78c5ce8cddccafd09cc83608b692e6d32c12638574e45",
+  "size": 1548344807,
+  "seconds": 2.1,
+  "end": "2026-12-12T22:22:25Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:25Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_m1_v2.npz",
+  "sha256": "1b71c6c4181954960e52c796ba1fa78268e6dac92517826cc0cde229e96c7d16",
+  "expect": "1b71c6c4181954960e52c796ba1fa78268e6dac92517826cc0cde229e96c7d16",
+  "size": 1548322369,
+  "seconds": 2.1,
+  "end": "2026-12-12T22:22:27Z"
+ },
+ {
+  "step": "verify-02",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:27Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_p1.npz",
+  "sha256": "d0177f1ccc48f3b92424bbd65886b50d4763016ace030fad23b021471022e911",
+  "expect": "d0177f1ccc48f3b92424bbd65886b50d4763016ace030fad23b021471022e911",
+  "size": 1548323705,
+  "seconds": 1.9,
+  "end": "2026-12-12T22:22:29Z"
+ },
+ {
+  "step": "verify-03",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:29Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_p1_bkg.npz",
+  "sha256": "cffdc91f5e4d6a34f450a7b13032256aec8a17b919fd67d2da89241d9ff23a3d",
+  "expect": "cffdc91f5e4d6a34f450a7b13032256aec8a17b919fd67d2da89241d9ff23a3d",
+  "size": 28494833,
+  "seconds": 0.1,
+  "end": "2026-12-12T22:22:29Z"
+ },
+ {
+  "step": "verify-04",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:29Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_m1.npz",
+  "sha256": "79586e49d5893ee0bd98c2aaf5f8624205ec3e5ba20513d5869aac3225fa8b92",
+  "expect": "79586e49d5893ee0bd98c2aaf5f8624205ec3e5ba20513d5869aac3225fa8b92",
+  "size": 1548301266,
+  "seconds": 1.9,
+  "end": "2026-12-12T22:22:30Z"
+ },
+ {
+  "step": "verify-05",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:30Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_m1_bkg.npz",
+  "sha256": "5f82d64ef0cf8ac294bf34b5ece3391fc6ece6f25e4fc3e3fc8e5bf3c2abe2c2",
+  "expect": "5f82d64ef0cf8ac294bf34b5ece3391fc6ece6f25e4fc3e3fc8e5bf3c2abe2c2",
+  "size": 28494286,
+  "seconds": 0.1,
+  "end": "2026-12-12T22:22:31Z"
+ },
+ {
+  "step": "rerun-bkg_em_p1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:31Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_em_p1/lat_em_p1_bkg.npz": "09d7d503fe6d3a46000bbbae793225179ae6b27da9df6bf853414a6d6df8e707"
+  },
+  "seconds": 8.4,
+  "end": "2026-12-12T22:22:39Z"
+ },
+ {
+  "step": "rerun-mp1s1_em_p1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:39Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_em_p1/mp1s1_em_p1_b-_j-.npz": "754e75a23f9dc1328af87393c8981bab7d9cd47ba845f840b2b664fc923ed299"
+  },
+  "seconds": 977.1,
+  "end": "2026-12-12T22:38:56Z"
+ },
+ {
+  "step": "rerun-bkg_other_m1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:38:56Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_other_m1/lat_other_m1_bkg.npz": "d4b03e5dec0d52f6bb717a4af607c9c67a5abfe8717743b2f02d2297e231b7d4"
+  },
+  "seconds": 12.0,
+  "end": "2026-12-12T22:39:08Z"
+ },
+ {
+  "step": "rerun-mp1s1_other_m1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:39:08Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_other_m1/mp1s1_other_m1_b-_j-.npz": "40a6a4697c405be003b849546991ce2f8063d6236a7d3b7d2100fa4b2bc7af73"
+  },
+  "seconds": 814.2,
+  "end": "2026-12-12T22:52:42Z"
+ }
+]

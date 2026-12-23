@@ -1,0 +1,2 @@
+{"verdict": "BUILT", "refusals": 0, "missing": 0, "families": {"S": true, "B": true, "C3": true}}
+{"mode": "t0", "verdict": "T0-READ", "failed_checks": [], "why": null}

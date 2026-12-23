@@ -1,0 +1,15 @@
+start=2026-12-16T03:35:30Z host=omni-fleet sha=9480dff815432d21ff38181d987583fe81fccbb6 pid=2765725
+== (1) nice -n 19 python3 -I -B mutants_tapestage.py --jobs 1 --only 'V26 '
+snapshot README.md=0c64d5db96a4 connect_tapestage.sh=6e2f54ad7a43 fetch_tapestage.sh=28d5af36ee1d login_tapestage.sh=402c4f36e216 make_tapestage.py=3627d5c40889 mutants_tapestage.py=8f218ddf3acd recv_stage0.py=cd87a1a0c2e5 sbatch_tapestage.sh=ea806cac1d40 send_stage0.sh=ec3eb8bdbf6a stage_tape.py=3620e6c4e48f test_tapestage.py=9228e4a79025
+live tree skips: []
+copy tree skips: [('test_tapestage.Generator.test_check_login_pins_passes_at_head', 'no git checkout')] (direct run skipped=1)
+BASELINE PASS
+KILLED   V26 send: the receipt and sums need not be regular files  FAIL: test_read8_a_fifo_receipt_or_sums_refuses_and_does_not_hang (__main__.Send3.test_read8_a_fifo_receipt_or_sums_refuses_and_does_not_hang) (name='RECEIPT.js
+mutants: 1 run of 367 defined, 0 not killed
+(1) rc=0
+== (2) U13 against the coherent g5h PARTIAL test alone (control first)
+control: generator rc 0; test rc 0; Ran 1 test in 0.032s | OK
+U13: generator rc 0; test rc 1; FAIL: test_a_coherent_g5h_partial_stops (__main__.Recv3Read7.test_a_coherent_g5h_partial_stops) | AssertionError: Tuples differ: (0, 'PARTIAL') != (2, 'STOP') | Ran 1 test in 0.034s | FAILED (failures=1)
+U13-COHERENT: KILLED by the coherent test alone {'control': 0, 'U13': 1}
+(2) rc=0
+end=2026-12-16T03:39:07Z rc1=0 rc2=0

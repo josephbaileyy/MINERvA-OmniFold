@@ -1,0 +1,54 @@
+ibu-chi's dispositions of read r139-2 (codex-school gpt-6.2-sol high, 2026-12-18T20:30-20:34Z, verdict NOT GO-READY)
+on the roster-139 verify rev at 3f76f2a25fba18ab6897809772072795a1e323b8. Fixed at the read-2 fix head (the commit
+after the one that adds this file); each fix has a test that fails without it, and a mutant (hand-killed in a temp
+worktree; the full guard mutant run at the new head follows under an ops slot).
+
+New BLOCKER (the Slurm handoff: login_verify.sh exports GIT_CONFIG_NOSYSTEM=1 and GIT_CONFIG_GLOBAL=/dev/null, sbatch
+  passes them on, and the guard refused every real roster job): FIXED. An inherited GIT_* variable is accepted only at
+  the guard's own value (GIT_ENV); any other GIT_* variable, or one of the three at another value, still refuses
+  before any callee. Tests test_the_logins_exported_git_variables_are_accepted (the login's two; all three) and
+  test_an_inherited_git_variable_refuses_before_any_callee (now 9 variables, GIT_OPTIONAL_LOCKS=1,
+  GIT_CONFIG_NOSYSTEM=0 and GIT_CONFIG_GLOBAL=<path> among them); mutants git-inherited-all-refused,
+  git-inherited-value-ignored.
+New MAJOR (the event check reads os.environ; git inherits the native environment): FIXED for Python-level changes.
+  After the hook is installed, os.putenv and os.unsetenv (which os.environ assignment and deletion raise) of a GIT_*
+  variable or PATH are refused events. A change made in os.environ's mapping alone (no event, native environment
+  unchanged) is still refused at the launch by git_env_exact / the PATH lookup. Tests: launch cases through
+  os.environ, os.putenv (str and bytes keys) and os.unsetenv, and the same changes in the mapping alone;
+  test_a_callee_may_set_other_variables (other names pass); test_the_child_receives_exactly_the_guards_git_environment
+  (a git wrapper first on PATH writes the environment it really received: exactly the three GIT_* values and PATH =
+  its own directory). Mutants git-putenv-admitted, git-unsetenv-admitted, git-putenv-path-admitted,
+  git-putenv-git-admitted, git-putenv-bytes-unread, git-putenv-every-name-refused. Residual (README, docstring): C
+  code could change the native environment (the callees are bound Python; ctypes is refused).
+New MAJOR (the config scan and the baseline used separate reads): FIXED. git_setup takes the clone snapshot first; the
+  config scan reads the config through the same one-descriptor reader and refuses if its sha256 differs from the
+  snapshot's ("changed during setup"); the extra-name check uses the snapshot's own name list. In-process test
+  test_a_config_changed_during_setup_refuses; mutant git-config-setup-sha-unchecked.
+New MINOR (a FIFO blocks the snapshot's open): FIXED. read_leaf opens with O_RDONLY|O_NOFOLLOW|O_NONBLOCK, then fstat
+  refuses a non-regular file. Test test_a_fifo_in_the_clone_refuses_without_blocking (.git/index a FIFO: exit 2 at
+  once; run_guard now kills a guard that outlives its timeout, so the mutant leaves no orphan); mutant
+  git-snapshot-blocking-open.
+New MINOR (fixtures): FIXED. The argv fixture keeps args[0] a plain str and subclasses only the later arguments, so
+  only the argv type check refuses it (git-argv-type-unchecked is now killed: hand-checked). The hook's duplicate
+  "a dot segment" key is now "a dot segment" (./) and "an empty segment" (//).
+New MINOR (the phase append preceded the try): FIXED. GIT_PHASE.append is the first statement inside the try whose
+  finally clears it.
+Round 1 rows still open at read 2:
+  2: the fixture gap is fixed (above); the preexec_fn and binary-replacement residuals are now named in the docstring
+     as well as the README. Deferred as judged defensible by the reader (bound callees pass no preexec_fn).
+  3: deferred (direct _posixsubprocess.fork_exec raises no event); judged defensible for these bound callees.
+  4: closed by the BLOCKER and first MAJOR fixes above (residual: C code and the native environment).
+  5: closed by the second MAJOR fix above.
+  6: the stall is fixed (FIFO, above). Residual unchanged: a transient change restored before the after-snapshot;
+     other refs and the work tree (judged defensible for ls-files in a private clone).
+  7: README wording corrected: a failed unlink leaves a file and a NOT PASS; a kill between the two creates can leave
+     a file with no guard verdict at all.
+  8: by design, unchanged: adding a roster class to the login's SUPPORTED list is each class's rollout step.
+  10: a concurrent second admission is now refused: after the first attempt's append, any attempt that finds more
+     than one entry is blocked (both, if they race), so at most one launch is admitted. My read-1 response said two
+     concurrent attempts could not both be admitted; that was wrong (both could pass the empty test before either
+     appended), and is corrected here. In-process test test_a_concurrent_second_attempt_is_refused; mutant
+     git-concurrent-attempt-admitted. git-second-launch-admitted (the permit test's not-GIT_SEEN term) is now an
+     equivalent mutant (the new check refuses the same serial second attempt) and is declared an expected survivor
+     with that reason. The independent check of the child's environment is the wrapper test above. Changed git bytes
+     at the same path remain the stated binary-replacement residual.

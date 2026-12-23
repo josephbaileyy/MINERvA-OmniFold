@@ -1,0 +1,5 @@
+#!/bin/bash
+M=/tmp/claude-1000/s/775382910948/scratchpad/mut-run-31cfbbff
+timeout -k 30 1200 nice -n 19 bash "$M/inner.sh"
+rc=$?
+echo "END $(date -u +%FT%TZ) rc=$rc head 31cfbbff3709f48a1c1281b97210fee146567a04" >> "$M/log.txt"

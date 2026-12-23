@@ -1,0 +1,30 @@
+fs4-t0 login: mode=queue M=c235a9d139955c2219603e7d44bb41c2f09b901a host=login31 start=2026-12-17T13:30:08Z
+cov2d: no unended cov2d job in sacct's last 14 days
+bound: the 34 bound files in the deploy are their bytes at M
+{"files": ["products.tsv", "queue.tsv", "shard-1-0.tsv", "shard-8-0.tsv", "shard-8-1.tsv", "shard-8-2.tsv", "shard-8-3.tsv", "shard-8-4.tsv", "shard-8-5.tsv", "shard-8-6.tsv", "shard-8-7.tsv", "smoke-2-0.tsv", "smoke-2-1.tsv", "smoke.tsv", "truth-control.tsv"], "rows": 117, "smoke": 16, "smoke_shards": [8, 8], "shards": {"8": [13, 13, 13, 13, 12, 12, 12, 13], "1": [101]}, "products": 117, "out": "/pscratch/sd/j/josephrb/fs4-20261210b"}
+queue_rc=0
+queue: the 15 queue files at /pscratch/sd/j/josephrb/fs4-20261210b are OK against the deploy's sums
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182 /pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz ok
+pins: 3 input files ok
+total 96
+drwxrwx---   2 josephrb josephrb  4096 Dec 17 05:30 .
+drwx------ 536 josephrb josephrb 81920 Dec 17 05:30 ..
+-rw-rw----   1 josephrb josephrb  9508 Dec 17 05:30 products.tsv
+-rw-rw----   1 josephrb josephrb 82343 Dec 17 05:30 queue.tsv
+-rw-rw----   1 josephrb josephrb 68658 Dec 17 05:30 shard-1-0.tsv
+-rw-rw----   1 josephrb josephrb  8824 Dec 17 05:30 shard-8-0.tsv
+-rw-rw----   1 josephrb josephrb  8945 Dec 17 05:30 shard-8-1.tsv
+-rw-rw----   1 josephrb josephrb  8941 Dec 17 05:30 shard-8-2.tsv
+-rw-rw----   1 josephrb josephrb  8733 Dec 17 05:30 shard-8-3.tsv
+-rw-rw----   1 josephrb josephrb  8180 Dec 17 05:30 shard-8-4.tsv
+-rw-rw----   1 josephrb josephrb  8168 Dec 17 05:30 shard-8-5.tsv
+-rw-rw----   1 josephrb josephrb  8168 Dec 17 05:30 shard-8-6.tsv
+-rw-rw----   1 josephrb josephrb  8699 Dec 17 05:30 shard-8-7.tsv
+-rw-rw----   1 josephrb josephrb  6981 Dec 17 05:30 smoke-2-0.tsv
+-rw-rw----   1 josephrb josephrb  6704 Dec 17 05:30 smoke-2-1.tsv
+-rw-rw----   1 josephrb josephrb 13685 Dec 17 05:30 smoke.tsv
+-rw-rw----   1 josephrb josephrb   986 Dec 17 05:30 truth-control.tsv
+QUEUE-OK M=c235a9d139955c2219603e7d44bb41c2f09b901a root=/pscratch/sd/j/josephrb/fs4-20261210b files=15
+end=2026-12-17T13:30:22Z

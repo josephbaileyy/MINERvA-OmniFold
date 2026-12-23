@@ -1,0 +1,34 @@
+Read 17 of the reference-free pilot leg (the gap-closure read of read 16's answer), at c57ae340 (fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning MEDIUM, sandbox read-only, packet from git archive (report.txt;
+prompt.txt).
+Verdict: NOT READY. Blocking:
+  - the PYTHONPATH normalization mismatch;
+  - a false refusal of an empty PYTHONPATH (new);
+  - the login's ssh-shell BASH_ENV, put to the director.
+Closed: "/" in the contains test, and VG's witness. The installed .pth stays a ruled residual.
+
+What CPython does, measured with python 3.12.2 and 3.9.6 before the fix:
+  - PYTHONPATH="" adds no entry;
+  - an empty component ("/a:", ":/a", "/a::/b") is the working directory;
+  - "/x/../y" is searched as "/y";
+  - "rel" as <cwd>/rel.
+That is, every component goes through os.path.abspath, and the value "" splits into nothing.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+Empty PYTHONPATH [BLOCKING, NEW] PYTHONPATH="" adds no search path, but the check read it as the working directory.
+   The login's preflight runs in <PW>, outside the declared roots, so it would have stopped either mode before
+   sbatch.
+   ACCEPTED, FIXED. An empty value now yields no entry. The runner test sets PYTHONPATH="" with the working
+   directory on the fence, and the check passes. Mutant VL.
+
+Normalization [BLOCKING, PARTLY CLOSED] the check resolved the raw spelling (realpath follows a link, then ".."),
+   while CPython normalizes first (abspath collapses "..", then searches). A wrapper link four levels deep,
+   followed by four ".." and a name, passed as a wrapper path while python searched outside the launch tree.
+   ACCEPTED, FIXED. Each component is now taken as CPython takes it, os.path.abspath(p), and only then resolved.
+   The checked and receipted path is then the one python searches. The runner test builds that spelling. It
+   asserts that the raw realpath lands inside the wrapper, and that the check refuses the entry as outside the
+   declared roots. UX is re-anchored on the new line, and its mutation restores the raw realpath.
+
+Login ssh-shell BASH_ENV [BLOCKING, PUT TO THE DIRECTOR]: unchanged; asked in the PR:head message.

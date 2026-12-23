@@ -1,0 +1,9 @@
+Free inodes before launch (GO-SETA139B3-SUBMIT-1222), cov2d's quota read of 2026-12-22T16:38Z (window 163800Z, committed at
+0cb94a5899d360102886c3ece16f7b1ff2d2e63d):
+used 9.08M, counted as 9,085,000. 9,085,000 + 9,090 (batch 2 may still write) + 29,086 (this run) + 30,000 (margin) = 9,153,176
+<= 9,200,000: launch allowed.
+Space in the same read: 18.02 TiB used. cov2d: about 162 GiB left under the 92% line (18.4 TiB) after batches 2 and 3.
+Batch 2 in the same read: 63691282 (first) COMPLETED 0:0; 63691283 (main) 20 COMPLETED 0:0, 20 RUNNING; 63691284 (repeats) 11
+COMPLETED 0:0, 9 RUNNING, 20 PENDING; no FAILED, no TIMEOUT.
+The signed form: setA139b3-submit.md, sha256 a7d3e5c020921f9c5ecad6681d5b5c4cf61f58fbfded2e7536b9d65f3cf582ed.
+cov2d's fence: CLEAR, output sha256 6ef6bd2b9d087da1528973a6621f0061529086eee821c3cfe6cd430a4ecdd94e.

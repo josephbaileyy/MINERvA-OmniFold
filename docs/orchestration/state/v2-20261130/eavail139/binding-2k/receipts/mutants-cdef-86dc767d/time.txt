@@ -1,0 +1,24 @@
+Command exited with non-zero status 1
+	Command being timed: "timeout 3000 /Users/josephbailey/miniconda3/bin/python3 -B mutants_2k.py --names CDEF_ANY_SCHEMA,CDEF_PF_CHECK_OFF,CDEF_PF_RELATIVE_OK,CDEF_PF_ANY_SHA_TEXT,CDEF_NO_REHASH,CDEF_PRE_MASS_UNREAD,CDEF_NULL_LABEL_REROUTED,CDEF_NONOBJECT_DEFS_OK,CDEF_ANY_ERROR_ESCAPES,CDEF_PRE_DEFS_NONOBJECT_OK,CDEF_OPENED_NOT_CHECKED,CDEF_REPLACED_AFTER_OK,CDEF_INPLACE_AFTER_OK,CDEF_PF_NONCANONICAL_OK,CDEF_PRODUCT_ROOT_NOT_ABS,CDEF_PF_ANY_ROOT,CDEF_PF_LINK_OR_PIPE_OK,CDEF_PF_LINKED_DIR_OK,CDEF_ROUTE_NONPOS_SHAPE_OK,CDEF_ROUTE_NOT_LOGGED,CDEF_ROUTE_NO_FINITE,CDEF_ROUTE_NO_SIZE,CDEF_ALWAYS_PROVENANCE,CDEF_SCHEMA_NOT_ORDER3S,E7_PREFIX_RC_IGNORED,E10_SUBSTRING,E10_RC_IGNORED,E8_HIDDEN_OFF,PRE_HASH_OFF,E8_NOCASE,E8_LS_FILES_FAIL_CLEAN,INPUT_ROWS_TWO_PINS_OK,E8_FAILED_STATUS_CLEAN /tmp/claude-1000/s/091043628837/scratchpad/mut-cdef4/mutants-2k-cdef.json"
+	User time (seconds): 117.43
+	System time (seconds): 97.73
+	Percent of CPU this job got: 29%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 12:13.49
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 194880
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 13565085
+	Voluntary context switches: 69448
+	Involuntary context switches: 4719
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 7309664
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1

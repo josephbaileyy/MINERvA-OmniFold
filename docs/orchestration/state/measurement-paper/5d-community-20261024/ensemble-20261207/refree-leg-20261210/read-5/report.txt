@@ -1,0 +1,55 @@
+# codex-school (CODEX_HOME ~/.codex-school), read of read 4's answer, packet from git archive at 01d5e0a1f9faa3468e6a1e44f6be88a5d7155def; effort HIGH (the director, 2026-12-11: a read deciding BLOCKERs is on the critical-path floor)
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-6
+# model: gpt-6.2-sol
+# provider: openai
+# approval: on-request
+# sandbox: read-only
+# reasoning effort: high
+# reasoning summaries: none
+# session id: 01a26364-9613-77b3-b53b-25dd6ad94802
+# tokens used: 141,987
+
+At `01d5e0a1`, the committed smoke and submit tables match the login’s SHA-256 pins and pass the static root checker. I exercised the real arguments from `login_refree.sh:130–131` and `sbatch_refree.sh:45–50` through the runner with the committed tables and argv files, mocked filesystem metadata and hashes, and successful step results. All six nominal mode/pass combinations reached success. I found no deterministic refusal in those arguments. The live scratch layout and resolved fence targets remain unverified.
+
+The review was read-only. All 16 generated files matched in-memory regeneration using the recorded digests for 14 files omitted from the extract. All 74 mutant anchors matched once. The shell syntax checks and `capgate.py --check` passed. The supplied suite and mutation receipts are from an older head, and I did not rerun the write-producing campaigns.
+
+### Read-4 blockers
+
+| Finding | Status | Evidence at `01d5e0a1` |
+|---|---|---|
+| **D1 · BLOCKING** | **PARTLY CLOSED** | `run_refree.py:286–317,659–665` checks the launch paths and walks wrapper links before the runner loads the tables. The login and job still read deploy files before that walk (`login_refree.sh:112–122`, `sbatch_refree.sh:21–40`). Inside the runner, committed-input and producer-code hashes and the blinding JSON scan precede the per-file fence check (`run_refree.py:161–168,217–226,470–488`). I reproduced the scan opening an argv JSON with a stable protected target before the later guard refused it. The receipt also omits the resolved filenames of implicit reads such as the H2 grid and the 135 release roster (`ensemble_data.py:672,967`). A link count supplies no per-file inventory. |
+| **D2 · BLOCKING** | **CLOSED** | `run_refree.py:374–407` takes the effective definition from the command and requires every file option in a 139 producer argv to appear in `reads_hashed`. This covers both builders and all committed members. |
+| **D3 · BLOCKING** | **CLOSED** | `run_refree.py:251–260,381–395` refuses a declared input root redirected to a sibling under scratch and checks the root against the original and resolved fence entries. |
+| **D4 · BLOCKING** | **CLOSED** | `run_refree.py:242–248,408–436` keeps the first observed target and refuses a different target for the same spelling. The members’ subsequent use of the declared spellings falls within the accepted race class. |
+| **D9 · BLOCKING** | **PARTLY CLOSED** | Repeat checks the main table directory, rejects resolved `.tape` targets, hands members the checked path, and rehashes both tables, including the unused smoke 135 table (`run_refree.py:439–451,697–702,726–737`). The repeat’s other reads still have the stable escape under A4. |
+| **N2 · BLOCKING** | **CLOSED** | `run_refree.py:272–283,291–292` uses the opened file’s identity, including `ctime_ns`, and clears the digest cache at invocation entry. A same-size rewrite with restored mtime is rehashed. |
+| **A1 · BLOCKING** | **CLOSED** | `run_refree.py:391–395,662–674` rejects declared input roots that contain protected paths, uses the checked wrapper target, and rechecks before login preflight returns. The reported gaps between successive resolutions fall within the accepted race class. D1 covers the separate read-order and inventory defects. |
+| **A2 · BLOCKING** | **CLOSED** | `run_refree.py:374–407` rejects `--argv-json=…`, duplicate definitions, and a supplied row definition that disagrees with the command. |
+| **A3 · BLOCKING** | **CLOSED** | `run_refree.py:242–248,692–693` refuses a second target for the same spelling and requires both main-pass verdict flags to be true. The in-memory runs also confirmed that `RESOLVED` and `_HASHED` clear between invocations and that the committed rows sharing reads work within one pass. |
+| **A4 · BLOCKING** | **PARTLY CLOSED** | `run_refree.py:263–269,687` guards the main-record leaf, and `:607,622` guards comparison leaves. The comparison directory can still authorize its own redirected target, and the comparison guards omit the protected list. |
+| **A5 · BLOCKING** | **CLOSED** | `run_refree.py:275–282` obtains the cache key with `fstat` and hashes bytes through the same open file. The restored-mtime case is exercised at `test_refree_leg.py:618–628`. |
+
+### Defects in the answer
+
+- **BLOCKING · D9/A4 — A stable redirect of a main attempt directory passes C-REPEAT.** `run_refree.py:588,600–624` uses `main/r1` as the comparison base, and `:263–269` takes the realpath of that base as the authorized root. I reproduced a passing comparison with `main/r1` already resolving to a sibling outside the main pass and regular files at the target. The product and both side-file reads escaped. The helper has no fence check, and the successful comparison targets are absent from the receipt. They enter `RESOLVED` after `resolved_after` has already been built (`run_refree.py:732–747`). The existing test redirects a leaf (`test_refree_leg.py:959–971`).
+- **SHOULD · A7 — SQ and RD can no longer exercise the regressions they name.** SQ changes the splitter in `check_deploy`, but the standalone `x=y.json` fixture now refuses at `run_refree.py:378–379` before that call. RD removes the resolved-leaf fence test, but its fixture declares a root containing the fence and now refuses at `:393–394` before reaching the leaf check. I reproduced the same refusals with each mutation applied in memory. See `mutants_refree_leg.py:39–40,97–99` and `test_refree_leg.py:547–548,671–676`.
+- **SHOULD · A7 — The resolved-table handoff test can skip on the mutation host.** `test_refree_leg.py:922–940` requires a usable macOS `/private/` alias for the temporary path. SZ then loses its distinguishing assertion on other layouts. A same-byte table leaf symlink with a target inside `main/table` would make the checked and original spellings differ on either host. TI also removes both comparison guards together while its test exercises only the product branch (`mutants_refree_leg.py:145–147`, `test_refree_leg.py:959–971`).
+
+### Read-4 SHOULDs and generated behavior
+
+| Finding | Status | Evidence at `01d5e0a1` |
+|---|---|---|
+| **D10/A6 · SHOULD** | **PARTLY CLOSED** | `capgate.py:42–47,65–88,103–107` pins the verdict and rejects the reported invalid clock, conflicting counts, and malformed indented timing line. `measured()` still accepts the same malformed `wave 3:m8 900` line with zero leading spaces or a leading tab (`:69–74`). I reproduced both cases. The pinned gate rejects either edit. |
+| **D11 · SHOULD** | **PARTLY CLOSED** | `capgate.py:93–111` uses repeat’s own 39 s baseline, and `fetch_refree.sh:25–27` supplies aggregate timing. The new end-of-repeat hashes of both tables (`run_refree.py:733–736`) are untimed and have no separate term in the projection. The smoke still exercises two member lanes (`login_refree.sh:45–48`). |
+| **A7 · SHOULD** | **PARTLY CLOSED** | SV is gone, the launch-order test now observes calls to `load_tables`, and only `a1` retargets the fake writer’s fixture (`test_refree_leg.py:751–753,872–905`). SQ, RD, and the SZ and TI coverage gaps remain as described above. |
+| **One-way queue exclusion · SHOULD** | **OPEN** | `login_refree.sh:57–59` checks both prefixes. The frozen pilot-c login still checks only `enspilot*` (`pilot-c-20261209/login_c.sh:54–56`), so invoking it again would miss a running `ensrefree*` job. |
+| **135 background required in smoke · SHOULD** | **OPEN** | The intentional requirement remains. `make_refree_leg.py:248–251` includes both argv inputs, and `run_refree.py:454–465,665–669` checks them even in smoke repeat. A missing or re-staged 135 background can stop that pass. The builder checks the background pathname but opens only the signal (`ensemble_data.py:339–354,633–640`). |
+| **Blinding scan’s `=` split · NIT** | **CLOSED** | The reported standalone pathname now fails at `run_refree.py:378–379`. The obsolete SQ witness is the coverage issue above. |
+
+### README at-use citations
+
+`README.md:103–112` accurately cites the checks. `ensemble_data.py:928,1043` invokes `verify_pins` before the writer. `:550–552` dispatches to `hash_pin` at `:104–106`. After the writer, `:1140–1143` rehashes the read pins, code, mode-specific record files, table, and product. The pinned producer hashes the signal and background at `s5p_numerics.py:159–162` before loading them at `:163–164`. `ensemble_data.py:658–664` rederives the table rows and checks the definition and signal digest. The hash and load calls use separate opens, which is the race the director accepted.
+
+**NOT READY — BLOCKING items D1, D9, and A4.**

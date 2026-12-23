@@ -1,0 +1,169 @@
+# tapestage D01 (#2164) full mutant run, on omni-fleet under the ops slot-2 GO (2026-12-14), at the head below.
+# Selection: all 115 defined (no --only). The PR changes login_tapestage.sh, connect_tapestage.sh, the test file and the
+# runner. Serial (--jobs 1, explicit; the runner's default is 1), nice 19, OMP/OPENBLAS/MKL=1, umask 0002, TMPDIR a
+# private 0700 dir, timeout -k 30 5400, in a detached run-only worktree at the head (removed after END). The wrapper
+# refused unless HEAD == the sha and the tree was clean.
+#
+# Baseline (DIR-RULING-POWER-SKIP-20261214): the runner's census requires the direct run's "Ran N" to equal the
+# loader's count, the copy mirror's skips (test id, reason) to equal the live tree's (COPY_ONLY_SKIPS = {} here), and
+# no power-predicate skip. The mirror gets FLEET_HOSTS_REPO (#2187). A BASELINE FAIL aborts the run. This runner does
+# not print the copy census, so the wrapper ran a direct check first (ops condition): `python3 -I -B test_tapestage.py`
+# in the run tree had to end rc 0 with a summary of exactly "OK" (no skips) and Ran == the loader count. Result, the
+# "D01 DIRECT" line below: OK, Ran 80 = loader 80. With copy == live enforced by the gate, the copy skips are 0 as well.
+# Porting the printed copy census (as in stage0fetch's runner) is a follow-up.
+#
+# Gate: the run waited on cov2d's campaign (ops slot queue). It opened at 21:55:02Z on STOP.txt plus the campaign pid
+# ending. Ops confirmed that was intended: the chain stopped before its installer item, so nothing was pending.
+#
+# Scoring: the lines below are verbatim. KILLED splits as test-killed (FAIL:/ERROR: names a test) / generator-refused /
+# timeout. A generator-refused kill is NOT counted unless a named test also kills it (KI 125). NOT APPLIED / BAD are
+# never counted as killed.
+#
+# Score (split over the lines below): 114 test-killed / 1 generator-refused (G01) / 0 timeout / 0 survived / 0 BAD /
+# 0 not applied. COUNTED: 114/115. G01 is UNEXPLAINED under KI 125 and NOT counted as killed: its refusal does not
+# name the mutated condition. The light probe (ops GO 2026-12-15, a scratch mirror built by this runner's build_tree,
+# G01 applied, one make_tapestage.py call, nice 19, BLAS=1, timeout 120, mirror removed after) shows the generator dies
+# by an incidental KeyError while staging the first W2b row (the eavail139 inventory has no W2b entry), not by a guard.
+# Its stderr's last frames, verbatim (the mirror's path prefix trimmed to "<mirror>/"):
+#   File "<mirror>/make_tapestage.py", line 141, in table_bytes
+#     "groups": {"cstat": at_risk_group("cstat"), "central": at_risk_group("central"), "cresp": cresp_group()}}
+#   File "<mirror>/make_tapestage.py", line 116, in cresp_group
+#     e = sizes[name]
+#   KeyError: 'lat_w2b_rr0_bkg.npz'
+# Probe result line: generator rc=1, stdout empty.
+#
+start=2026-12-14T21:55:11Z host=omni-fleet sha=3410f6b5457e19aa2f11bc891e5abe69bd2f9582
+cmd: nice -n 19 /Users/josephbailey/miniconda3/bin/python3 -I -B mutants_tapestage.py --jobs 1
+D01 DIRECT: summary='OK' Ran=80 loader=80 rc=0
+snapshot README.md=caa89d9af2c7 connect_tapestage.sh=9dec032814a7 fetch_tapestage.sh=7f81daef9ce2 login_tapestage.sh=b3eeb7fb19fd make_tapestage.py=bac5d37853de mutants_tapestage.py=3df8e3d0fde6 sbatch_tapestage.sh=4f0dcaa54a45 stage_tape.py=bb05287988c3 test_tapestage.py=3f56131dfa02
+live tree skips: []
+BASELINE PASS
+KILLED   S01 link members are allowed  FAIL: test_a_listed_member_that_is_a_link_stops (__main__.Stager.test_a_listed_member_that_is_a_link_stops)
+KILLED   S02 the stream md5 is not checked  FAIL: test_stream_md5_mismatch_stops (__main__.Stager.test_stream_md5_mismatch_stops)
+KILLED   S03 the stream size is not checked  FAIL: test_stream_size_mismatch_stops (__main__.Stager.test_stream_size_mismatch_stops)
+KILLED   S04 the stream sha256 is not checked  FAIL: test_stream_sha256_mismatch_stops (__main__.Stager.test_stream_sha256_mismatch_stops)
+KILLED   S05 the hsi rc is not checked  FAIL: test_hsi_failure_stops_even_with_good_bytes (__main__.Stager.test_hsi_failure_stops_even_with_good_bytes)
+KILLED   S06 the end of the stream is not hashed  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name="in tarfile's buffer")
+KILLED   S07 a missing member passes  FAIL: test_a_listed_member_missing_from_the_tar_stops (__main__.Stager.test_a_listed_member_missing_from_the_tar_stops)
+KILLED   S08 a member twice passes  FAIL: test_a_member_twice_in_the_tar_stops (__main__.Stager.test_a_member_twice_in_the_tar_stops)
+KILLED   S09 the member size is not checked  FAIL: test_member_size_mismatch_stops (__main__.Stager.test_member_size_mismatch_stops)
+KILLED   S10 the member pin is not checked  FAIL: test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported (__main__.Stager.test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported)
+KILLED   S11 only the write-time hash is checked  FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written)
+KILLED   S12 staged files stay writable  FAIL: test_pass_stages_every_listed_member_read_only (__main__.Stager.test_pass_stages_every_listed_member_read_only)
+KILLED   S13 group dirs stay writable  FAIL: test_pass_stages_every_listed_member_read_only (__main__.Stager.test_pass_stages_every_listed_member_read_only)
+KILLED   S14 a pscratch copy of any size is read  FAIL: test_a_pscratch_copy_of_another_size_or_a_link_falls_back_to_hsi (__main__.Stager.test_a_pscratch_copy_of_another_size_or_a_link_falls_back_to_hsi)
+KILLED   S15 a linked pscratch copy is read  FAIL: test_a_pscratch_copy_of_another_size_or_a_link_falls_back_to_hsi (__main__.Stager.test_a_pscratch_copy_of_another_size_or_a_link_falls_back_to_hsi)
+KILLED   S16 the run lock is not exclusive  FAIL: test_the_top_must_exist_be_no_link_and_hold_no_earlier_run (__main__.Stager.test_the_top_must_exist_be_no_link_and_hold_no_earlier_run)
+KILLED   S17 cstat and cresp are not required  FAIL: test_groups_argument (__main__.Stager.test_groups_argument)
+KILLED   S18 the dest top is not the table's  FAIL: test_the_top_must_exist_be_no_link_and_hold_no_earlier_run (__main__.Stager.test_the_top_must_exist_be_no_link_and_hold_no_earlier_run)
+KILLED   S19 the table is not pinned  FAIL: test_the_table_is_pinned (__main__.Stager.test_the_table_is_pinned)
+KILLED   S20 any path component passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) (key='dest')
+KILLED   S21 refused partials keep their name  FAIL: test_a_listed_member_missing_from_the_tar_stops (__main__.Stager.test_a_listed_member_missing_from_the_tar_stops)
+KILLED   S22 groups are promoted one by one  ERROR: test_a_pass_receipt_that_cannot_be_published_leaves_no_pass (__main__.Stager.test_a_pass_receipt_that_cannot_be_published_leaves_no_pass) (name='link')
+KILLED   S23 a dest outside its group passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [must lie under cstat/]
+KILLED   S24 the re-read is not bound to the written inode  FAIL: test_a_partial_replaced_by_another_inode_stops (__main__.Stager.test_a_partial_replaced_by_another_inode_stops)
+KILLED   S25 promotion is not bound to the verified inode  FAIL: test_a_partial_swapped_after_verification_is_not_promoted (__main__.Stager.test_a_partial_swapped_after_verification_is_not_promoted)
+KILLED   S26 promoted names survive a STOP  FAIL: test_a_failed_second_link_rolls_back_the_first (__main__.Stager.test_a_failed_second_link_rolls_back_the_first)
+KILLED   S33 the receipt is not published last  FAIL: test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass (__main__.Stager.test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass)
+KILLED   S34 a published name is not recorded for the rollback  FAIL: test_a_failure_after_promotion_rolls_back_every_promoted_name (__main__.Stager.test_a_failure_after_promotion_rolls_back_every_promoted_name)
+KILLED   S27 a linked directory passes  FAIL: test_a_linked_intermediate_directory_stops (__main__.Stager.test_a_linked_intermediate_directory_stops)
+KILLED   S28 .tape components pass  FAIL: test_a_pscratch_copy_reaching_a_tape_path_is_not_read (__main__.Stager.test_a_pscratch_copy_reaching_a_tape_path_is_not_read)
+KILLED   S29 any hpss path text passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [hpss path matching]
+KILLED   S30 the stage0 sha256 may be absent  FAIL: test_table_validation (__main__.Stager.test_table_validation) [missing or malformed source sha256]
+KILLED   S31 a refused name may be replaced  FAIL: test_an_existing_refused_name_is_not_replaced (__main__.Stager.test_an_existing_refused_name_is_not_replaced)
+KILLED   S32 the copy is read through a link  FAIL: test_a_pscratch_copy_reaching_a_tape_path_is_not_read (__main__.Stager.test_a_pscratch_copy_reaching_a_tape_path_is_not_read)
+KILLED   L13 inherited Slurm variables survive  FAIL: test_inherited_slurm_variables_are_cleared (__main__.Login.test_inherited_slurm_variables_are_cleared)
+KILLED   L14 any one quota row is read  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': 'garbled'}, mode='submit')
+KILLED   L15 the hold is not read back  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   L16 an array job passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   L17 a routed job is not cancelled  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L18 the stager copy is not checked  FAIL: test_a_private_copy_that_is_not_the_bound_file_stops (__main__.Login.test_a_private_copy_that_is_not_the_bound_file_stops) (name='stage_tape.py')
+KILLED   L19 stderr is not set  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L20 the record's JobId is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   J08 any bound rows pass  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-
+KILLED   J09 the stager copy is not checked  FAIL: test_the_bound_rows_and_the_stager_copy_are_exact (__main__.Job.test_the_bound_rows_and_the_stager_copy_are_exact)
+KILLED   L01 the quota need is not checked  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 21474000000 21474836480 32212254720 - 1 10000000 
+KILLED   L02 the file headroom is not checked  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 1000 21474836480 32212254720 - 9999500 10000000 1
+KILLED   L03 an existing TOP is not refused first  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write)
+KILLED   L04 a queued enstape job is not refused  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_QUEUED': 'enstape_stage'}, mode='submit')
+KILLED   L05 the record's JobState is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   L06 the record's QOS is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   L07 the job is not xfer  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L37 the xfer job names no constraint  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   L08 the job is not held  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L09 a STOP cancels nothing  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   L10 the bound blobs are not checked  FAIL: test_deploy_failures_stop_before_sbatch (__main__.Login.test_deploy_failures_stop_before_sbatch)
+KILLED   L11 a dirty wrapper passes  FAIL: test_deploy_failures_stop_before_sbatch (__main__.Login.test_deploy_failures_stop_before_sbatch)
+KILLED   L12 the central need is the submit need  FAIL: test_submit_central_passes_its_mode_and_need (__main__.Login.test_submit_central_passes_its_mode_and_need)
+KILLED   J01 a dirty wrapper passes  FAIL: test_refusals (__main__.Job.test_refusals)
+KILLED   J02 the bound blobs are not checked  FAIL: test_refusals (__main__.Job.test_refusals)
+KILLED   J03 any TOP passes  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-
+KILLED   J04 submit stages central  FAIL: test_runs_the_stager_once (__main__.Job.test_runs_the_stager_once)
+KILLED   J05 links are not refused  FAIL: test_a_linked_bound_file_refuses (__main__.Job.test_a_linked_bound_file_refuses)
+KILLED   J06 PYTHONPATH reaches the stager  FAIL: test_runs_the_stager_once (__main__.Job.test_runs_the_stager_once)
+KILLED   J07 the stager rc is dropped  FAIL: test_the_stager_rc_is_the_job_rc (__main__.Job.test_the_stager_rc_is_the_job_rc)
+KILLED   J10 the script's own bytes are not checked  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-
+KILLED   J11 the job row is read from the bound file  FAIL: test_the_bound_rows_and_the_stager_copy_are_exact (__main__.Job.test_the_bound_rows_and_the_stager_copy_are_exact) [is not exactly] (n=556)
+KILLED   L21 SCANCEL_* survives  FAIL: test_inherited_slurm_variables_are_cleared (__main__.Login.test_inherited_slurm_variables_are_cleared)
+KILLED   L22 the login umask is inherited  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L23 squeue lists only pending and running  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L24 an ended-or-not test is skipped  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_QUEUED': 'enstape_stage'}, mode='submit')
+KILLED   L25 the used field may be anything  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 1*2* 21474836480 32212254720 - 1 10000000 1100000
+KILLED   L26 the raw id is not kept  ERROR: test_submit (__main__.Login.test_submit)
+KILLED   L27 a failed scancel -M reads as success  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L28 two records pass  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   L29 the job digest is not passed  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   S35 the stager umask is inherited  FAIL: test_the_stager_writes_owner_only_under_any_inherited_umask (__main__.Stager.test_the_stager_writes_owner_only_under_any_inherited_umask)
+KILLED   S36 a failed .tmp cleanup after publication raises  FAIL: test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass (__main__.Stager.test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass)
+KILLED   S37 a final name whose lstat fails is not recorded  FAIL: test_an_unreadable_final_name_after_its_link_is_rolled_back (__main__.Stager.test_an_unreadable_final_name_after_its_link_is_rolled_back)
+KILLED   S38 an unidentified final name is not removed  FAIL: test_an_unreadable_final_name_after_its_link_is_rolled_back (__main__.Stager.test_an_unreadable_final_name_after_its_link_is_rolled_back)
+KILLED   S39 a failing PASS print changes the exit  ERROR: test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass (__main__.Stager.test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass)
+KILLED   S40 tarfile's buffered trailer is not checked  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name="in tarfile's buffer")
+KILLED   S42 an empty trailer reads as a zero marker  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name='no end marker')
+KILLED   S43 the STOP receipt's cleanup note is dropped  FAIL: test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported (__main__.Stager.test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported)
+KILLED   S45 the STOP reason is not printed  FAIL: test_a_failing_stderr_on_a_stop_still_exits_2 (__main__.Stager.test_a_failing_stderr_on_a_stop_still_exits_2)
+KILLED   S44 a failing STOP note print escapes  ERROR: test_a_failing_stderr_on_a_stop_still_exits_2 (__main__.Stager.test_a_failing_stderr_on_a_stop_still_exits_2)
+KILLED   L36 no raw line names the job for the register  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L34 a stray word after the stdio path passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   J12 the stager runs buffered  FAIL: test_runs_the_stager_once (__main__.Job.test_runs_the_stager_once)
+KILLED   S41 a SHA256SUMS leftover is not listed  FAIL: test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt (__main__.Stager.test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt)
+KILLED   L30 the state is read from the name's field  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_QUEUED': 'enstape_stage', 'T_QSTATE': 'COMPLETED'}, mode='submit')
+KILLED   L31 a failed job.jobid write passes  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L32 StdOut/StdErr may be anywhere  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   L33 a repeated key passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+KILLED   C01 the pins gate is off  FAIL: test_modes_pins_and_blinding (__main__.Launcher.test_modes_pins_and_blinding)
+KILLED   C02 the tape scan is off  FAIL: test_a_changed_or_tape_naming_table_refuses (__main__.Launcher.test_a_changed_or_tape_naming_table_refuses)
+KILLED   C03 the GO sha is not checked  FAIL: test_usage_and_gates (__main__.Launcher.test_usage_and_gates)
+KILLED   C04 the window is not checked  FAIL: test_usage_and_gates (__main__.Launcher.test_usage_and_gates)
+KILLED   C05 the cert margin is not checked  FAIL: test_usage_and_gates (__main__.Launcher.test_usage_and_gates)
+KILLED   C06 submit-central sends submit  FAIL: test_sends_the_login_and_the_fetch (__main__.Launcher.test_sends_the_login_and_the_fetch)
+KILLED   F01 the deploy is listed  FAIL: test_prints_records_and_a_manifest_but_no_npz (__main__.Fetch.test_prints_records_and_a_manifest_but_no_npz)
+KILLED   F02 the receipt is not printed  FAIL: test_prints_records_and_a_manifest_but_no_npz (__main__.Fetch.test_prints_records_and_a_manifest_but_no_npz)
+KILLED   G01 W2b is staged  the generator refused
+KILLED   G02 the pin line is not cross-checked  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G03 the quota factor is 1  FAIL: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   G04 the eavail sha is not compared  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G06 the vf sha is not compared  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G05 central members land in cstat  FAIL: test_the_groups_and_their_counts (__main__.Generator.test_the_groups_and_their_counts)
+KILLED   D01 no STOP sets TOP aside  FAIL: test_a_private_copy_that_is_not_the_bound_file_stops (__main__.Login.test_a_private_copy_that_is_not_the_bound_file_stops) (name='stage_tape.py')
+KILLED   D02 the aside is not bound to TOP's inode  FAIL: test_a_top_replaced_after_it_was_made_is_not_set_aside (__main__.LoginD01.test_a_top_replaced_after_it_was_made_is_not_set_aside)
+KILLED   D03 sbatch output does not keep TOP  ERROR: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stag
+KILLED   D04 a STOP before TOP was made still sets one aside  FAIL: test_a_stop_before_top_was_made_touches_no_top (__main__.LoginD01.test_a_stop_before_top_was_made_touches_no_top)
+KILLED   D05 the aside deletes instead of renaming  ERROR: test_a_failed_sbatch_that_printed_nothing_sets_top_aside_and_the_retry_passes (__main__.LoginD01.test_a_failed_sbatch_that_printed_nothing_sets_top_aside
+KILLED   D06 sbatch having run is not recorded (a silent failure skips the squeue look)  FAIL: test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top)
+KILLED   D07 a held job seen after a silent sbatch failure does not keep TOP  FAIL: test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top)
+KILLED   D08 a failed squeue after a silent sbatch failure is read as an empty queue  FAIL: test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top)
+mutants: 115 run of 115 defined, 0 not killed
+end=2026-12-14T22:12:50Z secs=1059 rc=0
+#
+# Baseline re-run after merging main (cd5dca8f changed fleet-power/test_portability.py, a file the runner copies;
+# ops light-probe GO 2026-12-15). Verbatim. The package snapshot equals the run's above.
+baseline re-run after the main merge: start=2026-12-15T01:28:23Z host=omni-fleet head=78439caf55a1bcfbe29ef0bdf2cdf7e97dd5f922
+D01 DIRECT: summary='OK' Ran=80 loader=80 rc=0
+cmd: nice -n 19 /Users/josephbailey/miniconda3/bin/python3 -I -B mutants_tapestage.py --jobs 1 --only ZZ-NO-MATCH
+snapshot README.md=caa89d9af2c7 connect_tapestage.sh=9dec032814a7 fetch_tapestage.sh=7f81daef9ce2 login_tapestage.sh=b3eeb7fb19fd make_tapestage.py=bac5d37853de mutants_tapestage.py=3df8e3d0fde6 sbatch_tapestage.sh=4f0dcaa54a45 stage_tape.py=bb05287988c3 test_tapestage.py=3f56131dfa02
+live tree skips: []
+BASELINE PASS
+mutants: 0 run of 115 defined, 0 not killed
+end=2026-12-15T01:29:04Z rc=0
+tree clean after

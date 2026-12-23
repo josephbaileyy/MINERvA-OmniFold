@@ -1,0 +1,5 @@
+# rev ef2cfdd47ca065ab3383104a740ca99e54a1c8fd; 3 mutants; killed 2; expected survivors 0; gaps 0 []; controls survived 1; invalid 0 []
+name	suite	verdict	rc	seconds	note
+Z-control-FT	scripts	CONTROL-SURVIVED	0	0.5	
+CN-fetch-refuses-lat-pw	scripts	KILLED	1	0.1	FAIL: test_fetch_takes_run_3s_pw_and_no_other_latredump_name (__main__.ConnectMode.test_fetch_takes_run_3s_pw_and_no_other_latredump_name)
+FT-refuses-lat-pw	scripts	KILLED	1	0.1	FAIL: test_fetch_accepts_run_3s_pw_only_among_latredump_names (__main__.FetchName.test_fetch_accepts_run_3s_pw_only_among_latredump_names) (pwn='ensemble-latredump-20261210b')

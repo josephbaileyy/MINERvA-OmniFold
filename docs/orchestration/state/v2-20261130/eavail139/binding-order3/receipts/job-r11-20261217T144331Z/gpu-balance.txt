@@ -1,0 +1,1 @@
+m3246_g GPU: allocated 180000.0, charged 167971.9, remaining 12028.1 node-h; this job holds 0.50 (limit x 1 node(s)); at most half

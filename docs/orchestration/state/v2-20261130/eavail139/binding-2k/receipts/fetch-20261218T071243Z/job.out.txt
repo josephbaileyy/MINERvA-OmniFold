@@ -1,0 +1,18 @@
+[pvl] config-139 sha256 85e5d561e5442948786d4c9d8d68b8ee7b849c76d77253fe4d842fcf474f907f
+[C-DEF] reference: m_pi 0.13957 GeV, sha256 daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6
+[C-DEF] vertex genie_mec: m_pi 0.13957 GeV, sha256 a6e83ecb3c47ff24c632eef4bb301e5ec0daa344ee1254ef0fa0625667632041
+[C-DEF] vertex nuwro: m_pi 0.13957 GeV, sha256 68d0f560f8eebd5234d1832318dbc5d3da6c261001224df12e17f397a64ecda4
+[C-DEF] vertex gibuu: m_pi 0.13957 GeV, sha256 2cd9a6baf0d972a6321f967d876d2265e7d8090b4f3f3e9d4f134b8850efaa8a (no label of its own; by provenance, DIR-RULING-2K-CDEF-PROVENANCE-1218: pre-fix product /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/gibuu_cv_xsec5d.npz sha256 2118f793884240ab24e7eef1cc91751aa0dbe2f416602d642af8e2120fe31d9c)
+[C-DEF] PASS: 4 predictions at DEF 139
+[pvl] L-5D-PV genie_mec: tiers {"own ratio": {"cells": 257, "prior_weight_share": 0.3662945302312126}, "coarse cell": {"cells": 5353, "prior_weight_share": 0.5898190109496807}, "r = 1": {"cells": 5083, "prior_weight_share": 0.04388645881910665}}, k=0.955719, r on CV>0 cells in [0.8670, 1.2516], median |r-1| 0.0096
+[pvl] L-5D-PV nuwro: tiers {"own ratio": {"cells": 291, "prior_weight_share": 0.39092988451187916}, "coarse cell": {"cells": 5545, "prior_weight_share": 0.5678191652455886}, "r = 1": {"cells": 4857, "prior_weight_share": 0.04125095024253227}}, k=1.036408, r on CV>0 cells in [0.5125, 1.9084], median |r-1| 0.0115
+[pvl] L-5D-PV gibuu: tiers {"own ratio": {"cells": 93, "prior_weight_share": 0.19026442184769918}, "coarse cell": {"cells": 4207, "prior_weight_share": 0.603662059707947}, "r = 1": {"cells": 6393, "prior_weight_share": 0.20607351844435387}}, k=1.205752, r on CV>0 cells in [0.4389, 1.9734], median |r-1| 0.0000
+ed06b388aaa2cef0cb823f307adef44ee6da041dd43595b72cef95d670d53b77  ./ratios/L-5D-PV/genie_mec.json
+0b946a21c794d6bd6184833dcd1d835a1bf44c53a70b52bc182fee9c7c7aac01  ./ratios/L-5D-PV/genie_mec_sq.json
+99b3c379485d8034bfacefc83529abbe7772925f58c3e7728b43b7ae11ff860a  ./ratios/L-5D-PV/gibuu.json
+9b58a7488f7c9ec1f4b97a9220d4f99fc777f675850ec04b00c7f5064661c621  ./ratios/L-5D-PV/gibuu_sq.json
+87c87d6919d7687aec1ccc52c24be5368000a0bacfc91347000105919debe6b0  ./ratios/L-5D-PV/nuwro.json
+9e1c50a28bf756c95ce2d8cdc11f54633d8cb4197e5cca28688d79653460b153  ./ratios/L-5D-PV/nuwro_sq.json
+d805fd4a593e96fee09d2484a58b4dbb93a3a2dabfce163fab532771e6e15058  ./ratios/L-5D-PV/ratios.json
+13bb1eae4ce0db4023bb29a5b98ca8b7e1e22288a1547f6a31a735fa1445435b  ./ratios/L-5D-PV/tune_v1.json
+[pvl] prep rc=0 end=2026-12-18T07:03:02Z

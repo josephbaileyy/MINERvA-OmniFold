@@ -1,0 +1,39 @@
+You are an independent checker. This is a CLOSURE read of one finding: a reader's MAJOR finding (x/D_read3_finding5.md)
+on a generated bash fetch script, and the author's fix at commit 022daaf1. Read only this directory (x/). Work
+read-only and create no files. Your FINAL MESSAGE is the report.
+
+The files:
+- x/B_fetch_part.sh.txt: the generated fetch script at the fix, with line numbers.
+- x/A_diff_a62d6e34_to_head.diff: the whole diff since the read, including:
+  - the generator (make_pilot_part.py);
+  - its mutant list (mutants_pilot_part.py: fetchlink, and fetchtail's updated text);
+  - the regenerated scripts;
+  - DESIGN.md's dispositions.
+- x/C_test_FetchTails.py.txt: the tests.
+
+The fetch runs on a NERSC login node over a run tree that the job wrote, under PW. It prints logs and records for a
+laptop to commit unread. The sealed directory `<PW>.sealed` must never be read. The new loop (fetch_part.sh, the
+`for f in "$PW/$pass"/logs/*.err` loop) tails each log of an attempt that made no directory.
+
+Questions:
+1. Does the fix close finding 5 for the NEW loop? Check each of these:
+   - a linked `.err`;
+   - a dangling link;
+   - a linked `.out`;
+   - a `.out` that is a directory or a FIFO;
+   - a linked `logs` directory or pass directory;
+   - an `.err` removed between the check and `tail`.
+   Does each one end in FETCH-ERROR (so RC=3), with no bytes printed from outside PW?
+2. Is there a time-of-check gap in which a link could still be followed? If so, is it worth closing here, given the
+   author's disposition (no writer other than the job runs under PW at fetch time)?
+3. The author KEPT the pre-existing readers (the attempt-directory tails and record prints) under the race-class
+   disposition. Is that disposition reasonable, or does finding 5 apply to them in a way that needs a fix before a
+   smoke run?
+4. Do the tests and the mutant fetchlink fail if the link check is removed? Does fetchtail's updated text still
+   remove the tail it is meant to?
+5. Did the change break anything else in the fetch? Check bash syntax, the `continue` inside `if`, and the exit status
+   on a clean tree.
+
+Report format: first line `CLOSED | NOT CLOSED`, then numbered findings, each with a severity of BLOCKER | MAJOR | MINOR | NOTE,
+file:line, a scenario and a fix. Then say what you checked and found sound. If you need lines you do not have, name
+them.

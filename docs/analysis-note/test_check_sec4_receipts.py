@@ -37,35 +37,34 @@ def test_self_test_rejects_every_perturbation():
     assert all(obj == json.loads(raw) for raw, obj in chk._JSON_CACHE.items()), "a cached JSON object was mutated"
 
 
-ALSO_FAILS = {  # perturbed label -> other rows that read the same printed value
-    "statistical block median (Q_R, S1)": {"trim: Sec. 3.3's budget sentence repeats the budget table's medians"},
-}
+ALSO_FAILS: dict[str, set[str]] = {}  # perturbed label -> other rows that read the same printed value (none since 2026-12-23)
 
 
 @pytest.mark.parametrize("name,old,new,label", [
-    # Since the short paper's retirement (2026-11-21) the paper's values bind in the note's Table tab:uq and in the primer
-    ("sec3_strategy.tex", r"Statistical bootstrap & 0.676 &", r"Statistical bootstrap & 0.686 &",
-     "statistical block median (Q_R, S1)"),
     # The background-closure values bind in the note since the targeted round moved the paper's paragraph there
     # The trim round (2026-12-08) reworded the highest-W sentence and moved the other-cells clause to records_r11_trim.tex
-    ("sec3_strategy.tex", r"to within $0.11\%$--$0.24\%$", r"to within $0.11\%$--$0.26\%$",
-     "negative-weight residual, highest-W cells (VL151)"),
+    # Q12 (2026-12-12) moved the highest-W sentence to app_bkg_closure.tex (printed App. B); Q12b (2026-12-13) withdrew
+    # the appendix, and the row binds the verbatim records copy
+    ("records_r11_trim.tex", r"residuals to $0.11\%$--$0.24\%$", r"residuals to $0.11\%$--$0.26\%$",
+     "negative-weight residual, highest-W cells, low-capacity refinement control (VL151)"),
     ("primer_body.tex", r"\SIrange{16}{31}{\percent}", r"\SIrange{16}{33}{\percent}",
      "other fixed shapes, most affected cell (VL154)"),
     ("records_r11_trim.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose
      "negative-weight residual, other (E_avail, W) cells (VL151)"),
-    ("sec3_strategy.tex", r"purity result is $3.5\%$ to $4.1\%$ low", r"purity result is $3.5\%$ to $4.3\%$ low",
+    # Version 2 (2026-12-23): Sec. 3.2 prints the 139.57 MeV value, and VL149's row reads the records' copy
+    ("sec3_strategy.tex", r"purity result is $3.6\%$ to $4.0\%$ low", r"purity result is $3.6\%$ to $4.2\%$ low",
+     "Sec. 3.2 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)"),
+    ("records_r11_trim.tex", r"plane is $3.5\%$ to $4.1\%$ low", r"plane is $3.5\%$ to $4.3\%$ low",
      "purity bias, highest-W cells (VL149)"),
-    # The Sec. 5 rewrite (2026-12-08): the shape-only and rate-only distances bind PRs #1874 and #1875's receipts and
-    # regenA's shape log; the projection bound, regenA2's
-    ("sec5_xsec.tex", r"of 426 for 204 degrees", r"of 428 for 204 degrees",
-     "S5R-P4 Sec. 5.1: V_pub shape-only chi2 and its ndf, J at X_pub, published edges (regenA e_P3_shape.log)"),
-    ("sec5_xsec.tex", r"and 4533 with ours", r"and 4535 with ours",
-     "S5R-P5 Sec. 5.1: Q_R shape-only chi2, J at E_R, direct inverse (PR #1874 PRIMARY Jacobian shape)"),
-    ("sec5_xsec.tex", r"of 0.045 and 0.041.", r"of 0.047 and 0.041.",
-     "S5R-P6 Sec. 5.1: rate-only chi2, V_pub on the published edges (PR #1875) and Q_R (PR #1874 PRIMARY)"),
-    ("sec5_xsec.tex", r"projections are within $2.5\%$ of", r"projections are within $2.4\%$ of",  # a false bound
-     "S5R-P1 Sec. 5.1: projection ratios through the peak and tails within 2.5%, the bound (regenA2)"),
+    # Version 2 (2026-12-23): Sec. 5.1's comparison over an assumed correlation and Sec. 5.2's definition ratio
+    ("sec5_xsec.tex", r"from $0.560$ and from $0.608$ up to 1.", r"from $0.560$ and from $0.609$ up to 1.",
+     "S5R-P12 Sec. 5.1: the rho from which the shapes are above the limit, both covariances converted at Ref. [7]'s values and at "
+     "ours (rho-scan placement.tsv, cutoff 1e-15)"),
+    ("sec5_xsec.tex", r"they do for $\rho$ from $0.608$ to 1.", r"they do for $\rho$ from $0.609$ to 1.",
+     "S5R-P13 Sec. 5.1: the rho from which all three conversions put the shapes above the limit (rho-scan placement.tsv, cutoff 1e-15)"),
+    ("sec5_xsec.tex", r"ours gives $0.15\%$ more in the second", r"ours gives $0.16\%$ more in the second",
+     "S5R-31 Sec. 5.2: the two definitions of E_avail give the same prior population in the first cell and 0.15% more in the second, "
+     "unchanged by Eq. (1)'s open choices (defratio.json v2/asc)"),
 ])
 @needs_receipts
 def test_a_wrong_printed_value_fails(name, old, new, label):
@@ -90,28 +89,31 @@ def test_a_wrong_printed_value_fails(name, old, new, label):
         "only the perturbed value's check fails"
 
 
-NOTE = "sec3_strategy.tex"  # where the treatments-on-data value prints: App. B since sec_5d.tex left the build, and
-# sec3_strategy.tex since the restructure moved App. B there verbatim (DECISION-20261207, PR #2)
-PHRASE = r"and\s+at\s+most"  # the printed phrase before it, across any line wrap
+# The value these tests remove: Sec. 3.2's purity bias, "purity result is $3.6\%$ to $4.0\%$ low" (VL149's until 2026-12-23,
+# when Sec. 3.2 moved to 139.57 MeV). Until 2026-12-22
+# it was the treatments-on-data value (VL152), whose sentence and row left with the 139.57 MeV text.
+NOTE = "sec3_strategy.tex"
+LABEL = "Sec. 3.2 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)"
+PHRASE = r"purity\s+result\s+is"  # the printed phrase before it, across any line wrap
 
 
 @needs_receipts
 def test_a_missing_value_fails():
     src = chk.load()
     # The phrase may wrap across a source line (it does since register round r12), so match any whitespace.
-    src[NOTE] = re.sub(PHRASE + r"\s+\$1\.4\\%\$", "and by a little", src[NOTE])
+    src[NOTE] = re.sub(PHRASE + r"\s+\$3\.6\\%\$", "purity result is a little", src[NOTE])
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
-    assert rows["treatments on data (VL152)"] is False
+    assert rows[LABEL] is False
 
 
 @needs_receipts
 def test_a_value_kept_only_in_a_latex_comment_is_not_found():
     src = chk.load()
-    anchored = PHRASE + r"(?=\s+\$1\.4\\%\$)"
+    anchored = PHRASE + r"(?=\s+\$3\.6\\%\$)"
     assert len(re.findall(anchored, src[NOTE])) == 1
-    src[NOTE] = re.sub(anchored, "\n% and at most", src[NOTE])
+    src[NOTE] = re.sub(anchored, "\n% purity result is", src[NOTE])
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
-    assert rows["treatments on data (VL152)"] is False
+    assert rows[LABEL] is False
 
 
 def test_an_escaped_percent_is_not_a_comment():
@@ -140,10 +142,10 @@ def test_a_standalone_layout_skips():
 def test_the_self_test_fails_cleanly_when_a_printed_value_is_missing(monkeypatch, capsys):
     """Review cycle 2: it crashed (AttributeError) on a missing value; it must report it and fail."""
     original = chk.load()
-    original[NOTE] = re.sub(PHRASE + r"(?=\s+\$1\.4\\%\$)", "and roughly", original[NOTE])
+    original[NOTE] = re.sub(PHRASE + r"(?=\s+\$3\.6\\%\$)", "purity result is roughly", original[NOTE])
     monkeypatch.setattr(chk, "load", lambda: dict(original))
     assert chk.self_test() == 1
-    assert "NOT FOUND   treatments on data (VL152)" in capsys.readouterr().out
+    assert f"NOT FOUND   {LABEL}" in capsys.readouterr().out
 
 
 def test_a_gzip_receipt_reads_by_suffix(tmp_path, monkeypatch):
@@ -176,6 +178,27 @@ def test_a_wrong_integral_macro_fails():
     src["values.tex"] = src["values.tex"].replace(r"\newcommand{\uqIntegral}{4.76}", r"\newcommand{\uqIntegral}{4.75}")
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
     assert rows["total integral uncertainty (Q_R)"] is False
+
+
+# 2026-12-23 (version 2): Sec. 6 no longer prints the separate unfolding's integral, so S6-INT and its tests are gone. Sec. 1
+# prints the five-observable result's difference, rounded to a whole percent (V2F-6).
+WHOLE_RE = r"(\\@namedef\{fv@vp-int-dpct-whole\}\{)[0-9.]+(\})"
+
+
+@needs_receipts
+@pytest.mark.parametrize("printed", ["2", "0", "0.9"])
+def test_the_introductions_integral_percentage_is_bound(printed):
+    lab = next(r[0] for r in chk.V2_FRONT_CLAIMS if r[0].startswith("V2F-6 "))
+    src = chk.load()
+    assert dict((x, good) for x, good, _ in chk.v2_front_claims(src))[lab] is True, "control"
+    assert len(re.findall(WHOLE_RE, src["values_note.tex"])) == 1
+    src["values_note.tex"] = re.sub(WHOLE_RE, lambda m: m.group(1) + printed + m.group(2), src["values_note.tex"])
+    assert dict((x, good) for x, good, _ in chk.v2_front_claims(src))[lab] is False
+
+
+def test_the_whole_percent_rounds_in_decimal_and_refuses_an_exact_half():
+    assert [chk._whole_percent(x) for x in ("1.010", "1.014", "1.016", "0.990")] == [1, 1, 2, -1]
+    assert chk._whole_percent("1.015") is None and chk._whole_percent("1.025") is None
 
 
 def _uncached_text(src: str) -> str:

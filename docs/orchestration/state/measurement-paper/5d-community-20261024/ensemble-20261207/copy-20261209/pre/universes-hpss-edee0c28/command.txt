@@ -1,0 +1,4 @@
+TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)ic bash gates_local.sh edee0c28745873af76a433ecb458b50cd41e8cc9 universes docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-run-20261211/fetch-20261211T074107Z/s.out
+rc=0 (17 PASS, 0 FAIL)
+hpss phase: M is #2056's merge edee0c28745873af76a433ecb458b50cd41e8cc9 (login 6b970879e0d873b327c35543f13646a5fadbab3773b64d2d5a8cc6519742bdc4). The HPSS GO's list sha is 7a33c66e3d6e24efb193637d4fa81da8b879a4e1c65f4306583e427d20029340 (fetch OUT 024bb870) and its sums sha is d549a9ab8268ea2dc4928a619bae52888d346f950b1cd975e4282b06e24a4be7 (copy verdict V4, job 63018083). The login checks both against pscratch only in the window.
+pre-window, same M: fill_pins.py --check "pins: current"; curl github 200; --check-only with a placeholder token: REFUSED: no held cov2d window with token ACK-COV2D-PLACEHOLDER-20261211T000000Z (rc=3, the lock gate: no window held).

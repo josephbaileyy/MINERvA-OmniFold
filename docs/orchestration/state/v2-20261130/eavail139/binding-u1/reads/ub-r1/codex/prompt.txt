@@ -1,0 +1,65 @@
+You are a second-family code reader for a physics analysis repository. This is a READ-ONLY DELTA review with a FIXED
+SCOPE. Do not modify, create or delete any file. Read only files under ./inputs (copies made for you). Your final
+message is the report.
+
+CONTEXT. "U-B" is a NERSC job (one job, 8 lanes) that reruns downstream unfolds on "P" products: event dumps patched
+to a 139.57 MeV pion mass. P revision 3 (job 63052658) PASSed and its fetch is committed. Its per-family SHA256SUMS
+are in inputs/src/.../binding3/receipts/fetch-20261212-p3/. U-B's eight lane configs are built from that fetch by
+make_config_u1.py (ub phase). A filled connect script (eavail139_u1_connect_ub.sh) is generated from a shared template
+by fill_connect_u1.py. The connect submits the job over ssh with gates: a fence, path checks, remote sha256 of the
+deployed code, the CPU balance, then one sbatch and a registration row. Earlier phases U-A and U-C ran from older
+template revisions. Their filled connects must stay byte-identical, and U-C's revision is TEMPLATE_REV in
+fill_connect_u1.py.
+
+Three U-B changes are under review (head and base in inputs/evidence/head.txt):
+1. THE REMOTE SHA256 PATHS ON STDIN. The new harness found the filled ub connect's remote sha256sum sending every code
+   path in ONE ssh argv of 6,341 B. That is over ARGV_BOUND, 5,691 B, the longest argv NERSC has taken from this
+   template (inputs/evidence/argv-measurements.txt). Earlier, NERSC reset a U-C connect at a 46,282 B argv; the
+   ruled fix there sends path lists on stdin through remote_list, with a RECEIVED count+sha256 proof. The director
+   accepted the same treatment for this check: the paths go through remote_list (SHA_SH: per-path
+   `sha256sum -- "$p" </dev/null` in $ROOT/deploy), a path outside [A-Za-z0-9._/+=-] refuses before sending, and the
+   local digest check skips the RECEIVED line. Only the template at HEAD changes. U-A and U-C stay on their revisions.
+2. THE REGISTRATION ROW after sbatch, ported byte-identically from binding 3 (P rev 3, already reviewed there). It
+   accepts exactly one non-empty sacct row naming id|name with a non-empty state, reads again after 10 s, and
+   otherwise refuses rc 6 after the one submission.
+3. THE UB PHASE: configs from the real fetch, the fill, and the tests: test_connect_ub.py (new harness on
+   test_connect_uc's rig, which re-targets binding 3's test_connect_b3p.py stub), test_fill_connect_ub.py, and
+   test_make_config_u1.py's two real-fetch tests. Also mutants_ub.py (16 change-only mutants, each with the test
+   class that must kill it). The director's D01 condition: the harness measures EVERY ssh argv of the filled ub connect
+   (check-only, submit, fetch) against ARGV_BOUND (inputs/evidence/argv-table.tsv).
+
+INPUTS:
+- inputs/D1-code-tests.diff: base..head for the template, fill_connect_u1.py, the three test files, and mutants_ub.py.
+- inputs/D4-template-uc-rev-vs-head.diff: U-C's TEMPLATE_REV against the template at head (all template changes).
+- inputs/D2-template-vs-filled-ub.diff: the template against the filled ub connect (only the anchored fill lines
+  should differ).
+- inputs/D3-records.diff: the prose record (context; report only a factual error against the code or evidence).
+- inputs/src/: full files at head. These include the template, the filled ub connect, fill_connect_u1.py,
+  make_config_u1.py, the U driver, the sbatch template, three of the eight configs, the harness chain
+  (test_connect_b3p.py -> test_connect_u1.py -> test_connect_uc.py -> test_connect_ub.py), test_fill_connect_ub.py,
+  test_make_config_u1.py, mutants_ub.py, and the fetch's SHA256SUMS.
+- inputs/evidence/: head.txt, argv-table.tsv, argv-measurements.txt, fill-check-at-head.txt.
+
+QUESTIONS.
+(a) The sha check on stdin: can it fail open? Consider SHA_SH's quoting through `printf %q` under RB (ROOT is expanded
+    locally into the script), `set -f`, relative paths after `cd $ROOT/deploy` against absolute paths, the loop's
+    stdin, rc handling in remote_list (only 0/1 are verdicts), and the local digest check (strict equality of
+    {path: sha} after skipping line 1; could a short, reordered, duplicated or extra-line remote output pass?). Is the
+    charset check sufficient, so that one line is one path and a path cannot change the remote script? Does the list
+    hold exactly what the old argv held (binding files, every config's code, the job script)?
+(b) Every argv: does the harness see every ssh call the connect makes (ssh_live and any other ssh), in submit and
+    fetch? Is "--check-only makes no connect" true of the connect's code? Is any argv still unbounded by
+    construction, so that a different input could grow it past the bound (e.g. the deploy line's per-pin worktree
+    loop, the fetch's tar)?
+(c) The registration row: any fail-open, double submission, or interaction with `set -C`?
+(d) The fill and configs: does D2 show only the anchored lines? Do U-A's and U-C's fills stay byte-identical? Do the
+    configs pin P rev 3's products at the fetch's SHA256SUMS and never name eav139-b3-p2?
+(e) Tests and mutants: are expected values computed independently of the code under test? Does the stub's new "sha"
+    branch emulate the remote faithfully, or could it hide a real failure (for example, its classifier
+    `cmd.count("sha256sum") >= 2`)? Would each mutant in mutants_ub.py be killed by its named test class, with no
+    ERROR (the runner counts BROKEN on a loader error)? Is the one omitted mutant (the sha step's refuse 6 -> true)
+    really not separable, as the runner's docstring argues? Is any changed behaviour untested?
+
+REPORT. Start with one line: VERDICT: READY, VERDICT: REVISE (only MAJOR/MINOR, no BLOCKER), or VERDICT: NOT READY
+(any BLOCKER). Then give each finding, tagged BLOCKER, MAJOR or MINOR, with the file, the quoted code and a concrete
+failure scenario. Say what you checked and found sound. Do not invent line numbers.

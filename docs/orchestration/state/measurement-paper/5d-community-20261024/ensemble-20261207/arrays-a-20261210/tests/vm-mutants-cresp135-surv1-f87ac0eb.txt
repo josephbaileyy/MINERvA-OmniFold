@@ -1,0 +1,32 @@
+start=2026-12-13T09:24:08Z host=omnifold-hub sha=f87ac0eb900b189be07fbd308f3580ebdb2965cf
+rev f87ac0eb900b189be07fbd308f3580ebdb2965cf
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 7 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 7 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 1 baseline FAIL/ERROR line(s)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_cresp135_pw_is_fetched (__main__.Fetch.test_a_cresp135_pw_is_fetched)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_pass_verdict_with_a_nonzero_rc_is_tailed (__main__.Fetch.test_a_pass_verdict_with_a_nonzero_rc_is_tailed)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_production_pw_tails_only_failed_members (__main__.Fetch.test_a_production_pw_tails_only_failed_members)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_seeds_pw_is_fetched (__main__.Fetch.test_a_seeds_pw_is_fetched)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_smoke_pw (__main__.Fetch.test_a_smoke_pw)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_universes139_first_job_tails_its_failed_anchors (__main__.Fetch.test_a_universes139_first_job_tails_its_failed_anchors)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_universes139_pw_is_fetched_and_a_near_name_is_not (__main__.Fetch.test_a_universes139_pw_is_fetched_and_a_near_name_is_not)
+  tests/test_arrays_a_scripts.py Launcher: ERROR: test_blinding (__main__.Launcher.test_blinding)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses (__main__.Launcher.test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='debug')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='fetch')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='submit')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_the_cert_reads_fail_closed (__main__.Launcher.test_the_cert_reads_fail_closed)
+  tests/test_arrays_a_scripts.py Pins: FAIL: test_the_diff_against_ll5d_is_the_committed_one (__main__.Pins.test_the_diff_against_ll5d_is_the_committed_one)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED CR-census-argv-outside-w-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_census_argv_refusals_of_read_2 (__main__.CrespTable.test_the_census_argv_refusals_of_read_2) [an --argv-json not under {W}]
+controls survived 3 of 3; killed 1 of 1; expected survivors 0
+end=2026-12-13T09:29:20Z secs=312 rc=0

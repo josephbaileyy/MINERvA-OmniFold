@@ -1,0 +1,175 @@
+# receipt binding delta of ll5d-launch-20261209/plan.json's RS5 bindings (ens-build, 2026-12-12), on the staged tree over 5f512095daf3f5a8f70917934b847dc0f708c648
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+with    474 ca8e69ea72b407f69d8d0bf7e29a1651843a4853fba86ee01b06c5f2822090a6
+constant 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  0179b53f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# second section (ens-build, 2026-12-12): the read ll5d-repin-r1's fixes; plan.json adds check_concurrency and
+# re-binds sets.validation.basis (plan-basis-validation.md 0179b53f -> b6a70219), on the staged tree over d115c3db0
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+with    474 69fdbb336f6cf8e5528113b97c354295bf1f5d77da644e462a4ba48193d53f01
+constant 474 ca8e69ea72b407f69d8d0bf7e29a1651843a4853fba86ee01b06c5f2822090a6
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  b6a70219  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# third section (ens-build, 2026-12-12): the director's set-new scope ruling; plan.json adds repeat_time_limit and
+# re-binds sets.validation.basis (plan-basis-validation.md b6a70219 -> f3843916), on the staged tree over 764778052076da65f1085fdacc1ca830474bce46
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+with    474 bab81e506d09f5ed47bfa5abfec8402aae0ceeefafa4ecc1fb716e81618ae7ee
+constant 474 69fdbb336f6cf8e5528113b97c354295bf1f5d77da644e462a4ba48193d53f01
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  f3843916  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# fourth section (ens-build, 2026-12-12): route cbind's check is tier3's cbind-check and the plan basis records the
+# m3246_g balance (the director's ruling: from cov2d's status pass); re-binds sets.validation.basis
+# (plan-basis-validation.md f3843916 -> bf437d79), on the working tree over 534b1925b10e071e2576fb64b8c4add0489ddaa0
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+with    474 13a1ca30fb3b74bd61f282ce35b373b396d1f2cf068181ab6572a62000f311f2
+constant 474 bab81e506d09f5ed47bfa5abfec8402aae0ceeefafa4ecc1fb716e81618ae7ee
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# fifth section (ens-build, 2026-12-12): the director's ruling (B); ens_ll5d_cbind.py leaves CODE_FILES and plan.json
+# binds its allowed digests (cbind_allow), each row's read a committed {path, sha256}, on the working tree over ece26e4130505b497815d53dabc8cc8ba567df1d
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+with    475 38c531f2541d0c855c1808af205e80115c410b18d76d105ceda5e25c02461aa0
+constant 474 13a1ca30fb3b74bd61f282ce35b373b396d1f2cf068181ab6572a62000f311f2
+added 5 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt  e13b65aa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=5 mismatch_from_package=5 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# sixth section (ens-build, 2026-12-13): the director's FOLD; plan.json's cbind_allow gains #2140's row (4b5dc7a6, merge
+# acb34a82), its read cbind-control-read-1/dispositions.txt, on the working tree over 98afc838c2e41e24c1adf08e163b91c63eb30dce
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+with    476 e25c140b36a8989a982fdb0cfb05c31c3241a025ac85e105e25c9d8c513ebdcd
+constant 475 38c531f2541d0c855c1808af205e80115c410b18d76d105ceda5e25c02461aa0
+added 6 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-control-read-1/dispositions.txt  2a4d3683  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt  e13b65aa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=6 mismatch_from_package=6 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# seventh section (ens-build, 2026-12-14): the RS5 binding; plan.json's validation_pass names RS5's class verdict
+# (verify_ll5d_class.py PASS) and the verdict names its committed fetch; on the working tree over e0d791d71217abab18b4910d38c0af897f776f62 + #2161 c655379a
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 490 e284abb980f14b7865dfdd4824277436025f8be04d20cfe203a9071beae0681a
+with    497 62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9
+constant 495 74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695
+added 7 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-control-read-1/dispositions.txt  2a4d3683  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt  e13b65aa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json  646450be  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=7 mismatch_from_package=7 missed=0 extra=0 mismatch_from_elsewhere=0
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-run-20261213>
+without 496 a488386908a17e997a914defc659189a73d01682864531d6d5d0912f4bfc2d38
+with    497 62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9
+constant 495 74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695
+added 1 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out  74acedc3  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-run-20261213>
+rc=1 pinned_tracked=1 mismatch_from_package=1 missed=0 extra=0 mismatch_from_elsewhere=0
+The inventory less the 2 ll5d-launch-run-20261213 rows (class-verdict.json 646450be, fetch-20261213T203715Z/s.out 74acedc3) has 495 rows and digest 74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695 = main's constant: 495 + 2 = 497.
+
+# eighth section (ens-build, 2026-12-14): the plan-fields PR; plan.json binds sets.rerun.basis and sets.new.basis
+# (ll5d-launch-run-20261213/plan-basis-rerun.md 6bac06ea, plan-basis-new.md 675afa35), on the working tree over 8dddd1e057835d1b092cffc4fa487af0c3576c09
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 490 e284abb980f14b7865dfdd4824277436025f8be04d20cfe203a9071beae0681a
+with    499 6503cd435b2142e046dea39a55fb16a4829c765c80803c72a03688aa4781481b
+constant 497 62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9
+added 9 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-control-read-1/dispositions.txt  2a4d3683  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt  e13b65aa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json  646450be  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md  675afa35  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-rerun.md  6bac06ea  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=9 mismatch_from_package=9 missed=0 extra=0 mismatch_from_elsewhere=0
+The inventory (499 rows, 6503cd435b2142e046dea39a55fb16a4829c765c80803c72a03688aa4781481b) less the 2 ll5d-launch-run-20261213 plan-basis rows has 497 rows and digest 62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9 = main's constant: True
+
+# ninth section (ens-build, 2026-12-18): the LL5D set-new binding; plan.json's rerun_class_pass names the rerun's class
+# verdict (verify_ll5d_class.py --set rerun PASS), the verdict names its two committed fetches, and sets.new.basis
+# re-binds plan-basis-new.md 675afa35 -> ae837eaf; on the working tree over 77dfa0f9eb2bf4ffb76f4209ad3c040425f46562
+# (base e32cf89482d329f2fa68a6f8e29467e007615cc5; the read r1 wording fix to plan-basis-new.md)
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 509 9330c7814977f51aff990d37e3e135af2dcfe9076ee9e706483ea07a30dbdec2
+with    519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+constant 519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+added 10 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-control-read-1/dispositions.txt  2a4d3683  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt  e13b65aa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json  646450be  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md  ae837eaf  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-rerun.md  6bac06ea  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261217/class-verdict.json  a2bfeb1f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=10 mismatch_from_package=10 missed=0 extra=0 mismatch_from_elsewhere=0
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-run-20261217>
+without 517 4a037c1bd8dad6d579a2b0e3ad7f2cc93a3b0475aa33cd80731af563eb7ab88a
+with    519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+constant 519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+added 2 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261215/fetch-20261216T034144Z/s.out  eab1bbf0  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out  a6a5d9a9  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-run-20261217>
+rc=1 pinned_tracked=2 mismatch_from_package=2 missed=0 extra=0 mismatch_from_elsewhere=0
+The inventory (519 rows, aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf) less the 3 added rows (ll5d-launch-run-20261217/class-verdict.json a2bfeb1f, fetch-20261216T034144Z/s.out eab1bbf0, fetch-20261217T182611Z/s.out a6a5d9a9), with plan-basis-new.md at its old 675afa35, has 516 rows and digest 6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355 = main's constant: 516 + 3 = 519, 1 repointed.

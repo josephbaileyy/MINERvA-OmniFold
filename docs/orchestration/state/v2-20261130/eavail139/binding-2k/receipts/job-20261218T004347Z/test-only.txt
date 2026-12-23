@@ -1,0 +1,1 @@
+sbatch: Job 63390003 to start at 2026-12-18T12:07:25 a using 128 processors on nodes nid001028 in partition gpu_ss11

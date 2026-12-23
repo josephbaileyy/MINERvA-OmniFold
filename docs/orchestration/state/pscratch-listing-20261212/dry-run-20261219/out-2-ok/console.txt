@@ -1,0 +1,23 @@
+local start 2026-12-19T20:45:54Z token=ACK-COV2D-NSDELDRY2-20261219T204418Z mode=dry(hard-coded)
+nsdel-dry host=login27 utc=2026-12-19T20:45:57Z
+== squeue (record only)
+== squeue rc 0
+== shipped 246976df7156bbcfc5ec44390ba0a1bd9993d31797fd2e4b2a842839ea2697e4 0174fda4c1829bf62c9f527e95024bf6fc01ce2cdf23c9e2afc753da362034c9 16d948980c7854fd5ac9a35f4f41f008686d57893f34f64a6233d83936ab0a0e fcd85e9f87259b3140a7d96519d6294467432fdf745b15031010ebef78e1b84c
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.87TiB |    20.00TiB |          89.3% |      8.94M |      10.00M |          89.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== showquota rc 0
+== nersc_delete --dry rc 0
+== file stdout
+IyBuZXJzY19kZWxldGUuc2ggbGlzdF9zaGEyNTY9MDE3NGZkYTRjMTgyOWJmNjJjOWY1MjdlOTUwMjRiZjZmYzAxY2UyY2RmMjNjOWUyYWZjNzUzZGEzNjIwMzRjOSBrZWVwX3NoYTI1Nj0xNmQ5NDg5ODBjNzg1NGZkNWFjOWEzNWY0ZjQxZjAwODY4NmQ1Nzg5M2YzNGY2NGE2MjMzZDgzOTM2YWIwYTBlIGtlZXBzPTMxIHBhdGhzPTEwIGRyeT0xIHV0Yz0yMDI2LTEyLTE5VDIwOjQ1OjU4WgpwYXRoCWJlZm9yZV9ieXRlcwliZWZvcmVfaW5vZGVzCXJlc3VsdAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lbnNlbWJsZS1tcy1zbW9rZS0yMDI2MTIxMgk0MzY2OTY4NzQzCTc1MjU4CXdvdWxkLWRlbGV0ZQovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lYXYxMzktZjAtcGFja3Ntb2tlLTIwMjYxMjE4VDE1NDI0MVoJMjU3MDY2Njg1Mwk2MjExNAl3b3VsZC1kZWxldGUKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZS13aXRuZXNzLTIwMjYxMjE1LWRlcGxveQkyMzc3MDQ0NTcxCTU3MTIyCXdvdWxkLWRlbGV0ZQovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lLXdpdG5lc3MtMjAyNjEyMTUJMjgxNTEJMTAJd291bGQtZGVsZXRlCi9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2Utd2l0bmVzcy0yMDI2MTIxNS1zdGFnZQk0MzYyCTMJd291bGQtZGVsZXRlCi9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2ZkLTFiLWEyMS1jdmRlbm9tMi0yMDI2MTEwMy9kZXBsb3kJMTE1OTg4MjE1MQkyMDUyMQl3b3VsZC1kZWxldGUKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZmQtMWItYTIxLWJpbm5pbmctMjAyNjExMDMvZGVwbG95CTExNjAwODIzNDkJMjA1MjMJd291bGQtZGVsZXRlCi9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2ZkLTFiLWEyMS1iaW5uaW5nMi0yMDI2MTEwMy9kZXBsb3kJMTE2MDE1MjQzNAkyMDUzMAl3b3VsZC1kZWxldGUKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZW5zZW1ibGUtYXJyYXlzYS1sYXRlcmFsczEzOS0yMDI2MTIxOFQwOTM2MzRaCTI1NjQxMTU5MDYJNjE2OTMJd291bGQtZGVsZXRlCi9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2Vuc2VtYmxlLWRlYnVnLWxsNWQtbmV3LTIwMjYxMjE4VDA3NDEyNFoJMTAwMzQ2MDM2CTIxNzkJd291bGQtZGVsZXRlCg==
+== end stdout
+== file stderr
+
+== end stderr
+== absent-after OK
+== end
+connect rc 0; local end 2026-12-19T20:47:02Z

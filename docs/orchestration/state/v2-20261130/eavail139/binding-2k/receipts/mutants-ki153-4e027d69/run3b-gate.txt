@@ -1,0 +1,4 @@
+ARMED 2026-12-18T23:03:52Z slots rows=613 ok=DIR-OK-KI153-5-RUN3B
+START head=4e027d69dc1feaba422088a88edd03811c919f6e pid=1730584 lstart=Fri Dec 18 23:03:52 2026 utc=2026-12-18T23:03:53Z timeout=15847s
+END head=4e027d69dc1feaba422088a88edd03811c919f6e pid=1730584 rc=0 PEAK_RSS_KB=198236 utc=2026-12-18T23:12:07Z summary=mutants: 1/1 killed; clone clean after: True
+tree after: 0 changes

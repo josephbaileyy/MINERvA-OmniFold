@@ -1,0 +1,93 @@
+## 1. Fail-Open Analysis (R01–R12)
+
+* **BLOCKER — R12 fails open on invalid, cross-mode, and manifest-inconsistent verdicts** ([t0_readout.py:256-262](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L256-L262)):
+  * Line 257 sets `expect_rc = "0" if verdict == pass_verdict else "3" if verdict == "INCOMPLETE" else "4"`. Any arbitrary string (e.g., `""`, `"BOGUS"`) or cross-mode verdict (e.g., `"PASS"` under `--kind full`, `"T0-READ"` under `--kind smoke`) passes R12 whenever `READOUT` is `"4"`, producing a committed record with `outcome = "RETURNS-TO-DIRECTOR"` and exit `8` instead of refusing.
+  * Line 260 checks `man.get("verdict") != "BUILT"` only when `verdict == pass_verdict`. By contrast, `manifest_gate` in [fs4_readout.py.lines-250-275-and-350-489.at-M.txt:6-14](file:///home/agent/.tf4/t0ro-read1/packet/producers/fs4_readout.py.lines-250-275-and-350-489.at-M.txt#L6-L14) (orig `:353-361`) enforces that `man["verdict"] == "INCOMPLETE"` always yields `ro["verdict"] == "INCOMPLETE"` (`rc = 3`), any other `man["verdict"] != "BUILT"` yields `"STOP"` (`rc = 4`), and `man["verdict"] == "BUILT"` never yields `"INCOMPLETE"`. Currently, `man["verdict"] == "INCOMPLETE"` with `ro["verdict"] == "UNINFORMATIVE"` (`READOUT = "4"`), or `man["verdict"] == "BUILT"` with `ro["verdict"] == "INCOMPLETE"` (`READOUT = "3"`), passes R12 and reaches a record.
+
+* **MINOR — R03 set comprehension hides post-rename collisions in `tar-list.txt`** ([t0_readout.py:68,153-161](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L68)):
+  * Line 154 checks `len(set(members)) != len(members)` before renaming, and line 157 builds `want` as a `set`. If `tar-list.txt` lists both `foo.out` and `foo.out.txt` (which [connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt:52](file:///home/agent/.tf4/t0ro-read1/packet/producers/connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt#L52), orig `:390`, explicitly rejects), `want` collapses them to a single `root/foo.out.txt` and `want == have` passes.
+
+* **MINOR — R03/R05/R06 do not enforce the fixed-list pattern under `root/` outside `node-k/`** ([t0_readout.py:157-195](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L157-L195)):
+  * Unlike [connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt:39-42](file:///home/agent/.tf4/t0ro-read1/packet/producers/connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt#L39-L42) (orig `:377-380`), `t0_readout.py` does not restrict `tar-list.txt` entries to `MRE`. Extra files/directories under `root/` that are listed in `tar-list.txt` and counted in `pass-check.txt`—such as `root/log-smoke/STOP` in a `full` receipt, `root/log-<kind>/other_dir/x.end`, a regular file `root/log-smoke/node-2`, or `root/fs4_t0_<kind>_<other_job>.out.txt`—pass R01–R12.
+
+* **MINOR — Non-standard JSON (`NaN`/`Infinity`) accepted and re-emitted** ([t0_readout.py:130,270-272,347](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L130)):
+  * `json.loads(raw)` allows `NaN`/`Infinity`/`-Infinity` by default, and `json.dumps(rec, ...)` writes invalid RFC 8259 JSON (`NaN`/`Infinity`) into `first-results-<kind>-<job>.txt`.
+
+* **NIT — Minor R02/R03/R08/R11 leniencies**:
+  * R02/R03 ([t0_readout.py:146-156](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L146-L156)) allow `fetch_said=0 tar_members=0` with an empty `tar-list.txt` (unlike [connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt:37](file:///home/agent/.tf4/t0ro-read1/packet/producers/connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt#L37), orig `:375`), though R04 still refuses on missing `DONE`.
+  * R03/R08 ([t0_readout.py:153,163,227](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L153)) use `str.splitlines()`, accepting CRLF (`\r\n`) or Unicode line separators (`\x85`, `\u2028`, `\u2029`) and stripping trailing `\r` in `tar-list.txt`, `root-renames.txt`, and `SHA256SUMS`; `SUMS_LINE` ([t0_readout.py:69](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L69)) also permits `runs/../x.npz`.
+  * R11 ([t0_readout.py:250](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L250)) checks `.endswith(f"read/fs4-manifest-{kind}.json")` without requiring a `/` boundary, though `sha256(man_raw)` still pins the manifest bytes.
+
+* **Other checked areas (no fail-open found)**:
+  * **Symlinks**: R01 ([t0_readout.py:96-97](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L96-L97)) requires `typ == "blob"` and `mode in ("100644", "100755")`, rejecting git symlinks (`120000`) and submodules (`160000`), and `git ls-tree ... -- rel/` returns nothing if a parent directory in the tree is a symlink.
+  * **Stamps on wrong node & duplicate IDs**: R04 ([t0_readout.py:172-177](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L172-L177)) verifies uniqueness and exact equivalence of `queue_rows` vs shards (+ `smoke.tsv` for `full`); R07 ([t0_readout.py:198-215](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L198-L215)) checks exact per-node `.start`/`.end` membership, `STAMP_RE` format, and `end > start`.
+  * **Full `DONE` = 117 rows**: Consistent with [sbatch_fs4_t0.sh.at-M.txt:43,175-180](file:///home/agent/.tf4/t0ro-read1/packet/producers/sbatch_fs4_t0.sh.at-M.txt#L43) and [fetch_t0.sh.at-ccdfc32b.txt:39](file:///home/agent/.tf4/t0ro-read1/packet/producers/fetch_t0.sh.at-ccdfc32b.txt#L39) (which fetches only `log-full/`, not `log-smoke/`).
+  * **Code binding**: R10 and R11 ([t0_readout.py:238,242,252](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L238)) verify `code_sha256` against `fs4_manifest.py` and `fs4_readout.py` archived at `M`.
+
+---
+
+## 2. Producer Ties
+
+* **MINOR — `repair_at_T0` subkeys cannot be verified from the packet's `producers/` excerpt**:
+  * [t0_readout.py:292-295](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L292-L295) reads `all_153`, `union_22`, `J85_J107_supported_11`, `s5e_worst_12`, `criterion`, and each group's `n`, `max`, `median`, and `zero_denominator` from `ro["repair_at_T0"]`.
+  * [README.md:97](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/README.md#L97) cites `repair_contrast` `:334-350`, and [fs4_readout.py.lines-250-275-and-350-489.at-M.txt:27,105](file:///home/agent/.tf4/t0ro-read1/packet/producers/fs4_readout.py.lines-250-275-and-350-489.at-M.txt#L27) calls `repair_contrast(...)` at orig `:428`, but lines `334-349` are omitted from the excerpt (it jumps from `:275` to `:350`). Thus those nested key names are unsupported by the excerpt provided.
+  * (Also, [README.md:80](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/README.md#L80) cites `login_t0.sh:184,198`, which is not in `producers/`, though `fs4_t0_${KIND}_$JOB.out` -> `.out.txt` is supported by [fetch_t0.sh.at-ccdfc32b.txt:40](file:///home/agent/.tf4/t0ro-read1/packet/producers/fetch_t0.sh.at-ccdfc32b.txt#L40) and [connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt:50-54](file:///home/agent/.tf4/t0ro-read1/packet/producers/connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt#L50-L54).)
+
+* **All other read fields match their producers**:
+  * `pass-check.txt`, `fetch-rc.txt`, `tar-list.txt`, `root-renames.txt`, and `+.txt` renames match [connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt:21,34,36,48-55](file:///home/agent/.tf4/t0ro-read1/packet/producers/connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt#L21) and [reprice_t0_full.py.lines-1-200.txt:93](file:///home/agent/.tf4/t0ro-read1/packet/producers/reprice_t0_full.py.lines-1-200.txt#L93).
+  * `DONE`, `STOP`, `FAILED`, `SHA256SUMS`, `READOUT`, `env.log`, `readout.log`, `truth-control.json`, and `.end` match [sbatch_fs4_t0.sh.at-M.txt:80-108,118-138,157,169-188](file:///home/agent/.tf4/t0ro-read1/packet/producers/sbatch_fs4_t0.sh.at-M.txt#L80-L108) and [fetch_t0.sh.at-ccdfc32b.txt:37-40](file:///home/agent/.tf4/t0ro-read1/packet/producers/fetch_t0.sh.at-ccdfc32b.txt#L37-L40).
+  * `.start` and `node-k/STOP` match [estimator_stability_probe.py.lines-499-506-and-578-606.at-M.txt:14-36](file:///home/agent/.tf4/t0ro-read1/packet/producers/estimator_stability_probe.py.lines-499-506-and-578-606.at-M.txt#L14-L36) and [reprice_t0_full.py.lines-1-200.txt:92](file:///home/agent/.tf4/t0ro-read1/packet/producers/reprice_t0_full.py.lines-1-200.txt#L92).
+  * Manifest (`schema`, `mode`, `verdict`, `code_sha256`) matches [fs4_manifest.py.lines-525-572.at-M.txt:5-6,40-43](file:///home/agent/.tf4/t0ro-read1/packet/producers/fs4_manifest.py.lines-525-572.at-M.txt#L5-L6).
+  * Readout (`schema`, `mode`, `manifest`, `code_sha256`, `verdict`, `why`, `checks`, `families`, `families_not_credited`, `g3b`, `t0b0_informativeness`, `functional_names`, `b_bkg`, `s_control`, `pins`, `label`) matches [fs4_readout.py.lines-250-275-and-350-489.at-M.txt:17-25,30-43,74-78,97-110,119,129,141-145](file:///home/agent/.tf4/t0ro-read1/packet/producers/fs4_readout.py.lines-250-275-and-350-489.at-M.txt#L17-L25).
+  * **NIT**: When `fs4_readout.py` returns `"INVALID"` early at [fs4_readout.py.lines-250-275-and-350-489.at-M.txt:37-43](file:///home/agent/.tf4/t0ro-read1/packet/producers/fs4_readout.py.lines-250-275-and-350-489.at-M.txt#L37-L43), it omits `g3b`, `t0b0_informativeness`, `b_bkg`, `repair_at_T0`, `s_control`, and `functional_names`; [t0_readout.py:283-298](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L283-L298) synthesizes null/empty subfields for them anyway.
+
+---
+
+## 3. Uncaught Crashes (Traceback, Exit 1 Instead of `REFUSED:` Exit 3)
+
+All of the following occur inside `build(...)` ([t0_readout.py:302-322,343](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L302-L322)) before `sys.stdout.write` ([t0_readout.py:349](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L349)) and before `--write` ([t0_readout.py:366](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L366)), so **they are fail-closed in effect** (no record written, nothing on stdout), though they exit `1` with a traceback rather than `REFUSED:` with exit `3`.
+
+* **MAJOR — Non-UTF-8 committed filename under receipt path** ([t0_readout.py:88](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L88)):
+  * `r.stdout.decode()` raises `UnicodeDecodeError` if any filename under `rel/` at `HEAD` contains non-UTF-8 bytes.
+
+* **MAJOR — Truthy non-dict `ro["manifest"]` in R11** ([t0_readout.py:249-250](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L249-L250)):
+  * `mref = ro.get("manifest") or {}` followed by `mref.get(...)` raises `AttributeError` if `ro["manifest"]` is e.g. `[1]`, `"str"`, `123`, or `true`.
+
+* **MINOR — Unvalidated JSON field types in `results()` and `abs_summary()`** ([t0_readout.py:269-271,277-298](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L269-L271)):
+  * `ro.get("checks") or {}`, `ro.get("g3b") or {}`, `g.get("committed_fd_stab_control") or {}`, `ro.get("t0b0_informativeness") or {}`, `ro.get("b_bkg") or {}`, `ro.get("repair_at_T0") or {}`, `rc.get(v) or {}`, and `ro.get("s_control") or {}` raise `AttributeError` on truthy non-dicts.
+  * `abs_summary(bb.get(c) or [])` ([t0_readout.py:270](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L270)) and `len(ro.get("functional_names") or [])` ([t0_readout.py:298](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L298)) raise `TypeError` on truthy non-iterables (e.g., `int`/`bool`).
+
+* **NIT — `--write` to a missing `--out-dir`** ([t0_readout.py:349,366](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L349)):
+  * Prints the record to stdout at line 349, then raises `FileNotFoundError` at `open(target, "x")` (no file written).
+
+---
+
+## 4. Tests and Mutants
+
+* **Refusals R01–R12 coverage**:
+  * Every refusal code `R01`–`R12` is asserted by at least one test in [test_t0_readout.py](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/test_t0_readout.py):
+    * `R01`: lines `327-331`, `361-364`
+    * `R02`: lines `311-317`
+    * `R03`: lines `319-325`, `333-338`
+    * `R04`: lines `290-301`, `303-306`, `308-309`, `340-359`
+    * `R05`: lines `260-265`
+    * `R06`: lines `242-247`, `285-288`
+    * `R07`: lines `249-258`, `268-275`, `277-283`
+    * `R08`: lines `366-375`
+    * `R09`: lines `377-379`
+    * `R10`: lines `381-392`
+    * `R11`: lines `393-405`
+    * `R12`: lines `407-414`
+
+* **Equivalence and kill quality in `mutants_t0_readout.py`**:
+  * None of the 30 mutants in [mutants_t0_readout.py:31-97](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/mutants_t0_readout.py#L31-L97) are equivalent; each matches a unique `old` site in `t0_readout.py`, produces valid Python syntax, and fails at least one test in `test_t0_readout.py`. (Note: `R07a` and `R07b` fail the targeted `self.refused(..., "R07")` tests partly via uncaught `TypeError`/`ValueError` crashes returning exit `1` instead of `3`, which is still a real test failure.)
+  * **MINOR — Mutant runner treats any non-zero exit as `KILLED`** ([mutants_t0_readout.py:136-138](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/mutants_t0_readout.py#L136-L138)):
+    * For baseline runs (`not fname`), lines `125-135` verify `Ran N tests` matches `countTestCases()` and `OK` appears on stderr. For mutant runs (`fname` set), lines `136-138` classify any `t.returncode != 0` (except `TimeoutExpired`) as `KILLED`, without checking that `unittest` actually ran and reported a `FAIL:`/`ERROR:`. Thus an environment/harness crash during a mutant run would be miscounted as `KILLED`.
+
+---
+
+## 5. `b_bkg_summary_by_this_driver`
+
+* `b_bkg_summary_by_this_driver` is descriptive only and **cannot change `rec["outcome"]` or the exit code in any valid path**: [t0_readout.py:269-272,289-290](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L269-L272) writes it only into `rec["results"]`, while [t0_readout.py:321-322](file:///home/agent/.tf4/t0ro-read1/packet/pkg/t0-readout-20261217/t0_readout.py#L321-L322) derives both `rec["outcome"]` and the return code solely from `ro["verdict"] == c["pass_verdict"]` (`RC_OK` = `0`, `RC_OUTCOME` = `8`). (Only a malformed truthy non-iterable `b_bkg.T0R`/`b_bkg.T0B0` causes a `TypeError` crash in `abs_summary`, as noted in §3.)
+
+VERDICT: FAIL

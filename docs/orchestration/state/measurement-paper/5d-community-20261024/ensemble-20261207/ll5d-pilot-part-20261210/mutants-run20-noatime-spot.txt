@@ -1,0 +1,71 @@
+noatime spot mutants, run on the hub VM by vm_campaign.sh (label noatime-spot2-0025; the first run, noatime-spot-2347 at 17bcf049, killed 15/16 and S1 survived; the S1 test was then added).
+Each mutant is one exact substitution in a copy checkout on the VM, applied only if it occurs once; killed = the named suite fails.
+CAP = nd-unfolding/tests/test_ens_capture_refree.py + test_ens_capture.py; PP = test_pilot_part.py -k Record.
+
+start=2026-12-12T00:25:23Z host=omnifold-hub sha=a4cbe697891df6999ff8644e7bac382f3c2d8e06
+baseline {'CAP': 0, 'PP': 0}
+N1 recheck plain killed
+N2 C-INPUT plain killed
+N3 normalization plain killed
+N4 ratio plain killed
+N5 census plain killed
+N6 Linux refusal dropped killed
+N7 flag dropped killed
+N8 read_bytes plain killed
+N9 fd not closed killed
+N10 sha256 helper plain killed
+S1 load_tables order check dropped killed
+S2 order >= killed
+S3 table step before the waves killed
+S4 failed table step ignored killed
+S5 run_waves skips the order check killed
+S6 no table step without a later wave killed
+end=2026-12-12T00:27:43Z secs=140 rc=0
+
+== the runner (python3 -c on the VM) ==
+import subprocess, sys
+from pathlib import Path
+E = Path("nd-unfolding/ensemble/ens_capture.py")
+P = Path("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/run_pilot_part.py")
+CAP = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider",
+       "nd-unfolding/tests/test_ens_capture_refree.py", "nd-unfolding/tests/test_ens_capture.py"]
+PP = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-k", "Record",
+      str(P.parent / "test_pilot_part.py")]
+MUT = [
+ ("N1 recheck plain", E, CAP, "if sha256_file_noatime(path) != want:", "if ec.sha256_file(path) != want:"),
+ ("N2 C-INPUT plain", E, CAP, 'if sha256_file_noatime(path) != entry["sha256"]:', 'if ec.sha256_file(path) != entry["sha256"]:'),
+ ("N3 normalization plain", E, CAP, "    with open_noatime(npz) as fh:              # a shared input: never a plain read (LL5D re-smoke 3)\n        return ec.normalization_of_npz(fh, pin)", "    return ec.normalization_of_npz(npz, pin)"),
+ ("N4 ratio plain", E, CAP, "raw = read_bytes_noatime(ratio)", "raw = ratio.read_bytes()"),
+ ("N5 census plain", E, CAP, "got = sha256_file_noatime(q)", "got = ec.sha256_file(q)"),
+ ("N6 Linux refusal dropped", E, CAP, "    if NEED_NOATIME and not NOATIME:\n", "    if False:\n"),
+ ("N7 flag dropped", E, CAP, "fd = os.open(p, os.O_RDONLY | NOATIME)", "fd = os.open(p, os.O_RDONLY)"),
+ ("N8 read_bytes plain", E, CAP, "    with open_noatime(p) as fh:\n        return fh.read()", "    return Path(p).read_bytes()"),
+ ("N9 fd not closed", E, CAP, "        os.close(fd)\n        raise", "        raise"),
+ ("N10 sha256 helper plain", E, CAP, "    with open_noatime(p) as fh:\n        for b in iter", '    with open(p, "rb") as fh:\n        for b in iter'),
+ ("S1 load_tables order check dropped", P, PP, "    guarded_order(attempts)\n    with_table", "    with_table"),
+ ("S2 order >=", P, PP, 'not x["wave"] > max(waves)', 'not x["wave"] >= max(waves)'),
+ ("S3 table step before the waves", P, PP, "if after_guarded is not None and wave > last_guarded:", "if after_guarded is not None:"),
+ ("S4 failed table step ignored", P, PP, "            if not step():\n                return False\n", "            step()\n"),
+ ("S5 run_waves skips the order check", P, PP, "    last_guarded = guarded_order(attempts)\n", '    last_guarded = max([0] + [x["wave"] for x in attempts if x.get("writer") == rll.WRITER])\n'),
+ ("S6 no table step without a later wave", P, PP, "    if after_guarded is not None and not after_guarded():\n        return False\n    return ok\n", "    return ok\n"),
+]
+def rc(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).returncode
+base = {"CAP": rc(CAP), "PP": rc(PP)}
+print("baseline", base, flush=True)
+if any(base.values()):
+    sys.exit(2)
+bad = 0
+for name, f, cmd, a, b in MUT:
+    s = f.read_text()
+    n = s.count(a)
+    if n != 1:
+        print(name, "NOT APPLIED", n, flush=True); bad = 1; continue
+    f.write_text(s.replace(a, b))
+    try:
+        r = rc(cmd)
+    finally:
+        f.write_text(s)
+    print(name, "killed" if r else "SURVIVED", flush=True)
+    bad |= (r == 0)
+sys.exit(bad)

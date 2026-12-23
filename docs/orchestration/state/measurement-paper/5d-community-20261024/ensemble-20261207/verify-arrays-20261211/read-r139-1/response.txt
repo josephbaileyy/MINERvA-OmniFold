@@ -1,0 +1,51 @@
+ibu-chi's dispositions of read r139-1 (codex-school gpt-6.2-sol high, 2026-12-18T19:46-19:50Z, verdict NOT GO-READY,
+4 BLOCKER / 4 MAJOR / 2 MINOR) on the roster-139 verify rev at db26117596c65dde2207d1be80e210923fee1e9a. Fixed at the
+read-1 fix head (the commit that adds this file); each fix has a test that fails without it and a mutant.
+
+BLOCKER 1 (permit not atomic, not bound to the verifier; PASS with zero admissions): FIXED.
+  - GIT_PHASE: the permit is open only while the roster verifier's main runs (set and cleared around call(ver.main)),
+    so neither the loading window nor class_manifest's main can use it. The redundant `not LOADING` term is dropped
+    (the phase opens after loading). Test test_a_launch_before_the_verifier_runs_is_refused (class_manifest launches
+    the exact argv: blocked, nothing admitted); mutants git-launch-outside-the-verifier-phase, git-phase-never-opened.
+  - The first attempt appends GIT_SEEN before any lookup; GIT_ADMITTED holds the admitted one. Mutant
+    git-seen-after-the-checks (killed by the second-launch case).
+  - git_confirmed(): a roster-keyed PASS needs exactly one admitted launch and exactly one recorded run with an rc
+    (exit factor 2). Test test_a_verifier_that_passes_without_the_launch_is_not_a_pass; mutant git-confirmed-dropped.
+  - Threads: the callees are single-threaded; with the permit closed on the first attempt (before lookups), two
+    concurrent attempts cannot both be admitted (the second sees GIT_SEEN, or the GIL-ordered append wins).
+BLOCKER 2 (audited values can differ from what executes): PARTLY FIXED, residuals stated.
+  - sys.addaudithook is a refused event, so no later hook can rewrite the audited argv (test case "an audit hook added
+    first"; mutant refused-event-dropped:sys.addaudithook).
+  - argv elements and executable must be plain str (type(x) is str) (test case "an argv of str subclasses"; mutant
+    git-argv-type-unchecked).
+  - Residual, in the README and docstring: preexec_fn is not in the audit event; a binary replaced at the pinned path
+    between pin and exec. The verifier (bound bytes) passes no preexec_fn; PATH is the pinned git's directory only.
+BLOCKER 3 (_posixsubprocess.fork_exec emits no event): NOT FIXED, residual stated. This is a property of every guard
+  mode since 2026-12-11 (pre-existing, not added by this rev); the callees are bound bytes and neither calls it.
+  Written into the README residuals so no reader assumes otherwise.
+BLOCKER 4 (inherited GIT_* redirects git): FIXED. git_setup refuses any inherited GIT_* variable (exit 2, before any
+  callee), and the hook requires the GIT_* variables to be exactly the guard's three at the launch (git_env_exact).
+  Tests test_an_inherited_git_variable_refuses_before_any_callee (7 variables) and the "GIT_INDEX_FILE / GIT_DIR set
+  after setup" launch cases; mutants git-inherited-env-admitted, git-env-exact-loose.
+MAJOR 5 (config the check misses): FIXED for the named routes. A leading BOM refuses; any `worktree` key refuses; a
+  .git/commondir or .git/config.worktree refuses. Test test_a_clone_config_the_guard_cannot_fully_read_refuses (5
+  cases); mutants git-config-bom-admitted, git-config-worktree-dropped, git-names-refusal-dropped.
+MAJOR 6 (snapshot fields; stat/hash race): FIXED in part. The snapshot adds .git/config and .git/HEAD sha256, and each
+  file's stat and bytes come from one O_NOFOLLOW descriptor. Test cases "the config bytes", "the HEAD bytes"; mutants
+  git-clone-config-dropped, git-clone-head-dropped. Residual (README): other refs and the work tree are not snapshotted
+  (ls-files -s -z with GIT_OPTIONAL_LOCKS=0 writes neither); a transient change restored before the after-snapshot.
+MAJOR 7 (best-effort rollback; pair written before the pin check): FIXED for the ordering: the hook checks the roster
+  pins before writing either manifest (test test_a_roster_pin_refusal_writes_no_manifest; mutant CM-pins-after-write).
+  Residual (README): a failed unlink or a kill between creates can leave a file; under the guard that is a NOT PASS.
+MAJOR 8 (login SUPPORTED gates out the five classes): NO CHANGE IN THIS REV, by design: the README states it is each
+  class's own rollout step after its table and landing; now also in the README residual paragraph.
+MINOR 9 (pin readers differ): FIXED. The guard refuses symlinked or non-regular preflight/table files and a non-object
+  table (controlled refusal, no traceback); both readers require string digests and refuse empty or `.` segments.
+  Tests: test_a_table_that_is_not_an_object_or_is_a_symlink_refuses; new bad-table cases ("./", "//", a JSON-number
+  digest) in the guard and the hook tests. Mutants roster-pins-symlink-followed, roster-pins-table-object-unchecked,
+  roster-pins-parts-dropped, roster-pins-sha-type-unchecked, CM-roster-parts-dropped, CM-roster-sha-type.
+MINOR 10 (tests): FIXED where named. The argv case edits token 15 (the roster path), not 14 (its flag); each bad-table
+  case asserts its own reason; the missing cases above are added. The write/close tests assert cleanup (the injected
+  error is the test's own fake; its message is not the point).
+Also: CM-139-verifier-print (arrays-a) had gone stale in the main merge (main's class tuple is now ROSTER_CLASSES);
+re-anchored to the hook's ROSTER_CLASSES universes139 entry, killed.

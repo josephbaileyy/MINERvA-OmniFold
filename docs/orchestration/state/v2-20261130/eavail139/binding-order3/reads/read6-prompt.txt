@@ -1,0 +1,17 @@
+You are the second reader for a narrow DELTA read of a Slurm job package ("order 3", rev 7). Read only the files in this directory. You may not run anything on a cluster. Report findings; do not edit files.
+
+Background (verified facts, with evidence in this directory):
+- Rev 6's job failed. diag-STOP-LINES.txt and diag-job.out.txt show "[STOP] root rc=1 on .../code/135/nuwro_to_flat_5d.C -> cnull_p1.root" and "the UPS step (rc=4 ...)". diag-cnull_p1.log.txt shows the UPS ROOT (v6_22_08d, an SL7 build run on SLES15) could not load libTree.so because "libssl.so.10: cannot open shared object file".
+- Cause: the job script sets GENIE_COMPAT=$NEW/env/genie_compat, a directory it has just created empty. setup_nuwro.sh.txt (lines 30-38) adds only libxxhash.so.0 there and puts the dir first on LD_LIBRARY_PATH. The SL6 shims libssl.so.10 and libcrypto.so.10 are created only by setup_genie.sh (setup_genie.sh.lines40-75.txt), in $HOME/.genie_compatlibs, which earlier successful runs used by default.
+- pg_pins.compat_libs.json is the project's audited record of that shim directory: each library's real target and sha256. n2-job.sh.lines25-40.txt is another package that checks the same pins.
+- rev7.diff is the full change from rev 6 (2e6cc2ae) to rev 7 (9e0de522), excluding a generated manifest. eav139_order3.sbatch.at-rev7.txt is the whole job script at rev 7. Placeholders __ROOT__, __M__ and __INPUTS_SHA__ are filled by the connect before upload. ORDER3-BINDING.md section 14 (in the diff) is the author's account, including a sweep of other packages.
+
+Questions (answer each one, citing file:line):
+1. Does rev 7 close the failure? After shim(), will the UPS ROOT find libssl.so.10 and libcrypto.so.10? Check the link targets and pins against pg_pins.compat_libs.json, the order relative to sourcing setup_nuwro.sh (which empties then rebuilds LD_LIBRARY_PATH), and that both later sources of setup_nuwro.sh (the probe and the UPS step) use the same GENIE_COMPAT.
+2. shim(): can a wrong, missing, linked or pre-existing library pass? Is the sha check fail-closed (e.g. an unreadable file, an empty sha256sum output)? Is linking the pcre names only when their targets exist the right reading of setup_genie.sh, and can it hide a needed library?
+3. The env probe: can it pass when the real C-NULL root call would fail the same way? Consider root's rc, the grep patterns, the exact marker line, the macro text written by printf (quoting and escaping in bash single quotes, and the C string), root's working directory, and whether it runs before any staging work. Does its exit code (3) and message fit the job's STOP conventions?
+4. Do the new tests assert behaviour rather than wording, and would they fail on rev 6's script? Look at the SBatch tests added in rev7.diff (the stub runs of the section, the pin checks against pg_pins.json and setup_genie.sh, the ordering test). Does each of the 11 new mutants target a test that kills it?
+5. The job root moved to eav139-order3-20261215. Is any reference stale, inconsistent or unsafe in the diff (connects, generator, tests, section 14)?
+6. Anything in rev 7 that is a NEW defect. Do not re-litigate rev-6 design outside the diff.
+
+Output format: a numbered findings list. Each finding gets a severity (BLOCKER / MAJOR / MINOR / NOTE), file:line, the concrete failure scenario, and a suggested fix. Then a one-line verdict: "RESULT: GO" (no BLOCKER/MAJOR) or "RESULT: NO-GO". Keep it under 900 words.

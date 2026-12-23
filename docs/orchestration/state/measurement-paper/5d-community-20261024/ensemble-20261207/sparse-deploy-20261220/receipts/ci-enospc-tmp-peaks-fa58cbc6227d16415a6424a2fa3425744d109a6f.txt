@@ -1,0 +1,8 @@
+# CI ENOSPC diagnosis for #2465 (runs 50695536889 attempts 1-2): TMPDIR peaks, private TMPDIR sampled by du -s -BM every 2 s
+# BEFORE at 6da4fcea
+test_final_c SparseDeploy class alone: 3918M at tearDownClass (8 whole-login runs, ~0.9 GB each, removed only at class end)
+test_sparse_deploy.py whole suite: peak 5717M, 32 OK (Spans deploys removed only at class end)
+# AFTER at fa58cbc6227d16415a6424a2fa3425744d109a6f (each deploy removed by addCleanup when its test ends)
+test_final_c.py whole suite: peak 894M, left 1M, 108 OK (81 s)
+test_sparse_deploy.py whole suite: peak 1239M, left 1M, 32 OK (127 s)
+mutants_sparse --check OK 16; make_final_c --check OK

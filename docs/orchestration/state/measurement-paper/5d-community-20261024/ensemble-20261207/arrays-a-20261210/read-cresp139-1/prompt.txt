@@ -1,0 +1,56 @@
+READ-ONLY: never create, edit or delete any file anywhere; you may run read-only commands (cat, grep, python3 -B on the packet files) inside this directory only. Write your whole report to stdout.
+
+You are the adversarial second reader, round 1, of a NEW class `cresp139` in the (A) arrays launch package
+(docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/). It is
+C_resp's DEF 139 array: all 11 of C_resp's frozen-roster rows (mp1s1_<variant>_b-_j-), each re-run at producer
+c1cba7bf on NERSC by the frozen wrapper at DEF 139 and checked by C-BIND (bit-for-bit) against its eavail139 U-B 2e
+product (job 63090886) in place on pscratch, through a committed DEF 139 roster (tables/rosters/cresp-139.tsv). It
+reuses the package's earlier class cresp135 (C_resp's DEF 135 validation, read twice already) wherever it can.
+This is the first read of a launch package's class: HIGH effort.
+
+In this directory (a git archive of head dcf39b1c plus extracts):
+- delta.diff: everything the branch adds over main 8dddd1e0 (without the two regenerated script diffs).
+- The full package at dcf39b1c (README.md section "The class: cresp139", make_arrays_a_tables.py build_cresp139 and
+  ub_*, run_arrays_a.py cbind_roster_139 / per_member_tables / table_specs / table_step / first_table / debug_gate /
+  member_budget_s, class_manifest_arrays_a.py per_member_tables and VALIDATION_MEMBERS, check_packing_arrays_a.py,
+  login/connect/sbatch/fetch scripts, fill_arrays_a_pins.py, plan.json classes.cresp139, tables/arrays-a-cresp139.json,
+  tables/attempts-cresp139/, tables/rosters/cresp-139.tsv, tests/ and tests/mutants_arrays_a.py CR139_MUTANTS).
+- The U-B inputs the generator reads: v2-20261130/eavail139/binding-u1/config-ub-lane{1..7}.json,
+  EAVAIL139-BINDING-U1.md, and receipts/fetch-20261213-ub/ (rc, sacct, STOP-LINES, evidence and sums per lane,
+  npz.manifest.txt, out/lane<N>/out/steps.json, verdict/VERDICT.txt).
+- RELEASE-MANIFEST.tsv (the frozen roster), measurement-paper/phase1/mp1/mp1_s1_tables.py (the MP-1 S1 unfold line),
+  ENSEMBLE-DECLARATION.md, the frozen pilot generator/driver (pilot-20261208/), the FROZEN wrapper
+  nd-unfolding/ensemble/ensemble_data.py + ensemble_common.py, class-verifier-20261209/class_verify_roster139.py.
+- ref135-metas.json: the `meta` of each of the 11 committed 135 references (the generator takes each member's code set
+  from it). s5p_truths-c1cba7bf-vs-4e4b4f56.diff: the one code-record file where the producer and U-B's executed
+  deploy differ (README "Producer").
+
+Check, with file:line evidence:
+1. Validity: is C-BIND of these 11 members, at producer c1cba7bf, against U-B's 2e products through the committed 139
+   roster, a sound DEF 139 reproduction of C_resp? Does each generated argv (attempts-cresp139/*/argv.json) reproduce
+   the MP-1 S1 line exactly apart from staged paths and --out, and equal U-B's 2e argv? Is the s5p_truths difference
+   really outside what the product depends on (the MP-1 S1 line, truth nominal; the recorded code set)? Are all 11
+   central data unfolds (--pairs=-:-), so outside KNOWN_ISSUES 113?
+2. Pins: does every digest the class uses come from the committed U-B fetch, and does the generator refuse when the
+   fetch is not a PASS on every lane (rc, sacct, STOP lines, evidence, sums), when the manifest or a steps.json is not
+   at its pin, or when a member's reference/background is not its lane's rc-0 output at the manifest digest?
+   Lane-to-variant mapping: does anything allow a member to take another lane's product?
+3. The roster and C-BIND: cbind_roster_139 and the wrapper's DEF 139 C-ANCHOR path in ensemble_data.py: can a member
+   pass against a reference that is not its roster row, or a roster that is not the committed one? Does the wrapper
+   actually accept --definition 139 with --roster/--reference for C_resp (a s5p_numerics data class), and does C-PINS
+   hold?
+4. Per-dump tables: per_member_tables, table_specs, table_step (debug builds only its member's), first_table and the
+   hook's per_member_tables, debug_gate's table_steps check. Can a member run against another member's table, a
+   table not built from its own dump, or a stale table? Is the census/fence/blinding scan (check_reads) still covering
+   every table step's cmd?
+5. Reads: the class is a census class like cresp135; trace preflight, debug, first, main, repeat for the 22 reads.
+6. Gates: the class through login (PRODUCER line, NAME_RE c39, TAG), connect, sbatch, fetch, fill pins (the table
+   BOUND), check_packing (tag, debug name), the plan (member budget 1,292 s from U-B lane 5's longest 2e step, 3 tasks,
+   2.667 node-h held, cap 3.0), class_manifest (CERTIFIED line, no verifier command: is the verdict complete: C-BIND
+   + C-REPEAT for all 11, the fixed member set at the 139 digests?). Any place still listing only the old classes?
+7. Tests and mutants: does each CR139 mutant name a behaviour a test really kills? Any important gate without one?
+   Were the 34 retargeted older mutants retargeted faithfully (same intent)?
+8. Anything else that would let a wrong result pass or a correct run fail.
+
+Report BLOCKER / MAJOR / MINOR / NIT with file:line, scenario, fix. You may run the tests if the sandbox allows
+(temp-file creation may fail read-only; say so rather than guess). End with GO-READY or NOT GO-READY.

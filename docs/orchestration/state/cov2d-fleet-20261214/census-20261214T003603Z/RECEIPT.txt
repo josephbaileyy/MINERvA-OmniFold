@@ -1,0 +1,42 @@
+cov2d fleet census: the empty-registry receipt (2026-12-14)
+
+WHAT: a read-only route-A census of josephrb's NERSC jobs, run from omni-fleet by the fleet cov2d lane before any fleet window.
+WHY: the NERSC-lane move to omni-fleet (plan ~/director-tools/hub/nersc-lane-move-plan-20261214.md b.2, ratified by the director).
+  The laptop's ~/.cov2d ledger is not reachable, so the fleet cov2d lane starts a NEW ledger. This receipt shows that no josephrb job
+  was live when that ledger started. The fleet ledger's GENESIS row cites census.txt by sha.
+GO: DIR-GO-COV2D-CENSUS-20261214 (director, 2026-12-14): run cov2d_census.sh ONCE at sha256
+  9a0a1d4d7d40f7f421e20b386434af81b3621ec5487f85bce393b5f2a24a4b93. Run once, rc 0.
+
+RESULT (census.txt, last lines of the tool's stdout):
+  CENSUS COUNTS: squeue_rows=0 sacct_rows=16 sacct_nonterminal=0
+  CENSUS EMPTY: no live job of josephrb (squeue 0 rows; all 16 sacct rows since 2026-12-12 terminal)
+  NERSC side: host=login32, NERSC date -u 2026-12-14T00:36:07Z, user=josephrb; local run 00:36:03Z-00:36:08Z, connect rc 0.
+  Both header lines are recorded verbatim, the squeue header (JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT)
+  and the sacct header (JobID|...|Elapsed).
+  NOTE: sacct Submit/Start/End are NERSC-local time (America/Los_Angeles, PST = UTC-8). For example, RS5 submit 11:43:29 PST =
+  19:43:29Z, which matches the cov2d record "submit 19:43:30Z".
+  The window starts at 2026-12-12T00:00:00 (NERSC local). squeue has no date window: it lists every queued or running job.
+
+FILES (sha256):
+  census.txt             88a114702567a2e3ff03e4898c3c22fc3319e2ebcb75aff89facd25e67cef4ab  the tool's output, as written by the run
+  cov2d_census.sh        9a0a1d4d7d40f7f421e20b386434af81b3621ec5487f85bce393b5f2a24a4b93  the tool (Linux port of status/cov2d_status.sh
+                                                                                           fe885dbd; no token; refuses if a window lock exists)
+  test_cov2d_census.sh   3979d14b8672192039c53c8da29fb09d0785f505bcefcb8fcfecec1c8a836328  planted-case test (34 cases)
+  test-out.txt           085ded46a3dc7bbae1e4132bfd61e55efa1211da5b8ee197fea35d8b3c9b17bf  RESULT pass=34 fail=0
+  run_mutants_census.py  7951745b8446c87c649f3be9257c491c139ce97610e4f67beacb5281f3aec1bb  13 one-gate mutants
+  mutants-out.txt        553342be8f3a3c26f38243471a4d5f600a78cc5ed012526abd871dc9a7038e19  MUTANTS killed=13/13
+
+EXIT CODES: 0 = read OK and no live job; 4 = read OK and a live or unknown-state job (fail closed); 3 = failed read (ssh rc!=0,
+  empty output, census header missing/duplicated/malformed, sections not exactly squeue,rc,sacct,rc,end, a query rc!=0, a header
+  line not exactly the expected one, a malformed sacct row, the local wall hit). A failed read is never read as "no jobs".
+  2 = refused before the connect.
+
+EQUIVALENT MUTANT (not in run_mutants_census.py): the local-wall gate (`grep -q '^LOCAL WALL' ... && fail`). The wall kill makes
+  the connect rc 143, which the ssh rc gate already catches. It stays in as belt-and-braces.
+  The first mutant pass had 3 survivors: 2 were test gaps (an extra malformed census line; a section after the end marker), and a
+  case was added for each. The third is this equivalent one.
+RESIDUAL (stated before the run): the exact header strings came from Slurm's documented column names, not a live capture. A
+  mismatch would have failed closed (rc 3). The run matched both.
+
+NOT DONE HERE: no window, no guard, no submit/cancel/fetch. Everything else NERSC still needs its own director GO, plus the rebuilt
+  fleet guard (rev 12 + rev13/R3/ENSDCM/R4 deltas, mutant check + E08 second read) before the first fleet window.

@@ -1,0 +1,37 @@
+#!/bin/bash
+# Follow-up mutant chain at H2 for F0 producers PR #2282. H2 = 149162e1 + main merged + the C5/P7 gates tests
+# (patch 79004f88) + the R7 launch test (patch 5bb96e9e) + KNOWN_ISSUES 150 FIXED; F0 code files unchanged.
+# gates FULL (161) at H2, then launch --only 18: the 17 the 149162e1 run's 08:30:11Z STOP left unrun + R7 (its survivor).
+# Connect ran full at 149162e1 (slot 2, driver 46a7ab46): connect bytes are equal at H and H2. Needs ops slot GO.
+# Changes from 149162e1/chain.sh (c1ddfea3): TREE CHANGED exits 3 (director, DIR-OK-F0-CONNECT-PARALLEL note);
+# launch takes --only; no connect step.
+set -u
+H=94b3de677332fd0f6ff76d19faf8f39bb86ecd66
+ONLY=V2-fetch-not-ancestor,V3-fetch-not-blob,N2-plan-hold-free,N3-plan-sha-unchecked,N4-plan-coverage-free,M1-argv-from-file,M2-umask,E1-second-submit-pw,E2-second-submit-sacct,J1-jobs-tsv-row-not-position,R11-qos-gpu-prefix-optional,R12-features-any,R13-features-twice,G1-postfetch-any-n,O1-plan-asserts-optional,LG1-no-log-line,LG2-lost-reply-not-logged,R7-cpu-leg-takes-cpu-qos
+O=/home/agent/eav139-notes/mut/H2-followup; LOG=$O/slot.log
+F0=/home/agent/wt-eav139/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213
+PY=/home/agent/miniconda3/bin/python3
+echo "CHAIN start $(date -u +%FT%TZ) pid=$$" >> "$LOG"
+for which in gates launch; do
+  case $which in
+    gates)   D=$F0/gates;  CMD=(mutants_f0_gates.py);                       T=7200 ;;
+    launch)  D=$F0/launch; CMD=(tests/mutants_f0_launch.py --only "$ONLY"); T=10800 ;;
+  esac
+  cd "$D" || { echo "ABORT $which: no dir $D" >> "$LOG"; exit 2; }
+  [ "$(git rev-parse HEAD)" = "$H" ] && [ -z "$(git status --porcelain)" ] \
+    || { echo "ABORT $which: HEAD is not $H or the tree is dirty $(date -u +%FT%TZ)" >> "$LOG"; exit 2; }
+  echo "CENSUS $which $(date -u +%FT%TZ): [$(pgrep -fa '[m]utants_f0_|[t]est_f0_' | grep -v "^$$ " | cut -c1-160 | tr '\n' ';')]" >> "$LOG"
+  echo "START $which head=$H $(date -u +%FT%TZ) nice=19 BLAS=1 stop=${T}s" >> "$LOG"
+  TMPDIR=/home/agent/.t-eav139 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    timeout "$T" nice -n 19 "$PY" -I "${CMD[@]}" > "$O/$which-run.txt" 2>&1
+  rc=$?
+  echo "END $which head=$H $(date -u +%FT%TZ) rc=$rc last=[$(tail -n 1 "$O/$which-run.txt")]" >> "$LOG"
+  case $rc in 0|1) ;; *) echo "ABORT chain after $which rc=$rc: not a full run $(date -u +%FT%TZ)" >> "$LOG"
+                         echo "CHAIN done $(date -u +%FT%TZ) ABORTED" >> "$LOG"; exit 2 ;; esac
+done
+if [ "$(git -C "$F0" rev-parse HEAD)" = "$H" ] && [ -z "$(git -C "$F0" status --porcelain)" ]; then
+  echo "TREE clean at $H after the run" >> "$LOG"
+else
+  echo "TREE CHANGED during the run: VOID" >> "$LOG"; echo "CHAIN done $(date -u +%FT%TZ) VOID" >> "$LOG"; exit 3
+fi
+echo "CHAIN done $(date -u +%FT%TZ)" >> "$LOG"

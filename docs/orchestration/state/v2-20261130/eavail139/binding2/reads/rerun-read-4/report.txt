@@ -1,0 +1,14 @@
+All Read 3 findings are closed or accurately recorded for the director’s explicit acceptance. No open findings remain in scope.
+
+| Read 3 finding | Disposition |
+|---|---|
+| MAJOR · Read 2 #1 · `SECTION-10.14.md:21` | **Accurate residual.** A concurrent same-account writer can replace the before receipt after the driver hashes it. The after step can accept the false baseline, allowing `RESULT ok` despite a metadata change. The section calls for explicit acceptance in the director’s GO. |
+| MINOR · Read 2 #3 · `SECTION-10.14.md:19,25` | **Accurate residual.** The section limits the directory guarantee to the time of the check. If a concurrent writer replaces `out/` with a symlink afterward, the receipt open can create a file in the linked directory. |
+| MINOR · Read 2 #5 · `SECTION-10.14.md:53,55`, `test_lstat_b2.py:66` | **Closed.** The spy now intercepts `io.open`, so an accidental `Path.read_bytes()` on the NPZ fails the test even on a `noatime` mount. The section accurately states the STOP coverage: the driver’s general test covers nonzero tool exits, and Read 3 checked both lstat refusal cases in memory. The rerun suite itself leaves top-level STOP coverage to the driver suite. |
+| MINOR · Inventory · `SECTION-10.14.md:49,52,61` | **Closed.** The packet has 13 `TestRerun` tests, 4 `TestMakeRerun` tests, 14 `test_lstat_b2` tests, and 23 new mutants (8 fill, 5 make, 10 lstat). The harness contains 307 earlier entries. The only two earlier anchors on the changed s8 line are `A1_FILL_S8_NOT_PINNED` and `RL_S8_DEMANDED`, consistent with 305 unchanged anchors. |
+
+Read 3’s other dispositions stand. Read 2 #2 remains closed because either a nonregular second sample or an identity mismatch exits 3 before receipt creation (`eavail139_lstat.py:52`). The release-row digest check (#4) remains closed (`SECTION-10.14.md:35`). The cap gate (#6) remains closed with the timeout-overrun residual recorded at about 9,585 node-s (`SECTION-10.14.md:38`). The release and diag disposition (#7) remains closed, with the shared source changes identified (`SECTION-10.14.md:43`).
+
+All packet checksums matched. The packet supports the inventory counts and identification of the two re-anchored entries. An independent comparison of all historical anchors, verification of the campaign receipts and connect digest, and regeneration of release and diag require files outside this packet.
+
+VERDICT: GO

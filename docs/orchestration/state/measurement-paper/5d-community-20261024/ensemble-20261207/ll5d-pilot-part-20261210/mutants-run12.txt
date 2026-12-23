@@ -1,0 +1,25 @@
+mutants run 12 (ens-build): the PW ruling's change-only mutant, against UsedWorkDirs (--tests UsedWorkDirs); ops-director 'SLOT GO ens-build'
+started 2026-12-11T10:07:04Z; clone git clone --shared; nice 19; BLAS=1; rc=3; ended 2026-12-11T10:07:06Z
+cmd: python3 -I -B mutants_pilot_part.py --clone <scratch>/mut-clone --head cf4d1344fdc9950444ba441456035cb77f8508d2 --tests UsedWorkDirs --only usedpw
+baseline head=cf4d1344fdc9950444ba441456035cb77f8508d2 tests=UsedWorkDirs rc=0 failed=[] seconds=1.4
+usedpw	INVALID	the generator refused (rc 1): REFUSED: work dir ['ensemble-ll5d-pilot-part-smoke-20261210'] already exists on pscratch or is shared by both modes	the smoke work dir restored to smoke 1's used PW (the director's PW ruling, 2026-12-11)
+mutants: 0 killed, 0 survived, 1 invalid, of 1
+
+second pass, same slot: usedpw is INVALID above because the generator's USED_PW refusal stops it before any test (the guard catches it at generation time); usedpwbypass also drops smoke 1 from USED_PW so the tests must catch it
+started 2026-12-11T10:10:11Z; rc=3; ended 2026-12-11T10:10:12Z
+cmd: python3 -I -B mutants_pilot_part.py --clone <scratch>/mut-clone --head 6721e2088856dea004bb0bf602b67830ad803316 --tests UsedWorkDirs --only usedpw,usedpwbypass
+baseline head=6721e2088856dea004bb0bf602b67830ad803316 tests=UsedWorkDirs rc=0 failed=[] seconds=0.7
+usedpw	INVALID	the generator refused (rc 1): REFUSED: work dir ['ensemble-ll5d-pilot-part-smoke-20261210'] already exists on pscratch or is shared by both modes	the smoke work dir restored to smoke 1's used PW (the director's PW ruling, 2026-12-11)
+usedpwbypass	INVALID	the generator refused (rc 1): _pilot_part.py", line 1142, in build
+    used = sorted({PW_SUBMIT, PW_SMOKE} & USED_PW)
+                  ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+TypeError: unsupported operand type(s) for &: 'set' and 'dict'	the old smoke work dir restored AND dropped from USED_PW, so the generator does not refuse it
+mutants: 0 killed, 0 survived, 2 invalid, of 2
+
+third pass, same slot: the second pass's usedpwbypass was INVALID by a mutant bug (its USED_PW became {}, a dict); fixed to keep a harmless entry
+started 2026-12-11T10:11:41Z; rc=3; ended 2026-12-11T10:11:55Z
+cmd: python3 -I -B mutants_pilot_part.py --clone <scratch>/mut-clone --head a5f52f00e5af7c5a258a83a2c4791eff98940ddf --tests UsedWorkDirs --only usedpw,usedpwbypass
+baseline head=a5f52f00e5af7c5a258a83a2c4791eff98940ddf tests=UsedWorkDirs rc=0 failed=[] seconds=0.8
+usedpw	INVALID	the generator refused (rc 1): REFUSED: work dir ['ensemble-ll5d-pilot-part-smoke-20261210'] already exists on pscratch or is shared by both modes	the smoke work dir restored to smoke 1's used PW (the director's PW ruling, 2026-12-11)
+usedpwbypass	KILLED	rc=1 by=test_no_mode_names_a_used_work_dir,test_the_generator_refuses_a_used_work_dir seconds=7.0	the old smoke work dir restored AND dropped from USED_PW, so the generator does not refuse it
+mutants: 1 killed, 0 survived, 1 invalid, of 2

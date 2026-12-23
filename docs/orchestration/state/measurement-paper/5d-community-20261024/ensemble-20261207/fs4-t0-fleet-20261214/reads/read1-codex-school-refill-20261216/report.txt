@@ -1,0 +1,20 @@
+Both submit commands request the ordered GPU account, constraint, flags, node counts, and time limits. Slurm gives those arguments precedence over the batch header. The login gate requires `m3246_g` and the exact mode-specific QOS, and full passes `gpu_regular` as `$6`. The generator constant names `c235a9d1`. [Slurm `sbatch` precedence](https://slurm.schedmd.com/sbatch.html#SECTION_INPUT-ENVIRONMENT-VARIABLES) · [NERSC Perlmutter job examples](https://docs.nersc.gov/systems/perlmutter/running-jobs/)
+
+| Severity | File:line | Failure scenario |
+|---|---|---|
+| BLOCKER | `sbatch_fs4_t0.sh:9`, `login_t0.sh:129` | `env -i` cleans the `sbatch` process, but `--export=ALL,HOME=...` implicitly enables Slurm’s `--get-user-env`, so a login-profile variable such as `PYTHONPATH` can reappear in the batch job. [Slurm export semantics](https://slurm.schedmd.com/sbatch.html#OPT_export) |
+| MAJOR | `login_t0.sh:134`, `login_t0.sh:140` | The gate ignores `scontrol`’s exit status and accepts a missing `Features` field. In a Bash probe, matching output followed by `scontrol` exit 1 still produced `SUBMITTED`, and omitting the field produced `SUBMITTED … Features=`. |
+| MAJOR | `login_t0.sh:145` | A QOS mismatch followed by `scancel` exit 1 still prints `cancelled`, even though the job may remain queued or running. |
+| MAJOR | `login_t0.sh:129`, `login_t0.sh:134`, `login_t0.sh:145` | If the launcher leaves `SLURM_CLUSTERS` set, the clean `sbatch` can submit locally while `scontrol` and `scancel` query another cluster, rejecting a correct submission and leaving it queued. [Slurm `scontrol` environment](https://slurm.schedmd.com/scontrol.html#SECTION_ENVIRONMENT-VARIABLES) · [Slurm `scancel` environment](https://slurm.schedmd.com/scancel.html#SECTION_ENVIRONMENT-VARIABLES) |
+| MAJOR | `sbatch_fs4_t0.sh:63` | A QOS change after login verification can pass the compute-side gate. Smoke accepts `debug_preempt`, and full accepts `gpu_regular_1`. The supplied case accepts both ordered GPU values as well. |
+| MAJOR | `test_t0_fleet.py:696`, `test_t0_fleet.py:899` | The stub captures the submit environment only, so the batch-side leak passes. The smoke assertions also allow a non-`SLURM*` leak such as `SBATCH_RESERVATION` if `-i` is removed. |
+| MAJOR | `test_t0_fleet.py:972` | A regression that skips `scancel` only for full still passes the wrong-QOS tests if the script exits 5 and prints `cancelled`. Smoke verifies the actual cancellation argument. |
+| MINOR | `test_t0_fleet.py:712`, `test_t0_fleet.py:893` | Hard-coding `Features=gpu` passes the visible smoke assertion because the fixture always supplies `gpu`. The full success test checks only the start of the receipt. |
+| MINOR | `login_t0.sh:6`, `login_t0.sh:34`, `sbatch_fs4_t0.sh:12` | The login comments credit `SB` with the QOS override, which comes from each call’s `-q`, and point to sibling line 275, where the supplied numbering shows `JOB=`. The batch comment describes smoke using header defaults even when launched through the GPU wrapper. |
+| MINOR | `mutants_t0_fleet.py:157` | `smokeqos` says “any debug form,” but its replacement still rejects `debug_preempt` and `gpu_debug_1`. |
+
+The changed mutant anchors each appear once in the supplied code. The visible assertions should kill the listed mutations, including `lanesenv` for removing the explicit assignment and `scancel` for removing cancellation in both modes.
+
+The excerpts allowed shell probes of `submit()` and the batch QOS case. They did not include enough to run the full test or mutation suite, verify the pin digest against the commit blob, check regenerated launcher hashes and GO receipts, or trace the later batch and `srun` environment. The live Perlmutter QOS readback and launcher environment remain unverified. No files were modified.
+
+VERDICT: FAIL

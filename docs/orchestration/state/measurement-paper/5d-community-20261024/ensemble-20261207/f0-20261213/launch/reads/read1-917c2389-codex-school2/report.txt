@@ -1,0 +1,87 @@
+I would hold the smoke. The live-job fence can admit an unexempted job, cancellation can reach another invocation’s jobs, and fetch can relay raw bytes from outside the run directory.
+
+This was a source review of the archive excerpt. I ran `bash -n` on the three scripts and verified the available SHA-256 pins. I used no network commands. The full pin check stops at the missing `render_power.py`, and the excerpt also lacks the tables and fixtures needed to rerun the suites. The mutation conclusions below come from reading the tests, mutation definitions, and saved receipts.
+
+### Q1 — FINDING · Fail-closed behavior
+
+- **The queue command can succeed with jobs filtered out.** `login_f0.sh:101–114` rejects several Slurm environment variables but inherits `SQUEUE_STATES`. With `SQUEUE_STATES=RUNNING` and an unexempted pending job, `squeue` can return success without the pending row. The smoke can reach `sbatch`. The same filtering can hide a pending F0 job from postfetch’s narrower queue check.
+- **Cancellation is armed during preparation.** `login_f0.sh:48–59,285–315` adds the CPU name to `NAMES` before validating the GPU line and before either submit. A GPU-line validation failure already reaches `scancel -u josephrb -n eav139_f0s_cpu`. If another invocation queued that name after this invocation’s queue check, cleanup can cancel its job.
+- **Several failures are ignored or masked.** A failing `date` leaves an empty timestamp and still reaches `mkdir` in `connect_f0.sh:257–258` and `login_f0.sh:106–133`. A blocked `remote-commands.txt` write still allows SSH if its stream redirects open (`connect_f0.sh:260–283`). `cut` masks an upstream hash status at `login_f0.sh:190,237,267`, and `mapfile` checks its own status at line 286. If `fill` emits valid argv and then exits nonzero, those argv can still reach `sbatch`. Postfetch also exits 0 with an unexamined tee result if tee forwards its output but fails to write `login.log` (`login_f0.sh:137,194–206`).
+- **Local writes precede approval checks.** On Linux, even a usage error can create snapshot directories because `connect_f0.sh:73–81` runs before mode, GO hash, token, and window validation. The launcher then creates the script snapshot before checking power, the held window, or the certificate (`connect_f0.sh:165–176,178–236`).
+
+The ordinary argument-to-command path is sound. The launcher checks mode, arity, `M`, `BANKV`, PW name, and exemption syntax before using those values in the remote command. The login checks its positional arguments before the queue queries and PW creation. I found no shell word-splitting injection through those validated arguments. `connect_f0.sh:113–146,272–276`, `login_f0.sh:84–103`.
+
+### Q2 — FINDING · Pins and bytes sent
+
+The archive’s `SL_SHA` and `SF_SHA` match the raw bytes of `login_f0.sh` and `fetch_f0.sh`. The two available BOUND targets and both rendered block source hashes also match. The copy-then-hash design protects against changes to the source checkout after the copy. [connect_f0.sh:107](/home/agent/lr-runs/read1-f0launch-20261214/pkt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/connect_f0.sh:107)
+
+- **The verified snapshot is reopened by pathname.** `connect_f0.sh:168–176` hashes `s.sh`, then line 276 opens that pathname again after the intervening gates. A same-UID process that replaces or rewrites the snapshot during that interval changes what SSH sends. The `0700` directory and exclusive creation protect the normal flow from other users and accidental overwrites.
+- **`--check` has two false-clean cases.** In a complete checkout, deleting `connect_f0.sh` skips its comparison entirely. Converting only `login_f0.sh` to CRLF lets `read_text()` normalize it before the comparison and hash, so `--check` can report `OK` while the runtime raw-byte pin refuses it. Ordinary BOUND, script-pin, and rendered-block drift is checked when the inputs are present. `fill_f0_launch_pins.py:49–65,68–85`.
+
+### Q3 — FINDING · EXEMPT fence
+
+- **A name prefix can pass as an exact match.** With queue row `777 other_lane extra RUNNING 1:00 1` and exemption `777:other_lane`, `read -r id name _` sees `other_lane` as the whole name. Job `777`, actually named `other_lane extra`, is exempted. The successful-but-filtered queue query in Q1 independently bypasses the fence. [login_f0.sh:111](/home/agent/lr-runs/read1-f0launch-20261214/pkt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/login_f0.sh:111)
+- **The non-smoke env check tests content rather than presence.** `EAV139_EXEMPT_JOBS=` passes in postfetch and fetch, although the requested contract refuses the variable in those modes. In smoke, empty or unset intentionally becomes `-`, which exempts zero jobs. A directly supplied empty wire argument is rejected. `connect_f0.sh:117,124–138`, `login_f0.sh:89–96`.
+
+For ordinary Slurm IDs and single-token names, the two formats agree. A base ID covers its tasks and the compact pending-array row. `999_3:name` leaves `999_4:name` fenced. The grammars reject extra spaces, commas in the env input, spaces on the wire, and `eav139_` entries. `connect_f0.sh:124–134`, `login_f0.sh:89–96,117–127`.
+
+### Q4 — FINDING · Blinding and data safety
+
+- **A stable filename can defeat the link check.** If `logs/report` is a plain file and `logs/report<newline>extra.out` is a symlink to an outside `.npz`, `plain()` checks `logs/report` because `read` stops at the newline. `show()` then hashes and cats the full pathname. The outside array reaches the launcher’s `s.out`. The same mismatch can bypass the hard-link check. [fetch_f0.sh:21](/home/agent/lr-runs/read1-f0launch-20261214/pkt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/fetch_f0.sh:21), `fetch_f0.sh:42–50`, `connect_f0.sh:272–276`.
+- **The content and manifest reads both have path races.** `show()` reopens the path after `plain()`. In the manifest, if a directory is replaced by an outside symlink after `find` lists `sub/file`, the leaf can still pass `-f` and `! -L`, and `sha256sum` follows the intermediate link. Link count also comes from the earlier `find` record. Even without a race, globbing `logs/*` through a symlinked `logs` directory can enumerate and print outside filenames as `SKIPPED`. `fetch_f0.sh:21–28,42–67`.
+- **The content allowlist is too broad.** A regular `logs/product.npz.bak` is dumped verbatim, as is any other non-`.npz` file matched by `logs/*`. Ordinary lowercase `.npz` products in the manifest get a digest below 64 MiB and size only at or above 64 MiB. A numeric `cpu.jobid` pointing to an unrelated job also causes fetch to relay that job’s accounting record. `fetch_f0.sh:25,31–50,52–71`.
+- **The launcher’s local blinding checks follow paths before inspecting them.** For example, a bound checkout path symlinked to a protected file is opened by `shasum` before a digest mismatch can reject it. The selected script is also copied before its pin is verified, with no link check on the source. The textual `.tape` matcher misses a component ending immediately before a single quote, as in `'/stage/.tape'`. `connect_f0.sh:170–176,237–252`.
+
+### Q5 — FINDING · Divergence from arrays-a
+
+`REPOROOT` is correct. Eight parent hops from `launch/` land at the archive root, matching `HERE.parents[7]` in the filler. I verified the shell path directly. `connect_f0.sh:40`, `fill_f0_launch_pins.py:21–23`.
+
+After accounting for F0’s modes, arguments, script pins, job names, walltimes, paths, and expected artifacts, the behavioral deltas are:
+
+| Area | Difference |
+|---|---|
+| Launcher hand-off | F0 adds exemption validation and comma serialization for smoke and refuses nonempty exemption values in the other modes. Arrays-a has no exemption hand-off. `connect_f0.sh:114–139`, `connect_arrays_a.sh:114–129`. |
+| Fetch content scope | Arrays-a’s top-level log patterns are `logs/*.out` and `logs/*.log`. F0 uses `logs/*`, so a misplaced regular `logs/product.npz.bak` is dumped only by F0. F0 also uses broad `rerun-*.json` and `manifest-*.tsv` artifact patterns, without requiring `cpu`, `gpu`, or the smoke member in the name. `fetch_f0.sh:48–50`, `fetch_arrays_a.sh:49–55`. |
+| Fetch reporting and traversal | F0 reports each absent job-ID file separately. It drops arrays-a’s JSON-driven member-log tails, malformed or missing record fallbacks, and member-name validation. That validation guarded paths derived from record contents. F0 removed the record-to-path traversal itself. `fetch_f0.sh:31–51`, `fetch_arrays_a.sh:31–41,56–91`. |
+| Blinding at use | The sibling launcher documents an at-use `run_pilot.check_blinding` check on every command and read. F0’s replacement checks path shape, recorded reads, and `prot.txt`. It has no general `.tape` component predicate at use. A receipt-listed, pinned `.tape` path under the stage root can pass `credit()` if the other checks pass. The sibling driver itself is outside the excerpt. `connect_arrays_a.sh:15–20`, `f0_gates.py:146–181,198–205,242–256`. |
+
+The sibling diff shows the same snapshot, power, portability, certificate, SSH, and manifest code. The newline link bypass and manifest race are inherited. The wider content glob is a F0 regression.
+
+### Q6 — FINDING · Tests and mutants
+
+Meaningful rejection paths with neither a test that drives the failure nor a mutant that removes the check include:
+
+| Script | Missing negative coverage |
+|---|---|
+| `connect_f0.sh` | Unsafe snapshot-directory ancestry, missing or nonexecutable SSH, power-predicate refusals, and missing or unreadable BOUND scan inputs. For example, no test makes a snapshot ancestor group-writable and verifies refusal before SSH. `connect_f0.sh:150–177,178–221,238–252`. |
+| `login_f0.sh` | `sacct` command failure, PW reservation failure, clone failure, `iris` and `lfs` command failures, and cancellation read-back with a job still queued. For example, the cancellation fake reports an empty queue, so a remaining live job never exercises `CANCEL FAILED`. `login_f0.sh:55–67,129–156,243–263`, `tests/test_f0_launch.py:85–116`. |
+| `fetch_f0.sh` | `sacct` nonzero status, checked hash/stat/cat failures in `show()`, and nonzero `find`, `sort`, or manifest-loop status. For example, no test makes `find` emit a record and then exit nonzero to check that fetch exits 3. `fetch_f0.sh:39–46,53–79`. |
+
+The survivor dispositions are consistent with the source, with one qualification about what counts as a kill:
+
+- **D3** was equivalent for acceptance. The new duplicate-row test rebinds the duplicate `SHA256SUMS`, so it reaches the intended gate. `D3-fold-reverted` still rejects but changes the STOP message, which fails the test. That is a diagnostic kill. **D4** also reaches a different STOP because the table hash cannot equal the two hash lines. `tests/test_f0_launch.py:294–302`, `tests/mutants_f0_launch.py:36–42`.
+- **P2** is a real behavior kill. A canned PASS with rc 3 gets through the mutant and violates the test’s rc-2 assertion. **S7** lets the wrong-account GPU argv reach submit, violating the expected pre-submit STOP. **S8** lets the CPU argv with the GPU job name reach submit, violating the same pre-submit requirement. `tests/test_f0_launch.py:205–208,304–313`, `tests/mutants_f0_launch.py:44,55–56`.
+- **Old X4** was equivalent for the reason in its disposition. **Current X4 is non-equivalent.** With `999_3:one_task` and queue row `999_4 one_task`, the mutant compares `999` to `999` and lets the smoke proceed. `test_a_task_entry_covers_that_task_only` expects STOP and zero submits. The saved 37/38 receipt is for old X4. `mutant-runs/20261214-1b1b9503/README.md:6–14`, `tests/mutants_f0_launch.py:66–67`, `tests/test_f0_launch.py:342–345`.
+
+**The current login mutant harness can report false kills.** It copies the launcher and changes the login without refreshing `SL_SHA`. `test_fill_check_is_clean` then fails on the stale pin even for a behaviorally equivalent login mutation. The runner counts any nonzero suite result as a kill. The older receipts report their own heads and supply no clean mutation result for the current archive. `tests/mutants_f0_launch.py:82–102,127–145`, `tests/test_f0_launch.py:48–52`, `fill_f0_launch_pins.py:73–83`.
+
+### Q7 — FINDING · Readiness for one smoke submission
+
+- **There is no single-submit interlock.** Two invocations using the same token can pass the window lookup and observe an empty queue before either submits. If they start in different UTC seconds, each reserves its own PW. Both can submit the pair, and either invocation’s name-based cleanup can affect the other. The job query also precedes the clone and full census, leaving time for a different lane’s job to arrive. `connect_f0.sh:223,265–283`, `login_f0.sh:111–133,155–159,233–235,311–325`.
+- **Read-back can certify an unexpected constraint.** If Slurm reports the correct account, name, time, QOS, and node count but a different `Features` value, the script prints it and can publish `SUBMITTED`. The submit argv has a pinned `-C`, and the read-back leaves a scheduler-side change undetected. `login_f0.sh:295–325`, `f0_gates.py:459–468`.
+- **Fleet paths and receipt containment are unresolved.** A listed Linux host with credentials only under `/home/agent` fails the cert gate because `CERT`, `KEY`, and `OUTROOT` retain `/Users/josephbailey/...`. The tests rewrite the environment-bound paths. Separately, a clean checkout can contain a committed symlink in a bank-verdict parent directory. `-f` and the leaf-only `! -L` then accept an outside file whose bytes match the supplied digest, despite the requirement for a committed regular receipt. `connect_f0.sh:27–38,62–81,226–236`, `tests/test_f0_connect.py:63–71`, `login_f0.sh:228–235`, `f0_gates.py:101–106,681–685`.
+
+The excerpt also cannot establish smoke’s documented producer prerequisite. The chosen smoke `M` must pin the regenerated table with a resolved `f0r4` commit. With `f0r4: null`, the driver correctly stops before submission. `gates/README.md:122–132,165–170`, `login_f0.sh:209–224`.
+
+### Findings ranked by severity
+
+1. **Critical — Fetch can transfer outside array bytes.** The newline filename bypass works on a stable tree. Path races and the widened log glob add exposure.
+2. **High — An unexempted live job can pass the fence.** Queue filtering, whitespace-truncated names, and the check-to-submit gap each defeat it.
+3. **High — Concurrent calls can double-submit and cross-cancel.** Cleanup is armed before submission and uses shared job names.
+4. **High — Blinding and receipt containment gaps.** Local scans follow unverified paths, and the at-use checks lack a general `.tape` fence.
+5. **Medium — Pin and audit failures can be missed.** Snapshot reopening, false-clean generation cases, and unchecked status or receipt writes weaken the evidence for what was sent and submitted.
+6. **Medium — Read-back and fleet readiness gaps.** A changed constraint can pass read-back, and the committed Linux launcher depends on laptop credential and output paths.
+7. **Medium — Mutation evidence overstates coverage at this head.** Stale launcher pins can kill login mutants independently of the behavior under test.
+8. **Low — Empty exemption variables pass in non-smoke modes.** An explicitly set empty value does not trigger the documented refusal.
+
+VERDICT: NO SIGN-OFF

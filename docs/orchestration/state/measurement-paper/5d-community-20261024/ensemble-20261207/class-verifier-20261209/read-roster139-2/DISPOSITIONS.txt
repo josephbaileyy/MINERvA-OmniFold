@@ -1,0 +1,43 @@
+Read 2 of class_verify_roster139.py (codex-school2, gpt-6.2-sol, high): NOT-READY. It is the LAST read for this PR
+(model-effort-policy E06). Each real-behaviour fail-open it found is fixed with a test and a mutant that test kills.
+No further read is run. The two disputed spec readings went to their owners (ens-build, ibu-chi) with defaults.
+
+NEW BLOCKER, the index lookup accepting another path or an unmerged entry: FIXED. read_tracked keeps only index
+  entries whose path is exactly the roster's relative path, requires exactly one, and requires stage 0, a regular
+  mode and these bytes' blob.
+  Test: test_the_index_entry_is_exactly_this_path_at_stage_0 (an index holding only rosters/refree.tsv/child; a lone
+  stage-1 entry). Mutants: R50 (the path filter), R64 (stage), R51 (mode), R9 (blob).
+
+NEW MAJOR, containment and open resolving different parents: FIXED. The roster is read with
+  ensemble_class_verify.read_inside from the checkout's one directory descriptor, with O_NOFOLLOW at every component
+  and a regular file only. It is never opened by its caller-given path.
+  Test: test_a_parent_swapped_to_a_symlink_after_the_containment_check_is_refused (rosters/ becomes a symlink to an
+  outside copy of identical bytes, after realpath placed the path inside). Mutant: R7 (read by the given path).
+  The containment check ("is not inside") now only names the error. A path outside the checkout cannot be read
+  either way. So its former mutant R52 is retired, and R53 too (the regular-file check is read_inside's, killed in the
+  release suite as V45).
+
+NEW MAJOR, the baseline inheriting CLASSVER_MUTANT: FIXED. run() drops any inherited CLASSVER_MUTANT and sets it for
+  mutant runs only. Test: test_the_runner_never_gates_the_baseline (the parent environment carries the flag; the
+  baseline's subprocess environments do not, every mutant's do).
+
+OPEN in (1), the witness-specific run-record hash: FIXED. Test: test_the_witness_run_record_is_read_at_its_digest.
+  Mutant: R65 (the witness's run record read without its digest).
+OPEN in (1), the product-digest one-run mutant: ADDED as R66, killed by
+  test_the_one_run_check_covers_each_digest_and_the_identity.
+OPEN in (1), the item-1 default comparison on the built-in roster: ADDED.
+  test_the_release_default_on_its_own_roster_behaves_the_same runs the release CLI with its own pinned roster (no
+  shim) on an empty laterals manifest, plain and with this module imported. It requires the same exit code, stdout,
+  stderr and report bytes, exit 3, the pinned roster sha and 10 missing. It is skipped only in a mutant mirror, which
+  holds no release roster.
+
+MINOR, the synthetic producer_argv keeping main/r3's --out: FIXED. Each member's and witness's effective argv has its
+  own attempt's --out. The real-roster end-to-end test asserts that only --out moves.
+
+DISAGREE on BLOCKER 2 (one witness per main task) and MAJOR 3 (attempt main/task-<k>/<stem>, rejected_attempts "-"):
+  spec readings, not code defects. Both readings are defensible from the spec text: item 6 says "REPEATS UNCHANGED"
+  and describes the producer's layout, and item 3 says manifest/2 "unchanged" with the hook's row values. Asked of the
+  spec owner (ens-build) and the row-form owner (ibu-chi), 2026-12-12. Default, in force at this head: the release
+  C-REPEAT (every node and writer covered) and the release manifest form. If either owner wants the stricter rule, it
+  is added in the 139 mode with a test and a mutant.
+AGREE (reader) on MAJOR 4b: no argv recompute.

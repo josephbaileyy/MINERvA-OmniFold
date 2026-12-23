@@ -1,0 +1,18 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=bf2a074e9719a46b12abac1f1ecbfc08c97d10d81d49fcefed9d99d90174b663 utc=2026-12-17T14:05:06Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/353305178026/scratchpad/t0full/read6pkt (manifest bf2a074e9719a46b12abac1f1ecbfc08c97d10d81d49fcefed9d99d90174b663) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/353305178026/scratchpad/t0full/read6pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/reads/read6-codex-school-a2-fix2-20261217/last.md You are re-reviewing a second round of fixes to a bash login script that a launcher sends to a NERSC (Perlmutter) login
+node. The previous HIGH review (read5_report.txt) found the first fix UNSAFE; read5_dispositions.txt says how each finding
+was fixed. Also changed, by the project director's ruling: showquota is now read as combined stdout+stderr (2>&1), the
+form every committed receipt shows, under strict rules (one contiguous table, nothing table-shaped outside it).
+Files are excerpts: current script slices with line numbers (login_*.sh.txt) and the fix diffs (*.read5fix.diff.txt).
+Gates: (1) submit(): after one sbatch, the job is kept only if scontrol exits 0, its stdout parses (printable ASCII,
+each of JobId/JobName/Account/QOS/NumNodes/TimeLimit/Features exactly once) and the values match; otherwise scancel and
+STOP 5. (2) quota_ok: used + NEED <= 90% of quota for space AND inodes on the single pscratch row, used one display unit
+up and quota one down, exact arithmetic; FAIL CLOSED (STOP 6, before any sbatch) on anything unreadable or ambiguous.
+The embedded Python runs on /usr/bin/python3 (assume 3.6+).
+For each read-5 finding say CLOSED or OPEN (with a concrete failing input). Then look for NEW defects in this round:
+the table-block logic (index bounds, empty rows, lines outside the table, interleaved stderr), the readback parser and
+its bash plumbing (sed on the parser output, empty values, exit statuses, bash -e), the percent band, and whether the
+tests and mutants in the diffs would catch each defect. Also say whether reading showquota 2>&1 can let a wrong pscratch
+figure through. Report BLOCKER / MAJOR / MINOR with file:line, a concrete failing input, and a fix. End with one line:
+SAFE or UNSAFE.

@@ -1,0 +1,12 @@
+# KI 127 login-fix spot run (ens-build, ops GO, omni-fleet Linux): mutants_scripts.py on a temporary detached worktree
+# at head 4c9fab8b9abb3676e8f38eb7a5ddb4fc2e59650d (removed after); timeout -k 30 600, nice 19, BLAS=1; miniconda python3.
+# argv: mutants_scripts.py <copy> L-tee-dies-on-TERM L-no-term-trap. Pre-run baseline-only: live tree and temp worktree
+# both 'Ran 52 tests ... OK', 0 skips (power-predicate skips 0).
+START 2026-12-15T11:23:56Z head=4c9fab8b9abb3676e8f38eb7a5ddb4fc2e59650d
+mutants rc=0
+BASELINE PASS
+KILLED L-no-term-trap [ll5d_login.sh, Login]: FAIL: test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so (__main__.Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so)
+KILLED L-tee-dies-on-TERM [ll5d_login.sh, Login]: FAIL: test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so (__main__.Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so)
+killed 2 of 2
+worktree removed
+END 2026-12-15T11:24:58Z head=4c9fab8b9abb3676e8f38eb7a5ddb4fc2e59650d rc=0

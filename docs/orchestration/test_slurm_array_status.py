@@ -75,10 +75,6 @@ class SlurmArrayStatusTests(unittest.TestCase):
         self.assertEqual(result["unknown_tasks"], [1])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class UnobservedIsNotActiveTests(unittest.TestCase):
     """BEN-323: `ACTIVE` was the ELSE of the classification, so a failure to observe
     rendered as a liveness claim. Leg F 56863958_[2-5] showed ACTIVE for >24 h after
@@ -164,3 +160,7 @@ class UnobservedIsNotActiveTests(unittest.TestCase):
         def run(command):
             return queue if command[0] == "squeue" else acct
         return run
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,12 @@
+binding 2 diag package: the local receipts (eav139), after the director's route (A) ruling (2026-12-10).
+Every file here was produced at head 28e7793a682e6a5a67cb5a3f90be0855bbb432c8 on lane/eav139-b2-diag, with the tree clean before and after (run-head.txt).
+Each run used miniconda python 3.12.2, nice 19, BLAS/OMP threads 1, and TMPDIR = a 0700 dir under DARWIN_USER_TEMP_DIR.
+- Suites (scratchpad diag-receipts.sh), 2026-12-11T02:27:31Z to 02:31:06Z, all rc 0:
+  - job 131, cexact 20, cexact_diag 1, closure 5, fill 82, refill 15, connect_code 8, connect 64.
+  - test_sbatch_b2 needs bash >= 4 (Linux CI), so it is not run on macOS.
+- fill_connect_b2.py check, for each of pilot, prod and diag (--s8 the binding's s8-records; prod and diag with --pilot-out receipts/pilot2-fetch-20261210T161657Z): REGEN OK and FILL-CHECK OK, rc 0.
+  - The diag check prints the cap: "diag cap: 3862 node-s spent + 2100 s limit <= 7848 s cap (1886 node-s would remain)".
+- Mutants (mutants_eavail139_b2.py, full run, no --only), 2026-12-11T01:32:25Z to 02:27:21Z:
+  - 248/248 killed, none INVALID; all 9 targets' controls rc 0 with no test not ok (mutants-b2.json.txt).
+  - This includes the 20 D_* diag mutants.
+  - An earlier full run at 8b7bb6eb scored 243/248 with 5 INVALID (3 anchors moved by the diag edit, 2 diag tests that raised ERROR); 28e7793a fixed them.

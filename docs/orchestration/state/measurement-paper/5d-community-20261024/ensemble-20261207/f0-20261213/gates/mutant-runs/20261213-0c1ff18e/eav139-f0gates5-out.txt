@@ -1,0 +1,6 @@
+start=2026-12-13T16:19:11Z host=omnifold-hub sha=39b0c2953be4b0153d6bdb26e61f92e596689537
+BASELINE rc=0 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+G15-json-nonnormal-ok KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+R4-renames-followed KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+MUTANTS killed=2/2 survivors=-
+end=2026-12-13T16:19:50Z secs=39 rc=0

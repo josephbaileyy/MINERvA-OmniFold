@@ -1,0 +1,17 @@
+PASS L1a M is 40 hex
+PASS L1b class 'universes' passes the login's class regex
+PASS L2a the login's bound block has 9 lines
+PASS L2b every bound blob at edee0c28745873af76a433ecb458b50cd41e8cc9 matches the login's block (sha256sum -c)
+PASS L3 copy_spec.py reads the universes row with stage root /pscratch/sd/j/josephrb (rc 0)
+PASS L4 S_tl_list=00:30:00 passes the login's TL regex
+PASS L4 S_tl_copy=02:00:00 passes the login's TL regex
+PASS L4 S_tl_hpss=02:00:00 passes the login's TL regex
+PASS L5 the job script is the bound one
+PASS J1 bound.sha256 lists exactly the job's 9 BOUND_NAMES
+PASS J2 every copy_spec line passes the job's safe-assignment regex (16 lines)
+PASS J3 the job's SPECS_SHA awk gives the specs' digest e4a3d479ac939f06c92c7ab4ec08506405ec81c998b0690ee13de92906e34946
+PASS J4 the list's row_of accepts the job's argv: specs fenced, walked, at the bound digest; row = layout/stage/root/receipts (2 skips, 453 pins)
+PASS J5 arrays-a: --root is --stage (/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z)
+PASS J6 the three receipts are clean paths under the stage
+PASS J7 the committed receipts (fetched bytes at the row's pins) parse: 175 members, 11 witnesses, every attempt <main|repeat>/task-N/<name>, 0 rejected
+PASS J8 no pin and no done marker lies under a pinned skip

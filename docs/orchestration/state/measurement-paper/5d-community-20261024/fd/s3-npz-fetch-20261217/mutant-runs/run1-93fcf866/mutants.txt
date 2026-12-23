@@ -1,0 +1,30 @@
+{
+ "schema": "s3-npz-fetch-mutation/1",
+ "head": "93fcf866e2e72f4e2097569f44c3e5614c20f80d",
+ "names": null,
+ "harness_sha256": "7735c46f2c174261c79c1fe1e6d6786a6ee228626f97f0bab4264b7c3f07a7c8",
+ "files": {
+  "s3_fetch.py": "0df48658c3fe025061bad397417c1f086b72564ec5ed55810c8925b4c15f879b",
+  "test_s3_fetch.py": "a78ffff9c2bb2edfe70424e09d98f9489dbca0f9bb212cc47015d0443938e062",
+  "s3_unpack.py": "1d5fc9ff2ae20920bb392a8c0b9d4ac18a431d8be8cd1fc502c1ed6d3f39bdd6",
+  "connect_s3_fetch.sh": "9e2d4e73a47bb9b7146049bb9cb5258380e8e9b1d7ad034335367ceaf36bc49d",
+  "make_s3_fetch.py": "d09f8ad11fd098c0ac83b4a57eb6dba56191a64e22f6c23491525c9b9ae32316"
+ },
+ "baseline": {
+  "test_s3_fetch.py": {
+   "rc": 1,
+   "tests": 86,
+   "not_ok": [
+    "test_check_passes_on_the_committed_launcher",
+    "test_check_refuses_drift_crlf_and_mode"
+   ],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 86 tests in 14.626s",
+    "",
+    "FAILED (failures=2)"
+   ]
+  }
+ },
+ "mutants": []
+}

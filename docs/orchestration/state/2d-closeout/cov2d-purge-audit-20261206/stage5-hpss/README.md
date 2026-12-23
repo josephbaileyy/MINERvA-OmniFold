@@ -102,3 +102,5 @@ refused.
 
   `fence-trial-c5398758.txt` holds its trial at main `c5398758` (CLEAR) and three planted copies (each NOT CLEAR). At
   launch it runs at M, with `fence_run2remove.py` for the removal rule.
+
+CLOSED 2026-12-19 (DIR D01 sweep e1cc7882): laptop-only; refuses on the fleet at pmset; it reads the NERSC cert, so never port it as is. Revival = a new fleet rev with a check-only against the real window.lock first.

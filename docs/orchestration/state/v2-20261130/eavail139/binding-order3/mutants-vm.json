@@ -1,0 +1,508 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "7acb448ac0416a7f5b8827240a66bd3c9637ddeb",
+ "harness_sha256": "9ede3792990b82d043bf7c6c417e6e60ca622a008e775940fc8c84eb58d14129",
+ "targets": [
+  "stage",
+  "build",
+  "label",
+  "sbatch"
+ ],
+ "files": {
+  "eav139_order3_stage.sh": "2125f93e02a62cdaaa38210501450c772a2d016fa39d1e0156f043d48a85fdc1",
+  "test_eav139_order3_stage.py": "4c23475e5eb43e8af15258f03a10c6319eb9f6cdc92507a859333f34d20c4a4a",
+  "eav139_order3_build.py": "ab562922271df4ddc14a8b09c3a5b8d8ef4cf4f5ea5e8a66918bbd5a535af9e5",
+  "test_eav139_order3_build.py": "ab86543f6187bfbf3202913e37f6507ed93879fd26bd58a523c8177b8e40add2",
+  "../../../../../../3d-unfolding/genie/gen_to_xsec5d.py": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873",
+  "eav139_order3.sbatch": "a0c29f94ad421bf3e8f6c5cd6dde5e4c50b780d5b927922e04fd112ffccf4927"
+ },
+ "controls": {
+  "test_eav139_order3_build.py": {
+   "rc": 0,
+   "tests": 62,
+   "not_ok": [],
+   "tail": [
+    "Ran 62 tests in 5.515s",
+    "",
+    "OK"
+   ]
+  },
+  "test_eav139_order3_stage.py": {
+   "rc": 0,
+   "tests": 27,
+   "not_ok": [],
+   "tail": [
+    "Ran 27 tests in 4.760s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "stage",
+   "name": "TAR_SHA_OFF",
+   "test": "test_a_wrong_tar_digest_stops_before_extracting",
+   "verdict": "killed",
+   "why": "test_a_wrong_tar_digest_stops_before_extracting FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "MEMBER_LINK_OFF",
+   "test": "test_a_link_member_anywhere_stops",
+   "verdict": "killed",
+   "why": "test_a_link_member_anywhere_stops FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "MEMBER_DOTDOT_OFF",
+   "test": "test_a_dotdot_member_stops",
+   "verdict": "killed",
+   "why": "test_a_dotdot_member_stops FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "MEMBER_ABS_OFF",
+   "test": "test_an_absolute_member_stops",
+   "verdict": "killed",
+   "why": "test_an_absolute_member_stops FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "NAMED_MISSING_OFF",
+   "test": "test_a_named_member_absent_from_the_archive_stops",
+   "verdict": "killed",
+   "why": "test_a_named_member_absent_from_the_archive_stops FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "SUMS_OFF",
+   "test": "test_the_coreutils_member_check_alone",
+   "verdict": "killed",
+   "why": "test_the_coreutils_member_check_alone FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "LIST_SHA_OFF",
+   "test": "test_a_list_off_its_sha_stops",
+   "verdict": "killed",
+   "why": "test_a_list_off_its_sha_stops FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "LIST_PLAIN_OFF",
+   "test": "test_a_dotdot_list_entry_stops",
+   "verdict": "killed",
+   "why": "test_a_dotdot_list_entry_stops FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "LOGIN_OFF",
+   "test": "test_not_a_login_node_stops",
+   "verdict": "killed",
+   "why": "test_not_a_login_node_stops FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "ROOT_PATTERN_OFF",
+   "test": "test_a_root_outside_the_pattern_stops",
+   "verdict": "killed",
+   "why": "test_a_root_outside_the_pattern_stops FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "HSI_STDIN",
+   "test": "test_hsi_and_tar_never_read_the_script_from_stdin",
+   "verdict": "killed",
+   "why": "test_hsi_and_tar_never_read_the_script_from_stdin FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "REFS_NOATIME_OFF",
+   "test": "test_originals_keep_their_atime",
+   "verdict": "killed",
+   "why": "test_originals_keep_their_atime FAIL (+13 more)"
+  },
+  {
+   "target": "stage",
+   "name": "REFS_DIGEST_OFF",
+   "test": "test_a_missing_original_uses_a_fallback_with_the_digest",
+   "verdict": "killed",
+   "why": "test_a_missing_original_uses_a_fallback_with_the_digest FAIL (+1 more)"
+  },
+  {
+   "target": "stage",
+   "name": "REFS_GONE_OFF",
+   "test": "test_a_reference_with_no_good_copy_stops_before_hpss",
+   "verdict": "killed",
+   "why": "test_a_reference_with_no_good_copy_stops_before_hpss FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "REFS_LINK_OFF",
+   "test": "test_a_source_under_a_symlinked_dir_is_refused",
+   "verdict": "killed",
+   "why": "test_a_source_under_a_symlinked_dir_is_refused FAIL"
+  },
+  {
+   "target": "build",
+   "name": "GUARD_OFF",
+   "test": "test_an_original_is_refused_and_staged_a1_and_outside_files_open",
+   "verdict": "killed",
+   "why": "test_an_original_is_refused_and_staged_a1_and_outside_files_open FAIL (+4 more)"
+  },
+  {
+   "target": "build",
+   "name": "GUARD_NO_REALPATH",
+   "test": "test_a_symlink_inside_new_to_an_original_is_refused",
+   "verdict": "killed",
+   "why": "test_a_symlink_inside_new_to_an_original_is_refused FAIL"
+  },
+  {
+   "target": "build",
+   "name": "GUARD_A1_ALWAYS",
+   "test": "test_a1_is_allowed_only_when_named",
+   "verdict": "killed",
+   "why": "test_a1_is_allowed_only_when_named FAIL"
+  },
+  {
+   "target": "build",
+   "name": "EXEC_NO_GUARD",
+   "test": "test_exec_mode_runs_a_script_under_the_guard",
+   "verdict": "killed",
+   "why": "test_exec_mode_runs_a_script_under_the_guard FAIL"
+  },
+  {
+   "target": "build",
+   "name": "OUT_UNDER_OFF",
+   "test": "test_an_output_outside_new_stops",
+   "verdict": "killed",
+   "why": "test_an_output_outside_new_stops FAIL"
+  },
+  {
+   "target": "build",
+   "name": "OVERWRITE_OFF",
+   "test": "test_an_existing_output_is_not_overwritten",
+   "verdict": "killed",
+   "why": "test_an_existing_output_is_not_overwritten FAIL"
+  },
+  {
+   "target": "build",
+   "name": "RC_OFF",
+   "test": "test_a_nonzero_rc_stops",
+   "verdict": "killed",
+   "why": "test_a_nonzero_rc_stops FAIL"
+  },
+  {
+   "target": "build",
+   "name": "MISSING_OFF",
+   "test": "test_a_missing_output_stops",
+   "verdict": "killed",
+   "why": "test_a_missing_output_stops FAIL"
+  },
+  {
+   "target": "build",
+   "name": "VERIFY_OFF",
+   "test": "test_a_changed_staged_file_stops",
+   "verdict": "killed",
+   "why": "test_a_changed_staged_file_stops FAIL (+2 more)"
+  },
+  {
+   "target": "build",
+   "name": "VERIFY_CNULL_OFF",
+   "test": "test_a_changed_cnull_ref_stops",
+   "verdict": "killed",
+   "why": "test_a_changed_cnull_ref_stops FAIL (+2 more)"
+  },
+  {
+   "target": "build",
+   "name": "SCHEMA_OFF",
+   "test": "test_schema_1_is_refused",
+   "verdict": "killed",
+   "why": "test_schema_1_is_refused FAIL"
+  },
+  {
+   "target": "build",
+   "name": "CHECK_NEW_SLASH_OFF",
+   "test": "test_new_must_be_an_order3_dir",
+   "verdict": "killed",
+   "why": "test_new_must_be_an_order3_dir FAIL"
+  },
+  {
+   "target": "build",
+   "name": "REDIRECT_PATHS_OFF",
+   "test": "test_a_module_path_left_on_an_original_stops",
+   "verdict": "killed",
+   "why": "test_a_module_path_left_on_an_original_stops FAIL"
+  },
+  {
+   "target": "build",
+   "name": "REDIRECT_FLUX_OFF",
+   "test": "test_a_wrong_cvmfs_flux_refuses",
+   "verdict": "killed",
+   "why": "test_a_wrong_cvmfs_flux_refuses FAIL"
+  },
+  {
+   "target": "build",
+   "name": "REDIRECT_NUWRO_SUPP_ORIGINAL",
+   "test": "test_the_real_modules_read_only_staged_copies",
+   "verdict": "killed",
+   "why": "test_the_real_modules_read_only_staged_copies FAIL"
+  },
+  {
+   "target": "build",
+   "name": "PLAN_GENIE_ORIGINAL",
+   "test": "test_builds_read_the_staged_genie_dir",
+   "verdict": "killed",
+   "why": "test_builds_read_the_staged_genie_dir FAIL (+1 more)"
+  },
+  {
+   "target": "build",
+   "name": "RECEIPT_STAGED",
+   "test": "test_the_receipt_omits_staged_npz",
+   "verdict": "killed",
+   "why": "test_the_receipt_omits_staged_npz FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "QOS_REGULAR",
+   "test": "test_the_job_is_one_debug_node_for_30_min",
+   "verdict": "killed",
+   "why": "test_the_job_is_one_debug_node_for_30_min FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "GS_ORIGINAL",
+   "test": "test_c_originals_the_job_names_no_original_root",
+   "verdict": "killed",
+   "why": "test_c_originals_the_job_names_no_original_root FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "VERIFY_AFTER_OFF",
+   "test": "test_the_driver_runs_verify_before_build_verify_after",
+   "verdict": "killed",
+   "why": "test_the_driver_runs_verify_before_build_verify_after FAIL (+1 more)"
+  },
+  {
+   "target": "sbatch",
+   "name": "CNULL_SUPP_OFF",
+   "test": "test_cnull_compares_both_files_to_the_inputs_refs",
+   "verdict": "killed",
+   "why": "test_cnull_compares_both_files_to_the_inputs_refs FAIL"
+  },
+  {
+   "target": "build",
+   "name": "GUARD_LINK_OFF",
+   "test": "test_a_hard_link_to_an_original_is_refused",
+   "verdict": "killed",
+   "why": "test_a_hard_link_to_an_original_is_refused FAIL"
+  },
+  {
+   "target": "build",
+   "name": "SPAWN_OFF",
+   "test": "test_a_child_whose_argv_names_an_original_is_refused",
+   "verdict": "killed",
+   "why": "test_a_child_whose_argv_names_an_original_is_refused FAIL"
+  },
+  {
+   "target": "build",
+   "name": "EXACT_EXTRA_OFF",
+   "test": "test_an_extra_staged_file_stops",
+   "verdict": "killed",
+   "why": "test_an_extra_staged_file_stops FAIL"
+  },
+  {
+   "target": "build",
+   "name": "EXACT_ODD_OFF",
+   "test": "test_a_hard_linked_staged_file_stops",
+   "verdict": "killed",
+   "why": "test_a_hard_linked_staged_file_stops FAIL"
+  },
+  {
+   "target": "build",
+   "name": "ATIME_MOVE_HIDDEN",
+   "test": "test_the_originals_atime_is_recorded_and_a_move_is_reported",
+   "verdict": "killed",
+   "why": "test_the_originals_atime_is_recorded_and_a_move_is_reported FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "HOME_TMP",
+   "test": "test_home_and_conda_are_explicit_and_verified",
+   "verdict": "killed",
+   "why": "test_home_and_conda_are_explicit_and_verified FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "CONDA_PREFIX_OFF",
+   "test": "test_conda_on_fails_closed_on_a_wrong_env",
+   "verdict": "killed",
+   "why": "test_conda_on_fails_closed_on_a_wrong_env FAIL (+1 more)"
+  },
+  {
+   "target": "sbatch",
+   "name": "M_CHECK_OFF",
+   "test": "test_m_and_the_inputs_digest_are_checked_before_any_read",
+   "verdict": "killed",
+   "why": "test_m_and_the_inputs_digest_are_checked_before_any_read FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "INPUTS_DIGEST_OFF",
+   "test": "test_m_and_the_inputs_digest_are_checked_before_any_read",
+   "verdict": "killed",
+   "why": "test_m_and_the_inputs_digest_are_checked_before_any_read FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "UMASK_OFF",
+   "test": "test_umask_and_fresh_job_dirs",
+   "verdict": "killed",
+   "why": "test_umask_and_fresh_job_dirs FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "FRESH_DIRS_OFF",
+   "test": "test_umask_and_fresh_job_dirs",
+   "verdict": "killed",
+   "why": "test_umask_and_fresh_job_dirs FAIL"
+  },
+  {
+   "target": "label",
+   "name": "LABEL_TYPED",
+   "test": "test_the_label_carries_the_computing_pion_mass",
+   "verdict": "killed",
+   "why": "test_the_label_carries_the_computing_pion_mass FAIL (+1 more)"
+  },
+  {
+   "target": "stage",
+   "name": "EXACT_OFF",
+   "test": "test_each_departure_refuses",
+   "verdict": "killed",
+   "why": "test_each_departure_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "stage",
+   "name": "EXACT_NLINK_OFF",
+   "test": "test_each_departure_refuses",
+   "verdict": "killed",
+   "why": "test_each_departure_refuses FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "EXACT_COUNT_OFF",
+   "test": "test_the_count_is_the_member_count_plus_8",
+   "verdict": "killed",
+   "why": "test_the_count_is_the_member_count_plus_8 FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "TAR_OPTIONS_KEPT",
+   "test": "test_tar_options_from_the_environment_are_cleared",
+   "verdict": "killed",
+   "why": "test_tar_options_from_the_environment_are_cleared FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "GNU_TAR_OFF",
+   "test": "test_a_tar_that_is_not_gnu_tar_stops",
+   "verdict": "killed",
+   "why": "test_a_tar_that_is_not_gnu_tar_stops FAIL"
+  },
+  {
+   "target": "build",
+   "name": "EXACT_MISSING_OFF",
+   "test": "test_a_missing_staged_file_is_named",
+   "verdict": "killed",
+   "why": "test_a_missing_staged_file_is_named FAIL (+1 more)"
+  },
+  {
+   "target": "build",
+   "name": "STAGED_TOP_OFF",
+   "test": "test_a_symlinked_staged_top_stops",
+   "verdict": "killed",
+   "why": "test_a_symlinked_staged_top_stops FAIL"
+  },
+  {
+   "target": "build",
+   "name": "WALK_ERROR_OFF",
+   "test": "test_an_unreadable_staged_dir_stops",
+   "verdict": "killed",
+   "why": "test_an_unreadable_staged_dir_stops FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "MARKER_CMP_OFF",
+   "test": "test_the_stage_marker_must_be_exact_bytes",
+   "verdict": "killed",
+   "why": "test_the_stage_marker_must_be_exact_bytes FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "RECORDS_REFUSE_OFF",
+   "test": "test_the_job_records_must_not_exist_yet",
+   "verdict": "killed",
+   "why": "test_the_job_records_must_not_exist_yet FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "PYTHONHOME_OFF",
+   "test": "test_conda_on_checks_the_interpreter_it_runs",
+   "verdict": "killed",
+   "why": "test_conda_on_checks_the_interpreter_it_runs FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "SYS_PREFIX_OFF",
+   "test": "test_conda_on_checks_the_interpreter_it_runs",
+   "verdict": "killed",
+   "why": "test_conda_on_checks_the_interpreter_it_runs FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "LSTAT_OSERROR_OFF",
+   "test": "test_a_source_whose_lstat_fails_falls_back",
+   "verdict": "killed",
+   "why": "test_a_source_whose_lstat_fails_falls_back FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "EXACT_TOP_OFF",
+   "test": "test_a_symlinked_staged_top_refuses",
+   "verdict": "killed",
+   "why": "test_a_symlinked_staged_top_refuses FAIL"
+  },
+  {
+   "target": "stage",
+   "name": "EXACT_WALK_ERROR_OFF",
+   "test": "test_an_unreadable_directory_refuses_by_its_error",
+   "verdict": "killed",
+   "why": "test_an_unreadable_directory_refuses_by_its_error FAIL"
+  },
+  {
+   "target": "build",
+   "name": "HASH_THROUGH_LINK",
+   "test": "test_no_input_is_hashed_through_a_symlinked_staged_dir",
+   "verdict": "killed",
+   "why": "test_no_input_is_hashed_through_a_symlinked_staged_dir FAIL"
+  },
+  {
+   "target": "sbatch",
+   "name": "DRV_USER_SITE",
+   "test": "test_conda_on_checks_the_interpreter_it_runs",
+   "verdict": "killed",
+   "why": "test_conda_on_checks_the_interpreter_it_runs FAIL"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 65,
+  "killed": 65
+ },
+ "run": {
+  "where": "VM omnifold-hub via vm_campaign.sh dry",
+  "label": "lr-o3-mut4-dry",
+  "argv": "python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants_order3.py --only stage,build,sbatch <tmp>/mut.json"
+ }
+}

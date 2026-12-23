@@ -1,0 +1,537 @@
+PLANTID	0	connect byte changed
+PLANTID	1	stager byte changed
+PLANTID	2	receiver byte changed
+PLANTID	3	sender byte changed
+PLANTID	4	generator byte changed
+PLANTID	5	connect SL_SHA wrong
+PLANTID	6	connect SF_SHA wrong
+PLANTID	7	connect SS_SHA wrong
+PLANTID	8	connect SR_SHA wrong
+PLANTID	9	connect TABLE_SPEC digest
+PLANTID	10	connect host changed
+PLANTID	11	connect lock changed
+PLANTID	12	connect DEST_S0 changed
+PLANTID	13	connect PY changed
+PLANTID	14	connect submit RCMD timeout
+PLANTID	15	connect second step
+PLANTID	16	connect extra mode
+PLANTID	17	step t remote command changed
+PLANTID	18	step t command without env -i
+PLANTID	19	step t command without env -i (behaviour)
+PLANTID	20	step t ssh runs a literal command
+PLANTID	21	remote-commands records another command
+PLANTID	22	fetch cert re-check lowered
+PLANTID	23	fetch cert re-check does not exit
+PLANTID	24	fetch cert re-check connects
+PLANTID	25	step t receiver not the snapshot
+PLANTID	26	step t rcs not checked
+PLANTID	27	dest parent mode check removed
+PLANTID	28	dest empty check removed
+PLANTID	29	dest listing status unchecked
+PLANTID	30	dest physical-path check removed
+PLANTID	31	cert need without step t
+PLANTID	32	login bound row: table dropped
+PLANTID	33	login bound row: stager sha
+PLANTID	34	login TABLE spec digest
+PLANTID	35	login TOP changed
+PLANTID	36	login job name changed
+PLANTID	37	login time limit raised
+PLANTID	38	job script TOP changed
+PLANTID	39	fetch TOP changed
+PLANTID	40	sender TOP is the s5e tree
+PLANTID	41	job script groups s0 only
+PLANTID	42	job script submit2 groups widened
+PLANTID	43	table dest_top changed
+PLANTID	44	s0 member sha changed
+PLANTID	45	s0 bkg_dump row dropped (52 rows)
+PLANTID	46	s0 member pin changed
+PLANTID	47	s0 member bytes changed
+PLANTID	48	s0 member bytes nulled
+PLANTID	49	of_inputs bytes changed
+PLANTID	50	bkg_dump row sha changed
+PLANTID	51	bkg_dump row size changed
+PLANTID	52	bkg_dump row bytes nulled
+PLANTID	53	bkg_dump row pin changed
+PLANTID	54	bkg_dump dest renamed
+PLANTID	55	INVENTORY bkg_dump sha changed
+PLANTID	56	htar verify bkg size changed
+PLANTID	57	htar verify bkg line twice
+PLANTID	58	SHA256SUMS.shared_inputs bkg sha changed
+PLANTID	59	htar of_inputs disagrees with pscr
+PLANTID	60	stager names bkg_dump's absolute path
+PLANTID	61	job script names bkg_dump's absolute path
+PLANTID	62	login names bkg_dump's absolute path
+PLANTID	63	step t sends bkg_dump's original
+PLANTID	64	receiver names bkg_dump's original
+PLANTID	65	fetch names the s5c tree
+PLANTID	66	connect names bkg_dump
+PLANTID	67	table names bkg_dump's absolute path
+PLANTID	68	bkg_dump as an a3 member
+PLANTID	69	stager os.stat on bkg_dump's original
+PLANTID	70	stager open() on bkg_dump's original
+PLANTID	71	stager os.stat on an s0 member's original
+PLANTID	72	stager opens an s0 member's original
+PLANTID	73	stager globs an s0 member's directory
+PLANTID	74	stager globs s5c-20260924/runs
+PLANTID	75	stager globs the s5c tree by a pattern
+PLANTID	76	generator uses BKG beyond the selection
+PLANTID	77	bkg_dump no longer protected (35)
+PLANTID	78	live job reads bkg_dump while the BKG ITEM is broken
+PLANTID	79	INVENTORY row sha changed
+PLANTID	80	INVENTORY central sha changed
+PLANTID	81	MANIFEST size for b10 changed
+PLANTID	82	pscr of_inputs size changed
+PLANTID	83	s0 source md5 changed
+PLANTID	84	preserve.log tar sha changed
+PLANTID	85	report bytes changed
+PLANTID	86	post-run size changed
+PLANTID	87	s0 source gains a pscratch copy
+PLANTID	88	a3 member sha changed
+PLANTID	89	a3 member dropped
+PLANTID	90	a3 member path outside its dir
+PLANTID	91	a3 record size changed
+PLANTID	92	NEED_KIB lowered
+PLANTID	93	connect not ACTIVE in login-pins
+PLANTID	94	a3 path under a protected dir
+PLANTID	95	login names a protected dir
+PLANTID	96	stager names a protected file
+PLANTID	97	job script names CFS
+PLANTID	98	dest with a .tape component
+PLANTID	99	top named outside the package
+PLANTID	100	login writes outside the top
+PLANTID	101	login appends outside the top
+PLANTID	102	login TOP-exists refusal gone
+PLANTID	103	login umask gone
+PLANTID	104	stager names of_inputs' pscratch original
+PLANTID	105	stage_files called for s0
+PLANTID	106	of_inputs as an a3 member
+PLANTID	107	generator opens of_inputs
+PLANTID	108	stager pscratch_copy refusal gone
+PLANTID	109	job script names of_inputs
+PLANTID	110	step t sends a pscratch original
+PLANTID	111	step t sends of_inputs' original
+PLANTID	112	step t sends an absolute path
+PLANTID	113	step t tars the a3 tree (.REFUSED sent)
+PLANTID	114	step t follows links
+PLANTID	115	step t names '..'
+PLANTID	116	step t reads outside TOP
+PLANTID	117	step t keeps TAR_OPTIONS
+PLANTID	118	a failed TAR_OPTIONS unset passes
+PLANTID	119	a failed TAR_OPTIONS unset passes (behaviour)
+PLANTID	120	\u escape check gone
+PLANTID	121	\u escape check gone (behaviour)
+PLANTID	122	\u escape check accepts a hit
+PLANTID	123	the list read from the file again
+PLANTID	124	rows validated from the file again
+PLANTID	125	SHA256SUMS empty passes
+PLANTID	126	SHA256SUMS empty passes (behaviour)
+PLANTID	127	step t allows dot-led rows
+PLANTID	128	step t allows a listed link
+PLANTID	129	step t allows a linked dir
+PLANTID	130	step t verdict-count gate gone
+PLANTID	131	step t link check gone
+PLANTID	132	step t receipt gate gone
+PLANTID	133	read-ban token in an a3 dest
+PLANTID	134	read-ban token in a record
+PLANTID	135	(a) a second hsi Popen site
+PLANTID	136	(a) a second hsi Popen site (behaviour)
+PLANTID	137	(b) the one Popen in a for loop
+PLANTID	138	(b) the one Popen in a for loop (behaviour)
+PLANTID	139	(b) open_source called in the member loop
+PLANTID	140	(b) open_source called in the member loop (behaviour)
+PLANTID	141	(b) open_source in a retry loop
+PLANTID	142	(b) stage_group called twice
+PLANTID	143	(b) stage_group called twice (behaviour)
+PLANTID	144	(b) open_source aliased and called
+PLANTID	145	(c) os.system runs hsi
+PLANTID	146	(c) os.popen runs hsi
+PLANTID	147	(d) a second Popen, shell=True, naming hsi
+PLANTID	148	(d) a second Popen, shell=True, naming hsi (behaviour)
+PLANTID	149	(e) type checks after the write
+PLANTID	150	(e) type checks after the write (behaviour)
+PLANTID	151	(e) special-file check after the write
+PLANTID	152	(e) special-file check after the write (behaviour)
+PLANTID	153	(e) link check after the write
+PLANTID	154	(e) size check after the write
+PLANTID	155	(f) name lookup + unlisted skip after the write
+PLANTID	156	(f) name lookup + unlisted skip after the write (behaviour)
+PLANTID	157	(f) write path from the tar member's name
+PLANTID	158	(g) unlisted-member skip dropped
+PLANTID	159	(g) unlisted-member skip dropped (behaviour)
+PLANTID	160	(g) unlisted-member skip after the write
+PLANTID	161	(g) unlisted skip turned into a pass-through
+PLANTID	162	connect dest-empty line commented out
+PLANTID	163	sender \u check commented out
+PLANTID	164	stager unlisted skip commented out
+PLANTID	165	receiver digest gate commented out
+PLANTID	166	connect re-check moved after step s (whole block)
+PLANTID	167	check_dest opens before the parent check (AST)
+PLANTID	168	login runs htar
+PLANTID	169	fetch runs hsi
+PLANTID	170	connect runs hsi
+PLANTID	171	sender runs hsi
+PLANTID	172	receiver runs a subprocess
+PLANTID	173	stager hsi put
+PLANTID	174	stager hsi stdin inherited
+PLANTID	175	stager second subprocess
+PLANTID	176	stager names htar
+PLANTID	177	stager TAR_PATH loosened
+PLANTID	178	table tar path changed
+PLANTID	179	precedent form gone
+PLANTID	180	partials without O_EXCL
+PLANTID	181	a listed link allowed
+PLANTID	182	unlisted links refused, not skipped
+PLANTID	183	special members pass
+PLANTID	184	hsi rc ignored (behaviour)
+PLANTID	185	md5 not checked (behaviour)
+PLANTID	186	stream sha not checked (behaviour)
+PLANTID	187	missing members not computed
+PLANTID	188	twice members pass
+PLANTID	189	s0 re-read sha ignored
+PLANTID	190	s0 sha pin ignored (behaviour)
+PLANTID	191	a3 sha not checked
+PLANTID	192	a3 OSError stops the run
+PLANTID	193	partials re-read following links
+PLANTID	194	A3_ROOT widened to /pscratch/
+PLANTID	195	A3_ROOT without its trailing /
+PLANTID	196	A3_ROOT without its trailing / (behaviour)
+PLANTID	197	walk prefix check without the /
+PLANTID	198	listdir on a walk fd
+PLANTID	199	scandir on a walk fd
+PLANTID	200	fstat on a walk fd
+PLANTID	201	read on the root fd
+PLANTID	202	open_root lists a directory on its way
+PLANTID	203	open_root skips the last component
+PLANTID	204	open_root without O_NOFOLLOW
+PLANTID	205	A3_ROOT_REAL widened to a 2-tuple
+PLANTID	206	open_root called twice
+PLANTID	207	the stager lists A3_ROOT
+PLANTID	208	a walk component from outside the a3 path
+PLANTID	209	the walk's components from a constant
+PLANTID	210	the walk starts above A3_ROOT
+PLANTID	211	hard-link lstat refusal gone
+PLANTID	212	the walk lstat follows links
+PLANTID	213	O_NOFOLLOW dropped on a walk dir
+PLANTID	214	O_NOFOLLOW dropped on a walk dir (behaviour)
+PLANTID	215	O_DIRECTORY dropped on a walk dir
+PLANTID	216	O_NONBLOCK dropped on the a3 file
+PLANTID	217	O_NONBLOCK dropped on the a3 file (behaviour)
+PLANTID	218	O_NOFOLLOW dropped on the a3 file (behaviour)
+PLANTID	219	ELOOP not unstaged as BAD
+PLANTID	220	ELOOP not unstaged as BAD (behaviour)
+PLANTID	221	ENOTDIR not unstaged as BAD
+PLANTID	222	a walk dir fd not closed in the loop
+PLANTID	223	the walk's finally close gone
+PLANTID	224	a3 opened by path again
+PLANTID	225	a3 opened by path again (behaviour)
+PLANTID	226	a3_dir_real not recorded
+PLANTID	227	a3_dir_real not recorded (behaviour)
+PLANTID	228	a3_dir_real unresolved (behaviour)
+PLANTID	229	A3_ROOT used beyond its check
+PLANTID	230	the bare root named in the sender
+PLANTID	231	a3 dir rule gone
+PLANTID	232	a3 size check gone
+PLANTID	233	logs-stage not exclusive
+PLANTID	234	stager umask gone
+PLANTID	235	stager table digest not compared
+PLANTID	236	groups need not be both
+PLANTID	237	unstaged a3 still PASS
+PLANTID	238	promotion moved into the staging loop
+PLANTID	239	receiver writes without O_EXCL
+PLANTID	240	receiver follows a symlink
+PLANTID	241	receiver digest check removed
+PLANTID	242	receiver allows '..'
+PLANTID	243	receiver writes the .partial by path
+PLANTID	244	receiver writes the .partial by path (behaviour: TOCTOU)
+PLANTID	245	receiver re-opens the dest by path
+PLANTID	246	receiver re-opens the dest by path (behaviour: TOCTOU)
+PLANTID	247	receiver dest opened following links
+PLANTID	248	receiver subdir made by path
+PLANTID	249	receiver links by path
+PLANTID	250	receiver chmods by path
+PLANTID	251	receiver links without checking ok
+PLANTID	252	receiver opens the dest before its checks
+PLANTID	253	receiver accepts symlinks
+PLANTID	254	receiver accepts unlisted names
+PLANTID	255	receiver dest emptiness gone
+PLANTID	256	receiver ignores the unstaged list
+PLANTID	257	receiver ignores the unstaged list (behaviour)
+PLANTID	258	receiver exits 0 on STOP
+PLANTID	259	receiver table digest not compared
+PLANTID	260	receiver physical-path check removed
+PLANTID	261	receiver parent check removed
+PLANTID	262	receiver writes the final name directly
+PLANTID	263	receiver SHA256SUMS optional
+PLANTID	264	receiver SHA256SUMS not compared
+PLANTID	265	receiver cut-stream record lost
+PLANTID	266	receiver gains an fs call
+PLANTID	267	-o line removed (registration)
+PLANTID	268	-o fallback lacks the name
+PLANTID	269	exit before the -o line
+PLANTID	270	stop before the -o line
+PLANTID	271	stager gains an atime guard
+PLANTID	272	job script gains an atime check
+PLANTID	273	a3 opener flags changed
+PLANTID	274	a live job reads an a3 file
+PLANTID	275	a live job guards the new top
+PLANTID	276	a live job without a code map
+PLANTID	277	atime file in a live package names the a3 dir
+PLANTID	278	second sbatch
+PLANTID	279	sbatch array
+PLANTID	280	sbatch not held
+PLANTID	281	sbatch QOS regular
+PLANTID	282	sbatch no-requeue gone
+PLANTID	283	sbatch licenses gone
+PLANTID	284	job script runs srun
+PLANTID	285	fetch cancels
+PLANTID	286	sender cancels
+PLANTID	287	login cancels all
+PLANTID	288	login holds another job
+PLANTID	289	squeue gate prefix loosened
+PLANTID	290	record read-back QOS changed
+PLANTID	291	job script second stager call
+PLANTID	292	family under a pair exclusion
+PLANTID	293	pair file without the R3 row
+PLANTID	294	pair file R3 row widened to ^enss0_ on the fetch side
+PLANTID	295	atime file holds the top
+PLANTID	296	connect_tapestage.sh names /global/u2/x
+PLANTID	297	connect_tapestage.sh names /global/scratch/x
+PLANTID	298	connect_tapestage.sh names /global/cfs/cdirs/m3246/x
+PLANTID	299	connect_tapestage.sh names /dvs_ro/cfs/x
+PLANTID	300	connect_tapestage.sh names /global/homes/j/josephrbX/x
+PLANTID	301	connect_tapestage.sh names /pscratch/sd/j/josephrbX/x
+PLANTID	302	connect_tapestage.sh names /home/j/josephrbX/x
+PLANTID	303	connect_tapestage.sh names /pscratch/sd/k/other/x
+PLANTID	304	connect_tapestage.sh: two paths on one line (SHA256SUMS, then /global/u2/x)
+PLANTID	305	fetch_tapestage.sh names /global/u2/x
+PLANTID	306	fetch_tapestage.sh names /global/scratch/x
+PLANTID	307	fetch_tapestage.sh names /global/cfs/cdirs/m3246/x
+PLANTID	308	fetch_tapestage.sh names /dvs_ro/cfs/x
+PLANTID	309	fetch_tapestage.sh names /global/homes/j/josephrbX/x
+PLANTID	310	fetch_tapestage.sh names /pscratch/sd/j/josephrbX/x
+PLANTID	311	fetch_tapestage.sh names /home/j/josephrbX/x
+PLANTID	312	fetch_tapestage.sh names /pscratch/sd/k/other/x
+PLANTID	313	fetch_tapestage.sh: two paths on one line (SHA256SUMS, then /global/u2/x)
+PLANTID	314	login_tapestage.sh names /global/u2/x
+PLANTID	315	login_tapestage.sh names /global/scratch/x
+PLANTID	316	login_tapestage.sh names /global/cfs/cdirs/m3246/x
+PLANTID	317	login_tapestage.sh names /dvs_ro/cfs/x
+PLANTID	318	login_tapestage.sh names /global/homes/j/josephrbX/x
+PLANTID	319	login_tapestage.sh names /pscratch/sd/j/josephrbX/x
+PLANTID	320	login_tapestage.sh names /home/j/josephrbX/x
+PLANTID	321	login_tapestage.sh names /pscratch/sd/k/other/x
+PLANTID	322	login_tapestage.sh: two paths on one line (SHA256SUMS, then /global/u2/x)
+PLANTID	323	recv_stage0.py names /global/u2/x
+PLANTID	324	recv_stage0.py names /global/scratch/x
+PLANTID	325	recv_stage0.py names /global/cfs/cdirs/m3246/x
+PLANTID	326	recv_stage0.py names /dvs_ro/cfs/x
+PLANTID	327	recv_stage0.py names /global/homes/j/josephrbX/x
+PLANTID	328	recv_stage0.py names /pscratch/sd/j/josephrbX/x
+PLANTID	329	recv_stage0.py names /home/j/josephrbX/x
+PLANTID	330	recv_stage0.py names /pscratch/sd/k/other/x
+PLANTID	331	recv_stage0.py: two paths on one line (SHA256SUMS, then /global/u2/x)
+PLANTID	332	sbatch_tapestage.sh names /global/u2/x
+PLANTID	333	sbatch_tapestage.sh names /global/scratch/x
+PLANTID	334	sbatch_tapestage.sh names /global/cfs/cdirs/m3246/x
+PLANTID	335	sbatch_tapestage.sh names /dvs_ro/cfs/x
+PLANTID	336	sbatch_tapestage.sh names /global/homes/j/josephrbX/x
+PLANTID	337	sbatch_tapestage.sh names /pscratch/sd/j/josephrbX/x
+PLANTID	338	sbatch_tapestage.sh names /home/j/josephrbX/x
+PLANTID	339	sbatch_tapestage.sh names /pscratch/sd/k/other/x
+PLANTID	340	sbatch_tapestage.sh: two paths on one line (python3, then /global/u2/x)
+PLANTID	341	send_stage0.sh names /global/u2/x
+PLANTID	342	send_stage0.sh names /global/scratch/x
+PLANTID	343	send_stage0.sh names /global/cfs/cdirs/m3246/x
+PLANTID	344	send_stage0.sh names /dvs_ro/cfs/x
+PLANTID	345	send_stage0.sh names /global/homes/j/josephrbX/x
+PLANTID	346	send_stage0.sh names /pscratch/sd/j/josephrbX/x
+PLANTID	347	send_stage0.sh names /home/j/josephrbX/x
+PLANTID	348	send_stage0.sh names /pscratch/sd/k/other/x
+PLANTID	349	send_stage0.sh: two paths on one line (SHA256SUMS, then /global/u2/x)
+PLANTID	350	stage_tape.py names /global/u2/x
+PLANTID	351	stage_tape.py names /global/scratch/x
+PLANTID	352	stage_tape.py names /global/cfs/cdirs/m3246/x
+PLANTID	353	stage_tape.py names /dvs_ro/cfs/x
+PLANTID	354	stage_tape.py names /global/homes/j/josephrbX/x
+PLANTID	355	stage_tape.py names /pscratch/sd/j/josephrbX/x
+PLANTID	356	stage_tape.py names /home/j/josephrbX/x
+PLANTID	357	stage_tape.py names /pscratch/sd/k/other/x
+PLANTID	358	stage_tape.py: two paths on one line (SHA256SUMS, then /global/u2/x)
+PLANTID	359	stage.json names /global/u2/x
+PLANTID	360	stage.json names /global/scratch/x
+PLANTID	361	stage.json names /global/cfs/cdirs/m3246/x
+PLANTID	362	stage.json names /dvs_ro/cfs/x
+PLANTID	363	stage.json names /global/homes/j/josephrbX/x
+PLANTID	364	stage.json names /pscratch/sd/j/josephrbX/x
+PLANTID	365	stage.json names /home/j/josephrbX/x
+PLANTID	366	stage.json names /pscratch/sd/k/other/x
+PLANTID	367	stage.json: two paths on one line (SHA256SUMS, then /global/u2/x)
+PLANTID	368	sbatch: the reviewed python path with a suffix
+PLANTID	369	sbatch: $SCRATCH named
+PLANTID	370	sender: a second path on the TOP line
+PLANTID	371	sender: an absolute path starting with a digit
+PLANTID	372	PR: A3_ROOT line duplicated
+PLANTID	373	PR: A3_ROOT line split
+PLANTID	374	PR: A3_ROOT re-set through globals()
+PLANTID	375	PR: A3_DIR line duplicated
+PLANTID	376	PR: A3_DIR line moved into an expression
+PLANTID	377	PR: TCMD line duplicated
+PLANTID	378	PR: TCMD split (+= on a second line)
+PLANTID	379	PR: TCMD re-set by printf -v
+PLANTID	380	PR: TCMD names its PATH twice (COPYFILE anchor)
+PLANTID	381	PR: sender TOP line duplicated
+PLANTID	382	PR: sender TOP re-set by +=
+PLANTID	383	PR: sender TOP made readonly
+PLANTID	384	PR: sender TOP line moved into export
+PLANTID	385	PR: e2e sender TOP duplicated
+PLANTID	386	PR: connect dest-gate loop duplicated
+PLANTID	387	PR: receiver main binds check_dest at def time
+PLANTID	388	PR: login release line duplicated
+PLANTID	389	RUN2 stage2.json byte changed
+PLANTID	390	RUN2 dest_top changed
+PLANTID	391	RUN2 a third group
+PLANTID	392	RUN2 rb res_boot_101 added
+PLANTID	393	RUN2 rb member renamed (prehm tree)
+PLANTID	394	RUN2 rb member is of_inputs (protected)
+PLANTID	395	RUN2 rpd member is a protected dir's file
+PLANTID	396	RUN2 rpd member a playlist outside the list
+PLANTID	397	RUN2 rpd member with a .. component
+PLANTID	398	RUN2 rpd dest moved out of rpd/
+PLANTID	399	RUN2 rpd member dropped
+PLANTID	400	RUN2 lat pin sha changed
+PLANTID	401	RUN2 lat pin bytes changed
+PLANTID	402	RUN2 res_boot_1 pin changed
+PLANTID	403	RUN2 an unpinned row given bytes
+PLANTID	404	RUN2 an unpinned row pinned to a made-up sha
+PLANTID	405	RUN2 rows TSV changed
+PLANTID	406	RUN2 rb source records changed
+PLANTID	407	RUN2 NEED_KIB_SUBMIT2 lowered
+PLANTID	408	RUN2 login TABLE2 digest
+PLANTID	409	RUN2 login bound2 row: stage2.json
+PLANTID	410	RUN2 stager RB_DIR widened
+PLANTID	411	R2 a protected literal in the stager
+PLANTID	412	R2 a protected literal in the sender
+PLANTID	413	R1 stager globs boot_nd_5d
+PLANTID	414	R1 stager lists nd-unfolding
+PLANTID	415	R1 stager scandirs RPD_DIR
+PLANTID	416	R1 the X list read from a directory
+PLANTID	417	R1 the X list read from a directory (no listdir name)
+PLANTID	418	R1 the X list a second assignment
+PLANTID	419	R1 stager pathlib iterdir
+PLANTID	420	R1 stager walks via fdopendir name
+PLANTID	421	R1 sender ls of boot_nd_5d
+PLANTID	422	R1 sender glob over boot_nd_5d
+PLANTID	423	R1 job script find under fd-rpd
+PLANTID	424	R1 login ls of the account root
+PLANTID	425	R3 URL replaced by a pscratch path
+PLANTID	426	R3 a git -C on another path
+PLANTID	427	R3 a bare git call
+PLANTID	428	R3 mkdir -p TOP
+PLANTID	429	R3 TOP2 moved
+PLANTID	430	R3 W outside TOP
+PLANTID	431	R4 lock made with mkdir -p
+PLANTID	432	R4 owner without set -C
+PLANTID	433	R4 owner append without the -L check
+PLANTID	434	R4 owner written twice
+PLANTID	435	R4 rm -rf at a removal site
+PLANTID	436	R4 a glob at a removal site
+PLANTID	437	R4 a fourth removal site
+PLANTID	438	R4 dropped -L check at the unlock
+PLANTID	439	R4 dropped -L check at the login droplock
+PLANTID	440	R4 another file under LOCK
+PLANTID	441	R4 a removal added to the job script
+PLANTID	442	R4 the job script names the lock path
+PLANTID	443	R4 the stager names the lock path
+PLANTID	444	R4 handoff: trap - EXIT after the jobid append
+PLANTID	445	R4 handoff: signals ignored only after the release
+PLANTID	446	R4 handoff: the jobid append after the release
+PLANTID	447	R4 handoff: trap - EXIT dropped
+PLANTID	448	R4 a droplock after the release
+PLANTID	449	R4 the EXIT trap re-armed after the release
+PLANTID	450	R4 an rmdir after the release
+PLANTID	451	R4 unlock epoch grep -q without -x
+PLANTID	452	R4 unlock epoch grep -q without -x (behaviour)
+PLANTID	453	R4 unlock without sacct
+PLANTID	454	R4 unlock without sacct (behaviour)
+PLANTID	455	R4 unlock accepts RUNNING
+PLANTID	456	R4 unlock accepts RUNNING (behaviour)
+PLANTID	457	R4 unlock accepts two sacct rows (behaviour)
+PLANTID	458	SLURM-ENV login drops SCONTROL_
+PLANTID	459	SLURM-ENV job script drops SACCT_
+PLANTID	460	SLURM-ENV sender drops SLURM_
+PLANTID	461	SLURM-ENV fetch call moved after the first sacct
+PLANTID	462	SLURM-ENV sender call removed
+PLANTID	463	SLURM-ENV login re-exports SLURM_CONF
+PLANTID	464	SLURM-ENV stager drops SCONTROL_
+PLANTID	465	SLURM-ENV stager call moved after open
+PLANTID	466	SLURM-ENV login drops SLURM_ (SLURM_CONF behaviour)
+PLANTID	467	SLURM-ENV login drops SLURM_ (submit2 behaviour)
+PLANTID	468	SLURM-ENV login drops SLURM_ (function probe)
+PLANTID	469	PR: SLURM-ENV sender function defined twice
+PLANTID	470	R4 deferral trap set after sbatch
+PLANTID	471	R4 deferred signal never checked
+PLANTID	472	R4 failed scancel drops the lock
+PLANTID	473	GUARD R3 row removed, PAIRX_SHA re-pinned
+PLANTID	474	GUARD R3 row removed, not re-pinned (refuses for the wrong reason)
+PLANTID	475	GUARD R3 row B narrowed to ^enss0_fetchx
+PLANTID	476	GUARD copy's pair check skipped
+PLANTID	477	GUARD copy refuses every families window (case iii trips)
+PLANTID	478	R4 unlock without the SACCT_ clearing (behaviour)
+PLANTID	479	R4 lock under a protected dir (4e)
+PLANTID	480	R4 lock over the protected set (4e)
+PLANTID	481	R4 unlock without the age test
+PLANTID	482	R4 unlock without the age test (behaviour)
+PLANTID	483	R4 unlock without the age test (no-owner behaviour)
+PLANTID	484	R4 unlock without the age test (empty-owner behaviour)
+PLANTID	485	R4 an EMPTY owner not ownerless
+PLANTID	486	R4 an EMPTY owner not ownerless (behaviour)
+PLANTID	487	R4 AGE_MIN lowered
+PLANTID	488	R4 unlock skips the re-read
+PLANTID	489	R4 unlock skips the re-read (behaviour)
+PLANTID	490	R4 unlock skips the re-read (mtime behaviour)
+PLANTID	491	R4 unlock reads another path
+PLANTID	492	R4 unlock reads a path under TOP
+PLANTID	493	R4 unlock without the squeue-absent check
+PLANTID	494	R4 unlock without the squeue-absent check (behaviour)
+PLANTID	495	R5 --all dropped from sqall
+PLANTID	496	R5 --all dropped from sqall (behaviour)
+PLANTID	497	R5 --all dropped from sqall (unlock behaviour)
+PLANTID	498	R5 a second squeue without --all (login)
+PLANTID	499	R5 a second squeue without --all (fetch)
+PLANTID	500	R5 a second squeue with --all, bypassing sqall
+PLANTID	501	R5 squeue from the stager
+PLANTID	502	PR: login LOCK line duplicated
+PLANTID	503	PR: login LOCK_PARENTS line duplicated
+PLANTID	504	PR: login TOP2 line duplicated
+PLANTID	505	PR: login LOCK set on a second line
+PLANTID	506	PR: stager RPD_DIR line duplicated
+PLANTID	507	PR: stager RB_DIR line split
+PLANTID	508	PR: stager A3_ROOT_REAL duplicated
+PLANTID	509	PR: sender TOP2 line duplicated
+PLANTID	510	PR: sender send2 arm sets TOP twice
+PLANTID	511	PR: TCMD names $SEND twice
+PLANTID	512	ONE block: write_bound2 re-added
+PLANTID	513	ONE block: stage.json row sha wrong
+PLANTID	514	ONE block: stage2.json row missing
+PLANTID	515	ONE block: stager row duplicated (5 rows)
+PLANTID	516	NARROW: narrowing removed (job gets 4 rows)
+PLANTID	517	NARROW: keeps the other run's table
+PLANTID	518	NARROW: keeps the other run's table (behaviour)
+PLANTID	519	NARROW: 3-row check loosened
+PLANTID	520	NARROW: 3-row check loosened (behaviour)
+PLANTID	521	NARROW: narrowing before the all-4 check
+PLANTID	522	NARROW: all-4 sha256sum -c dropped
+PLANTID	523	connect: BLOCK per run again
+PLANTID	524	connect: BLOCK names write_bound2
+PLANTID	525	BLIND: a table not blinded
+PLANTID	526	BLIND: a table not blinded (behaviour)
+PLANTID	527	R3: submit2 arm sets WB again
+PLANTID	528	run-1 top named by an unreviewed record
+PLANTID	529	U-B live code reads boot_nd_5d via _DATA_ROOT
+PLANTID	530	U-B live code names an rpd original
+PLANTID	531	U-B live code names run 2's top
+PLANTID	532	U-B unmapped (family differs)
+PLANTID	533	order3 live code names boot_nd_5d via REPO
+PLANTID	534	order3 driver no longer rebinds gfr.REPO
+PLANTID	535	order3 live code names run 2's top
+PLANTID	536	order3 job id at the floor is unmapped

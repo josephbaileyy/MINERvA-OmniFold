@@ -1,0 +1,16 @@
+cresp135 debug smoke, read by the ibu-chi lane on 2026-12-16 after the fetch OUT was committed unread (52c31962, s.err 56159908).
+Sources: fetch-20261216T074504Z/s.out (line numbers below) and debug-20261216T072503Z/ (the connect).
+
+VERDICT: PASS. Submit GO requested from the director, naming the receipt PW/debug/debug-run.json,
+sha256 eb27ae43cbc4f615b22f4dfac6e51b74ac3d5ffe409027646884b9c578e55b1e (s.out:19, :93).
+
+- Job 63318068 ensarradbg_cre: COMPLETED 0:0, 23:27:05-23:42:26 PT (07:27:05-07:42:26Z), 921 s, nid001141,
+  AllocTRES gres/gpu=4, node=1 (s.out:5). Steps: make-table COMPLETED 21 s; mp1s1_zero_b-_j- COMPLETED 817 s, MaxRSS 17035716K of 56G (s.out:8-9).
+- Wrapper head 4f5e7267 porcelain=[]; producer c1cba7bf head=c1cba7bf porcelain=[] (s.out:13-14). The login re-verified 33 bound files OK (s.out:40-74).
+- debug-run.json: pass_all true; member mp1s1_zero_b-_j- verdict PASS, rc 0, 818.213 s, error null, and checks column/digests/done/exact_product/
+  listing/pass/run_json/sums/union all true (s.out:134-153, :205). The table step rc 0, 21.218 s, sha b58716d6... equal to make-table.out (s.out:246-256).
+- Input census: lat_zero.npz 6ca02c3d... (1548311762 B) and lat_zero_bkg.npz f09727d0... (28494557 B) under ensemble-tapestage-20261212/cresp/lateral (s.out:189-198).
+- Known, benign: env-debug log "setup.sh: No such file" x2 (s.out:34-35). The same two lines are in arrays-a's own passing smoke
+  (fetch-20261211T024754Z/s.out). The member's .err holds only sklearn feature-name UserWarnings (s.out:261-292).
+- Sizing for the submit (plan.json cresp135 at 4f5e7267): 1 member; first_time_limit 00:12:00 (table + gates), time_limit 00:21:00,
+  repeat 00:21:00, cap 1.0 node-h. The measured member is 818 s plus about 75 s of setup (job 921 s including the table step), well inside 21 min.

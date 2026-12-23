@@ -1,0 +1,1 @@
+gates passed: launcher 46b29df9c0ae7960b49a97728f417273ff7aa5e1ed17b227b0a8252a315d4009, mode verify, script a647894fda641cb5028f36f5574f768c19b4a05ee55418e9e45f3f3b1138b0b5, token ACK-COV2D-GEN5DREFSVERIFY-20261215T214636Z, window to 2026-12-15T22:46:36Z, fleet omni-fleet, cert 68744s

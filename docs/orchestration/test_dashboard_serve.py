@@ -79,10 +79,6 @@ class FetchTest(unittest.TestCase):
         self.assertTrue(error)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
-
 class PeerDescriptionTest(unittest.TestCase):
     def test_an_online_peer_is_reported_plainly(self):
         self.assertEqual(ds.describe_peers(RUNNING), ["iphone-14 (iOS): online"])
@@ -147,3 +143,7 @@ class MergeTest(unittest.TestCase):
         self.assertIsNotNone(local, error)
         self.assertIn("local_sessions", local)
         self.assertIsInstance(local["local_sessions"]["transcripts_scanned"], int)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

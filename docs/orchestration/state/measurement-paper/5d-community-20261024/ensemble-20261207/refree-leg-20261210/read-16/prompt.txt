@@ -1,0 +1,74 @@
+You are a second reader (read-only) of a small HPC launch package: "the reference-free pilot leg" of a physics
+ensemble campaign (a neutrino cross-section measurement). Nothing in it has run. This is a CORRECTNESS and
+data-provenance review for a scientific analysis. The checks under review are blinding and bookkeeping rules: each
+job must read only its declared input files, never another analysis's blinded data directories (the "fence"), and
+must record which files it read. There is no adversary; the cluster account is the author's own. Your job: decide
+whether the BLOCKING findings of the last read are closed, and find any real correctness defect the answer
+introduced, before the package is submitted to a GPU cluster.
+Do NOT edit any file. Read only inside this directory.
+
+History: read 15 (read-15/report.txt, codex-school2 medium, at 728175db; the retry of read 14, which the provider's
+filter stopped) was NOT READY on: links below a linked directory under a PYTHONPATH entry were not walked; the
+login's ssh shell reads an inherited BASH_ENV before any launcher code; with a SHOULD that the login's copy of bgit
+made the US/UT mutant anchors ambiguous. The answer is commit 7cb6b171 (HEAD.txt). read-15/DISPOSITIONS.txt gives
+the author's answer to each, including which parts are recorded as ruled residuals or put to the director.
+Earlier reads and their dispositions are in read-1/ .. read-14/.
+
+HOW TO WORK: this is a bookkeeping review of path checks, not security testing. Read the code and tests, and
+reason about them. Do not build demonstration files, links or programs that imitate another tree or a startup hook;
+if you need to describe a configuration that the checks would miss, describe it in one sentence of prose with the
+file:line it passes through. Keep the report short.
+
+This is a GAP-CLOSURE read: check whether read 13's named items are closed by the answer, and whether the answer
+itself introduced a defect. It is the last read before submission unless it finds a NEW defect OUTSIDE the two
+accepted classes below.
+
+THE RULINGS THAT SCOPE THIS READ (the director, 2026-12-11). (a) the residual check/use race class is ACCEPTED for this
+single-user scratch launch: a file or link on the user's own scratch swapped between two syscalls of one job, or
+retargeted and restored within one pass. It is accepted on the condition that the package cites where the wrapper's
+sha checks bind the bytes AT USE (README.md, "Residual, accepted"; reads 5-10 confirmed those citations). So do NOT
+report a finding whose only trigger is such a swap. (b) The "toolchain class" is ACCEPTED under the same
+condition: reads of the INSTALLED environment by bash, python and git (interpreter, stdlib, site-packages and their
+.pth files, modulefiles), plus BASH_ENV at the job's own bash startup, which the login checks before submit (README.md,
+"Residual, accepted ... the toolchain class"). Do NOT report a finding inside (a) or (b). Every other defect is in
+scope.
+
+Layout (from commit 7cb6b171):
+- src/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/
+    the package: read-5/ first, then README.md, make_refree_leg.py (it GENERATES run_refree.py, sbatch_refree.sh,
+    check_roots_refree.py, login_refree.sh, fetch_refree.sh, connect_refree.sh and tables/ by asserted
+    substitutions on pilot-c's files; the generated files are committed beside it), capgate.py / capgate.json,
+    test_refree_leg.py (98 tests), mutants_refree_leg.py (119 mutants). The receipts tests-at-head.txt and
+    mutants-refree-leg.txt in this extract are an OLDER head's; at 7cb6b171 the suite gives 98 tests OK (0 skipped),
+    the mutants US, UT and VF-VH are all killed, and the full mutant run is in progress.
+- src/.../pilot-c-20261209/ (the accepted, already-run launcher it derives from); src/.../pilot-c-run-20261209/
+  submit-verdict-20261210.txt (the cap gate's basis); src/nd-unfolding/ensemble/ (the real wrapper);
+  src/.../ENSEMBLE-DECLARATION.md (§6 the members, §7.5 this leg).
+- producer-abdc88c5/nd-unfolding/s5p_numerics.py: the members' producer at its pinned commit.
+- diffs/: each generated file against its pilot-c source. delta/728175db-to-7cb6b171.diff: exactly this answer.
+
+The rule (the director): "every input path, with symlinks RESOLVED (realpath), must lie inside the declared roots and
+outside the protected list. Refuse any path that resolves elsewhere, and record the resolved paths in the receipt. Put a test and a
+mutant on it." The launch's real arguments are in login_refree.sh (the preflight call) and sbatch_refree.sh; the real
+paths are under /pscratch/sd/j/josephrb.
+
+Please report:
+1. For each read-15 item (links below a linked PYTHONPATH directory, the login's ssh-shell BASH_ENV, the US/UT
+   anchors): CLOSED, PARTLY CLOSED, RULED RESIDUAL (inside (a) or (b)), PUT TO THE DIRECTOR, or OPEN at 7cb6b171, with file:line. Mark an item CLOSED if what remains is only the accepted race class, or an answer whose
+   stated reason holds (e.g. D1's implicit reads: the receipt's link inventory plus the wrapper target). If a stated
+   reason does not hold, say why, with the concrete input or state.
+2. Any NEW defect in the delta. Look especially for: a refusal the REAL launch would hit (the committed tables, the
+   login's and job script's real arguments: e.g. do the job script's new git-metadata checks refuse the
+   real layout the login creates: does the bounded, template-free https clone of the public deploy URL still work
+   on Perlmutter's git (system config kept), and does the config-key allowlist pass what it and `git worktree add`
+   write? does the environment check refuse a normal Perlmutter environment
+   (Lmod's BASH_ENV, the conda env's sys.path, PYTHONPATH from setup_salloc_env.sh)?),
+   state that leaks between passes or attempts
+   (RESOLVED, _HASHED), a check that runs after the read it guards (other than the accepted class and the two reads
+   the D1 disposition names), a test that cannot fail or skips where the mutant campaign needs it, and a mutant that
+   does not test what it names (anchors must change the generated code that the named guard lives in).
+3. Whether the cap gate's TABLE_HASH_S and MAIN_TABLE_HASH_S terms and the README numbers agree with
+   capgate.py/capgate.json.
+
+End with one line: READY (no BLOCKING finding open or new) or NOT READY, and list the BLOCKING items.
+Label each finding BLOCKING, SHOULD or NIT. Be concrete: file:line and the input or state that triggers it.

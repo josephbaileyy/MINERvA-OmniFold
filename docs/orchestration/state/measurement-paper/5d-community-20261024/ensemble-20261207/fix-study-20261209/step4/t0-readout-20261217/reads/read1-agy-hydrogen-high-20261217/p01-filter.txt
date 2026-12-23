@@ -1,0 +1,3 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f packet_manifest_sha256=d0204a6b7ec1628cd5846d74612ee6e5e622b9a40f0f7d0408f89799fa8ee993 utc=2026-12-17T02:46:25Z
+OUTSIDE-READ: sending packet /home/agent/.tf4/t0ro-read1/packet (manifest d0204a6b7ec1628cd5846d74612ee6e5e622b9a40f0f7d0408f89799fa8ee993) via: /home/agent/.local/bin/agy -p Read PROMPT.txt in the current directory and follow it exactly. Read-only. --model gemini-4-hydrogen-high --add-dir /home/agent/.tf4/t0ro-read1/packet --dangerously-skip-permissions --output-format text

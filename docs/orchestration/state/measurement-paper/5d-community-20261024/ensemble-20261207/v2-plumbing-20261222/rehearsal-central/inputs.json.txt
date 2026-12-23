@@ -1,0 +1,74 @@
+{
+ "binning": {
+  "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-assembly-20261222/binning-cells16.json",
+  "sha256": "f91d54185bed8a4d8d91d9257d7dbd13d81cc6f0e8344f8c8c48f206a7cf833e"
+ },
+ "bkg_dump_sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a",
+ "classes": {
+  "central": {
+   "manifests": [
+    {
+     "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/class-verify-20261222T111355Z/class-manifest.tsv",
+     "report": {
+      "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/class-verify-20261222T111355Z/class-verify.json.txt",
+      "sha256": "ab499e1a11b50350eb2ce667b4e727566f817a6728b2fe5e9d322c4a1bf43ebe"
+     },
+     "root": "/home/agent/ibu-chi-data/central139-class-20261222T111355Z/root",
+     "sha256": "11f4ce03f5481f5a037216bbb361ab753a78202d5f2b7c93c83b2071674a15c3"
+    }
+   ],
+   "rosters": []
+  }
+ },
+ "cmodel": {
+  "abs_key": "C_abs",
+  "key": "C_model",
+  "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.npz",
+  "sha256": "c845c94026fb5d4b4a40abc56a70fc66dab4499b9a0fa33fd145bea56a7eb846"
+ },
+ "definition": "139",
+ "flux_constraint": {
+  "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "sha256": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+ },
+ "h2_definition": {
+  "fine_map_sha256": "930326a3a7c0852d4047b5468d8ea3b63d046b896e4a4de1557e29f95102e18c",
+  "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+ },
+ "input_manifests": [
+  {
+   "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json",
+   "sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77"
+  },
+  {
+   "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-rebind-20261216/inputs-139-rebind.json",
+   "sha256": "13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca"
+  }
+ ],
+ "input_npz_sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+ "mode": "plumbing",
+ "n_stat": 2000,
+ "normalization_fraction": 0.014,
+ "schema": "v2-s1-inputs/1",
+ "seed_tag": "S1seed",
+ "seeds": {
+  "others": [
+   45,
+   48,
+   51,
+   54
+  ],
+  "replicas": 20,
+  "stat_seed": 42
+ },
+ "universe_tag": "S1",
+ "weight_dirs": {
+  "bank": "bank_v2",
+  "detector": "bank_detector_v2"
+ },
+ "x01": {
+  "path": "../../../../../../tmp/claude-1000/s/251702891410/scratchpad/plumb-main/docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz",
+  "sha256": "8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d"
+ }
+}

@@ -1,0 +1,4 @@
+blinding: the snapshot names no .tape path
+gates passed: launcher b9ff18f4fcf4f642baac7cef243bae99c6e568c50069b335157966a32f16dfbf, mode v1proof, script 2c91282e598e1afad8c28201f111e1aa4701292e4052d4f973a2e32948a1bc5a, token ACK-COV2D-V1PROOF-20261223T025040Z, AC, cert 83538s
+OUT=/Users/josephbailey/ibu-chi-data/copyhome/v1proof-20261223T025121Z
+step s ssh_rc=0 (output not shown: commit OUT first)

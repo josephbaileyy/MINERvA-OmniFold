@@ -1,0 +1,18 @@
+local gates passed: order 3 stage, 5 pinned files at their shas, M 23d8c8cac8a8177a13158d09bc7c85528b7e197b, ack ACK-COV2D-ORDER3STAGE-20261212T075342Z, GO DIR-GO-ORDER3STAGE-20261212
+power: AC
+cert: 56931 s left
+preflight: login31; tar 1.34; hsi /usr/bin/hsi; the archive lists at 7463485440 bytes; the job root and its parents are no links; it does not exist
+pscratch used 88.9%; after the P job (+14927741195 bytes and one display unit): 89.1%
+stage start 07:55:40Z
+stage rc=0 07:57:47Z
+genie_cv_xsec3d.root  from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec3d.root  atime age 66.94 d
+gibuu_cv_xsec_eavailW.root  from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec_eavailW.root  atime age 26.4 d
+genie_mec_cv_xsec3d.root  from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_cv_xsec3d.root  atime age 66.94 d
+nuwro_cv_xsec_eavailW.root  from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec_eavailW.root  atime age 26.4 d
+genie_mec_xsec_eavailW.root  from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_xsec_eavailW.root  atime age 26.4 d
+genie_cv_xsec_eavailW.root  from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec_eavailW.root  atime age 26.4 d
+nuwro_cv_xsec3d.root  from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec3d.root  atime age 66.93 d
+gibuu_cv_xsec3d.root  from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec3d.root  atime age 66.93 d
+STAGE PASS 2026-12-12T07:57:47Z members=111 refs=8 tar=3352e242623695d8329300e313b89e74b4b3506e9e62795e4624bf71d3d9098a
+eav139_order3_stage stage OK: 2026-12-12T07:55:12Z to 2026-12-12T07:57:59Z
+rc=0 end=07:57:59Z

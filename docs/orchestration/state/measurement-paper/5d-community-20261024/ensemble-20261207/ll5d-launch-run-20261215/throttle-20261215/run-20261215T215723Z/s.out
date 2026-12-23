@@ -1,0 +1,38 @@
+host login40 user josephrb utc 2026-12-15T21:57:26Z job 63256802 N 128
+== before: scontrol show job -o 63256802 rc=0 records=1
+-- ArrayTaskThrottle per record (count value):
+      1 ArrayTaskThrottle=64
+-- pending record(s):
+JobId=63256802 JobId=63256802 ArrayTaskId=219-414%64 ArrayTaskThrottle=64 JobState=PENDING Reason=JobArrayTaskLimit Dependency=(null)
+-- squeue --me -r -j 63256802 rc=0 rows=196; per STATE|REASON:
+    196 PENDING|JobArrayTaskLimit
+-- first rows:
+63256802_219|PENDING|JobArrayTaskLimit|2026-12-15T13:57:26
+63256802_220|PENDING|JobArrayTaskLimit|2026-12-15T13:57:26
+63256802_221|PENDING|JobArrayTaskLimit|2026-12-15T13:57:26
+owner check: 1 of 1 records are ensll5d_rerun_main, user josephrb
+== update: scontrol update JobId=63256802 ArrayTaskThrottle=128 at 2026-12-15T21:57:26Z
+update rc=0
+== after: scontrol show job -o 63256802 rc=0 records=1
+-- ArrayTaskThrottle per record (count value):
+      1 ArrayTaskThrottle=128
+-- pending record(s):
+JobId=63256802 JobId=63256802 ArrayTaskId=219-414%128 ArrayTaskThrottle=128 JobState=PENDING Reason=None Dependency=(null)
+-- squeue --me -r -j 63256802 rc=0 rows=196; per STATE|REASON:
+    196 PENDING|None
+-- first rows:
+63256802_219|PENDING|None|2026-12-15T13:57:26
+63256802_220|PENDING|None|2026-12-15T13:57:26
+63256802_221|PENDING|None|2026-12-15T13:57:26
+== after+30s: scontrol show job -o 63256802 rc=0 records=1
+-- ArrayTaskThrottle per record (count value):
+      1 ArrayTaskThrottle=128
+-- pending record(s):
+JobId=63256802 JobId=63256802 ArrayTaskId=219-414%128 ArrayTaskThrottle=128 JobState=PENDING Reason=Priority Dependency=(null)
+-- squeue --me -r -j 63256802 rc=0 rows=196; per STATE|REASON:
+    196 PENDING|Priority
+-- first rows:
+63256802_219|PENDING|Priority|2026-12-15T13:57:57
+63256802_220|PENDING|Priority|2026-12-15T13:57:57
+63256802_221|PENDING|Priority|2026-12-15T13:57:57
+THROTTLE SET: JobId=63256802 ArrayTaskThrottle=128

@@ -1,0 +1,5 @@
+start=2026-12-11T14:19:43Z host=DN0a1f6423 sha=5d85359b2a9db3c07b6b750cf6afbe6c8595dbab python=3.12.2
+fill:RR_RELEASE_JOB_NOT_CHARGED: killed (test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills FAIL (+7 more))
+mutants: 1/1 killed
+tree: []
+end=2026-12-11T14:25:47Z rc=0

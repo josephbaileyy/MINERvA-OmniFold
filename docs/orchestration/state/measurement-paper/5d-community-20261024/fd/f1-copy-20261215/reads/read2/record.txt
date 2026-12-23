@@ -1,0 +1,8 @@
+F1 copy package, READ 2 (scoped final), attempt 2: the read of record.
+reader: codex-school (CODEX_HOME=$HOME/.codex-school), model gpt-6.2-sol (header of the run), reasoning effort high, sandbox read-only
+via: ~/director-tools/hub/outside_read.sh (P01 gate); p01-filter.txt + packet-manifest.txt here are the gate's own output
+argv: bash ~/director-tools/hub/outside_read.sh <packet> <rec> -- env CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <rec>/last.md "$(cat <packet>/PROMPT.md)" </dev/null
+packet: git archive of bf746a41401751c6eb738e9418a13f82f23c7d64 (this dir's 6 package files + fleet_test_support.py + reads/read1-codex-school.txt + reads/read1-dispositions.txt, flattened) + PROMPT.md (= prompt.txt); per-file sha256 in packet-manifest.txt
+start 2026-12-15T21:36:49Z, end 2026-12-15T21:40:45Z, wrapper rc 0; last.md 7099 B (= codex-school-report.txt, verbatim); no limit or flag line in the err log
+VERDICT: FAIL (dispositions: dispositions.txt)
+attempt 1 (same packet but its prompt, ../read2-attempt1/): rc 1, no report (provider content flag), so not a read

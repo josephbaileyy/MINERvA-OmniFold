@@ -1,0 +1,7 @@
+start=2026-12-12T15:51:14Z host=omnifold-hub sha=005f7ef129fc24c606bc1c7099eca47a9e8b4956
+snapshot README.md=28f9873f7afd connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=e31292fe09b5 recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=d57fa5b8ee0a
+BASELINE PASS
+KILLED   L81 read 6: INT is not ignored at the handoff  FAIL: test_signals_at_the_release_neither_stop_the_login_nor_drop_the_lock (__main__.LockRead5.test_signals_at_the_release_neither_stop_the_login_nor_drop_the_l
+mutants: 1 run of 295 defined, 0 not killed
+LOOP fails=0 of 30
+end=2026-12-12T15:53:42Z secs=148 rc=0

@@ -1,0 +1,24 @@
+# path	line	needle (must occur in that line at the pinned sha)
+nd-unfolding/pet/improvement_campaign/confirm/CONFIRM_RESULTS.md	56	| D4c_p_up |
+nd-unfolding/pet/improvement_campaign/confirm/CONFIRM_RESULTS.md	95	**D4c, both replicates** (−0.19, −0.19)
+nd-unfolding/pet/improvement_campaign/confirm/CONFIRM_RESULTS.md	97	Both exclusions come from D4c/D4d
+nd-unfolding/pet/improvement_campaign/confirm/CONFIRM_RESULTS.md	80	D4c AUC − ½ =
+nd-unfolding/pet/final_design/DIAGNOSTICS-20260925.md	60	(1.55, 1.21, 0.95, 0.55) for 0/1/2/3+ protons
+nd-unfolding/pet/final_design/REPORT-20260926.md	45	proton topology from 0.02 to 0.22–0.26
+nd-unfolding/pet/final_design/REPORT-20260926.md	109	| E4 proton topology, D4c up (U4) | 0.391
+nd-unfolding/pet/final_design/PROTOCOL-20260925.md	90	joint `E_avail` × truncated-cloud proton class (0/1/2/3+) | 28 bins
+nd-unfolding/pet/final_design/DECISION_RECORD-pet-final-design.md	49	TERMINAL OUTCOME: NO_ELIGIBLE_DESIGN
+nd-unfolding/pet/final_design/DECISION_RECORD-pet-final-design.md	48	**C5 skipped**
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	64	`MC_nproton` = protons with KE > 110 MeV
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	114	v2.1 cannot use the feature in a primary result
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	169	~2.5 GPU node-h on m3246_g
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	176	Whether v2.1 reports `N_p` as an axis
+nd-unfolding/rdx/runEventLoopOmniFold-truthx.patch	9	mc_FSPartPDG == 2212
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	15435	"truth_N_proton"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	17725	"MasterAnaDev_proton_score1"
+docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json	19745	"MasterAnaDev_sec_protons_proton_scores1"
+3d-unfolding/genie/gen_to_xsec5d.py	95	pdg == 2212
+3d-unfolding/genie/nuwro_to_flat_5d.C	67	pdg == 2212
+3d-unfolding/genie/gibuu_to_xsec3d.py	15	2212 p
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md	554	66.0 GPU node-h
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md	542	0.028559 GPU node-h

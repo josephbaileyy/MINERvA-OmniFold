@@ -7,12 +7,16 @@
 - connect_ensemble_copy.sh's SL_SHA and SF_SHA: copy_login.sh's and copy_fetch.sh's sha256, after the block above.
 """
 import hashlib
+import importlib.util
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+_rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 PKG = HERE.relative_to(REPO).as_posix()
 BOUND = sorted([
     PKG + "/copy-specs.json",
@@ -46,7 +50,7 @@ def connect_text(login):
     for k, digest in (("SL_SHA", hashlib.sha256(login.encode()).hexdigest()), ("SF_SHA", sha(HERE / "copy_fetch.sh"))):
         new, n = re.subn(r"^%s=[0-9a-f]{64}$" % k, "%s=%s" % (k, digest), new, count=1, flags=re.M)
         assert n == 1, k
-    return src, new
+    return src, render_power.apply(new)
 
 
 def main(argv):

@@ -1,0 +1,12 @@
+IMD integral 1.351947e-42 cm^2/nucleon over 1327 rows
+bins where IMD carries > 0.1% of (ours + IMD):
+  bin                                rel now  rel +IMD prototype IMD share  pub unc
+  pT [0,0.075) x p|| [20,40)         -0.2836   +0.0002   +0.0002    0.2837    0.112
+  pT [0,0.075) x p|| [15,20)         -0.3269   -0.1113   -0.1113    0.2426    0.128
+  pT [0,0.075) x p|| [40,60)         -0.4167   -0.2923   -0.2923    0.1758    0.170
+  pT [0,0.075) x p|| [10,15)         -0.0378   +0.1266   +0.1266    0.1459    0.100
+  pT [0.075,0.15) x p|| [20,40)      -0.0552   +0.0015   +0.0015    0.0566    0.078
+  pT [0.075,0.15) x p|| [40,60)      -0.2226   -0.1801   -0.1801    0.0518    0.180
+  pT [0.075,0.15) x p|| [15,20)      -0.1273   -0.1176   -0.1176    0.0110    0.080
+max |rel+IMD - prototype| over those bins: 4.441e-16
+published grid bins with IMD > 0: 9; of them reported (in the 205): 9

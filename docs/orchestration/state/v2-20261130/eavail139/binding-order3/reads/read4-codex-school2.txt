@@ -1,0 +1,8 @@
+CLEAN
+
+**Finding 2** (a) Yes. The walk marks the symlinked directory `odd` and its leaf `missing`, so `verify()` skips hashing the leaf. [eav139_order3_build.py:143](/Users/josephbailey/second-reads/o3-r4-codex/inputs/eav139_order3_build.py:143), [eav139_order3_build.py:176](/Users/josephbailey/second-reads/o3-r4-codex/inputs/eav139_order3_build.py:176)  
+(b) No new defect under the stated threat model. Hard-linked staged files are still skipped.  
+(c) Yes, by inspection. Both the revert and `HASH_THROUGH_LINK` hash the leaf before STOP, failing the named test’s `assertNotIn`. [test_eav139_order3_build.py:440](/Users/josephbailey/second-reads/o3-r4-codex/inputs/test_eav139_order3_build.py:440), [mutants_order3.py:301](/Users/josephbailey/second-reads/o3-r4-codex/inputs/mutants_order3.py:301)
+
+**Finding 4** (a) Yes. The bare basename fails the comparison with the unique listing row. (b) No new defect. A valid adjacent row still passes. [eav139_order3_stage_connect.sh:190](/Users/josephbailey/second-reads/o3-r4-codex/inputs/eav139_order3_stage_connect.sh:190)  
+(c) Yes, by inspection. Both the revert and `ROW_ADJACENT_LOOSE` accept the second fixture, so the named test fails its exit-7 assertion. [test_connect_order3.py:406](/Users/josephbailey/second-reads/o3-r4-codex/inputs/test_connect_order3.py:406), [test_connect_order3.py:451](/Users/josephbailey/second-reads/o3-r4-codex/inputs/test_connect_order3.py:451), [mutants_order3.py:303](/Users/josephbailey/second-reads/o3-r4-codex/inputs/mutants_order3.py:303)

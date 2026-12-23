@@ -1,0 +1,81 @@
+# Read 3 of the LL5D data-central M' package (a DELTA read of the read-2 fixes; director condition (f))
+# account: codex-school2 (CODEX_HOME=~/.codex-school2; codex-school out of credits, per ops-director; ops told before the read)
+# model: gpt-6.2-sol  reasoning effort: high  codex: OpenAI Codex v0.177.3
+# argv: codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "<prompt below>" </dev/null
+# packet: git archive of head 8cfb2493d1f73cf1e75b9f298af9f092b04d317a (the package, the pilot-part sources, run_pilot_c.py, ensemble_data/common, fixval_core) + fixes.diff (git diff 876dfc377 8cfb2493d over the package, without mutants-run1..3.txt, read1.txt, read2.txt) + RS4 s.out excerpts
+# start 2026-12-13T00:43:16Z end 2026-12-13T00:47:36Z rc=0 report sha256 aa53958f6031f3d5b45271ed28e35cd555321c6ea64dbf01007687e27ced8b1b bytes 11630
+# ===== PROMPT
+You are an independent reviewer doing a DELTA read. Your working directory is a packet of copies from a
+physics-analysis repository. This is a static read (not a git repository; the tests call `git show` and will not run
+here). Do not modify any file.
+
+CONTEXT. The package is docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/.
+It re-runs a "data central" unfold through `ens_data_delta.py`, which wraps the unmodified
+`nd-unfolding/ensemble/ensemble_data.py` in C-BIND mode across a declared five-file producer code delta. README.md is
+the spec. read2.txt (in the package) is the previous independent read: its REPORT section lists 16 findings.
+fixes.diff is the package's diff since that read (receipts excluded); the package directory holds the files after the
+fixes. DISPOSITIONS.md's "Read 2 dispositions" table maps each read-2 finding to its fix (or LIMIT), tests and mutants.
+
+YOUR TASK, in priority order:
+1. For each read-2 finding marked FIXED, is the fix correct and complete? Name any path by which the original failure
+   (or a close variant) still happens. Pay special attention to findings 1, 2, 3, 8, 9, 10 and 11.
+2. Defects the fixes INTRODUCED. Examples: `ens_data_delta.deploy_head` (the worktree-root rule, `git_link`, the
+   gitdir/commondir comparison, fence checks, symlinks, relative gitdir links) and `TABLE_SHA256`; in `make_dc.py`,
+   `check_frozen`, the L2 `RT` check and the two-line queue gate; in `verdict_dc.py`, the sequential parser and each
+   check row (a false PASS on a crafted or truncated OUT; a false FAIL on the real fetch format, shown by
+   rs4-sout-excerpts.txt and produced by fetch_dc.sh).
+3. A needless STOP: anything that would make the real launch (login_dc.sh's `git worktree add` deploy layout) or the
+   real fetch reading fail on correct inputs.
+4. Whether the three LIMIT dispositions (7, 12, 13) are honest: could any of them produce a false PASS?
+5. Tests or mutants that are vacuous or kill for the wrong reason.
+
+OUTPUT: a numbered list of findings. For each give: severity (BLOCKER = false pass or a run that cannot succeed;
+MAJOR; MINOR; NIT), file:line, the concrete failure scenario, and a suggested fix. Then a short list of the fixes you
+checked and found sound. Say "no findings" for a category if that is so. Do not speculate without a file:line.
+
+# ===== REPORT (last.md, verbatim)
+The ordinary `git worktree add --detach` layout satisfies the new path checks, and the committed table matches `TABLE_SHA256`. The remaining blockers are in what the standalone entrypoint authenticates and what the fetch reader accepts as evidence. I verified several reader cases in memory using the packet’s fixture. The full RS4 fetch and Git history were absent, so I did not run the repository suite. No files were modified.
+
+## Read 2 fixes that remain incomplete
+
+1. **BLOCKER · Read 2 #1 · The table pin leaves standalone reference provenance open.** `ens_data_delta.py:296–315`, `ensemble_data.py:901–936`, `ensemble_common.py:405–435`. Replacing the table and supplying its new SHA is now refused. A standalone caller can still repack the RS4 reference, change a value such as `seconds_load`, and supply the new reference SHA and a matching caller-pinned roster. C-BIND permits the value change, and the normalized identity strips that field, so the invocation can print PASS without using the archived reference bytes or release roster. Bind both digests to the authenticated RS4 inputs while allowing their staging paths to vary.
+
+2. **BLOCKER · Read 2 #2 · A copied gitfile can pass the worktree check.** `ens_data_delta.py:119–137,148–167`, `ensemble_data.py:1072–1076,1281–1292`, `README.md:131–132`. A sibling directory can copy a genuine producer worktree’s `.git` file and the pinned modules. The gitdir and commondir comparisons still succeed, and `rev-parse` reads the genuine worktree’s M′ HEAD. Python imports from the supplied sibling, where a different `s5p_truths.py` can execute and leave the arrays unchanged. The same unpinned import remains possible in a dirty genuine worktree on the standalone path. Require the actual wrapper’s `.git/worktrees/<id>`, verify its backlink to the candidate’s `.git`, and pin the bytes and import origin of `s5p_truths.py`.
+
+3. **MAJOR · Read 2 #3 · Metadata can still lead the early Git check through the fence.** `ens_data_delta.py:101–134`, `ensemble_data.py:396–447,1264–1269`. The code checks `gitdir` and then opens `gitdir / "commondir"` before checking the link file itself. A symlink at that filename can already read a protected file by the time the common-directory check runs. A normal-looking layout also leaves Git free to read a symlinked `HEAD` or a config include inside the fence. Apply the original metadata checks before any Git invocation, with the actual deploy wrapper as the allowed shared directory. Canonicalize the protected roots as `ensemble_data.main` does. Give `.git` and `commondir` separate parsers, since Git expects the `gitdir: ` prefix only in `.git`, and compare the directories Git reports with the vetted paths.
+
+4. **MAJOR · Read 2 #4 · L2 verifies the array before the real call sites.** `make_dc.py:557–596,620–627`, `login_dc.sh:129–152`. Clearing `RT` after `done` at line 134 lets L2 pass while the actual preflight loses `--tables`. Changing `--producers "$DD"` to `--producers "$PW"` also passes the replay, since L3 checks the `--refs` spelling and L7 reconstructs its own table specs and roster. The submissions use `$TABLES` independently of `RT`. Replay the actual preflight and submission command lines with stubs that capture argv, then validate the table specs, roster, wrapper and producer paths.
+
+5. **MAJOR · Read 2 #5 · The frozen wrapper check trusts a receipt that regeneration can rebind.** `make_dc.py:87–105,184–202,247–262`, `ensemble_data.py:762–764`. Changing either wrapper alone now stops generation. Changing it together with both wrapper digest maps in the working-tree RS4 receipt and updating the block hashes can still pass after regeneration. More narrowly, both maps can omit `ensemble_data.py` and retain `ensemble_common.py`; `check_frozen` will check only the latter. Read the archive from an independently pinned blob or verify a fixed archive digest, require one block per exact role, and require exactly the two expected wrapper keys.
+
+6. **MAJOR · Read 2 #6 · The adjacent cov2d filter still fails open.** `login_dc.sh:51–57`, `make_dc.py:328–336,375`. The new `qj` gate correctly stops on a failing `awk`. If the `sacct` filter’s `awk` fails without output, `cv` is empty and the login can continue with an unended cov2d job. Check the status of the `cv` assignment before testing its output.
+
+## Fetch verdict defects
+
+7. **BLOCKER · Read 2 #8 and #10 · Replacing only `c-repeat.json` can turn a failed repeat into PASS.** `verdict_dc.py:112–121,175–203`, `sbatch_dc.sh:54–58`, `run_pilot_c.py:321–366,449–462`, `rs4-sout-excerpts.txt:31–38`. A repeat can fail C-REPEAT after both members publish passing records. Replace only `c-repeat.json` with a passing record bearing the same jobs and nodes. The reader ignores the job’s original C-REPEAT digest, the fetch-time C-REPEAT manifest row and the pilot exit status. It also accepts a repeat record that explicitly lists failed steps or unequal side-file hashes under `pass: true`. Bind the repeat record and member records to their job-time and fetch-time hashes. Validate the repeat schema, step results, product checks and bitwise digests against the two members’ published products.
+
+8. **BLOCKER · Read 2 #9 and #10 · The reader can PASS a partial submission or contradictory STOP evidence.** `verdict_dc.py:114–121,140–148,188–200`, `fetch_dc.sh:22–34,69–82`. A passing fixture stays passing if the fetch reports `main job: none recorded (partial submit)` or contains a correctly framed `main/data-central/STOP.json`. The C-REPEAT row can also name `"None"` as one job and `""` as one node if the corresponding member record omits `slurm_job` and has an empty node. Require two recorded numeric job IDs and nonempty nodes that match the job-log filenames, headers and repeat evidence. Refuse contradictory member STOP records and failed or incomplete job status. Verify the final member verdict against the job-hashed stdout, which requires fetching that stdout as a framed file or hashing the exact tail at job time.
+
+9. **BLOCKER · Read 2 #10 · A contradictory normalization record still passes.** `verdict_dc.py:149–169`, `ens_data_delta.py:171–186`, `fixval_core.py:261–281`. I set `key_sets_equal`, `reference_holds_old` and `all_delta_keys` to false and changed a file’s `remade` and `reference` digests while preserving its `declared` digest and `pass: true`. Every reader row passed. Require the three normalization flags and compare all five `reference`, `remade` and `declared` digests with the table. Check the underlying `C-BIND` result and capture flags too, since a crafted record can currently omit them. The reader should verify the same frozen table digest as the entrypoint. It presently derives the expected identity, commits and file list from whatever table bytes it reads.
+
+10. **BLOCKER · Read 2 #9 and #11 · Tail text can supply the manifest and footer.** `verdict_dc.py:49–103`, `fetch_dc.sh:55–64,94–117`. Only `FILE` bodies have a byte boundary. A repeat stdout tail can print its passing verdict followed by `== MANIFEST`, matching rows and `end=x rc=0`. An OUT cut there, before the actual fetch manifest and footer, passes. I reproduced that acceptance in memory. The parser also accepts a footer missing its final newline, whitespace after it, and malformed reserved headers as ordinary text. Frame tails by byte count, require the documented section order and exact delimiters, and require a newline-terminated footer at EOF.
+
+11. **BLOCKER · Read 2 #8 and #10 · The checksum checks miss contradictory rows and extra products.** `verdict_dc.py:86–95,170–187`, `ensemble_data.py:1152–1158`. `SHA256SUMS` silently overwrites duplicate paths, so a wrong first digest followed by the expected digest passes when the enclosing hashes agree. Adding a fourth NPZ under `product/` after both jobs have hashed their files also passes. The new file appears in the fetch manifest, while the exact-three check counts only entries in `done.products`. Parse checksum rows strictly and reject duplicates. Compare the inventory under each member’s `product/` against the three expected paths in both the manifest and the job hashes.
+
+## Needless STOPs and LIMITs
+
+12. **MAJOR · Read 2 #11 · Valid fetch framing can be misread when a filename contains a space.** `verdict_dc.py:40,62–99,140–142`, `fetch_dc.sh:43–45,55–67`. Fetch allows a file such as `logs/diagnostic log.log` and emits a valid byte-counted block. The reader’s `\S+` path pattern misses the header, so a `STOP` diagnostic inside the file becomes a top-level failure. I reproduced that false FAIL in memory. Parse the header from its fixed `sha256=… bytes=…` suffix. The supplied RS4 excerpts use whitespace-free paths and ordinary two-space checksum rows. I found no mismatch with that shown format or with the ordinary login worktree layout.
+
+13. **MAJOR · LIMIT #13 understates what L4 certifies.** `make_dc.py:598–605`, `make_pilot_part.py:1448–1467`, `login_dc.sh:72,129–133`. A stale remote-tracking ref can also cause an L4 **PASS** for a producer that the fresh clone lacks, such as after the only containing branch is deleted remotely. The actual `worktree add` then stops before submission, so this cannot produce a passing measurement. Report the cached-ref result as advisory and rely on the deploy clone for the definitive check. **No false-PASS findings for LIMITs #7 and #12.** The C-BIND exception exits before publication, and the space-containing `TMPDIR` stops the pre-connect replay. Their stated limitations are accurate. `ensemble_data.py:1119–1121,1303–1312`, `make_dc.py:561–584`, `connect_dc.sh:139–141`.
+
+## Tests and mutants
+
+14. **MAJOR · Read 2 #11’s framing regression is vacuous.** `test_dc.py:967,1146–1150`, `mutants_dc.py:173–175`. The apparent header is inserted into a JSON string, so `json.dumps` escapes the newlines. The reader never receives a header-shaped line inside the body. `vhdr` removes the SHA check and is correctly killed by the tampered-body test, which exercises a different property. Put literal header-shaped lines inside a valid hashed job-log body, then add a mutant that scans that body for framing.
+
+15. **MINOR · Two tests claim more than they exercise.** `test_dc.py:497–518,800–815`, `mutants_dc.py:96–97,103–106`. The capture-only ULP test correctly tests C-BIND and kills `capture`, but its no-final-line assertion calls only the binding helper. It cannot catch publication after a failed bind. The `dotgit` plain-checkout arm raises an uncaught directory-read error in the test helper under the mutant. The real CLI catches that error and still stops. Exercise the member’s publication path for the capture case and use the symlink case to demonstrate the `dotgit` mutant’s acceptance regression.
+
+## Fixes checked and found sound within their stated scope
+
+- **#1, #2, #6** · The committed table digest and launch pins match. The bare-subdirectory and symlinked-`.git` cases are refused. A failing `qj` filter stops the login.
+- **#8, #9, #10** · A plain NPZ replacement after job hashing fails the three-way digest comparison. An ordinary truncation before the footer is refused. Missing final verdict lines, malformed raw or array identities, and missing required product paths are rejected.
+- **#14, #15, #16** · The sums-only fixture isolates `sums == prods`. The alternate-mode argv reaches the wrapper’s mode gate. The capture-only perturbation independently fails the original C-BIND result.

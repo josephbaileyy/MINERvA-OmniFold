@@ -1,0 +1,9 @@
+read 3 (delta r2 -> r3), second reader
+account: codex-school2 (CODEX_HOME=$HOME/.codex-school2), route approved by ops-director 2026-12-12
+model: gpt-6.2-sol (codex.err header: model: gpt-6.2-sol)
+effort: medium (codex.err header: reasoning effort: medium)
+argv: codex exec --skip-git-repo-check -C <packet>/inputs --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message <packet>/last.md "$(cat prompt.txt)" </dev/null
+packet: git archive 1dd0116f22446e5d9032bc0c14a61da2ab7df857 (binding-order3/, binding3 template, gen_to_xsec5d.py) + r2-to-r3.diff (29f8c725..1dd0116f)
+start: 2026-12-12T03:38:09Z  end: 2026-12-12T03:41:11Z  rc: 0  tokens used: 134,762
+report: read3-codex-school2.txt sha256 73c10f6cf47857c359e70c0b68740bac1849624a3c2dfc5c64e51eba99724319
+verdict: NOT-READY, 2 BLOCKER / 5 MAJOR / 3 MINOR

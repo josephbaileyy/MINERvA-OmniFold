@@ -1,0 +1,8 @@
+copy-check: 33 package files = git ls-tree 882c409d04fbd327a90b86df6163b38454cbff27
+baseline head=882c409d04fbd327a90b86df6163b38454cbff27 rc=0 failed=[] seconds=10.8
+baseline census: clone (49, []), live (49, [])
+BASELINE PASS
+qos-dropped	KILLED	rc=1 by=test_no_sbatch_argument_requests_gpu_debug,test_submit_sends_the_job_and_reads_it_back seconds=13.8	login_e_witness.sh: no -q debug override: the header's gpu_debug request goes to sbatch
+qos-gpu-debug	KILLED	rc=1 by=test_no_sbatch_argument_requests_gpu_debug,test_submit_sends_the_job_and_reads_it_back seconds=10.7	login_e_witness.sh: the override requests gpu_debug by name
+qos-after-script	KILLED	rc=1 by=test_no_sbatch_argument_requests_gpu_debug,test_submit_sends_the_job_and_reads_it_back seconds=10.9	login_e_witness.sh: -q debug after the script: a script argument, not an sbatch option
+mutants: 3 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 3

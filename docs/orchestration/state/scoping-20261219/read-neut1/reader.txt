@@ -1,0 +1,13 @@
+route: bash ~/director-tools/hub/outside_read.sh <pkt-neut1> <rec-neut1> -- <reader argv> (strict filter, no --lane; rc 0); p01-filter.txt + packet-manifest.txt are that run's record, unchanged
+filter dry run: first REFUSED "(3) private: an email address" in the NEUT top README (developer contacts); that file was WITHHELD WHOLE (no edit, no redaction) and its mention dropped from PROMPT.txt; second dry run PASS; then the gated run
+account: codex-school2 (CODEX_HOME=/home/agent/.codex-school2)
+cli: codex-cli 0.177.3
+model: gpt-6.2-sol
+effort: high
+sandbox: read-only
+packet: public NEUT 5.8.0 material from Docker Hub image picker24/neut_580:alma9 layer sha256:1f5acbaf5b9d024a467ef8453ff27913f960d9a43339a48f6cd7ed24a6694e40 (README.CARD, neutsmpl README, cards neut_5.4.0_nd5_CH.card and neut_minerva_numu.card); quickstart wrapper neut-quickstart + halp from picker24/neut580_quickstart:alma9 layer sha256:dd0b901ff5649eaa055b25106d6dbc8e317503d516bb80b024b8474ac4cc7c89; neutvect-converter (MIT) at github.com/neut-devel/neutvect-converter d17c9b2f13df52f6e0a5670b91600b824d8c6726 (LICENSE, README, src/nvconv.cxx, src/nvconv.h, app/neutvect-converter.cxx); ours: 3d-unfolding/genie/nuwro_to_flat_5d.C at origin/main; + PROMPT.txt; listed in packet-manifest.txt
+reader argv: env CODEX_HOME=/home/agent/.codex-school2 /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt-neut1> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <out>/last.md "$(cat <pkt-neut1>/PROMPT.txt)" </dev/null
+start: 2026-12-19T20:26:34Z
+end: 2026-12-19T20:30:05Z
+tokens used: 69,319
+report: report.txt = last.md verbatim (20304 bytes). NOT COMMITTED to the repo: the repo is PUBLIC and the report quotes NEUT's own cards and documentation, which carry no licence (director: nothing NEUT-derived is published until Luke's terms are known). The full record including report.txt is kept at ~/director-tools/hub/neut-ens-build/read-neut1/.

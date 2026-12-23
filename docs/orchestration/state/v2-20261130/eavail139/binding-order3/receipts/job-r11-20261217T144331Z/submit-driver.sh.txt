@@ -1,0 +1,28 @@
+#!/bin/bash
+# order3 rev 11 submit driver (read 1 item 6: pins the FINAL connect sha). usage: submit-r11.sh '<cov2d token>' '<EAV139_EXEMPT_JOBS>'
+# __M__ = the main commit that holds rev 11 (the launch tree's HEAD); __CONNECT__ = eav139_order3_connect.sh's sha256 at M;
+# __GO__ = the director's GO id. Filled by sed at GO time; the filled file's sha goes to the director BEFORE it runs.
+set -u
+T=${1:?token}; X=${2-}
+[[ "$T" =~ ^ACK-COV2D-[A-Z0-9-]+T[0-9]{6}Z$ ]] || { echo "STOP: token is not an ACK-COV2D token"; exit 9; }
+M=94fec68b5afd497c4df86fd8e7fb5f9334ffdb3c
+C=041221ffd475dc0c554384a6fb547c6a2b842633ab8092ea75f2189a8603125a
+GO=DIR-GO-ORDER3-R11-JOB-20261217
+[[ "$M" =~ ^[0-9a-f]{40}$ ]] && [[ "$C" =~ ^[0-9a-f]{64}$ ]] && [[ "$GO" =~ ^DIR-GO-ORDER3-R11-JOB-[0-9]{8}$ ]] \
+    || { echo "STOP: the template is not filled"; exit 9; }
+D=/home/agent/lr-o3run/docs/orchestration/state/v2-20261130/eavail139/binding-order3
+cd /home/agent/lr-o3run || exit 9
+[ "$(git rev-parse HEAD)" = "$M" ] && [ -z "$(git status --porcelain --ignored)" ] || { echo "STOP: launch tree not clean at M"; exit 9; }
+[ "$(sha256sum "$D/eav139_order3_connect.sh" | cut -c1-64)" = "$C" ] || { echo "STOP: connect sha mismatch"; exit 9; }
+grep -qx "ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh $C" \
+    /home/agent/lr-o3run/docs/orchestration/login-pins.txt || { echo "STOP: login-pins does not pin the connect at $C"; exit 9; }
+cd "$D" || exit 9
+export EAV139_LOG=/home/agent/eav139-fleet/EAV139_LOG.txt EAV139_COV2D_ACK=$T EAV139_DIRECTOR_GO=$GO EAV139_EXEMPT_JOBS=$X
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_order3_connect.sh submit /home/agent/o3-gpu/submit-check-$U "$M" --check-only > /home/agent/o3-gpu/submit-check-$U.stdout 2>&1
+c=$?; echo "CHECK-ONLY rc=$c"; cat /home/agent/o3-gpu/submit-check-$U.stdout
+[ "$c" -eq 0 ] || { echo "STOP: check-only refused"; exit 3; }
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_order3_connect.sh submit /home/agent/o3-gpu/submit-$U "$M" > /home/agent/o3-gpu/submit-$U.stdout 2>&1
+s=$?; echo "SUBMIT rc=$s OUT=/home/agent/o3-gpu/submit-$U"; cat /home/agent/o3-gpu/submit-$U.stdout
+exit "$s"

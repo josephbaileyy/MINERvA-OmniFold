@@ -153,5 +153,19 @@ and the reorganization gate never reads them, just as the post-reflow gate never
 writes the undeclared changes as rows to copy into the named files, with `<reason>` to fill in; a reason that starts
 with `<` fails.
 
-The self-test plants 23 post-reflow cases, among them a one-word undeclared change (fails), the same change declared
+The self-test plants 42 post-reflow cases, among them a one-word undeclared change (fails), the same change declared
 (passes), a changed heading title (fails), an unused row (fails), and a declared change inside the chain.
+
+## Declaration families (D02, 2026-12-19)
+
+From 2026-11-23 to 2026-12-19 the gate ran by hand only, and 4508 changes went undeclared. Director-note chose to
+declare them by family, never by one blanket row; running the gate in CI (`record-checks.yml`, `--since HEAD`)
+is a separate workflow pull request:
+
+| Family | What it covers | What declares it |
+|---|---|---|
+| F1 | `values_fived16.tex`, `values_landed.tex` (`PRODUCERS` in `records_reorg.py`) | nothing: the file is left out of both gates when its first line names its producer and the producer's `--check`, run in the same check, prints its PASS line with status 0. A SKIP is no pass; a hand edit fails the producer and the gate. |
+| F2 | a records file absent at 666d71fdd | one `post-files.tsv` row `file, commit, reason, P`. The commit must add the file (in none of its parents) and lie between 666d71fdd and HEAD. The row covers the paragraphs the file printed at that commit, in that file only; a later edit, or the same paragraph added to another file, needs its own row. |
+| F3, F4 | edits inside reflowed records files, `values.tex`, `main_records.tex`, `preamble.tex` | ordinary P rows, each reason naming the commit that made the change. |
+
+The nine `b4-*` value rows of 2026-11-23 were removed from `adds.tsv`: F1 covers them, and an unused row fails.

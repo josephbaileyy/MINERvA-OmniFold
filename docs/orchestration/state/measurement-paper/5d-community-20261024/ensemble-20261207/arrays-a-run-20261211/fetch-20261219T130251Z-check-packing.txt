@@ -1,0 +1,14 @@
+ok   ensarra_first_p39 63469535 wave 1: starts spread 0 s (tolerance 5 s): 5b_ALL_b-_j- 2026-12-19T00:25:27
+ok   ensarra_main_p39 63469536_0 wave 1: starts spread 0 s (tolerance 5 s): 5b_PA_b1003_j- 2026-12-19T01:40:01, 5b_PA_b-_j- 2026-12-19T01:40:01, 5b_PA_b1001_j- 2026-12-19T01:40:01, 5b_PA_b1002_j- 2026-12-19T01:40:01
+ok   ensarra_main_p39 63469536_0 wave 2: starts spread 0 s (tolerance 5 s): 5b_PA_b1004_j- 2026-12-19T01:49:21, 5b_PA_b1007_j- 2026-12-19T01:49:21, 5b_PA_b1006_j- 2026-12-19T01:49:21, 5b_PA_b1005_j- 2026-12-19T01:49:21
+ok   ensarra_main_p39 63469536_0 wave 3: starts spread 0 s (tolerance 5 s): 5b_PA_b1009_j- 2026-12-19T01:57:17, 5b_PA_b1010_j- 2026-12-19T01:57:17, 5b_PA_b1008_j- 2026-12-19T01:57:17
+ok   ensarra_main_p39 63469536_1 wave 1: starts spread 0 s (tolerance 5 s): 5b_PB_b2001_j- 2026-12-19T01:40:09, 5b_PB_b2003_j- 2026-12-19T01:40:09, 5b_PB_b-_j- 2026-12-19T01:40:09, 5b_PB_b2002_j- 2026-12-19T01:40:09
+ok   ensarra_main_p39 63469536_1 wave 2: starts spread 0 s (tolerance 5 s): 5b_PB_b2005_j- 2026-12-19T01:45:39, 5b_PB_b2007_j- 2026-12-19T01:45:39, 5b_PB_b2006_j- 2026-12-19T01:45:39, 5b_PB_b2004_j- 2026-12-19T01:45:39
+ok   ensarra_main_p39 63469536_1 wave 3: starts spread 0 s (tolerance 5 s): 5b_PB_b2008_j- 2026-12-19T01:51:31, 5b_PB_b2009_j- 2026-12-19T01:51:31, 5b_PB_b2010_j- 2026-12-19T01:51:31
+ok   ensarra_main_p39 63469536_2 wave 1: starts spread 0 s (tolerance 5 s): 5b_PC_b-_j- 2026-12-19T03:05:54, 5b_PC_b3001_j- 2026-12-19T03:05:54, 5b_PC_b3002_j- 2026-12-19T03:05:54, 5b_PC_b3003_j- 2026-12-19T03:05:54
+ok   ensarra_main_p39 63469536_2 wave 2: starts spread 1 s (tolerance 5 s): 5b_PC_b3004_j- 2026-12-19T03:09:42, 5b_PC_b3005_j- 2026-12-19T03:09:42, 5b_PC_b3006_j- 2026-12-19T03:09:43, 5b_PC_b3007_j- 2026-12-19T03:09:43
+ok   ensarra_main_p39 63469536_2 wave 3: starts spread 0 s (tolerance 5 s): 5b_PC_b3008_j- 2026-12-19T03:13:05, 5b_PC_b3009_j- 2026-12-19T03:13:05, 5b_PC_b3010_j- 2026-12-19T03:13:05
+ok   ensarra_rep_p39 63469538_0 wave 1: starts spread 0 s (tolerance 5 s): 5b_PA_b-_j- 2026-12-19T04:36:18
+ok   ensarra_rep_p39 63469538_1 wave 1: starts spread 0 s (tolerance 5 s): 5b_PB_b-_j- 2026-12-19T03:22:02
+ok   ensarra_rep_p39 63469538_2 wave 1: starts spread 0 s (tolerance 5 s): 5b_PC_b-_j- 2026-12-19T04:40:52
+PACKING PASS

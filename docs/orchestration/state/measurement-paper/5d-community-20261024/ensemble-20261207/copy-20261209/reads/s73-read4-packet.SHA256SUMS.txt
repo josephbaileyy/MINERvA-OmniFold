@@ -1,0 +1,8 @@
+# sha256 of the packet as the reader got it (paths relative to the packet dir; files/ = git archive of cd3ded53's three code files)
+086bcba4165ec906b2b1dc4ad8bd78e2667052343888ce73ea5dacdc6ae1aa63  ./PROMPT.txt
+46fb775d99aaf819a1f6a2135a29b4091eaed585d18b10471bde327154351d90  ./files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
+d5053cf6997501e32c27c33ab2afd16ee9023ec4af36d98c76f34f82a3545bd9  ./files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+ca853397fa2867e3e6b067faaba209cd94e6e1d8a27440cfcea8785216d330cd  ./files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
+477a68986c0bed6e65ef5e896e9be4d9ea0f1dde81de17da976f1a72852f3a4c  ./fix.diff
+e638acc6fd08dd367629e970f2d546cacf559d5e8dfde3dd12ac74652cdeb78c  ./read3-report.txt
+62c70df3b553e963aa1542e1d7e2737305a890028bd338041434a3a40d5f42bc  ./spot-mutants.txt

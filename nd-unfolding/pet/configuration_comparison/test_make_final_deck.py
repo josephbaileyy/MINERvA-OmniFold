@@ -163,10 +163,6 @@ class TestBuild(unittest.TestCase):
             self.assertGreater(pdf.stat().st_size, 10_000)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ThePrecisionAgainstDeltaIsStated(unittest.TestCase):
     """The pilot said 74 pairs for a half-width within delta; the design runs 8.
 
@@ -196,3 +192,7 @@ class ThePrecisionAgainstDeltaIsStated(unittest.TestCase):
                                    "sd": 0.05, "half_width": 0.042})
         tex = mfd.build_tex(report, mfd.component_comparison())
         self.assertIn("not widened", tex)
+
+
+if __name__ == "__main__":
+    unittest.main()

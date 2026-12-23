@@ -1,0 +1,11 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, -c model_reasoning_effort=high
+why school2: codex-school at 2026-12-11T07:53Z failed 'ERROR: Your workspace is out of credits.' (a real limit error; read order)
+started: 2026-12-11T07:53:54Z  rc=0
+header: model: gpt-6.2-sol
+packet: excerpts (git show at a62d6e3449ac74d8b491739a8045d16450a5e8aa) of the files named in prompt.txt; not committed
+
+(required fields, added 2026-12-11 per the ops register rule E04/Q05; argv from this session's transcript; $SCRATCH = the lane's scratchpad)
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-pp2 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-pp2/last.md "$(cat $SCRATCH/read-pp2/PROMPT.md)" </dev/null > $SCRATCH/read-pp2/codex.out 2> $SCRATCH/read-pp2/codex.err

@@ -1,0 +1,44 @@
+OMITTED from this receipt (DIR ruling of 2026-12-18, director -> tier3: allowed for this OUT only):
+
+  root/e-witness-20261215/pre.json   sha256 cc109db0056a7bd21321e06527073b36a9ade9e88bfaa5d6849c742ea5157689   bytes 11003
+
+Why: the pre-commit check docs/orchestration/verify_hash_bindings.py refused it. Its verbatim lines, re-run at
+68574e5b with the file in place (rc 1):
+  | MISMATCH nd-unfolding/s5c_pseudo.py
+  |   want d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d
+  |   got  b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c
+  |   from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/receipts/fetch-20261218T105637Z/root/e-witness-20261215/pre.json
+  | 
+  | MISMATCH nd-unfolding/s5c_unfold.py
+  |   want 510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968
+  |   got  1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de
+  |   from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/receipts/fetch-20261218T105637Z/root/e-witness-20261215/pre.json
+  | 
+  | MISMATCH nd-unfolding/s5n_pseudo.py
+  |   want 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c
+  |   got  c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1
+  |   from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/receipts/fetch-20261218T105637Z/root/e-witness-20261215/pre.json
+  | 
+  | MISMATCH nd-unfolding/estimator_stability_probe.py
+  |   want 37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0
+  |   got  03b85a6fb5d9ee97cb4e489ee69186f208a4d7d8c261b40dd9d64e4e41b81415
+  |   from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/receipts/fetch-20261218T105637Z/root/e-witness-20261215/pre.json
+  | 
+  | MISMATCH nd-unfolding/fs4_t0_entry.py
+  |   want 75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af
+  |   got  3e2d33e3bd07d6bca62af48ddd7000c883fd15f83a5d43f2ba9a0d5e889fd601
+  |   from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/receipts/fetch-20261218T105637Z/root/e-witness-20261215/pre.json
+  | 
+  | *** BINDINGS BROKEN ***
+(the commit-time hook printed "PRE-COMMIT FAIL: receipt+shell hash bindings" and "*** BINDINGS BROKEN ***").
+
+What the refused pairs are: the pre step's record of the reference deploys' code (sbatch_e_witness.sh:93, e_witness.py pre).
+Each "want" equals that file's bytes at the T0 reference deploy pin ce85acbeb54ba9b50c19e9befcc021a39101cbaf
+(git show ce85acbe:nd-unfolding/<file> | sha256sum, measured 2026-12-18; fs4_t0_entry.py does not exist at the e1 pin
+2741a8b0). The pairs carry no "revision" key, so the check compares them to today's worktree. They are a correct
+record of a different commit, not a stale binding claim: a false positive on a fetched record.
+
+Not renamed, not rewritten into this commit. Durable copies on omni-fleet, not to be deleted:
+  pre.json  /Users/josephbailey/e-witness-fleet/fetch-20261218T105637Z/root/e-witness-20261215/pre.json
+  the tar   /Users/josephbailey/e-witness-fleet/fetch-20261218T105637Z/fetch.out   sha256 e5526d86deefb303b3eeb4bcb62bc8f21a764afbc1f68c94e3d57c2065608d4c   bytes 30720
+            (FETCH-PASS's tar sha256; FETCH-SHA256.txt and tar-list.txt here also cover pre.json)

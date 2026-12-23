@@ -1,0 +1,7 @@
+account: codex-school (CODEX_HOME=$HOME/.codex-school)
+model: gpt-6.2-sol (err header)
+effort: high (err header)
+argv: bash ~/director-tools/hub/outside_read.sh <pkt2> <rec-r2> -- env CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt2> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <rec-r2>/last.md "You are an independent second reader. Read PROMPT.md first and follow it exactly; end with the VERDICT line." </dev/null
+packet: delta for 8125d769: src/ (check_def139, test_binding_2k, mutants_2k, f0_ratio139) via git archive, DELTA.patch c36f6a64..8125d769, prev/ (r1 report + dispositions), real/ (order 3 r11 metas). The fake test identity is redacted (PROMPT.txt note).
+rc: 0; report bytes: 4592; no limit error in the err tail.
+verdict: NOT YET (1 blocking). Dispositions: ../DISPOSITIONS.txt.

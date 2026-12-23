@@ -1,0 +1,43 @@
+{
+ "code": {
+  "covcmp_2d.py": "91bd72637532248785de539a9d5878dd492db6b18561e6fe5d091b0a6d366dd9",
+  "covcmp_stats.py": "481aea0ebefa6e17894eb6d9423146ab10a897f8bc814090d5417696cf36a71d"
+ },
+ "declaration_sha256": "18dce403153c277ae6c4a68be0b5dd8fd7c22cef8d8e75e817fcf950fd15acef",
+ "scorer": {
+  "2d-unfolding/cov2d/cov2d.py": "76cbceba395bc6bbf8fc5cce9cf44fc0f21354dff8591cbdee578e0fddcaf8ed",
+  "2d-unfolding/cov2d/cov2d_score.py": "6616e14ef32699ac38297382372cb697185212449963b96aed4f40be0b21fe8c"
+ },
+ "tunes": {
+  "AR23": {
+   "bins": 205,
+   "inputs": {
+    "E": "ccda9c50c6bb1cbbdd2206c8954652f4f77c6cf2b4451e8488601e9896b0a85e",
+    "blocks": "abaebaeae6c9cb075dcb974a420dbf148809d01b2cabc8deda31f318bf6715ee",
+    "capture": "e30f6b9301a3a7db94953e1a8e2a5b767483e80b4f8cca637caf5c3381e0600c",
+    "null": "80274e52c23365e5c6f84fad977576e54507bf186e1d04a8da8d596a75b0ac76",
+    "pseudo": "bdb7a57d900ab62ee15cfeb6183a5529e04c3b6cfc6e3836c699cafd76595994",
+    "score": "fe5263e904f65892ce26b75fb279441230713c38675c2a3615c59d561c4f5ce1"
+   },
+   "pseudo_experiments": 300,
+   "round_trip_max_rel": 2.7012790739298214e-16,
+   "table_sha256": "a72e970ff1df000021be4bf702049f56209e1eff9920be3683e8a90dcd00e918",
+   "truth_sha256": "b3895fbb4a0d5f2f4d4c6a4b385379f35089c1dd9fc47d146317558bb454dca1"
+  },
+  "G18": {
+   "bins": 205,
+   "inputs": {
+    "E": "846b9d852218b531d605bd955ca9a9037d187e74723077bdfff4557efafc3ba6",
+    "blocks": "7eb657b82ae953bdf0584eda27264c52a64bcb48baea52dfc194f5efe440ea3d",
+    "capture": "3e954247c48115c953c6aa62bb33f47cbaca2193bf75ca3169e022fc40bc1da4",
+    "null": "6bd5259d61b062af7b3a8b09af78fc544e3eba48e35a062a28fdcd923b90f6e0",
+    "pseudo": "163cf1aaac8b60b6c028c2e6f5fdbb97533f8f6af8d917f2cc0043ded630f416",
+    "score": "849766942b3ecd9e6e72fd5db9d1a59815796b3f917875f8d0122b0c639088ec"
+   },
+   "pseudo_experiments": 300,
+   "round_trip_max_rel": 2.511434356088853e-16,
+   "table_sha256": "b33b5ed5f178cffc49e558cb36e5c878c41d370f8e6f18ec1d2b808243cf1a16",
+   "truth_sha256": "8bf3f0c868bfbe7ec5b9330f7bcd5472bac11450ad9ef361a1cb92bd26ba2cd7"
+  }
+ }
+}

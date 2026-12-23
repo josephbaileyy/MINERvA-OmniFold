@@ -1,0 +1,136 @@
+{
+ "definition": "139",
+ "inputs": [
+  {
+   "name": "eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot2-fetch-20261210T161657Z/out/BeamAngleX_1/out/SHA256SUMS",
+   "sha256": "1294b808c8c2272716a6af6ad684bc67e27f3534b05e79f97c060573fff08b2b"
+  },
+  {
+   "name": "eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/BeamAngleX_0/out/SHA256SUMS",
+   "sha256": "74cb5d57652f09089fc8981d803f00072909315223cdfaaf8321f91279c24571"
+  },
+  {
+   "name": "eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/BeamAngleY_0/out/SHA256SUMS",
+   "sha256": "ba711b4c0aee915b5d7e5f4cab2a6facca6b03e542d9fe616485dda0910a6f89"
+  },
+  {
+   "name": "eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/BeamAngleY_1/out/SHA256SUMS",
+   "sha256": "9cb72bf2ea5e88e140d91ee81d2975dd2c45fb4f50a7a868a428288112fe3cdb"
+  },
+  {
+   "name": "eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/MuonResolution_0/out/SHA256SUMS",
+   "sha256": "ac5c85f3411de19ae130cbbc6bae458f8956d404b5ba1ea38438c79c49cbf79b"
+  },
+  {
+   "name": "eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/MuonResolution_1/out/SHA256SUMS",
+   "sha256": "7c044444ad58f296171b4b787049365b69e2fa3aea53e64160f787a7e124f4e9"
+  },
+  {
+   "name": "eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/Muon_Energy_MINERvA_0/out/SHA256SUMS",
+   "sha256": "51cad054e1fd9a512618f27d43df055ba24a19fcf1d6bd3a5f8e3780adf8cb1d"
+  },
+  {
+   "name": "eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/Muon_Energy_MINERvA_1/out/SHA256SUMS",
+   "sha256": "9748c615f5784845cbe64b06d4fe8b00099e1934cd18677a4df2c06ab6c7611f"
+  },
+  {
+   "name": "eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-ledger.txt",
+   "sha256": "5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044"
+  },
+  {
+   "name": "eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-ledger.txt",
+   "sha256": "e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768"
+  },
+  {
+   "name": "eav139-b3-p3/b5/out/b5_PA_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263"
+  },
+  {
+   "name": "eav139-b3-p3/b5/out/b5_PB_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "sha256": "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9"
+  },
+  {
+   "name": "eav139-b3-p3/b5/out/b5_PC_v2.npz",
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "sha256": "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/lat_BeamAngleX_0_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/lat_BeamAngleX_1_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/lat_BeamAngleY_1_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/lat_MuonResolution_0_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/lat_MuonResolution_1_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/PA/lat_PA_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/PB/lat_PB_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743"
+  },
+  {
+   "name": "ensemble-rebind139-20261217T082416Z/out/PC/lat_PC_bkg.npz",
+   "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/fetch-20261217T084658Z/s.out",
+   "sha256": "9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40"
+  }
+ ],
+ "schema": "ensemble-inputs/1"
+}

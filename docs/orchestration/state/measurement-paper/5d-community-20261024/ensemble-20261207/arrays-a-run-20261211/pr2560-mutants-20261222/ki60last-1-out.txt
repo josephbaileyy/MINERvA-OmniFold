@@ -1,0 +1,37 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 6978fd5e582d91675be6a30e4e2ac7e7cf053de5 :: mirror committed :: copy skips 0 :: live skips 0
+rev 6978fd5e582d91675be6a30e4e2ac7e7cf053de5
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED CM-seeds-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: ERROR: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.SeedsHook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED L2-cm-setA-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_hook_accepts_every_driver_class (__main__.EveryClass.test_the_hook_accepts_every_driver_class) (cls='setA')
+KILLED CR139-hook-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: ERROR: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.Cresp139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED SA139-hook-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: ERROR: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.A139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED SA139-hook-verifier-print [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.A139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+SURVIVED B139-cm-class-wrong [class_manifest_arrays_a.py]: no new failure
+KILLED CR139-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class (__main__.Login.test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class) (cls='cresp139', tag='p39r', mode='debug')
+KILLED CR139-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='seeds139', name='ensarra_main_c39')
+KILLED CR139-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='setA', name='ensarra_main_a39')
+KILLED SA139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA139_batches_run_every_pass (__main__.JobScript.test_the_setA139_batches_run_every_pass) (cls='setA139b2', which='debug')
+KILLED SA139-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_setA139_pw_is_fetched (__main__.Fetch.test_a_setA139_pw_is_fetched)
+KILLED SA139-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SD139-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='seeds139', name='ensarra_main_c39')
+KILLED SD139-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class (__main__.Login.test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class) (cls='cresp139', tag='p39r', mode='debug')
+KILLED SD139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds139_class_runs_every_pass (__main__.JobScript.test_the_seeds139_class_runs_every_pass)
+KILLED B139-lg-cancel-names [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_live_job_of_the_same_class_stops_in_any_mode (__main__.Login.test_a_live_job_of_the_same_class_stops_in_any_mode) (cls='setA139b4', name='ensarra_first_a39b4', mode='debug')
+controls survived 3 of 3; killed 17 of 18; expected survivors 0
+mutfast: 21 of 21 mutant calls (an INVALID pattern makes none); UNDECIDED none

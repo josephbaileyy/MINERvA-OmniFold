@@ -1,0 +1,48 @@
+DISPOSITIONS — ll5d-repin-r2, the second HIGH read of the KNOWN_ISSUES 113 re-pin launch package (ens-build)
+Read: report.txt (codex-school2, gpt-6.2-sol, effort high; run.txt end=2026-12-12T15:14:11Z; rc 0), packet at cf5520a5.
+VERDICT REVISE: 2 BLOCKER (+2 BLOCKER coverage gaps), 2 MAJOR (+1 MAJOR coverage gap), MINORs.
+The director's ruling (B), 2026-12-12 ~21:10Z, sets how each is closed.
+
+BLOCKER  B1: CBindMode rejects the whole control role; MaRES_0, Flux_0, GEANT_Pion_0 stay in cbind   OPEN (tier3)
+  Confirmed (ens_ll5d_cbind.py _guard and cbind_check_dir refuse role control). Tier3's code, not this package's:
+  tier3's control-fix PR admits control for every item except setA_b1 (one predicate in _guard, cbind_row,
+  run_evidence, cbind_check_dir), with a test that cbind-check still rejects a 1-ULP difference for every role
+  (toy, stat, control incl. setA_b1 and the 3 rerun controls), its own mutants and a narrow delta read. Per ruling
+  (B) it merges before the rerun GO, and the rerun's debug (one member per role, control included) runs on it
+  first. Its digest joins plan.json's cbind_allow then (ruling (B)(1)); RS5 (no rerun control) is unaffected.
+
+BLOCKER  B2: a genuine census blocks set new's main and repeat                                       CLOSED ece26e413
+  Confirmed: main writes first_pass's record under launch-run.json["first"]; first_census read the top level.
+  first_census now reads first["first"]["dir_census"]. Fail-before: the SetNew tests fed the nested shape gave
+  1 ERROR + 1 FAIL; after, SetNew 12 OK. Tests now pass the real nested record and refuse a top-level-only census
+  (the coverage BLOCKER). Mutants CE-census-top-level, CE-census-either-level (mutants_debug.py).
+  The "substituted flat record" residue: the first record is in this PW, written by this array's first job under
+  the operator's own account; the census path and sha256 are re-checked, and the wrapper checks census schema,
+  PASS, definition and manifest. A forged record by the operator is outside the trust model (as cbind-read-2's).
+
+MAJOR  route cbind's deploy check is a subset of CBindMode's                                         CLOSED df063751d
+  Confirmed. For a set with a cbind member, gates() now runs the deploy's own ens_ll5d_cbind.deploy_delta on the
+  producer in an isolated child python (check_deploy_delta): assume-unchanged, the allowance files' tag H, M'^1's
+  exact id, old tree entries, basenames, blobs and bytes, exactly as each cbind member's run. Fail-before: the
+  parity tests with the call stubbed out (HEAD's behaviour) give 7 failures; after, DeployDeltaParity 5 OK,
+  including the REAL module refusing a non-M' producer. Mutants DD-* (mutants_debug.py).
+
+MAJOR  a sole stale done marker at the canonical path could be certified                       KNOWN LIMIT (ruling (B)(4))
+  Accepted as a known limit by the director. Compensating check: FixFreeMode re-validates the selected marker's done
+  chain and its agreement with the fixval JSON (the read's own finding: ens_ll5d_fix.py:137-141, fixval_core.py:
+  319-361, 379-420), so invalid evidence stops the set-new member there. Recorded in #2135's body. The MAJOR coverage gap
+  (plain-text marker in the verifier test) is the same limit.
+
+MINOR  ll5d_step.py accepts a wider set than step_cmd builds                                          ACCEPTED
+  The step checks its own options, the wrapper suffix (two allowed wrappers) and `run`; the wrapper parses the rest
+  and refuses anything else. No change.
+
+MINOR  coverage: the debug pass's committed-plan lookup, the real driver's RTL in the login test, a wrong repeat
+  walltime readback                                                                                  PARTLY CLOSED
+  The debug pass's committed-plan lookup is now exercised for cbind_allow (CbindAllow.test_gates_checks_the_bound_
+  plan_or_on_a_debug_pass_the_committed_plan). The other two stay open as MINOR: the login's RTL and repeat
+  walltime are checked by the login's own readback (ll5d_login.sh jobcheck) on the real sbatch at submit.
+
+Ruling (B)(1), in the same change as the MAJOR (df063751d): ens_ll5d_cbind.py is out of CODE_FILES; plan.json's
+cbind_allow holds #2131's cd5ff629 (merge 8eeeb62e, read cbind-read-2-delta/dispositions.txt); cbind_gate,
+per-attempt cbind_sha256, and verify_ll5d_class.py --plan refuse a cbind member whose digest is not a row.

@@ -1,0 +1,52 @@
+# keep-list.txt -- nersc_delete.sh <keep_list> (ops 2026-12-19, DRAFT until the director's GO names its sha).
+# Built ONLY from step3-keep-list.md (owner-lane sourced: ibu-chi 11:19:38Z, ens-build 11:21:01Z, tier3-design
+# 11:22:38Z) plus the director's 11:5xZ ruling (tier3 e-witness dirs kept until tier3 says otherwise; ~/.local
+# site-packages kept). Literal, canonical, no trailing slash. A path EQUAL to, INSIDE, or CONTAINING any line refuses
+# the whole delete list. Names that do not exist yet (<TS>/<UTC> placeholders) cannot be literal here: see the
+# comments at the end; the delete list is built from a dated listing, so a dir made after it is never listed.
+#
+# ibu-chi (seeds139 package, in flight)
+/pscratch/sd/j/josephrb/eav139-b1-run2/out
+/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg
+/pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z
+/pscratch/sd/j/josephrb/ensemble-stage-20261208
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139-20261218T160533Z
+# ibu-chi 2026-12-19 (in flight): seeds135 debug PW, job 63482585 submitted 13:10Z
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261219T130718Z
+# ibu-chi 2026-12-19: seeds135 PRODUCTION PW, jobs 63483702/04/06 submitted 13:58Z (DIR-GO-SEEDS135-SUBMIT-20261219);
+# the seeds139 run reads it via run_arrays_a.py:856 -> keep at least until the seeds139 END fetch (end:seeds)
+/pscratch/sd/j/josephrb/ensemble-arraysa-seeds-20261219T135543Z
+# ens-build (LL5D set-new supplement retry)
+/pscratch/sd/j/josephrb/ensemble-ll5d-validation-20261213T194300Z
+/pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-20261218T152718Z
+/pscratch/sd/j/josephrb/ensemble-ll5d-new-20261219T061059Z
+/pscratch/sd/j/josephrb/ensemble-ll5d-new-20261218T164931Z
+# not read by the retry, but "not auto-SAFE" (normal pin/HOLD/deploy filters) -> kept this pass
+/pscratch/sd/j/josephrb/ll5d-unfolds-r2
+# tier3-design (T1 package)
+/pscratch/sd/j/josephrb/fs4-t1-20261210
+/pscratch/sd/j/josephrb/pfbs-20261210
+/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios
+/pscratch/sd/j/josephrb/fs4-20261210b
+/pscratch/sd/j/josephrb/fd-stab-a1r-20261104
+/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal
+/pscratch/sd/j/josephrb/tmp
+/pscratch/sd/j/josephrb/codex-home
+# NEEDS-OWNER/director, never auto-SAFE
+# tier3-design's own (director 11:5xZ: kept until tier3 says otherwise)
+/pscratch/sd/j/josephrb/e-witness-20261218
+/pscratch/sd/j/josephrb/e-witness-20261218-stage
+/pscratch/sd/j/josephrb/e-witness-20261218-deploy
+/pscratch/sd/j/josephrb/fs4-20261210-deploy
+/pscratch/sd/j/josephrb/pfbs-20261209-deploy
+/pscratch/sd/j/josephrb/fs4-20261210/runs/T0B0/c3
+/pscratch/sd/j/josephrb/fs4-20261210/runs/T0B0/closure/closure_nuwro
+# NOT LITERAL YET (add the exact name, re-sha, before the GO): ibu-chi /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-<TS>, /pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-<TS>, ens-build /pscratch/sd/j/josephrb/ensemble-ll5d-new-<retry UTC>, a fixed-launcher
+# /pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-<UTC>; tier3 the T1 *-deploy its GO names.
+# (ops 2026-12-19T20:4xZ, DIR-RULING-PSCRATCH-INODES-1219 (3)) MS135 production PW, exact name known (login refuses if it exists; persists to the 139 verdict)
+/pscratch/sd/j/josephrb/ensemble-ms-20261212
+# eav139 2026-12-19T20:4xZ (DIR-RULING-NERSC-KEEPLIST-PROT-1219): F0 production PW (HELD; (B) fetch + KI-163 (a) re-run input) and F0 stage dir (inputs/of_inputs_5d.npz)
+/pscratch/sd/j/josephrb/eav139-f0-submit-20261218T203236Z
+/pscratch/sd/j/josephrb/eav139-f0-stage-20261213
+# 2026-12-19 ops: dropped the 2 /global/homes entries (DIR-RULING-NSDEL-DRY-RC3-1219 cause: nersc_delete.sh roots are pwd -P of HOME and /pscratch; every list path is under /pscratch, so home keeps guard nothing here).

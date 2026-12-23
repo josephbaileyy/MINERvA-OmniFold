@@ -1,0 +1,26 @@
+{"bytes": 1576901832, "dest": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods", "files": 3, "host": "login05", "pid": 1067796, "python": "3.6.15", "src": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps", "step": "start", "tape": "/home/j/josephrb/mnv-at-risk-20261111/cpl.tar#pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/ALL/5b_ALL_b-_j-.npz", "utc": "2026-12-10T22:35:44Z"}
+{"path": "/pscratch/sd/j/josephrb/period-stage-20261210", "realpath": "/pscratch/sd/j/josephrb/period-stage-20261210", "step": "namespace", "utc": "2026-12-10T22:35:44Z", "when": "before"}
+{"atime_ns": 1796526995000000000, "file": "lat_ALL.npz", "mtime_ns": 1793350302000000000, "size": 1548311762, "step": "pass1", "utc": "2026-12-10T22:35:44Z"}
+{"atime_ns": 1793367244000000000, "file": "lat_ALL_bkg.npz", "mtime_ns": 1793350304000000000, "size": 28494515, "step": "pass1", "utc": "2026-12-10T22:35:44Z"}
+{"dest_absent": true, "hsi": "/usr/bin/hsi", "parent": "/pscratch/sd/j/josephrb/ensemble-stage-20261208", "step": "pass1-dest", "utc": "2026-12-10T22:35:44Z"}
+{"path": "/pscratch/sd/j/josephrb/period-stage-20261210", "step": "mkdir", "utc": "2026-12-10T22:35:44Z"}
+{"path": "/pscratch/sd/j/josephrb/period-stage-20261210/.partial", "step": "mkdir", "utc": "2026-12-10T22:35:44Z"}
+{"path": "/pscratch/sd/j/josephrb/period-stage-20261210", "realpath": "/pscratch/sd/j/josephrb/period-stage-20261210", "step": "namespace", "utc": "2026-12-10T22:35:44Z", "when": "after-mkdir"}
+{"local": "/pscratch/sd/j/josephrb/period-stage-20261210/.partial/cpl.tar.login05.1067796", "rc": 0, "stderr_tail": "get  '/pscratch/sd/j/josephrb/period-stage-20261210/.partial/cpl.tar.login05.1067796' : '/home/j/josephrb/mnv-at-risk-20261111/cpl.tar' (2026/11/11 02:46:28 3934720 bytes, 139728.0 KBS )\n", "step": "hsi-get", "tar": "/home/j/josephrb/mnv-at-risk-20261111/cpl.tar", "utc": "2026-12-10T22:35:44Z"}
+{"bytes": 3934720, "local": "/pscratch/sd/j/josephrb/period-stage-20261210/.partial/cpl.tar.login05.1067796", "md5": "51e7492bd4631add73e330c51238ffec", "step": "tar-verified", "utc": "2026-12-10T22:35:44Z"}
+STAGED	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz	/pscratch/sd/j/josephrb/period-stage-20261210/.partial/lat_ALL.npz.login05.1067796	6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f	1548311762
+STAGED	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz	/pscratch/sd/j/josephrb/period-stage-20261210/.partial/lat_ALL_bkg.npz.login05.1067796	a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef	28494515
+{"file": "lat_ALL.npz", "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f", "step": "verified", "utc": "2026-12-10T22:35:55Z"}
+{"file": "lat_ALL_bkg.npz", "sha256": "a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef", "step": "verified", "utc": "2026-12-10T22:35:55Z"}
+{"file": "5b_ALL_b-_j-.npz", "sha256": "573effcbb1f7b350c55fba89fe007066df2dd01dc4ae665d2d55cfbda3192bab", "step": "verified", "utc": "2026-12-10T22:35:55Z"}
+{"path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods", "step": "mkdir", "utc": "2026-12-10T22:35:55Z"}
+{"bytes": 1548311762, "file": "lat_ALL.npz", "mode": "444", "mtime_ns": 1796942153000000000, "step": "linked", "utc": "2026-12-10T22:35:55Z"}
+{"bytes": 28494515, "file": "lat_ALL_bkg.npz", "mode": "444", "mtime_ns": 1796942153000000000, "step": "linked", "utc": "2026-12-10T22:35:55Z"}
+{"bytes": 95555, "file": "5b_ALL_b-_j-.npz", "mode": "444", "mtime_ns": 1796942144000000000, "step": "linked", "utc": "2026-12-10T22:35:55Z"}
+RECEIPT	/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods/lat_ALL.npz	1548311762	1796942153000000000	6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f
+RECEIPT	/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods/lat_ALL_bkg.npz	28494515	1796942153000000000	a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef
+RECEIPT	/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods/5b_ALL_b-_j-.npz	95555	1796942144000000000	573effcbb1f7b350c55fba89fe007066df2dd01dc4ae665d2d55cfbda3192bab
+{"atime_ns": 1796526995000000000, "file": "lat_ALL.npz", "mtime_ns": 1793350302000000000, "size": 1548311762, "step": "source-after", "utc": "2026-12-10T22:35:57Z"}
+{"atime_ns": 1793367244000000000, "file": "lat_ALL_bkg.npz", "mtime_ns": 1793350304000000000, "size": 28494515, "step": "source-after", "utc": "2026-12-10T22:35:57Z"}
+{"names": 3, "partial_dir": ["cpl.tar.login05.1067796"], "step": "end", "utc": "2026-12-10T22:35:57Z"}
+PERIOD-STAGE DONE files=3 bytes=1576901832

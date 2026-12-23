@@ -1,0 +1,16 @@
+#!/bin/bash
+# KI155 named mutants under ops SLOT 2; stops if / has under 26e9 bytes free
+O=/tmp/claude-1000/s/816618062348/scratchpad/ki155mut2; SL=/home/agent/director-tools/hub/mutant-slots.txt; W=/home/agent/ibuchi-ki155-wt
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+cd $W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210 || exit 9
+printf 'START\tibu-chi\tFLEET slot 2 (ops GO): KI155 9 named mutants at baed9da6 (PR #2521); setsid pid %s, rc file %s/rc.txt; nice 19, 1 thread. START %s\n' $$ $O "$(date -u +%FT%TZ)" >> $SL
+setsid nice -n 19 /home/agent/miniconda3/bin/python3 -B tests/mutants_arrays_a.py KI155-chain-class-seeds KI155-chain-refusal-swallowed KI155-slurm-job-any KI155-wrapper-deploy-any KI155-ensdatafix-any KI155-wrapper-run-commit KI155-rehash-any SA139-gen-kin-shared-any SD139-gate-chk-class > $O/out.txt 2> $O/err.txt &
+P=$!; note=""; min=999999999999
+while kill -0 $P 2>/dev/null; do
+  f=$(df -B1 --output=avail / | tail -1 | tr -d ' '); [ "$f" -lt "$min" ] && min=$f
+  if [ "$f" -lt 26000000000 ]; then note=" DISK-STOP free=$f"; kill -TERM -- -$P; sleep 5; kill -KILL -- -$P 2>/dev/null; break; fi
+  sleep 15
+done
+wait $P; rc=$?
+printf 'END\tibu-chi\tFLEET slot 2: KI155 9 named mutants at baed9da6: rc %s%s; min free %s B; %s. END %s\n' $rc "$note" $min "$(tail -1 $O/out.txt | cut -c1-120)" "$(date -u +%FT%TZ)" >> $SL
+echo "$rc$note" > $O/rc.txt

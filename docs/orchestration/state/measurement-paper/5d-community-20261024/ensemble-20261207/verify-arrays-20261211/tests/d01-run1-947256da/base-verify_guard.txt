@@ -1,0 +1,3 @@
+baseline	rc=0	15.1s	
+BASELINE CENSUS test_verify_guard.py: Ran 63 = loader, 1 skip(s), mirror = live dir; skip reasons ['no os.chflags on this platform']
+BASELINE PASS

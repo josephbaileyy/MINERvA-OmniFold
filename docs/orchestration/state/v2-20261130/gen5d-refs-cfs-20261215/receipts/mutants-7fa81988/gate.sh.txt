@@ -1,0 +1,18 @@
+#!/bin/bash
+# self-gated GO (ops 06:5xZ): start on the FIRST of pids 2575978 / 1526667 gone (kill -0 fails or lstart changed)
+N=/tmp/claude-1000/s/775382910948/scratchpad/mut-run-7fa81988
+LOG=$N/log.txt
+A=2575978; B=1526667
+la=$(ps -o lstart= -p $A) || { echo "ABORT $(date -u +%FT%TZ) pid $A not running at arm (lstart unreadable)" >> "$LOG"; exit 9; }
+lb=$(ps -o lstart= -p $B) || { echo "ABORT $(date -u +%FT%TZ) pid $B not running at arm (lstart unreadable)" >> "$LOG"; exit 9; }
+[ -n "$la" ] && [ -n "$lb" ] || { echo "ABORT $(date -u +%FT%TZ) empty lstart at arm" >> "$LOG"; exit 9; }
+DEADLINE=$(date -u -d '2026-12-15T09:30:00Z' +%s) || { echo "ABORT $(date -u +%FT%TZ) deadline parse" >> "$LOG"; exit 9; }
+echo "ARMED $(date -u +%FT%TZ) gate pid $$ waits on $A [$la] / $B [$lb]; deadline 2026-12-15T09:30:00Z" >> "$LOG"
+gone() { local p=$1 l=$2 c; c=$(ps -o lstart= -p "$p" 2>/dev/null) || return 0; [ "$c" != "$l" ]; }
+while :; do
+  if gone $A "$la"; then echo "GATE $(date -u +%FT%TZ) pid $A gone (slot 1)" >> "$LOG"; break; fi
+  if gone $B "$lb"; then echo "GATE $(date -u +%FT%TZ) pid $B gone (slot 2)" >> "$LOG"; break; fi
+  [ "$(date -u +%s)" -lt "$DEADLINE" ] || { echo "ABORT $(date -u +%FT%TZ) deadline reached, neither slot freed" >> "$LOG"; exit 8; }
+  sleep 5
+done
+exec bash "$N/run.sh"

@@ -1,0 +1,82 @@
+test_an_anchor_that_is_not_once_refuses (__main__.TestDerivation.test_an_anchor_that_is_not_once_refuses) ... ok
+test_block_list_is_pinned (__main__.TestDerivation.test_block_list_is_pinned) ... ok
+test_check_wants_bytes_regular_file_and_exec_bit (__main__.TestDerivation.test_check_wants_bytes_regular_file_and_exec_bit) ... [DRIFT] /tmp/tmp242mrxvf/crlf.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmp242mrxvf/link.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmp242mrxvf/noexec.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmp242mrxvf/part.sh is not the derivation (bytes, a regular file, the exec bit)
+ok
+test_committed_connect_is_the_derivation (__main__.TestDerivation.test_committed_connect_is_the_derivation) ... skipped 'config-139.json not committed yet: the fixture connect is generated in setUpModule'
+test_config_must_be_the_generator_output_on_a_tracked_receipt (__main__.TestDerivation.test_config_must_be_the_generator_output_on_a_tracked_receipt) ... ok
+test_gate_binds_checks_the_launchers_long_forms (__main__.TestDerivation.test_gate_binds_checks_the_launchers_long_forms) ... ok
+test_generated_connect_names_no_order3_artifact (__main__.TestDerivation.test_generated_connect_names_no_order3_artifact) ... ok
+test_generated_connect_parses (__main__.TestDerivation.test_generated_connect_parses)
+bash -n on the generated connect: an apostrophe inside a single-quoted python block breaks it (read 2 fix). ... ok
+test_kept_lines_byte_for_byte_in_order (__main__.TestDerivation.test_kept_lines_byte_for_byte_in_order) ... ok
+test_kept_parent_lines_named_here (__main__.TestDerivation.test_kept_parent_lines_named_here)
+Test-owned literals: order 3 lines the derivation must keep verbatim (the cert, the fence, the ... ok
+test_need_bytes_from_the_deploy_receipt (__main__.TestDerivation.test_need_bytes_from_the_deploy_receipt) ... ok
+test_no_config_refuses (__main__.TestDerivation.test_no_config_refuses) ... ok
+test_no_env_script_or_placeholder (__main__.TestDerivation.test_no_env_script_or_placeholder) ... ok
+test_parent_drift_refuses (__main__.TestDerivation.test_parent_drift_refuses) ... ok
+test_parent_pin_is_the_live_parent (__main__.TestDerivation.test_parent_pin_is_the_live_parent) ... ok
+test_pinned_files_cover_the_job_imports (__main__.TestDerivation.test_pinned_files_cover_the_job_imports)
+Independently of JOB_FILES: the launcher's python targets and every repo module they import by name. ... ok
+test_render_checks_the_config (__main__.TestDerivation.test_render_checks_the_config) ... ok
+test_rung_grid_is_pvl_lib (__main__.TestDerivation.test_rung_grid_is_pvl_lib)
+The evidence's axes and edges are pvl_lib's (imported here), as JSON argv of the generated connect. ... ok
+test_a_cells_file_is_refused (__main__.TestFetch.test_a_cells_file_is_refused) ... ok
+test_a_large_output_is_not_fetched_and_refuses (__main__.TestFetch.test_a_large_output_is_not_fetched_and_refuses) ... ok
+test_good_fetch (__main__.TestFetch.test_good_fetch) ... ok
+test_input_rehash_after_the_job (__main__.TestFetch.test_input_rehash_after_the_job) ... ok
+test_input_walk_command_run_for_real (__main__.TestFetch.test_input_walk_command_run_for_real)
+The fetch's own remote input command, run here with /pscratch/sd/j/josephrb rewritten to a temp scratch: ... ok
+test_input_walk_refuses_a_link_after_the_job (__main__.TestFetch.test_input_walk_refuses_a_link_after_the_job) ... ok
+test_inventories_required (__main__.TestFetch.test_inventories_required) ... ok
+test_listed_sha_must_match (__main__.TestFetch.test_listed_sha_must_match) ... ok
+test_listing_must_equal_the_fetch (__main__.TestFetch.test_listing_must_equal_the_fetch) ... ok
+test_listing_refuses_a_link (__main__.TestFetch.test_listing_refuses_a_link) ... ok
+test_listing_sizes_equal_the_fetch (__main__.TestFetch.test_listing_sizes_equal_the_fetch)
+A canned tar; the remote log then grows: the listing's size is not the fetched size. ... ok
+test_missing_vertex_file (__main__.TestFetch.test_missing_vertex_file) ... ok
+test_prep_lines (__main__.TestFetch.test_prep_lines) ... ok
+test_ratio_numbers_follow_rho_k_and_the_pz_cut (__main__.TestFetch.test_ratio_numbers_follow_rho_k_and_the_pz_cut)
+read 2 of stages 1+2: the numbers row_weight and the (B) table use, tied to the row's rho, label, k and the ... ok
+test_ratios_inputs_and_code_must_be_the_pins (__main__.TestFetch.test_ratios_inputs_and_code_must_be_the_pins) ... ok
+test_remote_rehash_must_match (__main__.TestFetch.test_remote_rehash_must_match)
+A canned tar of the job's files; the remote copy then changes, at the SAME size: only the re-hash sees it. ... ok
+test_remote_stat_refuses_links (__main__.TestFetch.test_remote_stat_refuses_links) ... ok
+test_stop_line (__main__.TestFetch.test_stop_line) ... ok
+test_stop_line_on_stderr_is_a_stop (__main__.TestFetch.test_stop_line_on_stderr_is_a_stop) ... ok
+test_tar_link_duplicate_and_size_refused (__main__.TestFetch.test_tar_link_duplicate_and_size_refused) ... ok
+test_tar_members_refused (__main__.TestFetch.test_tar_members_refused) ... ok
+test_unlogged_job_makes_no_call (__main__.TestFetch.test_unlogged_job_makes_no_call) ... ok
+test_unusable_ratio_content (__main__.TestFetch.test_unusable_ratio_content)
+read 1 of stages 1+2: the content row_weight and the 139 table need, file by file. ... ok
+test_wrong_qos_or_state (__main__.TestFetch.test_wrong_qos_or_state) ... ok
+test_call_order (__main__.TestSubmit.test_call_order) ... ok
+test_canonical_and_purge_lists_are_the_inputs_read (__main__.TestSubmit.test_canonical_and_purge_lists_are_the_inputs_read) ... ok
+test_canonical_command_run_for_real (__main__.TestSubmit.test_canonical_command_run_for_real)
+The connect's own canonical remote command, run here with /pscratch/sd/j/josephrb rewritten to a temp ... ok
+test_canonical_refuses_before_test_only (__main__.TestSubmit.test_canonical_refuses_before_test_only) ... ok
+test_cert_too_short_refuses_before_any_call (__main__.TestSubmit.test_cert_too_short_refuses_before_any_call) ... ok
+test_check_only_makes_no_call (__main__.TestSubmit.test_check_only_makes_no_call) ... ok
+test_cpu_gate_reads_the_launcher_nodes (__main__.TestSubmit.test_cpu_gate_reads_the_launcher_nodes) ... ok
+test_deploy_requires_a_new_root (__main__.TestSubmit.test_deploy_requires_a_new_root) ... ok
+test_fence (__main__.TestSubmit.test_fence) ... ok
+test_good_submit (__main__.TestSubmit.test_good_submit) ... ok
+test_input_rehash_before_the_job (__main__.TestSubmit.test_input_rehash_before_the_job) ... ok
+test_input_rehash_before_the_job_covers_exactly_the_inputs_read (__main__.TestSubmit.test_input_rehash_before_the_job_covers_exactly_the_inputs_read) ... ok
+test_input_rows_refuse_two_pins_for_one_path (__main__.TestSubmit.test_input_rows_refuse_two_pins_for_one_path) ... ok
+test_no_registration_row_is_reported (__main__.TestSubmit.test_no_registration_row_is_reported) ... ok
+test_out_exists_refuses (__main__.TestSubmit.test_out_exists_refuses) ... ok
+test_purge_margin_refuses (__main__.TestSubmit.test_purge_margin_refuses) ... ok
+test_remote_digest_mismatch (__main__.TestSubmit.test_remote_digest_mismatch) ... ok
+test_remote_sha_covers_every_pinned_file (__main__.TestSubmit.test_remote_sha_covers_every_pinned_file) ... ok
+test_test_only_refusal (__main__.TestSubmit.test_test_only_refusal) ... ok
+test_usage_refusals_make_no_call (__main__.TestSubmit.test_usage_refusals_make_no_call) ... ok
+
+----------------------------------------------------------------------
+Ran 62 tests in 491.216s
+
+OK (skipped=1)
+[OK] /tmp/tmp242mrxvf/c.sh is the derivation of docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh @ b39bf579b9ec0733

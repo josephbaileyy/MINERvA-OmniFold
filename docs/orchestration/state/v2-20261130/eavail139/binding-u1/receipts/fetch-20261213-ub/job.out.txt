@@ -1,0 +1,18 @@
+[b3] python 3.11.14
+[b3] config-ub-lane6.json exit 0
+[b3] config-ub-lane7.json exit 0
+[b3] config-ub-lane5.json exit 0
+[b3] config-ub-lane0.json exit 0
+[b3] config-ub-lane1.json exit 0
+[b3] config-ub-lane2.json exit 0
+[b3] config-ub-lane4.json exit 0
+[b3] config-ub-lane3.json exit 0
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 verify-06 verify-07 verify-08 verify-09 verify-10 verify-11 verify-12 verify-13 verify-14 verify-15 verify-16 verify-17 verify-18 verify-19 verify-20 verify-21 verify-22 verify-23 verify-24 verify-25 verify-26 verify-27 verify-28 verify-29 verify-30 verify-31 verify-32 verify-33 verify-34 verify-35 verify-36 rerun-check_PA rerun-check_PB rerun-check_PC rerun-check_ALL rerun-bkg_ALL rerun-unfold_ALL  <config-ub-lane0>
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 rerun-bkg_zero rerun-mp1s1_zero rerun-bkg_proton_m1 rerun-mp1s1_proton_m1  <config-ub-lane1>
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 rerun-bkg_proton_p1 rerun-mp1s1_proton_p1 rerun-bkg_meson_m1 rerun-mp1s1_meson_m1  <config-ub-lane2>
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 rerun-bkg_meson_p1 rerun-mp1s1_meson_p1 rerun-bkg_em_m1 rerun-mp1s1_em_m1  <config-ub-lane3>
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 rerun-bkg_em_p1 rerun-mp1s1_em_p1 rerun-bkg_other_m1 rerun-mp1s1_other_m1  <config-ub-lane4>
+RESULT ok verify-00 verify-01 verify-02 rerun-bkg_other_p1 rerun-mp1s1_other_p1  <config-ub-lane5>
+RESULT ok verify-00 verify-01 verify-02 rerun-bkg_xtalk_m1 rerun-mp1s1_xtalk_m1  <config-ub-lane6>
+RESULT ok verify-00 verify-01 verify-02 rerun-bkg_xtalk_p1 rerun-mp1s1_xtalk_p1  <config-ub-lane7>
+[b3] all drivers done, exit 0

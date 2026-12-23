@@ -1,0 +1,37 @@
+DIR-RULING-POWER-SKIP-20261214 rule (1) on the s7.3 copy runner: a planted mirror WITHOUT .git must give BASELINE BAD.
+runner mutants_ensemble_copy.py sha256 1853d46ab8023774cf8916279cfd35508dadf42ebafcf2958e0b38b44083dc14 (committed with this file; the plant ran on it uncommitted, porcelain in the header)
+host: omni-fleet (Linux), nice 19; run 2026-12-14 by ens-build
+command: python3 -B plant.py <copy-20261209> plant-out.txt   (plant.py below; exit 0 = rc 2 AND 'BASELINE BAD')
+plant.py rc: 0
+
+---- plant.py
+"""Plant: the s7.3 runner's mirror WITHOUT .git; the baseline must come out BAD (rc 2), never PASS."""
+import importlib.util, shutil, sys
+from pathlib import Path
+pkg = Path(sys.argv[1]); out = Path(sys.argv[2])
+spec = importlib.util.spec_from_file_location("mut", pkg / "mutants_ensemble_copy.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+real = m.mirror
+def nogit(root):
+    p = real(root)
+    g = root / "repo" / ".git"
+    g.unlink() if g.is_file() or g.is_symlink() else shutil.rmtree(g)
+    assert not (root / "repo" / ".git").exists()
+    return p
+m.mirror = nogit
+rc = m.main(["--only", "J11", "--suites", "test_ensemble_copy_launch.py", "--out", str(out)])
+print("rc", rc)
+sys.exit(0 if rc == 2 and "BASELINE BAD" in out.read_text() else 1)
+
+---- plant-out.txt (planted: no .git in the mirror)
+HEAD cd3ded53ad420ee05d65bd261c94c1246f0da115 package porcelain=[M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/mutants_ensemble_copy.py] only=J11 suites=test_ensemble_copy_launch.py
+BASELINE BAD (2 power-predicate skips; mirror skips 2 != live tree skips 0)  test_ensemble_copy_launch.py Ran 86 tests in 43.152s OK (skipped=2)
+BASELINE SKIPS by reason: mirror total 2 {test_ensemble_copy_launch.py: "the launcher's power predicate refuses on this Linux host (not a listed fleet host, or a battery): run it on the fleet VM or the laptop" x2}; live tree total 0 {}; mirror .git: the worktree's .git file copied (a gitfile to its gitdir) or a symlink to the repo's .git dir
+
+---- the unplanted runner, same code (its own mirror with the .git gitfile): BASELINE PASS, skips 0 = live 0
+HEAD cd3ded53ad420ee05d65bd261c94c1246f0da115 package porcelain=[M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/mutants_ensemble_copy.py
+?? docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/skipgate-plant-20261214.txt] only=J11 suites=test_ensemble_copy_launch.py
+BASELINE PASS  test_ensemble_copy_launch.py Ran 86 tests in 78.494s OK
+BASELINE SKIPS by reason: mirror total 0 {}; live tree total 0 {}; mirror .git: the worktree's .git file copied (a gitfile to its gitdir) or a symlink to the repo's .git dir
+J11 the job reads its verdict line back from the log by path: killed  FAIL: test_read3_an_appended_copy_log_with_a_crafted_done_line_stops; FAIL: test_read3_an_appended_list_log_with_a_crafted_list_line_stops; test_ensemble_copy_launch.py Ran 86 tests in 70.329s FAILED (failures=2)
+mutants=1 survived_or_unapplied=0

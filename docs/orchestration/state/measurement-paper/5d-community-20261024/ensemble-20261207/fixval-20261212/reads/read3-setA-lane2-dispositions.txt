@@ -1,0 +1,48 @@
+LANE 2 read 3 (setA package at 83bcda64; codex-school2 gpt-6.2-sol high): REVISE. Dispositions, tier3-design 2026-12-13.
+Each finding was checked against the code before it was fixed.
+
+BLOCKER - the setA smoke cannot run. CONFIRMED and FIXED.
+  run_arrays_a.DEBUG_PW was `ensemble-debug-arraysa-[a-z0-9]+-<UTC>`. login names the debug PW after the class, so
+  `ensemble-debug-arraysa-setA-<UTC>` failed the pattern in is_debug_pw, the debug pass's mode_guard and production's
+  debug-receipt check.
+  Fix: DEBUG_PW is built from the CLASSES keys, so each class name matches exactly. That is tighter than widening the
+  character class: `seta`, `x` and `Universes` still refuse.
+  Tests: test_the_debug_pw_pattern now checks every CLASSES key and setA, and refuses seta and x.
+  Mutant: L2-debug-pw-lowercase-only.
+  My own tests missed this because none of them named a setA debug PW.
+
+MAJOR - the roster and producer checks do not bind the executed command. CONFIRMED and FIXED.
+  This is pre-existing for every referenced class, not only setA. check_table compared member fields with the
+  frozen roster, but never compared the cmd with those fields.
+  Fix: check_table now requires, through option_once, that each member's cmd gives:
+    - each of --writer, --reference, --expect-reference-sha256 and --producer-repo exactly once, equal to spec
+      writer, {W}/<reference>, reference_sha256 and {PROD};
+    - no --reference-free;
+    - --argv-json as {W}/.../<name>/argv.json, pinned 64-hex in the member's inputs_sha256.
+  All 256 members of the committed universes, seeds and setA tables pass. universes139 already had this binding in
+  check_table_139.
+  Test: test_the_cmd_runs_the_checked_reference_argv_and_producer, over all three tables. It covers each flag
+  substituted, each flag given twice, an unpinned argv, another member's argv, and --reference-free.
+  Mutants: L2-cmd-{writer,reference,digest,producer}-unbound, L2-cmd-refree-ok, L2-argv-{any-name,unpinned,not-in-W}.
+
+MINOR - the producer proof can accept a base altered by a replace ref. CONFIRMED and FIXED.
+  producer_ki113.py now runs every git call with --no-replace-objects and GIT_NO_REPLACE_OBJECTS=1, and refuses
+  if the repo has an info/grafts file.
+  Shown in a throwaway `clone --shared` in scratch: a replace ref of abdc88c5 to a commit with an altered README
+  makes `git show abdc88c5:README.md` print "altered", yet `check --expect 1a087925…` still computes 1a087925 and
+  PASSes. A grafts file prints "REFUSED: .git/info/grafts exists". The check at the live head still PASSes at the
+  same P''.
+
+Found while fixing (not raised by the reader):
+  - Many mutants_arrays_a mutants went INVALID (pattern occurs 0 times) when 83bcda64 widened the class gates to
+    setA. I re-targeted them with the same substitutions 83bcda64 made: CM-seeds-choice-dropped, MT-builders-seeds,
+    CK-class-tag-wrong, LG-name-re-*, the {LG,SB}-{seeds,u39}-class-dropped mutants, the CN-*-seeds-dropped
+    mutants and the FT-* mutants.
+  - MT-seed-opts-repeat-ok and MT-seed-dashdash-ok became ambiguous when build_setA added a second copy of the
+    check. They now carry the seeds loop's indent.
+  - SD-seeds-ensemble and MT-seed-receipt-off were already broken on #2143 by the fixval change (the fixval flag and
+    mprime_code). FV-route-refree-ok became ambiguous because of this fix's own `or "--reference-free" in cmd`.
+    All three are re-targeted.
+  - New setA-dropped mutants cover each gate: the run roster gate, cm, mt, ck, the lg producer, tag check, class
+    and name gates, sb, ft, and the cn debug, submit and fetch gates.
+  - All 564 mutants (controls included) now match exactly once. The VM run is recorded in the fixval README.

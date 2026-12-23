@@ -1,0 +1,41 @@
+{
+ "schema": "eav139-2k-mutation/1",
+ "head": "7d46b8c5e8a0857e2f21651ea333f46ae16c0cbc",
+ "names": [
+  "DERIVE_DROPS_A_KEPT_LINE"
+ ],
+ "harness_sha256": "96b3862afa3b97a3fa4e20f83ba03953283505e71d7df7a786f4c04cbbb32d4c",
+ "files": {
+  "make_connect_2k.py": "63d25fc46ec3cc8385b8d52b15bde29e4b2b09dd9cbf539945a186c5d2f44e9a",
+  "test_connect_2k.py": "51f13687bce887c4a4b489f20f7ce36cba30bea0ee706ffb92f5d35241e1cad6",
+  "make_prep139.py": "c97dee65e60873efc44b09fd56ef2deab837f9b9258bac35397c875295a80ef7",
+  "test_binding_2k.py": "aca756868c692ef6d295c38dd0f7b0ae0fccb654b1c9169a5c224e281aebcf3e",
+  "sbatch_pvl_prep139.sh": "8855d61c72493122ac4d672e56dbc106f31cd77b79a4e0ff0c225f3d371b8113",
+  "make_pvl_config139.py": "744a40322f43b210ade8d5bfffbb17d96ea1d4904468ecb3afee8909d2110068",
+  "check_def139_inputs.py": "6706d70917dd582be802d2e6407ff55b34bdfbbd31c5d3aa0c6d7526d9b83209"
+ },
+ "baseline": {},
+ "mutants": [],
+ "allowed_skips": [
+  "test_no_config_refuses"
+ ],
+ "self_check": {
+  "ok": false,
+  "verdicts": {
+   "own_indent": "killed",
+   "own_name": "INVALID",
+   "embedded_string": "killed"
+  },
+  "last_lines": {
+   "own_indent": [
+    "IndexError: 5"
+   ],
+   "own_name": [
+    "NameError: name 'zz_ki153_undefined' is not defined"
+   ],
+   "embedded_string": [
+    "IndentationError: unexpected indent"
+   ]
+  }
+ }
+}

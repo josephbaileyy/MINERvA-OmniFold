@@ -1,0 +1,18 @@
+You are the second reader (Q05 r2, a NARROW delta re-read) of a code fix. Work ONLY from the files in the current
+directory: SPEC.md (task spec, sha256 prefix 776abd66), r1-report.txt (the first read's findings, verdict NOT-READY),
+and delta.patch (git diff f302b84d..46cb693c: the fixes). Do not open any other path and do not run programs.
+
+Director rulings the fix had to satisfy:
+(a) B1: a STOP test that runs the arm-1 identity/overlap checks on UNEDITED Figs. 4/5 and must FAIL; a mutant that
+    drops the added-text assertion must be KILLED; a single explicit save so capture_palette's input is unambiguous.
+(b) Each MAJOR (M1 Fig. 5 (b) axes by content, not colour bar; M2 no silent cap-ratio fallback; M3 letter checks incl.
+    tick marks, runtime check in fig2_wide) has a test that fails on the old code.
+(c) Fig. 7: KEEP the drawn (a)/(b) letters (spec "Panel letters") AND \paneltag in the note (it prints nothing, only
+    sets the reference label); fix only wording that called them alternatives.
+
+Judge ONLY: is each r1 BLOCKER/MAJOR really fixed by this delta, are the rulings met, and did the delta introduce any
+new defect (a check that can pass vacuously, a driver path that no longer fails closed, a sha pin bypass, any new
+path access outside pinned inputs/output dir). Do not re-review unchanged code.
+
+Output: "VERDICT: READY" or "VERDICT: NOT-READY", then per r1 finding (B1, M1, M2, M3) FIXED / NOT FIXED with the
+delta evidence, then NEW findings tagged BLOCKER/MAJOR/MINOR with file + approx line + failure scenario ("none" if none).

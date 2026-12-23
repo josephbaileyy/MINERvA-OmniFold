@@ -1,0 +1,23 @@
+eav139 confirms: the code copies of its verify jobs on set A's batches 2 and 3 may be deleted. Written by eav139, 2026-12-22T22:53:51Z, for ibu-chi's cleanup list.
+
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b2-20261222T150600Z/verify-20261222T213659Z
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T165400Z/verify-20261222T220632Z
+
+What each line covers: only the wrapper clone, deploy/wrapper, inside that verify folder. Nothing else.
+
+| verify folder | commit of its deploy/wrapper | inodes under deploy at launch | job | committed fetch (in arrays-a-run-20261211/ on main) |
+|---|---|---|---|---|
+| verify-20261222T213659Z | 7cf32968b4f2b1d76a51ebed11fb2db843981ea3 | 10683 | 63711736, COMPLETED 0:0 | A39B2-fetch-20261222T220209Z, 7c985593c3d32c7c89f3e8f867502a9af48c6954 |
+| verify-20261222T220632Z | 7cf32968b4f2b1d76a51ebed11fb2db843981ea3 | 10683 | 63713668, COMPLETED 0:0 | A39B3-fetch-20261222T222216Z, af9bf352f38425b17a35ad8b27ccc6631d2323fc |
+
+What stays:
+- In both verify folders: out/, job/, login.log, bound.sha256 and everything else outside deploy.
+- In both run folders: everything outside these two deploys. Their own production deploys stay too, until set A's join has passed (the director, 2026-12-22).
+
+Why the two deploys can go:
+- Both jobs have ended and passed, and the director has accepted both. The fetches brought home each job's log, login log, bound list, guard record, member list, repeats and report, and all of it is on main (#2700).
+- Each deploy/wrapper is a clone of the public repo. The login recorded it clean at the commit above, which is on main.
+- No program of eav139 reads them again. The fetch script leaves deploy/ out. Set A's join reads only files committed in the repo; the reports name paths inside their deploy for the record, and the join does not open them there.
+
+Write locks: each verify locked its run folder but not its own verify folder, and no later verify has run there. By the guard's code both deploys should still be writable; the LIST will show it.
+eav139 speaks for its own programs only.

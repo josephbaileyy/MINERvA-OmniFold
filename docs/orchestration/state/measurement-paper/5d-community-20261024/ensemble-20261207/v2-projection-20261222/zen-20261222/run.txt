@@ -1,0 +1,42 @@
+1. With OPENBLAS_CORETYPE=Zen set in the shell
+head cfe44c94a2fb0eb625c95e2f4579599b1e57e342 (tracked files unchanged)
+this environment gives: [('openblas', '0.3.23.dev', 'Zen', 1)]
+783381f743c33b0667d6eacd743c7440471b7e8681ab05ce3a8b059d8a5b3df6  nd-unfolding/v2_projection.py
+371c9581d71bce4b3b3cef6e261f768adb9be218fb187a6fb100efc6f85623cc  nd-unfolding/tests/test_v2_projection.py
+tests rc 0, control 6 rc 0, 2026-12-22T18:27:48Z
+test_v2_s1_assemble rc 0 in 27 s: Ran 47 tests in 26.736s  OK 
+test_v2_cresp rc 0 in 2 s: Ran 8 tests in 1.464s  OK 
+test_v2_period_audit rc 0 in 6 s: Ran 21 tests in 5.736s  OK 
+test_v2_period_offsets rc 0 in 3 s: Ran 13 tests in 2.315s  OK 
+control 6: {"pass": true, "bins": 205, "values_max_rel": 4.440892098500626e-16, "dropped_share_max_abs": 0.0}
+c5bbc610cafae3249946a8ac14181e585cd2e14a70d4c875f743853d8ffc983e  replay.json of this run
+c5bbc610cafae3249946a8ac14181e585cd2e14a70d4c875f743853d8ffc983e  run-139/replay.json.txt, the committed one
+
+2. The tests again, started by v2_run_zen.py
+test_v2_projection.py: rc 0
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+Ran 51 tests in 29.531s
+OK
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+test_v2_s1_assemble.py: rc 0
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+Ran 47 tests in 23.998s
+OK
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+test_v2_cresp.py: rc 0
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+Ran 8 tests in 1.447s
+OK
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+test_v2_period_audit.py: rc 0
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+Ran 21 tests in 3.408s
+OK
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1; scipy.libs/libscipy_openblas-68440149.so 0.3.28 core Haswell threads 1
+test_v2_period_offsets.py: rc 0
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+Ran 13 tests in 2.284s
+OK
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1; scipy.libs/libscipy_openblas-68440149.so 0.3.28 core Haswell threads 1
+16c466822d456c7a917af5adf71520271c4830e4ead3c697c0a8fa49c55ee9e9  nd-unfolding/v2_run_zen.py
+08725e33274c60c0d58de94d73a63ba800a77cb079370e366a270c2d070a5f74  nd-unfolding/tests/test_v2_run_zen.py

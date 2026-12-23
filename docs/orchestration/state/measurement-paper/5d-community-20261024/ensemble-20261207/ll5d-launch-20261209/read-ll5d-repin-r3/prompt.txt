@@ -1,0 +1,23 @@
+You are an independent second reader for a scientific-computing repository. Read-only. This is a narrow DELTA read. Everything you need is under ./pkt: the files at commit HEAD.txt; DELTA.diff (the launch package's change since the previous read's packet, cf5520a5, excluding generated tables); R2-REPORT.txt (the previous HIGH read's findings, verdict REVISE); R2-DISPOSITIONS.txt (how each was handled); and the wrapper modules the package calls. Report in plain text.
+
+CONTEXT. docs/.../ll5d-launch-20261209/ is a NERSC launch package (the R2 report describes it). run_ll5d_launch.py is the per-job driver; verify_ll5d_class.py writes the class verdict from a committed fetch, on the laptop. Route cbind members run nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py (tier3's CBindMode).
+
+WHAT CHANGED SINCE R2 (verify each):
+A. R2 BLOCKER B2: first_census now reads the first step's census under launch-run.json["first"]["dir_census"].
+B. R2 MAJOR (deploy parity): for a set with a cbind member, gates() runs the deploy's own ens_ll5d_cbind.deploy_delta on the producer in an isolated child python (check_deploy_delta, DEPLOY_DELTA).
+C. The director's ruling (B): ens_ll5d_cbind.py is REMOVED from CODE_FILES (so tier3's later control fix does not invalidate RS5's C-SAMECODE digest map) but NOT from provenance:
+   - plan.json gains cbind_allow: rows {sha256, pr, merge_commit, read: committed {path, sha256}}; now one row (#2131's module digest).
+   - cbind_gate: a set with a cbind member refuses unless the deploy's module digest is a row; the debug pass, which binds no plan, reads the deploy's committed plan.json.
+   - run_members records each cbind attempt's module digest (re-hashed at launch) as cbind_sha256, and checks.cbind_sha256 fails the member if it is not the gate's digest.
+   - verify_ll5d_class.py takes --plan PATH:SHA (re-hashed; must equal the preflight record's plan sha256) and FAILs a cbind member whose recorded digest is not a cbind_allow row, or whose checks.cbind_sha256 is not true.
+
+QUESTIONS (answer each, cite file:line):
+1. A: Is B2 closed for main AND repeat, and for every path that reads the census (including the repeat pass and any debug path)? Do the tests now feed the real nested record shape written by the first pass?
+2. B: Does check_deploy_delta faithfully run the DEPLOY's copy of deploy_delta (not the launcher's or another sys.path entry) on the PRODUCER path, fail closed on every failure shape (non-zero rc, no output, non-JSON, pass not exactly True), and run only for sets with a cbind member? Is -I plus sys.path.insert(0, module dir) enough to load ens_ll5d_cbind and its imports (ens_capture, ens_ll5d_b, ens_ll5d_fix, ensemble_common, fixval_core) from the deploy? Could it pass where a cbind member's run would refuse, or refuse where it would pass?
+3. C provenance: Is there any path by which a cbind member runs, or is certified PASS by the driver or the verifier, with an ens_ll5d_cbind.py digest that is not a cbind_allow row of the run's plan? Consider: the module changing between gate and launch, between launch and check, main vs repeat, the debug pass (no plan bound), a plan with cbind_allow rows whose read does not re-hash, a set with no cbind member, and RS5's C-SAMECODE digest map (validation_gate, class_gate, debug_gate compare `code` maps; does removing the module from CODE_FILES weaken any of those beyond ruling (B)'s intent?).
+4. C verifier: Does verify_ll5d_class.py bind --plan to the run (preflight, first, every main/repeat record)? Is any cbind member skipped (e.g. members of a repeat record, members not in by_name)? Does set new (no cbind) still verify?
+5. Coverage: name any new behaviour in DELTA.diff that no test would catch if it broke; the mutant lists are mutants_debug.py and mutants_verify.py (results pending), so name a mutant you expect to survive if any.
+
+KNOWN AND OUT OF SCOPE (do not report): R2's B1 (tier3's control-role fix, a separate PR); the accepted stale-done-marker limit; wrapper modules' own correctness (report only an interface mismatch); rerun/new plan fields null by design; test_ll5d_scripts.py is macOS-only.
+
+Give each finding a severity (BLOCKER / MAJOR / MINOR) and end with one verdict line: PASS, PASS WITH MINORS, or REVISE.

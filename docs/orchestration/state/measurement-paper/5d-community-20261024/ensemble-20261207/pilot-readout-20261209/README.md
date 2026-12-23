@@ -174,9 +174,10 @@ bytecode) and four non-blocking items. All are answered in `read-1/DISPOSITIONS.
 
     python3 -I readout_pilot.py --fetch <fetch OUT> --submit ../pilot-run-20261208/submit-20261209T004757Z \
         --tables ../pilot-20261208/tables [--rerun <rerun OUT>] --out <readout.json>
-    python3 -B test_readout.py        # 33 tests, on synthetic receipts; one runs the REAL pilot_fetch.sh
-    python3 -B test_rerun.py          # 17 tests; the real wrapper files at M on synthetic products
-    python3 -B mutants_readout.py     # writes mutants-readout.txt (on a mirror)
+    python3 -B test_readout.py        # 36 tests, on synthetic receipts; one runs the REAL pilot_fetch.sh
+    python3 -B test_rerun.py          # 17 tests; the real wrapper files at M on synthetic products. The 2 Launcher tests
+                                      # run on macOS only (connect_rerun.sh is a macOS laptop launcher); skipped elsewhere
+    python3 -B mutants_readout.py     # writes mutants-readout.txt (on a mirror); macOS only, refuses elsewhere (D02 2026-12-19)
 
 ## Files
 
@@ -188,4 +189,5 @@ bytecode) and four non-blocking items. All are answered in `read-1/DISPOSITIONS.
 | `connect_rerun.sh` | its laptop launcher |
 | `test_rerun.py` | the tests of both, and their pins |
 | `mutants_readout.py`, `mutants-readout.txt` | the mutants and their record: baseline OK, every mutant killed |
+| `mutants-readout-ki160-*.txt` | KNOWN_ISSUES row 160 (2026-12-19): `--out` is published whole or not at all (a temp file beside it, closed, then `os.link`, which refuses an existing file as `open(..., "x")` did; the temp file is removed in every case; an `OSError` is `REFUSED`, exit 2, with no verdict lines). Mutants R27-R30, killed by hand on a mirror with `test_readout.py` only, because `test_rerun.py`'s baseline is red on a Linux VM (its `/` gate and BSD `stat`), so the full runner cannot run there |
 | `read-1/` | the delta read of the rerun connect: prompt, command, packet digests, report, dispositions |

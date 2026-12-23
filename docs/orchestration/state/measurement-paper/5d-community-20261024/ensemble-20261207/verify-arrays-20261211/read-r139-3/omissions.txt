@@ -1,0 +1,5 @@
+# DIR-RULING-P01-OMIT-MARKED-20261215: lines omitted from the roster-139 verify rev read-3 packet (git archive 30594c0dc035b1e0fe59d0742d43ae9312afc29a).
+# file:line	kind	sha256 of the original line (UTF-8, no newline). The text is never recorded.
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/mutants_arrays_a.py:512	protected path fixture	c7d78f58f38b457bacdd9ca35cd45f0ebab029545cac275b7c5141ec543f69fc
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh:218	sets cv to sacct's rows (last 14 days) whose job name starts with the protected lane's prefix and whose state is not one of COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE, i.e. that lane's unended jobs; the next line STOPs if cv is non-empty	6bcd8d1bfff319a4c958f3e71cddf74422e1dabc9c8b4a9a05cb5c907b314074
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard.py:1317	protected path fixture	a884b5cd33989c926b2e7499c43410b574ef769f361886831f97bc93583fcc20

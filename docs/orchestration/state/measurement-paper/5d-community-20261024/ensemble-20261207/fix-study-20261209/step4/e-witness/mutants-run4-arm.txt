@@ -1,0 +1,6 @@
+2026-12-15T11:32:25Z ARMED pid=3211249 head=1fb56840e2afa1a5726a27b47d47a9e8883ba337 deadline=2026-12-15T16:00:00Z
+2026-12-15T11:32:26Z START head=1fb56840e2afa1a5726a27b47d47a9e8883ba337 workers=1 (serial) nice 19 BLAS=1 timeout -k 30 600; run: mutants_e_witness.py --only node-e1-after (baseline + census first)
+2026-12-15T11:32:26Z RUNNER pid=3211351 run=e
+2026-12-15T11:33:21Z END-E rc=0 mutants: 1 killed, 0 survived, 0 invalid, 0 timeout, of 1
+2026-12-15T11:33:22Z run worktree removed
+2026-12-15T11:33:22Z END rc_e=0

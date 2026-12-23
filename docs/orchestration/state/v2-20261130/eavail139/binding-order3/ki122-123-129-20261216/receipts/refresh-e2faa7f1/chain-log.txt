@@ -1,0 +1,18 @@
+CHAIN pid=3043265 lstart=Thu Dec 17 18:45:00 2026 utc=2026-12-17T18:45:00Z
+START e2faa7f1d46c01a4298584f8c374a77e2cd80bda part=tests pid=3043282 lstart=Thu Dec 17 18:45:00 2026 utc=2026-12-17T18:45:00Z host=omni-fleet
+binding-order3/test_eav139_order3_build.py rc=0 Ran 93 tests in 3.007s  OK (skipped=2) 
+binding-order3/test_eav139_order3_stage.py rc=0 Ran 27 tests in 1.643s  OK 
+binding-order3/test_connect_order3.py rc=0 Ran 126 tests in 906.948s  OK (skipped=1) 
+binding-2k/test_connect_2k.py rc=0  OK (skipped=1) [OK] /tmp/tmp242mrxvf/c.sh is the derivation of docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh @ b39bf579b9ec0733 
+binding-2k/test_binding_2k.py rc=0 Ran 30 tests in 0.229s  OK 
+make_connect_order3 --check rc=0
+check_login_pins rc=0
+END e2faa7f1d46c01a4298584f8c374a77e2cd80bda part=tests rc=0 clean=yes peak_descendants=12 utc=2026-12-17T19:08:25Z
+TESTS wrapper rc=0 utc=2026-12-17T19:08:25Z
+START e2faa7f1d46c01a4298584f8c374a77e2cd80bda part=mutants pid=3289200 lstart=Thu Dec 17 19:08:25 2026 utc=2026-12-17T19:08:25Z host=omni-fleet
+mutants_order3 build,sbatch rc=0
+mutants_order3 connect (46 named) rc=0
+mutants_2k (9 named) rc=0
+END e2faa7f1d46c01a4298584f8c374a77e2cd80bda part=mutants rc=0 clean=yes peak_descendants=16 utc=2026-12-17T20:00:21Z
+MUTANTS wrapper rc=0 utc=2026-12-17T20:00:21Z
+CHAIN END utc=2026-12-17T20:00:21Z

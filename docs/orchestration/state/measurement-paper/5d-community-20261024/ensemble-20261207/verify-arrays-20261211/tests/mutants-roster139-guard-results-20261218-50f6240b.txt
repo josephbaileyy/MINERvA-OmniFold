@@ -1,0 +1,5 @@
+# A'' (ops GATED GO, 2026-12-18): 163 guard mutants at 50f6240b7ad484505bd44647e4bb8ea26ecf711c, temp worktree fix2wt, driver final-mut4/run.sh 46719d98 (director-read).
+# gate open 21:41:41Z; --check rc 0 (0 s); --baseline-only rc 0 (97 s); full run start 21:43:18Z, rc 0, end 22:16:24Z; guard 2a9c1265, runner ade68d3d.
+BASELINE CENSUS test_verify_guard.py: Ran 97 = loader, 1 skip(s), mirror = live dir; skip reasons ['no os.chflags on this platform']
+BASELINE PASS
+# rev 50f6240b7ad484505bd44647e4bb8ea26ecf711c; 163 mutants; killed 157; expected survivors 6; gaps 0 []

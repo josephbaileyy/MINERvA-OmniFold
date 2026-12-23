@@ -1,0 +1,36 @@
+periodsfix DEBUG (the run periods' fix validation) at M 594de24e: VERDICT by the stated rule (ibu-chi, 2026-12-22). The
+ruling is the director's. Under GO-PERIODSFIX-DEBUG-1222 and GO-PERIODSFIX-DBGFETCH-1222 (form sha256 c0c9caad).
+
+Inputs, both committed unread before they were read:
+- the debug OUT  periodsfix-debug-20261222T125732Z/  (commit ec7b0d78, s.out a1171cd0): SUBMITTED debug=63685301
+  (ensarradbg_pfx, QOS gpu_debug, TimeLimit 00:30:00), PW /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z
+- the fetch OUT  periodsfix-fetch-20261222T131758Z/  (commit 226298a7, s.out aa966726, 326 lines, last line
+  "end=2026-12-22T13:18:02Z rc=0")
+- debug/debug-run.json as the fetch prints it: 7,544 bytes, sha256
+  ccc21a5fe4cf2124ac4cb555be7d4b5714c560cb789041a6f99508d6201e3fe7 (all 7 printed files reproduce their headers' sha256)
+
+Checks:
+1. Job: COMPLETED 0:0 (cov2d STATUS 0c87ebfb, and the fetch's own sacct), 12:59:46-13:02:53Z, 187 s of the 0:30 limit,
+   node nid001064. Steps: one make-table (5 s), then 5b_PC_b3001_j- (147 s), both COMPLETED 0:0.
+2. deploy_commit == M: 594de24e322fa566eb28fae300f04eddf99b863d. class periodsfix; pass "debug"; pass_all true;
+   producer_commit a4fde1d9cae498d39161dd0478de95258db36c69. Both checkouts porcelain=[] at their commits.
+3. Member (1): 5b_PC_b3001_j-, verdict PASS, rc 0, wave 1, 147.035 s, all 9 checks True
+   (column, digests, done, exact_product, listing, pass, run_json, sums, union).
+4. C-BIND: PASS, through the done marker. ensemble_data.py:1119-1121 stops before the marker is written if C-BIND does not
+   pass at its 1e-9 limit; "done" and "run_json" both require the member's own PASS. The VALUE is not in this fetch: a
+   debug fetch prints no member run.json (its sha256 is 1f5eb9cf). The production fetch prints it, and the number is
+   read there. The reference is the staged periods139 product, sha256 dc2e887f5dc2bf58162c93db26d7e9b92f6d53e596dde6eb365d64969eb23ba3.
+5. The step ran the new wrapper: argv is nd-unfolding/ensemble/periodfix/ens_period_fix.py --fix-validation (sha256
+   b2c0c24526b6ac3db67887e8c49a3d778c6fff7ac99a78f3d0409660ab0ef484), with the --input-root of cov2d's stage.
+6. Table: arrays-a-periodsfix.json sha256 c12ac173... == tables/ at M. Table step rc 0, 5.335 s, lat_PC.table.npz 6ff97091...
+   (over 64 MiB, so the fetch lists its size only). The 11 other hashes in the job log equal the fetch's own.
+7. check_packing_arrays_a.py at M on the fetch s.out: rc 0, "PACKING PASS" (periodsfix-fetch-20261222T131758Z-check-packing.txt).
+8. committed_plan sha256 32cc8ef3... (= plan.json at M); held 1.25 node-h, 1 task.
+9. Fit: the member (147 s) and the table step (5 s) against the main job's 0:30 limit, and the repeat's 0:30.
+10. Inodes: the deploy used 25,918 (cap 30,000).
+
+VERDICT by the rule: PASS. The submit receipt argument is
+  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periodsfix-20261222T125735Z/debug/debug-run.json:ccc21a5fe4cf2124ac4cb555be7d4b5714c560cb789041a6f99508d6201e3fe7
+
+CORRECTION (ibu-chi, 2026-12-22, with the production verdict): check 4 says C-BIND's limit is 1e-9. It is 1e-12
+(nd-unfolding/ensemble/fixval/ens_identity.py); 1e-9 is C-F's. The debug's PASS stands, because the code applied 1e-12.

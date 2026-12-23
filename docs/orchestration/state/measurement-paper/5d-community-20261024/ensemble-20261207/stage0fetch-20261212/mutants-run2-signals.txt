@@ -1,0 +1,15 @@
+start=2026-12-12T15:44:35Z host=omnifold-hub sha=005f7ef129fc24c606bc1c7099eca47a9e8b4956
+=== --only L68 
+snapshot README.md=28f9873f7afd connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=e31292fe09b5 recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=d57fa5b8ee0a
+BASELINE PASS
+KILLED   L68 read 5: a signal before the handoff neither cancels nor reports  FAIL: test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing (__main__.LockRead5.test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing) (sig='T
+mutants: 1 run of 295 defined, 0 not killed
+=== --only L81 
+snapshot README.md=28f9873f7afd connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=e31292fe09b5 recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=d57fa5b8ee0a
+BASELINE FAIL FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written) (target='boot_b2.npz.p
+=== --only L82 
+snapshot README.md=28f9873f7afd connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=e31292fe09b5 recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=d57fa5b8ee0a
+BASELINE PASS
+KILLED   L82 read 6: INT is not trapped before the handoff  FAIL: test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing (__main__.LockRead5.test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing) (sig='I
+mutants: 1 run of 295 defined, 0 not killed
+end=2026-12-12T15:50:07Z secs=333 rc=1

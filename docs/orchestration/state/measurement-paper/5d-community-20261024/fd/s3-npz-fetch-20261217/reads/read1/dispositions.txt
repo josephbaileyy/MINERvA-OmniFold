@@ -1,0 +1,77 @@
+S3 npz fetch, READ 1 (codex-school, gpt-6.2-sol, high; read at 302a53f6): VERDICT FAIL. Dispositions by tier3-design.
+The fixes land in the same commit as this file (6e6270f2). Each fix has a test, and each test has a named mutant in
+mutants_s3_fetch.py (named in brackets). Tests after the fixes: 81 OK. Mutants: not run yet (an ops slot after the delta read).
+
+BLOCKER 1 (fetch opens a forbidden inode before its checks; a replacement redirects a read; a moved DEST)
+  FIXED, with one part DISCLOSED.
+  - Every name, DEST included, is now opened O_PATH | O_NOFOLLOW: no data access and no atime. It is checked on that
+    descriptor (DEST: a directory of ours; a file: regular, ours, one link, within its size bound). Only then is it
+    reopened through /proc/self/fd/<n>, which opens that same inode. A hard link to another file has two links, so it
+    is refused before any read. A name swapped between the O_PATH open and the reopen cannot redirect the read.
+    Reads use O_NOATIME. Tests: test_a_final_with_two_links [FD_NLINK], test_a_final_that_is_a_symlink
+    [FINAL_NOFOLLOW], test_a_fifo_at_the_sums_name [FD_ISREG], test_a_final_of_another_owner [FD_UID], and the exact
+    traced run [PATH_OPEN, OPEN_OTHER, WRITE_TRACED].
+  - A plain replacement installed before the open, in our own DEST: if it is one regular file of ours with one link,
+    it is a file in our own copy directory, and its bytes must still be the pin. That is not a fence breach.
+  - A moved DEST: DISCLOSED (README "Disclosed"). The reads follow our own directory, and every name in it is checked
+    as above before any read, so no protected path is reachable. A move undone before the closing walk is not seen.
+    An ancestor moved and rebuilt around the original DEST is now tested: test_dest_parent_replaced_around_the_original_dest
+    [STILL_DEST_PARENT].
+
+BLOCKER 2 (unpacker links whatever occupies the partial's name; a symlink can pass the read-back)
+  FIXED. The partial's descriptor stays open across os.link, and the new name must be that descriptor's inode. The
+  read-back opens O_NOFOLLOW and must find the same inode. --out is 0700 while written. Tests:
+  test_a_partial_name_swapped_before_the_link [U_LINK_INO], test_a_final_replaced_by_the_same_bytes_before_the_readback
+  [U_READBACK_INO], test_a_partial_name_planted_before_its_open [U_EXCL].
+
+BLOCKER 3 (unpacker trusts the working tree's constants and sums; accepts an empty FILES and a zero-file DONE)
+  FIXED. s3_unpack.py has its own PINS, which must equal s3_fetch.py's FILES AND the f1b3-SHA256SUMS lines, both read
+  with `git show HEAD:`; an uncommitted edit changes nothing. PINS must name exactly the two files, so files=0 is
+  impossible. Tests: test_uncommitted_edits_do_not_move_the_pins [U_HEAD], test_pins_must_be_exactly_the_two_names
+  [U_TWO], test_pins_must_be_the_fetchs_files_at_head [U_FILES], test_a_pin_off_the_committed_sums [U_PIN_SUMS];
+  Records.test_the_unpackers_pins_are_the_fetchs_files.
+
+MAJOR 1 (fence weaker than documented; the trace test is loose)
+  FIXED. README now names the closing walk and its lstat of DEST's name through the parent's descriptor as the only
+  accesses not through DEST's descriptor. It also says ancestors may be above a protected path (walked O_PATH only),
+  which is what the test checks. The trace test now compares every traced call (open, lstat, listdir; any other
+  traced kind fails) to an exact multiset, including exactly two listings of DEST and the reopen targets.
+
+MAJOR 2 (a transport failure leaves a payload prefix; the read bound allows 4,097 bytes or CAP+1)
+  FIXED and DISCLOSED. A file over its bound is refused on its descriptor's size, unread, and reads stop at the bound
+  (test_a_sums_file_past_its_bound_with_valid_lines [SIZE_BOUND]). A final's bound is its pinned size; growth changes
+  its key, which still() refuses. The prefix left by a broken pipe is DISCLOSED in the README. That transcript has no
+  DONE line, and the unpacker refuses it (test_no_done_line [U_DONE]).
+
+MAJOR 3 (unpack re-reads the jsonl for metadata; a numeric b64 crashes after the finals are published; no cleanup)
+  FIXED. The jsonl is read once, and the metadata is built from the validated objects. Only file lines may carry
+  b64, as a string. Any refusal removes --out and everything in it. Tests: test_the_jsonl_is_read_once [U_READ_ONCE],
+  test_b64_on_a_line_that_is_not_a_file_line [U_B64_ONLY_FILE], test_a_failure_after_the_first_link_leaves_nothing
+  [U_CLEAN].
+
+MAJOR 4 (generator accepts mode 0777; the "full" diff omits the unpacker)
+  FIXED. --check now requires mode exactly 0755, and the test adds a 0777 case [G_MODE, G_MODE_EXEC_ONLY]. The README
+  and make's usage now say the diff covers the 5 ported files, and that s3_unpack.py is new with no counterpart.
+
+MAJOR 5 (BYTES_EARLY sends an empty payload; U_STRICT is killed only by a diagnostic; NO_UMASK passes under umask 077)
+  FIXED. BYTES_EARLY now emits the real payload. U_STRICT's test puts a non-alphabet "*" in the payload, which
+  lenient decoding drops to give the exact pinned bytes, so only the strict decode refuses
+  (test_a_non_alphabet_character_in_the_payload). The launcher tests run bash with umask 022, so a missing
+  `umask 077` shows in the OUT mode check.
+
+MAJOR 6 (the "Not mutants" equivalences are false)
+  ACCEPTED; each named case is now a test and a mutant: `..` [WALK_LEXICAL, test_a_dotdot_component_in_dest_parent];
+  an oversized sums file with valid lines [SIZE_BOUND]; a FIFO at an expected name [FD_ISREG]; a replacement parent
+  holding the original DEST [STILL_DEST_PARENT]; a file changed after still() returns
+  [CLOSE_KEYS, test_a_record_rewritten_before_the_close]; correct bytes with a wrong size field [U_FIELDS,
+  test_a_wrong_size_field_with_the_pinned_bytes]. The list now holds only the two post-reopen identity checks (backed
+  by still()), two inspection items with reasons, and the launcher-rename class.
+
+MAJOR 7 (the claimed unreachable cases are testable)
+  ACCEPTED, and now tested: another owner via a fake fstat [FD_UID]; a partial planted after mkdir [U_EXCL]; a final
+  changed before the read-back [U_READBACK_INO]; a failed preflight receipt via a fake mkdir [PREFLIGHT_CHAIN,
+  test_a_failed_preflight_receipt_refuses_before_the_connect]; the two end-receipt guards apart: a failed s-rc.txt
+  write with a successful final append [STEP_RECEIPT_GUARD, test_a_failed_step_receipt_alone_is_not_exit_0], and only
+  the final append failing [FINAL_RECEIPT_GUARD, test_a_failed_final_receipt_alone_is_not_exit_0].
+  Not tested, with the reason now stated: certleft's arithmetic-error path. It leaves `left` empty, which the gate's
+  regex refuses; reaching it with a fake date would trip the window gate first.

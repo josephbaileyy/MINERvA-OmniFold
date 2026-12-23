@@ -1,0 +1,57 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:22Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_m1_v2.npz",
+  "sha256": "1118340caa3ed045736ac3c776f4b3e1b40d016bfd292b32fff719a321b8c3d7",
+  "expect": "1118340caa3ed045736ac3c776f4b3e1b40d016bfd292b32fff719a321b8c3d7",
+  "size": 1548340721,
+  "seconds": 2.1,
+  "end": "2026-12-12T22:22:24Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:24Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_m1.npz",
+  "sha256": "5cbc1f2c4e4c9ab9877170a2701d16233f43ac5bdd37710c3a6988e49d89fd75",
+  "expect": "5cbc1f2c4e4c9ab9877170a2701d16233f43ac5bdd37710c3a6988e49d89fd75",
+  "size": 1548319617,
+  "seconds": 2.1,
+  "end": "2026-12-12T22:22:27Z"
+ },
+ {
+  "step": "verify-02",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:27Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_m1_bkg.npz",
+  "sha256": "9b7e6f486e23b28d4fac845cf49e4e495aa1928314d506b1d1552d3ab667c38e",
+  "expect": "9b7e6f486e23b28d4fac845cf49e4e495aa1928314d506b1d1552d3ab667c38e",
+  "size": 28494437,
+  "seconds": 0.1,
+  "end": "2026-12-12T22:22:27Z"
+ },
+ {
+  "step": "rerun-bkg_xtalk_m1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:27Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1/lat_xtalk_m1_bkg.npz": "1dd1ecd35c8b89e8e945e9ee7574dd1f69f9840072170e2bfc03fe086fac5e78"
+  },
+  "seconds": 9.5,
+  "end": "2026-12-12T22:22:36Z"
+ },
+ {
+  "step": "rerun-mp1s1_xtalk_m1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:36Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1/mp1s1_xtalk_m1_b-_j-.npz": "7ebe5fff8544db5a75cdc2e37a7b28645eef18d54e48bc113ad911be60e31a5b"
+  },
+  "seconds": 926.6,
+  "end": "2026-12-12T22:38:03Z"
+ }
+]

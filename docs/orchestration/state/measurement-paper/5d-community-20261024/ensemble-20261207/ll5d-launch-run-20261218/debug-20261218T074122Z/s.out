@@ -1,0 +1,60 @@
+host=login34 start=2026-12-18T07:41:24Z M=bd5c5d4e232533ac2ce82a2091ec84897c915f8b mode=debug set=new PW=/pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-20261218T074124Z
+squeue: []
+host=login34 start=2026-12-18T07:41:26Z M=bd5c5d4e232533ac2ce82a2091ec84897c915f8b mode=debug set=new pid=2118341
+wrapper porcelain=[] head=bd5c5d4e232533ac2ce82a2091ec84897c915f8b
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-inputs.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-roster.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_data_fix.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer a4fde1d9cae498d39161dd0478de95258db36c69 porcelain=[] head=a4fde1d9cae498d39161dd0478de95258db36c69
+{"tables": "PASS", "members": 5562, "rerun_rows": 1662, "new_rows": 3900, "validation": 5, "rerun": 1657, "new": 3900, "pins_old": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248", "pins_new": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"}
+ll5d-launch.json: OK
+rerun-manifest.tsv: OK
+fix-files.json: OK
+new-inputs.json: OK
+new-roster.tsv: OK
+table /pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-20261218T074124Z/tables/ll5d-launch.json:2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0
+== iris
+m3246_g             1651.8            90000.0    168280.2     180000.0
+balance_node_h=11719.8 this=0.5
+== lfs quota
+      /pscratch 19157961544  21474836480 32212254720       - 8837557  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+inodes: used=8837557 need=10000 quota=10000000
+references=0 tars=0
+refs PASS 0
+63407255 records=1 JobName=ensll5ddbg_new Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63407255 PENDING Priority N/A]
+JobId=63407255 JobName=ensll5ddbg_new Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Priority TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+SUBMITTED debug=63407255 PW=/pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-20261218T074124Z receipt=/pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-20261218T074124Z/debug/debug-run.json
+end=2026-12-18T07:41:50Z

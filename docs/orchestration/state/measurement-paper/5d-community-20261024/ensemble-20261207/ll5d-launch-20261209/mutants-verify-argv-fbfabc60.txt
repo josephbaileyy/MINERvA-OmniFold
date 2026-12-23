@@ -1,0 +1,114 @@
+start=2026-12-19T02:09:03Z host=omnifold-hub sha=fbfabc6003997406f54f2c2b6f8c7e94162d43f8
+BASELINE PASS
+KILLED V-manifest-unchecked: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-block-not-rehashed: FAIL: test_a_log_cannot_forge_a_record_under_the_real_sha (__main__.Verify.test_a_log_cannot_forge_a_record_under_the_real_sha)
+KILLED V-first-manifest: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-header-anywhere: FAIL: test_refusals (__main__.Verify.test_refusals) [no header first]
+KILLED V-debug-pw-ok: FAIL: test_refusals (__main__.Verify.test_refusals) [a debug PW]
+KILLED V-sup-debug-pw-ok: FAIL: test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses (__main__.Verify.test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses) [ensemble-debug-ll5d-rerun-20261217T070000Z]
+KILLED V-end-rc-ignored: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-preflight-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [preflight not PASS]
+KILLED V-per-task-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two members a task]
+KILLED V-first-unchecked: FAIL: test_a_non_object_preflight_or_first_record_is_a_verdict_not_a_crash (__main__.Verify.test_a_non_object_preflight_or_first_record_is_a_verdict_not_a_crash) [first/launch-run.json]
+KILLED V-table-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a table]
+KILLED V-bound-any-table: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight on another table]
+KILLED V-producer-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a producer]
+KILLED V-plan-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a plan]
+KILLED V-members-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task's members]
+KILLED V-rc-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a member's rc]
+KILLED V-new-rc-unchecked: FAIL: test_set_new_is_verified_by_its_pins_check (__main__.Verify.test_set_new_is_verified_by_its_pins_check) [a member's rc]
+KILLED V-new-pins-unchecked: FAIL: test_set_new_is_verified_by_its_pins_check (__main__.Verify.test_set_new_is_verified_by_its_pins_check) [a pins check failed]
+KILLED V-fv-two-dones-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two done markers]
+KILLED V-fv-record-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [stat-1's fixval record absent]
+KILLED V-fv-product-any: ERROR: test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check (__main__.Verify.test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check)
+KILLED V-n-checked-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [fixval-check checked none]
+KILLED V-c-repeat-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [C-REPEAT]
+KILLED V-products-from-repeat: ERROR: test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check (__main__.Verify.test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check)
+KILLED V-product-absent-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a product absent]
+KILLED V-every-member-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task never read]
+KILLED V-code-maps-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a code digest map]
+KILLED V-verdict-always-pass: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-rc-always-0: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-out-overwrites: FAIL: test_the_verdict_is_written_once (__main__.Verify.test_the_verdict_is_written_once)
+KILLED V-witness-row-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a witness row failed (aggregate says pass)]
+KILLED V-witness-same-node-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the witness on the same node]
+KILLED V-checker-output-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a checker output failed]
+KILLED V-remade-unbound: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the product replaced after its check]
+KILLED V-sacct-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its Slurm task]
+KILLED V-first-any-table: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the first record on another table]
+KILLED V-cbind-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a cbind digest not allowed]
+KILLED V-cbind-any-digest: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a cbind digest not allowed]
+KILLED V-cbind-check-ignored: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a cbind digest check failed]
+KILLED V-cbind-route-any: ERROR: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a code digest map]
+KILLED V-plan-not-the-runs: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the run on another plan than --plan]
+KILLED V-plan-schema-any: FAIL: test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses (__main__.Verify.test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses)
+KILLED V-plan-not-rehashed: FAIL: test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses (__main__.Verify.test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses)
+KILLED V-sup-validation-ok: FAIL: test_a_supplement_is_refused_for_set_validation (__main__.Verify.test_a_supplement_is_refused_for_set_validation)
+KILLED V-sup-list-unsorted-ok: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (tasks='1,1')
+KILLED V-sup-list-long-ok: FAIL: test_verdict_refuses_a_bad_task_list_given_directly (__main__.Verify.test_verdict_refuses_a_bad_task_list_given_directly) (listed=[0, 1, 2, 3, 4, 5, 6, 7, 8])
+KILLED V-sup-list-str-ok: ERROR: test_verdict_refuses_a_bad_task_list_given_directly (__main__.Verify.test_verdict_refuses_a_bad_task_list_given_directly) (listed=['1'])
+KILLED V-sup-range-ok: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (tasks='3')
+KILLED V-sup-listed-passed-ok: FAIL: test_a_listed_task_that_passed_refuses (__main__.Verify.test_a_listed_task_that_passed_refuses)
+KILLED V-sup-unlisted-ok: FAIL: test_a_failed_task_left_out_refuses (__main__.Verify.test_a_failed_task_left_out_refuses)
+KILLED V-sup-pw-any-set: FAIL: test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses (__main__.Verify.test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses) [ensemble-ll5d-new-20261217T070000Z]
+KILLED V-sup-same-pw-ok: FAIL: test_a_supplement_from_the_main_pw_refuses (__main__.Verify.test_a_supplement_from_the_main_pw_refuses)
+KILLED V-sup-pw-basename-ok: FAIL: test_a_supplement_pw_spelled_as_an_alias_of_the_main_pw_refuses (__main__.Verify.test_a_supplement_pw_spelled_as_an_alias_of_the_main_pw_refuses)
+KILLED V-sup-extra-task-ok: FAIL: test_a_supplement_holding_an_unlisted_tasks_record_refuses (__main__.Verify.test_a_supplement_holding_an_unlisted_tasks_record_refuses) [a whole extra task]
+KILLED V-sup-task-dirs-unscanned: FAIL: test_a_supplement_holding_an_unlisted_tasks_record_refuses (__main__.Verify.test_a_supplement_holding_an_unlisted_tasks_record_refuses) [one extra record]
+KILLED V-sup-array-logs-unscanned: FAIL: test_a_supplement_naming_an_unlisted_task_anywhere_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_anywhere_refuses) [an array log]
+KILLED V-sup-sacct-unscanned: FAIL: test_a_supplement_naming_an_unlisted_task_anywhere_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_anywhere_refuses) [a Slurm row]
+KILLED V-sup-skipped-unscanned: FAIL: test_a_supplement_naming_an_unlisted_task_anywhere_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_anywhere_refuses) [a symlink]
+KILLED V-sup-end-rc-ignored: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its end rc]
+KILLED V-sup-sacct-absent-ok: FAIL: test_a_supplement_reads_only_its_fetchs_own_sacct_block (__main__.Verify.test_a_supplement_reads_only_its_fetchs_own_sacct_block)
+KILLED V-sup-preflight-unbound: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight not PASS]
+KILLED V-sup-preflight-any-plan: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's plan]
+KILLED V-sup-preflight-any-ntasks: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's n_tasks]
+KILLED V-sup-preflight-any-per: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's members_per_task]
+KILLED V-sup-preflight-any-nmembers: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's n_members]
+KILLED V-sup-first-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a non-object first record]
+KILLED V-sup-first-job-unchecked: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its first job failed]
+KILLED V-sup-prelude-code-any: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its preflight's code map]
+KILLED V-sup-prelude-producer-any: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its first record's producer]
+KILLED V-sup-task-code-unbound: FAIL: test_replacing_every_task_on_another_code_map_fails (__main__.Verify.test_replacing_every_task_on_another_code_map_fails)
+KILLED V-sup-records-on-main-plan: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED V-sup-reads-main-files: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED V-sup-reads-main-sacct: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED V-sup-not-replaced: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED V-sup-unprefixed: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED V-sup-field-absent: ERROR: test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass (__main__.Verify.test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass)
+KILLED V-sup-tasks-format-any: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (tasks='01')
+KILLED V-sup-tasks-alone-ok: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (argv=('--supplement-tasks', '1'))
+KILLED V-sup-not-rehashed: FAIL: test_malformed_supplement_tasks_refuse (__main__.Verify.test_malformed_supplement_tasks_refuse) (argv=('--supplement', '/home/agent/t/c.sFwJ/ll5d-class-u50h9_2j/sup.out:0000000000000000000000000000000000000000000000000000000000000000', '--supplement-tasks', '1'))
+KILLED V-sup-pending-range-unscanned: FAIL: test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses) [a pending range]
+KILLED V-sup-range-unreadable-ok: FAIL: test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses) [an unreadable range]
+KILLED V-sup-env-logs-unchecked: FAIL: test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses) [a stray setup log]
+KILLED V-sup-sacct-whole-fetch: FAIL: test_a_supplement_reads_only_its_fetchs_own_sacct_block (__main__.Verify.test_a_supplement_reads_only_its_fetchs_own_sacct_block)
+KILLED V-sup-first-id-unbound: FAIL: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [its first record naming another job]
+KILLED V-sup-main-code-unbound: FAIL: test_the_main_preflights_code_map_must_be_the_main_fetchs_own (__main__.Verify.test_the_main_preflights_code_map_must_be_the_main_fetchs_own)
+KILLED V-sup-main-code-absent-ok: FAIL: test_the_main_preflights_code_map_must_be_the_main_fetchs_own (__main__.Verify.test_the_main_preflights_code_map_must_be_the_main_fetchs_own)
+KILLED V-nondict-preflight-crashes: ERROR: test_a_non_object_preflight_or_first_record_is_a_verdict_not_a_crash (__main__.Verify.test_a_non_object_preflight_or_first_record_is_a_verdict_not_a_crash) [preflight/preflight.json]
+KILLED V-sup-nondict-first-crashes: ERROR: test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails (__main__.Verify.test_a_supplement_on_other_digests_or_its_own_prelude_failing_fails) [a non-object first record]
+KILLED V-jobname-unchecked: FAIL: test_a_record_naming_another_roles_array_fails (__main__.Verify.test_a_record_naming_another_roles_array_fails)
+KILLED A-argv-unchecked: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED A-argv-unbuilt-ok: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [task 1's records name another run_ll5d_launch.py]
+KILLED A-member-unchecked: FAIL: test_set_new_passes_only_when_every_row_ran_the_argv_the_driver_builds (__main__.Verify.test_set_new_passes_only_when_every_row_ran_the_argv_the_driver_builds) [a row naming another member]
+KILLED A-problem-unflagged: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [the first record names another run_ll5d_launch.py]
+KILLED A-sup-problem-unflagged: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED A-sup-main-builder: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED A-census-any-path: FAIL: test_set_new_needs_the_first_records_census_and_the_plans_fix_validation (__main__.Verify.test_set_new_needs_the_first_records_census_and_the_plans_fix_validation) [a census elsewhere]
+KILLED A-census-pass-unchecked: FAIL: test_set_new_needs_the_first_records_census_and_the_plans_fix_validation (__main__.Verify.test_set_new_needs_the_first_records_census_and_the_plans_fix_validation) [a failed census]
+KILLED A-fixv-unflagged: FAIL: test_set_new_needs_the_first_records_census_and_the_plans_fix_validation (__main__.Verify.test_set_new_needs_the_first_records_census_and_the_plans_fix_validation) [a plan with no fix validation]
+KILLED A-role-ignored: ERROR: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED A-stat-ref-self: ERROR: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED A-producer-other: ERROR: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED A-launcher-no-gres: ERROR: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED A-validation-checked-too: FAIL: test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass (__main__.Verify.test_a_supplement_of_exactly_the_failed_tasks_gives_a_pass)
+KILLED A-two-py-lines-ok: FAIL: test_the_step_python_is_sbatchs_one_py_line (__main__.Verify.test_the_step_python_is_sbatchs_one_py_line) (text='PY=/a\nPY=/b\n')
+KILLED A-code-first-unbound: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [the first record names another run_ll5d_launch.py]
+KILLED A-code-rec-unbound: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [task 1's records name another run_ll5d_launch.py]
+KILLED A-code-rec-stale-builds: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [task 1's records name another run_ll5d_launch.py]
+KILLED A-derive-no-run-pilot: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [task 1's records name another run_pilot.py]
+KILLED A-code-mismatch-never: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [task 1's records name another run_ll5d_launch.py]
+KILLED A-relative-py-ok: FAIL: test_the_step_python_is_sbatchs_one_py_line (__main__.Verify.test_the_step_python_is_sbatchs_one_py_line) (text='PY=relative/python3\n')
+killed 110 of 110
+end=2026-12-19T05:37:28Z secs=12505 rc=0

@@ -1,0 +1,1 @@
+7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc  /home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/fetch_t0.sh (sent as its verified snapshot)

@@ -1,0 +1,31 @@
+D01 after 1b: listing-after names (from OUT remote.txt): STAGE-PASS.txt stage stage-in staged
+connect:335 absent-list      deploy                 absent
+connect:335 absent-list      inputs.json            absent
+connect:335 absent-list      gen5d                  absent
+connect:335 absent-list      gen5d_fluxfix          absent
+connect:335 absent-list      code                   absent
+connect:335 absent-list      env                    absent
+connect:335 absent-list      tmp                    absent
+connect:335 absent-list      cnull                  absent
+connect:335 absent-list      verify-before.json     absent
+connect:335 absent-list      verify-after.json      absent
+connect:335 absent-list      order3-receipt.json    absent
+connect:335 absent-list      eav139_order3.sbatch   absent
+connect:336 clone            deploy                 absent
+connect:340 put              eav139_order3.sbatch   absent
+connect:342 put (set -eC)    binding-files.sha256   absent
+connect:344 put              inputs.json            absent
+connect:426 fetch mktemp     fetch-list.*           absent
+sbatch -o/-e                 job-*.out              absent
+sbatch -o/-e                 job-*.err              absent
+sbatch:63-68 creates         verify-before.json     absent
+sbatch:63-68 creates         verify-after.json      absent
+sbatch:63-68 creates         order3-receipt.json    absent
+sbatch:63-68 creates         code                   absent
+sbatch:63-68 creates         env                    absent
+sbatch:63-68 creates         tmp                    absent
+sbatch:63-68 creates         cnull                  absent
+sbatch:63-68 creates         gen5d                  absent
+sbatch:63-68 creates         gen5d_fluxfix          absent
+names not in the write set (read-only inputs or untouched): STAGE-PASS.txt stage stage-in staged
+D01 PASS conflicts=0

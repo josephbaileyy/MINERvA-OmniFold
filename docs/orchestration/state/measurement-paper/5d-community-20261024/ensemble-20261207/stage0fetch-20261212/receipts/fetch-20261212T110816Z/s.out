@@ -1,0 +1,2291 @@
+host=login08 start=2026-12-12T11:08:19Z
+job 63068156
+== sacct 63068156
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|QOS|AllocTRES
+63068156|enss0_fetch|COMPLETED|0:0|2026-12-12T02:54:31|2026-12-12T02:56:06|95|login28||xfer|billing=2,cpu=2,mem=4G,node=1
+63068156.batch|batch|COMPLETED|0:0|2026-12-12T02:54:31|2026-12-12T02:56:06|95|login28|1691012K||cpu=2,mem=4G,node=1
+63068156.extern|extern|COMPLETED|0:0|2026-12-12T02:54:31|2026-12-12T02:56:06|95|login28|||billing=2,cpu=2,mem=4G,node=1
+== FILE work/logs/enss0_fetch_63068156.out sha256=739df0e723cf9ff2530eadd63c45448afd8b672aebbdf9c32dc93df5bf4c4d15 bytes=683
+host=login28 job=63068156 mode=submit start=2026-12-12T10:54:32Z
+wrapper head=f67ff01319069adeae86eb2d6753c8bf4513c835 porcelain=[]
+hsi=/usr/bin/hsi
+PYTHONPATH removed in the job: none
+a3: staged 103 of 103 files; unstaged 0
+s0: source hsi /home/j/josephrb/mnv-5d-stage0-inputs-20261023/stage0-inputs.tar
+s0: stream bytes=3303587840 md5=cb72a4b1fb32d75895bc26e0b07b7322 sha256=5bd51c146f59356335b5213818ace82dc6d393b4e07a24ced10369a5e5d85f26 rc=0 end_of_archive=3303585792 trailer_bytes=2048 trailer_zero=True links_skipped=0
+PASS staged 156 files, 1581547916 bytes, under /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212; a3 unstaged 0
+stage_tape rc=0 end=2026-12-12T10:56:06Z
+
+== FILE work/logs/enss0_fetch_63068156.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE work/logs/login.log sha256=93b7463221dbde631e511af65ed5b0a37c750eb543111a9af5ea61ff25577555 bytes=2958
+host=login11 start=2026-12-12T10:53:08Z M=f67ff01319069adeae86eb2d6753c8bf4513c835 mode=submit pid=295003
+PYTHONPATH removed at the login: [/opt/nersc/pymon]
+wrapper porcelain=[] head=f67ff01319069adeae86eb2d6753c8bf4513c835
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json: OK
+JobId=63068156 JobName=enss0_fetch Account=m3246 QOS=xfer JobState=PENDING Reason=None TimeLimit=01:00:00 Partition=cron NumNodes=1-1 Licenses=scratch:1,hpss:1 
+JobId=63068156 JobName=enss0_fetch UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A Priority=1 Nice=0 Account=m3246 QOS=xfer JobState=PENDING Reason=None Dependency=(null) Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=01:00:00 TimeMin=N/A SubmitTime=2026-12-12T02:54:26 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-12T02:54:26 Scheduler=Main Partition=cron AllocNode:Sid=login11:294667 ReqNodeList=(null) ExcNodeList=(null) NodeList= StepMgrEnabled=Yes NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:* ReqTRES=cpu=1,mem=2G,node=1,billing=1 AllocTRES=(null) Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryCPU=2G MinTmpDiskNode=0 Features=cron DelayBoot=00:00:00 OverSubscribe=YES Contiguous=0 Licenses=scratch:1,hpss:1 LicensesAlloc=(null) Network=(null) Command=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/sbatch_tapestage.sh SubmitLine=sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 -J enss0_fetch --chdir /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work -o /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/logs/%x_%j.out -e /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/logs/%x_%j.err /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/sbatch_tapestage.sh /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212 f67ff01319069adeae86eb2d6753c8bf4513c835 submit docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f 60fcba95a38b163c2930d4efd0127451e3b21430c9ade28501a0e81df2fccc00 cf0102724f72d4d52f0f27336f0b85ce3258fbef451e531d200dfc36b173a6a5 WorkDir=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work StdErr=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/logs/enss0_fetch_63068156.err StdIn=/dev/null StdOut=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/logs/enss0_fetch_63068156.out
+SUBMITTED mode=submit job=63068156
+end=2026-12-12T10:54:29Z
+
+== FILE RECEIPT.json sha256=4b6ffc9328ecbac2590cb6f6a3c20471af763fc503018dadb59a7e84be1ced82 bytes=72060
+{
+ "bytes": 1581547916,
+ "dest_top": "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212",
+ "end": "2026-12-12T10:56:06Z",
+ "files": 156,
+ "groups": {
+  "a3": {
+   "a3_dir_real": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data",
+   "members": [
+    {
+     "bytes": 970024,
+     "bytes_pinned": 970024,
+     "dest": "a3/data_R_jitteredge1.npz",
+     "ident": [
+      882728031888673939,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/data_R_jitteredge1.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "cf215217432709694bd696184415f75647702703d492480c56c7bc1a69719b53"
+    },
+    {
+     "bytes": 969804,
+     "bytes_pinned": 969804,
+     "dest": "a3/data_R_jitteredge2.npz",
+     "ident": [
+      882728031888673940,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/data_R_jitteredge2.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "f9b6af81fe9c78a8cfe26af352c613fc7813afa13ba1addb7d197aa5dfa8b7c2"
+    },
+    {
+     "bytes": 970030,
+     "bytes_pinned": 970030,
+     "dest": "a3/data_R_upcast.npz",
+     "ident": [
+      882728031888673941,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/data_R_upcast.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "edef0104753c112a382e2424518dee5bd38d941b344d0f51f7491421259d9789"
+    },
+    {
+     "bytes": 93845,
+     "bytes_pinned": 93845,
+     "dest": "a3/boot/boot_b1.npz",
+     "ident": [
+      882728031888673942,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b1.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "1aeabea1490dabbecca1d364471e41e04b89455714c5b11c51556d2a6347c8ed"
+    },
+    {
+     "bytes": 93883,
+     "bytes_pinned": 93883,
+     "dest": "a3/boot/boot_b10.npz",
+     "ident": [
+      882728031888673943,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b10.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "e79ea2c9e79b72f86547c72e068c643ab934cfcc6e1596a533ef8ce782e320ac"
+    },
+    {
+     "bytes": 93605,
+     "bytes_pinned": 93605,
+     "dest": "a3/boot/boot_b100.npz",
+     "ident": [
+      882728031888673944,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b100.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "85a92288f67b11faf3c0731d1fdf7be270a2e20f8bccae559e0c9795e8e1a510"
+    },
+    {
+     "bytes": 93787,
+     "bytes_pinned": 93787,
+     "dest": "a3/boot/boot_b11.npz",
+     "ident": [
+      882728031888673945,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b11.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "184ca3649a1d235cfc1782dd993d2e3da658ef272b884bc9a9c47f96b0b10721"
+    },
+    {
+     "bytes": 93862,
+     "bytes_pinned": 93862,
+     "dest": "a3/boot/boot_b12.npz",
+     "ident": [
+      882728031888673946,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b12.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "b3537e8f1b44f26138e2cf4edd2cd6a0e63b097d3f2f9dc0a2c2a531d4477322"
+    },
+    {
+     "bytes": 93906,
+     "bytes_pinned": 93906,
+     "dest": "a3/boot/boot_b13.npz",
+     "ident": [
+      882728031888673947,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b13.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "2c654c1019d0332e506fa2edb252baed73541f181a8d20a46fdef44f227c069e"
+    },
+    {
+     "bytes": 93830,
+     "bytes_pinned": 93830,
+     "dest": "a3/boot/boot_b14.npz",
+     "ident": [
+      882728031888673948,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b14.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "bd3d418bed26df65e6d6ca8cbd9e98e95e36039d9bc26a1bc8bfe72a69b8db1b"
+    },
+    {
+     "bytes": 93918,
+     "bytes_pinned": 93918,
+     "dest": "a3/boot/boot_b15.npz",
+     "ident": [
+      882728031888673949,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b15.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "b6fe1dac2f8673f92ad4fb4e8bfe4221cf463f408830281ed318808761c1d101"
+    },
+    {
+     "bytes": 93964,
+     "bytes_pinned": 93964,
+     "dest": "a3/boot/boot_b16.npz",
+     "ident": [
+      882728031888673950,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b16.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "7f06b23609b3361791d2229b50794f004e55a49e270d2bcd6695f3026cf529c1"
+    },
+    {
+     "bytes": 94041,
+     "bytes_pinned": 94041,
+     "dest": "a3/boot/boot_b17.npz",
+     "ident": [
+      882728031888673951,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b17.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "797144d8d9a0f94dff9f586f6c3a9077d8e1e446e53eb71618c0d5d8a2f3b679"
+    },
+    {
+     "bytes": 93818,
+     "bytes_pinned": 93818,
+     "dest": "a3/boot/boot_b18.npz",
+     "ident": [
+      882728031888673952,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b18.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "bf937f67086b8c725b0c2f10365e5b347ac3547832e7c572ebeedcee00730494"
+    },
+    {
+     "bytes": 93786,
+     "bytes_pinned": 93786,
+     "dest": "a3/boot/boot_b19.npz",
+     "ident": [
+      882728031888673953,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b19.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "196eba710b9cb149addb15d486a4a22d40533fa46b1ff924e6b1d5d2640e5e63"
+    },
+    {
+     "bytes": 93867,
+     "bytes_pinned": 93867,
+     "dest": "a3/boot/boot_b2.npz",
+     "ident": [
+      882728031888673954,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b2.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "b28fa3864fbc5a492eceedad8736ca26af9d4d25c9b68a9c42fb63c23f6db71d"
+    },
+    {
+     "bytes": 93950,
+     "bytes_pinned": 93950,
+     "dest": "a3/boot/boot_b20.npz",
+     "ident": [
+      882728031888673955,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b20.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "6152fdcf0c38cd36272e53ea11ed226ae5d17fcd4e5407175c45dd90a8a09eb3"
+    },
+    {
+     "bytes": 93870,
+     "bytes_pinned": 93870,
+     "dest": "a3/boot/boot_b21.npz",
+     "ident": [
+      882728031888673956,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b21.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "4ab771c2e312ad81bb0f9a7947ca23dcd81f175c9ae7d2d0cbb6f3eb00b59e57"
+    },
+    {
+     "bytes": 93918,
+     "bytes_pinned": 93918,
+     "dest": "a3/boot/boot_b22.npz",
+     "ident": [
+      882728031888673957,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b22.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "616c8190b0e18fa14c1bedf4422bc5df6ccb3065280fbcdda8bfaf4855786e19"
+    },
+    {
+     "bytes": 93834,
+     "bytes_pinned": 93834,
+     "dest": "a3/boot/boot_b23.npz",
+     "ident": [
+      882728031888673958,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b23.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "c7cbf514c5c9a52a5ba6391b7531e4403d9a3736cd9521ffe31c1a5915b78d42"
+    },
+    {
+     "bytes": 93840,
+     "bytes_pinned": 93840,
+     "dest": "a3/boot/boot_b24.npz",
+     "ident": [
+      882728031888673959,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b24.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "6a025fdaf2d0ebc291146c40d56011185e5867164b8a01e1838b10fd0226c39b"
+    },
+    {
+     "bytes": 93788,
+     "bytes_pinned": 93788,
+     "dest": "a3/boot/boot_b25.npz",
+     "ident": [
+      882728031888673960,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b25.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "38e53d4ceb7eef0d701d94ccdd3d9cfd2247903e7545dd1d6a0267695ac6c381"
+    },
+    {
+     "bytes": 93806,
+     "bytes_pinned": 93806,
+     "dest": "a3/boot/boot_b26.npz",
+     "ident": [
+      882728031888673961,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b26.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "a93bf50b28c105caf9a94d2afb908d098966663d9565f835a42eee66bfb77f4c"
+    },
+    {
+     "bytes": 93924,
+     "bytes_pinned": 93924,
+     "dest": "a3/boot/boot_b27.npz",
+     "ident": [
+      882728031888673962,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b27.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "2fac323b60ffe02496c6741501dcddbcfc6aba0a0cbdfc5242cd41b1dc926cb9"
+    },
+    {
+     "bytes": 93846,
+     "bytes_pinned": 93846,
+     "dest": "a3/boot/boot_b28.npz",
+     "ident": [
+      882728031888673964,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b28.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "a2fb4911bd2a9df538e2e19e84fc59d720e5a5c547e677805fe0e2b042d54253"
+    },
+    {
+     "bytes": 93764,
+     "bytes_pinned": 93764,
+     "dest": "a3/boot/boot_b29.npz",
+     "ident": [
+      882728031888673966,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b29.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "739b94247a2f9b2e6403424245f118c6c6ab1848df995b45c5bc2ac1b39c727c"
+    },
+    {
+     "bytes": 93844,
+     "bytes_pinned": 93844,
+     "dest": "a3/boot/boot_b3.npz",
+     "ident": [
+      882728031888673968,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b3.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "4ce987532b4ca7b38c25c81466be893d30af37945b6e77c14351759f95f02fd4"
+    },
+    {
+     "bytes": 93876,
+     "bytes_pinned": 93876,
+     "dest": "a3/boot/boot_b30.npz",
+     "ident": [
+      882728031888673969,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b30.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "f88757a89ff858f9f4fc2285cef2e29f8377d4b05a071fb510db251784c65c80"
+    },
+    {
+     "bytes": 93706,
+     "bytes_pinned": 93706,
+     "dest": "a3/boot/boot_b31.npz",
+     "ident": [
+      882728031888673970,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b31.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "63b53fb20e75c2876aa4ed118b71c2868ba02b23163dd3380fca5723afa5fb02"
+    },
+    {
+     "bytes": 93844,
+     "bytes_pinned": 93844,
+     "dest": "a3/boot/boot_b32.npz",
+     "ident": [
+      882728031888673971,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b32.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "d31343b6db145f83c06e373aa4a0b32f60172415eea2edcc981fd2661c12ce2b"
+    },
+    {
+     "bytes": 93802,
+     "bytes_pinned": 93802,
+     "dest": "a3/boot/boot_b33.npz",
+     "ident": [
+      882728031888673972,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b33.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "5b0cae623fe4e3f1a9a9ded22402d1805d266d7c00c2f2864a281af2061d0ea6"
+    },
+    {
+     "bytes": 93836,
+     "bytes_pinned": 93836,
+     "dest": "a3/boot/boot_b34.npz",
+     "ident": [
+      882728031888673973,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b34.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "7213f63a76ca94a4cae72addc2dc1622c0bd2df628a1c90f8fe1cab97dc20b31"
+    },
+    {
+     "bytes": 93807,
+     "bytes_pinned": 93807,
+     "dest": "a3/boot/boot_b35.npz",
+     "ident": [
+      882728031888673974,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b35.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "33ec52f974612618092013d8e3eae2a9215203600589d8b0268863ff837dbf3a"
+    },
+    {
+     "bytes": 93728,
+     "bytes_pinned": 93728,
+     "dest": "a3/boot/boot_b36.npz",
+     "ident": [
+      882728031888673975,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b36.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "b24349495fa397939bd77ede5f3d21bb99cac01122595f3b2f965242865160a3"
+    },
+    {
+     "bytes": 93867,
+     "bytes_pinned": 93867,
+     "dest": "a3/boot/boot_b37.npz",
+     "ident": [
+      882728031888673976,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b37.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "6f2010ea73b1cacbd59d50fcdfcf82cc7e5de2f11a4eda511e3d0e6e8bfd729d"
+    },
+    {
+     "bytes": 93815,
+     "bytes_pinned": 93815,
+     "dest": "a3/boot/boot_b38.npz",
+     "ident": [
+      882728031888673977,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b38.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "0d1d35c4b93c05e50cc67ace36b135b976d3e69390ef3cba0bb84e06c56da67d"
+    },
+    {
+     "bytes": 93955,
+     "bytes_pinned": 93955,
+     "dest": "a3/boot/boot_b39.npz",
+     "ident": [
+      882728031888673978,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b39.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "c0cf15cd8e9f88045a306873f0d053ad4ea97283bb0d05d1bed6ee96c5a8aea3"
+    },
+    {
+     "bytes": 93966,
+     "bytes_pinned": 93966,
+     "dest": "a3/boot/boot_b4.npz",
+     "ident": [
+      882728031888673979,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b4.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "03ce77da2c6831ddb5641b85b85aa97edb87485ba732dd1132b0b33172eaea5c"
+    },
+    {
+     "bytes": 93822,
+     "bytes_pinned": 93822,
+     "dest": "a3/boot/boot_b40.npz",
+     "ident": [
+      882728031888673980,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b40.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "79e06027a6137978e30a8b1aa843fa2940a71bc7a7b2f089d20ac98d4d404893"
+    },
+    {
+     "bytes": 93792,
+     "bytes_pinned": 93792,
+     "dest": "a3/boot/boot_b41.npz",
+     "ident": [
+      882728031888673981,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b41.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "dca570397cd46acceb7c2e4aec27113d2dc2881f965fabb67a94f57755ce7f0d"
+    },
+    {
+     "bytes": 93799,
+     "bytes_pinned": 93799,
+     "dest": "a3/boot/boot_b42.npz",
+     "ident": [
+      882728031888673982,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b42.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "7997f7459db4f8583b90c37e20f2dbac031176d7a48b76c19564e12fa5784f1f"
+    },
+    {
+     "bytes": 93958,
+     "bytes_pinned": 93958,
+     "dest": "a3/boot/boot_b43.npz",
+     "ident": [
+      882728031888673983,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b43.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "6bfddb786fa33cd21a92cc8f6ad379c1536b0db5279d345eb2569a5faaab8f79"
+    },
+    {
+     "bytes": 93887,
+     "bytes_pinned": 93887,
+     "dest": "a3/boot/boot_b44.npz",
+     "ident": [
+      882728031888673984,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b44.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "cc90821a6691d03eeffb7d2fdb345b8b7cb07fccbe19738109c8332a9d4797d3"
+    },
+    {
+     "bytes": 93678,
+     "bytes_pinned": 93678,
+     "dest": "a3/boot/boot_b45.npz",
+     "ident": [
+      882728031888673985,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b45.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "06ace4b104f667ce1af4b7231529b9e5305c1ddf78555d066c37c1c1bf4f0dab"
+    },
+    {
+     "bytes": 93780,
+     "bytes_pinned": 93780,
+     "dest": "a3/boot/boot_b46.npz",
+     "ident": [
+      882728031888673986,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b46.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "9f57e9aee0b53d5ff4f138f67f0e1142e4049379fd86436c31ad8556c65fcde5"
+    },
+    {
+     "bytes": 93753,
+     "bytes_pinned": 93753,
+     "dest": "a3/boot/boot_b47.npz",
+     "ident": [
+      882728031888673987,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b47.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "0aebe7bba0b62cd70220b6a7cab96b560280cfb86e2ec40bd7c1e44efa9ba969"
+    },
+    {
+     "bytes": 93680,
+     "bytes_pinned": 93680,
+     "dest": "a3/boot/boot_b48.npz",
+     "ident": [
+      882728031888673988,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b48.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "644aa310d4d0d319309edbdd3c862ca96907d3ad98ca383675c4913bae4e24f7"
+    },
+    {
+     "bytes": 93758,
+     "bytes_pinned": 93758,
+     "dest": "a3/boot/boot_b49.npz",
+     "ident": [
+      882728031888673989,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b49.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "b6ad3f0d6a4fc92f6120fc4d216601677ff85630caeb5ad88a00725c3038f614"
+    },
+    {
+     "bytes": 93648,
+     "bytes_pinned": 93648,
+     "dest": "a3/boot/boot_b5.npz",
+     "ident": [
+      882728031888673990,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b5.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "3d18d579bd450ea189a51badeb356ba9f8c7292969b4ce69e3b473b7dfda5742"
+    },
+    {
+     "bytes": 93703,
+     "bytes_pinned": 93703,
+     "dest": "a3/boot/boot_b50.npz",
+     "ident": [
+      882728031888673991,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b50.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "807316c3760ba3804048947a0c605337c37ad9308fc5c682ac8a1ac6bed1042f"
+    },
+    {
+     "bytes": 93804,
+     "bytes_pinned": 93804,
+     "dest": "a3/boot/boot_b51.npz",
+     "ident": [
+      882728031888673992,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b51.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "c5b430ea744e0b5149c4edecb0473201ca5406618e6a3ca6cec130e7a0d25551"
+    },
+    {
+     "bytes": 93700,
+     "bytes_pinned": 93700,
+     "dest": "a3/boot/boot_b52.npz",
+     "ident": [
+      882728031888673993,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b52.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "28d5736e8d6dfe0f559cc475c25931e001f3715390c7b8f8aeba630653b96a18"
+    },
+    {
+     "bytes": 93842,
+     "bytes_pinned": 93842,
+     "dest": "a3/boot/boot_b53.npz",
+     "ident": [
+      882728031888673994,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b53.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "21810734fcb9bb9de501c9c0e8b68c33dbbac6058ec1f8aecafa1d4581b98b26"
+    },
+    {
+     "bytes": 94055,
+     "bytes_pinned": 94055,
+     "dest": "a3/boot/boot_b54.npz",
+     "ident": [
+      882728031888673995,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b54.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "d666f24ee6cf40a54d199281de633ef0cb21be0ac5b1252c390c9777b2c6c47b"
+    },
+    {
+     "bytes": 93830,
+     "bytes_pinned": 93830,
+     "dest": "a3/boot/boot_b55.npz",
+     "ident": [
+      882728031888673996,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b55.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "b499bf6a41a3cf8278d3602401e96690624cca76c64d15963b308705c1844f3a"
+    },
+    {
+     "bytes": 93867,
+     "bytes_pinned": 93867,
+     "dest": "a3/boot/boot_b56.npz",
+     "ident": [
+      882728031888673997,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b56.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "0a74ccde534f20ce801fbe6ed17a3b748befcc2a90d10e6963b50353e477ffd5"
+    },
+    {
+     "bytes": 93659,
+     "bytes_pinned": 93659,
+     "dest": "a3/boot/boot_b57.npz",
+     "ident": [
+      882728031888673998,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b57.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "707c6ecd27d398d0ef7909ac6e76cc2274184566a174fd4de82eab7f0b379990"
+    },
+    {
+     "bytes": 93810,
+     "bytes_pinned": 93810,
+     "dest": "a3/boot/boot_b58.npz",
+     "ident": [
+      882728031888673999,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b58.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "e1ccd5d69786ef25af74befced9f31f275e01cde6327c775b435076e7c66c2a2"
+    },
+    {
+     "bytes": 93870,
+     "bytes_pinned": 93870,
+     "dest": "a3/boot/boot_b59.npz",
+     "ident": [
+      882728031888674000,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b59.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "ec09eb8870610d72e1c3c4c01f9bafb1a65d741d62ed7e78b47ba1b3f949bae3"
+    },
+    {
+     "bytes": 93853,
+     "bytes_pinned": 93853,
+     "dest": "a3/boot/boot_b6.npz",
+     "ident": [
+      882728031888674001,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b6.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "3de481ba3f0d138ce8cba8f923f45d5aeb867d975410c16a3d95ba23e0b2413a"
+    },
+    {
+     "bytes": 93848,
+     "bytes_pinned": 93848,
+     "dest": "a3/boot/boot_b60.npz",
+     "ident": [
+      882728031888674002,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b60.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "8f018907a4373fe2fa1bb83ed69b9d222843ad80bf59721f5e27ced8b9a2a269"
+    },
+    {
+     "bytes": 93779,
+     "bytes_pinned": 93779,
+     "dest": "a3/boot/boot_b61.npz",
+     "ident": [
+      882728031888674007,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b61.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "fe1e7a93eea7d6103740b908c914910b3f4262a472776553a2498306b4403de5"
+    },
+    {
+     "bytes": 93929,
+     "bytes_pinned": 93929,
+     "dest": "a3/boot/boot_b62.npz",
+     "ident": [
+      882728031888674008,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b62.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "d84caedb3b16f599d6999ababcb215038b9b6a21961edd029ea85639cd7d6dc9"
+    },
+    {
+     "bytes": 93923,
+     "bytes_pinned": 93923,
+     "dest": "a3/boot/boot_b63.npz",
+     "ident": [
+      882728031888674009,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b63.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "97eebed1be39dbfc888140faac3ec3bb6270a441e741b2f34e00d0d94a5ae159"
+    },
+    {
+     "bytes": 93854,
+     "bytes_pinned": 93854,
+     "dest": "a3/boot/boot_b64.npz",
+     "ident": [
+      882728031888674010,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b64.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "aba7ef6163ee5daba026ffdee59f47f5607f9b76a0820199e961bda4d63c291a"
+    },
+    {
+     "bytes": 94043,
+     "bytes_pinned": 94043,
+     "dest": "a3/boot/boot_b65.npz",
+     "ident": [
+      882728031888674011,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b65.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "cb3e441c46ac92ed2d3b8d08c8b34b64d9d2e7bfe2a0b91f4a46299e5d0aded1"
+    },
+    {
+     "bytes": 93928,
+     "bytes_pinned": 93928,
+     "dest": "a3/boot/boot_b66.npz",
+     "ident": [
+      882728031888674012,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b66.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "68ccd4aa05f0b300374102729f6cf895e20d65b52d77cf5ce4602549a60ed4a1"
+    },
+    {
+     "bytes": 93969,
+     "bytes_pinned": 93969,
+     "dest": "a3/boot/boot_b67.npz",
+     "ident": [
+      882728031888674013,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b67.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "c14b1d8898992d33946203c8c8e59132fcdac7b5a0a0f4a4043d2d423eeeae5b"
+    },
+    {
+     "bytes": 93910,
+     "bytes_pinned": 93910,
+     "dest": "a3/boot/boot_b68.npz",
+     "ident": [
+      882728031888674014,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b68.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "451e4f2a7b29bf6fbf6e750f1e69397c5ab8468cdd5d91a4b9914d86a0cfdd85"
+    },
+    {
+     "bytes": 93695,
+     "bytes_pinned": 93695,
+     "dest": "a3/boot/boot_b69.npz",
+     "ident": [
+      882728031888674015,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b69.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "43f2da929c9883b857312ed4cd1d0e30c86b7518db539e252988e0604f950f99"
+    },
+    {
+     "bytes": 93862,
+     "bytes_pinned": 93862,
+     "dest": "a3/boot/boot_b7.npz",
+     "ident": [
+      882728031888674016,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b7.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "bc0f0bef46a3bc899567670cefeb2aac4ab086471af841a489874d9a0af84e67"
+    },
+    {
+     "bytes": 93734,
+     "bytes_pinned": 93734,
+     "dest": "a3/boot/boot_b70.npz",
+     "ident": [
+      882728031888674017,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b70.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "60dd32f36284c15932cd949b0f4ace4228952b6db5715918d04d9e60e41291bf"
+    },
+    {
+     "bytes": 93899,
+     "bytes_pinned": 93899,
+     "dest": "a3/boot/boot_b71.npz",
+     "ident": [
+      882728031888674018,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b71.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "c7c758e8497b72501439481902c428e241b80ff0a21f4807743e0d86b5f3e791"
+    },
+    {
+     "bytes": 93783,
+     "bytes_pinned": 93783,
+     "dest": "a3/boot/boot_b72.npz",
+     "ident": [
+      882728031888674019,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b72.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "80f7efcc6160d3241c01144b51dfe6fcfe430f1cd9858e0fefa3a5986805279d"
+    },
+    {
+     "bytes": 93853,
+     "bytes_pinned": 93853,
+     "dest": "a3/boot/boot_b73.npz",
+     "ident": [
+      882728031888674020,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b73.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "26c877bab27d82105a29ec609d5247ad0bea6d61358a41e000933336cd190e54"
+    },
+    {
+     "bytes": 93865,
+     "bytes_pinned": 93865,
+     "dest": "a3/boot/boot_b74.npz",
+     "ident": [
+      882728031888674021,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b74.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "de342deeb1c374f4a0fbddd7cb885d59dfb30395d527459d37bf94bc7f8ccc20"
+    },
+    {
+     "bytes": 93956,
+     "bytes_pinned": 93956,
+     "dest": "a3/boot/boot_b75.npz",
+     "ident": [
+      882728031888674022,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b75.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "6c5aa1fe16cbe19fe366e195a9c4b881f2a63ef6062a8541a667b1b793d58c4a"
+    },
+    {
+     "bytes": 93984,
+     "bytes_pinned": 93984,
+     "dest": "a3/boot/boot_b76.npz",
+     "ident": [
+      882728031888674023,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b76.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "705306d816744c17267fdaa8484e292d4c476709148bf1b8bc256f8e8448ccd3"
+    },
+    {
+     "bytes": 93938,
+     "bytes_pinned": 93938,
+     "dest": "a3/boot/boot_b77.npz",
+     "ident": [
+      882728031888674025,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b77.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "f8bb0c0bbee415ff39013a05d30201d5ea4801efb15ca9337968fbbba8a61bd9"
+    },
+    {
+     "bytes": 93894,
+     "bytes_pinned": 93894,
+     "dest": "a3/boot/boot_b78.npz",
+     "ident": [
+      882728031888674026,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b78.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "98195ce8d7901af62dc8d5e968dfed297aef0ed6be9d1688da620d782fcb28d2"
+    },
+    {
+     "bytes": 93807,
+     "bytes_pinned": 93807,
+     "dest": "a3/boot/boot_b79.npz",
+     "ident": [
+      882728031888674027,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b79.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "470dd0e4d6c10ea602455051726d59f9949861b1ca0043c17bb76defce4eada2"
+    },
+    {
+     "bytes": 93961,
+     "bytes_pinned": 93961,
+     "dest": "a3/boot/boot_b8.npz",
+     "ident": [
+      882728031888674028,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b8.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "9ad0a89e19d5917123a2ea3995b9d956d79fc374fa58bb3f4cf62454a288daaf"
+    },
+    {
+     "bytes": 93740,
+     "bytes_pinned": 93740,
+     "dest": "a3/boot/boot_b80.npz",
+     "ident": [
+      882728031888674029,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b80.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "603aa7bd7d11f89a62930915c541c9f4e5c454bf24daa6bff75a26ca5dc7845b"
+    },
+    {
+     "bytes": 93766,
+     "bytes_pinned": 93766,
+     "dest": "a3/boot/boot_b81.npz",
+     "ident": [
+      882728031888674030,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b81.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "ffc1cf21f2fb6b2b14ef6a0f4d1051e2995ef367107fd41e055c23e8f77ed735"
+    },
+    {
+     "bytes": 93978,
+     "bytes_pinned": 93978,
+     "dest": "a3/boot/boot_b82.npz",
+     "ident": [
+      882728031888674031,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b82.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "32134544bc8d70686a6169e1c200101c024a95b7075f7035f9b3dc5142496f3e"
+    },
+    {
+     "bytes": 93736,
+     "bytes_pinned": 93736,
+     "dest": "a3/boot/boot_b83.npz",
+     "ident": [
+      882728031888674032,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b83.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "fa3bb4be206d3326146379b1ad6bca7f664b487e6d9fbf9e4106c300aa86bdf3"
+    },
+    {
+     "bytes": 93869,
+     "bytes_pinned": 93869,
+     "dest": "a3/boot/boot_b84.npz",
+     "ident": [
+      882728031888674033,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b84.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "d4ea0eb81539fb418252c277c9cce643c90445b1aa316285778865d27f36af78"
+    },
+    {
+     "bytes": 93696,
+     "bytes_pinned": 93696,
+     "dest": "a3/boot/boot_b85.npz",
+     "ident": [
+      882728031888674034,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b85.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "fdc547892599f19bad57bf3ae8fc4f8cf2956f1a6c707471d450180978632391"
+    },
+    {
+     "bytes": 93842,
+     "bytes_pinned": 93842,
+     "dest": "a3/boot/boot_b86.npz",
+     "ident": [
+      882728031888674035,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b86.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "5d00eafba1f4fc2a338e1cf5c94a57618100cfd3868c12ed44684c46700e900f"
+    },
+    {
+     "bytes": 93948,
+     "bytes_pinned": 93948,
+     "dest": "a3/boot/boot_b87.npz",
+     "ident": [
+      882728031888674037,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b87.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "4e2a16a42153ba74ce315af61c55265f2e34a6161e2d37103cf3d5b861115b50"
+    },
+    {
+     "bytes": 93812,
+     "bytes_pinned": 93812,
+     "dest": "a3/boot/boot_b88.npz",
+     "ident": [
+      882728031888674038,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b88.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "e99f925a5b51b58f330100ba02f53cbf9cc7f92035fc7c54cfa708be21f1aad0"
+    },
+    {
+     "bytes": 93934,
+     "bytes_pinned": 93934,
+     "dest": "a3/boot/boot_b89.npz",
+     "ident": [
+      882728031888674039,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b89.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "662536bdd7f23422ff0ff028a6d540becace963438233f8375727c16893bf268"
+    },
+    {
+     "bytes": 93931,
+     "bytes_pinned": 93931,
+     "dest": "a3/boot/boot_b9.npz",
+     "ident": [
+      882728031888674040,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b9.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "2fc9a5f6ffc1b804ea5d911600acf142d9c93f847136077240d6890bf3797778"
+    },
+    {
+     "bytes": 93846,
+     "bytes_pinned": 93846,
+     "dest": "a3/boot/boot_b90.npz",
+     "ident": [
+      882728031888674041,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b90.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "68bd754d6372b87c027bb217b4822e3d145546eb05aa66477bb6796c6f608215"
+    },
+    {
+     "bytes": 93920,
+     "bytes_pinned": 93920,
+     "dest": "a3/boot/boot_b91.npz",
+     "ident": [
+      882728031888674042,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b91.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "8c6e0347d153dd9d42bee3c326defe8f701d6339aa850a565cf31a475e5f4965"
+    },
+    {
+     "bytes": 93744,
+     "bytes_pinned": 93744,
+     "dest": "a3/boot/boot_b92.npz",
+     "ident": [
+      882728031888674043,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b92.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "c5d79afdb95b66aee23d4bb4a3531ec35557ea510a454b53001f047b9582c604"
+    },
+    {
+     "bytes": 93809,
+     "bytes_pinned": 93809,
+     "dest": "a3/boot/boot_b93.npz",
+     "ident": [
+      882728031888674044,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b93.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "c1359a9acada820ada2193017742a72f65d1aa56d7a41fe994cc3ad32e7261e7"
+    },
+    {
+     "bytes": 93773,
+     "bytes_pinned": 93773,
+     "dest": "a3/boot/boot_b94.npz",
+     "ident": [
+      882728031888674045,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b94.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "c778e32f68296bf652bcdc24970739faa24e113da3699d33899a5000cddd4f9f"
+    },
+    {
+     "bytes": 93921,
+     "bytes_pinned": 93921,
+     "dest": "a3/boot/boot_b95.npz",
+     "ident": [
+      882728031888674046,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b95.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "0fcf404a140acf7f16c73df3cf04d9ea5b1cb16661419a4aa29526cbd5414832"
+    },
+    {
+     "bytes": 93709,
+     "bytes_pinned": 93709,
+     "dest": "a3/boot/boot_b96.npz",
+     "ident": [
+      882728031888674047,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b96.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "feec64ec58e495a8a21dd272c0ca428530016f68f521b9f525e12f0ab4f863b8"
+    },
+    {
+     "bytes": 93984,
+     "bytes_pinned": 93984,
+     "dest": "a3/boot/boot_b97.npz",
+     "ident": [
+      882728031888674049,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b97.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "5018092e8beada4ea6b23910f894d83e3d5f3668502f6c6f73606f5cac3bf68f"
+    },
+    {
+     "bytes": 93728,
+     "bytes_pinned": 93728,
+     "dest": "a3/boot/boot_b98.npz",
+     "ident": [
+      882728031888674050,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b98.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "f31083c52cbc1338175613b793ed2f254695bc3aa25d2b5d1e084750c999c893"
+    },
+    {
+     "bytes": 93792,
+     "bytes_pinned": 93792,
+     "dest": "a3/boot/boot_b99.npz",
+     "ident": [
+      882728031888674051,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b99.npz",
+     "pin": "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json:inputs",
+     "sha256": "bd98204e2f7710e266b30c90e80a68a95355b7d5d208bab9144b981e5e431af6"
+    }
+   ],
+   "source": {
+    "kind": "pscratch-files",
+    "records": [
+     "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json"
+    ]
+   },
+   "unstaged": []
+  },
+  "s0": {
+   "members": [
+    {
+     "bytes": 94072,
+     "bytes_pinned": 94072,
+     "dest": "s0/data_b10_j110.npz",
+     "ident": [
+      882728031888674198,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b10_j110.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:148",
+     "sha256": "f352de6f71bfa4d93855c9ce7e0c0c88a9104c70b75103f39b8a30e630766c9c"
+    },
+    {
+     "bytes": 93995,
+     "bytes_pinned": 93995,
+     "dest": "s0/data_b11_j111.npz",
+     "ident": [
+      882728031888674199,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b11_j111.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:149",
+     "sha256": "99a06f7a0c4925d0df8bbf026034fcfd1f9ac215fcfac23afe269f7767236c65"
+    },
+    {
+     "bytes": 94092,
+     "bytes_pinned": 94092,
+     "dest": "s0/data_b12_j112.npz",
+     "ident": [
+      882728031888674200,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b12_j112.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:150",
+     "sha256": "5e3b7ffe5e94f29a5c8f656b0f0f073b76adc8e035bfd684897ee1004ca42772"
+    },
+    {
+     "bytes": 94179,
+     "bytes_pinned": 94179,
+     "dest": "s0/data_b13_j113.npz",
+     "ident": [
+      882728031888674201,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b13_j113.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:151",
+     "sha256": "447908fa5f3fa98228541d4fafa5eda199e26291bf7ffa550ae9bddbb6236ebe"
+    },
+    {
+     "bytes": 94044,
+     "bytes_pinned": 94044,
+     "dest": "s0/data_b14_j114.npz",
+     "ident": [
+      882728031888674202,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b14_j114.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:152",
+     "sha256": "27a5a7834aeee61932abe073f20c6763b031bd5d9b87fa3d885a701b9fd7eca8"
+    },
+    {
+     "bytes": 94130,
+     "bytes_pinned": 94130,
+     "dest": "s0/data_b15_j115.npz",
+     "ident": [
+      882728031888674203,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b15_j115.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:153",
+     "sha256": "17c5cf2e1c0ac6212ac988f2d527beaa27b22eb52c1e7b6e6af6660cc349f1c0"
+    },
+    {
+     "bytes": 94148,
+     "bytes_pinned": 94148,
+     "dest": "s0/data_b16_j116.npz",
+     "ident": [
+      882728031888674204,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b16_j116.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:154",
+     "sha256": "32b8b92c1196eaffc479770dd029822b745b2044d4b7116a6796317786856d27"
+    },
+    {
+     "bytes": 94277,
+     "bytes_pinned": 94277,
+     "dest": "s0/data_b17_j117.npz",
+     "ident": [
+      882728031888674205,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b17_j117.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:155",
+     "sha256": "e7084dd168da238523ba3fc5a679317ad1f65e8a7693f5fcb6abaa48fff9bbec"
+    },
+    {
+     "bytes": 94039,
+     "bytes_pinned": 94039,
+     "dest": "s0/data_b18_j118.npz",
+     "ident": [
+      882728031888674206,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b18_j118.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:156",
+     "sha256": "f2594f159dca487745e75b34cf1a003fd50c16bf90d1c29c5e280485d253b115"
+    },
+    {
+     "bytes": 94045,
+     "bytes_pinned": 94045,
+     "dest": "s0/data_b19_j119.npz",
+     "ident": [
+      882728031888674207,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b19_j119.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:157",
+     "sha256": "ddf5be1589c0652e7d4370a0d20dc60410690b29112dc4f8a4d2e56e15f12586"
+    },
+    {
+     "bytes": 94088,
+     "bytes_pinned": 94088,
+     "dest": "s0/data_b1_j101.npz",
+     "ident": [
+      882728031888674208,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b1_j101.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:158",
+     "sha256": "95a9f09c44b1fa997242c3fa4740400084fa98ce78ca6e99f38f6970e65fbabf"
+    },
+    {
+     "bytes": 94145,
+     "bytes_pinned": 94145,
+     "dest": "s0/data_b20_j120.npz",
+     "ident": [
+      882728031888674209,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b20_j120.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:160",
+     "sha256": "42fb7eb3997a0694b5e0451c7b3df9a5c66bb4ca55dadd9b53b8157cee5751ea"
+    },
+    {
+     "bytes": 94143,
+     "bytes_pinned": 94143,
+     "dest": "s0/data_b21_j121.npz",
+     "ident": [
+      882728031888674210,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b21_j121.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:161",
+     "sha256": "7db0348bfcbbd785cb2c04a30b38a057eea12da02eb7a01837474366f9576599"
+    },
+    {
+     "bytes": 94164,
+     "bytes_pinned": 94164,
+     "dest": "s0/data_b22_j122.npz",
+     "ident": [
+      882728031888674211,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b22_j122.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:162",
+     "sha256": "a11edc6de2060ccd5f48c74ef758b230f65d67640e412b1d9fe1a343feb92b12"
+    },
+    {
+     "bytes": 94065,
+     "bytes_pinned": 94065,
+     "dest": "s0/data_b23_j123.npz",
+     "ident": [
+      882728031888674212,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b23_j123.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:163",
+     "sha256": "f00f06f62b272d6c687b7ceadc91f40dc5f855319c10e77f2632f31237ffe738"
+    },
+    {
+     "bytes": 94025,
+     "bytes_pinned": 94025,
+     "dest": "s0/data_b24_j124.npz",
+     "ident": [
+      882728031888674213,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b24_j124.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:164",
+     "sha256": "3880a8d2ee88755188179dbc9391fbb7d93dbbdc94ab304c46c0303794717ace"
+    },
+    {
+     "bytes": 93986,
+     "bytes_pinned": 93986,
+     "dest": "s0/data_b25_j125.npz",
+     "ident": [
+      882728031888674214,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b25_j125.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:165",
+     "sha256": "a6f8af08038f21712eeea3fe7a48e1cda450ae30babfbe725d7e5b7e215485c7"
+    },
+    {
+     "bytes": 94050,
+     "bytes_pinned": 94050,
+     "dest": "s0/data_b26_j126.npz",
+     "ident": [
+      882728031888674215,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b26_j126.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:166",
+     "sha256": "404c4e6c66117664211eeede77f1ba9ad949d16426aceafcd9fdbeae6eb6d84c"
+    },
+    {
+     "bytes": 94160,
+     "bytes_pinned": 94160,
+     "dest": "s0/data_b27_j127.npz",
+     "ident": [
+      882728031888674216,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b27_j127.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:167",
+     "sha256": "70c829463b04cf75ad9cda305e1bb814e6df7f9fb345952c5731157cb263c3c1"
+    },
+    {
+     "bytes": 94060,
+     "bytes_pinned": 94060,
+     "dest": "s0/data_b28_j128.npz",
+     "ident": [
+      882728031888674217,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b28_j128.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:168",
+     "sha256": "1f6d154b24440d58b3394c1f79792f76c5785852f553d6519373b9527a1fcdd2"
+    },
+    {
+     "bytes": 94034,
+     "bytes_pinned": 94034,
+     "dest": "s0/data_b29_j129.npz",
+     "ident": [
+      882728031888674218,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b29_j129.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:169",
+     "sha256": "da70fbf26c97fef2d5cffbbe532ea64057100528712d4ad79e752a7e5e178024"
+    },
+    {
+     "bytes": 94099,
+     "bytes_pinned": 94099,
+     "dest": "s0/data_b2_j102.npz",
+     "ident": [
+      882728031888674219,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b2_j102.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:170",
+     "sha256": "7e006d4ff2255890c95110b56fbcd1bfc2fe1ceebbb3782c2ab687b47a4a48d8"
+    },
+    {
+     "bytes": 94060,
+     "bytes_pinned": 94060,
+     "dest": "s0/data_b30_j130.npz",
+     "ident": [
+      882728031888674220,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b30_j130.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:172",
+     "sha256": "0d2a3af4dfc318e8f378126746abd7551a9a55246d113011ed762546f9c85b12"
+    },
+    {
+     "bytes": 93996,
+     "bytes_pinned": 93996,
+     "dest": "s0/data_b31_j131.npz",
+     "ident": [
+      882728031888674221,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b31_j131.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:173",
+     "sha256": "44a08f5a14340f0cfb891383086307d38493305e7b26fa778e229df8d6f832f2"
+    },
+    {
+     "bytes": 94077,
+     "bytes_pinned": 94077,
+     "dest": "s0/data_b32_j132.npz",
+     "ident": [
+      882728031888674222,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b32_j132.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:174",
+     "sha256": "76a81df926a70f9faf02b5b08544e6e93ac3acbb9089abbd9daa538b4c8ab4aa"
+    },
+    {
+     "bytes": 93999,
+     "bytes_pinned": 93999,
+     "dest": "s0/data_b33_j133.npz",
+     "ident": [
+      882728031888674223,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b33_j133.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:175",
+     "sha256": "22a221b21f8e4abd95403bd3e67de4573fdde30ec8843745d2d111f5fff88d2b"
+    },
+    {
+     "bytes": 94037,
+     "bytes_pinned": 94037,
+     "dest": "s0/data_b34_j134.npz",
+     "ident": [
+      882728031888674224,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b34_j134.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:176",
+     "sha256": "6731b9904210d5678d0a68a82bb9d1e130260b57255f02af25c3542e919608cc"
+    },
+    {
+     "bytes": 94023,
+     "bytes_pinned": 94023,
+     "dest": "s0/data_b35_j135.npz",
+     "ident": [
+      882728031888674225,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b35_j135.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:177",
+     "sha256": "d355d64ab89612df6035cf713979246e0f229c72609d7c1fb6028967c91b1959"
+    },
+    {
+     "bytes": 94004,
+     "bytes_pinned": 94004,
+     "dest": "s0/data_b36_j136.npz",
+     "ident": [
+      882728031888674226,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b36_j136.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:178",
+     "sha256": "926717b1c3d9f4c963b9bf29474ab76ca1702d48e034ea9aced042e455bb654b"
+    },
+    {
+     "bytes": 94105,
+     "bytes_pinned": 94105,
+     "dest": "s0/data_b37_j137.npz",
+     "ident": [
+      882728031888674227,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b37_j137.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:179",
+     "sha256": "520ad9a035e83af9520f914c2091a335a39e2a58f5c594d443f4266a6b2a9bd0"
+    },
+    {
+     "bytes": 94027,
+     "bytes_pinned": 94027,
+     "dest": "s0/data_b38_j138.npz",
+     "ident": [
+      882728031888674228,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b38_j138.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:180",
+     "sha256": "505606c9d835c72e9eb305ba7410715d8993809391934d474137dcd2aebac435"
+    },
+    {
+     "bytes": 94173,
+     "bytes_pinned": 94173,
+     "dest": "s0/data_b39_j139.npz",
+     "ident": [
+      882728031888674229,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b39_j139.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:181",
+     "sha256": "0de1136168653f6a59ff925f8fb18e29e4c0125c63939e4b4245168d2411436d"
+    },
+    {
+     "bytes": 94071,
+     "bytes_pinned": 94071,
+     "dest": "s0/data_b3_j103.npz",
+     "ident": [
+      882728031888674230,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b3_j103.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:182",
+     "sha256": "e26c6b7d99dc0a43721f7d5af748bde92a84615f6b5d17626ad7aee637da5b99"
+    },
+    {
+     "bytes": 94002,
+     "bytes_pinned": 94002,
+     "dest": "s0/data_b40_j140.npz",
+     "ident": [
+      882728031888674231,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b40_j140.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:183",
+     "sha256": "a9f1cb036a96cf9631f223cc09956c91344a054dafc7e415a7bbd1ed17f39107"
+    },
+    {
+     "bytes": 94036,
+     "bytes_pinned": 94036,
+     "dest": "s0/data_b41_j141.npz",
+     "ident": [
+      882728031888674232,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b41_j141.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:184",
+     "sha256": "7e030f31294289ba8b1754d9c94c5cff764ee2e4c95c83b59737d9b61ae9bcd4"
+    },
+    {
+     "bytes": 94038,
+     "bytes_pinned": 94038,
+     "dest": "s0/data_b42_j142.npz",
+     "ident": [
+      882728031888674233,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b42_j142.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:185",
+     "sha256": "20e6e943c04b87d380adff00abe730bb0f9355ee6514eed6f992bf79fe7d87b5"
+    },
+    {
+     "bytes": 94220,
+     "bytes_pinned": 94220,
+     "dest": "s0/data_b43_j143.npz",
+     "ident": [
+      882728031888674234,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b43_j143.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:186",
+     "sha256": "747e66270856325a2bdcf09b5745cb079f774bb9b3a512ebf696a6cbcf153c61"
+    },
+    {
+     "bytes": 94129,
+     "bytes_pinned": 94129,
+     "dest": "s0/data_b44_j144.npz",
+     "ident": [
+      882728031888674235,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b44_j144.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:187",
+     "sha256": "e788e4c38806335f96207b1b36ce7890b3b1821605eae78fc5a4c936cd0ab0dd"
+    },
+    {
+     "bytes": 93920,
+     "bytes_pinned": 93920,
+     "dest": "s0/data_b45_j145.npz",
+     "ident": [
+      882728031888674236,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b45_j145.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:188",
+     "sha256": "fe8580fee044a5e2a72c63fc679330f29bf7d39c53590f5e0391188e18472f2c"
+    },
+    {
+     "bytes": 93985,
+     "bytes_pinned": 93985,
+     "dest": "s0/data_b46_j146.npz",
+     "ident": [
+      882728031888674237,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b46_j146.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:189",
+     "sha256": "f9520fd8d021d01ae7aa7519313b75d00f822908c13e9adced644451179aae1b"
+    },
+    {
+     "bytes": 93976,
+     "bytes_pinned": 93976,
+     "dest": "s0/data_b47_j147.npz",
+     "ident": [
+      882728031888674238,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b47_j147.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:190",
+     "sha256": "e2849560fe49b5aa1bb5a5962f7530e83f653f81cf2a4b6b597bc48fc8d83639"
+    },
+    {
+     "bytes": 93897,
+     "bytes_pinned": 93897,
+     "dest": "s0/data_b48_j148.npz",
+     "ident": [
+      882728031888674239,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b48_j148.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:191",
+     "sha256": "9ff1bc4a8d37ae10afe28cf16bd649f4d2653afc628a9d9e01a901cca5155e44"
+    },
+    {
+     "bytes": 93945,
+     "bytes_pinned": 93945,
+     "dest": "s0/data_b49_j149.npz",
+     "ident": [
+      882728031888674240,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b49_j149.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:192",
+     "sha256": "6a9d5ab50a479c6a03ad120585cb3f6b137b678fd41a76011adbc992d1c5170b"
+    },
+    {
+     "bytes": 94109,
+     "bytes_pinned": 94109,
+     "dest": "s0/data_b4_j104.npz",
+     "ident": [
+      882728031888674241,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b4_j104.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:193",
+     "sha256": "5c5df3e964bd84bff25b4c6c012f138966b9dfbf3d252386235c98fe8aefa7ce"
+    },
+    {
+     "bytes": 93930,
+     "bytes_pinned": 93930,
+     "dest": "s0/data_b50_j150.npz",
+     "ident": [
+      882728031888674242,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b50_j150.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:194",
+     "sha256": "6bd047f06b8bfb0cce2d5f8ecae130a07d8046ffe30dad05b290da1310cfa9f9"
+    },
+    {
+     "bytes": 93912,
+     "bytes_pinned": 93912,
+     "dest": "s0/data_b5_j105.npz",
+     "ident": [
+      882728031888674243,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b5_j105.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:195",
+     "sha256": "dac57a109f23bd94fb6ef06c054f701e8ed8e18f24d86bb2bee71f79b0572c8b"
+    },
+    {
+     "bytes": 94046,
+     "bytes_pinned": 94046,
+     "dest": "s0/data_b6_j106.npz",
+     "ident": [
+      882728031888674244,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b6_j106.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:196",
+     "sha256": "c2d5e8a979c9330d6ed653ece06575f8b5cd4b72daf063ffcf512a7e5494a03e"
+    },
+    {
+     "bytes": 94037,
+     "bytes_pinned": 94037,
+     "dest": "s0/data_b7_j107.npz",
+     "ident": [
+      882728031888674245,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b7_j107.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:197",
+     "sha256": "3c3b8588e229460c245ef86f76ae11c2366fe7644b6c292115f95719e1f968d1"
+    },
+    {
+     "bytes": 94164,
+     "bytes_pinned": 94164,
+     "dest": "s0/data_b8_j108.npz",
+     "ident": [
+      882728031888674246,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b8_j108.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:198",
+     "sha256": "417f996ae0cd5cdd491b23b4e533e0cb1d70d1d211bd0c25e75fb2aedba0f1dc"
+    },
+    {
+     "bytes": 94177,
+     "bytes_pinned": 94177,
+     "dest": "s0/data_b9_j109.npz",
+     "ident": [
+      882728031888674247,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b9_j109.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:199",
+     "sha256": "933b4668f78b10d939511a2bc71e8f92d3b3026c8f19668fa075e9f9c426f181"
+    },
+    {
+     "bytes": 95564,
+     "bytes_pinned": 95564,
+     "dest": "s0/data_b-_j-.npz",
+     "ident": [
+      882728031888674248,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:220",
+     "sha256": "fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c"
+    },
+    {
+     "bytes": 1548438020,
+     "bytes_pinned": 1548438020,
+     "dest": "s0/of_inputs_5d.npz",
+     "ident": [
+      882728031888674249,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:424",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "bytes": 16017201,
+     "bytes_pinned": 16017201,
+     "dest": "s0/bkg_dump.npz",
+     "ident": [
+      882728031888674272,
+      3592384858
+     ],
+     "member": "pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:425",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    }
+   ],
+   "source": {
+    "bytes": 3303587840,
+    "end_of_archive": 3303585792,
+    "hsi_rc": 0,
+    "kind": "hsi",
+    "links_skipped": 0,
+    "md5": "cb72a4b1fb32d75895bc26e0b07b7322",
+    "path": "/home/j/josephrb/mnv-5d-stage0-inputs-20261023/stage0-inputs.tar",
+    "sha256": "5bd51c146f59356335b5213818ace82dc6d393b4e07a24ced10369a5e5d85f26",
+    "trailer_bytes": 2048,
+    "trailer_zero": true
+   }
+  }
+ },
+ "host": "login28",
+ "leftovers": [],
+ "python": "3.11.14",
+ "requested": [
+  "s0",
+  "a3"
+ ],
+ "schema": "tapestage-receipt/1",
+ "start": "2026-12-12T10:54:38Z",
+ "table": "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f",
+ "unstaged": 0,
+ "verdict": "PASS"
+}
+
+== FILE SHA256SUMS sha256=302a04f3ef8c1dc279db2cf5f9bbba35106d52e6af98a151a619be9d5c74dc06 bytes=13556
+1aeabea1490dabbecca1d364471e41e04b89455714c5b11c51556d2a6347c8ed  a3/boot/boot_b1.npz
+e79ea2c9e79b72f86547c72e068c643ab934cfcc6e1596a533ef8ce782e320ac  a3/boot/boot_b10.npz
+85a92288f67b11faf3c0731d1fdf7be270a2e20f8bccae559e0c9795e8e1a510  a3/boot/boot_b100.npz
+184ca3649a1d235cfc1782dd993d2e3da658ef272b884bc9a9c47f96b0b10721  a3/boot/boot_b11.npz
+b3537e8f1b44f26138e2cf4edd2cd6a0e63b097d3f2f9dc0a2c2a531d4477322  a3/boot/boot_b12.npz
+2c654c1019d0332e506fa2edb252baed73541f181a8d20a46fdef44f227c069e  a3/boot/boot_b13.npz
+bd3d418bed26df65e6d6ca8cbd9e98e95e36039d9bc26a1bc8bfe72a69b8db1b  a3/boot/boot_b14.npz
+b6fe1dac2f8673f92ad4fb4e8bfe4221cf463f408830281ed318808761c1d101  a3/boot/boot_b15.npz
+7f06b23609b3361791d2229b50794f004e55a49e270d2bcd6695f3026cf529c1  a3/boot/boot_b16.npz
+797144d8d9a0f94dff9f586f6c3a9077d8e1e446e53eb71618c0d5d8a2f3b679  a3/boot/boot_b17.npz
+bf937f67086b8c725b0c2f10365e5b347ac3547832e7c572ebeedcee00730494  a3/boot/boot_b18.npz
+196eba710b9cb149addb15d486a4a22d40533fa46b1ff924e6b1d5d2640e5e63  a3/boot/boot_b19.npz
+b28fa3864fbc5a492eceedad8736ca26af9d4d25c9b68a9c42fb63c23f6db71d  a3/boot/boot_b2.npz
+6152fdcf0c38cd36272e53ea11ed226ae5d17fcd4e5407175c45dd90a8a09eb3  a3/boot/boot_b20.npz
+4ab771c2e312ad81bb0f9a7947ca23dcd81f175c9ae7d2d0cbb6f3eb00b59e57  a3/boot/boot_b21.npz
+616c8190b0e18fa14c1bedf4422bc5df6ccb3065280fbcdda8bfaf4855786e19  a3/boot/boot_b22.npz
+c7cbf514c5c9a52a5ba6391b7531e4403d9a3736cd9521ffe31c1a5915b78d42  a3/boot/boot_b23.npz
+6a025fdaf2d0ebc291146c40d56011185e5867164b8a01e1838b10fd0226c39b  a3/boot/boot_b24.npz
+38e53d4ceb7eef0d701d94ccdd3d9cfd2247903e7545dd1d6a0267695ac6c381  a3/boot/boot_b25.npz
+a93bf50b28c105caf9a94d2afb908d098966663d9565f835a42eee66bfb77f4c  a3/boot/boot_b26.npz
+2fac323b60ffe02496c6741501dcddbcfc6aba0a0cbdfc5242cd41b1dc926cb9  a3/boot/boot_b27.npz
+a2fb4911bd2a9df538e2e19e84fc59d720e5a5c547e677805fe0e2b042d54253  a3/boot/boot_b28.npz
+739b94247a2f9b2e6403424245f118c6c6ab1848df995b45c5bc2ac1b39c727c  a3/boot/boot_b29.npz
+4ce987532b4ca7b38c25c81466be893d30af37945b6e77c14351759f95f02fd4  a3/boot/boot_b3.npz
+f88757a89ff858f9f4fc2285cef2e29f8377d4b05a071fb510db251784c65c80  a3/boot/boot_b30.npz
+63b53fb20e75c2876aa4ed118b71c2868ba02b23163dd3380fca5723afa5fb02  a3/boot/boot_b31.npz
+d31343b6db145f83c06e373aa4a0b32f60172415eea2edcc981fd2661c12ce2b  a3/boot/boot_b32.npz
+5b0cae623fe4e3f1a9a9ded22402d1805d266d7c00c2f2864a281af2061d0ea6  a3/boot/boot_b33.npz
+7213f63a76ca94a4cae72addc2dc1622c0bd2df628a1c90f8fe1cab97dc20b31  a3/boot/boot_b34.npz
+33ec52f974612618092013d8e3eae2a9215203600589d8b0268863ff837dbf3a  a3/boot/boot_b35.npz
+b24349495fa397939bd77ede5f3d21bb99cac01122595f3b2f965242865160a3  a3/boot/boot_b36.npz
+6f2010ea73b1cacbd59d50fcdfcf82cc7e5de2f11a4eda511e3d0e6e8bfd729d  a3/boot/boot_b37.npz
+0d1d35c4b93c05e50cc67ace36b135b976d3e69390ef3cba0bb84e06c56da67d  a3/boot/boot_b38.npz
+c0cf15cd8e9f88045a306873f0d053ad4ea97283bb0d05d1bed6ee96c5a8aea3  a3/boot/boot_b39.npz
+03ce77da2c6831ddb5641b85b85aa97edb87485ba732dd1132b0b33172eaea5c  a3/boot/boot_b4.npz
+79e06027a6137978e30a8b1aa843fa2940a71bc7a7b2f089d20ac98d4d404893  a3/boot/boot_b40.npz
+dca570397cd46acceb7c2e4aec27113d2dc2881f965fabb67a94f57755ce7f0d  a3/boot/boot_b41.npz
+7997f7459db4f8583b90c37e20f2dbac031176d7a48b76c19564e12fa5784f1f  a3/boot/boot_b42.npz
+6bfddb786fa33cd21a92cc8f6ad379c1536b0db5279d345eb2569a5faaab8f79  a3/boot/boot_b43.npz
+cc90821a6691d03eeffb7d2fdb345b8b7cb07fccbe19738109c8332a9d4797d3  a3/boot/boot_b44.npz
+06ace4b104f667ce1af4b7231529b9e5305c1ddf78555d066c37c1c1bf4f0dab  a3/boot/boot_b45.npz
+9f57e9aee0b53d5ff4f138f67f0e1142e4049379fd86436c31ad8556c65fcde5  a3/boot/boot_b46.npz
+0aebe7bba0b62cd70220b6a7cab96b560280cfb86e2ec40bd7c1e44efa9ba969  a3/boot/boot_b47.npz
+644aa310d4d0d319309edbdd3c862ca96907d3ad98ca383675c4913bae4e24f7  a3/boot/boot_b48.npz
+b6ad3f0d6a4fc92f6120fc4d216601677ff85630caeb5ad88a00725c3038f614  a3/boot/boot_b49.npz
+3d18d579bd450ea189a51badeb356ba9f8c7292969b4ce69e3b473b7dfda5742  a3/boot/boot_b5.npz
+807316c3760ba3804048947a0c605337c37ad9308fc5c682ac8a1ac6bed1042f  a3/boot/boot_b50.npz
+c5b430ea744e0b5149c4edecb0473201ca5406618e6a3ca6cec130e7a0d25551  a3/boot/boot_b51.npz
+28d5736e8d6dfe0f559cc475c25931e001f3715390c7b8f8aeba630653b96a18  a3/boot/boot_b52.npz
+21810734fcb9bb9de501c9c0e8b68c33dbbac6058ec1f8aecafa1d4581b98b26  a3/boot/boot_b53.npz
+d666f24ee6cf40a54d199281de633ef0cb21be0ac5b1252c390c9777b2c6c47b  a3/boot/boot_b54.npz
+b499bf6a41a3cf8278d3602401e96690624cca76c64d15963b308705c1844f3a  a3/boot/boot_b55.npz
+0a74ccde534f20ce801fbe6ed17a3b748befcc2a90d10e6963b50353e477ffd5  a3/boot/boot_b56.npz
+707c6ecd27d398d0ef7909ac6e76cc2274184566a174fd4de82eab7f0b379990  a3/boot/boot_b57.npz
+e1ccd5d69786ef25af74befced9f31f275e01cde6327c775b435076e7c66c2a2  a3/boot/boot_b58.npz
+ec09eb8870610d72e1c3c4c01f9bafb1a65d741d62ed7e78b47ba1b3f949bae3  a3/boot/boot_b59.npz
+3de481ba3f0d138ce8cba8f923f45d5aeb867d975410c16a3d95ba23e0b2413a  a3/boot/boot_b6.npz
+8f018907a4373fe2fa1bb83ed69b9d222843ad80bf59721f5e27ced8b9a2a269  a3/boot/boot_b60.npz
+fe1e7a93eea7d6103740b908c914910b3f4262a472776553a2498306b4403de5  a3/boot/boot_b61.npz
+d84caedb3b16f599d6999ababcb215038b9b6a21961edd029ea85639cd7d6dc9  a3/boot/boot_b62.npz
+97eebed1be39dbfc888140faac3ec3bb6270a441e741b2f34e00d0d94a5ae159  a3/boot/boot_b63.npz
+aba7ef6163ee5daba026ffdee59f47f5607f9b76a0820199e961bda4d63c291a  a3/boot/boot_b64.npz
+cb3e441c46ac92ed2d3b8d08c8b34b64d9d2e7bfe2a0b91f4a46299e5d0aded1  a3/boot/boot_b65.npz
+68ccd4aa05f0b300374102729f6cf895e20d65b52d77cf5ce4602549a60ed4a1  a3/boot/boot_b66.npz
+c14b1d8898992d33946203c8c8e59132fcdac7b5a0a0f4a4043d2d423eeeae5b  a3/boot/boot_b67.npz
+451e4f2a7b29bf6fbf6e750f1e69397c5ab8468cdd5d91a4b9914d86a0cfdd85  a3/boot/boot_b68.npz
+43f2da929c9883b857312ed4cd1d0e30c86b7518db539e252988e0604f950f99  a3/boot/boot_b69.npz
+bc0f0bef46a3bc899567670cefeb2aac4ab086471af841a489874d9a0af84e67  a3/boot/boot_b7.npz
+60dd32f36284c15932cd949b0f4ace4228952b6db5715918d04d9e60e41291bf  a3/boot/boot_b70.npz
+c7c758e8497b72501439481902c428e241b80ff0a21f4807743e0d86b5f3e791  a3/boot/boot_b71.npz
+80f7efcc6160d3241c01144b51dfe6fcfe430f1cd9858e0fefa3a5986805279d  a3/boot/boot_b72.npz
+26c877bab27d82105a29ec609d5247ad0bea6d61358a41e000933336cd190e54  a3/boot/boot_b73.npz
+de342deeb1c374f4a0fbddd7cb885d59dfb30395d527459d37bf94bc7f8ccc20  a3/boot/boot_b74.npz
+6c5aa1fe16cbe19fe366e195a9c4b881f2a63ef6062a8541a667b1b793d58c4a  a3/boot/boot_b75.npz
+705306d816744c17267fdaa8484e292d4c476709148bf1b8bc256f8e8448ccd3  a3/boot/boot_b76.npz
+f8bb0c0bbee415ff39013a05d30201d5ea4801efb15ca9337968fbbba8a61bd9  a3/boot/boot_b77.npz
+98195ce8d7901af62dc8d5e968dfed297aef0ed6be9d1688da620d782fcb28d2  a3/boot/boot_b78.npz
+470dd0e4d6c10ea602455051726d59f9949861b1ca0043c17bb76defce4eada2  a3/boot/boot_b79.npz
+9ad0a89e19d5917123a2ea3995b9d956d79fc374fa58bb3f4cf62454a288daaf  a3/boot/boot_b8.npz
+603aa7bd7d11f89a62930915c541c9f4e5c454bf24daa6bff75a26ca5dc7845b  a3/boot/boot_b80.npz
+ffc1cf21f2fb6b2b14ef6a0f4d1051e2995ef367107fd41e055c23e8f77ed735  a3/boot/boot_b81.npz
+32134544bc8d70686a6169e1c200101c024a95b7075f7035f9b3dc5142496f3e  a3/boot/boot_b82.npz
+fa3bb4be206d3326146379b1ad6bca7f664b487e6d9fbf9e4106c300aa86bdf3  a3/boot/boot_b83.npz
+d4ea0eb81539fb418252c277c9cce643c90445b1aa316285778865d27f36af78  a3/boot/boot_b84.npz
+fdc547892599f19bad57bf3ae8fc4f8cf2956f1a6c707471d450180978632391  a3/boot/boot_b85.npz
+5d00eafba1f4fc2a338e1cf5c94a57618100cfd3868c12ed44684c46700e900f  a3/boot/boot_b86.npz
+4e2a16a42153ba74ce315af61c55265f2e34a6161e2d37103cf3d5b861115b50  a3/boot/boot_b87.npz
+e99f925a5b51b58f330100ba02f53cbf9cc7f92035fc7c54cfa708be21f1aad0  a3/boot/boot_b88.npz
+662536bdd7f23422ff0ff028a6d540becace963438233f8375727c16893bf268  a3/boot/boot_b89.npz
+2fc9a5f6ffc1b804ea5d911600acf142d9c93f847136077240d6890bf3797778  a3/boot/boot_b9.npz
+68bd754d6372b87c027bb217b4822e3d145546eb05aa66477bb6796c6f608215  a3/boot/boot_b90.npz
+8c6e0347d153dd9d42bee3c326defe8f701d6339aa850a565cf31a475e5f4965  a3/boot/boot_b91.npz
+c5d79afdb95b66aee23d4bb4a3531ec35557ea510a454b53001f047b9582c604  a3/boot/boot_b92.npz
+c1359a9acada820ada2193017742a72f65d1aa56d7a41fe994cc3ad32e7261e7  a3/boot/boot_b93.npz
+c778e32f68296bf652bcdc24970739faa24e113da3699d33899a5000cddd4f9f  a3/boot/boot_b94.npz
+0fcf404a140acf7f16c73df3cf04d9ea5b1cb16661419a4aa29526cbd5414832  a3/boot/boot_b95.npz
+feec64ec58e495a8a21dd272c0ca428530016f68f521b9f525e12f0ab4f863b8  a3/boot/boot_b96.npz
+5018092e8beada4ea6b23910f894d83e3d5f3668502f6c6f73606f5cac3bf68f  a3/boot/boot_b97.npz
+f31083c52cbc1338175613b793ed2f254695bc3aa25d2b5d1e084750c999c893  a3/boot/boot_b98.npz
+bd98204e2f7710e266b30c90e80a68a95355b7d5d208bab9144b981e5e431af6  a3/boot/boot_b99.npz
+cf215217432709694bd696184415f75647702703d492480c56c7bc1a69719b53  a3/data_R_jitteredge1.npz
+f9b6af81fe9c78a8cfe26af352c613fc7813afa13ba1addb7d197aa5dfa8b7c2  a3/data_R_jitteredge2.npz
+edef0104753c112a382e2424518dee5bd38d941b344d0f51f7491421259d9789  a3/data_R_upcast.npz
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955  s0/bkg_dump.npz
+fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c  s0/data_b-_j-.npz
+f352de6f71bfa4d93855c9ce7e0c0c88a9104c70b75103f39b8a30e630766c9c  s0/data_b10_j110.npz
+99a06f7a0c4925d0df8bbf026034fcfd1f9ac215fcfac23afe269f7767236c65  s0/data_b11_j111.npz
+5e3b7ffe5e94f29a5c8f656b0f0f073b76adc8e035bfd684897ee1004ca42772  s0/data_b12_j112.npz
+447908fa5f3fa98228541d4fafa5eda199e26291bf7ffa550ae9bddbb6236ebe  s0/data_b13_j113.npz
+27a5a7834aeee61932abe073f20c6763b031bd5d9b87fa3d885a701b9fd7eca8  s0/data_b14_j114.npz
+17c5cf2e1c0ac6212ac988f2d527beaa27b22eb52c1e7b6e6af6660cc349f1c0  s0/data_b15_j115.npz
+32b8b92c1196eaffc479770dd029822b745b2044d4b7116a6796317786856d27  s0/data_b16_j116.npz
+e7084dd168da238523ba3fc5a679317ad1f65e8a7693f5fcb6abaa48fff9bbec  s0/data_b17_j117.npz
+f2594f159dca487745e75b34cf1a003fd50c16bf90d1c29c5e280485d253b115  s0/data_b18_j118.npz
+ddf5be1589c0652e7d4370a0d20dc60410690b29112dc4f8a4d2e56e15f12586  s0/data_b19_j119.npz
+95a9f09c44b1fa997242c3fa4740400084fa98ce78ca6e99f38f6970e65fbabf  s0/data_b1_j101.npz
+42fb7eb3997a0694b5e0451c7b3df9a5c66bb4ca55dadd9b53b8157cee5751ea  s0/data_b20_j120.npz
+7db0348bfcbbd785cb2c04a30b38a057eea12da02eb7a01837474366f9576599  s0/data_b21_j121.npz
+a11edc6de2060ccd5f48c74ef758b230f65d67640e412b1d9fe1a343feb92b12  s0/data_b22_j122.npz
+f00f06f62b272d6c687b7ceadc91f40dc5f855319c10e77f2632f31237ffe738  s0/data_b23_j123.npz
+3880a8d2ee88755188179dbc9391fbb7d93dbbdc94ab304c46c0303794717ace  s0/data_b24_j124.npz
+a6f8af08038f21712eeea3fe7a48e1cda450ae30babfbe725d7e5b7e215485c7  s0/data_b25_j125.npz
+404c4e6c66117664211eeede77f1ba9ad949d16426aceafcd9fdbeae6eb6d84c  s0/data_b26_j126.npz
+70c829463b04cf75ad9cda305e1bb814e6df7f9fb345952c5731157cb263c3c1  s0/data_b27_j127.npz
+1f6d154b24440d58b3394c1f79792f76c5785852f553d6519373b9527a1fcdd2  s0/data_b28_j128.npz
+da70fbf26c97fef2d5cffbbe532ea64057100528712d4ad79e752a7e5e178024  s0/data_b29_j129.npz
+7e006d4ff2255890c95110b56fbcd1bfc2fe1ceebbb3782c2ab687b47a4a48d8  s0/data_b2_j102.npz
+0d2a3af4dfc318e8f378126746abd7551a9a55246d113011ed762546f9c85b12  s0/data_b30_j130.npz
+44a08f5a14340f0cfb891383086307d38493305e7b26fa778e229df8d6f832f2  s0/data_b31_j131.npz
+76a81df926a70f9faf02b5b08544e6e93ac3acbb9089abbd9daa538b4c8ab4aa  s0/data_b32_j132.npz
+22a221b21f8e4abd95403bd3e67de4573fdde30ec8843745d2d111f5fff88d2b  s0/data_b33_j133.npz
+6731b9904210d5678d0a68a82bb9d1e130260b57255f02af25c3542e919608cc  s0/data_b34_j134.npz
+d355d64ab89612df6035cf713979246e0f229c72609d7c1fb6028967c91b1959  s0/data_b35_j135.npz
+926717b1c3d9f4c963b9bf29474ab76ca1702d48e034ea9aced042e455bb654b  s0/data_b36_j136.npz
+520ad9a035e83af9520f914c2091a335a39e2a58f5c594d443f4266a6b2a9bd0  s0/data_b37_j137.npz
+505606c9d835c72e9eb305ba7410715d8993809391934d474137dcd2aebac435  s0/data_b38_j138.npz
+0de1136168653f6a59ff925f8fb18e29e4c0125c63939e4b4245168d2411436d  s0/data_b39_j139.npz
+e26c6b7d99dc0a43721f7d5af748bde92a84615f6b5d17626ad7aee637da5b99  s0/data_b3_j103.npz
+a9f1cb036a96cf9631f223cc09956c91344a054dafc7e415a7bbd1ed17f39107  s0/data_b40_j140.npz
+7e030f31294289ba8b1754d9c94c5cff764ee2e4c95c83b59737d9b61ae9bcd4  s0/data_b41_j141.npz
+20e6e943c04b87d380adff00abe730bb0f9355ee6514eed6f992bf79fe7d87b5  s0/data_b42_j142.npz
+747e66270856325a2bdcf09b5745cb079f774bb9b3a512ebf696a6cbcf153c61  s0/data_b43_j143.npz
+e788e4c38806335f96207b1b36ce7890b3b1821605eae78fc5a4c936cd0ab0dd  s0/data_b44_j144.npz
+fe8580fee044a5e2a72c63fc679330f29bf7d39c53590f5e0391188e18472f2c  s0/data_b45_j145.npz
+f9520fd8d021d01ae7aa7519313b75d00f822908c13e9adced644451179aae1b  s0/data_b46_j146.npz
+e2849560fe49b5aa1bb5a5962f7530e83f653f81cf2a4b6b597bc48fc8d83639  s0/data_b47_j147.npz
+9ff1bc4a8d37ae10afe28cf16bd649f4d2653afc628a9d9e01a901cca5155e44  s0/data_b48_j148.npz
+6a9d5ab50a479c6a03ad120585cb3f6b137b678fd41a76011adbc992d1c5170b  s0/data_b49_j149.npz
+5c5df3e964bd84bff25b4c6c012f138966b9dfbf3d252386235c98fe8aefa7ce  s0/data_b4_j104.npz
+6bd047f06b8bfb0cce2d5f8ecae130a07d8046ffe30dad05b290da1310cfa9f9  s0/data_b50_j150.npz
+dac57a109f23bd94fb6ef06c054f701e8ed8e18f24d86bb2bee71f79b0572c8b  s0/data_b5_j105.npz
+c2d5e8a979c9330d6ed653ece06575f8b5cd4b72daf063ffcf512a7e5494a03e  s0/data_b6_j106.npz
+3c3b8588e229460c245ef86f76ae11c2366fe7644b6c292115f95719e1f968d1  s0/data_b7_j107.npz
+417f996ae0cd5cdd491b23b4e533e0cb1d70d1d211bd0c25e75fb2aedba0f1dc  s0/data_b8_j108.npz
+933b4668f78b10d939511a2bc71e8f92d3b3026c8f19668fa075e9f9c426f181  s0/data_b9_j109.npz
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f  s0/of_inputs_5d.npz
+
+== FILE logs-stage/hsi-s0.err sha256=8b611d35f3f3cf7959bc3025e6ed5011490e80040a9411c8f031e3c7c3a11f89 bytes=139
+get  '<stdout>' : '/home/j/josephrb/mnv-5d-stage0-inputs-20261023/stage0-inputs.tar' (2026/10/23 14:33:24 3303587840 bytes, 251724.8 KBS )
+
+== MANIFEST (every entry under TOP except the deploy: mode, bytes, sha256, path)
+-r--r--r--	93605	85a92288f67b11faf3c0731d1fdf7be270a2e20f8bccae559e0c9795e8e1a510	a3/boot/boot_b100.npz
+-r--r--r--	93883	e79ea2c9e79b72f86547c72e068c643ab934cfcc6e1596a533ef8ce782e320ac	a3/boot/boot_b10.npz
+-r--r--r--	93787	184ca3649a1d235cfc1782dd993d2e3da658ef272b884bc9a9c47f96b0b10721	a3/boot/boot_b11.npz
+-r--r--r--	93862	b3537e8f1b44f26138e2cf4edd2cd6a0e63b097d3f2f9dc0a2c2a531d4477322	a3/boot/boot_b12.npz
+-r--r--r--	93906	2c654c1019d0332e506fa2edb252baed73541f181a8d20a46fdef44f227c069e	a3/boot/boot_b13.npz
+-r--r--r--	93830	bd3d418bed26df65e6d6ca8cbd9e98e95e36039d9bc26a1bc8bfe72a69b8db1b	a3/boot/boot_b14.npz
+-r--r--r--	93918	b6fe1dac2f8673f92ad4fb4e8bfe4221cf463f408830281ed318808761c1d101	a3/boot/boot_b15.npz
+-r--r--r--	93964	7f06b23609b3361791d2229b50794f004e55a49e270d2bcd6695f3026cf529c1	a3/boot/boot_b16.npz
+-r--r--r--	94041	797144d8d9a0f94dff9f586f6c3a9077d8e1e446e53eb71618c0d5d8a2f3b679	a3/boot/boot_b17.npz
+-r--r--r--	93818	bf937f67086b8c725b0c2f10365e5b347ac3547832e7c572ebeedcee00730494	a3/boot/boot_b18.npz
+-r--r--r--	93786	196eba710b9cb149addb15d486a4a22d40533fa46b1ff924e6b1d5d2640e5e63	a3/boot/boot_b19.npz
+-r--r--r--	93845	1aeabea1490dabbecca1d364471e41e04b89455714c5b11c51556d2a6347c8ed	a3/boot/boot_b1.npz
+-r--r--r--	93950	6152fdcf0c38cd36272e53ea11ed226ae5d17fcd4e5407175c45dd90a8a09eb3	a3/boot/boot_b20.npz
+-r--r--r--	93870	4ab771c2e312ad81bb0f9a7947ca23dcd81f175c9ae7d2d0cbb6f3eb00b59e57	a3/boot/boot_b21.npz
+-r--r--r--	93918	616c8190b0e18fa14c1bedf4422bc5df6ccb3065280fbcdda8bfaf4855786e19	a3/boot/boot_b22.npz
+-r--r--r--	93834	c7cbf514c5c9a52a5ba6391b7531e4403d9a3736cd9521ffe31c1a5915b78d42	a3/boot/boot_b23.npz
+-r--r--r--	93840	6a025fdaf2d0ebc291146c40d56011185e5867164b8a01e1838b10fd0226c39b	a3/boot/boot_b24.npz
+-r--r--r--	93788	38e53d4ceb7eef0d701d94ccdd3d9cfd2247903e7545dd1d6a0267695ac6c381	a3/boot/boot_b25.npz
+-r--r--r--	93806	a93bf50b28c105caf9a94d2afb908d098966663d9565f835a42eee66bfb77f4c	a3/boot/boot_b26.npz
+-r--r--r--	93924	2fac323b60ffe02496c6741501dcddbcfc6aba0a0cbdfc5242cd41b1dc926cb9	a3/boot/boot_b27.npz
+-r--r--r--	93846	a2fb4911bd2a9df538e2e19e84fc59d720e5a5c547e677805fe0e2b042d54253	a3/boot/boot_b28.npz
+-r--r--r--	93764	739b94247a2f9b2e6403424245f118c6c6ab1848df995b45c5bc2ac1b39c727c	a3/boot/boot_b29.npz
+-r--r--r--	93867	b28fa3864fbc5a492eceedad8736ca26af9d4d25c9b68a9c42fb63c23f6db71d	a3/boot/boot_b2.npz
+-r--r--r--	93876	f88757a89ff858f9f4fc2285cef2e29f8377d4b05a071fb510db251784c65c80	a3/boot/boot_b30.npz
+-r--r--r--	93706	63b53fb20e75c2876aa4ed118b71c2868ba02b23163dd3380fca5723afa5fb02	a3/boot/boot_b31.npz
+-r--r--r--	93844	d31343b6db145f83c06e373aa4a0b32f60172415eea2edcc981fd2661c12ce2b	a3/boot/boot_b32.npz
+-r--r--r--	93802	5b0cae623fe4e3f1a9a9ded22402d1805d266d7c00c2f2864a281af2061d0ea6	a3/boot/boot_b33.npz
+-r--r--r--	93836	7213f63a76ca94a4cae72addc2dc1622c0bd2df628a1c90f8fe1cab97dc20b31	a3/boot/boot_b34.npz
+-r--r--r--	93807	33ec52f974612618092013d8e3eae2a9215203600589d8b0268863ff837dbf3a	a3/boot/boot_b35.npz
+-r--r--r--	93728	b24349495fa397939bd77ede5f3d21bb99cac01122595f3b2f965242865160a3	a3/boot/boot_b36.npz
+-r--r--r--	93867	6f2010ea73b1cacbd59d50fcdfcf82cc7e5de2f11a4eda511e3d0e6e8bfd729d	a3/boot/boot_b37.npz
+-r--r--r--	93815	0d1d35c4b93c05e50cc67ace36b135b976d3e69390ef3cba0bb84e06c56da67d	a3/boot/boot_b38.npz
+-r--r--r--	93955	c0cf15cd8e9f88045a306873f0d053ad4ea97283bb0d05d1bed6ee96c5a8aea3	a3/boot/boot_b39.npz
+-r--r--r--	93844	4ce987532b4ca7b38c25c81466be893d30af37945b6e77c14351759f95f02fd4	a3/boot/boot_b3.npz
+-r--r--r--	93822	79e06027a6137978e30a8b1aa843fa2940a71bc7a7b2f089d20ac98d4d404893	a3/boot/boot_b40.npz
+-r--r--r--	93792	dca570397cd46acceb7c2e4aec27113d2dc2881f965fabb67a94f57755ce7f0d	a3/boot/boot_b41.npz
+-r--r--r--	93799	7997f7459db4f8583b90c37e20f2dbac031176d7a48b76c19564e12fa5784f1f	a3/boot/boot_b42.npz
+-r--r--r--	93958	6bfddb786fa33cd21a92cc8f6ad379c1536b0db5279d345eb2569a5faaab8f79	a3/boot/boot_b43.npz
+-r--r--r--	93887	cc90821a6691d03eeffb7d2fdb345b8b7cb07fccbe19738109c8332a9d4797d3	a3/boot/boot_b44.npz
+-r--r--r--	93678	06ace4b104f667ce1af4b7231529b9e5305c1ddf78555d066c37c1c1bf4f0dab	a3/boot/boot_b45.npz
+-r--r--r--	93780	9f57e9aee0b53d5ff4f138f67f0e1142e4049379fd86436c31ad8556c65fcde5	a3/boot/boot_b46.npz
+-r--r--r--	93753	0aebe7bba0b62cd70220b6a7cab96b560280cfb86e2ec40bd7c1e44efa9ba969	a3/boot/boot_b47.npz
+-r--r--r--	93680	644aa310d4d0d319309edbdd3c862ca96907d3ad98ca383675c4913bae4e24f7	a3/boot/boot_b48.npz
+-r--r--r--	93758	b6ad3f0d6a4fc92f6120fc4d216601677ff85630caeb5ad88a00725c3038f614	a3/boot/boot_b49.npz
+-r--r--r--	93966	03ce77da2c6831ddb5641b85b85aa97edb87485ba732dd1132b0b33172eaea5c	a3/boot/boot_b4.npz
+-r--r--r--	93703	807316c3760ba3804048947a0c605337c37ad9308fc5c682ac8a1ac6bed1042f	a3/boot/boot_b50.npz
+-r--r--r--	93804	c5b430ea744e0b5149c4edecb0473201ca5406618e6a3ca6cec130e7a0d25551	a3/boot/boot_b51.npz
+-r--r--r--	93700	28d5736e8d6dfe0f559cc475c25931e001f3715390c7b8f8aeba630653b96a18	a3/boot/boot_b52.npz
+-r--r--r--	93842	21810734fcb9bb9de501c9c0e8b68c33dbbac6058ec1f8aecafa1d4581b98b26	a3/boot/boot_b53.npz
+-r--r--r--	94055	d666f24ee6cf40a54d199281de633ef0cb21be0ac5b1252c390c9777b2c6c47b	a3/boot/boot_b54.npz
+-r--r--r--	93830	b499bf6a41a3cf8278d3602401e96690624cca76c64d15963b308705c1844f3a	a3/boot/boot_b55.npz
+-r--r--r--	93867	0a74ccde534f20ce801fbe6ed17a3b748befcc2a90d10e6963b50353e477ffd5	a3/boot/boot_b56.npz
+-r--r--r--	93659	707c6ecd27d398d0ef7909ac6e76cc2274184566a174fd4de82eab7f0b379990	a3/boot/boot_b57.npz
+-r--r--r--	93810	e1ccd5d69786ef25af74befced9f31f275e01cde6327c775b435076e7c66c2a2	a3/boot/boot_b58.npz
+-r--r--r--	93870	ec09eb8870610d72e1c3c4c01f9bafb1a65d741d62ed7e78b47ba1b3f949bae3	a3/boot/boot_b59.npz
+-r--r--r--	93648	3d18d579bd450ea189a51badeb356ba9f8c7292969b4ce69e3b473b7dfda5742	a3/boot/boot_b5.npz
+-r--r--r--	93848	8f018907a4373fe2fa1bb83ed69b9d222843ad80bf59721f5e27ced8b9a2a269	a3/boot/boot_b60.npz
+-r--r--r--	93779	fe1e7a93eea7d6103740b908c914910b3f4262a472776553a2498306b4403de5	a3/boot/boot_b61.npz
+-r--r--r--	93929	d84caedb3b16f599d6999ababcb215038b9b6a21961edd029ea85639cd7d6dc9	a3/boot/boot_b62.npz
+-r--r--r--	93923	97eebed1be39dbfc888140faac3ec3bb6270a441e741b2f34e00d0d94a5ae159	a3/boot/boot_b63.npz
+-r--r--r--	93854	aba7ef6163ee5daba026ffdee59f47f5607f9b76a0820199e961bda4d63c291a	a3/boot/boot_b64.npz
+-r--r--r--	94043	cb3e441c46ac92ed2d3b8d08c8b34b64d9d2e7bfe2a0b91f4a46299e5d0aded1	a3/boot/boot_b65.npz
+-r--r--r--	93928	68ccd4aa05f0b300374102729f6cf895e20d65b52d77cf5ce4602549a60ed4a1	a3/boot/boot_b66.npz
+-r--r--r--	93969	c14b1d8898992d33946203c8c8e59132fcdac7b5a0a0f4a4043d2d423eeeae5b	a3/boot/boot_b67.npz
+-r--r--r--	93910	451e4f2a7b29bf6fbf6e750f1e69397c5ab8468cdd5d91a4b9914d86a0cfdd85	a3/boot/boot_b68.npz
+-r--r--r--	93695	43f2da929c9883b857312ed4cd1d0e30c86b7518db539e252988e0604f950f99	a3/boot/boot_b69.npz
+-r--r--r--	93853	3de481ba3f0d138ce8cba8f923f45d5aeb867d975410c16a3d95ba23e0b2413a	a3/boot/boot_b6.npz
+-r--r--r--	93734	60dd32f36284c15932cd949b0f4ace4228952b6db5715918d04d9e60e41291bf	a3/boot/boot_b70.npz
+-r--r--r--	93899	c7c758e8497b72501439481902c428e241b80ff0a21f4807743e0d86b5f3e791	a3/boot/boot_b71.npz
+-r--r--r--	93783	80f7efcc6160d3241c01144b51dfe6fcfe430f1cd9858e0fefa3a5986805279d	a3/boot/boot_b72.npz
+-r--r--r--	93853	26c877bab27d82105a29ec609d5247ad0bea6d61358a41e000933336cd190e54	a3/boot/boot_b73.npz
+-r--r--r--	93865	de342deeb1c374f4a0fbddd7cb885d59dfb30395d527459d37bf94bc7f8ccc20	a3/boot/boot_b74.npz
+-r--r--r--	93956	6c5aa1fe16cbe19fe366e195a9c4b881f2a63ef6062a8541a667b1b793d58c4a	a3/boot/boot_b75.npz
+-r--r--r--	93984	705306d816744c17267fdaa8484e292d4c476709148bf1b8bc256f8e8448ccd3	a3/boot/boot_b76.npz
+-r--r--r--	93938	f8bb0c0bbee415ff39013a05d30201d5ea4801efb15ca9337968fbbba8a61bd9	a3/boot/boot_b77.npz
+-r--r--r--	93894	98195ce8d7901af62dc8d5e968dfed297aef0ed6be9d1688da620d782fcb28d2	a3/boot/boot_b78.npz
+-r--r--r--	93807	470dd0e4d6c10ea602455051726d59f9949861b1ca0043c17bb76defce4eada2	a3/boot/boot_b79.npz
+-r--r--r--	93862	bc0f0bef46a3bc899567670cefeb2aac4ab086471af841a489874d9a0af84e67	a3/boot/boot_b7.npz
+-r--r--r--	93740	603aa7bd7d11f89a62930915c541c9f4e5c454bf24daa6bff75a26ca5dc7845b	a3/boot/boot_b80.npz
+-r--r--r--	93766	ffc1cf21f2fb6b2b14ef6a0f4d1051e2995ef367107fd41e055c23e8f77ed735	a3/boot/boot_b81.npz
+-r--r--r--	93978	32134544bc8d70686a6169e1c200101c024a95b7075f7035f9b3dc5142496f3e	a3/boot/boot_b82.npz
+-r--r--r--	93736	fa3bb4be206d3326146379b1ad6bca7f664b487e6d9fbf9e4106c300aa86bdf3	a3/boot/boot_b83.npz
+-r--r--r--	93869	d4ea0eb81539fb418252c277c9cce643c90445b1aa316285778865d27f36af78	a3/boot/boot_b84.npz
+-r--r--r--	93696	fdc547892599f19bad57bf3ae8fc4f8cf2956f1a6c707471d450180978632391	a3/boot/boot_b85.npz
+-r--r--r--	93842	5d00eafba1f4fc2a338e1cf5c94a57618100cfd3868c12ed44684c46700e900f	a3/boot/boot_b86.npz
+-r--r--r--	93948	4e2a16a42153ba74ce315af61c55265f2e34a6161e2d37103cf3d5b861115b50	a3/boot/boot_b87.npz
+-r--r--r--	93812	e99f925a5b51b58f330100ba02f53cbf9cc7f92035fc7c54cfa708be21f1aad0	a3/boot/boot_b88.npz
+-r--r--r--	93934	662536bdd7f23422ff0ff028a6d540becace963438233f8375727c16893bf268	a3/boot/boot_b89.npz
+-r--r--r--	93961	9ad0a89e19d5917123a2ea3995b9d956d79fc374fa58bb3f4cf62454a288daaf	a3/boot/boot_b8.npz
+-r--r--r--	93846	68bd754d6372b87c027bb217b4822e3d145546eb05aa66477bb6796c6f608215	a3/boot/boot_b90.npz
+-r--r--r--	93920	8c6e0347d153dd9d42bee3c326defe8f701d6339aa850a565cf31a475e5f4965	a3/boot/boot_b91.npz
+-r--r--r--	93744	c5d79afdb95b66aee23d4bb4a3531ec35557ea510a454b53001f047b9582c604	a3/boot/boot_b92.npz
+-r--r--r--	93809	c1359a9acada820ada2193017742a72f65d1aa56d7a41fe994cc3ad32e7261e7	a3/boot/boot_b93.npz
+-r--r--r--	93773	c778e32f68296bf652bcdc24970739faa24e113da3699d33899a5000cddd4f9f	a3/boot/boot_b94.npz
+-r--r--r--	93921	0fcf404a140acf7f16c73df3cf04d9ea5b1cb16661419a4aa29526cbd5414832	a3/boot/boot_b95.npz
+-r--r--r--	93709	feec64ec58e495a8a21dd272c0ca428530016f68f521b9f525e12f0ab4f863b8	a3/boot/boot_b96.npz
+-r--r--r--	93984	5018092e8beada4ea6b23910f894d83e3d5f3668502f6c6f73606f5cac3bf68f	a3/boot/boot_b97.npz
+-r--r--r--	93728	f31083c52cbc1338175613b793ed2f254695bc3aa25d2b5d1e084750c999c893	a3/boot/boot_b98.npz
+-r--r--r--	93792	bd98204e2f7710e266b30c90e80a68a95355b7d5d208bab9144b981e5e431af6	a3/boot/boot_b99.npz
+-r--r--r--	93931	2fc9a5f6ffc1b804ea5d911600acf142d9c93f847136077240d6890bf3797778	a3/boot/boot_b9.npz
+-r--r--r--	970024	cf215217432709694bd696184415f75647702703d492480c56c7bc1a69719b53	a3/data_R_jitteredge1.npz
+-r--r--r--	969804	f9b6af81fe9c78a8cfe26af352c613fc7813afa13ba1addb7d197aa5dfa8b7c2	a3/data_R_jitteredge2.npz
+-r--r--r--	970030	edef0104753c112a382e2424518dee5bd38d941b344d0f51f7491421259d9789	a3/data_R_upcast.npz
+-rw-------	139	8b611d35f3f3cf7959bc3025e6ed5011490e80040a9411c8f031e3c7c3a11f89	logs-stage/hsi-s0.err
+-r--r--r--	72060	4b6ffc9328ecbac2590cb6f6a3c20471af763fc503018dadb59a7e84be1ced82	RECEIPT.json
+-r--r--r--	16017201	2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955	s0/bkg_dump.npz
+-r--r--r--	94072	f352de6f71bfa4d93855c9ce7e0c0c88a9104c70b75103f39b8a30e630766c9c	s0/data_b10_j110.npz
+-r--r--r--	93995	99a06f7a0c4925d0df8bbf026034fcfd1f9ac215fcfac23afe269f7767236c65	s0/data_b11_j111.npz
+-r--r--r--	94092	5e3b7ffe5e94f29a5c8f656b0f0f073b76adc8e035bfd684897ee1004ca42772	s0/data_b12_j112.npz
+-r--r--r--	94179	447908fa5f3fa98228541d4fafa5eda199e26291bf7ffa550ae9bddbb6236ebe	s0/data_b13_j113.npz
+-r--r--r--	94044	27a5a7834aeee61932abe073f20c6763b031bd5d9b87fa3d885a701b9fd7eca8	s0/data_b14_j114.npz
+-r--r--r--	94130	17c5cf2e1c0ac6212ac988f2d527beaa27b22eb52c1e7b6e6af6660cc349f1c0	s0/data_b15_j115.npz
+-r--r--r--	94148	32b8b92c1196eaffc479770dd029822b745b2044d4b7116a6796317786856d27	s0/data_b16_j116.npz
+-r--r--r--	94277	e7084dd168da238523ba3fc5a679317ad1f65e8a7693f5fcb6abaa48fff9bbec	s0/data_b17_j117.npz
+-r--r--r--	94039	f2594f159dca487745e75b34cf1a003fd50c16bf90d1c29c5e280485d253b115	s0/data_b18_j118.npz
+-r--r--r--	94045	ddf5be1589c0652e7d4370a0d20dc60410690b29112dc4f8a4d2e56e15f12586	s0/data_b19_j119.npz
+-r--r--r--	94088	95a9f09c44b1fa997242c3fa4740400084fa98ce78ca6e99f38f6970e65fbabf	s0/data_b1_j101.npz
+-r--r--r--	94145	42fb7eb3997a0694b5e0451c7b3df9a5c66bb4ca55dadd9b53b8157cee5751ea	s0/data_b20_j120.npz
+-r--r--r--	94143	7db0348bfcbbd785cb2c04a30b38a057eea12da02eb7a01837474366f9576599	s0/data_b21_j121.npz
+-r--r--r--	94164	a11edc6de2060ccd5f48c74ef758b230f65d67640e412b1d9fe1a343feb92b12	s0/data_b22_j122.npz
+-r--r--r--	94065	f00f06f62b272d6c687b7ceadc91f40dc5f855319c10e77f2632f31237ffe738	s0/data_b23_j123.npz
+-r--r--r--	94025	3880a8d2ee88755188179dbc9391fbb7d93dbbdc94ab304c46c0303794717ace	s0/data_b24_j124.npz
+-r--r--r--	93986	a6f8af08038f21712eeea3fe7a48e1cda450ae30babfbe725d7e5b7e215485c7	s0/data_b25_j125.npz
+-r--r--r--	94050	404c4e6c66117664211eeede77f1ba9ad949d16426aceafcd9fdbeae6eb6d84c	s0/data_b26_j126.npz
+-r--r--r--	94160	70c829463b04cf75ad9cda305e1bb814e6df7f9fb345952c5731157cb263c3c1	s0/data_b27_j127.npz
+-r--r--r--	94060	1f6d154b24440d58b3394c1f79792f76c5785852f553d6519373b9527a1fcdd2	s0/data_b28_j128.npz
+-r--r--r--	94034	da70fbf26c97fef2d5cffbbe532ea64057100528712d4ad79e752a7e5e178024	s0/data_b29_j129.npz
+-r--r--r--	94099	7e006d4ff2255890c95110b56fbcd1bfc2fe1ceebbb3782c2ab687b47a4a48d8	s0/data_b2_j102.npz
+-r--r--r--	94060	0d2a3af4dfc318e8f378126746abd7551a9a55246d113011ed762546f9c85b12	s0/data_b30_j130.npz
+-r--r--r--	93996	44a08f5a14340f0cfb891383086307d38493305e7b26fa778e229df8d6f832f2	s0/data_b31_j131.npz
+-r--r--r--	94077	76a81df926a70f9faf02b5b08544e6e93ac3acbb9089abbd9daa538b4c8ab4aa	s0/data_b32_j132.npz
+-r--r--r--	93999	22a221b21f8e4abd95403bd3e67de4573fdde30ec8843745d2d111f5fff88d2b	s0/data_b33_j133.npz
+-r--r--r--	94037	6731b9904210d5678d0a68a82bb9d1e130260b57255f02af25c3542e919608cc	s0/data_b34_j134.npz
+-r--r--r--	94023	d355d64ab89612df6035cf713979246e0f229c72609d7c1fb6028967c91b1959	s0/data_b35_j135.npz
+-r--r--r--	94004	926717b1c3d9f4c963b9bf29474ab76ca1702d48e034ea9aced042e455bb654b	s0/data_b36_j136.npz
+-r--r--r--	94105	520ad9a035e83af9520f914c2091a335a39e2a58f5c594d443f4266a6b2a9bd0	s0/data_b37_j137.npz
+-r--r--r--	94027	505606c9d835c72e9eb305ba7410715d8993809391934d474137dcd2aebac435	s0/data_b38_j138.npz
+-r--r--r--	94173	0de1136168653f6a59ff925f8fb18e29e4c0125c63939e4b4245168d2411436d	s0/data_b39_j139.npz
+-r--r--r--	94071	e26c6b7d99dc0a43721f7d5af748bde92a84615f6b5d17626ad7aee637da5b99	s0/data_b3_j103.npz
+-r--r--r--	94002	a9f1cb036a96cf9631f223cc09956c91344a054dafc7e415a7bbd1ed17f39107	s0/data_b40_j140.npz
+-r--r--r--	94036	7e030f31294289ba8b1754d9c94c5cff764ee2e4c95c83b59737d9b61ae9bcd4	s0/data_b41_j141.npz
+-r--r--r--	94038	20e6e943c04b87d380adff00abe730bb0f9355ee6514eed6f992bf79fe7d87b5	s0/data_b42_j142.npz
+-r--r--r--	94220	747e66270856325a2bdcf09b5745cb079f774bb9b3a512ebf696a6cbcf153c61	s0/data_b43_j143.npz
+-r--r--r--	94129	e788e4c38806335f96207b1b36ce7890b3b1821605eae78fc5a4c936cd0ab0dd	s0/data_b44_j144.npz
+-r--r--r--	93920	fe8580fee044a5e2a72c63fc679330f29bf7d39c53590f5e0391188e18472f2c	s0/data_b45_j145.npz
+-r--r--r--	93985	f9520fd8d021d01ae7aa7519313b75d00f822908c13e9adced644451179aae1b	s0/data_b46_j146.npz
+-r--r--r--	93976	e2849560fe49b5aa1bb5a5962f7530e83f653f81cf2a4b6b597bc48fc8d83639	s0/data_b47_j147.npz
+-r--r--r--	93897	9ff1bc4a8d37ae10afe28cf16bd649f4d2653afc628a9d9e01a901cca5155e44	s0/data_b48_j148.npz
+-r--r--r--	93945	6a9d5ab50a479c6a03ad120585cb3f6b137b678fd41a76011adbc992d1c5170b	s0/data_b49_j149.npz
+-r--r--r--	94109	5c5df3e964bd84bff25b4c6c012f138966b9dfbf3d252386235c98fe8aefa7ce	s0/data_b4_j104.npz
+-r--r--r--	93930	6bd047f06b8bfb0cce2d5f8ecae130a07d8046ffe30dad05b290da1310cfa9f9	s0/data_b50_j150.npz
+-r--r--r--	93912	dac57a109f23bd94fb6ef06c054f701e8ed8e18f24d86bb2bee71f79b0572c8b	s0/data_b5_j105.npz
+-r--r--r--	94046	c2d5e8a979c9330d6ed653ece06575f8b5cd4b72daf063ffcf512a7e5494a03e	s0/data_b6_j106.npz
+-r--r--r--	94037	3c3b8588e229460c245ef86f76ae11c2366fe7644b6c292115f95719e1f968d1	s0/data_b7_j107.npz
+-r--r--r--	94164	417f996ae0cd5cdd491b23b4e533e0cb1d70d1d211bd0c25e75fb2aedba0f1dc	s0/data_b8_j108.npz
+-r--r--r--	94177	933b4668f78b10d939511a2bc71e8f92d3b3026c8f19668fa075e9f9c426f181	s0/data_b9_j109.npz
+-r--r--r--	95564	fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c	s0/data_b-_j-.npz
+-r--r--r--	1548438020	07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f	s0/of_inputs_5d.npz
+-r--r--r--	13556	302a04f3ef8c1dc279db2cf5f9bbba35106d52e6af98a151a619be9d5c74dc06	SHA256SUMS
+-rw-------	562	f0e8397ddf7c35779e77c5b15a69e33c8c0c41f61b64e1aa48005c1320648eed	work/bound.sha256
+-rw-------	9	d72cdd9e426859d03a7e77382bf7abd2bc9df6f31823f2ded9a8f14a9f3c3802	work/job.jobid
+-rw-------	0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	work/logs/enss0_fetch_63068156.err
+-rw-------	683	739df0e723cf9ff2530eadd63c45448afd8b672aebbdf9c32dc93df5bf4c4d15	work/logs/enss0_fetch_63068156.out
+-rw-------	2958	93b7463221dbde631e511af65ed5b0a37c750eb543111a9af5ea61ff25577555	work/logs/login.log
+-r-x------	3482	cf0102724f72d4d52f0f27336f0b85ce3258fbef451e531d200dfc36b173a6a5	work/sbatch_tapestage.sh
+-r--------	26848	60fcba95a38b163c2930d4efd0127451e3b21430c9ade28501a0e81df2fccc00	work/stage_tape.py
+== DIRS
+drwx------	
+dr-xr-xr-x	a3
+dr-xr-xr-x	a3/boot
+drwx------	logs-stage
+dr-xr-xr-x	s0
+drwx------	work
+drwx------	work/logs
+end=2026-12-12T11:08:27Z rc=0

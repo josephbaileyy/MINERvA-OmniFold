@@ -1,0 +1,30 @@
+# codex-school (CODEX_HOME ~/.codex-school), closure read of read 9's answer, packet from git archive at b1ef9e33e9036c42836083e4375c2fdd6970043b; effort MEDIUM (ops-director, 2026-12-11 05:4xZ: a follow-up round that checks named gaps runs at medium)
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-11
+# model: gpt-6.2-sol
+# provider: openai
+# approval: on-request
+# sandbox: read-only
+# reasoning effort: medium
+# reasoning summaries: none
+# session id: 01a2639d-a31d-70e0-a337-0032fdd15f17
+# tokens used: 77,417
+
+Reviewed `b1ef9e33` read-only. Two blocking issues remain.
+
+| Read-9 item | Status at `b1ef9e33` |
+|---|---|
+| **BLOCKING · D1(c), Git metadata** | **PARTLY CLOSED.** The two reported cases are fixed. The shell resolves a relative gitfile from the producer directory and checks that its `commondir` resolves to the wrapper’s `.git` before producer Git runs. The new wrapper-side check still misses a Git configuration read, described below. `sbatch_refree.sh:31–36,43–52` |
+| **BLOCKING · Inherited startup order** | **OPEN.** An unchanged fence entry resolving to `$PW/deploy` is caught at login, as the disposition says. A stable fence entry resolving to `$PW/bound.sha256` passes both launch fence checks because that file is a sibling of `deploy` and `refs`, outside every root the checks compare. The login writes the manifest before preflight, and the job opens it at startup. I verified the fence decisions in memory with the submit paths. This case requires no swap or retargeting. `login_refree.sh:81–112,130–131`, `run_refree.py:300–309`, `sbatch_refree.sh:24–25,39` |
+| **SHOULD · Static startup test** | **PARTLY CLOSED.** The original `$(cat …)` insertion now fails the test. Appending a second `cat "$PW/bound.sha256"` command on the startup `echo` line still passes all three assertions. I checked both changes in memory. `test_refree_leg.py:1613–1621`, `sbatch_refree.sh:18` |
+
+**BLOCKING · New Git config guard misses the wrapper’s worktree config.** With `extensions.worktreeConfig=true` in the wrapper’s ordinary `.git/config`, Git also reads `.git/config.worktree`. The shell scans only `.git/config` before its first Git call. A regular wrapper `config.worktree` containing an include of a config outside the declared roots passes the shell guard and the runner’s symlink inventory. Git can read the included file at startup. The shell’s later `config.worktree` rejection applies to producer metadata only. The wrapper’s Python check explicitly inspects the wrapper’s `config.worktree`, but runs after shell Git. `sbatch_refree.sh:31–36,47–52`, `run_refree.py:272–284,346–355`, `nd-unfolding/ensemble/ensemble_data.py:431–442,1283–1285`
+
+**SHOULD · UM leaves one of its two named cases untested.** UM removes both the wrapper `commondir` and alternates checks. The fixture exercises only alternates, so deleting the wrapper `commondir` check alone would pass it. The separate `commondir` fixture targets a producer. All 102 anchors matched once. UH and UL–UO each changed the intended generated shell guard and produced valid Bash syntax. The changed tests have no skip path. `mutants_refree_leg.py:272–286`, `test_refree_leg.py:1686–1703`
+
+Both committed table digests match the login pins, and the root checker passed all 10 entries and 35 named paths. The default fresh-clone/worktree layout satisfies the new guard by inspection. I found no state leak in the unchanged runner. It clears `RESOLVED` and `_HASHED` at each invocation, and the within-pass hash cache keys on the resolved path and opened file’s identity and timestamps. The implicit grid and roster remain covered by the wrapper target, link inventory, and cited at-use hashes. I did not run on Perlmutter or rerun the full suites. The extract omits files needed for a full generator check. `login_refree.sh:34–37,77,124–131`, `run_refree.py:312–343,346–358`, `README.md:132–140`
+
+**Cap gate agrees.** `capgate.py --check` passed. `TABLE_HASH_S` is **182.31 s** for three extra repeat hashes and `MAIN_TABLE_HASH_S` is **121.54 s** for two extra main hashes. The README agrees at its displayed precision. Bounded main/repeat are **1499.5/1525.3 s**, central main/repeat are **1101.5/1127.3 s**, and bounded margins are **1.77 submit** and **1.18 smoke**. `capgate.py:44–47,117–137`, `capgate.json:2–10,46–72`, `README.md:180–195`
+
+NOT READY — BLOCKING: startup manifest read outside the checked fence roots and unchecked wrapper worktree Git config.

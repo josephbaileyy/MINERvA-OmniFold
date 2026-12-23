@@ -1,0 +1,52 @@
+# glob sweep: A and C at origin/main 37d5681e18664a0cac8b38ce3c48c91a52018bbc; B at the trial merge 2b490d3ecc76c23076976d6496742395061dca64 of lane code head aff1bb270a96dfcb6de0fa6322f01aff87905f2f with that main; 2026-12-13T15:36:32Z
+# (git grep <rev>, the rev prefix stripped; the READ BAN pathspec applied)
+## A. every .py/.sh glob of '*.py' (full list, then count)
+2d-unfolding/oofvc/oofvc_mutation.py:215:    rec = {"schema": "oofvc-mutation/1", "python": PY, "files": {p.name: sha(p) for p in sorted(HERE.glob("*.py"))
+docs/orchestration/measure_m1_m6.py:91:            out |= {f.stem for f in p.glob("*.py")}
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fill_arrays_a_pins.py:41:    wrappers = sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble")
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fill_arrays_a_pins.py:44:    wrappers += sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble/
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py:239:    ens = sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble").glob(
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py:240:    ens += sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble" / "fi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/mutants_arrays_a.py:745:    "FV-code-files-no-fixval": ('(wrapper / "nd-unfolding" / "ensemble" / "fixval").glob(
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/mutants_arrays_a.py:746:                                '(wrapper / "nd-unfolding" / "ensemble" / "no-fixval").gl
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/mutants_arrays_a.py:755:    "FV-bound-no-fixval": ('(REPO / "nd-unfolding/ensemble/fixval").glob("*.py")', '(REPO
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_run_arrays_a.py:256:        want = sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ense
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/fill_pins.py:30:    files = [p for p in (REPO / "nd-unfolding/ensemble").glob("*.py") if not p.name.startswith("t
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/make_dc.py:273:                 for p in (REPO / d).glob("*.py") if not p.name.startswith("test_"))
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/fill_ll5d_pins.py:37:    wrappers = sorted(p.relative_to(REPO).as_posix() for p in (*(REPO / "nd-unfolding/ensemble"
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/fill_ll5d_pins.py:38:                                                               *(REPO / "nd-unfolding/ensemble/
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py:769:    on_disk = sorted(str(p.relative_to(producer)) for p in (producer / "nd-unfolding").glob("
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py:987:    ens = sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble")
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/test_pilot_part.py:1440:        ens = {p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble").
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/fill_pins.py:29:    files = [p for p in (REPO / "nd-unfolding/ensemble").glob("*.py") if not p.name.startswith("test_")]
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py:88:        for p in sorted((REPO / "nd-unfolding/ensemble").glob("*.py")):
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/make_refree_leg.py:947:    files = [p for p in (REPO / "nd-unfolding/ensemble").glob("*.py") if not p.name.startswith
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/test_tapestage.py:331:        for f in sorted(HERE.glob("*.sh")) + sorted(HERE.glob("*.py")):
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/test_fence_self.py:229:        for f in sorted(HERE.glob("*.py")):
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/stage1/mutation_fd_1b.py:137:    for p in ND.glob("*.py"):
+nd-unfolding/boundary_readership.py:38:    for p in sorted(ND.glob("*.py")):
+nd-unfolding/ensemble/ens_capture.py:708:        for f in list(d.glob("*.py")) + [q for q in d.iterdir() if (q / "__init__.py").is_file()]:
+nd-unfolding/ensemble/ens_capture.py:763:    names = {f.stem for d in allowed for f in d.glob("*.py")} | {q.name for d in allowed for q in d.iterdir()
+nd-unfolding/ensemble/fixval/fixval_core.py:67:            for p in sorted(_HERE.glob("*.py")) if not p.name.startswith("test_")}
+nd-unfolding/ensemble/test_ensemble_data.py:745:            for f in (data.REPO / sub).glob("*.py"):
+nd-unfolding/pet/configuration_comparison/test_no_shadowed_definitions.py:25:    return sorted(p for p in HERE.glob("*.py")
+nd-unfolding/tests/test_covfix_pg.py:2545:        code = sorted(GENIE.glob("*.py")) + sorted(GENIE.glob("*.sh")) + sorted((RECORD_DIR.parent / "install").glob(
+nd-unfolding/tests/test_covfix_pg.py:2546:            "*.py")) + [p for p in sorted(RECORD_DIR.glob("*.py")) if p.name != "fill_root_schemas.py"]
+nd-unfolding/tests/test_mnv_guarded_run.py:3865:        for module in stdlib.rglob("*.py"):
+nd-unfolding/tests/test_n2_child_boundary.py:263:        for p in self.expected.rglob("*.py"):
+nd-unfolding/tests/test_uq_remediation.py:714:        return {p.stem for p in ND.glob("*.py")}
+nd-unfolding/tests/test_z_build_path.py:693:        files = [f for f in root.rglob("*.py") if ".git" not in f.parts]
+nd-unfolding/tests/test_z_build_path.py:706:        present = {f.name for f in root.rglob("*.py") if ".git" not in f.parts}
+nd-unfolding/tests/test_z_build_path.py:715:        for f in root.rglob("*.py"):
+nd-unfolding/tests/test_z_build_path.py:738:            for f in root.rglob("*.py"):
+nd-unfolding/tests/test_z_pilot_end_to_end.py:165:    unwritable = [str(q.relative_to(destination)) for q in destination.rglob("*.py")
+nd-unfolding/tests/test_z_precursor.py:990:        for module in sorted(ND.glob("*.py")):
+count: 40
+## B. any reference to binding-f0-ratios outside it, at the trial merge, MANIFEST.tsv excluded (expect 0)
+count: 0
+## B'. MANIFEST.tsv rows naming it (generated; expect one per tracked file of the dir at the trial merge)
+manifest rows: 12; tracked files in the dir: 12; equal: True
+## C. globs naming the eavail139 tree (expect none that would include a new binding dir's .py)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy_launch.py:179:        steps = sorted((REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-u1/
+docs/orchestration/state/v2-20261130/eavail139/binding2/test_refill_b2.py:150:        recs = sorted((WT / "docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records").glob("*.json"))
+count: 2

@@ -1,0 +1,70 @@
+The central and replica completeness measurements reproduce on U-A, as do all sixteen reported ratios. The claimed **0.20% bound on v1’s \(\sigma_{C_e}\)** does not follow. The calculation uses a central spectrum to estimate a correction that depends on each replica’s own spectrum.
+
+## 1. Central completeness
+
+The U-A input matched the expected SHA-256. All 32,849,103 MC rows pass `pass_truth`, and 2,801 of those rows fall outside the histogram grid. The grid has 65,856 cells, of which 10,693 have a positive `denom_nd`. On those cells I obtained
+
+| Statistic | Recomputed |
+|---|---:|
+| Minimum \(c\) | 0.9995667192672992 |
+| Maximum \(c\) | 1.0003888664466096 |
+| Maximum \(\lvert c-1\rvert\) | 0.0004332807327008 |
+| Cells with \(\lvert c-1\rvert>10^{-5}\) | 33 |
+
+An independent flat-index histogram agreed with chunked `np.histogramdd` to \(2.2\times10^{-14}\) relative. The edges also match S1’s fine grid. An explicit edge test confirmed that interior edges enter the bin to their right, the final edge enters the last bin, and points outside the grid are excluded. The README’s \(c=1\) is an approximation. [Measurement README](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/mine/README-sections-ii-iii-v.md:7) · [Production binning](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s5e_trace.py:75)
+
+## 2. Replica completeness
+
+`measure_cb.py` reproduces the MC multiplier exactly for the supplied implementation. Production draws one Poisson(1) value per original MC row, in input order, from `default_rng(b + 10_000_000)`, before applying any truth or in-grid selection to the histogram. The data draw runs first and the template draw last, using independent generators seeded with \(b\) and \(b+20{,}000{,}000\). Production multiplies both `w_truth` and `w_reco` by the same MC vector and carries `denom_nd` through. The measurement needs only the truth-weight product. The supplied numerics driver rejects jitter that changes grid membership. [Bootstrap implementation](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s5n_pseudo.py:189) · [Jitter and bootstrap call](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s5p_numerics.py:182)
+
+| Seed | Min \(c_b\) | Max \(c_b\) | Max \(\lvert c_b/c-1\rvert\) | Median absolute | P90 absolute |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 4.00000 | 3.00000 | 3.3651% | 32.7625% |
+| 2 | 0 | 6.00000 | 5.00000 | 3.3606% | 32.1564% |
+| 3 | 0 | 5.16455 | 4.16455 | 3.4964% | 32.0238% |
+| 21 | 0 | 4.00000 | 3.00000 | 3.3357% | 32.6558% |
+| 25 | 0 | 5.00000 | 4.00000 | 3.4927% | 33.3769% |
+| 50 | 0 | 4.16519 | 3.16519 | 3.3288% | 32.2262% |
+
+The threshold counts, denominator-weighted RMS, and results for cells with at least 100 rows also reproduce. [Replica results](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/mine/cb.json)
+
+## 3. Fine-cell identity
+
+Let \(N_{f,b}\) be the replica’s unfolded histogram, formed with its fitted push weights and resampled truth weights. Let \(A_f\) be flux times POT, nucleons, and bin volume. Production computes \(y_{f,b}=10^4N_{f,b}/(A_fc_{f,b})\). Replacing just the extraction completeness gives \(y^{\mathrm{fixed}}_{f,b}=10^4N_{f,b}/(A_fc_f)\). Thus \(y^{\mathrm{fixed}}_{f,b}=y_{f,b}c_{f,b}/c_f\) algebraically wherever both extraction denominators are valid, up to floating-point rounding. The push weights may depend on the bootstrap. That dependence is already in the shared numerator. Changing the fit weights as well would change the numerator and invalidate this derivation. [Unfold and extraction call](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s5c_unfold.py:119) · [Cross-section extraction](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/xsec_nd.py:54)
+
+With `denom_nd <= 0`, both extractions mask the cell and \(c_b/c\) is undefined. If \(c=0\) for another reason, the fixed extraction masks it and the ratio is again undefined. If \(c_b=0<c\), production outputs zero and multiplication can recover the fixed result only if its numerator also vanishes. On U-A all truth weights are positive, so these zero-\(c_b\) bins have no surviving weighted rows and their numerator vanishes for finite push weights. I counted 162–209 such bins per replica across seeds 1–50. The identity gives a way to transform the corresponding fine-grid replica products. The corrected band requires projecting those transformed products and recomputing their sample covariance. [Completeness and mask](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s5e_trace.py:106) · [S1 statistical covariance](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assemble.py:316)
+
+## 4. Sixteen-cell term
+
+I rebuilt \(U\) independently from the fine-bin volumes and H2 assignments. The reconstructed fine map matches S1’s SHA-256, `930326a3…`. Over **all 50 seeds**, the sample SDs agree with `cells.json` within \(7.6\times10^{-17}\), and the SD-to-\(\sigma_{\rm stat}\) ratios agree within \(4.9\times10^{-14}\). The ratios range from **0.213594 in R01** to **0.713587 in R07**. [S1 projection](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assemble.py:103) · [Sixteen-cell results](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/mine/cells.json)
+
+The supplied \(x\) is a legitimate central weight vector for this diagnostic. It has the expected shape and order, is finite and nonnegative, and yields positive integrals in all sixteen cells. Its metadata records S1’s v1 input and background hashes. Its file hash is `83436d15…`, while S1 required `fb5cc679…`, so equality of the two spectra is unverified. There are five positive-\(x\) fine bins in the H2 cells without v2 denominator support. The script assigns them a multiplier of one. Together they account for at most \(2.86\times10^{-6}\) of any reporting-cell integral. This directly establishes a support difference between the supplied central spectrum and the v2 completeness calculation. [Weighting and support convention](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/mine/cells_cterm.py:47) · [S1 central hash check](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assemble.py:303)
+
+## 5. v1 bound and provenance
+
+For reporting cell \(k\), let \(a_b=(Uy_b)_k/f_k\), where \(f_k\) is its central integral, and let \(r_b=c_b/c\). The exact additive shift on common support is
+\[
+e_b=\frac{\bigl[U\bigl(y_b\odot(r_b-1)\bigr)\bigr]_k}{f_k}.
+\]
+The variance decomposition \(s_{\rm fixed}^2=s^2+s_e^2+2\rho s s_e\) and interval \([|s-s_e|,s+s_e]\) are valid with \(s_e=\operatorname{SD}(e_b)\). The measured \(\delta_b\) substitutes \(x\) for \(y_b\) and uses v2 multipliers. Even on identical inputs with the same central normalization, that substitution drops the term \(U[(y_b-x)\odot(r_b-1)]/f_k\). The supplied files do not determine its size or the resulting \(s_e\). [Measured term](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/mine/cells_cterm.py:47) · [S1 covariance calculation](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assemble.py:316)
+
+Using the proxy as if it were \(s_e\), and holding the other covariance blocks fixed, reproduces the largest conditional increase in \(\sigma_{C_e}\), **0.203599% in R06**. The conditional decrease there is **0.145299%**. The quoted 0.20% is a rounded proxy result and does not establish an upper bound for v1. [README bound](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/mine/README-sections-ii-iii-v.md:39) · [Covariance assembly](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assemble.py:343)
+
+The reported **0.0956002%** is the statistical share of the *fractional* \(C_{\rm total}\) trace. That trace gives an absolute scale for entries of the original positive-semidefinite statistical block in fractional coordinates. It gives no percentage cap on an individual total-covariance off-diagonal or on its change after correction. The README itself limits its bound to the diagonal. [Trace calculation](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assemble.py:262) · [S1 readout](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assembly.json:602)
+
+The declaration and assembly code support the v1 path claim. S1 takes \(C_{\rm stat}\) from the 50 jittered, refitted set-A products with `ddof=1`, and the supplied set-A driver calls the asymmetric bootstrap and extraction path. The deposited central product’s metadata matches the supplied bootstrap and extraction source hashes, while its numerics-driver hash differs. The assembly checks replica provenance through the inventory and configuration metadata, but does not compare replica code hashes. The evidence supports the path attribution without independently proving the exact historical source bytes for all 50 replicas. [S1 declaration](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/S1-DECLARATION-excerpt.md:7) · [S1 metadata checks](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assemble.py:194) · [Driver call chain](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s5p_numerics.py:112)
+
+## 6. Other overstatements
+
+The reported zero \(C_{\rm seed}\) describes the original assembly. A common \(r_b\) across estimator seeds does not prove first-order insensitivity. For two estimator seeds, the change in their mean difference contains the average of \(U[(y_{s,b}-y_{t,b})\odot(r_b-1)]\). Equality of the original projected means is insufficient for that term to cancel. KI-84’s median \(1.179\times\) band change is a 2D result. It establishes neither the size nor the direction of the 5D change. [Seed assembly](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/s1_assemble.py:343) · [KI-84](/private/tmp/claude-501/s/464902196508/scratchpad/read-sa/code/KNOWN_ISSUES-row-84.md:1)
+
+## Verdicts
+
+1. **CONFIRMED** — Central statistics and binning reproduce. Unity is approximate.
+2. **CONFIRMED** — The MC stream and all six reported replica summaries reproduce.
+3. **CORRECTED** — The identity is exact algebraically for an extraction-only change on valid common support, with the zero-bin cases above.
+4. **CONFIRMED** — S1’s projection and all sixteen diagnostic ratios reproduce over 50 seeds. The calculation combines a v1 central product with v2 completeness.
+5. **REFUTED** — The proxy does not bound the v1 correction. The variance formula is valid for the true additive shift, and the set-A code-path attribution is supported.
+6. **CORRECTED** — The trace share is fractional, and the original zero seed block does not establish cancellation after correction.
+
+**Overall — CORRECTED.** The U-A measurement reproduces and the supplied code shows the completeness asymmetry. The size of the corrected v1 band remains undetermined from the supplied inputs.

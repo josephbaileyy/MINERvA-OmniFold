@@ -1,0 +1,19 @@
+live job reads bkg_dump while the BKG ITEM is broken
+a3 dir rule gone
+sender: a second path on the TOP line
+R4 unlock epoch grep -q without -x (behaviour)
+R4 unlock without sacct (behaviour)
+R4 unlock accepts RUNNING (behaviour)
+R4 unlock accepts two sacct rows (behaviour)
+SLURM-ENV login drops SLURM_ (SLURM_CONF behaviour)
+SLURM-ENV login drops SLURM_ (submit2 behaviour)
+R4 unlock without the SACCT_ clearing (behaviour)
+R4 unlock without the age test (behaviour)
+R4 unlock without the age test (no-owner behaviour)
+R4 unlock without the age test (empty-owner behaviour)
+R4 an EMPTY owner not ownerless (behaviour)
+R4 unlock skips the re-read (behaviour)
+R4 unlock skips the re-read (mtime behaviour)
+R4 unlock without the squeue-absent check (behaviour)
+R5 --all dropped from sqall (behaviour)
+R5 --all dropped from sqall (unlock behaviour)

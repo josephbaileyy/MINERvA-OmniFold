@@ -1,0 +1,11 @@
+local start 2026-12-13T05:22:48Z
+probe host=login40 utc=2026-12-13T05:22:52Z
+== squeue --all --me -t all
+== rc 0
+== sacct -X -S 05:10Z
+JobID|JobName|State|Submit|Start|End
+== rc 0
+== lock /pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock
+lock: ABSENT
+== end utc=2026-12-13T05:22:52Z
+ssh rc 0; local end 2026-12-13T05:22:52Z

@@ -1,0 +1,34 @@
+subset-rerun r2 dispositions (ens-build, 2026-12-16). Item 1 CLOSED by the reader. Items 2-6 accepted and fixed; each fix
+has a STOP test that fails on the r1 verifier (5e4088a6) and a mutant. This was the one delta read; the fixes go to the
+director with PR:head, not to a third read.
+
+2. Unlisted tasks in a pending range and in setup logs: FIX: a sacct row <array>_[list%N] is expanded (an index list the
+   verifier cannot parse refuses); each logs/env-<pass>-<jobid>.log the supplement names must be the setup log of a listed
+   task's main or repeat job, or of its first job, by the slurm_job its record holds (a stray one refuses; a listed task
+   whose record is missing while its job's log exists therefore refuses too, which is fail-closed and not a PASS either
+   way). Tests: test_a_supplement_naming_an_unlisted_task_in_a_pending_range_or_a_setup_log_refuses (3 cases).
+   Mutants: V-sup-pending-range-unscanned, V-sup-range-unreadable-ok, V-sup-env-logs-unchecked.
+   NOT FIXED, stated: a symlinked .err directly under logs/ is printed by no fetch glob and listed by no MANIFEST row
+   (find -type f), so the verdict cannot see it; and since the verdict reads only what the fetch prints, nothing in such
+   a file can change the verdict. Reporting it would need an ll5d_fetch.sh change (its own GO). A log line that looks like
+   a header naming an unlisted task refuses a genuine supplement (the reader: acceptable, fail-closed).
+3. The main preflight's code map was itself unchecked: FIX: with --supplement, the main preflight's map must equal the main
+   first record's and every main task record's (failed ones included), before any task is replaced. Test:
+   test_the_main_preflights_code_map_must_be_the_main_fetchs_own (main tasks all on A, main first on A, main preflight B,
+   supplement B: FAIL; a main preflight with no map: FAIL). Mutants: V-sup-main-code-unbound, V-sup-main-code-absent-ok.
+   The main-only verdict (no --supplement) is unchanged: its code check is among task records, and the set-new
+   gate compares that map with its own deploy's (C-SAMECODE).
+4. The first-job check accepted a step and a log-printed table: FIX: the supplement's sacct is read from the fetch's own
+   header region (before its first FILE block; the fetch prints job ids and sacct first), and its first record's
+   slurm_job must be an allocation id (digits only) equal to the "first job <id>" line the fetch printed from first.jobid,
+   whose row is COMPLETED 0:0 ensll5d_<set>_first. Tests: "its first record naming a step", "its first record naming
+   another job", test_a_supplement_reads_only_its_fetchs_own_sacct_block. Mutants: V-sup-first-step-ok,
+   V-sup-first-id-unbound, V-sup-sacct-whole-fetch. (The main path's sacct read is unchanged; the real END fetch's verdict
+   is byte-identical with this code apart from its fetch path.)
+5. Coverage: the normpath clause was unreachable behind the basename check (one fixed root), so it is removed;
+   V-sup-pw-alias-ok is replaced by V-sup-pw-basename-ok, which the /./-alias test kills. The new map guard has its test
+   and mutant (item 3); pending ranges and first-step substitution have theirs (items 2 and 4).
+6. A non-object verified JSON block crashed the verifier: FIX: the main preflight/first and every supplement prelude record
+   that is not a JSON object reads as {} (a FAIL or refusal, never a traceback). Tests:
+   test_a_non_object_preflight_or_first_record_is_a_verdict_not_a_crash (main path), "a non-object first record", "a
+   non-object preflight". Mutants: V-nondict-preflight-crashes, V-sup-nondict-first-crashes.

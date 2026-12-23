@@ -1,0 +1,108 @@
+Second-reader review of the NERSC EAVAIL139 order 3 launch package under `inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/`. All findings below come from direct inspection of the archived files (read-only).
+
+---
+
+### A. Stage script (`eav139_order3_stage.sh`)
+
+The `hsi get` -> regular-file check -> `sha256sum == TAR_SHA` -> whole-archive `tarfile` scan -> `tar -xf --files-from --keep-old-files --no-recursion` -> `sha256sum --strict -c` + `nok == NMEM` + `find ! -type f ! -type d` + `nf == NMEM + 8` -> `rm a9.tar` -> `STAGE-PASS.txt` pipeline is in the right order and fails closed before `STAGE-PASS.txt` on a truncated `hsi` rc=0 file (line 154 deletes `a9.tar` and exits 9) or mid-extract disk full (line 178 exits 9; `$ROOT` already exists so reruns refuse).
+
+1. **[MINOR]** [eav139_order3_stage.sh:111](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh#L111) — `os.open(src, os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW)` has no `try/except OSError`.
+   - **Scenario:** If a primary source exists as a regular file but `os.open` raises `PermissionError` (e.g. `O_NOATIME` on a file not owned by the caller) or `EIO`/`ELOOP`, Python crashes with an unhandled exception without writing `stage/refs.json` or trying the fallback sources.
+   - **Fix:** Catch `OSError` around `os.open`/read, record `"refused: <err>"` in `t["result"]`, and `continue` to the next fallback.
+
+2. **[MINOR]** [eav139_order3_stage.sh:151](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh#L151), [eav139_order3_stage.sh:178](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh#L178), [eav139_order3_stage.sh:185](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh#L185) — Partial-failure leftovers and unchecked `find` exit code.
+   - **Scenario:** Unlike line 154, `bail` on `hsi get` failure (line 151) or `tar -xf` failure (line 178) leaves partial `stage/a9.tar` on disk (still under `$ROOT`, and `STAGE-PASS.txt` is not written). On line 185, `[ -z "$(find "$ROOT/staged" ! -type f ! -type d)" ]` ignores `find`'s exit code (and stderr goes to `stage.log`), so a failing `find` outputs empty string and passes.
+   - **Fix:** `rm -f -- "$T"` in the `hsi`/`tar` failure paths; capture `bad=$(find ...) || bail "find failed"` before `[ -z "$bad" ]`.
+
+---
+
+### B. Stage connect and job connect (`eav139_order3_stage_connect.sh`, `eav139_order3_connect.sh`)
+
+The login-env vs `${RB[*]}` (`env -i`) split is right for the calls that need `~/.netrc` / NERSC modules (`hsi`, `showquota`, `iris`, `bash -s`) vs Slurm/git/stat/cat/sha256sum/tar.
+
+3. **[MAJOR]** [eav139_order3_connect.sh:327-329](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh#L327-L329) — `SUBMITTED-ROW` check fails open after `sbatch`.
+   - **Scenario:** `ssh_live "$HOST" "${RB[*]} \"squeue -h -j $jid -o '%i|%j|%T'\"" ... || echo "WARNING: ..."` followed by `echo "SUBMITTED-ROW $(head -1 "$OUT/squeue-submitted.txt")"`: if `squeue -j $jid` fails or returns empty (e.g. Slurm delay or SSH error), `submit` prints an empty or error `SUBMITTED-ROW` line and exits 0, violating [ORDER3-BINDING.md:106-107](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/ORDER3-BINDING.md#L106-L107) and [168](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/ORDER3-BINDING.md#L168).
+   - **Fix:** After logging `$jid` in `$LOG`, validate that `squeue-submitted.txt` has one line matching `^$jid\|$NAME\|` and `refuse 6` (or `7`) if not.
+
+4. **[MINOR]** [eav139_order3_stage_connect.sh:148-163](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage_connect.sh#L148-L163) — Preflight discards `hostname`/`hsi` exit codes, allows MOTD noise to match `login\d\d`, and does not check GNU `tar`.
+   - **Scenario:** Because line 148 runs in the login shell without `set -e` or `|| exit 1` on `hostname -s` and `hsi -q 'ls -l ...'`, both exit codes are lost to `test ! -e $ROOT`. If `hostname -s` printed `dtn01` while a login banner contained `login01` on a line, `re.fullmatch(r"login\d\d", l.strip())` across all lines would still accept it. Also `command -v tar` does not verify GNU tar (`tar --version`) as claimed in [ORDER3-BINDING.md:77](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/ORDER3-BINDING.md#L77).
+   - **Fix:** Tag preflight lines (`HOST=$(hostname -s) || exit 1`, `tar --version | grep -q 'GNU tar' || ...`, `hsi -q "ls -l $HTAR" || exit 1`) and match anchored tagged lines.
+
+5. **[MINOR]** [eav139_order3_stage.sh:35-36](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh#L35-L36) & [eav139_order3_stage_connect.sh:199](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage_connect.sh#L199) — `bash -s` inherits login-env vars beyond `PYTHONPATH`.
+   - **Scenario:** `stage.sh` unsets `PYTHONPATH` and sets `LC_ALL=C`, but leaves `TAR_OPTIONS`, `CDPATH`, `TMPDIR`, and `BASH_ENV` intact in the login environment; e.g., `TAR_OPTIONS` in `~/.bashrc` would alter `tar -xf`.
+   - **Fix:** `unset PYTHONPATH TAR_OPTIONS CDPATH TMPDIR BASH_ENV` at the top of `eav139_order3_stage.sh`.
+
+6. **[MINOR]** [eav139_order3_stage_connect.sh:213](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage_connect.sh#L213) & [eav139_order3_connect.sh:266-267](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh#L266-L267) — `grep -qx` allows multi-line `STAGE-PASS.txt`, and `test ! -e` misses dangling symlinks.
+   - **Scenario:** `grep -qx 'STAGE PASS'` passes if any line matches even if extra lines exist; `test ! -e $ROOT/$x` returns true on a dangling symlink (though `git clone` and `set -C` still block overwriting).
+   - **Fix:** Check `test ! -L $ROOT/$x` alongside `test ! -e $ROOT/$x`, and check `[ "$(cat "$ROOT/STAGE-PASS.txt")" = "STAGE PASS" ]` (plus `test ! -L`).
+
+---
+
+### C. The job (`eav139_order3.sbatch`, `eav139_order3_build.py`)
+
+`np.load` (even with `mmap_mode`) and `os.open` both emit Python's `"open"` audit event, and `exec_guarded()` / `build()` / `verify()` install `guard()` before opening any `inputs.json` data path. However, the hook and UPS/ROOT confinement have two **MAJOR** gaps:
+
+7. **[MAJOR]** [eav139_order3_build.py:47-48](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py#L47-L48) — `C-ORIGINALS` audit hook omits subprocesses and hardlinks (`os.link`).
+   - **Scenario:** `GUARDED` does not include `"subprocess.Popen"`, `"os.posix_spawn"`, `"os.system"`, `"os.exec"`, or `"os.link"`. Child processes spawned under `guard()` (e.g., [gen_to_xsec5d.py:411](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/3d-unfolding/genie/gen_to_xsec5d.py#L411) calls `subprocess.run`) do not inherit `sys.addaudithook()`, so any subprocess or `os.link` call could open or link an original `/pscratch/sd/j/josephrb` path undetected. (`os.stat`/`os.lstat` also emit no audit event.)
+   - **Fix:** Add `"os.link"` to `GUARDED` (and `TWO_PATHS`), and either block `"subprocess.Popen"` / `"os.posix_spawn"` / `"os.system"` / `"os.exec"` or restrict subprocess arguments to paths under `$NEW` (allowing only the `git -C $NEW/deploy` metadata call).
+
+8. **[MAJOR]** [eav139_order3.sbatch:71-89](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch#L71-L89) & [test_eav139_order3_build.py:225-231](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py#L225-L231), [440-447](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py#L440-L447) — UPS/ROOT step and C++ ROOT opens are not sufficiently confined by the static tests alone.
+   - **Scenario:** The UPS/ROOT step runs outside `guard()`, invokes `root -l -b -q` without `-n` (which reads `~/.rootrc` / `~/.rootlogon.C` if present), and does not set `TMPDIR=$NEW/tmp` (set only in `conda_on()` on line 56). Inside Python, C++ `ROOT.TFile.Open` / `ROOT.RDataFrame` calls bypass `sys.addaudithook()`. Meanwhile, `SBatch.test_c_originals_the_job_names_no_original_root` checks only `eav139_order3.sbatch` (not `setup_nuwro.sh` or `nuwro_to_flat_5d.C`), and `Redirect.test_a_new_module_path_global_would_be_seen` checks only `isinstance(v, str)` globals (missing `dict`/`list`/`Path` globals or hardcoded paths inside functions/imported modules).
+   - **Fix:** Pass `root -n -l -b -q`, set `TMPDIR=$NEW/tmp` before step 2, add static assertions over `setup_nuwro.sh`, `nuwro_to_flat_5d.C`, and recursive container/Path globals, or wrap `root`/subprocesses with an `LD_PRELOAD`/`strace` path guard for `/pscratch/sd/j/josephrb`.
+
+9. **[MINOR]** [eav139_order3.sbatch:72](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch#L72) — `source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1` lacks `|| exit 2`, so a failed setup falls through into `root` instead of stopping immediately.
+   - **Fix:** Append `|| exit 2`.
+
+---
+
+### D. Evidence (`eav139_order3_connect.sh` fetch)
+
+10. **[BLOCKER]** [eav139_order3_connect.sh:400-408](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh#L400-L408) — `fetch` does not check `verify-before.json` or `verify-after.json` against `inputs.json`.
+    - **Scenario:** `JOB_EVIDENCE` checks only that `v.get("bad") == []`, `v.get("n") == n`, `len(v.get("rows", [])) == n`, and `r.get("got") == r.get("want")` within the fetched JSON itself—never checking `v.get("tag") == tag` or that `(r["at"], r["want"])` match `inputs.json`. If `verify-*.json` held wrong paths, wrong digests, or swapped tags (e.g. `test_connect_order3.py:617` literally supplies `{"tag": "x", "n": n, "bad": [], "rows": [{"want": "a", "got": "a"}] * n}`), `fetch` still prints `EVIDENCE OK` and exits 0.
+    - **Fix:** Require `v.get("tag") == tag` and exact equality between `[(r.get("at"), r.get("want"), r.get("got")) for r in v["rows"]]` and `[(b.at(root, x), x["sha256"], x["sha256"]) for x in d["inputs"] + list(d["cnull"].values())]`.
+
+11. **[MAJOR]** [eav139_order3_connect.sh:391-425](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh#L391-L425) — `JOB_EVIDENCE` omits `phi_t.json`, receipt metadata, `extra` `.npz` refusal, `C-NULL` digests, and product `.meta.json` checks.
+    - **Scenario:** `plan()` (`eav139_order3_build.py:157-158`) outputs both `phi_t.npz` and `phi_t.json`, but `JOB_EVIDENCE` filters `if o.endswith(".npz")` (line 414) and never verifies `$OUT/out/gen5d_fluxfix/phi_t.json` exists or matches its pinned sha256. It also ignores `rec["schema"]`, `rec["tree"]`, `bytes > 0`, allows unexpected `"extra"` `.npz` files to pass `EVIDENCE OK`, only prefix-greps `^C-NULL PASS ` and `^BUILD OK products=`, never verifies `$OUT/out/STAGE-PASS.txt`, and never inspects the fetched `*.meta.json` / `*_checks.json` files.
+    - **Fix:** Check `phi_t.json` sha256 against `inputs.json`, require `rec.get("schema") == "eav139-order3-receipt/2"`, `rec.get("tree") == root + "/deploy"`, `bytes > 0`, `extra == []`, exact `C-NULL PASS` digests and `BUILD OK products=<len(want)>`, and `STAGE-PASS.txt == "STAGE PASS"`.
+
+---
+
+### E. Generator (`make_connect_order3.py`)
+
+`build_one()` (`lines 464-513`) keeps every template line outside the replaced `[i, j]` spans byte-for-byte in order.
+
+12. **[MAJOR]** [make_connect_order3.py:346](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/make_connect_order3.py#L346), [357](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/make_connect_order3.py#L357), [443](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/make_connect_order3.py#L443), [451](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/make_connect_order3.py#L451), [460](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/make_connect_order3.py#L460), [483-503](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/make_connect_order3.py#L483-L503) — `last` anchors and large-block replacements can silently drop template gates.
+    - **Scenario:** `build_one()` matches `last` as the first occurrence at or after `i` without checking uniqueness, uses generic `last` anchors (`"fi"`, `"esac"`, `"  done"`) and a `-2` line-offset anchor, and replaces entire template sections (`submit)..esac` in `stage_blocks()`, `for c in $CONFIGS..done` in `job_blocks()`). Any new gate added to `eavail139_b3p_connect.template.sh` inside those sections, or a line matching a generic `last` anchor, would be silently dropped/truncated.
+    - **Fix:** Pin both `first` and `last` lines and the expected span line count `(j - i + 1)` in `build_one()` / `TestDerivedDiffs`.
+
+---
+
+### F. Tests (`test_connect_order3.py`, `test_eav139_order3_stage.py`, `test_eav139_order3_build.py`)
+
+13. **[MAJOR]** [test_connect_order3.py:361-399](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py#L361-L399), [549-559](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py#L549-L559), [609-649](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py#L609-L649), [705-711](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py#L705-L711), [753-781](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py#L753-L781) & [test_eav139_order3_build.py:225-231](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py#L225-L231), [337-387](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py#L337-L387), [440-455](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py#L440-L455) & [test_eav139_order3_stage.py:268-272](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_stage.py#L268-L272) — Tests that assert the stub or pass on broken code:
+    - **`test_connect_order3.py` (`TestStage` preflight tests, lines 361–399; `TestSubmit.test_canonical_refuses`, `test_deploy_check_failure`, lines 549–559):** `STUB` (`lines 61-86`) echoes canned `sc["preflight"]` (including test-injected `"NO-TOOL"` / `"ROOT-EXISTS"`) and `deploy_rc`/`canonical_rc` without executing the remote bash commands; a broken `stage_connect.sh` that omitted `test ! -e $ROOT` or `hsi ls` in the SSH string would still pass.
+    - **`test_connect_order3.py` (`TestFetch.test_good_fetch`, lines 609–649):** `fetch_scenario` passes with `"tag": "x"`, `"rows": [{"want": "a", "got": "a"}] * n`, and `"BUILD OK products=0"`, demonstrating and masking the broken `verify` evidence check in Finding 10.
+    - **`test_connect_order3.py` (`TestFetch.test_tar_members_refused`, lines 705–711):** `make_tar` only builds regular files (`REGTYPE`), never testing symlinks, hardlinks, dirs, or `.tar` members in `out.tar`.
+    - **`test_connect_order3.py` (`TestDerivedDiffs`, lines 753–781):** `test_kept_lines_byte_for_byte_in_order` computes `kept` from `build_one()`'s own returned `spans`, and `test_blocks_are_the_pinned_list` checks only `firsts` (`self.tmpl[i]`), so a `last` anchor swallowing extra template lines still passes if `nkept >= 100`.
+    - **`test_eav139_order3_build.py` (`Build`, lines 337–387):** `run_build` patches `B.plan`, uses a stub `runner`, and passes `install_guard=False`; `test_the_default_runner_goes_through_exec_mode` (`382-386`) only greps `inspect.getsource(B.guarded_runner)` without running it.
+    - **`test_eav139_order3_build.py` (`Redirect.test_a_new_module_path_global_would_be_seen`, lines 225–231):** Checks only `isinstance(v, str)`, missing `dict`/`list`/`Path` path globals.
+    - **`test_eav139_order3_build.py` (`SBatch.test_writes_stay_under_the_job_root`, lines 449–455):** Regex checks `> target` only (missing `>>`, `cp`, `tee`, `mkdir`) and accepts any relative path without verifying `cd`.
+    - **`test_eav139_order3_stage.py` (`test_hsi_and_tar_never_read_the_script_from_stdin`, lines 268–272):** Static text check only (`hsi` shim `cp -- ...` never reads stdin).
+    - **Fix:** Validate real remote command fragments (or run them against bash/filesystem in tempdirs for `canonical`/`deploy`/`cat`/`preflight`), fix `fetch_scenario` to use real `verify` rows and `products=<n>`, add non-regular tar member tests, pin span `last`+lengths in `TestDerivedDiffs`, test `guarded_runner()` + `"copy"`/`"call"` in `Build`, and recursively scan module globals in `Redirect`.
+
+---
+
+### G. Claims in `ORDER3-BINDING.md` vs code
+
+In addition to Findings 3, 4, 7, 10, and 11 (which directly reflect gaps against `ORDER3-BINDING.md` §§3–4):
+
+14. **[MINOR]** [ORDER3-BINDING.md:113-114](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/ORDER3-BINDING.md#L113-L114), [76](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/ORDER3-BINDING.md#L76), [164](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/ORDER3-BINDING.md#L164) vs [eav139_order3_connect.sh:349-350](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh#L349-L350), [eav139_order3_stage_connect.sh:71-78,114](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage_connect.sh#L71-L78), [eav139_order3_build.py:195](file:///Users/josephbailey/second-reads/o3-r1-agy/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py#L195) — Minor doc/code drift:
+    - `fetch` restricts `find` with `-maxdepth 4 -size -64M` (not mentioned in `ORDER3-BINDING.md:113-114`).
+    - `stage_connect.sh` drops `LOG` checks and sets `NEED=7200` (not verbatim template), while retaining `EAV139_EXEMPT_JOBS` validation despite having no `squeue` fence.
+    - `test_connect_order3.py` checks `cat >` and `mkdir -m 700` targets per call, not `git clone` or bash redirections (`ORDER3-BINDING.md:164`).
+    - `redirect()` (`eav139_order3_build.py:195`) allows any `/cvmfs/` path (leaving `gfr.DEFAULTS["cvmfs_flux"]` unredirected, though unused since `phi-t` is excluded).
+    - **Fix:** Align `ORDER3-BINDING.md` wording with those exact constraints/filters (and check `git clone` target in `test_connect_order3.py`).
+
+---
+
+NOT-READY — 1 BLOCKER, 6 MAJOR, 7 MINOR.

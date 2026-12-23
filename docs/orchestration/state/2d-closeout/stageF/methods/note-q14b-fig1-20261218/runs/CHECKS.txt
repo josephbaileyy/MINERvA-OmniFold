@@ -1,0 +1,17 @@
+# Q14b run 2026-12-18T17:07:48Z W=2b12b4e2125be13f8ab3e5deb6b7f28f6c983efd dirty=3
+env figure: python 3.11.18 matplotlib 3.10.8 numpy 2.4.6
+env pdfedit: python 3.11.18 pikepdf 9.4.2
+arm 0 rc=0 sha256 7977a8face36935bf30ceb0dcca0022e8ba07b53e1377428be062ed3150b473f
+arm 1 rc=0/0 sha256 a49b70b83b577b8983efe60bc078d0c997d208b63c00671be722c28155ae0a79 / a49b70b83b577b8983efe60bc078d0c997d208b63c00671be722c28155ae0a79
+figs/control_plots.pdf a49b70b83b577b8983efe60bc078d0c997d208b63c00671be722c28155ae0a79; installed a49b70b83b577b8983efe60bc078d0c997d208b63c00671be722c28155ae0a79
+  ok   arm 0 (round-12 producer) reproduces the installed 7977a8fa byte for byte
+  ok   arm 1 runs twice, byte-equal
+  ok   figs/control_plots.pdf = arm 1 = the installed figure
+  ok   the producer's other product (migration_resolution) is unchanged by the edit
+  ok   text layer: only the two y labels change, 'Events (POT-scaled)' -> 'Events / bin' (removed {(9.3, 'Events (POT-scaled)'): 2}, added {(9.3, 'Events / bin'): 2})
+  ok   page size unchanged (479.197 x 392.791 pt)
+  ok   dashed paths: arm 0 0, arm 1 5 (5 horizontal, one per ratio panel)
+  ok   producer: the y label and the dashed unity line, each once
+INFO smallest text sizes (pt in the PDF, printed x0.9766): 5.81 pt -> cap ~1.40 mm ['2', '3', '4', '5', '6'], 6.51 pt -> cap ~1.57 mm [' ∥', '3', 'T', 'avail']
+INFO ratio maxima vs the panels' fixed 0.77-1.30 range (pre-existing, unchanged by Q14b): pt 1.262, pz 1.463, eavail 1.291, q3 1.251, W 1.305
+RUN :: PASS

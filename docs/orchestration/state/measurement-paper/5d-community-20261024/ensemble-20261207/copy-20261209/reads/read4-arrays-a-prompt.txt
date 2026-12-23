@@ -1,0 +1,35 @@
+You are reviewing a code change before it runs on a production HPC system. This is a closure code review at high effort. Read the files in ./in/; the packet has no repository checkout. Do not run network commands. You may run python locally on the packet files.
+
+CONTEXT
+A copy tool copies one VERIFIED class of physics outputs from scratch storage to a project directory and then to tape. It runs in three phases, each an xfer-queue job:
+- `list`: ensemble_copy_list.py builds a TSV of every file to copy.
+- `copy`: ensemble_copy.py copies exactly the listed files and checks their digests.
+- `hpss`: ensemble_hpss.py and ensemble_hpss.sh archive the copy.
+A previous review (in/docs/.../copy-20261209/reads/read3-arrays-a-codex-school2-report.txt, at head 5880571d) reviewed the `layout: arrays-a` change and returned NOT GO-READY with 9 findings. The project's dispositions are in the README section "Read 3 ... dispositions" (in/docs/.../copy-20261209/README.md). The fixes are in in/delta-since-read3.diff. The new head is in/HEAD.txt; the full package at that head is under in/docs/.../copy-20261209/.
+
+THE FIXES, in summary:
+- The class row in copy-specs.json now pins `skip`, the exact top-level directory names not entered, and `context`, every other PW file by exact path at its sha256. ensemble_copy_list.py reads the row through --specs and requires it to agree with --layout, --stage and --root.
+- The PW must be write-locked: no write bit on the root or on any entry the census enters.
+- Attempts must have the shape <main|repeat>/task-N/<name>. An attempt may not be both accepted and rejected. The rejected-presence check counts only `rejected` rows.
+- context_sha opens with O_NOFOLLOW|O_NONBLOCK and checks the type, uid, nlink and census identity (ino, dev, size, mtime, ctime) before reading. After hashing it re-checks the identity on the descriptor and on the path, then compares the digest with the pin.
+- --out may not lie inside --root.
+- copy_spec.py matches row values with fullmatch, validates skip and context, and refuses both keys on a reruns row.
+- New tests: ArraysA (rewritten), ArraysARealPW (re-derives the 453 pins from the committed fetches), and JobArraysA (runs the job's list phase on an arrays-a fixture). The mutant A series was rewritten.
+
+The project director's rule is: "ONLY the declared exclusions are skipped. A planted stray file anywhere else under the PW must make the list refuse."
+
+REAL DATA in the packet:
+- in/production-PW-paths.tsv: the sizes and paths of the real PW files.
+- in/production-fetch-s.out.txt: the committed production fetch, with a MANIFEST section of sha256, size and path, and job logs.
+- in/verify-fetch-s.out.txt: the committed verification fetch, with the class-manifest.tsv, class-repeats.tsv and class-verify.json bodies.
+- in/verify-VDIR-paths.tsv and in/universes-class-manifest.tsv.
+- The class verifier and the guard: in/docs/.../class-verifier-20261209/ensemble_class_verify.py and in/docs/.../verify-arrays-20261211/verify_guard.py (see lock()).
+
+QUESTIONS (answer each with evidence: file:line and a concrete input):
+1. For each read-3 finding 1-9, is the disposition correct and complete? Say FIXED, PARTLY FIXED (what remains), or NOT FIXED, and whether any residual the README records is stated accurately.
+2. Do the 453 context pins and the two skip names in copy-specs.json exactly match the real data? That is, every PW file outside the 186 attempts (175 manifest + 11 repeats), at the fetch's digest, with the table at the producer's sha256sum line. Is any real file left unclassified?
+3. Did the fixes introduce new defects? Consider the write-lock requirement against what verify_guard.lock actually does on the real PW (which entries it leaves writable), symlinks, the skipped dirs, the row_of stage_root, the --specs read, and any argument or ordering change in build() or main(). Would the real list phase on the real PW pass?
+4. Name any mutant of the new code that would survive the test suite. Note: the uid check is stated as untested.
+5. Anything else that would make the list, copy or hpss phase fail, or copy the wrong set, on the real PW.
+
+OUTPUT: a numbered findings list. Give each finding a severity (BLOCKER / MAJOR / MINOR / NIT), a location, a concrete failure scenario and a suggested fix. End with exactly one line: VERDICT: GO-READY or VERDICT: NOT GO-READY.

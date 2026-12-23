@@ -6,7 +6,7 @@
 # PW is this phase's new directory, $CR/<class>/<mode>. It checks the deploy (the clone at M, porcelain empty, the bound
 # blobs) and reads the class's row of copy-specs.json (copy_spec.py), then runs one phase:
 #   list: ensemble_copy_list.py on the pscratch stage, against the class verifier's pinned report, to PW/list.tsv
-#         (numpy: see below);
+#         (numpy: see below); a `files` row (no class verifier) passes no receipts: its pinned files are the list;
 #   copy: ensemble_copy.py from the stage to $DEST_PARENT/<dest_name> on CFS, against $CR/<class>/list/list.tsv at the
 #         GO's sha; then COPY.SHA256SUMS and COPY-RECORD.json are copied back to PW (pscratch) at the digests the copy
 #         printed, so that the fetch and the next login never read CFS;
@@ -53,10 +53,12 @@ got=$(awk 'NF == 2 && $1 ~ /^[0-9a-f]+$/ && length($1) == 64 {print $2; next} {p
       | LC_ALL=C sort | tr '\n' ' ') || stop "reading bound.sha256"
 [ "$got" = "$(printf '%s\n' $BOUND_NAMES | LC_ALL=C sort | tr '\n' ' ')" ] || stop "bound.sha256 does not list exactly the 9 bound files"
 (cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
+SPECS_SHA=$(awk -v f="$HERE/copy-specs.json" '$2 == f {print $1}' "$PW/bound.sha256") || stop "reading the specs digest"
+[[ $SPECS_SHA =~ ^[0-9a-f]{64}$ ]] || stop "no bound digest for copy-specs.json"
 [ -x "$PY" ] || stop "no $PY"
 spec=$("$PY" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "${CR%/*}") || stop "the class row (copy_spec.py)"
-S_stage=; S_root=; S_manifest=; S_manifest_sha256=; S_report=; S_report_sha256=; S_repeats=; S_repeats_sha256=
-S_dest_name=; S_cap_bytes=; S_hpss_dir=; S_archive_name=
+S_layout=; S_stage=; S_root=; S_manifest=; S_manifest_sha256=; S_report=; S_report_sha256=; S_repeats=; S_repeats_sha256=
+S_dest_name=; S_cap_bytes=; S_hpss_dir=; S_archive_name=; S_files_list_sha256=
 while IFS= read -r line; do
   [[ $line =~ ^S_[a-z0-9_]+=[A-Za-z0-9._/:+-]*$ ]] || stop "an unsafe spec line: $line"
   eval "$line"
@@ -64,6 +66,38 @@ done <<< "$spec"
 echo "$spec"
 pin() { awk -v f="$HERE/$1" '$2 == f {print $1}' "$PW/bound.sha256"; }
 out=$PW/$MODE
+# child CMD...: run CMD with stderr to a NEW $out.err and stdout teed to a NEW $out.out (both under noclobber); $last is
+# the child's last stdout line taken from its OWN stream, never the log reopened by path after it exits (s7.3 read 3,
+# BLOCKER: a replaced or appended log cannot supply the verdict line); $rc is the child's status (pipefail)
+child() {
+  exec 3> "$out.out" || stop "cannot create a new $out.out"     # a planted log STOPs (rc 2) before the phase runs
+  last=$(set -o pipefail; "$@" 2> "$out.err" | tee /dev/fd/3 | tail -n 1)
+  rc=$?
+  # the log must still be the file created on fd 3, and end in the child's own last line: a replaced or appended log
+  # STOPS (read 3, BLOCKER; the director's STOP-test rule). Opened O_NOFOLLOW and held to fd 3's identity first.
+  "$PY" -I -S -c '
+import os, stat, sys
+path, last = sys.argv[1], sys.argv[2]
+a = os.fstat(3)
+try:
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+except OSError as e:
+    sys.exit("the phase log %s: %s" % (path, e))
+b = os.fstat(fd)
+if not stat.S_ISREG(b.st_mode) or (a.st_ino, a.st_dev) != (b.st_ino, b.st_dev):
+    sys.exit("the phase log %s was replaced" % path)
+data = b""
+while True:
+    c = os.read(fd, 1 << 16)
+    if not c:
+        break
+    data += c
+body = data[:-1] if data.endswith(b"\n") else data   # as tail -n 1 then $(...): LF lines, bytes, NULs dropped
+if body.rsplit(b"\n", 1)[-1].replace(b"\0", b"") != os.fsencode(last):    # read 4: bytes, never decoded text
+    sys.exit("the phase log %s does not end in the line its phase printed" % path)
+' "$out.out" "$last" || stop "the phase log check failed (read 3, BLOCKER)"
+  exec 3>&-
+}
 case "$MODE" in
   list)
     # the list builder imports the class verifier, which needs numpy: this python runs WITHOUT -S (its own
@@ -72,33 +106,40 @@ case "$MODE" in
     echo "numpy $npv"
     rep=()
     [ -n "$S_repeats" ] && rep=(--repeats "$S_repeats" --expect-repeats-sha256 "$S_repeats_sha256")
-    "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --stage "$S_stage" --root "$S_root" \
-      --manifest "$S_manifest" --expect-manifest-sha256 "$S_manifest_sha256" --report "$S_report" \
-      --expect-report-sha256 "$S_report_sha256" ${rep[@]+"${rep[@]}"} --out "$PW/list.tsv" > "$out.out" 2> "$out.err"
-    rc=$?
-    [ -f "$PW/list.tsv" ] && sha256sum "$PW/list.tsv" ;;
+    rec=(--manifest "$S_manifest" --expect-manifest-sha256 "$S_manifest_sha256" --report "$S_report" \
+         --expect-report-sha256 "$S_report_sha256")
+    [ "$S_layout" = files ] && rec=()      # a files row pins its files, not a class verifier's receipts
+    child "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --layout "$S_layout" --specs "$W/$HERE/copy-specs.json" --expect-specs-sha256 "$SPECS_SHA" --stage-root "${CR%/*}" --stage "$S_stage" --root "$S_root" \
+      ${rec[@]+"${rec[@]}"} ${rep[@]+"${rep[@]}"} --out "$PW/list.tsv"
+    # the list's digest is the one ensemble_copy_list.py printed for the bytes it wrote (read 2, MAJOR): never
+    # PW/list.tsv hashed by path; the line itself comes from the lister's own stdout (read 3, BLOCKER)
+    lastl=$last
+    if [ "$rc" -eq 0 ]; then
+      [[ $lastl =~ ^ENS-COPY-LIST\ (.+)\ rows=[0-9]+\ sha256=([0-9a-f]{64})$ ]] && [ "${BASH_REMATCH[1]}" = "$PW/list.tsv" ] \
+        || stop "list rc 0 without its ENS-COPY-LIST line for $PW/list.tsv"
+      echo "${BASH_REMATCH[2]}  $PW/list.tsv"
+    fi ;;
   copy)
     L=$CR/$C/list/list.tsv
     pdir "$CR/$C/list"; pfile "$L"
-    s=$(sha256sum < "$L") || stop "cannot hash $L"
-    [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO's $LSHA"
-    # one mkdir (never -p) when absent; ensemble_copy.py then lstats it and requires it to be its own realpath
-    if [ ! -e "$DEST_PARENT" ] && [ ! -L "$DEST_PARENT" ]; then mkdir "$DEST_PARENT" || stop "mkdir $DEST_PARENT"; fi
-    "$PY" -I -B -S "$W/$HERE/ensemble_copy.py" --stage "$S_stage" --list "$L" --expect-list-sha256 "$LSHA" \
-      --dest-parent "$DEST_PARENT" --dest-name "$S_dest_name" --cap-bytes "$S_cap_bytes" > "$out.out" 2> "$out.err"
-    rc=$?
-    last=$(tail -n 1 "$out.out")
+    # the list's sha256 is checked by ensemble_copy.py (--expect-list-sha256 "$LSHA"), on the bytes it read through the
+    # list directory's descriptor; the shell no longer re-reads it by path first (s7.3 read 1, BLOCKER 4)
+    # a files row's list is the row's canonical list: no other list may be copied, whatever the GO names (read 1 M1)
+    [ "$S_layout" != files ] || [ "$LSHA" = "$S_files_list_sha256" ] \
+      || stop "the GO's list $LSHA is not the files row's canonical list $S_files_list_sha256"
+    # ensemble_copy.py makes DEST_PARENT when absent (one mkdir, never -p, through its parent's descriptor), then lstats
+    # it and requires it to be its own realpath: no shell mkdir resolves its ancestors by path (read 1, BLOCKER 2)
+    child "$PY" -I -B -S "$W/$HERE/ensemble_copy.py" --stage "$S_stage" --list "$L" --expect-list-sha256 "$LSHA" \
+      --dest-parent "$DEST_PARENT" --dest-name "$S_dest_name" --cap-bytes "$S_cap_bytes" --record-dir "$PW"
     echo "copy rc=$rc: $last"
     if [ "$rc" -eq 0 ]; then
-      [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=([0-9a-f]{64})\  ]] || stop "copy rc 0 without a DONE line"
-      want=${BASH_REMATCH[1]}
-      D=$DEST_PARENT/$S_dest_name
-      for x in COPY.SHA256SUMS COPY-RECORD.json; do pfile "$D/$x"; done
-      cat -- "$D/COPY.SHA256SUMS" > "$PW/COPY.SHA256SUMS" && cat -- "$D/COPY-RECORD.json" > "$PW/COPY-RECORD.json" \
-        || stop "copying the record files back to PW"
-      s=$(sha256sum < "$PW/COPY.SHA256SUMS") || stop "cannot hash PW/COPY.SHA256SUMS"
-      [ "${s%% *}" = "$want" ] || stop "PW/COPY.SHA256SUMS is ${s%% *}, not the DONE line's $want"
-      sha256sum "$PW/COPY.SHA256SUMS" "$PW/COPY-RECORD.json"
+      # the WHOLE canonical line, from the copy's own stdout (read 3, BLOCKER): no trailing junk, no repeated field
+      [[ $last =~ ^ENS-COPY\ DONE\ files=[0-9]+\ bytes=[0-9]+\ sums_sha256=([0-9a-f]{64})\ record_sha256=([0-9a-f]{64})\ atime_moved=[0-9]+$ ]] \
+        || stop "copy rc 0 without a canonical DONE line"
+      # ensemble_copy.py wrote both records into PW (--record-dir) and re-hashed them there through its keyed
+      # descriptor (read 2, B2): the job prints those digests and reads neither record by path
+      echo "${BASH_REMATCH[1]}  $PW/COPY.SHA256SUMS"
+      echo "${BASH_REMATCH[2]}  $PW/COPY-RECORD.json"
     fi ;;
   hpss)
     L=$CR/$C/list/list.tsv

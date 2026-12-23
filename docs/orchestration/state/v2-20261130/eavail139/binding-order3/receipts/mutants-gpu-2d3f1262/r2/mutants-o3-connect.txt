@@ -1,0 +1,8 @@
+control test_connect_order3.py: rc=0 tests=83 not_ok=[]
+jobc:QOS_ANY: killed (test_wrong_qos_or_state FAIL)
+jobc:ACCOUNT_ANY: killed (test_wrong_qos_or_state FAIL)
+jobc:GPU_HALF_OFF: killed (test_gpu_gate_refuses_before_sbatch FAIL)
+jobc:GPU_ROW_CPU: killed (test_gpu_gate_passes_and_prints_the_balance FAIL (+1 more))
+jobc:GPU_BINDS_OFF: killed (test_gpu_gate_checks_the_job_scripts_binding FAIL)
+jobc:GPU_GATE_RC: killed (test_gpu_gate_refuses_before_sbatch FAIL)
+mutants: 6/6 killed; clone clean after: True

@@ -1,0 +1,3 @@
+gates passed: launcher 843fc5bd144d98e939658e544340c6ae15cb3844d38479421ab4a7e5809bfbfa, mode fetch, script e3581eaceff8c6f580776685008caf1e7d15c4e3ca92a5f860213c517d2a14c0, token ACK-COV2D-ARRAYSADBGFETCH-20261211T024734Z, AC, cert 47251s
+check-only: no connect made
+rc=0

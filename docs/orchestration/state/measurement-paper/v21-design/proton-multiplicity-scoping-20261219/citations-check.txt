@@ -1,0 +1,24 @@
+OK   nd-unfolding/pet/improvement_campaign/confirm/CONFIRM_RESULTS.md:56
+OK   nd-unfolding/pet/improvement_campaign/confirm/CONFIRM_RESULTS.md:95
+OK   nd-unfolding/pet/improvement_campaign/confirm/CONFIRM_RESULTS.md:97
+OK   nd-unfolding/pet/improvement_campaign/confirm/CONFIRM_RESULTS.md:80
+OK   nd-unfolding/pet/final_design/DIAGNOSTICS-20260925.md:60
+OK   nd-unfolding/pet/final_design/REPORT-20260926.md:45
+OK   nd-unfolding/pet/final_design/REPORT-20260926.md:109
+OK   nd-unfolding/pet/final_design/PROTOCOL-20260925.md:90
+OK   nd-unfolding/pet/final_design/DECISION_RECORD-pet-final-design.md:49
+OK   nd-unfolding/pet/final_design/DECISION_RECORD-pet-final-design.md:48
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:64
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:114
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:169
+OK   docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:176
+OK   nd-unfolding/rdx/runEventLoopOmniFold-truthx.patch:9
+OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:15435
+OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:17725
+OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1B.json:19745
+OK   3d-unfolding/genie/gen_to_xsec5d.py:95
+OK   3d-unfolding/genie/nuwro_to_flat_5d.C:67
+OK   3d-unfolding/genie/gibuu_to_xsec3d.py:15
+OK   docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:554
+OK   docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:542
+CITATIONS 23/23 hold at 0864ad295f3a755730d767b364b4c463b09bf7c0

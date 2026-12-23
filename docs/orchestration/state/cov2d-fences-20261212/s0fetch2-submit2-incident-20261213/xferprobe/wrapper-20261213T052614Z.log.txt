@@ -1,0 +1,21 @@
+lock block written 2026-12-13T05:26:14Z: /Users/josephbailey/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-XFERPROBE-20261213T052614Z-94084
+  lane=cov2d-status
+  issued_utc=2026-12-13T05:26:14Z
+  launch_by_utc=2026-12-13T06:26:14Z
+  reserve=cpu=0 gpu=0 pscratch=0 cfs=0
+  fence=1db00bf11c3528fc779ce24c6a103ee3018dfc423f2c90a7e7b522b718337422
+  families=-
+busy marker: absent
+registry pairs: none
+local start 2026-12-13T05:26:14Z
+guard host=login02 utc=2026-12-13T05:26:20Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=none
+sacct -X -n -P -u josephrb -S 2026-11-28T21:26:20 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 110
+sacct exempt rows: 0
+sacct rows from the -j query only: 0
+resource cpu=26.5 gpu=15550.6 pscratch_gib=2345.0 cfs_gib=8208.0 cfs_quota_gib=102400.0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-13T05:26:21Z
+sum cpu=0.00 gpu=0.00 pscratch=0.00 cfs=0.00 (held 0, registry 0) vs balance cpu=26.5 gpu=15550.6 pscratch=2345.0 cfs=8208.0
+WINDOW HELD: token ACK-COV2D-XFERPROBE-20261213T052614Z lane cov2d-status launch_by 2026-12-13T06:26:20Z reserve 'cpu=0 gpu=0 pscratch=0 cfs=0' fence 1db00bf11c3528fc779ce24c6a103ee3018dfc423f2c90a7e7b522b718337422; release at END: cov2d-window-release.sh ACK-COV2D-XFERPROBE-20261213T052614Z

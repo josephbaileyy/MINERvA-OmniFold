@@ -1,0 +1,42 @@
+HIGH delta read 4 of the F0 launch package: the read-3 fixes of step 4 at
+c897a5d5bc7234f3148f622d291eb6957de33674. HIGH floor (a crit-path launch read).
+
+Route: P01, hub/outside_read.sh, under DIR-RULING-P01-OMIT-MARKED-20261215 (the same method as read 3). Ops was told
+before the start (02:4xZ).
+
+Packet: /home/agent/lr-runs/read-f0step4-c897a5d5/pkt, a `git archive c897a5d5` of 24 files:
+- read 3's 16 package files;
+- read 3's report.txt and DISPOSITIONS.md;
+- the receipts DISPOSITIONS cites: gpu-timing-20261023/{REPORT.md,RUN.md,tools/sbatch_timing_packed.sh},
+  RECEIPT-20260822-quarantine-member-k000000-stale-replicas.json, lateral-redump-20261209/run-20261210T033045Z/s.out,
+  and copy-20261209/runs/universes-hpss/universes-hpss-submit-20261211T184855Z/s.out.
+Plus `git diff c4d0a6d6 c897a5d5` of gates/ and launch/, and PROMPT.md.
+14 lines that tripped the P01 filter were each replaced by one `[line omitted: <kind>]` line, indent and diff marker
+kept, nothing else changed. omissions.txt records file:line, kind and the sha256 of the original line, never its text.
+The cited receipts had no hits.
+packet-manifest.txt is the filter's manifest of that packet (sha256 82144013e2ff5213e7f2a53a8023f0ed220fb94f7d96074958a736d5a3c68cac).
+No repo copy.
+
+Prompt: PROMPT.txt (the packet's PROMPT.md, sha256 6680efc7c20918c6354180a426a677ee69688246c8b25388fa4232f5529c0f2d).
+The reader read it from its cwd; outside_read.sh gives the reader stdin /dev/null.
+
+THE READ:
+- Start 2026-12-16T02:49:28Z. Account codex-school (CODEX_HOME=/home/agent/.codex-school, codex-cli 0.177.3, host
+  omni-fleet), model gpt-6.2-sol, effort high.
+- argv: CODEX_HOME=/home/agent/.codex-school bash ~/director-tools/hub/outside_read.sh <pkt> <rec> -- codex exec
+  -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C <pkt> --skip-git-repo-check
+  -o <a1>/last.md "Read PROMPT.md in the current directory and carry out the review it describes. Your final message is
+  the full report."
+- p01-filter.txt: "P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f
+  packet_manifest_sha256=82144013…".
+- rc=0, end 2026-12-16T02:53:09Z.
+- Report: report.txt (last.md verbatim), 18115 bytes, sha256
+  c1dacc0bd1faa71ff3d203957bb167c3b84ecc59cb054c5fad40c91b7c4286ff.
+- codex.err header: model gpt-6.2-sol, sandbox read-only, reasoning effort high, approval on-request. The saved thread
+  setting won over -c approval_policy=never, as in read 3; the sandbox was read-only either way. Session id
+  01a27cc1-5ba1-76a3-89dc-894f37d793ad. No limit or credit error in its tail. codex.err sha256
+  ef0bf92cf49d16e0e1f9f33df5b6447713a378699c5399ee42ce98b002887c4f (not committed).
+
+VERDICT (the report's last line): NO SIGN-OFF, with 4 BLOCKER, 4 MAJOR and 4 MINOR findings. The reader says the
+login pin and the protected-lane accounting predicate need the omitted bytes. No finding rests on an omitted line.
+Dispositions: DISPOSITIONS.md.

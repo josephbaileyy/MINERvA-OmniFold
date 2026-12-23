@@ -1,0 +1,21 @@
+You are the fifth-round (follow-up) reader of a launch package for a read-only NERSC Slurm job: the "release" phase
+of EAVAIL139 binding 2 (per WITHHELD band Muon_Energy_MINOS_0 and _1: verify the CFS lateral, step 9 check at 139.57
+MeV on prod's kept v2, then eavail139_release_ratio.py; exit 3 = STOP).
+
+Everything is in the current directory, a git archive at the head named in run.txt (no .git). Read-only: do not
+modify any file. Your round-4 report is docs/orchestration/state/v2-20261130/eavail139/binding2/reads/
+release-read-4/report.txt. FIXES-bf27ca02-to-head.diff is the binding directory's diff since the head you read.
+The director has ACCEPTED your conda-activation MAJOR as a residual (see the diff's change to EAVAIL139-BINDING-2.md
+section 10.12.1); do not re-raise it. This round is scoped to the code changed since round 4.
+
+Questions:
+A. --pilot-out: fill_connect_b2.pilot_par now requires [A-Za-z0-9._/-]+ before any other check. Is there any other
+   value filled into the connect's shell source that is not restricted the same way?
+B. release_cfg_ok: the comparison is canonical JSON per key. Does any edit to a release config (added, removed or
+   changed key at any depth, a JSON null, a type change such as 0 for false or 1.0 for 1) still pass?
+C. release_cfg: it refuses untracked closure code and records. Is there any other file it reads that is not tracked
+   or not checked?
+D. Regressions in the changed code; anything else that would stop this job from being submitted.
+
+Output: first line "VERDICT: GO / GO WITH NITS / REVISE". Then findings labelled BLOCKER/MAJOR/MINOR/NIT with
+file:line and the concrete input. Say what you could not check.

@@ -1,0 +1,1 @@
+95d058ac5a85bf8225d02dd52daed353cc50f541e84a26e9ac3ac204d02ecbaf  /tmp/claude-1000/s/838737877819/scratchpad/hk135/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cresp-hook-20261222/hook_remote.sh (sent as its verified snapshot)

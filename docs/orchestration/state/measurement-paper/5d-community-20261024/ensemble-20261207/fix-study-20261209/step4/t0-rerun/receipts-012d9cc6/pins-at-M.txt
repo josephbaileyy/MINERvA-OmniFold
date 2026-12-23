@@ -1,0 +1,43 @@
+# sha256 at M=012d9cc6554d6af69a49a1ec621746a7c1932c31 (git archive of M into a scratch dir; omni-fleet, 2026-12-14)
+ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
+7d31a1f9d53dfcf246cc96a54fc87cc9e9c9e25131488a847633d20a0e4b4af9  nd-unfolding/sbatch_fs4_t0.sh
+3e2d33e3bd07d6bca62af48ddd7000c883fd15f83a5d43f2ba9a0d5e889fd601  nd-unfolding/fs4_t0_entry.py
+a1b4c60bf7c790deeaabbf859ab37273858bacf7c6944bbbb82661c28d684a6a  nd-unfolding/fs4_t0_queue.py
+7654d48485ad9c22cd373827a5ed8cec5bec2446d89d6990624385cb4c644b28  nd-unfolding/fs4_t0_queue.sha256
+6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  nd-unfolding/fs4_manifest.py
+5fba18cc764d95d1f61a5847d67f66465bd84ad9e7565f07d94711b1a0c23898  nd-unfolding/fs4_readout.py
+8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df  nd-unfolding/sbatch_fd_stab.sh
+03b85a6fb5d9ee97cb4e489ee69186f208a4d7d8c261b40dd9d64e4e41b81415  nd-unfolding/estimator_stability_probe.py
+bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  nd-unfolding/s5e_candidate.py
+c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1  nd-unfolding/s5n_pseudo.py
+789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  nd-unfolding/s5p_nullexp.py
+7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  nd-unfolding/s5p_numerics.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  nd-unfolding/s5c_unfold.py
+827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json
+
+# byte compare, #2011 merge 12e811f26 vs M:
+same     setup_salloc_env.sh
+same     nd-unfolding/sbatch_fs4_t0.sh
+same     nd-unfolding/fs4_t0_entry.py
+same     nd-unfolding/fs4_t0_queue.py
+same     nd-unfolding/fs4_t0_queue.sha256
+same     nd-unfolding/fs4_manifest.py
+same     nd-unfolding/sbatch_fd_stab.sh
+same     nd-unfolding/s5e_candidate.py
+same     nd-unfolding/s5p_nullexp.py
+same     nd-unfolding/s5p_numerics.py
+CHANGED  nd-unfolding/fs4_readout.py
+CHANGED  nd-unfolding/estimator_stability_probe.py
+CHANGED  nd-unfolding/s5c_unfold.py
+CHANGED  nd-unfolding/s5n_pseudo.py
+CHANGED  nd-unfolding/s5c_pseudo.py
+
+# commits on the T0 path 12e811f26..M:
+6347f8b95 2026-12-12 Merge pull request #2119 from josephbaileyy/lane/stab-stop-race-20261212
+53851c9ad 2026-12-11 [fix] FD-STAB gate: write log/STOP once, whole (the concurrent-gate STOP race)
+dd950dcfc 2026-12-11 [fix] KNOWN_ISSUES 113: read 3 dispositions (wrapper as ownership token, loaded replica stays marked)
+0089b761f 2026-12-11 [fix] KNOWN_ISSUES 113: read 2 dispositions (per-module swap, rollback on entry, load keeps the key)
+cdc3076ba 2026-12-11 [fix] KNOWN_ISSUES 113: read 1 dispositions (shared registry, counted swap, permute, strict identity test)
+94285096c 2026-12-11 [fix] KNOWN_ISSUES 113 restructure (b2, director ruling 2026-12-12): s5e_trace byte-frozen, swap + identity detector
+3c784efc1 2026-12-11 [fix] KNOWN_ISSUES 113: an MC-bootstrap replica's completeness is the central value's
+63612ee7d 2026-12-11 [fix] fs4_readout: an opened file without a digest is in neither relocation map

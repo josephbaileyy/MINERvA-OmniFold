@@ -39,7 +39,18 @@ st=$(git --no-optional-locks -C "$D" status --porcelain) || st="(git status fail
 [ ! -e "$OUT" ] && [ ! -L "$OUT" ] || fail "the root $OUT exists"
 idx=$(sha256sum "$IDX" 2>/dev/null | cut -d' ' -f1)
 [ "$idx" = "$IDX_SHA256" ] || fail "the reference INDEX $IDX is not at $IDX_SHA256 (got '$idx')"
-source "$D/setup_salloc_env.sh" > /dev/null 2>&1 || fail "setup_salloc_env.sh failed"
+# set -u is off for the source only: setup_salloc_env.sh reads variables a job submitted under env -i may not have
+# (its line 23 reads SCRATCH; its conda hook and sub-setups are not written for set -u), and under set -u a
+# non-interactive bash exits at the first one (exit 1), before this line's fail() could report. Job 62964340 left an
+# empty .out (the source's stderr was discarded), so first the same source under set -u, in a subshell that changes
+# nothing here, its rc and stderr written to the .out as the evidence; then the real source, its stderr kept.
+chk=$( ( set -u; source "$D/setup_salloc_env.sh" ) 2>&1 > /dev/null ); chk_rc=$?
+echo "[fs4p] set -u source check: rc=$chk_rc" >&2
+[ -z "$chk" ] || printf '%s\n' "$chk" | sed 's/^/[fs4p] set -u source check: /' >&2
+set +u
+source "$D/setup_salloc_env.sh" > /dev/null || fail "setup_salloc_env.sh failed"
+set -u
+echo "[fs4p] setup sourced" >&2
 cd "$D/nd-unfolding" || fail "no nd-unfolding in the deploy"
 RATIO="$D/$(python3 -c 'import sys; sys.path.insert(0, "."); import rounding_mechanism_probe as r; print(r.STABILITY["ratio"])')" \
     || fail "the stability ratio path"

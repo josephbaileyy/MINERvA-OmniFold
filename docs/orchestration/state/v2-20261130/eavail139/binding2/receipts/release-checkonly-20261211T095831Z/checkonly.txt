@@ -1,0 +1,4 @@
+local gates passed: phase release, 20 binding files at their shas, M bd53e32ba3f2936c1d22d1b1588bac7df3a3fe2d, ack ACK-COV2D-EAV139B2REL-20261211T095727Z, GO DIR-GO-EAV139-B2-RELEASE-20261211
+power: AC
+cert: 65395 s left
+check-only: every local gate passed; no connect made

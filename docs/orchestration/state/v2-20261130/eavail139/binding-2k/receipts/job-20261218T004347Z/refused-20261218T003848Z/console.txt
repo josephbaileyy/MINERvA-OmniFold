@@ -1,0 +1,4 @@
+local gates passed: 2k prep job, 11 pinned files at their shas, M e32cf89482d329f2fa68a6f8e29467e007615cc5, ack ACK-COV2D-2KPREP-20261218T003829Z, GO DIR-GO-2K-PREP-JOB-20261218
+power: fleet omni-fleet
+cert: 33505 s left
+REFUSED: the fence: unlogged eav139_ jobs: [['63387900', 'eav139_potread', 'COMPLETED']]

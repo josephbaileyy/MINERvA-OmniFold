@@ -1,9 +1,9 @@
-# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.6, 2026-12-09)
+# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.8, 2026-12-16)
 
 **By** `ibu-chi-squared-issue` (Claude Opus 5.5), under the director's assignment of 2026-12-07 (step A: paper only)
 and its additions and rulings of the same evening. The directions are quoted verbatim in `DIRECTIONS-20261207.txt`.
 
-**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.6, a wording revision with one erratum (§7 item 3).** Revision 2 answered second read 1
+**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.8: revision 4.7's wording revision with two errata (§7 items 2 and 3), plus the director's ruling on the rebind manifest (§0.1, DIR-RULING-INPUTS-139-REBIND-20261216).** Revision 2 answered second read 1
 (`read-1/report.txt`, NOT READY, eight blocking findings) under the director's rulings. Revision 3 answered second
 read 2 (`read-2/agy/report.txt`, agy gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). Revision 4 answers second read 3
 (`read-3/codex/report.txt`, codex-school gpt-6.2-sol, NOT READY, seven blocking findings and one non-blocking), and
@@ -73,6 +73,15 @@ as a revision. So nothing below is wired to either definition.
   139 tables never mix. C-ROW refuses a column whose `definition`, `input_npz_sha256` or `table_sha256` is not that of
   the table it is read against, even when the entries are equal (second read 3, finding 4; the data wrapper at
   `a3626e38`).
+  - **The rebind manifest** (DIR-RULING-INPUTS-139-REBIND-20261216, revision 4.8). The 10 laterals139 members and
+    the 33 periods139 members read `inputs-139-rebind-20261216/inputs-139-rebind.json`, built by command
+    (`make_inputs_139_rebind.py`) from committed receipts only; periods139's one C-ANCHOR, `5b_ALL`, is a C-BIND on
+    U-B lane 0's own inputs and reads no input manifest. The manifest holds the ten laterals' and three run periods'
+    patched v2 npz, each paired with its background rebound by the laterals139 stage-1 job. `inputs-139.json` stays
+    byte-identical, and a test fails if it changes. Each class table pins the manifest's sha256, and every entry names
+    a committed receipt holding its digest. The array driver re-checks both before any job: the manifest's entries
+    against the stage-1 table and their receipts, and each member's inputs against its entry pair (a test fails if
+    either check is missing).
 - **The validation runs on `DEF=135`.** That covers the pilot (§6), the writer validation and every C-BIND / C-RERUN.
   Only there does a saved reference exist to reproduce exactly.
 - **Production runs on BOTH definitions** (Joseph, relayed by the director on 2026-12-07). Version 2 PUBLISHES on
@@ -665,6 +674,9 @@ same class AND role. `pvl_unfold` serves two classes, so the final pilot adds tw
   `m1-float64`, `m5`, `m6`, `m7`. Wave 3 is `m7b`, `m7g`. Limitation-resolver re-derives the wall for three waves
   against the 1.5 h limit from the measured wave times.
 - C-COMPLETE runs on the final pilot's roster, members 7b and 7g included.
+- DIR-RULING-F0-ROLE-1220 (2026-12-20): C-SAMECODE is per (writer, role). Member 5 validates `s5p_nullexp` in role null (F0
+  rows 5–6). F0 row 4 runs `s5p_nullexp` in role expectation (`--expectation`), so the re-validation adds m4e,
+  `f4_genie_cv_half_s970000` (`SHA256SUMS.f0b:8466`), in that role.
 
 **What follows the first pilot's failure** (the director, 2026-12-09). Jobs `62899491` and `62899492` ran no member:
 the data wrapper's read guard refused a plain read of its own deploy under `/pscratch` (receipts:
@@ -702,7 +714,16 @@ float64.
 
 1. **The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with rates re-derived from it.
 2. **Verification:** a second reader re-derives the 16 cells and the published-grid projection from the stored columns
-   and the side files, by its own code.
+   and the side files, by its own code. This applies to the (A) classes, which store a column. A (B) class stores no
+   column. For each (B) member the second reader re-derives the 16 cells, and the fine-cell sums, from the side file
+   and the product. It reports the writer's own capture-time C-UNION (b) verdict as attested by the writer, not
+   re-derived. That verdict is read from the member's committed done marker and run record and bound to the same
+   product and side file digests and the same `product_identity_sha256`. Its record marks the member `side-only`.
+   (Erratum, revision 4.7, the director's ruling of 2026-12-11. Revision 4.6 asked for the projection of every member.
+   A (B) member's projection cannot be re-derived from its stored files: a mass moved between the two pT slivers of
+   one fine cell changes two published bins and leaves the product and the side file's fine-cell sums unchanged. Only
+   the captured rows, which are not stored, can see it. Read 1 of `second-reader-20261211/`, BLOCK. Storing the (B)
+   rows, or re-running a sample of captures, was not bought.)
 3. **The copy:** to CFS, through a cov2d-reviewed copy tool on a dtn or compute node (the director's ruling,
    2026-12-09, option (c); ens-build builds the tool),
    never a login × CFS read. Then to HPSS by streamed `tar | hsi put`, with a manifest and a retrieval check.

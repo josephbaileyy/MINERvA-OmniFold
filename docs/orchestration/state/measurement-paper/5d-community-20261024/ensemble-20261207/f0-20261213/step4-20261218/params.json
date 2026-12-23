@@ -1,0 +1,9 @@
+{
+ "need_kib": 10485760,
+ "pack": 2,
+ "pool": "gpu",
+ "schema": "f0-step4-params/2",
+ "smoke_verdict": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/step4-20261218/packsmoke-verdict.json",
+ "smoke_verdict_sha256": "5d9ab19d65e80bc8fa4c9b5503863cd47735640853398ee9a222b1c487f5762e",
+ "time_limit": "00:30:00"
+}

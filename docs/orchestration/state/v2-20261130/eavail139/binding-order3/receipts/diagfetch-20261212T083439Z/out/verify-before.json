@@ -1,0 +1,990 @@
+{
+ "tag": "before",
+ "n": 123,
+ "bad": [],
+ "rows": [
+  {
+   "role": "GENIE CV gst",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_cv_ALL.gst.root",
+   "want": "bafb698ceae7dc1a41b7bf1105dce5d2e073373f529573584b01dd7dff081a35",
+   "got": "bafb698ceae7dc1a41b7bf1105dce5d2e073373f529573584b01dd7dff081a35"
+  },
+  {
+   "role": "GENIE MEC gst",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_mec_ALL.gst.root",
+   "want": "61463c871812c64ea710aa905da506556d1582e673aad7fb9d99e06295df2f74",
+   "got": "61463c871812c64ea710aa905da506556d1582e673aad7fb9d99e06295df2f74"
+  },
+  {
+   "role": "GENIE sigma graphs",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+   "want": "d795d6e09a6de1afaa3ac11fcd7c94b90ec4fb60143c0b31d11caaff0f44d84b",
+   "got": "d795d6e09a6de1afaa3ac11fcd7c94b90ec4fb60143c0b31d11caaff0f44d84b"
+  },
+  {
+   "role": "GENIE flux",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+   "want": "91b5b899e4677be7ef8920718a4441dedc8b96c980dd512a596c7229cb30ed10",
+   "got": "91b5b899e4677be7ef8920718a4441dedc8b96c980dd512a596c7229cb30ed10"
+  },
+  {
+   "role": "NuWro flux",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root",
+   "want": "1d016921fcaec190aa70f90199059761dd769bb70252534f69d603d054535e4f",
+   "got": "1d016921fcaec190aa70f90199059761dd769bb70252534f69d603d054535e4f"
+  },
+  {
+   "role": "NuWro raw p1",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_p1.root",
+   "want": "4707a56f8ed3fb33d2e1889ede13a531504dbbe3608f88dc80a22b20ae868151",
+   "got": "4707a56f8ed3fb33d2e1889ede13a531504dbbe3608f88dc80a22b20ae868151"
+  },
+  {
+   "role": "NuWro raw p2",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_p2.root",
+   "want": "191a1d3e580013a7113e5af2bda267a27b1339cd9f752d9f26febbfdbded4133",
+   "got": "191a1d3e580013a7113e5af2bda267a27b1339cd9f752d9f26febbfdbded4133"
+  },
+  {
+   "role": "NuWro raw p3",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3/nuwro_p3.root",
+   "want": "d99e1c91ed3680fe7f94ac7d26e9d56042a9fc2ade921aa502c763e620393fb1",
+   "got": "d99e1c91ed3680fe7f94ac7d26e9d56042a9fc2ade921aa502c763e620393fb1"
+  },
+  {
+   "role": "NuWro raw p4",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4/nuwro_p4.root",
+   "want": "80d1cc7bdd9fd7cb667de53cf328ca490d028c5435aecc4797dabe91171cafe0",
+   "got": "80d1cc7bdd9fd7cb667de53cf328ca490d028c5435aecc4797dabe91171cafe0"
+  },
+  {
+   "role": "NuWro raw p5",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5/nuwro_p5.root",
+   "want": "b4f55d30e7dcdedc3bf8f1c0135b208179687b0e311ddf2931e71f7592ee864e",
+   "got": "b4f55d30e7dcdedc3bf8f1c0135b208179687b0e311ddf2931e71f7592ee864e"
+  },
+  {
+   "role": "NuWro raw p6",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6/nuwro_p6.root",
+   "want": "51ed4e118a9181a94c4be12bf10a7f13ec3798d94d751afc24dee4c8e44594c7",
+   "got": "51ed4e118a9181a94c4be12bf10a7f13ec3798d94d751afc24dee4c8e44594c7"
+  },
+  {
+   "role": "NuWro raw p7",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7/nuwro_p7.root",
+   "want": "7f6df22e458b5c4c5feb298382c778c539d78982ff846fe3eabd2db96de9a20d",
+   "got": "7f6df22e458b5c4c5feb298382c778c539d78982ff846fe3eabd2db96de9a20d"
+  },
+  {
+   "role": "NuWro raw p8",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_p8.root",
+   "want": "f9636ed099fee57fb1175f099f13b2a8e42822b3d60854933bbed6b39e020298",
+   "got": "f9636ed099fee57fb1175f099f13b2a8e42822b3d60854933bbed6b39e020298"
+  },
+  {
+   "role": "NuWro parity reference p1",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_flat.root",
+   "want": "2fd32c275b0fad7074f96485d65868b4ce110736b58100e0cc0a20fb9e08ec9d",
+   "got": "2fd32c275b0fad7074f96485d65868b4ce110736b58100e0cc0a20fb9e08ec9d"
+  },
+  {
+   "role": "NuWro parity reference p2",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_flat.root",
+   "want": "dada7131e9b307c457b2a0c179e191005493ab2f90966b3375d5fffc100b0aa8",
+   "got": "dada7131e9b307c457b2a0c179e191005493ab2f90966b3375d5fffc100b0aa8"
+  },
+  {
+   "role": "NuWro parity reference p3",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3/nuwro_flat.root",
+   "want": "1f59a5790c99fb213dc9a73bfa23bea2104c574723fda02b0e9dfd178e8e033e",
+   "got": "1f59a5790c99fb213dc9a73bfa23bea2104c574723fda02b0e9dfd178e8e033e"
+  },
+  {
+   "role": "NuWro parity reference p4",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4/nuwro_flat.root",
+   "want": "91c5523e9bb9543cba63fdcb62476a4e9b7f7c5f48f98d6106e4da7faf203885",
+   "got": "91c5523e9bb9543cba63fdcb62476a4e9b7f7c5f48f98d6106e4da7faf203885"
+  },
+  {
+   "role": "NuWro parity reference p5",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5/nuwro_flat.root",
+   "want": "aa91323b266eb766c3a25b029b2e45df925b44f6b36a09dc75c9b7039352d905",
+   "got": "aa91323b266eb766c3a25b029b2e45df925b44f6b36a09dc75c9b7039352d905"
+  },
+  {
+   "role": "NuWro parity reference p6",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6/nuwro_flat.root",
+   "want": "c49898022aa55cebe035e33f938df0698a4e5737a7ccd9cc9e311ee8854239ed",
+   "got": "c49898022aa55cebe035e33f938df0698a4e5737a7ccd9cc9e311ee8854239ed"
+  },
+  {
+   "role": "NuWro parity reference p7",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7/nuwro_flat.root",
+   "want": "4410d256ab0f47c074db97b1c981e383212cbd0bab9bd242d73cd8034bb8c4b0",
+   "got": "4410d256ab0f47c074db97b1c981e383212cbd0bab9bd242d73cd8034bb8c4b0"
+  },
+  {
+   "role": "NuWro parity reference p8",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_flat.root",
+   "want": "f383b0236c164e40296d2682e381935e2993b356d4df1537473f221970e934c5",
+   "got": "f383b0236c164e40296d2682e381935e2993b356d4df1537473f221970e934c5"
+  },
+  {
+   "role": "GiBUU FinalEvents task1",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task1/FinalEvents.dat",
+   "want": "cf71eeb1ca407bff43437a2640b7097ce30a02a6ecec5de3784dad2d0a733c63",
+   "got": "cf71eeb1ca407bff43437a2640b7097ce30a02a6ecec5de3784dad2d0a733c63"
+  },
+  {
+   "role": "GiBUU FinalEvents task2",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task2/FinalEvents.dat",
+   "want": "910d306c6726b6e83f6bbd4592040ffb82c06ea33e10da7f075898cf5401b08c",
+   "got": "910d306c6726b6e83f6bbd4592040ffb82c06ea33e10da7f075898cf5401b08c"
+  },
+  {
+   "role": "GiBUU FinalEvents task3",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task3/FinalEvents.dat",
+   "want": "2773da651a8f6711de8098c062ebc0255aa708ef13767b559844fdcc0267db02",
+   "got": "2773da651a8f6711de8098c062ebc0255aa708ef13767b559844fdcc0267db02"
+  },
+  {
+   "role": "GiBUU FinalEvents task4",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task4/FinalEvents.dat",
+   "want": "16572f8f87a1304488a38ee67365734a94a0b9a2898bc6f002dec80dfdd78f06",
+   "got": "16572f8f87a1304488a38ee67365734a94a0b9a2898bc6f002dec80dfdd78f06"
+  },
+  {
+   "role": "GiBUU FinalEvents task5",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task5/FinalEvents.dat",
+   "want": "a2b50c5bf3a85e7eff0c5d5d8383c448275d12d30e1961521549334a6e851792",
+   "got": "a2b50c5bf3a85e7eff0c5d5d8383c448275d12d30e1961521549334a6e851792"
+  },
+  {
+   "role": "GiBUU FinalEvents task6",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task6/FinalEvents.dat",
+   "want": "47a1cafc77d450894724bc8081f85f5f476813913e34adbc633d4ac1076de379",
+   "got": "47a1cafc77d450894724bc8081f85f5f476813913e34adbc633d4ac1076de379"
+  },
+  {
+   "role": "GiBUU FinalEvents task7",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task7/FinalEvents.dat",
+   "want": "b45347825bc2d2e6db46173250c2b4b8192bf8f22e082625cc0162722045df27",
+   "got": "b45347825bc2d2e6db46173250c2b4b8192bf8f22e082625cc0162722045df27"
+  },
+  {
+   "role": "GiBUU FinalEvents task8",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task8/FinalEvents.dat",
+   "want": "9a144fa5eb01a59ef30824b5a8b72ba6c104216cb0afd36e59bf6bbfb82cf4f5",
+   "got": "9a144fa5eb01a59ef30824b5a8b72ba6c104216cb0afd36e59bf6bbfb82cf4f5"
+  },
+  {
+   "role": "GiBUU FinalEvents task9",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task9/FinalEvents.dat",
+   "want": "9d107d468988aa6a0afc4bcfbc7f9252b9159fb3b3ef8c75315cc526a5aa3b1b",
+   "got": "9d107d468988aa6a0afc4bcfbc7f9252b9159fb3b3ef8c75315cc526a5aa3b1b"
+  },
+  {
+   "role": "GiBUU FinalEvents task10",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task10/FinalEvents.dat",
+   "want": "0612004e01e1292ae9bc6632cb54147a697f748a6ea9dd81ad3a4d9e37ce3dd4",
+   "got": "0612004e01e1292ae9bc6632cb54147a697f748a6ea9dd81ad3a4d9e37ce3dd4"
+  },
+  {
+   "role": "GiBUU FinalEvents task11",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task11/FinalEvents.dat",
+   "want": "13b33e49bfda2e840763bc161e5cc0e861e5e0d63de11e6de7bde95b9d94a384",
+   "got": "13b33e49bfda2e840763bc161e5cc0e861e5e0d63de11e6de7bde95b9d94a384"
+  },
+  {
+   "role": "GiBUU FinalEvents task12",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task12/FinalEvents.dat",
+   "want": "b13329101b2c5394cb37a4e9b55fd8411294a16435b51048853b5eb9cc7351b6",
+   "got": "b13329101b2c5394cb37a4e9b55fd8411294a16435b51048853b5eb9cc7351b6"
+  },
+  {
+   "role": "GiBUU FinalEvents task13",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task13/FinalEvents.dat",
+   "want": "3821295d04ecd25450023da2ed1c377a08a6f961e5bc2e6b6b7bdd722eeeaaf9",
+   "got": "3821295d04ecd25450023da2ed1c377a08a6f961e5bc2e6b6b7bdd722eeeaaf9"
+  },
+  {
+   "role": "GiBUU FinalEvents task14",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task14/FinalEvents.dat",
+   "want": "1ea98dae1cb5ba4081b14e265c67632f918557a7fa16022958fd428e1f9a8739",
+   "got": "1ea98dae1cb5ba4081b14e265c67632f918557a7fa16022958fd428e1f9a8739"
+  },
+  {
+   "role": "GiBUU FinalEvents task15",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task15/FinalEvents.dat",
+   "want": "8b50298a3e30330c4f195184f08c033e3cadb3b5f18272ea67759fcaf3b0e4ef",
+   "got": "8b50298a3e30330c4f195184f08c033e3cadb3b5f18272ea67759fcaf3b0e4ef"
+  },
+  {
+   "role": "GiBUU FinalEvents task16",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task16/FinalEvents.dat",
+   "want": "8e924418bd7c41fa1d62302387f7670b1869eb14f8368c6b5f8fc1de101975c6",
+   "got": "8e924418bd7c41fa1d62302387f7670b1869eb14f8368c6b5f8fc1de101975c6"
+  },
+  {
+   "role": "GiBUU FinalEvents task17",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task17/FinalEvents.dat",
+   "want": "12733beb24567d94b55cf0a9c6542888c19f9d4aad61ca6f9335ec0b1e540e43",
+   "got": "12733beb24567d94b55cf0a9c6542888c19f9d4aad61ca6f9335ec0b1e540e43"
+  },
+  {
+   "role": "GiBUU FinalEvents task18",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task18/FinalEvents.dat",
+   "want": "03d00d5216f149e0803a6de11eaca35b54d3a660fb02815ab1b68ddb499c94aa",
+   "got": "03d00d5216f149e0803a6de11eaca35b54d3a660fb02815ab1b68ddb499c94aa"
+  },
+  {
+   "role": "GiBUU FinalEvents task19",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task19/FinalEvents.dat",
+   "want": "6ebd2516ac1a9799a90b8cf5da7d048186ca36826571dbfb416985515f2bf0ee",
+   "got": "6ebd2516ac1a9799a90b8cf5da7d048186ca36826571dbfb416985515f2bf0ee"
+  },
+  {
+   "role": "GiBUU FinalEvents task20",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task20/FinalEvents.dat",
+   "want": "2d55ae1024483a6575e9155fc9d6276d8499f6a7752807b72da62bc74aa7fa4e",
+   "got": "2d55ae1024483a6575e9155fc9d6276d8499f6a7752807b72da62bc74aa7fa4e"
+  },
+  {
+   "role": "GiBUU FinalEvents task21",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task21/FinalEvents.dat",
+   "want": "46edcf9bdc3b5b2464364d97753872033653ef3c74341a0880e7c98434835358",
+   "got": "46edcf9bdc3b5b2464364d97753872033653ef3c74341a0880e7c98434835358"
+  },
+  {
+   "role": "GiBUU FinalEvents task22",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task22/FinalEvents.dat",
+   "want": "71cffbfd481d9a7755c81df828d9af1950f6d0d83fdbc48d849212c99c39b8da",
+   "got": "71cffbfd481d9a7755c81df828d9af1950f6d0d83fdbc48d849212c99c39b8da"
+  },
+  {
+   "role": "GiBUU FinalEvents task23",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task23/FinalEvents.dat",
+   "want": "8dcf51c88a9fff38e55a920139dbd3b5a81a848226096b367d649d4f3ddd8824",
+   "got": "8dcf51c88a9fff38e55a920139dbd3b5a81a848226096b367d649d4f3ddd8824"
+  },
+  {
+   "role": "GiBUU FinalEvents task24",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task24/FinalEvents.dat",
+   "want": "386393b8610d911ed55810f5c3d5a6cb6f4ab01fb0261f5d98d0e7d7416f0624",
+   "got": "386393b8610d911ed55810f5c3d5a6cb6f4ab01fb0261f5d98d0e7d7416f0624"
+  },
+  {
+   "role": "GiBUU FinalEvents task25",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task25/FinalEvents.dat",
+   "want": "c8b7b79feec8fe36687d7bbfbdc7f685a553b17c6d2f0d99102da2e820c4ed34",
+   "got": "c8b7b79feec8fe36687d7bbfbdc7f685a553b17c6d2f0d99102da2e820c4ed34"
+  },
+  {
+   "role": "GiBUU FinalEvents task26",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task26/FinalEvents.dat",
+   "want": "a57a46a1b7606001e01498637cc0917ba5fc824398db2a3d4f613d30c2ffa91a",
+   "got": "a57a46a1b7606001e01498637cc0917ba5fc824398db2a3d4f613d30c2ffa91a"
+  },
+  {
+   "role": "GiBUU FinalEvents task27",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task27/FinalEvents.dat",
+   "want": "0a118a3c7fe2f2f3119dc0bd50658796b30d8a505aa4109d5613e0193fb9ef06",
+   "got": "0a118a3c7fe2f2f3119dc0bd50658796b30d8a505aa4109d5613e0193fb9ef06"
+  },
+  {
+   "role": "GiBUU FinalEvents task28",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task28/FinalEvents.dat",
+   "want": "bbb6005c4fc1bd32e4490f8beb7f947349aef8dc59fe56edb93e18fa66d11c45",
+   "got": "bbb6005c4fc1bd32e4490f8beb7f947349aef8dc59fe56edb93e18fa66d11c45"
+  },
+  {
+   "role": "GiBUU FinalEvents task29",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task29/FinalEvents.dat",
+   "want": "10d17f11d3706641594b2251b7fee48ddac791391a747f51dd70c7cf780fca59",
+   "got": "10d17f11d3706641594b2251b7fee48ddac791391a747f51dd70c7cf780fca59"
+  },
+  {
+   "role": "GiBUU FinalEvents task30",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task30/FinalEvents.dat",
+   "want": "da596ccc5e11dc28f08b5173c76d4e1dbf42137510d8f2705d1570c66f9cc732",
+   "got": "da596ccc5e11dc28f08b5173c76d4e1dbf42137510d8f2705d1570c66f9cc732"
+  },
+  {
+   "role": "GiBUU FinalEvents task31",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task31/FinalEvents.dat",
+   "want": "f257207654027f9148e56074d9c71927fb2baeac9977d57b385cfcb62f5f20a3",
+   "got": "f257207654027f9148e56074d9c71927fb2baeac9977d57b385cfcb62f5f20a3"
+  },
+  {
+   "role": "GiBUU FinalEvents task32",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task32/FinalEvents.dat",
+   "want": "86f56e6f3152ac2e313664fe5e73e01814678969fedde1e09e99bc4d772fdc14",
+   "got": "86f56e6f3152ac2e313664fe5e73e01814678969fedde1e09e99bc4d772fdc14"
+  },
+  {
+   "role": "GiBUU FinalEvents task33",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task33/FinalEvents.dat",
+   "want": "f2f19294ce41e9ab3bb04200a375993252a96cd510b4c5a1e9b7065eff83005b",
+   "got": "f2f19294ce41e9ab3bb04200a375993252a96cd510b4c5a1e9b7065eff83005b"
+  },
+  {
+   "role": "GiBUU FinalEvents task34",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task34/FinalEvents.dat",
+   "want": "aa8dbee8a620cad1e50a6c15dff694d1cadb61314c2cd34a1853992c1131311c",
+   "got": "aa8dbee8a620cad1e50a6c15dff694d1cadb61314c2cd34a1853992c1131311c"
+  },
+  {
+   "role": "GiBUU FinalEvents task35",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task35/FinalEvents.dat",
+   "want": "b3d5b29c3b132b8727687f47e2813dfe79a6823a4ee65ef9e4da66afb387d6ce",
+   "got": "b3d5b29c3b132b8727687f47e2813dfe79a6823a4ee65ef9e4da66afb387d6ce"
+  },
+  {
+   "role": "GiBUU FinalEvents task36",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task36/FinalEvents.dat",
+   "want": "50d777c700d16b6d7864a0936d29ed7770cc043a426e46efa72068b85ecc14ae",
+   "got": "50d777c700d16b6d7864a0936d29ed7770cc043a426e46efa72068b85ecc14ae"
+  },
+  {
+   "role": "GiBUU FinalEvents task37",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task37/FinalEvents.dat",
+   "want": "e054d8028a28054cc4c17ca1498c9253e243ced419303b1944e99cdf15be8537",
+   "got": "e054d8028a28054cc4c17ca1498c9253e243ced419303b1944e99cdf15be8537"
+  },
+  {
+   "role": "GiBUU FinalEvents task38",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task38/FinalEvents.dat",
+   "want": "e1a32cdbc3d42f6961640f23bfce1c75244750b66024f72b5e97fd132e44b640",
+   "got": "e1a32cdbc3d42f6961640f23bfce1c75244750b66024f72b5e97fd132e44b640"
+  },
+  {
+   "role": "GiBUU FinalEvents task39",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task39/FinalEvents.dat",
+   "want": "7a41845295993a4ffdb3e5c7b2749666970c30f346f1c7ce2c2662df66aff68e",
+   "got": "7a41845295993a4ffdb3e5c7b2749666970c30f346f1c7ce2c2662df66aff68e"
+  },
+  {
+   "role": "GiBUU FinalEvents task40",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task40/FinalEvents.dat",
+   "want": "d0966a40d052cd0791295e11eb0b5e313ac16a3b3e806ed7b0af23c7c8bceab5",
+   "got": "d0966a40d052cd0791295e11eb0b5e313ac16a3b3e806ed7b0af23c7c8bceab5"
+  },
+  {
+   "role": "GiBUU FinalEvents task41",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task41/FinalEvents.dat",
+   "want": "27ddc18c179e64add14ac1486e64980c741698143a56d482b1391a83c99e8950",
+   "got": "27ddc18c179e64add14ac1486e64980c741698143a56d482b1391a83c99e8950"
+  },
+  {
+   "role": "GiBUU FinalEvents task42",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task42/FinalEvents.dat",
+   "want": "a7cb7c029d1639e52614fb197e676e724e4e960b397bceb51392934828fba566",
+   "got": "a7cb7c029d1639e52614fb197e676e724e4e960b397bceb51392934828fba566"
+  },
+  {
+   "role": "GiBUU FinalEvents task43",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task43/FinalEvents.dat",
+   "want": "ee0cefbb72b9dd69b4b785bdd5b4cbe3caf1cec4950e082b642502af75303c5c",
+   "got": "ee0cefbb72b9dd69b4b785bdd5b4cbe3caf1cec4950e082b642502af75303c5c"
+  },
+  {
+   "role": "GiBUU FinalEvents task44",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task44/FinalEvents.dat",
+   "want": "e5aa3a66bfb40ada8a2e68c27b248b33de5a897cb8f3dd33ef4ce2d0713bba2d",
+   "got": "e5aa3a66bfb40ada8a2e68c27b248b33de5a897cb8f3dd33ef4ce2d0713bba2d"
+  },
+  {
+   "role": "GiBUU FinalEvents task45",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task45/FinalEvents.dat",
+   "want": "4b6ae0ba25acb32c9a267ca6243900f89be046c4e5dee3ecf4258cbe8de23d4f",
+   "got": "4b6ae0ba25acb32c9a267ca6243900f89be046c4e5dee3ecf4258cbe8de23d4f"
+  },
+  {
+   "role": "GiBUU FinalEvents task46",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task46/FinalEvents.dat",
+   "want": "84f2f21a3e117cacca599ec1ccab2abbf813714def1ea6dd937d2bb4844a4ce0",
+   "got": "84f2f21a3e117cacca599ec1ccab2abbf813714def1ea6dd937d2bb4844a4ce0"
+  },
+  {
+   "role": "GiBUU FinalEvents task47",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task47/FinalEvents.dat",
+   "want": "c12125b8040f558f4c6376721c0cfb30e0f0a901c341a694b93765a2c921e197",
+   "got": "c12125b8040f558f4c6376721c0cfb30e0f0a901c341a694b93765a2c921e197"
+  },
+  {
+   "role": "GiBUU FinalEvents task48",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task48/FinalEvents.dat",
+   "want": "68a70b745ca8203e4edbe1deb4a93bcd3e023a9f4019bd0403259a01fa2b25b2",
+   "got": "68a70b745ca8203e4edbe1deb4a93bcd3e023a9f4019bd0403259a01fa2b25b2"
+  },
+  {
+   "role": "GiBUU FinalEvents task49",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task49/FinalEvents.dat",
+   "want": "7640e5a0e3d620700537a94c61d43c8d284b12e0ecea4ab59cfed7863f487ed5",
+   "got": "7640e5a0e3d620700537a94c61d43c8d284b12e0ecea4ab59cfed7863f487ed5"
+  },
+  {
+   "role": "GiBUU FinalEvents task50",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task50/FinalEvents.dat",
+   "want": "1c4deca2444d65935f55cd4eb12bae913f3fb9d3b24e593e66ca6dfa986e9c3b",
+   "got": "1c4deca2444d65935f55cd4eb12bae913f3fb9d3b24e593e66ca6dfa986e9c3b"
+  },
+  {
+   "role": "GiBUU FinalEvents task51",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task51/FinalEvents.dat",
+   "want": "1df88cf82d078aa01f6ee548485b737c604290816d61191e0fc19bd466ef89f9",
+   "got": "1df88cf82d078aa01f6ee548485b737c604290816d61191e0fc19bd466ef89f9"
+  },
+  {
+   "role": "GiBUU FinalEvents task52",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task52/FinalEvents.dat",
+   "want": "30f20e6735a7794b4a5146199ae2312bcc1bd42948ec24cfc537503030b4807f",
+   "got": "30f20e6735a7794b4a5146199ae2312bcc1bd42948ec24cfc537503030b4807f"
+  },
+  {
+   "role": "GiBUU FinalEvents task53",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task53/FinalEvents.dat",
+   "want": "b83b2081ee3f133829d82759f4a76f1e869a422e073c65d3750fdfe08e29e39a",
+   "got": "b83b2081ee3f133829d82759f4a76f1e869a422e073c65d3750fdfe08e29e39a"
+  },
+  {
+   "role": "GiBUU FinalEvents task54",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task54/FinalEvents.dat",
+   "want": "14d55d3bce86275845ece02d0f6e4d360a33899bbea5cbb3d0dea0ed550cc729",
+   "got": "14d55d3bce86275845ece02d0f6e4d360a33899bbea5cbb3d0dea0ed550cc729"
+  },
+  {
+   "role": "GiBUU FinalEvents task55",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task55/FinalEvents.dat",
+   "want": "ec55eca32f33caf256af969bbcaa5ee04871b7cc5eaf5656b4c91c36ff2426f2",
+   "got": "ec55eca32f33caf256af969bbcaa5ee04871b7cc5eaf5656b4c91c36ff2426f2"
+  },
+  {
+   "role": "GiBUU FinalEvents task56",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task56/FinalEvents.dat",
+   "want": "b1b251c744e28128ebe6276992dcfbe6233098dfad120def1bf6948156155dd6",
+   "got": "b1b251c744e28128ebe6276992dcfbe6233098dfad120def1bf6948156155dd6"
+  },
+  {
+   "role": "GiBUU FinalEvents task57",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task57/FinalEvents.dat",
+   "want": "2ee83c1dde6286658fa2fdaefc6409d93a66add58b8ff66ee2bc16b0a4073e8c",
+   "got": "2ee83c1dde6286658fa2fdaefc6409d93a66add58b8ff66ee2bc16b0a4073e8c"
+  },
+  {
+   "role": "GiBUU FinalEvents task58",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task58/FinalEvents.dat",
+   "want": "7bca3f57f4bef48d71650deb7d0e2fd70a2974b9348ba456bafa552f1bc38fbd",
+   "got": "7bca3f57f4bef48d71650deb7d0e2fd70a2974b9348ba456bafa552f1bc38fbd"
+  },
+  {
+   "role": "GiBUU FinalEvents task59",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task59/FinalEvents.dat",
+   "want": "6d5c5d5e0167fdc0849a25de9ea281c7be1675e6ae8ff39f2a2ce2ed0f9c248d",
+   "got": "6d5c5d5e0167fdc0849a25de9ea281c7be1675e6ae8ff39f2a2ce2ed0f9c248d"
+  },
+  {
+   "role": "GiBUU FinalEvents task60",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task60/FinalEvents.dat",
+   "want": "de78f5a23a6b90ef15cddf308f093bf100555a12efa9b758c53cbbd82382da59",
+   "got": "de78f5a23a6b90ef15cddf308f093bf100555a12efa9b758c53cbbd82382da59"
+  },
+  {
+   "role": "GiBUU FinalEvents task61",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task61/FinalEvents.dat",
+   "want": "460d833e1d1c2985a4a1b6132ccd6c14189cce330c37046011ff1434a21506ef",
+   "got": "460d833e1d1c2985a4a1b6132ccd6c14189cce330c37046011ff1434a21506ef"
+  },
+  {
+   "role": "GiBUU FinalEvents task62",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task62/FinalEvents.dat",
+   "want": "fb9f30da3fdbb575107ed09caa62910184d951d311924c17864c1fccf7ee599a",
+   "got": "fb9f30da3fdbb575107ed09caa62910184d951d311924c17864c1fccf7ee599a"
+  },
+  {
+   "role": "GiBUU FinalEvents task63",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task63/FinalEvents.dat",
+   "want": "7052564ea617766cee9fcd88f1d2dd64602f65dcb4c68ad59b5c2b90634caa8f",
+   "got": "7052564ea617766cee9fcd88f1d2dd64602f65dcb4c68ad59b5c2b90634caa8f"
+  },
+  {
+   "role": "GiBUU FinalEvents task64",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task64/FinalEvents.dat",
+   "want": "eaac36434803487528a06dd35388f6105eb20fb7e5abaa560586c4ee54367f40",
+   "got": "eaac36434803487528a06dd35388f6105eb20fb7e5abaa560586c4ee54367f40"
+  },
+  {
+   "role": "GiBUU FinalEvents task65",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task65/FinalEvents.dat",
+   "want": "37ddfe1f163261b97cda05f34741fa8547948fe8e7670c272afaa79a856cb958",
+   "got": "37ddfe1f163261b97cda05f34741fa8547948fe8e7670c272afaa79a856cb958"
+  },
+  {
+   "role": "GiBUU FinalEvents task66",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task66/FinalEvents.dat",
+   "want": "62d252186a0405faf2d5dc18d5c016961ca89205e17d85c1a2ac5fb18f728e1c",
+   "got": "62d252186a0405faf2d5dc18d5c016961ca89205e17d85c1a2ac5fb18f728e1c"
+  },
+  {
+   "role": "GiBUU FinalEvents task67",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task67/FinalEvents.dat",
+   "want": "98dd34ec4178551a8dd53ce38fa4b138e8e0963ddfb1250a6720263718a672f0",
+   "got": "98dd34ec4178551a8dd53ce38fa4b138e8e0963ddfb1250a6720263718a672f0"
+  },
+  {
+   "role": "GiBUU FinalEvents task68",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task68/FinalEvents.dat",
+   "want": "aebd03c4561261c7257340555cb39f2afd6761ece6f879d5abcf5d91abb28d8f",
+   "got": "aebd03c4561261c7257340555cb39f2afd6761ece6f879d5abcf5d91abb28d8f"
+  },
+  {
+   "role": "GiBUU FinalEvents task69",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task69/FinalEvents.dat",
+   "want": "0c09acabe93911408122ff8a27839fdae503996cfffb7f335c4627e7b55155a8",
+   "got": "0c09acabe93911408122ff8a27839fdae503996cfffb7f335c4627e7b55155a8"
+  },
+  {
+   "role": "GiBUU FinalEvents task70",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task70/FinalEvents.dat",
+   "want": "0df87df6638a4256c084695e8e66bdfb3f833645058fe89b13e8843427c70762",
+   "got": "0df87df6638a4256c084695e8e66bdfb3f833645058fe89b13e8843427c70762"
+  },
+  {
+   "role": "GiBUU FinalEvents task71",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task71/FinalEvents.dat",
+   "want": "aa4d92b9692d59469492ca15095cc13fe3303992c42c7d05ecb552eba545f481",
+   "got": "aa4d92b9692d59469492ca15095cc13fe3303992c42c7d05ecb552eba545f481"
+  },
+  {
+   "role": "GiBUU FinalEvents task72",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task72/FinalEvents.dat",
+   "want": "b2b2ea25cb295aa1cb7469afeb5f6ffc484f6eddefc4f6bad391f812a29da722",
+   "got": "b2b2ea25cb295aa1cb7469afeb5f6ffc484f6eddefc4f6bad391f812a29da722"
+  },
+  {
+   "role": "GiBUU FinalEvents task73",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task73/FinalEvents.dat",
+   "want": "ac2737c5ad4766b45a0fdf0d0c4a287d8c4a9461087d1a48d495ce1d82e186a6",
+   "got": "ac2737c5ad4766b45a0fdf0d0c4a287d8c4a9461087d1a48d495ce1d82e186a6"
+  },
+  {
+   "role": "GiBUU FinalEvents task74",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task74/FinalEvents.dat",
+   "want": "3b0d15f678e62e2d2c6d1b72997f688a876f816970f21c5a0933a3a60ebede07",
+   "got": "3b0d15f678e62e2d2c6d1b72997f688a876f816970f21c5a0933a3a60ebede07"
+  },
+  {
+   "role": "GiBUU FinalEvents task75",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task75/FinalEvents.dat",
+   "want": "f524c1d0f1617359545845b0e787828605f53da53b280288858be78e24b35590",
+   "got": "f524c1d0f1617359545845b0e787828605f53da53b280288858be78e24b35590"
+  },
+  {
+   "role": "GiBUU FinalEvents task76",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task76/FinalEvents.dat",
+   "want": "5b8528a51e37400638e7690e1673631ecb08adf349d015acaa9cb682a90222b7",
+   "got": "5b8528a51e37400638e7690e1673631ecb08adf349d015acaa9cb682a90222b7"
+  },
+  {
+   "role": "GiBUU FinalEvents task77",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task77/FinalEvents.dat",
+   "want": "f0bf46b1ea520ea217d00fec2554cfcafd2789f3cef8a567ed0c5a1eac787437",
+   "got": "f0bf46b1ea520ea217d00fec2554cfcafd2789f3cef8a567ed0c5a1eac787437"
+  },
+  {
+   "role": "GiBUU FinalEvents task78",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task78/FinalEvents.dat",
+   "want": "33bfd6db3c05f959150cf991e5fb58dc7710378959d0fab99a25476f58dd44ec",
+   "got": "33bfd6db3c05f959150cf991e5fb58dc7710378959d0fab99a25476f58dd44ec"
+  },
+  {
+   "role": "GiBUU FinalEvents task79",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task79/FinalEvents.dat",
+   "want": "c703551faa1e7b779c80aba50186e40973e437c76e3456e6284d667d75a5dea1",
+   "got": "c703551faa1e7b779c80aba50186e40973e437c76e3456e6284d667d75a5dea1"
+  },
+  {
+   "role": "GiBUU FinalEvents task80",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task80/FinalEvents.dat",
+   "want": "afac14b95e1eb1d51e3b29aa0b634f4541550236cdfd7816739443a038074944",
+   "got": "afac14b95e1eb1d51e3b29aa0b634f4541550236cdfd7816739443a038074944"
+  },
+  {
+   "role": "NuWro supplement raw",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp.root",
+   "want": "81de8415a6e0d1528e9a1ad9b3ccaa5c05866e3795199e549fe621205eb81a07",
+   "got": "81de8415a6e0d1528e9a1ad9b3ccaa5c05866e3795199e549fe621205eb81a07"
+  },
+  {
+   "role": "GENIE CV supplement gst",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/supp/genie_cv/genie_supp_cv.gst.root",
+   "want": "f19b6c31137b166cbf89613a07a14f741efabb325956290e93edef8288ca5312",
+   "got": "f19b6c31137b166cbf89613a07a14f741efabb325956290e93edef8288ca5312"
+  },
+  {
+   "role": "GENIE MEC supplement gst",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/supp/genie_mec/genie_supp_mec.gst.root",
+   "want": "9b593e1ea40aef8982969e8023898eac494b11f0210d2a5d1042472f8001a1b5",
+   "got": "9b593e1ea40aef8982969e8023898eac494b11f0210d2a5d1042472f8001a1b5"
+  },
+  {
+   "role": "supplement flux",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/supp/flux_phi_t_50_100.root",
+   "want": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e",
+   "got": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e"
+  },
+  {
+   "role": "sigma graphs to 50 GeV",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e50.root",
+   "want": "3980f63a08f1ad19843ae83a965bd9dadf49057249c5926293c3358d571bbf20",
+   "got": "3980f63a08f1ad19843ae83a965bd9dadf49057249c5926293c3358d571bbf20"
+  },
+  {
+   "role": "sigma graphs to 100 GeV",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e100.root",
+   "want": "0b9d68ab2a769a012f9b184e060fa1bbee414537206c8b52e4b8eba568e30398",
+   "got": "0b9d68ab2a769a012f9b184e060fa1bbee414537206c8b52e4b8eba568e30398"
+  },
+  {
+   "role": "phi_t (recorded; copied, never rebuilt)",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/phi_t.npz",
+   "want": "bbcbade310d90e1ae487dde9d982e85cfe16fae35bba09dbde7db2dc99274ec5",
+   "got": "bbcbade310d90e1ae487dde9d982e85cfe16fae35bba09dbde7db2dc99274ec5"
+  },
+  {
+   "role": "phi_t record (copied)",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/phi_t.json",
+   "want": "145f5b2c63c12a3fa0e9383b8746b23532760e70fed5751e3c0b4edca90f8e56",
+   "got": "145f5b2c63c12a3fa0e9383b8746b23532760e70fed5751e3c0b4edca90f8e56"
+  },
+  {
+   "role": "validation reference genie_cv_xsec3d.root",
+   "stage": "scratch",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec3d.root",
+   "want": "13249535e95581ef16462617b776652356d09ae4042f651958b3d644f3fbdfbe",
+   "got": "13249535e95581ef16462617b776652356d09ae4042f651958b3d644f3fbdfbe"
+  },
+  {
+   "role": "validation reference genie_cv_xsec_eavailW.root",
+   "stage": "scratch",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec_eavailW.root",
+   "want": "b01613297e9a7759b50ac7cce0bfa142dfb14f9467c5365383e2d595ec328a10",
+   "got": "b01613297e9a7759b50ac7cce0bfa142dfb14f9467c5365383e2d595ec328a10"
+  },
+  {
+   "role": "validation reference genie_mec_cv_xsec3d.root",
+   "stage": "scratch",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_cv_xsec3d.root",
+   "want": "4787e0b2aa34d5db7e2ed4a1ad9a6617608a4a06836b07c1266a8e49ac310569",
+   "got": "4787e0b2aa34d5db7e2ed4a1ad9a6617608a4a06836b07c1266a8e49ac310569"
+  },
+  {
+   "role": "validation reference genie_mec_xsec_eavailW.root",
+   "stage": "scratch",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_xsec_eavailW.root",
+   "want": "99a3ec767a4607d27f9c8d9f8dc282cce78c3b44e8fe98707c6fbbf054533961",
+   "got": "99a3ec767a4607d27f9c8d9f8dc282cce78c3b44e8fe98707c6fbbf054533961"
+  },
+  {
+   "role": "validation reference nuwro_cv_xsec3d.root",
+   "stage": "scratch",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec3d.root",
+   "want": "b9e4b801365467c7a38e2c0a18f83898dfe70d49060bcc98ddd4d2a72dd34451",
+   "got": "b9e4b801365467c7a38e2c0a18f83898dfe70d49060bcc98ddd4d2a72dd34451"
+  },
+  {
+   "role": "validation reference nuwro_cv_xsec_eavailW.root",
+   "stage": "scratch",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec_eavailW.root",
+   "want": "86b3da58c2f346dd0899ca80e61a177e60c36ed48db8eb3fded91e990c4f2c50",
+   "got": "86b3da58c2f346dd0899ca80e61a177e60c36ed48db8eb3fded91e990c4f2c50"
+  },
+  {
+   "role": "validation reference gibuu_cv_xsec3d.root",
+   "stage": "scratch",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec3d.root",
+   "want": "e6b9d02f87113a41fdd96221ad09964863ff111263e1e2fda64ca3d8032bc8d6",
+   "got": "e6b9d02f87113a41fdd96221ad09964863ff111263e1e2fda64ca3d8032bc8d6"
+  },
+  {
+   "role": "validation reference gibuu_cv_xsec_eavailW.root",
+   "stage": "scratch",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec_eavailW.root",
+   "want": "2461bdfdd522d207d9b73804a98cd07b263324bbce07b655c02e0a3088522856",
+   "got": "2461bdfdd522d207d9b73804a98cd07b263324bbce07b655c02e0a3088522856"
+  },
+  {
+   "role": "GiBUU jobcard",
+   "stage": "deploy",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/deploy/3d-unfolding/genie/work_gibuu/gibuu_mefhc_numu.job",
+   "want": "d00a622c0f732a6089aae9e4b7c0cceb500a1b3133a53142462f01dc7cefeb63",
+   "got": "d00a622c0f732a6089aae9e4b7c0cceb500a1b3133a53142462f01dc7cefeb63"
+  },
+  {
+   "role": "NuWro UPS setup",
+   "stage": "deploy",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/deploy/3d-unfolding/genie/setup_nuwro.sh",
+   "want": "15007d6fe339ea055b362fd750e0dbf50fc19708ec2da0794ad8f83f0bfac000",
+   "got": "15007d6fe339ea055b362fd750e0dbf50fc19708ec2da0794ad8f83f0bfac000"
+  },
+  {
+   "role": "GiBUU flux (CVMFS)",
+   "stage": "in-place",
+   "at": "/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019/neutrino/MINERvA_MEflux.dat",
+   "want": "37b56a0a0f12d33a5100cd4a3896c09b9ab745a7d57d4118bafb66aec0f4dc95",
+   "got": "37b56a0a0f12d33a5100cd4a3896c09b9ab745a7d57d4118bafb66aec0f4dc95"
+  },
+  {
+   "role": "A1 (Tune v1 input)",
+   "stage": "in-place",
+   "at": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+   "want": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+   "got": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+  },
+  {
+   "role": "C-NULL reference p1",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d/nuwro_flat5d/nuwro_flat5d_p1.root",
+   "want": "385d5ba62bca7252988a32c75cecb42a8ab5e710348da0fb440998b65deefc01",
+   "got": "385d5ba62bca7252988a32c75cecb42a8ab5e710348da0fb440998b65deefc01"
+  },
+  {
+   "role": "C-NULL reference supplement",
+   "stage": "hpss",
+   "at": "/pscratch/sd/j/josephrb/eav139-order3-20261213/staged/s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root",
+   "want": "2a4ad5520c97ffc48095f06f007a8bdf393f19a28e42854e3feccf76ea830f2f",
+   "got": "2a4ad5520c97ffc48095f06f007a8bdf393f19a28e42854e3feccf76ea830f2f"
+  }
+ ],
+ "originals_atime_ns": {
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_cv_ALL.gst.root": 1796578252000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_mec_ALL.gst.root": 1796578256000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root": 1796578309000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root": 1796578248000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root": 1796578248000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_p1.root": 1796578300000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_p2.root": 1796578301000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3/nuwro_p3.root": 1796578302000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4/nuwro_p4.root": 1796578304000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5/nuwro_p5.root": 1796578305000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6/nuwro_p6.root": 1796578306000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7/nuwro_p7.root": 1796578308000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_p8.root": 1796578309000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_flat.root": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_flat.root": 1796578300000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3/nuwro_flat.root": 1796578301000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4/nuwro_flat.root": 1796578302000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5/nuwro_flat.root": 1796578304000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6/nuwro_flat.root": 1796578305000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7/nuwro_flat.root": 1796578307000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_flat.root": 1796578308000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task1/FinalEvents.dat": 1796578256000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task2/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task3/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task4/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task5/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task6/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task7/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task8/FinalEvents.dat": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task9/FinalEvents.dat": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task10/FinalEvents.dat": 1796578256000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task11/FinalEvents.dat": 1796578256000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task12/FinalEvents.dat": 1796578257000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task13/FinalEvents.dat": 1796578257000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task14/FinalEvents.dat": 1796578257000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task15/FinalEvents.dat": 1796578257000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task16/FinalEvents.dat": 1796578257000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task17/FinalEvents.dat": 1796578257000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task18/FinalEvents.dat": 1796578257000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task19/FinalEvents.dat": 1796578257000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task20/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task21/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task22/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task23/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task24/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task25/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task26/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task27/FinalEvents.dat": 1796578258000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task28/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task29/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task30/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task31/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task32/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task33/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task34/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task35/FinalEvents.dat": 1796578259000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task36/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task37/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task38/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task39/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task40/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task41/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task42/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task43/FinalEvents.dat": 1796578260000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task44/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task45/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task46/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task47/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task48/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task49/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task50/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task51/FinalEvents.dat": 1796578261000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task52/FinalEvents.dat": 1796578262000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task53/FinalEvents.dat": 1796578262000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task54/FinalEvents.dat": 1796578262000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task55/FinalEvents.dat": 1796578262000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task56/FinalEvents.dat": 1796578295000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task57/FinalEvents.dat": 1796578295000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task58/FinalEvents.dat": 1796578295000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task59/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task60/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task61/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task62/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task63/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task64/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task65/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task66/FinalEvents.dat": 1796578296000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task67/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task68/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task69/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task70/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task71/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task72/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task73/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task74/FinalEvents.dat": 1796578297000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task75/FinalEvents.dat": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task76/FinalEvents.dat": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task77/FinalEvents.dat": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task78/FinalEvents.dat": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task79/FinalEvents.dat": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task80/FinalEvents.dat": 1796578298000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp.root": 1796578313000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/genie_cv/genie_supp_cv.gst.root": 1796578310000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/genie_mec/genie_supp_mec.gst.root": 1796578311000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/flux_phi_t_50_100.root": 1796578310000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e50.root": 1796578313000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e100.root": 1796578313000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/phi_t.npz": 1796578310000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/phi_t.json": 1796578310000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec3d.root": 1791278955000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec_eavailW.root": 1794781552000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_cv_xsec3d.root": 1791278955000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_xsec_eavailW.root": 1794781552000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec3d.root": 1791278969000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec_eavailW.root": 1794781552000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec3d.root": 1791278969000000000,
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec_eavailW.root": 1794781552000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/nuwro_flat5d/nuwro_flat5d_p1.root": 1796578309000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root": 1796578313000000000
+ },
+ "originals_atime_moved": null
+}

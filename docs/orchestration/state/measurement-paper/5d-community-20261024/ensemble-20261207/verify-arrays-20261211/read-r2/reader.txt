@@ -1,0 +1,6 @@
+reader: codex-school (CODEX_HOME=~/.codex-school), codex-cli v0.172.0
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: medium
+packet: git archive of e1d085fc97e2ccc34375e5e331613fc65a9a3f57 (the package, both callees, ensemble_common.py, arrays-a's connect/login/fetch)
+verdict: NOT GO-READY; dispositions in ../README.md, section 'Read 2'

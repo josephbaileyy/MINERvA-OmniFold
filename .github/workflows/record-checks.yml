@@ -36,39 +36,56 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  record-checks:
+  # FIVE JOBS (ops 2026-12-21; one job of about 65 steps in series until then, 31-51 min on nearly every PR). The four check
+  # jobs run in parallel, each on its own runner, and the last job, `record-checks`, passes only if all four succeeded.
+  # - A new check goes in the job it fits. A NEW JOB MUST ALSO GO IN `needs:` of `record-checks`, or its failure would
+  #   not fail that check, which is the one the merge tools read.
+  # - No other job's name may begin with `record-checks`: the merge tools find the check by that name.
+  # - The setup steps are the same step in every job (YAML anchors, defined in `records`), and every check job ends
+  #   with the clean-checkout step, which sees only its own job's checkout.
+  # - `launch-packages` sets the wall time: launch_suites.py alone took 10.6-16.9 min of the runs measured.
+
+  # --- Job 1: the records checks, the pre-commit checks, the OI-136 and KI-124 ratchets, the registry tests -----------
+  records:
     runs-on: ubuntu-latest
-    # 60 (was 45; 30 before 12-03), director 2026-12-09: #1894 was cancelled at 45 twice (45m15s); passing jobs on 12-09 took 29-38 min, and test_check_sec4_receipts alone took 24 min
-    timeout-minutes: 60
-    env:
+    # 90 (was 60; 45 before 12-09; 30 before 12-03), ops 2026-12-20: #2402 run 50568647954 passed all 67 steps and was
+    # cancelled at 1h0m1s; the last 31 completed runs took p50 39.2 / p90 57.4 / max 59.0 min (runner speed varies).
+    # 60 was director 2026-12-09: #1894 was cancelled at 45 twice (45m15s); passing jobs on 12-09 took 29-38 min
+    timeout-minutes: 90
+    env: &check-env
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUTF8: "1"
     steps:
-      - name: Check out (full history; the checks read HEAD, the base and cited commits)
+      - &checkout
+        name: Check out (full history; the checks read HEAD, the base and cited commits)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Python
+      - &python
+        name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
 
       # director 2026-12-09: ubuntu-latest ships without zsh, so test_mnv_guarded_run.py's two zsh tests (the guarded
       # runner refuses zsh as an admitted shell; the shell=True executable test) skipped here. A no-op where zsh exists.
-      - name: Install zsh for the guarded-run shell tests
+      - &zsh
+        name: Install zsh for the guarded-run shell tests
         run: command -v zsh || (sudo apt-get update -qq && sudo apt-get install -y -qq zsh)
 
       # The registry self-tests build throwaway repositories with every GIT_* variable removed
       # (tools/registry/reglib.py clean_env), so an identity must come from git config, not the environment.
-      - name: Configure a git identity for the self-tests' throwaway repositories
+      - &git-identity
+        name: Configure a git identity for the self-tests' throwaway repositories
         run: |
           git config --global user.name "record-checks CI"
           git config --global user.email "record-checks-ci@minerva-omnifold.invalid"
           git config --global init.defaultBranch main
 
-      - name: Resolve the base
+      - &resolve-base
+        name: Resolve the base
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.base_ref }}
@@ -123,6 +140,16 @@ jobs:
       - name: Absence-claims self-test
         if: ${{ !cancelled() }}
         run: python3 tools/registry/absence_claims.py --self-test
+
+      # P01 (Joseph 2026-12-11; director 2026-12-15 item (a)): an outside-read report the PR adds needs its gate record
+      # (p01-filter.txt PASS line + packet-manifest.txt from ~/director-tools/hub/outside_read.sh) beside it.
+      - name: Outside-read reports the PR adds carry their P01 PASS record (check_outside_reads.py --base)
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_outside_reads.py --base "${BASE:?the base was not resolved}"
+
+      - name: Outside-read check self-test
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_outside_reads.py --self-test
 
       # --- The other pre-commit checks (.githooks/pre-commit run lines; all stdlib Python, repository-local) ---
       - name: "pre-commit: findings long-form pointers"
@@ -207,20 +234,60 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 nd-unfolding/tests/test_oi136_rooted_insert_ratchet.py
 
+      # KNOWN_ISSUES 124. A TestCase class after `if __name__ == "__main__": unittest.main()` is never collected when
+      # the file is run directly, as CI and the mutant runners do, and the run still prints OK. Repo-wide; the
+      # declared exemptions carry the sha256 of the file they exempt.
+      - name: "KI-124: no test class after the __main__ guard (check_main_guard_last.py)"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_main_guard_last.py
+
+      - name: "KI-124: main-guard check self-test"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_main_guard_last.py --self-test
+
       # Over the pre-commit hook's time budget (declined there), not over CI's.
       - name: Registry fixture tests (test_registry.py)
         if: ${{ !cancelled() }}
         run: python3 tools/registry/test_registry.py
 
+      - &clean-checkout
+        name: The checks left the checkout clean
+        if: ${{ !cancelled() }}
+        run: |
+          git status --porcelain --untracked-files=all > "$RUNNER_TEMP/status.txt"
+          if [ -s "$RUNNER_TEMP/status.txt" ]; then echo "a check modified the checkout:"; cat "$RUNNER_TEMP/status.txt"; exit 1; fi
+          echo "checkout clean"
+
+  # --- Job 2: the note checkers' tests and the C-PUBLISH manifest ---------------------------------------------------------
+  note:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: *check-env
+    steps:
+      - *checkout
+      - *python
+      - *zsh
+      - *git-identity
+      - *resolve-base
+
       # --- The note checkers' own tests (docs/analysis-note; build_all.sh runs the checkers, not these tests) -----
       # The SEC4 tests that need receipts skip outside the canonical layout; here the receipts are tracked, so they run.
-      - name: Install pytest (pinned) for the note-checker tests
+      - &install-pytest
+        name: Install pytest (pinned) for the note-checker tests
         if: ${{ !cancelled() }}
         run: python3 -m pip install --disable-pip-version-check --no-input "pytest==8.3.4"
 
       - name: "note: SEC4 receipt checker tests (test_check_sec4_receipts.py)"
         if: ${{ !cancelled() }}
         run: python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_sec4_receipts.py
+
+      # The citation ledger (DIR-OK-CITATION-LEDGER-1220, 2026-12-20): every cited bib entry agrees with
+      # citation_ledger.tsv (INSPIRE). OFFLINE: fetch_citation_ledger.py is the only networked step and never runs here.
+      - name: "note: citation ledger, offline (check_citation_ledger.py, test_check_citation_ledger.py)"
+        if: ${{ !cancelled() }}
+        run: |
+          python3 docs/analysis-note/check_citation_ledger.py
+          python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_citation_ledger.py
 
       # The frozen-numbers check needs a built aux, so it runs in build_all.sh; its self-test cases need no LaTeX and
       # run here, one pytest test per case (director, 2026-11-29). Since 2026-12-02 it checks that the cited sections
@@ -283,6 +350,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 docs/analysis-note/make_values_landed.py --check
 
+      # D02 (2026-12-19, director-note): the records post-reflow gate. From 2026-11-23 to 2026-12-19 it ran by hand
+      # only and 4508 changes went undeclared. CHAIN runs from the reflow's parent 666d71fdd to HEAD (the merge commit),
+      # so every records change on main must be declared (records-reorg/*.tsv P rows, post-files.tsv, or a generated
+      # value file whose producer --check passes in the same run); SINCE, HEAD to the checkout, is empty here.
+      - name: "note: records post-reflow gate (records_reorg.py --self-test, check --since HEAD)"
+        if: ${{ !cancelled() }}
+        run: |
+          python3 docs/analysis-note/records_reorg.py --self-test
+          python3 docs/analysis-note/records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD
+
       - name: "note: records citation pin, Q1-Q4 (check_note_records.py pin)"
         if: ${{ !cancelled() }}
         run: python3 docs/analysis-note/check_note_records.py pin docs/analysis-note
@@ -300,12 +377,28 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 docs/orchestration/state/v2-20261130/eavail139/option-r/c-publish/test_build_manifest.py
 
+      - *clean-checkout
+
+  # --- Job 3: the nd-unfolding ratchets and the receipt-artifact exemptions -----------------------------------------------
+  ratchets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: *check-env
+    steps:
+      - *checkout
+      - *python
+      - *zsh
+      - *git-identity
+      - *resolve-base
+      - *install-pytest
+
       # --- nd-unfolding repo-state ratchets (the director's ratchet ticket, 2026-11-30) -----------------------------------
       # Each holds a closed set of the tree EXACT: findings indexed, revision pins reviewed, LL5D's seed range unused
       # elsewhere, preexec_fn callers, and the S1 launcher inventory. They ran nowhere, so five sat red on main for up to
       # two months (#1550-#1553, #1556). numpy, scipy and scikit-learn are the versions the local passes used
       # (scikit-learn for one PET bootstrap test in test_uq_remediation).
-      - name: Install numpy, scipy, scikit-learn (pinned) for the nd-unfolding ratchets
+      - &install-numpy
+        name: Install numpy, scipy, scikit-learn (pinned) for the nd-unfolding ratchets
         if: ${{ !cancelled() }}
         run: python3 -m pip install --disable-pip-version-check --no-input "numpy==1.26.4" "scipy==1.15.2" "scikit-learn==1.6.1"
 
@@ -328,6 +421,13 @@ jobs:
           MKL_NUM_THREADS: "1"
         run: python3 test_ll5d.py Seeds
 
+      # KNOWN_ISSUES 105 (director, 2026-12-12): the Arrays A and LL5D guards need setup_salloc_env.sh to export
+      # MINERVA_PREFIX before it sources the MINERvA101 setup. The file's own mutant tests check deletion, a dropped
+      # `export` and a reordering.
+      - name: "ratchets: setup_salloc_env.sh exports MINERVA_PREFIX (test_setup_salloc_env_prefix.py)"
+        if: ${{ !cancelled() }}
+        run: python3 -m pytest -q -p no:cacheprovider tests/test_setup_salloc_env_prefix.py
+
       - name: "ratchets: guarded run, including the preexec_fn census (test_mnv_guarded_run.py)"
         if: ${{ !cancelled() }}
         working-directory: nd-unfolding
@@ -345,9 +445,58 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 -m pytest -q -p no:cacheprovider docs/orchestration/test_verify_receipt_artifacts.py
 
-      - name: The checks left the checkout clean
+      - *clean-checkout
+
+  # --- Job 4: the launch packages' own test suites (the same packages installed as when they ran after the ratchets) ------
+  launch-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: *check-env
+    steps:
+      - *checkout
+      - *python
+      - *zsh
+      - *git-identity
+      - *resolve-base
+      - *install-pytest
+      - *install-numpy
+
+      # director 2026-12-14: #2167 merged with arrays-a's test_arrays_a_scripts.py red, because no step ran a launch
+      # package's own tests. launch_suites.py runs every tracked test_*.py of every ACTIVE login-pins package, plus F0
+      # and order3. It fails closed on an ACTIVE package with no tests, a stale exclusion, or any suite not OK, and it
+      # prints per-suite test, skip and time counts. Suites that cannot pass on Linux are EXCLUDED with a printed reason.
+      # Placed before the clean-checkout check, so a suite that writes into the checkout reddens there.
+      # Disk (director 2026-12-21, #2465's two ENOSPC deaths): each suite's TMPDIR is sampled; a suite past DISK_BUDGET_MB
+      # is killed and fails by name with its peak, before the runner's disk fills under the suites beside it.
+      - name: "launch packages: runner self-test (launch_suites.py --self-test)"
         if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/launch_suites.py --self-test
+
+      - name: "launch packages: every ACTIVE package's test suites (launch_suites.py)"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/launch_suites.py --jobs 4
+
+      - *clean-checkout
+
+  # --- The one check the merge tools read. `always()` makes it run when a job failed, was cancelled or was skipped; without it
+  # GitHub would SKIP this job, and a skipped check does not read as a failure. Anything but `success` fails it.
+  record-checks:
+    needs: [records, note, ratchets, launch-packages]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Every check job succeeded (a failed, cancelled or skipped job fails this one)
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          git status --porcelain --untracked-files=all > "$RUNNER_TEMP/status.txt"
-          if [ -s "$RUNNER_TEMP/status.txt" ]; then echo "a check modified the checkout:"; cat "$RUNNER_TEMP/status.txt"; exit 1; fi
-          echo "checkout clean"
+          python3 - <<'PY'
+          import json, os, sys
+          results = {job: v.get("result") for job, v in json.loads(os.environ["NEEDS"]).items()}
+          for job, result in results.items():
+              print(f"{job}: {result}")
+          bad = [job for job, result in results.items() if result != "success"]
+          if bad or not results:
+              sys.exit("::error::not success: " + (", ".join(bad) or "no job results at all"))
+          print(f"all {len(results)} check jobs succeeded")
+          PY

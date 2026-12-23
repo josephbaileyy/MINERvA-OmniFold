@@ -13,6 +13,9 @@ figure tool, and the sidecar's digests are recomputed from the files.
   readouts' families, the note against G-SENS's label.
 * Every other item (reference lines, separators, ticks, axis labels, headers) against its declared value.
 
+With --without-f0b REASON the sidecar must give that reason and name S1's product and the adopted block, the two files
+Stage G ran on, in place of F0b's readout. Without it, a sidecar drawn that way fails.
+
 An item no rule visits is a failure. Exit 0 if every check passes, 1 otherwise; it writes nothing.
 """
 from __future__ import annotations
@@ -317,15 +320,26 @@ CHECK = {"ratio": check_ratio, "modes": check_modes, "sens": check_sens}
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     for k in INPUTS:
-        ap.add_argument("--" + k.replace("_", "-"), dest=k, type=Path, required=True)
+        ap.add_argument("--" + k.replace("_", "-"), dest=k, type=Path, required=k != "f0b_readout")
+    ap.add_argument("--without-f0b", metavar="REASON")
+    ap.add_argument("--s1-npz", type=Path)
+    ap.add_argument("--extra-block-npz", type=Path)
     ap.add_argument("--figures-dir", type=Path, required=True)
     ap.add_argument("--prediction-set", choices=PREDICTION_SETS, default="stage-g")
     a = ap.parse_args(argv)
+    left_out = a.without_f0b is not None
+    if {left_out} != {a.f0b_readout is None, a.s1_npz is not None, a.extra_block_npz is not None}:
+        ap.error("give --f0b-readout, or --without-f0b with --s1-npz and --extra-block-npz")
     global NAMES, MUST
     NAMES, MUST = PREDICTION_SETS[a.prediction_set]
     ck = Checker()
-    r = {k: json.loads(getattr(a, k).read_text()) for k in INPUTS}
-    digests = {k: sha256(getattr(a, k)) for k in INPUTS}
+    inputs = [k for k in INPUTS if not (left_out and k == "f0b_readout")]
+    r = {k: json.loads(getattr(a, k).read_text()) for k in inputs}
+    digests = {k: sha256(getattr(a, k)) for k in (*inputs, *(("s1_npz", "extra_block_npz") if left_out else ()))}
+    if left_out:
+        g = r["g_readout"]
+        ck("the S1 product and the block are the files Stage G ran on", [digests["s1_npz"], digests["extra_block_npz"]]
+           == [g["inputs_sha256"]["s1_npz"], g["extra_block"]["sha256"]])
     found = 0
     for name, stem in FIGURES.items():
         side = a.figures_dir / f"{stem}.json"
@@ -339,6 +353,9 @@ def main(argv=None) -> int:
         ck(f"{name}: the inputs' sha256 are the sidecar's", s["inputs_sha256"] == digests)
         ck(f"{name}: the sidecar was drawn for the {a.prediction_set} set",
            s["options"].get("prediction_set", "stage-g") == a.prediction_set)
+        ck(f"{name}: the sidecar says F0b was left out, and why, only when it was",
+           s["options"].get("without_f0b", {}).get("reason") == a.without_f0b
+           and ("S" in s["controls_passed"]) == left_out)
         m = s["plotted"]
         seen: set = set()
         CHECK[name](m, r, ck, seen, s["options"])

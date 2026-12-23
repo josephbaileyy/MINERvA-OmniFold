@@ -1,0 +1,4 @@
+HEAD 447fa7860cc4013f12908343f40a3fa85d2cc411 package porcelain=[] only=B56
+BASELINE PASS  test_ensemble_class_verify.py: Ran 79 tests in 30.143s; OK | test_class_verify_roster139.py: Ran 98 tests in 42.928s; OK (skipped=1)
+B56 R4: a dotted relative argv input accepted: killed  test_ensemble_class_verify.py: Ran 79 tests in 30.426s; OK | test_class_verify_roster139.py: FAIL: test_a_dotted_relative_argv_input_fails_even_against_a_dotted_recorded_key; Ran 98 tests in 35.653s; FAILED (failures=1, skipped=1)
+mutants=1 survived_or_unapplied=0

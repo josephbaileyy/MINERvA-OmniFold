@@ -1,0 +1,7 @@
+copy-check: 16 package files = git ls-tree 4e3f49e9d6fa0e482174cb4f49e4ec4f98ad96ab
+baseline head=4e3f49e9d6fa0e482174cb4f49e4ec4f98ad96ab rc=0 failed=[] seconds=7.8
+baseline census: clone (51, []), live (51, [])
+BASELINE PASS
+job-w-exists	KILLED	rc=1 by=test_guards seconds=8.1	sbatch_e_witness.sh: an existing W not refused up front
+job-cluster-path	KILLED	rc=1 by=test_guards seconds=8.1	sbatch_e_witness.sh: a local test may name a cluster path
+mutants: 2 killed, 0 survived, 0 invalid, 0 timeout, of 2

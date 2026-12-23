@@ -1,0 +1,21 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f packet_manifest_sha256=9088c57b95a14a4922a39edfa8277bb02314062f4fe81ba200f8e8eaaa6fc2b4 utc=2026-12-16T07:56:03Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/361158405982/scratchpad/read-subset-r1/pkt (manifest 9088c57b95a14a4922a39edfa8277bb02314062f4fe81ba200f8e8eaaa6fc2b4) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/361158405982/scratchpad/read-subset-r1/pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /tmp/claude-1000/s/361158405982/scratchpad/read-subset-r1/last.md You are an independent second reader for a scientific-computing repository. Read-only. This is a launch-critical read of ONE change. Everything you need is in this directory: CONTEXT.txt (what the change is for and the director's conditions), DELTA.diff (the change), HEAD.txt (the commit), and the package's files at that commit under docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/. Report in plain text. Cite file:line for every finding. Do not run network commands.
+
+The change adds:
+(a) verify_ll5d_class.py: the per-task checks moved into task_checks(k, S); new --supplement S2.OUT:SHA --supplement-tasks K,... replaces the main fetch's FAILED tasks with the same tasks checked from a second fetch of a fresh PW.
+(b) ll5d_login.sh: an optional submit argument tasks=K[,K...] that submits both arrays with exactly that index list.
+(c) connect_ll5d.sh: passes tasks= through to the login.
+(d) STOP tests in test_verify_ll5d_class.py and test_ll5d_scripts.py, and mutants in mutants_verify.py and mutants_scripts.py.
+
+QUESTIONS (answer each; say PASS or name the defect with a concrete failing input):
+1. Refactor fidelity: with no --supplement, is verdict() behaviourally identical to the previous code (DELTA.diff shows the old loop)? Look for any accumulator, scope (doc/acct/manifest/pw shadowing) or ordering change, including validation's records/products and fix_validation.
+2. Condition 1, each clause: can a supplement verdict PASS when (i) a listed task passed in the main fetch, (ii) a failed task is unlisted, (iii) the supplement is the main PW or any PW not of the set (debug, other set), (iv) the supplement holds any file of an unlisted task (think of every path shape the fetch can print, including logs/, rerun/, and member dirs), (v) the supplement's records are on another table, plan, producer or code map, (vi) the supplement's Slurm tasks did not complete, (vii) the supplement's first/preflight are not this set's? Any way to make the main fetch's failure disappear without the supplement proving the task?
+3. Can a supplement double-count or drop a member (the "each member exactly once" check), or mix the main and supplement records of one task?
+4. Login: is tasks= parsed strictly in every branch (bash quirks: leading zeros, octal in [ -gt ], whitespace, an empty list, 9+ entries, values >= NT), and is every STOP before any sbatch? Are both arrays submitted with exactly the list, and does the read-back (jobcheck) expect exactly that list and throttle? Is the expected read-back form (consecutive runs printed as a-b) a correct model of how Slurm's scontrol prints a pending array's ArrayTaskId for a non-contiguous list such as 169,224 with a %N throttle? If you are unsure about Slurm's format, say so and say whether a mismatch fails closed.
+5. Is the reservation gate still the whole plan's in the tasks= path?
+6. Launcher: can any argument shape other than the documented ones reach the remote command, or can tasks= inject anything into RCMD?
+7. Tests and mutants: does each new arm have a test that fails before the code and a mutant that the named test class kills? Name any arm with no test or a mutant that would survive (for example a defence-in-depth check that a prior check makes unreachable).
+8. Anything else that would make the subset rerun's verdict wrong or the submit unsafe.
+
+End with one line: VERDICT: PASS, or VERDICT: REVISE (with the blocking items numbered).

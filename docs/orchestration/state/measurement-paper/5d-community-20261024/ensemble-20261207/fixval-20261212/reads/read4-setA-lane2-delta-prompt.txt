@@ -1,0 +1,31 @@
+You are a second reader. This is the review cap's ONE delta read of LANE 2's setA package. Work read-only from the
+files in this directory and do not write anything.
+
+Your earlier HIGH read at 83bcda64 (src/read3-report.txt) returned REVISE: one BLOCKER, one MAJOR and one MINOR.
+src/read3-dispositions.txt gives the author's disposition of each finding. The head is now 5b864254. Your job is to
+check those fixes, nothing broader.
+
+Files:
+- src/run_arrays_a.py: the whole driver now. src/run_arrays_a.diff: its diff for the fixes (DEBUG_PW; check_table's
+  cmd binding).
+- src/test_run_arrays_a.diff and src/mutants_arrays_a.diff: the new and changed tests and mutants. The mutant diff
+  also re-targets mutants that 83bcda64's setA gates had made INVALID.
+- src/producer_ki113.py (whole) and src/producer_ki113.diff: the replace-ref and grafts fix.
+- src/pins.diff: the login and launcher pin refill that follows from run_arrays_a.py changing.
+- src/login_arrays_a.sh (whole) and src/arrays-a-setA.json: the login, and the committed setA table.
+- src/merge-fixes.diff: two fixes made while merging #2143's head into LANE 2.
+  - verify-arrays' login_verify.sh re-pinned class_manifest_arrays_a.py, whose setA choice had staled the pin, plus
+    the launcher's SL_SHA.
+  - test_arrays_a_scripts.py now imports unittest.mock.
+
+Questions:
+1. Is the BLOCKER closed? Name every login and driver path that builds or checks a debug PW name for setA. Does each
+   one now accept ensemble-debug-arraysa-setA-<UTC>, while still refusing other names?
+2. Is the MAJOR closed? Try to substitute --reference, --expect-reference-sha256, --argv-json, --writer or
+   --producer-repo in a member cmd. Try the --x=v forms and repeats too. Would a valid universes, seeds or setA
+   member now refuse?
+3. Is the MINOR closed? Can a replace ref or graft still change what build and check see?
+4. Did any fix open a new hole? Do the new tests and mutants pin each fix?
+
+Report: a verdict line (PASS / PASS WITH NITS / REVISE). Then findings ranked BLOCKER / MAJOR / MINOR, each with
+file:line and a concrete failure scenario, and "none" where a severity has none. Be brief.

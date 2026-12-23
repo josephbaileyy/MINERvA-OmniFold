@@ -1,0 +1,69 @@
+S3 npz fetch, READ 2 (delta; codex-school, gpt-6.2-sol, high; read at f51d4f0c): VERDICT FAIL. Dispositions by tier3-design.
+The fixes land in the same commit as this file. Tests after them: 86 OK. Mutants: 96, not run yet. [NAME] = the mutant.
+"Threat model" = README.md's new section: the checks guard against wrong bytes and any access outside DEST caused by
+stale, partial, mis-pinned, mis-pathed or concurrently changing files. They do not claim to bind a hostile process
+running as the same user during the run, which could edit the scripts or the checkout instead.
+
+M4, M5: RESOLVED (the reader).
+
+B1 (O_PATH still opens a hard-linked inode before refusing; DEST renamed to a sibling and back)
+  OUTSIDE THE THREAT MODEL, DISCLOSED.
+  - An O_PATH open reads no data and moves no atime; the inode is refused, unread, on its link count. A hard link
+    cannot join a pscratch file to this CFS directory: they are separate filesystems.
+  - Only a process with write access to our own DEST can make such a link, or a rename to a sibling and back, during
+    the run. That is the same-user race the threat model excludes. Either way the reads stay inside our own directory
+    inode, and every name in it is checked before it is read. README "Disclosed" already said a move undone before the
+    closing walk is not seen.
+
+B2 (a swapped partial is visible at the final name before lstat refuses; the first final replaced after its read-back)
+  OUTSIDE THE THREAT MODEL (both are same-user races on our own fresh 0700 --out). What the unpacker does guarantee:
+  a swapped name is refused and removed [U_LINK_INO]; a final replaced before its read-back is refused [U_READBACK_INO];
+  any refusal removes --out. A file replaced after the process has checked it is beyond what any checker can promise.
+
+B3 (git inherits GIT_DIR and honours replace objects; HEAD's constants block is executed)
+  FIXED. git now runs with every GIT_* variable removed, GIT_NO_REPLACE_OBJECTS=1 and --no-replace-objects. FILES is
+  read as a literal from the block's AST; nothing from HEAD is executed. Tests: test_an_inherited_git_dir_is_ignored
+  [U_GIT_ENV], test_nothing_from_head_is_executed [U_EXEC].
+
+M1 (README omits the /proc reopens; the trace cannot see os.read or fchmod on an open descriptor)
+  FIXED. README and the docstring now list the /proc/self/fd reopens among the accesses not through DEST's
+  descriptor. The AST rule now forbids descriptor writers (fchmod, fchown, ftruncate, pwrite, writev, sendfile,
+  fdatasync, dup2, lseek and others), and requires exactly one os.read call, the bounded loop in read_named.
+
+M2 (the main description still says any failure sends no bytes)
+  FIXED. It now says a failure before the send sends no bytes, and points to the broken-pipe disclosure.
+
+M3 (cleanup follows pathnames; a planted non-empty subdirectory defeats it)
+  PARTLY FIXED, rest OUTSIDE THE THREAT MODEL. A cleanup that cannot remove --out now says so in the refusal ("a
+  human looks") [U_CLEAN_REPORT, test_a_cleanup_that_cannot_remove_out_says_so]. Renaming --out away mid-run is a
+  same-user race.
+
+M6 (the pre-read key check and still() guard different boundaries)
+  ACCEPTED. The check now has its own message ("changed between its check and its reopen"), a hook point, a test
+  test_a_final_grown_between_its_check_and_its_reopen, and the mutant [REOPEN_KEY]. It is gone from the "Not mutants" list.
+
+M7 (the final-receipt fixture fails date, not the append; the arithmetic path is reachable)
+  ACCEPTED, both tested. The final-receipt test now also makes utc.txt read-only at the 4th date call, which itself
+  succeeds, so the append alone fails [FINAL_APPEND_UNCHECKED]. A fake clock returns a bad value only on the cert's
+  `date -u +%s` (the 2nd; the window's 1st stays real). "12x" gives an empty `left`; a huge negative epoch gives a
+  number of 10 or more digits, which only the gate's regex refuses [CERT_LEFT_REGEX,
+  test_a_bad_clock_in_the_cert_arithmetic_refuses].
+
+NEW BLOCKER (the post-reopen DEST identity check cannot refuse; DEST's reopen lacks O_NOATIME)
+  FIXED. The dead check is removed, and DEST's reopen uses O_NOATIME. The check could not refuse, but no other check
+  depended on it: the closing walk still compares DEST's name with the DEST read [STILL_DEST_ID]. So no wrong data
+  could result; this was a dead check, not a gap.
+
+NEW MAJOR (mutants killed by a diagnostic while the same fixture still refuses)
+  ACCEPTED, two made behavioural, the rest documented.
+  - U_TWO: the fixture now has FILES, PINS and sums all empty at HEAD and a zero-file DONE transcript. Under the
+    mutant the unpacker exits 0.
+  - U_FILES: PINS and the sums at HEAD now name other bytes, and the transcript carries them. Under the mutant the
+    unpacker writes them and exits 0.
+  - FD_SIZE, FD_ISREG, FINAL_NOFOLLOW, STILL and U_LINK_INO are defence in depth: the named test asserts that check's
+    own refusal, and the later check that would also refuse is a mutant of its own. mutants_s3_fetch.py now says so
+    by name.
+
+NEW MAJOR (the blank-time fake exits 1; the mode cases never set a special bit)
+  FIXED. The fake date now succeeds with empty output, so only the non-empty check refuses [BLANK_NONEMPTY]. A 04755
+  case is added [G_MODE_MASK_0777].

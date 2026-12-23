@@ -1,0 +1,214 @@
+# seeds139 package (PR #2299): the mutant names of the PR-head campaign, every MUTANTS / SCRIPT_MUTANTS entry new or
+# changed since M 68273e62 (tests/mutants_arrays_a.py there vs here), one name a line after this header.
+# Run: python3 -B tests/mutants_arrays_a.py --rev <head> $(sed '/^#/d' tests/s139-mutant-names.txt)
+#
+# Read 2 (read-seeds139-2) finding -> STOP test (tests/test_seeds139.py; Builder case names are subTest "what") -> mutant
+# (1) the driver re-checks the deploy from git
+#   Driver test_check_table_refuses "a coherent fetch whose records name an earlier deploy" -> SD139-chk-deploy-dropped
+#   Builder "the deploy holds another seeds table" -> SD139-gen-deploy-check-dropped, SD139-gen-deploy-table-any
+#   Builder "the records on a plan the deploy does not hold" -> SD139-gen-deploy-plan-any
+# (2) job and record identity
+#   Builder "the preflight of another class (every record its digest)" -> SD139-gate-pf-class-any
+#   Builder "the preflight at another deploy (every record its digest)" -> SD139-gate-pf-deploy-any
+#   Builder "the first step at another producer" -> SD139-gate-first-identity-any
+#   Builder "the first step in no Slurm job" -> SD139-gate-first-job-any
+#   Builder "the first table step rc 1" -> SD139-gate-tstep-rc-any
+#   Builder "the first table step made another file" -> SD139-gate-tstep-path-any
+#   Builder "main 2 in another array job" -> SD139-gate-arrays-any
+#   Builder "every repeat in no array job" -> SD139-gate-array-job-num-any
+#   Builder "the first step in main 0's job" -> SD139-gate-own-job-any
+#   Builder "another member's run.json in another Slurm job" -> SD139-gate-member-job-any
+#   Builder "task 1's member dumped under task 0" -> SD139-gate-stray-any
+#   (sacct for the seeds135 elements: tier3's read of the committed seeds135 run receipt, the director's scope ruling;
+#   fetch_arrays_a.sh prints the sacct lines into the committed fetch)
+# (3) the width and the roster
+#   Builder test_the_width_is_the_productions_whatever_a_plan_says -> SD139-gate-width-any, SD139-deploy-width-any
+#   Builder test_the_seeds_table_must_be_the_ordered_roster -> SD139-gen-roster-order-any
+#   Driver "the committed seeds table reordered" -> SD139-chk-seeds-order-any
+# (4) products, controls, one wrapper / code / fix for every member, the deploy's wrapper
+#   Builder "another member's SHA256SUMS with an extra file" / "... without its product" -> SD139-gate-sums-exact-any
+#     (exact SHA256SUMS also closes "repeat comparisons may name other files": the bitwise check takes a digest only
+#     from the member's own SHA256SUMS, which now holds exactly its column and union)
+#   Builder "every member without C-PINS" -> SD139-gate-controls-req-any
+#   Builder "the cited run with a failed control" -> SD139-gate-chk-controls
+#   Builder "another member with an extra control" / "'s wrapper digests" / "'s executed code" / "'s fix record"
+#     -> SD139-gate-same-any
+#   Builder "another member's reference another row's" -> SD139-gen-reference-any
+#   Builder "repeat 3 compared no product" -> SD139-gate-rep-products-any
+#   Builder "repeat 3's product comparison failed" -> SD139-gate-rep-products-pass-any
+#   Builder test_the_deploys_wrapper_must_be_this_commits_whole "this commit's digests differ" -> SD139-gen-wrapper-deploy-any
+#   Builder test_the_deploys_wrapper_must_be_this_commits_whole "no ens_data_fix.py" -> SD139-gen-ensdatafix-any
+#   Builder "every run's wrapper not the deploy's" -> SD139-gen-wrapper-any (the read-2 "build commit" variant is
+#     equivalent now: the deploy's digests must equal this commit's)
+# (7) the fetch's end and strict JSON
+#   Builder test_the_fetch_must_end_with_a_manifest_of_its_evidence:
+#     "a log tail between the evidence and the manifest" -> SD139-fc-tail-any
+#     "a manifest row twice" -> SD139-fc-dup-any
+#     "a block's manifest row at another size" -> SD139-fc-size-any
+#     "the debug marker listed only in the manifest" -> SD139-fc-debug-row-any
+#     "cut right after the evidence region" -> SD139-fc-short-any
+#     "no footer" -> SD139-gate-complete-footer-any; "a block's manifest row at another digest" -> SD139-gate-complete-rows-any
+#   Driver "the plan with a repeated key" -> SD139-chk-strict-any
+# Read 2 findings 5, 6 and 8 were CLOSED (read-seeds139-2/report.txt).
+CK-class-tag-wrong
+CM-139-verifier-print
+CM-seeds-choice-dropped
+CN-debug-seeds-dropped
+CN-fetch-seeds-dropped
+CN-submit-seeds-dropped
+CR-bound-no-table
+CR-cn-debug-dropped
+CR-cn-fetch-dropped
+CR-cn-submit-dropped
+CR-ft-dropped
+CR-login-class-dropped
+CR-login-namere-dropped
+CR-sb-class-dropped
+CR139-bound-no-table
+CR139-cn-debug-dropped
+CR139-cn-fetch-dropped
+CR139-cn-submit-dropped
+CR139-ft-dropped
+CR139-hook-choice-dropped
+CR139-login-class-dropped
+CR139-login-namere-dropped
+CR139-pack-tag-dropped
+CR139-sb-class-dropped
+FT-seeds-dropped
+FT-u39-dropped
+L139-fill-pending-back
+L139-pending-back
+L2-ck-setA-tag-wrong
+L2-cm-setA-choice-dropped
+L2-cn-debug-setA-dropped
+L2-cn-fetch-setA-dropped
+L2-cn-submit-setA-dropped
+L2-fill-setA-table-unbound
+L2-ft-setA-dropped
+L2-lg-name-re-no-set
+L2-lg-setA-class-dropped
+L2-sb-setA-class-dropped
+LG-name-re-uni-only
+LG-name-re-wide
+LG-seeds-class-dropped
+LG-u39-class-dropped
+LG-u39-tag-dropped
+P139-debug-member-dropped
+P139-fill-pending-back
+P139-pending-back
+RB139-ck-p39-debug-dropped
+SA139-cn-debug-dropped
+SA139-cn-fetch-dropped
+SA139-cn-submit-dropped
+SA139-fill-pending-dropped
+SA139-ft-dropped
+SA139-ft-mrec-dropped
+SA139-ft-mrec-every-pw
+SA139-hook-choice-dropped
+SA139-hook-verifier-print
+SA139-login-class-dropped
+SA139-login-namere-dropped
+SA139-pack-tag-dropped
+SA139-pending-dropped
+SA139-sb-class-dropped
+SB-seeds-class-dropped
+SB-u39-class-dropped
+SD139-chk-code-any
+SD139-chk-deploy-dropped
+SD139-chk-dispatch-dropped
+SD139-chk-exact-cmd-any
+SD139-chk-fetch-path-any
+SD139-chk-fix-any
+SD139-chk-gate-dropped
+SD139-chk-make-table-any
+SD139-chk-marker-any
+SD139-chk-names-any
+SD139-chk-pairs-any
+SD139-chk-producer-any
+SD139-chk-pw-any
+SD139-chk-reads-any
+SD139-chk-roots-any
+SD139-chk-roster-any
+SD139-chk-seeds-order-any
+SD139-chk-strict-any
+SD139-chk-table-step-any
+SD139-chk-template-any
+SD139-chk-validation-any-member
+SD139-deploy-width-any
+SD139-fc-debug-row-any
+SD139-fc-dup-any
+SD139-fc-short-any
+SD139-fc-size-any
+SD139-fc-tail-any
+SD139-fill-pending-dropped
+SD139-ft-class-dropped
+SD139-ft-debug-marker-dropped
+SD139-ft-mrec-seeds-dropped
+SD139-gate-array-job-num-any
+SD139-gate-arrays-any
+SD139-gate-attempts-any
+SD139-gate-bitwise-digest-any
+SD139-gate-bitwise-empty
+SD139-gate-chk-argv
+SD139-gate-chk-cbind
+SD139-gate-chk-class
+SD139-gate-chk-controls
+SD139-gate-chk-definition
+SD139-gate-chk-node
+SD139-gate-chk-stem
+SD139-gate-chk-table-sha
+SD139-gate-chk-verdict
+SD139-gate-complete-dropped
+SD139-gate-complete-footer-any
+SD139-gate-complete-rows-any
+SD139-gate-controls-req-any
+SD139-gate-crepeat-any
+SD139-gate-crepeat-jobs-any
+SD139-gate-crepeat-node-any
+SD139-gate-debug-marker-any
+SD139-gate-done-verdict-any
+SD139-gate-elements-any
+SD139-gate-first-any
+SD139-gate-first-identity-any
+SD139-gate-first-job-any
+SD139-gate-job-any
+SD139-gate-kin-any
+SD139-gate-member-job-any
+SD139-gate-own-job-any
+SD139-gate-pass-all-any
+SD139-gate-pf-class-any
+SD139-gate-pf-deploy-any
+SD139-gate-pref-any
+SD139-gate-preflight-any
+SD139-gate-producer-any
+SD139-gate-pw-any
+SD139-gate-records-optional
+SD139-gate-rep-products-any
+SD139-gate-rep-products-pass-any
+SD139-gate-row-any
+SD139-gate-same-any
+SD139-gate-stray-any
+SD139-gate-sums-exact-any
+SD139-gate-tstep-path-any
+SD139-gate-tstep-rc-any
+SD139-gate-width-any
+SD139-gen-code-empty
+SD139-gen-deploy-check-dropped
+SD139-gen-deploy-plan-any
+SD139-gen-deploy-table-any
+SD139-gen-ensdatafix-any
+SD139-gen-fetch-optional
+SD139-gen-reference-any
+SD139-gen-rehash-any
+SD139-gen-roster-def-135
+SD139-gen-roster-order-any
+SD139-gen-task-argv-any
+SD139-gen-validation-other
+SD139-gen-wrapper-any
+SD139-gen-wrapper-deploy-any
+SD139-login-class-dropped
+SD139-login-namere-dropped
+SD139-login-producer-default
+SD139-login-tag-dropped
+SD139-pending-dropped
+SD139-sb-class-dropped

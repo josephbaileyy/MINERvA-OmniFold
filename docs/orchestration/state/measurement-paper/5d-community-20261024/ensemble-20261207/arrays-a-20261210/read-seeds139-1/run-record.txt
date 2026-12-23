@@ -1,0 +1,8 @@
+reader: codex-school (account), model gpt-6.2-sol, effort high (-c model_reasoning_effort=high), sandbox read-only
+argv: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- env CODEX_HOME=$HOME/.codex-school codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <record>/last.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+account=codex-school model=gpt-6.2-sol effort=high start=2026-12-18T06:20:19Z (P01-FILTER PASS line; PROMPT.md written 06:20:11Z)
+rc=0 end=2026-12-18T06:23:45Z (last.md written; outside_read.sh printed rc=0 and this time)
+report bytes: 8584; tokens used 189,358; codex.err tail has no limit error (the 4 "quota" matches in codex.err are lines of login_arrays_a.sh the reader opened)
+p01 filter: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=6298be6453cf4dc5c7e5b4f175dbd0e426febb2848e75c39cd32da4e7342bd91 (p01-filter.txt)
+packet: the package files at 245754e3 (PR #2299) plus DELTA-68273e62-to-245754e3.diff, PROMPT.md (= prompt.txt) and OMISSIONS.txt; omitted lines by omit.py (omissions.txt). Listed in packet-manifest.txt. Not committed (copies of tracked files).
+verdict: NOT GO-READY (2 BLOCKER, 4 MAJOR, 2 MINOR). Dispositions in response.txt.

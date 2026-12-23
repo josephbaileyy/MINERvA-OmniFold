@@ -1,0 +1,56 @@
+# CRITICAL delta read: the F0 pre-verdict gate rev 2 and fetch_f0.sh rev 2 (after read 1 of 34aa201e)
+
+This is an adversarial code review of a DELTA. Read files only, and run nothing that writes. Paths below are relative
+to this directory. `P` = `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213`.
+
+## What changed and why
+
+Read 1 (of head 34aa201e) gave NO SIGN-OFF: 12 BLOCKER and 4 MAJOR findings. Its report is `read1-report.txt`. Every
+finding was accepted. `P/gates/reads/preverdict-read1-34aa201e-codex-school/DISPOSITIONS.txt` states each fix, with
+its tests and its mutants. The diff under review is `delta-34aa201e-to-HEAD.diff` (HEAD = `2189f8707856cf2f08c90063dc06094b4ef2ba7a`). The full
+files at HEAD are included:
+
+- `P/gates/f0_preverdict.py`: the gate. Its docstring states every criterion.
+- `P/launch/fetch_f0.sh`: the read-only fetch, with the run-record block, `showrr`, and the v2 line.
+- `P/gates/test_f0_preverdict.py`: its "GOOD" fixture is built from the PRODUCER's forms (`nd-unfolding/ensemble/`,
+  included), not from the gate.
+- `P/launch/tests/test_f0_connect.py` (the run-record tests).
+- The mutant runners and the mutant receipts under `mutant-runs/`.
+
+The mutant results were as follows.
+- The full gate run at 37fd34e5 killed 76/85. All 9 survivors were test gaps, and they are now covered (see
+  DISPOSITIONS).
+- The targeted re-run of those 9, plus V84, V86 and V87, at HEAD: BASELINE OK, killed 12/12, survivors none (`P/gates/mutant-runs/20261219-5b7d3913-targeted/`; at 5b7d3913, whose only later commit, HEAD, adds receipts).
+- The connect run-record mutants: BASELINE OK, killed 12/12 at 3c8e1d93 (`P/launch/mutant-runs/20261219-3c8e1d93-targeted/`).
+
+## What to look for, in priority order
+
+1. **Each of read 1's 16 findings: is it actually closed?** For each one, say CLOSED or OPEN, and give the input
+   that still gets through if it is OPEN. Check the fix, not the DISPOSITIONS wording.
+2. **New false PASSes** introduced by rev 2: the new criteria (R-DEPLOY, R-RUNREC, R-INPUT, R-DONE), the strict
+   parsers, `path_content_ok`, `code_ok`'s use of `git cat-file`/`ls-tree`, and the commit-presence refusal.
+3. **The positive control's independence**: does GOOD still copy an assumption of the gate's (finding 15)? Is any
+   STOP test passing for a reason other than the one it names? In particular, look at
+   `RunRecordLine.test_a_file_path_outside_the_grammar`, the fixture that kills V73 (the FILE path grammar) and V74
+   (the run-record owner). It was reshaped after both survived, because the extra FILE had been placed after the v2
+   line, where the out-of-order rule refused it first. Each extra FILE now sits in its own fetch_f0.sh phase, with a
+   consistent MANIFEST row:
+   - `logs/other.log`;
+   - `status/member-gpu-not_a_member.rc`;
+   - a counted run record of a non-member.
+   Can any other rule still be the one that refuses it? Is a path form the grammar or the owner rule should refuse
+   left untested?
+4. **The consumer contract**: the `BIND` grammar and the `GATE-RESULT code= fetch= submit= bind= verdict=` line,
+   which a separate class verifier will fullmatch and recompute; and the `product == <name>.npz` refusal.
+5. **fetch_f0.sh rev 2**: read-only; the union directory checked before the glob; one bounded descriptor-checked
+   read, counted only after it prints; the name grammar; a tab in a MANIFEST name. The status that
+   `b=$(head ... | base64 -w0)` takes is base64's, by design; say whether that reliance holds.
+6. Anything else that would make a later "F0 PASS" claim wrong.
+
+## Report format
+
+- For each finding: severity (BLOCKER = a false PASS or a wrong premise; MAJOR; MINOR), `file:line`, the concrete
+  input and the wrong output, and the smallest fix.
+- Then one line per area above, saying "no finding" where there is none, so that absence is explicit.
+- Then the 16-row CLOSED/OPEN table for area 1.
+- Say what you could not check.

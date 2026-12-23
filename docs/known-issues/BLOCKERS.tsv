@@ -7,3 +7,8 @@
 99	OWNER	the paper-tighten lane (recorded 2026-10-20); W2 conclusions re-checked and hold; remedy is a latest-cycle reader for new uses; needs no decision
 100	JOSEPH	the next release candidate (E_U + Q arrays, updated fig_numbers.py) is Joseph's release decision (recorded 2026-10-21)
 103	OWNER	ibu-chi (recorded 2026-11-29); remedy is a paper-edge rescore at the deferred (ii) redo (DECISION-20261125-joseph-v1-scope-option-i-weights-hydrogen.md section 1), or Joseph's cut-or-label of a residue item; residue list in KNOWN_ISSUES row 103 and docs/orchestration/state/ibu-chi2-20261123/regenA/README.md (Deferred tidy-up)
+151	OWNER	eav139 (recorded 2026-12-18, DIR-RULING-EAV139-LOG-POT-1218); remedy is EAV139_LOG handling in connect_potread.sh at the POT package's next rev (none planned; no further POT jobs; job 63387900 was logged by hand 2026-12-18); needs no decision
+152	OWNER	the ibu-chi lane (recorded 2026-12-18, DIR-RULING-S5P-TRUTHS-PIN-1218 follow-up (B)); remedy is a run-time pin of nd-unfolding/s5p_truths.py plus --untracked-files=all at sbatch_arrays_a.sh:57, due 2026-12-22T20:00Z; needs no decision
+153	OWNER	limitation-resolver (recorded 2026-12-18; DIR-RULING-2K-CDEF-PROVENANCE-1218); items (1)-(4) due 2026-12-31, item (5) the 2k connect-mutant harness fix due 2026-12-19T12:00Z (director); remedies in the row; needs no decision
+154	OWNER	ens-build (recorded 2026-12-18); remedy is the test-side fix in KNOWN_ISSUES row 154 (inputs that round on any BLAS, or a stated skip), agreed with cov2d (the test's author); due 2026-12-22; needs no decision
+158	OWNER	ens-build (recorded 2026-12-18, DIR-RULING-LL5D-FEATURES-READBACK-1218); remedy is adding Features to ll5d_login.sh's readback at its next revision (none planned); needs no decision

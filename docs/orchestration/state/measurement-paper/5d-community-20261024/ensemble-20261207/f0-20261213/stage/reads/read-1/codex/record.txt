@@ -1,0 +1,12 @@
+account: codex-school2
+model: gpt-6.2-sol (codex.err header)
+effort: high (-c model_reasoning_effort=high in argv)
+read: 1 (F0 stage package, head 592750ee93074ffabb7871eaf5c24eeb05e6f858)
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet-parent>/last.md "$(cat <packet>/prompt.txt)" </dev/null
+started: 2026-12-13T05:05:52Z
+ended: 2026-12-13T05:09:19Z
+sandbox: read-only; the packet is a scratch dir: git archive of f0-20261213 at the head plus the three originals (tapestage stage_tape.py, staging-20261208 stage_bank_dtn.py and connect_ensemble_stage.sh) under originals/; not committed (inputs-sha256.txt lists it)
+route: crit-path launch read, effort HIGH (my floor); ops told before it started and again at its end; school2 had room (ops: session 17%, weekly 49% at 05:01Z)
+rc: 0
+report bytes: 9089; err tail checked: the report's closing text, 'tokens used' and the count; no 'usage limit' or 'rate limit' line
+verdict: NOT-READY (1 BLOCKER, 11 MAJOR, 2 MINOR, 1 NOTE); dispositions in ../DISPOSITIONS.txt

@@ -1,0 +1,246 @@
+file blocks 247 hash failures 0 json records 82
+rec first/arrays-run.json 12fabc63 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001417 job=None pass=first
+   no attempts
+rec main/task-0/arrays-run.json 958bf0af class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001093 job=None pass=main
+   main: 16 attempts, s 759.2-963.3
+rec main/task-1/arrays-run.json 8a11be58 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001229 job=None pass=main
+   main: 16 attempts, s 759.2-973.2
+rec main/task-2/arrays-run.json bc199b16 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001445 job=None pass=main
+   main: 16 attempts, s 754.2-981.2
+rec main/task-3/arrays-run.json 1d70d570 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001553 job=None pass=main
+   main: 16 attempts, s 770.3-986.4
+rec main/task-4/arrays-run.json 0e1d7f52 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001556 job=None pass=main
+   main: 16 attempts, s 769.3-988.5
+rec main/task-5/arrays-run.json 51de3a4d class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003812 job=None pass=main
+   main: 16 attempts, s 765.2-971.2
+rec main/task-6/arrays-run.json 1bc3d6af class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003813 job=None pass=main
+   main: 16 attempts, s 767.2-991.2
+rec main/task-7/arrays-run.json 35840a10 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001948 job=None pass=main
+   main: 16 attempts, s 757.2-975.2
+rec main/task-8/arrays-run.json 6035544d class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001949 job=None pass=main
+   main: 16 attempts, s 760.2-963.2
+rec main/task-9/arrays-run.json 7ccbb1c3 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001952 job=None pass=main
+   main: 16 attempts, s 758.2-975.2
+rec main/task-10/arrays-run.json 8b0cf9a8 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003741 job=None pass=main
+   main: 16 attempts, s 773.2-984.2
+rec main/task-11/arrays-run.json 53cd30ce class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003744 job=None pass=main
+   main: 16 attempts, s 764.2-995.3
+rec main/task-12/arrays-run.json 55048025 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003745 job=None pass=main
+   main: 16 attempts, s 767.2-979.2
+rec main/task-13/arrays-run.json b9c769af class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003748 job=None pass=main
+   main: 16 attempts, s 759.2-986.4
+rec main/task-14/arrays-run.json e8429e70 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003749 job=None pass=main
+   main: 16 attempts, s 765.2-980.2
+rec main/task-15/arrays-run.json bd5d3e63 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003752 job=None pass=main
+   main: 16 attempts, s 756.2-970.3
+rec main/task-16/arrays-run.json 04e27e21 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003868 job=None pass=main
+   main: 16 attempts, s 776.2-1000.2
+rec main/task-17/arrays-run.json 71bf56cb class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003869 job=None pass=main
+   main: 16 attempts, s 772.2-984.2
+rec main/task-18/arrays-run.json f2dd422c class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003872 job=None pass=main
+   main: 16 attempts, s 757.3-967.2
+rec main/task-19/arrays-run.json 4160f916 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003873 job=None pass=main
+   main: 16 attempts, s 760.2-973.2
+rec main/task-20/arrays-run.json 1f03a88f class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001229 job=None pass=main
+   main: 16 attempts, s 789.2-892.2
+rec main/task-21/arrays-run.json 37dad35c class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001688 job=None pass=main
+   main: 16 attempts, s 785.4-876.2
+rec main/task-22/arrays-run.json 0e2d9127 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003853 job=None pass=main
+   main: 16 attempts, s 775.4-893.2
+rec main/task-23/arrays-run.json 007848f3 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001017 job=None pass=main
+   main: 16 attempts, s 759.2-1055.3
+rec main/task-24/arrays-run.json b0f5f8c8 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001129 job=None pass=main
+   main: 16 attempts, s 771.2-1104.2
+rec main/task-25/arrays-run.json 05ac145b class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001664 job=None pass=main
+   main: 16 attempts, s 769.3-1208.3
+rec main/task-26/arrays-run.json f8b59d85 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001665 job=None pass=main
+   main: 16 attempts, s 764.2-1219.5
+rec main/task-27/arrays-run.json 3a57e692 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001668 job=None pass=main
+   main: 16 attempts, s 766.2-1214.5
+rec main/task-28/arrays-run.json 421ffe5b class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001681 job=None pass=main
+   main: 16 attempts, s 766.3-1212.0
+rec main/task-29/arrays-run.json 2c562244 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001684 job=None pass=main
+   main: 16 attempts, s 766.2-1202.3
+rec main/task-30/arrays-run.json a75ca84f class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001685 job=None pass=main
+   main: 16 attempts, s 770.2-1221.5
+rec main/task-31/arrays-run.json 35341488 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003029 job=None pass=main
+   main: 16 attempts, s 772.5-1234.3
+rec main/task-32/arrays-run.json 03581c1d class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003032 job=None pass=main
+   main: 16 attempts, s 769.2-1215.3
+rec main/task-33/arrays-run.json 21939957 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003033 job=None pass=main
+   main: 16 attempts, s 770.2-1215.2
+rec main/task-34/arrays-run.json 0b87a40a class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002316 job=None pass=main
+   main: 16 attempts, s 768.2-1224.3
+rec main/task-35/arrays-run.json b69f3181 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002317 job=None pass=main
+   main: 16 attempts, s 762.2-1230.9
+rec main/task-36/arrays-run.json cfb703c0 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002320 job=None pass=main
+   main: 16 attempts, s 778.4-1218.4
+rec main/task-37/arrays-run.json 33fa4192 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002321 job=None pass=main
+   main: 16 attempts, s 771.3-1208.5
+rec main/task-38/arrays-run.json a5816d88 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001553 job=None pass=main
+   main: 16 attempts, s 758.2-1191.3
+rec main/task-39/arrays-run.json e5207f31 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001593 job=None pass=main
+   main: 16 attempts, s 760.2-1214.5
+rec preflight/preflight.json 91a6881e class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=None job=None pass=preflight
+rec repeat/task-0/arrays-run.json 9924713d class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001033 job=None pass=repeat
+   repeat: 1 attempts, s 863.2-863.2
+   C-REPEAT data_b51_j151 jobs=['63691471', '63691285'] nodes=['nid001093', 'nid001033'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-1/arrays-run.json cbfe2b44 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003856 job=None pass=repeat
+   repeat: 1 attempts, s 844.3-844.3
+   C-REPEAT data_b67_j167 jobs=['63691472', '63691286'] nodes=['nid001229', 'nid003856'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-2/arrays-run.json 21561ccb class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001061 job=None pass=repeat
+   repeat: 1 attempts, s 823.3-823.3
+   C-REPEAT data_b83_j183 jobs=['63691709', '63691287'] nodes=['nid001445', 'nid001061'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-3/arrays-run.json 2909c959 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001680 job=None pass=repeat
+   repeat: 1 attempts, s 905.2-905.2
+   C-REPEAT data_b99_j199 jobs=['63691710', '63691288'] nodes=['nid001553', 'nid001680'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-4/arrays-run.json 953251f2 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003872 job=None pass=repeat
+   repeat: 1 attempts, s 834.1-834.1
+   C-REPEAT data_b115_j215 jobs=['63691732', '63691289'] nodes=['nid001556', 'nid003872'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-5/arrays-run.json dd7057b6 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001729 job=None pass=repeat
+   repeat: 1 attempts, s 921.2-921.2
+   C-REPEAT data_b131_j231 jobs=['63691760', '63691290'] nodes=['nid003812', 'nid001729'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-6/arrays-run.json 8e856f9f class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001945 job=None pass=repeat
+   repeat: 1 attempts, s 854.3-854.3
+   C-REPEAT data_b147_j247 jobs=['63691761', '63691291'] nodes=['nid003813', 'nid001945'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-7/arrays-run.json 4bc16fe8 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001940 job=None pass=repeat
+   repeat: 1 attempts, s 893.2-893.2
+   C-REPEAT data_b163_j263 jobs=['63691762', '63691292'] nodes=['nid001948', 'nid001940'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-8/arrays-run.json fd70e539 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001208 job=None pass=repeat
+   repeat: 1 attempts, s 890.2-890.2
+   C-REPEAT data_b179_j279 jobs=['63691763', '63691293'] nodes=['nid001949', 'nid001208'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-9/arrays-run.json 97511652 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003020 job=None pass=repeat
+   repeat: 1 attempts, s 856.1-856.1
+   C-REPEAT data_b195_j295 jobs=['63691764', '63691294'] nodes=['nid001952', 'nid003020'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-10/arrays-run.json 602b4044 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001952 job=None pass=repeat
+   repeat: 1 attempts, s 867.2-867.2
+   C-REPEAT data_b211_j311 jobs=['63691765', '63691799'] nodes=['nid003741', 'nid001952'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-11/arrays-run.json 1c605466 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003657 job=None pass=repeat
+   repeat: 1 attempts, s 854.2-854.2
+   C-REPEAT data_b227_j327 jobs=['63691766', '63691800'] nodes=['nid003744', 'nid003657'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-12/arrays-run.json 54a0cdb5 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002581 job=None pass=repeat
+   repeat: 1 attempts, s 902.2-902.2
+   C-REPEAT data_b243_j343 jobs=['63691767', '63691804'] nodes=['nid003745', 'nid002581'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-13/arrays-run.json ab02f2bd class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002584 job=None pass=repeat
+   repeat: 1 attempts, s 850.2-850.2
+   C-REPEAT data_b259_j359 jobs=['63691768', '63691798'] nodes=['nid003748', 'nid002584'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-14/arrays-run.json e8426b22 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001300 job=None pass=repeat
+   repeat: 1 attempts, s 862.2-862.2
+   C-REPEAT data_b275_j375 jobs=['63691769', '63691802'] nodes=['nid003749', 'nid001300'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-15/arrays-run.json abffa79d class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001941 job=None pass=repeat
+   repeat: 1 attempts, s 891.2-891.2
+   C-REPEAT data_b291_j391 jobs=['63691770', '63691796'] nodes=['nid003752', 'nid001941'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-16/arrays-run.json 145e242b class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001301 job=None pass=repeat
+   repeat: 1 attempts, s 854.2-854.2
+   C-REPEAT data_b307_j407 jobs=['63691771', '63691797'] nodes=['nid003868', 'nid001301'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-17/arrays-run.json a2240b2f class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001304 job=None pass=repeat
+   repeat: 1 attempts, s 913.3-913.3
+   C-REPEAT data_b323_j423 jobs=['63691772', '63691803'] nodes=['nid003869', 'nid001304'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-18/arrays-run.json 1b6e2acc class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003873 job=None pass=repeat
+   repeat: 1 attempts, s 878.3-878.3
+   C-REPEAT data_b339_j439 jobs=['63691773', '63691801'] nodes=['nid003872', 'nid003873'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-19/arrays-run.json cbb92787 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003868 job=None pass=repeat
+   repeat: 1 attempts, s 894.2-894.2
+   C-REPEAT data_b355_j455 jobs=['63691774', '63691795'] nodes=['nid003873', 'nid003868'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-20/arrays-run.json 6d7cc54c class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001540 job=None pass=repeat
+   repeat: 1 attempts, s 741.1-741.1
+   C-REPEAT data_b371_j471 jobs=['63691788', '63694336'] nodes=['nid001229', 'nid001540'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-21/arrays-run.json 22ad6e56 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002516 job=None pass=repeat
+   repeat: 1 attempts, s 740.1-740.1
+   C-REPEAT data_b387_j487 jobs=['63691789', '63694335'] nodes=['nid001688', 'nid002516'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-22/arrays-run.json a4360bc5 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002584 job=None pass=repeat
+   repeat: 1 attempts, s 738.1-738.1
+   C-REPEAT data_b403_j503 jobs=['63694333', '63694346'] nodes=['nid003853', 'nid002584'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-23/arrays-run.json 0aec171e class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001605 job=None pass=repeat
+   repeat: 1 attempts, s 732.1-732.1
+   C-REPEAT data_b419_j519 jobs=['63694379', '63694543'] nodes=['nid001017', 'nid001605'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-24/arrays-run.json e82cc7ab class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid003857 job=None pass=repeat
+   repeat: 1 attempts, s 729.1-729.1
+   C-REPEAT data_b435_j535 jobs=['63694380', '63694544'] nodes=['nid001129', 'nid003857'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-25/arrays-run.json 65ece812 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001040 job=None pass=repeat
+   repeat: 1 attempts, s 732.1-732.1
+   C-REPEAT data_b451_j551 jobs=['63694514', '63694608'] nodes=['nid001664', 'nid001040'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-26/arrays-run.json 3d8d328f class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001553 job=None pass=repeat
+   repeat: 1 attempts, s 734.2-734.2
+   C-REPEAT data_b467_j567 jobs=['63694515', '63694606'] nodes=['nid001665', 'nid001553'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-27/arrays-run.json 8f4a1a0b class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001665 job=None pass=repeat
+   repeat: 1 attempts, s 727.1-727.1
+   C-REPEAT data_b483_j583 jobs=['63694577', '63694599'] nodes=['nid001668', 'nid001665'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-28/arrays-run.json 0b208176 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001352 job=None pass=repeat
+   repeat: 1 attempts, s 729.1-729.1
+   C-REPEAT data_b499_j599 jobs=['63694578', '63694607'] nodes=['nid001681', 'nid001352'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-29/arrays-run.json 3287975d class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001593 job=None pass=repeat
+   repeat: 1 attempts, s 725.1-725.1
+   C-REPEAT data_b515_j615 jobs=['63694579', '63694600'] nodes=['nid001684', 'nid001593'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-30/arrays-run.json 79b119ca class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001668 job=None pass=repeat
+   repeat: 1 attempts, s 732.1-732.1
+   C-REPEAT data_b531_j631 jobs=['63694580', '63694605'] nodes=['nid001685', 'nid001668'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-31/arrays-run.json f9ae070c class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001653 job=None pass=repeat
+   repeat: 1 attempts, s 733.1-733.1
+   C-REPEAT data_b547_j647 jobs=['63694581', '63694602'] nodes=['nid003029', 'nid001653'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-32/arrays-run.json 736b18ea class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001905 job=None pass=repeat
+   repeat: 1 attempts, s 728.1-728.1
+   C-REPEAT data_b563_j663 jobs=['63694582', '63694598'] nodes=['nid003032', 'nid001905'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-33/arrays-run.json 321a5739 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001664 job=None pass=repeat
+   repeat: 1 attempts, s 730.1-730.1
+   C-REPEAT data_b579_j679 jobs=['63694583', '63694610'] nodes=['nid003033', 'nid001664'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-34/arrays-run.json 20108c07 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002317 job=None pass=repeat
+   repeat: 1 attempts, s 734.1-734.1
+   C-REPEAT data_b595_j695 jobs=['63694584', '63694601'] nodes=['nid002316', 'nid002317'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-35/arrays-run.json 4fd4aaa8 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002316 job=None pass=repeat
+   repeat: 1 attempts, s 739.1-739.1
+   C-REPEAT data_b611_j711 jobs=['63694585', '63694609'] nodes=['nid002317', 'nid002316'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-36/arrays-run.json 6b0ae22c class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001929 job=None pass=repeat
+   repeat: 1 attempts, s 734.1-734.1
+   C-REPEAT data_b627_j727 jobs=['63694586', '63694604'] nodes=['nid002320', 'nid001929'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-37/arrays-run.json 1c859465 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002320 job=None pass=repeat
+   repeat: 1 attempts, s 729.1-729.1
+   C-REPEAT data_b643_j743 jobs=['63694587', '63694603'] nodes=['nid002321', 'nid002320'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-38/arrays-run.json 06523814 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid002321 job=None pass=repeat
+   repeat: 1 attempts, s 730.2-730.2
+   C-REPEAT data_b659_j759 jobs=['63694682', '63694695'] nodes=['nid001553', 'nid002321'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+rec repeat/task-39/arrays-run.json 54311dd1 class=setA139b2 deploy_commit=9a61ac61 producer_commit=1a087925 pass_all=True node=nid001681 job=None pass=repeat
+   repeat: 1 attempts, s 734.1-734.1
+   C-REPEAT data_b675_j775 jobs=['63691283', '63691284'] nodes=['nid001593', 'nid001681'] bitwise_pairs=2 equal=True products_pass=True pass=True
+   c_repeat.pass = True
+attempt totals {('main', True): 640, ('repeat', True): 40}
+ALL ATTEMPTS + REPEATS OK

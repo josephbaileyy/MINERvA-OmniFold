@@ -1,0 +1,162 @@
+SUPERSEDED IN PART (2026-12-18): DIR-RULING-T0-FULL-SHAPE-1218 changes the gate, TimeLimit (01:10:00), CAP_LEFT (7.2),
+reserve (9.3333) and shas below; README "Full shape". The filled request will be written fresh from the A2 receipts.
+T0 FULL GO request, pre-built (power-predicate). The director's pull-forward order of 2026-12-17 asked for it by 17T10:00Z.
+Pre-built 2026-12-17T04:47Z at main 1b44721921a7a5e2540ce45a597631a2656335a3. No NERSC contact was made.
+Blank until the smoke is fetched: [SMOKE JOB], [RECEIPT], [REPRICING COMMIT], [EWSUBMIT RECEIPT], [LAUNCH MAIN],
+[FENCE REV 1.4 SHA].
+Window ordinal: 10 (DIR-RULING-T0-FULL-ORDER-20261217).
+Nothing in this file is a GO. The full run needs its own director GO, a cov2d FS4T0FULL window and the conditions in section 7.
+
+1. Launcher and package at the launch main
+   connect_fs4_t0.sh  sha256 c847330a9caee564e89632c8d84331e615e780ca86ec25e48c11e91b45e7bb66  (DIR-GO-T0-SMOKE-20261216-A1; #2251, merged ccdfc32b)
+   login_t0.sh        sha256 f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4
+   fetch_t0.sh        sha256 7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc
+   make_t0_fleet.py   sha256 ebeae31f144de244d56b9fd5a834c7680a2ebaf1047b0f9ffb35cffb91d0a066
+   Step-A M c235a9d139955c2219603e7d44bb41c2f09b901a. The job deploys M, so sbatch_fs4_t0.sh is M's blob.
+   The 34 bound files (make_t0_fleet.BOUND) have the same git blob at M and at 1b447219: 34 the same, 0 different.
+   Package diff from M to 1b447219:
+     - connect and login changed:
+         connect 9f6c5c5afd364bb7 -> c847330a
+         login 3bcb8d7329a2349e -> f845fd99 (the GPU rebind and the sibling-parity re-pin; both have GOs on record)
+     - fetch is unchanged (7cf3089f).
+     - make_t0_fleet.py, mutants_t0_fleet.py, test_t0_fleet.py and the README changed.
+     - Added: reprice_t0_full.py, its tests, the mutant receipts run5-7, reads 1-3, DISPOSITIONS.txt,
+       STEP-A-REPIN-20261216.txt and stop-test-read3-blocker.txt. None of these is on the launch path.
+   At the launch main, re-measure all of section 1 by command and paste the output here: the three shas, the 34 blobs
+   and make_t0_fleet --check. If any byte has changed, it goes to the director by sha before the request.
+
+2. The repricing (reprice_t0_full.py, DIR-RULING-T0-FULL-PRICING-20261216). This runs after the smoke fetch receipt
+   is committed. It runs in the fleet dev worktree, on a branch whose HEAD carries the receipt. It uses M from that
+   checkout's object store and the interpreter /home/agent/miniconda3/bin/python3. It is a dev command, under a
+   minute (0.5 s measured), with no NERSC contact.
+     cd <worktree>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214
+     /home/agent/miniconda3/bin/python3 -B reprice_t0_full.py --receipt [RECEIPT] --write
+       exit 0: the gate passed, and it wrote full-go.txt and reprice-[SMOKE JOB].txt
+       exit 8: gate fail or no measured rate, nothing written; the full run returns to the director
+       exit 3: the receipt was refused
+     git add full-go.txt reprice-[SMOKE JOB].txt   (these two files alone, in their own commit = [REPRICING COMMIT])
+     /home/agent/miniconda3/bin/python3 -B reprice_t0_full.py --receipt [RECEIPT] --check
+       at [REPRICING COMMIT], with a clean tree. It must print "CHECK OK: full-go.txt and its record are this
+       receipt's repricing" (exit 0). The output is pasted here. This is KI 139's price check, because the launcher
+       ties to the record but does not re-price.
+   full-go.txt (six lines; the launcher's GRE):
+     M=c235a9d139955c2219603e7d44bb41c2f09b901a
+     smoke_job=[SMOKE JOB]
+     receipt=[RECEIPT]
+     total_nodeh=<from the smoke>
+     max_node_nodeh=<from the smoke>
+     gate=lanes_only_excludes_pre_t0_300s_and_readout_600s
+   reprice-[SMOKE JOB].txt is sorted JSON, schema fs4-t0-reprice/1. Its fields:
+     - bound: M, the estimator_stability_probe.py sha, UNIT_S, LANES 8, NODES 8, PRE_T0_S 300, GATE_PRE_T0_S 0,
+       RESERVE_S 600, TL_S 2700
+     - smoke_per_unfold_s per candidate/kind
+     - full_unfolds_per_candidate_kind: B0/closure 40, control/closure 10, control/stability 51
+     - unmeasured_priced_at: B0/closure -> the slowest smoke fs4_T0R_w_C3_* row, named (R1)
+     - node_wall_node_h, node_node_h, total_node_h_raw, total_nodeh, max_node_nodeh
+     - gate {1.4_x_total, pass}, charge_node_h, reserve_gpu_node_h, receipt, smoke_job, full_go_blob
+   The launcher's full gate then takes full-go.txt and the record from HEAD of its checkout. Both must therefore be on
+   the launch main, which means a PR merge after [REPRICING COMMIT].
+
+3. Expected values (from the smoke's measured rates, by R1). The table is computed with reprice_t0_full.price() at M on
+   synthetic uniform smoke stamps. "ctl" is the rate of the smoke's control rows. "C3" is the rate of its fs4_T0R_w_C3_*
+   rows, which also prices B0/closure. The real figures replace this table once the smoke is fetched.
+     ctl s/unf  C3 s/unf  total  max node  1.4 x total  gate  charge  reserve (GPU node-h)
+       300        300     1.3334  0.1667    1.8668      pass   3.3333   4.7
+       400        400     1.7778  0.2223    2.4889      pass   3.7778   5.3
+       450        450     2.0000  0.2500    2.8000      pass   4.0      5.6
+       500        500     2.2223  0.2778    3.1112      pass   4.2222   6.0
+       600        600     2.6667  0.3334    3.7334      pass   4.6667   6.0
+       700        700     3.1112  0.3889    4.3557      pass   5.1111   6.0
+       800        800     3.5556  0.4445    4.9778      pass   5.5556   6.0
+       875        875     3.8889  0.4862    5.4445      pass   5.8889   6.0
+       880        880     3.9112  0.4889    5.4757      pass   5.9111   6.0
+       900        900     4.0000  0.5000    5.6000      FAIL   6.0      6.0
+       450        900     3.0000  0.3750    4.2000      pass   5.0      6.0
+       450       1200     3.6667  0.4584    5.1334      pass   5.6667   6.0
+       450       1500     4.3334  0.5417    6.0668      FAIL   6.0      6.0
+   - Each node runs its 12-13 rows on 8 lanes, so 2 waves. At a uniform rate r, total = 16r/3600, so the gate passes
+     up to r = 883.9 s/unfold. The per-node 0.5 binds at 900.
+   - Gate: 1.4 x total <= 5.5 and every node <= 0.5. TimeLimit 00:45:00 on 8 nodes is 6.0 GPU node-h.
+   - Window reserve: min(6.0, 1.4 x charge), rounded up to 0.1. The hold stays 6.0 (ops 2026-12-16; KI 140).
+   - The ledger's expected figure stays 101 x 0.028559 = 2.88 GPU node-h (DIR-RULING-T0-COSTING-20261216) until the
+     record supersedes it.
+   - QOS and readback: -A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue -N 8 -q regular --time=00:45:00
+     --job-name=fs4_t0_full, readback m3246_g / gpu_regular / 8 nodes / 00:45:00 / Features=gpu, CAP_LEFT 4.0
+     (login_t0.sh full).
+   - 8 nodes or the 1-node fallback: the job script at M accepts NODES 1 (shard-1-0.tsv, 101 rows). At f845fd99,
+     though, login_t0.sh submits only -N 8, and reprice_t0_full.py and the launcher's gate price only 8 nodes. The
+     fallback is therefore not reachable without a login re-pin, a new GO and a tool change.
+   - The fallback would not fit anyway. One node needs 13 waves on 8 lanes. project() at M on shard-1-0 gives
+     1794 s + 300 + 600 = 2694 s at 138 s/unf, against TL 2700. At 450 s/unf it gives 6750 s. The per-node 0.5 also
+     fails above about 138 s/unf. I do not propose it.
+
+4. Families, the fence and the guard. Lines are pasted verbatim from cov2d's reply of 2026-12-17.
+   (a) Fence rev 1.3 (771c2443) does NOT fence an fs4_t0_full window. fence_t0_fleet.py:
+       line 68: MODES_OK = ("deploy", "queue", "smoke", "fetch-smoke")
+       line 15: "(exactly one final RESULT line; rc 0 CLEAR, 1 STOP, 2 usage). full and fetch-full are not in the GO: usage STOP."
+       It checks the launcher's full text as package bytes. line 111: "      full) FAM=FULL; JOBN=fs4_t0_full ;;"
+       line 473: gate("4. the submit calls are not exactly fs4_t0_smoke (gpu_debug, 2, 00:30:00) and fs4_t0_full (gpu_regular, 8, 00:45:00)")
+   (b) Rev 1.3 does NOT cover the FS4T0FULL or FS4T0FETCHFULL token windows.
+       line 2: "DIR-GO-T0-SMOKE-20261216: deploy, queue, smoke, fetch smoke (token families ACK-COV2D-FS4T0{DEPLOY,QUEUE,SMOKE,FETCHSMOKE}"
+   (c) Guard rev 13 accepts fs4_t0_full as a FAMILIES name. cov2d-window-guard.sh line 70:
+       [[ $FAMILIES =~ ^(-|[a-z0-9_]+(,[a-z0-9_]+){0,19})$ ]] || die "families '$FAMILIES' is not '-' or NAME[,NAME...] of [a-z0-9_] (at most 20)"
+       pair-exclusions.tsv row 2 (R2-LL5D-STAGE) holds fs4_t[01] on its right against the LL5D families.
+   NEEDED before the full window: T0 fence rev 1.4 from cov2d. It adds full and fetch-full to MODES_OK with their FAM
+   and JOBN (families fs4_t0_full for full), and plants for them. That is a byte change, so cov2d sends its sha and
+   diff to the director first, then runs the plants. cov2d drafts it once the full GO's shape is known (this file).
+   Other fences, per cov2d's corrected reply (2026-12-17), pasted:
+     - STOP on a live fs4_t0_* job: F1, finalp, rebind, arrays-a and F0 stage.
+     - No STOP: order3 lists it as an EAV139_EXEMPT_JOBS candidate.
+     - No live-job section in LL5D A/B; there the guard's R2 pair row is the control.
+   Window order, DIR-RULING-T0-FULL-ORDER-20261217:
+     - T0 FULL is window 10, after F1 (window 9) has launched.
+     - T0 fetch-smoke runs right after the smoke (window 6).
+     - The reason: a live T0 job STOPs those fences until its TERMINAL row exists, so a full run would block F0, fs4
+       run 3 and F1.
+   The rev 1.4 sha is cited here once the director has OK'd it: [FENCE REV 1.4 SHA].
+
+5. The pass rule for the smoke receipt (before the repricing)
+   - The launcher's own full-mode gates (connect_fs4_t0.sh at c847330a, exit 8 on any failure), read from HEAD:
+       - pass-check.txt is "pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=N tar_members=N" with the two
+         numbers equal;
+       - log-smoke/READOUT is 0;
+       - DONE is {"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "[SMOKE JOB]"};
+       - no STOP or FAILED anywhere under log-smoke/;
+       - no node directory other than node-0/ and node-1/;
+       - exactly 16 .start and 16 .end stamps directly under node-0/ and node-1/;
+       - root/fs4_t0_smoke_[SMOKE JOB].out.txt is present;
+       - the reprice record names full-go.txt's blob, pass true, schema, receipt and smoke_job.
+   - reprice_t0_full.py applies the same receipt rules, plus epoch-number-only stamps and a finished pair for every row
+     (exit 8 otherwise).
+   - fs4-readout's t0_readout.py --kind smoke on the committed smoke receipt, if #2254 has merged by then. At
+     04:47Z, #2254 is OPEN, a draft, head 43d83f76. If it has not merged, this line says so, and the launcher's gates
+     plus the reprice rules are the pass rule.
+   - The launcher's --check-only for full at the launch main, with the FS4T0FULL token, is pasted before the request.
+
+6. Order of steps after the smoke
+   1. fetch smoke [SMOKE JOB] (FS4T0FETCHSMOKE), right after the smoke (window 6; DIR-RULING-T0-FULL-ORDER-20261217)
+   2. commit the receipt
+   3. reprice --write, and commit [REPRICING COMMIT]
+   4. reprice --check (CHECK OK)
+   5. PR, then the director merges
+   6. cov2d fence rev 1.4 installed (director-OK, plants passed) and FENCE_OUT for full at [LAUNCH MAIN]
+   7. tier3's E witness fetched and committed, with the director's acceptance
+   8. this request, filled in
+   9. the director's full GO by launcher sha
+   10. the cov2d FS4T0FULL window, which is WINDOW 10 (after F1, window 9, has launched); families fs4_t0_full;
+       reserve per section 3 (hold 6.0)
+   11. connect --check-only, then the full run
+   12. status check at submit + 10 min (CronCreate)
+   13. fetch full [job] (FS4T0FETCHFULL, WALL 1200 s; the cert needs WALL + 900 s left)
+   14. commit the full receipt
+   Key: renewal is expected by 17T17:00Z, and the current key ends at 17T18:15Z. On the old key, the last full fetch
+   connect is 17:40Z.
+
+7. Conditions this request cites (blank until met)
+   - Smoke job [SMOKE JOB], fetch receipt [RECEIPT], and the launcher's full gate line from --check-only:
+     "full-go: M, smoke job ..., repricing 1.4 x ... <= 5.5 and per node ... <= 0.5"
+   - [REPRICING COMMIT] and its reprice --check output (CHECK OK)
+   - E witness: [EWSUBMIT RECEIPT]. Its three rows (E1_-, fs4_T0B0_C3_s800008, fs4_T0B0_B_closure_nuwro) must be
+     bit-identical to their CPU references, with the director's acceptance (verdict line).
+   - cov2d T0 fence rev 1.4 [FENCE REV 1.4 SHA] (director-OK, plants passed), and FENCE_OUT for full at [LAUNCH MAIN]
+   - The section 1 re-measure at [LAUNCH MAIN]

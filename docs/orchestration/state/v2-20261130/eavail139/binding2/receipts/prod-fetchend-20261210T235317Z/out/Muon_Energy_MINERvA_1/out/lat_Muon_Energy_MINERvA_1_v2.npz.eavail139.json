@@ -1,0 +1,150 @@
+{
+ "atime_changed": [],
+ "attempts": [
+  {
+   "c_null": "pass",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root"
+  }
+ ],
+ "c_null": [
+  "MCgen",
+  "MCreco",
+  "pass_reco",
+  "pass_truth",
+  "w_truth",
+  "w_reco",
+  "denom_nd"
+ ],
+ "changed": [
+  "MCgen[:, eavail]",
+  "denom_nd"
+ ],
+ "charged_pions_signal": 34858447,
+ "code_sha256": {
+  "eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
+  "eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267"
+ },
+ "full_phase_space": false,
+ "mode": "npz",
+ "npip_as_read": {
+  "signal": {
+   "dtype": "<i8",
+   "n": 32846302,
+   "sha256": "9fa4a9b3cf09b108e00d94bc020089723b2d18864f1d8580fbd897e7230146fd"
+  },
+  "truth_denom": {
+   "dtype": "<i8",
+   "n": 32846302,
+   "sha256": "553fc116f20d8f147a6143c8183583090cb5ea08c487fd0548c0cecfda5b60c4"
+  }
+ },
+ "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+ "omnifile_bytes": 53845155381,
+ "out": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz",
+ "out_sha256": "9748c615f5784845cbe64b06d4fe8b00099e1934cd18677a4df2c06ab6c7611f",
+ "pins": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/pins-patch-Muon_Energy_MINERvA_1.json",
+  "receipts": {},
+  "sha256": "e5a525a9f62e7ce379510115784f1b5f2fb1490a24894fd239b611a35457e2e5"
+ },
+ "protected_list": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt",
+  "sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79"
+ },
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796943638000000000,
+    "ctime_ns": 1796943638000000000,
+    "dev": 3592384858,
+    "ino": 882727961726287898,
+    "mtime_ns": 1796943638000000000,
+    "size": 170
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796943638000000000,
+    "ctime_ns": 1796943638000000000,
+    "dev": 3592384858,
+    "ino": 882727961726287898,
+    "mtime_ns": 1796943638000000000,
+    "size": 170
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/pins-patch-Muon_Energy_MINERvA_1.json"
+  },
+  {
+   "after": {
+    "atime_ns": 1796943431000000000,
+    "ctime_ns": 1796941565000000000,
+    "dev": 3592384858,
+    "ino": 882727926225776455,
+    "mtime_ns": 1796941565000000000,
+    "size": 2201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796943431000000000,
+    "ctime_ns": 1796941565000000000,
+    "dev": 3592384858,
+    "ino": 882727926225776455,
+    "mtime_ns": 1796941565000000000,
+    "size": 2201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt"
+  },
+  {
+   "after": {
+    "atime_ns": 1796943638000000000,
+    "ctime_ns": 1796943634000000000,
+    "dev": 3592384858,
+    "ino": 882727961726287895,
+    "mtime_ns": 1796943634000000000,
+    "size": 1548334388
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796943638000000000,
+    "ctime_ns": 1796943634000000000,
+    "dev": 3592384858,
+    "ino": 882727961726287895,
+    "mtime_ns": 1796943634000000000,
+    "size": 1548334388
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1.npz"
+  },
+  {
+   "after": {
+    "atime_ns": 1796876938237140055,
+    "ctime_ns": 1791821803719177346,
+    "dev": 105,
+    "ino": 762005127,
+    "mtime_ns": 1784361987000000000,
+    "size": 53845155381
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796876938237140055,
+    "ctime_ns": 1791821803719177346,
+    "dev": 105,
+    "ino": 762005127,
+    "mtime_ns": 1784361987000000000,
+    "size": 53845155381
+   },
+   "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+   "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root"
+  }
+ ],
+ "rows": "current",
+ "rows_signal": 32846302,
+ "rows_truth_denom": 32846302,
+ "schema": "eavail139-patch/1",
+ "seconds": 884.2,
+ "sentinel_signal": 0,
+ "sentinel_truth_denom": 0,
+ "source": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1.npz",
+ "source_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f"
+}

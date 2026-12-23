@@ -1,0 +1,92 @@
+head=a08897d4a36749809d19ea04e10826c0213a839f
+# run on the committed head (clean tree; fleet VM, nice 19)
+# 0fd1176a89917ce60252cf33655a24ed111f7c649dfcad51fc8d731600b2dbcb  verify_ll5d_class_new.py (= git show a08897d4:...)
+# 7ca4def72d1fbf1f350d05691658a86a73ff2e108855b5163315f1be287e53af  test_verify_ll5d_class_new.py (= git show a08897d4:...)
+# a08f80a86f20badf5b9a7a4a68c472003d63f64f116f1a00554e404133bb2d9a  mutants_verify_ll5d_class_new.py (= git show a08897d4:...)
+# f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  verify_ll5d_class.py (= git show a08897d4:...)
+# d54d32cc4c2b39628779ad51d97aaf5dd6689ecc6c22c80ee032192aa1e1bb5a  ../class-verifier-20261209/class_verify_fixfree.py (= git show a08897d4:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_fixfree.py)
+test_fetch_digest_wrong (test_verify_ll5d_class_new.ChainRefusals.test_fetch_digest_wrong) ... ok
+test_fetch_with_two_file_blocks (test_verify_ll5d_class_new.ChainRefusals.test_fetch_with_two_file_blocks) ... ok
+test_fetch_without_the_file_block (test_verify_ll5d_class_new.ChainRefusals.test_fetch_without_the_file_block) ... ok
+test_fixval_outside_the_verdicts_pw (test_verify_ll5d_class_new.ChainRefusals.test_fixval_outside_the_verdicts_pw) ... ok
+test_fixval_record_with_bad_digest (test_verify_ll5d_class_new.ChainRefusals.test_fixval_record_with_bad_digest) ... ok
+test_fixval_record_without_map (test_verify_ll5d_class_new.ChainRefusals.test_fixval_record_without_map) ... ok
+test_gate_verdict_digest_wrong (test_verify_ll5d_class_new.ChainRefusals.test_gate_verdict_digest_wrong) ... ok
+test_gate_without_fixval (test_verify_ll5d_class_new.ChainRefusals.test_gate_without_fixval) ... ok
+test_member_not_in_roster (test_verify_ll5d_class_new.ChainRefusals.test_member_not_in_roster) ... ok
+test_member_twice (test_verify_ll5d_class_new.ChainRefusals.test_member_twice) ... ok
+test_member_with_reference_tape (test_verify_ll5d_class_new.ChainRefusals.test_member_with_reference_tape) ... ok
+test_no_new_members (test_verify_ll5d_class_new.ChainRefusals.test_no_new_members) ... ok
+test_plan_without_gate (test_verify_ll5d_class_new.ChainRefusals.test_plan_without_gate) ... ok
+test_plan_without_members_per_task (test_verify_ll5d_class_new.ChainRefusals.test_plan_without_members_per_task) ... ok
+test_preflight_n_tasks_wrong (test_verify_ll5d_class_new.ChainRefusals.test_preflight_n_tasks_wrong) ... ok
+test_preflight_of_set_rerun (test_verify_ll5d_class_new.ChainRefusals.test_preflight_of_set_rerun) ... ok
+test_roster_lists_twice (test_verify_ll5d_class_new.ChainRefusals.test_roster_lists_twice) ... ok
+test_roster_member_under_139_only (test_verify_ll5d_class_new.ChainRefusals.test_roster_member_under_139_only) ... ok
+test_table_roster_absolute_path (test_verify_ll5d_class_new.ChainRefusals.test_table_roster_absolute_path) ... ok
+test_table_roster_digest_wrong (test_verify_ll5d_class_new.ChainRefusals.test_table_roster_digest_wrong) ... ok
+test_table_without_new_set (test_verify_ll5d_class_new.ChainRefusals.test_table_without_new_set) ... ok
+test_verdict_not_pass (test_verify_ll5d_class_new.ChainRefusals.test_verdict_not_pass) ... ok
+test_verdict_of_another_set (test_verify_ll5d_class_new.ChainRefusals.test_verdict_of_another_set) ... ok
+test_argv_is_fs4s_interface (test_verify_ll5d_class_new.Clean.test_argv_is_fs4s_interface) ... ok
+test_argv_parses_with_the_real_verifier (test_verify_ll5d_class_new.Clean.test_argv_parses_with_the_real_verifier) ... ok
+test_code_pins_written_and_recorded (test_verify_ll5d_class_new.Clean.test_code_pins_written_and_recorded) ... ok
+test_debug_marker_refuses (test_verify_ll5d_class_new.Clean.test_debug_marker_refuses) ... ok
+test_identity_drift_refuses (test_verify_ll5d_class_new.Clean.test_identity_drift_refuses) ... ok
+test_main_makes_out_absolute (test_verify_ll5d_class_new.Clean.test_main_makes_out_absolute) ... ok
+test_main_record_wrong_slice_refuses (test_verify_ll5d_class_new.Clean.test_main_record_wrong_slice_refuses) ... ok
+test_manifest_rows_are_reference_free (test_verify_ll5d_class_new.Clean.test_manifest_rows_are_reference_free) ... ok
+test_missing_repeat_refuses (test_verify_ll5d_class_new.Clean.test_missing_repeat_refuses) ... ok
+test_out_exists_refuses (test_verify_ll5d_class_new.Clean.test_out_exists_refuses) ... ok
+test_pass (test_verify_ll5d_class_new.Clean.test_pass) ... ok
+test_pass_all_contradiction_refuses (test_verify_ll5d_class_new.Clean.test_pass_all_contradiction_refuses) ... ok
+test_relative_out_refuses (test_verify_ll5d_class_new.Clean.test_relative_out_refuses) ... ok
+test_repeat_identity_drift_refuses (test_verify_ll5d_class_new.Clean.test_repeat_identity_drift_refuses) ... ok
+test_repeat_of_another_member_refuses (test_verify_ll5d_class_new.Clean.test_repeat_of_another_member_refuses) ... ok
+test_repeat_with_rerun_row_refuses (test_verify_ll5d_class_new.Clean.test_repeat_with_rerun_row_refuses) ... ok
+test_repeat_wrong_array_job_refuses (test_verify_ll5d_class_new.Clean.test_repeat_wrong_array_job_refuses) ... ok
+test_repeat_wrong_jobs_refuses (test_verify_ll5d_class_new.Clean.test_repeat_wrong_jobs_refuses) ... ok
+test_report_argv_is_absolute (test_verify_ll5d_class_new.Clean.test_report_argv_is_absolute) ... ok
+test_rerun_pw_name_refuses (test_verify_ll5d_class_new.Clean.test_rerun_pw_name_refuses) ... ok
+test_scope_limit_in_the_record (test_verify_ll5d_class_new.Clean.test_scope_limit_in_the_record) ... ok
+test_symlinked_attempt_dir_is_a_member_refusal (test_verify_ll5d_class_new.Clean.test_symlinked_attempt_dir_is_a_member_refusal) ... ok
+test_verifier_rc2_with_a_report_refuses (test_verify_ll5d_class_new.Clean.test_verifier_rc2_with_a_report_refuses) ... ok
+test_verifier_refusal_refuses (test_verify_ll5d_class_new.Clean.test_verifier_refusal_refuses) ... ok
+test_verifier_without_report_refuses (test_verify_ll5d_class_new.Clean.test_verifier_without_report_refuses) ... ok
+test_verifier_witness_count_short_fails (test_verify_ll5d_class_new.Clean.test_verifier_witness_count_short_fails) ... ok
+test_wrong_array_job_refuses (test_verify_ll5d_class_new.Clean.test_wrong_array_job_refuses) ... ok
+test_wrong_plan_sha_refuses (test_verify_ll5d_class_new.Clean.test_wrong_plan_sha_refuses) ... ok
+test_a_stray_path_entry_does_not_win (test_verify_ll5d_class_new.LoadVerifier.test_a_stray_path_entry_does_not_win) ... ok
+test_another_files_cached_instance_refuses (test_verify_ll5d_class_new.LoadVerifier.test_another_files_cached_instance_refuses) ... ok
+test_loads_the_file_at_verifier (test_verify_ll5d_class_new.LoadVerifier.test_loads_the_file_at_verifier) ... ok
+test_pins_of_the_committed_chain (test_verify_ll5d_class_new.RealChain.test_pins_of_the_committed_chain) ... ok
+test_empty_code (test_verify_ll5d_class_new.ValidationCode.test_empty_code) ... ok
+test_marker_digest_wrong (test_verify_ll5d_class_new.ValidationCode.test_marker_digest_wrong) ... ok
+test_not_a_validation_pw (test_verify_ll5d_class_new.ValidationCode.test_not_a_validation_pw) ... ok
+test_not_under_josephrb (test_verify_ll5d_class_new.ValidationCode.test_not_under_josephrb) ... ok
+test_reads_the_run_records_code (test_verify_ll5d_class_new.ValidationCode.test_reads_the_run_records_code) ... ok
+test_relative_path (test_verify_ll5d_class_new.ValidationCode.test_relative_path) ... ok
+test_run_record_changed (test_verify_ll5d_class_new.ValidationCode.test_run_record_changed) ... ok
+test_symlinked_marker (test_verify_ll5d_class_new.ValidationCode.test_symlinked_marker) ... ok
+test_driver_fail_row_fails (test_verify_ll5d_class_new.Verdicts.test_driver_fail_row_fails) ... ok
+test_exact_products_false_fails (test_verify_ll5d_class_new.Verdicts.test_exact_products_false_fails) ... ok
+test_missing_task_and_failure_is_fail (test_verify_ll5d_class_new.Verdicts.test_missing_task_and_failure_is_fail) ... ok
+test_missing_task_is_incomplete (test_verify_ll5d_class_new.Verdicts.test_missing_task_is_incomplete) ... ok
+test_pins_sha256_false_fails (test_verify_ll5d_class_new.Verdicts.test_pins_sha256_false_fails) ... ok
+test_pins_sha256_missing_fails (test_verify_ll5d_class_new.Verdicts.test_pins_sha256_missing_fails) ... ok
+test_rerun_check_fails (test_verify_ll5d_class_new.Verdicts.test_rerun_check_fails) ... ok
+test_truth_controls_required_fails (test_verify_ll5d_class_new.Verdicts.test_truth_controls_required_fails) ... ok
+test_two_done_markers_fails (test_verify_ll5d_class_new.Verdicts.test_two_done_markers_fails) ... ok
+test_verifier_member_failure_fails (test_verify_ll5d_class_new.Verdicts.test_verifier_member_failure_fails) ... ok
+test_verifier_repeat_failure_fails (test_verify_ll5d_class_new.Verdicts.test_verifier_repeat_failure_fails) ... ok
+test_zip_members_check_fails (test_verify_ll5d_class_new.Verdicts.test_zip_members_check_fails) ... ok
+test_a_failed_write_leaves_no_file (test_verify_ll5d_class_new.WriteX.test_a_failed_write_leaves_no_file) ... ok
+test_existing_refuses_and_keeps_it (test_verify_ll5d_class_new.WriteX.test_existing_refuses_and_keeps_it) ... ok
+test_unencodable_text_creates_nothing (test_verify_ll5d_class_new.WriteX.test_unencodable_text_creates_nothing) ... ok
+test_writes_and_returns_the_digest (test_verify_ll5d_class_new.WriteX.test_writes_and_returns_the_digest) ... ok
+
+----------------------------------------------------------------------
+Ran 79 tests in 0.470s
+
+OK
+rc=0

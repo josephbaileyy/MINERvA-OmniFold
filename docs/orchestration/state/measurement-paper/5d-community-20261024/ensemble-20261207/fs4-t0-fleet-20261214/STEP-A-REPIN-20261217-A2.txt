@@ -1,0 +1,55 @@
+Step-A re-pin record for A2 (DIR-RULING-T0-A2-20261217), power-predicate, 2026-12-17.
+
+Why: the A1 smoke (job 63360014, receipt receipts/smoke-20261217T133037Z, commit 3a52e673) STOPped at the submit
+readback with rc 5. Perlmutter reads back -C gpu as "Features=gpu&a100", and login_t0.sh:143 required exactly "gpu".
+The job was cancelled while PENDING; nothing ran (sacct, per cov2d: CANCELLED, 00:00:00). In the same re-pin the
+director folded in the full run's pscratch quota gate (DIR-RULING-PSCRATCH-20261217 item 2).
+
+What changed (login_t0.sh, connect_fs4_t0.sh's SL_SHA only):
+- FRE='^gpu(&a100)?$', and the readback uses [[ $f =~ $FRE ]]. The STOP messages name $FRE.
+- quota_ok <need bytes> <need inodes> runs before none_queued/submit in smoke and full. It reads showquota's one
+  pscratch row. After the job, used + NEED must stay <= QUOTA_PCT=90 % of quota in space AND inodes. Used counts one
+  display unit more and quota one less (eav139 order3's rule; the director 2026-12-04). It STOPs 6 on a failed
+  showquota, on zero or two pscratch rows, on an unread figure or unit, or on a quota not above one display unit.
+- Read 4 (codex-school, HIGH, UNSAFE; reads/read4-codex-school-a2-20261217, DISPOSITIONS.txt "Read 4") changed both
+  gates, so the shas below went through a second A2 pair. quota_ok parses showquota's stdout only, from a file, in Python with
+  exact integers. It requires printable ASCII, one header, one pscratch row matching every cell, bounded figures, and
+  percents that agree with their figures. Equality at 90% passes. submit cancels unless scontrol exits 0 and each of
+  the seven readback fields appears exactly once.
+- Read 5 (codex-school, HIGH, UNSAFE; reads/read5-codex-school-a2-fix-20261217, DISPOSITIONS.txt "Read 5") and the
+  director's 2>&1 ruling made the third pair. showquota is read 2>&1 and must hold one contiguous table. The readback
+  is parsed by Python from scontrol's stdout. Every status in submit and quota_ok is taken in an if (bash -e safe).
+- Read 6 (the LAST read, under the director's review cap; reads/read6-codex-school-a2-fix2-20261217, DISPOSITIONS.txt
+  "Read 6") made the fourth and final pair. showquota's two streams are captured apart, and the table must be on
+  exactly one of them. Indented table lines count as table lines. The readback values come from the parser's own file
+  through read builtins. nocasematch is turned off. KI-146 and KI-147 hold the two accepted items.
+- NEED: smoke 107374183 B (0.1 GiB) / 400 inodes; full 536870912 B (0.5 GiB) / 1500 inodes. These are the
+  director's accepted bounds; the smoke receipt's tar-list sizes replace the full run's in FULL-GO-REQUEST.
+- Real inputs (the director's condition): the tests read the readback from the committed A1 receipt
+  (receipts/smoke-20261217T133037Z/s.out.txt: "Features=gpu&a100", "NumNodes=2-2"), and showquota from eav139's
+  committed binding3/receipts/submit-20261212-p3/showquota.txt (291e666c: pscratch 17.73TiB / 20.00TiB, 8.74M /
+  10.00M). On that line the smoke's gate prints "space 88.74%, inodes 87.59% of quota (limit 90%): ok".
+
+Unchanged: M c235a9d139955c2219603e7d44bb41c2f09b901a (no re-pin of step A); fetch_t0.sh 7cf3089f; the 34 bound files
+(make_t0_fleet --check OK); sbatch_fs4_t0.sh (M's blob); the deploy and queue branches of login_t0.sh.
+
+Shas: login_t0.sh   f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4
+                 -> 021e6e8e590079317ef2fec857a947d669e9e7ec554f2d4f76f49561d124e3f5 (A2 at 887f4820, before read 4)
+                 -> e6020b5c8e79040fb66c61fa82c9df398e0dc5032f249c0151a101b8d66da587 (A2 after read 4, 35d44426)
+                 -> 870c67e210b041d6ddeaa3bb670f551df3863e2895c1fa7071a66d7657453a9e (A2 after read 5, 08e389b5)
+                 -> 8ecbd1623469ba6e7953c787d510eaaf7a78d4c2dd6a48083c7ddb6517da7333 (A2 after read 6: the GO's)
+      connect_fs4_t0.sh c847330a9caee564e89632c8d84331e615e780ca86ec25e48c11e91b45e7bb66
+                 -> 53d4c769849d80e78c0dab993cc8836ce164c0c5ec6319fa13e59a8e8d08107e (A2 at 887f4820, before read 4)
+                 -> 563b292e47eae77bc3f8cdc3f313896549d63ab6dbd7e868d9a13757bbf09d95 (A2 after read 4, 35d44426)
+                 -> fa197ab33e86f80deceed43d7bf0ccb2fc3ab74d64cbe4728aa536289314347c (A2 after read 5, 08e389b5)
+                 -> c25316e667301a84043ee417843aea55fe06a0376f49c576def4e16604909e1e (A2 after read 6: the GO's)
+So the A2 GO and cov2d's T0 fence rev 1.4 pin the new login and connect shas.
+
+Reuse of (a) deploy and (b) queue (ruling item 4): A2 touches neither payload.
+- `git diff --stat 549443fe -- nd-unfolding <the 34 bound files>` is empty. The deploy is M's bound files, and the
+  queue is fs4_t0_queue.py at M.
+- The login diff hunks (549443fe..the read-6 fix) sit at lines 7-9 (header), 18 (shopt), 43-46 (constants), 135-274
+  (submit's readback checks and messages, quota_ok), 307 (smoke) and 321 (full). None is in the deploy or queue
+  branches.
+- The A1 receipts stand: DEPLOY-OK (receipts/deploy-20261217T132728Z) and QUEUE-OK (receipts/queue-20261217T133006Z).
+- The deploy's s.out.txt prints "du: 2.0G" for /pscratch/sd/j/josephrb/fs4-20261210b-deploy (ops' pscratch figure).

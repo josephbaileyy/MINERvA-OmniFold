@@ -1,0 +1,5 @@
+2026-12-16T12:28:54Z
+go DIR-GO-ORDER3CLEAN-1B-20261216
+ack ACK-COV2D-ORDER3CLEAN1B-20261216T122831Z
+cba1dfd6ffc839fe80bf43920843efc40369acfe76070611ed2aaf81a9e1e985  ./o3r7-cleanup-1b.sh
+ssh argv: ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR saul.nersc.gov /usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -s < remote.sh

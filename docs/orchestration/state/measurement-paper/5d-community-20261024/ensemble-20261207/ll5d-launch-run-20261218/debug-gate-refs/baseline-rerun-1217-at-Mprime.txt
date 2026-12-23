@@ -1,0 +1,7 @@
+extracted ENS-DEBUG-PW.json sha256=770888f917db8b5e5906f86d253666e57755de489aad5590cb323be0aaa9694f bytes=159
+extracted refs.json sha256=a125d53899e83e11d6741d5fb9bfc2960604b7682a7cf2ca22f9c833b78a4320 bytes=423481
+extracted debug/debug-run.json sha256=297e44e445252167ae127e133a94c1189469615a154901ba6198a8ccabf2e0cb bytes=29424
+tables PASS against tables/SHA256SUMS (5 files; COMMIT e77865b43cd7e83240116ea1078e79eaa4c8567a, PRODUCER a4fde1d9cae498d39161dd0478de95258db36c69)
+refs PASS set=rerun n=1657 (refs.json == ll5d_refs.needed on the regenerated table)
+DEBUG_GATE PASS {"pass": true, "path": "/tmp/claude-1000/s/361158405982/scratchpad/setnew/gate/w1/ensemble-debug-ll5d-rerun-20261217T093150Z/debug/debug-run.json", "sha256": "297e44e445252167ae127e133a94c1189469615a154901ba6198a8ccabf2e0cb"}
+RECEIPT-ARG <P>/ensemble-debug-ll5d-rerun-20261217T093150Z/debug/debug-run.json:297e44e445252167ae127e133a94c1189469615a154901ba6198a8ccabf2e0cb   (the submit's 4th login arg; <P> = the login's pscratch root)

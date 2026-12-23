@@ -1,0 +1,297 @@
+{
+ "atime_changed": [],
+ "bounds": [
+  0.9,
+  1.1
+ ],
+ "code_sha256": "ea4d382ee9a7dfe069c84b2e51f47f722cbdc2b08efcb094355e72197a607e2e",
+ "cv": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+ "cv_sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+ "digests": {
+  "mc_signal_reco:cv": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  },
+  "mc_signal_reco:lateral": {
+   "rows": 32849103,
+   "sha256": "5ba0824a2fe9d699ec6387c585dbdbc16a3139b6807152b96398be2717b2c90e"
+  },
+  "mc_truth_denom:cv": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  },
+  "mc_truth_denom:lateral": {
+   "rows": 32849103,
+   "sha256": "5ba0824a2fe9d699ec6387c585dbdbc16a3139b6807152b96398be2717b2c90e"
+  }
+ },
+ "expect_digest": {
+  "mc_signal_reco:cv": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  },
+  "mc_signal_reco:lateral": {
+   "rows": 32849103,
+   "sha256": "5ba0824a2fe9d699ec6387c585dbdbc16a3139b6807152b96398be2717b2c90e"
+  },
+  "mc_truth_denom:cv": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  },
+  "mc_truth_denom:lateral": {
+   "rows": 32849103,
+   "sha256": "5ba0824a2fe9d699ec6387c585dbdbc16a3139b6807152b96398be2717b2c90e"
+  }
+ },
+ "expect_extremes": [
+  "0.98190",
+  "1.02213"
+ ],
+ "fails": [],
+ "lateral": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+ "mode": "release-ratio",
+ "npz": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz",
+ "npz_sha256": "e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768",
+ "npz_w_truth": {
+  "finite": 32846302,
+  "nan": 0,
+  "negative": 0,
+  "neginf": 0,
+  "posinf": 0,
+  "positive": 32846302,
+  "rows": 32846302,
+  "zero": 0
+ },
+ "reader_sha256": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796763236000000000,
+    "ctime_ns": 1780810390000000000,
+    "dev": 3592384858,
+    "ino": 882725212074833886,
+    "mtime_ns": 1780810390000000000,
+    "size": 4825716683
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796763236000000000,
+    "ctime_ns": 1780810390000000000,
+    "dev": 3592384858,
+    "ino": 882725212074833886,
+    "mtime_ns": 1780810390000000000,
+    "size": 4825716683
+   },
+   "opener": "O_NOATIME fileobj + uproot (cexact's reader)",
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+   "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a"
+  },
+  {
+   "after": {
+    "atime_ns": 1796983685345641447,
+    "ctime_ns": 1791821803718846121,
+    "dev": 105,
+    "ino": 754899478,
+    "mtime_ns": 1784362095000000000,
+    "size": 53845919075
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796983685345641447,
+    "ctime_ns": 1791821803718846121,
+    "dev": 105,
+    "ino": 754899478,
+    "mtime_ns": 1784362095000000000,
+    "size": 53845919075
+   },
+   "opener": "O_NOATIME fileobj + uproot (cexact's reader)",
+   "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+   "sha256": null
+  },
+  {
+   "after": {
+    "atime_ns": 1796944504000000000,
+    "ctime_ns": 1796944505000000000,
+    "dev": 3592384858,
+    "ino": 882727961726287951,
+    "mtime_ns": 1796944503000000000,
+    "size": 1548916515
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796944504000000000,
+    "ctime_ns": 1796944505000000000,
+    "dev": 3592384858,
+    "ino": 882727961726287951,
+    "mtime_ns": 1796944503000000000,
+    "size": 1548916515
+   },
+   "opener": "O_NOATIME fileobj, whole-file read, numpy.load",
+   "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz",
+   "sha256": "e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768"
+  }
+ ],
+ "reproduced": true,
+ "schema": "eavail139-release-ratio/1",
+ "seconds": 566.4,
+ "trees": {
+  "mc_signal_reco": {
+   "aligned": true,
+   "alignment": {
+    "columns_compared": [
+     "MC",
+     "MC_pz",
+     "MC_eavail",
+     "MC_q3",
+     "MC_W",
+     "MC_npip"
+    ],
+    "rows_equal_in_all_of_them": 32849103
+   },
+   "ratio": {
+    "all_rows": {
+     "max": 1.022131407068291,
+     "min": 0.9818966528744395,
+     "n": 32849103
+    },
+    "bounds": [
+     0.9,
+     1.1
+    ],
+    "differing_rows": {
+     "max": 1.022131407068291,
+     "min": 0.9818966528744395,
+     "n": 30245258
+    },
+    "differing_rows_rounded_5": [
+     "0.98190",
+     "1.02213"
+    ],
+    "finite": 32849103,
+    "inside_bounds": 32849103,
+    "non_finite": 0,
+    "outside_bounds": 0,
+    "rows": 32849103,
+    "rows_differing": 30245258
+   },
+   "shape": {
+    "cv": [
+     32849103,
+     7
+    ],
+    "lateral": [
+     32849103,
+     7
+    ]
+   },
+   "w_truth": {
+    "cv": {
+     "finite": 32849103,
+     "nan": 0,
+     "negative": 0,
+     "neginf": 0,
+     "posinf": 0,
+     "positive": 32849103,
+     "rows": 32849103,
+     "zero": 0
+    },
+    "lateral": {
+     "finite": 32849103,
+     "nan": 0,
+     "negative": 0,
+     "neginf": 0,
+     "posinf": 0,
+     "positive": 32849103,
+     "rows": 32849103,
+     "zero": 0
+    }
+   }
+  },
+  "mc_truth_denom": {
+   "aligned": true,
+   "alignment": {
+    "columns_compared": [
+     "MC",
+     "MC_pz",
+     "MC_eavail",
+     "MC_q3",
+     "MC_W",
+     "MC_npip"
+    ],
+    "rows_equal_in_all_of_them": 32849103
+   },
+   "ratio": {
+    "all_rows": {
+     "max": 1.022131407068291,
+     "min": 0.9818966528744395,
+     "n": 32849103
+    },
+    "bounds": [
+     0.9,
+     1.1
+    ],
+    "differing_rows": {
+     "max": 1.022131407068291,
+     "min": 0.9818966528744395,
+     "n": 30245258
+    },
+    "differing_rows_rounded_5": [
+     "0.98190",
+     "1.02213"
+    ],
+    "finite": 32849103,
+    "inside_bounds": 32849103,
+    "non_finite": 0,
+    "outside_bounds": 0,
+    "rows": 32849103,
+    "rows_differing": 30245258
+   },
+   "shape": {
+    "cv": [
+     32849103,
+     7
+    ],
+    "lateral": [
+     32849103,
+     7
+    ]
+   },
+   "w_truth": {
+    "cv": {
+     "finite": 32849103,
+     "nan": 0,
+     "negative": 0,
+     "neginf": 0,
+     "posinf": 0,
+     "positive": 32849103,
+     "rows": 32849103,
+     "zero": 0
+    },
+    "lateral": {
+     "finite": 32849103,
+     "nan": 0,
+     "negative": 0,
+     "neginf": 0,
+     "posinf": 0,
+     "positive": 32849103,
+     "rows": 32849103,
+     "zero": 0
+    }
+   }
+  }
+ },
+ "trees_read": [
+  "mc_signal_reco",
+  "mc_truth_denom"
+ ],
+ "tuple": [
+  "MC",
+  "MC_pz",
+  "MC_eavail",
+  "MC_q3",
+  "MC_W",
+  "MC_npip",
+  "w_truth"
+ ],
+ "verdict": "PASS"
+}

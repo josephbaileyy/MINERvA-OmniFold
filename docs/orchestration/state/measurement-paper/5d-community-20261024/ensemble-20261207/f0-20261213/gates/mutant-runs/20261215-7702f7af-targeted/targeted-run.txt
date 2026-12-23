@@ -1,0 +1,6 @@
+BASELINE rc=0 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+T1-tape-credited KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+T2-tape-given-only KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+T3-tape-substring KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+MUTANTS killed=3/3 survivors=-
+runner rc=0

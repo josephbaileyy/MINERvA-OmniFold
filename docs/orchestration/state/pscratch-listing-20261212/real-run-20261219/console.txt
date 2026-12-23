@@ -1,0 +1,33 @@
+local start 2026-12-19T20:54:32Z token=ACK-COV2D-NSDELREAL-20261219T205406Z real(hard-coded) union_receipt=union-protected-check-cov2d-20261219T205331Z.txt 206b2eb9efe644d3cd4e3bdbbfab352280a2b38958d2ea5d6ee4dcd677dd120f
+nsdel-real host=login38 utc=2026-12-19T20:54:36Z
+== shipped 246976df7156bbcfc5ec44390ba0a1bd9993d31797fd2e4b2a842839ea2697e4 0174fda4c1829bf62c9f527e95024bf6fc01ce2cdf23c9e2afc753da362034c9 16d948980c7854fd5ac9a35f4f41f008686d57893f34f64a6233d83936ab0a0e 206b2eb9efe644d3cd4e3bdbbfab352280a2b38958d2ea5d6ee4dcd677dd120f
+== showquota before
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.87TiB |    20.00TiB |          89.3% |      8.94M |      10.00M |          89.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== showquota rc 0
+== squeue-gate rc 0 lines 0 utc=2026-12-19T20:54:36Z
+== nersc_delete real rc 0
+== showquota after
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.89K |       1.00M |          27.3% |
+|    pscratch |   17.86TiB |    20.00TiB |          89.3% |      8.62M |      10.00M |          86.2% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== showquota rc 0
+== file stdout
+IyBuZXJzY19kZWxldGUuc2ggbGlzdF9zaGEyNTY9MDE3NGZkYTRjMTgyOWJmNjJjOWY1MjdlOTUwMjRiZjZmYzAxY2UyY2RmMjNjOWUyYWZjNzUzZGEzNjIwMzRjOSBrZWVwX3NoYTI1Nj0xNmQ5NDg5ODBjNzg1NGZkNWFjOWEzNWY0ZjQxZjAwODY4NmQ1Nzg5M2YzNGY2NGE2MjMzZDgzOTM2YWIwYTBlIGtlZXBzPTMxIHBhdGhzPTEwIGRyeT0wIHV0Yz0yMDI2LTEyLTE5VDIwOjU0OjM2WgpwYXRoCWJlZm9yZV9ieXRlcwliZWZvcmVfaW5vZGVzCXJlc3VsdAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lbnNlbWJsZS1tcy1zbW9rZS0yMDI2MTIxMgk0MzY2OTY4NzQzCTc1MjU4CWRlbGV0ZWQKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZWF2MTM5LWYwLXBhY2tzbW9rZS0yMDI2MTIxOFQxNTQyNDFaCTI1NzA2NjY4NTMJNjIxMTQJZGVsZXRlZAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lLXdpdG5lc3MtMjAyNjEyMTUtZGVwbG95CTIzNzcwNDQ1NzEJNTcxMjIJZGVsZXRlZAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lLXdpdG5lc3MtMjAyNjEyMTUJMjgxNTEJMTAJZGVsZXRlZAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lLXdpdG5lc3MtMjAyNjEyMTUtc3RhZ2UJNDM2MgkzCWRlbGV0ZWQKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZmQtMWItYTIxLWN2ZGVub20yLTIwMjYxMTAzL2RlcGxveQkxMTU5ODgyMTUxCTIwNTIxCWRlbGV0ZWQKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZmQtMWItYTIxLWJpbm5pbmctMjAyNjExMDMvZGVwbG95CTExNjAwODIzNDkJMjA1MjMJZGVsZXRlZAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9mZC0xYi1hMjEtYmlubmluZzItMjAyNjExMDMvZGVwbG95CTExNjAxNTI0MzQJMjA1MzAJZGVsZXRlZAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lbnNlbWJsZS1hcnJheXNhLWxhdGVyYWxzMTM5LTIwMjYxMjE4VDA5MzYzNFoJMjU2NDExNTkwNgk2MTY5MwlkZWxldGVkCi9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2Vuc2VtYmxlLWRlYnVnLWxsNWQtbmV3LTIwMjYxMjE4VDA3NDEyNFoJMTAwMzQ2MDM2CTIxNzkJZGVsZXRlZAo=
+== end stdout
+== file stderr
+
+== end stderr
+== file after
+L3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZW5zZW1ibGUtbXMtc21va2UtMjAyNjEyMTIJMAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lYXYxMzktZjAtcGFja3Ntb2tlLTIwMjYxMjE4VDE1NDI0MVoJMAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lLXdpdG5lc3MtMjAyNjEyMTUtZGVwbG95CTAKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZS13aXRuZXNzLTIwMjYxMjE1CTAKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZS13aXRuZXNzLTIwMjYxMjE1LXN0YWdlCTAKL3BzY3JhdGNoL3NkL2ovam9zZXBocmIvZmQtMWItYTIxLWN2ZGVub20yLTIwMjYxMTAzL2RlcGxveQkwCi9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2ZkLTFiLWEyMS1iaW5uaW5nLTIwMjYxMTAzL2RlcGxveQkwCi9wc2NyYXRjaC9zZC9qL2pvc2VwaHJiL2ZkLTFiLWEyMS1iaW5uaW5nMi0yMDI2MTEwMy9kZXBsb3kJMAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lbnNlbWJsZS1hcnJheXNhLWxhdGVyYWxzMTM5LTIwMjYxMjE4VDA5MzYzNFoJMAovcHNjcmF0Y2gvc2Qvai9qb3NlcGhyYi9lbnNlbWJsZS1kZWJ1Zy1sbDVkLW5ldy0yMDI2MTIxOFQwNzQxMjRaCTAK
+== end after
+== absent-after OK
+== end
+connect rc 0; local end 2026-12-19T21:00:36Z

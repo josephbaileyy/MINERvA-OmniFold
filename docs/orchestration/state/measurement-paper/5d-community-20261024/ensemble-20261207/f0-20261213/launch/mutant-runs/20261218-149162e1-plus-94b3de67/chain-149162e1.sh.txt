@@ -1,0 +1,32 @@
+#!/bin/bash
+# ops slot GO (pending) (fleet slot 1 if the D17 VM dry fails; serial, one process) for the F0 producers PR #2282 mutant run at 149162e1:
+# gates (161), launch (96), connect (59); mirrors only; nice 19; BLAS=1; a pgrep census before each runner.
+set -u
+H=149162e1d22167abead86b1baa9f1ddcbe1d7b10
+O=/home/agent/eav139-notes/mut/149162e1; LOG=$O/slot.log
+F0=/home/agent/wt-eav139/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213
+PY=/home/agent/miniconda3/bin/python3
+echo "CHAIN start $(date -u +%FT%TZ) pid=$$" >> "$LOG"
+for which in gates launch connect; do
+  case $which in
+    gates)   D=$F0/gates;  CMD=(mutants_f0_gates.py);          T=7200 ;;
+    launch)  D=$F0/launch; CMD=(tests/mutants_f0_launch.py);   T=21600 ;;
+    connect) D=$F0/launch; CMD=(tests/mutants_f0_connect.py);  T=5400 ;;
+  esac
+  cd "$D" || { echo "ABORT $which: no dir $D" >> "$LOG"; exit 2; }
+  [ "$(git rev-parse HEAD)" = "$H" ] && [ -z "$(git status --porcelain)" ] \
+    || { echo "ABORT $which: HEAD is not $H or the tree is dirty $(date -u +%FT%TZ)" >> "$LOG"; exit 2; }
+  echo "CENSUS $which $(date -u +%FT%TZ): [$(pgrep -fa 'mutants_f0_|test_f0_' | grep -v "^$$ " | tr '\n' ';')]" >> "$LOG"
+  echo "START $which head=$H $(date -u +%FT%TZ) nice=19 BLAS=1 stop=${T}s" >> "$LOG"
+  TMPDIR=/home/agent/.t-eav139 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    timeout "$T" nice -n 19 "$PY" -I "${CMD[@]}" > "$O/$which-full-run.txt" 2>&1
+  rc=$?
+  echo "END $which head=$H $(date -u +%FT%TZ) rc=$rc last=[$(tail -n 1 "$O/$which-full-run.txt")]" >> "$LOG"
+  # rc 0 all killed, 1 survivors: the mutants ran. Anything else (2 baseline/anchor/skip gate, 124 timeout) is not a
+  # full run: stop the chain there (the d29d2c61 chain moved on after a gates BASELINE failure)
+  case $rc in 0|1) ;; *) echo "ABORT chain after $which rc=$rc: not a full run $(date -u +%FT%TZ)" >> "$LOG"
+                         echo "CHAIN done $(date -u +%FT%TZ) ABORTED" >> "$LOG"; exit 2 ;; esac
+done
+[ "$(git -C "$F0" rev-parse HEAD)" = "$H" ] && [ -z "$(git -C "$F0" status --porcelain)" ] \
+  && echo "TREE clean at $H after the run" >> "$LOG" || echo "TREE CHANGED during the run" >> "$LOG"
+echo "CHAIN done $(date -u +%FT%TZ)" >> "$LOG"

@@ -1,0 +1,47 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f packet_manifest_sha256=13defd48500c0bbe4e4d7dcc1724369db16b543cecde2a32a821e33e2ba691bb utc=2026-12-16T18:21:49Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/917147689057/scratchpad/read-rb139-2/packet (manifest 13defd48500c0bbe4e4d7dcc1724369db16b543cecde2a32a821e33e2ba691bb) via: /home/agent/.local/bin/agy -p You are a second reader. This is READ-ONLY work: never write, move or delete any file. Write your report to stdout only.
+
+## Context
+This is a DELTA read of a change set for an HPC physics analysis pipeline. An earlier read (read 1) found 3 BLOCKERs,
+4 MAJORs and some minors in two new job "classes", laterals139 and periods139, of an array driver. Its report is
+`.../arrays-a-20261210/read-rb139-1/report.txt`; the author's dispositions are `.../read-rb139-1/DISPOSITIONS.txt`.
+`fix.diff` is the whole fix (git diff from the read-1 head to HEAD.txt's commit, minus two regenerated script diffs).
+Full copies of the touched files at HEAD, and the committed context they read, are in the packet. A few lines are
+REDACTED in these copies (they name a protected-path fence, or trip a credential filter); treat each as an
+unremarkable line of code.
+
+Files to read first:
+- `run_arrays_a.py` (the driver): `check_rebind139`, `rebind_validation`, `rebind_pairs`, `rebind_member_cmd`,
+  `check_rebind_anchor`, `argv_templates`, `deploy_code`, `debug_table_steps`, `debug_gate`, the REBIND139* constants.
+- `check_packing_arrays_a.py`: `evidence_block` (it replaces read 1's `fetch_block_once`).
+- `make_arrays_a_tables.py`: `class_validation` (now uses `evidence_block`; checks `reference_code_sha256`).
+- `tests/test_rebind139_classes.py` (classes Driver, EvidenceBlock, Periods), `tests/mutants_arrays_a.py`
+  (RB139_MUTANTS, and 67 older mutants re-anchored to the extended class lists), `test_inputs_139_rebind.py`.
+
+## Intended rules (unchanged from read 1)
+1. Each member job re-runs a committed 135-definition command, with ONLY `--npz`, `--bkg`, their `--expect-*-sha256`
+   and `--out` re-pointed to entries of the new manifest. Every other argv token must be unchanged.
+2. The manifest is built only from committed receipts; every entry's receipt must hold its sha256; `inputs-139.json`
+   stays byte-identical.
+3. Each class's validation must be EXACTLY the block its COMMITTED fetch dumps at that absolute path; the fetch is read
+   at a pinned sha256, ends `end=... rc=0`, prints no FETCH-ERROR; a header forged in a log tail never selects evidence
+   (lateral-redump's `latredump_fetch.sh` does NOT escape tails; `fetch_f.sh` does).
+4. The member code set equals the validation's executed code set, re-hashed at the class's producer commit.
+5. periods139 has ONE anchor (5b_ALL), reproduced against U-B lane 0's product.
+6. Tests compute expected values independently of the code under test and do not pass vacuously.
+
+## Questions
+A. Does each read-1 finding's fix actually close it? Name any finding whose fix is incomplete, with the exact path a
+   bad table or fetch would still take through `check_table` -> `check_table_139` -> `check_rebind139`.
+B. `evidence_block`: can a real fetch of either format be falsely refused, or a forged block be accepted? Consider the
+   top-level walk's byte-count skipping, the line-anchored count, and the LAST `== MANIFEST` section.
+C. Did the fix introduce a NEW defect: a check that crashes (an uncaught exception instead of a refusal) on a malformed
+   table, a check ordered so a test passes for the wrong reason, or a pinned digest (`argv_template_sha256`) that the
+   tests do not actually recompute independently?
+D. The re-anchored mutants: does any re-anchored mutant now mutate more than its original intent, or nothing at all?
+E. Anything stated in DISPOSITIONS.txt or the README/declaration text in fix.diff that the code does not support.
+
+## Report format
+Label each finding BLOCKER / MAJOR / MINOR / NIT, with file:line, a concrete failure scenario and a suggested fix.
+Do not report style. End with exactly one line: `VERDICT: READY` or `VERDICT: NOT READY`. --model gemini-4-hydrogen-high --add-dir /tmp/claude-1000/s/917147689057/scratchpad/read-rb139-2/packet --dangerously-skip-permissions --output-format text

@@ -99,6 +99,16 @@ FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoi
 # are classified exactly as window rows (exempt by an exact pair, else unended refuses, malformed refuses). A JobID in
 # both listings whose -j row differs (name or state moved between the queries) refuses; a retry settles it. A pair with
 # no row in EITHER query still refuses; the closed world and the "exactly one exempt row per pair" rule are unchanged.
+# Rev 12 (the director, 2026-12-11, after the arrays-a incident): sacct -X lists a job array only as task rows
+# (62992538_0 ... _10, or a pending range 62992540_[10%11]), never under the parent id, so a registered array had "no
+# row" and every window refused. A REGISTRY pair ID:NAME now matches the rows whose JobName is NAME and whose JobID is
+# exactly ID, or ID "_" followed by a task number or a bracketed pending range ([digits % , -]); anchored on both
+# ends, so a longer id that starts with ID (629925380) never matches. Each matching row prints "member: <row>"; a
+# JobID seen twice for one pair refuses. After all rows, each registry pair prints ONE "exempt: ID|NAME|STATE (rows
+# N)" line, the form the window wrapper counts and reads: STATE is the first unended row's state while any row is
+# unended, else the first terminal state that is not COMPLETED, else COMPLETED. So a pair is terminal only when EVERY
+# row is terminal, and a pair with no row at all still refuses. Committed pins (EXEMPT_PAIRS) keep the exact,
+# single-row match.
 EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'
 EXEMPT_PAIRS=''
 SELF=${1-}
@@ -154,6 +164,7 @@ v=$( { printf '%s\n' "$s"; [ -z "$REG" ] || printf '%s\n' "$sj"; } | awk -F'|' -
           for (i in t) term[t[i]] = 1
           np = split(pairs, P, " ")
           for (k = 1; k <= np; k++) { split(P[k], q, ":"); xid[k] = q[1]; xname[k] = q[2] } }
+  function arr(j, id) { return index(j, id "_") == 1 && substr(j, length(id) + 2) ~ /^([0-9]+|\[[0-9%,-]+\])$/ }
   /^$/ { next }
   NF != 3 || $1 !~ /^[0-9]+([_+].*)?$/ { print "malformed: " $0; bad = 1; next }
   NR <= nw { seen[$1] = 1; wrow[$1] = $0 }
@@ -161,12 +172,20 @@ v=$( { printf '%s\n' "$s"; [ -z "$REG" ] || printf '%s\n' "$sj"; } | awk -F'|' -
   NR > nw { j++; print "from -j: " $0 }
   { n++
     e = 0
-    for (k = 1; k <= np; k++) if (xid[k] != "" && ($1 "") == (xid[k] "") && ($2 "") == (xname[k] "")) e = k
-    if (e) { x++; hit[e]++; print "exempt: " $0; next }
+    for (k = 1; k <= np; k++) if (xid[k] != "" && ($2 "") == (xname[k] "") && (($1 "") == (xid[k] "") || (k > ne && arr($1, xid[k])))) e = k
+    if (e && e <= ne) { x++; hit[e]++; print "exempt: " $0; next }
+    if (e) { x++; hit[e]++; print "member: " $0
+             if ((e SUBSEP $1) in rid) { print "row twice for registry pair " xid[e] ":" xname[e] ": " $1; bad = 1 }
+             rid[e, $1] = 1
+             split($3, w, " ")
+             if (!(w[1] in term)) { if (!(e in live)) live[e] = w[1] }
+             else if (w[1] != "COMPLETED" && !(e in tbad)) tbad[e] = w[1]
+             next }
     split($3, w, " "); if (!(w[1] in term)) { print "unended: " $0; bad = 1 } }
   END { print "matching rows: " n + 0; print "exempt rows: " x + 0; print "rows from the -j query only: " j + 0
-        for (k = 1; k <= np; k++) if (hit[k] > 1) { print "more than one row for exempt pair " xid[k] ":" xname[k]; bad = 1 }
+        for (k = 1; k <= ne; k++) if (hit[k] > 1) { print "more than one row for exempt pair " xid[k] ":" xname[k]; bad = 1 }
         for (k = ne + 1; k <= np; k++) if (!hit[k]) { print "no row for registry pair " xid[k] ":" xname[k]; bad = 1 }
+          else print "exempt: " xid[k] "|" xname[k] "|" ((k in live) ? live[k] : (k in tbad) ? tbad[k] : "COMPLETED") " (rows " hit[k] ")"
         exit bad }')
 rc=$?
 printf '%s\n' "$v" | sed 's/^/sacct /'

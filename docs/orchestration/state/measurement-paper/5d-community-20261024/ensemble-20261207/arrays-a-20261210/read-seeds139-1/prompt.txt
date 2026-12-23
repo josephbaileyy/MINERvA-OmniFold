@@ -1,0 +1,49 @@
+READ-ONLY: never create, edit or delete any file anywhere. You may run read-only commands (cat, grep, sed, diff,
+sha256sum, python3 -B on packet files that only read) inside this directory only. Write your whole report as your
+final message.
+
+You are the adversarial second reader (round 1, HIGH) of a Perlmutter array launch package's NEW class, seeds139:
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/ (head
+245754e3, PR #2299). Read its README.md first, the section "The class: seeds139", then "The class: setA139" (seeds139
+is built as setA139's analog; setA139 was read twice and fixed).
+
+seeds139 is PENDING: its table is NOT built. It will be built later from a COMMITTED read-only fetch of the seeds135
+production PW (the `seeds` class: 80 members, DEF 135, every member a KI-113 fix validation at producer a4fde1d9).
+The director's rulings: the package carries the fetch extension plus the seeds validation analog; an incomplete
+seeds135 PW is a STOP, never a re-run; tier3-design reads the seeds135 verdict before seeds139 cites it.
+
+DELTA-68273e62-to-245754e3.diff is the whole change against the merged base (68273e62). Its parts:
+make_arrays_a_tables.py (seeds_fetch_blocks, seeds_validation, build_seeds139), fetch_arrays_a.sh (a seeds
+production PW now dumps each main member's records, as a setA one did), run_arrays_a.py (CLASSES seeds139,
+check_seeds139), the class added to login/connect/sbatch/check_packing/class_manifest/fill pins, plan.json,
+tests/test_seeds139.py, tests updates, mutant retargets plus SD139 mutants, regenerated pins and diffs. In this
+directory, at 245754e3 (git archive): the package (without its other tables, the attempt files except the seeds'
+cited member's argv, read records and mutant receipts), and ensemble_data.py, ensemble_common.py,
+fixval/ens_data_fix.py, fixval/fixval_core.py. Some lines are replaced by `[line omitted: <description>]`
+(OMISSIONS.txt: file:line, description, sha256 of the original); if a finding depends on one, say so.
+
+Find defects that would make the class wrong, unsafe or not fail-closed, or that would let a seeds139 table cite
+unproven evidence. File:line evidence for each:
+1. seeds_validation: does the class gate really require ALL 80 members' main PASS and all 5 repeat elements'
+   C-REPEAT PASS on another node, for ONE PW, ONE deploy commit and plan, ONE preflight and kinematics table? Can a
+   partial, mixed or forged fetch pass (a missing element, an extra element, a member under the wrong element, a
+   record of another class or table, a JSON with repeated keys)? Is anything read from log tails?
+2. The cited member S1seed45_b1_j101: is every run.json field checked against committed evidence (done chain,
+   SHA256SUMS vs the C-REPEAT bitwise digests, argv, fix record, reference, node, kinematics table, wrapper digests,
+   reference code and executed code by the frozen guard)? Compare with setA_validation; flag any check setA has and
+   seeds lacks, or any that is weaker.
+3. build_seeds139: members, argv (one pair, the two DEF 139 reads at their inputs-139 pins), roster rows, cmds, the
+   code set, the table step. Are the 80 stems exactly the release manifest's C_seed rows?
+4. check_seeds139 (driver): is every class-defining value pinned to committed bytes? Can a coherently replaced table
+   (fix, roster, roots, validation, fetch, argv template, code set, table step) pass? SD139_ARGV_TEMPLATES: four
+   digests, one per seed; is the per-seed binding sound?
+5. fetch_arrays_a.sh: the member-record dump now covers setA OR seeds production PWs. Is it still only those, and is
+   a debug PW or a seeds139 PW excluded?
+6. The scripts: login (seeds139 at the seeds' producer, no tag; TAG s39; NAME_RE), connect, sbatch, plan.json
+   (seeds139 = the seeds' limits). Anything that would let a seeds139 job collide with the seeds' job names, or run
+   at the wrong producer?
+7. Tests and mutants: does tests/test_seeds139.py prove what it claims (a refusal asserted FOR its own check)? Any
+   SD139 mutant you expect to SURVIVE, and why?
+
+Report: a verdict (GO-READY / NOT GO-READY), then findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and
+a concrete failure scenario. Say what you checked and found sound.

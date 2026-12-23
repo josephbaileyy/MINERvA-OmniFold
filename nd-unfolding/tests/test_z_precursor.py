@@ -769,7 +769,8 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
     #: scope correction: the consumer population is the launchers that SELECT these products, which
     #: is far wider than the four precursor arms, and a list would have been my guess at it.
     @staticmethod
-    def launcher_npz_globs():
+    def launcher_npz_globs(lines=None):
+        """{pattern basename: {launcher}}; with `lines` (a dict), also {pattern: [(launcher, line)]}."""
         pats = {}
         for sh in sorted(ND.glob("sbatch_*.sh")):
             for line in sh.read_text().split("\n"):
@@ -777,7 +778,38 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
                     continue
                 for m in re.finditer(r"[\'\"]([^\'\"]*\*[^\'\"]*\.npz)[\'\"]", line):
                     pats.setdefault(os.path.basename(m.group(1)), set()).add(sh.name)
+                    if lines is not None:
+                        lines.setdefault(os.path.basename(m.group(1)), []).append((sh.name, line))
         return pats
+
+    #: A RECEIPT line (2026-12-15, the director's conditions on the stale-pin fix): a post-run checksum
+    #: listing, NOT an input selection. Accepted ONLY in this exact shape -- an optional `rc=0;`
+    #: prefix and `( cd "<dir>" && ... )` wrapper, then `find ... -name '<pattern>' ...`, then only
+    #: `sort` stages, then one sha256sum stage, redirected into a SHA256SUMS or receipts/ target, then
+    #: at most `|| rc=$?`. Any other stage in the pipe (`xargs python3`, `tee`, `cat $(...)`) is a
+    #: consumer and fails, so a real input selection that happens to be followed by a hash cannot
+    #: hide in this class.
+    _RECEIPT_TARGET = re.compile(r'^"?[^"\s|;&<>]*(?:SHA256SUMS|/receipts?/)[^"\s|;&<>]*"?$')
+
+    @classmethod
+    def receipt_listing(cls, line, pattern):
+        body = line.strip()
+        body = re.sub(r"^\w+=\S*;\s*", "", body)                    # sums_rc=0;
+        m = re.fullmatch(r"(.*?)\s*>\s*(\S+)\s*(\|\|\s*\w+=\$\?)?", body)
+        if not m or ">" in m.group(1) or not cls._RECEIPT_TARGET.match(m.group(2)):
+            return False
+        head = m.group(1).strip()
+        w = re.fullmatch(r'\(\s*cd\s+"[^"]*"\s*&&\s*(.*?)\s*\)', head)
+        head = w.group(1) if w else head
+        if "$(" in head or "`" in head or ";" in head or "&&" in head:
+            return False
+        stages = [x.strip() for x in head.split("|")]
+        if len(stages) < 2 or not re.fullmatch(r"find\s.*", stages[0]) or \
+                f"-name '{pattern}'" not in stages[0] or "-exec" in stages[0]:
+            return False
+        if not all(re.fullmatch(r"sort(\s+-[a-z]+)*", x) for x in stages[1:-1]):
+            return False
+        return bool(re.fullmatch(r"(xargs(\s+-0)?\s+)?sha256sum", stages[-1]))
 
     def test_the_CONSUMER_POPULATION_is_derived_and_the_NAME_is_unselectable_across_ALL_of_it(self):
         """The review's points 1 and 2: re-derive the population from the CONSUMERS, and harden
@@ -790,7 +822,8 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         THE PATTERNS ARE DERIVED FROM THE LAUNCHERS, not retyped: a list would be my guess at the
         consumer set, and my guess is what the review corrected.
         """
-        globs = self.launcher_npz_globs()
+        lines = {}
+        globs = self.launcher_npz_globs(lines)
         # THE PARTITION IS PINNED, so a NEW stem forces a decision instead of quietly joining the
         # covered side. MEASURED 2026-09-11: 8 stems across 13 launchers -- which is wider than the
         # "nine launchers over five stems" I was given, and wider again than the four precursor
@@ -799,15 +832,29 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         COVERED = {"block4d_*.npz", "block5d_*.npz", "blockfps_*.npz",
                    "uthrow4d_slab_*.npz", "uthrow5d_slab_*.npz", "uthrowfps_slab_*.npz"}
         UNCOVERED = {"res_boot_*.npz", "res_split_*.npz"}
-        self.assertEqual(set(globs), COVERED | UNCOVERED,
+        # RECEIPT, MEASURED 2026-12-15 (the stale-pin fix): the two post-run `find ... | sha256sum >
+        # SHA256SUMS` listings (sbatch_fd_stab.sh since 741c21b3, sbatch_fs4_t0.sh since 495dcd54).
+        # They select no input; every line of the class must pass `receipt_listing` and the
+        # launcher set is pinned, so a new one still forces a decision.
+        RECEIPT = {"*.npz": {"sbatch_fd_stab.sh", "sbatch_fs4_t0.sh"}}
+        self.assertEqual(set(globs), COVERED | UNCOVERED | set(RECEIPT),
                          "the consumer population moved. A new `.npz` selection pattern must be "
                          "classified: COVERED if its producer routes through `_atomic_savez`, "
                          "UNCOVERED if it writes straight to its --out (see the uncovered-producer "
-                         "arm). Defaulting it to either side is the widening this pin prevents.")
-        self.assertEqual(len({l for v in globs.values() for l in v}), 13,
-                         "the launcher count moved; re-derive the population before trusting any "
-                         "coverage claim about it")
-        for stem in sorted(UNCOVERED):
+                         "arm), RECEIPT only if every line is a checksum listing (receipt_listing). "
+                         "Defaulting it to any side is the widening this pin prevents.")
+        for stem, launchers in sorted(RECEIPT.items()):
+            self.assertEqual(globs[stem], launchers, f"the RECEIPT launchers for {stem!r} moved")
+            for sh, line in lines[stem]:
+                self.assertTrue(self.receipt_listing(line, stem),
+                                f"{sh} uses {stem!r} in a line that is not a checksum listing into a "
+                                f"SHA256SUMS/receipts target: {line.strip()!r}")
+        self.assertEqual(len({l for k, v in globs.items() if k not in RECEIPT for l in v}), 13,
+                         "the selecting-launcher count moved; re-derive the population before "
+                         "trusting any coverage claim about it")
+        self.assertEqual(len({l for v in globs.values() for l in v}), 15,
+                         "the launcher count moved (13 selecting + 2 receipt-only, 2026-12-15)")
+        for stem in sorted(UNCOVERED | set(RECEIPT)):
             globs.pop(stem)
         target = self.work / "population"
         target.mkdir(parents=True, exist_ok=True)
@@ -834,6 +881,43 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
                     U.check_slab_population(str(target / pattern), [product], "population")
                 self.assertIn("INCOMPLETE write", str(caught.exception))
                 (target / temps[0]).unlink()
+
+    def test_the_RECEIPT_class_accepts_ONLY_a_checksum_listing(self):
+        """The director's condition (1) on the 2026-12-15 stale-pin fix: a real INPUT selection that
+        is followed by a hash must not hide in the RECEIPT class. Planted lines, both directions."""
+        ok = [
+            '( cd "$OUT" && find runs -type f -name \'*.npz\' -print0 | sort -z | xargs -0 sha256sum ) > "$L/SHA256SUMS"',
+            '  sums_rc=0; ( cd "$OUT" && find runs -type f -name \'*.npz\' -print0 | sort -z | xargs -0 sha256sum ) > "$L/SHA256SUMS" || sums_rc=$?',
+            'find runs -name \'*.npz\' | sort | xargs sha256sum > "$OUT/receipts/npz.sha256"',
+        ]
+        bad = {
+            "a consumer stage": 'find runs -name \'*.npz\' | xargs python3 combine.py | sha256sum > "$L/SHA256SUMS"',
+            "a tee of the list": 'find runs -name \'*.npz\' | sort | tee inputs.lst | xargs sha256sum > "$L/SHA256SUMS"',
+            "a substitution": 'cat $(find runs -name \'*.npz\') | sha256sum > "$L/SHA256SUMS"',
+            "find -exec": 'find runs -name \'*.npz\' -exec python3 use.py {} + | sha256sum > "$L/SHA256SUMS"',
+            "another target": 'find runs -name \'*.npz\' | sort | xargs sha256sum > "$OUT/inputs.txt"',
+            "no hash": 'find runs -name \'*.npz\' | sort > "$L/SHA256SUMS"',
+            "a second command": 'find runs -name \'*.npz\' | xargs sha256sum > "$L/SHA256SUMS"; python3 x.py',
+            "a glob consumer": 'python3 combine.py --in \'runs/*.npz\' | sha256sum > "$L/SHA256SUMS"',
+            # Mutant run 1 (2026-12-15): the lines above each fail more than one check, so the
+            # substitution check and the find-first check could be removed with all of them still
+            # refused. Each line below fails ONLY the check its key names.
+            "a substitution inside find": 'find "$(python3 pick.py)" -name \'*.npz\' | sort | xargs sha256sum > "$L/SHA256SUMS"',
+            "a backtick inside find": 'find `cat dirs.lst` -name \'*.npz\' | sort | xargs sha256sum > "$L/SHA256SUMS"',
+            "a ; inside the first stage": 'find runs -name \'*.npz\'; python3 use.py | sort | xargs sha256sum > "$L/SHA256SUMS"',
+            "an && inside the first stage": 'find runs -name \'*.npz\' && python3 use.py | sort | xargs sha256sum > "$L/SHA256SUMS"',
+            "a first stage that is not a find": 'python3 pick.py -name \'*.npz\' | sort | xargs sha256sum > "$L/SHA256SUMS"',
+        }
+        for line in ok:
+            with self.subTest(ok=line):
+                self.assertTrue(self.receipt_listing(line, "*.npz"))
+        for why, line in bad.items():
+            with self.subTest(bad=why):
+                self.assertFalse(self.receipt_listing(line, "*.npz"), line)
+        # The two real lines are what the class was measured on; the pin test asserts them in place.
+        real = {}
+        self.launcher_npz_globs(real)
+        self.assertEqual(sorted(sh for sh, _ in real["*.npz"]), ["sbatch_fd_stab.sh", "sbatch_fs4_t0.sh"])
 
     def test_a_COULD_NOT_LOOK_scan_REFUSES_instead_of_reporting_CLEAN(self):
         """F1. `find_incomplete_writes` returned `[]` for a directory it could not read, so
@@ -986,16 +1070,128 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         # modules. A tree walk is not by itself a product selection; what matters is the FILTER
         # applied to what it yields. `protect_throw_slabs` is the one that filters for slabs and it
         # gets its own arm below.
-        excluded = {"iterdir", "rglob", "scandir"}
+        #
+        # ⚠ NARROWED 2026-12-15 (the stale-pin fix; the director accepted the classification): the
+        # operand had drifted from the CLAIM -- no module SELECTS SLABS through these idioms -- to
+        # "no module lists any directory", and 16 modules that never touch a slab directory then
+        # failed it. The claim is now asserted as itself: a module that calls an excluded idiom must
+        # not touch the slab population (`idiom_violation`; the planted controls in
+        # `test_the_NARROWED_idiom_check_still_FAILS_a_slab_consumer` keep the original claim
+        # covered). The callers are also PINNED with a reason each, so a new one forces a look.
+        callers = {}
         for module in sorted(ND.glob("*.py")):
+            calls, contact = self.idiom_violation(module.read_text(), module.stem)
+            if not calls:
+                continue
+            callers[module.name] = sorted(calls)
             with self.subTest(module=module.name):
-                calls = {node.func.attr for node in ast.walk(ast.parse(module.read_text()))
-                         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                         and node.func.attr in excluded}
-                self.assertEqual(calls, set(),
+                self.assertEqual(contact, [],
                                  f"{module.name} CALLS {sorted(calls)}, which SEE incomplete "
-                                 f"writes; the scoping comment at INCOMPLETE_PREFIX must be "
-                                 f"revisited, and guarantee (2) is what would have to carry it")
+                                 f"writes, AND touches the slab population ({contact}); the scoping "
+                                 f"comment at INCOMPLETE_PREFIX must be revisited, and guarantee (2) "
+                                 f"is what would have to carry it")
+        self.assertEqual(set(callers), set(self.IDIOM_CALLERS),
+                         f"the modules calling {sorted(self.EXCLUDED_IDIOMS)} moved: {callers}. A new "
+                         f"caller must be read (does it list a directory a temp-writer fills?) and "
+                         f"added to IDIOM_CALLERS with its reason; a gone one is removed.")
+
+    #: The idioms that SEE a leading-dot temp (glob.glob and shell globs do not).
+    EXCLUDED_IDIOMS = frozenset({"iterdir", "rglob", "scandir"})
+    #: Every nd-unfolding module that calls one, MEASURED 2026-12-15 at main 13579c78 (19 call
+    #: sites), each read: none imports a temp-writer or names a slab stem. + fs4_t1_queue.py (2026-12-17,
+    #: main 549443fe; reached main via #1990 on 12-16, after the pin): read, it lists only the queue
+    #: files it has just written under --out and imports only fs4_t0_entry and fs4_t0_queue.
+    #: + smooth_dev.py and test_smooth_dev.py (2026-12-22, main 34a1445f; reached main via #2490 on
+    #: 12-21): read, neither picks products by listing a directory; both name what they read.
+    IDIOM_CALLERS = {
+        "eavail139_patch.py": "names in its own work dir",
+        "estimator_stability_probe.py": "emptiness check of its scratch dir",
+        "fb_pilot_s_rerun_read.py": "files of a rerun tree, .partial excluded",
+        "fd_f1_prep.py": "files under its --out",
+        "fd_f1_tasks.py": "members of an input dir",
+        "fd_rpd_inputs.py": "files under staged/",
+        "fd_rpd_reco.py": "entries of dump_root",
+        "fd_rpd_reco_custody.py": "entries of dump_root",
+        "fd_vf_addition.py": "emptiness check of its out dir",
+        "fd_vf_p2.py": "hash and copy of a product tree",
+        "fs_divergence_analyze.py": "names in the divergence dir",
+        "fs_divergence_probe.py": "entries of a run dir",
+        "fs4_t1_queue.py": "names of its own queue files (.tsv/.json) under --out",
+        "rpl_scale_fit.py": "emptiness checks of its out dir",
+        "rs1_a1_plan.py": "log-dry files and runs-attempt1 names",
+        "s5p_stage2_analyze.py": "S5P stage-2 .npz products (no slab stem; .partial is not .npz)",
+        "smooth_dev.py": "emptiness checks of its out dir (two)",
+        "test_smooth_dev.py": "emptiness check and file copies in the test's own temporary dir",
+        "v2_f2d_grade.py": "files of a product tree",
+    }
+    #: A slab-population name in a string constant (the COVERED stems and any `slab`).
+    SLAB_NAME = re.compile(r"block(?:4d|5d|fps)_|uthrow|slab", re.I)
+    _temp_writers = None
+
+    @classmethod
+    def temp_writers(cls):
+        """Module stems that write or name the incomplete-write temps, DERIVED from the AST (any
+        Name/Attribute `_atomic_savez`, `incomplete_name` or `INCOMPLETE_PREFIX`). Fails closed: an
+        empty derivation, or one without `unified_throw_cov`, is an error, not 'no writers'."""
+        if cls._temp_writers is None:
+            ids = {"_atomic_savez", "incomplete_name", "INCOMPLETE_PREFIX"}
+            found = set()
+            for module in sorted(ND.glob("*.py")):
+                for node in ast.walk(ast.parse(module.read_text())):
+                    name = node.id if isinstance(node, ast.Name) else node.attr \
+                        if isinstance(node, ast.Attribute) else node.name \
+                        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) else None
+                    if name in ids:
+                        found.add(module.stem)
+                        break
+            if "unified_throw_cov" not in found:
+                raise AssertionError(f"the temp-writer derivation lost unified_throw_cov: {found}")
+            cls._temp_writers = frozenset(found)
+        return cls._temp_writers
+
+    @classmethod
+    def idiom_violation(cls, source, stem):
+        """(excluded idioms CALLED, ways the module touches the slab population)."""
+        tree = ast.parse(source)
+        calls = {node.func.attr for node in ast.walk(tree)
+                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                 and node.func.attr in cls.EXCLUDED_IDIOMS}
+        writers = cls.temp_writers()
+        contact = []
+        if stem in writers:
+            contact.append("is a temp-writer")
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                contact += [f"imports {a.name}" for a in node.names if a.name.split(".")[0] in writers]
+            elif isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] in writers:
+                contact.append(f"imports from {node.module}")
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and \
+                    cls.SLAB_NAME.search(node.value):
+                contact.append(f"names {node.value[:60]!r}")
+        return calls, contact
+
+    def test_the_NARROWED_idiom_check_still_FAILS_a_slab_consumer(self):
+        """The director's condition (2): the original claim stays covered. Planted modules."""
+        writers = self.temp_writers()
+        self.assertTrue({"unified_throw_cov", "z_build", "z_receipt"} <= writers, writers)
+        planted = {
+            "rglob of a slab stem": 'from pathlib import Path\nfor p in Path(d).rglob("uthrow5d_slab_*.npz"):\n    pass\n',
+            "iterdir in a temp-writer importer": 'import unified_throw_cov as U\nfrom pathlib import Path\nx = list(Path(d).iterdir())\n',
+            "scandir with a from-import": 'from unified_throw_cov import _atomic_savez\nimport os\nx = list(os.scandir(d))\n',
+            "iterdir naming a block stem": 'from pathlib import Path\nx = [p for p in Path(d).iterdir() if p.name.startswith("block5d_")]\n',
+        }
+        for why, src in planted.items():
+            with self.subTest(planted=why):
+                calls, contact = self.idiom_violation(src, "planted_consumer")
+                self.assertTrue(calls and contact, (why, calls, contact))
+        # ...and a temp-writer that lists a directory fails on being one.
+        calls, contact = self.idiom_violation("from pathlib import Path\nx = list(Path(d).iterdir())\n",
+                                              "unified_throw_cov")
+        self.assertEqual((sorted(calls), contact), (["iterdir"], ["is a temp-writer"]))
+        # POSITIVE CONTROL: a plain directory listing with no slab contact passes.
+        calls, contact = self.idiom_violation("from pathlib import Path\nx = list(Path(d).iterdir())\n",
+                                              "planted_lister")
+        self.assertEqual((sorted(calls), contact), (["iterdir"], []))
 
     def test_protect_throw_slabs_REJECTS_an_incomplete_write_via_GUARANTEE_2(self):
         """A REAL CONSUMER THAT WALKS, so the leading dot does NOT protect it -- and the concrete

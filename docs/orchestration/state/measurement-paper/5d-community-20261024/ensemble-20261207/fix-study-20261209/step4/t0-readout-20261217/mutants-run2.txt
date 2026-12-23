@@ -1,0 +1,67 @@
+Mutant run 2 of the T0 readout driver (#2254): all 47 mutants at 43d83f76040cb0cafd3d0196344b0aef374e1d6c, on the hub VM
+GO: ops 2026-12-17 03:4xZ (D17 dry by ops: vm_campaign_fleet.sh dry ... fs4-t0readout-r2, DRY PASS 38 tests OK at 03:48:30Z,
+  record campaigns/dry.fs4-t0readout-r2 on the VM). Launched from omni-fleet at 03:49:08Z with
+  bash ~/director-tools/hub/vm_campaign_fleet.sh run 43d83f76040cb0cafd3d0196344b0aef374e1d6c fs4-t0readout-r2 'cd docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-readout-20261217 && python3 -I -B mutants_t0_readout.py'
+  launcher rc 0, "STARTED pid=347292 dir=/home/agent/campaigns/fs4-t0readout-r2". The VM ran it in a fresh detached worktree at
+  that sha, nice 19, BLAS threads 1, private TMPDIR, and wrote the rc itself (campaigns/fs4-t0readout-r2/rc).
+rc (measured, the VM's rc file): rc=1. The runner exits 1 when any mutant is not killed.
+Result: BASELINE PASS; 46 KILLED, 1 SURVIVED (R08a), 0 BAD. Wall 5111 s (03:49:08Z-05:14:19Z).
+R08a disposition: EQUIVALENT at this head, not a test gap. Read 1's fix added the exact check
+  `outs != [f"root/fs4_t0_{kind}_{job}.out.txt"]`, which also refuses a receipt whose own job log is missing. So removing that log
+  from `need` (R08a) changes only the refusal message (R08 either way). Checked by hand in a copy tree at 43d83f76 with R08a applied:
+  test_a_missing_job_log_sums_or_truth_control_refuses passes (still REFUSED R08). R08a is re-targeted after this run to drop
+  BOTH requirements (the `need` entry and the exact check's acceptance of no log); see the next receipt.
+Below: the VM's out.txt, verbatim (fetched by ssh cat from campaigns/fs4-t0readout-r2/out.txt; 9499 bytes).
+----
+start=2026-12-17T03:49:08Z host=omnifold-hub sha=43d83f76040cb0cafd3d0196344b0aef374e1d6c
+snapshot README.md=9c3a5965a70d mutants_t0_readout.py=4c8feaa91cce t0_readout.py=d7c4739d3080 test_t0_readout.py=16a9ed2248dc
+BASELINE PASS
+KILLED   R01a the receipt path shape is not checked  FAIL: test_a_receipt_path_that_is_not_a_plain_path_under_docs_orchestration_refuses (__main__.T0Readout.test_a_receipt_path_that_is_not_a_plain_path_under_docs_
+KILLED   R01b a symlink passes as a regular file  FAIL: test_a_symlink_in_the_receipt_refuses (__main__.T0Readout.test_a_symlink_in_the_receipt_refuses)
+KILLED   R02a pass-check: the fetch count need not equal the tar members  FAIL: test_a_failed_pass_check_or_fetch_rc_refuses (__main__.T0Readout.test_a_failed_pass_check_or_fetch_rc_refuses)
+KILLED   R02b fetch-rc.txt is not read  FAIL: test_a_failed_pass_check_or_fetch_rc_refuses (__main__.T0Readout.test_a_failed_pass_check_or_fetch_rc_refuses)
+KILLED   R03a root/ may hold files the tar did not  FAIL: test_root_that_is_not_the_tar_list_refuses (__main__.T0Readout.test_root_that_is_not_the_tar_list_refuses)
+KILLED   R03b root-renames.txt is not compared  FAIL: test_root_renames_that_are_not_the_renamed_members_refuses (__main__.T0Readout.test_root_renames_that_are_not_the_renamed_members_refuses) (text='')
+KILLED   R04a a full DONE of 101 (this job's rows only) is accepted  FAIL: test_a_full_done_that_counts_only_this_jobs_101_rows_refuses (__main__.T0Readout.test_a_full_done_that_counts_only_this_jobs_101_rows_refuses)
+KILLED   R04b DONE's mode is not compared with the kind  FAIL: test_done_that_is_not_all_tasks_ended_rc_0_refuses (__main__.T0Readout.test_done_that_is_not_all_tasks_ended_rc_0_refuses) (done='{"mode": "full", "tasks"
+KILLED   R04c the queue premise at M is not checked  FAIL: test_a_queue_at_m_that_is_not_the_shards_plus_the_smoke_refuses (__main__.T0Readout.test_a_queue_at_m_that_is_not_the_shards_plus_the_smoke_refuses) (chan
+KILLED   R05a a FAILED passes  FAIL: test_a_stop_refuses (__main__.T0Readout.test_a_stop_refuses) (where='log-smoke/FAILED')
+KILLED   R05b only a top-level STOP is seen  FAIL: test_a_stop_refuses (__main__.T0Readout.test_a_stop_refuses) (where='log-smoke/node-0/STOP')
+KILLED   R06a a missing node directory passes R06  FAIL: test_a_missing_node_refuses (__main__.T0Readout.test_a_missing_node_refuses) (kind='smoke')
+KILLED   R06b an extra node directory passes  FAIL: test_a_third_node_directory_refuses (__main__.T0Readout.test_a_third_node_directory_refuses)
+KILLED   R07a the per-node shard check at M is dropped  FAIL: test_15_of_16_stamps_refuses (__main__.T0Readout.test_15_of_16_stamps_refuses) (which='end')
+KILLED   R07b a stamp need not be one epoch number  FAIL: test_a_stamp_that_is_not_an_epoch_or_ends_before_it_starts_refuses (__main__.T0Readout.test_a_stamp_that_is_not_an_epoch_or_ends_before_it_starts_refuses)
+KILLED   R07c an end need not follow its start  FAIL: test_a_stamp_that_is_not_an_epoch_or_ends_before_it_starts_refuses (__main__.T0Readout.test_a_stamp_that_is_not_an_epoch_or_ends_before_it_starts_refuses)
+SURVIVED R08a the job log is not required  
+KILLED   R08b a SHA256SUMS line need not be a sha256 and an npz  FAIL: test_a_missing_job_log_sums_or_truth_control_refuses (__main__.T0Readout.test_a_missing_job_log_sums_or_truth_control_refuses)
+KILLED   R08c the smoke's truth control is not required  FAIL: test_a_missing_job_log_sums_or_truth_control_refuses (__main__.T0Readout.test_a_missing_job_log_sums_or_truth_control_refuses) (m='log-smoke/truth-control
+KILLED   R09a any READOUT value passes R09  FAIL: test_readout_rc_that_is_not_0_3_4_refuses (__main__.T0Readout.test_readout_rc_that_is_not_0_3_4_refuses)
+KILLED   R10a the manifest's schema and mode are not checked  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses) (man={'schema': '
+KILLED   R10b the manifest need not come from fs4_manifest.py at M  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses)
+KILLED   R11a the readout's schema and mode are not checked  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses)
+KILLED   R11b the readout need not name the committed manifest  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses)
+KILLED   R11c the readout need not come from the code at M  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses)
+KILLED   R12a READOUT need not agree with the verdict  FAIL: test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses (__main__.T0Readout.test_read1_blocker_a_verdict_the_readout_cannot_write_in_th
+KILLED   R12b read 1 BLOCKER: any verdict string passes  FAIL: test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses (__main__.T0Readout.test_read1_blocker_a_verdict_the_readout_cannot_write_in_th
+KILLED   R12f read 2 MAJOR: an unhashable verdict is a traceback  FAIL: test_read2_an_unhashable_verdict_refuses_rather_than_raising (__main__.T0Readout.test_read2_an_unhashable_verdict_refuses_rather_than_raising) (verdict=[]
+KILLED   R12c read 1 BLOCKER: the verdict need not agree with the manifest  FAIL: test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (__main__.T0Readout.test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_re
+KILLED   R12g read 2: a manifest INCOMPLETE under a non-STOP verdict passes  FAIL: test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (__main__.T0Readout.test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_re
+KILLED   R12d read 1: INCOMPLETE over a BUILT manifest passes  FAIL: test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (__main__.T0Readout.test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_re
+KILLED   R12e read 1: a manifest neither BUILT nor INCOMPLETE need not give STOP  FAIL: test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (__main__.T0Readout.test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_re
+KILLED   R03c read 1: a member off the fixed list passes  FAIL: test_read1_a_member_off_the_fixed_list_refuses (__main__.T0Readout.test_read1_a_member_off_the_fixed_list_refuses) (kind='full', member='log-smoke/STOP')
+KILLED   R08d read 1: another job's log passes  FAIL: test_read1_another_jobs_log_refuses (__main__.T0Readout.test_read1_another_jobs_log_refuses)
+KILLED   R08e read 1: a SHA256SUMS path may hold a dot segment  FAIL: test_read1_a_sums_path_with_a_dot_segment_refuses (__main__.T0Readout.test_read1_a_sums_path_with_a_dot_segment_refuses) (line='runs/../x.npz')
+KILLED   R01c read 1: a non-UTF-8 file name is replaced, not refused  FAIL: test_read1_a_non_utf8_file_name_refuses (__main__.T0Readout.test_read1_a_non_utf8_file_name_refuses)
+KILLED   J1 read 1: NaN and Infinity are read as numbers  FAIL: test_read1_nan_or_infinity_in_either_json_refuses (__main__.T0Readout.test_read1_nan_or_infinity_in_either_json_refuses)
+KILLED   J2 read 2: a number that overflows a double is read as Infinity  FAIL: test_read2_a_number_that_overflows_a_double_refuses (__main__.T0Readout.test_read2_a_number_that_overflows_a_double_refuses)
+KILLED   R11d read 1: the manifest path needs no / boundary  FAIL: test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses (__main__.T0Readout.test_read1_a_manifest_reference_that_is_not_an_object
+KILLED   R11e read 1: a result field of the wrong type is a traceback  FAIL: test_read1_a_result_field_of_the_wrong_type_refuses (__main__.T0Readout.test_read1_a_result_field_of_the_wrong_type_refuses) (key='g3b')
+KILLED   R11f read 2: a huge integer in b_bkg is a traceback  FAIL: test_read2_a_huge_integer_in_b_bkg_refuses_rather_than_raising (__main__.T0Readout.test_read2_a_huge_integer_in_b_bkg_refuses_rather_than_raising)
+KILLED   F1 read 2: a falsy field of the wrong type becomes empty (`or {}`)  FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (__main__.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='g
+KILLED   F2 read 2: a field of the wrong type is taken as is  FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (__main__.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='f
+KILLED   RS1 read 1: the early returns get made-up figure sections  FAIL: test_read1_verdicts_manifest_gate_can_make_are_recorded_with_exit_8 (__main__.T0Readout.test_read1_verdicts_manifest_gate_can_make_are_recorded_with_exit_
+KILLED   O1 the b_bkg summary feeds the outcome  FAIL: test_the_b_bkg_summary_feeds_neither_the_outcome_nor_the_exit_code (__main__.T0Readout.test_the_b_bkg_summary_feeds_neither_the_outcome_nor_the_exit_code)
+KILLED   O2 a non-pass verdict exits 0  FAIL: test_an_uninformative_t0_is_recorded_and_exits_8 (__main__.T0Readout.test_an_uninformative_t0_is_recorded_and_exits_8)
+KILLED   O3 --write overwrites a record  FAIL: test_the_record_is_deterministic_and_check_compares_bytes (__main__.T0Readout.test_the_record_is_deterministic_and_check_compares_bytes)
+mutants: 47 run of 47 defined, 1 not killed
+end=2026-12-17T05:14:19Z secs=5111 rc=1

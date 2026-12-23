@@ -1,0 +1,461 @@
+{
+ "atime_changed": [],
+ "code_sha256": "0fb7e9670b3490ea9e4d9a96a58c76c270531560cd6ea967e41ee9edd294106a",
+ "cv": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+ "cv_digest": {
+  "mc_signal_reco": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  },
+  "mc_truth_denom": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  }
+ },
+ "cv_sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+ "cv_within": {
+  "trees_positionally_identical": false
+ },
+ "laterals": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root": {
+   "mc_signal_reco": {
+    "columns": {
+     "MC": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_W": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 1474,
+       "lateral": 1474
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_eavail": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_npip": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_pz": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_q3": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 1327,
+       "lateral": 1327
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "w_truth": {
+      "examples": [
+       {
+        "cv": 0.8225033463500939,
+        "lateral": 0.8315777875776541,
+        "row": 0
+       },
+       {
+        "cv": 0.8381419304334944,
+        "lateral": 0.8409242350795296,
+        "row": 1
+       },
+       {
+        "cv": 0.8756426643447169,
+        "lateral": 0.847313553564313,
+        "row": 2
+       },
+       {
+        "cv": 0.8144536551780251,
+        "lateral": 0.82523804466533,
+        "row": 3
+       },
+       {
+        "cv": 0.7373426992847326,
+        "lateral": 0.7475593968786215,
+        "row": 4
+       }
+      ],
+      "multiset_equal": false,
+      "multiset_max_abs_delta": 0.36053894164819056,
+      "multiset_positions_differ": 32848878,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": {
+       "0.0": -0.6400992812847193,
+       "0.001": -0.07782326700654374,
+       "0.01": -0.053567247306920265,
+       "0.1": -0.04300938671973772,
+       "0.5": -0.005406192718140634,
+       "0.9": 0.013974472968286822,
+       "0.99": 0.029178527112258806,
+       "0.999": 0.07463858524490667,
+       "1.0": 0.44030175423548457
+      },
+      "positional_max_abs_delta": 0.6400992812847193,
+      "positional_max_rel_delta": 0.05869228455064523,
+      "positional_rows_differ": 30245258,
+      "positional_rows_nan_against_a_number": 0,
+      "ratio_lateral_over_cv_quantiles": {
+       "0.0": 0.9413077154493548,
+       "0.001": 0.9414379998166864,
+       "0.01": 0.942728951166434,
+       "0.1": 0.9504749887119179,
+       "0.5": 0.9926995874172342,
+       "0.9": 1.0185332846608472,
+       "0.99": 1.0371311031062336,
+       "0.999": 1.0480433648375855,
+       "1.0": 1.048508930144603
+      }
+     }
+    },
+    "columns_multiset_differ": [
+     "w_truth"
+    ],
+    "columns_positional_differ": [
+     "w_truth"
+    ],
+    "digest": {
+     "cv": {
+      "rows": 32849103,
+      "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+     },
+     "lateral": {
+      "rows": 32849103,
+      "sha256": "f362f8edb5319f3e24f578e1bef9fdf0488fa5ff3501f9eb4a5d39291f8b06ab"
+     }
+    },
+    "digest_equal": false,
+    "row_alignment": {
+     "columns_compared": [
+      "MC",
+      "MC_pz",
+      "MC_eavail",
+      "MC_q3",
+      "MC_W",
+      "MC_npip"
+     ],
+     "rows_equal_in_all_of_them": 32849103
+    },
+    "rows": 32849103,
+    "rows_differing_in_any_column": 30245258,
+    "shape_differs": false
+   },
+   "mc_truth_denom": {
+    "columns": {
+     "MC": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_W": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 1474,
+       "lateral": 1474
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_eavail": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_npip": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_pz": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "MC_q3": {
+      "examples": [],
+      "multiset_equal": true,
+      "multiset_max_abs_delta": 0.0,
+      "multiset_positions_differ": 0,
+      "nan_rows": {
+       "cv": 1327,
+       "lateral": 1327
+      },
+      "positional_delta_quantiles": null,
+      "positional_max_abs_delta": 0.0,
+      "positional_max_rel_delta": 0.0,
+      "positional_rows_differ": 0,
+      "positional_rows_nan_against_a_number": 0
+     },
+     "w_truth": {
+      "examples": [
+       {
+        "cv": 0.8225033463500939,
+        "lateral": 0.8315777875776541,
+        "row": 0
+       },
+       {
+        "cv": 0.8381419304334944,
+        "lateral": 0.8409242350795296,
+        "row": 1
+       },
+       {
+        "cv": 0.8756426643447169,
+        "lateral": 0.847313553564313,
+        "row": 2
+       },
+       {
+        "cv": 0.8144536551780251,
+        "lateral": 0.82523804466533,
+        "row": 3
+       },
+       {
+        "cv": 0.3945044972981109,
+        "lateral": 0.3753376487270713,
+        "row": 4
+       }
+      ],
+      "multiset_equal": false,
+      "multiset_max_abs_delta": 0.36053894164819056,
+      "multiset_positions_differ": 32848878,
+      "nan_rows": {
+       "cv": 0,
+       "lateral": 0
+      },
+      "positional_delta_quantiles": {
+       "0.0": -0.6400992812847193,
+       "0.001": -0.07782326700654374,
+       "0.01": -0.053567247306920265,
+       "0.1": -0.04300938671973772,
+       "0.5": -0.005406192718140634,
+       "0.9": 0.013974472968286822,
+       "0.99": 0.029178527112258806,
+       "0.999": 0.07463858524490667,
+       "1.0": 0.44030175423548457
+      },
+      "positional_max_abs_delta": 0.6400992812847193,
+      "positional_max_rel_delta": 0.05869228455064523,
+      "positional_rows_differ": 30245258,
+      "positional_rows_nan_against_a_number": 0,
+      "ratio_lateral_over_cv_quantiles": {
+       "0.0": 0.9413077154493548,
+       "0.001": 0.9414379998166864,
+       "0.01": 0.942728951166434,
+       "0.1": 0.9504749887119179,
+       "0.5": 0.9926995874172342,
+       "0.9": 1.0185332846608472,
+       "0.99": 1.0371311031062336,
+       "0.999": 1.0480433648375855,
+       "1.0": 1.048508930144603
+      }
+     }
+    },
+    "columns_multiset_differ": [
+     "w_truth"
+    ],
+    "columns_positional_differ": [
+     "w_truth"
+    ],
+    "digest": {
+     "cv": {
+      "rows": 32849103,
+      "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+     },
+     "lateral": {
+      "rows": 32849103,
+      "sha256": "f362f8edb5319f3e24f578e1bef9fdf0488fa5ff3501f9eb4a5d39291f8b06ab"
+     }
+    },
+    "digest_equal": false,
+    "row_alignment": {
+     "columns_compared": [
+      "MC",
+      "MC_pz",
+      "MC_eavail",
+      "MC_q3",
+      "MC_W",
+      "MC_npip"
+     ],
+     "rows_equal_in_all_of_them": 32849103
+    },
+    "rows": 32849103,
+    "rows_differing_in_any_column": 30245258,
+    "shape_differs": false
+   },
+   "seconds": 473.9
+  }
+ },
+ "mode": "cexact-diagnostic",
+ "reader_sha256": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796763236000000000,
+    "ctime_ns": 1780810390000000000,
+    "dev": 3592384858,
+    "ino": 882725212074833886,
+    "mtime_ns": 1780810390000000000,
+    "size": 4825716683
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796763236000000000,
+    "ctime_ns": 1780810390000000000,
+    "dev": 3592384858,
+    "ino": 882725212074833886,
+    "mtime_ns": 1780810390000000000,
+    "size": 4825716683
+   },
+   "opener": "O_NOATIME fileobj + uproot (cexact's reader)",
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+   "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a"
+  },
+  {
+   "after": {
+    "atime_ns": 1796877826362365979,
+    "ctime_ns": 1791821803718406384,
+    "dev": 105,
+    "ino": 754109635,
+    "mtime_ns": 1784362095000000000,
+    "size": 53841190691
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796877826362365979,
+    "ctime_ns": 1791821803718406384,
+    "dev": 105,
+    "ino": 754109635,
+    "mtime_ns": 1784362095000000000,
+    "size": 53841190691
+   },
+   "opener": "O_NOATIME fileobj + uproot (cexact's reader)",
+   "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+   "sha256": null
+  }
+ ],
+ "schema": "eavail139-cexact-diag/1",
+ "seconds": 614.4,
+ "trees": [
+  "mc_signal_reco",
+  "mc_truth_denom"
+ ],
+ "tuple": [
+  "MC",
+  "MC_pz",
+  "MC_eavail",
+  "MC_q3",
+  "MC_W",
+  "MC_npip",
+  "w_truth"
+ ]
+}

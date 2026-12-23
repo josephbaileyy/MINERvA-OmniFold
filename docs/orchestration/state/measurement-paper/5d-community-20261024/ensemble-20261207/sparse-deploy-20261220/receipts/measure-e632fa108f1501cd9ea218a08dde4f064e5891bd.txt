@@ -1,0 +1,14 @@
+rev=e632fa108f1501cd9ea218a08dde4f064e5891bd git=git version 2.43.0
+verify deploy=8675 wrapper=8674 cap=12000
+arrays-a producer=1a08792570e688c0ff428a5d0c57848559b49531 deploy=18109 wrapper=16854 producer=1254 cap=30000
+arrays-a producer=2c96065956d59b29a1ec0e7c611d52536f92a785 deploy=23709 wrapper=16854 producer=6854 cap=30000
+arrays-a producer=4231b14de5ea693e92cb31b1358a816b5c2f6625 deploy=23856 wrapper=16854 producer=7001 cap=30000
+arrays-a producer=a4fde1d9cae498d39161dd0478de95258db36c69 deploy=24100 wrapper=16854 producer=7245 cap=30000
+arrays-a producer=c1cba7bfb214a82abde5580c72c9ef3c4704e73f deploy=18125 wrapper=16854 producer=1270 cap=30000
+final mode=submit deploy=20700 wrapper=9088 producers=4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=submit-p deploy=28477 wrapper=9098 producers=2c960659:7767,4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=p-only deploy=16836 wrapper=9068 producers=2c960659:7767 cap=38000
+final mode=smoke deploy=20700 wrapper=9088 producers=4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=smoke-p deploy=16836 wrapper=9068 producers=2c960659:7767 cap=38000
+final mode=submit-r deploy=22730 wrapper=9098 producers=4f5a613f:2049,66cf3129:2020,abdc88c5:1983,ee299e10:7579 cap=38000
+final mode=smoke-r deploy=22730 wrapper=9098 producers=4f5a613f:2049,66cf3129:2020,abdc88c5:1983,ee299e10:7579 cap=38000

@@ -1,0 +1,39 @@
+#!/bin/bash
+# ops GO 2026-12-16 (FLEET slot 1, D17 exempt per DIR-RULING-D17-POWERPRED-EXEMPT-20261216): the POT_Total GPU re-bind
+# mutant run, 117 mutants, at 9f6089fd; SELF-GATED on cov2d's pid 2359504 (lstart "Wed Dec 16 18:30:19 2026");
+# serial, nice 19, BLAS=1, mirror only (the runner builds its own), timeout 5400 s.
+set -u
+H=9f6089fdd581e922308ee245c3fe4b8dd08c11a7
+O=/home/agent/eav139-notes/mut/potread-9f6089fd; LOG=$O/slot.log
+PKG=/home/agent/wt-eav139/docs/orchestration/state/v2-20261130/eavail139/potread-20261214
+PY=/home/agent/miniconda3/bin/python3; TD=/home/agent/.t-eav139
+G=2359504; GL="Wed Dec 16 18:30:19 2026"
+echo "CHAIN start $(date -u +%FT%TZ) pid=$$ gate=$G" >> "$LOG"
+while :; do
+  l=$(ps -o lstart= -p "$G" 2>/dev/null | tr -s ' ' | sed 's/^ //; s/ $//')
+  [ -z "$l" ] && break
+  [ "$l" = "$GL" ] || { echo "GATE-ABORT $(date -u +%FT%TZ): pid $G lstart [$l], not [$GL]" >> "$LOG"; exit 3; }
+  sleep 20
+done
+echo "GATE open $(date -u +%FT%TZ)" >> "$LOG"
+cd "$PKG" || { echo "ABORT no $PKG" >> "$LOG"; exit 2; }
+[ "$(git rev-parse HEAD)" = "$H" ] && [ -z "$(git status --porcelain)" ] \
+  || { echo "ABORT $(date -u +%FT%TZ): HEAD is not $H or the tree is dirty" >> "$LOG"; exit 2; }
+ls -1A "$TD" | sort > "$O/tmp-before.txt"
+TMPDIR=$TD OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  setsid timeout -k 30 5400 nice -n 19 "$PY" -I tests/mutants_potread.py > "$O/full-run.txt" 2>&1 &
+R=$!
+echo "START head=$H $(date -u +%FT%TZ) runner_pid=$R lstart=[$(ps -o lstart= -p $R | tr -s ' ' | sed 's/^ //; s/ $//')] nice=19 BLAS=1 stop=5400s" >> "$LOG"
+echo "$R" > "$O/runner.pid"
+peak=0
+while kill -0 "$R" 2>/dev/null; do
+  n=$(ps -o pid= -s "$R" 2>/dev/null | wc -l); [ "$n" -gt "$peak" ] && peak=$n
+  sleep 5
+done
+wait "$R"; rc=$?
+ls -1A "$TD" | sort > "$O/tmp-after.txt"
+left=$(comm -13 "$O/tmp-before.txt" "$O/tmp-after.txt" | tr '\n' ' ')
+echo "END head=$H $(date -u +%FT%TZ) rc=$rc peak_procs=$peak tmp_left=[$left] last=[$(tail -n 1 "$O/full-run.txt")]" >> "$LOG"
+[ "$(git rev-parse HEAD)" = "$H" ] && [ -z "$(git status --porcelain)" ] \
+  && echo "TREE clean at $H after the run" >> "$LOG" || echo "TREE CHANGED during the run" >> "$LOG"
+echo "CHAIN done $(date -u +%FT%TZ)" >> "$LOG"

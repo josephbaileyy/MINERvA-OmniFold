@@ -1,0 +1,150 @@
+T0 FULL RUN PACKAGE (fs4-readout, 2026-12-20)
+
+STATUS: prepared, not a GO. This is the director's pull-forward of 2026-12-20, under DIR-RULING-T0-FULL-CODE-1219. No NERSC
+contact was made: no connect and no read of the cert or the key. Nothing here runs until the director's FULL GO names
+its items. This file
+replaces FULL-GO-REQUEST-20261218.txt (power-predicate, PR #2308, HELD) in the parts below. That request's sections 2
+(price), 4/4a (node class, queue proof) and 4b (root and M) stand as written. Its section 1 shas are stale: the
+launcher and fetch changed in #2381.
+The branch carries #2308's commits (full-go.txt and reprice-63392854.txt at 3a905707), merged with main b1a19390.
+Every value below was measured by command at branch head 2f0bcb93 on the fleet, 2026-12-20T01:2x-01:3xZ.
+
+1. Re-measure (the director's item 1)
+
+1a. Shas. At branch head 2f0bcb93, each launch-path file is byte-identical to origin/main b1a19390 (sha256 of
+    `git show origin/main:<f>` compared):
+      connect_fs4_t0.sh   55f985c085bb3e49776d024111f9604e6e1b274862176883fa80b0dd5d7228fb  (the launcher)
+      login_t0.sh         52ec8d7444c6b7d208a333c016dc722e1f038f1bf46be0c235e458b22ad2ee78
+      fetch_t0.sh         07aeba64ff5201ee69bf0cc6237c892a76d562e99b62b344fbe0fe7335e47635  (the .partial gate)
+      reprice_t0_full.py  b46de3d76144c70e76328d8a1016d35581309f8cd91340e2f2fdd7f60fffefa3
+      make_t0_fleet.py    ebeae31f144de244d56b9fd5a834c7680a2ebaf1047b0f9ffb35cffb91d0a066
+      mutants_t0_fleet.py 0bded50ed39b6aed39c2276d8300d507d3cea50b04e297b5269dd5a8c39c4c44
+      full-go.txt         f09d1a5494d8bdbb3301f58ae138941f2fd256dc6910cb29778a77c4dee43eb8  (git blob 4144bd97)
+      reprice-63392854.txt c4a0c47b9a171145dc7e43824151874487b01a0b9a4f3f3be7f0f958eb5e5d91
+    full-go.txt and the reprice record are NOT on main yet. They are on this branch only, as they were on #2308. The
+    launcher's full gate reads them from HEAD of its checkout, so this PR must merge before the launch.
+1b. M. c235a9d139955c2219603e7d44bb41c2f09b901a: `git cat-file -t` = commit; `merge-base --is-ancestor M origin/main`
+    rc 0. `make_t0_fleet.py --check`: "make_t0_fleet --check: OK (34 bound files)", rc 0.
+    Bound blobs at M vs branch HEAD: 34 bound, 33 the same, 1 different: nd-unfolding/s5n_pseudo.py, which is KI-117
+    (#2371), expected. The deploy runs M's copy by DIR-RULING-T0-FULL-CODE-1219, and the fetch's .partial gate is the
+    detection.
+1c. What changed on the launch path since the last fence pins (fence r1.6: CON c2e8f83d, LOG 52ec8d74, at 313cc37e):
+    `git log 313cc37e..origin/main` over the three files: one commit, b3fca6328 (2026-12-19T21:10:33Z, #2381).
+      connect_fs4_t0.sh  c2e8f83d -> 55f985c0: one line, SF_SHA 7cf3089f... -> 07aeba64...
+      fetch_t0.sh        7cf3089f -> 07aeba64: +9 lines. A header comment, then before the tar: `find "$OUT" -name
+                         '*.partial-*'`, a count, and stop 4 on any hit (stop 3 if find fails), all on stderr.
+                         The fixed tar list is unchanged.
+      login_t0.sh        52ec8d74 unchanged.
+1d. Checks at 2f0bcb93 (miniconda python 3.12, nice 19, BLAS threads 1):
+      test_t0_fleet.py           Ran 78 tests, OK (48 s)
+      test_reprice_t0_full.py    Ran 26 tests, OK (13 s)
+      check_login_pins.py        "LOGIN-PINS: OK (17 active package(s))"; the T0 package is FROZEN in login-pins.txt :28
+      reprice_t0_full.py --receipt receipts/fetch-smoke-20261218T022149Z --check:
+        "CHECK OK: full-go.txt and its record are this receipt's repricing" (rc 0). gate.pass true, rule
+        DIR-RULING-T0-FULL-SHAPE-1218: (a) 3962.772 <= 4200 s; (b) 1.15 x worst 3062.772 <= cap_node 3240 s (worst
+        0.7398 node-h, so 1.15 x 0.7398 = 0.851 <= 0.9); (c) 3240 <= 3300. Expected charge 7.7556 node-h; reserve
+        9.3333 GPU node-h. B0/closure is priced at fs4_T0R_w_C3_s800000's 1304.7 s.
+      Mutants: run 10 (4 of 4, b3fca632) covers the only launch-path change since run 9 (152 of 152, 7779a4f8).
+
+2. Verdict reader, dry test (the director's item 2)
+
+  t0_readout.py d7c4739d3080a2d3397da22e14bbf3d70797bd476c354434f823d5cbc0ca4e19 (fix-study step4/t0-readout-20261217,
+  merged #2254), on the committed smoke receipt receipts/fetch-smoke-20261218T022149Z (job 63392854):
+    --kind smoke --check   rc 0: the committed record first-results-smoke-63392854.txt (edf3f3cb...) re-derives
+                           byte for byte.
+    --kind smoke (print)   rc 0: outcome PASS, readout verdict PASS, done_tasks_ended 16, tasks_run_by_this_job 16.
+    --kind full (negative) rc 3: "REFUSED: R03: tar-list.txt has members that are not on fetch_t0.sh's full fixed
+                           list: ['log-smoke/DONE', 'log-smoke/READOUT', 'log-smoke/SHA256SUMS']". A smoke receipt
+                           read as full refuses, as it should.
+    test_t0_readout.py     Ran 38 tests, OK (53 s).
+  Fixed-list tie: t0_readout's R03 list cites fetch_t0.sh at ccdfc32b :37-40. `git diff ccdfc32b origin/main --
+  fetch_t0.sh` adds only the 9 partial-gate lines, so the list the reader holds is the list 07aeba64 tars. The new
+  "partial files under $OUT: N" line goes to fetch.err, which the reader does not read.
+  FULL use: after the FULL fetch is committed unread, `t0_readout.py --receipt <it> --kind full --smoke-receipt
+  receipts/fetch-smoke-20261218T022149Z (its repo path) --write`. --smoke-receipt is required since R13 (UPDATE
+  2026-12-20, below). rc 0 means T0-READ, rc 8 means RETURNS-TO-DIRECTOR, rc 3 means REFUSED. The full DONE must read 117 of 117 (README "the full
+  DONE counts 117").
+
+  UPDATE 2026-12-20: the gap below is now closed. R13 is built in t0_readout.py (lane/t0-freshness-20261220). The
+  design is ACCEPTED (DIR-RULING-T0-R13-1220), and mutant run 3 killed 61 of 61. This file's 01:3xZ text follows
+  unchanged.
+  GAP (the director should know before the GO): the FULL product-freshness check is not built.
+    DIR-RULING-T0-FULL-NO-E-1218 says "freshness check before FULL fetch read". #2308 §5 specifies it: every FULL row
+    has end - start >= 300 s, and no product sha in log-full/SHA256SUMS equals a sha already committed for that path.
+    Its owner was power-predicate, due 12-19, and power-predicate is no longer a live session.
+    Search: repo_grep_safe --ref=2f0bcb93 -l -i -E 'fresh|skip(ped)? row|end *- *start' over the T0 package's and
+    t0-readout's *.py: no match (rc 1). The same tool finds the known hit "freshness" in FULL-GO-REQUEST-20261218.txt
+    (rc 0).
+    It gates the READ of the FULL fetch, not the GO or the run.
+    Proposal: fs4-readout adds it to t0_readout.py as R13 (kind full only, fail closed, exit 3), with tests and
+    mutants. The runner sha goes to the director before any run. PR:head 20T12:00Z, well before the FULL fetch,
+    which cannot come before the LL5D supplement ends.
+
+3. cov2d T0 FENCE_OUT re-run, the request text (the director's item 3; to be sent to cov2d on the director's word)
+
+  ---8<---
+  fs4-readout -> cov2d: T0 FULL fence re-run request (DIR-RULING-T0-FULL-CODE-1219; not a GO).
+  The T0 launch path changed after your fence r1.6 pins (CON c2e8f83d, LOG 52ec8d74, at main 313cc37e) in exactly one
+  commit, b3fca6328 (#2381, merged b2c5456e):
+    connect_fs4_t0.sh  c2e8f83dd8f7adb6e13ca5170295ceb6fb9a82bb96d9cd4c793f9bf5aaa45448
+                    -> 55f985c085bb3e49776d024111f9604e6e1b274862176883fa80b0dd5d7228fb  (1 line: SF_SHA)
+    fetch_t0.sh        7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc
+                    -> 07aeba64ff5201ee69bf0cc6237c892a76d562e99b62b344fbe0fe7335e47635  (+9 lines: count *.partial-*
+                       under OUT before the tar; stop 4 on any, stop 3 if find fails; tar list unchanged)
+    login_t0.sh        52ec8d7444c6b7d208a333c016dc722e1f038f1bf46be0c235e458b22ad2ee78 (unchanged)
+  `git diff 313cc37e <launch main>` over these three files shows those 10 lines and nothing else.
+  Asked:
+    (1) Re-pin the T0 fence's CON to 55f985c0, and its fetch pin to 07aeba64 if it holds one. That is a fence byte
+        change, so your sha + diff go to the director first, then your plants.
+    (2) FENCE_OUT for mode full at M c235a9d139955c2219603e7d44bb41c2f09b901a, from a clean checkout of the launch main
+        (the merge of the T0 FULL package PR, which carries full-go.txt f09d1a54 / reprice-63392854.txt c4a0c47b).
+        Re-measure the three shas there.
+    (3) The same for fetch-full (FS4T0FETCHFULL, families -), or say if r1.6 already covers it unchanged.
+  Window shapes for the GO: FULL = token ACK-COV2D-FS4T0FULL-..., families fs4_t0_full, reserve 9.3333 GPU node-h
+  (8 x 70/60; expected 7.7556), 8 x gpu_regular, TL 01:10:00. FETCH FULL = ACK-COV2D-FS4T0FETCHFULL-..., families -,
+  reserve 0, WALL 1200 s. The pscratch figures, including the deploy tree, are in the package's section 4.
+  ---8<---
+
+4. pscratch need, including the staged deploy tree (the director's item 4; cov2d's stage-tree rule, director
+   2026-12-19T22:59Z)
+
+  4a. The FULL makes no new staged tree. It reuses both trees that the 12-17 deploy and queue steps made:
+      login_t0.sh full (:313-315) requires the root to exist ("no root $OUT") and runs bound_ok on the deploy. Only
+      deploy :284 and queue :293 create a tree, and both refuse an existing path.
+        D   = /pscratch/sd/j/josephrb/fs4-20261210b-deploy: git clone at M. Receipt deploy-20261217T132728Z:
+              "du: 2.0G", "DEPLOY-OK ... files=34" (files= counts the bound files, not the tree).
+        OUT = /pscratch/sd/j/josephrb/fs4-20261210b: QUEUE-OK files=15, plus the smoke's products and logs.
+      Stage-tree term: 0 new. Both trees are already inside today's used figures.
+      For cov2d's record, the deploy tree's size is an estimate from M, not measured on NERSC:
+        `git ls-tree -r M` 51513 files + 5791 dirs + the clone's .git (a fresh clone: one pack, about 60 entries)
+        = about 57.4k inodes, 2.0G (du, measured at deploy).
+      The job runs python3 without -B in D (sbatch_fs4_t0.sh :155), so __pycache__ entries appear in D. The smoke
+      already ran the same two entry scripts, so the FULL adds about 0.
+  4b. FULL products and logs, all under OUT (sbatch_fs4_t0.sh at M :79-188), counted per FULL row (101 rows):
+        one runs/*.npz product (products.tsv: 1 per row), .start, .end, tasks/<id>.time, tasks/<id>.log
+        = 5 x 101 = 505
+      plus node-0..7 dirs and their tasks dirs (16), one STEP file per node (8), log-full env/readout logs,
+      SHA256SUMS, DONE, READOUT, read/ (2 JSONs) and the Slurm .out: about 535 inodes.
+      Transient *.partial-* temps rename away; any left STOP the fetch.
+      Space: the accepted bound is 0.5 GiB (DIR-RULING-PSCRATCH-20261217: 184571 B measured CPU product x 4, plus
+      logs).
+  4c. Request to cov2d's --propose: products 0.5 GiB / 1500 inodes, the login's FULL_NEED_B=536870912 and
+      FULL_NEED_I=1500 at :46, gated live by quota_ok at :322. The estimate of 535 sits inside it. Stage tree 0 new;
+      existing tree about 57.4k / 2.0G for the record. A fetch adds nothing on pscratch: the tar streams to the fleet.
+  4d. Live gate. The login's quota_ok re-reads showquota at submit and STOPs if used + NEED > 90% in space or inodes.
+      The last committed row (smoke-20261218T014751Z) read 89.2% / 88.3%. The current headroom is cov2d's figure
+      (pw-count STATUS 2026-12-19T22:59Z: +55750 inodes after reserves) and is re-measured at window open. If the
+      deploy or root was removed since 12-17, the login STOPs fail-closed (bound_ok / "no root"), and nothing is
+      submitted.
+
+5. Before the GO (in order)
+
+  a. This PR merges (full-go.txt + reprice record onto main = the launch main).
+  b. cov2d: fence re-pin to 55f985c0 (sha + diff to the director), plants, then FENCE_OUT full (and fetch-full) at
+     the launch main.
+  c. Window ordinal by readiness after the LL5D supplement (DIR-RULING-POST-SETNEW-ORDER-1218); key validity per the
+     desk file.
+  d. The director's FULL GO naming connect 55f985c0, login 52ec8d74, fetch 07aeba64, M c235a9d1, token family
+     FS4T0FULL, reserve 9.3333. Then `--check-only`, ONE connect, and the start+10 status (cov2d's read).
+  e. Before the FULL fetch is READ: the freshness check (section 2 GAP) merged. T0 readout due FULL fetch + 6 h
+     (row 280).

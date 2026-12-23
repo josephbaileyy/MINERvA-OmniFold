@@ -1,0 +1,17 @@
+#!/bin/bash
+# chain for the ops slot (CLEARED 2026-12-17 ~18:5xZ): tests (timeout 2400) then mutants (timeout 4800) only on tests rc 0.
+set -u
+H=e2faa7f1d46c01a4298584f8c374a77e2cd80bda
+D=/tmp/claude-1000/s/775382910948/scratchpad/o3r11
+U=$(date -u +%Y%m%dT%H%M%SZ)
+L=$D/refresh-chain-$U.log
+echo "CHAIN pid=$$ lstart=$(ps -o lstart= -p $$ | tr -s ' ') utc=$(date -u +%FT%TZ)" > "$L"
+timeout -k 30 2400 bash $D/refresh_slot_run.sh $H tests $D/refresh-tests-$U >> "$L" 2>&1; rt=$?
+echo "TESTS wrapper rc=$rt utc=$(date -u +%FT%TZ)" >> "$L"
+if [ "$rt" -eq 0 ]; then
+  timeout -k 30 4800 bash $D/refresh_slot_run.sh $H mutants $D/refresh-mutants-$U >> "$L" 2>&1; rm_=$?
+  echo "MUTANTS wrapper rc=$rm_ utc=$(date -u +%FT%TZ)" >> "$L"
+else
+  echo "MUTANTS not run (tests rc $rt)" >> "$L"
+fi
+echo "CHAIN END utc=$(date -u +%FT%TZ)" >> "$L"

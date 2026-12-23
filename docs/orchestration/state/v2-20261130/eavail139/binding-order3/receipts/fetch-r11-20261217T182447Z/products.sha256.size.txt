@@ -1,0 +1,14 @@
+1614052 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/genie_cv_xsec5d.npz
+1614848 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/genie_mec_xsec5d.npz
+1689944 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/gibuu_cv_xsec5d.npz
+224610 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/mnvtune_v1_xsec5d.npz
+1648080 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_cv_xsec5d.npz
+1643072 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_cv_xsec5d.npz
+1629432 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_cv_xsec5d_full.npz
+1662588 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_mec_xsec5d.npz
+1634352 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_mec_xsec5d_full.npz
+1730916 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz
+1694416 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d.npz
+1639072 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz
+- /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/phi_t.json
+21414 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/phi_t.npz

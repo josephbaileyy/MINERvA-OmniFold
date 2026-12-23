@@ -1,0 +1,82 @@
+{
+ "M": "c235a9d139955c2219603e7d44bb41c2f09b901a",
+ "code_sha256": {
+  "fs4_manifest.py": "6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2",
+  "fs4_readout.py": "5fba18cc764d95d1f61a5847d67f66465bd84ad9e7565f07d94711b1a0c23898",
+  "t0_readout.py": "d7c4739d3080a2d3397da22e14bbf3d70797bd476c354434f823d5cbc0ca4e19"
+ },
+ "inputs": {
+  "READOUT": "0",
+  "manifest_json_sha256": "d315a7c599cfaede5c700ab4cc7d16c3142120b01ef80d850bebd425c78660e2",
+  "manifest_verdict": "BUILT",
+  "pins_read_by_the_readout": {
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json": "827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+  },
+  "readout_json_sha256": "bdbd99fe321522b1394e4f4a3085ef17495edc93ffa333cef79d9983d083cd3f"
+ },
+ "job": "63392854",
+ "kind": "smoke",
+ "outcome": "PASS",
+ "products": {
+  "SHA256SUMS_sha256": "baeeab9678fe7a51f7a06553974fe82cd9b1900dd51e5455a649ee81bbe5619e",
+  "npz": 16
+ },
+ "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/fetch-smoke-20261218T022149Z",
+ "receipt_checks_passed": [
+  "R01",
+  "R02",
+  "R03",
+  "R04",
+  "R05",
+  "R06",
+  "R07",
+  "R08",
+  "R09",
+  "R10",
+  "R11",
+  "R12"
+ ],
+ "receipt_tree_at_head": "da3fd596bf791a63c6d92a1442fb1a7bb83337c5",
+ "results": {
+  "checks_passed": [
+   "esig_equal",
+   "esig_fields",
+   "finite",
+   "opened_files",
+   "refinement_identity",
+   "witnesses"
+  ],
+  "failed_checks": [],
+  "families": null,
+  "families_not_credited": null,
+  "label": "step (iv) T0; relative quantities on pseudo-data only; no data read; no estimator adopted",
+  "verdict": "PASS",
+  "why": null
+ },
+ "run": {
+  "done_tasks_ended": 16,
+  "lane_span_s": 1364.526,
+  "nodes": {
+   "node-0": {
+    "first_start": 1797558697.314504,
+    "last_end": 1797559966.5674233,
+    "span_s": 1269.253,
+    "task_s_max": 1269.151,
+    "task_s_sum": 9369.069,
+    "tasks": 8
+   },
+   "node-1": {
+    "first_start": 1797558697.6611536,
+    "last_end": 1797560061.8405368,
+    "span_s": 1364.179,
+    "task_s_max": 1364.179,
+    "task_s_sum": 10432.306,
+    "tasks": 8
+   }
+  },
+  "tasks_run_by_this_job": 16
+ },
+ "schema": "fs4-t0-first-results/1"
+}

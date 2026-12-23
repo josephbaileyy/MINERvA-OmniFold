@@ -97,3 +97,5 @@ The pseudo-data were written by COV2D's pseudo-data jobs, one per truth, from fi
 - `stream-list.json` and `make_stream_script.py`, which rebuilds `cov2d_protected_stream_hpss.sh` byte for byte.
 - One folder per connect's output, committed before it was read. Each 70–83 MB `listing.json` is stored gzipped with
   the raw bytes' sha256.
+
+protected-listing (connect_protected_listing.sh, cov2d_protected_listing.py): CLOSED 2026-12-19 (DIR D01 sweep e1cc7882): laptop-only; refuses on the fleet at pmset; it reads the NERSC cert, so never port it as is. Revival = a new fleet rev with a check-only against the real window.lock first.

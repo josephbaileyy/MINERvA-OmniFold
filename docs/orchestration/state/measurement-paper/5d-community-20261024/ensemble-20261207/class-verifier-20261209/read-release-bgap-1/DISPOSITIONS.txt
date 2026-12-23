@@ -1,0 +1,33 @@
+Read 1 of the release (B) bindings (codex-school, gpt-6.2-sol, high, at b07ffa70): VERDICT NOT-READY.
+Dispositions by fs4-readout, 2026-12-18. Every fix has a STOP test that was red against b07ffa70's verifier
+(4 CRLF subtests and the bool/int test failed; "FAILED (failures=5)") and green after the fix, plus mutants.
+
+BLOCKER (the committed LL5D caller refuses; F0 awaits its table): BY DESIGN, the director's ruling.
+  The director (2026-12-18) accepted the fail-closed rollout: no (B) verdict anywhere until its caller supplies a
+  pinned input table. LL5D: ens-build's caller PR (PR:head 2026-12-19T18:00Z) builds the table and un-skips the 28
+  tests and the RealCallee PASS test. F0: eav139, before its first F0 class verdict. README "Verdicts now blocked".
+
+MAJOR (CRLF parsed; a reference-free "-\r" row passed; a reproduction path kept "\r"; BOM): FIXED.
+  inputs_rows refuses any carriage return in the table bytes ("the input table has a carriage return: its lines
+  must end in LF alone"), before decoding. A BOM already fails the exact schema line (Refused, exit 2), as do
+  invalid UTF-8, a trailing tab and another header; the reader confirmed these. STOP test:
+  ReleaseBBindings.test_read1_major_a_carriage_return_anywhere_in_the_table_is_refused (CRLF throughout and one
+  CRLF data row, each for a reproduction and a reference-free class; the LF table passes first). Mutant V129.
+
+MINOR (n_checked true and row pass 1 pass, since True == 1): FIXED.
+  (c) needs type(n_checked) is int and the row's pass is True (identity, not equality). STOP test:
+  test_read1_minor_a_bool_count_or_an_int_row_pass_fails. Mutants V127, V128.
+
+MINOR (lines with no dedicated mutant): FIXED where a mutant can tell; one is equivalent.
+  V130 rows not a list, V131 a row not an object (test_read1_minor_rerun_containers_of_the_wrong_type_fail:
+  rows {"0": {}} and [null]); V132 the witness early return removed (a witness then reads a side path it does not
+  carry, and the genuine reference-free class fails); V133 the rerun result read without its digest
+  (test_a_rerun_result_at_another_digest_or_unnamed_fails). The done-marker run_record guard has no mutant: as the
+  reader says, check_member already refuses a marker without run_record or its listed digest, so removing that
+  guard alone cannot change a verdict (an equivalent mutant). V106 is re-anchored to the reformatted condition.
+  test_release_b_gap.py stays outside the runner's TESTS: ReleaseBBindings plants the same fields one at a time.
+
+Confirmed by the reader: (a), (b) and (c) close the gap with no construction that passes without forged records
+or pins; the witness binding is sufficient (check_witness ties its side digest to the member's); F0's and LL5D's
+rerun paths resolve under --root PW, and both LL5D schemas pass; reference-free members pass with "-"; the (A)
+path and report are unchanged.

@@ -1,0 +1,5 @@
+2026-12-18T06:55:16Z
+mode dry
+go DIR-GO-2KROOTCLEAN-20261218
+ack ACK-COV2D-2KJOB2-20261218T065448Z
+ea2fe9b9b130f22d578bbd17bdd7e7ba14da696a9556c56de1f30765ed2ca444  docs/orchestration/state/v2-20261130/eavail139/binding-2k/cleanup-root/k2-root-cleanup.sh

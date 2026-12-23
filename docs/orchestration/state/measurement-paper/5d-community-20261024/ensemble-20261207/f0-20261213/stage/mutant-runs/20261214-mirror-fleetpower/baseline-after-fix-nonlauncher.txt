@@ -1,0 +1,2 @@
+BASELINE rc=0 ['OK']
+MUTANTS killed=0/0 survivors=-

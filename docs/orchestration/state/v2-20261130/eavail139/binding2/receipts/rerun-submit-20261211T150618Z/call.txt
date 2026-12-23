@@ -1,0 +1,19 @@
+curl -sI https://github.com 200
+check-only (real ack/GO/exempt) rc=0 at 2026-12-11T15:06:17Z
+call-start 2026-12-11T15:06:26Z
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/wt-eav139-rr0s/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: phase rerun, 21 binding files at their shas, M 9cc149b1dcbaffc1991bd95ea1958fb47cdf917f, ack ACK-COV2D-EAV139RR0-20261211T150554Z, GO DIR-GO-EAV139-RR0-20261211
+power: AC
+cert: 46924 s left
+fence clear at 15:06:36Z
+pscratch used 88.4%; 1 endpoint(s) keep 153600 bytes each, deploy 2001541374; room left under 90%: 328951304986 bytes; PAR 1 (no stage)
+m3246 CPU: allocated 20000.0, charged 19965.2, remaining 34.8 node-h; this job holds 0.83 (limit x 1 node(s)); reserve 20
+submitted job 63020253
+eav139_b2r0 submit OK: 2026-12-11T15:06:28Z to 2026-12-11T15:09:10Z
+launcher rc=0
+JobId=63020253 JobName=eav139_b2r0 (from jobid.txt and the logged line in eav139-log-line.txt)

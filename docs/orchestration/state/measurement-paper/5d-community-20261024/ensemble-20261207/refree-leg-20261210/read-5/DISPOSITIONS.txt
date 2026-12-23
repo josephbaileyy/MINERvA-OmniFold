@@ -1,0 +1,93 @@
+Read 5 of the reference-free pilot leg (the answer to read 4), at 01d5e0a1 (fs4-readout, 2026-12-11)
+
+Reader: codex-school, gpt-6.2-sol, reasoning HIGH (the director's critical-path floor: a read deciding BLOCKERs),
+sandbox read-only, packet from git archive (report.txt; prompt.txt). Verdict: NOT READY. Blocking: D1, D9, A4.
+Closed: D2, D3, D4, N2, A1, A2, A3, A5, and the NIT. The README's at-use citations were confirmed. The reader ran the
+real login and sbatch arguments through the runner with the committed tables and found no refusal in them.
+
+The mutant run at 01d5e0a1 was stopped before it finished, because this answer supersedes that head. The mutants
+at this answer's head are recorded in mutants-refree-leg.txt.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+A4/D9 [BLOCKING] a stable redirect of a main attempt directory passes C-REPEAT.
+   ACCEPTED, FIXED. c_repeat now first calls check_attempt_dir on main/<attempt> and on repeat/<attempt>. Each must
+   be a directory that resolves to its own place in its pass's root (realpath(base)/name), off .tape. So a
+   redirected attempt directory (a link, or one under a link) can no longer serve as its own comparison base. The
+   check runs inside the attempt's try, so the attempt fails and the others are still compared. c-repeat.json now
+   records each attempt's resolved directories and files (row "resolved": dirs, and files per product). The
+   receipt therefore names the comparison targets, not only RESOLVED after resolved_after was built.
+   The fence: every attempt directory resolves inside realpath(--main-root) or realpath(--root), and every compared
+   file inside its attempt directory. check_launch_fence (D1 below) refuses a main root or root that lies on or
+   contains a protected path. So no compared directory or file is a protected path. A per-directory fence check
+   would be unreachable (I wrote one, and the repeat refused at the launch check first), so it is not kept.
+   Tests:
+     - Runner.test_the_repeat_refuses_a_redirected_attempt_directory: main/a1 is a link to a same-byte copy, so a1
+       fails and a2 passes, with its resolved dirs and files recorded;
+     - Runner.test_an_attempt_directory_is_a_directory_at_its_place_off_tape: a file, a link to a sibling
+       directory, .tape and a missing name are each refused alone;
+     - Runner.test_the_repeat_refuses_a_main_root_holding_a_protected_path.
+   Mutants TQ (not called), TR (location), TS (.tape) and TT (a file or absent).
+   The products branch now locates its files as the bitwise branch does
+   (Runner.test_the_repeat_compares_only_products_inside_the_passes). TI is split into TI (products) and TP
+   (bitwise), each killed by its own branch's test.
+
+D1 [BLOCKING, PARTLY CLOSED] launch reads before the per-file fence check; no per-file inventory.
+   ACCEPTED IN PART, FIXED IN PART.
+   - Fixed: preflight now calls check_launch_fence right after it reads the pinned fence, before any committed-input
+     hash, producer-code hash or blinding JSON scan. The wrapper, the producers directory, the refs, the root and
+     the main root may neither lie on nor contain a protected path, with the fence's entries also resolved. Every
+     link in the deploy already has to resolve inside it (authorize_launch). So every file those reads open
+     (committed inputs, producer code, argv JSONs) lies inside a launch directory that holds no protected path. The
+     reproduced case, an argv JSON with a stable protected target, now refuses at the launch check before the scan.
+     Tests: Runner.test_no_launch_directory_lies_on_or_contains_a_protected_path covers each option, an entry on it
+     and below it, a fence entry that is a link onto the producers, and the preflight end to end. Mutants TU (not
+     called), TV (contains) and TW (fence entries not resolved).
+   - Fixed: the inventory. authorize_launch prints every deploy link with its target ("resolved launch: link P ->
+     T") into the job's OUT, which the fetch records, as well as the count. Mutant TX.
+   - Not changed, with its reason: two reads still come before check_launch_fence. The runner reads the --tables JSON,
+     which authorize_launch has already resolved inside the wrapper, and the fence file it pins. The fence is needed
+     before the check can run. Both are files of the clean checkout at M. The login's and the job script's own
+     reads before the runner (login_refree.sh:112-122, sbatch_refree.sh:21-40: git status and bound.sha256 over the
+     fresh clone at M) read only that clone. Its 244 tracked links were censused: none leaves the tree. A clone
+     made fresh at M by our own login, then swapped within one job, falls in the residual race class the director
+     accepted.
+   - Not changed, with its reason: the implicit reads (the H2 grid, the 135 release roster; ensemble_data.py:672,
+     967) are constant paths inside the deploy. The wrapper reads them through its pinned_bytes and sha checks, so
+     they are bound at use. They lie inside the wrapper, so check_launch_fence and the link walk cover them, and the
+     link inventory names any link on their path.
+
+A7 [SHOULD] SQ and RD can no longer exercise their regressions.
+   ACCEPTED. Both are removed. Their guards are kept: the check_deploy split and the resolved-leaf fence test stay
+   in the code as defence in depth. But the earlier checks (the --opt= and value '=' refusals, and the root-contains-
+   fence refusal) refuse first, so no mutant of them can be killed. The README's mutant list says so.
+
+A7 [SHOULD] the handoff test can skip; TI removes both guards.
+   ACCEPTED, FIXED. Runner.test_the_repeat_launches_the_table_it_checked now makes main/table/table139.npz a link
+   to real139.npz beside it, inside main/table. The declared and resolved spellings then differ on every host, with
+   no skip. The members' argv names real139.npz and never the link (mutant SZ). TI is split (above).
+
+New mutant TO: the value '=' refusal (a value token holding '=') now has its own case in
+   Resolved.test_a_parsed_option_has_one_spelling_and_one_definition.
+
+D10/A6 [SHOULD, PARTLY CLOSED] the cap gate missed an unindented or tab-indented wave line.
+   ACCEPTED, FIXED. A wave-like line is now any line matching ^\s*(main|repeat)?\s*wave\b, and it must parse in the
+   verdict's exact format. Two cases were added to CapGate.test_a_repeated_or_partial_wave_line_is_refused: "repeat
+   wave 3: m8 900" with no indent, and a tab-indented line. Mutant CK.
+
+D11 [SHOULD, PARTLY CLOSED] the repeat's end-of-pass table re-hash is not in the projection; the smoke runs two
+   member lanes.
+   - FIXED IN PART: capgate.py adds TABLE_REHASH_S = 110 s (an ASSUMPTION: 2 x 1.1 GB at >= 20 MB/s) to the repeat's
+     projection. The bounded repeat projection is now 1453 s, which gives margin 1.86 on the submit's 2700 s and
+     1.24 on the smoke's 1800 s. The central projection is 1055 s. Mutant CL.
+   - NOT CHANGED: the smoke's two member lanes (r1, r3: one member per mode) are by design. The smoke's sacct
+     measures the hash, the member and now the re-hash terms, and the submit GO re-checks the projection against
+     those numbers.
+
+One-way queue exclusion [SHOULD, OPEN]: NOT CHANGED. pilot-c is FROZEN (its run is fetched and committed), and its
+   files are bound. This package never invokes pilot-c's login. The refree login checks both job-name prefixes, so
+   the refree side is closed. Re-running pilot-c would need its own GO, which would have to add the prefix.
+
+135 background required in the smoke [SHOULD, OPEN]: NOT CHANGED, intentionally. check_step_reads checks the 135
+   table step's declared reads (its --npz and --bkg) on every pass, the repeat included, so the smoke must see the
+   background staged as receipted. A missing or re-staged background SHOULD stop the pass, since that is the check.

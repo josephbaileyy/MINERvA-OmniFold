@@ -1,0 +1,1 @@
+63352965|eav139_order3|FAILED|3:0|110|billing=128,cpu=128,energy=32725,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1|gpu_debug|m3246_g|

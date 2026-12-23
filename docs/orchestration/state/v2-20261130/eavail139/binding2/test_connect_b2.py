@@ -31,6 +31,9 @@ ROOT = "/pscratch/sd/j/josephrb/eav139-b2-pilot2"
 NAME = "eav139_b2pil"
 CFG = "config-pilot-BeamAngleX_1"
 E = "BeamAngleX_1"
+# the diag phase (the director, 2026-12-10): two configs, its own root and job name
+PHASE_RN = {"pilot": (ROOT, NAME), "diag": ("/pscratch/sd/j/josephrb/eav139-b2-diag", "eav139_b2dg")}
+DIAG_PILOT_OUT = "receipts/pilot2-fetch-20261210T161657Z"
 
 STUB = textwrap.dedent(r'''
     #!/usr/bin/env python3
@@ -170,6 +173,8 @@ def amended_head(bare):
     # the fill requires section 8's records to be tracked files (read b2-a1-r1), so stage them before it runs
     subprocess.run(["git", "-C", str(work), "add", "-A", "--sparse", b2_fixture.S8REL], check=True)
     (work / B / "eavail139_b2_connect_pilot.sh").write_text(fill.build("pilot", str(work / B), None))
+    # the diag connect, refilled on this tree (it pins protected-list.txt, which write_configs rewrites)
+    (work / B / "eavail139_b2_connect_diag.sh").write_text(fill.build("diag", str(work / B), DIAG_PILOT_OUT))
     subprocess.run(["git", "-C", str(work), "add", "-A", "--sparse", B, b2_fixture.S8REL], check=True)
     subprocess.run(["git", "-C", str(work), "-c", "user.name=b2-harness", "-c", "user.email=b2@harness.invalid",
                     "commit", "-q", "--no-verify", "-m", "harness: AMENDMENT 1 configs (synthetic section 8)"],
@@ -198,7 +203,9 @@ def tearDownModule():
 
 
 class Rig:
-    def __init__(self, scenario=None, cert_hours=4, pmset=PMSET_AC, ioreg=IOREG_OPEN, exempt=None):
+    def __init__(self, scenario=None, cert_hours=4, pmset=PMSET_AC, ioreg=IOREG_OPEN, exempt=None, phase="pilot"):
+        self.phase = phase
+        self.root, self.name = PHASE_RN[phase]
         self._td = tempfile.TemporaryDirectory(prefix="b2-connect-case-")
         self.t = Path(self._td.name)
         t = self.t
@@ -237,7 +244,7 @@ class Rig:
         env = dict(os.environ)
         env.update({"PATH": f"{self.t / 'bin'}:{os.environ['PATH']}", "HOME": str(self.home),
                     "STUB_SCENARIO": str(self.scen), "STUB_LOG": str(self.log), "STUB_CLONE": str(self.clone),
-                    "STUB_ROOT": ROOT, "STUB_NAME": NAME,
+                    "STUB_ROOT": self.root, "STUB_NAME": self.name,
                     "STUB_SBATCH_COPY": str(self.t / "sbatch-copy"),
                     "EAV139_LOG": str(self.sublog), "EAV139_COV2D_ACK": "TEST-NO-ACK",
                     "EAV139_DIRECTOR_GO": "TEST-NO-GO",
@@ -256,7 +263,7 @@ class Rig:
             got = subprocess.run(["bash", "-c", f"command -v {tool}"], capture_output=True, text=True,
                                  env=env).stdout.strip()
             assert got == str(self.t / "bin" / tool), f"{tool} resolves to {got}, not the stub"
-        p = subprocess.run(["bash", str(self.clone / B / "eavail139_b2_connect_pilot.sh"), *args],
+        p = subprocess.run(["bash", str(self.clone / B / f"eavail139_b2_connect_{self.phase}.sh"), *args],
                            capture_output=True, text=True, env=env)
         return p.returncode, p.stdout + p.stderr
 
@@ -854,6 +861,111 @@ class TestFetch(RigCase):
         rc, out = r.run("fetch", "54321", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 3, out)
         self.assertEqual(r.calls(), [])
+
+
+DIAG_ES = ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"]
+
+
+def diag_fetch_scenario(rig, drop=None, stop=False, result_skip=None, sums_skip=(), pend=None, report=None):
+    """A diag fetch tar in the driver's shapes, for both MINOS configs: each endpoint's steps.json, preflight.json,
+    protected-end.json and its diag report (the tool step's receipt), all in its SHA256SUMS; one RESULT ok each."""
+    import hashlib
+    root, name = PHASE_RN["diag"]
+    members, lines = {}, ["[b2] python 3.11.14"]
+    for e in DIAG_ES:
+        cfg = f"config-diag-{e}"
+        c = json.loads((rig.clone / B / f"{cfg}.json").read_text())
+        ps = [{"path": q} for q in c["protected"]]
+        fm = {f"./{e}/out/steps.json": b"[]", f"./{e}/out/preflight.json": json.dumps({"job": "12345"}).encode(),
+              f"./{e}/out/protected-end.json": json.dumps(
+                  pend(c["protected"]) if pend else {"complete": True, "changed": [], "before": ps, "after": ps}
+              ).encode()}
+        for st in c["steps"]:
+            if st.get("receipt"):
+                fm["./" + os.path.relpath(st["receipt"], root)] = report or json.dumps(
+                    {"mode": "diag", "lateral": st["argv"][5]}).encode()
+        pre = f"./{e}/out/"
+        rows = [(hashlib.sha256(v).hexdigest(), k[len(pre):]) for k, v in sorted(fm.items())
+                if k[len(pre):] not in sums_skip]
+        members.update(fm)
+        members[f"./{e}/out/SHA256SUMS"] = b"".join(f"{x}  {y}\n".encode() for x, y in rows)
+        members[f"./driver-{cfg}.log"] = b"RESULT ok\n"
+        if stop and e == DIAG_ES[0]:
+            lines.append(f"[STOP] diag-{e}: refused  <{cfg}>")
+        if e != result_skip:
+            lines.append(f"RESULT ok {' '.join(x['name'] for x in c['steps'])}  <{cfg}>")
+    lines.append("[b2] all drivers done, exit 0")
+    if drop:
+        members.pop(drop)
+    tar = rig.t / "out.tar"
+    make_tar(tar, members)
+    return {"job_row": f"12345|{name}|COMPLETED|0:0|900|billing=256,cpu=256,mem=487802M,node=1|regular_1|m3246|1G\n",
+            "steps_rows": "12345.batch|1G|2G|900\n", "job_out": "\n".join(lines) + "\n", "tar": str(tar)}
+
+
+class TestDiagConnect(RigCase):
+    """the filled diag connect (the director, 2026-12-10): it submits eav139_b2dg at PAR 1 with the pilot's env sha
+    and 00:35:00, and its fetch checks each MINOS endpoint's diag report, not prod's products"""
+
+    def drig(self, **kw):
+        r = self.make(phase="diag")
+        r.sublog.write_text(f"12345 2100 {r.name}\n")
+        r.scen.write_text(json.dumps({**json.loads(r.scen.read_text()), **diag_fetch_scenario(r, **kw)}))
+        return r
+
+    def test_the_diag_connect_submits_eav139_b2dg(self):
+        r = self.make(phase="diag")
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(r.sublog.read_text(), "12345 2100 eav139_b2dg\n")
+        self.assertEqual((r.t / "OUT" / "par.txt").read_text(), "1\n")
+        sb = (r.t / "sbatch-copy").read_text()
+        self.assertNotRegex(sb, r"__[A-Z_]+__")
+        self.assertIn("#SBATCH -J eav139_b2dg", sb)
+        self.assertIn("#SBATCH -t 00:35:00", sb)
+        env = [l for l in sb.splitlines() if l.startswith("export EAV139_EXPECT_ENV_SHA256=")]
+        self.assertEqual(len(env), 1)
+        self.assertRegex(env[0], r"=[0-9a-f]{64}$")                                # M15: the pilot's sha, matched
+        self.assertFalse(any("/global/cfs" in c for c in r.calls()), "a login call touched a CFS path")
+
+    def test_a_good_diag_fetch(self):
+        r = self.drig()
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        for e in DIAG_ES:
+            self.assertIn("EVIDENCE OK", (r.t / "OUT" / f"evidence-{e}.txt").read_text())
+
+    def test_a_missing_diag_report_refuses(self):
+        r = self.drig(drop=f"./{DIAG_ES[1]}/out/diag-{DIAG_ES[1]}.json")
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn(f"lacks {DIAG_ES[1]}/out/diag-{DIAG_ES[1]}.json", out)
+
+    def test_a_diag_report_outside_sha256sums_refuses(self):
+        r = self.drig(sums_skip=(f"diag-{DIAG_ES[0]}.json",))
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn(f"unverified diag-{DIAG_ES[0]}.json", (r.t / "OUT" / f"sums-check-{DIAG_ES[0]}.txt").read_text())
+
+    def test_one_config_without_its_result_line_refuses(self):
+        r = self.drig(result_skip=DIAG_ES[1])
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn(f"no single RESULT ok line for config-diag-{DIAG_ES[1]}.json", out)
+
+    def test_a_changed_protected_path_refuses(self):
+        rows = lambda ps: [{"path": q} for q in ps]
+        r = self.drig(pend=lambda ps: {"complete": True, "changed": [[ps[0], ["atime_ns"]]], "before": rows(ps),
+                                       "after": rows(ps)})
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("protected-end.json is not", out)
+
+    def test_a_stop_line_exits_8(self):
+        r = self.drig(stop=True)
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 8, out)
+        self.assertIn(f"[STOP] diag-{DIAG_ES[0]}", (r.t / "OUT" / "STOP-LINES.txt").read_text())
 
 
 if __name__ == "__main__":

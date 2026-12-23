@@ -1,0 +1,302 @@
+{
+ "schema": "gen5d/v1",
+ "created_utc": "2026-12-17T14:57:11.437228+00:00",
+ "generator": "genie_mec",
+ "generator_label": "GENIE 2.12.10 + Valencia MEC (Default+CCMEC)",
+ "quantity": "d5sigma/(dpT dp|| dEavail dq3 dW), cm^2/nucleon/(GeV/c)^2/GeV^3",
+ "axes": [
+  "pt",
+  "pz",
+  "eavail",
+  "q3",
+  "W"
+ ],
+ "shape": [
+  14,
+  16,
+  7,
+  7,
+  6
+ ],
+ "order": "C",
+ "edges": {
+  "pt": [
+   0.0,
+   0.07,
+   0.15,
+   0.25,
+   0.33,
+   0.4,
+   0.47,
+   0.55,
+   0.7,
+   0.85,
+   1.0,
+   1.25,
+   1.5,
+   2.5,
+   4.5
+  ],
+  "pz": [
+   1.5,
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   15.0,
+   20.0,
+   40.0,
+   60.0
+  ],
+  "eavail": [
+   0.0,
+   0.1,
+   0.2,
+   0.4,
+   0.8,
+   1.5,
+   3.0,
+   100.0
+  ],
+  "q3": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   1.2,
+   2.0,
+   100.0
+  ],
+  "W": [
+   0.0,
+   1.1,
+   1.4,
+   1.8,
+   2.2,
+   3.0,
+   100.0
+  ]
+ },
+ "phase_space": "truth muon pT in [0,4.5], p|| in [1.5,60] GeV/c (inclusive), theta_mu < 20 deg (atan2(pT,p||)); CC only; no vertex cut (unfold_2d_omnifold_unbinned.py:51-64)",
+ "definitions": {
+  "eavail": "CVUniverse::GetEAvailableTrue (CVUniverse.h:361-374): gamma +E, pi+- +E-0.13957, pi0 +E, p +E-0.93827 GeV over final-state particles",
+  "q3": "PlotUtils Getq3True = calcq3(mc_Q2, Enu, Elep) = sqrt(Q2 + (Enu-Elep)^2) (TruthFunctions.h:45-47, BaseUniverse.cxx:81-83); Q2 = -(k-k')^2 in the lab",
+  "W": "existing-converter W (gen_to_xsec_eavailW.py:49-61): sqrt(M_n^2 + 2(Enu-Emu)M_n - 4 Enu Emu sin^2(theta/2)), M_n=0.939565, 0 if W^2<=0; CVUniverse.h:396-410 uses the struck-nucleon mass instead (see diagnostics.W_struck_nucleon_mass)"
+ },
+ "normalisation": {
+  "convention": "genie_mec_to_xsec3d.py: sigma_totcc/13 / N_nonMEC per event (3D convention)",
+  "sigma_totcc_flux_avg_per_nucleon_cm2": 3.867551373548918e-38,
+  "sigma_info": "<sigmaCC>_CH=50.278e-38 cm^2, /13 nucleon",
+  "N_events_in_file": 2000000,
+  "N_cc": 1495571,
+  "N_nonMEC_cc": 1452626,
+  "f_MEC": 0.028714785189068257,
+  "per_event_xsec_cm2": 2.6624550115094446e-44,
+  "graphs": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+  "flux": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+  "flux_hist": "flux_numu",
+  "factor_to_eavailW_band_convention": 0.9712852148109318
+ },
+ "range_accounting": {
+  "pt": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0010845785770186073,
+   "max": 3.777223988303955
+  },
+  "pz": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 1.5000039357004995,
+   "max": 48.23296716705123
+  },
+  "eavail": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 42.76395331760377
+  },
+  "q3": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.04786440615405455,
+   "max": 44.92700271542944
+  },
+  "W": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 9.055049716525144
+  }
+ },
+ "n_in_phase_space": 960128,
+ "n_events_in_grid": 960128,
+ "diagnostics": {
+  "reader_parity": {
+   "n_checked": 20000,
+   "n_mismatch": 0
+  },
+  "gst_Q2_vs_lab_Q2_max_absdiff_GeV2": 0.0,
+  "gst_Q2_vs_lab_Q2_max_reldiff": 0.0,
+  "W_struck_nucleon_mass": {
+   "n": 960128,
+   "n_W2_negative_nan_in_CVUniverse": 37,
+   "n_W_bin_changes": 1449,
+   "max_abs_dW_GeV": 0.011234650102561083
+  }
+ },
+ "validation": {
+  "recomputed_3d_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 1.0,
+   "n_bins": 1568,
+   "n_ref_zero": 288,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "recomputed_eavailW_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.05267694665261959,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 1.0,
+   "n_bins": 1568,
+   "n_ref_zero": 288,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.08379797262489234,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_3d": {
+   "max_rel_diff_nonzero_bins": 4.3394680785695454e-16,
+   "n_bins": 1568,
+   "n_ref_zero": 288,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.029563700498271287,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_eavailW_x_Nnonmec_over_Ncc": {
+   "max_rel_diff_nonzero_bins": 0.0526769466526209,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "integrated_sigma_cm2": {
+   "5d_grid": 2.55629760529054e-38,
+   "committed_3d": 2.55629760529054e-38,
+   "committed_eavailW": 2.4828940686752924e-38,
+   "5d_stat_rel_err": 0.001020552691581296
+  }
+ },
+ "inputs": [
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_mec_ALL.gst.root",
+   "role": "events",
+   "bytes": 997606940,
+   "sha256": "61463c871812c64ea710aa905da506556d1582e673aad7fb9d99e06295df2f74"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+   "role": "normalisation",
+   "bytes": 2510485,
+   "sha256": "d795d6e09a6de1afaa3ac11fcd7c94b90ec4fb60143c0b31d11caaff0f44d84b"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+   "role": "normalisation",
+   "bytes": 5538,
+   "sha256": "91b5b899e4677be7ef8920718a4441dedc8b96c980dd512a596c7229cb30ed10"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_cv_xsec3d.root",
+   "role": "validation reference (3D)",
+   "bytes": 18120,
+   "sha256": "4787e0b2aa34d5db7e2ed4a1ad9a6617608a4a06836b07c1266a8e49ac310569"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_xsec_eavailW.root",
+   "role": "validation reference (E_avail,W)",
+   "bytes": 5665,
+   "sha256": "99a3ec767a4607d27f9c8d9f8dc282cce78c3b44e8fe98707c6fbbf054533961"
+  }
+ ],
+ "code": {
+  "git_head_of_code_root": "94fec68b5afd497c4df86fd8e7fb5f9334ffdb3c",
+  "code_root": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy",
+  "files": [
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/gen_to_xsec5d.py",
+    "sha256": "64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/unfold_3d_omnifold_unbinned.py",
+    "sha256": "4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+    "sha256": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/genie_to_xsec3d.py",
+    "sha256": "876a1094dc3ed405d443bbc7829efef447ae43de5e4c4c6a28845d35b72e5afa"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/gen_to_xsec_eavailW.py",
+    "sha256": "5191ad5bda9dd7d869959cab946d49d544f3b2dac6625d6c217096c83a2357e8"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/gibuu_to_xsec_eavailW.py",
+    "sha256": "c2d97182b3a3b2bda6bcc5e1b95f8e95f293e20bc86db19d7a8dbd44cc2ecd6c"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/gibuu_to_xsec3d.py",
+    "sha256": "650e2d4fcbcd5b1157c2f493d66c9063e37b1547a3d015a851bf33b20f3bf13c"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/gst_reader.py",
+    "sha256": "dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783"
+   },
+   {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/xsec_3d.py",
+    "sha256": "4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969"
+   }
+  ]
+ },
+ "argv": [
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/gen_to_xsec5d.py",
+  "--generator",
+  "genie_mec",
+  "--genie-dir",
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie",
+  "--out",
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/genie_mec_xsec5d.npz"
+ ]
+}

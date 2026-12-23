@@ -1,0 +1,32 @@
+# mutants run 7 (receipt run for DIR-RULING-T0-FULL-PRICING-20261216: the 5.5 gate, full-go line 6, the reprice record tie, read2/read3 fixes)
+# head 33e128510b5a057b6c0a40cc8479f2f117a8cc3c (lane/t0-fullgo-20261216), ops fleet slot 2 GO 2026-12-16T22:54Z, after read 3 (codex-school gpt-6.2-sol high, FAIL; fixes at this head)
+# runner pid 2986547, serial, nice 19, BLAS=1, private 0700 TMPDIR; argv: mutants_t0_fleet.py --head <head> --only gototal,gonode,gocap,gocapold,goline6,gonodestop,gorecord,goblob,gorecpass,gostamps,gonodedir
+# run summary:
+#   head 33e128510b5a057b6c0a40cc8479f2f117a8cc3c start 2026-12-16T22:59:25Z
+#   test_reprice_t0_full rc=0 Ran 24 tests in 12.624s  OK 
+#   test_t0_fleet rc=0 Ran 61 tests in 37.333s  OK 
+#   mutants rc=0
+#   end 2026-12-16T23:09:13Z
+# test_reprice_t0_full.py tail:
+#   Ran 24 tests in 12.624s
+#   
+#   OK
+# test_t0_fleet.py tail:
+#   Ran 61 tests in 37.333s
+#   
+#   OK
+baseline head=33e128510b5a057b6c0a40cc8479f2f117a8cc3c rc=0 failed=[] seconds=37.6
+baseline census: clone (61, []), live (61, [])
+BASELINE PASS
+gototal	KILLED	rc=1 by=test_full_go_refusals,test_the_total_gate_stops_at_5_6_and_passes_at_5_4 seconds=37.4	connect_fs4_t0.sh: the repricing gate drops 1.4 x total <= 5.5
+gonode	KILLED	rc=1 by=test_full_go_refusals seconds=37.5	connect_fs4_t0.sh: the repricing gate drops per node <= 0.5
+gocap	KILLED	rc=1 by=test_full_go_refusals,test_the_total_gate_stops_at_5_6_and_passes_at_5_4 seconds=37.5	connect_fs4_t0.sh: the repricing gate's bound moved off 5.5 (DIR-RULING-T0-FULL-PRICING-20261216)
+gocapold	KILLED	rc=1 by=test_the_gate_edges,test_the_total_gate_stops_at_5_6_and_passes_at_5_4 seconds=37.3	connect_fs4_t0.sh: the repricing gate back at the superseded 4.0
+gonodestop	KILLED	rc=1 by=test_full_go_refusals seconds=37.6	connect_fs4_t0.sh: a STOP/FAILED under log-smoke/ (a node's, or deeper) accepted (read2 BLOCKER)
+gorecord	KILLED	rc=1 by=test_full_go_refusals seconds=37.3	connect_fs4_t0.sh: a full-go.txt with no reprice record accepted (read2 BLOCKER)
+goblob	KILLED	rc=1 by=test_full_go_refusals seconds=37.5	connect_fs4_t0.sh: a reprice record of another full-go.txt accepted (read2 BLOCKER)
+gorecpass	KILLED	rc=1 by=test_full_go_refusals seconds=37.8	connect_fs4_t0.sh: a failing reprice record accepted
+gostamps	KILLED	rc=1 by=test_full_go_refusals seconds=38.3	connect_fs4_t0.sh: a receipt without its 16 stamp pairs accepted (read3 BLOCKER)
+gonodedir	KILLED	rc=1 by=test_full_go_refusals seconds=38.8	connect_fs4_t0.sh: a node directory other than node-0/node-1 accepted (read3)
+goline6	KILLED	rc=1 by=test_full_go_refusals seconds=39.1	connect_fs4_t0.sh: a full-go.txt without the lanes-only gate line accepted
+mutants: 11 killed, 0 survived, 0 invalid, 0 undone, of 11

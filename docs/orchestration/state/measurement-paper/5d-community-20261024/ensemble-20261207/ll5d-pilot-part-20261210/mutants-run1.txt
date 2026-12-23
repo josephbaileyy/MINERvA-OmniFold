@@ -1,0 +1,22 @@
+baseline head=76eb1bf803c0e84dde71e574f0dbb806bae6fbe0 rc=0 failed=[] seconds=53.1
+which	KILLED	rc=1 by=test_passes_and_calls_gates_with_debug_and_rerun seconds=52.7	S4: gates() called with which=main
+set	KILLED	rc=1 by=test_passes_and_calls_gates_with_debug_and_rerun seconds=53.7	S4: gates() on set new
+cmd	KILLED	rc=1 by=test_a_changed_cmd_is_refused seconds=50.3	S4: the cmd check skipped
+rehash	KILLED	rc=1 by=test_an_endpoint_that_changed_is_refused seconds=49.5	S4: an endpoint's re-hash ignored
+link	KILLED	rc=1 by=test_a_symlinked_or_fenced_or_short_endpoint_list_is_refused seconds=44.8	S4: a linked endpoint accepted
+fence	SURVIVED	rc=0 by=- seconds=44.6	S4: the endpoint fence check skipped
+count	KILLED	rc=1 by=test_a_symlinked_or_fenced_or_short_endpoint_list_is_refused seconds=44.5	S4: a short endpoint list accepted
+checks	KILLED	rc=1 by=test_a_failed_member_check_is_a_stop_and_fails_the_gate,test_the_real_gate_passes_the_driver_record_on_members_8_and_9 seconds=46.9	S5: member checks never run
+stop	KILLED	rc=1 by=test_a_failed_member_check_is_a_stop_and_fails_the_gate seconds=48.8	S5: a failed member check left PASS
+raise	KILLED	rc=1 by=test_a_member_check_that_raises_is_a_failed_check seconds=47.5	S5: a member check that raises counts as a pass
+sealed	KILLED	rc=1 by=test_sealed_is_absolute_and_outside_the_fetched_roots seconds=46.7	S3: --sealed under --root accepted
+member	KILLED	rc=1 by=test_the_real_gate_passes_the_driver_record_on_members_8_and_9 seconds=49.4	tables: member 8 written as a string
+pairs	KILLED	rc=1 by=test_both_lines seconds=47.6	tables: the central's pair moved
+mkseal	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=46.3	login: the sealed directory not reserved
+sumsck	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=46.9	login: the pilot part's tables not checked
+specck	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=50.0	sbatch: the table specs not checked
+xargs	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=47.5	sbatch: the driver's options dropped
+mutants: 16 killed, 1 survived, 0 invalid, of 17
+rc=3
+# Run by the school ens-build session (83100) at 76eb1bf8, 22:37:26-22:53:56Z 2026-12-10; output file copied verbatim
+# from its scratchpad by the bailey successor. The survivor "fence" got its killing test at 81ce9a6c (mutants-run2.txt).

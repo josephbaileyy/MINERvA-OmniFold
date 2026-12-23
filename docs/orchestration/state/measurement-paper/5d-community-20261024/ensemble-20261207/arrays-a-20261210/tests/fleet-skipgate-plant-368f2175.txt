@@ -1,0 +1,17 @@
+# PLANT: mutants_arrays_a.py --baseline-only --plant-uncommitted-mirror at 368f2175fe4b71d000946d025cb31f09a85d2c17 on the fleet, 2026-12-14; rc 3 (BAD, expected)
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 6 :: live 0
+  copy skip 6x: the launcher's power predicate refuses on this Linux host (not a listed fleet host, or a battery): run it on the fleet VM or the laptop
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: BAD :: rev 368f2175fe4b71d000946d025cb31f09a85d2c17 :: mirror uncommitted (PLANT) :: copy skips 7 :: live skips 1
+  BAD: connect_arrays_a.sh: 6 power-predicate skip(s) in the copy
+  BAD: connect_arrays_a.sh: copy skipped 6, live tree 0
+no mutant runs: the copy does not exercise what the live tree does

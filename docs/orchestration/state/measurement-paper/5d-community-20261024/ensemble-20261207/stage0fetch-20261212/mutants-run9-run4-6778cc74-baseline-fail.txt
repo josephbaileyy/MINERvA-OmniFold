@@ -1,0 +1,14 @@
+start=2026-12-21T12:32:37Z host=omni-fleet sha=6778cc74ecfe82c61145bd0d1a9305248046fda1 pid=832310
+status_before=[0]
+== (1) nice -n 19 python3 -I -B test_tapestage.py
+Ran 334 tests in 53.644s
+
+OK
+(1) rc=0
+== (2) nice -n 19 python3 -I -B mutants_tapestage.py --jobs 1 --only 'run 4:' --only 'send4:' --only 'submit4:' --only 'fetch4:' --only 'R36 ' --only 'R37 ' --only 'U10 ' --only 'U11 ' --only 'U13 '
+snapshot README.md=3e084fa1bddc connect_tapestage.sh=748330b5b0a8 fetch_tapestage.sh=bc7d9e2f7a62 login_tapestage.sh=4c48f0462103 make_tapestage.py=107c57ad8a43 mutants_tapestage.py=ac18177af51a recv_stage0.py=0a4bcc12c97d sbatch_tapestage.sh=e1a62e0f46b9 send_stage0.sh=f59895b7127f stage_tape.py=edc716d45f39 test_tapestage.py=363fbf2dd431
+live tree skips: []
+BASELINE FAIL ERROR: test_the_elat_pins_and_sizes_are_the_records (__main__.Generator4.test_the_elat_pins_and_sizes_are_the_records)
+(2) rc=1
+status_after=[0]
+end=2026-12-21T12:35:23Z rc1=0 rc2=1

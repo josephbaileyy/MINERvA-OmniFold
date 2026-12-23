@@ -1,0 +1,11 @@
+# HEAD f212a525262376c15f5baef40289ca555eb8f1a8, clean tree; python3 -I -B test_final_c.py (non-verbose), ops FLEET slot 1 START 2026-12-20T15:03:20Z, rc 0
+...............................................................................................
+----------------------------------------------------------------------
+Ran 95 tests in 56.434s
+
+OK
+input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
+REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
+input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
+REFUSED: m7g: read /tmp/tmpmgjio0zl/root/gone.json: not a regular file (missing, a directory, or a dangling link)
+presubmit: REFUSED (1 tables, roster m7g)

@@ -1,0 +1,43 @@
+D01 SKIP CENSUS (infra-247, 2026-12-14; DIR-RULING-POWER-SKIP-20261214; ops GO slot 2 after #2187)
+
+Question: do the census PASS rows (census.tsv) hide power-predicate skips? fleet_test_support.fleet_checkout() raises
+unittest.SkipTest("the launcher's power predicate refuses on this Linux host ...") on an unlisted or battery Linux host.
+
+Run
+- Head 5bcabcb396583429981af129b90f356e719735c7. Mirror pass 16:08:40-16:19:55Z (627 s); live-tree replay to 16:26:16Z.
+- BASELINES ONLY, serial (one runner at a time), nice 19, BLAS threads 1, no outside network (network namespace).
+  Each runner was killed at its baseline line, or at any mutant line seen first. 180 s cap each.
+- Order: the 31 census-PASS runners, then FAIL/EXIT runners until the 10-minute mark (4 ran, 20 not run).
+- Counting is from unittest's result object, not printed text. The runners ran under a private venv whose
+  sitecustomize wraps TestResult.addSkip and stopTestRun and appends each skip's reason and each run's totals to a log.
+  It is active under python -I and in the runners' own test subprocesses. A planted test (an apostrophe reason, a
+  class-level skip) logged 3/3, matching skipped=3. A skip is "power" if its reason contains "power predicate".
+- Live tree: each logged test command was replayed in the 5bcabcb3 worktree, with mirror paths mapped to the same
+  paths in the worktree. Runner environment variables were not reproduced.
+- Tools (scratch, not committed): driver d01_skips.py sha256 be6bba1cbdee33f6006f9777fae153239ea98ce940017a93a7a3429144e8da8d,
+  hook sitecustomize.py sha256 f9604d46550e0513cfe265792bc39896e4326c329c7363456f49bf9cf228214b,
+  analysis analyze.py sha256 eb73490c63ea6c7865344e22984db56bc9603ca90919ccb8b1bafbb860ccc1b7.
+
+Result (skip-census.tsv, one row per runner in the run order)
+- POWER-PREDICATE SKIPS: 0 in every runner, in the mirror and in the live tree.
+- Other skips: 3. class_verify 1 ("the release roster is not at its repository path (a mutant mirror)": mirror only,
+  live 0); a3r16 1 and asc 1 ("this platform has O_NOATIME": also in the live tree).
+- All 31 census-PASS runners still PASS at 5bcabcb3. Also run: arrays-a FAIL, copy FAIL, f0_stage EXIT, latredump FAIL.
+- Mirror and live test totals are equal for all 22 runners whose runs could be replayed. 6 replays are UNMAPPABLE (their
+  mirror ran a shim from a mirror-only path); their mirror counts stand.
+- Not counted by the hook (no unittest result object): fdbias d1, dcheck and step0 run pytest; card-read crd, extract
+  and fetch use their own case harness. Statically, none of their packages references fleet_test_support or
+  render_power, so a power-predicate skip cannot occur there.
+- Static backstop: at 5bcabcb3 only 7 test files use fleet_test_support (arrays-a test_arrays_a_scripts, copy
+  test_ensemble_copy_launch, f0 stage test_f0_stage, ll5d-launch test_ll5d_scripts, refree-leg test_refree_leg,
+  stage0fetch and tapestage test_tapestage). None is in the package of a census-PASS runner.
+- copy: test_ensemble_copy_launch.py (the fleet_test_support user) gave no result object in the mirror, and its
+  baseline line shows no verdict for it. It loads fleet_test_support from docs/orchestration/fleet-power/, which the
+  copytree mirror lacks, so it fails at import: an ERROR, not a skip (INFERRED from the source and the missing summary).
+
+Notes
+- Only class_verify prints a unittest summary (skipped=1, matching the log). The other runners capture their suites'
+  output, so printed skipped=N is not available as a cross-check for them.
+- Running these baselines in a real checkout writes into it: latredump rewrote its tracked mutants-latredump.txt (84
+  lines removed when killed at the baseline line) and copy wrote an untracked mutants-ensemble-copy.txt. Both were
+  discarded here. Run them from a scratch worktree, never from one that will be committed.

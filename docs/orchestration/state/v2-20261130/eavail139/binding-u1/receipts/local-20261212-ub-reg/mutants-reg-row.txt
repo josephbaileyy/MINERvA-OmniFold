@@ -1,0 +1,18 @@
+U-B registration-row mutants on a scratch copy (git-initialized temp dir holding the three files below, copied from lane/eav139-ub-20261211 @ f1085a8b008cf4efe2a891f1f3a08092a8840067; each file cmp-identical to the tree).
+files: eavail139_u1_connect.template.sh test_fill_connect_ub.py fill_connect_u1.py
+python: /Users/josephbailey/miniconda3/bin/python3 3.12.2
+command per case: python3 -m pytest -q test_fill_connect_ub.py -k TestRegistrationRow
+ONE_ROW_OFF: deletes the line '[ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1'
+EMPTY_STATE_OK: '[A-Z_][A-Z_]*" "$OUT' -> '[A-Z_]*" "$OUT'
+date utc: 2026-12-12T04:49:55Z
+
+== baseline
+4 passed, 9 deselected in 0.42s
+== ONE_ROW_OFF.sh
+FAILED test_fill_connect_ub.py::TestRegistrationRow::test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads
+1 failed, 3 passed, 9 deselected in 0.31s
+== EMPTY_STATE_OK.sh
+FAILED test_fill_connect_ub.py::TestRegistrationRow::test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads
+1 failed, 3 passed, 9 deselected in 0.33s
+== restored
+template restored, cmp-identical

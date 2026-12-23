@@ -1,0 +1,14 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/o3m/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: order 3 job, 17 pinned files at their shas, M 23d8c8cac8a8177a13158d09bc7c85528b7e197b, ack ACK-COV2D-ORDER3DIAGFETCH-20261212T083415Z, GO DIR-GO-ORDER3DIAGFETCH-20261212
+power: AC
+cert: 54563 s left
+=== [STOP] lines for cov2d and the director, verbatim ===
+[STOP] C-NULL FAIL p1 
+[STOP] the UPS step (rc=5: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)
+REFUSED: the job STOPped; send OUT/STOP-LINES.txt (and any STOP-COV2D.txt or NS-LISTING.json) to cov2d and the director now, verbatim, and touch nothing on NERSC
+rc=8 end=08:34:59Z

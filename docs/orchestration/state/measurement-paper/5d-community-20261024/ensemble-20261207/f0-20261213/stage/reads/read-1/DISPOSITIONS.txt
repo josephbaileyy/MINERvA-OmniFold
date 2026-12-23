@@ -1,0 +1,45 @@
+F0 stage package, read 1 (codex-school2, gpt-6.2-sol, high): NOT-READY. One line per finding, in report order.
+
+1 BLOCKER stage_tape_f0.py:271 (link-then-0444 publication; an interruption can leave a 0600 final)
+  ACCEPTED as a named residual of the CARRIED code. This is tapestage-20261212's promote() byte for byte. cov2d's term
+  1 forbids any logic change beyond md5-optional. Term 2's "rename only when ok" is met: only a verified inode is
+  published. On interruption, RECEIPT.json is not PASS, and the run is a human look (b2 never resumes). Sent to cov2d
+  as a residual for its fence.
+2 MAJOR stage_tape_f0.py:80 (the table is opened by path before the dest check; a symlink swap between b1 and b2)
+  ACCEPTED as a same-account residual. ROOT is ours (0750, no group or other write; step a makes it). Only this
+  account can swap the name. tapestage's reads 2–3 accepted the same argument (a private top). The bytes parsed are
+  the bytes hashed. Carried code.
+3 MAJOR stage_tape_f0.py:257, 388-397 (pathname TOCTOU on dirs, partials and cleanup)
+  ACCEPTED as the same same-account residual, carried code (term 1).
+4 MAJOR put_table_login.py:261 (root swap; a short final blocks reruns; a 0600 final accepted on rerun)
+  FIXED in part. The file is created 0444 (read-only from birth). A rerun accepts it only at mode 0444, with its
+  digest. A short final is rc 9 and a human looks; that is fail-closed and documented. The root swap is the same
+  same-account residual as 2.
+5 MAJOR stage_tape_f0.py:352 (after b2, c cannot be recovered through the launcher)
+  FIXED. The order is now a, b1, c, b2. Every step before b2 is safe to rerun, and b2 is last. An interrupted b2 is a
+  human look by design (documented in the README).
+6 MAJOR lstat_inplace_login.py:50 (ancestor symlinks are followed; the leaf symlink's own age)
+  FIXED in the report. Each line carries `symlink` and `realpath` (metadata only), and the DONE line counts symlinks.
+  The readout judges. lstat and realpath read no content and move no atime.
+7 MAJOR connect_f0_stage.sh:119 (OUT paths under a 0777 home; the token checked once)
+  Token: FIXED; step() re-checks the window lock before every step (test_window_released_mid_run_stops). OUT under
+  home: ACCEPTED, carried from the 12-08 launcher (its OUTROOT was under the same home). Only this account writes
+  there.
+8 MAJOR make_f0_stage_table.py:114 (760 and 33 not required)
+  FIXED. The generator requires 760 absolute inputs and 33 in place (mutant G4), and the test asserts 727 and 33.
+9 MAJOR make_f0_stage_table.py:152 (B′ sha256 vs the old table; the shared listing unread; detector size; duplicates)
+  FIXED. The docstring now says what is checked: the 12-08 table holds no B′ sha256; the protected-stream log's
+  read-back line must say that sha256 EQUAL. hsi-ls-after.txt must list shared_inputs.tar at the table's size.
+  INPUTS bytes are compared where recorded. Duplicate originals in the 12-08 tape rows refuse.
+10 MAJOR F0-SCOPE.md:50 (no consumer shows the job reads the stage root)
+  DEFERRED to the gates package (1b, PR:head 13T23:00Z). That package binds the job's read set to
+  f0-read-set.tsv, and cov2d's read-back-to-original plant runs there.
+11 MINOR stage_tape_f0.py:93 (an omitted md5/sha256 key fails after streaming)
+  ACCEPTED. The generator always writes both keys (null when absent), so the shipped table cannot hit it. This is
+  carried semantics.
+12 MINOR stage_bank_dtn.py:249 (resume nits)
+  ACCEPTED; carried code (staging-20261208, four namespace lines changed).
+13 MAJOR test_f0_stage.py:192 (no handoff, interrupted-run or substituted-table tests; read-set cardinality)
+  FIXED. Added test_handoff_a_b1_b2 (one root: a's files untouched, a second b2 refuses), test_table_not_its_pin_refused,
+  and the cardinality asserts. Interrupted b2 stays a human look (5).
+14 NOTE: the carryovers, pins, embeds, member counts and order verified by the reader. No action.

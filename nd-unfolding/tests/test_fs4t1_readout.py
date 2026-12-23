@@ -8,6 +8,7 @@ T0's own code, so T1 reads real T0 outputs of the stand-ins. No unfold runs here
 
     python3 -B -W ignore -m unittest -v nd-unfolding/tests/test_fs4t1_readout.py
 """
+import functools
 import io
 import json
 import os
@@ -29,6 +30,7 @@ for p in (str(ND), str(HERE)):
         sys.path.insert(0, p)
 import estimator_stability_analyze as esa  # noqa: E402
 import fs4_manifest as M  # noqa: E402
+import fs4_t0_entry as T0E  # noqa: E402
 import fs4_readout as R  # noqa: E402
 import fs4t1_manifest as T  # noqa: E402
 import fs4t1_readout as Rd  # noqa: E402
@@ -149,7 +151,8 @@ def fs4_t1(cell, B, family, key, edges, index_sha, signal_only=False, task_id=No
     return {"schema": T.PRODUCT_SCHEMA, "install": B, "install_calls": 1, "entry": entry, "signal_only": signal_only,
             "refine_fits": [] if signal_only else [{**T0T.REFINE[B], "random_state": 45}],
             "opened": [T0T.PINNED[0], T0T.PINNED[1]] if family in ("B", "E") else [],
-            "opened_roots": {"bank": T0T.BANK, "detector_dir": T0T.DET}, "code_sha256": {"fs4_t0_entry.py": h("entry")},
+            "opened_roots": {"bank": T0T.BANK, "detector_dir": T0T.DET, "ratios": T0T.RATIOS},
+            "code_sha256": {"fs4_t0_entry.py": h("entry")},
             "cell": f"T1,{B}", "chain": T.CHAIN_OF[family], "task_id": task_id, "member": member_digest(key),
             "edges": edges, "edges_index_sha256": index_sha, "gates_t1": gates_t1(seed, signal_only)}
 
@@ -1070,6 +1073,67 @@ class L9Cli(Base):
         self.assertEqual((rc, doc["verdict"], rc2), (0, "BUILT", 4))
         self.assertEqual(doc["t0_manifest"], {"path": str(t0m), "sha256": M.sha256_bytes(t0m.read_bytes())})
         self.assertEqual(doc["code_sha256"], {n: M.sha256_bytes((ND / n).read_bytes()) for n in ("fs4t1_manifest.py", "fs4_manifest.py")})
+
+    def test_the_cli_checks_opened_files_against_the_roots_the_entry_records(self):
+        """The CLI's own staged map, from the committed records, against the roots every T1 row writes
+        (fs4_t0_entry.opened_roots, which fs4_t1_entry's rows go through). With a map of two roots every new product
+        failed opened_files and the readout read INVALID."""
+        f = self.fx()
+        man = f.manifest()
+        t0m = f.base / "t0-manifest.json"
+        man["t0_manifest"] = {"path": str(t0m), "sha256": M.sha256_bytes(t0m.read_bytes())}
+        mp = f.t1 / "m.json"
+        mp.write_text(json.dumps(man))
+        out, got = f.t1 / "r.json", {}
+
+        def spy(man, t0r, t0_manifest, staged, *a, **k):
+            got.update(staged)
+            return {"verdict": "SPY", "rc": 0}
+        with mock.patch.object(Rd, "t1", spy), redirect_stdout(io.StringIO()):
+            rc = Rd.main(["t1", "--manifest", str(mp), "--t0-readout", str(f.base / "t0-readout.json"), "--repo", str(REPO),
+                          "--out", str(out)])
+        doc = json.loads(out.read_text())
+        self.assertEqual((rc, doc["verdict"]), (0, "SPY"), doc.get("why"))
+        row = T0E.opened_roots(T0E.roots(REPO))
+        self.assertEqual(sorted(row), ["bank", "detector_dir", "ratios"])
+        self.assertTrue(got["roots"] == row, "the CLI's staged roots are not the ones a row records")
+        self.assertIn(R.RATIO_RELOCATION, doc["pins"])
+
+    def test_a_whole_cli_pass_on_rows_with_the_real_staged_roots(self):
+        """main() from its arguments to its verdict: made-up products whose rows record the real three roots and open real
+        staged files. Read from this checkout as committed: both relocation maps and pins, the contract, the h2
+        definition, diag, amendment 3, step (iii)'s reading, the LightGBM record and the code. The fixture has a few cells,
+        so the sigma receipt and directory and the functionals are the fixture's."""
+        f = self.fx()
+        man = f.manifest()
+        roots, real = T0E.opened_roots(T0E.roots(REPO)), R.readout_staged(REPO)
+        files = {k: next(p for p in sorted(real["digest"]) if real["digest"][p] and p.startswith(v + "/"))
+                 for k, v in roots.items()}
+        o3, n = Rd.o3_record(REPO), 0
+        for r in man["rows"]:
+            r["pfb_s"]["o3"] = o3
+            if r["origin"] in ("new", "witness"):
+                r["fs4"].update(opened_roots=dict(roots), opened=sorted(files.values()) if r["fs4"]["opened"] else [])
+                n += 1
+        self.assertGreater(n, 100)
+        t0m = f.base / "t0-manifest.json"
+        man["t0_manifest"] = {"path": str(t0m), "sha256": M.sha256_bytes(t0m.read_bytes())}
+        mp, out = f.t1 / "m.json", f.t1 / "r.json"
+        mp.write_text(json.dumps(man))
+        read = R.read_pinned
+        with ExitStack() as st:
+            for q in (mock.patch.object(esa, "functionals", lambda contract: (T0T.U_SMALL, list(T0T.NAMES))),
+                      mock.patch.object(esa, "cell_matrix", lambda h2: T0T.M16_SMALL),
+                      mock.patch.object(Rd, "t1", functools.partial(Rd.t1, sigma_dir=str(f.base / "sigma"))),
+                      mock.patch.object(R, "read_pinned", lambda repo, rel, sha: f.receipt if rel == R.SIGMA_RECEIPT
+                                        else read(repo, rel, sha)),
+                      redirect_stdout(io.StringIO())):
+                st.enter_context(q)
+            rc = Rd.main(["t1", "--manifest", str(mp), "--t0-readout", str(f.base / "t0-readout.json"), "--repo", str(REPO),
+                          "--out", str(out)])
+        doc = json.loads(out.read_text())
+        self.assertEqual({k: c["problems"][:2] for k, c in doc.get("checks", {}).items() if not c["pass"]}, {})
+        self.assertEqual((rc, doc["verdict"], doc["route"]), (0, "G4-PASS", "to G5"), doc.get("why"))
 
     def test_the_readout_refuses_a_t0_manifest_whose_bytes_changed(self):
         f = self.fx()

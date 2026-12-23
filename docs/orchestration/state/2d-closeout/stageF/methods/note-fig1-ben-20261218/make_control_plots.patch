@@ -1,0 +1,21 @@
+--- a/nd-unfolding/make_control_plots.py
++++ b/nd-unfolding/make_control_plots.py
+@@ -192,7 +192,7 @@
+         A.plot(xs, y_tot, color=C_EDGE, lw=LWO)       # stack outline
+         h_d = A.errorbar(ctr[:nshow], dat[:nshow], yerr=derr[:nshow],
+                          fmt="o", color="k", ms=MS, elinewidth=ELW,
+-                         zorder=5, label="Data")
++                         zorder=5, label="MINERvA open data")
+         if handles is None:
+             handles = [h_d, h_s, h_b]
+         A.set_yscale("log")
+@@ -239,9 +239,6 @@
+     ax_leg.text(0.5, 0.13, r"MINERvA ME FHC, $1.06\times10^{21}$ POT",
+                 transform=ax_leg.transAxes, ha="center", va="center",
+                 fontsize=FS_TAG, color="0.25")
+-    ax_leg.text(0.5, 0.02, "Wide final intervals are compressed" if extended else "wide catch bins not drawn",
+-                transform=ax_leg.transAxes, ha="center", va="center",
+-                fontsize=FS_NOTE, color="0.45")
+     out1 = os.path.join(outdir, "control_plots.png")
+     fig.savefig(out1, dpi=140, bbox_inches="tight")
+     plt.close(fig)

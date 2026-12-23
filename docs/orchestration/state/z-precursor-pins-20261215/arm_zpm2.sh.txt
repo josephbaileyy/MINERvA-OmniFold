@@ -1,0 +1,42 @@
+#!/bin/bash
+# power-predicate: test_z_precursor stale-pin mutants (12), RUN 2 (ops GO 2026-12-15 ~21:3xZ, fleet slot 1, no gate).
+# Gates (ops): origin lane/z-precursor-pins-20261215 == HEAD at arm AND at start (else exit 4); slot gate pid 3549316
+# with lstart "Tue Dec 15 16:37:13 2026": at arm, that lstart = wait, no process = open, a live process with another
+# lstart = exit 2; while waiting, any change of its lstart = gone. The runner's own baseline + census decides at start
+# (clone = live, 0 skips; it stops before the first mutant otherwise). Serial, nice 19, threads 1,
+# timeout -k 30 1800, clone under the scratchpad (TMPDIR), removed in the runner's finally. START deadline 23:30Z. (Run-1 gate text above is history.)
+set -u
+HEAD=5cf12f8657f5a519f147fb342f164ed6f7334928
+BR=lane/z-precursor-pins-20261215
+WT=/home/agent/wt-power-predicate
+RUNNER=$WT/docs/orchestration/state/z-precursor-pins-20261215/mutants_z_precursor_pins.py
+PY=/home/agent/miniconda3/bin/python3
+DIR=/tmp/claude-1000/s/353305178026/scratchpad/zpm
+DL=2026-12-15T23:30:00Z
+DEADLINE=$(date -u -d "$DL" +%s) || exit 2
+ts() { date -u +%FT%TZ; }
+exec >> "$DIR/arm.log" 2>&1 < /dev/null
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+origin_ok() {
+  local o
+  o=$(git -C "$WT" ls-remote origin "refs/heads/$BR" | cut -f1) && [ "$o" = "$HEAD" ] \
+    || { echo "$(ts) REFUSED ($1): origin $BR is [$o], not $HEAD"; exit 4; }
+  echo "$(ts) origin $BR = $HEAD ($1)"
+}
+echo "$(ts) armed pid=$$ head=$HEAD deadline=$DL"
+origin_ok arm
+echo "$(ts) gate: none (ops GO run 2: fleet slot 1, both slots free)"
+[ "$(date -u +%s)" -lt "$DEADLINE" ] || { echo "$(ts) NO-GO: past the START deadline; nothing run"; exit 3; }
+origin_ok start
+h=$(git -C "$WT" rev-parse HEAD) && [ "$h" = "$HEAD" ] || { echo "$(ts) REFUSED: worktree HEAD is [$h], not $HEAD"; exit 4; }
+st=$(git -C "$WT" status --porcelain) && [ -z "$st" ] || { echo "$(ts) REFUSED: worktree not clean: ${st:0:300}"; exit 4; }
+export TMPDIR=$DIR
+echo "$(ts) START head=$HEAD (12 mutants; the runner's own baseline + census first)"
+timeout -k 30 1800 nice -n 19 "$PY" -B "$RUNNER" --head "$HEAD" > "$DIR/run.txt" 2>&1 &
+tp=$!
+sleep 20
+c1=$(pgrep -P "$tp" | tr '\n' ' '); c2=$(for c in $c1; do pgrep -P "$c"; done | tr '\n' ' ')
+echo "$(ts) +20s timeout pid $tp; pgrep -P $tp: [$c1]; their children: [$c2]"
+wait "$tp"
+rc=$?
+echo "$(ts) END rc=$rc head=$HEAD (leftover clone dirs: $(ls -d "$DIR"/mut-zp-*/ 2>/dev/null | wc -l))"

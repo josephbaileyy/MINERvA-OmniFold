@@ -1,0 +1,22 @@
+Read 14 of the reference-free pilot leg (the gap-closure read of read 13's answer), at f261a859 (fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning MEDIUM, sandbox read-only, packet from git archive (prompt.txt).
+The provider's content filter stopped the read after 97,422 tokens with no report (report.txt keeps the codex.err
+header and its last lines verbatim). There is no verdict.
+
+Each line: what the read's last output shows, its disposition, and what in this commit answers it.
+
+The read's final probe lines: "Guard accepts stable linked package: <scratch>/env-path/sitecustomize/__init__.py ->
+   <scratch>/other-analysis/startup.py" and "CPython FileFinder chooses <scratch>/env-path/sitecustomize/__init__.py".
+   No fence entry is shown. So the author reproduced the case against check_launch_fence. A package directory
+   under a PYTHONPATH entry holds an __init__.py that is a link. When the link's target lies on a fence entry
+   (that entry, or a file in it), the guard REFUSES: the walk descends into the package directory and checks each
+   link it finds. When the target lies off the fence, the guard accepts. That is the rule ("outside the protected
+   list"), but the link's resolved target was not recorded in the receipt, as the director's rule requires.
+   ACCEPTED, FIXED. Every link below a PYTHONPATH entry is now recorded in the receipt (RESOLVED), with its
+   target, and printed ("resolved environment: PYTHONPATH link <path> -> <target>"), as walk_links does for the
+   deploy. The runner test adds the package case. The guard refuses it when the link's target is on the fence.
+   When the target is off the fence, it passes and receipts each link. Mutant VF.
+
+The read's other output lines (116 mutants inspected; VE's anchor changes the login and the launcher's pin; the six
+   mode/pass combinations parse the committed tables) report no defect.

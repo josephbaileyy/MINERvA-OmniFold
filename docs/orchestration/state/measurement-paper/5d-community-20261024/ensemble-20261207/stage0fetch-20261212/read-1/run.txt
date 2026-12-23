@@ -1,0 +1,10 @@
+read: 1 (the ONE scoped HIGH read of the stage0fetch launch package; the director: the only read)
+reader: codex-school2 (codex-school was tried first and failed at once: "Your workspace is out of credits"; no report)
+started=2026-12-12T05:10:48Z  rc=0; ended=2026-12-12T05:16:12Z; report non-empty (5045 B); no limit error in the err tail; tokens used 111,770
+header: model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only
+packet: the package at 053b9903 (git archive of stage0fetch-20261212/), diff/*.diff of each changed file against tapestage-20261212's at 053b9903, ref/ = STAGE0-PRESERVE-REPORT lines 1-40, preserve.log, INVENTORY.sha256 (committed records, excerpted). Not committed (scratchpad).
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-s0f-1 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-s0f-1/last.md "$(cat $SCRATCH/read-s0f-1/PROMPT.md)" </dev/null > $SCRATCH/read-s0f-1/codex.out 2> $SCRATCH/read-s0f-1/codex.err
+($SCRATCH = the lane's scratchpad; prompt.txt is PROMPT.md, report.txt is last.md, both verbatim)

@@ -1,0 +1,18 @@
+unmutated test_fd_chain_profile.py: rc 0, Ran 78 tests in 47.368s | OK, 48 s
+ 3 KILLED   a pinned step runs without the profile: FAIL: test_a_profile_that_says_zen_runs_every_step_on_zen (__main__.Machine.test_a_profile_that_says_zen_runs_every_step_on_zen) (name='Zen', through=True) | Ran 55 tests in 20.454s, 21 s
+ 4 KILLED   a script step runs without the profile: FAIL: test_a_script_step_runs_the_tools_own_main_with_its_argv (__main__.Set.test_a_script_step_runs_the_tools_own_main_with_its_argv) | Ran 71 tests in 39.673s, 40 s
+unmutated again test_fd_chain_profile.py: rc 0, Ran 78 tests in 56.180s | OK, 56 s
+2 of 2 killed: 3 4
+rc 0
+unmutated test_fd_chain_profile.py: rc 0, Ran 78 tests in 43.937s | OK, 44 s
+14 KILLED   a script step loses its argv[0]: FAIL: test_a_chain_without_the_closure_grades_is_v1s_less_those_steps (__main__.Omit.test_a_chain_without_the_closure_grades_is_v1s_less_those_steps) | Ran 56 tests in 25.663s, 26 s
+unmutated again test_fd_chain_profile.py: rc 0, Ran 78 tests in 46.603s | OK, 47 s
+1 of 1 killed: 14
+rc 0
+unmutated test_fd_chain_profile.py Machine: rc 0, Ran 3 tests in 3.255s | OK, 3 s
+127 KILLED   a step is not started on Zen: FAIL: test_a_profile_that_says_zen_runs_every_step_on_zen (__main__.Machine.test_a_profile_that_says_zen_runs_every_step_on_zen) (name='Zen', through=True) | Ran 3 tests in 2.783s, 3 s
+128 KILLED   every step is started on Zen: FAIL: test_a_profile_that_says_zen_runs_every_step_on_zen (__main__.Machine.test_a_profile_that_says_zen_runs_every_step_on_zen) (name='plain', through=False) | Ran 3 tests in 3.193s, 3 s
+129 KILLED   the core is not looked at: FAIL: test_a_profile_that_says_zen_runs_every_step_on_zen (__main__.Machine.test_a_profile_that_says_zen_runs_every_step_on_zen) (name='Zen', through=False) | Ran 3 tests in 2.902s, 3 s
+unmutated again test_fd_chain_profile.py Machine: rc 0, Ran 3 tests in 3.108s | OK, 3 s
+3 of 3 killed: 127 128 129
+rc 0

@@ -1,0 +1,52 @@
+Read 2 (codex-school gpt-6.2-sol high, at d64169ba): dispositions. Every finding is FIXED, with a STOP test
+for each new guard and change-only mutants in the one mutant run that follows (mutant-runs/, after this commit). The table
+regenerates byte-identical at its commit 4c9c0d0b (e5b6dce5…): the real records pass every new check.
+
+MAJOR make_rebind_table.py:297 (config joined by step name, unpinned) - FIXED. ub_config0 checks the config's bytes
+  against UB_CONFIG0_SHA 9dd7d5ca…, the submitted bytes (U-B's receipts/submit-20261212-ub/remote-sha.txt:6, also
+  u1-pins.sha256:10; a test checks both lines). The step must be the one rerun named rerun-check_<P> whose tool is
+  binding3/fd_ct_check_v2.py under U-B's deploy, and --period must be P. Tests: test_a_config_that_is_not_the_submitted_bytes_refuses,
+  test_a_check_step_running_another_tool_or_not_a_rerun_refuses, test_a_check_step_given_another_period_out_or_receipt_refuses.
+
+MAJOR make_rebind_table.py:245 (patched-input declaration and P rev 3 patch receipt unchecked) - FIXED. period_row now
+  (a) takes the patch receipt b5_<P>_v2.npz.eavail139.json's digest from U-B's own verify row (steps.json path lines
+  39, 61, 83); (b) reads P rev 3's committed receipt (binding3/receipts/fetch-20261212-p3/out/b5/out/) at that digest
+  and requires out = b5_<P>_v2 at its digest, source = lat_<P> at its digest, and a non-empty attempts list all C-NULL
+  "pass"; (c) requires the config step's --patch-receipt-sha256 to be that digest, its sha_flags to map it to the
+  receipt path and its input_files to list it, and --out to be check_<P>.json; (d) reads U-B's committed check_v2
+  output check_<P>.json at the digest steps.json logs for it (lines 415, 427, 439) and requires period P,
+  eavail139.patch_receipt and .source at these digests, attempts all C-NULL pass, files.lat_npz = b5_<P>_v2 and
+  files.lat_bkg = the 135 background. Tests: the plant() family (a self-consistent re-serialisation, so each refusal is
+  its one edit; test_the_consistent_plant_builds_so_each_refusal_below_is_its_edits proves the plant passes).
+  The reader's scope point is accepted and now stated in the README ("What this admission does NOT establish"): the
+  periods carry U-B's check_v2 C-NULL pass and P rev 3's receipt, not a C-EXACT comparison like the laterals'.
+
+MINOR :238 (64-digit integer digest; JSON false as rc 0) - FIXED. is_hex64 requires a str; rc_zero requires type int.
+  Tests: test_a_verify_digest_that_is_not_a_hex_string_refuses, test_a_check_step_not_logging_its_output_or_with_a_false_rc_refuses.
+
+MINOR :249 (--flag=value, bare trailing flag, non-object receipt) - FIXED. flag_pairs parses complete, unique
+  --flag value pairs (no =, no flag-shaped value, no repeat, even length, all strings) and refuses otherwise;
+  json_object refuses non-JSON and non-object records (the 135 receipt, P rev 3's receipt, U-B's check output, the
+  config). Tests: test_a_check_argv_that_is_not_complete_unique_pairs_refuses (5 shapes + a non-string token),
+  test_a_135_receipt_or_check_output_that_is_not_a_json_object_refuses.
+
+MINOR :219 (SUMS OK (0 verified) passes) - FIXED: exactly "SUMS OK (14 verified)" (lane 0's SHA256SUMS has 14 rows).
+  Test: test_a_u_b_fetch_that_is_not_a_pass_refuses, two new subcases (0 and 13).
+
+MINOR rebind_139.py:179 (a coherently wrong, repinned period row) - FIXED. The driver holds PERIOD_ROWS, the three
+  admitted rows exactly, and refuses a period row that differs. Tests:
+  test_a_repinned_table_with_a_coherently_wrong_period_row_refuses (dir, digest, null receipt, null steps_sha256),
+  test_the_drivers_period_rows_are_the_committed_tables. New pins: rebind_139.py 82ac1e62…, login c04a04d4…,
+  launcher c8ddbc25…; fetch 0ba8e36f… and the table e5b6dce5… unchanged.
+
+MINOR mutants:61 (MT-P-steps-dup survived) - FIXED: test_a_repeated_step_name_refuses_even_with_distinct_paths.
+
+MINOR mutants:68 (MT-P-ct-npz survived) - FIXED: test_a_135_receipt_with_another_dump_only_refuses.
+
+MINOR README.md:54 (§2 for lines 96-97; ALL reference) - FIXED: "EAVAIL139-BINDING-U1.md §4, lines 96–97" and
+  "steps.json:469–474" for 1065176a; the citation test now checks the heading at :94, lines 96 and 97, and steps.json
+  469/474. The roster and stage-2 admission ruling were outside the packet, as the reader says; they are the
+  director's (DIR approval of option A, 2026-12-16) and ENSEMBLE-DECLARATION §1, cited in the README.
+
+NIT login_rebind.sh:32 (~29 MB as a ceiling) - FIXED in mk_login.py: "~29 MB each (estimate: sources' bkg sizes)",
+  and the TL line states the runtime estimate 13 x 10.7 s (U-B rerun-bkg_ALL) = 139 s.

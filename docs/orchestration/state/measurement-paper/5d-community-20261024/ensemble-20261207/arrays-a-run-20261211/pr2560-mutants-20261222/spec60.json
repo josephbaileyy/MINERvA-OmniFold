@@ -1,0 +1,37 @@
+{
+ "parts": [
+  {
+   "folder": "ki2560-2",
+   "head": "82ebe502eff35c2e45db898815357b7faee8a324"
+  },
+  {
+   "folder": "ki2560-3",
+   "head": "82ebe502eff35c2e45db898815357b7faee8a324"
+  },
+  {
+   "folder": "ki2560-4",
+   "head": "82ebe502eff35c2e45db898815357b7faee8a324"
+  },
+  {
+   "folder": "ki2560r1-1",
+   "head": "82ebe502eff35c2e45db898815357b7faee8a324",
+   "expect_calls": 31
+  },
+  {
+   "folder": "ki60last-1",
+   "head": "6978fd5e582d91675be6a30e4e2ac7e7cf053de5"
+  }
+ ],
+ "expect": [
+  "exp60.txt"
+ ],
+ "omit": [
+  "FT-u39-dropped"
+ ],
+ "reasons": {
+  "PL-tag-any": "equivalent since 9954b9cc: the next check requires the class's exact tag",
+  "B139-tab-producer-argv-kept": "test gap, closed in #2611",
+  "B139-cm-class-wrong": "test gap, closed in #2611",
+  "B139-ft-class-dropped": "test gap, closed in #2611"
+ }
+}

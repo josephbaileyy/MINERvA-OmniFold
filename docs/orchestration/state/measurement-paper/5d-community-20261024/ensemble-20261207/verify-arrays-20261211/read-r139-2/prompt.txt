@@ -1,0 +1,48 @@
+READ-ONLY: never create, edit or delete any file anywhere. You may run read-only commands (cat, grep, sed, diff,
+sha256sum, python3 -B on packet files that only read) inside this directory only. Write your whole report as your
+final message.
+
+You are the adversarial second reader (round 2, HIGH, critical path) of the "roster-139 verify rev", a change to the
+verification guard `verify-arrays-20261211/verify_guard.py` that will run on Perlmutter against production data
+(draft PR #2333). Round 1 read head db261175 and returned NOT GO-READY. Its report is
+`.../verify-arrays-20261211/read-r139-1/report.txt` and the author's dispositions are `read-r139-1/response.txt`, both
+in this directory. The fixes are at head 3f76f2a25fba18ab6897809772072795a1e323b8.
+
+DELTA-db261175-to-3f76f2a2.diff is the whole change since round 1. Read PROMPT context from round 1 if needed: the
+ruling DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218 approved (A), admitting exactly ONE `subprocess.Popen` (read_tracked's
+`git -C <checkout> --literal-pathspecs ls-files -s -z -- <roster>` in fs4-readout's `class_verify_roster139.py`),
+with three additions:
+  (1) git pinned;
+  (2) clone snapshot, with a STOP on change;
+  (3) the child's rc and byte counts recorded.
+Plus: argv computed by the guard; GIT_OPTIONAL_LOCKS=0, GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL=/dev/null; refuse
+fsmonitor/hooksPath/alias/include config.
+In this directory, at 3f76f2a25fba18ab6897809772072795a1e323b8 (git archive), are:
+- the guard package files (README.md: section "The roster-keyed 139 classes: one admitted git launch");
+- its tests and mutants;
+- the hook `arrays-a-20261210/class_manifest_arrays_a.py`, its tests and the arrays-a mutant list;
+- the roster verifier, ensemble_class_verify.py and ensemble_common.py;
+- round 1's report and response.
+Lines replaced by `[line omitted: <description>]` are listed in OMISSIONS.txt.
+
+For EACH round-1 finding (1-10), say CLOSED or NOT CLOSED, with file:line evidence:
+- Is the fix correct and fail-closed?
+- Does its test fail without it?
+- Does its mutant apply once and get killed?
+- For a residual the author states rather than fixes (B2 preexec_fn and a replaced binary, B3
+  _posixsubprocess.fork_exec, M6 other refs/work tree, M7 rollback limits, M8 the login's SUPPORTED list): is the
+  statement accurate and in the README/docstring, and is leaving it a defensible call for a guard whose callees are
+  bound (hash-pinned) bytes?
+Then look for NEW defects the fixes introduced:
+- GIT_PHASE set/cleared around the verifier (an exception path?);
+- GIT_SEEN appended before lookups;
+- git_confirmed in exit_code for every mode (does a non-roster mode stay unaffected?);
+- git_env_exact at the event;
+- `sys.addaudithook` refused (could anything legitimate in the callees or numpy's import need it?);
+- the BOM/worktree/names refusals;
+- the one-descriptor snapshot (O_NOFOLLOW; config/HEAD always present in a real clone?);
+- the pin readers;
+- the hook writing nothing before its pin check.
+
+Report: a verdict (GO-READY / NOT GO-READY), then the per-finding table, then any new findings as BLOCKER / MAJOR /
+MINOR / NIT with file:line and a concrete failure scenario.

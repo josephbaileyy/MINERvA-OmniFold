@@ -235,3 +235,5 @@ With the split, the fence was CLEAR at `35d8d8ce` for W-A (`fence-out-wa.txt`) a
 The guard outputs are `guard-wa-…` and `guard-wb-…`. A grep of both OUTs against the 36 protected paths found 0 hits.
 
 The OUT (`~/cov2d-data/cfs-set1/copy-<UTC>/`) is committed unread.
+
+CLOSED 2026-12-19 (DIR D01 sweep e1cc7882): laptop-only; refuses on the fleet at pmset; it reads the NERSC cert, so never port it as is. Revival = a new fleet rev with a check-only against the real window.lock first.

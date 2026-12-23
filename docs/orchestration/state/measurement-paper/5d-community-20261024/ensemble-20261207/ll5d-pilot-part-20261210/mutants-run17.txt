@@ -1,0 +1,17 @@
+# mutants run 17: the atime-order mutants at 87819d0c5bd7ca0f9ba04f3f80fc3f4c1cb39967 (before read 12's fixes); ops SLOT GO ens-build; nice 19, BLAS=1, --shared clone
+# start 2026-12-11T16:35:19Z  end 2026-12-11T16:50:03Z
+# usedpw and centralwave are INVALID BY DESIGN: the generator itself refuses them (a used PW; the central in wave 1)
+baseline head=87819d0c5bd7ca0f9ba04f3f80fc3f4c1cb39967 tests=AtimeOrder,Record,UsedWorkDirs,Generation rc=0 failed=[] seconds=75.9
+usedpw	INVALID	the generator refused (rc 1): REFUSED: work dir ['ensemble-ll5d-pilot-part-resmoke2-20261211'] already exists on pscratch or is shared by both modes	the smoke work dir restored to re-smoke 2's used PW (the director's PW rulings, 2026-12-11)
+usedpwbypass	KILLED	rc=1 by=test_no_mode_names_a_used_work_dir seconds=73.3	re-smoke 2's used PW restored AND dropped from USED_PW, so the generator does not refuse it
+centralwave	INVALID	the generator refused (rc 1): REFUSED: atime order: data-central (wave 1) reads /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank, an input of the atime-guarded ll5d_ar23_toy_all_4761060 (wave 1), and is not in a later wave	atime: the data central back in wave 1
+atimecall	KILLED	rc=1 by=test_the_generator_refuses_the_central_back_in_wave_1 seconds=82.8	atime: the order check never called
+atimeorder	KILLED	rc=1 by=test_a_plain_reader_in_the_same_or_an_earlier_wave_is_refused,test_each_way_a_row_names_a_staged_path_counts,test_the_generator_refuses_the_central_back_in_wave_1 seconds=65.0	atime: a shared plain reader accepted in any wave
+atimesame	KILLED	rc=1 by=test_a_plain_reader_in_the_same_or_an_earlier_wave_is_refused,test_each_way_a_row_names_a_staged_path_counts,test_the_generator_refuses_the_central_back_in_wave_1 seconds=87.3	atime: a shared plain reader accepted in the same wave
+atimeprefix	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts seconds=68.2	atime: only identical paths shared (an --input-root over a guarded file missed)
+atimereads	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts,test_the_generated_tables_put_the_central_after_every_member_and_share_its_inputs seconds=63.3	atime: recorded reads ignored
+atimeflag	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts seconds=110.4	atime: a --flag=PATH value ignored
+atimevacuous	KILLED	rc=1 by=test_a_guarded_row_without_a_staged_path_or_no_guarded_row_is_refused seconds=104.8	atime: a guarded row with no staged path accepted
+atimenone	KILLED	rc=1 by=test_a_guarded_row_without_a_staged_path_or_no_guarded_row_is_refused seconds=66.5	atime: tables with no guarded row accepted
+mutants: 9 killed, 0 survived, 2 invalid, of 11
+rc=3

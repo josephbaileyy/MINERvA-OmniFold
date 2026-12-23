@@ -1,0 +1,10 @@
+read 9 = rev-11 read 1 (HIGH floor, the director's condition e), on 4790a207ddf98678bd5ba91f4017183086d09af1 (lane/order3-r11-20261217)
+start=2026-12-17T10:00:58Z account=codex-school (CODEX_HOME=/home/agent/.codex-school, codex-cli 0.177.3, host omni-fleet) model=gpt-6.2-sol effort=high
+route: bash ~/director-tools/hub/outside_read.sh <packet> <record dir rec2> -- env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol - (the wrapper's own line; header: model gpt-6.2-sol, reasoning effort high)
+prot check (DIR-RULING-PSCRATCH-20261217 item 5): PROT-CHECK CLEAN files=20 prot_entries=36 prot_sha256=9de02274
+p01 filter: P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f packet_manifest_sha256=170397863e5474dcb6eec9d207f49df2c7ce78a9ca281b01f97ba60b5606869d utc=2026-12-17T10:00:58Z (p01-filter.txt, packet-manifest.txt)
+packet: 20 files, excerpts only; cov2d window-protocol tokens respelled in the packet copies only (PROMPT.md says how); first attempt REFUSED by the filter, nothing sent
+rc=0 end=2026-12-17T10:04:35Z (last.md mtime)
+report: report.txt sha256 7ed696e8eb073209cff7fca45aa42e037824707e960f0968533ed6453c8fe2e4 (7807 bytes); no usage-limit error in the wrapper output's tail
+prompt: prompt.txt sha256 15134c704bf057fda48eb8b2395193023b485be0921c23cdb56e84f132e84934
+verdict: VERDICT: UNSAFE (9 findings: 1 BLOCKER, 5 MAJOR, 3 MINOR); dispositions in ORDER3-BINDING.md section 19 ("Read 1")

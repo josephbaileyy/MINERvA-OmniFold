@@ -1,0 +1,26 @@
+test_a_swap_between_lstat_and_open_is_refused (test_binding_2k.CDefProvenance.test_a_swap_between_lstat_and_open_is_refused)
+The fstat check refuses BEFORE any byte of the swapped-in file is read (KI-153 (4): the later lstat checks ... FAIL
+
+======================================================================
+FAIL: test_a_swap_between_lstat_and_open_is_refused (test_binding_2k.CDefProvenance.test_a_swap_between_lstat_and_open_is_refused)
+The fstat check refuses BEFORE any byte of the swapped-in file is read (KI-153 (4): the later lstat checks
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/838737877819/scratchpad/ki153/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_binding_2k.py", line 669, in test_a_swap_between_lstat_and_open_is_refused
+    self.assertEqual(reads, [], "the swapped-in file was read before the refusal")   # first: the behaviour kills
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(3, 'rb')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(3, 'rb')
+
+- [(3, 'rb')]
++ [] : the swapped-in file was read before the refusal
+
+----------------------------------------------------------------------
+Ran 1 test in 0.024s
+
+FAILED (failures=1)
+PROBE failures 1 errors 0
+PROBE LAST + [] : the swapped-in file was read before the refusal
