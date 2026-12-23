@@ -791,6 +791,7 @@ install_current_fig q3_excess_projection.pdf                 f487bd52811b8cad600
 # 2026-12-13 (Q12b): the appendix and its figure bkg-residual-cells are withdrawn (one-appendix structure); the record
 # keeps the figure and its producer.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/figs"
+# layered (2026-12-23): overridden later in this run by install_current_fig paper_fig_bkg_residual.pdf (d8fd723c21a2d23b...), version 2
 install_current_fig paper_fig_bkg_residual.pdf               588a9eb2ee2a56429e767888b220042a7a23f2c1f7cf0ff815bbfba2763ca222
 # 2026-12-18 (Ben's review, Joseph-approved; integrated from Overleaf cbc965cf by director-note): Fig. control
 # relabels the data series "MINERvA open data" and drops the grey in-figure note "Wide final intervals are compressed".
@@ -846,6 +847,9 @@ NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/fig10-202
 install_current_fig fived16_combined.pdf                        21f9f93999a58a26e094228de1aa304f12424b5e54e1f06fd6332a467c328494
 NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/four-way-marks-20261223"
 install_current_fig muon_four_way_ratio.pdf                     dbc93f944ef98c624415210469a75f35027c27280c460b4764b449b3397df5ab
+# 2026-12-23 (version 2): Fig. bkg-residual-note at 139.57 MeV, both panels. Record: note-fig2-139-20261223/README.md.
+NFR="$REPO/docs/orchestration/state/v2-20261130/note-fig2-139-20261223/figs"
+install_current_fig paper_fig_bkg_residual.pdf               d8fd723c21a2d23b6e1d9ab738b79789c22a2391bf3527522dd9575eb38c25b3
 
 echo
 echo "== paper-only vector crops =="
