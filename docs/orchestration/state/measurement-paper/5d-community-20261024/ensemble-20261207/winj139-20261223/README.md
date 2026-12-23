@@ -29,6 +29,9 @@ cov2d named the first one on 2026-12-23: a copy with the same sha256 that is not
 
 If a connection breaks during the submission, look for a job named `winj139` on its own GO before anything else. The login step can go on for up to 16 minutes after its start.
 One repeat is allowed, and only if the job itself fails (node, time limit). It needs its own GO. The job refuses to run twice in one folder.
+The first run is fetched before the repeat, and its finished fits are kept: the fetch prints every result file there is, also after a job that was cut off. The repeat has its own folder.
+**This package can't make the repeat as it stands:** once a job has started, the login step stops at its folder. For a repeat that one line must name the old folder it may pass over,
+which gives new sums, and the change is reviewed before its GO.
 
 ## Making the files
 `python3 -B mk_winj139.py` writes the three generated files, and `--check` compares them. `tests/test_winj139.py` runs the login step, the job and the fetch on a made-up scratch

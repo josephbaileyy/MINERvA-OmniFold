@@ -15,11 +15,10 @@ show() {   # one file with its sha256
   else echo "FETCH-ERROR $1: not a readable plain file"; RC=3; fi
 }
 for f in logs/job-"$id".out logs/job-"$id".err sent.sha256; do show "$f"; done
-if [ -f "$PW/products.sha256" ]; then
-  show products.sha256
-  for n in control_135 fit_139_s42 fit_139_s52 fit_139_s62 fit_139_s72 fit_139_s82 result_139; do
-    [ ! -e "$PW/out/$n.json" ] && echo "== NO FILE out/$n.json" || show "out/$n.json"
-  done
-else echo "== NO PRODUCTS"; fi
+# the program writes each file when that fit is done, so a job that was cut off leaves the finished ones, but no products.sha256
+[ -f "$PW/products.sha256" ] && show products.sha256 || echo "== NO products.sha256: the job did not reach its end"
+for n in control_135 fit_139_s42 fit_139_s52 fit_139_s62 fit_139_s72 fit_139_s82 result_139; do
+  [ ! -e "$PW/out/$n.json" ] && echo "== NO FILE out/$n.json" || show "out/$n.json"
+done
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit "$RC"

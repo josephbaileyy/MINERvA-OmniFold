@@ -147,6 +147,17 @@ class Remote(unittest.TestCase):
         r = self.fetch(pw)
         self.assertEqual((r.returncode, r.stdout.count("== NO FILE out/"), "== FILE out/control_135.json" in r.stdout), (0, 6, True), r.stdout[-600:])
 
+    def test_the_finished_fits_of_a_job_that_was_cut_off_are_shown(self):
+        self.assertEqual(self.submit().returncode, 0)
+        pw = self.pw()
+        self.assertEqual(self.job(pw, MADE="control_135 fit_139_s42 fit_139_s52").returncode, 0)
+        (pw / "products.sha256").unlink()                # what a node failure or the time limit leaves
+        for x in ("out", "err"):
+            (pw / f"logs/job-777.{x}").write_text("")
+        r = self.fetch(pw)
+        self.assertEqual((r.returncode, r.stderr, r.stdout.count("== NO FILE out/"), r.stdout.count("== FILE out/"), "== NO products.sha256" in r.stdout), (0, "", 4, 3, True), r.stdout[-800:])
+        self.assertIn('{"fit_139_s52": 1}', r.stdout)
+
     def test_what_the_job_refuses(self):
         self.assertEqual(self.submit().returncode, 0)
         pw = self.pw()
