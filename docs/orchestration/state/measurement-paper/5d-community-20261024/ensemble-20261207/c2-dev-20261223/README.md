@@ -1,6 +1,6 @@
 # C2's development runs K1: the launch (c2-dev-20261223)
 
-**State: the smoke is complete (job 63747484); `main` was submitted on 23 December at 10:55Z; `products` waits for K1 and its GO.** estimators, 2026-12-23.
+**State: K1 is complete, and no setting of C2 passes it: the verdict is STOP (see "The result of K1"). What follows is the director's decision.** estimators, 2026-12-23.
 
 200 pseudo-experiment runs choose C2's setting: nine settings and B0, 20 seeds each (`smooth_dev.py`, K1). The first of them is C2's first counted run.
 
@@ -21,6 +21,32 @@ Job 63747484 on 23 December: 418 s on one node, 0.12 node-hours. Four rows of 36
 The three fits of C2 took the subsample overlap test. The nine configurations made there are the sent ones, bit for bit. Log: `receipts/fetch-20261223T100145Z/` on branch `receipts/c2-smoke-20261223`.
 So `main` runs 8 lanes, and its last row starts 760 s before the limit. `records.py plan` gives a price of 5.0 node-hours, and all 196 rows can start even if they take twice as long.
 
+## The result of K1
+`smooth_select.py k1`, run on 23 December at main's 48121ab4585de30eb0a4570595c007b9dd11ac9a on the 200 results. **No setting passes, so its verdict is STOP.** By the declaration the director rules on every STOP.
+
+The criterion (s5e's C3): over the 20 pseudo-experiments, none of the 153 reported numbers has a mean residual above 3.6 standard errors, and none has |mean pull| > 0.5 together with |t| > 3.
+
+| Setting | Numbers with abs(t) > 3.6, of 153 | Largest abs(t) | Median abs(mean residual), 42 EW cells | Largest, 42 EW cells | K1 |
+|---|---|---|---|---|---|
+| D 64, c 0.01 | 150 | 405.3 | 2.07% | 24.26% | fail |
+| D 64, c 0.001 | 146 | 199.7 | 1.00% | 11.78% | fail |
+| D 64, c 0.0001 | 145 | 100.1 | 0.56% | 5.03% | fail |
+| D 128, c 0.01 | 149 | 378.5 | 2.28% | 24.17% | fail |
+| D 128, c 0.001 | 150 | 191.9 | 1.14% | 11.51% | fail |
+| D 128, c 0.0001 | 145 | 102.3 | 0.47% | 4.55% | fail |
+| D 256, c 0.01 | 149 | 397.9 | 2.15% | 24.00% | fail |
+| D 256, c 0.001 | 148 | 181.0 | 1.07% | 11.37% | fail |
+| D 256, c 0.0001 | 125 | 91.9 | 0.31% | 4.18% | fail |
+| B0, for comparison | 56 | 8.6 | 0.11% | 0.28% | fail; decides nothing |
+
+- **B0 reproduces its earlier run:** the five numbers match `s5e/cand/dev_receipt.json`, so its committed numbers stay the reference.
+- **A second calculation,** written separately from the results and the committed functionals, gives the same counts, medians and maxima for all ten.
+- **Within the grid** the residuals are smallest at the smallest c and the largest D. Both are the grid's edge. The settings were fixed before any result was seen; this is an observation, not a proposal.
+- **The runs:** 200 of 200 rows with a result, all with exit code 0, no refusal, no redo. Smoke and `main` (job 63752872, 43 minutes on 10 nodes) used 7.27 node-hours. A row of `main` took 919 s on average, 2.5 times as long as in the smoke: 8 rows shared a node instead of 4.
+
+`k1/` holds `table.json`, `selection.json`, both job records (`records-smoke.json`, `records-main.json`) and the sha256 of the 200 results (`SHA256SUMS.txt`). None holds a configuration value.
+Logs: `receipts/fetch-20261223T140139Z/` on `receipts/c2-main-20261223`, and `receipts/fetch-20261223T140545Z/` on `receipts/c2-products-20261223`.
+
 ## Rules it follows
 tier3-design's clarification 7 (#2749, on main as 064c3a791cf64ee26addbecfe1fe1d1494a85376):
 - **Threads:** 8 lanes with 32 threads each. A lane that may use fewer than 32 CPUs stops everything.
@@ -28,7 +54,7 @@ tier3-design's clarification 7 (#2749, on main as 064c3a791cf64ee26addbecfe1fe1d
 - **Price check:** twice the smoke's time for each row's class, summed, divided by the lanes, plus the smoke's own hours. Above 11.4: director. `records.py plan` computes both, and says how many rows can start in time.
 - **Lanes in a redo:** from the largest peak of any stage so far. After a STOP a redo needs a clearance: if memory ran out although the rule was kept, that is the director's and tier3-design's.
 - **What may be read before K1 is complete:** exit code, time, peak memory, refusal, which overlap test. `records.py` takes nothing else, and a run's stdout stays at NERSC unread.
-- **A row that has a product, but an exit code other than 0 or none:** the product isn't used until tier3-design and the director have seen the row's error output (the director, 23 December). `exit_codes.py` lists these rows; see below.
+- **A row that has a product, but whose exit code isn't 0, or is missing:** the product isn't used until tier3-design and the director have seen the row's error output (the director, 23 December). `exit_codes.py` lists these rows; see below.
 - **A max_iter refusal is a result** and isn't run again. If the smoke takes the full overlap test, tier3-design hears it.
 - **From the smoke's first row on, no program changes.** If one has to, no row counts, and it goes to the director.
 
@@ -52,7 +78,7 @@ The director:
 
       python3 -I -B exit_codes.py <s.out of smoke> <s.out of main> [<s.out of redo1> ...]
 
-  A row is listed if it has a product and an exit code other than 0 or none. Neither "no STOP" nor "K1 COMPLETE" shows such a row: `job.sh` writes no STOP for a row that ends in the last 120 s, `records.py` counts every
+  A row is listed if it has a product and its exit code isn't 0, or is missing. Neither "no STOP" nor "K1 COMPLETE" shows such a row: `job.sh` writes no STOP for a row that ends in the last 120 s, `records.py` counts every
   product, and a redo leaves out a row that has one. Also listed: a refusal whose exit code isn't 1, a row with results in two stages, and a row without a result.
   The list goes into the form for `products`. That form isn't signed, and `smooth_select.py` doesn't run, until the list is empty or the director and tier3-design have cleared each row.
 - Every refused row is compared with sacct: its job ran and ended as the record says (tier3-design).
