@@ -31,6 +31,35 @@ No test here runs an unfold. The products are stand-ins written with the bound w
 | `nd-unfolding/tests/test_fs4t1_readout.py` | `7183db44013ccea85763e20df1113b27a0c658644cf92c361d8c94449aa513ce` | 97 tests |
 | `nd-unfolding/tests/fs4t1_readout_mutation.py` | `723617355d835c4a187d39545dc3ea58ab117de135fb1d79bf7c2f4643ea43f1` | 143 mutants |
 
+## Changed on 2026-12-23: the third staged root
+
+**The fault.** Since T0's fix of 2026-12-10 (`245053501`), every row records three staged roots in
+`meta["fs4"]["opened_roots"]`: `bank`, `detector_dir` and `ratios`. T0's readout got the third one then
+(`fs4_readout.readout_staged`). `fs4t1_readout.py` still built its map from two, so `opened_files` would have failed on
+every new product and the T1 readout would have read `INVALID`. The T1 fixture still wrote two roots, and with the T0
+fixture's three its own suite failed. The fs4-readout lane found this on 2026-12-23, before any T1 product existed,
+while testing the partial deploy.
+
+**The fix.** The CLI's staged map is now `fs4_readout.readout_staged`, T0's own function. No criterion, statistic or
+input changes. `fs4t1_manifest.py` is unchanged.
+
+**The tests that would have caught it:**
+- the CLI's staged roots equal the roots a real row records (`fs4_t0_entry.opened_roots`), from the committed records;
+- a whole pass of `main()`, from its arguments to `G4-PASS`, on made-up rows with the real three roots and real staged
+  file names. The sigma receipt and directory and the functionals are the fixture's;
+- in `tests/test_fs4_t1_entry.py`, the manifest's and the readout's per-row checks on products that the T1 entry itself
+  wrote.
+
+| file | sha256 | what |
+|---|---|---|
+| `nd-unfolding/fs4t1_readout.py` | `53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b` | one line changed |
+| `nd-unfolding/tests/test_fs4t1_readout.py` | `42c8788a76ac4ca6627bc6935d013216a58eb4445eb07b3e30d7d5a3ae924767` | 99 tests |
+| `nd-unfolding/tests/fs4t1_readout_mutation.py` | `ea56f8696c47e56ca95f2c438cb66216cf40711d14d859f68e5faa388563fe95` | 145 mutants |
+| `nd-unfolding/tests/test_fs4_t1_entry.py` | `41140980f18918b7d9dedd613a770b83edbe58b1c3c139fa47cede9a16d6f6b9` | 30 tests, 2 of them new |
+
+Receipts: `receipts-roots-20261223/`. The table above this section and the receipts beside this file are those of
+993c33fd. No T1 declaration or erratum names the readout's sha256.
+
 ## The two calls
 
 The runner calls them last, from the deploy root, after T0's full manifest and T0's readout exist. There is no other

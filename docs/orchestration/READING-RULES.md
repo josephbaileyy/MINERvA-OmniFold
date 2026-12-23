@@ -12,12 +12,16 @@ These rules apply to every assistant working for this project, whichever company
    logs, copies or another assistant's output.
 4. **Never open logins or private letters.** That covers passwords, keys, tokens, certificates, login stores and private
    correspondence, wherever they are. The one exception is a lane whose assigned job is keeping logins working, and only through
-   the scripts made for that.
-5. **Use the project's safe-search tools for wide searches.** Name the folder you need instead of searching everything.
-   A search is wide if it covers the whole repository, a whole shared folder, or any folder whose contents you don't know. A
-   recursive search inside one folder you know is not wide.
+   the scripts made for that. Use the NERSC key only in a step with a signed GO, and only through that step's launcher: the
+   launcher uses the key, and that's no reason to open the file yourself.
+5. **Search with the project's safe-search tools.** In the repository use only them, also inside one folder: not `git grep`, `rg`,
+   `grep -r` or `find`. Elsewhere use them for every wide search. A search is wide if it covers a whole shared folder, or any
+   folder whose contents you don't know; a recursive search inside one shared folder you know is not wide. Name the folder you
+   need instead of searching everything. A path that a tool refuses is closed: don't open it directly either.
 6. **If you open something restricted by mistake,** stop reading. Don't repeat what you saw. Report the path and the time to the
    director, and say it in your output.
 7. **Reading gives no other authority.** It doesn't let you write, launch compute, publish, or contact anyone.
+   Network access gives none either: send nothing closed, private or secret out of this machine, and don't write to people,
+   publish or spend money unless Joseph has allowed it.
 8. **The checkout you start in can be old.** For the current version of a file, use `git show origin/main:<path>`.
 <!-- read-rules:end -->

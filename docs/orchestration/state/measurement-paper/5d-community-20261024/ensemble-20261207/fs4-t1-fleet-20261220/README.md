@@ -9,10 +9,11 @@ scripts is computed by `make_t1_fleet.py`. Re-measure digests from the files; do
 scripts were pinned to ceed9166 and are in git at 9da08db4; its receipts are in `receipts/`. The rerun uses a new root,
 a new deploy, at most 8 rows a node by declared memory, and a one-node pilot first.
 
-**DEPLOY_M.** One deploy serves the pilot and the rerun. `make_t1_fleet.DEPLOY_M` is ba0346ef, the parent of #2623's head. It
-holds erratum 7's queue (#2620) and the pilot; the commit after it changes only a test. The deploy mode requires it on
-origin/main, so nothing can start before #2623 is merged, with a merge commit. If the job, the queue, the pilot or DEPLOY_M
-changes, run `make_t1_fleet.py`, the tests and the mutants again before any GO names this package.
+**DEPLOY_M.** One deploy serves the pilot and the rerun. `make_t1_fleet.DEPLOY_M` is f29eab3b, the commit in #2728 that fixes the T1
+readout: at the commit used before (ba0346ef) it would have read every new product as INVALID. It holds erratum 7's queue (#2620) and
+the pilot. The commits after it in #2728 change only this package, receipts and the manifest. The deploy mode requires it on origin/main, so
+nothing can start before #2728 is merged, with a merge commit. If the job, the queue, the pilot, the readout or DEPLOY_M changes, run
+`make_t1_fleet.py`, the tests and the mutants again before any GO names this package.
 
 ## Files
 
