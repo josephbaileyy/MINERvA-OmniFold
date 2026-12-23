@@ -6,7 +6,9 @@
 Each script runs with every call form it ever had, with valid-looking GO and token variables, in an empty folder, with
 stubs for every program that could reach NERSC or delete something first on PATH. It must exit 2 with only the refusal,
 call no stub and write nothing."""
+import contextlib
 import importlib.util
+import io
 import os
 import subprocess
 import tempfile
@@ -64,7 +66,8 @@ class Retired(unittest.TestCase):
     def test_the_generators_write_it(self):
         o3 = load(HERE / "make_connect_order3.py")
         self.assertEqual(o3.RETIRED, LINE)
-        self.assertEqual(o3.main(["--check"]), 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(o3.main(["--check"]), 0)
         k2 = load(E / "binding-2k/make_connect_2k.py")
         self.assertEqual(k2.RETIRED, LINE)
         parent = (HERE / "eav139_order3_connect.sh").read_bytes()
