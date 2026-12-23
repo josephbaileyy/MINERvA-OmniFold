@@ -15,5 +15,8 @@ originals, so they are not independent methods, and they authorize no claim or n
 ## 2. The note's five projected figures, drawn a second time
 
 - **Readout:** `docs/orchestration/state/v2-5d-20261222/projection/` at 3d084bfee731a69f064e0f6247f27be63ae939b9 (#2739). Program: `v2_note_figures.py projected`, as on main.
-- **Result:** ended with 0; its record `figures.json` has sha256 5c0fa425cf91a19f70a4a3a108f097741592cdb54318f5f41f93a16bf3415f73. The figures for the note, and their record, are the ones that ens-build draws.
-- **Looked at:** the six pictures; nothing to fix. In the muon difference map the hatched bin 216 (29 simulated events) is at +0.56 of MINERvA's uncertainty, inside the colour scale.
+- **Result:** drawn through `v2_run_zen.py` like ens-build's, `figures.json` is byte-identical to the committed `note-figures/figures.json.txt` at
+  6b4ff71d609a0cf77b5628f52cd75dc9b29b66b4 (e5c9a29b832f1935e6babfd57ebae9f3fee5827829ebc317700c63f4647b1d4b). The figures for the note are ens-build's.
+- **An earlier drawing without the Zen setting** (5c0fa425cf91a19f70a4a3a108f097741592cdb54318f5f41f93a16bf3415f73), my omission, differed in 4 of 422 numbers, by at most
+  2.2e-16 relative: MINERvA's uncertainty in four pT bins.
+- **Looked at:** the pictures of that earlier drawing; nothing to fix. In the muon difference map the hatched bin 216 (29 simulated events) is at +0.56 of MINERvA's uncertainty, inside the colour scale.
