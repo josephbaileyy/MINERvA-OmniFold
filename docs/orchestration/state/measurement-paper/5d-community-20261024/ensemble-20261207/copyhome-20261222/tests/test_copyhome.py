@@ -26,6 +26,7 @@ import fleet_test_support as fts  # noqa: E402
 import mk_grid_edges as G  # noqa: E402
 import unpack as U  # noqa: E402
 import unpack_covcmptape as T  # noqa: E402
+import unpack_results139 as R  # noqa: E402
 
 TOKEN = "ACK-COV2D-T1"
 PW = "gencmp139-20261222T060000Z"
@@ -424,6 +425,7 @@ class Launcher(unittest.TestCase):
         shutil.copy(PKG / "fetch_covcmp.sh", self.pkg)
         shutil.copy(PKG / "fetch_v2batches.sh", self.pkg)
         shutil.copy(PKG / "fetch_covcmptape.sh", self.pkg)
+        shutil.copy(PKG / "fetch_results139.sh", self.pkg)
         src = (PKG / self.NAME).read_text()
         b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
         blk = src[b0:b1]
@@ -539,6 +541,201 @@ class TapeLauncher(Launcher):
         out = next((self.d / "out").iterdir())
         self.assertRegex(out.name, r"^covcmptape-\d{8}T\d{6}Z$")
         self.assertEqual((out / "s.out").read_text(), "remote\n")
+
+
+S139, P139 = "small139-20261223T030000Z", "purity139-20261223T031000Z"
+
+
+class ResultsLauncher(TapeLauncher):
+    """The launcher for the results of small139 and purity139."""
+    NAME, REMOTE = "connect_results139.sh", "fetch_results139.sh"
+
+    def test_the_gates(self):
+        a, b = "a" * 64, "b" * 64
+        good = (("small139", S139, a), ("purity139", P139, a, b), ("purity139", P139, a, "none"))
+        self.refused(3, "0" * 64, TOKEN, *good[0])
+        self.refused(2, self.sha, "nope", *good[0])
+        self.refused(3, self.sha, "ACK-COV2D-T2", *good[0])
+        self.refused(4, self.sha, TOKEN, *good[0], T_CERT="2000")
+        for bad in ((), ("small139",), ("small139", S139), ("small139", P139, a), ("small139", S139, "zz"), ("small139", S139, a, b), ("small139", S139 + "; id", a),
+                    ("purity139", P139, a), ("purity139", S139, a, b), ("purity139", P139, a, "x"), ("purity139", P139, a, "--check-only"), ("purity139", P139, a, b, "x"),
+                    ("small139", S139, a, "--check-only", "x"), ("order3",), ("covcmptape",)):
+            with self.subTest(bad):
+                self.refused(2, self.sha, TOKEN, *bad)
+        for g in good:
+            with self.subTest(g):
+                self.refused(0, self.sha, TOKEN, *g, "--check-only")
+
+    def test_a_changed_remote_script_or_a_tape_path_refuses(self):
+        p, args = self.pkg / self.REMOTE, ("small139", S139, "a" * 64)
+        old = sha(p.read_bytes())
+        p.write_text(p.read_text() + "# x/.tape/y\n")
+        self.refused(3, self.sha, TOKEN, *args)
+        self.install(self.tail.replace(old, sha(p.read_bytes())))
+        self.refused(6, self.sha, TOKEN, *args)
+
+    def test_one_connect_sends_the_pinned_script_and_keeps_the_out(self):
+        for args in (("small139", S139, "a" * 64), ("purity139", P139, "a" * 64, "none")):
+            r = self.go(self.sha, TOKEN, *args, T_RC="3")
+            self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+            log = (self.d / "ssh.log").read_text().splitlines()
+            self.assertEqual(len(log), 1)
+            self.assertTrue(log[0].endswith("saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s " + " ".join(args)), log[0])
+            self.assertEqual((self.d / "stdin").read_bytes(), (PKG / self.REMOTE).read_bytes())
+            out, = (self.d / "out").glob(args[0] + "-*")
+            self.assertEqual((out / "s.out").read_text(), "remote\n")
+            (self.d / "ssh.log").unlink()
+
+
+class Results(unittest.TestCase):
+    """fetch_results139.sh and unpack_results139.py on a synthetic job folder with the real names."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.d)
+        self.root = self.d / "ps"
+        text = (PKG / "fetch_results139.sh").read_text()
+        self.assertEqual(text.count("P=/pscratch/sd/j/josephrb\n"), 1)
+        self.src = text.replace("P=/pscratch/sd/j/josephrb\n", f"P={self.root}\n")
+
+    def job(self, which):
+        """A complete job; returns the copy's arguments."""
+        pw = {"small139": S139, "purity139": P139}[which]
+        shutil.rmtree(self.root, ignore_errors=True)
+        for p in R.NAMES[which] + [R.SHARE] * (which == "purity139"):
+            f = self.root / pw / p
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b"content of " + p.encode())
+        (self.root / pw / "out/extra.npz").write_bytes(b"not a result")
+        self.pw = self.root / pw
+        return self.listing(which, R.NAMES[which])
+
+    def listing(self, which, names, text=None):
+        body = text if text is not None else "".join(f"{sha((self.pw / p).read_bytes())}  {p}\n" for p in names)
+        (self.pw / "products.sha256").write_text(body)
+        return [which, self.pw.name, sha(body.encode())] + ([sha((self.pw / R.SHARE).read_bytes())] if which == "purity139" else [])
+
+    def fetch(self, *args):
+        with open(self.d / "s.out", "wb") as fh:
+            r = subprocess.run(["bash", "-s", *args], input=self.src.encode(), stdout=fh, stderr=subprocess.PIPE, timeout=120)
+        self.log = r.stderr.decode()
+        return r.returncode
+
+    def unpack(self, args, name="new"):
+        b = io.StringIO()
+        with redirect_stdout(b):
+            rc = R.main([args[0], str(self.d / "s.out"), str(self.d / name), *args[1:]])
+        return rc, b.getvalue()
+
+    def nothing(self, *args):
+        self.assertEqual(self.fetch(*args), 3, self.log)
+        self.assertEqual((self.d / "s.out").stat().st_size, 0)
+        self.assertIn("STOP nothing sent", self.log)
+
+    def test_the_names_are_those_the_jobs_own_checks_expect(self):
+        for which, script, args in (("small139", "check139.py", ()), ("purity139", "check_purity139.py", ("x",))):
+            pkg = PKG.parent / f"{which}-20261222"
+            spec = importlib.util.spec_from_file_location(f"check_{which}", pkg / script)
+            m = importlib.util.module_from_spec(spec)
+            with mock.patch.dict(sys.modules, {"numpy": mock.Mock()}), mock.patch.object(sys, "dont_write_bytecode", True):      # expected() does not use it
+                spec.loader.exec_module(m)
+            want = [str(r[1]) for r in m.expected((pkg / "tasks-139.tsv").read_text().replace("@PW@/", ""), *args)]
+            self.assertEqual((sorted(R.NAMES[which]), len(set(want))), (sorted(want), {"small139": 81, "purity139": 14}[which]))
+        self.assertIn(R.SHARE, (PKG.parent / "purity139-20261222/background_share.py").read_text())
+
+    def test_it_round_trips(self):
+        for which, n in (("small139", 82), ("purity139", 16)):
+            args = self.job(which)
+            self.assertEqual(self.fetch(*args), 0, self.log)
+            self.assertNotIn("content of", self.log)
+            rc, text = self.unpack(args, which)
+            self.assertEqual(rc, 0, text)
+            self.assertIn(f"PASS {which}: {n} files", text)
+            got = {str(p.relative_to(self.d / which / self.pw.name)): p.read_bytes() for p in (self.d / which).rglob("*") if p.is_file()}
+            self.assertEqual(set(got), {"products.sha256", *R.NAMES[which], *([R.SHARE] if n == 16 else [])})
+            self.assertTrue(all(b == (self.pw / p).read_bytes() for p, b in got.items()))
+        (self.pw / R.SHARE).unlink()                                    # the share failed: the 14 fits alone
+        self.nothing(*args)
+        args[3] = "none"
+        self.assertEqual(self.fetch(*args), 0, self.log)
+        self.assertIn("15 files", self.unpack(args, "noshare")[1])
+
+    def test_an_incomplete_or_changed_job_sends_nothing(self):
+        for which in R.NAMES:
+            names = R.NAMES[which]
+            self.job(which)
+            row = f"{sha((self.pw / names[0]).read_bytes())}  {names[0]}\n"
+            rows = "".join(f"{sha((self.pw / p).read_bytes())}  {p}\n" for p in names)
+            for label, text in (("one less", rows.replace(row, "")), ("one twice", rows + row), ("one more", rows + f"{sha(b'not a result')}  out/extra.npz\n"),
+                                ("empty", ""), ("climbs", rows.replace(names[0], "out/../../x")), ("no digest", rows.replace(row, f"zz  {names[0]}\n"))):
+                with self.subTest(f"{which} {label}"):
+                    self.nothing(*self.listing(which, names, text))
+            args = self.listing(which, names)
+            self.nothing(args[0], args[1], "0" * 64, *args[3:])         # another list than the one that was named
+            for label, change in (("changed", lambda f: f.write_bytes(b"x")), ("gone", Path.unlink), ("a link to the right content", lambda f: (f.rename(self.d / "elsewhere"), f.symlink_to(self.d / "elsewhere")))):
+                with self.subTest(f"{which} {label}"):
+                    args = self.job(which)
+                    change(self.pw / names[-1])
+                    self.nothing(*args)
+        args = self.job("purity139")
+        self.nothing(*args[:3], "0" * 64)                               # another share
+        with open(self.pw / "out/data/data.npz", "r+b") as fh:          # over 500 MB in all; a sparse file
+            fh.truncate(500000001)
+        self.nothing(*args)
+        self.assertIn("the total is over", self.log)
+        self.assertNotIn("OK " + sha(b"content of out/bkg/bkg_s73001.npz"), self.log)      # stopped before it read a result
+
+    def test_unpack_refuses_anything_else(self):
+        args = self.job("small139")
+        self.assertEqual(self.fetch(*args), 0, self.log)
+        good = (self.d / "s.out").read_bytes()
+        name = f"{S139}/{R.NAMES['small139'][5]}"
+
+        def remake(change):
+            with tarfile.open(fileobj=io.BytesIO(good)) as a, tarfile.open(self.d / "s.out", "w", format=tarfile.USTAR_FORMAT) as b:
+                for m in a:
+                    for m2, body in change(m, a.extractfile(m).read()):
+                        m2.size = len(body)
+                        b.addfile(m2, io.BytesIO(body))
+
+        def renamed(m, to):
+            new = tarfile.TarInfo(to)
+            return new
+        for label, change in (("changed", lambda m, b: [(m, b + b"x" if m.name == name else b)]), ("missing", lambda m, b: [] if m.name == name else [(m, b)]),
+                              ("twice", lambda m, b: [(m, b)] * (1 + (m.name == name))), ("extra", lambda m, b: [(m, b)] + ([(renamed(m, "x"), b"x")] if m.name == name else [])),
+                              ("climbs", lambda m, b: [(renamed(m, "../x") if m.name == name else m, b)]), ("no list", lambda m, b: [] if m.name.endswith("products.sha256") else [(m, b)])):
+            with self.subTest(label):
+                remake(change)
+                self.assertEqual(self.unpack(args)[0], 2)
+                self.assertFalse((self.d / "new").exists())
+        (self.d / "s.out").write_bytes(good)
+        self.assertEqual(self.unpack([*args[:2], "0" * 64])[0], 2)
+        self.assertEqual(self.unpack([args[0], P139, args[2]])[0], 2)
+        self.assertFalse((self.d / "new").exists())
+        self.assertEqual(self.unpack(args)[0], 0)
+        self.assertEqual(self.unpack(args)[0], 2)                       # never over an existing directory
+
+    def test_usage(self):
+        self.job("small139")
+        a = "a" * 64
+        for bad in ((), ("small139",), ("small139", S139, "zz"), ("small139", P139, a), ("small139", S139, a, a), ("purity139", P139, a), ("purity139", P139, a, "x"),
+                    ("purity139", S139, a, a), ("order3",), ("small139", f"../{S139}", a)):
+            with self.subTest(bad):
+                self.assertEqual(self.fetch(*bad), 2, self.log)
+                self.assertEqual((self.d / "s.out").stat().st_size, 0)
+
+    def test_the_copy_leaves_access_times_alone_and_writes_nothing(self):
+        args = self.job("small139")
+        files = [p for p in self.root.rglob("*") if p.is_file()]
+        for p in files:
+            os.utime(p, ns=(10**18, 2 * 10**18))
+        before = sorted(map(str, self.root.rglob("*")))
+        self.assertEqual(self.fetch(*args), 0, self.log)
+        self.assertEqual({p.stat().st_atime_ns for p in files}, {10**18})
+        self.assertEqual(before, sorted(map(str, self.root.rglob("*"))))
+        code = re.sub(r"(^|\s)#.*", "", (PKG / "fetch_results139.sh").read_text(), flags=re.M)
+        self.assertIsNone(re.search(r"\b(rm|mv|cp|mkdir|touch|tee|sbatch|scancel|chmod|ln|truncate|install)\b", code))
+        self.assertEqual(re.findall(r"(?<!<)>(?!&2|\()[^\n]*", re.sub(r"\[\[.*?\]\]|<\(.*", "", code)), [])
 
 
 class Covcmp(unittest.TestCase):
