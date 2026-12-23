@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The setup runs of JOINT-139 as a fixed list of jobs (declaration, sections 4 and 8, step 2).
 
-    python3 -B joint139/setupjobs139.py plan   --run setup.json                (prints the list; no scheduler)
+    python3 -B joint139/setupjobs139.py plan   --run setup.json                (prints the list, one line per job, which the login step counts; no scheduler)
+    python3 -B joint139/setupjobs139.py largest --run setup.json               (the largest charge that the time limits allow, for the form)
     python3 -B joint139/setupjobs139.py submit --run setup.json --script FILE   (on the login node, once)
     python3 -B joint139/setupjobs139.py slot NAME --run setup.json              (what a job runs)
     python3 -B joint139/setupjobs139.py report --run setup.json                 (after the jobs: what is missing, the charge, the peak memory)
@@ -278,7 +279,7 @@ def report(setup: Setup) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for cmd in ("plan", "submit", "slot", "report", "start"):
+    for cmd in ("plan", "largest", "submit", "slot", "report", "start"):
         p = sub.add_parser(cmd, allow_abbrev=False)
         p.add_argument("--run", type=Path, required=True)
         if cmd == "slot":
@@ -290,6 +291,8 @@ def main(argv=None) -> int:
     if a.cmd == "plan":
         for name, (needs, nodes) in setup.slots().items():
             print(f"{name}\t{len(nodes)} node{'s' * (len(nodes) > 1)}\t{sum(map(len, nodes))} steps\t{sum(len(s['products']) for steps in nodes for s in steps)} products\tafter {', '.join(needs) or 'the release'}")
+        return 0
+    if a.cmd == "largest":
         top = largest(setup)
         print(f"largest possible charge: {top:.1f} node-hours, {max(top - LIMIT, 0):.1f} above the limit of {LIMIT:.0f} (every job before the last {len(LAST)} pilot jobs runs up to its time limit)")
         return 0

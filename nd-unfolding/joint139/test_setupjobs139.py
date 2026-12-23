@@ -288,9 +288,9 @@ class Jobs(unittest.TestCase):
 
     def test_the_largest_charge(self):
         """Two hours each: start, flux, two pilot nodes, five of pairs, two of fits and one of repeated fits. The last four pilot jobs then don't start."""
-        rc, text = self.say(P.main, ["plan", "--run", str(self.d / "s.json")])
-        self.assertEqual((rc, text.splitlines()[-1]), (0, "largest possible charge: 24.0 node-hours, 12.0 above the limit of 12 (every job before the last 4 pilot jobs runs up to its time limit)"))
-        self.assertEqual(len(text.splitlines()), 16)
+        self.assertEqual(len(self.say(P.main, ["plan", "--run", str(self.d / "s.json")])[1].splitlines()), 15)     # the list and nothing else
+        rc, text = self.say(P.main, ["largest", "--run", str(self.d / "s.json")])
+        self.assertEqual((rc, text), (0, "largest possible charge: 24.0 node-hours, 12.0 above the limit of 12 (every job before the last 4 pilot jobs runs up to its time limit)\n"))
         self.s.c["for_r"] = ["genie_cv", "genie_mec", "gibuu_cv"]                  # as the committed ratio files need it
         self.assertEqual(P.largest(self.s), 26.0)
         self.s.c["queue"]["limit"] = "0:30:00"

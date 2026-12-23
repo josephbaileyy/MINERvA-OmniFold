@@ -6,7 +6,7 @@
 **What runs** (declaration, sections 4 and 8; the list is `nd-unfolding/joint139/setupjobs139.py`'s): simulation only, about 8.8 node-hours expected, limit 12, on m5425.
 
 **Largest possible charge: 26 node-hours, 14 above the limit.** A job starts only while the charges are below 12, but jobs that have started finish. This is the sum if every job
-before the last four pilot jobs runs up to its time limit of 2 hours, on 13 nodes in all. The four then don't start. If they do, the total stays below 20. `setupjobs139.py plan`
+before the last four pilot jobs runs up to its time limit of 2 hours, on 13 nodes in all. The four then don't start. If they do, the total stays below 20. `setupjobs139.py largest`
 prints the number for the setup file. The rules are in amendment 1, clarification 1 (sha256 efe5cef09bbe835620e9d32533da3500554c255d2ff64512b8d2e9ddb38961be), section 3.
 
 | Jobs | What | Waits for |
