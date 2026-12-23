@@ -1,0 +1,2 @@
+old-inputs, 2026-12-23T05:37:27Z, python 3.12.16 numpy 1.26.4 scipy 1.15.2
+done, 2026-12-23T05:43:57Z
