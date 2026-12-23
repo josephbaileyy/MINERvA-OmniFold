@@ -17,9 +17,9 @@ Command: `bash connect_fs4_t1.sh <launcher sha256> <token> <mode and arguments>`
 - The fs4-readout lane runs it, and adds the row to `hub/nersc-daily/DONE.tsv` straight after.
 - Approved by the director under Joseph's blanket approval.
 
-**Last starts under the key that is valid until 2026-12-24T02:03:39Z** (cov2d, 2026-12-23): deploy and pilot
-2026-12-23T23:30Z, any fetch 2026-12-24T01:15Z. The pilot runs for at most 1:15 after it starts, and the wait in the queue comes
-on top. A pilot that can't be fetched by then is fetched first with the next key.
+**Last starts, counted back from the end of the key** (cov2d reports that time; the GO line of each step names both): the deploy
+and the pilot 2 h 35 min before it, any fetch 50 min before it. The pilot runs for at most 1:15 after it starts, and the wait in
+the queue comes on top. A pilot that can't be fetched by then is fetched first with the next key.
 
 **New files on pscratch, at most.** Account of every job: m3246_g (GPU).
 

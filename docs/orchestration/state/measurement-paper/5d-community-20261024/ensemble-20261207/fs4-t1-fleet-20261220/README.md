@@ -31,7 +31,7 @@ there. A real clone of f29eab3b made this way on 2026-12-23 held 3,698 files and
 - **The risk is a missing file.** `cone_check.py static` derives what the pilot and the main chain import, name, read or list in
   a queue row, and fails on anything outside the list (`Cone` in the tests runs it, so it runs again for every DEPLOY_M).
   `cone_check.py trace` runs the T1 suites inside such a copy and looks at every file they open. Receipts:
-  `receipts/cone-20261223/`.
+  `receipts/cone-20261223-erratum8/` for this DEPLOY_M, `receipts/cone-20261223/` for the one before.
 - **What it caught:** the first list, made from the bound files, lacked 24 named files and folders. Among them were a file of
   `2d-unfolding` that each row hashes while it runs, the LightGBM record the readout reads, and two checksum lists. Leaving out
   any one of the folders makes the check fail.
@@ -52,7 +52,7 @@ rule: 8,991,000 files and 17.991 TiB. A quota printed as less than 20 TiB or 10,
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M and its CONE block from `CONE`, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
 | `test_t1_fleet.py` | 147 tests (Generator 8, Bound 4, Cone 4, Launcher 41, Login 56, Fetch 27, Putback 7). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
 | `cone_check.py` | shows that the partial deploy holds everything the jobs use (`static`, `trace`), and compares two deploy commits (`compare`) |
-| `mutants_t1_fleet.py` | the mutant runner: 310 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
+| `mutants_t1_fleet.py` | the mutant runner: 309 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
 | `GO-FORM.md` | the steps in order, each with its own GO line |
 
 ## Modes: each its own GO and its own cov2d token family
