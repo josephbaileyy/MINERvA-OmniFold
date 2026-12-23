@@ -765,7 +765,7 @@ install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        3147a8e996ff9946a82c
 # any build, because records still cite them by path (note-fig910-20261211/README.md lists the referrers). Record:
 # note-fig910-20261211/README.md (tools/run.sh, tools/make_fig_fived16_combined.py, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/figs"
-# layered (2026-12-23): overridden later in this run by install_current_fig fived16_combined.pdf (21f9f93999a58a26...), version 2
+# layered (2026-12-23): overridden later in this run by install_current_fig fived16_combined.pdf (f50103b151c8c985...), version 2
 install_current_fig fived16_combined.pdf                     d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b
 
 # 2026-12-12 (Q11a, director-note's work order): panel letters, and every capital at least 2.0 mm at the PRD width
@@ -843,8 +843,8 @@ install_current_fig MEFHC_5iter_xsec_proj_legend.pdf            bcfddaf20e57bd8d
 install_current_fig mode_decomp_mec_eavail_central.pdf          a1c872059930ff78689995e456dcde8b01c512b4a35f44d4c08884e14405cfb5
 install_current_fig paper_fig2_joint.pdf                        9e6b11d8d8db0a75a135f5728cb491fb72746a8ee238889d109537aff830874e
 install_current_fig q3_excess_projection.pdf                    bc5f6def3f7404252095e1f527c23cbe52d6b277e2c6f441feb1da03628d2ed5
-NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/fig10-20261223"
-install_current_fig fived16_combined.pdf                        21f9f93999a58a26e094228de1aa304f12424b5e54e1f06fd6332a467c328494
+NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/fig10-nuwroch-20261223"  # NuWro on hydrocarbon (Joseph, 2026-12-23)
+install_current_fig fived16_combined.pdf                        f50103b151c8c9856b3a610bd8c089ca488f46f5cb378b9602159c3567b25b20
 NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/four-way-marks-20261223"
 install_current_fig muon_four_way_ratio.pdf                     dbc93f944ef98c624415210469a75f35027c27280c460b4764b449b3397df5ab
 # 2026-12-23 (version 2): Fig. bkg-residual-note at 139.57 MeV, both panels. Record: note-fig2-139-20261223/README.md.

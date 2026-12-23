@@ -40,7 +40,7 @@ read them for the shifts that `FREEZE.json` names. **It may run only after the l
 
 **If the submission stops,** the login step cancels every job of the list: by the numbers in `run/jobs.tsv`, then by each name, then whatever `squeue` still lists. It says
 "cancelled" only if `squeue` lists none any more, and prints the job numbers. The same text is in `stopped.txt` in the run's folder, and `fetch` prints it. **If the connection breaks** (ssh returns 255, or no `SUBMITTED` line comes
-back), jobs may be queued. The login step can go on for up to 16 minutes after its start, so wait until then, and then look for jobs named `j139s-…` on
+back), jobs may be queued. The login step can go on for up to 16 minutes after its start, so wait until then, and then look for jobs named `j139s_…` on
 their own GO. The submission refuses while such a job is queued, and after one has started. **A failed job** is not repeated by any program; it needs its own GO.
 
 ## What it is made from
@@ -49,6 +49,8 @@ their own GO. The submission refuses while such a job is queued, and after one h
 - **The clone** holds 2,169 files and folders, 47 MB without `.git` (measured here at C). More than 3,500 stops the login step.
 - **The scripts:** the first part of the login step and the launcher are small139's with the edits in `mk_joint139_setup.py`. `../small139-20261222/README.md`
   explains the environment check and the code copy.
+- **Access times:** the jobs read the shared input files without moving their access times, because other jobs watch them (`nd-unfolding/joint139/noatime139.py`).
+  A file that can't be opened that way stops the job.
 - **The environment** is version 2's central fits' (Python 3.11.14, NumPy 1.26.4, LightGBM 4.6.0). Each job checks it. `job139.sh` sets 32 OpenMP threads and 4 for OpenBLAS.
 
 **Generated files:** `python3 -B mk_joint139_setup.py [--check]`. **Tests:** `python3 -B tests/test_joint139_setup.py`. The login step runs for real on stub Slurm commands, with a
