@@ -1,0 +1,10 @@
+protonmult-g0-20261224/status.json
+protonmult-g0-20261224/g0.out
+protonmult-g0-20261224/hsi-ls.txt
+protonmult-g0-20261224/SHA256SUMS
+protonmult-g0-20261224/logs/produce.log
+protonmult-g0-20261224/logs/produce.rc
+protonmult-g0-20261224/logs/produce.time
+protonmult-g0-20261224/logs/python.txt
+protonmult-g0-20261224-stage/slurm-63756298.out
+protonmult-g0-20261224-stage/slurm-63756298.err
