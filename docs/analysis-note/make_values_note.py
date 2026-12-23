@@ -32,6 +32,8 @@ V2 = "docs/orchestration/state/v2-5d-20261222/"
 PINS = {
     "dp": (V2 + "fd/with-vf/data-product/fd_data_product_vf.json", "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2"),
     "g": (V2 + "fd/with-vf/readout/vf-with-E/fd_g_readout.json", "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74"),
+    # the same readout with NuWro run directly on hydrocarbon (Joseph, 2026-12-23); only NuWro is taken from it
+    "gnuwro": (V2 + "fd/nuwro-ch-20261223/fd_g_readout.json", "1cc374c64b601f7132002cef2137b853d1a25b67c746ad835be720c165d5b9d8"),
     "s1": (V2 + "s1/readout/s1_assembly.json", "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445"),
     # the 135 MeV data product: only to see that the sixteen cells and their boxes are the same
     "dp135": ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json",
@@ -65,7 +67,10 @@ def load(root: Path, pins: dict) -> dict:
         got = hashlib.sha256(raw).hexdigest()
         assert got.startswith(sha), f"{path} has sha256 {got}, pinned {sha}"
         d[name] = json.loads(raw)
-    assert d["g"]["inputs_sha256"]["s1_json"] == pins["s1"][1], "the Stage G readout was made with another assembly"
+    assert all(d[k]["inputs_sha256"]["s1_json"] == pins["s1"][1] for k in ("g", "gnuwro")), "a Stage G readout was made with another assembly"
+    old, new = ({p["name"]: p for p in d[k]["predictions"]} for k in ("g", "gnuwro"))
+    assert set(old) == set(new) and all(old[n]["g"] == new[n]["g"] for n in ("genie_cv", "genie_mec", "mnvtune_v1")), "the two Stage G readouts differ beyond NuWro"
+    d["g"] = {**d["g"], "predictions": [new[n] if n == "nuwro" else p for n, p in old.items()]}
     return d
 
 
@@ -176,7 +181,9 @@ def self_test() -> int:
         dp, g, s1 = made_up()
         pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp)}
         g["inputs_sha256"] = {"s1_json": pins["s1"][1]}
-        pins["g"] = put("g.json", g)
+        carbon = json.loads(json.dumps(g))                                # NuWro is a carbon prediction there, and lies above the data
+        carbon["predictions"][3].update(label="NuWro 21.09; C12 target; no correction to CH applied; analysis definitions", g=[1.5 * x for x in dp["f"]])
+        pins["g"], pins["gnuwro"] = put("g.json", carbon), put("gnuwro.json", g)
         proj, agr, comp = mvp.made_up()
         p = {"projection": put("projection.json", proj)}
         p["controls"] = put("controls.json", {"schema": "v2-projection-controls/1", "status": "PRELIMINARY", "pass": True, "failed": [],
@@ -190,6 +197,12 @@ def self_test() -> int:
         refused("a file changed after it was pinned", lambda: note_values(Path(folder), {**pins, "dp": (pins["dp"][0], "0" * 64)}, p))
         refused("no projected readout", lambda: note_values(Path(folder), pins, {}))
         other = put("g2.json", {**g, "inputs_sha256": {"s1_json": "0" * 64}})
+        say("All four" in got["vp-PASSAGE-r16-below-conclusions"], "NuWro is the hydrocarbon readout's")
+        refused("NuWro on carbon in both readouts", lambda: note_values(Path(folder), {**pins, "gnuwro": pins["g"]}, p))
+        moved = json.loads(json.dumps(g))
+        moved["predictions"][0]["g"][3] *= 1.01
+        moved = put("moved.json", moved)
+        refused("a hydrocarbon readout with another GENIE prediction", lambda: note_values(Path(folder), {**pins, "gnuwro": moved}, p))
         refused("a Stage G readout of another assembly", lambda: note_values(Path(folder), {**pins, "g": other}, p))
         text = render(got)
         say(text.count("\\@namedef{fv@") == len(got) and "PRELIMINARY" in text, "one line for each value, labeled PRELIMINARY")

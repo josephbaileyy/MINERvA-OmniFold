@@ -50,10 +50,10 @@ echo "$plan"
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 awk -v j="$JP" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $JP job was submitted meanwhile"
 old=$(compgen -G "$P/$J-*/run/logs/*") && stop "a $J run has started meanwhile: $old"
-NAMES=$(cut -f1 <<< "$plan" | sed "s/^/$JP/")
+NAMES=$(cut -f1 <<< "$plan" | sed "s/^/$JP/; s/-/_/g")         # as slurm_name in rounds139.py
 "$PY" -B "$PROG" submit --run "$PW/setup.json" --script "$W/nd-unfolding/joint139/job139.sh" || stop "submit"
 trap '' PIPE TERM INT HUP
-awk -F'\t' -v j="$JP" '{print $2 "|" j $1 "|PENDING"}' "$PW/run/jobs.tsv"      # sacct's form, for cov2d's register step
+awk -F'\t' -v j="$JP" '{gsub("-", "_", $1); print $2 "|" j $1 "|PENDING"}' "$PW/run/jobs.tsv"      # sacct's form, for cov2d's register step
 echo "SUBMITTED jobs=$(wc -l < "$PW/run/jobs.tsv") PW=$PW"
 echo "end=$(date -u +%FT%TZ) rc=0"
 exit 0

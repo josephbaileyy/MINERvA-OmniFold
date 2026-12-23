@@ -278,12 +278,12 @@ class Jobs(unittest.TestCase):
         self.assertEqual((rc, text, log[-1]), (0, "all 15 jobs are listed as they were meant\nSUBMITTED 15 jobs, 701 to 715\n", "scontrol release 701"))
         self.assertIn(" --hold ", log[0])
         for ln in log[1:-1]:
-            what = "afterok:703,afterany:704:705:706:707:708:709:710:711" if re.search("j139s-pilot-[2-5]", ln) else "afterok:702" if "j139s-pilot" in ln else "afterok:701"
+            what = "afterok:703,afterany:704:705:706:707:708:709:710:711" if re.search("j139s_pilot_[2-5]", ln) else "afterok:702" if "j139s_pilot" in ln else "afterok:701"
             self.assertIn(f"--dependency={what} --kill-on-invalid-dep=yes", ln)
             self.assertNotIn("--hold", ln)
         self.assertTrue(all(" --exclusive -C cpu --licenses=scratch -A " in ln and " --no-requeue " in ln for ln in log[:-1]))
         self.assertTrue(all(" -t 2:00:00 " in ln for ln in log[:-1]))
-        self.assertEqual([ln for ln in log if " -N2 " in ln], [ln for ln in log if "j139s-pilot-1 " in ln])
+        self.assertEqual([ln for ln in log if " -N2 " in ln], [ln for ln in log if "j139s_pilot_1 " in ln])
         (paths, cells), _ = self.asked.call_args
         used = {c[c.index(o) + 1] for _, nodes in self.s.slots().values() for n in nodes for s in n for c in [s["command"]] for o in ("--hypothesis", "--ratio") if o in c and "--for-r" not in c}
         rr = [(c.args[0], c.args[1].name, c.args[3]) for c in self.checked.call_args_list]
@@ -304,8 +304,8 @@ class Jobs(unittest.TestCase):
     def test_a_job_that_slurm_lists_otherwise_starts_nothing(self):
         rc, text, log = self.submit(change=".replace('|2|', '|1|')")                 # the pilot's first job has two nodes
         self.assertEqual((rc, len(log)), (6, 15))
-        self.assertIn("j139s-pilot-1 (703) is listed as", text)
-        for change, job in ((".replace('afterok:702', 'afterok:701')", "j139s-pilot-1 (703)"), (".replace('afterok', 'afterany')", "j139s-flux (702)"), (".replace('afterany:706', 'afterok:706')", "j139s-pilot-2 (712)")):
+        self.assertIn("j139s_pilot_1 (703) is listed as", text)
+        for change, job in ((".replace('afterok:702', 'afterok:701')", "j139s_pilot_1 (703)"), (".replace('afterok', 'afterany')", "j139s_flux (702)"), (".replace('afterany:706', 'afterok:706')", "j139s_pilot_2 (712)")):
             self.log.unlink(), (self.s.root / "jobs.tsv").unlink()
             rc, text, log = self.submit(change=change)                         # a pilot job behind the wrong job; the wrong kind of wait
             self.assertEqual((rc, len(log)), (6, 15))

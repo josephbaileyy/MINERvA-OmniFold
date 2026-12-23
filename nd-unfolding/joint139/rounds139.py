@@ -58,6 +58,7 @@ for _p in (HERE, ND):
         sys.path.insert(0, str(_p))
 import cells139  # noqa: E402
 import design139  # noqa: E402
+import noatime139  # noqa: E402
 import ratios139  # noqa: E402
 import s5p_form  # noqa: E402
 import setup139  # noqa: E402
@@ -636,6 +637,14 @@ def the_ratios(run: Run) -> None:
     ratios139.one_list(run.c["hypotheses"].values(), Path(run.design["cells"]["path"]))
 
 
+def slurm_name(prefix: str, name: str) -> str:
+    """A job's name in Slurm. Only small letters, digits and underscores: cov2d's window guard and job register take no others."""
+    out = f"{prefix}_{name}".replace("-", "_").lower()
+    if not re.fullmatch("[a-z0-9_]+", out):
+        raise SystemExit(f"{out} can't be a job's name")
+    return out
+
+
 def submit(run: Run, script: Path) -> int:
     """Every job once, in order, with the first on hold; the list is written line by line; the first is released when the list is whole
     and Slurm lists every job as it was meant."""
@@ -651,7 +660,7 @@ def submit(run: Run, script: Path) -> int:
     with open(tsv, "x") as f:
         for name, before in todo:
             limit = q["finish_limit" if "finish" in name else "limit"]
-            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139-{name}", "-N1", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", limit,
+            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", slurm_name("j139", name), "-N1", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", limit,
                    "-o", str(run.root / "logs" / "%x-%j.out")]
             cmd += [f"--dependency=afterany:{':'.join(ids[b] for b in before)}"] if before else ["--hold"]
             p = subprocess.run(cmd + [str(script), name, str(run.path.resolve()), mine], capture_output=True, text=True)
@@ -659,7 +668,7 @@ def submit(run: Run, script: Path) -> int:
             if p.returncode or not job.isdigit() or job in want:
                 print(f"STOP at {name}, {len(ids)} jobs submitted and all of them wait for a job on hold: {p.stderr.strip()[:300]}")
                 return 6
-            ids[name], want[job] = job, (f"j139-{name}", 1, limit, {("afterany", ids[b]) for b in before})
+            ids[name], want[job] = job, (slurm_name("j139", name), 1, limit, {("afterany", ids[b]) for b in before})
             f.write(f"{name}\t{job}\n")
             f.flush()
             os.fsync(f.fileno())
@@ -711,4 +720,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     raise SystemExit(main())
