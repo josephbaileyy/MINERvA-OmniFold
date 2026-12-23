@@ -26,6 +26,7 @@ VOL = old.volumes(FINE).ravel()
 CELL, _ = lc.layout(FINE, COARSE, 1)
 real_need = lc.need
 CELLS = [c for c in range(243) if c % 5 != 3]
+LONE = (7, 121)
 
 
 def sha(p: Path) -> str:
@@ -129,6 +130,8 @@ class Whole(unittest.TestCase):
             n = rng.poisson(level * (rng.choice([0.3, 1.0, 2.0], CELL.size) if i else 1.0)).astype(float)
             for c in range(243):                                                # no cell is empty
                 n[np.flatnonzero(CELL == c)[0]] += 1
+            for c in LONE:                                                      # one filled bin in the simulation, several in the generators
+                n[np.flatnonzero(CELL == c)[1:]] = 0 if i == 0 else 30
             x = n * rng.uniform(0.5, 1.5, CELL.size) * 1e-40
             for c in rng.choice(243, 40, replace=False) if i else ():                  # these cells are set back: a few generator events with a large weight
                 b = np.flatnonzero(CELL == c)
@@ -202,7 +205,7 @@ class Whole(unittest.TestCase):
         t, m = self.copy(), json.loads(self.mine.read_text())
         for n, v in m["files"].items():
             p = t / f"{n}-139.json"
-            d = {"set_back": list(v["set_back"]), "none_resolved": list(v["shared"])}
+            d = {"set_back": list(v["set_back"]), "none_resolved": list(v["shared"]), "set_back_one_bin": list(v["set_back_one_bin"])}
             if n == name:
                 change(d)
             p.write_text(json.dumps(json.loads(p.read_text()) | {"one_value_cells": d}))
@@ -214,9 +217,11 @@ class Whole(unittest.TestCase):
     def test_it_agrees_with_the_old_program_in_every_bin(self):
         self.assertEqual(self.rc, 0, self.said)
         m = json.loads(self.mine.read_text())
-        self.assertEqual({n: len(m["files"][n]["set_back"]) + len(m["notes"][n]["set_back_with_one_bin"]) for n in lc.FILES}, self.count)
-        for k in ("set_back", "shared"):                                        # the made-up grids do hold both ways
+        self.assertEqual({n: len(m["files"][n]["set_back"]) + len(m["files"][n]["set_back_one_bin"]) for n in lc.FILES}, self.count)
+        for k in lc.LISTS:                                                      # the made-up grids do hold every kind
             self.assertGreater(sum(len(m["files"][n][k]) for n in lc.FILES), 5, k)
+        for n in lc.FILES:
+            self.assertEqual(sum(len(m["files"][n][k]) for k in lc.LISTS), len(set().union(*m["files"][n].values())), n)
         self.assertEqual(m["ratio_files"], {n: sha(self.files / f"{n}-139.json") for n in lc.FILES})
         self.assertNotIn("value", self.mine.read_text())
 
@@ -237,15 +242,16 @@ class Whole(unittest.TestCase):
     def test_compare(self):
         self.assertEqual(self.theirs()[0], 0)
         lists = json.loads(self.mine.read_text())["files"]
-        n = next(n for n in lc.FILES if lists[n]["set_back"] and lists[n]["shared"])
-        free = next(c for c in CELLS if c not in lists[n]["set_back"] + lists[n]["shared"])
+        n = next(n for n in lc.FILES if all(lists[n].values()))
+        free = next(c for c in CELLS if c not in sum(lists[n].values(), []))
 
         def moved(d):
             d["none_resolved"] = sorted(d["none_resolved"] + [d["set_back"].pop()])
 
         for what, change, why in (("a cell missing", lambda d: d["none_resolved"].pop(), "only_here"), ("a cell too many", lambda d: d["set_back"].append(free), "only_there"),
                                   ("the other way", moved, "the lists differ"), ("twice", lambda d: d["none_resolved"].append(d["none_resolved"][-1]), "same_cells_other_form\": true"),
-                                  ("one list missing", lambda d: d.pop("none_resolved"), "each of the two ways")):
+                                  ("a cell with one bin counted as affected", lambda d: d["set_back"].append(d["set_back_one_bin"].pop()), "set_back_one_bin"),
+                                  ("one list missing", lambda d: d.pop("set_back_one_bin"), "not the three lists")):
             rc, said = self.theirs(change, n)
             self.assertEqual((rc, said[:4], why in said), (3, "STOP", True), what)
         self.assertIn("not the ratio file that this program checked", self.theirs(record=False)[1])

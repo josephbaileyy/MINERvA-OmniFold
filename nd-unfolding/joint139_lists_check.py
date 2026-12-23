@@ -5,7 +5,7 @@
     python3 -B joint139_lists_check.py compare --mine mine.json --files DIR
     python3 -B joint139_lists_check.py changed --mine mine.json --grids DIR --files DIR --pairs pairs.json
 
-Written from part 1 of AMENDMENT-2.md (sha256 109e76d2...) and from the description of the fine ratios in s5p_truths.py. It imports neither that
+Written from part 1 of AMENDMENT-2.md (sha256 109e76d2...), its clarification 1 (sha256 f15f4482..., the third list) and from the description of the fine ratios in s5p_truths.py. It imports neither that
 program nor ratios139.py, and the lists' rules were committed (ea1f6c02) before its author opened the ratio program's own lists; only ``their_lists``, which
 reads those from the files, came later. It only checks: no input of the test comes from it.
 
@@ -14,10 +14,11 @@ reads those from the files, came later. It only checks: no input of the test com
   * a bin has its OWN ratio if both predictions have at least 20 events and a cross section there, and the ratio is between 0.1 and 10;
   * the other bins with simulated cross section SHARE what is left of the generator's cross section in the cell;
   * the cell is SET BACK to its overall ratio if that shared ratio is above 10, or if something is left and no bin can carry it.
-A cell is on the list if it has more than one bin with simulated events and one value: "set_back", or "shared" when no bin has its own ratio.
+A cell with more than one filled bin (a bin with simulated cross section) and one value is on a list: "set_back", or "shared" when no bin has its own ratio.
+A cell that is set back with exactly one filled bin is on the third list, "set_back_one_bin". That one doesn't count as affected.
 The ratio array of every file is then compared with these values, bin by bin, and the list is made a second time from the array alone.
 
-``compare`` takes the ratio program's lists from the same twelve files (their ``one_value_cells``; its "none_resolved" is "shared" here). Any difference is a
+``compare`` takes the ratio program's lists from the same twelve files (their ``one_value_cells``; its "none_resolved" is "shared" here). All three lists must agree. Any difference is a
 STOP and goes to the director.
 
 ``changed`` checks the files that are made for r (amendment 2, part 2). pairs.json names each: {"F-genie_cv": "<its JSON file>", ...}.
@@ -50,7 +51,8 @@ AXES = ("pt", "pz", "eavail", "q3", "W")
 MASS = {"name": "139", "mass_pi_pm_gev": 0.13957}
 N_MIN, OWN, SHARED_MAX = 20, (0.1, 10.0), 10.0
 GIBUU_PZ_MAX = 6.0
-MINE = "joint139-lists-check/1"
+MINE = "joint139-lists-check/2"
+LISTS = {"set_back": "set_back", "shared": "none_resolved", "set_back_one_bin": "set_back_one_bin"}  # this program's name: the ratio program's
 REL = 1e-9
 
 
@@ -195,9 +197,9 @@ def remake(grids: Path, cells_file: Path, folder: Path | None) -> dict:
             name = f"{m}-{g}"
             cell, merged = layout(sim.edges, coarse, merge)
             how = {c: one_cell(gen, sim, np.flatnonzero(cell == c), merged) for c in cells}
-            files[name] = {"set_back": [c for c in cells if how[c]["one"] and how[c]["set_back"]], "shared": [c for c in cells if how[c]["one"] and not how[c]["set_back"]]}
-            notes[name] = {"set_back_with_one_bin": [c for c in cells if how[c]["set_back"] and not how[c]["one"]],
-                           "nothing_left_to_share": [c for c in cells if how[c]["nothing_left"]], "near_a_limit": [c for c in cells if how[c]["near_a_limit"]]}
+            files[name] = {"set_back": [c for c in cells if how[c]["one"] and how[c]["set_back"]], "shared": [c for c in cells if how[c]["one"] and not how[c]["set_back"]],
+                           "set_back_one_bin": [c for c in cells if how[c]["set_back"] and how[c]["filled"] == 1]}
+            notes[name] = {"nothing_left_to_share": [c for c in cells if how[c]["nothing_left"]], "near_a_limit": [c for c in cells if how[c]["near_a_limit"]]}
             if folder is None:
                 continue
             path = Path(folder) / f"{name}-139.json"
@@ -206,7 +208,7 @@ def remake(grids: Path, cells_file: Path, folder: Path | None) -> dict:
             need((r["name"], r["numerator"]["sha256"], r["denominator"]["sha256"], r["cells"]["sha256"]) == (name, gen_sha, sim_sha, cells_sha),
                  f"{name}: made from other grids or another cell list")
             count = r["stats"]["coarse_cells_reverted_to_coarse"]
-            mine = len(files[name]["set_back"]) + len(notes[name]["set_back_with_one_bin"])
+            mine = len(files[name]["set_back"]) + len(files[name]["set_back_one_bin"])
             need(count == mine, f"{name}: the file counts {count} cells set back, this program {mine}")
             found = check_array(name, rho, how, cell, merged)
             need(found == sorted(files[name]["set_back"] + files[name]["shared"]), f"{name}: the array has one value in the cells {found}")
@@ -228,15 +230,15 @@ def their_lists(mine: dict, folder: Path) -> dict:
         raw = (Path(folder) / f"{n}-139.json").read_bytes()
         need(sha(raw) == mine["ratio_files"].get(n), f"{n}: not the ratio file that this program checked")
         d = json.loads(raw).get("one_value_cells")
-        need(isinstance(d, dict) and set(d) == {"set_back", "none_resolved"}, f"{n}: a list for each of the two ways is needed")
-        out[n] = {"set_back": d["set_back"], "shared": d["none_resolved"]}
+        need(isinstance(d, dict) and set(d) == set(LISTS.values()), f"{n}: not the three lists")
+        out[n] = {k: d[v] for k, v in LISTS.items()}
     return out
 
 
 def compare(mine: dict, theirs: dict) -> None:
     differ = {}
     for n in FILES:
-        for k in ("set_back", "shared"):
+        for k in LISTS:
             a, b = mine["files"][n][k], theirs[n][k]
             if a != b:
                 differ[f"{n} {k}"] = {"only_here": sorted(set(a) - set(b)), "only_there": sorted(set(b) - set(a)), "same_cells_other_form": set(a) == set(b)}
