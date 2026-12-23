@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 SMALL = ENS / "small139-20261222"
-C = ""                                              # the frozen commit: the merge that brings the last ratio files to main. Filled in before use
+C = "e0df8e6ef67f5fea40d2205b4ea82d170af12e3c"      # the frozen commit: the merge of #2800, which brought the last ratio files to main
 
 
 def load(p):
