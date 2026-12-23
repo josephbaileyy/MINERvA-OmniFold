@@ -13,7 +13,10 @@ No background, no completeness correction.
 The old driver compared cross sections. The W spectrum here is a sum of weights over the same five-dimensional bins: the bin widths, the flux (one number for all p_T
 bins) and the other constants cancel in every ratio that is used. If they didn't, the control's injected feature would differ in its six digits.
 
-The old job gave its three fits the seeds s, s + 1 and s + 2, and had 52 threads. ``omnifold_loop`` gives all three the same seed, so ``three_seeds`` sets them.
+The old job gave its three fits the seeds s, s + 1 and s + 2. It had 52 CPUs; its number of threads isn't recorded. ``omnifold_loop`` gives all three the
+same seed, so ``three_seeds`` sets them.
+
+Other jobs watch the access times of the event files, so they are opened with O_NOATIME (joint139/noatime139.py). If that fails, the program stops.
 
 SIMULATION ONLY: six arrays are opened, by name. MEASURES: a property of the method. CANNOT AUTHORIZE: a job, or a sentence of the note.
 """
@@ -34,12 +37,14 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ND, REPO = HERE.parent, HERE.parents[1]
-if str(ND) not in sys.path:
-    sys.path.insert(0, str(ND))
+for _p in (ND / "joint139", ND):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import noatime139  # noqa: E402
 import omnifold_nn_core as core  # noqa: E402
 
 SCORE = REPO / "2d-unfolding/uq/bottom_line_test.py"
-CODE = (Path(__file__).resolve(), Path(core.__file__).resolve(), SCORE)
+CODE = (Path(__file__).resolve(), Path(core.__file__).resolve(), Path(noatime139.__file__).resolve(), SCORE)
 DECLARATION = "b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49"
 SHA = {"135": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f", "139.57": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"}
 ARRAYS = ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_reco", "w_truth")
@@ -220,4 +225,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     raise SystemExit(main())

@@ -5,6 +5,7 @@ import contextlib
 import importlib
 import io
 import json
+import os
 import sys
 import tempfile
 import types
@@ -185,6 +186,19 @@ class Whole(Case):
         self.assertEqual(r["untrained"]["mean_factor"], c["untrained"]["mean_factor"])    # W and the weights are the same in both files
         FITS[:] = []
         self.assertEqual((self.go()[0], FITS), (3, []))                          # never into the same folder, and no fit is made again
+
+    def test_no_access_time_moves(self):
+        for quiet in (True, False):                                              # without it they do move, so the check can fail
+            for p in (self.a, self.b):
+                os.utime(p, ns=(10 ** 18, p.stat().st_mtime_ns))
+            self.out = self.d / f"quiet-{quiet}"
+            undo = M.noatime139.install() if quiet else lambda: None
+            try:
+                self.assertEqual(self.go()[0], 0)
+            finally:
+                undo()
+            self.assertEqual([p.stat().st_atime_ns == 10 ** 18 for p in (self.a, self.b)], [quiet] * 2)
+        self.assertRegex(Path(M.__file__).read_text(), r'\nif __name__ == "__main__":\n    noatime139\.install\(\) .*\n    raise SystemExit\(main\(\)\)\n\Z')
 
     def test_a_failed_control_stops_before_139(self):
         for n, (key, value) in enumerate({"rows": 1, "pseudo_data_rows": 1, "mean_factor": 1.0, "feature": self.control["feature"] + 1e-6, "feature_bins": [3], "ratio": self.control["ratio"] + 0.0111}.items()):
