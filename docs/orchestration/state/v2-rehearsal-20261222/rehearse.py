@@ -33,11 +33,12 @@ import numpy as np
 
 R = Path(__file__).resolve().parents[4]
 ND = R / "nd-unfolding"
-sys.path[:0] = [str(ND / "tests"), str(ND)]
+sys.path[:0] = [str(ND / "tests"), str(ND), str(Path(__file__).resolve().parent)]
 import fd_chain_profile as P  # noqa: E402
 import s1_assemble as sa  # noqa: E402
 import v2_closed as C  # noqa: E402
 import v2_profile as M  # noqa: E402
+from real_run import Steps  # noqa: E402  (the steps themselves: the real run's own)
 
 V1, FD = R / M.V1, R / M.V2 / "fd"
 HOME = {"s1": ("s1-20261024/s1_assembly.npz", "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4"),
@@ -180,90 +181,11 @@ def jobs(w: Path, x, v) -> None:
         T.Refs.relist(pw.parent if pw.name == "out" else pw.parents[1])
 
 
-# ---------------------------------------------------------------- the steps
-
-class Steps:
-    def __init__(self, w: Path, given: dict):
-        self.w, self.given, self.s = w, given, w / "scratch"
-
-    def prog(self, name: str, *argv, out: Path | None = None) -> None:
-        """One program, as in the real run: v2_closed.py starts it, and only its exit code reaches the screen."""
-        if C.run(Path(name).stem, [str(ND / name), *map(str, argv)], out, R):
-            raise SystemExit("REHEARSAL FAIL: that step stopped; its output is in the closed folder")
-
-    def profile(self) -> tuple[Path, str]:
-        a, b, p = self.w / "runs/p0.json", self.w / "runs/p1.json", ND / "profiles/v2.json"
-        for x in (a, b, self.w / "runs/v2.json"):
-            x.unlink(missing_ok=True)
-        self.prog("v2_profile.py", "--scratch", self.s, out=a)
-        au = FD / "readout/fd_ct_5b_audit.json"
-        self.prog("v2_period_labels.py", "--audit", au, sha(au), "--profile", a, "--out", b)
-        self.prog("fd_chain_profile.py", "fill", "--profile", b, out=self.w / "runs/v2.json")
-        shutil.copyfile(self.w / "runs/v2.json", p)
-        left = p.read_text().count('"$later"')
-        C.commit("the profile", R)
-        print(f"     profile {sha(p)[:12]}, {left} digests still to come", flush=True)
-        return p, sha(p)
-
-    def place(self, kind: str, name: str, path: Path, *more) -> None:
-        self.prog("v2_place.py", kind, name, path, *more, "--scratch", self.s)
-        C.commit(f"{name} in its place", R)
-
-    def drive(self, step: str, *argv) -> Path:
-        p, h = self.profile()
-        d = self.w / "runs" / step
-        flag = "--out-dir" if step in ("cpl-block", "vf-block", "p2") else "--run-dir"
-        self.prog("fd_chain_profile.py", "run", "--profile", p, "--profile-sha256", h, step, "--", *argv, flag, d)
-        return d
-
-    def all(self) -> None:
-        g, w, s, o = self.given, self.w, self.s, self.w / "runs"
-        print("1, 2. the given files")
-        for name, p in g.items():
-            self.place("file", name, p, sha(p))
-        self.place("folder", "flux", w / "given/flux", sha(g["assembly-readout"]))
-
-        print("4. the run-period block alone, R.npz, the generator comparisons that need no Stage G, the predictions")
-        ro = FD / "readout"
-        d = self.drive("cpl-block", "--audit-json", ro / "fd_ct_5b_audit.json", "--periods-json", ro / "fd_ct_5b_periods.json",
-                       "--s1-npz", s / "s1/s1_assembly.npz", "--cresp-npz", s / "cresp/cresp.npz")
-        res, block = o / "R.npz", (d / "cpl_block.npz", sha(d / "cpl_block.npz"))
-        self.prog("v2_result.py", "--block", *block, "--block-json", d / "cpl_block.json", sha(d / "cpl_block.json"), "--run-record",
-                  d / "PROFILE.json", sha(d / "PROFILE.json"), "--cresp", s / "cresp/cresp.npz", sha(s / "cresp/cresp.npz"), "--out", res)
-        j, G = w / "jobs", "fd_gencmp139.py"
-        self.prog(G, "refs", "--carbon", j / "gencmp139", "--hydrogen", j / "gencmpH139", "--job-log", j / "job.log", "--native", j / "gencmpN139",
-                  "--native-log", j / "native.log", "--out", o / "refs")
-        refs = o / "refs/refs.json"
-        for c in ("defs", "native"):
-            self.prog(G, c, "--refs", refs, "--result", res, sha(res), "--out", o / f"{c}.json")
-            self.place("file", c, o / f"{c}.json", sha(o / f"{c}.json"))
-        self.prog("fd_g_predictions139.py", "--refs", refs, "--carbon", j / "gencmp139", "--hydrogen", j / "gencmpH139", "--defs", o / "defs.json",
-                  sha(o / "defs.json"), "--result", res, sha(res), "--tune", w / "given/truth_ALL.npz", "--out", o / "pred")
-        for name, d in (("fig10", "fig10"), ("ch-set", "ch")):
-            self.place("folder", name, o / "pred" / d, sha(o / "pred" / d / "SHA256SUMS"))
-
-        print("5. first-without, cpl-chain")
-        self.place("run", "first-without", self.drive("first-without", "--scratch", s))
-        self.place("run", "cpl-chain", self.drive("cpl-chain", "--scratch", s), "--block", *block, "--result", res, sha(res))
-
-        print("6. ch")
-        g1, g2 = FD / "with-cpl/readout/fd_g_readout.json", ro / "fd_g_readout.json"
-        self.prog(G, "ch", "--refs", refs, "--result", res, sha(res), "--g-reported", g1, sha(g1), "--g-nopl", g2, sha(g2), "--defs", o / "defs.json", sha(o / "defs.json"),
-                  "--out", o / "ch.json")
-        self.place("file", "ch", o / "ch.json", sha(o / "ch.json"))
-
-        print("7. V_F")
-        dp = FD / "with-cpl/data-product/fd_data_product_cpl.json"
-        self.prog("v2_vf_inputs.py", "--product", dp, sha(dp), "--s1", s / "s1/s1_assembly.npz", sha(s / "s1/s1_assembly.npz"), "--out", o / "vf-inputs")
-        self.place("folder", "vf-inputs", o / "vf-inputs", sha(o / "vf-inputs/vf_inputs.json"))
-        self.place("run", "vf-block", self.drive("vf-block", "--repo", R))
-        self.place("run", "first-ch", self.drive("first-ch", "--run-e", s / "run-e"))
-        self.place("run", "vf-chain", self.drive("vf-chain", "--scratch", s, "--run-e", s / "run-e"))
-        self.place("run", "p2", self.drive("p2", "--only", "gdefs", "gnat", "gch"))
-        self.profile()
-        self.prog("v2_place.py", "committed")
-        last, cen = FD / "with-vf/data-product/fd_data_product_vf.json", w / "given/central.npz"
-        self.prog("v2_cr.py", "--product", last, sha(last), "--central", cen, sha(cen), "--tune", w / "given/truth_ALL.npz", "--out", o / "cr139.json")
+def made_up(w: Path) -> dict:
+    """What the steps read where it is, in this world."""
+    j, g = w / "jobs", w / "given"
+    return {"flux": g / "flux", "tune": g / "truth_ALL.npz", "central": g / "central.npz", "carbon": j / "gencmp139", "hydrogen": j / "gencmpH139",
+            "job-log": j / "job.log", "native": j / "gencmpN139", "native-log": j / "native.log"}
 
 
 # ---------------------------------------------------------------- against version 1
@@ -412,8 +334,8 @@ def main() -> int:
         raise SystemExit("STOP this needs a new closed folder (v2_closed.py make), without version 2's files")
     os.umask(0o077)
     print(f"base commit {C.git(R, 'rev-parse', 'HEAD').strip()}", flush=True)
-    st = Steps(w, world(a.home.resolve(), a.central.resolve(), w))
-    st.all()
+    given = world(a.home.resolve(), a.central.resolve(), w)
+    Steps(w, given, made_up(w)).all()
     C.closed(R)
     ok = compare(w / "runs/cr139.json")
     print("CONTROL of the comparison")
