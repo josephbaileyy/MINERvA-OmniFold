@@ -2,12 +2,12 @@
 """Write the files of C3P's development launch, or check them (c3p-dev-20261223). Run it on the final code.
 
     python3 -B mk_c3pdev.py --private DIR smoke [--check]
-    python3 -B mk_c3pdev.py --private DIR main --records FILE --nodes N --time HH:MM:00 [--budget H --ruled TEXT] [--check]     FILE: the smoke's records.json, as fetched
+    python3 -B mk_c3pdev.py --private DIR main --records FILE --nodes N --time HH:MM:00 [--used H] [--budget H] [--ruled TEXT] [--check]     FILE: the smoke's records.json, as fetched
     python3 -B mk_c3pdev.py --private DIR redo1..redo9 --records FILE --earlier FILE [FILE ..] --nodes N --time HH:MM:00 --used H [--lanes N] [--cleared TEXT]
-        [--budget H --ruled TEXT] [--check]
+        [--budget H] [--ruled TEXT] [--check]
         --earlier: records.json of every stage since the smoke, for the largest peak and time; --used: node-hours of all jobs so far, from sacct;
-        --lanes: fewer than the rule gives; --cleared: who allowed a redo after a STOP, and when; --budget: another limit than 6.8 node-hours, with
-        the director's ruling as --ruled
+        --lanes: fewer than the rule gives; --cleared: who allowed a redo after a STOP, and when; --used: what all jobs so far were charged; in main
+        only if there was more than the smoke; --ruled: the director's ruling, for a --budget other than 6.8 node-hours or a job in which not all rows can start
     python3 -B mk_c3pdev.py --private DIR products [--check]
 
 DIR is outside every checkout. `smooth_rest.py --candidate C3P dev manifests` made DIR/prep there: the five configurations and prep.json, checked here against
@@ -157,18 +157,20 @@ def generate(private: Path, stage: str, rec=None, nodes=None, tl=None, used=None
         import json
         docs = [json.loads(e) for e in earlier]
         budget = budget or records.BUDGET
-        p = records.plan(json.loads(rec), N_ROWS, docs, nodes, int(3600 * hours(tl)), used, budget)
+        p = records.plan(json.loads(rec), N_ROWS, docs, nodes, int(3600 * hours(tl)), used, budget, lanes)
         print(json.dumps(p), file=sys.stderr)
         if [d["stage"] for d in docs] != (["main"] + [f"redo{i}" for i in range(1, int(stage[4:]))] if stage != "main" else []):
             raise SystemExit("--earlier: the records of main and of every redo so far, in order")
         if any(d["stop"] for d in docs) and not cleared:
             raise SystemExit("to the director and tier3-design: an earlier stage stopped; memory may have run out although the rule for the lanes was kept")
-        if (lanes or 1) > p["lanes"]:
-            raise SystemExit(f"the rule gives {p['lanes']} lanes")
         before, most = json.loads(rec)["node_hours"] if used is None else used, nodes * hours(tl)
         if not (before > 0 and before + most <= budget):
             raise SystemExit(f"to the director: {before:g} node-hours used and {most:g} more at most, over {budget}")
-        text = head(stage, nodes, tl, "regular", lanes or p["lanes"], p["reserve_s"])
+        if used is not None and used < json.loads(rec)["node_hours"]:
+            raise SystemExit("--used is less than the smoke alone")
+        if not p["all_can_start"] and not ruled:
+            raise SystemExit(f"to the director, or another --nodes and --time: not all {p['rows']} rows can start if they take {records.SLOWER:g} times as long as in the smoke")
+        text = head(stage, nodes, tl, "regular", p["lanes"], p["reserve_s"])
         i = text.index('mkdir "$PW" "$PW/logs"')
         root = (MKDIR + f'[ -d "$PW" ] && [ ! -L "$PW" ] && cd "$PW" || stop "no root $PW"\n'
                 + "".join(f"[ \"$(sha256sum < {n}/records.json)\" = '{sha(b)}  -' ] || stop \"the records of {n} are not the ones this job was planned from\"\n"
@@ -207,9 +209,9 @@ def main(argv=None) -> int:
     if not re.fullmatch(r"smoke|main|redo[1-9]|products", a.stage) or (a.records is None) == bool(re.match("main|redo", a.stage)):
         raise SystemExit("the stage is smoke, main, redo1 to redo9 or products; --records belongs to main and redo")
     redo = a.stage.startswith("redo")
-    if any((x is not None) != redo for x in (a.used, a.earlier)) or (a.lanes or a.cleared) and not redo:
-        raise SystemExit("--used and --earlier belong to a redo, both; --lanes and --cleared only to a redo")
-    if any((x is None) == (a.records is not None) for x in (a.nodes, a.time)) or (a.budget is None) != (not a.ruled) or a.ruled and a.records is None:
+    if (a.earlier is not None) != redo or redo and a.used is None or a.used is not None and a.records is None or (a.lanes or a.cleared) and not redo:
+        raise SystemExit("--used and --earlier belong to a redo, both, and --used also to main; --lanes and --cleared only to a redo")
+    if any((x is None) == (a.records is not None) for x in (a.nodes, a.time)) or a.budget is not None and not a.ruled or a.ruled and a.records is None:
         raise SystemExit("--nodes and --time belong to main and redo; another --budget needs the director's ruling as --ruled")
     rc = 0
     for p, body in generate(a.private, a.stage, a.records and a.records.read_bytes(), a.nodes, a.time, a.used,

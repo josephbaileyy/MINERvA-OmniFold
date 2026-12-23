@@ -197,7 +197,19 @@ class Launch(unittest.TestCase):
         doc["node_hours"] = 0.3
         rec.write_text(json.dumps(doc))
         shutil.copy(rec, self.top / "rec.json")
-        self.make("main", "--records", self.top / "rec.json", "--nodes", "3", "--time", "02:00:00")
+        main = ["main", "--records", self.top / "rec.json", "--nodes", "3", "--time"]
+        for bad, why in (([*main, "01:00:00"], None), ([*main, "02:00:00", "--used", "0.2"], "less than the smoke alone"), ([*main, "02:00:00", "--used", "0.9"], "over 6.8"),
+                         ([*main[:4], "1", "--time", "01:00:00"], "not all 114 rows can start"), (["smoke", "--used", "1"], "--used also to main"),
+                         ([*main, "02:00:00", "--earlier", self.top / "rec.json", "--used", "0.5"], "belong to a redo")):
+            if why:
+                with self.assertRaisesRegex(AssertionError, why):
+                    self.make(*bad)
+            else:
+                self.make(*bad)
+        self.make(*main[:4], "1", "--time", "01:00:00", "--ruled", "a test")
+        self.assertIn("\n# limit 6.8 node-hours; ruled by: a test\n", (self.private / "submit_main.sh").read_text())
+        self.make(*main, "02:00:00", "--used", "0.8")          # a second smoke: the first one's hours count
+        self.make(*main, "02:00:00")
 
     def test_2_main_redo_products(self):
         self.smoke_done()
@@ -207,9 +219,9 @@ class Launch(unittest.TestCase):
         self.assertFalse((self.here / "main.jobid").exists())
         (self.root / "pscratch/uutils").unlink()
         self.assertRegex(self.submit("main"), r"mkdir on this login node: mkdir \(GNU coreutils\) [0-9.]+\n")
-        for a in ("3", "regular", "02:00:00", "8", "800,260,260,260,260,260"):
+        for a in ("3", "regular", "02:00:00", "8", "1400,455,455,455,455,455"):
             self.assertIn(a, self.args)
-        self.say(left=264)                                    # time for a few rows only, and for none of the slowest class
+        self.say(left=459)                                    # time for a few rows only, and for none of the slowest class
         got = self.job("main", lanes=1)
         rec = self.records("main")
         done = [r for r, d in rec["rows"].items() if d.get("result")]
@@ -222,8 +234,8 @@ class Launch(unittest.TestCase):
         self.make("products")
         self.assertEqual(self.fetch("products").returncode, 3)
         shutil.copy(self.here / "main/records.json", self.top / "main.json")
-        base = ["redo1", "--records", self.top / "rec.json", "--earlier", self.top / "main.json", "--nodes", "2", "--time", "01:00:00", "--used"]
-        for bad in ([*base, "4.9"], base[:-1], [*base, "4.0", "--lanes", "9"], [*base[:3], *base[5:], "4.0"], [*base, "4.9", "--budget", "8"]):   # over the budget, or not said
+        base = ["redo1", "--records", self.top / "rec.json", "--earlier", self.top / "main.json", "--nodes", "2", "--time", "01:30:00", "--used"]
+        for bad in ([*base, "4.9"], base[:-1], [*base, "3.5", "--lanes", "9"], [*base[:3], *base[5:], "3.5"], [*base, "4.9", "--budget", "8"]):   # over the budget, or not said
             with self.assertRaises(AssertionError):
                 self.make(*bad)
         doc = json.loads((self.top / "main.json").read_text())
@@ -231,18 +243,20 @@ class Launch(unittest.TestCase):
             doc["rows"][done[0]].update(change)
             (self.here / "main/records.json").write_text(json.dumps(doc))
             shutil.copy(self.here / "main/records.json", self.top / "main.json")
-            self.make(*base, "4.0")
+            self.make(*base, "3.5")
             self.assertIn(f"LANES={lanes};", (self.private / "submit_redo1.sh").read_text())
         self.make(*base, "4.9", "--budget", "8", "--ruled", "a test")
         self.assertIn("\n# limit 8 node-hours; ruled by: a test\n", (self.private / "submit_redo1.sh").read_text())
         doc["stop"] = ["the step on h1 failed with 137"]
         (self.top / "stop.json").write_text(json.dumps(doc))
-        stopped = [*base[:4], self.top / "stop.json", *base[5:], "4.0"]
+        stopped = [*base[:4], self.top / "stop.json", *base[5:], "3.5"]
         with self.assertRaisesRegex(AssertionError, "to the director and tier3-design"):
             self.make(*stopped)
-        self.make(*stopped, "--cleared", "a test", "--lanes", "3")
-        self.assertIn("LANES=3;", (self.private / "submit_redo1.sh").read_text())
-        self.make(*base, "4.0")
+        with self.assertRaisesRegex(AssertionError, "not all"):
+            self.make(*stopped, "--cleared", "a test", "--lanes", "4")
+        self.make(*stopped, "--cleared", "a test", "--lanes", "4", "--ruled", "a test")
+        self.assertIn("LANES=4;", (self.private / "submit_redo1.sh").read_text())
+        self.make(*base, "3.5")
         self.submit("redo1")
         self.assertEqual(self.args[self.args.index("-N") + 1], "2")
         self.say(left=3500)
@@ -369,7 +383,7 @@ class Plan(unittest.TestCase):
 
     def test_price(self):
         p = records.plan(self.doc((1500, 700, 400, 350, 340, 330)), self.N)         # 2 x 19 x 3620 s / 8 lanes
-        self.assertEqual((p["price_node_h"], p["reserve_s"], p["overlap_paths"]), (4.78, "3000,1400,800,700,680,660", ["subsample"]))
+        self.assertEqual((p["price_node_h"], p["reserve_s"], p["overlap_paths"]), (4.78, "5250,2450,1400,1225,1190,1155", ["subsample"]))
         self.assertTrue(records.plan(self.doc(820), self.N))   # 6.49 + 0.3
         with self.assertRaisesRegex(SystemExit, "to the director: 6.82 .* more than 6.8"):
             records.plan(self.doc(823), self.N)
@@ -378,16 +392,23 @@ class Plan(unittest.TestCase):
     def test_redo_and_rows_that_can_start(self):
         more = {"stage": "main", "stop": [], "rows": {"c1e-05_y": {"started": True, "result": "product", "peak_gib": 30.0, "seconds": 700}, "c1e-05_z": {"started": False}}}
         p = records.plan(self.doc(600), self.N, [more], 2, used=4.0)
-        self.assertEqual((p["rows"], p["lanes"], p["reserve_s"], p["largest_peak_gib"]), (1, 6, "1200,1400,1200,1200,1200,1200", 30.0))
+        self.assertEqual((p["rows"], p["lanes"], p["reserve_s"], p["largest_peak_gib"]), (1, 6, "2100,2100,2100,2100,2100,2100", 30.0))
+        more["rows"]["c1e-05_y"]["seconds"] = 1100                # twice a time since the smoke, if that is longer
+        self.assertEqual(records.plan(self.doc(600), self.N, [more], 2, used=4.0)["reserve_s"], "2100,2200,2100,2100,2100,2100")
         self.assertEqual(records.plan(self.doc(50), self.N)["reserve_s"], ",".join(["240"] * 6))
-        # one node, 8 lanes, one hour: 2,280 s of starts, so at 0, 600, 1200 and 1800; or, with 1,200 s a row, at 0 and 1200
-        p = records.plan(self.doc(600), self.N)
-        self.assertEqual((p["rows_that_can_start"], p["the_same_if_rows_take_twice_as_long"]), (32, 16))
+        can = lambda sec, **k: (lambda p: ([*p["rows_that_can_start_if_so_many_times_slower"].values()], p["all_can_start"]))(records.plan(self.doc(sec), self.N, **k))  # noqa: E731
+        # one node, 8 lanes, one hour: 1,380 s of starts, so at 0, 600 and 1200; at 0 and 1200; at 0; at 0
+        self.assertEqual(can(600), ([24, 16, 8, 8], False))
         # the slowest class can't start at all in one hour; the others still do, 95 rows
-        self.assertEqual(records.plan(self.doc((1800, 100, 100, 100, 100, 100)), self.N)["rows_that_can_start"], 95)
-        # in two hours it can until 3,480 s: 16 of its 19 rows on one node, all on two
-        for nodes, n in ((1, 111), (2, 114)):
-            self.assertEqual(records.plan(self.doc((1800, 100, 100, 100, 100, 100)), self.N, nodes=nodes, limit_s=7200)["rows_that_can_start"], n)
+        self.assertEqual(can((1800, 100, 100, 100, 100, 100)), ([95, 95, 95, 72], False))
+        # in three hours it can until 4,380 s
+        self.assertEqual(can((1800, 100, 100, 100, 100, 100), nodes=2, limit_s=10800), ([114, 114, 111, 111], False))
+        self.assertEqual(can((700, 450, 400, 380, 375, 364), nodes=3, limit_s=7200), ([114, 114, 114, 96], True))
+        self.assertEqual(can((700, 450, 400, 380, 375, 364), nodes=5), ([114, 114, 101, 61], False))
+        self.assertEqual(can(300, fewer=4), ([36, 20, 16, 12], False))
+        with self.assertRaisesRegex(SystemExit, "the rule gives 8 lanes"):
+            can(600, fewer=9)
+        self.assertEqual(records.plan(self.doc(600), self.N)["node_h_if_2.5_times_slower"], 5.94)
 
     def test_incomplete(self):
         for change in ({"stop": ["x"]}, {"stage": "main"}, {"rows": {}}):
