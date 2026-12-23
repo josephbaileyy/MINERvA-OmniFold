@@ -274,7 +274,7 @@ class Launcher(unittest.TestCase):
         b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
         blk = src[b0:b1]
         for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock", CERT=f"{self.d}/cert.pub",
-                         OUTROOT=f"{self.d}/out", CAFF='""', SNAPROOT=f"{self.d}/priv/snap").items():
+                         OUTROOT=f"{self.d}/out", CAFF='""', SNAPROOT=f"{self.d}/priv/snap", STOPFILE=f"{self.d}/NERSC-STOP").items():
             blk, n = re.subn(rf"^{k}=.*$", lambda _: f"{k}={v}", blk, flags=re.M)
             assert n == 1, k
         self.head, self.tail = src[:b0] + blk, src[b1:]
@@ -310,6 +310,17 @@ class Launcher(unittest.TestCase):
                 self.refused(2, self.sha, TOKEN, *bad)
         for good in ("ibuhome", "ibutape"):
             self.refused(0, self.sha, TOKEN, good, "--check-only")
+
+    def test_the_stop_file_refuses_everything(self):
+        self.assertEqual(re.findall(r"^STOPFILE=.*$", (PKG / self.NAME).read_text(), re.M), ["STOPFILE=/home/agent/director-tools/hub/NERSC-STOP"])
+        stop = self.d / "NERSC-STOP"
+        for make in (stop.touch, lambda: stop.symlink_to(self.d / "nowhere")):
+            make()
+            for a in (("ibuhome",), ("ibutape",), ("ibuhome", "--check-only"), ("ibutape", "--check-only")):
+                self.refused(3, self.sha, TOKEN, *a)
+                self.assertIn("NERSC-STOP exists", self.go(self.sha, TOKEN, *a).stdout)
+            stop.unlink()
+        self.refused(0, self.sha, TOKEN, "ibuhome", "--check-only")
 
     def test_a_changed_remote_script_refuses(self):
         p = self.pkg / "fetch_ibutrace.sh"
