@@ -36,8 +36,10 @@ def generate(repo):
     def blob(f):
         return subprocess.run(["git", "-C", repo, "cat-file", "blob", f"{c}:{f}"], capture_output=True, check=True).stdout
     gen = {"code.sha256": "".join(f"{sha(blob(f))}  {f}\n" for f in (HERE / "files.txt").read_text().split()).encode()}
+    if re.search(rb'\nFENCE="([^"]*)" ', head).group(1).split() != (HERE / "fence.txt").read_bytes().split():
+        raise SystemExit("submit_head.sh's FENCE is not fence.txt")
     sub = [head]
-    for name in ("fence.txt", "inputs.txt", "code.sha256"):
+    for name in ("fence.txt", "inputs.txt", "code.sha256", "run_tests.py"):
         raw = gen.get(name) or (HERE / name).read_bytes()
         if not raw.endswith(b"\n") or END.encode() in raw:
             raise SystemExit(f"{name} cannot be carried in a heredoc")

@@ -64,13 +64,13 @@ class Launch(unittest.TestCase):
         for i, _ in enumerate(inputs):
             (self.d / "in" / str(i)).write_text("made up")
         self.inputs = "".join(f"{self.d}/in/{i}\n" for i in range(len(inputs)))
-        row = 'echo "JobId=777 JobName=met_dry Account=m5425 TimeLimit=${TLIM:-00:45:00} QOS=regular_1 NumNodes=1-1 JobState=PENDING Reason=JobHeldUser x"'
+        row = 'echo "JobId=777 JobName=met_dry Account=m5425 TimeLimit=${TLIM:-00:45:00} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"'
         versions = f'*"numpy, scipy, lightgbm"*) echo "{VERS}"; exit 0 ;;' if FAKE_LGB else ""
-        for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
+        for n, b in {"squeue": 'echo x >> "$T/asked"; if [ -n "${SQ2:-}" ] && [ "$(wc -l < "$T/asked")" -ge 2 ]; then printf "%s" "$SQ2"; else printf "%s" "${SQ:-}"; fi', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                      "lfs": 'echo "      /pscratch ${KIB:-19746363801}  21474836480 32212254720       - ${FILES:-9199500}  10000000 11000000       -"',
-                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; [ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"',
-                     "scancel": 'echo "scancel $*" >> "$T/calls"', "scontrol": f'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit 0; fi; {row}',
-                     "python3": f'case "$*" in {versions} *"-m unittest"*) [ -n "${{REAL:-}}" ] || {{ case "$*" in *partb) n=38 ;; *) n=63 ;; esac; '
+                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo "$SCRATCH" > "$T/scratch"; echo "${SBOUT:-777}"; exit "${SBRC:-0}"',
+                     "scancel": 'echo "scancel $*" >> "$T/calls"', "scontrol": f'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${{RELRC:-0}}"; fi; [ -z "${{SIG:-}}" ] || kill -TERM "$(cat "$T/pid")"; {row}',
+                     "python3": f'case "$*" in {versions} *run_tests.py*) [ -n "${{REAL:-}}" ] || {{ case "$*" in *partb) n=38 ;; *) n=63 ;; esac; '
                                 f'[ -z "${{LITTER:-}}" ] || echo x > litter.txt; [ -z "${{TBODY:-}}" ] || echo "$TBODY"; echo "Ran ${{NTEST:-$n}} tests in 1s"; echo "${{TOUT:-OK}}"; exit "${{TRC:-0}}"; }} ;; esac\n'
                                 f'exec {sys.executable} "$@"'}.items():
             (self.d / "bin" / n).write_text(f"#!/bin/bash\n{b}\n")
@@ -94,16 +94,17 @@ class Launch(unittest.TestCase):
     def clear(self):  # two trials in one second would get the same folder name
         for x in self.ps.iterdir():
             shutil.rmtree(x)
-        (self.d / "calls").unlink(missing_ok=True)
+        for x in ("calls", "asked"):
+            (self.d / x).unlink(missing_ok=True)
 
     def stops(self, why, cancelled=None, keep=False, **env):
         if not keep:
             self.clear()
-        r = self.sh(self.script(), "submit", **env)
+        r = self.sh(f"echo $$ > {self.d}/pid\n" + self.script(), "submit", **env)
         self.assertEqual(r.returncode, 2, r.stdout[-1500:] + r.stderr[-800:])
         self.assertIn(f"STOP {why}", r.stdout)
         self.assertNotIn("SUBMITTED", r.stdout)
-        self.assertEqual([c for c in self.calls() if not c.startswith("sbatch ")], [cancelled] if cancelled else [])
+        self.assertEqual([c for c in self.calls() if not c.startswith(("sbatch ", "release "))], [cancelled] if cancelled else [])
         if not cancelled:
             self.assertEqual(self.calls(), [])
         self.assertEqual(list(self.shm.iterdir()), [])
@@ -124,6 +125,10 @@ class Launch(unittest.TestCase):
         self.assertFalse((w / "not-listed.txt").exists())
         self.assertEqual(list(self.shm.iterdir()), [])
         print(re.search(r"files and folders=\d+", r.stdout).group(0), "(the made-up repository's git data is smaller)", file=sys.stderr)
+        self.assertEqual((self.d / "scratch").read_text(), f"{pw}\n")  # what the job inherits: its temporary files stay in PW
+        e = self.sh(f'source "{w}/setup_salloc_env.sh" > /dev/null 2>&1; echo "$TMPDIR"', SCRATCH=str(pw))
+        self.assertEqual(e.stdout, f"{pw}/tmp\n")
+        self.assertTrue((pw / "tmp").is_dir())
         job = (w / "nd-unfolding/missed_event/sbatch_met.sh").read_text()
         env = {"MET_SMOKE": "1", "PYTHONDONTWRITEBYTECODE": "1"}
         j = self.sh(job, "dry", str(w), self.fake_c, str(out), **env)
@@ -148,13 +153,24 @@ class Launch(unittest.TestCase):
             (log / "tasks" / f"{t}.time").write_text("\tCommand being timed: \"x\"\n\tMaximum resident set size (kbytes): 123\n\tExit status: 0\n")
             (log / "tasks" / f"{t}.log").write_text("NOT PRINTED\n")
         (log / "tasks" / f"{ids[7]}.log").write_text("the last error\n")
+        (log / "tasks" / f"{ids[7]}.time").write_text("Command terminated by signal 9\n\tMaximum resident set size (kbytes): 456\n\tExit status: 0\n")
         (log / "DONE").write_text("{}\n")
+        for x in ("run/runs/a.npz", "run/log-dry/controls.json"):  # neither is ever printed
+            (pw / x).parent.mkdir(exist_ok=True)
+            (pw / x).write_text("NOT PRINTED\n")
         r = self.sh(src, "fetch", pw.name)
         self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr)
         self.assertEqual(r.stdout.count("Maximum resident set size (kbytes)=123;Exit status=0;"), 7)
-        self.assertIn(f"{ids[7]} start=none end=none \n-- {ids[7]}, last lines of its log\nthe last error\n", r.stdout)
+        self.assertIn(f"{ids[7]} start=none end=none Command terminated by signal 9;Maximum resident set size (kbytes)=456;Exit status=0;\n-- {ids[7]}, last lines of its log\nthe last error\n", r.stdout)
         self.assertIn("== ABSENT run/log-dry/STOP", r.stdout)
         self.assertNotIn("NOT PRINTED", r.stdout)
+        self.assertRegex(r.stdout, r"\n12 run/runs/a\.npz\n")
+        (self.d / "bin/find").write_text("#!/bin/bash\nexit 1\n")
+        (self.d / "bin/find").chmod(0o755)
+        r = self.sh(src, "fetch", pw.name)
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("FETCH-ERROR the list of sizes", r.stdout)
+        (self.d / "bin/find").unlink()
         (pw / "logs/job-777.err").unlink()
         self.assertEqual(self.sh(src, "fetch", pw.name).returncode, 3)
         self.assertEqual(self.sh(src, "fetch", "met139-x").returncode, 2)
@@ -162,6 +178,9 @@ class Launch(unittest.TestCase):
     def test_the_queue_and_the_room(self):
         for name in ("small139", "purity139", "cov2d_x", "met_main"):
             self.stops("fenced jobs are queued or running: 5 " + name, SQ=f"5 {name} PENDING\n")
+            self.assertEqual(list(self.ps.iterdir()), [])  # the fence is checked before anything is written
+        self.stops("fenced jobs are queued or running: 6 small139", SQ2="6 small139 PENDING\n")  # it came during the tests
+        self.assertEqual(len((self.d / "asked").read_text().split()), 2)
         self.stops("a cov2d job is unended", SA="9|cov2d_a|RUNNING\n")
         self.stops("iris: 4.75 node-h is above half", USED="10095")
         self.stops("the scratch room is under", FILES="9999600")
@@ -181,6 +200,50 @@ class Launch(unittest.TestCase):
         self.assertEqual(r.stdout.count("ModuleNotFoundError: No module named 'no_such_module'"), 2)
         self.assertRegex(r.stdout, r"== test_met_partb: the tests that failed\nERROR: test_met_partb ")
         self.assertEqual(self.calls(), [])
+
+    def test_a_failed_task_of_the_whole_job_test_is_printed_with_its_log(self):
+        """The reason stands only in a task's log, in a folder that the test deletes (the review of #2736, point 1)."""
+        s = subst(self.script(), ("bad=\nfor t in test_met_partb:38 ", "sed -i 's|python3 \"nd-unfolding/\\$|bash -c \"echo planted reason; exit 9\" \"nd-unfolding/$|' "
+                                  "\"$W/nd-unfolding/missed_event/sbatch_met.sh\"\nbad=\nfor t in "))
+        r = self.sh(s, "submit", REAL="1")
+        self.assertIn("STOP not passed: test_met_probe; nothing was submitted", r.stdout, r.stdout[-3000:])
+        part = r.stdout.split("FAIL: test_a_dry_job_from_the_stage_to_its_receipt")[-1]
+        self.assertRegex(part, r"-- \S+/log-dry/tasks/\S+\.log\nplanted reason\n")
+        self.assertIn("a task failed", part)
+        self.assertEqual((self.calls(), list(self.shm.iterdir())), ([], []))
+
+    def test_the_runner_of_the_tests(self):
+        t = self.d / "t"
+        (t / "tmp").mkdir(parents=True)
+        (t / "test_x.py").write_text('''import subprocess, tempfile, unittest
+from pathlib import Path
+class A(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+    def test_git(self):
+        subprocess.run(["bash", "-c", "echo why git failed >&2; exit 3"], check=True, capture_output=True)
+    def test_log(self):
+        (Path(self.t.name) / "a.log").write_text("early\\n" * 70 + "why the task failed\\n")
+        (Path(self.t.name) / "a.txt").write_text("not a log")
+        with self.subTest("one"):
+            self.assertEqual((0, ""), (1, "x" * 3000 + "END-OF-THE-DIFFERENCE"))
+        self.fail("two")
+    def test_ok(self):
+        (Path(self.t.name) / "b.log").write_text("no failure, not shown")
+''')
+        run = f'cd {t} && exec {sys.executable} -B {PKG}/run_tests.py test_x'
+        r = self.sh(run, TMPDIR=str(t / "tmp"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("-- stderr of the command that failed\nwhy git failed\n", r.stderr)
+        self.assertRegex(r.stderr, r"END-OF-THE-DIFFERENCE[^=]*-- \S+/a\.log\n\.\.\. 11 lines before\n(early\n){59}why the task failed\n")
+        self.assertEqual(r.stderr.count("why the task failed"), 1)  # an unchanged log is shown once
+        self.assertNotIn("not shown", r.stderr)
+        self.assertNotIn("not a log", r.stderr)
+        self.assertRegex(r.stderr, r"\nRan 3 tests in \S+\n\nFAILED \(failures=2, errors=1\)\n$")
+        self.assertEqual(list((t / "tmp").iterdir()), [])
+        r = self.sh(run + ".A.test_ok", TMPDIR=str(t / "tmp"))
+        self.assertEqual((r.returncode, r.stderr.splitlines()[-1]), (0, "OK"))
 
     def test_the_environment_and_the_tests(self):
         both = "not passed: test_met_partb test_met_probe; nothing was submitted"
@@ -203,6 +266,9 @@ class Launch(unittest.TestCase):
     def test_a_missing_input_or_changed_code(self):
         (self.d / "in/2").unlink()
         self.stops("no input ")
+        (self.d / "in/2").symlink_to(self.d / "in/nowhere")
+        self.stops("no input ")
+        (self.d / "in/2").unlink()
         (self.d / "in/2").write_text("x")
         self.clear()
         r = self.sh(self.script().replace("  nd-unfolding/xsec_nd.py\n", "  nd-unfolding/xsec_ne.py\n"), "submit")
@@ -210,9 +276,18 @@ class Launch(unittest.TestCase):
         self.assertEqual(self.calls(), [])
 
     def test_the_submission(self):
-        self.stops("sbatch", cancelled="scancel -u josephrb -n met_dry", SBFAIL="1")
+        for x in (" ", "NERSC: note 12", "777"):  # whatever a failed sbatch prints, the cancel is by name
+            self.stops(f"sbatch failed and printed [{x}]", cancelled="scancel -u josephrb -n met_dry", SBRC="1", SBOUT=x)
         self.stops("sbatch printed", cancelled="scancel -u josephrb -n met_dry", SBOUT="error")
         self.stops("job 777 does not show TimeLimit=00:45:00", cancelled="scancel 777", TLIM="01:00:00")
+        for x in ({"QOS": "debug"}, {"NN": "2"}, {"WHY": "Priority"}):
+            self.stops("job 777 is not one held regular CPU node", cancelled="scancel 777", **x)
+        self.stops("release 777", cancelled="scancel 777", RELRC="1")
+        self.stops("signal", cancelled="scancel 777", SIG="1")
+
+    def test_the_fence_list_is_in_the_script_twice_and_the_same(self):
+        self.assertIn('\nFENCE="cov2d small139 purity139" ', self.head)
+        self.assertEqual((PKG / "fence.txt").read_text(), "cov2d\nsmall139\npurity139\n")
 
     def test_the_launcher_is_small139s(self):
         gen = MK.generate(REPO)

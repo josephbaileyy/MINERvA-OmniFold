@@ -24,10 +24,12 @@ echo "== TASKS"
 while IFS=$'\t' read -r t _; do
   case "$t" in ''|'#'*) continue ;; esac
   a=$(cat "$L/$t.start" 2>/dev/null); b=$(cat "$L/$t.end" 2>/dev/null)
-  m=$(sed -n 's/^[[:space:]]*\(Maximum resident set size[^:]*\|Exit status\): /\1=/p' "$L/tasks/$t.time" 2>/dev/null | tr '\n' ';')
+  m=$(sed -n -e '/^Command terminated by signal/p' -e 's/^[[:space:]]*\(Maximum resident set size[^:]*\|Exit status\): /\1=/p' "$L/tasks/$t.time" 2>/dev/null | tr '\n' ';')
+  # after a kill, GNU time's own exit status is 0: the signal is the line that counts
   echo "$t start=${a:-none} end=${b:-none} $m"
   if [ -z "$b" ] && [ -f "$L/tasks/$t.log" ]; then echo "-- $t, last lines of its log"; tail -n 15 "$L/tasks/$t.log"; fi
 done < "$PW/run/queues/dry.tsv"
-echo "== SIZES"; find "$PW" -path "$PW/code" -prune -o -type f -printf '%s %P\n' | LC_ALL=C sort -k2 || RC=3
+echo "== SIZES"
+( set -o pipefail; find "$PW" -path "$PW/code" -prune -o -type f -printf '%s %P\n' | LC_ALL=C sort -k2 ) || { echo "FETCH-ERROR the list of sizes"; RC=3; }
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit "$RC"
