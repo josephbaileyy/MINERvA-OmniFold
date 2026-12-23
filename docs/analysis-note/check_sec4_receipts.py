@@ -3993,16 +3993,13 @@ IBUCOV_ROWS = (
      "sec4_closure.tex", "48fce289e17e03680b953adeaea4f06f401c3e8e34e6a6b6a3412cac626ecb57", ("Comparability and limits",)),
     ("IBUCOV-3: Sec. 4.1's closing guard sentence (pinned) and the README's reading section (pinned)",
      "sec4_closure.tex", "e70b7e9f37bf0e59063b2296da4d2cddf85478eb1f51b1349891064200861091", ("The reading",)),
-    ("IBUCOV-4: Sec. 6's IBU coverage sentence (pinned) and the README's reading section (pinned)",
-     "sec6_conclusions.tex", "a302ef44a8536af7550391f40eec34b02f930295f22f3d27630dcabc4a196f77", ("The reading",)),
-    ("IBUCOV-4a: Sec. 6's coverage sentence (pinned)",
-     "sec6_conclusions.tex", "48e79631ee79840cb364a94eaf2a3a91ddbfc3585748ab8c9923b3fdab30e43e", ()),
-    ("IBUCOV-4b: Sec. 6's sentence on the version and the simulated sample of the five-observable tests (pinned)",
-     "sec6_conclusions.tex", "7b67eb07ef1dfdac6807c10065a88f3b60ac3954ac5b9b04c662ec6c22354ffa", ()),
-    ("IBUCOV-4c: Sec. 6's sentence on where bias is part of the cause (pinned)",
-     "sec6_conclusions.tex", "6ce95850109abb23c24ea50ff14413aa1b941a70fa214adb496c28905e4c4981", ()),
-    ("IBUCOV-4d: Sec. 6's sentence that the cause is not shown for the summed result (pinned)",
-     "sec6_conclusions.tex", "217d2cf6b1d067efcaba61128d5a5f5eeb0d387b345f035f04163674d933de19", ()),
+    # 2026-12-23, Sec. 6 shortened: its sentences on the IBU comparison (was IBUCOV-4), on where bias is part of the cause
+    # (was 4c) and on the cause for the summed result (was 4d) are gone; Sec. 4 still has the IBU comparison (IBUCOV-1). The
+    # sentence on the version and the simulated sample (was 4b) is now part of the coverage sentence, 4a (was 48e79631...).
+    ("IBUCOV-4a: Sec. 6's coverage sentence, with the version and the simulated sample (pinned)",
+     "sec6_conclusions.tex", "739c4e1e463b5e1152ec70aeafacac861722d06d5d7f587abce4e54eab20683c", ()),
+    ("IBUCOV-4e: Sec. 6's sentence that the coverage of the hadronic spectra has not been tested (pinned)",
+     "sec6_conclusions.tex", "d8debab694e2958e975956e0f39c2475fbdf06a22e73d2e73fbfb20d15536a07", ()),
 )
 IBUCOV_README_OVERRIDE = None
 

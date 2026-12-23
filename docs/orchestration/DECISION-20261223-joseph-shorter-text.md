@@ -96,7 +96,7 @@ The first sentence of each paragraph is new. The rest is moved word for word, ex
 - Legend of the figure with the four results: limitation-resolver's ca56fea5e3758d22c84127e6c2f057eafa435511388c6636ed538e275f814f1b, only three names differ. The figure stands at the head of A.4.
 - Records document: one pointer, from Sec. 5.1 to App. A.4.
 
-## Guard rows: 398 (was 392). No row goes without a successor
+## Guard rows: 395 (was 392)
 | Row | What happens |
 |---|---|
 | S5R-5, 6, 61, 7, 47, 29, 49, P12, P13 | move to App. A.4 with their sentences |
@@ -109,6 +109,6 @@ The first sentence of each paragraph is new. The rest is moved word for word, ex
 | **new** S5R-64, 65 | every rho with the first conversion; both other edges round to 0.6 |
 | **new** S5R-66, 67 | 2 of 198 bins, as A.4's passage says; our binned IBU is the closest |
 | **new** Sec. 4.2 (W peak), Sec. 6 (W peak) | 23%, 4.2%, 4.6%, 2.2% to 9.4% from closure_5d_w_bottom_line.json; fail if a cell is above 1 or "averages out in the W projection" returns |
-| the five pinned rows on Sec. 6's coverage | tier3-design's patch |
+| the five pinned rows on Sec. 6's coverage | two rows now, by tier3-design's patch (9d23afeedea12f1799e0d16cffe7242a1856d911e428970e9edf5cf2db909ee4), because three of the sentences are cut |
 
 Manifest: items 01, 12, 17, 29, 52, 55, 56 move with their sentences, 63 is new; 281 rows, 2539 sites.
