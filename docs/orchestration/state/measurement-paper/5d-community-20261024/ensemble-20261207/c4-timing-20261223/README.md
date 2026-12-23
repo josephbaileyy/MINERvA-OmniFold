@@ -20,10 +20,10 @@ Each has its own GO. No retry.
 
 ## What the job does, in this order
 1. It compares every sent file with its sha256, and Python, numpy, scipy and lightgbm with the pinned versions.
-2. **It makes the sha256 of the torch folder's list of files** and compares it with 75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45 (the list `FILES.sha256` of the install). It prints that sum and the versions of torch, sympy and mpmath (ruling C4-TORCH-1223).
+2. **It makes the sha256 of the torch folder's list of files** and compares it with 75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45 (the list `FILES.sha256` of the install). Anything in the folder that is neither a file nor a folder stops the job, because the list sees files only. It prints that sum and the versions of torch, sympy and mpmath (ruling C4-TORCH-1223).
 3. **It prints `torch.get_num_threads()`** (ruling C4-THREADS-1222). If it isn't 32, it sets `MKL_DYNAMIC=FALSE` and prints it again. If it still isn't 32, the job stops, and that goes to the director. Whatever was needed here, C4's later jobs need too.
 4. It runs `smooth_c4_timing.py` with `timing.args`. That program refuses observed data: it takes only the one seed.
-5. It ends the fit a minute before the time limit. Then there is no time, only a lower bound, and it goes to the director.
+5. It ends the fit a minute before the time limit. Then there is no time, only a lower bound for reading the inputs and fitting together, and it goes to the director.
 
 A refusal of the fit gives only `refused: true` and the seconds until then (exit code 4). That goes to the director and tier3-design.
 
@@ -37,6 +37,6 @@ They are private (CONFIG-PRIVATE-1223); `C4-CONFIGS.sha256` holds their sha256. 
 ## Tests
 - **`tests/test_c4timing.py`** runs submit, job and fetch at the real paths in a closed box. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, the number of CPUs and the torch folder. With a Python that has torch the fit is real, on a few hundred rows; otherwise a small program takes its place. Both were run here.
 - It also runs `test_smooth_c4_timing.py` and `test_smooth_rest.py`, which no other check on GitHub names.
-- 17 faults planted by hand were all caught.
+- 18 faults planted by hand were all caught.
 - The check of the torch folder's file list was run once on the same 4,585 files, unpacked here: it gives the pinned sum.
 - **Not shown here:** the real torch folder at NERSC, real Slurm, and how long the fit takes on 3.29 million rows.

@@ -30,6 +30,7 @@ env=$(python3 -I -c 'import sys, numpy, scipy, lightgbm; print("python", sys.ver
 echo "$env"; [ "$env" = "$ENV_WANT" ] || { echo "STOP the environment is not $ENV_WANT"; exit 2; }
 
 [ -d "$TORCH" ] && [ ! -L "$TORCH" ] || { echo "STOP no $TORCH: torch is not installed"; exit 2; }
+odd=$(find "$TORCH" ! -type f ! -type d) && [ -z "$odd" ] || { echo "STOP the torch folder holds something that is neither a file nor a folder"; exit 2; }     # the list sees files only
 list=$(set -o pipefail; cd "$TORCH" && find . -type f -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum) || { echo "STOP the torch folder can't be read"; exit 2; }
 echo "torch folder: sha256 of its list of files ${list%% *}"
 [ "${list%% *}" = "$TORCH_LIST" ] || { echo "STOP the torch folder is not the installed one"; exit 2; }
@@ -45,9 +46,10 @@ fi
 
 IFS=$'\t' read -r -a a < timing.args
 left=$((end - 60 - $(date +%s))); [ "$left" -gt 0 ] || { echo "STOP no time left"; exit 2; }
+echo "the timing program starts $(date -u +%FT%TZ); it reads the inputs first"
 timeout -k 20 "$left" python3 -B repo/nd-unfolding/smooth_c4_timing.py "${a[@]//@ROOT@/$ROOT}" --out "$ROOT/timing/timing.json"; rc=$?
 sha256sum -c --quiet --strict sent.sha256 || { echo "STOP a sent file changed during the job"; rc=3; }
-[ "$rc" -ne 124 ] && [ "$rc" -ne 137 ] || echo "the fit was cut off by the time limit"
+[ "$rc" -ne 124 ] && [ "$rc" -ne 137 ] || echo "cut off by the time limit $(date -u +%FT%TZ), while reading the inputs or in the fit"
 [ "$rc" -ne 0 ] || [ -f timing/timing.json ] || { echo "STOP no timing.json"; rc=3; }
 echo "C4-TIMING rc=$rc end=$(date -u +%FT%TZ)"
 exit "$rc"

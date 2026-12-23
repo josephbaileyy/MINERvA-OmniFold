@@ -96,7 +96,7 @@ esac
 # <<< fleet portability
 SL=/home/agent/estimators-private/c4-dev/submit_timing.sh   # private: it carries a configuration
 SF=$HERE/fetch_timing.sh
-SL_SHA=085504ed6da98600caf540f7416f7a9fecc59424bccd721aef158d2959c9cf9c
+SL_SHA=9b909b8de1b6fa83f00e37523166ee828d5fb9d4a193f07761e6d3792e8417fd
 SF_SHA=f6ef2dbcca1646ea5b4f8e09e480552db99a4a1fddbbd30a467d879261b90de1
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb

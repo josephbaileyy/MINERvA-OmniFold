@@ -165,6 +165,14 @@ class Launch(unittest.TestCase):
         self.assertIn("STOP the torch folder is not the installed one", self.job(2))
         self.assertFalse((self.here / "timing/timing.json").exists())
 
+    def test_2b_a_link_in_the_torch_folder_stops_it(self):
+        self.submit()
+        p = self.torch / "link"
+        self.addCleanup(p.unlink)
+        p.symlink_to("a b")
+        self.assertIn("neither a file nor a folder", self.job(2))
+        self.assertFalse((self.here / "timing/timing.json").exists())
+
     def test_3_no_torch_folder(self):
         self.submit()
         self.torch.rename(self.torch.with_name("away"))
@@ -205,7 +213,7 @@ class Launch(unittest.TestCase):
     def test_6_no_time_a_refusal_and_no_file(self):
         self.submit()
         self.say(left=66, fit="SLEEP")
-        self.assertIn("the fit was cut off by the time limit", self.job(124))
+        self.assertRegex(self.job(124), r"the timing program starts 2\S+Z;[^\n]*\n(.*\n)*cut off by the time limit 2\S+Z, while reading the inputs or in the fit\n")
         self.assertEqual(self.fetch().returncode, 3)           # there is no timing.json, and the fetch says so
         shutil.rmtree(self.here / "timing")
         self.say(left=1700, fit="REFUSE")
