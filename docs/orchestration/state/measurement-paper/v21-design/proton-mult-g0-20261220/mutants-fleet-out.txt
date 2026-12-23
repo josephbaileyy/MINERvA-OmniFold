@@ -101,3 +101,5 @@ mutants: 93 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 93
 
 # --validate at cb0e697acdf65e7fdfc529e2b8848b627cc92503 (G0-LSTAT-1221: pin-only launcher change, no rerun of the 93), ops FLEET slot 1, rc2=0 end2=2026-12-21T18:46:06Z verbatim:
 validate: 93 of 93 mutants apply exactly once
+# --validate at d61d0c1751697bec66d2635e07920ca2905b1c4e (only the launcher's pins changed; no rerun of the 93, director 2026-12-23), rc=0 end=2026-12-23T10:47:36Z verbatim:
+validate: 93 of 93 mutants apply exactly once

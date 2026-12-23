@@ -1,0 +1,174 @@
+# The three test suites at d61d0c1751697bec66d2635e07920ca2905b1c4e, on this machine (fleet python 3, x86_64), 2026-12-23. Each: python3 -B <suite> -v. Bodies verbatim.
+## test_read_g0 start=2026-12-23T10:47:02Z end=2026-12-23T10:47:02Z rc=0 skipped=0
+test_absent_with_tar_absent_or_resized_is_a_regeneration (__main__.Carry.test_absent_with_tar_absent_or_resized_is_a_regeneration) ... ok
+test_absent_with_tar_at_its_size_is_carried_with_a_known_source (__main__.Carry.test_absent_with_tar_at_its_size_is_carried_with_a_known_source) ... ok
+test_absent_without_tar_line_is_incomplete (__main__.Carry.test_absent_without_tar_line_is_incomplete) ... ok
+test_two_tar_lines_are_malformed (__main__.Carry.test_two_tar_lines_are_malformed) ... ok
+test_exit_codes (__main__.Cli.test_exit_codes) ... ok
+test_branch_counts (__main__.Good.test_branch_counts) ... ok
+test_no_generators_incomplete (__main__.Good.test_no_generators_incomplete) ... ok
+test_pass (__main__.Good.test_pass) ... ok
+test_repeated_data_gates_pass_and_the_edges_of_u6_and_u7 (__main__.Good.test_repeated_data_gates_pass_and_the_edges_of_u6_and_u7) ... ok
+test_b_row_missing (__main__.Incomplete.test_b_row_missing) ... ok
+test_c_row_missing (__main__.Incomplete.test_c_row_missing) ... ok
+test_g_row_missing (__main__.Incomplete.test_g_row_missing) ... ok
+test_g_rows_that_do_not_add_up (__main__.Incomplete.test_g_rows_that_do_not_add_up) ... ok
+test_generator_row_missing (__main__.Incomplete.test_generator_row_missing) ... ok
+test_inclusions_hold_pass_and_report_the_differences (__main__.Incomplete.test_inclusions_hold_pass_and_report_the_differences) ... ok
+test_merge_json_absent_is_not_checkable_but_passes (__main__.Incomplete.test_merge_json_absent_is_not_checkable_but_passes) ... ok
+test_missing_r_line_is_incomplete (__main__.Incomplete.test_missing_r_line_is_incomplete) ... ok
+test_more_alone_rows_than_the_repeated_gates_allow (__main__.Incomplete.test_more_alone_rows_than_the_repeated_gates_allow) ... ok
+test_no_bkgaware_reference_is_incomplete (__main__.Incomplete.test_no_bkgaware_reference_is_incomplete) ... ok
+test_playlist_row_missing (__main__.Incomplete.test_playlist_row_missing) ... ok
+test_producer_rc_nonzero (__main__.Incomplete.test_producer_rc_nonzero) ... ok
+test_r_data_rows_inconsistent_with_u_are_incomplete (__main__.Incomplete.test_r_data_rows_inconsistent_with_u_are_incomplete) ... ok
+test_r_rows_inconsistent_with_u_are_incomplete (__main__.Incomplete.test_r_rows_inconsistent_with_u_are_incomplete) ... ok
+test_report_never_gates_and_has_no_union_without_the_json (__main__.Incomplete.test_report_never_gates_and_has_no_union_without_the_json) ... ok
+test_rows_by_vertex_although_no_vertex_agrees (__main__.Incomplete.test_rows_by_vertex_although_no_vertex_agrees) ... ok
+test_u_row_missing (__main__.Incomplete.test_u_row_missing) ... ok
+test_bad_sha (__main__.Malformed.test_bad_sha) ... ok
+test_duplicate_row (__main__.Malformed.test_duplicate_row) ... ok
+test_key_order (__main__.Malformed.test_key_order) ... ok
+test_no_begin (__main__.Malformed.test_no_begin) ... ok
+test_no_end (__main__.Malformed.test_no_end) ... ok
+test_nonfinite_min (__main__.Malformed.test_nonfinite_min) ... ok
+test_second_g_line_or_mc_g_line (__main__.Malformed.test_second_g_line_or_mc_g_line) ... ok
+test_unknown_line (__main__.Malformed.test_unknown_line) ... ok
+test_unknown_playlist (__main__.Malformed.test_unknown_playlist) ... ok
+test_declaration_reader_and_cases_name_the_same_rules (__main__.StopRules.test_declaration_reader_and_cases_name_the_same_rules) ... ok
+test_each_planted_case_stops_its_check_with_its_rule_id (__main__.StopRules.test_each_planted_case_stops_its_check_with_its_rule_id) ... ok
+test_every_reader_stop_reason_has_a_known_id (__main__.StopRules.test_every_reader_stop_reason_has_a_known_id) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 0.212s
+
+OK
+## test_g0_produce start=2026-12-23T10:47:02Z end=2026-12-23T10:47:22Z rc=0 skipped=0
+test_absent_input_and_absent_tar_is_carry_regeneration (__main__.GeneratorsAndHpss.test_absent_input_and_absent_tar_is_carry_regeneration) ... ok
+test_absent_input_with_the_tar_is_carry_hpss (__main__.GeneratorsAndHpss.test_absent_input_with_the_tar_is_carry_hpss) ... ok
+test_d_rows_carry_size_and_mtime (__main__.GeneratorsAndHpss.test_d_rows_carry_size_and_mtime) ... ok
+test_directory_without_the_tar_is_absent (__main__.GeneratorsAndHpss.test_directory_without_the_tar_is_absent) ... ok
+test_generator_paths_reach_only_one_lstat_each (__main__.GeneratorsAndHpss.test_generator_paths_reach_only_one_lstat_each) ... ok
+test_hpss_tar_is_the_readers (__main__.GeneratorsAndHpss.test_hpss_tar_is_the_readers) ... ok
+test_relative_generator_path_stops_d_only (__main__.GeneratorsAndHpss.test_relative_generator_path_stops_d_only) ... ok
+test_symlinked_generator_input_stops_d (__main__.GeneratorsAndHpss.test_symlinked_generator_input_stops_d) ... ok
+test_tar_at_another_size_is_carry_regeneration (__main__.GeneratorsAndHpss.test_tar_at_another_size_is_carry_regeneration) ... ok
+test_unreadable_hsi_output_writes_no_h_line (__main__.GeneratorsAndHpss.test_unreadable_hsi_output_writes_no_h_line) ... ok
+test_a_lines_cover_12_playlists_and_types (__main__.HappyPath.test_a_lines_cover_12_playlists_and_types) ... ok
+test_all_checks_pass (__main__.HappyPath.test_all_checks_pass) ... ok
+test_other_runs_are_left_out_of_every_tree (__main__.HappyPath.test_other_runs_are_left_out_of_every_tree) ... ok
+test_u_counts_exclude_failed_reco_and_other_runs (__main__.HappyPath.test_u_counts_exclude_failed_reco_and_other_runs) ... ok
+test_absent_bkgaware_reads_incomplete (__main__.References.test_absent_bkgaware_reads_incomplete) ... ok
+test_absent_merge_json_passes_with_u5c_not_checkable (__main__.References.test_absent_merge_json_passes_with_u5c_not_checkable) ... ok
+test_an_oversized_json_is_too_large (__main__.References.test_an_oversized_json_is_too_large) ... ok
+test_r_lines_carry_counts_and_hashes (__main__.References.test_r_lines_carry_counts_and_hashes) ... ok
+test_two_json_or_two_counts_are_ambiguous (__main__.References.test_two_json_or_two_counts_are_ambiguous) ... ok
+test_a_gate_that_the_anatuple_lacks_stops_u4 (__main__.RepeatedGates.test_a_gate_that_the_anatuple_lacks_stops_u4) ... ok
+test_a_vertex_that_no_event_of_the_gate_has_is_left_out (__main__.RepeatedGates.test_a_vertex_that_no_event_of_the_gate_has_is_left_out) ... ok
+test_each_coordinate_of_the_vertex_counts (__main__.RepeatedGates.test_each_coordinate_of_the_vertex_counts) ... ok
+test_events_of_one_gate_are_told_apart_by_their_vertex (__main__.RepeatedGates.test_events_of_one_gate_are_told_apart_by_their_vertex) ... ok
+test_match_data_returns_the_right_rows_in_any_order (__main__.RepeatedGates.test_match_data_returns_the_right_rows_in_any_order) ... ok
+test_no_vertex_agrees_falls_back_to_the_gate_rule (__main__.RepeatedGates.test_no_vertex_agrees_falls_back_to_the_gate_rule) ... ok
+test_one_event_selected_twice_is_not_alone_in_its_gate (__main__.RepeatedGates.test_one_event_selected_twice_is_not_alone_in_its_gate) ... ok
+test_one_vertex_twice_in_a_gate_is_left_out (__main__.RepeatedGates.test_one_vertex_twice_in_a_gate_is_left_out) ... ok
+test_some_alone_rows_with_another_vertex_stop_u7 (__main__.RepeatedGates.test_some_alone_rows_with_another_vertex_stop_u7) ... ok
+test_the_selected_event_of_a_gate_is_graded_and_the_other_is_not (__main__.RepeatedGates.test_the_selected_event_of_a_gate_is_graded_and_the_other_is_not) ... ok
+test_too_few_graded_rows_stop_u6 (__main__.RepeatedGates.test_too_few_graded_rows_stop_u6) ... ok
+test_two_selected_rows_with_the_vertex_of_one_event_are_left_out (__main__.RepeatedGates.test_two_selected_rows_with_the_vertex_of_one_event_are_left_out) ... ok
+test_absent_first_file_is_a1 (__main__.Robustness.test_absent_first_file_is_a1) ... ok
+test_identity_packing_refuses_aliasing_values (__main__.Robustness.test_identity_packing_refuses_aliasing_values) ... ok
+test_leaf_type_unsigned (__main__.Robustness.test_leaf_type_unsigned) ... ok
+test_never_overwrites (__main__.Robustness.test_never_overwrites) ... ok
+test_producer_exception_ends_rc1_and_reads_incomplete (__main__.Robustness.test_producer_exception_ends_rc1_and_reads_incomplete) ... ok
+test_relative_manifest_path_stops_the_producer (__main__.Robustness.test_relative_manifest_path_stops_the_producer) ... ok
+test_usage (__main__.Robustness.test_usage) ... ok
+test_constant_branch_b2 (__main__.StopCases.test_constant_branch_b2) ... ok
+test_data_count_differs_from_bkgaware_u5a (__main__.StopCases.test_data_count_differs_from_bkgaware_u5a) ... ok
+test_duplicate_in_anatuple_u3 (__main__.StopCases.test_duplicate_in_anatuple_u3) ... ok
+test_duplicate_in_selected_set_u2 (__main__.StopCases.test_duplicate_in_selected_set_u2) ... ok
+test_fewer_sig_pass_rows_than_bkgaware_u5b (__main__.StopCases.test_fewer_sig_pass_rows_than_bkgaware_u5b) ... ok
+test_fixed_overflow_c1 (__main__.StopCases.test_fixed_overflow_c1) ... ok
+test_missing_branch_a2 (__main__.StopCases.test_missing_branch_a2) ... ok
+test_more_background_rows_than_plain_u5c (__main__.StopCases.test_more_background_rows_than_plain_u5c) ... ok
+test_nonfinite_b1 (__main__.StopCases.test_nonfinite_b1) ... ok
+test_type_mismatch_a3 (__main__.StopCases.test_type_mismatch_a3) ... ok
+test_unmatched_u4 (__main__.StopCases.test_unmatched_u4) ... ok
+test_var_length_differs_from_sz_c1 (__main__.StopCases.test_var_length_differs_from_sz_c1) ... ok
+test_wider_fps_split_passes_with_the_differences_reported (__main__.StopCases.test_wider_fps_split_passes_with_the_differences_reported) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 20.106s
+
+OK
+## test_g0_fleet start=2026-12-23T10:47:02Z end=2026-12-23T10:47:15Z rc=0 skipped=0
+test_a_failed_job_still_fetches_what_exists (__main__.Fetch.test_a_failed_job_still_fetches_what_exists) ... ok
+test_a_linked_file_is_left_out (__main__.Fetch.test_a_linked_file_is_left_out) ... ok
+test_every_fetched_name_passes_the_launchers_member_check (__main__.Fetch.test_every_fetched_name_passes_the_launchers_member_check) ... ok
+test_refusals_before_the_tar (__main__.Fetch.test_refusals_before_the_tar) ... ok
+test_tar_rc_is_tars_own (__main__.Fetch.test_tar_rc_is_tars_own) ... ok
+test_the_fixed_list_is_tarred_and_counted (__main__.Fetch.test_the_fixed_list_is_tarred_and_counted) ... ok
+test_usage_and_inside_a_job (__main__.Fetch.test_usage_and_inside_a_job) ... ok
+test_a_carriage_return_refuses_and_writes_nothing (__main__.Generator.test_a_carriage_return_refuses_and_writes_nothing) ... ok
+test_check_is_ok (__main__.Generator.test_check_is_ok) ... ok
+test_drift_is_refused (__main__.Generator.test_drift_is_refused) ... ok
+test_the_bound_list_is_what_the_job_reads_from_the_m_deploy (__main__.Generator.test_the_bound_list_is_what_the_job_reads_from_the_m_deploy) ... ok
+test_the_connect_pins_the_login_and_fetch (__main__.Generator.test_the_connect_pins_the_login_and_fetch) ... ok
+test_the_launcher_is_rendered (__main__.Generator.test_the_launcher_is_rendered) ... ok
+test_the_package_is_active_in_login_pins (__main__.Generator.test_the_package_is_active_in_login_pins) ... ok
+test_a_good_run_produces_and_records (__main__.Job.test_a_good_run_produces_and_records) ... ok
+test_a_producer_failure_exits_4 (__main__.Job.test_a_producer_failure_exits_4) ... ok
+test_a_python_without_uproot_stops_before_the_producer (__main__.Job.test_a_python_without_uproot_stops_before_the_producer) ... ok
+test_guards (__main__.Job.test_guards) ... ok
+test_the_deploy_must_be_at_m_and_clean (__main__.Job.test_the_deploy_must_be_at_m_and_clean) ... ok
+test_the_header_is_the_readback (__main__.Job.test_the_header_is_the_readback) ... ok
+test_w_must_hold_exactly_the_hsi_listing (__main__.Job.test_w_must_hold_exactly_the_hsi_listing) ... ok
+test_a_changed_fetch_is_refused_at_the_snapshot (__main__.Launcher.test_a_changed_fetch_is_refused_at_the_snapshot) ... ok
+test_a_changed_login_is_refused_at_the_snapshot (__main__.Launcher.test_a_changed_login_is_refused_at_the_snapshot) ... ok
+test_a_failed_fetch_ssh_is_a_fail (__main__.Launcher.test_a_failed_fetch_ssh_is_a_fail) ... ok
+test_a_fetch_that_passes_is_unpacked (__main__.Launcher.test_a_fetch_that_passes_is_unpacked) ... ok
+test_a_linked_lock_is_refused (__main__.Launcher.test_a_linked_lock_is_refused) ... ok
+test_a_mode_that_submits_nothing_needs_families_dash (__main__.Launcher.test_a_mode_that_submits_nothing_needs_families_dash) ... ok
+test_a_renamed_member_clash_fails (__main__.Launcher.test_a_renamed_member_clash_fails) ... ok
+test_a_step_sends_the_hashed_login_and_records_the_out (__main__.Launcher.test_a_step_sends_the_hashed_login_and_records_the_out) ... ok
+test_a_tape_path_in_the_snapshot_is_refused (__main__.Launcher.test_a_tape_path_in_the_snapshot_is_refused) ... ok
+test_cert_refusals (__main__.Launcher.test_cert_refusals) ... ok
+test_check_only_passes_in_every_mode (__main__.Launcher.test_check_only_passes_in_every_mode) ... ok
+test_each_mode_accepts_only_its_own_token_family (__main__.Launcher.test_each_mode_accepts_only_its_own_token_family) ... ok
+test_fetch_member_refusals (__main__.Launcher.test_fetch_member_refusals) ... ok
+test_fetch_pass_check_failures (__main__.Launcher.test_fetch_pass_check_failures) ... ok
+test_pins_refusals (__main__.Launcher.test_pins_refusals) ... ok
+test_power_refused (__main__.Launcher.test_power_refused) ... ok
+test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed (__main__.Launcher.test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed) ... ok
+test_the_g0_out_is_renamed_so_git_carries_it (__main__.Launcher.test_the_g0_out_is_renamed_so_git_carries_it) ... ok
+test_the_go_sha_must_be_this_file (__main__.Launcher.test_the_go_sha_must_be_this_file) ... ok
+test_the_held_block_is_found_among_others (__main__.Launcher.test_the_held_block_is_found_among_others) ... ok
+test_the_step_rc_is_the_exit (__main__.Launcher.test_the_step_rc_is_the_exit) ... ok
+test_the_step_rechecks_the_cert (__main__.Launcher.test_the_step_rechecks_the_cert)
+the gate's read passes (6 h); the step's own read (WALL + 300 = 2100 s needed) sees 1000 s: no contact, rc 4 ... ok
+test_usage_refusals (__main__.Launcher.test_usage_refusals) ... ok
+test_window_refusals (__main__.Launcher.test_window_refusals) ... ok
+test_a_child_that_reads_stdin_cannot_eat_the_script (__main__.Login.test_a_child_that_reads_stdin_cannot_eat_the_script) ... ok
+test_a_dirty_or_moved_deploy_is_refused_at_submit (__main__.Login.test_a_dirty_or_moved_deploy_is_refused_at_submit) ... ok
+test_a_failing_hsi_is_recorded_and_the_job_still_goes (__main__.Login.test_a_failing_hsi_is_recorded_and_the_job_still_goes) ... ok
+test_deploy (__main__.Login.test_deploy) ... ok
+test_deploy_refuses_an_existing_deploy_or_stage (__main__.Login.test_deploy_refuses_an_existing_deploy_or_stage) ... ok
+test_deploy_refuses_m_off_main_and_changed_bytes (__main__.Login.test_deploy_refuses_m_off_main_and_changed_bytes) ... ok
+test_no_hsi_stops_before_w_and_the_sbatch (__main__.Login.test_no_hsi_stops_before_w_and_the_sbatch) ... ok
+test_no_sbatch_argument_requests_gpu_debug (__main__.Login.test_no_sbatch_argument_requests_gpu_debug) ... ok
+test_submit_accepts_a_gpu_debug_variant_and_a_node_range (__main__.Login.test_submit_accepts_a_gpu_debug_variant_and_a_node_range) ... ok
+test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back (__main__.Login.test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back) ... ok
+test_submit_readback_mismatches_cancel (__main__.Login.test_submit_readback_mismatches_cancel) ... ok
+test_submit_refusals (__main__.Login.test_submit_refusals) ... ok
+test_the_hsi_listing_matches_the_readers_tar (__main__.Login.test_the_hsi_listing_matches_the_readers_tar) ... ok
+test_usage_and_inside_a_job (__main__.Login.test_usage_and_inside_a_job) ... ok
+
+----------------------------------------------------------------------
+Ran 59 tests in 12.988s
+
+OK
+make_g0_fleet: carriage returns in ['login.sh']: the pins hash raw bytes
+make_g0_fleet: carriage returns in ['login.sh']: the pins hash raw bytes
+make_g0_fleet --check: OK (27 bound files)
+make_g0_fleet --check: DRIFT login.sh (27 bound files)
+make_g0_fleet --check: DRIFT connect.sh (27 bound files)
+make_g0_fleet --check: DRIFT connect.sh (27 bound files)

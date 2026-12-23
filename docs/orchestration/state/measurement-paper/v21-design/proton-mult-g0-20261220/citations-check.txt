@@ -49,4 +49,11 @@ OK   nd-unfolding/g2_fullevent/merged/G2_MEFHC_MERGE_RECEIPT.json:27
 OK   nd-unfolding/g2_fullevent/merged/G2_MEFHC_MERGE_RECEIPT.json:28
 OK   docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/eavail139_a9_hpss.sh:156
 OK   docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt:84
-CITATIONS 51/51 hold at da8c38783309699166f6832621f1ae09bf520588
+OK   MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h:120
+OK   MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp:1605
+OK   MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp:1606
+OK   nd-unfolding/pet/EVENT_IDENTITY_JOIN_CONTRACT.md:259
+OK   nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json:627
+OK   nd-unfolding/pet/EVENT_IDENTITY_AUDIT_PLAYLISTS.json:628
+OK   docs/orchestration/state/eavail-switch-pricing-20261031/step0/step0-stat-transcript.txt:8
+CITATIONS 58/58 hold at d61d0c1751697bec66d2635e07920ca2905b1c4e

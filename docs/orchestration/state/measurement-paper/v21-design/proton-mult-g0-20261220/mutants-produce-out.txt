@@ -1,5 +1,6 @@
-# mutants_g0_produce.py (sha256 42007b2201f2d715e4cb560634232af79682301ff5f37421035db43a85fcfe21, DIR-OK G0-LSTAT-1221) at cb0e697acdf65e7fdfc529e2b8848b627cc92503, ops FLEET slot 1, start1=2026-12-21T18:38:34Z rc1=0 end1=2026-12-21T18:46:06Z 
-# supersedes the 38/38 run at 2322f26c and the 34/38 run at da8c3878 (both in this file's history); body below is the run's stdout+stderr, verbatim
+# mutants_g0_produce.py (sha256 1e1f1f671bcb1e6eabd59088cf24395323a36824d25345127e6a0d275405db1b) at d61d0c1751697bec66d2635e07920ca2905b1c4e, ops slot of 2026-12-23T10:42:18Z, start=2026-12-23T10:42:49Z rc=0 end=2026-12-23T10:46:43Z
+# supersedes the 40/40 run at cb0e697a (in this file's history); body below is the run's stdout+stderr, verbatim
+BASELINE passes
 MUTANT A-absent-as-present KILLED
 MUTANT A-type-unread KILLED
 MUTANT A-missing-unsaid KILLED
@@ -18,6 +19,20 @@ MUTANT U-dup-sel-uncounted KILLED
 MUTANT U-dup-ana-uncounted KILLED
 MUTANT U-unmatched-uncounted KILLED
 MUTANT U-sha-not-selset KILLED
+MUTANT G-alone-without-sel-count KILLED
+MUTANT G-alone-without-ana-count KILLED
+MUTANT G-vertex-x-only KILLED
+MUTANT G-vertex-any-coordinate KILLED
+MUTANT G-vertex-rounded KILLED
+MUTANT G-no-vertex-graded KILLED
+MUTANT G-two-anatuple-vertices-ok KILLED
+MUTANT G-two-selected-vertices-ok KILLED
+MUTANT G-differs-uncounted KILLED
+MUTANT G-by-vertex-though-none-agrees KILLED
+MUTANT G-by-vertex-dropped KILLED
+MUTANT G-wrong-row KILLED
+MUTANT G-all-rows-graded KILLED
+MUTANT G-vertex-of-other-runs KILLED
 MUTANT C-var-len-unchecked KILLED
 MUTANT C-fixed-cap-unchecked KILLED
 MUTANT B-nonfinite-counted-as-values KILLED
@@ -40,4 +55,4 @@ MUTANT H-any-file-name KILLED
 MUTANT parts-not-independent KILLED
 MUTANT rc-not-set KILLED
 MUTANT never-overwrites-dropped KILLED
-MUTANTS 40/40 killed
+MUTANTS 54/54 killed
