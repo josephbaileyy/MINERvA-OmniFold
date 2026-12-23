@@ -1,0 +1,6 @@
+baseline head=494215efbcb6e4563750f5c85961c33724bc54c7 rc=0 failed=[] seconds=180.0
+baseline census: clone (147, []), live (147, [])
+BASELINE PASS
+goceil38	KILLED	rc=1 by=test_t1_go_refusals seconds=53.0	connect_fs4_t1.sh: erratum 7's ceilings accepted
+gpanyline	KILLED	rc=1 by=test_the_pilots_receipt_must_support_the_time_limit seconds=112.1	connect_fs4_t1.sh: a REPORT whose line is a STOP accepted
+mutants: 2 killed, 0 survived, 0 invalid, 0 undone, of 2
