@@ -25,8 +25,8 @@ The programs are in `nd-unfolding/ensemble/ll5d139/`, the launch scripts here.
 
 - **`pins139.json` is complete.** The assembly, `cresp.npz` and the model shift vectors are version 2's, from the input list of its closed run (PRELIMINARY); the first two are not in the repository.
   The two tune ratios are the *bridged* files of the `tunes139` job (63728341), and the four controls are the products in the accepted class manifests of set A (batch 1) and the universes.
-- **`world139.json`:** `staged` and `cresp` name the folder that the copy step makes. Until it has run they point at nothing, and the input check and the gates refuse. `clip_prep` is null until the gates have run,
-  and the table refuses without it. The calibration ran without any of the three.
+- **`world139.json`:** `staged` and `cresp` name the folder that the copy step makes. Until it has run they point at nothing, and the gates refuse. The input check needs the `cresp` entry
+  but opens neither file: on made-up files it passes with the file missing. `clip_prep` is null until the gates have run, and the table refuses without it. The calibration ran without any of the three.
 - **The files in `inputs/` and the rest of `world139.json`** are made by `python3 -B make_inputs139.py --write`, and `--check` compares. It types no digest: they come from four committed records
   of NERSC steps. The sizes and times of the 701 weight files are those of the universes' preflight of 2026-12-21, which hashed each file in place. If a file has changed since, LL5D refuses.
 - **The input manifest lists the three input folders whole,** because the first job of a main folder compares each with it file by file: 702 files in `bank_v2`, 34 in `bank_detector_v2`, 10 in the
@@ -47,9 +47,10 @@ NERSC plan. The form is `bash connect139.sh <sha of connect139.sh> <window token
 3. The copy step, once: `bash connect_stage139.sh <sha of connect_stage139.sh> <window token> stage`. Version 2's two files are PRELIMINARY and not in this repository: the launcher adds them to its private
    snapshot, checks their sha256 first, and deletes the snapshot. On scratch each is read back and compared. The two tune ratio files, which Amendment 1 needs at home, come back in the same connection and are
    compared there. They stay out of git, in `ratios/` of the launcher's output folder.
-   Then the input check and one gate per tune: *connect* `login step <M> vicheck`, then `login step <M> gate-g18 <calibration.json>:<sha>:<npz sha>`, and `gate-ar23`. **A failed gate is a STOP.**
+   Then the input check, which may also run before the copy, and one gate per tune: *connect* `login step <M> vicheck`, then `login step <M> gate-g18 <calibration.json>:<sha>:<npz sha>`, and `gate-ar23`. **A failed gate is a STOP.**
    Each gate has a CPU node to itself: at 135 it took 11 hours on one core with 285 GB. For these steps the login script refuses only a job of the same name, so both gates can
    wait and run at once, on two nodes. Every other mode refuses while any job of this test is queued or running. The CPU steps are charged to m5425. A gate's record lists `removed: [GEANT_Neutron, GEANT_Proton]`, a fixed line of `ll5d.py`; this test removes nothing.
+   A gate's record gives offsets per cell in units of version 2's errors. This repository is public, so its fetch is committed only once version 2 is on main, or on the director's line.
 4. The two gates' sealed clip files go into `world139.json` and the manifest, at the `clip_prep.sha256` of the two gate records. The pull request that does this also commits the two gate
    records, and a test that compares the digests, because no program does so before the 1,060 unfolds. The readout compares them again at the end. Then `table139.py` gives the table's sha256.
 5. Debug run, no unfolding: *connect* `login debug <M> <table sha>`. It takes the pilot's ten members up to the estimator's first step.
