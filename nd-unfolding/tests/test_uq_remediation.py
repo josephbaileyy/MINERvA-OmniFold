@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 133}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 134}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
@@ -3808,7 +3808,9 @@ class SubstitutionFenceS1(unittest.TestCase):
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 131 -> 132.
         # 340 -> 341 on 2026-12-22: the missed-event transfer test (declaration 1fc9f2c6) added missed_event/sbatch_met.sh, reviewed and OUT-OF-SCOPE
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 132 -> 133.
-        self.assertEqual(len(neither), 341,
+        # 341 -> 342 on 2026-12-23: the joint generator tests at 139.57 MeV (JOINT-139) added joint139/job139.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 133 -> 134.
+        self.assertEqual(len(neither), 342,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "

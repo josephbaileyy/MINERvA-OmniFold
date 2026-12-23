@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The form check of the joint tests: is every simulated experiment of a batch there, once, and made as declared?
 
-``check(files, form)`` returns nothing or stops. It looks at each product's record and at whether its numbers are finite. It computes no statistic and
+``check(files, form)`` returns nothing or stops. It looks at each product's record and at whether every number in it is finite, in the arrays and in the
+record. It computes no statistic and
 prints no value of a result. ``form`` holds:
 
 * ``seed_base`` and ``count``: the products must be exactly the seeds seed_base to seed_base + count - 1, each once, each in a file named for its seed;
@@ -33,12 +34,22 @@ def at(record: dict, path: str):
     return record
 
 
+def all_finite(x) -> bool:
+    if isinstance(x, dict):
+        return all(map(all_finite, x.values()))
+    if isinstance(x, list):
+        return all(map(all_finite, x))
+    return not isinstance(x, float) or math.isfinite(x)
+
+
 def draw_problem(d, want) -> str | None:
     if want is None:
         return None if d is None else "a nuisance draw where none is declared"
     if not isinstance(d, dict):
         return "no nuisance draw"
-    got = {k: sorted(d.get(k) or {}) for k in ("model", "detector", "lateral_z")}
+    if not all(isinstance(d.get(k), dict) for k in ("model", "detector", "lateral_z")):
+        return "no nuisance draw"
+    got = {k: sorted(d[k]) for k in ("model", "detector", "lateral_z")}
     if got != {"model": sorted(want["model"]), "detector": sorted(want["detector"]), "lateral_z": sorted(want["lateral"])}:
         return "other nuisance bands than declared"
     z = [*d["lateral_z"].values(), d.get("normalization_z")]
@@ -51,19 +62,25 @@ def problem(path, form: dict, size: int) -> tuple[int | None, str | None]:
     """(the product's seed, what is wrong with it or None)"""
     try:
         with open(path, "rb") as fh, np.load(fh, allow_pickle=False) as z:
-            x, m = np.asarray(z["xsec_flat"], float), json.loads(str(z["meta"]))
+            arrays, m = {k: z[k] for k in z.files if k != "meta"}, json.loads(str(z["meta"]))
+            x = arrays["xsec_flat"]
     except Exception as e:  # a truncated or foreign file
         return None, f"unreadable ({type(e).__name__})"
+    if not isinstance(m, dict):
+        return None, "its record is not a table"
     seed = m.get("pseudo_seed")
     named = re.search(r"_s(\d+)\.npz$", Path(path).name)
     if type(seed) is not int or named is None or int(named.group(1)) != seed:
         return None, "its name and its recorded seed differ"
-    if x.shape != (size,) or not np.all(np.isfinite(x)):
+    if x.shape != (size,) or any(a.dtype.kind not in "fiub" or not np.all(np.isfinite(a)) for a in arrays.values()):
         return seed, "a number that is not finite, or another size"
+    if not all_finite(m):
+        return seed, "a number in its record that is not finite"
     for key, want in form["equal"].items():
         if at(m, key) is MISSING or at(m, key) != want:
             return seed, f"{key} is not the declared one"
-    if {**m.get("code_sha256", {}), **(at(m, "joint139.code_sha256") if at(m, "joint139.code_sha256") is not MISSING else {})} != form["code_sha256"]:
+    tables = [t for t in (at(m, "code_sha256"), at(m, "joint139.code_sha256")) if t is not MISSING]
+    if not all(isinstance(t, dict) for t in tables) or any(t.get(k, v) != v for t in tables for k, v in form["code_sha256"].items()) or {k for t in tables for k in t} != set(form["code_sha256"]):
         return seed, "made by other code"
     return seed, draw_problem(m.get("nuisance_draw"), form["nuisance"])
 

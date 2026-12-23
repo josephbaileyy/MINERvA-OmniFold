@@ -36,6 +36,15 @@ def finite(x, what: str) -> np.ndarray:
     return x
 
 
+def positive_definite(W: np.ndarray, what: str = "metric") -> None:
+    """Stop unless W is finite, symmetric and positive definite. Cholesky alone reads one triangle, so it would pass a W that isn't symmetric."""
+    finite(W, what)
+    d = np.sqrt(np.abs(np.diag(W)))
+    if np.any(np.abs(W - W.T) > 1e-9 * np.outer(d, d)):
+        raise np.linalg.LinAlgError(f"{what}: not symmetric")
+    np.linalg.cholesky(W)
+
+
 def stat_total(f: np.ndarray, mu: np.ndarray, Vinv: np.ndarray) -> float:
     r = np.asarray(f, float) - np.asarray(mu, float)
     return float(r @ Vinv @ r)
@@ -50,6 +59,7 @@ def shape_parts(f: np.ndarray, V: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def stat_shape(f: np.ndarray, mu: np.ndarray, V: np.ndarray, drop: int = -1) -> float:
+    finite([np.sum(f), np.sum(mu)], "sums over the cells")  # an infinite sum would turn finite numbers into zeros
     p, Vs = shape_parts(f, V)
     q = np.asarray(mu, float) / np.asarray(mu, float).sum()
     keep = np.ones(p.size, bool)

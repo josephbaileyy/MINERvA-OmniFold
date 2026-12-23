@@ -33,7 +33,8 @@ seeds, each once, the frozen hypothesis, inputs, settings and code, and finite n
 it. A number that is not finite, or a metric that is not positive definite, stops the evaluation.
 
 Versions (JOINT-139, section 3): a design with ``versions`` {"c": [...], "k": [...]} judges every null at each c S + k F d1, with S and d1 read from
-frozen files and F the null's factor. The report at ``factor_report`` puts that number in place of F at every point, where F is smaller, and judges
+frozen files and F the null's factor. ``joint139/design139.py`` first compares such a design with the declaration, and the files that it names with their
+sha256. The report at ``factor_report`` puts that number in place of F at every point, where F is smaller, and judges
 those versions alone. Such a design also names the test cells' file (``cells``). A null with ``no_claim`` (its r is 1 or more) has no experiments and
 one without a batch is "not tested"; both stay in the family with p = 1. Power is given only if all declared experiments exist and the null reached
 its minimum. Without these keys everything is as in amendments 7 and 8.
@@ -149,9 +150,9 @@ def product_files(pattern: str) -> list[str]:
     return sorted(p for p in glob.glob(pattern) if ".partial" not in Path(p).name)
 
 
-def form_check(design: dict, own: dict | None, files: list[str], size: int, what: str) -> None:
+def form_check(design: dict, own: dict | None, files: list[str], size: int, what: str, whole: bool = True) -> None:
     """``product_form`` holds what every ensemble shares ("equal", "code_sha256", "nuisance"); ``own`` (the ensemble's "form") its seed_base and its
-    further "equal" values."""
+    further "equal" values. ``whole=False``: some are missing, and only those that exist are looked at."""
     common = design.get("product_form")
     if common is None:
         if any("joint139" in meta(p) for p in files):
@@ -159,8 +160,13 @@ def form_check(design: dict, own: dict | None, files: list[str], size: int, what
         return
     if not own or set(own) != {"seed_base", "equal"} or "hypothesis.sha256" not in own["equal"] or set(common["equal"]) & set(own["equal"]):
         raise SystemExit(f"{what}: no complete form declaration")
-    s5p_form.check(files, {"seed_base": own["seed_base"], "count": len(files), "equal": {**common["equal"], **own["equal"]},
-                           "code_sha256": common["code_sha256"], "nuisance": common["nuisance"]}, size)
+    form = {"seed_base": own["seed_base"], "count": len(files), "equal": {**common["equal"], **own["equal"]}, "code_sha256": common["code_sha256"], "nuisance": common["nuisance"]}
+    if whole:
+        s5p_form.check(files, form, size)
+    for p in [] if whole else files:
+        why = s5p_form.problem(p, form, size)[1]
+        if why:
+            raise SystemExit(f"{what}: {Path(p).name}: {why}")
 
 
 def ensemble(model: Model, files: list[str]) -> tuple[np.ndarray, np.ndarray]:
@@ -177,7 +183,7 @@ def statistics(F: np.ndarray, mu: np.ndarray, var_mu: np.ndarray, V: np.ndarray,
     ``seeds`` the position i stands in (tests)."""
     W = V[np.ix_(dom, dom)] + np.diag(var_mu[dom])
     si.finite(F, "cell integrals"), si.finite(mu, "prediction"), si.finite(W, "metric")
-    np.linalg.cholesky(W)  # refuses a metric that is not positive definite
+    si.positive_definite(W)
     Winv = np.linalg.inv(W)
     tt, ts = [], []
     keys = seeds if seeds is not None else np.arange(len(F))
@@ -209,6 +215,13 @@ def load_shift(spec: dict | None, n: int) -> tuple[np.ndarray | None, np.ndarray
     if D.size != n:
         raise SystemExit(f"{spec['path']}: {D.size} cells, {n} expected")
     return D, (np.asarray(z["d_pairs"], float) if "d_pairs" in z.files else None)
+
+
+def rules139():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "joint139"))
+    import design139
+    return design139
 
 
 def supported_cells(design: dict) -> list[int]:
@@ -252,7 +265,8 @@ def version_shifts(design: dict, key: str, n: int, dom: np.ndarray) -> tuple[lis
         raise SystemExit("the versions need the unshifted one, and each once")
     at = lambda f: [(f"c{c:g} k{k:g}", c * S + k * f * d1) for c, k in points]  # noqa: E731
     replace = d1.any() and F < design["factor_report"]
-    return at(F), (at(float(design["factor_report"])) if replace else []), {"factor": F or None, "report": "replaced" if replace else ("judged at F" if F else "no factor")}
+    report = "replaced" if replace else "no factor" if not F else "judged at F" if F >= design["factor_report"] else "the same as the claim, because the fine-bin step is zero"
+    return at(F), (at(float(design["factor_report"])) if replace else []), {"factor": F or None, "report": report}
 
 
 def shift_vector(spec: dict, D: np.ndarray, d_pairs: np.ndarray | None, F: np.ndarray, mu: np.ndarray,
@@ -323,7 +337,7 @@ def test_null(model: Model, design: dict, key: str, V: np.ndarray, names: list, 
         v = {"total": si.mc_pvalue(tt_o[0], tt_n), "shape": si.mc_pvalue(ts_o[0], ts_n),
              "null_T_total_median": float(np.median(tt_n)), "null_T_shape_median": float(np.median(ts_n)),
              "null_T_total_sd": float(np.std(tt_n)), "null_T_shape_sd": float(np.std(ts_n))}
-        if len(nulls) > 1:
+        if len(nulls) > 1 if grid else name != "0.0":
             v["implied_size_of_unshifted_test"] = {"total": si.power(tt_n, base[0], 0.05), "shape": si.power(ts_n, base[1], 0.05)}
             v["median_shift_in_null_sd"] = {s: float((np.median(x) - np.median(b)) / max(np.std(b), 1e-300))
                                             for s, x, b in (("total", tt_n, base[0]), ("shape", ts_n, base[1]))}
@@ -358,8 +372,8 @@ def check_v(design: dict, v_path) -> None:
         raise SystemExit(f"{v_path}: sha256 differs from the design's frozen V")
 
 
-def calibration_count(spec: dict) -> int:
-    """A fixed count, or the final B of a sequential calibration (the controller's last status file)."""
+def calibration_count(spec: dict, want: dict | None = None) -> int:
+    """A fixed count, or the final B of a sequential calibration (the controller's last status file). ``want``: what that file must say about itself."""
     n = spec["calibration_n"]
     if isinstance(n, int):
         return n
@@ -368,7 +382,17 @@ def calibration_count(spec: dict) -> int:
     st = json.loads(Path(n["sequential_status"]).read_text())
     if not st.get("stop"):
         raise SystemExit(f"{n['sequential_status']}: the sequential calibration has not stopped")
+    if any(st.get(k) != v for k, v in (want or {}).items()):
+        raise SystemExit(f"{n['sequential_status']}: written for another generator, design or V")
     return int(st["B"])
+
+
+def stopped(spec: dict, later: bool) -> dict:
+    """JOINT-139, section 7: the number of experiments at the stop and the reason."""
+    if not later:
+        return {}
+    st = json.loads(Path(spec["calibration_n"]["sequential_status"]).read_text())
+    return {"stop": {k: st.get(k) for k in ("B", "reason", "forced")}}
 
 
 def main(argv=None) -> int:
@@ -385,6 +409,10 @@ def main(argv=None) -> int:
     if a.out.exists():
         raise SystemExit(f"refusing to overwrite {a.out}")
     design = json.loads(a.design.read_text())
+    if a.cmd == "build-v" and "product_form" in design:
+        rules139().check_pilot(design)
+    elif a.cmd == "evaluate" and "versions" in design:
+        rules139().check(design)
     U, names, pz_index = j_matrix({}, supported_cells(design))
     model = Model(design, U)
     if a.cmd == "build-v":
@@ -406,6 +434,7 @@ def main(argv=None) -> int:
     if coefs[0] != 0.0:
         raise SystemExit("the first shift coefficient must be 0 (the unshifted test)")
     pvals, claims, robust, null_sets = {}, {}, {}, {}
+    later = "versions" in design
     for key, spec in design["nulls"].items():
         files = product_files(spec["calibration_glob"])
         if spec.get("no_claim"):  # r is 1 or more: not calibrated, in the family with p = 1
@@ -416,24 +445,24 @@ def main(argv=None) -> int:
                 pvals[f"{key}:{s}"] = 1.0
                 claims[f"{key}:{s}"] = robust[f"{key}:{s}"] = {"p": 1.0, "k": 0, "B": 0, "state": "no claim"}
             continue
-        want = calibration_count(spec)
+        want = calibration_count(spec, {"null": key, "design_sha256": res["design_sha256"], "v_sha256": res["v_sha256"]} if later else None)
         if len(files) != want:
             raise SystemExit(f"{key}: {len(files)} calibration products, {want} declared")
         if want == 0:  # a null stopped by the budget before its first batch: no test, no claim (it stays in the family)
-            res["tests"][key] = {"not_calibrated": "B = 0 at the stop"}
+            res["tests"][key] = {"not_calibrated": "B = 0 at the stop", **stopped(spec, later)}
             for s in ("total", "shape"):
                 pvals[f"{key}:{s}"] = 1.0
                 claims[f"{key}:{s}"] = robust[f"{key}:{s}"] = {"p": 1.0, "k": 0, "B": 0, **({"state": "not tested"} if "versions" in design else {})}
             continue
         entry = test_null(model, design, key, V, names, pz_index, files, coefs)
         null_sets[key] = entry.pop("_nulls")
-        res["tests"][key] = entry
+        res["tests"][key] = entry | stopped(spec, later)
         for s in ("total", "shape"):
             pvals[f"{key}:{s}"] = entry[s]["p"]
             claims[f"{key}:{s}"] = {"p": entry[s]["p"], "k": entry[s]["k"], "B": entry[s]["B"]}
             robust[f"{key}:{s}"] = {"p": entry[s + "_robust"]["p"], "k": entry[s + "_robust"]["k"], "B": entry[s + "_robust"]["B"]}
-    res["holm_point"] = si.holm(pvals, design["alpha_family"])
-    later = "versions" in design
+    if not later:  # it rejects on the point estimate; JOINT-139 has one rule for a rejection, the interval's
+        res["holm_point"] = si.holm(pvals, design["alpha_family"])
     res["decisions"] = si.holm_determined(claims, design["alpha_family"], name_unreached=later)
     res["decisions_robust_kappa"] = si.holm_determined(robust, design["alpha_family"], name_unreached=later)
     res["robust_to_the_sub_fine_residual"] = {k: res["decisions"][k]["decision"] == res["decisions_robust_kappa"][k]["decision"]
@@ -447,12 +476,14 @@ def main(argv=None) -> int:
         dom = np.ones(len(names), bool) if nspec.get("domain") != "pz_lt_6" else (pz_index <= 1)
         files = product_files(spec["glob"])
         if nk not in null_sets:
+            form_check(design, spec.get("form"), files, U.shape[1], f"power {key}", whole=False)
             res["power"][key] = {"n": len(files), "null": nk, "not_evaluated": "its null was not calibrated"}
             continue
         incomplete = "n" in spec and len(files) != int(spec["n"])
         if "versions" in design:
             reached = res["tests"][nk]["total"]["B"]
             if "n" not in spec or incomplete or reached < nspec["calibration_n"]["min"]:
+                form_check(design, spec.get("form"), files, U.shape[1], f"power {key}", whole=False)
                 res["power"][key] = {"n": len(files), "null": nk, "not_evaluated": "not all of its experiments exist, or its null stopped before its minimum"}
                 continue
         if incomplete and len(files) < 20:  # recorded, never aborting the joint result (confirmation review F3)
@@ -466,9 +497,8 @@ def main(argv=None) -> int:
             k = 0 if s == "total" else 1
             nn = [x[k] for x in null_sets[nk]]
             p_claim = np.max([pvals_against(t_alt, x) for x in nn], axis=0)
-            out[s] = {str(al): {"unshifted": si.power(t_alt, nn[0], al),
-                                "claim_rule": {"power": float(np.mean(p_claim <= al)), "n": int(p_claim.size)},
-                                "claim_rule_determined": si.power_determined(t_alt, nn, al)} for al in levels}
+            point = lambda al: {} if later else {"unshifted": si.power(t_alt, nn[0], al), "claim_rule": {"power": float(np.mean(p_claim <= al)), "n": int(p_claim.size)}}  # noqa: B023,E731
+            out[s] = {str(al): {**point(al), "claim_rule_determined": si.power_determined(t_alt, nn, al)} for al in levels}
         res["power"][key] = out
     res["lateral_symmetry"] = model.symmetry(design)
     a.out.write_text(json.dumps(res, indent=1) + "\n")

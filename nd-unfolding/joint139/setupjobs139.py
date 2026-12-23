@@ -22,12 +22,14 @@ setup.json is written by runfile139.py.
 
 No job reads the data events for a comparison with a generator. A job that fails is not repeated by this program: it needs its own GO.
 
+Before its first step each job asks ``gate``: is it the job of this name in jobs.tsv; is every input still the one that the first job read; are the
+charges, running jobs included, under LIMIT; is none of its products there yet. If not, it starts nothing. Running jobs finish.
+
 MEASURES: nothing by itself. CANNOT AUTHORIZE: a submission.
 """
 from __future__ import annotations
 
 import argparse
-import concurrent.futures
 import json
 import os
 import re
@@ -101,22 +103,53 @@ class Setup:
         return out
 
 
+def listed(setup: Setup) -> dict:
+    """{name: job id} from jobs.tsv, which must be the declared list, each job with its own number."""
+    rows = [ln.split("\t") for ln in (setup.root / "jobs.tsv").read_text().splitlines()]
+    if [r[0] for r in rows] != list(setup.slots()) or len({r[1] for r in rows}) != len(rows):
+        raise SystemExit("STOP jobs.tsv is not the declared list")
+    return dict(rows)
+
+
+def charged(setup: Setup, rows: dict) -> float:
+    return sum(r["elapsed"] / 3600 * r["nodes"] * setup.c["queue_factor"][r["qos"]] for r in rows.values() if r["elapsed"])
+
+
+def gate(setup: Setup, name: str) -> str:
+    """Why this job may start nothing, or ''."""
+    ids = listed(setup)
+    if ids[name] != os.environ.get("SLURM_JOB_ID"):
+        return f"{name} is job {ids[name]} in the list, not this one"
+    there = [f for steps in setup.slots()[name][1] for s in steps for f in s["products"] if os.path.lexists(setup.root / f)]
+    if there:
+        return f"{len(there)} products are there already: {', '.join(there[:3])}"
+    if name != "start":
+        seen = {p: r["seen"] for p, r in json.loads((setup.root / "start.json").read_text()).items()}
+        bad = rounds.changed_files(setup.c["pinned"], seen)
+        if bad:
+            return f"{len(bad)} inputs are not the frozen ones: {', '.join(bad[:5])}"
+    rows = rounds.Slurm().jobs(list(ids.values()))
+    if set(rows) != set(ids.values()):
+        return "Slurm's records don't have every job"
+    spent = charged(setup, rows)
+    return f"{spent:.3f} node-hours are charged, the limit is {LIMIT}" if spent >= LIMIT else ""
+
+
 def start(setup: Setup) -> int:
-    """Every pinned file has its sha256, and the folders of universes hold no other array (the experiments take what is there); then start.json with each file's sha256 and size."""
+    """Every pinned file has its sha256, and the folders of universes hold no other array (the experiments take what is there); then start.json with each file's sha256, size and times."""
     pinned = setup.c["pinned"]
     for folder in setup.c["folders"]:
         have, want = {str(p) for p in Path(folder).iterdir() if p.suffix in (".npy", ".npz")}, {p for p in pinned if str(Path(p).parent) == folder}
         if have != want:
             print(f"STOP {folder}: {len(have - want)} arrays that are not in the list, {len(want - have)} missing")
             return 5
-    with concurrent.futures.ThreadPoolExecutor(16) as pool:
-        got = dict(zip(pinned, pool.map(cells139.file_sha, pinned)))
-    bad = [p for p in pinned if got[p] != pinned[p]]
+    seen = {p: rounds.stat_of(p) for p in pinned if os.path.isfile(p)}         # before they are read
+    bad = rounds.changed_files(pinned, {})
     if bad:
         print(f"STOP {len(bad)} of {len(pinned)} inputs have another sha256: {', '.join(bad[:5])}")
         return 5
     with open(setup.root / "start.json", "x") as f:
-        json.dump({p: {"sha256": h, "bytes": Path(p).stat().st_size} for p, h in got.items()}, f, indent=1)
+        json.dump({p: {"sha256": pinned[p], "bytes": s[0], "seen": s} for p, s in seen.items()}, f, indent=1)
     print(f"OK {len(pinned)} inputs")
     return 0
 
@@ -127,6 +160,10 @@ def slot(setup: Setup, name: str) -> int:
     hosts = subprocess.run(["scontrol", "show", "hostnames", os.environ["SLURM_JOB_NODELIST"]], capture_output=True, text=True, check=True).stdout.split()
     if len(hosts) != len(nodes) or len(set(hosts)) != len(hosts):
         raise SystemExit(f"{name}: {len(hosts)} nodes, {len(nodes)} needed")
+    why = gate(setup, name)
+    if why:
+        print(f"STOP {name} starts nothing: {why}", flush=True)
+        return 5
     for p in {Path(setup.root / f).parent for steps in nodes for s in steps for f in s["products"]}:
         p.mkdir(parents=True, exist_ok=True)
     running = [subprocess.Popen(["srun", "--exact", "-N1", "-n1", "-w", h, f"-c{THREADS}", f"--mem={setup.c['step_memory_gb']}G", *s["command"]]) for h, steps in zip(hosts, nodes) for s in steps]
@@ -147,25 +184,30 @@ def submit(setup: Setup, script: Path) -> int:
     for g in want:
         for kind in rfiles139.KINDS:
             name = f"{kind}-{g}"
-            rfiles139.check(Path(setup.c["ratios_for_r"]) / f"{name}-for-r-139.json", Path(setup.ratio(name)), Path(setup.c["grids"]), need[g]["affected"])
+            rfiles139.check(Path(setup.c["ratios_for_r"]) / f"{name}-for-r-139.json", Path(setup.ratio(name)), Path(setup.c["grids"]), need[g]["affected"], Path(setup.c["cells"]))
+    rfiles139.same_lists(Path(setup.c["second_lists"]), Path(setup.c["ratios"]), Path(setup.c["cells"]))
+    there = [f for _, nodes in setup.slots().values() for steps in nodes for s in steps for f in s["products"] if os.path.lexists(setup.root / f)]
+    if there:
+        raise SystemExit(f"{len(there)} products are there already: {', '.join(there[:3])}")
     setup.root.mkdir(parents=True, exist_ok=True)
     (setup.root / "logs").mkdir(exist_ok=True)
-    q, ids, want = setup.c["queue"], {}, {}
+    q, ids, want, mine = setup.c["queue"], {}, {}, cells139.file_sha(setup.path)    # each job compares the setup file with it before it reads anything
     with open(setup.root / "jobs.tsv", "x") as f:
         for name, (needs, nodes) in setup.slots().items():
             limit = q["short" if name in ("start", "flux") else "limit"]
             cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139s-{name}", f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", limit,
                    "-o", str(setup.root / "logs" / "%x-%j.out")]
             cmd += [f"--dependency=afterok:{ids[needs]}", "--kill-on-invalid-dep=yes"] if needs else ["--hold"]
-            p = subprocess.run(cmd + [str(script), name, str(setup.path.resolve())], capture_output=True, text=True)
+            p = subprocess.run(cmd + [str(script), name, str(setup.path.resolve()), mine], capture_output=True, text=True)
             job = p.stdout.strip().split(";")[0]
-            if p.returncode or not job.isdigit():
+            if p.returncode or not job.isdigit() or job in want:
                 print(f"STOP at {name}, {len(ids)} jobs submitted and all of them wait for a job on hold: {p.stderr.strip()[:300]}")
                 return 6
-            ids[name], want[job] = job, (f"j139s-{name}", len(nodes), limit, not needs)
+            ids[name], want[job] = job, (f"j139s-{name}", len(nodes), limit, {("afterok", ids[needs])} if needs else set())
             f.write(f"{name}\t{job}\n")
             f.flush()
             os.fsync(f.fileno())
+    listed(setup)
     wrong = rounds.read_back(want, q)
     if wrong:
         print(f"STOP: {len(ids)} jobs submitted and all of them wait for a job on hold: {wrong}")
@@ -184,17 +226,16 @@ def gigabytes(text: str) -> float:
 
 
 def report(setup: Setup) -> int:
-    ids = dict(ln.split("\t") for ln in (setup.root / "jobs.tsv").read_text().splitlines())
-    slurm = rounds.Slurm()
+    ids, slurm = listed(setup), rounds.Slurm()
     rows = slurm.jobs(list(ids.values()))
-    charge = sum(r["elapsed"] / 3600 * r["nodes"] * setup.c["queue_factor"][r["qos"]] for r in rows.values() if r["elapsed"])
+    charge = charged(setup, rows)
     peak = {}
     for name, job in ids.items():
         got = [gigabytes(m) for j, m in slurm._rows("-j", job, "-o", "JobIDRaw,MaxRSS") if re.fullmatch(r"\d+\.\d+", j)]
         peak[name.split("-")[0]] = max([peak.get(name.split("-")[0], 0.0), *got])
         gone = [f for steps in setup.slots()[name][1] for s in steps for f in s["products"] if not (setup.root / f).exists()]
         print(f"{name}\t{job}\t{rows[job]['state']}\t{rows[job]['elapsed'] * rows[job]['nodes'] / 3600:.3f} node-hours\t{len(gone)} products missing")
-    print(f"charged {charge:.3f} of {LIMIT} node-hours")
+    print(f"charged {charge:.3f} of {LIMIT} node-hours; {max(charge - LIMIT, 0):.3f} above the limit")
     print("peak memory of a step, GB: " + ", ".join(f"{k} {v:.1f}" for k, v in peak.items()))
     print(f"eight steps with a 25% margin need {STEPS * SPARE * peak['pilot']:.0f} of {NODE_GB} GB")
     return 0

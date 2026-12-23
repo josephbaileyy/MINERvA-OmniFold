@@ -159,6 +159,14 @@ class Flux(X.Run):
             rc, text = self.go(f"g{k}.json")
             self.assertEqual((rc, text[:4]), (3, "STOP"))
 
+    def test_exactly_one_percent_off_passes(self):
+        n = [1000.0] * len(self.doc["per_cell"]["truth"])
+        self.cells.write_text(json.dumps(self.doc | {"per_cell": {"expected_reco_signal": n, "truth": n}}))
+        central, w = np.full((2, len(self.sup)), 1000.0), np.eye(100)[0]
+        for k, (mean, rc) in enumerate(((1010.0, 0), (990.0, 0), (np.nextafter(1010, 2000), 3), (np.nextafter(990, 0), 3))):
+            with mock.patch.object(N, "flux_weights", return_value=w), mock.patch.object(T, "flux_counts", return_value=(central, np.full((100, *central.shape), mean))):
+                self.assertEqual(self.go(f"e{k}.json")[0], rc, mean)
+
     def test_one_cell_is_enough_to_stop(self):
         e = [np.asarray(T.cells139.J_EDGES[a], float) for a in T.cells139.AXES]
         one = T.s5c_partition.cell_index(self.sim["MCgen"], e) == self.sup[7]
@@ -203,7 +211,9 @@ class Shifts(J.Grids):
     def setUp(self):
         super().setUp()
         self.prepare()
-        allowed = mock.patch.object(T, "R_ALLOWED", "director, 2026-12-31T00:00Z (made up)")
+        self.line = "GO-JOINT139-R 2026-12-31T00:00Z made up"
+        (self.d / "line.txt").write_text(f"x\n{self.line}\n")
+        allowed = mock.patch.object(T, "R_ALLOWED", (str(self.d / "line.txt"), J.sha(self.d / "line.txt"), self.line))
         allowed.start()
         self.addCleanup(allowed.stop)
         self.sup = json.loads(self.cells.read_text())["supported_cells"]
@@ -244,6 +254,7 @@ class Shifts(J.Grids):
         seed = 2170000 + 100 * T.GENERATORS.index(self.G) + j
         m = {"schema": "s5p-null-experiment/1", "hypothesis": {"sha256": J.sha(self.ratiofile["F"])}, "alternative": None, "config": "R", "iters": 5, "capacity": None,
              "development": {"expectation": True, "mc_fraction": size}, "input_npz_sha256": R.EVENTS_SHA, "bkg_dump_sha256": "b" * 64, "nuisance_draw": None, "pseudo_seed": seed,
+             "split_key": T.s5c_pseudo.split_key_for(seed), "estimator_params": {"seed": 42},
              "code_sha256": {"s5p_nullexp.py": J.sha(T.ND / "s5p_nullexp.py")}, "joint139": {"eavail_definition": R.MASS, "code_sha256": self.table}} | change
         np.savez(self.d / size / f"p_s{seed}.npz", xsec_flat=self.flat(f), meta=json.dumps(m))
 
@@ -291,14 +302,26 @@ class Shifts(J.Grids):
         self.assertAlmostEqual(res["factor"], max(2, res["r"] / (1 - res["r"])), places=12)
         self.assertEqual((res["outcome"], res["test_cells"]), ("a factor", self.n))
 
+    def test_the_printed_line_has_the_sizes_behind_r(self):
+        res = {"d1_size_W_for_r": 1.25, "d2_size_W_for_r": 2.5, "r": 0.5}
+        args = [x for k in ("--cells", "--v", "--grids", "--ratios", "--half", "--quarter", "--out-dir", "--fits") for x in (k, str(self.d))]
+        with mock.patch.object(T, "shifts", return_value=res):
+            rc, text = quiet(T.main, ["shifts", self.G, *args, "--v-sha256", "0" * 64, "--expect-bkg-sha256", "b" * 64])
+        said = json.loads(text)
+        self.assertEqual((rc, {k: said[k] for k in res}), (0, res))
+
     def test_no_r_before_the_director_allows_it(self):
-        for n, bad in enumerate((None, "", "yes", "director")):
+        name, digest, line = T.R_ALLOWED
+        other = self.d / "other.txt"
+        other.write_text("GO-JOINT139-R\n")
+        for n, bad in enumerate((None, "", "yes", "draft 2026-12-23T00:00Z", (name, digest), (name, "0" * 64, line), (str(self.d / "none"), digest, line), (name, digest, "x"),
+                                 (name, digest, line + " more"), (str(other), J.sha(other), "GO-JOINT139-R"))):
             with mock.patch.object(T, "R_ALLOWED", bad), mock.patch.object(T, "fit", side_effect=AssertionError("a fit was opened")), \
                     mock.patch.object(T, "factor", side_effect=AssertionError("r was computed")), self.assertRaisesRegex(T.Stop, "before the director allows it"):
                 self.go(f"no{n}")
             self.assertEqual(list((self.d / f"no{n}").iterdir()), [])
         res = self.go()[0]
-        self.assertEqual((res["r_allowed"], res["one_value"]["count"], "not_used" in res), (T.R_ALLOWED, 0, False))
+        self.assertEqual((res["r_allowed"], res["one_value"]["count"], "not_used" in res), ({"path": name, "sha256": digest, "line": line}, 0, False))
 
     def test_the_evaluation_reads_the_file(self):
         res, z = self.go()
@@ -339,6 +362,7 @@ class Shifts(J.Grids):
                                    lambda: self.pair("quarter", 3, self.fh[3], hypothesis={"sha256": "0" * 64}), lambda: self.pair("half", 16, self.fh[3]),
                                    lambda: (self.d / "half" / "p_s2170305.npz").unlink(), lambda: self.pair("half", 3, self.fh[3], code_sha256={"s5p_nullexp.py": "0" * 64}),
                                    lambda: [self.pair("quarter", j, self.fh[j], code_sha256={}) for j in range(16)],
+                                   lambda: self.pair("quarter", 3, self.fh[3], split_key=1), lambda: self.pair("quarter", 3, self.fh[3], estimator_params={"seed": 43}),
                                    lambda: [self.pair(s, j, self.fh[j], code_sha256={"s5p_nullexp.py": "0" * 64}) for j in range(16) for s in ("half", "quarter")],
                                    lambda: self.steps(self.d1, self.d2, iters=4), lambda: self.steps(self.d1, self.d2 * np.nan), lambda: self.steps(self.d1, self.d2, estimator_seed=43),
                                    lambda: self.steps(self.d1, self.d2, bad=True), lambda: self.steps(self.d1, self.d2, only="M2", code_sha256={"s5e_trace.py": J.sha(T.ND / "s5e_trace.py")}))):
@@ -358,6 +382,10 @@ class Shifts(J.Grids):
         self.assertRaises(T.Stop, self.go)
         np.savez(self.v, V=-self.V - np.diag(self.var) * 2, names=np.array(self.names))
         self.assertRaises(np.linalg.LinAlgError, self.go)
+        one_sided = self.V.copy()                                                # its lower triangle, which Cholesky reads, is as before
+        one_sided[0, 1] *= -1
+        np.savez(self.v, V=one_sided, names=np.array(self.names))
+        self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric", self.go)
 
 
 class Affected(Shifts):
@@ -402,7 +430,7 @@ class Affected(Shifts):
             T.fit(self.d / f"fits-r/F-{self.G}-for-r.npz", f"F-{self.G}", J.sha(new["F"]), "b" * 64, True)
 
     test_the_numbers = test_the_evaluation_reads_the_file = test_the_factor = test_no_claim_when_the_last_step_is_not_smaller = None
-    test_a_negative_upper_end_gives_no_shift = test_other_products_are_refused = test_another_v_is_refused = test_no_r_before_the_director_allows_it = None
+    test_the_printed_line_has_the_sizes_behind_r = test_a_negative_upper_end_gives_no_shift = test_other_products_are_refused = test_another_v_is_refused = test_no_r_before_the_director_allows_it = None
 
 
 class TooMany(Affected):

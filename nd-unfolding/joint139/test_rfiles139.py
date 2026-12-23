@@ -142,20 +142,72 @@ class Changed(J.OneValue):
 
     def test_check_refuses_another_file(self):
         p, old, cells = self.make()[1], self.out / f"M2-{self.G}-139.json", B.affected(self.G, self.out, self.cells)["affected"]
-        self.assertEqual(B.check(p, old, self.grids, cells), J.sha(p))
-        self.assertRaisesRegex(R.Stop, "not made from", B.check, p, old, self.grids, cells[1:])
-        self.assertRaisesRegex(R.Stop, "not made from", B.check, p, self.out / f"F-{self.G}-139.json", self.grids, cells)
+        self.assertEqual(B.check(p, old, self.grids, cells, self.cells), J.sha(p))
+        self.assertRaisesRegex(R.Stop, "not made from", B.check, p, old, self.grids, cells[1:], self.cells)
+        self.assertRaisesRegex(R.Stop, "not made from", B.check, p, self.out / f"F-{self.G}-139.json", self.grids, cells, self.cells)
         body = json.loads(p.read_text())
         for key, bad in (("from_sha256", "0" * 64), ("rule", {"name": "x"})):
             p.write_text(json.dumps(body | {R.FOR_R: body[R.FOR_R] | {key: bad}}))
-            self.assertRaisesRegex(R.Stop, "not made from", B.check, p, old, self.grids, cells)
+            self.assertRaisesRegex(R.Stop, "not made from", B.check, p, old, self.grids, cells, self.cells)
         rho = T.load_fine_rho(R.read_ratio(old))
         for where in (0, int(np.flatnonzero(self.where == cells[0])[0])):       # one number outside the affected cells, or inside one
             x = B.changed_array(f"M2-{self.G}", self.grids, rho, cells)
             x[where] *= 1 + 1e-12
             np.savez(self.new / "rho.npz", rho=x)
             p.write_text(json.dumps(body | {"rho_npz_def139": {"path": "rho.npz", "sha256": J.sha(self.new / "rho.npz")}}))
-            self.assertRaisesRegex(R.Stop, "another value", B.check, p, old, self.grids, cells)
+            self.assertRaisesRegex(R.Stop, "another value", B.check, p, old, self.grids, cells, self.cells)
+
+    def test_check_reads_order_3s_grids_only(self):
+        p, old, cells = self.make()[1], self.out / f"M2-{self.G}-139.json", B.affected(self.G, self.out, self.cells)["affected"]
+        with mock.patch.object(B, "changed_array", side_effect=AssertionError("a value was worked out")):
+            for rel in (R.FULL[self.G], R.MNVTUNE):                              # the value to compare with comes from both
+                good = (self.grids / rel).read_bytes()
+                (self.grids / rel).write_bytes((self.grids / R.FULL["genie_cv"]).read_bytes())
+                self.assertRaisesRegex(R.Stop, "but order 3's receipt has", B.check, p, old, self.grids, cells, self.cells)
+                (self.grids / rel).write_bytes(good)
+        B.check(p, old, self.grids, cells, self.cells)
+
+    def test_check_measures_the_integral_itself(self):
+        """A value that the file and the recomputation share is still refused if the generator's integral isn't there."""
+        p, old, cells = self.make()[1], self.out / f"M2-{self.G}-139.json", B.affected(self.G, self.out, self.cells)["affected"]
+        real = B.changed_array
+        for by, stops in ((1e-8, True), (1e-11, False)):
+            with mock.patch.object(B, "changed_array", lambda *a: real(*a) * (1 + by)):
+                np.savez(self.new / "rho.npz", rho=B.changed_array(f"M2-{self.G}", self.grids, T.load_fine_rho(R.read_ratio(old)), cells))
+                body = json.loads(p.read_text())
+                p.write_text(json.dumps(body | {"rho_npz_def139": {"path": "rho.npz", "sha256": J.sha(self.new / "rho.npz")}}))
+                if stops:
+                    self.assertRaisesRegex(R.Stop, "misses the generator's integral", B.check, p, old, self.grids, cells, self.cells)
+                else:
+                    B.check(p, old, self.grids, cells, self.cells)
+
+    def test_the_second_programs_lists(self):
+        for g in R.FULL:
+            for k in B.KINDS:
+                if not (self.out / f"{k}-{g}-139.json").exists():
+                    self.build(f"{k}-{g}")
+        names = [f"{k}-{g}" for g in R.FULL for k in B.KINDS]
+        ours = {n: R.read_ratio(self.out / f"{n}-139.json")["one_value_cells"] for n in names}
+        good = {"schema": B.SECOND, "cells_sha256": R.load_cells(self.cells)[1]["sha256"], "ratio_files": {n: J.sha(self.out / f"{n}-139.json") for n in names},
+                "files": {n: {"set_back": v["set_back"], "shared": v["none_resolved"], "set_back_one_bin": v["set_back_one_bin"]} for n, v in ours.items()},
+                "generators": {g: {k: B.affected(g, self.out, self.cells)[k] for k in ("affected", "no_claim")} for g in R.FULL}}
+        path = self.d / "second.json"
+
+        def compare(change=lambda d: None):
+            d = json.loads(json.dumps(good))
+            change(d)
+            path.write_text(json.dumps(d))
+            B.same_lists(path, self.out, self.cells)
+        compare()
+        self.assertTrue(ours["F-nuwro_cv"]["none_resolved"])
+        for change, text in ((lambda d: d["files"]["F-nuwro_cv"]["shared"].pop(), "another list none_resolved"), (lambda d: d["files"]["M4-nuwro_cv"]["set_back_one_bin"].append(1), "another list set_back_one_bin"),
+                             (lambda d: d["files"]["M2-genie_cv"]["set_back"].append(1), "M2-genie_cv: the second program has another list set_back"),
+                             (lambda d: d["ratio_files"].update({"F-genie_mec": "0" * 64}), "F-genie_mec: the second program read another file"), (lambda d: d["generators"]["nuwro_cv"].update(no_claim=True), "nuwro_cv: .* another decision"),
+                             (lambda d: d["generators"]["genie_cv"]["affected"].append(80), "genie_cv: .* other affected cells"), (lambda d: d.update(cells_sha256="0" * 64), "not the second program's lists"),
+                             (lambda d: d.update(schema="x"), "not the second program's lists"), (lambda d: d["files"].pop("F-genie_cv"), "not the second program's lists"),
+                             (lambda d: d["ratio_files"].pop("F-genie_cv"), "not the second program's lists")):
+            with self.assertRaisesRegex(R.Stop, text):
+                compare(change)
 
     def test_another_grid_is_refused(self):
         rel = R.FULL[self.G]

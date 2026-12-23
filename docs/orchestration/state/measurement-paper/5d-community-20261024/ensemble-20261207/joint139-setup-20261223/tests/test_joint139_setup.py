@@ -67,7 +67,8 @@ class Remote(unittest.TestCase):
             x.mkdir()
         # sbatch numbers the jobs from 701; squeue lists them as they were given, or as SQ says before any was submitted
         listed = r'''i=701; while read -r l; do n=$(sed 's/.* -J \([^ ]*\).*/\1/' <<< "$l"); N=$(sed 's/.* -N\([0-9]\).*/\1/' <<< "$l"); t=$(sed 's/.* -t \([^ ]*\).*/\1/' <<< "$l")
-r=Dependency; [[ $l == *--hold* ]] && r=JobHeldUser; echo "$i|$n|PENDING|${T_ACC:-m5425}|regular_1|$N|$t|$r"; i=$((i + 1)); done < <(grep ^sbatch "$T/calls")'''
+r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)"; [[ $l == *--hold* ]] && r=JobHeldUser e='(null)'
+[ "${T_DEP:-0}" != "$i" ] || e='afterok:699(unfulfilled)'; echo "$i|$n|PENDING|${T_ACC:-m5425}|regular_1|$N|$t|$r|$e"; i=$((i + 1)); done < <(grep ^sbatch "$T/calls")'''
         for n, b in {"squeue": f'case "$*" in *" -j "*) {listed}; exit 0 ;; esac; printf x >> "$T/sq"; [ "$(wc -c < "$T/sq")" -lt "${{SQ_FROM:-1}}" ] || printf "%s" "${{SQ:-}}"',
                      "sacct": 'case "$*" in *" -j "*) : ;; *) printf "%s" "${SA:-}" ;; esac', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                      "lfs": 'echo "      /pscratch 19283522952  21474836480 32212254720       - ${FILES:-9021743}  10000000 11000000       -"',
@@ -80,7 +81,8 @@ r=Dependency; [[ $l == *--hold* ]] && r=JobHeldUser; echo "$i|$n|PENDING|${T_ACC
             (self.root / f).write_text(f)
         with mock.patch.object(F, "pinned", lambda doc: {f"{self.root}/a.npz": "0" * 64, f"{F.PSCRATCH}/{F.BKG}": "1" * 64}), \
                 mock.patch.object(F.ratios139, "receipt_products", lambda: {r: "2" * 64 for f in F.ratios139.FILES.values() for r in f[1:3]}), \
-                mock.patch.object(F.rfiles139, "affected", lambda *a: {"affected": [], "no_claim": False}), mock.patch.object(F.subprocess, "run", self.git):
+                mock.patch.object(F.rfiles139, "affected", lambda *a: {"affected": [], "no_claim": False}), mock.patch.object(F.subprocess, "run", self.git), \
+                mock.patch.object(F.rfiles139, "same_lists"), mock.patch.object(F, "SECOND", "cells139.json"):  # a committed file in place of the second lists
             s = F.setup("@PW@/code", "@PW@/run")
         s["pinned"] = {f"{self.root}/a.npz": "0" * 64, f"{self.root}/b.npy": "1" * 64} | {p: h for p, h in s["pinned"].items() if p.startswith("@PW@")}
         self.setup = (json.dumps(s, indent=1) + "\n").encode()
@@ -123,7 +125,8 @@ r=Dependency; [[ $l == *--hold* ]] && r=JobHeldUser; echo "$i|$n|PENDING|${T_ACC
         pw, calls = self.pw(), self.calls()
         self.assertEqual((len(self.plan), len(calls), calls[-1]), (14, 15, "scontrol release 701"))
         self.assertIn(" -J j139s-start ", calls[0])
-        self.assertTrue(all(c.endswith(f"{pw}/code/nd-unfolding/joint139/job139.sh {n.split()[0]} {pw}/setup.json") for c, n in zip(calls, self.plan)), calls[1])
+        end = f"{pw}/setup.json {sha(pw / 'setup.json')}"
+        self.assertTrue(all(c.endswith(f"{pw}/code/nd-unfolding/joint139/job139.sh {n.split()[0]} {end}") for c, n in zip(calls, self.plan)), calls[1])
         s = json.loads((pw / "setup.json").read_text())
         self.assertEqual((s["repo"], s["root"], s["commit"]), (f"{pw}/code", f"{pw}/run", HEAD))
         self.assertNotIn("@PW@", (pw / "setup.json").read_text())
@@ -156,7 +159,7 @@ r=Dependency; [[ $l == *--hold* ]] && r=JobHeldUser; echo "$i|$n|PENDING|${T_ACC
 
     def test_a_broken_submission_is_cancelled(self):
         names = ",".join("j139s-" + n.split()[0] for n in self.plan)
-        for env in ({"SBFAIL": "1"}, {"SBFAIL": "5"}, {"SIG": "3"}, {"T_ACC": "m3246"}, {"REL": "1"}):
+        for env in ({"SBFAIL": "1"}, {"SBFAIL": "5"}, {"SIG": "3"}, {"T_ACC": "m3246"}, {"T_DEP": "703"}, {"REL": "1"}):
             r = self.submit(**env)
             self.assertEqual((r.returncode, self.calls()[-1], "SUBMITTED jobs" in r.stdout), (2, f"scancel -u josephrb -n {names}", False), (env, r.stdout[-600:]))
             self.clear()

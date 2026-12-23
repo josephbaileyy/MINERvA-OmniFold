@@ -28,7 +28,7 @@ class Jobs(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         d = self.d = Path(td.name)
-        (d / "s.json").write_text(json.dumps({"schema": P.SCHEMA, "root": str(d / "r"), "ratios": str(d / "ratios"), "cells": "cells.json", "for_r": ["genie_mec", "gibuu_cv"], "ratios_for_r": str(d / "rr"), "grids": "grids", "step_memory_gb": 56, "queue_factor": {"regular": 1.0},
+        (d / "s.json").write_text(json.dumps({"schema": P.SCHEMA, "second_lists": "second.json", "pinned": {}, "root": str(d / "r"), "ratios": str(d / "ratios"), "cells": "cells.json", "for_r": ["genie_mec", "gibuu_cv"], "ratios_for_r": str(d / "rr"), "grids": "grids", "step_memory_gb": 56, "queue_factor": {"regular": 1.0},
                                               "queue": {"account": "a", "qos": "regular", "limit": "8:00:00", "short": "2:00:00"}, "inputs": {k: k for k in ("npz", "bkg", "bkg_sha256", "bank", "detector_dir", "flux_weights")}}))
         self.s = P.Setup(d / "s.json")
         self.b = d / "bin"
@@ -80,8 +80,58 @@ class Jobs(unittest.TestCase):
                     first, last = map(int, c[c.index("--pseudo-seeds") + 1].split(":"))
                     self.assertEqual([int(re.search(r"_s(\d+)\.npz", f)[1]) for f in s["products"]], list(range(first, last + 1)))
 
+    def listed(self, hours=0.1, state="RUNNING", jobs=None):
+        """jobs.tsv, what the first job left, and Slurm's records for this list."""
+        ids = {n: str(701 + i) for i, n in enumerate(self.s.slots())} if jobs is None else jobs
+        self.s.root.mkdir(exist_ok=True)
+        (self.s.root / "jobs.tsv").write_text("".join(f"{n}\t{j}\n" for n, j in ids.items()))
+        (self.s.root / "start.json").write_text(json.dumps({p: {"sha256": h, "bytes": 0, "seen": P.rounds.stat_of(p)} for p, h in self.s.c["pinned"].items()}))
+        self.tool("sacct", f"for i in $(seq 701 715); do echo \"$i|{state}|{round(hours * 3600)}|1|regular\"; done\n")
+        return ids
+
+    def test_the_gate(self):
+        """What a job asks before its first step."""
+        one, two = self.d / "one.npy", self.d / "two.json"
+        one.write_bytes(b"abc"), two.write_text("{}")
+        self.s.c["pinned"] = {str(p): P.cells139.file_sha(p) for p in (one, two)}
+        ids = self.listed()
+        env = lambda n: mock.patch.dict(os.environ, {"SLURM_JOB_ID": n})  # noqa: E731
+        with env(ids["pilot-2"]):
+            self.assertEqual(P.gate(self.s, "pilot-2"), "")
+            self.assertIn("pilot-3 is job 705 in the list, not this one", P.gate(self.s, "pilot-3"))
+            for hours, over in ((2879 / 3600, False), (0.8, True)):                   # 15 jobs: just below 12 node-hours, and 12
+                self.listed(hours)
+                self.assertEqual("the limit is 12.0" in P.gate(self.s, "pilot-2"), over)
+            self.listed()
+            there = self.s.root / "pilot/pilot_s2150040.npz"
+            there.parent.mkdir(), there.touch()
+            self.assertIn("1 products are there already: pilot/pilot_s2150040.npz", P.gate(self.s, "pilot-2"))
+            there.unlink()
+            with mock.patch.object(P.rounds.cells139, "file_sha", wraps=P.cells139.file_sha) as read:
+                self.assertEqual(P.gate(self.s, "pilot-2"), "")
+            self.assertEqual([Path(c.args[0]).name for c in read.call_args_list], ["two.json"])          # an array that nobody touched is not read again
+            keep = os.stat(one)
+            one.write_bytes(b"abd")                                              # same size, and the time put back
+            os.utime(one, ns=(keep.st_atime_ns, keep.st_mtime_ns))
+            self.assertIn("1 inputs are not the frozen ones", P.gate(self.s, "pilot-2"))
+            one.write_bytes(b"abc")
+            self.assertEqual(P.gate(self.s, "pilot-2"), "")
+            for jobs in ({k: v for k, v in ids.items() if k != "pilot-5"}, ids | {"fits-2": ids["fits-1"]}):
+                self.listed(jobs=jobs)
+                self.assertRaisesRegex(SystemExit, "not the declared list", P.gate, self.s, "pilot-2")
+                self.assertRaisesRegex(SystemExit, "not the declared list", P.report, self.s)
+
+    def test_a_job_that_its_gate_stops_runs_no_step(self):
+        self.tool("scontrol", "echo n1\n")
+        self.listed()
+        with mock.patch.object(P, "gate", lambda *a: "a reason"), mock.patch.object(P, "subprocess", types.SimpleNamespace(run=subprocess.run, Popen=mock.Mock(side_effect=AssertionError))), \
+                mock.patch.dict(os.environ, {"SLURM_JOB_NODELIST": "n1"}):
+            self.assertEqual(self.say(P.slot, self.s, "pilot-2"), (5, "STOP pilot-2 starts nothing: a reason\n"))
+
     def test_a_job(self):
         self.tool("scontrol", "echo n1; echo n2\n")
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.object(P, "gate", lambda *a: "").start()
         made = []
 
         class Step:
@@ -129,7 +179,7 @@ class Jobs(unittest.TestCase):
         stops("0 arrays that are not in the list, 1 missing")
         (bank / "cv.npz").write_bytes(b"a")
         self.assertEqual(self.say(P.start, self.s), (0, "OK 3 inputs\n"))
-        self.assertEqual(json.loads(out.read_text()), {str(p): {"sha256": P.cells139.file_sha(p), "bytes": len(b)} for p, b in files.items()})
+        self.assertEqual(json.loads(out.read_text()), {str(p): {"sha256": P.cells139.file_sha(p), "bytes": len(b), "seen": P.rounds.stat_of(p)} for p, b in files.items()})
 
     def counts(self, **other):
         n = {"genie_cv": (0, False), "genie_mec": (3, False), "nuwro_cv": (40, True), "gibuu_cv": (1, False)} | other
@@ -140,16 +190,18 @@ class Jobs(unittest.TestCase):
         for other in ({"genie_mec": (0, False)}, {"genie_mec": (30, True)}, {"nuwro_cv": (2, False)}):
             with mock.patch.object(P.ratios139, "one_list"), mock.patch.object(P.rfiles139, "check"), self.counts(**other), self.assertRaisesRegex(SystemExit, "but the ratio files need it for"):
                 P.submit(self.s, Path("job.sh"))
-        with mock.patch.object(P.ratios139, "one_list"), self.counts(), mock.patch.object(P.rfiles139, "check", side_effect=P.ratios139.Stop("x")):
-            self.assertRaises(P.ratios139.Stop, P.submit, self.s, Path("job.sh"))
+        for what in ("check", "same_lists"):
+            other = {"check": "same_lists", "same_lists": "check"}[what]
+            with mock.patch.object(P.ratios139, "one_list"), self.counts(), mock.patch.object(P.rfiles139, other), mock.patch.object(P.rfiles139, what, side_effect=P.ratios139.Stop("x")):
+                self.assertRaises(P.ratios139.Stop, P.submit, self.s, Path("job.sh"))
         self.assertEqual((self.log.exists(), (self.d / "r").exists()), (False, False))
 
-    def submit(self, fail_at=0, change=""):
+    def submit(self, fail_at=0, change="", again=0):
         (self.b / "squeue").write_text(FAKE_SQUEUE.format(python=sys.executable, log=str(self.log), first=701, change=change))
         (self.b / "squeue").chmod(0o755)
-        self.tool("sbatch", f"echo \"sbatch $*\" >> {self.log}\nn=$(wc -l < {self.log})\n[ $n = {fail_at} ] && exit 1\necho $((700 + n))\n")
+        self.tool("sbatch", f"echo \"sbatch $*\" >> {self.log}\nn=$(wc -l < {self.log})\n[ $n = {fail_at} ] && exit 1\n[ $n = {again} ] && n=$((n - 1))\necho $((700 + n))\n")
         self.tool("scontrol", f"echo \"scontrol $*\" >> {self.log}\n")
-        with mock.patch.object(P.ratios139, "one_list") as self.asked, self.counts() as _, mock.patch.object(P.rfiles139, "check") as self.checked, mock.patch.object(P.rounds, "READ_BACK", (0,)):
+        with mock.patch.object(P.ratios139, "one_list") as self.asked, self.counts() as _, mock.patch.object(P.rfiles139, "check") as self.checked, mock.patch.object(P.rfiles139, "same_lists") as self.second, mock.patch.object(P.rounds, "READ_BACK", (0,)):
             return *self.say(P.submit, self.s, Path("job.sh")), self.log.read_text().splitlines()
 
     def test_the_submission(self):
@@ -167,13 +219,31 @@ class Jobs(unittest.TestCase):
         rr = [(c.args[0], c.args[1].name, c.args[3]) for c in self.checked.call_args_list]
         self.assertEqual(rr, [(self.d / "rr" / f"{k}-{g}-for-r-139.json", f"{k}-{g}-139.json", list(range(n))) for g, n in (("genie_mec", 3), ("gibuu_cv", 1)) for k in ("F", "M2", "M4")])
         self.assertEqual((sorted(paths), len(used), cells), (sorted(used), 13, Path("cells.json")))
-        with mock.patch.object(P.ratios139, "one_list"), self.counts(), mock.patch.object(P.rfiles139, "check"):
+        self.second.assert_called_once_with(Path("second.json"), self.d / "ratios", Path("cells.json"))
+        self.assertTrue(all(ln.endswith(f" {self.s.path.resolve()} {P.cells139.file_sha(self.s.path)}") for ln in log[:-1]))
+        quiet = lambda: (mock.patch.object(P.ratios139, "one_list"), self.counts(), mock.patch.object(P.rfiles139, "check"), mock.patch.object(P.rfiles139, "same_lists"))  # noqa: E731
+        a, b, c, d = quiet()
+        with a, b, c, d:
             self.assertRaises(FileExistsError, P.submit, self.s, Path("job.sh"))
+        (self.s.root / "jobs.tsv").unlink(), (self.s.root / "fits").mkdir(), (self.s.root / "fits/F-gibuu_cv.npz").touch()
+        a, b, c, d = quiet()
+        with a, b, c, d:
+            self.assertRaisesRegex(SystemExit, "1 products are there already: fits/F-gibuu_cv.npz", P.submit, self.s, Path("job.sh"))
+        self.assertFalse((self.s.root / "jobs.tsv").exists())
 
     def test_a_job_that_slurm_lists_otherwise_starts_nothing(self):
         rc, text, log = self.submit(change=".replace('|2|', '|1|')")                 # the pilot's first job has two nodes
         self.assertEqual((rc, len(log)), (6, 15))
         self.assertIn("j139s-pilot-1 (703) is listed as", text)
+        for change, job in ((".replace('afterok:702', 'afterok:701')", "j139s-pilot-1 (703)"), (".replace('afterok', 'afterany')", "j139s-flux (702)")):
+            self.log.unlink(), (self.s.root / "jobs.tsv").unlink()
+            rc, text, log = self.submit(change=change)                         # a pilot job behind the wrong job; the wrong kind of wait
+            self.assertEqual((rc, len(log)), (6, 15))
+            self.assertIn(f"{job} is listed as", text)
+
+    def test_one_number_for_two_jobs_starts_nothing(self):
+        rc, text, log = self.submit(again=5)
+        self.assertEqual((rc, text[:15], len(log)), (6, "STOP at pilot-3", 5))
 
     def test_another_cell_list_submits_nothing(self):
         with mock.patch.object(P.ratios139, "one_list", side_effect=P.ratios139.Stop("x")), mock.patch.object(P.subprocess, "run") as called:
@@ -188,7 +258,7 @@ class Jobs(unittest.TestCase):
         self.submit()
         self.tool("sacct", "case \"$*\" in *' -X '*) for i in $(seq 701 715); do echo \"$i|COMPLETED|3600|1|regular\"; done;; *) echo '703|'; echo '703.batch|999999999K'; echo '703.0|40000000K'; echo '703.1|30000M';; esac\n")
         rc, text = self.say(P.report, self.s)
-        self.assertIn("charged 15.000 of 12.0 node-hours", text)
+        self.assertIn("charged 15.000 of 12.0 node-hours; 3.000 above the limit", text)
         self.assertIn("pilot 41.0", text)
         self.assertIn("eight steps with a 25% margin need 410 of 512 GB", text)
         self.assertIn("pilot-1\t703\tCOMPLETED\t1.000 node-hours\t80 products missing", text)
@@ -221,15 +291,18 @@ exec {sys.executable} "$@"
         (r / "x.txt").write_text("1")
         git = lambda *a: subprocess.run(["git", "-C", str(r), "-c", "user.name=t", "-c", "user.email=t@t.invalid", *a], check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
         git("init", "-q"), git("add", "."), git("commit", "-q", "-m", "x")
-        run = self.d / "x.json"
+        run, sum_of = self.d / "x.json", None
 
         def go(**change):
             run.write_text(json.dumps({"schema": P.SCHEMA, "repo": str(r), "commit": git("rev-parse", "HEAD"), "root": str(self.d / "r"), "environment": want} | change))
-            p = subprocess.run(["bash", str(script), "flux", str(run)], capture_output=True, text=True)
+            p = subprocess.run(["bash", str(script), "flux", str(run), sum_of or P.cells139.file_sha(run)], capture_output=True, text=True)
             return p.returncode, p.stdout.strip()
         self.assertEqual(go(), (0, f"setupjobs139.py slot flux --run {run}"))
         self.assertEqual(go(schema="joint139-run/1"), (0, f"rounds139.py slot flux --run {run}"))
         self.assertEqual(go(schema="other")[0], 2)
+        sum_of = P.cells139.file_sha(run)                                        # of the run file as it was; the job finds another one
+        self.assertEqual(go(note="changed"), (2, "refusing: not the run file that was submitted"))
+        sum_of = None
         self.assertEqual(go(commit="0" * 40)[0], 2)
         rc, said = go(environment=want.replace("8", "9"))
         self.assertEqual(rc, 2)

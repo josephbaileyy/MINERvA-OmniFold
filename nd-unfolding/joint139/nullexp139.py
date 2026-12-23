@@ -2,18 +2,20 @@
 """One simulated experiment of the joint generator tests at 139.57 MeV: s5p_nullexp.py with weighted flux versions.
 
     python3 -B joint139/nullexp139.py --npz F --bkg F --expect-bkg-sha256 H --bank D --detector-dir D --hypothesis R [--alternative R]
-        --flux-weights FILE|equal [--development half|quarter] --pseudo-seeds FIRST:LAST --tag T --out D [--threads 32]
+        --flux-weights FILE|equal [--development half|quarter] --pseudo-seeds FIRST:LAST --tag T --out D [--threads 32] [--stop-file F]
 
 s5p_nullexp.py makes the experiment, unchanged (its bytes are pinned by other packages). This program replaces three things while it runs:
 
 * the flux version: one of the 100, drawn with the weights of the neutrino-electron constraint file (FIRST-RULES.md, rule 1). s5p_nullexp's own draw is
-  made first and in full, so for one seed every other random choice is the same with and without the weights. ``equal`` keeps the old draw;
+  made first and in full, so for one seed every other random choice is the same with and without the weights. ``equal``, and a table of equal
+  weights, keep the old draw;
 * the ratio files are read with ratios139.read_ratio, which takes 139.57 MeV files only;
 * every product also records what is in ``record``: the definition, the flux rule with the file's sha256, and the sha256 of every loaded file
   of this repository.
 
 START MARKERS (JOINT-139, amendment 1): each experiment that begins leaves <out>/started/<tag>_s<seed>.<Slurm job>.<step>, the first one before any
 input is read and each later one when its turn comes. An experiment without a result and without a marker of that job never started.
+``--stop-file``: once this file exists (a fault of the run), no further experiment begins, and the program ends without an error.
 
 The settings are those of the 135 MeV tests and can't be changed on the command line: configuration R, 5 iterations, estimator seed 42, all detector
 bands, amplitude 1. ``--development`` makes the noise-free runs of the half-simulation shift (no nuisance draw, every Poisson count at its mean).
@@ -61,6 +63,8 @@ def weighted(old_draw, w: np.ndarray):
         if flux_ids != list(range(N_FLUX)):
             raise ratios139.Stop(f"the bank holds the flux versions {flux_ids}, not 0 to {N_FLUX - 1}")
         d = old_draw(rng, flux_ids, groups, *bands)
+        if np.ptp(w) == 0:                                                     # equal weights: the old draw is already right (control 4)
+            return d
         return d | {"flux": int(rng.choice(N_FLUX, p=w))}
     return draw
 
@@ -87,14 +91,20 @@ def loaded_code() -> dict:
     return {str(f.relative_to(root)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(files) if f.is_relative_to(root) and not f.name.startswith("test_")}
 
 
+class Stopped(Exception):
+    """The run has a fault, so no further experiment begins."""
+
+
 class Markers:
-    def __init__(self, out: Path, tag: str):
-        self.out, self.tag, self.done = Path(out), tag, set()
+    def __init__(self, out: Path, tag: str, stop: Path | None = None):
+        self.out, self.tag, self.stop, self.done = Path(out), tag, stop, set()
         self.job = f"{os.environ.get('SLURM_JOB_ID', 'local')}.{os.environ.get('SLURM_STEP_ID', '0')}"
 
     def __call__(self, seed: int) -> None:
         if seed in self.done or (self.out / f"{self.tag}_s{seed}.npz").exists():
             return
+        if self.stop is not None and self.stop.exists():
+            raise Stopped
         (self.out / "started").mkdir(parents=True, exist_ok=True)
         with open(self.out / "started" / f"{self.tag}_s{seed}.{self.job}", "x") as f:
             f.write(f"{os.uname().nodename} {int(time.time())}\n")
@@ -139,10 +149,11 @@ def main(argv=None) -> int:
     ap.add_argument("--pseudo-seeds", required=True)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--threads", type=int, default=int(os.environ.get("SLURM_CPUS_PER_TASK", "32")))
+    ap.add_argument("--stop-file", type=Path, default=None)
     a = ap.parse_args(argv)
-    mark = Markers(a.out, a.tag)
-    mark(int(a.pseudo_seeds.split(":")[0]))
+    mark = Markers(a.out, a.tag, a.stop_file)
     try:
+        mark(int(a.pseudo_seeds.split(":")[0]))
         w = None if a.flux_weights == "equal" else flux_weights(Path(a.flux_weights))
         hyp = ratios139.read_ratio(a.hypothesis)
         if ratios139.FILES[hyp["name"]][0] not in ("coarse", "fine"):
@@ -163,6 +174,9 @@ def main(argv=None) -> int:
                   "code_sha256": loaded_code()}
         with replaced(ratios, w, record, mark):
             return ne.main(args)
+    except Stopped:
+        print("the run has a fault: no further experiment begins")
+        return 0
     except (ratios139.Stop, ValueError) as e:
         print(f"STOP {e}", file=sys.stderr)
         return 3

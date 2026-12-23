@@ -16,7 +16,8 @@ r = |d1|_W / |d2|_W and F = max(2, r / (1 - r)); r of 1 or more, or |d2| = 0, gi
 Amendment 2 (rfiles139.py): if more than one fifth of the generator's test cells are affected, the outcome is "no claim" and NO fit is opened. If fewer
 are, r comes from three more fits, made with the changed files, and the r of the declared fits is recorded as "not used". d1 always comes from the
 declared fits.
-r is NOT computed before the director allows it: R_ALLOWED below names the message; while it is empty, ``shifts`` refuses the four outside generators.
+r is NOT computed before the director allows it: R_ALLOWED below names the committed file with the director's line; while it is empty, or the file or the
+line is another, ``shifts`` refuses the four outside generators.
 Outside the generator's own test cells every shift is zero.
 
 ``repeat``: the pilot job that is run twice, on two nodes. Every array must agree bit for bit, and every record field except MAY_DIFFER.
@@ -44,14 +45,17 @@ import nullexp139  # noqa: E402
 import rfiles139  # noqa: E402
 import ratios139  # noqa: E402
 import s5c_partition  # noqa: E402
+import s5c_pseudo  # noqa: E402
 import s5p_form  # noqa: E402
+import s5p_inference  # noqa: E402
 import s5p_joint as sj  # noqa: E402
 
 Stop = ratios139.Stop
 GENERATORS = ("mnvtune_v1", "genie_cv", "genie_mec", "nuwro_cv", "gibuu_cv")       # i = 0 to 4 of the declaration
 PAIRS, PAIR_SEED = 16, 2170000
 FLUX_LIMIT = 0.01
-R_ALLOWED = None                                                            # the director's line that allows r, with its time. Empty: refused
+R_ALLOWED = None                                                            # (the committed file with the director's line, its sha256, the line). Empty: refused
+R_LINE = r"GO-JOINT139-R \d{4}-\d\d-\d\dT\d\d:\d\dZ .+"                    # how that line begins
 # The fields in which two runs of one job may differ: which job it was, and how long things took. All others must agree.
 MAY_DIFFER = ("slurm_job", "seconds_unfold", "refinement.seconds")
 
@@ -107,10 +111,10 @@ def flux(npz: Path, bank: Path, cells_file: Path, weights: Path, out: Path) -> d
         raise Stop("the central counts differ from the cell list's")
     mean = np.tensordot(w, version, 1)
     spread = np.sqrt(np.tensordot(w, (version - mean) ** 2, 1))
-    off = mean / central - 1
+    off, within = mean / central - 1, np.abs(mean - central) <= FLUX_LIMIT * central
     res = {"schema": "joint139-flux/1", "eavail_definition": ratios139.MASS, "cells": rec, "events_sha256": ratios139.EVENTS_SHA,
            "flux_weights_sha256": cells139.file_sha(weights), "effective_versions": float(1 / np.sum(w ** 2)), "limit": FLUX_LIMIT,
-           "largest_offset": float(np.max(np.abs(off))), "pass": bool(np.all(np.abs(off) <= FLUX_LIMIT)), "code_sha256": nullexp139.loaded_code(),
+           "largest_offset": float(np.max(np.abs(off))), "pass": bool(np.all(within)), "code_sha256": nullexp139.loaded_code(),
            "per_cell": {q: {"cell": cells, "central": central[k].tolist(), "mean_over_central_minus_1": off[k].tolist(),
                             "spread_over_central": (spread[k] / central[k]).tolist()} for k, q in enumerate(("expected_reco_signal", "true_weight"))}}
     with open(out, "x") as f:
@@ -142,8 +146,12 @@ def pairs(folder: Path, G: str, size: str, ratio_sha: str, bkg_sha: str) -> tupl
     code = own_code([code_of(sj.meta(f)) for f in files], f"{G}, {size}")
     equal = {"schema": "s5p-null-experiment/1", "hypothesis.sha256": ratio_sha, "alternative": None, "config": "R", "iters": 5, "capacity": None,
              "development": {"expectation": True, "mc_fraction": size}, "input_npz_sha256": ratios139.EVENTS_SHA, "bkg_dump_sha256": bkg_sha,
-             "joint139.eavail_definition": ratios139.MASS}
+             "joint139.eavail_definition": ratios139.MASS, "estimator_params.seed": fit139.SETTINGS["estimator_seed"]}
     s5p_form.check(files, {"seed_base": first, "count": PAIRS, "equal": equal, "code_sha256": code, "nuisance": None})
+    for f in files:
+        m = sj.meta(f)
+        if m["split_key"] != s5c_pseudo.split_key_for(m["pseudo_seed"]):
+            raise Stop(f"{f}: its split does not belong to its seed")
     return sorted(files, key=lambda f: sj.meta(f)["pseudo_seed"]), code
 
 
@@ -170,10 +178,15 @@ def factor(n1: float, n2: float) -> tuple[float | None, float | None]:
     return r, (max(2.0, r / (1 - r)) if r < 1 else None)
 
 
-def r_allowed() -> str:
-    if not re.search(r"\d{4}-\d\d-\d\dT\d\d:\d\d", str(R_ALLOWED)):
-        raise Stop("r is not computed before the director allows it: R_ALLOWED is not filled in")
-    return R_ALLOWED
+def r_allowed() -> dict:
+    no = "r is not computed before the director allows it: "
+    if not isinstance(R_ALLOWED, tuple) or len(R_ALLOWED) != 3:
+        raise Stop(f"{no}R_ALLOWED is not filled in")
+    name, digest, line = R_ALLOWED
+    path = REPO / name
+    if not path.is_file() or cells139.file_sha(path) != digest or not re.fullmatch(R_LINE, line) or line not in path.read_text().splitlines():
+        raise Stop(f"{no}{name} is not that file, or has no such line")
+    return {"path": name, "sha256": digest, "line": line}
 
 
 def shifts(G: str, a) -> dict:
@@ -203,7 +216,7 @@ def shifts(G: str, a) -> dict:
     grid = ratios139.check_grid(a.grids, ratios139.MNVTUNE if G == "mnvtune_v1" else ratios139.FULL[G])
     mu, var = sj.prediction(grid["path"], U)
     W = V[np.ix_(dom, dom)] + np.diag(var[dom])
-    np.linalg.cholesky(W)                                                      # refuses a W that is not positive definite
+    s5p_inference.positive_definite(W, "W")
     Winv = np.linalg.inv(W)
     size = lambda x: float(np.sqrt(x[dom] @ Winv @ x[dom]))  # noqa: E731
     half, c1 = pairs(a.half, G, "half", hyp, a.expect_bkg_sha256)
@@ -243,7 +256,7 @@ def shifts(G: str, a) -> dict:
             if a.ratios_for_r is None or a.fits_for_r is None:
                 raise Stop(f"{G}: {count['count']} cells are affected, so r needs --ratios-for-r and --fits-for-r")
             res["not_used"] = {"r": r, "why": "r of the unchanged files; amendment 2 forms r from the changed ones"}
-            changed = {name: rfiles139.check(Path(a.ratios_for_r) / f"{name}-for-r-139.json", Path(a.ratios) / f"{name}-139.json", a.grids, count["affected"]) for name in fits.values()}
+            changed = {name: rfiles139.check(Path(a.ratios_for_r) / f"{name}-for-r-139.json", Path(a.ratios) / f"{name}-139.json", a.grids, count["affected"], a.cells) for name in fits.values()}
             e1, e2, code2 = steps(a.fits_for_r, lambda n: f"{n}-for-r", changed.get, True)
             if code2 != code:
                 raise Stop(f"{G}: the fits for r were made by other code than the declared fits")
@@ -329,7 +342,7 @@ def main(argv=None) -> int:
             if (a.fits is None) != (a.generator == "mnvtune_v1"):
                 raise Stop("--fits goes with the four outside generators, and only with them")
             res = shifts(a.generator, a)
-            print(json.dumps({k: res.get(k) for k in ("generator", "test_cells", "S", "d1_size_W", "d2_size_W", "r", "factor", "outcome", "why", "not_used")}))
+            print(json.dumps({k: res.get(k) for k in ("generator", "test_cells", "S", "d1_size_W", "d2_size_W", "d1_size_W_for_r", "d2_size_W_for_r", "r", "factor", "outcome", "why", "not_used")}))
             return 0
         first, last = map(int, a.seeds.split(":"))
         diff = repeat(a.a, a.b, a.tag, list(range(first, last + 1)))

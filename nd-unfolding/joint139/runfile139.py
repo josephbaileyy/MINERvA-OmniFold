@@ -6,7 +6,8 @@
 --repo is the frozen checkout on the cluster and --root the folder for the results there. Nothing on the cluster is read here: the sums of the inputs
 come from the committed list of the 139.57 inputs (INPUTS), those of the grids from order 3's receipt. The first job compares every file with them.
 
-``for_r`` names the generators whose fits are repeated with the changed ratio files (amendment 2). It is worked out from the committed ratio files.
+``for_r`` names the generators whose fits are repeated with the changed ratio files (amendment 2). It is worked out from the committed ratio files, and
+only if the second program's committed lists (SECOND) are the same.
 
 MEASURES: nothing. CANNOT AUTHORIZE: a submission.
 """
@@ -30,6 +31,7 @@ import setupjobs139 as S  # noqa: E402
 
 INPUTS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json"
 FROZEN = "docs/orchestration/state/v2-20261130/joint139-20261223/inputs"
+SECOND = "second-program-lists.json"                                         # beside cells139.json; written by nd-unfolding/joint139_lists_check.py remake
 FLUX = "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt"
 PSCRATCH = "/pscratch/sd/j/josephrb"
 RUN2, GRIDS = f"{PSCRATCH}/eav139-b1-run2/out", f"{PSCRATCH}/eav139-order3-20261215"
@@ -68,14 +70,15 @@ def setup(repo: str, root: str, checkout: Path = REPO) -> dict:
     products = ratios139.receipt_products()
     files |= {f"{GRIDS}/{rel}": products[rel] for rel in sorted({p for f in ratios139.FILES.values() for p in f[1:3]})}
     cells = here / "cells139.json"
+    rfiles139.same_lists(here / SECOND, here / "ratios", cells)
     need = {g: rfiles139.affected(g, here / "ratios", cells) for g in setup139.GENERATORS[1:]}
-    ours = [cells, checkout / FLUX, *sorted((here / "ratios").iterdir())]
+    ours = [cells, here / SECOND, checkout / FLUX, *sorted((here / "ratios").iterdir())]
     for_r = [g for g, n in need.items() if n["affected"] and not n["no_claim"]]
     if for_r:
         ours += sorted((here / "ratios-for-r").iterdir())
     files |= {f"{repo}/{p.relative_to(checkout)}": cells139.file_sha(p) for p in ours}
     return {"schema": S.SCHEMA, "repo": repo, "commit": git("rev-parse", "HEAD"), "root": root, "cells": f"{there}/cells139.json", "ratios": f"{there}/ratios",
-            "ratios_for_r": f"{there}/ratios-for-r", "for_r": for_r, "grids": GRIDS, "step_memory_gb": STEP_GB, "environment": ENVIRONMENT, "queue": QUEUE, "queue_factor": FACTOR,
+            "ratios_for_r": f"{there}/ratios-for-r", "for_r": for_r, "second_lists": f"{there}/{SECOND}", "grids": GRIDS, "step_memory_gb": STEP_GB, "environment": ENVIRONMENT, "queue": QUEUE, "queue_factor": FACTOR,
             "inputs": {"npz": f"{PSCRATCH}/{NPZ}", "bkg": f"{PSCRATCH}/{BKG}", "bkg_sha256": files[f"{PSCRATCH}/{BKG}"], "bank": f"{RUN2}/bank_v2",
                        "detector_dir": f"{RUN2}/bank_detector_v2", "flux_weights": f"{repo}/{FLUX}"},
             "folders": [f"{RUN2}/{f}" for f in FOLDERS], "pinned": files}

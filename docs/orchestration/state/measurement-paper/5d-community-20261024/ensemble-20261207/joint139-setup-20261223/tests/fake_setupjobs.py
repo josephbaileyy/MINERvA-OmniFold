@@ -9,5 +9,6 @@ import setupjobs139 as P  # noqa: E402
 
 assert Path(P.__file__).resolve() == program.resolve()
 none = {"affected": [], "no_claim": False}
-with mock.patch.object(P.ratios139, "one_list"), mock.patch.object(P.rfiles139, "affected", lambda *a: none), mock.patch.object(P.rounds, "READ_BACK", (0,)):
+with mock.patch.object(P.ratios139, "one_list"), mock.patch.object(P.rfiles139, "affected", lambda *a: none), \
+        mock.patch.object(P.rfiles139, "same_lists"), mock.patch.object(P.rounds, "READ_BACK", (0,)):
     raise SystemExit(P.main(args))

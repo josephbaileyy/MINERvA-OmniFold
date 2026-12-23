@@ -54,6 +54,7 @@ class SetupFile(unittest.TestCase):
         (c / M.INPUTS).write_bytes((M.REPO / M.INPUTS).read_bytes())
         (c / M.FLUX).write_text("weights")
         (here / "cells139.json").write_text("cells")
+        (here / M.SECOND).write_text("lists")
         (here / "ratios/F-genie_cv-139.json").write_text("ratio")
         (here / "ratios/rho-F-genie_cv-139.npz").write_text("values")
         (here / "ratios-for-r/F-genie_mec-for-r-139.json").write_text("changed")
@@ -61,6 +62,9 @@ class SetupFile(unittest.TestCase):
         self.count = {"genie_cv": (0, False), "genie_mec": (3, False), "nuwro_cv": (40, True), "gibuu_cv": (0, False)}
         p = mock.patch.object(M.rfiles139, "affected", self.affected)
         p.start()
+        self.addCleanup(p.stop)
+        p = mock.patch.object(M.rfiles139, "same_lists")
+        self.compared = p.start()
         self.addCleanup(p.stop)
 
     def affected(self, g, ratios, cells):
@@ -78,7 +82,7 @@ class SetupFile(unittest.TestCase):
                                if p.is_file() and ".git" not in p.parts and p != self.c / M.INPUTS})
         grids = {p.removeprefix(M.GRIDS + "/") for p in s["pinned"] if p.startswith(M.GRIDS)}
         self.assertEqual(grids, {R.MNVTUNE, *R.FULL.values()})
-        self.assertEqual(len(s["pinned"]), 703 + 5 + 5)
+        self.assertEqual(len(s["pinned"]), 703 + 5 + 6)
         self.assertEqual({k for k in s["queue_factor"]}, {"regular", "regular_1"})            # Slurm's records say regular_1
         path = self.d / "setup.json"
         path.write_text(json.dumps(s))
@@ -96,6 +100,14 @@ class SetupFile(unittest.TestCase):
         for name in ("ENVP=", "CONDA="):
             line = next(ln for ln in small.read_text().splitlines() if ln.startswith(name))
             self.assertIn(line + "\n", ours)
+
+    def test_the_second_programs_lists_come_first(self):
+        here = self.c / M.FROZEN
+        s = M.setup("/repo", "/root", self.c)
+        self.compared.assert_called_once_with(here / M.SECOND, here / "ratios", here / "cells139.json")
+        self.assertIn(s["second_lists"], s["pinned"])
+        self.compared.side_effect = R.Stop("another list")
+        self.assertRaisesRegex(R.Stop, "another list", M.setup, "/repo", "/root", self.c)
 
     def test_without_affected_cells_no_changed_file_is_named(self):
         self.count["genie_mec"] = (0, False)

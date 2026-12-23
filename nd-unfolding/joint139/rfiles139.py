@@ -101,7 +101,7 @@ def build(G: str, cells_file: Path, grids: Path, ratios: Path, out_dir: Path) ->
                 with open(p, "xb") as f:
                     made.append(p)
                     f.write(content)
-            check(path, old, grids, a["affected"])
+            check(path, old, grids, a["affected"], cells_file)
     except BaseException:
         for p in made:
             p.unlink()
@@ -109,16 +109,44 @@ def build(G: str, cells_file: Path, grids: Path, ratios: Path, out_dir: Path) ->
     return todo
 
 
-def check(path: Path, old: Path, grids: Path, cells: list) -> str:
-    """Stop unless ``path`` is ``old`` with exactly these cells changed. Its sha256."""
+def check(path: Path, old: Path, grids: Path, cells: list, cells_file: Path) -> str:
+    """Stop unless ``path`` is ``old`` with exactly these cells changed, and gives the generator's integral in every test cell. The grids must be order 3's.
+    Its sha256."""
     r, was = R.read_ratio(path, for_r=True), R.read_ratio(old)
     note = r[R.FOR_R]
     if r["name"] != was["name"] or note["from_sha256"] != R.sha(Path(old).read_bytes()) or note["affected"] != cells or note["rule"] != RULE:
         raise R.Stop(f"{path}: not made from {Path(old).name}, or for other cells")
-    want = changed_array(r["name"], grids, R.s5p_truths.load_fine_rho(was), cells)
-    if not np.array_equal(R.s5p_truths.load_fine_rho(r), want):
+    (x, edges), (y, _) = (R.s5p_truths.load_pred(R.check_grid(grids, p)["path"]) for p in R.FILES[r["name"]][1:3])
+    rho, want = R.s5p_truths.load_fine_rho(r), changed_array(r["name"], grids, R.s5p_truths.load_fine_rho(was), cells)
+    if not np.array_equal(rho, want):
         raise R.Stop(f"{path}: another value than the unchanged file outside the affected cells, or than the overall ratio inside")
+    err = R.integral_error(x, y, rho, edges, R.load_cells(cells_file)[0])
+    if err > 1e-9:
+        raise R.Stop(f"{path} misses the generator's integral in a test cell by {err:.3e}")
     return R.sha(Path(path).read_bytes())
+
+
+SECOND = "joint139-lists-check/2"                                           # what nd-unfolding/joint139_lists_check.py writes
+THEIRS = {"set_back": "set_back", "none_resolved": "shared", "set_back_one_bin": "set_back_one_bin"}
+
+
+def same_lists(second: Path, ratios: Path, cells_file: Path) -> None:
+    """Stop unless the second program made the same three lists for each of the twelve files, from these very files and this cell list, and came to the same
+    affected cells and the same decisions (amendment 2, part 5; clarification 1, part 1)."""
+    d, (cells, rec) = json.loads(Path(second).read_text()), R.load_cells(cells_file)
+    names = [f"{k}-{G}" for G in R.FULL for k in KINDS]
+    if d.get("schema") != SECOND or d["cells_sha256"] != rec["sha256"] or not sorted(d["files"]) == sorted(d["ratio_files"]) == sorted(names) or sorted(d["generators"]) != sorted(R.FULL):
+        raise R.Stop(f"{second}: not the second program's lists for these files and cells")
+    for name in names:
+        path = Path(ratios) / f"{name}-139.json"
+        ours, digest = R.read_ratio(path)["one_value_cells"], R.sha(path.read_bytes())
+        other = [way for way, key in THEIRS.items() if sorted(ours[way]) != sorted(d["files"][name][key])]
+        if d["ratio_files"][name] != digest or other:
+            raise R.Stop(f"{name}: the second program {'has another list ' + ', '.join(other) if other else 'read another file'}")
+    for G in R.FULL:
+        a = affected(G, ratios, cells_file)
+        if (a["affected"], a["no_claim"]) != (sorted(d["generators"][G]["affected"]), d["generators"][G]["no_claim"]):
+            raise R.Stop(f"{G}: the second program has other affected cells or another decision")
 
 
 def main(argv=None) -> int:

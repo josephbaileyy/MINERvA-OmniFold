@@ -4,19 +4,22 @@
     python3 -B joint139/rounds139.py plan   --run run.json                 (prints the list; no scheduler)
     python3 -B joint139/rounds139.py submit --run run.json --script FILE    (on the login node, once)
     python3 -B joint139/rounds139.py slot NAME --run run.json               (what a job runs)
+    python3 -B joint139/rounds139.py report --run run.json                  (after the jobs: how they ended, the charge and what it is above the limit)
     python3 -B joint139/rounds139.py end    --run run.json                  (after a fault, only if the director's amendment says "end")
 
 All jobs are submitted at once, each waiting for those before it (declaration section 4, amendment 1 parts 1, 2 and 4):
 
   start                       checks every pinned file by its sha256. It is submitted on hold and released last, so a broken submission starts nothing.
-  power-<set>-1 to -5         40 experiments each, eight at a time; then power-finish-1 to -3
+  power-<set>-1 to -5         40 experiments each, eight at a time; then power-finish-1 to -3. A generator without a claim has no power sets
   round<r>-<G>-1 to -5        batch r of generator G, the same way; then round<r>-finish-1 to -3
 
-A finish job looks at every batch of its round. Finish 1 and 2 repeat what may be repeated and judge the round as soon as nothing is left to repeat.
-Finish 3 only judges, if the two before it didn't. The next round waits for finish 3.
+A finish job looks at every batch of its round, repeats what may be repeated, and judges the round as soon as nothing is left to repeat. There are three,
+because one can die too. The next round waits for finish 3. If no finish job judged a round, the next round's jobs record a fault.
 
 Before its first experiment each job asks ``gate``: is there a fault; was a job cancelled from our own account; are the charges, running jobs included,
-under LIMIT; may this round start; is the generator still running. If not, it ends at once. No step leaves a decision to a person.
+under LIMIT; may this round start; is the generator still running. If not, it ends at once. No step leaves a decision to a person. A fault also stops
+the jobs that are running: each experiment looks for the fault's record before it begins, and those that have begun finish. The limit does not (section 4:
+"jobs already running finish").
 
 A batch counts when all its experiments exist and pass the form check. Only then are its files linked into the folder that s5p_seqstop.py and
 s5p_joint.py read. So neither ever sees part of a batch.
@@ -24,7 +27,7 @@ s5p_joint.py read. So neither ever sees part of a batch.
 What an experiment without a result means (``verdict``): the start marker says whether it began, Slurm's record how it ended.
   repeat   it never began; or a time limit, a memory limit, a node failure or a cancellation by NERSC ended it
   fault    a job was cancelled from our own account, or the experiment's program found another input than the frozen one
-  close    anything else, or no repeat is left
+  close    anything else, or the third failure
 A result that fails the form check is a fault, and so is a changed file and any error of the stopping program.
 
 Printed: the generator or power set, the number of experiments, "go on" or "stopped", and "fault, for the director". The reasons lie in the status
@@ -35,6 +38,8 @@ MEASURES: nothing. CANNOT AUTHORIZE: a submission, a p-value, an evaluation.
 from __future__ import annotations
 
 import argparse
+import collections
+import concurrent.futures
 import datetime
 import json
 import os
@@ -50,6 +55,7 @@ for _p in (HERE, ND):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 import cells139  # noqa: E402
+import design139  # noqa: E402
 import ratios139  # noqa: E402
 import s5p_form  # noqa: E402
 import setup139  # noqa: E402
@@ -77,17 +83,17 @@ class Fault(Exception):
 
 # ------------------------------------------------------------------------------------------------------------------ the fixed list
 
-def power_groups() -> list:
-    return [{"key": f"{p}-{g}", "null": g, "alternative": p, "first": 2451000 + 10000 * j, "count": POWER_N} for j, (p, g) in enumerate(POWER)]
+def power_groups(no_claim=()) -> list:
+    return [{"key": f"{p}-{g}", "null": g, "alternative": p, "first": 2451000 + 10000 * j, "count": POWER_N} for j, (p, g) in enumerate(POWER) if g not in no_claim]
 
 
-def round_groups(r: int) -> list:
+def round_groups(r: int, no_claim=()) -> list:
     """Batch r (from 1) of each generator, in the declaration's order."""
-    return [{"key": g, "null": g, "alternative": None, "first": 2200000 + 20000 * i + sum(BATCHES[:r - 1]), "count": BATCHES[r - 1]} for i, g in enumerate(GENERATORS)]
+    return [{"key": g, "null": g, "alternative": None, "first": 2200000 + 20000 * i + sum(BATCHES[:r - 1]), "count": BATCHES[r - 1]} for i, g in enumerate(GENERATORS) if g not in no_claim]
 
 
-def groups(phase: str) -> list:
-    return power_groups() if phase == "power" else round_groups(int(phase[5:]))
+def groups(phase: str, no_claim=()) -> list:
+    return power_groups(no_claim) if phase == "power" else round_groups(int(phase[5:]), no_claim)
 
 
 def parts(group: dict) -> list:
@@ -102,7 +108,7 @@ def slots(no_claim=()) -> list:
     """[(name, the jobs it waits for)] in the order of submission."""
     out, before = [("start", [])], ["start"]
     for phase in PHASES:
-        names = [f"{phase}-{g['key']}-{k + 1}" for g in groups(phase) if phase == "power" or g["key"] not in no_claim for k in range(len(parts(g)))]
+        names = [f"{phase}-{g['key']}-{k + 1}" for g in groups(phase, no_claim) for k in range(len(parts(g)))]
         out += [(n, before) for n in names]
         before = names
         for k in FINISH:
@@ -131,9 +137,29 @@ class Slurm:
         return {j.split(".", 1)[1]: {"state": s, "exit": x} for j, s, x in rows if "." in j}
 
 
+def stat_of(path) -> list:
+    """Size, times and number of a file. Writing to it, or putting another in its place, changes this; nobody can set the last change time back."""
+    s = os.stat(path)
+    return [s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_ino]
+
+
+def hash_all(paths) -> dict:
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:
+        return dict(zip(paths, pool.map(cells139.file_sha, paths)))
+
+
+def changed_files(want: dict, seen: dict) -> list:
+    """The files that no longer have their sha256. ``want`` {path: sha256}; ``seen`` {path: stat_of() from before they were all read}. Program and text
+    files are always read in full; an array only if it isn't as it was seen, because reading all of them takes each job minutes."""
+    gone = [p for p in want if not os.path.isfile(p)]
+    read = [p for p in want if p not in gone and (Path(p).suffix in (".py", ".json", ".sh", ".txt") or seen.get(p) != stat_of(p))]
+    got = hash_all(read)
+    return gone + [p for p in read if got[p] != want[p]]
+
+
 class Run:
     def __init__(self, path: Path, slurm=None):
-        self.path = Path(path)
+        self.path, self.ended = Path(path), {}
         c = self.c = json.loads(self.path.read_text())
         if c.get("schema") != SCHEMA:
             raise SystemExit(f"{path}: not a run file")
@@ -211,9 +237,10 @@ class Run:
 
     def attempts(self, phase: str, g: dict, seed: int, ids: dict) -> list:
         """The jobs that were to make this experiment. A job that its gate turned away is not one of them."""
+        # A finish job writes what it repeats before it starts, so one that died before that isn't one of them either
         k = (seed - g["first"]) // PER_JOB + 1
         out = [] if (self.status / f"away-{phase}-{g['key']}-{k}.json").exists() else [ids[f"{phase}-{g['key']}-{k}"]]
-        for f in FINISH[:2]:
+        for f in FINISH:
             given = self.record(f"given-{phase}-finish-{f}.json")
             if given and seed in given.get(g["key"], []):
                 out.append(ids[f"{phase}-finish-{f}"])
@@ -225,27 +252,37 @@ class Run:
         marks = [p.name.rsplit(".", 1)[1] for p in (work / "started").glob(f"{tag}_s{seed}.{job}.*")]
         if not marks:
             return "repeat"
-        step = self.steps(job).get(marks[0]) if len(marks) == 1 else None
+        if len(marks) > 1:
+            raise Fault(g["key"], f"seed {seed} began twice in job {job}")
+        job_state = rows[job]["state"].split()[0]                              # a cancellation from our own account is a fault before this point
+        allowed = job_state in ALLOWED or job_state == "CANCELLED"
+        step = self.step(job, marks[0], allowed)
         if step is None:
-            return "close"
+            return "repeat"
         state, code, signal = step["state"].split()[0], *map(int, step["exit"].split(":"))
         if state == "FAILED" and 0 < code < 128 and signal == 0:              # its own program ended it
             if code in (3, 4):
                 raise Fault(g["key"], f"seed {seed}, job {job}: the experiment's program refused an input")
             return "close"
-        job_state = rows[job]["state"].split()[0]                              # a cancellation from our own account is a fault before this point
-        return "repeat" if state in ALLOWED or job_state in ALLOWED or job_state == "CANCELLED" else "close"
+        return "repeat" if state in ALLOWED or allowed else "close"
 
-    def steps(self, job: str) -> dict:
+    def step(self, job: str, n: str, allowed: bool) -> dict | None:
+        """How this step ended. None if Slurm has no final record of it, but the job itself ended in a way that allows a repeat. Without either there is no
+        ground for a decision, so this job ends and the next finish job asks again."""
         for wait in (0, 15, 30, 60, 120, 240):                                 # Slurm's record may come a little late
-            time.sleep(wait * self.c.get("wait", 1))
-            got = self.slurm.steps(job)
-            if all(s["state"].split()[0] in OVER for k, s in got.items() if k.isdigit()):
+            got = self.ended.get(job, {}).get(n)
+            if got is None or got["state"].split()[0] not in OVER:
+                time.sleep(wait * self.c.get("wait", 1))
+                self.ended[job] = self.slurm.steps(job)
+                got = self.ended[job].get(n)
+            if got is not None and got["state"].split()[0] in OVER:
                 return got
-        raise RuntimeError(f"job {job}: a step has no final state")
+        if allowed:
+            return None
+        raise RuntimeError(f"job {job}: step {n} has no final state")
 
-    def look(self, phase: str, g: dict, rows: dict, ids: dict) -> tuple[list, list]:
-        """(experiments that may be repeated, experiments that close the batch). Every result that exists is form-checked first."""
+    def look(self, phase: str, g: dict, rows: dict, ids: dict) -> tuple[int, list, list]:
+        """(how many passed, experiments that may be repeated, experiments that close the batch). Every result that exists is form-checked first."""
         form, again, close = self.form(g), [], []
         for seed in range(g["first"], g["first"] + g["count"]):
             p = self.product(g, seed)
@@ -255,37 +292,56 @@ class Run:
                     raise Fault(g["key"], f"{p.name}: {why or 'another seed'}")
                 continue
             ends = [self.verdict(g, seed, j, rows) for j in self.attempts(phase, g, seed, ids)]
-            (close if "close" in ends else again).append(seed)
-        return again, close
+            (close if "close" in ends or len(ends) >= 3 else again).append(seed)
+        return g["count"] - len(again) - len(close), again, close
 
     def link(self, g: dict) -> None:
+        """What is judged is the very file that passed the check: one of the same name that is something else is a fault."""
         _, final, _ = self.folder(g)
         final.mkdir(parents=True, exist_ok=True)
         for seed in range(g["first"], g["first"] + g["count"]):
             p = self.product(g, seed)
             if not (final / p.name).exists():
                 os.link(p, final / p.name)
+            if not os.path.samefile(p, final / p.name):
+                raise Fault(g["key"], f"{final / p.name} is not the file that was checked")
+
+    def unlink(self, g: dict) -> int:
+        """Take this batch out of the folder that is judged. Its files stay in the work folder."""
+        _, final, _ = self.folder(g)
+        files = [self.product(g, s) for s in range(g["first"], g["first"] + g["count"])]
+        mine = [p for p in files if p.exists() and (final / p.name).exists() and os.path.samefile(p, final / p.name)]
+        for p in mine:
+            (final / p.name).unlink()
+        return len(mine)
 
     # -- the questions before the first experiment
     def allowed(self, phase: str) -> list:
-        """The groups of this phase that still run; [] if the phase may not start."""
-        if phase == "power":
-            return [g["key"] for g in power_groups()] if self.record("start.json") else []
-        before = self.record(f"judged-{PHASES[PHASES.index(phase) - 1]}.json")
-        return before["go"] if before else []
+        """The groups of this phase that still run. The jobs before it have all ended, so without their record nobody can decide: a fault. After a round
+        that left no generator running there is nothing to judge, so no later record is looked for."""
+        go = [g["key"] for g in power_groups(self.c["no_claim"])]
+        for name in ["start.json"] + [f"judged-{p}.json" for p in PHASES[:PHASES.index(phase)]]:
+            before = self.record(name)
+            if before is None:
+                raise Fault("run", f"no {name}: the jobs that write it ended without it")
+            go = before.get("go", go)
+            if not go:
+                break
+        return go
 
-    def pinned(self, full: bool) -> None:
-        """Every pinned file has its frozen size, and with ``full`` its sha256. The program files are always read in full."""
-        for path, want in self.c["pinned"].items():
-            p = Path(path)
-            if not p.is_file() or p.stat().st_size != want["bytes"] or ((full or p.suffix in (".py", ".json", ".sh")) and cells139.file_sha(p) != want["sha256"]):
-                raise Fault("run", f"{path} is not the frozen file")
+    def pinned(self, seen: dict | None = None) -> None:
+        """Every pinned file still has its sha256 (``changed_files``). ``seen``: {} reads them all; without it, what the first job saw."""
+        if seen is None:
+            seen = (self.record("start.json") or {}).get("seen", {})
+        bad = changed_files({p: w["sha256"] for p, w in self.c["pinned"].items()}, seen)
+        if bad:
+            raise Fault("run", f"{len(bad)} files are not the frozen ones: {', '.join(bad[:5])}")
 
     def gate(self, name: str, phase: str) -> tuple[str | None, list]:
         """(why this job may start no experiment or None, the groups that still run)"""
         if (self.status / "fault.json").exists():
             return "fault", []
-        self.pinned(full=False)
+        self.pinned()
         rows, ids = self.account()
         if ids[name] != os.environ.get("SLURM_JOB_ID"):
             raise Fault("run", f"{name} is job {ids[name]} in the list, not this one")
@@ -299,7 +355,7 @@ class Run:
         c = self.c["inputs"]
         work, _, tag = self.folder(g)
         base = [sys.executable, "-B", str(HERE / "nullexp139.py"), "--npz", c["npz"], "--bkg", c["bkg"], "--expect-bkg-sha256", c["bkg_sha256"], "--bank", c["bank"],
-                "--detector-dir", c["detector_dir"], "--hypothesis", self.c["hypotheses"][g["null"]], "--flux-weights", c["flux_weights"], "--threads", str(THREADS), "--tag", tag, "--out", str(work)]
+                "--detector-dir", c["detector_dir"], "--hypothesis", self.c["hypotheses"][g["null"]], "--flux-weights", c["flux_weights"], "--threads", str(THREADS), "--tag", tag, "--out", str(work), "--stop-file", str(self.status / "fault.json")]
         if g["alternative"]:
             base += ["--alternative", self.c["alternatives"][g["alternative"]]]
         return base + ["--pseudo-seeds", f"{seeds[0]}:{seeds[-1]}"]
@@ -341,9 +397,10 @@ def seqstop(run: Run, key: str, force: str | None = None) -> bool:
     return p.returncode == 0
 
 
-def judge(run: Run, phase: str, go: list, incomplete: dict, rows: dict, ids: dict) -> None:
-    """``incomplete``: {key: "budget" or "closed"}."""
-    for g in groups(phase):
+def judge(run: Run, phase: str, go: list, incomplete: dict, passed: int) -> None:
+    """``incomplete``: {key: "budget" or "closed"}. ``passed``: this phase's experiments that passed the form check."""
+    run.pinned()                                                               # again, because this job may have made experiments since its gate
+    for g in groups(phase, run.c["no_claim"]):
         if g["key"] in go and g["key"] not in incomplete:
             run.link(g)
     if phase == "power":
@@ -353,22 +410,25 @@ def judge(run: Run, phase: str, go: list, incomplete: dict, rows: dict, ids: dic
     else:
         on = [k for k in go if seqstop(run, k, incomplete.get(k))]
     n = PHASES.index(phase) + 1
-    cost = None
-    if on and n < len(PHASES):
-        cost = estimate(run, phase, on, n, rows, ids)
-        if cost["with_next_round"] > LIMIT:
-            for k in on:
-                seqstop(run, k, "budget")
-            on = []
-    run.write(f"judged-{phase}.json", {"go": on, "incomplete": incomplete, "cost": cost})
+    cost = run.record(f"cost-{phase}.json")                                    # of a finish job that died after its decision: that one stands
+    if cost is None and on and n < len(PHASES):
+        run.write(f"cost-{phase}.json", estimate(run, phase, on, n, passed))
+        cost = run.record(f"cost-{phase}.json")
+    if cost and cost["with_next_round"] > LIMIT:
+        for k in on:
+            seqstop(run, k, "budget")
+        on = []
+    run.write(f"judged-{phase}.json", {"go": on, "incomplete": incomplete, "passed": passed, "cost": cost})
 
 
-def estimate(run: Run, phase: str, on: list, n: int, rows: dict, ids: dict) -> dict:
-    """Section 4: experiments x 1.15 x the mean charge. Power's numbers serve before the first round, calibration's after it."""
+def estimate(run: Run, phase: str, on: list, n: int, passed: int) -> dict:
+    """Section 4: experiments x 1.15 x the mean charge. Power's numbers serve before the first round, calibration's after it. The charges are read now,
+    after the round was judged. What this job and the finish jobs behind it still use, seconds each, isn't in them; the 1.15 has to cover it."""
     used = ["power"] if phase == "power" else PHASES[1:]
-    passed = sum(run.product(g, s).exists() for ph in used for g in groups(ph) for s in range(g["first"], g["first"] + g["count"]))
+    passed += sum(run.record(f"judged-{ph}.json")["passed"] for ph in used[:used.index(phase)])
     if not passed:
         raise Fault("run", f"no experiment of {phase} passed, so the next round has no estimate")
+    rows, ids = run.account()
     mean, so_far = run.charge(rows, ids, used) / passed, run.charge(rows, ids)
     need = len(on) * BATCHES[n - 1] * MARGIN * mean
     return {"so_far": so_far, "mean": mean, "passed": passed, "next_round": need, "with_next_round": so_far + need}
@@ -377,21 +437,21 @@ def estimate(run: Run, phase: str, on: list, n: int, rows: dict, ids: dict) -> d
 def finish(run: Run, phase: str, k: int, why: str | None, go: list) -> None:
     if run.record(f"judged-{phase}.json"):
         return
-    here = {g["key"]: g for g in groups(phase) if g["key"] in go}
+    here = {g["key"]: g for g in groups(phase, run.c["no_claim"]) if g["key"] in go}
     rows, ids = run.account()
     state = {key: run.look(phase, g, rows, ids) for key, g in here.items()}
-    again = {key: a for key, (a, c) in state.items() if a and not c}
-    if again and k < 3 and why is None:
+    again = {key: a for key, (_, a, c) in state.items() if a and not c}
+    if again and why is None:
         run.write(f"given-{phase}-finish-{k}.json", again)
         run.make([(here[key], s) for key, a in again.items() for s in a])
         rows, ids = run.account()
         state = {key: run.look(phase, g, rows, ids) for key, g in here.items()}
-        again = {key: a for key, (a, c) in state.items() if a and not c}
-        if again and k == 1 and run.charge(rows, ids) < LIMIT:
-            return                                                             # finish 2 repeats them once more
-    rows, ids = run.account()
-    limit = why == "limit" or run.charge(rows, ids) >= LIMIT
-    judge(run, phase, go, {key: "budget" if not c and limit else "closed" for key, (a, c) in state.items() if a or c}, rows, ids)
+        again = {key: a for key, (_, a, c) in state.items() if a and not c}
+        if again and run.charge(rows, ids) < LIMIT:
+            if k < FINISH[-1]:
+                return                                                         # the next finish job repeats them once more
+            raise Fault(next(iter(again)), f"{phase}: an experiment may be repeated once more, but no job is left for it")
+    judge(run, phase, go, {key: "closed" if c else "budget" for key, (_, a, c) in state.items() if a or c}, sum(n for n, _, _ in state.values()))
 
 
 def slot(run: Run, name: str) -> int:
@@ -402,8 +462,9 @@ def slot(run: Run, name: str) -> int:
         if name == "start":
             if not (run.status / "fault.json").exists():
                 run.account()
-                run.pinned(full=True)
-                run.write("start.json", {"job": os.environ.get("SLURM_JOB_ID")})
+                seen = {p: stat_of(p) for p in run.c["pinned"] if os.path.isfile(p)}      # before they are read
+                run.pinned({})
+                run.write("start.json", {"job": os.environ.get("SLURM_JOB_ID"), "seen": seen})
             return 0
         phase, rest = name.split("-", 1)
         why, go = run.gate(name, phase)
@@ -425,19 +486,43 @@ def slot(run: Run, name: str) -> int:
 
 
 def end(run: Run) -> int:
-    """After a fault: every generator that still runs stops at its last complete batch (amendment 1, part 1, "End")."""
-    if not (run.status / "fault.json").exists():
-        raise SystemExit("there is no fault")
+    """After a fault: every generator that still runs stops at its last complete batch (amendment 1, part 1, "End"). The same if all jobs have ended and the
+    last round was not judged. A batch that the stopping program itself refuses, for a number that isn't finite, can't be judged: the one before it is
+    the last. The line that is printed names the number of experiments, so this shows."""
     phase = next((p for p in PHASES if not (run.status / f"judged-{p}.json").exists()), None)
     if phase is None:
-        raise SystemExit("every round was judged before the fault")
+        raise SystemExit("every round was judged")
+    if not (run.status / "fault.json").exists() and any(r["state"].split()[0] not in OVER for r in run.slurm.jobs(list(run.ids().values())).values()):
+        raise SystemExit("there is no fault, and not every job has ended")
     go = run.allowed(phase) if phase != "power" else [g for g in GENERATORS if g not in run.c["no_claim"]]
-    for g in round_groups(int(phase[5:])) if phase != "power" else []:
+    if not go:
+        raise SystemExit("every generator has stopped")
+    batch = {g["key"]: g for g in round_groups(int(phase[5:]), run.c["no_claim"]) if g["key"] in go} if phase != "power" else {}
+    for g in batch.values():
         files = [run.product(g, s) for s in range(g["first"], g["first"] + g["count"])]
-        if g["key"] in go and all(f.exists() and s5p_form.problem(f, run.form(g), run.c.get("size", s5p_form.N_FINE))[1] is None for f in files):
+        if all(f.exists() and s5p_form.problem(f, run.form(g), run.c.get("size", s5p_form.N_FINE)) == (s, None) for f, s in zip(files, range(g["first"], g["first"] + g["count"]))):
             run.link(g)
+        else:
+            run.unlink(g)
     for k in go:
-        seqstop(run, k, "closed")
+        try:
+            seqstop(run, k, "closed")
+        except Fault as e:
+            run.write(f"end-{k}.json", {"why": str(e)})
+            if k not in batch or not run.unlink(batch[k]):
+                raise
+            seqstop(run, k, "closed")
+    return 0
+
+
+def report(run: Run) -> int:
+    """How the jobs ended and what they cost; it opens no status file."""
+    ids = run.ids()
+    rows = run.slurm.jobs(list(ids.values()))
+    states = collections.Counter(r["state"].split()[0] for r in rows.values())
+    print(f"{len(ids)} jobs: " + ", ".join(f"{n} {s}" for s, n in sorted(states.items())))
+    total = run.charge(rows, ids)
+    print(f"charged {total:.3f} of {LIMIT:.0f} node-hours; {max(total - LIMIT, 0):.3f} above the limit")
     return 0
 
 
@@ -448,7 +533,8 @@ def seconds(limit: str) -> int:
 
 
 def read_back(want: dict, q: dict) -> str:
-    """'' if Slurm lists every job as it was meant, still waiting; else the first difference. ``want``: {job id: (job name, nodes, time limit, on hold)}.
+    """'' if Slurm lists every job as it was meant, still waiting; else the first difference. ``want``: {job id: (job name, nodes, time limit, what it waits
+    for)}, the last as {("afterany", job id), ...}, empty for the job on hold. No job has ended yet, so Slurm still lists every one that is waited for.
     Slurm may take a moment to fill in the reason, so it is asked up to three times."""
     for wait in READ_BACK:
         time.sleep(wait)
@@ -458,25 +544,47 @@ def read_back(want: dict, q: dict) -> str:
     return wrong
 
 
+def waits_for(text: str) -> set | None:
+    """Slurm's list "afterok:701(unfulfilled),afterok:702(unfulfilled)" as {(kind, job id)}; None if it reads otherwise."""
+    out = set()
+    for part in text.split(",") if text not in ("", "(null)") else []:
+        m = re.fullmatch(r"(after\w+):(\d+(?::\d+)*)(?:\(\w+\))?", part)
+        if not m:
+            return None
+        out |= {(m[1], j) for j in m[2].split(":")}
+    return out
+
+
 def listed_otherwise(want: dict, q: dict) -> str:
-    p = subprocess.run(["squeue", "--me", "-h", "-j", ",".join(want), "-o", "%i|%j|%T|%a|%q|%D|%l|%r"], capture_output=True, text=True)
+    p = subprocess.run(["squeue", "--me", "-h", "-j", ",".join(want), "-o", "%i|%j|%T|%a|%q|%D|%l|%r|%E"], capture_output=True, text=True)
     if p.returncode:
         return f"squeue: {p.stderr.strip()[:200]}"
     rows = {ln.split("|")[0]: ln.split("|")[1:] for ln in p.stdout.splitlines() if ln}
     if set(rows) != set(want):
         return f"{len(want)} jobs submitted, {len(set(rows) & set(want))} of them listed"
-    for job, (name, nodes, limit, held) in want.items():
+    for job, (name, nodes, limit, before) in want.items():
         got = rows[job]
         if got[:3] != [name, "PENDING", q["account"]] or not re.fullmatch(re.escape(q["qos"]) + r"(_\d)?", got[3]) or got[4] != str(nodes) \
-                or seconds(got[5]) != seconds(limit) or got[6] != ("JobHeldUser" if held else "Dependency"):
+                or seconds(got[5]) != seconds(limit) or got[6] != ("Dependency" if before else "JobHeldUser") or waits_for(got[7]) != before:
             return f"{name} ({job}) is listed as {'|'.join(got)}"
     return ""
+
+
+def the_ratios(run: Run) -> None:
+    """Each generator's hypothesis and each alternative is its own file, and every hypothesis was made with the design's cell list."""
+    named = {**{run.c["hypotheses"][g]: "J-mnvtune_v1" if g == "mnvtune_v1" else f"F-{g}" for g in GENERATORS}, **{run.c["alternatives"][p]: p for p in ("P1", "P2", "P3")}}
+    for path, name in named.items():
+        if ratios139.read_ratio(path)["name"] != name:
+            raise ratios139.Stop(f"{path} is not {name}")
+    ratios139.one_list(run.c["hypotheses"].values(), Path(run.design["cells"]["path"]))
 
 
 def submit(run: Run, script: Path) -> int:
     """Every job once, in order, with the first on hold; the list is written line by line; the first is released when the list is whole
     and Slurm lists every job as it was meant."""
-    ratios139.one_list(run.c["hypotheses"].values(), Path(run.design["cells"]["path"]))
+    design139.check(run.design)
+    the_ratios(run)
+    mine = cells139.file_sha(run.path)                                         # each job compares the run file with it before it reads anything
     todo, tsv, q = slots(run.c["no_claim"]), run.root / "jobs.tsv", run.c["queue"]
     (run.root / "logs").mkdir(parents=True, exist_ok=True)
     ids, want = {}, {}
@@ -486,12 +594,12 @@ def submit(run: Run, script: Path) -> int:
             cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139-{name}", "-N1", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", limit,
                    "-o", str(run.root / "logs" / "%x-%j.out")]
             cmd += [f"--dependency=afterany:{':'.join(ids[b] for b in before)}"] if before else ["--hold"]
-            p = subprocess.run(cmd + [str(script), name, str(run.path.resolve())], capture_output=True, text=True)
+            p = subprocess.run(cmd + [str(script), name, str(run.path.resolve()), mine], capture_output=True, text=True)
             job = p.stdout.strip().split(";")[0]
-            if p.returncode or not job.isdigit():
+            if p.returncode or not job.isdigit() or job in want:
                 print(f"STOP at {name}, {len(ids)} jobs submitted and all of them wait for a job on hold: {p.stderr.strip()[:300]}")
                 return 6
-            ids[name], want[job] = job, (f"j139-{name}", 1, limit, not before)
+            ids[name], want[job] = job, (f"j139-{name}", 1, limit, {("afterany", ids[b]) for b in before})
             f.write(f"{name}\t{job}\n")
             f.flush()
             os.fsync(f.fileno())
@@ -511,7 +619,7 @@ def submit(run: Run, script: Path) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for cmd in ("plan", "submit", "slot", "end"):
+    for cmd in ("plan", "submit", "slot", "end", "report"):
         p = sub.add_parser(cmd, allow_abbrev=False)
         p.add_argument("--run", type=Path, required=True)
         if cmd == "slot":
@@ -531,7 +639,13 @@ def main(argv=None) -> int:
         for name, before in slots(run.c["no_claim"]):
             print(name, "after", ",".join(before) or "nothing (on hold)")
         return 0
-    return submit(run, a.script) if a.cmd == "submit" else end(run) if a.cmd == "end" else slot(run, a.name)
+    if a.cmd == "end":
+        try:
+            return end(run)
+        except Fault as e:
+            print(f"{e.who}: fault, for the director")
+            return 5
+    return submit(run, a.script) if a.cmd == "submit" else report(run) if a.cmd == "report" else slot(run, a.name)
 
 
 if __name__ == "__main__":

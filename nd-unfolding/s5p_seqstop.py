@@ -22,12 +22,23 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 
 import s5p_inference as si
 import s5p_joint as sj
+
+
+def write(path: Path, status: dict) -> None:
+    """In one step: a job that dies while it writes leaves no part of a status file."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}")
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(json.dumps(status, indent=1) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 def main(argv=None) -> int:
@@ -45,7 +56,11 @@ def main(argv=None) -> int:
     if not isinstance(seq, dict) or "max" not in seq:
         raise SystemExit(f"{a.null}: not a sequential calibration")
     sj.check_v(design, a.v)
-    a.status_dir.mkdir(parents=True, exist_ok=True)
+    if "versions" in design:
+        sj.rules139().check(design)
+    a.status_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if "versions" in design and a.status_dir.stat().st_mode & 0o077:
+        raise SystemExit("the status folder is open to others")
     final = a.status_dir / f"{a.null}-final.json"
     if final.exists():  # a stop is terminal: no later line may add batches or overwrite it (confirmation review F2)
         print(f"{a.null}: stopped")
@@ -73,12 +88,13 @@ def main(argv=None) -> int:
                        "stop": rule or B >= int(seq["max"]),
                        "min": min_b,
                        "reason": "rule met for both tests" if rule else ("maximum reached" if B >= int(seq["max"]) else "continue")})
+    status["forced"] = a.force_stop
     if a.force_stop and not status["stop"]:
         # the p-value stays valid at the B reached; only determined decisions are claimed (admission)
         status.update({"stop": True, "reason": a.force_stop})
-    (a.status_dir / f"{a.null}-B{B}.json").write_text(json.dumps(status, indent=1) + "\n")
+    write(a.status_dir / f"{a.null}-B{B}.json", status)
     if status["stop"]:
-        (a.status_dir / f"{a.null}-final.json").write_text(json.dumps(status, indent=1) + "\n")
+        write(a.status_dir / f"{a.null}-final.json", status)
         print(f"{a.null}: {B} experiments, stopped")
         return 3
     print(f"{a.null}: {B} experiments, go on")

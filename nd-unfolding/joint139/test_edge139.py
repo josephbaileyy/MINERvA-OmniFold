@@ -8,7 +8,8 @@ The event has two charged pions, one proton, a photon and a neutral pion. Its E_
 
 * the event file, its truth denominator, the universe bank and the detector universes: eavail139_patch.shifted32, from the 135 MeV value and the
   number of charged pions;
-* the generator grids: GENIE's and NuWro's C++ (compiled here) and GiBUU's array code, all read by gen_to_xsec5d.py.
+* the generator grids: GENIE's and NuWro's C++ (compiled here) and GiBUU's array code, all read by gen_to_xsec5d.py. NuWro's converter is compiled whole,
+  with small stand-ins for ROOT, so what is tested is the value that it stores.
 
 Then every binning routine of the joint tests must put the event into the lower bin. The background file holds reconstructed E_avail only, which has no
 pion mass in it, so its rows are the same in both definitions.
@@ -37,6 +38,32 @@ EDGES = [np.asarray(project_cov_nd.AXIS_EDGES[a], float) for a in s5p_truths.AXE
 MP, V1, V2 = 0.93827, 0.135, 0.13957
 # (pdg, total energy in GeV): what is left above the masses is 0.205 at 135 MeV per charged pion. The other values lie inside one bin.
 EVENT = [(211, V1 + 0.02), (-211, V1 + 0.03), (2212, MP + 0.015), (22, 0.0), (111, 0.14), (2112, 1.1)]
+ROOT = """#pragma once
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <string>
+#include <vector>
+typedef long long Long64_t;
+struct Sys { const char* Getenv(const char*) { return ""; } int Load(const char*) { return 0; } } theSystem, *gSystem = &theSystem;
+template <class... A> const char* Form(const char*, A...) { return ""; }
+struct particle { int pdg; double x, y, z, t; };
+struct event { struct { bool cc; } flag; double weight; int dyn; std::vector<particle> in, post; };
+event planted();
+struct TTree {
+  event** at = nullptr; std::map<std::string, const double*> stored;
+  TTree() {} TTree(const char*, const char*) {}
+  void SetBranchAddress(const char*, event** e) { at = e; }
+  void Branch(const char* name, int*, const char*) {}
+  void Branch(const char* name, double* p, const char*) { stored[name] = p; }
+  Long64_t GetEntries() { return 1; }
+  void GetEntry(Long64_t) { **at = planted(); }
+  void Fill() { for (const char* n : {"eavail", "pt", "pz"}) std::printf("%s %.17g\\n", n, *stored.at(n)); }
+  void Write() {}
+};
+struct TFile { TTree t; TFile(const char*, const char* = "") {} void* Get(const char*) { return &t; } void Close() {} };
+template <class T> struct TParameter { TParameter(const char*, T) {} void Write() {} };
+"""
 BEFORE, AFTER = 0.205, 0.205 - 2 * (V2 - V1)
 OTHERS = {"pt": 0.5, "pz": 5.5, "q3": 0.5, "W": 1.2}
 
@@ -78,36 +105,42 @@ class Edge(unittest.TestCase):
 
     def compiled(self, body, feed):
         gxx = shutil.which("g++") or shutil.which("c++")
-        if gxx is None:
-            self.skipTest("no C++ compiler")
+        self.assertIsNotNone(gxx, "this control needs a C++ compiler")
         with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "event1.h").write_text(ROOT)
             (Path(td) / "a.cpp").write_text(f"#include <cmath>\n#include <cstdlib>\n#include <cstdio>\n#include <vector>\n{body}\nint main() {{ {feed} }}\n")
             subprocess.run([gxx, "-O0", "-o", f"{td}/a", f"{td}/a.cpp"], check=True, capture_output=True)
-            return float(subprocess.run([f"{td}/a"], check=True, capture_output=True, text=True).stdout)
+            return subprocess.run([f"{td}/a"], check=True, capture_output=True, text=True).stdout
 
-    @unittest.skipUnless((GEN / "gen_to_xsec5d.py").exists(), "the converters are not in this sparse checkout")
     def test_genie(self):
         g3d = source("genie_to_xsec3d.py")
         masses = constant(g3d, "MASS_PI_PM"), constant(g3d, "MASS_P")
         code = re.search(r'EAVAIL_CPP = """(.*?)""" % \(g3d\.MASS_PI_PM, g3d\.MASS_P\)', source("gen_to_xsec5d.py"), re.S)[1] % masses
         got = self.compiled(f"double f(int nf, std::vector<int> pdgf, std::vector<double> Ef) {{ {code} }}",
                             'printf("%%.17g", f(%d, {%s}, {%s}));' % (len(EVENT), ",".join(str(p) for p, _ in EVENT), ",".join(repr(E) for _, E in EVENT)))
-        self.lands(got, "GENIE")
+        self.lands(float(got), "GENIE")
         space = {"MASS_PI_PM": masses[0], "MASS_P": masses[1]}
         exec(re.search(r"^def eavail_true\(fs\):.*?^    return r$", g3d, re.S | re.M)[0], space)      # the Python form that the builder compares with
         self.lands(space["eavail_true"]([(p, E, 0, 0, 0) for p, E in EVENT]), "GENIE, Python")
 
-    @unittest.skipUnless((GEN / "nuwro_to_flat_5d.C").exists(), "the converters are not in this sparse checkout")
+    def stored(self, text):
+        """What the whole converter writes for the event, with a muon of its own."""
+        rows = ",".join(f"{{{p}, 0, 0, 0, {E * 1000!r}}}" for p, E in EVENT)
+        body = (f"{text}\nevent planted() {{ event e; e.flag.cc = true; e.weight = 1; e.dyn = 0; e.in = {{{{14, 0, 0, 7000, 7000}}, {{2112, 0, 0, 0, 939.565}}}};\n"
+                f"  e.post = {{{{13, 500, 0, 5500, 5523.7}}, {rows}}}; return e; }}")
+        said = self.compiled(body, 'nuwro_to_flat_5d("in", "out");')
+        return {k: float(v) for k, v in (ln.split() for ln in said.splitlines() if ln.split()[0] in ("eavail", "pt", "pz"))}
+
     def test_nuwro(self):
         c = source("nuwro_to_flat_5d.C")
-        const = re.search(r"^ *const double MPI = .*?;", c, re.M)[0]
-        loop = re.search(r"^    eavail = 0;\n    for \(unsigned k.*?^    }\n", c, re.S | re.M)[0]
-        body = ("struct particle { int pdg; double x, y, z, t; }; struct Ev { std::vector<particle> post; };\n"
-                f"double f(Ev* e) {{ {const} double eavail, pt, pz, Emu, pmu, mx, my, mz; {loop} return eavail; }}")
-        rows = ",".join(f"{{{p}, 0, 0, 0, {E * 1000!r}}}" for p, E in EVENT)
-        self.lands(self.compiled(body, f'Ev e; e.post = {{{rows}}}; printf("%.17g", f(&e));'), "NuWro")
+        got = self.stored(c)
+        self.assertEqual((got["pt"], got["pz"]), (0.5, 5.5))
+        self.lands(got["eavail"], "NuWro")
+        self.assertIn('"eavail": d["eavail"]', source("gen_to_xsec5d.py"))        # the grid builder takes the stored value
+        for old, new in (("MPI = 0.13957", "MPI = 0.135"), ("    o->Fill();", "    eavail += 2 * (MPI - 0.135);\n    o->Fill();")):
+            self.assertEqual(c.count(old), 1)                                     # the old mass, or the old value stored after a right calculation
+            self.assertEqual(bins(self.stored(c.replace(old, new))["eavail"]), {2}, old)
 
-    @unittest.skipUnless((GEN / "gen_to_xsec5d.py").exists(), "the converters are not in this sparse checkout")
     def test_gibuu(self):
         self.assertIn("MASS_PI, MASS_P = gib3d.MASS_PI, gib3d.MASS_P", source("gen_to_xsec5d.py"))
         pi, p = map(float, re.search(r"^MASS_PI, MASS_P = ([0-9.]+), ([0-9.]+)", source("gibuu_to_xsec3d.py"), re.M).groups())

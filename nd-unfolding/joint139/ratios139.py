@@ -281,12 +281,14 @@ def read_ratio(path: Path, for_r: bool = False) -> dict:
 
 
 def one_list(paths, cells_file: Path) -> None:
-    """Stop unless every one of these hypotheses was made with exactly this list of test cells."""
+    """Stop unless every one of these hypotheses was made with exactly this list of test cells, and is the one that its file name says."""
     want = load_cells(cells_file)[1]["sha256"]
     for path in paths:
         r = read_ratio(path)
         if FILES[r["name"]][0] not in ("coarse", "fine") or r["cells"]["sha256"] != want:
             raise Stop(f"{path}: not a hypothesis made with the cell list {want}")
+        if Path(path).name != f"{r['name']}-139.json":
+            raise Stop(f"{path} is {r['name']}")
 
 
 def main(argv=None) -> int:

@@ -40,11 +40,19 @@ class Draw(unittest.TestCase):
         w = np.random.default_rng(1).gamma(0.3, size=100)
         w[[3, 50]] = 0
         w /= w.sum()
-        draw = N.weighted(lambda r, *a: {}, w)
-        r, n = np.random.default_rng(2), 100000
-        got = np.bincount([draw(r, IDS, GROUPS)["flux"] for _ in range(n)], minlength=100)
+        r, n, near = np.random.default_rng(2), 100000, lambda got, w: np.all(np.abs(got / n - w) <= 5 * np.sqrt(w * (1 - w) / n))
+        with N.replaced(None, w, {}, None):                                       # the draw as the program installs it, with s5p_nullexp's own inside
+            got = np.bincount([ne.draw(r, IDS, GROUPS)["flux"] for _ in range(n)], minlength=100)
         self.assertEqual((got[3], got[50]), (0, 0))
-        self.assertTrue(np.all(np.abs(got / n - w) <= 5 * np.sqrt(w * (1 - w) / n)))
+        self.assertTrue(near(got, w))
+        old = np.bincount([ne.draw(r, IDS, GROUPS)["flux"] for _ in range(n)], minlength=100)
+        self.assertEqual((bool(near(old, np.full(100, 0.01))), bool(near(old, w))), (True, False))      # so the test tells the two apart
+
+    def test_a_table_of_equal_weights_keeps_the_old_draw(self):
+        for w in (np.full(100, 0.01), np.full(100, 3.0) / 300):
+            draw = N.weighted(ne.draw, w)
+            for s in range(50):
+                self.assertEqual(draw(rng(s), IDS, GROUPS), ne.draw(rng(s), IDS, GROUPS))
 
     def test_only_the_flux_version_differs_from_the_old_draw(self):
         draw = N.weighted(ne.draw, np.eye(100)[7])
@@ -177,6 +185,36 @@ class Run(J.Grids):
                 self.assertEqual(self.go(f"{key}{u}", seeds="10:10"), 0, self.err)
                 self.assertEqual(np.array_equal(self.product(f"{key}{u}")[0], x), same, (key, u))
                 p.write_bytes(body)
+
+    def test_uneven_weights_through_the_whole_program(self):
+        """60 experiments with three possible versions: each is drawn, no other is, and each product has its own version's rates."""
+        p = np.zeros(100)
+        p[[5, 40, 77]] = 0.6, 0.3, 0.1
+        self.weights.write_text("".join(f"Flux {k} {v}\n" for k, v in enumerate(p)))
+        with mock.patch.object(N.s1_assemble, "CONSTRAINT_SHA256", J.sha(self.weights)):
+            self.assertEqual(self.go("u", seeds="100:159"), 0, self.err)
+        got = [self.product("u", s)[1]["nuisance_draw"]["flux"] for s in range(100, 160)]
+        n = np.bincount(got, minlength=100)
+        self.assertEqual(set(np.flatnonzero(n)), {5, 40, 77})
+        self.assertTrue(np.all(np.abs(n / 60 - p) <= 4 * np.sqrt(p * (1 - p) / 60)))
+        # and seed by seed it is the version that the installed draw gives after s5p_nullexp's own
+        bands = ne.DETECTOR_BANDS
+        self.assertEqual(got, [N.weighted(ne.draw, p)(rng(s), IDS, {k: GROUPS[k] for k in sorted(GROUPS)}, bands)["flux"] for s in range(100, 160)])
+
+    def test_no_experiment_begins_after_a_fault(self):
+        stop, real, turns = self.d / "fault.json", ne.s5p_numerics.unfold_one, []
+
+        def unfold(*a):
+            turns.append(1)
+            if len(turns) == 2:
+                stop.write_text("{}")                                             # another job records a fault while this experiment runs
+            return real(*a)
+        with mock.patch.object(ne.s5p_numerics, "unfold_one", unfold), mock.patch.dict(os.environ, {"SLURM_JOB_ID": "77", "SLURM_STEP_ID": "3"}):
+            self.assertEqual(self.go("f", "--stop-file", str(stop), seeds="10:13"), 0, self.err)
+        self.assertEqual(sorted(p.name for p in (self.d / "f").glob("*.npz")), ["t_s10.npz", "t_s11.npz"])      # the one that had begun finishes
+        self.assertEqual(self.markers("f"), ["t_s10.77.3", "t_s11.77.3"])
+        self.assertEqual(self.go("g", "--stop-file", str(stop)), 0, self.err)
+        self.assertFalse((self.d / "g").exists())
 
     def test_an_alternative_is_applied(self):
         base = None

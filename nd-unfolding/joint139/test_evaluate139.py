@@ -22,7 +22,10 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ND, REPO = HERE.parent, HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ND)]
+import design139  # noqa: E402
 import ratios139  # noqa: E402
+import rounds139  # noqa: E402
+import setupjobs139  # noqa: E402
 import s5p_form as form  # noqa: E402
 import s5p_inference as si  # noqa: E402
 import s5p_joint as sj  # noqa: E402
@@ -50,6 +53,9 @@ def own_statistics(f, mu, W):
     J = (np.eye(n) - p[:, None]) / f.sum()
     C = J @ W @ J.T
     return r @ np.linalg.solve(W, r), (p - q) @ np.linalg.pinv(C, rcond=1e-11, hermitian=True) @ (p - q)
+
+
+REAL_RULES, REAL_DATA, REAL_PILOT = design139.RULES, design139.DATA, design139.PILOT
 
 
 class Base(unittest.TestCase):
@@ -94,7 +100,19 @@ class Base(unittest.TestCase):
                        "nulls": {"A": null("A", 1000, 10), "G": null("G", 3000, 20, domain="pz_lt_6")},
                        "power": {"P": {"glob": str(d / "P/*.npz"), "surrogate_seed0": 30, "n": 200, "null": "A",
                                        "form": {"seed_base": 5000, "equal": {"hypothesis.sha256": "A" * 64, "alternative.sha256": "p" * 64}}}}}
-        self.final("A"), self.final("G")
+        self.pin_inputs()
+        rules = {k: self.design[k] for k in ("alpha_family", "factor_report", "versions", "looks")}
+        rules["nulls"] = {g: {"seed_base": n["form"]["seed_base"], "surrogate_seed0": n["surrogate_seed0"], "domain": n.get("domain"), "min": n["calibration_n"]["min"], "max": 1999, "fine_step": g == "G"}
+                          for g, n in self.design["nulls"].items()}
+        rules["power"] = {"P": {"seed_base": 5000, "surrogate_seed0": 30, "n": 200, "null": "A"}}
+        for name, new in (("RULES", copy.deepcopy(rules)), ("DATA", {"lateral_endpoints": ("B",), "data_jitters": 3}), ("PILOT", {"seed_base": 1000, "n": 200})):
+            p = mock.patch.object(design139, name, new)
+            p.start()
+            self.addCleanup(p.stop)
+        self.rules = design139.RULES
+
+    def pin_inputs(self):
+        self.design["inputs_sha256"] = {str(p): sj.sha256(p) for p in [*(self.d / "o").glob("*.npz"), *self.d.glob("pred*.npz")]}
 
     def pin(self, name):
         return {"path": str(self.d / name), "sha256": sj.sha256(self.d / name)}
@@ -111,12 +129,17 @@ class Base(unittest.TestCase):
         np.savez(self.d / folder / (name or f"t_s{seed}.npz"), xsec_flat=x, meta=json.dumps(m))
         return m
 
-    def final(self, g, B=None):
-        (self.d / "st").mkdir(exist_ok=True)
-        (self.d / f"st/{g}-final.json").write_text(json.dumps({"B": self.B if B is None else B, "stop": True}))
+    def final(self, g, B=None, **other):
+        (self.d / "st").mkdir(mode=0o700, exist_ok=True)
+        st = {"null": g, "B": self.B if B is None else B, "stop": True, "reason": "budget", "forced": "budget", "design_sha256": sj.sha256(self.d / "design.json"), "v_sha256": sj.sha256(self.d / "V.npz")}
+        (self.d / f"st/{g}-final.json").write_text(json.dumps(st | other))
 
-    def evaluate(self, design=None):
+    counts = {}
+
+    def evaluate(self, design=None, **other):
         (self.d / "design.json").write_text(json.dumps(design or self.design))
+        for g in "AG":
+            self.final(g, self.counts.get(g), **other)
         out = self.d / "res.json"
         out.unlink(missing_ok=True)
         rc, _ = quiet(sj.main, ["evaluate", "--design", str(self.d / "design.json"), "--v", str(self.d / "V.npz"), "--out", str(out)])
@@ -178,6 +201,10 @@ class Versions(Base):
         self.design["m1_shift"]["G"]["factor"] = 3
         G = self.evaluate()["tests"]["G"]
         self.assertEqual((G["robustness_variants"], G["shift"]["report"], G["total_robust"]["p"]), ({}, "judged at F", G["total"]["p"]))
+        np.savez(self.d / "zero.npz", D_J=np.zeros(6))
+        self.design["m1_shift"]["G"] = self.pin("zero.npz") | {"factor": 2}
+        G = self.evaluate()["tests"]["G"]
+        self.assertEqual((G["robustness_variants"], G["shift"]["report"]), ({}, "the same as the claim, because the fine-bin step is zero"))
 
     def test_frozen_files_must_be_the_declared_ones(self):
         for change in (lambda D: D["m1_shift"]["G"].update(factor=1.9), lambda D: D["m1_shift"]["G"].update(factor=float("nan")),
@@ -197,7 +224,7 @@ class States(Base):
             p.unlink()
         a = copy.deepcopy(self.design)
         a["nulls"]["G"]["no_claim"] = "r = 1.2"
-        self.final("G", 0)
+        self.counts = {"G": 0}
         for D, state in ((a, "no claim"), (self.design, "not tested")):
             res = self.evaluate(D)
             for s in ("total", "shape"):
@@ -236,11 +263,20 @@ class States(Base):
         self.assertEqual(P["levels"], [0.05, 0.0125])
         self.assertEqual(P["P"]["n"], 200)
         self.assertIn("claim_rule_determined", P["P"]["total"]["0.05"])
+        self.assertEqual(set(P["P"]["total"]["0.05"]), {"claim_rule_determined"})       # no share by the point estimate
         D = copy.deepcopy(self.design)
-        D["nulls"]["A"]["calibration_n"]["min"] = 201
+        D["nulls"]["A"]["calibration_n"]["min"] = self.rules["nulls"]["A"]["min"] = 201
         self.assertIn("not_evaluated", self.evaluate(D)["power"]["P"])
         (self.d / "P/t_s5199.npz").unlink()
-        self.assertIn("not_evaluated", self.evaluate()["power"]["P"])
+        self.assertIn("not_evaluated", self.evaluate(D)["power"]["P"])
+        x = self.x0.copy()
+        x[-1] = np.nan
+        self.product("P", 5003, x, alternative={"sha256": "p" * 64})          # a bad file stops it, also in a set that isn't used
+        for n, files in ((200, 199), (201, 199)):
+            D["nulls"]["A"]["calibration_n"]["min"] = self.rules["nulls"]["A"]["min"] = n
+            self.assertRaisesRegex(SystemExit, "power P: t_s5003.npz: a number that is not finite", self.evaluate, D)
+        self.product("P", 5199, self.noise(), alternative={"sha256": "p" * 64})
+        self.assertRaisesRegex(SystemExit, "power P: t_s5003.npz: a number that is not finite", self.evaluate, D)      # all are there, but the null stopped early
 
 
 class Finite(Base):
@@ -252,9 +288,11 @@ class Finite(Base):
                 y = x.copy()
                 y[np.flatnonzero(U[2])[0]] = bad
                 np.savez(p, xsec_flat=y)
+                self.pin_inputs()
                 with self.subTest(name), np.errstate(invalid="ignore"), self.assertRaisesRegex(ValueError, "not finite"):
                     self.evaluate()
             p.write_bytes(body)
+        self.pin_inputs()
         x = self.x0.copy()
         x[-1] = np.nan                                              # in a fine bin outside every test cell
         self.product("A", 1003, x)
@@ -268,6 +306,13 @@ class Finite(Base):
         self.assertTrue(np.isfinite(si.stat_total(f[0], mu, V)))
         with np.errstate(all="ignore"), self.assertRaisesRegex((ValueError, np.linalg.LinAlgError), "T_shape|not finite|Singular"):
             sj.statistics(f, mu, np.zeros(4), V, np.ones(4, bool), 0, draw=False)
+
+    def test_a_sum_that_is_too_large(self):
+        """Every number is finite, but the prediction's sum isn't, and dividing by it would give finite zeros."""
+        f, mu = np.array([1e153, 1e153]), np.array([9e307, 9e307])
+        with np.errstate(all="ignore"):
+            self.assertRaisesRegex(ValueError, "sums over the cells", si.stat_shape, f, mu, 1e308 * np.eye(2))
+            self.assertRaisesRegex(ValueError, "sums over the cells", si.stat_shape, mu, f, np.eye(2))
 
     def test_a_number_outside_the_tested_cells(self):
         """GiBUU is tested in part of the cells. A number that is not finite in another cell stops it as well."""
@@ -289,6 +334,15 @@ class Finite(Base):
         V[0, 1] = V[1, 0] = 5 * V[0, 0] + 5 * V[1, 1]
         np.savez(self.d / "V.npz", V=V)
         self.assertRaises(np.linalg.LinAlgError, self.evaluate)
+
+    def test_a_metric_that_is_not_symmetric(self):
+        """Cholesky reads the lower triangle only and passes this one, whose T_total would be -2."""
+        W = np.array([[1.0, 4.0], [0.0, 1.0]])
+        np.linalg.cholesky(W)
+        with self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric"):
+            sj.statistics(np.full((1, 2), 2.0), np.ones(2), np.zeros(2), W, np.ones(2, bool), 0, draw=False)
+        A = np.random.default_rng(1).normal(size=(40, 5))
+        si.positive_definite(sj.ledoit_wolf(A * 1e-39)[0])
 
 
 class Form(Base):
@@ -318,10 +372,18 @@ class Form(Base):
                                  {"code_sha256": {"a.py": "1", "more.py": "1"}}, {"joint139": {"flux_draw": {"rule": "equal"}, "code_sha256": {"b/c.py": "2"}}},
                                  {"joint139": {}}, {"nuisance_draw": None}, {"nuisance_draw": n | {"model": {"MaRES": "MaRES_0"}}}, {"nuisance_draw": n | {"detector": {}}},
                                  {"nuisance_draw": n | {"flux": 100}}, {"nuisance_draw": n | {"flux": None}}, {"nuisance_draw": n | {"lateral_z": {"B": float("nan")}}},
-                                 {"nuisance_draw": n | {"normalization_z": None}})):
+                                 {"nuisance_draw": n | {"normalization_z": None}}, {"nuisance_draw": n | {"detector": {DET[0]: float("nan")}}}, {"extra": {"deep": [1, {"x": float("inf")}]}},
+                                 {"code_sha256": {"a.py": "1", "b/c.py": "9"}}, {"code_sha256": []}, {"nuisance_draw": n | {"model": MODEL}})):
             with self.subTest(i):
                 self.product("G", 3005, self.noise(), **bad)
                 self.refused("FORM: 1 of 200 products refused; first: t_s3005.npz")
+        m = self.product("G", 3005, self.noise())
+        for i, (rec, more) in enumerate((([], {}), (m, {"xtrue_flat": np.array([np.nan, 1.0])}), (m, {"names": np.array(["x"])}))):
+            np.savez(self.d / "G/t_s3005.npz", xsec_flat=self.noise(), meta=json.dumps(rec), **more)
+            with self.subTest(f"array or record {i}"):
+                self.refused("FORM: 1 of 200 products refused; first: t_s3005.npz")
+        np.savez(self.d / "G/t_s3005.npz", xsec_flat=self.noise(), meta=json.dumps(m), xtrue_flat=np.ones(3))
+        self.evaluate()
         self.product("G", 3005, self.x0[:-1])
         self.refused("another size")
 
@@ -352,10 +414,82 @@ class Form(Base):
             self.assertRaises(SystemExit, quiet, sj.main, args())
 
 
+class Declared(Base):
+    """design139.py: a design can't leave out a version or choose a number of the declaration, and names every file with its sum."""
+
+    def test_the_rules_are_the_runs_own(self):
+        rules = REAL_RULES
+        self.assertEqual(design139.GENERATORS, rounds139.GENERATORS)
+        self.assertEqual(rules["looks"], np.cumsum(rounds139.BATCHES).tolist())
+        self.assertEqual({k: v["seed_base"] for k, v in rules["nulls"].items()}, {g["key"]: g["first"] for g in rounds139.round_groups(1)})
+        self.assertEqual({k: (v["seed_base"], v["n"], v["null"]) for k, v in rules["power"].items()}, {g["key"]: (g["first"], g["count"], g["null"]) for g in rounds139.power_groups()})
+        self.assertEqual([v["surrogate_seed0"] for v in rules["nulls"].values()], [2700000, 2720000, 2740000, 2760000, 2780000])
+        self.assertEqual([v["surrogate_seed0"] for v in rules["power"].values()], [2951000, 2961000, 2971000, 2981000, 2991000, 3001000])
+        self.assertEqual({g for g, v in rules["nulls"].items() if v["min"] == 1200}, {"mnvtune_v1", "genie_cv"})
+        self.assertEqual(REAL_PILOT, {"seed_base": setupjobs139.PILOT_SEED, "n": setupjobs139.PILOT_N})
+        self.assertEqual(REAL_DATA["lateral_endpoints"], tuple(sorted(rounds139.setup139.nullexp139.ne.LATERAL_BANDS)))
+
+    def test_another_number_than_declared(self):
+        self.evaluate()
+        for i, change in enumerate((lambda D: D["versions"].update(c=[0.0]), lambda D: D["versions"].update(k=[0.0]), lambda D: D.update(factor_report=2.5), lambda D: D.pop("looks"), lambda D: D.update(looks=[200, 201]),
+                                    lambda D: D.update(alpha_family=0.1), lambda D: D["m1_shift"].update(G={"none": "x"}), lambda D: D["nulls"].pop("G"), lambda D: D["nulls"]["G"].pop("domain"),
+                                    lambda D: D["nulls"]["G"].update(surrogate_seed0=21), lambda D: D["nulls"]["A"]["calibration_n"].update(min=0), lambda D: D["power"].pop("P"),
+                                    lambda D: D["nulls"]["A"].update(no_claim="x"), lambda D: D["data_jitters"].pop(), lambda D: D["inputs_sha256"].popitem(), lambda D: D.pop("inputs_sha256"))):
+            D = copy.deepcopy(self.design)
+            change(D)
+            with self.subTest(i), mock.patch.object(sj, "test_null", side_effect=AssertionError("a result was opened")):
+                self.assertRaisesRegex(SystemExit, "design|only a generator", self.evaluate, D)
+
+    def test_a_changed_input(self):
+        for p in ("predG.npz", "o/data.npz", "o/b1.npz", "o/j2.npz"):
+            body = (self.d / p).read_bytes()
+            with np.load(self.d / p) as z:
+                a = {k: z[k] for k in z.files}
+            a["xsec_flat"] = a["xsec_flat"] * 2
+            np.savez(self.d / p, **a)
+            self.assertRaisesRegex(SystemExit, f"{p}: not at the sha256", self.evaluate)
+            (self.d / p).write_bytes(body)
+
+    def test_the_final_status_must_be_this_ones(self):
+        self.assertEqual(self.evaluate()["tests"]["G"]["stop"], {"B": 200, "reason": "budget", "forced": "budget"})
+        for other in ({"null": "A"}, {"design_sha256": "0"}, {"v_sha256": "0"}):
+            self.assertRaisesRegex(SystemExit, "another generator, design or V", self.evaluate, **other)
+
+    def test_there_is_one_rule_for_a_rejection(self):
+        self.assertNotIn("holm_point", self.evaluate())
+
+
+class Counts(Base):
+    B = 800
+
+    def test_one_tie_is_counted_and_reaches_every_rule(self):
+        """One of 800 simulated statistics equals the observed one: k = 1, p = 2/801. With k = 0 the upper end would be 0.0046 and reject at 0.005."""
+        self.design["looks"] = self.rules["looks"] = [800]
+        real = sj.statistics
+
+        def fixed(F, *a, draw=True, **kw):
+            t = np.linspace(1, 2, len(F)) if draw else np.full(len(F), 5.0)
+            t[0] = 5.0
+            return t, t
+        asked = []
+        holm = si.holm_determined
+        with mock.patch.object(sj, "statistics", fixed), mock.patch.object(si, "holm_determined", lambda e, *a, **kw: asked.append(copy.deepcopy(e)) or holm(e, *a, **kw)):
+            res = self.evaluate()
+            (self.d / "st/G-final.json").unlink()
+            quiet(ss.main, ["--design", str(self.d / "design.json"), "--v", str(self.d / "V.npz"), "--null", "G", "--status-dir", str(self.d / "st")])
+        self.assertIsNot(real, fixed)
+        for s in ("total", "shape"):
+            self.assertEqual({k: asked[0][f"G:{s}"][k] for k in ("p", "k", "B")}, {"p": 2 / 801, "k": 1, "B": 800})
+            self.assertEqual((res["decisions"][f"G:{s}"]["k"], res["decisions"][f"G:{s}"]["interval"][1]), (1, si.cp_interval(1, 800, 0.95)[1]))
+            st = json.loads((self.d / "st/G-B800.json").read_text())["decisions"][s]
+            self.assertEqual((st["k"], st["B"]), (1, 800))
+        self.assertGreater(si.cp_interval(1, 800, 0.95)[1], 0.005)
+        self.assertLess(si.cp_interval(0, 800, 0.95)[1], 0.005)
+
+
 class Stopping(Base):
     def test_it_prints_only_the_generator_the_number_and_the_step(self):
         (self.d / "design.json").write_text(json.dumps(self.design))
-        (self.d / "st/G-final.json").unlink()
         run = lambda *x: quiet(ss.main, ["--design", str(self.d / "design.json"), "--v", str(self.d / "V.npz"), "--null", "G", "--status-dir", str(self.d / "st"), *x])  # noqa: E731
         rc, text = run()
         self.assertEqual(text, "G: 200 experiments, " + {0: "go on\n", 3: "stopped\n"}[rc])
@@ -366,6 +500,19 @@ class Stopping(Base):
         self.assertEqual(run("--force-stop", "closed"), (3, "G: 0 experiments, stopped\n"))         # closed before its first batch
         self.assertEqual(json.loads((self.d / "st/G-final.json").read_text())["reason"], "closed")
         self.assertEqual(run(), (3, "G: stopped\n"))
+        self.assertEqual({p.stat().st_mode & 0o777 for p in (self.d / "st").iterdir()} | {(self.d / "st").stat().st_mode & 0o777}, {0o600, 0o700})
+        self.assertEqual([p.name for p in (self.d / "st").iterdir() if p.name.startswith(".")], [])
+        (self.d / "st").chmod(0o755)
+        self.assertRaisesRegex(SystemExit, "open to others", run)
+        (self.d / "st").chmod(0o700)
+        (self.d / "design.json").write_text(json.dumps(self.design | {"looks": [200, 201]}))
+        self.assertRaisesRegex(SystemExit, "differs from the declaration", run)
+
+    def test_a_job_that_dies_while_it_writes(self):
+        (self.d / "design.json").write_text(json.dumps(self.design))
+        with mock.patch.object(ss.os, "replace", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            quiet(ss.main, ["--design", str(self.d / "design.json"), "--v", str(self.d / "V.npz"), "--null", "G", "--status-dir", str(self.d / "st"), "--force-stop", "budget"])
+        self.assertEqual([p.name for p in (self.d / "st").glob("*.json")], [])
 
 
 class Old(unittest.TestCase):
