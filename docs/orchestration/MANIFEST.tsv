@@ -48446,6 +48446,9 @@ docs/orchestration/state/v2-run-period-offsets-20261222/v1-2d-check.txt	tracked	
 docs/orchestration/state/v2-run-period-offsets-20261222/v1-check.txt	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/v1_2d_check.py	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-run-period-offsets-20261222/v1_check.py	tracked	MACHINE	state-artifact	v2-run-period-offsets-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-second-checks-20261223/README.md	tracked	MACHINE	state-artifact	v2-second-checks-20261223		generated		exact-path-only	yes
+docs/orchestration/state/v2-second-checks-20261223/compare_readouts.py	tracked	MACHINE	state-artifact	v2-second-checks-20261223		generated		exact-path-only	yes
+docs/orchestration/state/v2-second-checks-20261223/generator-comparisons.txt	tracked	MACHINE	state-artifact	v2-second-checks-20261223		generated		exact-path-only	yes
 docs/orchestration/state/v2-to-s1-layout-20261222/README.md	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-to-s1-layout-20261222/trial_end_to_end.py	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-to-s1-layout-20261222/trial_end_to_end.txt	tracked	MACHINE	state-artifact	v2-to-s1-layout-20261222		generated		exact-path-only	yes
