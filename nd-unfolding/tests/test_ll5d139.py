@@ -42,6 +42,7 @@ from test_ll5d import digest  # noqa: E402
 DECL = REPO / "docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md"
 REAL = {"load_s1": fs.load_s1, "reported_matrix": fs.reported_matrix}       # before any fixture patches them
 MODULES = {"ll5d": ll5d, "ll5d_b": ll5d_b, "ll5d_ctl": ll5d_ctl, "mc": mc, "fs": fs, "toys": toys, "sa": sa}
+OLD = {(m, n): getattr(MODULES[m], n) for m, n in bd.KEYS_135}                # the 135 values, from the modules themselves
 
 
 def fake_pins(**given) -> dict:
@@ -54,7 +55,7 @@ def fake_pins(**given) -> dict:
 
 
 def state() -> dict:
-    return {(m, n): getattr(MODULES[m], n) for m, n in [*bd.V135, ("ll5d", "code_digests"), ("ll5d_b", "PILOT"),
+    return {(m, n): getattr(MODULES[m], n) for m, n in [*bd.KEYS_135, ("ll5d", "code_digests"), ("ll5d_b", "PILOT"),
             ("ll5d_b", "clipcheck"), ("ll5d_b", "null_step"), ("ll5d_b", "readout"), ("ll5d_b", "removal_control"),
             ("fs", "reported_matrix"), ("toys", "committed_ratio_sha256"), ("ll5d_ctl", "REFERENCES")]}
 
@@ -116,8 +117,9 @@ class Binding(unittest.TestCase):
         for step in bd.NEEDS:
             ctl = {c: f"/x/{c}" for c in ll5d_ctl.REFERENCES} if step == "controls" else None
             with bd.bound(step, fake_pins(), controls=ctl) as rec:
-                for (m, n), old in bd.V135.items():
+                for (m, n), old in OLD.items():
                     self.assertNotEqual(getattr(MODULES[m], n), old, (step, m, n))
+                    self.assertFalse(bd.is_135((m, n), getattr(MODULES[m], n)))
                 self.assertEqual(rec["pins"], {k: hashlib.sha256(k.encode()).hexdigest() for k in bd.NEEDS[step]})
             self.assertEqual(state(), before)
 
@@ -134,6 +136,25 @@ class Binding(unittest.TestCase):
         with mock.patch.object(sa, "BKG_SHA256", "x"), self.assertRaisesRegex(bd.Refusal, "sa.BKG_SHA256"):
             with bd.bound("walls", fake_pins()):
                 pass
+
+    def test_every_seed_of_the_135_test_is_known_by_its_sha256(self):
+        self.assertEqual(len(bd.V135_SEEDS), 4)
+        for (m, n), old in OLD.items():
+            self.assertTrue(bd.is_135((m, n), old), (m, n))
+        for (m, n) in bd.V135_SEEDS:
+            for t, s in OLD[m, n].items():                                      # one seed moved by one
+                moved = dict(OLD[m, n], **{t: range(s.start, s.stop + 1) if isinstance(s, range) else s + 1})
+                with mock.patch.object(MODULES[m], n, moved), self.assertRaisesRegex(bd.Refusal, f"135 values before.*{m}.{n}"):
+                    with bd.bound("walls", fake_pins()):
+                        self.fail("ran")
+
+    def test_a_seed_table_left_at_135_refuses_and_is_undone(self):
+        before = state()
+        for name in ("TOY_SEEDS", "STAT_SEED", "NULL_SEED", "CAL_SEED"):
+            with mock.patch.object(bd, name, OLD["ll5d", name]), self.assertRaisesRegex(bd.Refusal, f"135 values are left.*{name}"):
+                with bd.bound("walls", fake_pins()):
+                    self.fail("ran")
+            self.assertEqual(state(), before)
 
     def test_a_135_value_left_by_a_pin_refuses_and_is_undone(self):
         before = state()
@@ -174,7 +195,7 @@ class Binding(unittest.TestCase):
             with self.assertRaises(ll5d_b.Refusal):
                 ll5d_b.parse_toy(f"minus2_{bd.TOY_SEEDS['g18'][0]}", "g18")
             with self.assertRaises(ll5d_b.Refusal):
-                ll5d_b.parse_toy("all_4751000".replace("4751000", str(bd.V135[("ll5d", "TOY_SEEDS")]["g18"][0])), "g18")
+                ll5d_b.parse_toy(f"all_{OLD['ll5d', 'TOY_SEEDS']['g18'][0]}", "g18")
 
     def test_the_binder_is_in_the_code_digests(self):
         with bd.bound("walls", fake_pins()):
@@ -285,7 +306,7 @@ class Chain139(tl.MatchedRows):
 
     def setUp(self):
         super().setUp()
-        more = [mock.patch.object(MODULES[m], n, v) for (m, n), v in bd.V135.items()]
+        more = [mock.patch.object(MODULES[m], n, v) for (m, n), v in OLD.items()]
         more += [mock.patch.object(fs, k, v) for k, v in REAL.items()]
         more += [mock.patch.object(toys, "F1_SUMS", self.tmp / "no-such-file")]     # 135's sums must never be read
         for p in more:

@@ -245,7 +245,7 @@ class CommandLine(unittest.TestCase):
 
     def test_refusals(self):
         out = lambda n: self.pw / f"no-{n}"  # noqa: E731
-        old = f"all_{bd.V135[('ll5d', 'TOY_SEEDS')]['g18'][0]}"
+        old = f"all_{ll5d.TOY_SEEDS['g18'][0]}"
         self.stop("old-seed", self.options("g18", "toy", old, out(1)), "declared seeds")
         self.stop("old-reading", self.options("g18", "toy", f"minus2_{bd.TOY_SEEDS['g18'][0]}", out(2)), "declared seeds")
         self.stop("null-pin", self.options("g18", "central", "T", out(3), **{"--pins": str(bd.PINS), "--expect-pins-sha256": digest(bd.PINS)}),

@@ -138,11 +138,6 @@ def modules() -> dict:
 V135 = {
     ("ll5d", "READINGS"): ("minus2", "all"),
     ("ll5d", "EVALUATIONS"): ("g18/minus2", "g18/all", "ar23/minus2", "ar23/all"),
-    ("ll5d", "TOY_SEEDS"): {"g18": range(4_751_000, 4_751_300), "ar23": range(4_761_000, 4_761_300)},
-    ("ll5d", "STAT_SEED"): {"g18": 4_770_100, "ar23": 4_770_200},
-    ("ll5d", "NULL_SEED"): {"g18/minus2": 4_770_310, "g18/all": 4_770_320, "ar23/minus2": 4_770_410,
-                            "ar23/all": 4_770_420},
-    ("ll5d", "CAL_SEED"): {"g18": 4_770_500, "ar23": 4_770_600},
     ("ll5d_b", "READINGS"): ("minus2", "all"),
     ("ll5d_b", "EVALUATIONS"): ("g18/minus2", "g18/all", "ar23/minus2", "ar23/all"),
     ("sa", "INPUT_NPZ_SHA256"): "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
@@ -151,6 +146,25 @@ V135 = {
     ("fs", "S1_NPZ_SHA256"): "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
     ("fs", "DATA_PRODUCT_SHA256"): "b79556f0538c81942c0ddd3770ae55e5c6fe9ad53df47e470d306f727d7e7072",
 }
+#: LL5D's own seeds, by ``seeds_sha256`` and never by number: LL5D's census (test_ll5d.py, Seeds) lets no other file name one
+V135_SEEDS = {
+    ("ll5d", "TOY_SEEDS"): "24ede813ef4f1d777bf542c0779c0b73050eac4788e3517f34a4eac06c6ddd4d",
+    ("ll5d", "STAT_SEED"): "3dc326e04915f2f5809fad13b87bdab33e02bc8cb097fe46730d956031bb9eaa",
+    ("ll5d", "NULL_SEED"): "8e11e1c2a7b6850b112f16e376a208ed7e4ce22b7e8dd1db3ba66f856679875d",
+    ("ll5d", "CAL_SEED"): "35102b2afcc4786291388aac0ef337f1ef80171a8a832217d268ce2278d706dc",
+}
+KEYS_135 = (*V135, *V135_SEEDS)
+
+
+def seeds_sha256(seeds: dict) -> str:
+    return hashlib.sha256(repr(sorted(seeds.items())).encode()).hexdigest()
+
+
+def is_135(key: tuple[str, str], value) -> bool:
+    """Is this the constant's 135 value?"""
+    if key in V135_SEEDS:
+        return isinstance(value, dict) and seeds_sha256(value) == V135_SEEDS[key]
+    return value == V135[key]
 
 
 def pilot(controls, truths) -> list[tuple[str, str, str]]:
@@ -248,7 +262,7 @@ def bound(step: str, pins: dict | None = None, *, cresp: Path | None = None, con
     pins = pins or read_pins()
     got = require(pins, NEEDS[step])
     m = modules()
-    differ = [f"{k[0]}.{k[1]}" for k, v in V135.items() if getattr(m[k[0]], k[1], _MISSING) != v]
+    differ = [f"{k[0]}.{k[1]}" for k in KEYS_135 if not is_135(k, getattr(m[k[0]], k[1], _MISSING))]
     if differ:
         raise Refusal(f"these constants do not hold their 135 values before the binding: {differ}")
     new = table(m, got, cresp)
@@ -257,13 +271,13 @@ def bound(step: str, pins: dict | None = None, *, cresp: Path | None = None, con
         if not isinstance(controls, dict) or set(controls) != set(want):
             raise Refusal(f"the controls need one reference path for each of {want}")
         new[("ll5d_ctl", "REFERENCES")] = {c: (str(Path(controls[c]).resolve()), got[f"control_{c}"]) for c in want}
-    if not set(V135) <= set(new):
+    if not set(KEYS_135) <= set(new):
         raise Refusal("a 135 constant has no 139 value")
     before = {k: getattr(m[k[0]], k[1]) for k in new}
     try:
         for (mod, name), v in new.items():
             setattr(m[mod], name, v)
-        left = [f"{k[0]}.{k[1]}" for k, v in V135.items() if getattr(m[k[0]], k[1]) == v]
+        left = [f"{k[0]}.{k[1]}" for k in KEYS_135 if is_135(k, getattr(m[k[0]], k[1]))]
         if left:
             raise Refusal(f"135 values are left after the binding: {left}")
         yield {"definition": "139", "declaration_sha256": DECLARATION_SHA256, "step": step, "pins_file_sha256": pins["sha256"],
