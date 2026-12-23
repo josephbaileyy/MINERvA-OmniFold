@@ -26,3 +26,16 @@ repository; Joseph decides about their release. No NERSC step was needed.
 - **"Byte for byte":** the run's control C-BIND compared its cross-section array with the one saved earlier (`5beac1b5…`) bit for bit: equal. The two files differ only in the entries that change with
   each run, such as the job number. The record is run.json `30f564ee…` in `refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out`. A repeat on a second node gave the same weights bit for bit
   (`central139-20261222/README.md`).
+
+## The same rows as the two-dimensional weights
+
+App. D says that the two-dimensional weights are on "the same rows, in the same order, as those of the sixteen-cell weights", with true pT and p_parallel equal in single precision. **This holds for
+version 2's sixteen-cell weights too**, in all 32,849,103 rows. `nd-unfolding/weights139/same_rows_139.py` wrote `same-rows.json`.
+
+- **Two steps.** The two-dimensional weights (`bf452352…`) aren't at home outside Joseph's deposit copy, which wasn't opened. The committed `release-zenodo-20261127/same-events/same_events.out`
+  compares them with version 1's sixteen-cell weights (`0fceefcd…`) row by row: equal in all rows. Here version 1's weights are compared with the table of version 2's weights (`a207d63b…`)
+  in the same way: equal in all rows.
+- **The order is tested as well.** The rows have 32,849,099 different (pT, p_parallel) pairs, and no two neighboring rows share one.
+- **Why it had to hold:** the 139.57 MeV event file was made from the 135 MeV one by changing only the true available energy and the completeness denominator
+  (`eavail139/binding1/receipts/fetch-run2-20261203`).
+- **What it doesn't say:** that two rows are the same physical event. No file has event numbers.
