@@ -85,3 +85,15 @@ Under these conditions, claims 1 and 4 can't both stay.
 2. How the sixteen-cell groups treat the scaling factors (Part 2).
 3. How the existing neighbor-correlation sentence defines its number. If a definition is fixed, use it in claim 4 and keep my limit.
 4. Which earlier observations claim 2 confirms, and from which pT "high" starts.
+
+## Addition: the 22 bins
+
+**CHANGE.** The count should stay: it shows that the limits were set knowing of a comparison that would have missed them on another scale. But if the text didn't mention the events left out, a reader would take the two comparisons as alike. The new words say how large the loss was in a bin, and how many of the 22 bins lie in each range. They don't say that it caused any of them, because that hasn't been shown.
+
+**The differ passage** needs no change. Its last sentence says only that we had seen the older comparison, which is true, and gives no count to carry over.
+
+**Whole closing part of the agree passage:**
+
+"This uncertainty includes the flux and normalization, which the two results share, so these limits are easier to meet than limits on the independent parts alone. We set them before computing this result, but after seeing how the two compared in the 135 MeV version. There, 22 of the 205 bins differed by more than the uncertainty of Ref. [7], which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. They made up as much as 28% of a bin below $p_T=0.075$ GeV/c, up to 5.7% from 0.075 to 0.15 GeV/c, and at most 0.3% above that; these three ranges hold 7, 1 and 14 of the 22 bins."
+
+**Corrected 2026-12-23:** the last sentence said that the loss was mainly in the lowest $p_T$ row. That came from a fact given to me that the source files don't support: the row holds 36% of the lost weight, as does 1.5 to 2.5 GeV/c. The loss is large only as a share of single bins at the lowest $p_T$.

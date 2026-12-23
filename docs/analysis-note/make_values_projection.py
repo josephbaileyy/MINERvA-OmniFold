@@ -56,7 +56,8 @@ CHOICES = {"vp-PASSAGE-closer-to-truth": "We have not tested which of the two is
 
 # version 1 (135 MeV): bins where the summed result and the separate 2D one differ by more than MINERvA's uncertainty. Recomputed on 2026-12-23
 # from docs/orchestration/state/proj5d-published-20261207/proj5d-out.json (f56248ca...) and proj5d-addon-out.json (bd180e0c...), as in
-# DECLARATION.md:12. That projection left out the events with no true q3 or W; 15 of the 22 lie above the lowest pT row
+# DECLARATION.md:12. That projection left out the events with no true q3 or W: the shares of a bin in the agree passage are the largest in
+# proj5d-published-r2-20261210/sentinel-out.json (939f5fa5...), lost weight over the bin's full weight
 V1_BINS = 22
 # MINERvA's relative uncertainty on its integral over the 205 bins, from its full covariance (release.root, 6c6dce72..., v2_projection_compare.py)
 MINERVA_INTEGRAL = 0.04609435836578013
@@ -171,7 +172,9 @@ def agreement_passage(agr: dict) -> str:
                 "This uncertainty includes the flux and normalization, which the two results share, so these limits are easier to meet than limits on the "
                 "independent parts alone. We set them before computing this result, but after seeing how the two compared in the "
                 rf"\SI{{135}}{{MeV}} version. There, ${V1_BINS}$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{{MINERvA:2021owq}}, "
-                "which we do not use here.")
+                r"which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. "
+                r"They made up as much as $28\%$ of a bin below $p_T=0.075~\mathrm{GeV}/c$, up to $5.7\%$ from $0.075$ to $0.15~\mathrm{GeV}/c$, and at most $0.3\%$ "
+                rf"above that; these three ranges hold $7$, $1$ and $14$ of the ${V1_BINS}$ bins.")
     d = agr["difference_over_sigma"]
     top = sorted((k for k in range(len(d)) if abs(d[k]) > 1), key=lambda k: -abs(d[k]))[:3]      # tier3-design's rule, 2026-12-22
     where = []
@@ -771,7 +774,8 @@ def self_test() -> int:
     for k, x in want.items():
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
     say("agrees with the separate" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
-        and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, which we do not use here."), "the agree passage")
+        and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, "
+            "which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
     say("We give no value with our own" in v["vp-PASSAGE-shape-ours"], "no chi2 with our covariance when its test failed")
 
     def differ(p, a, d1, d2):
