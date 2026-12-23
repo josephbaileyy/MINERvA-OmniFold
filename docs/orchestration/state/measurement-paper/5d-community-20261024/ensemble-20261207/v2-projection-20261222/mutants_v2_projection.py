@@ -70,6 +70,8 @@ MUTANTS = [
     ("failure exits 0", P, "return (3 if failed else 0)", "return (0)"),
     # inputs
     ("another central", P, 'if central["side_sha256"] != PINS["central_union"]:', "if False:"),
+    ("truths: all periods from the central's input", P, 'PINS["input_npz_periods_all"] if P == "ALL"', 'PINS["input_npz"] if P == "ALL"'),
+    ("truths: all periods, another pin", P, '"input_npz_periods_all": "68635d04', '"input_npz_periods_all": "78635d04'),
     ("another input npz", P, '("assembly", "139", PINS["input_npz"])', '("assembly", "139", d_asm["input_npz_sha256"])'),
     ("members the assembly did not read", P, 'if used != asm_meta["members_sha256"]:', "if False:"),
     ("assembly of another inputs file", P, '("v2-s1-assembly/1", d["assembly"]["inputs"]["sha256"])', '("v2-s1-assembly/1", asm_meta.get("inputs_file_sha256"))'),
