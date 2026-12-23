@@ -5240,7 +5240,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-23 (last text round): literal:61 (the 2019 flux) +2, literal:62 (the missed-event test) +5, literal:46 -1. Was 0ee68284, 2527.
 # 2026-12-23 (the shorter text): items literal:01, 12, 17, 29, 52, 55, 56 moved with their sentences, literal:63 new. Was 87d186dc, 2533.
 # 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
-CPUB_SHA = "1450daa2c2e9a6842e809a3d6473ec89270e64682933b86f0de6ada57468ff53"
+CPUB_SHA = "fa5a553d3a8fcc05de92dbc1e051b9879d0ffb6bd4a9b6c154be0c10c925970e"
 CPUB_NSITES = 2563
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -7376,10 +7376,11 @@ FOLD_CLAIMS = (
     ("FOLD-22 Sec. 5.2: the misfit in the spectra (read-1.json)", "sec5_xsec.tex",
      "\\phantomsection\\label{sec:hadronic-refold}Passed back through the simulated detector, the five-observable result does not reproduce the "
      "measured counts in $E_{\\mathrm{avail}}$, $q_3$, $W$ and $(E_{\\mathrm{avail}},W)$ within the statistical uncertainties "
-     "(Appendix~\\ref{app:muon-comparison-details}). The largest difference is $16.8\\%$, in $(E_{\\mathrm{avail}},W)$. In two bins of "
+     "(Appendix~\\ref{app:muon-comparison-details}). The largest difference is $16.8\\%$, in $(E_{\\mathrm{avail}},W)$, where one bin with fewer than 1000 counts is left out. In two bins of "
      "$(E_{\\mathrm{avail}},W)$, it is more than the reported uncertainty, and in 12 more it is more than half of it. In one bin of "
      "$E_{\\mathrm{avail}}$, the difference is more than half of the reported uncertainty. In every bin of $q_3$ and of $W$, it is less than half.",
-     lambda: _hf_no_fit() and _hf_spectra() and _hf_is("E_avail x W", HF_BINS["top"], "16.8") and _hf("E_avail x W")["top"][0] == HF_BINS["top"]),
+     lambda: _hf_no_fit() and _hf_spectra() and _hf_is("E_avail x W", HF_BINS["top"], "16.8") and _hf("E_avail x W")["top"][0] == HF_BINS["top"]
+     and len(_hf("E_avail x W")["left"]) == 1),
     ("FOLD-23 Sec. 6, first paragraph: R10, R11 and the spectra (read-1.json)", "sec6_conclusions.tex",
      "In R10 and R11 of the sixteen cells, it misses the counts by more than the reported uncertainty. In two bins of the $(E_{\\mathrm{avail}},W)$ "
      "spectrum it does so too, and in 12 more bins of that spectrum and one of the $E_{\\mathrm{avail}}$ spectrum by more than half of it.",
@@ -7426,7 +7427,7 @@ FOLD_CLAIMS = (
      "The central values therefore support comparisons with models, within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but a fit",
      _hf_cells),
     ("FOLD-34 Sec. 5.2: which bin above 1.5 GeV has the largest ratio is not settled (projection.json; read-1.json, each number in its own bin)", "sec5_xsec.tex",
-     "Two other bins above \\SI{1.5}{GeV} have nearly the same ratio, and in this range of $E_{\\mathrm{avail}}$ our result misses the measured counts by up to "
+     "Two other bins above \\SI{1.5}{GeV} have nearly the same ratio, and in one bin in this range of $E_{\\mathrm{avail}}$ our result misses the measured counts by "
      "$16.8\\%$ (Sec.~\\ref{sec:hadronic-refold}), so it is not settled which bin has the largest.", _hf_ratio),
     ("FOLD-17 Sec. 5.1, generated: \"differs by less than the limits\", not \"agrees\" (changed because of this result)", "values_note.tex",
      "Our result differs from the separate 2D unfolding by less than the limits we set in advance.", _fold_misfit),
@@ -8843,7 +8844,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-20", SD, "and in 12 more it is larger than half of it. In one bin", "and in 2 more it is larger than half of it. In one bin"),
             ("FOLD-20", SD, "In every bin of $q_3$ and of $W$, it is less than half", "In every bin of $q_3$ and of $W$, it is more than half"),
             ("FOLD-21", S5, "In R10 and R11, this is more than", "In R10, this is more than"), ("FOLD-21", S5, "evidence for or against it. The check does not show how large the resulting error of the cross sections is.", "evidence for or against it."), ("FOLD-21", S5, "counts in these cells by up to $14.7\\%$", "counts in these cells by up to $1.47\\%$"),
-            ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
+            ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, ", where one bin with fewer than 1000 counts is left out. In two", ". In two"), ("FOLD-34", S5, "and in one bin in this range of", "and in this range of"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
             ("FOLD-23", S6, "In R10 and R11 of the sixteen cells, it misses", "In R10 of the sixteen cells, it misses"),
             ("FOLD-24", S6, "In R02, R03, R07, R10 and R11, a difference", "In R02, R03, R07 and R10, a difference"),
             ("FOLD-25", S3, "which in five cells is larger than half", "which in five cells is smaller than half"), ("FOLD-26", S3, "In some bins, these are limited", "In no bin are these limited"),
@@ -8851,7 +8852,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-28", S5, "If it has the same misfit, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
             ("FOLD-30", "values_note.tex", "In R07, one of these cells, both", "In R03, one of these cells, both"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
-            ("FOLD-34", S5, "Two other bins above", "Three other bins above"), ("FOLD-34", S5, "and in this range of $E_{\\mathrm{avail}}$ our result misses", "and our result misses"),
+            ("FOLD-34", S5, "Two other bins above", "Three other bins above"), ("FOLD-34", S5, "and in one bin in this range of $E_{\\mathrm{avail}}$ our result misses", "and our result misses"),
             ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), ("FOLD-33", S4, ", within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but", ", but"),
             ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
              "larger than the statistical uncertainties allow. We do not know why (Sec.~\\ref{sec:results-refold}). ", ""),
