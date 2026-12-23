@@ -16,7 +16,8 @@ THE POPULATION, DECLARED BY RULE (not by a list of globs someone picked). A file
   R3 it parses as JSON, and
   R4 somewhere in it a key that family() assigns to one of METRIC_FAMILIES (tokenized key; count and
      parameter exclusions first; see the block above METRIC_FAMILIES) holds a number, a non-empty list of numbers,
-     or an object all of whose leaves are numbers or lists of numbers.
+     or an object all of whose leaves are numbers or lists of numbers -- but not cell numbers or counts (NOT_VALUES,
+     cell_numbers).
 Every R2 file is classified `included` (R3 and R4 hold), `excluded-no-metric` (R3 holds, R4 does not: a
 contract, a budget, a launch receipt, a design file) or `excluded-unparseable` (R3 fails). RESULTS-POPULATION.tsv
 commits the included ones; --population prints all three classes, and every run prints their counts and the
@@ -107,6 +108,12 @@ NON_METRIC_PHRASES = ("e_lo", "e_hi")
 # Keys excluded by name PREFIX, each with its reason: the weight sums of a closure sample (sum_w_reco_closure,
 # sum_w_reco_closure_data_equiv, max_w_reco_closure) are not a closure metric.
 EXCLUDED_KEYS = re.compile(r"(sum|max)_w_reco_closure(_.*)?")
+# Keys that hold cell numbers, a rank or a count although a word in them names a family: the note printed cells 56 and
+# 223 as a "coverage", and the bin number of the largest residual as a residual. low_coverage lists the cells whose
+# coverage is low; cells_/truths_/beats_/..._disc_neg count cells, truths, configurations or events. Whole keys only:
+# F_rows_scale_rel_resid is a residual.
+NOT_VALUES = re.compile(r"low_coverage|argmax_globalid|rank|rows|truths(_.*)?|cells_abs_z_gt_.*|cells_ibu_smaller_abs_bias|"
+                        r"beats_twin_residual_departures|resid_beamaxis_m_(bar|struck)_disc_neg")
 # Under a family key whose value is an object, a numeric leaf is indexed only if every key on the way down is a
 # statistic word of CHILD_WORDS (or a number, or a key that is itself in a family): {"max": .., "median": ..,
 # "p90": .., "n": ..} under binning_bias_T2_K200 gives max, median and p90 and skips the count n; a named
@@ -203,7 +210,7 @@ def non_metric(key: str) -> bool:
     if not toks or toks[0] in COUNT_FIRST or "n" in toks or any(t in NON_METRIC for t in toks):
         return True
     k = "_".join(toks)
-    return any(re.search(rf"(^|_){ph}(_|$)", k) for ph in NON_METRIC_PHRASES)
+    return bool(NOT_VALUES.fullmatch(k)) or any(re.search(rf"(^|_){ph}(_|$)", k) for ph in NON_METRIC_PHRASES)
 
 
 def family(key: str, siblings=()) -> str | None:
@@ -237,6 +244,13 @@ def child_ok(key: str, fam: str) -> bool:
 
 def isnum(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def cell_numbers(v, fam: str) -> bool:
+    """A list of JSON integers, one of them above 1: cell numbers or counts under a name NOT_VALUES doesn't know yet. Only
+    the hits families hold such lists on purpose. A single integer is judged by its key alone."""
+    return (isinstance(v, list) and not fam.endswith("_hits") and all(isinstance(x, int) for x in v)
+            and any(abs(x) > 1 for x in v))
 
 
 def metric_leaves(o, fam: str, path=(), key: str = ""):
@@ -326,7 +340,7 @@ def hits(doc):
             for k, v in o.items():
                 fam = family(k, o.keys())
                 if fam and (allowed is None or fam in allowed):
-                    leaves = metric_leaves(v, fam, (), str(k))
+                    leaves = [x for x in metric_leaves(v, fam, (), str(k)) if not cell_numbers(x[1], fam)]
                     if leaves:
                         for sub, val in leaves:
                             out.append((path + (str(k),) + sub, str(k), fam, val, stack))
@@ -1048,6 +1062,20 @@ def self_test() -> int:
         good = got == want
         ok &= good
         print(f"  self-test {'ok' if good else 'WRONG':<5} family({key!r}) = {got} (want {want})")
+    doc = {"reading": {"low_coverage": [56, 223]}, "one_low": {"low_coverage": [1]}, "new_name": {"coverage_low_in": [46, 47]},
+           "summary": {"cells_ibu_smaller_abs_bias": 127}, "per_config": {"beats_twin_residual_departures": 2},
+           "purity": {"mean_residual_in_stat_sigma": {"max": 0.4, "argmax_globalid": 128}},
+           "by_family": {"F1_closure_g18": {"truths": 1, "truths_p_lt_0.01": 0, "cells_abs_z_gt_2": 0, "median": 0.5}},
+           "closure_nuwro": {"rank": 4, "rows": 742611, "fraction": 0.09},
+           "resid_beamaxis_M_bar_disc_neg": 91, "F_rows_scale_rel_resid": 0.0, "grid": {"hits68": [0, 365]},
+           "real": {"coverage": [0.55, 1.0], "pulls": [2.0, -3.0], "bias": 2, "cov68": [0, 1]}}
+    got = sorted("/".join(h[0]) for h in hits(doc))
+    want = ["F_rows_scale_rel_resid", "by_family/F1_closure_g18/median", "closure_nuwro/fraction", "grid/hits68",
+            "purity/mean_residual_in_stat_sigma/max", "real/bias", "real/cov68", "real/coverage", "real/pulls"]
+    good = got == want
+    ok &= good
+    print(f"  self-test {'ok' if good else 'WRONG':<5} cell numbers, ranks and counts aren't values; the values beside "
+          f"them are indexed: {got}")
     doc = {"chi2": {"bias_PB": {"pt_vs_VL175": 1.9}}, "pooled_cov68": 0.68}
     under = [h[0] for h in hits(doc)]
     good = under == [("pooled_cov68",)]
