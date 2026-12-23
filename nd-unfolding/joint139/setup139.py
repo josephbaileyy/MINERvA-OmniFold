@@ -18,6 +18,8 @@ are, r comes from three more fits, made with the changed files, and the r of the
 declared fits.
 r is NOT computed before the director allows it: R_ALLOWED below names the committed file with the director's line; while it is empty, or the file or the
 line is another, ``shifts`` refuses the four outside generators. The line names the frozen V by its sha256, so it allows r with that V only.
+The half pairs also serve the closure tests (CLOSURE-139), so ``shifts`` opens none of them, for any of the five generators, before the line that
+CLOSURE-139 gets for this use is bound and on main: HALF_ALLOWED names that committed file, and is empty until then.
 Outside the generator's own test cells every shift is zero.
 
 ``repeat``: the pilot job that is run twice, on two nodes. Every array must agree bit for bit, and every record field except MAY_DIFFER.
@@ -56,6 +58,7 @@ GENERATORS = ("mnvtune_v1", "genie_cv", "genie_mec", "nuwro_cv", "gibuu_cv")    
 PAIRS, PAIR_SEED = 16, 2170000
 FLUX_LIMIT = 0.01
 R_ALLOWED = None                                                            # (the committed file with the director's line, its sha256, the line). Empty: refused
+HALF_ALLOWED = None                                                         # the same three for the line in CLOSURE-139 about this use of the half pairs
 R_LINE = r"GO-JOINT139-R \d{4}-\d\d-\d\dT\d\d:\d\dZ V ([0-9a-f]{64})( .*)?"   # the sha256 is the frozen V's
 # The fields in which two runs of one job may differ: which job it was, and how long things took. All others must agree.
 MAY_DIFFER = ("slurm_job", "seconds_unfold", "refinement.seconds")
@@ -204,20 +207,32 @@ def factor(n1: float, n2: float) -> tuple[float | None, float | None]:
     return r, (max(2.0, r / (1 - r)) if r < 1 else None)
 
 
-def r_allowed(v_sha256: str) -> dict:
-    no = "r is not computed before the director allows it: "
-    if not isinstance(R_ALLOWED, tuple) or len(R_ALLOWED) != 3:
-        raise Stop(f"{no}R_ALLOWED is not filled in")
-    name, digest, line = R_ALLOWED
+def permission(constant: str, form: str, no: str) -> dict:
+    """The committed file, its sha256 and the line that this constant names, or Stop."""
+    given = globals()[constant]
+    if not isinstance(given, tuple) or len(given) != 3:
+        raise Stop(f"{no}{constant} is not filled in")
+    name, digest, line = given
     path = REPO / name
-    if not path.is_file() or cells139.file_sha(path) != digest or not re.fullmatch(R_LINE, line) or line not in path.read_text().splitlines():
+    if not path.is_file() or cells139.file_sha(path) != digest or not re.fullmatch(form, line) or line not in path.read_text().splitlines():
         raise Stop(f"{no}{name} is not that file, or has no such line")
-    if re.fullmatch(R_LINE, line)[1] != v_sha256:
-        raise Stop(f"{no}the line is for another V")
     return {"path": name, "sha256": digest, "line": line}
 
 
+def r_allowed(v_sha256: str) -> dict:
+    no = "r is not computed before the director allows it: "
+    given = permission("R_ALLOWED", R_LINE, no)
+    if re.fullmatch(R_LINE, given["line"])[1] != v_sha256:
+        raise Stop(f"{no}the line is for another V")
+    return given
+
+
+def half_allowed() -> dict:
+    return permission("HALF_ALLOWED", r".*\S.*", "the half pairs stay closed until CLOSURE-139's line for this use is on main: ")
+
+
 def shifts(G: str, a) -> dict:
+    opened = half_allowed()
     allowed = None if G == "mnvtune_v1" else r_allowed(a.v_sha256)
     out, js = Path(a.out_dir) / f"shifts-{G}.npz", Path(a.out_dir) / f"shifts-{G}.json"
     if out.exists() or js.exists():
@@ -257,7 +272,7 @@ def shifts(G: str, a) -> dict:
     res = {"schema": "joint139-shifts/1", "generator": G, "eavail_definition": ratios139.MASS, "cells": rec, "test_cells": int(dom.sum()),
            "v_sha256": a.v_sha256, "prediction": grid | {"path": Path(grid["path"]).name}, "hypothesis_sha256": hyp,
            "S": {k: info[k] for k in ("bias_norm_W", "a", "se", "n_pairs", "magnitude")}, "condition_number_W": float(np.linalg.cond(W)),
-           "inputs_sha256": {Path(f).name: cells139.file_sha(f) for f in half + quarter}, "code_sha256": {"pairs": c1}}
+           "inputs_sha256": {Path(f).name: cells139.file_sha(f) for f in half + quarter}, "code_sha256": {"pairs": c1}, "half_allowed": opened}
     if fits:
         count = rfiles139.affected(G, a.ratios, a.cells)
         res |= {"r_allowed": allowed, "one_value": count}
