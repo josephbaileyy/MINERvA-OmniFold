@@ -1,0 +1,1043 @@
+{
+ "schema": "fd-chain-profile/1",
+ "name": "v2",
+ "base_sha256": "67e04a69737c13bacc17db5f1b7d5b56ddd5157bf756acd8ced50f64760066fe",
+ "machine": {
+  "cpl-chain": {
+   "runs_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   },
+   "upstream_made_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   }
+  },
+  "vf-chain": {
+   "runs_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   },
+   "upstream_made_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   }
+  },
+  "vf-block": {
+   "runs_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   },
+   "upstream_made_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   }
+  },
+  "p2": {
+   "runs_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   },
+   "upstream_made_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   }
+  },
+  "cpl-block": {
+   "runs_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   }
+  },
+  "first-without": {
+   "runs_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   }
+  },
+  "first-ch": {
+   "runs_on": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu": "AuthenticAMD 25 17",
+    "python": "3.12.16",
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "blas": "openblas64 0.3.23.dev",
+    "core": "Zen"
+   }
+  }
+ },
+ "omit": {
+  "f0": "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+  "f0b": "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+  "f1": "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+  "prr": "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+  "rsn": "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+  "vatlas": "it reads F0b's readout, which version 2 doesn't make",
+  "xk": "not run again for version 2 (director's ruling V2-CHAIN-REPOINT-1222)",
+  "eav": "not part of version 2's phase 2",
+  "e2": "a dated 135 MeV record (director's ruling GENREC-SCOPE-1222)",
+  "e2sens": "a dated 135 MeV record (director's ruling GENREC-SCOPE-1222)",
+  "gover": "left out of version 2 (director's ruling GENREC-SCOPE-1222)",
+  "cr": "v2_cr.py makes version 2's quadrant comparison from the final product"
+ },
+ "split": {},
+ "period_labels_in_vf": true,
+ "product_notes": {
+  "path": "docs/orchestration/state/v2-profile-20261222/product_notes.json",
+  "sha256": "fa2437c2bb7a2312bf2a9ddb9987a551360e6721b2f58e9b6fc4f6bc6f3600a9"
+ },
+ "modules": {
+  "s1_assemble": "$carry",
+  "fd_data_product": {
+   "PINS": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cresp_npz": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+    "cresp_json": "24fe375ce000ce2b8507b252424c575c5808fd81d2cc8419a1230f3b0bb830a2",
+    "cresp_report": "bd0672da5be6629de03fae4673a8f4ed7433c07192546d8eee21e5635e68129c",
+    "g_readout": "$later",
+    "definition": "$carry",
+    "stage1": "$carry"
+   }
+  },
+  "fd_deposit_candidate": {
+   "REFERENCE_LABEL": "generator predictions compared with the sixteen cells in the article's figure, with the observables defined as in the measurement: GENIE, GENIE + MEC and MINERvA Tune v1 on hydrocarbon, NuWro and GiBUU on carbon (GiBUU in eight cells); not part of the measurement",
+   "STATUS": "$carry",
+   "LABELS": {
+    "what": "$carry",
+    "status": "$carry",
+    "order": "$carry",
+    "units": "$carry",
+    "edges": "$carry",
+    "covariance": "C_total + C_resp = C_e + C_model_abs + C_resp, the data's reported covariance (the data product's C_total_plus_C_resp). The chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement",
+    "gibuu": "$carry",
+    "unreported": "$carry",
+    "not_citable_for": "$carry"
+   },
+   "PINS": {
+    "data_product": "$later",
+    "g_readout": "$later"
+   },
+   "DEFAULT": {
+    "$fields": {
+     "pins": {
+      "data_product": "$later",
+      "g_readout": "$later"
+     },
+     "sources": "$carry"
+    }
+   }
+  },
+  "fd_cpl_addition": {
+   "LABELS": {
+    "block": "C_PL,5D: the run-period block of the sixteen-cell covariance (V2-RUN-PERIOD-BLOCK-REPORT.md), audited (V2-RUN-PERIOD-AUDIT-REPORT.md). It is built from the differences observed between three groups of run periods, PA (1A-1F), PB (1G, 1L, 1M) and PC (1N-1P). Added after the data were seen; the data product gives the covariance with and without it. Its sigma, sigma_hat, rests on three groups: if their offsets are independent draws from one normal distribution of width sigma_true, the 68% interval on sigma_true/sigma_hat is [0.73, 2.56]. Cells where its sigma is less than twice its noise: R00, R08. Rank 2; the noise is not subtracted",
+    "decision": "first added, under DECISION-20261030 item 2, to this analysis's earlier result, which subtracts 135 MeV per charged pion in the true available energy; that decision followed the data. Kept for this result, which subtracts 139.57 MeV: the audit was repeated on the new block with the same stop condition and thresholds, and the condition did not fire (V2-RUN-PERIOD-AUDIT-REPORT.md); the data product gives the covariance with and without the block",
+    "context_dr_pair": "descriptive; not a reason for the addition: of all pairs of leading detector-response modes (detector, lateral and C_resp), band:GEANT_Pion#1 with C_resp:meson#1 best describes PB's and PC's offset patterns together. A fit of the pair and a uniform offset removes fractions 0.831, 0.463 and 0.529 of the noise-weighted chi2 that a uniform offset alone leaves for PA, PB and PC; the largest fitted amplitude is 1.45 times a mode's own 1 sigma; the chi2 left is 21.0, 95.6 and 175.9, each for 13 degrees of freedom, with the noise taken as independent between cells; the pair was chosen to fit PB and PC, which lowers theirs. The fit does not identify a cause, and pairs have no part in the stop condition (V2-RUN-PERIOD-AUDIT-REPORT.md)",
+    "context_5a_5b": "descriptive; not a reason for the addition: 5B's offsets come from unfolding each group of run periods in five dimensions; 5A's are the offsets of a 2D result, projected onto the sixteen cells. The unweighted mean offset over the cells, 5B against 5A, is -2.729% against -2.698% for PB and +4.623% against +4.805% for PC. The sum over the 16 cells of (Delta/sigma)^2, with Delta the difference between the two offsets in a cell and sigma their combined noise, is 74.5 for PB and 174.8 for PC; noise alone, if independent between 5A and 5B, would give 16 on average; both use the same data events, so the average is probably lower. 5A uses the 2D result with purity-subtracted background (playlist_term.npz c1723cb5), not the article's separate 2D result (V2-RUN-PERIOD-AUDIT-REPORT.md)",
+    "not_citable_for": [
+     "a validated size for C_PL,5D: a block built from the observed differences contains them by construction",
+     "the cause of a period difference, or which period is right",
+     "a coverage or calibration statement"
+    ]
+   },
+   "FD": "docs/orchestration/state/v2-5d-20261222",
+   "PINS": {
+    "audit": "2914ca0f7b897d9b8e6caac46d0b4ee2797a80ee855aea4f128167cacdbb02b6",
+    "periods": "9d468ca31026af138d90a4ed73ffb5711e7c53d17df7d5b7420f52044476199c",
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "cresp_npz": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+    "data_product": "$later"
+   },
+   "COMMITTED": {
+    "f0b": "$carry",
+    "f1": "$carry",
+    "g": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json",
+      "$later"
+     ]
+    },
+    "g_diag": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_diag_readout.json",
+      "$later"
+     ]
+    },
+    "g_followup": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_followup_readout.json",
+      "$later"
+     ]
+    },
+    "g_sens2": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_sens2_readout.json",
+      "$later"
+     ]
+    },
+    "flux_boot": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_flux_boot_readout.json",
+      "$later"
+     ]
+    },
+    "data_product": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/data-product/fd_data_product.json",
+      "$later"
+     ]
+    }
+   }
+  },
+  "fd_gencmp_e": {
+   "FD": "docs/orchestration/state/v2-5d-20261222",
+   "INPUTS": "$carry",
+   "DEFS": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/defs.json"
+   },
+   "DEFS_SHA256": "$later",
+   "SCRATCH": "$carry",
+   "REBUILD": "$carry",
+   "TUNE": {
+    "name": "$carry",
+    "path": "tune139/mnvtune_v1_xsec5d.npz",
+    "sha256": "31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121",
+    "meta": "$carry",
+    "cells": "$carry",
+    "label": "$carry"
+   },
+   "BLOCK_SHA256": "$later",
+   "COMMITTED_WITH": {
+    "g": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json",
+      "$later"
+     ]
+    },
+    "g_diag": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_diag_readout.json",
+      "$later"
+     ]
+    },
+    "g_followup": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_followup_readout.json",
+      "$later"
+     ]
+    },
+    "g_sens2": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_sens2_readout.json",
+      "$later"
+     ]
+    },
+    "flux_boot": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_flux_boot_readout.json",
+      "$later"
+     ]
+    },
+    "f0b": "$carry"
+   },
+   "COMMITTED": {
+    "nopl": {
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json",
+       "$later"
+      ]
+     },
+     "g_diag": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_diag_readout.json",
+       "$later"
+      ]
+     },
+     "g_followup": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_followup_readout.json",
+       "$later"
+      ]
+     },
+     "g_sens2": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_sens2_readout.json",
+       "$later"
+      ]
+     },
+     "flux_boot": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_flux_boot_readout.json",
+       "$later"
+      ]
+     },
+     "f0b": "$carry"
+    },
+    "with": {
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json",
+       "$later"
+      ]
+     },
+     "g_diag": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_diag_readout.json",
+       "$later"
+      ]
+     },
+     "g_followup": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_followup_readout.json",
+       "$later"
+      ]
+     },
+     "g_sens2": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_sens2_readout.json",
+       "$later"
+      ]
+     },
+     "flux_boot": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_flux_boot_readout.json",
+       "$later"
+      ]
+     },
+     "f0b": "$carry"
+    }
+   },
+   "FIGURES": {
+    "nopl": "docs/orchestration/state/v2-5d-20261222/fd/figures",
+    "with": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/figures"
+   }
+  },
+  "fd_g_compare": {
+   "PINS": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "$later"
+   },
+   "PREDICTIONS": {
+    "$tuple": [
+     {
+      "name": "$carry",
+      "path": "g139/genie_cv_ch_ana.npz",
+      "sha256": "$later",
+      "meta": {
+       "$tuple": [
+        "prediction",
+        "$carry"
+       ]
+      },
+      "cells": "$carry",
+      "label": "GENIE 2.12.10 CV, no MEC; CH, analysis definitions"
+     },
+     {
+      "name": "$carry",
+      "path": "g139/genie_mec_ch_ana.npz",
+      "sha256": "$later",
+      "meta": {
+       "$tuple": [
+        "prediction",
+        "$carry"
+       ]
+      },
+      "cells": "$carry",
+      "label": "GENIE 2.12.10 + Valencia MEC; CH, analysis definitions"
+     },
+     {
+      "name": "$carry",
+      "path": "g139/nuwro_carbon_ana.npz",
+      "sha256": "$later",
+      "meta": {
+       "$tuple": [
+        "prediction",
+        "nuwro"
+       ]
+      },
+      "cells": "$carry",
+      "label": "NuWro 21.09; C12 target; no correction to CH applied; analysis definitions"
+     },
+     {
+      "name": "$carry",
+      "path": "g139/gibuu_carbon_ana.npz",
+      "sha256": "$later",
+      "meta": {
+       "$tuple": [
+        "prediction",
+        "gibuu"
+       ]
+      },
+      "cells": "$carry",
+      "label": "GiBUU 2019; C12 target; no correction to CH applied; analysis definitions; no events above E_nu = 20 GeV (KNOWN_ISSUES 82), so it is compared on the eight p_parallel < 4.5 cells only and not shown above p_parallel 4.5 (FD-DIRECTOR-RULINGS.md section 5)"
+     },
+     {
+      "name": "$carry",
+      "path": "tune139/mnvtune_v1_xsec5d.npz",
+      "sha256": "31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121",
+      "meta": "$carry",
+      "cells": "$carry",
+      "label": "$carry"
+     }
+    ]
+   }
+  },
+  "fd_g_diag": {
+   "PINS": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "$later",
+    "g_readout": "$later"
+   }
+  },
+  "fd_g_followup": {
+   "PINS": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "$later",
+    "g_readout": "$later",
+    "g_diag_readout": "$later"
+   },
+   "SENS2_PINS": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "$later",
+    "g_readout": "$later",
+    "g_followup_readout": "$later"
+   }
+  },
+  "fd_flux_boot": {
+   "INDEX_SHA256": "$carry",
+   "PINS": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "$later",
+    "g_readout": "$later",
+    "constraint": "$carry"
+   }
+  },
+  "fd_f0_regrade": {
+   "INPUT_NPZ_SHA256": "$carry",
+   "BKG_SHA256": "$carry",
+   "PINS": {
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "cmodel_npz": "$carry",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "stage0_inventory": "$carry",
+    "stage0c_sums": "$carry",
+    "s5p_sums": "$later",
+    "d16": "$carry",
+    "closure": "$carry",
+    "floor": "$carry",
+    "floor_max_abs": "$carry",
+    "table_2_1": "$carry"
+   },
+   "NULLEXP_F4": "$carry",
+   "NULLEXP_PROD": "$carry",
+   "HYP": "$carry",
+   "ALT": "$carry",
+   "RATIO": "$carry",
+   "TRUTHS": "$carry"
+  },
+  "fd_g_figures": {
+   "PINS": {
+    "g_readout": "$later",
+    "g_diag_readout": "$later",
+    "g_followup_readout": "$later",
+    "g_sens2_readout": "$later",
+    "f0b_readout": "$carry",
+    "definition": "$carry"
+   },
+   "AXIS_UNIT": "$carry"
+  },
+  "fd_g_figures_check": "$carry",
+  "fd_vf_addition": {
+   "LABELS": {
+    "block": "DeltaC_e = C_e^infl - C_e, the covariance increment; C_e^infl = L C_e L^T is this result's own C_e with its eigenvalues of ranks 1-4, 5-8 and 9-16 (largest first) multiplied by the variance factors (band factors) phi_1, phi_2 and phi_3 (V_F.csv and vf_inputs.json, where C_e^infl is called V_F). Band factors derived from pseudo-experiments run on the 135 MeV version of this analysis. They are carried over unchanged (values: blocks5d-20261124/record/blocks5d.json; ruling: vf-carry-20261222/README.md); C_e, its ranks and L are at 139.57 MeV. The effect of the pion mass on the factors is expected to largely cancel, because each is a ratio of two quantities at 135 MeV, but it has not been measured. Neither has the effect of the later completeness fix (KNOWN_ISSUES 113), which the factors predate. The estimated band ratio r_hat_j, which sets phi_j, measures the pseudo-experiments' spread relative to the rebuilt reference block of the same study (LL5D); the two were sampled differently, so part of it can come from that difference. C_e^infl enters the reported covariance C_rep = C_e^infl + C_model + C_resp + C_PL,5D, as adopted by DECISION-20261125 section 3",
+    "not_citable_for": [
+     "a validated size for C_e^infl; the size of the effect of the pion mass, or of the completeness fix, on the band factors",
+     "a coverage or calibration statement: the factors were measured on pseudo-experiments at two generator tunes (G18 and AR23), so a coverage test at those tunes that includes this block is partly circular"
+    ]
+   },
+   "FD": "docs/orchestration/state/v2-5d-20261222",
+   "B5D": "$carry",
+   "SCRATCH": "$carry",
+   "RUN_E": {
+    "$path": "/pscratch/sd/j/josephrb/run-e"
+   },
+   "VF_BLOCK_NPZ": "$later",
+   "PINS": {
+    "v_f_csv": "$later",
+    "blocks5d_json": "$later",
+    "c_e_csv": "$later",
+    "data_product_cpl": "$later",
+    "cpl_block_npz": "$later"
+   },
+   "SOURCES": {
+    "v_f_csv": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/inputs/V_F.csv",
+    "blocks5d_json": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/inputs/vf_inputs.json",
+    "c_e_csv": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl_C_e.csv",
+    "data_product_cpl": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "cpl_block_npz": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+   },
+   "OLD_F0": "$carry",
+   "OLD_S": {
+    "with": {
+     "f0b": "$carry",
+     "f1": "$carry",
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json",
+       "$later"
+      ]
+     }
+    },
+    "nopl": {
+     "f0b": "$carry",
+     "f1": "$carry",
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json",
+       "$later"
+      ]
+     }
+    }
+   },
+   "_CE": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain",
+   "OLD_E": {
+    "with": {
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+       "$later"
+      ]
+     },
+     "g_diag": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json",
+       "$later"
+      ]
+     },
+     "g_followup": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json",
+       "$later"
+      ]
+     },
+     "g_sens2": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json",
+       "$later"
+      ]
+     },
+     "flux_boot": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json",
+       "$later"
+      ]
+     }
+    },
+    "nopl": {
+     "g": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+       "$later"
+      ]
+     },
+     "g_diag": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json",
+       "$later"
+      ]
+     },
+     "g_followup": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json",
+       "$later"
+      ]
+     },
+     "g_sens2": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json",
+       "$later"
+      ]
+     },
+     "flux_boot": {
+      "$tuple": [
+       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json",
+       "$later"
+      ]
+     }
+    }
+   },
+   "OLD_E_FIG": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2",
+   "OLD_E_FIG_SUMS": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/a2/run/receipts/figures-a2.sha256",
+   "CHDEFS_SPEC": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/pins/predictions-chdefs.json",
+   "CHDEFS_SUMS": "$later",
+   "OLD_DEP": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/deposit-candidate",
+   "CPL_BLOCK_JSON": "$later"
+  },
+  "fd_vf_p2": {
+   "N_ROWS": "$carry",
+   "N_BYTES": "$carry",
+   "FD": {
+    "$path": "docs/orchestration/state/v2-5d-20261222/fd"
+   },
+   "XK": "$carry",
+   "CHECK": "$carry",
+   "PS": "$carry",
+   "ORIGINAL": "$carry",
+   "RUN": "$carry",
+   "STEPS": "$carry",
+   "NUE_PATH": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+   "NUE_LOCAL": "$carry",
+   "MINOS_PATH": "$carry",
+   "MINOS_LOCAL": "$carry",
+   "LOCAL_COPIES": {
+    "$dict": [
+     [
+      "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+      "$carry"
+     ],
+     "$carry"
+    ]
+   },
+   "D5": "docs/orchestration/state/v2-5d-20261222",
+   "P2_OUT": "$carry",
+   "VF_DP": {
+    "$tuple": [
+     "docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf.json",
+     "$later"
+    ]
+   },
+   "OLD_DP_NOPL": {
+    "$tuple": [
+     "docs/orchestration/state/v2-5d-20261222/fd/data-product/fd_data_product.json",
+     "$later"
+    ]
+   },
+   "OLD_DP_CPL": {
+    "$tuple": [
+     "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+     "$later"
+    ]
+   },
+   "EAV_DIR": "$carry",
+   "EAV_OUT": "$carry",
+   "EAV_STEP0": "$carry",
+   "EAV_STEP0B": "$carry",
+   "E2": "$carry",
+   "E1_OLD": {
+    "with": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+      "$later"
+     ]
+    },
+    "nopl": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+      "$later"
+     ]
+    }
+   },
+   "E1_VF": {
+    "with": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-vf/readout/vf-with-E/fd_g_readout.json",
+      "$later"
+     ]
+    },
+    "nopl": {
+     "$tuple": [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-vf/readout/vf-nopl-E/fd_g_readout.json",
+      "$later"
+     ]
+    }
+   },
+   "CPL_BLOCK": {
+    "$tuple": [
+     "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+     "$later"
+    ]
+   },
+   "GOVER": "$carry",
+   "CR": "$carry",
+   "GDEFS": {
+    "$tuple": [
+     "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/defs.json",
+     "$later"
+    ]
+   },
+   "GCH": {
+    "$tuple": [
+     "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/ch.json",
+     "$later"
+    ]
+   },
+   "GNAT": {
+    "$tuple": [
+     "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/native.json",
+     "$later"
+    ]
+   },
+   "E2SENS": "$carry",
+   "VR_DIR": "$carry",
+   "VATLAS": "$carry",
+   "VF_F0B_WITH": "$carry",
+   "PRR": "$carry",
+   "FETCHED": {
+    "route2.json": "$carry",
+    "route2.npz": "$carry",
+    "s1_assembly.npz": {
+     "$tuple": [
+      "$carry",
+      "2f9486e5800c8130"
+     ]
+    }
+   },
+   "RSN_DIR": "$carry",
+   "RSN_REGRADE": "$carry",
+   "RSN_READOUT": "$carry",
+   "RSN_CMODEL_NPZ": "$carry",
+   "RSN_CMODEL_JSON": "$carry",
+   "RSN_PREP": "$carry",
+   "F1_TABLE": "$carry",
+   "NUE": "$carry",
+   "VF_F1_WITH": "$carry",
+   "OLD_F1_WITH": "$carry",
+   "XK_K": "$carry",
+   "XK_V0": "$carry",
+   "XK_V1": "$carry",
+   "PS_PREFIX": "$carry",
+   "REMOTE_PY": "$carry"
+  },
+  "valid_region": {
+   "DECL_DIR": "$carry",
+   "FD": "docs/orchestration/state/v2-5d-20261222",
+   "INPUTS": {
+    "I1": "$carry",
+    "I2": "$carry",
+    "I3": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "I4": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "I5": "$carry",
+    "I6": "docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json"
+   }
+  },
+  "prr_read": {
+   "FD": "docs/orchestration/state/v2-5d-20261222/fd",
+   "INPUT_PINS": {
+    "$dict": [
+     [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
+      "$later"
+     ],
+     [
+      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+      "$later"
+     ],
+     "$carry",
+     [
+      "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+      "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc"
+     ],
+     "$carry",
+     "$carry",
+     "$carry"
+    ]
+   }
+  },
+  "prr_ibu": "$carry",
+  "rsn_regrade": {
+   "FD": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd"
+   },
+   "F1_READOUT": "$carry",
+   "F1_PREP_SUMS": "$carry",
+   "CMODEL_JSON": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
+   },
+   "PINS": {
+    "table": "$carry",
+    "f1_readout": "$carry",
+    "f1_prep_sums": "$carry",
+    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+    "extra_block": "$later",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc"
+   }
+  },
+  "rsn_read": {
+   "FD": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd"
+   },
+   "I0": "$carry",
+   "F1_READOUT": "$carry",
+   "CMODEL_JSON": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
+   }
+  },
+  "fd_gencmp": {
+   "FROZEN_NUWRO": "$carry",
+   "FROZEN_GIBUU": "$carry",
+   "FD": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222"
+   },
+   "P1": "$carry",
+   "INPUTS": "$carry",
+   "OVERLAP_C": "$carry",
+   "OVERLAP_C_SHA256": "$carry",
+   "DEFINITION": "$carry",
+   "CMODEL": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
+   },
+   "BLOCK": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+   },
+   "DATA_PRODUCT": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json"
+   },
+   "READOUT_REPORTED": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json"
+   },
+   "READOUT_NOPL": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json"
+   },
+   "NUWRO_NPZ": "$carry",
+   "GIBUU_NPZ": "$carry",
+   "GIBUU_ALT_NPZ": "$carry",
+   "GENIE_H_NPZ": "$carry"
+  },
+  "fd_gencmp_e2": {
+   "FD": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222"
+   },
+   "INPUTS": "$carry",
+   "PVL": "$carry",
+   "CONFIG": "$carry",
+   "CMODEL5": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
+   },
+   "CMODEL5_SHA256": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+   "SCRATCH": "$carry",
+   "PRODUCTS": "$carry",
+   "PREP": "$carry",
+   "CH_VERTICES": "$carry",
+   "STEP_A_SHA256": "$carry",
+   "E1": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs"
+   },
+   "E1_SHA256": {
+    "with": "$later",
+    "nopl": "$later"
+   },
+   "DP": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json"
+   },
+   "DP_SHA256": "$later",
+   "BLOCK": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+   },
+   "BLOCK_SHA256": "$later"
+  },
+  "fd_xcov_steps": {
+   "P": "$carry",
+   "RE2": "$carry",
+   "CV_OMNI": "$carry",
+   "UNI_OMNI": "$carry",
+   "NPZ_5D": "$carry",
+   "BKG_5D": "$carry",
+   "Q_R": "$carry",
+   "CPL_R": "$carry",
+   "S5_R": "$carry",
+   "X01": "$carry",
+   "CONSTRAINT": {
+    "$path": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt"
+   },
+   "S1_NPZ": {
+    "$path": "/pscratch/sd/j/josephrb/s1/s1_assembly.npz"
+   },
+   "DET_RECEIPT": "$carry",
+   "FD": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222"
+   },
+   "S1DIR": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly"
+   },
+   "S1_JSON": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json"
+   },
+   "SF1": "$carry",
+   "CR": "$carry",
+   "CPL_BLOCK": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+   },
+   "DP": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json"
+   },
+   "CMODEL5": {
+    "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
+   },
+   "CMODEL2": "$carry",
+   "PERIODS5": {
+    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json"
+   },
+   "PL_JSON": "$carry",
+   "DEFINITION": "$carry",
+   "COMMITTED": {
+    "$dict": [
+     "$carry",
+     [
+      {
+       "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+      },
+      "$later"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json"
+      },
+      "$later"
+     ],
+     [
+      {
+       "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
+      },
+      "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc"
+     ],
+     "$carry",
+     [
+      {
+       "$repo": "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json"
+      },
+      "9d468ca31026af138d90a4ed73ffb5711e7c53d17df7d5b7420f52044476199c"
+     ],
+     "$carry",
+     [
+      {
+       "$repo": "docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json"
+      },
+      "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445"
+     ],
+     "$carry",
+     "$carry",
+     "$carry"
+    ]
+   },
+   "CMODEL_R": "$carry",
+   "G2R_OUT": "$carry",
+   "ROUTE_A": "$carry",
+   "CR_G2R": "$carry",
+   "CMODEL_R_G2R": "$carry",
+   "INPUTS_G2R": "$carry",
+   "PRODUCTS": "$carry"
+  }
+ },
+ "paths": {
+  "definition": "$carry",
+  "s1_npz": "$P/s1/s1_assembly.npz",
+  "s1_json": "$D/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+  "cmodel_json": "$D/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+  "cmodel_npz": "$carry",
+  "s5p_sums": "$D/docs/orchestration/state/v2-5d-20261222/predictions/fig10-SHA256SUMS",
+  "s5p_root": "$P/predictions/fig10",
+  "cresp": "$P/cresp/cresp.npz",
+  "cresp_json": "$D/docs/orchestration/state/v2-5d-20261222/cresp/cresp.json",
+  "cresp_report": "$D/docs/orchestration/state/v2-5d-20261222/cresp/CRESP-REPORT.md",
+  "stage1": "$carry",
+  "constraint": "$D/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "audit": "$D/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_audit.json",
+  "periods": "$D/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json"
+ },
+ "flags": "$carry",
+ "inline": {
+  "fd_cpl_addition.deposit_variant": {
+   "fd/with-cpl/data-product/": "$carry",
+   "fd/with-cpl/readout/fd_g_readout.json": "$carry",
+   "C_total + C_resp + C_PL5D = C_e + C_model_abs + C_resp + C_PL5D, the revised reported covariance (the with-block data product's C_total_plus_C_resp_plus_C_PL5D). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement": "C_total + C_resp + C_PL5D = C_e + C_model_abs + C_resp + C_PL5D, the revised reported covariance (the with-block data product's C_total_plus_C_resp_plus_C_PL5D). The chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement"
+  },
+  "fd_vf_addition.deposit_variant": {
+   "fd/with-vf/data-product/": "$carry",
+   "fd/with-vf/readout/S/vf-with/fd_g_readout.json": "fd/with-vf/readout/vf-with-S/fd_g_readout.json",
+   "). The paper's chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement": "). The chi2 for a prediction g on its cells c is d^T (C + V_g)^-1 d with d = f - g, C this covariance on c, and V_g = diag of g's own finite-MC variance, ndf n; its shape-only chi2 adds 100 f f^T (f on c, absolute units) to C + V_g, ndf n - 1; g and V_g are the prediction's, not part of the measurement"
+  },
+  "fd_vf_p2.fetch_rows": "$carry",
+  "fd_vf_p2.p2_xk": "$carry",
+  "fd_vf_p2.xk_run_dir": "$carry",
+  "prr_read.grade_matrices": {
+   "/with-cpl/data-product/fd_data_product_cpl.json": "$carry",
+   "/with-cpl/block/cpl_block.npz": "$carry",
+   "nd-unfolding/pv-ladder/readouts/cmodel_5d.json": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+   "/with-cpl/readout/fd_f0b_readout.json": "$carry"
+  }
+ }
+}
