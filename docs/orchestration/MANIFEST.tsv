@@ -40309,6 +40309,12 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-wr
 docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/reads/lr-owner-read-1-20261217.txt	tracked	MACHINE	state-artifact	measurement-paper	20261217	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/ADDENDUM-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest/connect_met139_rest.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest/mk_rest.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest/submit_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest/tests/test_met_rest.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch/code.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch/connect_met139.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

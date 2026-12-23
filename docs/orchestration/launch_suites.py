@@ -93,6 +93,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
         "The missed-event test's first run at 139.57 (login route, one CPU job)",
+    # 2026-12-23, bias-plan: the same test's main job and Part B, in the first run's folder
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-rest":
+        "The missed-event test's main job and Part B at 139.57 (login route, one CPU job per call)",
     # 2026-12-22, limitation-resolver: copies pinned v2 inputs home before the key ends (the director's order 2026-12-22)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222":
         "Copy pinned files home, read-only (login route)",
