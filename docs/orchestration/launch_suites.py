@@ -127,7 +127,7 @@ EXTRA_PACKAGES = {
         "One look at version 2's background file, read-only (login route)",
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
-        "Range muons, q0 and the sums behind E_avail in MINERvA's files, read-only (login route)",
+        "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).

@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Do MINERvA's files treat data and simulation alike, for range muons (A), for q0 (B) and for the sums behind E_avail (C)?
+"""Do MINERvA's files treat data and simulation alike, for range muons (A), for q0 (B) and for the sum behind E_avail (C)? Second look.
 
     python -I -B range_q0_look.py          (no arguments: the files are fixed below; needs numpy and uproot 5)
 
 Prints counts, medians and largest differences, never a single event. Writes nothing. Every file is opened once, read only, with O_NOATIME; if that is
 refused, the file is not read. A missing or changed file, a missing column or any fault in one part is reported; the other parts go on.
 
-A. For muons in momentum bins: the median of (MINOS momentum x |raw curvature q/p|). MINERvA's data-only scale of 1.036 on the momentum shows as data /
-   simulation = 1.036. Curvature muons are the control. Also: the momentum used divided by the stored range (or curvature) momentum.
-B. q0 (MasterAnaDev_recoil_E) as a function of the summed energy (MasterAnaDev_recoil_passivecorrected). The simulation's events are the table; each data event is
-   compared with the table at its own sum. Control: half of the simulation compared with the other half.
-C. E_avail is built from blob_recoil_E_tracker and _ecal minus the muon fuzz. Two sums are tested: blob_recoil_E from its five parts, and muon_fuzz_energy from
-   the energies per plane. The coefficients are fitted in simulation and applied to data. Only readable if the sum holds in the simulation itself.
+A. For muons in momentum bins: the median of (MINOS momentum in GeV x |raw curvature q/p| in 1/GeV). MINERvA's data-only scale of 1.036 on the momentum shows
+   as data / simulation = 1.036. Curvature muons are the control. The share of muons inside the histogram is printed. Also: the momentum used divided by the
+   stored range (or curvature) momentum, as medians in the same bins.
+B. q0 (MasterAnaDev_recoil_E) as a function of the summed energy (MasterAnaDev_recoil_passivecorrected). Selected events only, with the cuts of
+   measurement-paper/phase1/mp1/s0_inspect_q0_g2.py:119-127. The simulation's events are the table; each data event is compared with the table at its own sum.
+   Control: each tenth of the simulation compared with the other nine.
+C. E_avail is built from blob_recoil_E_tracker and _ecal minus the muon fuzz. Tested: blob_recoil_E as the sum of its five parts. The coefficients are fitted
+   in simulation and applied to data. Only readable if the sum holds in the simulation itself. (The fuzz has no such sum in the files.)
 
 Not shown by any of this: whether the energies themselves are calibrated alike in data and simulation.
 Exit 0: every part was done. 4: at least one part is missing.
@@ -32,14 +34,16 @@ TUPLES = {     # playlist: (data file, bytes, simulation file, bytes)
     "1B": ("Data/Playlist1B/MasterAnaDev_data_AnaTuple_run00010068_Playlist.root", 557773879,
            "MC/StandardMC/Playlist1B/MasterAnaDev_mc_AnaTuple_run00111000_Playlist.root", 21456672032),
 }
-PBINS = np.array([1000., 1500., 2000., 2500., 3000., 4000., 5000., 7000., 10000., 20000., 60000.])     # MeV, MINOS momentum
-FINE = np.linspace(0., 3., 6001)       # the product p x |q/p|
+PBINS = np.array([0., 500., 1000., 1500., 2000., 2500., 3000., 4000., 5000., 7000., 10000., 20000., 60000., np.inf])     # MeV, MINOS momentum
+FINE = np.linspace(0., 3., 6001)       # the product p x |q/p|, without unit
+REL = np.linspace(1., 1.5, 5001)       # momentum used / stored momentum
+GEV = 1000.                            # MINERvA stores q/p in 1/GeV and the curvature momentum in GeV, the other momenta in MeV
 STEP, EVERY = 200000, 8                # of the large signal tree every 8th block is read
 M = "MasterAnaDev_"
 PARTS = ["blob_recoil_E_" + s for s in ("tracker", "ecal", "hcal", "od", "nucl")]
 MUON = [M + s for s in ("minos_trk_p", "minos_trk_p_range", "minos_trk_p_curvature", "minos_trk_qp", "minos_used_range", "minos_used_curvature",
                         "minos_trk_is_ok")]
-FUZZ = "muon_fuzz_per_plane_r80_energies"
+CUTS = ["vtx", M + "muon_theta", "isMinosMatchTrack", "phys_n_dead_discr_pair_upstream_prim_track_proj"]
 missing = []
 
 
@@ -84,10 +88,10 @@ class Muons:
 
     def __init__(self):
         self.h = {c: np.zeros((len(PBINS) - 1, len(FINE) + 1)) for c in ("range", "curvature")}
-        self.flags = np.zeros((2, 2), dtype=np.int64)
-        self.rel = {c: np.zeros(4, dtype=np.int64) for c in self.h}
+        self.r = {c: np.zeros((len(PBINS) - 1, len(REL) + 1)) for c in self.h}
+        self.n = {c: 0 for c in self.h}
         self.lo = {c: np.inf for c in self.h}
-        self.hi = {c: -np.inf for c in self.h}
+        self.flags = np.zeros((2, 2), dtype=np.int64)
 
     def add(self, p, prange, pcurv, qp, urange, ucurv):
         ok = np.isfinite(p) & (p > 0) & np.isfinite(qp) & (qp < 0)
@@ -96,24 +100,29 @@ class Muons:
         for i in (0, 1):
             for j in (0, 1):
                 self.flags[i, j] += int(np.sum((ur == bool(i)) & (uc == bool(j))))
-        for c, sel, ref in (("range", ~uc, prange), ("curvature", uc, pcurv)):
+        for c, sel, ref in (("range", ~uc, prange), ("curvature", uc, pcurv * GEV)):
             b = np.searchsorted(PBINS, p[sel], side="right") - 1
-            k = np.searchsorted(FINE, p[sel] * -qp[sel], side="right")
-            use = (b >= 0) & (b < len(PBINS) - 1)
-            np.add.at(self.h[c], (b[use], k[use]), 1)
+            k = np.searchsorted(FINE, p[sel] / GEV * -qp[sel], side="right")
+            np.add.at(self.h[c], (b, k), 1)
+            self.n[c] += len(b)
             good = np.isfinite(ref[sel]) & (ref[sel] > 0)
             r = p[sel][good] / ref[sel][good]
-            self.rel[c] += [len(r), int(np.sum(np.abs(r - 1) < 1e-6)), int(np.sum(np.abs(r - 1.036) < 2e-3)), int(np.sum(~good))]
+            np.add.at(self.r[c], (b[good], np.searchsorted(REL, r, side="right")), 1)
             if len(r):
-                self.lo[c], self.hi[c] = min(self.lo[c], r.min()), max(self.hi[c], r.max())
+                self.lo[c] = min(self.lo[c], r.min())
 
-    def median(self, c, b):
+    def inside(self, c):
+        """The share of this class's muons inside the histogram."""
+        return self.h[c][:, 1:-1].sum() / self.n[c] if self.n[c] else 0.
+
+    def median(self, c, b, which="h"):
         """(n, median, its statistical error) of one bin; the error is 1.2533 x half the central 68% / sqrt(n)."""
-        n = self.h[c][b].sum()
+        h, grid = (self.h, FINE) if which == "h" else (self.r, REL)
+        n = h[c][b].sum()
         if n < 200:
             return n, np.nan, np.nan
-        cum = np.cumsum(self.h[c][b]) / n
-        edge = np.append(FINE, FINE[-1])
+        cum = np.cumsum(h[c][b]) / n
+        edge = np.append(grid, grid[-1])
         q = [np.interp(x, cum, edge) for x in (0.15865, 0.5, 0.84135)]
         return n, q[1], 1.2533 * (q[2] - q[0]) / 2 / np.sqrt(n)
 
@@ -123,10 +132,11 @@ def show_muons(title, data, sim):
     for name, m in (("data", data), ("simulation", sim)):
         print("%s: used_range,used_curvature = 0,0 %d | 0,1 %d | 1,0 %d | 1,1 %d" % ((name,) + tuple(m.flags.ravel())))
         for c in ("range", "curvature"):
-            n, one, scale, bad = m.rel[c]
-            print("  %-9s momentum used / stored %s momentum: rows %d, equal %d, 1.036 +- 0.002 %d, smallest %.6f, largest %.6f; no stored value %d"
-                  % (c, c, n, one, scale, m.lo[c], m.hi[c], bad))
+            print("  %-9s muons %d, inside the histogram %.2f%%; smallest momentum used / stored %s momentum %.6f" % (c, m.n[c], 100 * m.inside(c), c, m.lo[c]))
     for c in ("range", "curvature"):
+        if min(data.inside(c), sim.inside(c)) < 0.95:
+            print("RESULT A %s %s: NOT READ, under 95%% of the muons are inside the histogram" % (title, c))
+            continue
         num = den = 0.
         for b in range(len(PBINS) - 1):
             nd, md, ed = data.median(c, b)
@@ -136,8 +146,8 @@ def show_muons(title, data, sim):
             r = md / ms
             e = r * np.hypot(ed / md, es / ms)
             num, den = num + r / e ** 2, den + 1 / e ** 2
-            print("  %-9s %5.1f-%4.1f GeV: data %.4f (n %d), simulation %.4f (n %d), ratio %.4f +- %.4f"
-                  % (c, PBINS[b] / 1000, PBINS[b + 1] / 1000, md, nd, ms, ns, r, e))
+            print("  %-9s %5.1f-%4.1f GeV: data %.4f (n %d), simulation %.4f (n %d), ratio %.4f +- %.4f | used / stored: data %.4f, simulation %.4f"
+                  % (c, PBINS[b] / 1000, PBINS[b + 1] / 1000, md, nd, ms, ns, r, e, data.median(c, b, "r")[1], sim.median(c, b, "r")[1]))
         print("RESULT A %s %s: %s" % (title, c, "ratio %.4f +- %.4f" % (num / den, den ** -0.5) if den else "too few muons"))
 
 
@@ -169,21 +179,18 @@ def tuples(path, size):
         return None
     t = uproot.open(q.f)["MasterAnaDev"]
     a, have = {}, set(t.keys())
-    for c in MUON + PARTS + ["blob_recoil_E", "muon_fuzz_energy", M + "recoil_E", M + "recoil_passivecorrected", "recoil_E_nopolyline",
-                             "recoil_E_polylinecorrected", FUZZ]:
+    for c in MUON + PARTS + CUTS + ["blob_recoil_E", M + "recoil_E", M + "recoil_passivecorrected"]:
         if c in have:
             a[c] = t[c].array(library="np")
         else:
             print("no column %s" % c)
-    if FUZZ in a:
-        a["fuzz_sum"] = np.array([float(np.sum(x)) for x in a.pop(FUZZ)])
     print("rows %d" % t.num_entries)
     q.done()
     return a
 
 
 def table(x, y, xs, ys):
-    """Relative difference of y from the table (xs, ys) at x, where the table has neighbours within 0.5% of each other. Returns (differences, left out)."""
+    """Relative difference of y from the table (xs, ys) at x, where the table has neighbours within 2% of each other. Returns (differences, left out)."""
     good = np.isfinite(xs) & np.isfinite(ys) & (xs > 10) & (ys > 0)
     xs, first = np.unique(xs[good], return_index=True)
     ys = ys[good][first]
@@ -192,7 +199,7 @@ def table(x, y, xs, ys):
     i = np.searchsorted(xs, x)
     inside = (i > 0) & (i < len(xs))
     i = np.clip(i, 1, len(xs) - 1)
-    inside &= (xs[i] - xs[i - 1]) < 0.005 * x
+    inside &= (xs[i] - xs[i - 1]) < 0.02 * x
     want = np.interp(x, xs, ys)
     return (y / want - 1)[inside], x[inside], int(np.sum(~inside))
 
@@ -236,20 +243,35 @@ def part_a(pl, data, sim):
     show_muons("playlist %s, one file each" % pl, *m)
 
 
+def selected(a):
+    """measurement-paper/phase1/mp1/s0_inspect_q0_g2.py:119-127, sha256 73d8bbb097fec618924e8d48e986e4c2550cb4617c511a1b6ef378a2c58d5451, the same cuts."""
+    vtx = np.stack(a["vtx"]).astype(float)
+    x, y, z = vtx[:, 0], vtx[:, 1], vtx[:, 2]
+    apo = 850.0
+    in_hex = (np.abs(y) < -1.0 / np.sqrt(3.0) * np.abs(x) + 2.0 * apo / np.sqrt(3.0)) & (np.abs(x) < apo)
+    return ((z >= 5980) & (z <= 8422) & in_hex
+            & (a["MasterAnaDev_muon_theta"] < 20.0 * np.pi / 180.0)
+            & (a["isMinosMatchTrack"] == 1) & (a["MasterAnaDev_minos_trk_is_ok"] == 1)
+            & (a["phys_n_dead_discr_pair_upstream_prim_track_proj"] < 1)
+            & (a["MasterAnaDev_minos_trk_qp"] < 0))
+
+
+def pairs(a):
+    s = selected(a)
+    return a[M + "recoil_passivecorrected"][s], a[M + "recoil_E"][s]
+
+
 def part_b(data, sim):
-    x, y = M + "recoil_passivecorrected", M + "recoil_E"
-    show_table("control, simulation against itself", *table(sim[x][::2], sim[y][::2], sim[x][1::2], sim[y][1::2]))
-    show_table("RESULT B data against simulation", *table(data[x], data[y], sim[x], sim[y]))
-
-
-def part_pair(data, sim):
-    u, v = "recoil_E_nopolyline", "recoil_E_polylinecorrected"
-    show_table("the file's own pair, data against simulation", *table(data[u], data[v], sim[u], sim[v]))
+    (xd, yd), (xs, ys) = pairs(data), pairs(sim)
+    print("  selected: data %d of %d, simulation %d of %d" % (len(xd), len(data["vtx"]), len(xs), len(sim["vtx"])))
+    k = np.arange(len(xs)) % 10
+    folds = [table(xs[k == i], ys[k == i], xs[k != i], ys[k != i]) for i in range(10)]
+    show_table("control, simulation against itself", np.concatenate([f[0] for f in folds]), np.concatenate([f[1] for f in folds]), sum(f[2] for f in folds))
+    show_table("RESULT B data against simulation", *table(xd, yd, xs, ys))
 
 
 def part_two(old, new):
-    x, y = M + "recoil_passivecorrected", M + "recoil_E"
-    show_table("simulation 1B against simulation 1A", *table(new[x], new[y], old[x], old[y]))
+    show_table("simulation 1B against simulation 1A", *table(*(pairs(new) + pairs(old))))
 
 
 def main():
@@ -266,10 +288,8 @@ def main():
         part("A " + pl, part_a, pl, data, sim)
         print("== B playlist %s: q0 against the summed energy" % pl)
         part("B " + pl, part_b, data, sim)
-        part("B own pair " + pl, part_pair, data, sim)
-        print("== C playlist %s: the sums behind E_avail (coefficients from simulation)" % pl)
+        print("== C playlist %s: the sum behind E_avail (coefficients from simulation)" % pl)
         part("C blob_recoil_E " + pl, show_sum, "blob_recoil_E", PARTS, "blob_recoil_E", data, sim)
-        part("C muon_fuzz_energy " + pl, show_sum, "muon_fuzz_energy", ["fuzz_sum"], "muon_fuzz_energy", data, sim)
     if len(sims) == 2:
         print("== B the two processings")
         part("B 1A against 1B", part_two, sims["1A"], sims["1B"])
