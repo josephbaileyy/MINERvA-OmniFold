@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CAUSE-RUN: unfolded results folded back to reconstructed counts, for a normal and for changed hadron responses.
 
-    cause_run.py stage --run-dir OUT --dest DIR --truth JSON --truth-sha256 S
+    cause_run.py stage --run-dir OUT --dest DIR --truth JSON --truth-sha256 S      (S = none: without a table)
                                                           every input copied once (O_NOATIME), compared with its sha256
     cause_run.py queue --stage JSON                       the tasks of what was staged, most important first
     cause_run.py run --task ID --stage JSON --run-dir OUT one task: one unfold (step B) or one fold (step A)
@@ -30,7 +30,7 @@ every other variable row by row.
 THE TRUTH "OURS": science's table (``--truth``, its sha256 from the go). An event's true weight is (the product of all
 factors at its true values) ^ a, or outside ^ a if a value is undefined or off the edges of any factor. The table comes
 from our counts: it is a private file, and only its sha256 is public. The task ``T`` writes the simulation's and this
-truth's sums before any unfold.
+truth's sums before any unfold. Without a table, only step A, C0 and B4 run.
 
 THE PRODUCT ``runs/<id>.npz``. K = iterations. Every sum X comes as X_box (1176 boxes of all five observables, science's
 hist_h.py), X_muon (T1's 224 bins in pT and p_parallel) and X_out [muon in T1's bins but no box, muon outside T1's bins].
@@ -117,17 +117,19 @@ def sha256(path) -> str:
 
 # ------------------------------------------------------------------------------------------- the tasks
 def tasks(staged: set[str]) -> list[dict]:
-    """In the director's order. A case whose response wasn't staged (the recoil files only) is left out."""
+    """In the director's order. Left out: a case whose response wasn't staged (the recoil files only), and without a
+    truth table every case that needs one."""
     def b(i, part, truth, resp, arm="B0", iters=5):
         return dict(id=i, part=part, kind="unfold", truth=truth, response=resp, arm=arm, iters=iters)
-    out = [dict(id="T", part="T", kind="truth", response="zero")]
+    out = [dict(id="T", part="T", kind="truth", truth="ours", response="zero")]
     out += [dict(id=f"A_{v}", part="A", kind="fold", response=v) for v in RESPONSES_A]
     out += [b("B2", "B2", "ours", "zero", iters=10), b("C0", "C0", "nominal", "zero")]
     part = lambda p, v: f"{p} recoil" if v in RECOIL else p  # noqa: E731  (the recoil cases may be left out)
     out += [b(f"B4_{v}", part("B4", v), "nominal", v) for v in RESPONSES_B]
     out += [b("B3", "B3", "ours", "zero", arm="MO")]
     out += [b(f"B5_{v}", part("B5", v), "ours", v) for v in RESPONSES_B]
-    return [t for t in out if f"npz_{t['response']}" in staged]
+    return [t for t in out if f"npz_{t['response']}" in staged
+            and (t.get("truth") != "ours" or "truth_ours" in staged)]
 
 
 def products(task: dict) -> list[str]:
@@ -163,12 +165,15 @@ def stage_one(entry: dict, dest: Path) -> dict | None:
 
 
 def stage(run_dir: Path, dest: Path, truth: Path, truth_sha256: str) -> dict:
-    files = [*read_inputs(),
-             {"role": "truth_ours", "places": [str(truth)], "sha256": truth_sha256, "name": "truth.json"}]
+    files = read_inputs()
+    if (truth_sha256 == "none") == truth.exists():
+        raise Refused("a truth table without its sha256, or a sha256 without the table")
+    if truth_sha256 != "none":
+        files.append({"role": "truth_ours", "places": [str(truth)], "sha256": truth_sha256, "name": "truth.json"})
     dest.mkdir(parents=True)  # refuses an existing folder
     with ThreadPoolExecutor(LANES) as pool:
         got = list(pool.map(lambda e: stage_one(e, dest), files))
-    left = [e["role"] for e, g in zip(files, got) if g is None]
+    left = [e["role"] for e, g in zip(files, got) if g is None] + ["truth_ours"] * (truth_sha256 == "none")
     rec = {"schema": SCHEMA, "files": {g["role"]: g for g in got if g}, "left_out": left}
     with open(run_dir / "stage.json", "x") as fh:
         json.dump(rec, fh, indent=1)
@@ -506,7 +511,7 @@ def gate(task: dict, log: Path, t0: float, now: float, all_tasks: list[dict]) ->
 def check(stage: dict, run_dir: Path) -> dict:
     """What every finished product must satisfy, and which parts are complete. A part is complete only if all of its
     declared products are there and pass; the readings use complete parts only."""
-    todo = tasks({*stage["files"], *(f"npz_{v}" for v in RECOIL)})
+    todo = tasks({*stage["files"], "truth_ours", *(f"npz_{v}" for v in RECOIL)})
     have, failed, parts = {}, [], {}
     for t in todo:
         for name in products(t):

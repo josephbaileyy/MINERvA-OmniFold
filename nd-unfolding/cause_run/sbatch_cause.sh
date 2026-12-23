@@ -7,9 +7,10 @@
 #SBATCH --no-requeue
 #SBATCH --time=01:12:00
 #SBATCH --job-name=cause_run
+#SBATCH --licenses=scratch,cfs
 #SBATCH --export=ALL,HOME=/global/homes/j/josephrb
 # CAUSE-RUN, steps A and B (cause_run.py). One CPU node, 8 lanes x 32 threads. Runs only on the director's go.
-#   arguments: <deploy> <pin> <OUT> <sha256 of OUT/truth.json>
+#   arguments: <deploy> <pin> <OUT> <sha256 of OUT/truth.json, or none: then only step A, C0 and B4 run>
 # It refuses before writing anything: a wrong pin, name or limit, a fenced job queued or running, an OUT already used.
 # Every input is copied once into node memory and compared with its sha256; the copies go away with the job.
 # The tasks start in the declared order, 8 at a time, each through the gate: one that wouldn't end in time isn't started.
@@ -36,7 +37,8 @@ else
 fi
 [ "$NAME" = cause_run ] || no "the job's name is $NAME"
 [ "0$TL" = "$LIMIT" ] || [ "$TL" = "$LIMIT" ] || no "the job's limit is $TL, not $LIMIT"
-[ -s "$OUT/truth.json" ] || no "no $OUT/truth.json"
+if [ "$TRUTH_SHA" = none ]; then [ ! -e "$OUT/truth.json" ] || no "a truth table is there, but its sha256 isn't given"
+else [ -s "$OUT/truth.json" ] || no "no $OUT/truth.json"; fi
 for x in log runs stage.json; do [ ! -e "$OUT/$x" ] || no "$OUT/$x exists"; done
 # the fenced job names: fails closed on a missing or empty list and on a squeue that can't answer
 grep -q '[^[:space:]]' "$OUT/fence.txt" 2>/dev/null || no "no $OUT/fence.txt"

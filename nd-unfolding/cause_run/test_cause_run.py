@@ -253,7 +253,7 @@ class Match(unittest.TestCase):
 
 
 class Tasks(unittest.TestCase):
-    ALL = {f"npz_{v}" for v in (*C.RESPONSES_A, *C.RECOIL)}
+    ALL = {"truth_ours", *(f"npz_{v}" for v in (*C.RESPONSES_A, *C.RECOIL))}
 
     def test_the_order_and_the_number(self):
         t = [x["id"] for x in C.tasks(self.ALL)]
@@ -264,6 +264,8 @@ class Tasks(unittest.TestCase):
         self.assertEqual(sum(C.estimate(x) / C.FIVE_S for x in C.tasks(self.ALL) if x["kind"] == "unfold"), 24)
         less = [x["id"] for x in C.tasks(self.ALL - {f"npz_{v}" for v in C.RECOIL})]
         self.assertEqual(set(t) - set(less), {f"{b}_{v}" for b in ("B4", "B5") for v in C.RECOIL})
+        bare = [x["id"] for x in C.tasks(self.ALL - {"truth_ours"})]
+        self.assertEqual(bare, [x for x in t if x == "C0" or x.startswith(("A_", "B4_"))])
 
     def test_the_gate(self):
         log, todo = ROOT / "gate", C.tasks(self.ALL)
@@ -446,12 +448,14 @@ class Job(unittest.TestCase):
         for f in cls.bin.iterdir():
             f.chmod(0o755)
 
-    def job(self, name, pin=None, sha=None, prepare=None, **env):
+    def job(self, name, pin=None, sha=None, prepare=None, no_truth=False, **env):
         out = ROOT / f"out-{name}"
         shm = ROOT / f"shm-{name}"
         for x in (out, shm):
             x.mkdir()
         shutil.copy(self.w.files["truth_ours"]["copy"], out / "truth.json")
+        if no_truth:
+            (out / "truth.json").unlink()
         (out / "fence.txt").write_text("cov2d\nmet_\n")
         if prepare:
             prepare(out)
@@ -468,7 +472,7 @@ class Job(unittest.TestCase):
                  "queue": dict(SQ_FAIL="1"), "fenced": dict(SQ="abc|RUNNING\nmet_main|PENDING"),
                  "nofence": dict(prepare=lambda o: (o / "fence.txt").write_text("\n")),
                  "used": dict(prepare=lambda o: (o / "stage.json").write_text("x")),
-                 "notruth": dict(prepare=lambda o: (o / "truth.json").unlink())}
+                 "notruth": dict(prepare=lambda o: (o / "truth.json").unlink()), "nosha": dict(sha="none")}
         for name, kw in cases.items():
             got, out = self.job(name, **kw)
             self.assertEqual(got.returncode, 2, (name, got.stderr))
@@ -489,6 +493,14 @@ class Job(unittest.TestCase):
         self.assertEqual({k for k, v in res["complete"].items() if not v}, {"B4 recoil", "B5 recoil"})
         self.assertEqual(len((out / "log/SHA256SUMS").read_text().splitlines()), 32)
         self.assertEqual((out / "log/queue.txt").read_text().split()[:3], ["T", "A_zero", "A_proton_m1"])
+
+    def test_without_a_truth_table(self):
+        got, out = self.job("bare", sha="none", no_truth=True)
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("tasks=20 ended=20 left=0 failed=0 controls_rc=0", got.stdout)
+        res = json.loads((out / "log/check.json").read_text())
+        self.assertEqual({k for k, v in res["complete"].items() if v}, {"A", "C0", "B4"})
+        self.assertIn("truth_ours", res["left_out"])
 
     def test_one_failing_task_leaves_the_other_parts_complete(self):
         got, out = self.job("failing", FAIL="B4_em_m1")
