@@ -588,6 +588,9 @@ def bound_repo(d):
         b = (REPO / rel).read_bytes()
         p.write_bytes(b)
         files[rel] = b
+    for rel in ("AT-THE-TOP.txt", "2d-unfolding/not-a-manifest.txt", "docs/orchestration/other/big.txt"):   # must not be deployed
+        (r / rel).parent.mkdir(parents=True, exist_ok=True)
+        (r / rel).write_text("not part of the package\n")
     git(r, "add", "-A")
     git(r, "commit", "-q", "-m", "bound files")
     return r, git(r, "rev-parse", "HEAD").stdout.strip(), files
@@ -651,6 +654,22 @@ class Login(unittest.TestCase):
         self.assertFalse(self.w.exists())
         self.assertFalse((self.d / "hsi-argv").exists())
         self.assertFalse((self.d / "sbatch-argv").exists())
+
+    def test_deploy_holds_only_the_package_and_the_manifests(self):
+        self.deployed()
+        got = {p.relative_to(self.deploy).as_posix() for p in self.deploy.rglob("*")
+               if p.is_file() and ".git" not in p.relative_to(self.deploy).parts}
+        self.assertEqual(got, set(mk.BOUND))
+        self.assertEqual(git(self.deploy, "status", "--porcelain").stdout, "")
+
+    def test_deploy_stops_above_its_file_limit(self):
+        s = self.login.read_text()
+        self.assertEqual(s.count("\nDMAX=300\n"), 1)
+        self.login.write_text(s.replace("\nDMAX=300\n", "\nDMAX=20\n"))
+        rc, out = self.run_l("deploy")
+        self.assertEqual(rc, 9, out)
+        self.assertIn("files and directories, more than 20", out)
+        self.assertFalse(self.stage.exists())
 
     def test_deploy_refuses_an_existing_deploy_or_stage(self):
         for p in (self.deploy, self.stage):

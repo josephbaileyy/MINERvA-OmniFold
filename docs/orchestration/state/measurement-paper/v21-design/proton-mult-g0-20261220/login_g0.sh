@@ -3,7 +3,9 @@
 # connect_g0.sh sends it as its verified snapshot on stdin, `bash -s deploy|submit <M>`, on a NERSC login node.
 # Adapted from step4/e-witness/login_e_witness.sh (its bound_ok, submit and none_queued are that file's code). There
 # are no reference deploys here, so its refs_ok is gone.
-#   deploy  the M deploy D and the stage must not exist: clone at M, M on origin/main, the bound files at M, mkdir stage
+#   deploy  the M deploy D and the stage must not exist: a sparse clone at M that holds only this package and the
+#           playlist manifests (a full one is 57,805 files; scratch has no room for them), M on origin/main, at most
+#           DMAX files and directories, .git included, the bound files at M, mkdir stage
 #   submit  D at M and clean with its bound files; the stage a plain dir; W absent; no g0_proton job queued; mkdir W;
 #           one `hsi -q "ls -l <dir>"` of the generator inputs' HPSS tar's directory into W/hsi-ls.txt (compute nodes
 #           cannot reach HPSS: the job turns it into G0's H line); one sbatch of D's sbatch_g0.sh, Slurm's readback,
@@ -25,6 +27,7 @@ URL=https://github.com/josephbaileyy/MINERvA-OmniFold.git
 NHOME=/global/homes/j/josephrb
 JPATH=/usr/bin:/bin
 HSI=/usr/bin/hsi
+DMAX=300
 # --- end of the block
 PKG=docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220
 # the generator inputs' HPSS copy (read_g0.py HPSS_TAR): its directory is listed, as eavail139_a9_hpss.sh:156 did
@@ -111,9 +114,13 @@ none_queued() {   # no g0_proton job of ours is pending or running
 case "$MODE" in
 deploy)
   for p in "$D" "$STAGE"; do [ ! -e "$p" ] && [ ! -L "$p" ] || stop 3 "$p exists"; done
-  git clone -q "$URL" "$D" || stop 3 "git clone"
+  git clone -q --no-checkout "$URL" "$D" || stop 3 "git clone"
+  git -C "$D" sparse-checkout set --no-cone "/$PKG/" /2d-unfolding/playlist_manifests/ || stop 3 "git sparse-checkout"
   git -C "$D" -c advice.detachedHead=false checkout -q --detach "$M" || stop 3 "git checkout M"
   git -C "$D" merge-base --is-ancestor "$M" origin/main || stop 9 "M is not on origin/main"
+  nd=$(find "$D" | awk 'END { print NR }')
+  [ "$nd" -le "$DMAX" ] || stop 9 "the deploy holds $nd files and directories, more than $DMAX"
+  echo "deploy_files=$nd (at most $DMAX)"
   bound_ok
   mkdir -m 0755 "$STAGE" || stop 3 "mkdir $STAGE"
   echo "porcelain_ignored=$(git -C "$D" --no-optional-locks status --porcelain --ignored | awk 'END { print NR }')"

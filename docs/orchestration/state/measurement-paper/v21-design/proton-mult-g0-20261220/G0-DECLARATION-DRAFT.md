@@ -236,7 +236,7 @@ All files are in this directory, on PR #2411.
 | `g0_produce.py` | the producer (section 4): A, L, U, B, R, C, D and H lines | `test_g0_produce.py` (51 tests on uproot-written fixtures); `mutants_g0_produce.py` (54 mutants; result and head in `mutants-produce-out.txt`) |
 | `read_g0.py` | the reader: grades the OUT file against section 3a | `test_read_g0.py` (38 tests, at least one planted case per rule); `mutants_read_g0.py` (64 mutants; result and head in `mutants-read-out.txt`) |
 | `generators.tsv` | LR's G0-D list, 15 rows with source lines | each source line re-read at origin/main |
-| `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (59 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; `--validate` 93/93 at cb0e697a, pins-only change since; `mutants-fleet-out.txt`) |
+| `connect_g0.sh` | the gated driver: deploy, submit, fetch | `test_g0_fleet.py` (61 tests); `mutants_g0_fleet.py` (93/93 killed at da8c3878; since then the pins and, on 2026-12-23, the sparse deploy changed, with two more mutants; `mutants-fleet-out.txt`) |
 | `login_g0.sh`, `sbatch_g0.sh`, `fetch_g0.sh` | the login, job and fetch scripts | the same |
 | `make_g0_fleet.py` | fills the pins: 27 bound files (producer, generators.tsv, job script, the 24 playlist manifests) | `--check`; `check_login_pins.py` (login-pins.txt ACTIVE) |
 | `citations.tsv`, `citations-check.txt` | this file's repo citations | `check_citations.py` |
@@ -277,12 +277,13 @@ cov2d window. Nothing chains.
 
 | step | what it does on NERSC | token family | window families |
 |---|---|---|---|
-| deploy | login node: clone at M into the deploy dir, check the 27 bound files, create the stage dir | `ACK-COV2D-G0DEPLOY-` | `-` |
+| deploy | login node: sparse clone at M into the deploy dir (this package and the playlist manifests only), at most 300 files and directories, check the 27 bound files, create the stage dir | `ACK-COV2D-G0DEPLOY-` | `-` |
 | submit | login node: check the deploy, create W, one read-only `hsi -q "ls -l <tar dir>"` into W, one sbatch with Slurm's readback | `ACK-COV2D-G0SUBMIT-` | `g0_proton` |
 | fetch | login node, read-only: sacct, a listing, a tar of the fixed list | `ACK-COV2D-G0FETCH-` | `-` |
 
 **Paths for cov2d's fence bound set.** Writes, all new directories:
-- `/pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy` (the deploy)
+- `/pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy` (the deploy: 106 files and directories, 0.8 GB, measured on
+  the fleet with a clone from GitHub; a full clone would be 57,805 files, and scratch is near its file limit)
 - `/pscratch/sd/j/josephrb/protonmult-g0-20261224-stage` (Slurm's out/err)
 - `/pscratch/sd/j/josephrb/protonmult-g0-20261224` (W: `hsi-ls.txt`, `g0.out`, `logs/`, `SHA256SUMS`, `status.json`)
 

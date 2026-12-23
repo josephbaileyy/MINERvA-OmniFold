@@ -124,6 +124,8 @@ MUTANTS = [
     m("ancestor", L, "an M not on origin/main deployed", 'git -C "$D" merge-base --is-ancestor "$M" origin/main ||',
       "true ||"),
     m("dbound", L, "deploy does not check the bound files", "  bound_ok\n  mkdir -m 0755", "  mkdir -m 0755"),
+    m("dsparse", L, "the whole repository deployed", 'git -C "$D" sparse-checkout set --no-cone "/$PKG/" /2d-unfolding/playlist_manifests/ ||', "true ||"),
+    m("dmax", L, "no limit on the deploy's files", '[ "$nd" -le "$DMAX" ] ||', "true ||"),
     m("dstage", L, "deploy leaves no stage", 'mkdir -m 0755 "$STAGE" || stop 3 "mkdir $STAGE"', ':'),
     # the login: the bound files
     m("bhead", L, "a deploy not at M accepted", '[ "$h" = "$M" ] ||', "true ||"),
