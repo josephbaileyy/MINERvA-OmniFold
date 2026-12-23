@@ -5,7 +5,7 @@
     python3 -B mk_joint139_main.py --check    compares them; exit 1 on any difference
 
 run.in.json      the run file that nd-unfolding/joint139/runfile139.py writes in a sparse clone of the frozen commit C, with @PW@ for the run's folder.
-submit_remote.sh, fetch_remote.sh, connect_joint139main.sh   the setup runs' files (../joint139-setup-20261223), with the edits below. So the reader needs only these edits.
+submit_remote.sh, fetch_remote.sh, connect_joint139main.sh   the setup runs' files (../joint139-setup-20261223), with the edits below and CANCEL. So the reader needs only these.
 """
 import importlib.util
 import json
@@ -54,11 +54,37 @@ HEAD = [
     (b"NEED_KIB=5242880; NEED_INODES=6000                 # 5 GiB: 0.75 GiB of clone, about 440 products and the logs",
      b"NEED_KIB=20971520; NEED_INODES=40000               # 20 GiB and 40,000: up to 11,195 products, as many start markers, the logs and the clone"),
 ]
+# The setup runs' cancel calls scancel once for each name, which would take minutes for 314. It also ends at the first empty look and cancels the held first job
+# together with the rest. Here each job waits with "afterany", so it could start as soon as those before it are cancelled. Hence: the first job goes last, and only
+# after two empty looks, because a job whose submission was cut off can appear late. The limits add up to 158 s; KILL comes 180 s after the end of SECONDS.
+CANCEL = rb"""# The first job is on hold and all others wait for it, so it is cancelled last: until then nothing can start. First the numbers that the submission wrote
+# down, then by name the one job whose number may be lost, then what squeue still lists, until two looks in a row find none.
+# Every signal is ignored by now, also by these commands, so their time limits use KILL. The caller prints this; nothing here waits for the output.
+look() { rows=$(set -o pipefail; timeout -s KILL 10 squeue --me -h -o '%i %j %T' | awk -v j="$JP" -v x="$1" 'index($2, j) == 1 && $1 != x && $3 != "COMPLETING"') || { rows="squeue failed"; return 1; }; }
+cancel() {
+  local n first ids rows none=0
+  echo "submitted: $(tr '\t\n' '= ' < "$PW/run/jobs.tsv")"
+  first=$(head -n 1 "$PW/run/jobs.tsv" | cut -f2 | grep -xE '[0-9]+')
+  ids=$(tail -n +2 "$PW/run/jobs.tsv" | cut -f2 | grep -xE '[0-9]+')
+  [ -z "$ids" ] || timeout -s KILL 20 scancel -u josephrb $ids
+  n=$(sed -n "$(( $(cat "$PW/run/jobs.tsv" | wc -l) + 1 ))p" <<< "$NAMES")
+  [ -z "$n" ] || timeout -s KILL 10 scancel -u josephrb -n "$n"
+  for n in 0 5 5 5; do
+    sleep "$n"
+    look "$first" || { none=0; continue; }
+    [ -n "$rows" ] || { none=$((none + 1)); [ "$none" -lt 2 ] || break; continue; }
+    none=0; timeout -s KILL 10 scancel -u josephrb $(cut -d' ' -f1 <<< "$rows")
+  done
+  [ "$none" -ge 2 ] || { echo "NOT ALL CANCELLED, tell cov2d and the director. The first job, ${first:-number unknown}, was left on hold, so that none starts: $rows"; return; }
+  [ -z "$first" ] || timeout -s KILL 10 scancel -u josephrb "$first"
+  for n in 0 3; do
+    sleep "$n"
+    look "" && [ -z "$rows" ] && { echo "cancelled: squeue lists no $JP job; look once more before anything else"; return; }
+  done
+  echo "NOT ALL CANCELLED, tell cov2d and the director: $rows"
+}
+"""
 TAIL = [
-    # 314 names, one call each, would take minutes. Only one job can have started without its number being written down: the one after the last number.
-    (b"then each name (a job whose number got lost), then what squeue still", b"then the one job whose number may be lost, then what squeue still"),
-    (b"  for n in $NAMES; do timeout -s KILL 10 scancel -u josephrb -n \"$n\"; done\n",
-     b"  n=$(sed -n \"$(( $(cat \"$PW/run/jobs.tsv\" | wc -l) + 1 ))p\" <<< \"$NAMES\")\n  [ -z \"$n\" ] || timeout -s KILL 10 scancel -u josephrb -n \"$n\"\n"),
     (b"# The setup file, with this PW's paths. The first job", b"# The run file, with this PW's paths. The first job"),
     (b"\"$PW/setup.in.json\" > \"$PW/setup.json\" ) || stop \"setup.json\"\n", b"\"$PW/run.in.json\" > \"$PW/run.json\" ) || stop \"run.json\"\n"),
     # the 37 files of inputs.tsv, which the design names as ../inputs/...: copied from scratch, each hashed as it is read, without moving its access time
@@ -105,7 +131,7 @@ CONNECT = [
     (b" && grep -qxE $'(must|if-there)\\t'\"$HALF\" \"$CLOSED\" \\\n            || { echo \"REFUSED: $HALF is not on the closed list $CLOSED\"; exit 3; }",
      b" \\\n            || { echo \"REFUSED: /home/agent/ibu-chi-data is not on the closed list $CLOSED\"; exit 3; }"),
     (b"SCRIPT=$SL; PIN=$SL_SHA; WALL=1200\n", f"SCRIPT=$SL; PIN=$SL_SHA; WALL={SECONDS + 300}\n".encode()),
-    (b"\"exec timeout -k 60 900 nice -n 19 bash -s submit\"", f"\"exec timeout -k 60 {SECONDS} nice -n 19 bash -s submit\"".encode()),
+    (b"\"exec timeout -k 60 900 nice -n 19 bash -s submit\"", f"\"exec timeout -k 180 {SECONDS} nice -n 19 bash -s submit\"".encode()),
 ]
 
 
@@ -128,13 +154,19 @@ def in_a_clone(commit, repo=M.S.REPO):
         return out.read_bytes(), plan.splitlines()
 
 
+def tail():
+    raw = renamed((SETUP / "submit_tail.sh").read_bytes())
+    a, z = raw.index(b"# scancel takes one name per call"), raw.index(b"stop() { trap")
+    return edited(raw[:a] + CANCEL + raw[z:], TAIL)
+
+
 def submit(run, plan, commit):
     out = [edited(renamed(M.head(commit, len(plan))), HEAD)]
     for name, raw in (("run.in.json", run), ("cone.txt", (HERE / "cone.txt").read_bytes())):
         if not raw.endswith(b"\n") or END.encode() in raw or b"\0" in raw:
             raise SystemExit(f"{name} cannot be carried in a heredoc")
         out.append(f"put {name} {sha(raw)} <<'{END}'\n".encode() + raw + f"{END}\n".encode())
-    return b"".join(out) + edited(renamed((SETUP / "submit_tail.sh").read_bytes()), TAIL)
+    return b"".join(out) + tail()
 
 
 def fetch():

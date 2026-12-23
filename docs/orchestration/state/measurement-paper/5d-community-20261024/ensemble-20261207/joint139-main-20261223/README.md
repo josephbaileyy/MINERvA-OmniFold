@@ -12,6 +12,7 @@ go over 240 node-hours. The jobs stop by themselves; nobody decides anything dur
 - The login step copies the 37 files of `inputs.tsv` from scratch into `inputs/` beside the clone, each compared with its sha256, without moving its access time. The design names them there.
 - It stops unless the account's number is the one in the run file, because the jobs use it to tell our own cancellations from NERSC's.
 - After a broken submission it cancels by the numbers written down, then by name only the one job whose number may be lost, then whatever `squeue` still lists. 314 calls by name would take minutes.
+  The first job, on hold, goes last, after two looks in a row found no other job. If another job can't be cancelled, the first stays on hold, so that nothing starts.
 - `fetch` lists an experiment of a complete batch once, not again under `run/work`, where it has a second name.
 - `copy` needs only `ibu-chi-data` on Codex's closed list. There are no half-simulation files here.
 
@@ -23,7 +24,7 @@ go over 240 node-hours. The jobs stop by themselves; nobody decides anything dur
 4. At home, no connection: `python3 -I -B unpack_main139.py <s.out> <new directory> <sum>`. For the evaluation, a clone at C goes beside it as `code/`, and the gathered files as `inputs/`.
 
 **If the submission stops or the connection breaks,** the setup runs' README holds, with two differences: the jobs are named `j139_…`, and the login step may take SECONDS (in
-`mk_joint139_main.py`) plus one minute. After a fault in the run, `rounds139.py end` runs only if the director's amendment says so, on its own GO.
+`mk_joint139_main.py`) plus three minutes. After a fault in the run, `rounds139.py end` runs only if the director's amendment says so, on its own GO.
 
 **Still to be set, from the setup runs:** SECONDS (their submission's time per job), and the largest size of the copy (their products' sizes) with the time that a copy of that size needs.
 

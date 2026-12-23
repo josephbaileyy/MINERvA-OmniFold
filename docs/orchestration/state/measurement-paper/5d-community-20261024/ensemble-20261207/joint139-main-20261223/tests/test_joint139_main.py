@@ -57,6 +57,8 @@ class Remote(unittest.TestCase):
         with mock.patch.object(T.F, "setup", lambda *a: {"pinned": {}}), mock.patch.object(T.J, "Setup"):
             T.Remote.setUp(self)                                               # the stub commands
         T.fake_bin(self.d, "python", f'case "$3" in submit) shift; exec {sys.executable} -B {PKG}/tests/fake_rounds.py "$@" ;; esac; exec {sys.executable} "$@"')
+        # a job that Slurm took although its submission was cut off, and that squeue lists only later
+        T.fake_bin(self.d, "sleep", '[ -z "${LATE:-}" ] || [ "$1" != 5 ] || [ -f "$T/late" ] || { touch "$T/late"; echo "$LATE PENDING" >> "$T/queue"; }')
         run, self.plan = json.loads(self.made[0]), self.made[1]
         run["pinned"] = {f"{self.root}/a.npz": {"sha256": "0"}} | {p: h for p, h in run["pinned"].items() if p.startswith("@PW@")}
         self.run_ = run | {"uid": os.getuid()}
@@ -81,7 +83,7 @@ class Remote(unittest.TestCase):
     def clear(self):
         for x in self.ps.glob("joint139main-*"):
             shutil.rmtree(x)
-        for f in ("calls", "sq", "queue"):
+        for f in ("calls", "sq", "queue", "late"):
             (self.d / f).unlink(missing_ok=True)
 
     def test_the_generated_run_file(self):
@@ -131,17 +133,48 @@ class Remote(unittest.TestCase):
         self.assertIn("run has already started", self.submit().stdout)
 
     def test_a_broken_submission_is_cancelled(self):
-        """By the numbers, and by name only the one job whose number may be lost. None is left."""
+        """By the numbers, and by name only the one job whose number may be lost. The first job, on hold, goes last. None is left."""
         names, n = ["j139_" + k.split()[0].replace("-", "_").lower() for k in self.plan], len(self.plan)
         for env, made, written in (({"SBFAIL": "1"}, 0, 0), ({"SBFAIL": "5"}, 4, 4), ({"SBLOST": "5"}, 5, 4), ({"T_DEP": "703"}, n, n)):
             with self.subTest(env):
                 r = self.submit(**env)
                 self.assertEqual((r.returncode, "SUBMITTED jobs" in r.stdout, "cancelled: squeue lists no j139_ job" in r.stdout), (2, False, True), r.stdout[-900:])
-                known = " ".join(str(701 + i) for i in range(written))
-                self.assertEqual([c for c in self.calls() if c.startswith("scancel")], [f"scancel -u josephrb {known}"] * bool(known) + [f"scancel -u josephrb -n {x}" for x in names[written:written + 1]])
+                known = " ".join(str(701 + i) for i in range(1, written))
+                self.assertEqual([c for c in self.calls() if c.startswith("scancel")], [f"scancel -u josephrb {known}"] * bool(known) + [f"scancel -u josephrb -n {x}" for x in names[written:written + 1]]
+                                 + ["scancel -u josephrb 701"] * bool(written))
                 self.assertEqual((self.d / "queue").read_text() if made else "", "")
                 self.assertIn("cancelled: ", (self.pw() / "stopped.txt").read_text())
             self.clear()
+
+    def test_a_job_that_shows_up_late_is_cancelled_too(self):
+        late = "705 j139_" + self.plan[4].split()[0].replace("-", "_").lower()
+        r = self.submit(SBFAIL="5", LATE=late)
+        self.assertEqual((r.returncode, "cancelled: squeue lists no" in r.stdout, (self.d / "queue").read_text(), (self.d / "late").exists()), (2, True, "", True), r.stdout[-900:])
+        self.assertEqual([c for c in self.calls() if c.startswith("scancel")], ["scancel -u josephrb 702 703 704", f"scancel -u josephrb -n {late.split()[1]}", "scancel -u josephrb 705", "scancel -u josephrb 701"])
+
+    def test_a_cancel_that_fails_leaves_the_first_job_on_hold(self):
+        for env in ({"NOCANCEL": "1"}, {"SQFAIL": "1"}):
+            with self.subTest(env):
+                real = (self.d / "bin/squeue").read_text()
+                (self.d / "bin/squeue").write_text(real.replace("#!/bin/bash\n", '#!/bin/bash\n[ -z "${SQFAIL:-}" ] || ! grep -q ^scancel "$T/calls" 2>/dev/null || exit 1\n', 1))
+                r = self.submit(SBFAIL="5", **env)
+                (self.d / "bin/squeue").write_text(real)
+                self.assertEqual((r.returncode, "cancelled: squeue lists no" in r.stdout, "The first job, 701, was left on hold" in r.stdout), (2, False, True), r.stdout[-900:])
+                self.assertNotIn("scancel -u josephrb 701", self.calls())
+                self.assertIn("701 j139_start", (self.d / "queue").read_text())
+                self.assertIn("NOT ALL CANCELLED", (self.pw() / "stopped.txt").read_text())
+            self.clear()
+
+    def test_the_cancel_ends_before_it_is_killed(self):
+        """The limits of its commands and its waits, all used up, against the time between TERM and KILL."""
+        c = MK.CANCEL.decode()
+        body = c[c.index("cancel() {"):]
+        look = int(re.search(r"KILL (\d+) squeue", c)[1])
+        first, second = (sum(map(int, x.split())) for x in re.findall(r"for n in ([\d ]+); do", body))
+        ids, name, more, last = map(int, re.findall(r"KILL (\d+) scancel", body))
+        self.assertEqual((ids, name, more, last, look), (20, 10, 10, 10, 10))
+        longest = ids + name + first + 4 * (look + more) + last + second + 2 * look
+        self.assertLess(longest + 20, int(re.search(rb"timeout -k (\d+) \d+ nice -n 19 bash -s submit", MK.connect(b"x", MK.fetch()))[1]))
 
     def test_the_whole_list(self):
         """With a claim for every generator: 314 jobs, and the names that cov2d has."""
@@ -227,7 +260,7 @@ class Launcher(T.Launcher):
     def test_each_mode_sends_its_own_script_once(self):
         with mock.patch.object(T, "PW", PW):
             super().test_each_mode_sends_its_own_script_once()
-        self.assertIn(f"exec timeout -k 60 {MK.SECONDS} nice -n 19 bash -s submit", (self.pkg / self.NAME).read_text())
+        self.assertIn(f"exec timeout -k 180 {MK.SECONDS} nice -n 19 bash -s submit", (self.pkg / self.NAME).read_text())
 
 
 class Generated(unittest.TestCase):
