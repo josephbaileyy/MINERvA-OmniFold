@@ -130,6 +130,14 @@ class Launch(unittest.TestCase):
         (self.here / f"logs/{stage}-4242.err").write_text(got.stderr)
         return got
 
+    def rows_said(self, stage):
+        """What each row left behind, for a failure's message: these are made-up runs, so all of it may be shown."""
+        out = []
+        for r in sorted((self.here / stage / "rows").glob("*")):
+            out.append(f"-- {r.name}: " + "; ".join(f"{q.name}=[{q.read_text(errors='replace').strip()[-1500:]}]" for q in sorted(r.iterdir())))
+        out += [f"-- {q.relative_to(self.here)}: {q.stat().st_size} bytes, written {q.stat().st_mtime:.3f}" for q in sorted((self.here / "dev").rglob("*")) if q.is_file()]
+        return "\n".join(out[:12])
+
     def fetch(self, stage):
         with open(self.pkg / f"fetch_{stage}.sh") as fh:
             return self.box("bash", "-s", "fetch", self.where.rpartition("/")[2], stdin=fh)
@@ -173,7 +181,7 @@ class Launch(unittest.TestCase):
         tg.subst(job, ('if [ "$STAGE" = smoke ]; then   # the nine', 'if false; then   # the nine'))   # the small program can't make configurations
         tg.subst(self.here / "sent.sha256", (old, sha(job)))
         got = self.job("smoke", lanes=2)
-        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr + self.rows_said("smoke"))
         rec = self.here / "smoke/records.json"
         doc = json.loads(rec.read_text())
         for d in doc["rows"].values():
