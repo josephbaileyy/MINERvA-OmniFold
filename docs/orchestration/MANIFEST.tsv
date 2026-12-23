@@ -44096,6 +44096,7 @@ docs/orchestration/state/uncertainty-preparation-20261008/e/review.md	tracked	MA
 docs/orchestration/state/uqpaper-median-20261006/paper_median.json	tracked	MACHINE	state-artifact	uqpaper-median-20261006		generated		exact-path-only	yes
 docs/orchestration/state/uqpaper-median-20261006/paper_median.py	tracked	MACHINE	state-artifact	uqpaper-median-20261006		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/README.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
+docs/orchestration/state/v2-20261130/closure139-20261222/ADDITION-NOMINAL-153.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/RECORD.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-CODE-DESIGN.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
