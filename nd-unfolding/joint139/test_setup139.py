@@ -9,6 +9,7 @@ import importlib.util
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -499,9 +500,13 @@ class ClosureLine(unittest.TestCase):
     def test_the_committed_line_is_the_one_that_counts(self):
         """The real file, sha256 and line; and the line is about the setup file that the runs are submitted with."""
         setup = T.REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223/setup.in.json"
-        with tempfile.TemporaryDirectory() as td:
+        with tempfile.TemporaryDirectory() as td:                                # setup.json, made by the submission script's own line
+            shutil.copy(setup, td)
+            fill, = [x for x in (setup.parent / "submit_remote.sh").read_text().splitlines() if x.startswith("( set -C; sed ")]
+            subprocess.run(["bash", "-c", f"stop() {{ exit 1; }}\n{fill}"], env={"PATH": "/usr/bin:/bin", "PW": td}, check=True)
             file = Path(td) / "setup.json"
-            file.write_text(setup.read_text().replace("@PW@", "/pscratch/x/run-1"))
+            self.assertNotEqual(J.sha(file), J.sha(setup))
+            self.assertNotIn("@PW@", file.read_text())
             given = T.half_allowed(file)
         self.assertEqual(given["path"], "docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md")
         self.assertEqual((T.REPO / given["path"]).read_text().splitlines()[-1], given["line"])

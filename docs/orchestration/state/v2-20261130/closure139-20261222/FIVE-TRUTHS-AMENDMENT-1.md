@@ -13,7 +13,8 @@ another setup file (JOINT-139, amendment 3). This text was written before that s
 | `setup.in.json`, commit | added by `1f4ddb1acf2632eb76cd3356d81cb2947dc81e53` | changed by `ba4fa06424f7c4161edc6039e1d7e80d4e52742a` |
 | the same, sha256 | `e3a81a39251e3de033fb03d4d5ef6f4939ec311b0391eef1a41f6160a0f072d7` | `9a7ca524335bb4749149ac67c1370fd06ea93d3a185fbf5c0509a73a13592948` |
 
-**The line below takes the place of the last line of `FIVE-TRUTHS.md`,** which no longer opens anything. It allows the same and no more. From now on `setup139.py shifts` also compares the setup file that came back with the
-products with this sha256, and opens nothing if it is another. This file isn't changed after binding, because `setup139.py` checks its sha256.
+**The line below takes the place of the last line of `FIVE-TRUTHS.md`,** which no longer opens anything. It allows the same and no more. With the change of `setup139.py` that comes
+with this text, `shifts` also checks the setup file itself. The products come back with `setup.json`, which the submission made from `setup.in.json` by putting the run's folder in place of `@PW@`. `shifts` puts `@PW@`
+back, compares the sha256 with the one below, and opens nothing if it is another. This file isn't changed after binding, because `setup139.py` checks its sha256.
 
 TRUTHS-FIVE BOUND setup.in.json 9a7ca524335bb4749149ac67c1370fd06ea93d3a185fbf5c0509a73a13592948 opens the 80 half-simulation files to setup139.py shifts only

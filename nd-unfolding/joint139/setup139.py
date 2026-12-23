@@ -63,7 +63,7 @@ FLUX_LIMIT = 0.01
 R_ALLOWED = None                                                            # (the committed file with the director's line, its sha256, the line). Empty: refused
 # The same three for CLOSURE-139's line about this use of the half pairs. Empty: refused. This one is for the second submission's setup file. The first
 # line (FIVE-TRUTHS.md) names the setup file of the submission that stopped on 2026-12-23.
-HALF_ALLOWED = ("docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md", "259084d5a4f3605d874b9afa79d3a5a6eb77c934e84e1cacb14ae5a3f1a1fdab",
+HALF_ALLOWED = ("docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md", "61d7ec303e72985e80467b8b4f1a563173a3112236d9ac28f10e1e4a4bc7b7b9",
                 "TRUTHS-FIVE BOUND setup.in.json 9a7ca524335bb4749149ac67c1370fd06ea93d3a185fbf5c0509a73a13592948 opens the 80 half-simulation files to setup139.py shifts only")
 HALF_LINE = r"TRUTHS-FIVE BOUND setup\.in\.json ([0-9a-f]{64}) opens the 80 half-simulation files to setup139\.py shifts only"
 R_LINE = r"GO-JOINT139-R \d{4}-\d\d-\d\dT\d\d:\d\dZ V ([0-9a-f]{64})( .*)?"   # the sha256 is the frozen V's
