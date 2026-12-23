@@ -13,4 +13,9 @@
 - **The final result** is in `fd/with-vf/`: its data product and its deposit candidate hold the reported covariance C_rep. `fd/with-cpl/` and `fd/readout/` are earlier stages without the added
   fluctuation term. Don't quote their totals as the result.
 - **Read the labels first:** each data product says in `labels` what it can't be cited for.
+- **What the table `fd/with-vf/table/fd_vf_table.md` says about the band factors.** Two effects on them have not been measured: that of the pion mass, and that of the later completeness fix
+  (KNOWN_ISSUES 113). The search found one plan and no measurement. `../v2-20261130/ll5d-139-20261222/DECLARATION.md` (section 4, C) will measure the three factors again at 139.57 MeV,
+  on new pseudo-experiments made with the fix; none has been made yet. The December 2026 reruns at 135 MeV include the fix, but no record gives factors from them.
+  Their files, and the folders that the safe search leaves out, weren't opened.
+  Search: band factor; blocks5d, LL5D or B5D with KNOWN_ISSUES 113; r_hat with 139; Option F; not been measured; ll5d with 139 @ e5cdb0a9503d9d28f763334f5223c24a569dbf37
 - **What the steps are:** `../v2-profile-20261222/README.md`. What their rehearsal showed: `../v2-rehearsal-20261222/README.md`.
