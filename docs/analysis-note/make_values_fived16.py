@@ -1363,7 +1363,7 @@ def all_values(d=None, d_nopl=None):
     # version 2's projected result and the sentences on its sixteen cells (vp-): none while make_values_projection.py pins no readout
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import make_values_projection
-    v.update(make_values_projection.from_committed(ROOT, d["dp"], d["g"], v))
+    v.update(make_values_projection.from_committed(ROOT, d["dp"], d["g"], d["s1"], v))
     # appC: under C_rep the GiBUU E_avail shape's R06 |z| rises without the run-period block but stays below the threshold
     assert float(v["f0b-stage0c_gibuu-zmax"]) < float(v["f0b-stage0c_gibuu-zmax-nopl"]) < float(v["trig-z"]), \
         "the GiBUU E_avail shape's R06 |z| without the run-period block is no longer between its with-block value and the threshold"
